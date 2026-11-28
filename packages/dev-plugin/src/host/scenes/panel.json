@@ -5952,5 +5952,242 @@
     },
     "faults": {},
     "writes": {}
+  },
+  {
+    "id": "panel-refused-no-pkg",
+    "label": "未加载 · 没有包名",
+    "note": "拒因里拿不到包名：市场说「未加载 · 需手动」，按钮「交给 agent」；不画卡、配置行挂红标，徽标仍是「模块异常」。",
+    "group": "面板",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [],
+      "refusals": [
+        {
+          "unit": "fixture-ghost",
+          "reasons": [
+            "清单被撤回"
+          ]
+        }
+      ]
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-ghost",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {},
+      "withdrawnUnits": [
+        "fixture-ghost"
+      ]
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
+    "id": "panelcfg-refused-no-pkg",
+    "label": "未加载 · 没有包名",
+    "note": "拒因里拿不到包名：市场说「未加载 · 需手动」，按钮「交给 agent」；不画卡、配置行挂红标，徽标仍是「模块异常」。",
+    "group": "面板配置",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [],
+      "refusals": [
+        {
+          "unit": "fixture-ghost",
+          "reasons": [
+            "清单被撤回"
+          ]
+        }
+      ]
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-ghost",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {},
+      "withdrawnUnits": [
+        "fixture-ghost"
+      ]
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
+    "id": "panelcfg-manifests-failed",
+    "label": "读取模块清单失败",
+    "note": "清单请求返回错误：面板配置列表只剩上次记下的行，多出来的模块认不出来（不落空态）。",
+    "group": "面板配置",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "unit-manifests": {
+        "kind": "envelope",
+        "body": {
+          "ok": false,
+          "error": {
+            "code": "read",
+            "message": "模块清单没读出来（夹具）"
+          }
+        }
+      }
+    },
+    "writes": {}
   }
 ]

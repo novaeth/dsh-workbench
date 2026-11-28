@@ -261,6 +261,150 @@ describe('侧栏徽标：红色优先，黄色取一条', () => {
   });
 });
 
+describe('交叉：两个条件同时成立时谁赢', () => {
+  const cases: readonly {
+    readonly name: string;
+    readonly facts: MarketFacts;
+    readonly level: string;
+    readonly status: string;
+    readonly notices: readonly string[];
+    readonly fix: string;
+    readonly manual?: boolean;
+  }[] = [
+    {
+      name: '缺命令 + 依赖有新版本',
+      facts: facts({
+        capability: capability({
+          status: 'outdated',
+          needs: [need({ status: 'outdated', missing: ['run'], command: 'c', installed: '1', latest: '2' })],
+        }),
+      }),
+      level: 'unusable',
+      status: 'unavailable',
+      notices: ['missing-command'],
+      fix: 'update-dep',
+    },
+    {
+      name: '缺命令 + 没有可执行命令',
+      facts: facts({
+        capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }),
+      }),
+      level: 'unusable',
+      status: 'unavailable',
+      notices: ['missing-command'],
+      fix: 'ask-agent',
+      manual: true,
+    },
+    {
+      name: '依赖没装 + 有新版',
+      facts: facts({
+        capability: capability({ status: 'missing', needs: [need({ status: 'missing' })] }),
+        latest: '0.2.0',
+      }),
+      level: 'unusable',
+      status: 'unavailable',
+      notices: ['missing-dep'],
+      fix: 'install-dep',
+    },
+    {
+      name: '无法启动 + 有新版',
+      facts: facts({ capability: capability({ status: 'failed' }), latest: '0.2.0', pkg: '@p/demo' }),
+      level: 'unusable',
+      status: 'mount-failed',
+      notices: ['reinstallable'],
+      fix: 'reinstall',
+    },
+    {
+      name: '已卸载 + 有新版',
+      facts: facts({ released: true, latest: '0.2.0', pkg: '@p/demo' }),
+      level: 'absent',
+      status: 'removed',
+      notices: [],
+      fix: 'reinstall',
+    },
+    {
+      name: '有新版 + 待重启',
+      facts: facts({ latest: '0.2.0', workbench: { pendingRestart: true } }),
+      level: 'attention',
+      status: 'restart-pending',
+      notices: [],
+      fix: 'none',
+    },
+    {
+      name: '有新版 + 待迁移',
+      facts: facts({ latest: '0.2.0', followUp: true }),
+      level: 'attention',
+      status: 'migration-pending',
+      notices: [],
+      fix: 'migrate',
+    },
+    {
+      name: '有新版 + 新版被挡',
+      facts: facts({ latest: '0.2.0', blocked: { kind: 'needs-workbench' } }),
+      level: 'usable',
+      status: 'installed',
+      notices: ['new-version-blocked'],
+      fix: 'none',
+    },
+    {
+      name: '可用 + 工作台重启会回退',
+      facts: facts({ workbench: { diskOlder: true, latest: '9.9.9', pkg: '@w/core' } }),
+      level: 'attention',
+      status: 'cannot-tell',
+      notices: ['restart-rollback'],
+      fix: 'update-workbench',
+    },
+    {
+      name: '可用 + 工作台坏了',
+      facts: facts({ workbench: { broken: true } }),
+      level: 'unknown',
+      status: 'cannot-tell',
+      notices: [],
+      fix: 'none',
+    },
+    {
+      name: '运行时对不上 + 有新版',
+      facts: facts({ capability: capability({ status: 'unsupported' }), latest: '0.2.0' }),
+      level: 'unusable',
+      status: 'unavailable',
+      notices: [],
+      fix: 'update-workbench',
+    },
+    {
+      name: '未加载 + 有新版',
+      facts: facts({ refused: true, latest: '0.2.0', pkg: '@p/demo' }),
+      level: 'unusable',
+      status: 'not-loaded',
+      notices: [],
+      fix: 'reinstall',
+    },
+  ];
+
+  for (const item of cases) {
+    it(item.name, () => {
+      const decision = marketStatus(item.facts);
+      expect(decision.level).toBe(item.level);
+      expect(decision.status).toBe(item.status);
+      expect(decision.notices).toEqual(item.notices);
+      expect(decision.fix.action).toBe(item.fix);
+      expect(decision.manual === true).toBe(item.manual === true);
+    });
+  }
+
+  it('徽标：两处异常带数量，异常压过有新版本，待迁移压过有新版本', () => {
+    const broken = (unit: string): ReturnType<typeof marketStatus> =>
+      marketStatus({ unit, capability: capability({ unit, status: 'failed' }), pkg: `@p/${unit}` });
+    const update = marketStatus(facts({ unit: 'b', latest: '0.2.0' }));
+    const migrate = marketStatus(facts({ unit: 'c', latest: '0.2.0', followUp: true }));
+
+    expect(marketBadge([broken('a'), broken('b')])).toMatchObject({ badge: 'modules-problem', count: 2 });
+    expect(marketBadge([broken('a'), update])).toMatchObject({ badge: 'modules-problem' });
+    expect(marketBadge([broken('a'), update]).count).toBeUndefined();
+    expect(marketBadge([migrate, update])).toMatchObject({ badge: 'migration' });
+    expect(marketBadge([broken('a')], { workbenchBroken: true })).toMatchObject({ badge: 'modules-problem' });
+  });
+});
+
 describe('词表：每个键在两种语言里都有', () => {
   it('状态 / 副注 / 按钮 / 徽标的文案键都齐', () => {
     const keys = [
