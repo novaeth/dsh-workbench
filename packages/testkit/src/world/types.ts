@@ -42,6 +42,7 @@ export interface CapabilityRow {
   readonly status: CapabilityPayload['status'];
   readonly needs?: readonly NeedState[] | undefined;
   readonly detail?: string | undefined;
+  readonly released?: boolean | undefined;
 }
 
 export interface InstalledPluginState {

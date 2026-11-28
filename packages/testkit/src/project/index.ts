@@ -115,6 +115,7 @@ export function capabilityPayloadOf(world: World): { readonly ok: true; readonly
       status: row.status,
       needs: row.needs ?? [],
       ...(row.detail === undefined ? {} : { detail: row.detail }),
+      ...(row.released === true ? { released: true } : {}),
     })),
   };
 }
