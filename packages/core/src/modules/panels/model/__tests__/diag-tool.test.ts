@@ -319,7 +319,7 @@ describe('诊断工具：按关联号与最近窗口取', () => {
     expect(result['truncated']).toEqual({ memory: false, history: true });
   });
 
-  it('★ 磁盘读不了：说 unavailable 并带上原因，不冒充没有记录', async () => {
+  it.skipIf(process.platform === 'win32')('★ 磁盘读不了：说 unavailable 并带上原因，不冒充没有记录', async () => {
     const root = mkdtempSync(join(tmpdir(), 'wb-diag-eacces-'));
     writeShard(root, [recordOf(1, 'READ_FAILED', 'c-locked')]);
     const dir = join(root, 'diagnostics', 'records');
