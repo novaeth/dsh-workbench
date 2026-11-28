@@ -71,6 +71,51 @@ describe('夹具场景', () => {
     for (const id of CONFIGURED) expect(groupOf(id), id).toBe('面板配置');
   });
 
+  it('★ 主矩阵每一行都有三屏：看板 / 面板配置 / 市场', () => {
+    const ids = new Set(SCENES.map((scene) => scene.id));
+    const rows: readonly (readonly [string, readonly string[]])[] = [
+      ['能用', ['panel-ok', 'panelcfg-ok', 'market-ok']],
+      ['能用 · 有新版', ['panel-new-version', 'panelcfg-new-version', 'market-new-version']],
+      ['能用 · 依赖有新版本', ['panel-deps-newer', 'panelcfg-deps-newer', 'market-deps-newer']],
+      ['能用 · 可选依赖未装', ['panel-optional-missing', 'panelcfg-optional-missing', 'market-optional-missing']],
+      ['能用 · 新版暂不可装', ['panel-version-blocked', 'panelcfg-version-blocked', 'market-version-blocked']],
+      [
+        '缺命令（有可执行命令）',
+        ['panel-missing-command', 'panelcfg-missing-command', 'market-missing-command'],
+      ],
+      [
+        '缺命令（无可执行命令）',
+        ['panel-missing-command-manual', 'panelcfg-missing-command-manual', 'market-missing-command-manual'],
+      ],
+      ['依赖未装（装过）', ['panel-deps-missing', 'panelcfg-deps-missing', 'market-deps-missing']],
+      ['无法启动（有包名）', ['panel-mount-failed', 'panelcfg-mount-failed', 'market-mount-failed']],
+      [
+        '无法启动（无包名）',
+        ['panel-mount-failed-no-pkg', 'panelcfg-mount-failed-no-pkg', 'market-mount-failed-no-pkg'],
+      ],
+      ['未加载（有包名）', ['panel-refused', 'panelcfg-refused', 'market-refused']],
+      ['未加载（无包名）', ['panel-refused-no-pkg', 'panelcfg-refused-no-pkg', 'market-refused-no-pkg']],
+      ['运行时对不上', ['panel-unsupported', 'panelcfg-unsupported', 'market-unsupported']],
+      ['已卸载', ['panel-released', 'panelcfg-released', 'market-released']],
+      ['从未装', ['panel-absent', 'panelcfg-absent', 'market-absent']],
+      ['正在检测', ['panel-probing', 'panelcfg-probing', 'market-probing']],
+      ['重启后生效', ['panel-restart-pending', 'panelcfg-restart-pending', 'market-restart-pending']],
+      ['待迁移', ['panel-migration', 'panelcfg-migration', 'market-migration']],
+      ['重启会回退', ['panel-disk-older', 'panelcfg-disk-older', 'market-disk-older']],
+      ['版本不一致', ['panel-drift', 'panelcfg-drift', 'market-drift']],
+      [
+        '清单读不出',
+        ['panel-manifests-failed', 'panelcfg-manifests-failed', 'market-unreadable'],
+      ],
+    ];
+    const missing: string[] = [];
+    for (const [name, sceneIds] of rows) {
+      for (const id of sceneIds) if (!ids.has(id)) missing.push(`${name}: ${id}`);
+    }
+    expect(rows).toHaveLength(21);
+    expect(missing).toEqual([]);
+  });
+
   it('★ 看板的每一档都有场景：三档空态，加被挡住的那几屏（都走空态）', () => {
     const ids = SCENES.filter((scene) => scene.group === '面板').map((scene) => scene.id);
 

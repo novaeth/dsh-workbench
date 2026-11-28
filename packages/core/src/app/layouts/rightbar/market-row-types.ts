@@ -90,6 +90,7 @@ export interface MarketNote {
 }
 
 export type MarketHintKey =
+  | 'panels.market.notice.manual'
   | 'panels.market.moduleRestartHint'
   | 'panels.market.uncheckedHint'
   | 'panels.market.migrationHint'

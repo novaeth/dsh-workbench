@@ -45,6 +45,7 @@ interface GeneratedScene {
     readonly defaults: readonly string[];
     readonly own: boolean;
     readonly changed: Readonly<Record<string, number>>;
+    readonly withdrawnUnits?: readonly string[];
   };
   readonly plugins: readonly { readonly pkg: string; readonly name?: string }[];
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[];
@@ -93,6 +94,9 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
         defaults: item.panels.defaults,
         changed: item.panels.changed,
         own: item.panels.own,
+        ...(item.panels.withdrawnUnits === undefined
+          ? {}
+          : { withdrawnUnits: item.panels.withdrawnUnits }),
       },
     ],
     faults: item.faults,

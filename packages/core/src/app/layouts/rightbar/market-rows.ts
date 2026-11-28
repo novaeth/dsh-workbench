@@ -352,7 +352,9 @@ export function marketRows(
           ? { key: 'panels.market.uncheckedHint' }
           : shown === 'inactive'
             ? { key: 'panels.market.moduleRestartHint' }
-            : undefined;
+            : decision.manual === true
+              ? { key: 'panels.market.notice.manual' }
+              : undefined;
     rows.push({
       id: manifest.id,
       titleKey: manifest.titleKey,

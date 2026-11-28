@@ -1,4 +1,4 @@
-import { marketStatus } from '@dsh-workbench/shared';
+import { MARKET_MANUAL_KEY, marketStatus } from '@dsh-workbench/shared';
 import type { UnitManifest, UnitTitle } from '@dsh-workbench/shared';
 import type { BundleVersionList, LatestUnavailable } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
@@ -62,6 +62,10 @@ export function refusalRows(
       id: refusal.unit,
       titleKey: refusal.unit,
       state: 'unusable',
+      stateKey: 'panels.market.notLoaded',
+      ...(refusal.pkg === undefined
+        ? { hint: { key: MARKET_MANUAL_KEY } as const }
+        : { noticeKey: 'panels.market.notice.reinstallable' }),
       canInstall: false,
       canUpdate: false,
       canUninstall: true,
@@ -165,12 +169,15 @@ export function installedRows(
       titleKey: titleKey ?? module.unit,
       ...(remembered === undefined ? {} : { label: remembered }),
       state: refused.length > 0 ? 'unusable' : outdated ? 'installed' : missingRoster ? 'unknown' : 'installed',
+      ...(refused.length > 0 ? { stateKey: 'panels.market.notLoaded' } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(missingRoster && !outdated
         ? { hint: { key: 'panels.market.uncheckedHint' } as const }
-        : blocked === undefined
-          ? {}
-          : { hint: updateBlockHintOf(blocked) }),
+        : blocked !== undefined
+          ? { hint: updateBlockHintOf(blocked) }
+          : decision?.manual === true
+            ? { hint: { key: MARKET_MANUAL_KEY } as const }
+            : {}),
       ...(note === undefined ? {} : { note }),
       ...(module.local === true ? { local: true } : {}),
       ...(drifted && declared !== undefined

@@ -157,7 +157,13 @@ export interface World {
 export interface CatalogState {
   readonly manifests: readonly UnitManifest[];
   readonly installable: readonly string[];
-  readonly refusals?: readonly { readonly unit: string; readonly pkg: string; readonly reasons: readonly string[] }[] | undefined;
+  readonly refusals?:
+    | readonly {
+        readonly unit: string;
+        readonly pkg?: string | undefined;
+        readonly reasons: readonly string[];
+      }[]
+    | undefined;
 }
 
 export interface BundleState {
