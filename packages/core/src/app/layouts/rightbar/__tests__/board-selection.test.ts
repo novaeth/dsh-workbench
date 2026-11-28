@@ -4,13 +4,12 @@ import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import {
   aggregateSummaries,
   available,
-  panelBadgeKey,
   panelDropTarget,
   rowAtPoint,
   selectBoardModules,
   selectPanelRows,
-  selectPanelUnits,
 } from '../board-selection';
+import type { PanelUnit } from '../use-panels';
 
 function module(id: string): BoardModule {
   return {
@@ -49,6 +48,22 @@ function capability(status: string, extra: Partial<CapabilityMap[string]> = {}):
 
 const map = (value: CapabilityMap[string]): CapabilityMap => ({ issues: value, ci: { ...value, unit: 'ci' } });
 
+function outdatedMissingCommand(): CapabilityMap[string] {
+  return {
+    ...capability('outdated'),
+    needs: [
+      {
+        id: 'extension:demo',
+        kind: 'extension' as const,
+        name: 'demo',
+        status: 'outdated' as const,
+        detail: '假探测',
+        missing: ['run'],
+      },
+    ],
+  };
+}
+
 describe('available（能不能上板 / 能不能进候选）', () => {
   it('装好了 / 探不动 / 还没探到 → 能', () => {
     expect(available(undefined)).toBe(true);
@@ -57,49 +72,20 @@ describe('available（能不能上板 / 能不能进候选）', () => {
     expect(available(capability('degraded'))).toBe(true);
   });
 
-  it('★ 起不来（宿主挂它这份面时抛了）→ **照画**（卡片带着"起不来 + 原因"的阻断态，而不是静默消失）', () => {
-    expect(available(capability('failed'))).toBe(true);
-    expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(capability('failed')))).toHaveLength(1);
+  it('★ 只是依赖有新版本：模块照样能用 → 照画', () => {
+    expect(available(capability('outdated'))).toBe(true);
+    expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(capability('outdated')))).toHaveLength(1);
   });
 
-  it('★ 没装好（缺插件 / 缺命令）→ 不能；卸载过（released）→ 不能', () => {
+  it('★ 起不来（宿主挂它这份面时抛了）→ 不画卡：原因在市场行与配置行的红标里，不在空卡片里', () => {
+    expect(available(capability('failed'))).toBe(false);
+    expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(capability('failed')))).toHaveLength(0);
+  });
+
+  it('★ 没装好（缺插件 / 插件缺命令）→ 不能；卸载过（released）→ 不能', () => {
     expect(available(capability('missing'))).toBe(false);
-    expect(available(capability('outdated'))).toBe(false);
+    expect(available(outdatedMissingCommand())).toBe(false);
     expect(available(capability('ok', { released: true }))).toBe(false);
-  });
-});
-
-describe('panelBadgeKey（模块页那一行的角标）', () => {
-  it('起不来、需要更新工作台、缺依赖、检测不了各有各的说法（不是一个笼统的"不可用"）', () => {
-    expect(panelBadgeKey(capability('failed'))).toBe('panels.dep.failed');
-    expect(panelBadgeKey(capability('unsupported'))).toBe('panels.dep.unsupported');
-    expect(panelBadgeKey(capability('missing'))).toBe('panels.dep.missing');
-    expect(panelBadgeKey(capability('unchecked'))).toBe('panels.dep.unchecked');
-    expect(panelBadgeKey({ ...capability('ok'), status: 'degraded' })).toBe('panels.dep.degraded');
-    expect(panelBadgeKey(capability('ok'))).toBeUndefined();
-    expect(panelBadgeKey(undefined)).toBeUndefined();
-  });
-
-  it('★ 只差依赖的新版本：不带 ⚠，写「依赖有新版本」（模块本身没换版本、也照样能用）', () => {
-    expect(panelBadgeKey(capability('outdated'))).toBe('panels.dep.depsNewer');
-  });
-
-  it('★ 插件缺命令：那是模块真的会不好使，仍然算「需要更新」', () => {
-    const broken = {
-      ...capability('outdated'),
-      needs: [
-        {
-          id: 'extension:demo',
-          kind: 'extension' as const,
-          name: 'demo',
-          status: 'outdated' as const,
-          detail: '假探测',
-          missing: ['run'],
-        },
-      ],
-    };
-
-    expect(panelBadgeKey(broken)).toBe('panels.dep.outdated');
   });
 });
 
@@ -234,7 +220,7 @@ describe('selectBoardModules', () => {
 
   it('★ 配置里开着、但**没装好** → 不画（口径：没装 = 不能用，ADR-0016）', () => {
     expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(capability('missing')))).toEqual([]);
-    expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(capability('outdated')))).toEqual([]);
+    expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(outdatedMissingCommand()))).toEqual([]);
     expect(selectBoardModules([{ id: 'issues', shown: true }], byId, map(capability('ok', { released: true })))).toEqual([]);
   });
 
@@ -282,48 +268,50 @@ describe('aggregateSummaries（头部两个字段：套件之间不许互相影�
   });
 });
 
-describe('selectPanelUnits', () => {
-  const kill = (status: string): CapabilityMap => map(capability(status));
+describe('selectPanelRows 的 usable（这一行还能不能用）', () => {
+  const rowsOf = (units: readonly { id: string; shown: boolean }[], capabilities: CapabilityMap | null) =>
+    selectPanelRows(
+      units.map(
+        (unit): PanelUnit => ({
+          id: unit.id,
+          titleKey: `${unit.id}.title`,
+          shown: unit.shown,
+          source: 'user',
+          hasCard: true,
+        }),
+      ),
+      [],
+      capabilities,
+    );
 
-  it('★ 已启用但**没装好** → 也不列（口径：没装 = 不能用，配置里也不该出现）', () => {
-    expect(selectPanelUnits([{ id: 'issues', shown: true }], kill('missing'))).toEqual([]);
-    expect(selectPanelUnits([{ id: 'issues', shown: true }], kill('outdated'))).toEqual([]);
+  it('★ 用不了也照样列出来，只是 usable: false（原因归模块市场，行不消失）', () => {
+    expect(rowsOf([{ id: 'issues', shown: true }], map(capability('missing'))).map((row) => row.usable)).toEqual([
+      false,
+    ]);
   });
 
-  it('没启用且**明确未装** → 不列（卸载后模块就该消失，而不是留一行点不动的）', () => {
-    expect(selectPanelUnits([{ id: 'issues', shown: false }], kill('missing'))).toEqual([]);
-  });
-
-  it('没启用但装好了 → 列（用户可以把它打开）', () => {
-    const rows = selectPanelUnits([{ id: 'issues', shown: false }], kill('ok'));
-
-    expect(rows.map((row) => row.id)).toEqual(['issues']);
-  });
-
-  it('卸载过（released）→ 不列（与"机器上没有"同一处境）', () => {
-    expect(selectPanelUnits([{ id: 'issues', shown: true }], kill('unchecked'))).toHaveLength(1);
+  it('★ 缺插件 / 插件缺命令 / 卸载过：都是 usable: false', () => {
+    expect(rowsOf([{ id: 'issues', shown: true }], map(capability('missing')))[0]?.usable).toBe(false);
+    expect(rowsOf([{ id: 'issues', shown: true }], { issues: outdatedMissingCommand() })[0]?.usable).toBe(false);
     expect(
-      selectPanelUnits([{ id: 'issues', shown: true }], { issues: capability('ok', { released: true }) }),
-    ).toEqual([]);
+      rowsOf([{ id: 'issues', shown: true }], map(capability('ok', { released: true })))[0]?.usable,
+    ).toBe(false);
   });
 
-  it('探测**没有结论**时不隐藏（还没读到 / 探不动都不是"未装"）', () => {
-    const units = [{ id: 'issues', shown: false }];
-
-    expect(selectPanelUnits(units, null)).toHaveLength(1);
-    expect(selectPanelUnits(units, {})).toHaveLength(1);
-    expect(selectPanelUnits(units, kill('unchecked'))).toHaveLength(1);
+  it('★ 只是依赖有新版本 / 探测没有结论：usable: true', () => {
+    expect(rowsOf([{ id: 'issues', shown: true }], map(capability('outdated')))[0]?.usable).toBe(true);
+    expect(rowsOf([{ id: 'issues', shown: true }], null)[0]?.usable).toBe(true);
+    expect(rowsOf([{ id: 'issues', shown: true }], {})[0]?.usable).toBe(true);
+    expect(rowsOf([{ id: 'issues', shown: true }], map(capability('unchecked')))[0]?.usable).toBe(true);
   });
 
-  it('保持入参顺序与类型（调用方还要用 titleKey）', () => {
-    const rows = selectPanelUnits(
-      [
-        { id: 'ci', shown: true, titleKey: 'ci.title' },
-        { id: 'issues', shown: true, titleKey: 'issues.title' },
-      ],
+  it('插件行不带 usable（插件有自己的状态）', () => {
+    const rows = selectPanelRows(
+      [],
+      [{ id: 'plugin:x', pkg: 'x', title: 'x', shown: true, source: 'user' }],
       null,
     );
 
-    expect(rows.map((row) => row.titleKey)).toEqual(['ci.title', 'issues.title']);
+    expect(rows.map((row) => [row.id, row.usable])).toEqual([['plugin:x', undefined]]);
   });
 });

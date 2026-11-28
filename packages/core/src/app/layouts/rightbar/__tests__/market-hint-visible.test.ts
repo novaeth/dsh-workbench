@@ -173,6 +173,22 @@ describe('左栏入口那枚标签：四档（工作台异常 / 模块异常 / �
     ).toEqual(WORKBENCH_PROBLEM);
   });
 
+  it('★ 两个以上不可用 → 红色徽标带数量', () => {
+    const hint = marketHintOf({
+      manifests: [MANIFEST, OTHER],
+      capabilities: {
+        hello: { unit: 'hello', status: 'failed', needs: [] },
+        other: { unit: 'other', status: 'failed', needs: [] },
+      },
+      modules: [],
+    });
+    expect(hint).toEqual({
+      labelKey: 'panels.market.hasProblemCount',
+      tone: 'danger',
+      params: { count: 2 },
+    });
+  });
+
   it('★ 工作台和模块同时异常 → 徽标先说「工作台异常」，模块那条留在名字里', () => {
     expect(
       marketHintOf({
@@ -509,6 +525,24 @@ const ERROR_CASES = {
     modules: [],
     plugins: [{ pkg: 'opencli-plugin-x', name: 'x', broken: true }],
   }),
+  'needs-update': () => ({
+    manifests: [MANIFEST],
+    capabilities: {
+      hello: {
+        unit: 'hello',
+        status: 'outdated',
+        needs: [
+          { id: 'need-1', kind: 'extension', name: 'hello', status: 'outdated', detail: '', missing: ['run'] },
+        ],
+      },
+    },
+    modules: [],
+  }),
+  unsupported: () => ({
+    manifests: [MANIFEST],
+    capabilities: { hello: { unit: 'hello', status: 'unsupported', needs: [] } },
+    modules: [],
+  }),
 } satisfies Partial<Record<MarketState, () => MarketHintInput>>;
 
 const RESTART_CASES = {
@@ -529,6 +563,8 @@ const RESTART_CASES = {
 const ERROR_BUCKET: Partial<Record<MarketState, string>> = {
   unusable: PROBLEM.labelKey,
   broken: PROBLEM.labelKey,
+  'needs-update': PROBLEM.labelKey,
+  unsupported: PROBLEM.labelKey,
 };
 
 describe('状态点与入口标签的对应', () => {

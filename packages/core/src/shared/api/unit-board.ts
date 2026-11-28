@@ -3,7 +3,12 @@ import type { ApiError, CapabilityPayload, GateMode, ModuleBlocker, UnitBlockers
 export function gateOf(capability: CapabilityPayload | null, mode: GateMode): UnitGate {
   if (mode === 'none') return { gated: true };
   if (capability === null) return { gated: true };
-  return { gated: capability.status === 'ok' || capability.status === 'unchecked' };
+  return {
+    gated:
+      capability.status === 'ok' ||
+      capability.status === 'unchecked' ||
+      capability.status === 'degraded',
+  };
 }
 
 export function splitBlocker(candidates: readonly (ModuleBlocker | undefined)[]): UnitBlockers {

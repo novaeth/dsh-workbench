@@ -34,6 +34,7 @@ export function toBoardModule(
   manifest: UnitManifest,
   viewOf?: BoardViewOf,
 ): BoardModule | undefined {
+  if (manifest.card === null) return undefined;
   let view = face.view;
   if (view !== undefined) {
     const problems = cardViewProblemsOf(view);

@@ -202,7 +202,23 @@ export function marketActOf(options: MarketActOptions): MarketAct {
               ...(next.latest === undefined ? {} : { latest: next.latest }),
             }),
           };
+    const depRefresh =
+      typeof value === 'object' && value !== null && 'depRefresh' in value
+        ? (value as { depRefresh?: { state: string; reason: string } }).depRefresh
+        : undefined;
     changed({ force: true });
+    if (depRefresh !== undefined) {
+      seats.setPending(null);
+      seats.setHeld(undefined);
+      seats.setFailed({
+        id,
+        action,
+        retry: 'update-dependency',
+        message: t('panels.market.depRefreshFailed'),
+        detail: depRefresh.reason,
+      });
+      return;
+    }
     if (failure !== undefined) {
       seats.setPending(null);
       seats.setHeld(undefined);

@@ -89,6 +89,7 @@ export * from './i18n/runtime-terms.js';
 export * from './i18n/settings.js';
 export * from './i18n/zh.js';
 export * from './lib/blocker-action.js';
+export * from './lib/market-status.js';
 export * from './lib/board-fact.js';
 export * from './lib/bundle-requirements.js';
 export * from './lib/busy.js';

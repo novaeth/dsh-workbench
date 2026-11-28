@@ -127,10 +127,10 @@ describe('createClientUnitRegistry', () => {
     expect(registry.declared()).toEqual([]);
   });
 
-  it('★ 没有卡片的模块（清单 card: null）：面照挂、花名册里有它，但看板上不出现、也不算拒因', () => {
+  it('★ 没有卡片的模块（清单 card: null）：面给了卡也不上板 —— 清单是唯一真相', () => {
     const registry = createClientUnitRegistry();
     registry.setManifests([{ ...manifest('delivery'), card: null }, manifest('inventory')]);
-    const off = registry.register({ unit: 'delivery' });
+    const off = registry.register(face('delivery'));
     registry.register(face('inventory'));
 
     expect(registry.refusals()).toEqual([]);

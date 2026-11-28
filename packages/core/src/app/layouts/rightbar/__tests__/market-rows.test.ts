@@ -114,7 +114,8 @@ describe('marketRows', () => {
     })[0];
 
     expect(row).toMatchObject({
-      state: 'outdated',
+      state: 'installed',
+      noticeKey: 'panels.market.notice.newVersionBlocked',
       hint: { key: 'panels.market.updateNeedsWorkbench' },
       moduleUpdate: { installed: '1.0.0', latest: '2.0.0', blocked },
     });
@@ -153,13 +154,25 @@ describe('marketRows', () => {
     expect(row?.canInstall).toBe(false);
   });
 
-  it('★ 缺必需命令 → 状态就是「要更新」，这时才给「更新」', () => {
+  it('★ 缺必需命令 → 状态是「需要更新」，这时才给「更新」', () => {
     const row = marketRows([unit('issues')], outdated())[0];
 
-    expect(row?.state).toBe('outdated');
-    expect(MARKET_STATE_KEY.outdated).not.toBe(MARKET_STATE_KEY.installed);
+    expect(row?.state).toBe('needs-update');
+    expect(MARKET_STATE_KEY['needs-update']).toBe('panels.market.needsUpdate');
     expect(row?.canUpdate).toBe(true);
     expect(row?.canInstall).toBe(false);
+  });
+
+  it('★ 缺命令、依赖又确实有新版本：状态「需要更新」后面跟一句「依赖有新版本」', () => {
+    const row = marketRows(
+      [unit('issues')],
+      capsOf('issues', 'outdated', [
+        needStateOf(DEMO, 'outdated', { missing: ['run'], installed: '1.0.24', latest: '1.0.27' }),
+      ]),
+    )[0];
+
+    expect(row?.state).toBe('needs-update');
+    expect(row?.staleDeps).toBe(1);
   });
 
   it('★ 命令都齐、但**源上有新版本** → 模块行**不变黄**（升级归共用依赖行）', () => {
@@ -398,7 +411,7 @@ describe('marketHasUpdates', () => {
   it('★ 有要更新的行 → 亮（模块缺命令；或一份**共用依赖**有新版本）', () => {
     const manifests = [unit('issues')];
 
-    expect(marketHasUpdates(marketRows(manifests, outdated()))).toBe(true);
+    expect(marketHasUpdates(marketRows(manifests, outdated()))).toBe(false);
     expect(marketHasUpdates(marketRows(manifests, newer))).toBe(true);
     expect(marketHasUpdates([], sharedRows(manifests, newer))).toBe(true);
   });
@@ -413,7 +426,7 @@ describe('marketHasUpdates', () => {
 
   it('★ 动作之后重探的那一份 → 入口那颗标签就该灭', () => {
     const manifests = [unit('issues')];
-    expect(marketHasUpdates(marketRows(manifests, outdated()))).toBe(true);
+    expect(marketHasUpdates(marketRows(manifests, newer))).toBe(true);
     expect(marketHasUpdates(marketRows(manifests, installed()))).toBe(false);
   });
 

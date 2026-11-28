@@ -234,10 +234,12 @@ describe('共用依赖那颗点：跟模块行同一口径', () => {
     expect(SHARED_DOT.checking).toBe('ongoing');
   });
 
-  it('★ 两边不会各说各话：同名的处境取同一颗点', () => {
-    for (const state of ['installed', 'outdated', 'missing', 'unchecked'] as const) {
+  it('★ 模块行与依赖行在「装了 / 没装 / 不知道」三处同色；「有新版本」不同色是故意的', () => {
+    for (const state of ['installed', 'missing', 'unchecked'] as const) {
       expect(SHARED_DOT[state], state).toBe(MARKET_DOT[state]);
     }
+    expect(MARKET_DOT.outdated).toBe('done');
+    expect(SHARED_DOT.outdated).toBe('warning');
   });
 });
 

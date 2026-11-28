@@ -248,7 +248,8 @@
       "packages/adapter-probe/src/preflight/__tests__/preflight.test.ts",
       "packages/adapter-probe/src/install/__tests__/install-smoke.test.ts",
       "packages/adapter-runtime/src/cli/__tests__/opencli-runtime.test.ts",
-      "packages/adapter-runtime/src/cli/__tests__/opencli.test.ts"
+      "packages/adapter-runtime/src/cli/__tests__/opencli.test.ts",
+      "packages/core/src/modules/panels/model/__tests__/diag-tool.test.ts"
     ]
   },
   "exempt": {

@@ -4,6 +4,7 @@ export function isOnMachine(state: MarketState): boolean {
   return (
     state === 'installed' ||
     state === 'outdated' ||
+    state === 'needs-update' ||
     state === 'older-on-disk' ||
     state === 'pending-restart' ||
     state === 'inactive' ||

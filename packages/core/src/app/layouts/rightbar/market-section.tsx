@@ -103,10 +103,10 @@ export function MarketLineStatus({
         <StateDot state={marketDotOf(row)} size={9} />
       )}
       <span className={styles.marketStateText}>{stateText}</span>
-      {row.staleDeps === undefined || row.moduleUpdate !== undefined ? null : (
+      {row.noticeKey === undefined ? null : (
         <>
           <span className={styles.marketSep} aria-hidden="true">·</span>
-          <span className={styles.marketReason}>{t('panels.market.depsHaveUpdate')}</span>
+          <span className={styles.marketReason}>{t(row.noticeKey)}</span>
         </>
       )}
       {row.hint === undefined ? null : (
@@ -200,6 +200,7 @@ export function MarketRowControls({
   boardBusy,
   onRequest,
   onDefault,
+  compact = false,
 }: {
   readonly t: Translate;
   readonly row: MarketRow;
@@ -207,10 +208,12 @@ export function MarketRowControls({
   readonly boardBusy?: boolean | undefined;
   readonly onRequest: (action: MarketRowAction) => void;
   readonly onDefault?: ((next: boolean) => void) | undefined;
+  readonly compact?: boolean | undefined;
 }) {
   const running = pending !== null && pending.id === row.id ? pending : null;
   const locked = pending !== null;
-  const actions = marketActions(row);
+  const allActions = marketActions(row);
+  const actions = compact ? allActions.slice(0, 1) : allActions;
   const switchLocked = marketSwitchLocked(row);
   const depsLocked = row.state === 'missing' && row.version?.installed !== undefined;
   const [migrationOpen, setMigrationOpen] = useState(false);
@@ -381,6 +384,7 @@ function MarketLine({
           boardBusy={boardBusy}
           onDefault={(next) => onDefault?.(next)}
           onRequest={(action) => onAct(action)}
+          compact
         />
       </div>
 

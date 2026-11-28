@@ -30,6 +30,7 @@ export function installedPluginRows(
       label: name,
       plugin: true,
       state: outdated ? 'outdated' : plugin.broken === true ? 'broken' : 'installed',
+      ...(plugin.broken === true ? { stateKey: 'panels.market.pluginBrokenShort' } : {}),
       canInstall: false,
       canUpdate: outdated,
       canUninstall: true,

@@ -12,6 +12,7 @@ import { Button, RiskConfirmation } from '@deepseek-ai/dsh-client-ui-primitives'
 import { panelDropTarget, rowAtPoint, selectPanelRows, type PanelRow } from './board-selection';
 import { useVisibleBusy } from '@/shared/hooks/use-visible-busy';
 import { PanelGroupRows } from './PanelGroupRows';
+import { UnusableMark } from './UnusableMark';
 import { PanelRowControls } from './PanelRowControls';
 import { useBoardSettle, panelBoardSignature } from './panel-write';
 import { useDragListeners } from './use-drag-listeners';
@@ -40,11 +41,19 @@ function gripClass(drag: DragState | null): string {
   return `${styles.grip} ${drag.over === null ? styles.gripBlocked : styles.gripDragging}`;
 }
 
-function RowLabel({ t, row }: { readonly t: Translate; readonly row: PanelRow }) {
+function RowLabel({
+  t,
+  row,
+  onOpenMarket,
+}: {
+  readonly t: Translate;
+  readonly row: PanelRow;
+  readonly onOpenMarket: () => void;
+}) {
   return (
     <span className={styles.label}>
       <span className={styles.name}>{t(row.titleKey ?? row.id)}</span>
-      {row.badgeKey === undefined ? null : <span className={styles.dep}>{t(row.badgeKey)}</span>}
+      {row.usable === false ? <UnusableMark t={t} onOpenMarket={onOpenMarket} /> : null}
     </span>
   );
 }
@@ -65,6 +74,7 @@ function PanelRowItem({
   tipEpoch,
   busy,
   onWrite,
+  onOpenMarket,
 }: {
   readonly t: Translate;
   readonly row: PanelRow;
@@ -74,6 +84,7 @@ function PanelRowItem({
   readonly tipEpoch: number;
   readonly busy: boolean;
   readonly onWrite: (body: Record<string, unknown>) => void;
+  readonly onOpenMarket: () => void;
 }) {
   return (
     <li className={rowClass(row, index, drag)}>
@@ -95,7 +106,7 @@ function PanelRowItem({
       ) : (
         <span aria-hidden="true" />
       )}
-      <RowLabel t={t} row={row} />
+      <RowLabel t={t} row={row} onOpenMarket={onOpenMarket} />
       <PanelRowControls
         t={t}
         unit={row}
@@ -278,6 +289,7 @@ export function ModulesPage({
             tipEpoch={tipEpoch}
             busy={busy}
             onWrite={writeRow}
+            onOpenMarket={onOpenMarket}
           />
         ))}
         </ul>
@@ -290,6 +302,7 @@ export function ModulesPage({
         kind="background"
         busy={busy}
         onWrite={writeRow}
+        onOpenMarket={onOpenMarket}
       />
 
       {own ? (

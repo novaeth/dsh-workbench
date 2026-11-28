@@ -3,6 +3,14 @@ import type { MarketInstalledModule } from '@/kernel/contract/market-index';
 import type { InstallFailure } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 
+export type SharedState =
+  | 'checking'
+  | 'installed'
+  | 'outdated'
+  | 'unsatisfied'
+  | 'missing'
+  | 'unchecked';
+
 export type MarketProblem =
   | { readonly kind: 'startup'; readonly detail?: string }
   | { readonly kind: 'workbench-broken'; readonly command?: string }
@@ -42,6 +50,7 @@ export type MarketState =
   | 'broken'
   | 'unsupported'
   | 'outdated'
+  | 'needs-update'
   | 'older-on-disk'
   | 'pending-restart'
   | 'pending-followup'
@@ -118,6 +127,7 @@ export interface MarketRow {
   readonly titleKey: string;
   readonly label?: string;
   readonly state: MarketState;
+  readonly noticeKey?: string;
   readonly canInstall: boolean;
   readonly canUpdate: boolean;
   readonly canUninstall: boolean;

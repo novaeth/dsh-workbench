@@ -183,6 +183,24 @@ describe('更新跑完那一格：解锁挂在读数上，不是挂到写响应�
     expect(hold).toContain('pending.until !== undefined || pending.readBack === true');
   });
 
+  it('★ 重装：探测还说失败就继续等，不再一装完就收', () => {
+    const pending: Pending = {
+      id: 'broken',
+      action: 'install-version',
+      row: row({ id: 'broken', state: 'broken' }),
+    };
+    const broken = { broken: { unit: 'broken', status: 'failed' as const, needs: [] } };
+    const fixed = { broken: { unit: 'broken', status: 'ok' as const, needs: [] } };
+
+    expect(pendingLanded(pending, {}, broken, '0.1.0')).toBe(false);
+    expect(pendingLanded(pending, {}, fixed, '0.1.0')).toBe(true);
+  });
+
+  it('★ 普通更新走 install-version 时不受重装规则影响，按版本追平就收', () => {
+    const pending: Pending = { id: 'delivery', action: 'install-version', row: row({ state: 'installed' }) };
+    expect(pendingLanded(pending, { delivery: { installed: '0.10.0', latest: '0.10.0' } }, {}, '0.9.0')).toBe(true);
+  });
+
   it('★ 那一笔的"追上了没有"：读数还没动就挂着，读数动了/追平就放行', () => {
     const updates = { delivery: { installed: '0.9.0', latest: '0.10.0' } };
     const fresh = { delivery: { installed: '0.10.0', latest: '0.10.0' } };

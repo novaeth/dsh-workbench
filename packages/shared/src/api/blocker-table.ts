@@ -256,6 +256,7 @@ export function blockerOfCapability(
   ask?: BlockerAsk,
 ): ModuleBlocker | undefined {
   if (capability.status === 'ok') return undefined;
+  if (capability.status === 'degraded') return undefined;
 
   const problem = capability.needs.find((need) => need.status !== 'ok');
   const fix = problem?.provision === 'ready' ? 'install' : undefined;
@@ -296,8 +297,8 @@ export function blockerOfCapability(
     });
   }
 
-  if (capability.status === 'unsupported' || capability.status === 'degraded') {
-    const notice = capability.status === 'degraded';
+  if (capability.status === 'unsupported') {
+    const notice = false;
     return cardBlocker({
       id: notice ? 'unit-degraded' : 'unit-unsupported',
       severity: notice ? 'notice' : 'block',

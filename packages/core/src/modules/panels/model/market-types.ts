@@ -49,6 +49,7 @@ export interface BundleInstallOutcome {
   readonly change: BundleChange;
   readonly module: InstalledModule;
   readonly supply: BundleSupply;
+  readonly depRefresh?: { readonly state: 'failed'; readonly reason: string } | undefined;
   readonly plugin?: BundleInstalledPlugin;
   readonly restored?: string;
   readonly remedy?: { readonly command: string };

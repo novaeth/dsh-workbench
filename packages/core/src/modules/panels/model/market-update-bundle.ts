@@ -229,7 +229,14 @@ export async function updateModuleBundle(
       ...(swapVersion === '' ? {} : { version: swapVersion }),
     };
   }
-  await deps.refreshSupply(unit).catch(() => undefined);
+  let depRefresh: { state: 'failed'; reason: string } | undefined;
+  try {
+    await deps.refreshSupply(unit);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    depRefresh = { state: 'failed', reason };
+    deps.logger?.warn?.(`[dsh-workbench] 依赖刷新失败：${reason}`);
+  }
   const remedy = stillStuck(change, after, before)
     ? remedyOf(deps, change, before, after.kind === 'module' ? after.version : undefined, spec)
     : undefined;
@@ -238,6 +245,7 @@ export async function updateModuleBundle(
     change,
     module: after,
     ...(restoredVersion === undefined ? {} : { restored: restoredVersion }),
+    ...(depRefresh === undefined ? {} : { depRefresh }),
     ...(remedy === undefined ? {} : { remedy }),
   };
 }

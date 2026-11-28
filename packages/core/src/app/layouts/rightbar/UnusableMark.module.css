@@ -1,0 +1,8 @@
+.mark {
+  flex: none;
+  width: var(--wb-len-20);
+  height: var(--wb-len-20);
+  padding: 0;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-state-error-primary);
+}

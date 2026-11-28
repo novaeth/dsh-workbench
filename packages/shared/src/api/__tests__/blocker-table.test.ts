@@ -200,7 +200,7 @@ describe('blockerOfCapability', () => {
     expect(blocker?.actions.map((action) => action.kind)).toEqual(['retry']);
   });
 
-  it('★ 可选的没装（required: false）→ notice，不挡卡片', () => {
+  it('★ 可选的没装（required: false）→ 什么都不说，不打扰用户', () => {
     const blocker = blockerOfCapability(
       capability({
         status: 'degraded',
@@ -209,9 +209,7 @@ describe('blockerOfCapability', () => {
       t,
     );
 
-    expect(blocker?.id).toBe('unit-degraded');
-    expect(blocker?.severity).toBe('notice');
-    expect(blocker?.detail).toContain('gitops');
+    expect(blocker).toBeUndefined();
   });
 
   it('★ 缺二进制命令 → 标题按 kind 出（不是"缺插件"），并给复制命令', () => {

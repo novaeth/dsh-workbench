@@ -16,11 +16,10 @@ import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 import { Breadcrumbs, type StepTitleKeyOf } from './Breadcrumbs';
 import { publishBoardProbe, BOARD_PROBE_UNKNOWN } from './board-fact';
 import { BoardEmpty } from './BoardEmpty';
-import { boardEmptyVisible } from './board-plan';
 import { BoardReadFailed } from './BoardReadFailed';
 import { PanelModules } from './PanelModules';
 import { aggregateSummaries, selectBoardModules } from './board-selection';
-import { planBoard, type BoardPlan } from './board-plan';
+import { boardCountsOf, boardStateOf, type BoardState } from './board-state';
 import { BoardGrid, ModuleHost, workspacePathOf } from './BoardGrid';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarState } from './store';
@@ -167,7 +166,7 @@ function PanelHeader({
 
 function BoardContent({
   top,
-  plan,
+  view,
   world,
   board,
   panelWidth,
@@ -179,9 +178,7 @@ function BoardContent({
   onOpenModules,
   onCardFailure,
   buildModule,
-  readFailed,
   manifestsFailed,
-  manifestsSettled,
   readDetail,
   readCode,
   readStale,
@@ -189,7 +186,7 @@ function BoardContent({
   t,
 }: {
   top: PanelStep;
-  plan: BoardPlan;
+  view: BoardState;
   world: SuiteWorld;
   board: BoardRegistry;
   panelWidth: number;
@@ -201,9 +198,7 @@ function BoardContent({
   onOpenModules: () => void;
   onCardFailure: (unit: string, reason: string) => void;
   buildModule: (prompt?: string) => void;
-  readFailed: boolean;
   manifestsFailed: boolean;
-  manifestsSettled: boolean;
   readDetail: string | null;
   readCode?: string | null | undefined;
   readStale?: boolean | undefined;
@@ -244,8 +239,11 @@ function BoardContent({
 
   return (
     <>
-      {plan.reading ? <ReadingState t={t} textKey="panels.reading" /> : null}
-      {readFailed ? (
+      {view.kind === 'reading-config' ? <ReadingState t={t} textKey="panels.reading" /> : null}
+      {view.kind === 'reading-manifests' ? (
+        <ReadingState t={t} textKey="panels.readingManifests" />
+      ) : null}
+      {view.kind === 'read-failed' ? (
         <div className={styles.boardReadFailedSeat}>
           <BoardReadFailed
             t={t}
@@ -256,34 +254,36 @@ function BoardContent({
           />
         </div>
       ) : null}
-      {!readFailed && !plan.reading && !manifestsSettled ? (
-        <ReadingState t={t} textKey="panels.readingManifests" />
-      ) : null}
-      {readStale === true ? (
-        <p className="wb-panelStale" role="note">
-          {t('panels.staleNote')}
-        </p>
-      ) : null}
-      {boardEmptyVisible(plan, readFailed) && manifestsSettled ? (
+      {view.kind === 'empty' ? (
         <BoardEmpty
           t={t}
+          variant={view.variant}
           onBuildModule={buildModuleWithPrompt}
           onOpenModules={onOpenModules}
           onOpenMarket={onOpenMarket}
         />
       ) : null}
-      <BoardGrid
-        entries={plan.modules}
-        panelWidth={panelWidth}
-        world={world}
-        panelToken={panelToken}
-        onPanelRefresh={onPanelRefresh}
-        onNavigate={onNavigate}
-        onOpenMarket={onOpenMarket}
-        onSummary={onSummary}
-        onCardFailure={onCardFailure}
-        t={t}
-      />
+      {view.kind === 'cards' ? (
+        <>
+          {readStale === true ? (
+            <p className="wb-panelStale" role="note">
+              {t('panels.staleNote')}
+            </p>
+          ) : null}
+          <BoardGrid
+            entries={view.modules}
+            panelWidth={panelWidth}
+            world={world}
+            panelToken={panelToken}
+            onPanelRefresh={onPanelRefresh}
+            onNavigate={onNavigate}
+            onOpenMarket={onOpenMarket}
+            onSummary={onSummary}
+            onCardFailure={onCardFailure}
+            t={t}
+          />
+        </>
+      ) : null}
     </>
   );
 }
@@ -299,13 +299,14 @@ export function Rightbar(props: RightbarProps) {
   const asideRef = useRef<HTMLElement | null>(null);
 
   const visibleModules = selectBoardModules(enabledUnits, (id) => modules.byId(id), capabilities);
-  const plan = planBoard({
-    modules: visibleModules,
+  const view = boardStateOf({
     configRead: panelBoard !== null,
-    configUnits: enabledUnits?.length ?? 0,
     configFailed: panelRead.failed,
+    manifestsFailed: units.manifestReadFailure() !== null,
+    manifestsSettled: units.manifestsSettled(),
+    modules: visibleModules,
+    counts: boardCountsOf(enabledUnits),
   });
-
 
   const world = createSuiteWorld({
     workspaces,
@@ -325,12 +326,13 @@ export function Rightbar(props: RightbarProps) {
   useEffect(() => {
     setPanelWorkspace(boardWorkspace);
   }, [boardWorkspace]);
+  const shownModules = view.kind === 'cards' ? view.modules : [];
   const summary = aggregateSummaries(
-    plan.modules
+    shownModules
       .map((entry) => summaries[entry.module.id])
       .filter((item): item is ModuleSummary => item !== undefined),
   );
-  const feedEnabled = plan.modules.length > 0 || plan.reading;
+  const feedEnabled = shownModules.length > 0 || view.kind === 'reading-config';
 
   const shown = state.expanded;
   useLayoutEffect(() => {
@@ -408,7 +410,7 @@ export function Rightbar(props: RightbarProps) {
       <div className="wb-panelBody">
         <BoardContent
           top={top}
-          plan={plan}
+          view={view}
           world={world}
           board={modules}
           panelWidth={panelPixels}
@@ -420,12 +422,10 @@ export function Rightbar(props: RightbarProps) {
           onOpenModules={() => setModulesOpen(true)}
           onCardFailure={onCardFailure}
           buildModule={props.buildModule}
-          readFailed={plan.readFailed || units.manifestReadFailure() !== null}
           manifestsFailed={units.manifestReadFailure() !== null}
-          manifestsSettled={units.manifestsSettled()}
           readDetail={units.manifestReadFailure() ?? panelRead.detail}
           readCode={panelRead.code}
-          readStale={panelRead.stale}
+          readStale={panelRead.stale || units.manifestReadFailure() !== null}
           onRetryRead={retryBoardRead}
           t={props.t}
         />
