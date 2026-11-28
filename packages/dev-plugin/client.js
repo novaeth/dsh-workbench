@@ -17,6 +17,8 @@ window.__ModuleLoader__.load({
       ['fixture-crash', '崩溃的卡片'],
       ['fixture-kit', '示例模块'],
       ['fixture-eight', '第八个模块'],
+      ['fixture-ghost', '界面没挂上的模块'],
+      ['fixture-refused', '被拒的模块', true],
     ];
 
     var cardKit;
@@ -57,11 +59,13 @@ window.__ModuleLoader__.load({
       var face = {
         unit: id,
         card:
-          id === 'fixture-crash'
-            ? function () {
-                throw new Error('夹具：这张卡片故意渲染失败（看一张卡片崩溃不带走面板）');
-              }
-            : cardOf(id, title, id === 'fixture-board'),
+          id === 'fixture-ghost' || id === 'fixture-plain'
+            ? undefined
+            : id === 'fixture-crash'
+              ? function () {
+                  throw new Error('夹具：这张卡片故意渲染失败（看一张卡片崩溃不带走面板）');
+                }
+              : cardOf(id, title, id === 'fixture-board'),
         messages: {
           zh: Object.fromEntries([[id + '.title', title], [id + '.detail', '看板详情']]),
           en: Object.fromEntries([[id + '.title', title], [id + '.detail', 'Board detail']]),
@@ -78,14 +82,36 @@ window.__ModuleLoader__.load({
       ctx.inject(['workbenchUnits'], function (sub) {
         var units = sub.get('workbenchUnits');
         if (units === undefined || typeof units.registerUnit !== 'function') return;
-        var offs = SAMPLE.map(function (pair) {
-          return units.registerUnit(faceOf(pair[0], pair[1]));
+        var offs = [];
+        function register(pairs) {
+          pairs.forEach(function (pair) {
+            offs.push(units.registerUnit(faceOf(pair[0], pair[1])));
+          });
+        }
+        function declaredUnits() {
+          return fetch('/workbench/api/unit-manifests')
+            .then(function (response) { return response.json(); })
+            .then(function (payload) {
+              var known = {};
+              if (payload && payload.ok === true) {
+                (payload.manifests || []).forEach(function (manifest) { known[manifest.id] = true; });
+                (payload.refusals || []).forEach(function (row) { known[row.unit] = true; });
+              }
+              return known;
+            })
+            .catch(function () { return {}; });
+        }
+        declaredUnits().then(function (known) {
+          register(SAMPLE.filter(function (pair) {
+            return pair[2] === true || known[pair[0]] === true;
+          }));
         });
         sub.effect(function () {
           return function () {
             offs.forEach(function (off) {
               if (typeof off === 'function') off();
             });
+            offs = [];
           };
         }, 'dev-fixtures: 注册样本单元');
       });
