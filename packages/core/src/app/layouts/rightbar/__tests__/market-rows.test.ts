@@ -163,7 +163,7 @@ describe('marketRows', () => {
     expect(row?.canInstall).toBe(false);
   });
 
-  it('★ 缺命令、依赖又确实有新版本：状态「需要更新」后面跟一句「依赖有新版本」', () => {
+  it('★ 缺命令、依赖也有新版本：副注仍说「缺命令」，不让依赖那句抢主句', () => {
     const row = marketRows(
       [unit('issues')],
       capsOf('issues', 'outdated', [
@@ -172,6 +172,8 @@ describe('marketRows', () => {
     )[0];
 
     expect(row?.state).toBe('needs-update');
+    expect(MARKET_STATE_KEY[row!.state]).toBe('panels.market.needsUpdate');
+    expect(row?.noticeKey).toBe('panels.market.notice.missingCommand');
     expect(row?.staleDeps).toBe(1);
   });
 
