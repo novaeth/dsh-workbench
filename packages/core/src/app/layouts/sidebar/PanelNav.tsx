@@ -52,7 +52,7 @@ export function PanelRow({
       {wide ? <span className="wb-panelTitle">{label}</span> : null}
       {hint === null || !wide ? null : (
         <Tag tone={hint.tone} className="wb-panelTag">
-          {t(hint.labelKey)}
+          {t(hint.labelKey, hint.params ?? {})}
         </Tag>
       )}
     </button>

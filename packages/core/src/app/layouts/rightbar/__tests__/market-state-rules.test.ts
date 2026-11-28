@@ -160,7 +160,7 @@ describe('本机那份（link: 装的，含 DIY 工坊造的）', () => {
     expect(fromRegistry?.local).toBeUndefined();
   });
 
-  it('★ 「装了但用不上」那一行（本机那份 + 声明坏了）也不给「更新」，只剩卸载', () => {
+  it('★ 「装了但用不上」那一行（本机那份 + 声明坏了）不给「更新」，给「重新安装」与卸载', () => {
     const rows = installedRows(
       [
         {
@@ -180,19 +180,19 @@ describe('本机那份（link: 装的，含 DIY 工坊造的）', () => {
     expect(rows[0]?.moduleUpdate).toBeUndefined();
     expect(rows[0]?.local).toBe(true);
     expect(rows[0]?.version).toEqual({ installed: '0.1.0' });
-    expect(marketActions(rows[0] as never)).toEqual(['remove-bundle']);
+    expect(marketActions(rows[0] as never)).toEqual(['install-version', 'remove-bundle']);
   });
 });
 
 describe('为什么该更新：一句话 + 底下说清缘由', () => {
-  it('★ 缺必需命令 → 状态就是「有新版本」，行上不点名缺哪几条（名字是内部细节，留给详情与 agent）', () => {
+  it('★ 缺必需命令 → 状态是「需要更新」，行上不点名缺哪几条（名字是内部细节，留给详情与 agent）', () => {
     const row = marketRows(
       [unit('issues', 'demo')],
       capability('issues', 'outdated', { missing: ['x', 'y'] }),
     )[0];
 
-    expect(row?.state).toBe('outdated');
-    expect(MARKET_STATE_KEY.outdated).toBe('panels.market.moduleOutdated');
+    expect(row?.state).toBe('needs-update');
+    expect(MARKET_STATE_KEY['needs-update']).toBe('panels.market.needsUpdate');
     expect(row?.note).toBeUndefined();
   });
 
@@ -221,7 +221,8 @@ describe('为什么该更新：一句话 + 底下说清缘由', () => {
       { issues: { installed: '0.1.2', latest: '0.2.0' } },
     )[0];
 
-    expect(row?.state).toBe('outdated');
+    expect(row?.state).toBe('installed');
+    expect(row?.noticeKey).toBe('panels.market.moduleOutdated');
     expect(row?.note).toBeUndefined();
     expect(row?.version).toEqual({ installed: '0.1.2', latest: '0.2.0' });
   });
@@ -311,8 +312,36 @@ describe('段落：装了但市场还没认识它的，也在「已安装模块�
   });
 });
 
+describe('可选依赖没装：不打扰', () => {
+  it('★ 可选依赖没装 → 行上仍是「已安装」，没有副注、没有依赖角标', () => {
+    const row = marketRows(
+      [unit('issues', 'demo')],
+      {
+        issues: {
+          unit: 'issues',
+          status: 'degraded',
+          detail: '可选依赖没装',
+          needs: [
+            {
+              id: 'need-1',
+              kind: 'bin',
+              name: 'gitops',
+              status: 'missing',
+              detail: '这台机器上找不到 gitops',
+            },
+          ],
+        },
+      },
+    )[0];
+
+    expect(row?.state).toBe('installed');
+    expect(row?.noticeKey).toBeUndefined();
+    expect(row?.staleDeps).toBeUndefined();
+  });
+});
+
 describe('运行时与插件版本不一致：单独一档，不冒充损坏', () => {
-  it('★ unsupported → 单独一档，带黄点，词是「版本不一致」', () => {
+  it('★ unsupported → 单独一档，带红点（用不了），词是「版本不一致」', () => {
     const row = marketRows(
       [unit('issues', 'demo')],
       capability('issues', 'unsupported'),
@@ -320,6 +349,6 @@ describe('运行时与插件版本不一致：单独一档，不冒充损坏', (
 
     expect(row?.state).toBe('unsupported');
     expect(MARKET_STATE_KEY.unsupported).toBe('panels.market.pluginVersionMismatch');
-    expect(MARKET_DOT.unsupported).toBe('warning');
+    expect(MARKET_DOT.unsupported).toBe('error');
   });
 });

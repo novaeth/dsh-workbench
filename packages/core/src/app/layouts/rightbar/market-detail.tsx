@@ -1,7 +1,8 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { MarketFailure, MarketRow, MarketRowAction, MarketState } from './market-row-types';
+import { toneOfState } from './market-level';
+import type { MarketFailure, MarketRow, MarketRowAction } from './market-row-types';
 import { MARKET_STATE_KEY, marketRowTitle } from './market-rows';
 import { marketRowKind, packageIcon } from './market-row-icon';
 import type { Pending } from './market-view-text';
@@ -46,21 +47,6 @@ const DEPENDENCY_KIND_KEY: Readonly<Record<DetailDependency['kind'], string>> = 
   env: 'panels.market.depKindEnv',
 };
 
-const STATE_TONE: Readonly<Record<MarketState, 'neutral' | 'success' | 'warning' | 'danger'>> = {
-  checking: 'neutral',
-  installed: 'success',
-  inactive: 'warning',
-  unusable: 'danger',
-  broken: 'danger',
-  unsupported: 'warning',
-  outdated: 'warning',
-  'older-on-disk': 'warning',
-  'pending-restart': 'warning',
-  'pending-followup': 'warning',
-  missing: 'neutral',
-  unchecked: 'neutral',
-  unknown: 'neutral',
-};
 
 export interface MarketDetailProps extends InstalledDetailTabProps, InstalledDetailRecheckProps {
   readonly t: Translate;
@@ -135,7 +121,7 @@ export function MarketDetail({
               <h3 className={styles.discoverDetailTitle}>{title}</h3>
               {version === undefined ? null : <Tag tone="neutral">{version}</Tag>}
               {row.state === 'installed' ? null : (
-                <Tag tone={STATE_TONE[row.state]}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
+                <Tag tone={toneOfState(row.state)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
               )}
               {row.local === true ? <Tag tone="neutral">{t('panels.market.localMark')}</Tag> : null}
             </div>

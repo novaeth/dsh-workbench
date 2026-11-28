@@ -7,6 +7,7 @@ export interface PanelHint {
   readonly labelKey: string;
   readonly tone: PanelHintTone;
   readonly moreKeys?: readonly string[];
+  readonly params?: Readonly<Record<string, string | number>>;
 }
 
 const hints = new Map<string, PanelHint>();
@@ -14,9 +15,10 @@ const listeners = new Set<() => void>();
 
 function sameHint(left: PanelHint | null, right: PanelHint | null): boolean {
   if (left === null || right === null) return left === right;
-  if (left.labelKey !== right.labelKey || left.tone !== right.tone) return false;
+  const rightHint = right;
+  if (left.labelKey !== rightHint.labelKey || left.tone !== rightHint.tone) return false;
   const leftMore = left.moreKeys ?? [];
-  const rightMore = right.moreKeys ?? [];
+  const rightMore = rightHint.moreKeys ?? [];
   return (
     leftMore.length === rightMore.length && leftMore.every((key, index) => key === rightMore[index])
   );
@@ -47,6 +49,8 @@ export function usePanelHint(id: string | null): PanelHint | null {
 
 export function panelRowName(label: string, hint: PanelHint | null, t: Translate): string {
   if (hint === null) return label;
-  const parts = [hint.labelKey, ...(hint.moreKeys ?? [])].map((key) => t(key));
+  const parts = [hint.labelKey, ...(hint.moreKeys ?? [])].map((key) =>
+    t(key, hint.params ?? {}),
+  );
   return t('panels.labelWithHint', { label, hint: parts.join(t('panels.hintJoin')) });
 }

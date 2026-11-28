@@ -47,7 +47,12 @@ export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAct
 }
 
 export function actionLabelKey(row: MarketRow | undefined, action: MarketRowAction): string {
-  if (action === 'install-version' && row?.problem?.kind === 'drift') return 'panels.market.reinstall';
+  if (
+    action === 'install-version' &&
+    (row?.problem?.kind === 'drift' || row?.state === 'broken' || row?.state === 'unusable')
+  ) {
+    return 'panels.market.reinstall';
+  }
   if (action === 'update' && row?.staleDeps !== undefined && row.moduleUpdate === undefined) {
     return 'panels.market.updateDeps';
   }
@@ -119,6 +124,16 @@ export function pendingLanded(
     entry: updates[pending.id],
     clicked: pending.version,
     outdated: capabilityOutdated(capabilities, pending.id),
+    ...(pending.action === 'install-version' &&
+    (pending.row?.state === 'broken' || pending.row?.state === 'unusable')
+      ? {
+          reinstall: true,
+          stillBroken:
+            capabilities === null || capabilities[pending.id] === undefined
+              ? undefined
+              : capabilities[pending.id]?.status === 'failed',
+        }
+      : {}),
     unitGone: removal.units === null ? null : !removal.units.has(pending.id),
     pluginGone: removal.plugins === null ? null : !removal.plugins.has(pending.id),
     ...(pending.action === 'update-dependency'

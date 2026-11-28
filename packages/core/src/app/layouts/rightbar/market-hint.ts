@@ -1,4 +1,5 @@
 import type { ModuleVersion, WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import { levelOfState } from './market-level';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import type { UnitManifest } from '@dsh-workbench/shared';
@@ -8,6 +9,7 @@ import type { InstalledWorkbenchModule, MarketRow } from './market-rows';
 import {
   installedRows,
   marketCatalog,
+  refusalRows,
   marketHasUpdates,
   marketRows,
   marketUpdatesOf,
@@ -21,6 +23,14 @@ export interface MarketHintInput {
   readonly capabilities: CapabilityMap | null;
   readonly modules: readonly ModuleVersion[] | null;
   readonly installed?: readonly InstalledWorkbenchModule[] | undefined;
+  readonly refusals?:
+    | readonly {
+        readonly unit: string;
+        readonly pkg?: string | undefined;
+        readonly kind?: string | undefined;
+        readonly reasons: readonly string[];
+      }[]
+    | undefined;
   readonly plugins?: readonly InstalledPlugin[] | null | undefined;
   readonly workbench?: WorkbenchVersion | null | undefined;
   readonly selfUpdate?: WorkbenchSelfUpdate | null | undefined;
@@ -33,10 +43,12 @@ export interface MarketHintInput {
 interface Signal {
   readonly key: string;
   readonly tone: PanelHintTone;
+  readonly params?: Readonly<Record<string, string | number>>;
 }
 
 const WORKBENCH_PROBLEM_KEY = 'panels.market.workbenchProblem';
 const PROBLEM_KEY = 'panels.market.hasProblem';
+const PROBLEM_COUNT_KEY = 'panels.market.hasProblemCount';
 
 const RESTART_KEY = 'panels.market.pendingRestart';
 const FOLLOWUP_KEY = 'panels.market.pendingFollowUp';
@@ -53,10 +65,7 @@ type ProblemKind = 'workbench' | 'module';
 function problemKindOf(row: MarketRow): ProblemKind | null {
   const problem =
     row.broken === true ||
-    row.state === 'broken' ||
-    row.state === 'unusable' ||
-    row.state === 'unsupported' ||
-    (row.state === 'missing' && row.version?.installed !== undefined) ||
+    levelOfState(row.state, row.version?.installed !== undefined) === 'unusable' ||
     row.note?.key === 'panels.market.moduleRefused' ||
     (row.workbench === true && SELF_UPDATE_NOTES.has(row.note?.key ?? ''));
   if (!problem) return null;
@@ -89,9 +98,12 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
   );
   const listed = new Set(catalog.map((row) => row.id));
   const self = workbenchRow(input.workbench, input.selfUpdate, input.toldAt);
+  const installedList = installedRows(installed, input.manifests, listed);
+  const known = new Set([...catalog.map((row) => row.id), ...installedList.map((row) => row.id)]);
   const rows = [
     ...catalog,
-    ...installedRows(installed, input.manifests, listed),
+    ...installedList,
+    ...refusalRows(input.refusals ?? [], known),
     ...installedPluginRows(input.plugins ?? []),
     ...(self === undefined ? [] : [self]),
   ];
@@ -99,9 +111,12 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
   const signal = (key: string, tone: PanelHintTone, on: boolean): readonly Signal[] =>
     on ? [{ key, tone }] : [];
   const problemKinds = new Set(rows.map((row) => problemKindOf(row)));
+  const brokenModules = rows.filter((row) => problemKindOf(row) === 'module').length;
   const signals: readonly Signal[] = [
     ...signal(WORKBENCH_PROBLEM_KEY, 'danger', problemKinds.has('workbench')),
-    ...signal(PROBLEM_KEY, 'danger', problemKinds.has('module')),
+    ...(brokenModules > 1
+      ? [{ key: PROBLEM_COUNT_KEY, tone: 'danger' as const, params: { count: brokenModules } }]
+      : signal(PROBLEM_KEY, 'danger', brokenModules === 1)),
     ...signal(RESTART_KEY, 'warning', rows.some((row) => isRestart(row, installing))),
     ...signal(FOLLOWUP_KEY, 'warning', rows.some((row) => row.state === 'pending-followup')),
     ...signal(UNKNOWN_KEY, 'warning', !installing && rows.some((row) => isUnknown(row, rosterRead))),
@@ -116,6 +131,7 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
   return {
     labelKey: first.key,
     tone: first.tone,
+    ...(first.params === undefined ? {} : { params: first.params }),
     ...(rest.length === 0 ? {} : { moreKeys: rest.map((one) => one.key) }),
   };
 }

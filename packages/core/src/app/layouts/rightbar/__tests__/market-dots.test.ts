@@ -11,6 +11,7 @@ const ALL_STATES: Readonly<Record<MarketState, true>> = {
   broken: true,
   unsupported: true,
   outdated: true,
+  'needs-update': true,
   'older-on-disk': true,
   'pending-restart': true,
   'pending-followup': true,
@@ -20,8 +21,8 @@ const ALL_STATES: Readonly<Record<MarketState, true>> = {
 };
 
 describe('marketRows：状态点', () => {
-  it('★ 黄点给「有更新」与「等重启」——未装不许是黄的', () => {
-    expect(MARKET_DOT.outdated).toBe('warning');
+  it('★ 有新版仍是绿点（能用），等重启才是黄点——未装不许是黄的', () => {
+    expect(MARKET_DOT.outdated).toBe('done');
     expect(MARKET_DOT['pending-followup']).toBe('warning');
     expect(MARKET_DOT.missing).not.toBe('warning');
   });

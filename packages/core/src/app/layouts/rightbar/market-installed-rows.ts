@@ -1,0 +1,212 @@
+import { marketStatus } from '@dsh-workbench/shared';
+import type { UnitManifest, UnitTitle } from '@dsh-workbench/shared';
+import type { BundleVersionList, LatestUnavailable } from '@/kernel/contract/bundle-install';
+import type { MarketInstalledModule } from '@/kernel/contract/market-index';
+import type { ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
+import type { MarketNameMap } from './market-names';
+import { updateBlockHintOf } from './market-update-block';
+import { noticeKeyOf } from './market-level';
+import type { MarketNote, MarketRow } from './market-row-types';
+
+export interface InstalledWorkbenchModule {
+  readonly unit: string;
+  readonly pkg: string;
+  readonly installed: string;
+  readonly title?: UnitTitle | undefined;
+  readonly latest?: string | undefined;
+  readonly latestBlocked?: ModuleUpdateBlock | undefined;
+  readonly latestUnavailable?: LatestUnavailable | undefined;
+  readonly local?: boolean | undefined;
+  readonly refused?: readonly string[] | undefined;
+  readonly clientRefused?: readonly string[] | undefined;
+  readonly market?: MarketInstalledModule | undefined;
+  readonly versions?: BundleVersionList | undefined;
+  readonly spec?: string | undefined;
+  readonly declared?: string | undefined;
+  readonly registry?: string | undefined;
+}
+
+export function withClientRefusals(
+  modules: readonly InstalledWorkbenchModule[],
+  refusals: readonly {
+    readonly unit: string;
+    readonly kind?: string | undefined;
+    readonly reasons: readonly string[];
+  }[],
+): readonly InstalledWorkbenchModule[] {
+  const refused = refusals.filter((one) => one.kind !== 'no-manifest');
+  if (refused.length === 0) return modules;
+  const byUnit = new Map(refused.map((one) => [one.unit, one.reasons] as const));
+  return modules.map((module) => {
+    const reasons = byUnit.get(module.unit);
+    return reasons === undefined ? module : { ...module, clientRefused: reasons };
+  });
+}
+
+export function refusalRows(
+  refusals: readonly {
+    readonly unit: string;
+    readonly pkg?: string | undefined;
+    readonly kind?: string | undefined;
+    readonly reasons: readonly string[];
+  }[],
+  known: ReadonlySet<string>,
+): MarketRow[] {
+  const out: MarketRow[] = [];
+  const seen = new Set<string>();
+  for (const refusal of refusals) {
+    if (refusal.kind === 'no-manifest') continue;
+    if (refusal.unit === '' || known.has(refusal.unit) || seen.has(refusal.unit)) continue;
+    seen.add(refusal.unit);
+    out.push({
+      id: refusal.unit,
+      titleKey: refusal.unit,
+      state: 'unusable',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: true,
+      note: { key: 'panels.market.moduleRefused', params: {} },
+      ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
+    });
+  }
+  return out;
+}
+
+export function refusalReasons(
+  host: readonly string[] | undefined,
+  client: readonly string[] | undefined,
+): readonly string[] {
+  const reported = host ?? [];
+  if (reported.length > 0) return reported;
+  return [...new Set(client ?? [])];
+}
+
+export function installedIdSet(
+  installed: readonly InstalledWorkbenchModule[] | undefined,
+): ReadonlySet<string> | null {
+  if (installed === undefined) return null;
+  return new Set(installed.map((item) => item.unit));
+}
+
+function latestUnavailableNote(
+  unavailable: InstalledWorkbenchModule['latestUnavailable'],
+): MarketNote | undefined {
+  if (unavailable === 'no-registry') return { key: 'panels.market.latestNoRegistry', params: {} };
+  if (unavailable === 'probe-failed') return { key: 'panels.market.latestProbeFailed', params: {} };
+  return undefined;
+}
+
+export interface LatestCheckSummary {
+  readonly unknown: number;
+}
+
+export function latestCheckSummary(
+  modules: readonly InstalledWorkbenchModule[] | undefined,
+): LatestCheckSummary {
+  let unknown = 0;
+  for (const module of modules ?? []) {
+    if (module.latest !== undefined) continue;
+    if (module.latestUnavailable === 'no-registry' || module.latestUnavailable === 'probe-failed') {
+      unknown += 1;
+    }
+  }
+  return { unknown };
+}
+
+export function installedRows(
+  modules: readonly InstalledWorkbenchModule[],
+  manifests: readonly UnitManifest[],
+  listed: ReadonlySet<string>,
+  names?: MarketNameMap | undefined,
+  defaults: ReadonlySet<string> = new Set(),
+  changed: Readonly<Record<string, number>> = {},
+): MarketRow[] {
+  const titles = new Map(
+    manifests.map((manifest) => [manifest.id, manifest.titleKey] as const),
+  );
+  const rows: MarketRow[] = [];
+  for (const module of modules) {
+    if (listed.has(module.unit)) continue;
+    const latest = module.local === true ? undefined : module.latest;
+    const outdated = latest !== undefined && latest !== module.installed;
+    const blocked = outdated ? module.latestBlocked : undefined;
+    const declared = module.local === true ? undefined : module.declared;
+    const drifted = !outdated && declared !== undefined && declared !== module.installed;
+    const loaded = titles.has(module.unit);
+    const refused = refusalReasons(module.refused, module.clientRefused);
+    const missingRoster = !loaded && refused.length === 0;
+    const titleKey = titles.get(module.unit);
+    const remembered = titleKey === undefined ? names?.get(module.unit) : undefined;
+    const note =
+      refused.length > 0
+        ? ({ key: 'panels.market.moduleRefused', params: {} } as const)
+        : drifted && declared !== undefined
+          ? ({
+              key: 'panels.market.configDriftedNote',
+              params: { declared, installed: module.installed },
+              tone: 'alert',
+            } as const)
+          : latestUnavailableNote(module.latestUnavailable);
+    const decision =
+      missingRoster && !outdated && refused.length === 0
+        ? undefined
+        : marketStatus({
+            unit: module.unit,
+            ...(module.installed === undefined ? {} : { installed: module.installed }),
+            ...(latest === undefined ? {} : { latest }),
+            ...(blocked === undefined ? {} : { blocked }),
+            ...(refused.length === 0 ? {} : { refused: true }),
+            ...(module.spec === undefined ? {} : { spec: module.spec }),
+            pkg: module.pkg,
+          });
+    const noticeKey = decision === undefined ? undefined : noticeKeyOf(decision);
+    rows.push({
+      id: module.unit,
+      titleKey: titleKey ?? module.unit,
+      ...(remembered === undefined ? {} : { label: remembered }),
+      state: refused.length > 0 ? 'unusable' : outdated ? 'installed' : missingRoster ? 'unknown' : 'installed',
+      ...(noticeKey === undefined ? {} : { noticeKey }),
+      ...(missingRoster && !outdated
+        ? { hint: { key: 'panels.market.uncheckedHint' } as const }
+        : blocked === undefined
+          ? {}
+          : { hint: updateBlockHintOf(blocked) }),
+      ...(note === undefined ? {} : { note }),
+      ...(module.local === true ? { local: true } : {}),
+      ...(drifted && declared !== undefined
+        ? { problem: { kind: 'drift' as const, declared, installed: module.installed } }
+        : {}),
+      ...(refused.length > 0 && module.installed !== undefined
+        ? { reinstall: `${module.pkg}@${module.installed}` }
+        : {}),
+      pkg: module.pkg,
+      ...(module.spec === undefined ? {} : { spec: module.spec }),
+      ...(module.registry === undefined ? {} : { registry: module.registry }),
+      removeViaBundle: true,
+      canInstall: false,
+      canUpdate: (outdated || drifted) && (blocked === undefined || blocked.kind === 'unverified'),
+      canUninstall: true,
+      version: { installed: module.installed, ...(latest === undefined ? {} : { latest }) },
+      ...(drifted && declared !== undefined ? { reinstall: `${module.pkg}@${declared}` } : {}),
+      ...(outdated
+        ? {
+            moduleUpdate: {
+              installed: module.installed,
+              latest,
+              ...(blocked === undefined ? {} : { blocked }),
+              ...(module.market === undefined ? {} : { market: module.market }),
+              ...(module.versions === undefined ? {} : { versions: module.versions }),
+              pkg: module.pkg,
+              ...(module.spec === undefined ? {} : { spec: module.spec }),
+              ...(module.registry === undefined ? {} : { registry: module.registry }),
+            },
+          }
+        : {}),
+      ...(module.market === undefined ? {} : { market: module.market }),
+      defaultShown: defaults.has(module.unit),
+      defaultChanged: changed[module.unit] ?? 0,
+    });
+  }
+  return rows;
+}
+

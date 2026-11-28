@@ -1,9 +1,19 @@
-import type { BundleVersionList, LatestUnavailable, ModuleUpdateBlock, ModuleVersion } from '@/kernel/contract/bundle-install';
-import type { MarketInstalledModule } from '@/kernel/contract/market-index';
-import type { NeedState, SupplySource, Translate, UnitManifest, UnitTitle } from '@dsh-workbench/shared';
+export {
+  installedRows,
+  installedIdSet,
+  latestCheckSummary,
+  refusalReasons,
+  refusalRows,
+  withClientRefusals,
+} from './market-installed-rows';
+export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-installed-rows';
+
+import type { ModuleVersion } from '@/kernel/contract/bundle-install';
+import { marketStatus } from '@dsh-workbench/shared';
+import { dotOfState, dotTable, levelOfState, noticeKeyOf, type MarketDot } from './market-level';
+import type { NeedState, SupplySource, Translate, UnitManifest } from '@dsh-workbench/shared';
 import { depOnlyOutdated, supplyNeedsOf } from '@dsh-workbench/shared';
 import { isOnMachine } from './market-state';
-import type { MarketNameMap } from './market-names';
 import type {
   MarketHint,
   MarketNote,
@@ -29,24 +39,23 @@ export type {
 } from './market-row-types';
 export type { SharedRow, SharedState } from './market-shared-rows';
 export { SHARED_DOT, SHARED_STATE_KEY, sharedActions, sharedRows } from './market-shared-rows';
-export type MarketDot = 'ongoing' | 'done' | 'warning' | 'idle' | 'error';
+export type { MarketDot };
 
-const MARKET_STATE_TABLE: Readonly<
-  Record<MarketState, { readonly key: string; readonly dot: MarketDot }>
-> = {
-  checking: { key: 'panels.market.checking', dot: 'ongoing' },
-  installed: { key: 'panels.market.installed', dot: 'done' },
-  inactive: { key: 'panels.market.notActive', dot: 'warning' },
-  unusable: { key: 'panels.market.notUsable', dot: 'error' },
-  broken: { key: 'panels.market.broken', dot: 'error' },
-  unsupported: { key: 'panels.market.pluginVersionMismatch', dot: 'warning' },
-  outdated: { key: 'panels.market.moduleOutdated', dot: 'warning' },
-  'older-on-disk': { key: 'panels.market.olderOnDisk', dot: 'warning' },
-  'pending-restart': { key: 'panels.market.pendingRestart', dot: 'warning' },
-  'pending-followup': { key: 'panels.market.pendingFollowUp', dot: 'warning' },
-  missing: { key: 'panels.market.missing', dot: 'idle' },
-  unchecked: { key: 'panels.market.unchecked', dot: 'idle' },
-  unknown: { key: 'panels.market.unchecked', dot: 'idle' },
+const MARKET_STATE_TABLE: Readonly<Record<MarketState, { readonly key: string }>> = {
+  checking: { key: 'panels.market.checking' },
+  installed: { key: 'panels.market.installed' },
+  inactive: { key: 'panels.market.notActive' },
+  unusable: { key: 'panels.market.notUsable' },
+  broken: { key: 'panels.market.broken' },
+  unsupported: { key: 'panels.market.pluginVersionMismatch' },
+  outdated: { key: 'panels.market.moduleOutdated' },
+  'needs-update': { key: 'panels.market.needsUpdate' },
+  'older-on-disk': { key: 'panels.market.olderOnDisk' },
+  'pending-restart': { key: 'panels.market.pendingRestart' },
+  'pending-followup': { key: 'panels.market.pendingFollowUp' },
+  missing: { key: 'panels.market.missing' },
+  unchecked: { key: 'panels.market.unchecked' },
+  unknown: { key: 'panels.market.unchecked' },
 };
 
 function columnOf<K extends string, T, R>(
@@ -59,7 +68,11 @@ function columnOf<K extends string, T, R>(
 }
 
 export const MARKET_STATE_KEY = columnOf(MARKET_STATE_TABLE, (value) => value.key);
-export const MARKET_DOT = columnOf(MARKET_STATE_TABLE, (value) => value.dot);
+
+export const MARKET_DOT: Readonly<Record<MarketState, MarketDot>> = dotTable(
+  Object.keys(MARKET_STATE_TABLE) as MarketState[],
+  dotOfState,
+);
 
 export type ModuleUpdateMap = Readonly<Record<string, ModuleUpdate>>;
 
@@ -67,167 +80,11 @@ export function marketRowTitle(row: MarketRow, t: Translate): string {
   return row.label ?? t(row.titleKey);
 }
 
-export interface InstalledWorkbenchModule {
-  readonly unit: string;
-  readonly pkg: string;
-  readonly installed: string;
-  readonly title?: UnitTitle | undefined;
-  readonly latest?: string | undefined;
-  readonly latestBlocked?: ModuleUpdateBlock | undefined;
-  readonly latestUnavailable?: LatestUnavailable | undefined;
-  readonly local?: boolean | undefined;
-  readonly refused?: readonly string[] | undefined;
-  readonly clientRefused?: readonly string[] | undefined;
-  readonly market?: MarketInstalledModule | undefined;
-  readonly versions?: BundleVersionList | undefined;
-  readonly spec?: string | undefined;
-  readonly declared?: string | undefined;
-  readonly registry?: string | undefined;
-}
-
-export function withClientRefusals(
-  modules: readonly InstalledWorkbenchModule[],
-  refusals: readonly {
-    readonly unit: string;
-    readonly kind?: string | undefined;
-    readonly reasons: readonly string[];
-  }[],
-): readonly InstalledWorkbenchModule[] {
-  const refused = refusals.filter((one) => one.kind !== 'no-manifest');
-  if (refused.length === 0) return modules;
-  const byUnit = new Map(refused.map((one) => [one.unit, one.reasons] as const));
-  return modules.map((module) => {
-    const reasons = byUnit.get(module.unit);
-    return reasons === undefined ? module : { ...module, clientRefused: reasons };
-  });
-}
-
-export function refusalReasons(
-  host: readonly string[] | undefined,
-  client: readonly string[] | undefined,
-): readonly string[] {
-  const reported = host ?? [];
-  if (reported.length > 0) return reported;
-  return [...new Set(client ?? [])];
-}
-
-export function installedIdSet(
-  installed: readonly InstalledWorkbenchModule[] | undefined,
-): ReadonlySet<string> | null {
-  if (installed === undefined) return null;
-  return new Set(installed.map((item) => item.unit));
-}
-
-function latestUnavailableNote(
-  unavailable: InstalledWorkbenchModule['latestUnavailable'],
-): MarketNote | undefined {
-  if (unavailable === 'no-registry') return { key: 'panels.market.latestNoRegistry', params: {} };
-  if (unavailable === 'probe-failed') return { key: 'panels.market.latestProbeFailed', params: {} };
-  return undefined;
-}
-
-export interface LatestCheckSummary {
-  readonly unknown: number;
-}
-
-export function latestCheckSummary(
-  modules: readonly InstalledWorkbenchModule[] | undefined,
-): LatestCheckSummary {
-  let unknown = 0;
-  for (const module of modules ?? []) {
-    if (module.latest !== undefined) continue;
-    if (module.latestUnavailable === 'no-registry' || module.latestUnavailable === 'probe-failed') {
-      unknown += 1;
-    }
-  }
-  return { unknown };
-}
-
-export function installedRows(
-  modules: readonly InstalledWorkbenchModule[],
-  manifests: readonly UnitManifest[],
-  listed: ReadonlySet<string>,
-  names?: MarketNameMap | undefined,
-  defaults: ReadonlySet<string> = new Set(),
-  changed: Readonly<Record<string, number>> = {},
-): MarketRow[] {
-  const titles = new Map(
-    manifests.map((manifest) => [manifest.id, manifest.titleKey] as const),
-  );
-  const rows: MarketRow[] = [];
-  for (const module of modules) {
-    if (listed.has(module.unit)) continue;
-    const latest = module.local === true ? undefined : module.latest;
-    const outdated = latest !== undefined && latest !== module.installed;
-    const blocked = outdated ? module.latestBlocked : undefined;
-    const declared = module.local === true ? undefined : module.declared;
-    const drifted = !outdated && declared !== undefined && declared !== module.installed;
-    const loaded = titles.has(module.unit);
-    const refused = refusalReasons(module.refused, module.clientRefused);
-    const missingRoster = !loaded && refused.length === 0;
-    const titleKey = titles.get(module.unit);
-    const remembered = titleKey === undefined ? names?.get(module.unit) : undefined;
-    const note =
-      refused.length > 0
-        ? ({ key: 'panels.market.moduleRefused', params: {} } as const)
-        : drifted && declared !== undefined
-          ? ({
-              key: 'panels.market.configDriftedNote',
-              params: { declared, installed: module.installed },
-              tone: 'alert',
-            } as const)
-          : latestUnavailableNote(module.latestUnavailable);
-    rows.push({
-      id: module.unit,
-      titleKey: titleKey ?? module.unit,
-      ...(remembered === undefined ? {} : { label: remembered }),
-      state: outdated ? 'outdated' : refused.length > 0 ? 'unusable' : missingRoster ? 'unknown' : 'installed',
-      ...(missingRoster && !outdated
-        ? { hint: { key: 'panels.market.uncheckedHint' } as const }
-        : blocked === undefined
-          ? {}
-          : { hint: updateBlockHintOf(blocked) }),
-      ...(note === undefined ? {} : { note }),
-      ...(module.local === true ? { local: true } : {}),
-      ...(drifted && declared !== undefined
-        ? { problem: { kind: 'drift' as const, declared, installed: module.installed } }
-        : {}),
-      pkg: module.pkg,
-      ...(module.spec === undefined ? {} : { spec: module.spec }),
-      ...(module.registry === undefined ? {} : { registry: module.registry }),
-      removeViaBundle: true,
-      canInstall: false,
-      canUpdate: (outdated || drifted) && (blocked === undefined || blocked.kind === 'unverified'),
-      canUninstall: true,
-      version: { installed: module.installed, ...(latest === undefined ? {} : { latest }) },
-      ...(drifted && declared !== undefined ? { reinstall: `${module.pkg}@${declared}` } : {}),
-      ...(outdated
-        ? {
-            moduleUpdate: {
-              installed: module.installed,
-              latest,
-              ...(blocked === undefined ? {} : { blocked }),
-              ...(module.market === undefined ? {} : { market: module.market }),
-              ...(module.versions === undefined ? {} : { versions: module.versions }),
-              pkg: module.pkg,
-              ...(module.spec === undefined ? {} : { spec: module.spec }),
-              ...(module.registry === undefined ? {} : { registry: module.registry }),
-            },
-          }
-        : {}),
-      ...(module.market === undefined ? {} : { market: module.market }),
-      defaultShown: defaults.has(module.unit),
-      defaultChanged: changed[module.unit] ?? 0,
-    });
-  }
-  return rows;
-}
-
 const SWITCH_LOCKED: ReadonlySet<MarketState> = new Set(['unusable', 'broken']);
 
 export function marketDotOf(row: MarketRow): MarketDot {
   if (row.state === 'missing' && row.version?.installed !== undefined) return 'error';
-  return MARKET_DOT[row.state];
+  return dotOfState(row.state);
 }
 
 export function marketSwitchLocked(row: MarketRow): boolean {
@@ -279,7 +136,7 @@ function stateOf(
   }
   if (capability.released === true) return 'missing';
   if (capability.status === 'missing') return 'missing';
-  if (capability.status === 'outdated') return 'outdated';
+  if (capability.status === 'outdated') return depOnlyOutdated(capability) ? 'outdated' : 'needs-update';
   if (capability.status === 'unchecked') return 'unchecked';
   if (capability.status === 'unsupported') return 'unsupported';
   if (capability.status === 'failed') return 'broken';
@@ -375,11 +232,12 @@ export function liveManifests(
 
 export function marketHasUpdates(rows: readonly MarketRow[], shared: readonly SharedRow[] = []): boolean {
   return (
-    rows.some((row) =>
-      row.moduleUpdate === undefined
-        ? row.state === 'outdated' || row.staleDeps !== undefined
-        : row.moduleUpdate.blocked === undefined,
-    ) ||
+    rows.some((row) => {
+      if (row.moduleUpdate?.blocked !== undefined) return false;
+      const newer =
+        row.version?.latest !== undefined && row.version.latest !== row.version.installed;
+      return newer || row.staleDeps !== undefined || row.state === 'outdated';
+    }) ||
     shared.some((row) => row.state === 'outdated' || row.state === 'unsatisfied')
   );
 }
@@ -456,13 +314,25 @@ export function marketRows(
             ...(entry.registry === undefined ? {} : { registry: entry.registry }),
           };
     const staleAll = (capability?.needs ?? []).filter(
-      (need) => (need.kind === 'extension' || need.kind === 'lib') && need.status === 'outdated',
+      (need) =>
+        (need.kind === 'extension' || need.kind === 'lib') &&
+        need.status === 'outdated' &&
+        ((need.missing?.length ?? 0) === 0 || need.latest !== undefined),
     );
     const staleDeps = staleAll.map((need) => need.name).filter((name) => !held.has(name));
     const depsOnly =
       moduleUpdate === undefined && capability !== undefined && depOnlyOutdated(capability);
-    const shown: MarketState =
-      moduleUpdate === undefined ? (depsOnly ? 'installed' : state) : 'outdated';
+    const decision = marketStatus({
+      unit: manifest.id,
+      capability: capability ?? null,
+      ...(entry?.installed === undefined ? {} : { installed: entry.installed }),
+      ...(entry?.latest === undefined ? {} : { latest: entry.latest }),
+      ...(entry?.blocked === undefined ? {} : { blocked: entry.blocked }),
+      ...(entry?.spec === undefined ? {} : { spec: entry.spec }),
+      ...(entry?.pkg === undefined ? {} : { pkg: entry.pkg }),
+    });
+    const shown: MarketState = depsOnly ? 'installed' : state;
+    const noticeKey = noticeKeyOf(decision);
     const note = noteOf(shown, capability, manifest);
     const builtinBroken = (capability?.needs ?? []).some((need) => {
       if (need.status !== 'missing') return false;
@@ -487,12 +357,20 @@ export function marketRows(
       id: manifest.id,
       titleKey: manifest.titleKey,
       state: shown,
-      ...(entry === undefined && shown === 'missing'
-        ? install === false && undeclared !== undefined
-          ? { stateKey: 'panels.market.cannotInstall' }
-          : { stateKey: 'panels.market.notInstalled' }
-        : {}),
-      canInstall: !depsOnly && !builtinBroken && state !== 'installed' && (install || reAdopt),
+      ...(noticeKey === undefined ? {} : { noticeKey }),
+      ...(capability?.released === true
+        ? { stateKey: 'panels.market.removed' }
+        : entry === undefined && shown === 'missing'
+          ? install === false && undeclared !== undefined
+            ? { stateKey: 'panels.market.cannotInstall' }
+            : { stateKey: 'panels.market.notInstalled' }
+          : {}),
+      canInstall:
+        !depsOnly &&
+        !builtinBroken &&
+        state !== 'installed' &&
+        levelOfState(state, entry !== undefined) !== 'unusable' &&
+        (install || reAdopt),
       canUpdate: onMachine && isOutdated(capability),
       canUninstall: entry !== undefined || isOnMachine(state),
       ...(staleDeps.length === 0 ? {} : { staleDeps: staleDeps.length }),

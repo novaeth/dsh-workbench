@@ -38,6 +38,10 @@ describe('gateOf（能力门）', () => {
     expect(gateOf(capability('unchecked'), 'capability')).toEqual({ gated: true });
   });
 
+  it('★ 可选依赖没装（degraded）→ 照常取数，不因为可选的东西挡住卡片', () => {
+    expect(gateOf(capability('degraded'), 'capability')).toEqual({ gated: true });
+  });
+
   it("mode: 'none' → 永远取数（套件自己决定不要这道门）", () => {
     expect(gateOf(capability('missing'), 'none')).toEqual({ gated: true });
     expect(gateOf(null, 'none')).toEqual({ gated: true });

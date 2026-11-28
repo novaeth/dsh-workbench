@@ -15,27 +15,18 @@ export interface PanelRow {
   readonly title?: string;
   readonly plugin: boolean;
   readonly hasCard?: boolean;
-  readonly badgeKey?: string;
   readonly shown: boolean;
+  readonly usable?: boolean;
   readonly source: 'default' | 'user';
 }
 
 export function available(capability: CapabilityMap[string] | undefined): boolean {
   if (capability === undefined) return true;
   if (capability.released === true) return false;
+  if (capability.status === 'outdated') return depOnlyOutdated(capability);
   return (
-    capability.status === 'ok' ||
-    capability.status === 'degraded' ||
-    capability.status === 'unchecked' ||
-    capability.status === 'failed'
+    capability.status === 'ok' || capability.status === 'degraded' || capability.status === 'unchecked'
   );
-}
-
-export function selectPanelUnits<T extends SelectableUnit>(
-  units: readonly T[],
-  capabilities: CapabilityMap | null,
-): T[] {
-  return units.filter((unit) => available(capabilities?.[unit.id]));
 }
 
 export function panelDropTarget(
@@ -62,26 +53,14 @@ export function rowAtPoint(
   return null;
 }
 
-export function panelBadgeKey(capability: CapabilityMap[string] | undefined): string | undefined {
-  if (capability === undefined || capability.status === 'ok') return undefined;
-  if (depOnlyOutdated(capability)) return 'panels.dep.depsNewer';
-  if (capability.status === 'failed') return 'panels.dep.failed';
-  if (capability.status === 'unsupported') return 'panels.dep.unsupported';
-  if (capability.status === 'unchecked') return 'panels.dep.unchecked';
-  if (capability.status === 'degraded') return 'panels.dep.degraded';
-  if (capability.status === 'outdated') return 'panels.dep.outdated';
-  return 'panels.dep.missing';
-}
-
 function moduleRow(unit: PanelUnit, capability: CapabilityMap[string] | undefined): PanelRow {
-  const badge = panelBadgeKey(capability);
   return {
     id: unit.id,
     titleKey: unit.titleKey,
     plugin: false,
     hasCard: unit.hasCard,
-    ...(badge === undefined ? {} : { badgeKey: badge }),
     shown: unit.shown,
+    usable: available(capability),
     source: unit.source,
   };
 }
@@ -103,7 +82,7 @@ export function selectPanelRows(
 ): PanelRow[] {
   const listed = new Set(plugins.map((plugin) => plugin.id));
   return [
-    ...selectPanelUnits(units, capabilities)
+    ...units
       .filter((unit) => !listed.has(unit.id))
       .map((unit) => moduleRow(unit, capabilities?.[unit.id])),
     ...plugins.map(pluginRow),

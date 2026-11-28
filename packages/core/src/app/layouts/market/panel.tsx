@@ -61,6 +61,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
       modules,
       installed,
       plugins,
+      refusals: units.refusals(),
       workbench,
       selfUpdate,
       toldAt,
@@ -182,6 +183,7 @@ function MarketPanel({
           marketProblem={marketProblem !== null}
           onCheck={checkPart}
           installed={installed}
+          refusals={units.refusals()}
           unreadable={unreadable}
           readFailure={readFailure}
           readStale={versionsStale}
