@@ -317,6 +317,33 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
     expect(fake.commands().some((line) => line.includes('opencli-workflow'))).toBe(true);
   });
 
+  it('★ 升模块顺带刷新依赖失败 → 结果里带 depRefresh，不装作成功', async () => {
+    const market = createMarketService({
+
+      command: 'opencli',      manifests: [],
+      probe: async () => ({
+        unit: 'issues',
+        status: 'outdated',
+        needs: [],
+        detail: '源上还有新版',
+      }),
+      seam: fakeSeamOf(createFakeShell([]).shell),
+      bundles: bundlesOf({ install: async () => change() }),
+      installed: () => ({
+        kind: 'module',
+        pkg: '@dsh-workbench/module-issues',
+        unit: 'issues',
+        version: '0.1.2',
+      }),
+      modules: () => roster(),
+    });
+
+    const outcome = await market.updateBundle('issues');
+
+    expect(outcome?.depRefresh?.state).toBe('failed');
+    expect(outcome?.depRefresh?.reason.length ?? 0).toBeGreaterThan(0);
+  });
+
   it('没出包的老模块 → 交回 null（由分发走老路：升它的 opencli 供给）', async () => {
     const market = createMarketService({ command: 'opencli', manifests: [], bundles: bundlesOf(), modules: () => [] });
     expect(await market.updateBundle('issues')).toBeNull();

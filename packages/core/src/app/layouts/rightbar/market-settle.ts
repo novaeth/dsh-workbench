@@ -89,7 +89,10 @@ export function settleLanded(input: {
   readonly pluginOutdated?: boolean | null | undefined;
   readonly unitGone?: boolean | null | undefined;
   readonly pluginGone?: boolean | null | undefined;
+  readonly reinstall?: boolean | undefined;
+  readonly stillBroken?: boolean | undefined;
 }): boolean {
+  if (input.reinstall === true && input.stillBroken !== undefined) return !input.stillBroken;
   if (input.until !== undefined) return swapLanded(input.until, input.installed);
   if (input.readBack !== true) return true;
   if (input.action === 'remove-bundle' || input.action === 'uninstall') return input.unitGone === true;

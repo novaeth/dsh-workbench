@@ -1,15 +1,11 @@
 import type { ExtensionNeed, LibNeed, SupplySource, UnitManifest } from '@dsh-workbench/shared';
+import { dotOfShared, dotTable, type MarketDot } from './market-level';
 import { needIdOf, needsOf } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
-import type { MarketRowAction } from './market-row-types';
+import type { MarketRowAction, SharedState } from './market-row-types';
 
-export type SharedState =
-  | 'checking'
-  | 'installed'
-  | 'outdated'
-  | 'unsatisfied'
-  | 'missing'
-  | 'unchecked';
+export type { SharedState };
+
 
 export const SHARED_STATE_KEY: Readonly<Record<SharedState, string>> = {
   checking: 'panels.market.checking',
@@ -20,17 +16,10 @@ export const SHARED_STATE_KEY: Readonly<Record<SharedState, string>> = {
   unchecked: 'panels.market.unchecked',
 };
 
-export const SHARED_DOT: Readonly<
-  Record<SharedState, 'ongoing' | 'done' | 'warning' | 'idle' | 'error'>
-> = {
-  checking: 'ongoing',
-  installed: 'done',
-  outdated: 'warning',
-  unsatisfied: 'warning',
-  missing: 'idle',
-  unchecked: 'idle',
-};
-
+export const SHARED_DOT: Readonly<Record<SharedState, MarketDot>> = dotTable(
+  Object.keys(SHARED_STATE_KEY) as SharedState[],
+  dotOfShared,
+);
 export interface SharedSource {
   readonly kind: 'npm' | 'git' | 'local' | 'builtin';
   readonly text: string;

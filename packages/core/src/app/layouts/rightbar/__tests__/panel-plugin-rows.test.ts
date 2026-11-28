@@ -33,11 +33,14 @@ const BROKEN: CapabilityMap = {
 };
 
 describe('面板配置那一屏的行：模块 + 插件行', () => {
-  it('★ 插件行不过能力那道过滤（模块因为"没装好"被筛掉时，插件行照旧在）', () => {
+  it('★ 模块用不了也照样占一行（usable: false），插件行跟在后面', () => {
     const rows = selectPanelRows([MODULE], [PLUGIN], BROKEN);
 
-    expect(rows.map((row) => row.id)).toEqual([PLUGIN.id]);
-    expect(rows[0]).toEqual({
+    expect(rows.map((row) => [row.id, row.usable])).toEqual([
+      [MODULE.id, false],
+      [PLUGIN.id, undefined],
+    ]);
+    expect(rows[1]).toEqual({
       id: PLUGIN.id,
       title: 'inventory',
       plugin: true,

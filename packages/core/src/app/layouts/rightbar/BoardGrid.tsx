@@ -11,7 +11,7 @@ import { CardAnchor, CardBoundary } from '@dsh-workbench/shared';
 
 import { boardColumnCount, type BoardSlot } from './board-columns';
 import { useBoardSplit } from './use-board-split';
-import type { BoardPlan } from './board-plan';
+import type { BoardEntry } from './board-state';
 import styles from './Rightbar.module.css';
 
 export function workspacePathOf(world: SuiteWorld): string {
@@ -60,7 +60,7 @@ export function BoardGrid({
   onCardFailure,
   t,
 }: {
-  entries: BoardPlan['modules'];
+  entries: readonly BoardEntry[];
   panelWidth: number;
   world: SuiteWorld;
   panelToken: number;

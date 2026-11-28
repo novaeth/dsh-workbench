@@ -1,8 +1,9 @@
 import { Fragment, createElement as h, useState } from 'react';
+import { toneOfShared } from './market-level';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRowAction } from './market-row-types';
-import { SHARED_STATE_KEY, sharedActions, type SharedRow, type SharedState } from './market-rows';
+import { SHARED_STATE_KEY, sharedActions, type SharedRow } from './market-rows';
 import { packageIcon, sharedRowKind } from './market-row-icon';
 import { MarketRowFailure } from './market-section';
 import { SharedActions } from './SharedSection';
@@ -20,14 +21,6 @@ import type { DetailTab } from '../market/detail-tabs';
 import { useInstalledInfo } from '../market/use-installed-info';
 import styles from '../market/MarketPage.module.css';
 
-const STATE_TONE: Readonly<Record<SharedState, 'neutral' | 'success' | 'warning' | 'danger'>> = {
-  checking: 'neutral',
-  installed: 'success',
-  outdated: 'warning',
-  unsatisfied: 'warning',
-  missing: 'danger',
-  unchecked: 'neutral',
-};
 
 export interface SharedDetailProps extends InstalledDetailTabProps, InstalledDetailRecheckProps {
   readonly t: Translate;
@@ -90,7 +83,7 @@ export function SharedDetail({
               <h3 className={styles.discoverDetailTitle}>{row.label}</h3>
               {version === undefined ? null : <Tag tone="neutral">{version}</Tag>}
               {row.state === 'installed' ? null : (
-                <Tag tone={STATE_TONE[row.state]}>{t(SHARED_STATE_KEY[row.state])}</Tag>
+                <Tag tone={toneOfShared(row.state)}>{t(SHARED_STATE_KEY[row.state])}</Tag>
               )}
             </div>
           </div>

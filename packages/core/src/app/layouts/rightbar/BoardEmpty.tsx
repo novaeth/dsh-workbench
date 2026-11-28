@@ -4,53 +4,60 @@ import { CenteredState, EmptyIllustration } from '@dsh-workbench/shared';
 
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 
+import type { BoardEmptyVariant } from './board-state';
 import styles from './BoardEmpty.module.css';
 
 export function BoardEmpty({
   t,
+  variant,
   onBuildModule,
   onOpenModules,
   onOpenMarket,
 }: {
   t: Translate;
+  variant: BoardEmptyVariant;
   onBuildModule: () => void;
   onOpenModules: () => void;
   onOpenMarket: () => void;
 }) {
+  const none = variant === 'none-installed';
+  const titleKey =
+    variant === 'none-installed'
+      ? 'panels.empty'
+      : variant === 'background-only'
+        ? 'panels.emptyBackground'
+        : 'panels.emptyOnBoard';
+  const hintKey =
+    variant === 'none-installed'
+      ? 'panels.emptyHint'
+      : variant === 'background-only'
+        ? 'panels.emptyBackgroundHint'
+        : 'panels.emptyOnBoardHint';
+  const actions = [
+    { key: 'build', label: t('panels.buildModule'), primary: none, onClick: onBuildModule },
+    { key: 'choose', label: t('panels.choose'), primary: !none, onClick: onOpenModules },
+    { key: 'market', label: t('panels.browseMarket'), primary: false, onClick: onOpenMarket },
+  ];
+
   return (
     <CenteredState
       icon={<EmptyIllustration />}
-      title={t('panels.empty')}
-      hint={t('panels.emptyHint')}
+      title={t(titleKey)}
+      hint={t(hintKey)}
       action={
         <div className={styles.actions}>
-          <Button
-            type="button"
-            size="sm"
-            variant="primary"
-            className={styles.action}
-            onClick={onBuildModule}
-          >
-            {t('panels.buildModule')}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="toolbar"
-            className={styles.action}
-            onClick={onOpenModules}
-          >
-            {t('panels.choose')}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="toolbar"
-            className={styles.action}
-            onClick={onOpenMarket}
-          >
-            {t('panels.browseMarket')}
-          </Button>
+          {actions.map((item) => (
+            <Button
+              key={item.key}
+              type="button"
+              size="sm"
+              variant={item.primary ? 'primary' : 'toolbar'}
+              className={styles.action}
+              onClick={item.onClick}
+            >
+              {item.label}
+            </Button>
+          ))}
         </div>
       }
     />

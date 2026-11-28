@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import { createClientUnitRegistry } from '@/kernel/client/registry';
+import { actionLabelKey } from '../market-view-text';
 import {
   MARKET_DOT,
   MARKET_STATE_KEY,
@@ -10,6 +11,7 @@ import {
   marketHasUpdates,
   refusalReasons,
   withClientRefusals,
+  refusalRows,
 } from '../market-rows';
 
 function unit(id: string): UnitManifest {
@@ -58,7 +60,8 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       params: {},
     });
     expect(rows[0]?.hint).toBeUndefined();
-    expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
+    expect(marketActions(rows[0]!)).toEqual(['install-version', 'remove-bundle']);
+    expect(actionLabelKey(rows[0], 'install-version')).toBe('panels.market.reinstall');
   });
 
   it('没被拒的行不带那句话（别给每一行都挂一句）', () => {
@@ -162,7 +165,8 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       new Set(),
     );
 
-    expect(rows[0]?.state).toBe('outdated');
+    expect(rows[0]?.state).toBe('installed');
+    expect(rows[0]?.noticeKey).toBe('panels.market.moduleOutdated');
     expect(rows[0]?.hint).toBeUndefined();
   });
 
@@ -190,7 +194,8 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       new Set(),
     );
     expect(rows[0]).toMatchObject({
-      state: 'outdated',
+      state: 'installed',
+      noticeKey: 'panels.market.moduleOutdated',
       moduleUpdate: { installed: '0.1.1', latest: '0.1.2' },
       canUpdate: true,
     });
@@ -212,7 +217,8 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       new Set(),
     );
     expect(rows[0]).toMatchObject({
-      state: 'outdated',
+      state: 'installed',
+      noticeKey: 'panels.market.notice.newVersionBlocked',
       moduleUpdate: { installed: '0.1.1', latest: '0.2.0', blocked: { kind: 'needs-workbench' } },
       canUpdate: false,
       hint: { key: 'panels.market.updateNeedsWorkbench' },
@@ -356,5 +362,35 @@ describe('浏览器那半的拒因也进同一行（C-9）', () => {
         for (const word of internal) expect(sentence, `${language}:${key}:${word}`).not.toContain(word);
       }
     }
+  });
+});
+
+describe('拒因兜底行：不在目录也不在本机名册的单元也要有行', () => {
+  it('★ 被拒的单元补一行：不可用 + 拒因说明，带上包名', () => {
+    const rows = refusalRows(
+      [{ unit: 'ghost', pkg: '@acme/module-ghost', kind: 'withdrawn', reasons: ['清单被撤回'] }],
+      new Set(),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: 'ghost',
+      state: 'unusable',
+      pkg: '@acme/module-ghost',
+      note: { key: 'panels.market.moduleRefused' },
+    });
+  });
+
+  it('已经在别的行里出现过的不重复；「没有清单」那一类照旧不报', () => {
+    const known = new Set(['known']);
+    const rows = refusalRows(
+      [
+        { unit: 'known', kind: 'withdrawn', reasons: ['x'] },
+        { unit: 'quiet', kind: 'no-manifest', reasons: ['y'] },
+        { unit: 'twice', kind: 'old-shape', reasons: ['z'] },
+        { unit: 'twice', kind: 'old-shape', reasons: ['z'] },
+      ],
+      known,
+    );
+    expect(rows.map((row) => row.id)).toEqual(['twice']);
   });
 });

@@ -3,6 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 
 import type { PanelRow } from './board-selection';
 import { PanelRowControls, type PanelRowKind } from './PanelRowControls';
+import { UnusableMark } from './UnusableMark';
 import styles from './ModulesPage.module.css';
 
 export interface PanelGroupRowsProps {
@@ -12,9 +13,18 @@ export interface PanelGroupRowsProps {
   readonly busy: boolean;
   readonly kind: PanelRowKind;
   readonly onWrite: (body: Record<string, unknown>) => void;
+  readonly onOpenMarket: () => void;
 }
 
-export function PanelGroupRows({ t, rows, titleKey, busy, kind, onWrite }: PanelGroupRowsProps) {
+export function PanelGroupRows({
+  t,
+  rows,
+  titleKey,
+  busy,
+  kind,
+  onWrite,
+  onOpenMarket,
+}: PanelGroupRowsProps) {
   if (rows.length === 0) return null;
 
   return (
@@ -28,9 +38,7 @@ export function PanelGroupRows({ t, rows, titleKey, busy, kind, onWrite }: Panel
               <span aria-hidden="true" />
               <span className={styles.label}>
                 <span className={styles.name}>{title}</span>
-                {row.badgeKey === undefined ? null : (
-                  <span className={styles.dep}>{t(row.badgeKey)}</span>
-                )}
+                {row.usable === false ? <UnusableMark t={t} onOpenMarket={onOpenMarket} /> : null}
               </span>
               <PanelRowControls t={t} unit={row} label={title} kind={kind} busy={busy} onWrite={onWrite} />
             </li>

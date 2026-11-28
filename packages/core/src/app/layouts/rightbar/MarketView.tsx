@@ -31,6 +31,7 @@ import {
   type InstalledWorkbenchModule,
   type MarketRow,
   type SharedRow,
+  refusalRows,
 } from './market-rows';
 import { MarketSceneView } from './market-scene-view';
 import type { MarketNameMap, TitleResolve } from './market-names';
@@ -73,6 +74,14 @@ export interface MarketViewProps {
   readonly marketProblem?: boolean | undefined;
   readonly onCheck?: ((part: VersionsPart) => void) | undefined;
   readonly installed?: readonly InstalledWorkbenchModule[] | undefined;
+  readonly refusals?:
+    | readonly {
+        readonly unit: string;
+        readonly pkg?: string | undefined;
+        readonly kind?: string | undefined;
+        readonly reasons: readonly string[];
+      }[]
+    | undefined;
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;
   readonly readFailure?: string | null | undefined;
   readonly readStale?: boolean | undefined;
@@ -97,6 +106,14 @@ function useMarketScene(input: {
   readonly capabilities: CapabilityMap | null;
   readonly updates: ModuleUpdateMap | undefined;
   readonly installed: readonly InstalledWorkbenchModule[] | undefined;
+  readonly refusals:
+    | readonly {
+        readonly unit: string;
+        readonly pkg?: string | undefined;
+        readonly kind?: string | undefined;
+        readonly reasons: readonly string[];
+      }[]
+    | undefined;
   readonly settling: ReadonlySet<string> | undefined;
   readonly installing: boolean;
   readonly defaults: readonly string[];
@@ -118,7 +135,7 @@ function useMarketScene(input: {
   readonly removing: string | null;
   readonly busyId: string | null;
 } {
-  const { t, titleOf, manifests, installable, capabilities, updates, installed, settling, defaults, changed, pending, failed, heldPlugins } = input;
+  const { t, titleOf, manifests, installable, capabilities, updates, installed, refusals, settling, defaults, changed, pending, failed, heldPlugins } = input;
   const names = marketNamesOf(t, installed ?? [], titleOf);
   const catalog = manifests;
   const marketable = marketCatalog(manifests, installable);
@@ -150,7 +167,21 @@ function useMarketScene(input: {
     byDefault,
     changed,
   );
-  return { names, catalog, effective, updateMap, rows, shared, installedList, byDefault, steady, pinned, removing, busyId };
+  const refusedRows = refusalRows(refusals ?? [], new Set([...rows.map((row) => row.id), ...installedList.map((row) => row.id)]));
+  return {
+    names,
+    catalog,
+    effective,
+    updateMap,
+    rows,
+    shared,
+    installedList: [...installedList, ...refusedRows],
+    byDefault,
+    steady,
+    pinned,
+    removing,
+    busyId,
+  };
 }
 
 function workbenchSelfOf(input: {
@@ -177,6 +208,7 @@ export function MarketView({
   marketProblem = false,
   onCheck,
   installed,
+  refusals,
   unreadable = [],
   readFailure = null,
   readStale = false,
@@ -207,6 +239,7 @@ export function MarketView({
       capabilities,
       updates,
       installed,
+      refusals,
       settling,
       installing,
       defaults,
