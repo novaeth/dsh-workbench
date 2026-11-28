@@ -143,9 +143,9 @@
     "writes": {}
   },
   {
-    "id": "market-outdated",
-    "label": "需要更新 · 缺命令",
-    "note": "行上写「需要更新 · 依赖有新版本」；缺哪条命令在详情与依赖列表里，行上不点名。",
+    "id": "market-command-and-dep-newer",
+    "label": "缺命令 · 依赖也有新版",
+    "note": "副注只写「缺命令」：依赖有新版这句归依赖行与详情，不抢主句；没有可执行命令，按钮是「交给 agent」。",
     "catalog": {
       "manifests": [
         {
@@ -709,7 +709,7 @@
   },
   {
     "id": "market-checking",
-    "label": "检测中",
+    "label": "正在检测",
     "note": "模块能力请求不返回：整页停在骨架屏，不落成空态。",
     "catalog": {
       "manifests": [
