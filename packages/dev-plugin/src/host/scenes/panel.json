@@ -2148,7 +2148,7 @@
     "id": "panel-manifests-failed",
     "label": "读取模块清单失败",
     "note": "清单请求返回错误：看板显示重试卡，标题说明模块清单未能读出。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -2639,7 +2639,7 @@
     "id": "panel-ok",
     "label": "能用",
     "note": "最普通的一行：看板画卡、配置行能开关、市场写「已安装」，哪儿都不报。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -2713,7 +2713,7 @@
     "id": "panelcfg-ok",
     "label": "能用",
     "note": "最普通的一行：看板画卡、配置行能开关、市场写「已安装」，哪儿都不报。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -2787,7 +2787,7 @@
     "id": "panel-new-version",
     "label": "有新版",
     "note": "模块自己出了新版：卡照画，行是「有新版本」（黄点），按钮「更新」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -2885,7 +2885,7 @@
     "id": "panelcfg-new-version",
     "label": "有新版",
     "note": "模块自己出了新版：卡照画，行是「有新版本」（黄点），按钮「更新」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -2983,7 +2983,7 @@
     "id": "panel-deps-newer",
     "label": "依赖有新版本",
     "note": "模块没问题、依赖的插件旧了：卡照画，行是「依赖有新版本」（黄点），按钮「更新依赖」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3067,7 +3067,7 @@
     "id": "panelcfg-deps-newer",
     "label": "依赖有新版本",
     "note": "模块没问题、依赖的插件旧了：卡照画，行是「依赖有新版本」（黄点），按钮「更新依赖」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3151,7 +3151,7 @@
     "id": "panel-optional-missing",
     "label": "可选依赖没装",
     "note": "可选依赖没装不算问题：卡照画、行上不挂说明、徽标不响，只有详情里能看到。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3234,7 +3234,7 @@
     "id": "panelcfg-optional-missing",
     "label": "可选依赖没装",
     "note": "可选依赖没装不算问题：卡照画、行上不挂说明、徽标不响，只有详情里能看到。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3317,7 +3317,7 @@
     "id": "panel-version-blocked",
     "label": "新版无法安装",
     "note": "有新版但要先更新工作台：副注「新版无法安装」，不给更新按钮，动作在详情里。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3418,7 +3418,7 @@
     "id": "panelcfg-version-blocked",
     "label": "新版无法安装",
     "note": "有新版但要先更新工作台：副注「新版无法安装」，不给更新按钮，动作在详情里。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3519,7 +3519,7 @@
     "id": "panel-missing-command",
     "label": "缺命令 · 可自动修",
     "note": "缺一条必需命令：不画卡、配置行红标，市场说「不可用 · 缺命令」，按钮「更新依赖」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3605,7 +3605,7 @@
     "id": "panelcfg-missing-command",
     "label": "缺命令 · 可自动修",
     "note": "缺一条必需命令：不画卡、配置行红标，市场说「不可用 · 缺命令」，按钮「更新依赖」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3691,7 +3691,7 @@
     "id": "panel-missing-command-manual",
     "label": "缺命令 · 没有可执行命令",
     "note": "缺命令又没有可执行命令：市场说「不可用 · 缺命令 · 没有可执行命令」，按钮「交给 agent」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3776,7 +3776,7 @@
     "id": "panelcfg-missing-command-manual",
     "label": "缺命令 · 没有可执行命令",
     "note": "缺命令又没有可执行命令：市场说「不可用 · 缺命令 · 没有可执行命令」，按钮「交给 agent」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3861,7 +3861,7 @@
     "id": "panel-deps-missing",
     "label": "依赖没装",
     "note": "模块装了、依赖没装：不画卡、配置行红标，市场说「缺少依赖」，按钮「安装依赖」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -3967,7 +3967,7 @@
     "id": "panelcfg-deps-missing",
     "label": "依赖没装",
     "note": "模块装了、依赖没装：不画卡、配置行红标，市场说「缺少依赖」，按钮「安装依赖」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4073,7 +4073,7 @@
     "id": "panel-mount-failed",
     "label": "无法启动",
     "note": "挂载时抛错：不画卡、配置行红标，市场说「无法启动」，按钮「重新安装」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4171,7 +4171,7 @@
     "id": "panelcfg-mount-failed",
     "label": "无法启动",
     "note": "挂载时抛错：不画卡、配置行红标，市场说「无法启动」，按钮「重新安装」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4269,7 +4269,7 @@
     "id": "panel-mount-failed-no-pkg",
     "label": "无法启动 · 没有包名",
     "note": "同样起不来但拿不到包名：市场说「无法启动 · 没有可执行命令」，按钮「交给 agent」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4344,7 +4344,7 @@
     "id": "panelcfg-mount-failed-no-pkg",
     "label": "无法启动 · 没有包名",
     "note": "同样起不来但拿不到包名：市场说「无法启动 · 没有可执行命令」，按钮「交给 agent」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4419,7 +4419,7 @@
     "id": "panel-refused",
     "label": "未加载 · 被拒",
     "note": "界面没挂上（清单被拒）：不画卡、配置行红标，市场说「未加载」，按钮「重新安装」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4524,7 +4524,7 @@
     "id": "panelcfg-refused",
     "label": "未加载 · 被拒",
     "note": "界面没挂上（清单被拒）：不画卡、配置行红标，市场说「未加载」，按钮「重新安装」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4629,7 +4629,7 @@
     "id": "panel-unsupported",
     "label": "运行时对不上",
     "note": "插件与这一版工作台不匹配：不画卡、配置行红标，市场说「不可用」，按钮「更新工作台」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4726,7 +4726,7 @@
     "id": "panelcfg-unsupported",
     "label": "运行时对不上",
     "note": "插件与这一版工作台不匹配：不画卡、配置行红标，市场说「不可用」，按钮「更新工作台」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4823,7 +4823,7 @@
     "id": "panel-released",
     "label": "已卸载",
     "note": "用户自己从本机移除过：不画卡，市场说「已卸载」并给「重新安装」，不摆红标、不报异常。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -4921,7 +4921,7 @@
     "id": "panelcfg-released",
     "label": "已卸载",
     "note": "用户自己从本机移除过：不画卡，市场说「已卸载」并给「重新安装」，不摆红标、不报异常。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5019,7 +5019,7 @@
     "id": "panel-absent",
     "label": "从未装",
     "note": "没装过：不画卡，市场说「未安装」，按钮「安装」，徽标不响。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5093,7 +5093,7 @@
     "id": "panelcfg-absent",
     "label": "从未装",
     "note": "没装过：不画卡，市场说「未安装」，按钮「安装」，徽标不响。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5167,7 +5167,7 @@
     "id": "panel-probing",
     "label": "正在检测",
     "note": "探测还没回来：卡照画（壳子还在），市场说「正在检测」，不发按钮、不误报。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5235,7 +5235,7 @@
     "id": "panelcfg-probing",
     "label": "正在检测",
     "note": "探测还没回来：卡照画（壳子还在），市场说「正在检测」，不发按钮、不误报。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5303,7 +5303,7 @@
     "id": "panel-restart-pending",
     "label": "待重启",
     "note": "工作台装了新版还没重启：行上说「待重启」，徽标说「重启后生效」，不催更新模块。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5378,7 +5378,7 @@
     "id": "panelcfg-restart-pending",
     "label": "待重启",
     "note": "工作台装了新版还没重启：行上说「待重启」，徽标说「重启后生效」，不催更新模块。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5453,7 +5453,7 @@
     "id": "panel-migration",
     "label": "待迁移",
     "note": "有新数据要迁移：行上说「待迁移」并给「迁移」，徽标说「旧数据待迁移」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5531,7 +5531,7 @@
     "id": "panelcfg-migration",
     "label": "待迁移",
     "note": "有新数据要迁移：行上说「待迁移」并给「迁移」，徽标说「旧数据待迁移」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5609,7 +5609,7 @@
     "id": "panel-disk-older",
     "label": "重启会回退",
     "note": "跑的是新版、盘上是旧版：行上说「待重启 · 重启会回退」，按钮「更新工作台」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5685,7 +5685,7 @@
     "id": "panelcfg-disk-older",
     "label": "重启会回退",
     "note": "跑的是新版、盘上是旧版：行上说「待重启 · 重启会回退」，按钮「更新工作台」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5761,7 +5761,7 @@
     "id": "panel-drift",
     "label": "版本不一致",
     "note": "配置记的版本与装的不一致：卡照画，行上写「版本不一致」，按钮「重新安装」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5859,7 +5859,7 @@
     "id": "panelcfg-drift",
     "label": "版本不一致",
     "note": "配置记的版本与装的不一致：卡照画，行上写「版本不一致」，按钮「重新安装」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -5957,7 +5957,7 @@
     "id": "panel-refused-no-pkg",
     "label": "未加载 · 没有包名",
     "note": "拒因里拿不到包名：市场说「未加载 · 没有可执行命令」，按钮「交给 agent」；不画卡、配置行挂红标，徽标仍是「模块异常」。",
-    "group": "面板",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -6033,7 +6033,7 @@
     "id": "panelcfg-refused-no-pkg",
     "label": "未加载 · 没有包名",
     "note": "拒因里拿不到包名：市场说「未加载 · 没有可执行命令」，按钮「交给 agent」；不画卡、配置行挂红标，徽标仍是「模块异常」。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
@@ -6109,7 +6109,7 @@
     "id": "panelcfg-manifests-failed",
     "label": "读取模块清单失败",
     "note": "清单请求返回错误：面板配置列表只剩上次记下的行，多出来的模块认不出来（不落空态）。",
-    "group": "面板配置",
+    "group": "市场状态矩阵",
     "catalog": {
       "manifests": [
         {
