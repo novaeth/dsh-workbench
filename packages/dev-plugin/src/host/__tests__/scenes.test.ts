@@ -19,19 +19,19 @@ describe('夹具场景', () => {
       ['add-module', addModuleScenes],
       ['boot-gate', bootGateScenes],
     ];
-    const expected: Readonly<Record<string, string>> = {
-      'market-matrix': '市场状态矩阵',
-      market: '模块市场',
-      panel: '面板',
-      'panel-config': '面板配置',
-      'add-module': '添加模块',
-      'boot-gate': '启动页',
+    const expected: Readonly<Record<string, readonly string[]>> = {
+      'market-matrix': ['市场状态矩阵', '工作台'],
+      market: ['模块市场'],
+      panel: ['面板'],
+      'panel-config': ['面板配置'],
+      'add-module': ['添加模块'],
+      'boot-gate': ['启动页'],
     };
     let total = 0;
     for (const [name, scenes] of files) {
       expect(scenes.length, name).toBeGreaterThan(0);
       total += scenes.length;
-      for (const scene of scenes) expect(scene.group, name).toBe(expected[name]);
+      for (const scene of scenes) expect(expected[name], name).toContain(scene.group);
     }
     expect(total).toBe(SCENES.length - 1);
   });
@@ -111,9 +111,12 @@ describe('夹具场景', () => {
     expect(missing).toEqual([]);
 
     const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵');
-    expect(matrix).toHaveLength(22);
+    expect(matrix).toHaveLength(19);
     const keys = matrix.map((scene) => `${scene.label} | ${scene.note ?? ''}`);
     expect(new Set(keys).size).toBe(keys.length);
+
+    const workbench = SCENES.filter((scene) => scene.group === '工作台').map((scene) => scene.id);
+    expect(workbench.sort()).toEqual(['market-disk-older', 'market-migration', 'market-restart-pending']);
   });
 
   it('★ 看板的每一档都落在主矩阵场景上', () => {
