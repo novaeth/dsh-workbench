@@ -1,4 +1,4 @@
-import { marketStatus } from '@dsh-workbench/shared';
+import { marketBlockedOf, marketStatus } from '@dsh-workbench/shared';
 import type { UnitManifest, UnitTitle } from '@dsh-workbench/shared';
 import type { BundleVersionList, LatestUnavailable } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
@@ -157,7 +157,7 @@ export function installedRows(
             unit: module.unit,
             ...(module.installed === undefined ? {} : { installed: module.installed }),
             ...(latest === undefined ? {} : { latest }),
-            ...(blocked === undefined ? {} : { blocked }),
+            ...(marketBlockedOf(blocked) === undefined ? {} : { blocked: marketBlockedOf(blocked) }),
             ...(refused.length === 0 ? {} : { refused: true }),
             ...(module.spec === undefined ? {} : { spec: module.spec }),
             pkg: module.pkg,
@@ -215,7 +215,7 @@ export function installedRows(
             moduleUpdate: {
               installed: module.installed,
               latest,
-              ...(blocked === undefined ? {} : { blocked }),
+              ...(marketBlockedOf(blocked) === undefined ? {} : { blocked: marketBlockedOf(blocked) }),
               ...(module.market === undefined ? {} : { market: module.market }),
               ...(module.versions === undefined ? {} : { versions: module.versions }),
               pkg: module.pkg,
