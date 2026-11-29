@@ -33,6 +33,7 @@ const NEW = { labelKey: 'panels.market.hasNew', tone: 'warning' };
 const PROBLEM = { labelKey: 'panels.market.hasProblem', tone: 'danger' };
 const WORKBENCH_PROBLEM = { labelKey: 'panels.market.workbenchProblem', tone: 'danger' };
 const RESTART = { labelKey: 'panels.market.pendingRestart', tone: 'warning' };
+const NEED_UPDATE = { labelKey: 'panels.market.needUpdate', tone: 'warning' };
 
 describe('左栏入口那枚标签：与市场页读同一份模块版本', () => {
   it('★ 模块包有新版本 → 标签亮（入口漏带这份读数时它永远不亮）', () => {
@@ -93,7 +94,7 @@ describe('左栏入口那枚标签：与市场页读同一份模块版本', () =
     ).toBeNull();
   });
 
-  it('★ 源上的新版装不了（要更新的工作台）→ 不写 latest 之外的判断，也不点亮「有新版本」', () => {
+  it('★ 源上的新版装不了（要更新的工作台）→ 也算「有新版本」，侧栏提醒但不给更新按钮', () => {
     const modules = [
       {
         unit: 'hello',
@@ -107,7 +108,10 @@ describe('左栏入口那枚标签：与市场页读同一份模块版本', () =
     expect(marketUpdatesOf(modules)).toEqual({
       hello: { installed: '0.1.8', latest: '0.2.0', blocked: { kind: 'needs-workbench' }, pkg: 'pkg-hello' },
     });
-    expect(marketHintOf({ manifests: [MANIFEST], capabilities: OK, modules })).toBeNull();
+    expect(marketHintOf({ manifests: [MANIFEST], capabilities: OK, modules })).toMatchObject({
+      labelKey: 'panels.market.hasNew',
+      tone: 'warning',
+    });
   });
 });
 
@@ -563,7 +567,7 @@ const RESTART_CASES = {
 const ERROR_BUCKET: Partial<Record<MarketState, string>> = {
   unusable: PROBLEM.labelKey,
   broken: PROBLEM.labelKey,
-  'needs-update': PROBLEM.labelKey,
+  'needs-update': NEED_UPDATE.labelKey,
   unsupported: PROBLEM.labelKey,
 };
 

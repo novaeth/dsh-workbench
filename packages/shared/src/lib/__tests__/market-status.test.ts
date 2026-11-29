@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   MARKET_BADGE_KEY,
   MARKET_FIX_KEY,
-  MARKET_MANUAL_KEY,
   MARKET_NOTICE_KEY,
   MARKET_STATUS_KEY,
   marketBadge,
   marketStatus,
+  type MarketDecision,
   type MarketFacts,
 } from '../market-status.js';
 import type { NeedState, UnitCapability } from '../../contract/unit-capability.js';
@@ -48,62 +48,44 @@ describe('模块结论：一份事实只算一次', () => {
     });
   });
 
-  it('能用 · 有新版 → 更新', () => {
+  it('有新版 → 黄、状态词「有新版本」、更新', () => {
     const decision = marketStatus(facts({ latest: '0.2.0' }));
-    expect(decision.notices).toEqual(['new-version']);
+    expect(decision).toMatchObject({ level: 'attention', status: 'update-available', notices: ['new-version'] });
     expect(decision.fix.action).toBe('update');
-    expect(decision.level).toBe('usable');
+    expect(MARKET_STATUS_KEY['update-available']).toBe('panels.market.moduleOutdated');
   });
 
-  it('能用 · 依赖有新版本 → 更新依赖（带命令）', () => {
+  it('只有依赖旧 → 黄、状态词「依赖有新版本」、更新依赖', () => {
     const decision = marketStatus(
       facts({
         capability: capability({
           status: 'outdated',
-          needs: [need({ status: 'outdated', latest: '2.0.0', installed: '1.0.0', command: 'opencli plugin update grafana' })],
+          needs: [need({ status: 'outdated', command: 'opencli plugin update grafana' })],
         }),
       }),
     );
-    expect(decision.level).toBe('usable');
-    expect(decision.notices).toEqual(['deps-newer']);
+    expect(decision).toMatchObject({ level: 'attention', status: 'deps-newer', notices: ['deps-newer'] });
     expect(decision.fix).toEqual({ action: 'update-dep', command: 'opencli plugin update grafana' });
   });
 
-  it('能用 · 可选依赖没装 → 不产生任何副注', () => {
-    const decision = marketStatus(
-      facts({ capability: capability({ status: 'degraded', needs: [need({ status: 'missing' })] }) }),
-    );
-    expect(decision).toMatchObject({ level: 'usable', status: 'installed', notices: [] });
-    expect(decision.fix.action).toBe('none');
+  it('新版被挡：三种原因各有副注，都不给按钮', () => {
+    for (const [blocked, notice] of [
+      [{ kind: 'needs-workbench' }, 'version-needs-workbench'],
+      [{ kind: 'incompatible', requirement: '>=1.6', runtime: '1.5.6' }, 'version-needs-host'],
+      [{ kind: 'unverified' }, 'version-unverified'],
+    ] as const) {
+      const decision = marketStatus(facts({ latest: '0.2.0', blocked }));
+      expect(decision).toMatchObject({ level: 'attention', status: 'update-available', fix: { action: 'none' } });
+      expect(decision.notices).toEqual([notice]);
+    }
+    expect(
+      marketStatus(facts({ latest: '0.2.0', blocked: { kind: 'incompatible', requirement: '>=1.6', runtime: '1.5.6' } }))
+        .noticeParams,
+    ).toEqual({ version: '>=1.6', runtime: '1.5.6' });
   });
 
-  it('能用 · 新版需先更新工作台 → 副注 + 更新工作台（带目标）', () => {
-    const decision = marketStatus(
-      facts({
-        latest: '0.3.0',
-        blocked: { kind: 'needs-workbench' },
-        workbench: { pkg: '@dsh-workbench/core', latest: '2.0.0' },
-      }),
-    );
-    expect(decision.level).toBe('usable');
-    expect(decision.notices).toEqual(['new-version-blocked']);
-    expect(decision.fix).toEqual({ action: 'update-workbench', target: '@dsh-workbench/core' });
-  });
-
-  it('能用 · 新版不兼容 → 只说明，不给按钮', () => {
-    const decision = marketStatus(facts({ latest: '0.3.0', blocked: { kind: 'incompatible' } }));
-    expect(decision.notices).toEqual(['new-version-blocked']);
-    expect(decision.fix.action).toBe('none');
-  });
-
-  it('能用 · 兼容性未验证 → 照常更新', () => {
-    const decision = marketStatus(facts({ latest: '0.3.0', blocked: { kind: 'unverified' } }));
-    expect(decision.notices).toEqual(['new-version']);
-    expect(decision.fix.action).toBe('update');
-  });
-
-  it('不能用 · 缺命令（有可执行命令）→ 更新依赖', () => {
-    const decision = marketStatus(
+  it('缺命令：有没有可执行命令都给「更新依赖」', () => {
+    const withCommand = marketStatus(
       facts({
         capability: capability({
           status: 'outdated',
@@ -111,66 +93,47 @@ describe('模块结论：一份事实只算一次', () => {
         }),
       }),
     );
-    expect(decision).toMatchObject({ level: 'unusable', status: 'unavailable' });
-    expect(decision.notices).toEqual(['missing-command']);
-    expect(decision.fix.action).toBe('update-dep');
-  });
+    expect(withCommand).toMatchObject({ level: 'unusable', status: 'unavailable', notices: ['missing-command'] });
+    expect(withCommand.fix).toEqual({ action: 'update-dep', command: 'opencli plugin update grafana' });
 
-  it('不能用 · 缺命令（没有可执行命令）→ 交给 agent + 需手动', () => {
-    const decision = marketStatus(
-      facts({
-        capability: capability({
-          status: 'outdated',
-          needs: [need({ status: 'outdated', missing: ['run'] })],
-        }),
-      }),
+    const bare = marketStatus(
+      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
     );
-    expect(decision.fix.action).toBe('ask-agent');
-    expect(decision.notices).toEqual(['missing-command']);
-    expect(decision.manual).toBe(true);
+    expect(bare.notices).toEqual(['missing-command']);
+    expect(bare.fix).toEqual({ action: 'update-dep' });
   });
 
-  it('不能用 · 依赖没装 → 安装依赖', () => {
+  it('依赖没装 → 安装依赖', () => {
     const decision = marketStatus(facts({ capability: capability({ status: 'missing' }) }));
-    expect(decision).toMatchObject({ level: 'unusable', status: 'unavailable' });
+    expect(decision).toMatchObject({ level: 'unusable', status: 'unavailable', notices: ['missing-dep'] });
     expect(decision.fix.action).toBe('install-dep');
-    expect(decision.notices).toEqual(['missing-dep']);
   });
 
-  it('不能用 · 无法启动（有包名）→ 重新安装', () => {
-    const decision = marketStatus(facts({ capability: capability({ status: 'failed' }), pkg: '@x/demo', spec: '@x/demo@0.1.3' }));
-    expect(decision).toMatchObject({ level: 'unusable', status: 'mount-failed' });
-    expect(decision.fix).toEqual({ action: 'reinstall', spec: '@x/demo@0.1.3', pkg: '@x/demo' });
-    expect(decision.notices).toEqual(['reinstallable']);
+  it('无法启动：有包名重新安装，没有包名交给 agent，都不挂副注', () => {
+    const withPkg = marketStatus(facts({ capability: capability({ status: 'failed' }), pkg: '@x/demo', spec: '@x/demo@0.1.3' }));
+    expect(withPkg).toMatchObject({ level: 'unusable', status: 'mount-failed', notices: [] });
+    expect(withPkg.fix).toEqual({ action: 'reinstall', spec: '@x/demo@0.1.3', pkg: '@x/demo' });
+
+    const bare = marketStatus(facts({ capability: capability({ status: 'failed' }) }));
+    expect(bare).toMatchObject({ level: 'unusable', status: 'mount-failed', notices: [] });
+    expect(bare.fix.action).toBe('ask-agent');
   });
 
-  it('不能用 · 无法启动（没有包名）→ 交给 agent', () => {
-    const decision = marketStatus(facts({ capability: capability({ status: 'failed' }) }));
-    expect(decision.fix.action).toBe('ask-agent');
-    expect(decision.notices).toEqual([]);
-    expect(decision.manual).toBe(true);
-  });
-
-  it('不能用 · 未加载（有包名）→ 重新安装；没有包名 → 交给 agent', () => {
+  it('未加载：有包名重新安装，没有包名交给 agent', () => {
     expect(marketStatus(facts({ refused: true, pkg: '@x/demo' })).fix.action).toBe('reinstall');
     const bare = marketStatus(facts({ refused: true }));
+    expect(bare).toMatchObject({ level: 'unusable', status: 'not-loaded', notices: [] });
     expect(bare.fix.action).toBe('ask-agent');
-    expect(bare.status).toBe('not-loaded');
-    expect(bare.manual).toBe(true);
   });
 
-  it('已卸载 → 仍可用安装带回来', () => {
+  it('已卸载 → 只给「安装」', () => {
     const decision = marketStatus(facts({ released: true, spec: '@x/demo@0.1.0', pkg: '@x/demo' }));
     expect(decision).toMatchObject({ level: 'absent', status: 'removed', notices: [] });
-    expect(decision.fix.action).toBe('reinstall');
+    expect(decision.fix).toEqual({ action: 'install', spec: '@x/demo@0.1.0', pkg: '@x/demo' });
   });
 
   it('没探到 / 正在检测 → 不报错', () => {
     expect(marketStatus(facts({ capability: null }))).toMatchObject({ level: 'unknown', status: 'checking' });
-    expect(marketStatus(facts({ capability: undefined }))).toMatchObject({
-      level: 'usable',
-      status: 'installed',
-    });
     expect(marketStatus(facts({ capability: undefined, installed: undefined }))).toMatchObject({
       level: 'unknown',
       status: 'checking',
@@ -178,230 +141,100 @@ describe('模块结论：一份事实只算一次', () => {
     expect(marketStatus(facts({ capability: capability({ status: 'unchecked' }) })).status).toBe('checking');
   });
 
-  it('不能用 · 运行时对不上 → 更新工作台', () => {
+  it('运行时对不上 → 更新工作台', () => {
     const decision = marketStatus(
       facts({ capability: capability({ status: 'unsupported' }), workbench: { pkg: '@dsh-workbench/core' } }),
     );
-    expect(decision).toMatchObject({ level: 'unusable', status: 'unavailable' });
+    expect(decision).toMatchObject({ level: 'unusable', status: 'unavailable', notices: [] });
     expect(decision.fix).toEqual({ action: 'update-workbench', target: '@dsh-workbench/core' });
   });
 
-  it('工作台磁盘版本旧 → 判断不了，先更新工作台', () => {
-    const decision = marketStatus(
-      facts({ workbench: { diskOlder: true, latest: '2.0.0', pkg: '@dsh-workbench/core' } }),
-    );
-    expect(decision).toMatchObject({ level: 'attention', status: 'cannot-tell' });
-    expect(decision.notices).toEqual(['restart-rollback']);
-    expect(decision.fix.action).toBe('update-workbench');
+  it('工作台：有新版给更新，重启会回退带上磁盘版本', () => {
+    const newer = marketStatus(facts({ isWorkbench: true, latest: '1.5.7' }));
+    expect(newer).toMatchObject({ level: 'attention', status: 'update-available' });
+    expect(newer.fix.action).toBe('none');
+
+    const rollback = marketStatus(facts({ isWorkbench: true, installed: '1.5.5', workbench: { diskOlder: true } }));
+    expect(rollback).toMatchObject({ level: 'attention', status: 'restart-pending', notices: ['restart-rollback'] });
+    expect(rollback.noticeParams).toEqual({ version: '1.5.5' });
   });
 
-  it('工作台磁盘版本旧且没有新版 → 只说明，不给按钮', () => {
-    const decision = marketStatus(facts({ workbench: { diskOlder: true } }));
-    expect(decision.notices).toEqual(['restart-rollback']);
-    expect(decision.fix.action).toBe('none');
-  });
-
-  it('待重启 → 只给状态，不给按钮', () => {
-    const decision = marketStatus(facts({ workbench: { pendingRestart: true } }));
-    expect(decision).toMatchObject({ level: 'attention', status: 'restart-pending', notices: [] });
-    expect(decision.fix.action).toBe('none');
-  });
-
-  it('待迁移 → 迁移', () => {
-    const decision = marketStatus(facts({ followUp: true }));
-    expect(decision).toMatchObject({ level: 'attention', status: 'migration-pending' });
-    expect(decision.fix.action).toBe('migrate');
-  });
-
-  it('工作台坏了时模块结论不可信 → 无法判断', () => {
-    expect(marketStatus(facts({ workbench: { broken: true } }))).toMatchObject({
-      level: 'unknown',
-      status: 'cannot-tell',
+  it('待重启 / 待迁移 / 工作台坏了', () => {
+    expect(marketStatus(facts({ isWorkbench: true, workbench: { pendingRestart: true } }))).toMatchObject({
+      level: 'attention',
+      status: 'restart-pending',
+    });
+    expect(marketStatus(facts({ isWorkbench: true, followUp: true }))).toMatchObject({
+      level: 'attention',
+      status: 'migration-pending',
+      fix: { action: 'migrate' },
+    });
+    expect(marketStatus(facts({ isWorkbench: true, workbench: { broken: true } }))).toMatchObject({
+      level: 'unusable',
+      status: 'mount-failed',
     });
   });
 
-  it('工作台自身坏了 → 无法启动，交给 agent', () => {
-    const decision = marketStatus(facts({ isWorkbench: true, workbench: { broken: true } }));
-    expect(decision).toMatchObject({ level: 'unusable', status: 'mount-failed' });
-    expect(decision.fix.action).toBe('ask-agent');
+  it('工作台的状态不影响模块行', () => {
+    for (const workbench of [
+      { broken: true },
+      { diskOlder: true, latest: '9.9.9', pkg: '@w/core' },
+      { pendingRestart: true },
+    ] as const) {
+      expect(marketStatus(facts({ workbench }))).toMatchObject({ level: 'usable', status: 'installed' });
+    }
+    expect(marketStatus(facts({ followUp: true }))).toMatchObject({ level: 'usable', status: 'installed' });
   });
 
   it('每行最多给一条副注', () => {
     const cases = [
       facts({ latest: '0.2.0' }),
       facts({ capability: capability({ status: 'failed' }), pkg: '@x/d', latest: '0.2.0' }),
-      facts({ workbench: { diskOlder: true, latest: '2.0.0' }, latest: '0.2.0' }),
+      facts({ latest: '0.2.0', blocked: { kind: 'unverified' } }),
       facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
     ];
     for (const item of cases) expect(marketStatus(item).notices.length).toBeLessThanOrEqual(1);
   });
 });
 
-describe('侧栏徽标：红色优先，黄色取一条', () => {
-  it('有不可用模块 → 模块异常，多个时带数量', () => {
+describe('侧栏徽标：红给更新救不了的，黄给更新能修的', () => {
+  const broken = (unit: string): MarketDecision =>
+    marketStatus({ unit, capability: capability({ unit, status: 'failed' }), pkg: `@p/${unit}` });
+
+  it('更新救不了的不可用 → 红「模块异常」，多个带数量', () => {
     const one = marketStatus(facts({ capability: capability({ status: 'missing' }) }));
     expect(marketBadge([one])).toEqual({ tone: 'danger', badge: 'modules-problem' });
-    const two = marketBadge([one, one]);
-    expect(two).toMatchObject({ tone: 'danger', badge: 'modules-problem', count: 2 });
-  });
-
-  it('没有不可用模块时按黄色顺序取一条', () => {
-    const restart = marketStatus(facts({ workbench: { pendingRestart: true } }));
-    const update = marketStatus(facts({ latest: '0.2.0' }));
-    expect(marketBadge([update, restart])).toMatchObject({ tone: 'warning', badge: 'restart' });
-    expect(marketBadge([update])).toMatchObject({ tone: 'warning', badge: 'updates' });
-    expect(marketBadge([marketStatus(facts())])).toBeNull();
-  });
-
-  it('工作台坏了也算红色', () => {
-    expect(marketBadge([], { workbenchBroken: true })).toEqual({
-      tone: 'danger',
-      badge: 'workbench-problem',
-    });
-  });
-});
-
-describe('交叉：两个条件同时成立时谁赢', () => {
-  const cases: readonly {
-    readonly name: string;
-    readonly facts: MarketFacts;
-    readonly level: string;
-    readonly status: string;
-    readonly notices: readonly string[];
-    readonly fix: string;
-    readonly manual?: boolean;
-  }[] = [
-    {
-      name: '缺命令 + 依赖有新版本',
-      facts: facts({
-        capability: capability({
-          status: 'outdated',
-          needs: [need({ status: 'outdated', missing: ['run'], command: 'c', installed: '1', latest: '2' })],
-        }),
-      }),
-      level: 'unusable',
-      status: 'unavailable',
-      notices: ['missing-command'],
-      fix: 'update-dep',
-    },
-    {
-      name: '缺命令 + 没有可执行命令',
-      facts: facts({
-        capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }),
-      }),
-      level: 'unusable',
-      status: 'unavailable',
-      notices: ['missing-command'],
-      fix: 'ask-agent',
-      manual: true,
-    },
-    {
-      name: '依赖没装 + 有新版',
-      facts: facts({
-        capability: capability({ status: 'missing', needs: [need({ status: 'missing' })] }),
-        latest: '0.2.0',
-      }),
-      level: 'unusable',
-      status: 'unavailable',
-      notices: ['missing-dep'],
-      fix: 'install-dep',
-    },
-    {
-      name: '无法启动 + 有新版',
-      facts: facts({ capability: capability({ status: 'failed' }), latest: '0.2.0', pkg: '@p/demo' }),
-      level: 'unusable',
-      status: 'mount-failed',
-      notices: ['reinstallable'],
-      fix: 'reinstall',
-    },
-    {
-      name: '已卸载 + 有新版',
-      facts: facts({ released: true, latest: '0.2.0', pkg: '@p/demo' }),
-      level: 'absent',
-      status: 'removed',
-      notices: [],
-      fix: 'reinstall',
-    },
-    {
-      name: '有新版 + 待重启',
-      facts: facts({ latest: '0.2.0', workbench: { pendingRestart: true } }),
-      level: 'attention',
-      status: 'restart-pending',
-      notices: [],
-      fix: 'none',
-    },
-    {
-      name: '有新版 + 待迁移',
-      facts: facts({ latest: '0.2.0', followUp: true }),
-      level: 'attention',
-      status: 'migration-pending',
-      notices: [],
-      fix: 'migrate',
-    },
-    {
-      name: '有新版 + 新版被挡',
-      facts: facts({ latest: '0.2.0', blocked: { kind: 'needs-workbench' } }),
-      level: 'usable',
-      status: 'installed',
-      notices: ['new-version-blocked'],
-      fix: 'none',
-    },
-    {
-      name: '可用 + 工作台重启会回退',
-      facts: facts({ workbench: { diskOlder: true, latest: '9.9.9', pkg: '@w/core' } }),
-      level: 'attention',
-      status: 'cannot-tell',
-      notices: ['restart-rollback'],
-      fix: 'update-workbench',
-    },
-    {
-      name: '可用 + 工作台坏了',
-      facts: facts({ workbench: { broken: true } }),
-      level: 'unknown',
-      status: 'cannot-tell',
-      notices: [],
-      fix: 'none',
-    },
-    {
-      name: '运行时对不上 + 有新版',
-      facts: facts({ capability: capability({ status: 'unsupported' }), latest: '0.2.0' }),
-      level: 'unusable',
-      status: 'unavailable',
-      notices: [],
-      fix: 'update-workbench',
-    },
-    {
-      name: '未加载 + 有新版',
-      facts: facts({ refused: true, latest: '0.2.0', pkg: '@p/demo' }),
-      level: 'unusable',
-      status: 'not-loaded',
-      notices: [],
-      fix: 'reinstall',
-    },
-  ];
-
-  for (const item of cases) {
-    it(item.name, () => {
-      const decision = marketStatus(item.facts);
-      expect(decision.level).toBe(item.level);
-      expect(decision.status).toBe(item.status);
-      expect(decision.notices).toEqual(item.notices);
-      expect(decision.fix.action).toBe(item.fix);
-      expect(decision.manual === true).toBe(item.manual === true);
-    });
-  }
-
-  it('徽标：两处异常带数量，异常压过有新版本，待迁移压过有新版本', () => {
-    const broken = (unit: string): ReturnType<typeof marketStatus> =>
-      marketStatus({ unit, capability: capability({ unit, status: 'failed' }), pkg: `@p/${unit}` });
-    const update = marketStatus(facts({ unit: 'b', latest: '0.2.0' }));
-    const migrate = marketStatus(facts({ unit: 'c', latest: '0.2.0', followUp: true }));
-
     expect(marketBadge([broken('a'), broken('b')])).toMatchObject({ badge: 'modules-problem', count: 2 });
-    expect(marketBadge([broken('a'), update])).toMatchObject({ badge: 'modules-problem' });
-    expect(marketBadge([broken('a'), update]).count).toBeUndefined();
-    expect(marketBadge([migrate, update])).toMatchObject({ badge: 'migration' });
-    expect(marketBadge([broken('a')], { workbenchBroken: true })).toMatchObject({ badge: 'modules-problem' });
+  });
+
+  it('更新能修的不可用 → 黄「需要更新」，不并进红色', () => {
+    const fixable = marketStatus(
+      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
+    );
+    expect(marketBadge([fixable])).toMatchObject({ tone: 'warning', badge: 'need-update' });
+    expect(marketBadge([fixable, broken('a')])).toMatchObject({ tone: 'danger', badge: 'modules-problem' });
+  });
+
+  it('被挡的新版也算「有新版本」', () => {
+    const blocked = marketStatus(facts({ latest: '0.2.0', blocked: { kind: 'needs-workbench' } }));
+    expect(marketBadge([blocked])).toMatchObject({ tone: 'warning', badge: 'updates' });
+    const deps = marketStatus(
+      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated' })] }) }),
+    );
+    expect(marketBadge([deps])).toMatchObject({ badge: 'updates' });
+  });
+
+  it('工作台磁盘旧 → 「需更新工作台」，压过「有新版本」', () => {
+    const update = marketStatus(facts({ latest: '0.2.0' }));
+    expect(marketBadge([update], { workbenchDiskOlder: true })).toMatchObject({
+      tone: 'warning',
+      badge: 'workbench-update',
+    });
+  });
+
+  it('没有可提醒的事 → 不给徽标', () => {
+    expect(marketBadge([marketStatus(facts())])).toBeNull();
+    expect(marketBadge([], { workbenchBroken: true })).toEqual({ tone: 'danger', badge: 'workbench-problem' });
   });
 });
 
@@ -410,7 +243,6 @@ describe('词表：每个键在两种语言里都有', () => {
     const keys = [
       ...Object.values(MARKET_STATUS_KEY),
       ...Object.values(MARKET_NOTICE_KEY),
-      MARKET_MANUAL_KEY,
       ...Object.values(MARKET_FIX_KEY).filter((key) => key !== ''),
       ...Object.values(MARKET_BADGE_KEY),
     ];
