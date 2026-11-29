@@ -46,7 +46,7 @@ describe('市场行上的失败卡', () => {
       row({ state: 'broken', problem: { kind: 'startup', detail: 'Error: boom\nstack' } }),
     );
 
-    expect(card?.title).toBe('这个模块启动失败');
+    expect(card?.title).toBeUndefined();
     expect(card?.fact).toBe('它在启动时报了错，其他模块不受影响。');
     expect(card?.actionLabel).toBe('重试');
     expect(card?.output).toBe('Error: boom\nstack');
@@ -91,7 +91,7 @@ describe('市场行上的失败卡', () => {
     );
     const card = rowProblemCardOf(t, failed ?? row());
 
-    expect(card?.title).toBe('更新已完成，依赖没有重新安装');
+    expect(card?.title).toBeUndefined();
     expect(card?.fact).toBe('请重启工作台后重试；仍然失败时，按输出中的步骤手动安装。');
     expect(card?.output).toBe('ERR_PNPM');
     expect(card?.actionLabel).toBe('重试');

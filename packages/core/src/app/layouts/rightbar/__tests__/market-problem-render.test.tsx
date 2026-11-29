@@ -62,7 +62,7 @@ describe('市场页上的失败卡（渲染）', () => {
 
     const html = section(rows);
 
-    expect(html).toContain('这个模块启动失败');
+    expect(html).not.toContain('这个模块启动失败');
     expect(html).toContain('启动失败');
     expect(html).toContain('其他模块不受影响');
     expect(html).not.toContain('安装已损坏');
@@ -90,7 +90,7 @@ describe('市场页上的失败卡（渲染）', () => {
 
     const html = section(reinstall === undefined ? [] : [reinstall]);
 
-    expect(html).toContain('更新已完成，依赖没有重新安装');
+    expect(html).not.toContain('更新已完成，依赖没有重新安装');
     expect(html).toContain('请重启工作台后重试');
   });
 

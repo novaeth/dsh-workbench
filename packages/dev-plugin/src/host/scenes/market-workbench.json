@@ -227,5 +227,253 @@
     },
     "faults": {},
     "writes": {}
+  },
+  {
+    "id": "workbench-broken",
+    "label": "工作台损坏",
+    "note": "读不出工作台的安装信息：市场说「无法启动」，失败卡给「复制修复命令 · 重试 · 复制给 agent · 查看输出」；行上不给安装、更新。",
+    "group": "工作台",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "",
+      "broken": true,
+      "rescue": "dsh plugin add @dsh-workbench/core@1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
+    "id": "workbench-self-update-failed",
+    "label": "自更新失败",
+    "note": "自更新失败、还能用旧版：行上「有新版本 · 更新失败」，按钮「更新工作台」；点更新会失败，失败卡给「重试 · 复制给 agent · 查看输出」。",
+    "group": "工作台",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6",
+      "latest": "1.5.7"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {
+      "provision": {
+        "kind": "fail",
+        "status": 500,
+        "code": "fixture",
+        "message": "没成功：命令失败（退出码 1）：夹具里的自更新失败原因",
+        "detail": "命令：dsh plugin add @dsh-workbench/core@1.5.7\n退出码：1\n输出：\nERR_PNPM_FIXTURE 夹具：自更新脚本失败"
+      }
+    },
+    "selfUpdate": {
+      "state": "failed",
+      "at": "2026-11-29T12:00:00.000Z",
+      "version": "1.5.7",
+      "tail": "ERR_PNPM_FIXTURE 夹具：自更新脚本失败 / 宿主返回 HTTP 500"
+    }
+  },
+  {
+    "id": "workbench-reinstall-failed",
+    "label": "重装失败",
+    "note": "工作台重装三次失败：行上「已安装 · 依赖安装失败」，失败卡「依赖没重装（重试 · 复制给 agent · 查看输出）」，主按钮无。",
+    "group": "工作台",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {},
+    "selfUpdate": {
+      "state": "ok",
+      "at": "2026-11-29T12:00:00.000Z",
+      "reinstall": {
+        "state": "failed",
+        "attempts": 3,
+        "reason": "ERR_PNPM_FIXTURE 夹具：依赖装不上"
+      }
+    }
   }
 ]

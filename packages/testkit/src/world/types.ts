@@ -5,6 +5,7 @@ import type {
   BundleInspectionPayload,
   BundleRegistriesPayload,
   UnreadableModule,
+  WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 export type WorldSchemaVersion = 1;
@@ -141,6 +142,7 @@ export interface MachineState {
   readonly workbench: WorkbenchState;
   readonly preflight: PreflightSnapshot;
   readonly unreadable?: readonly UnreadableModule[] | undefined;
+  readonly selfUpdate?: WorkbenchSelfUpdate | undefined;
 }
 
 export interface World {

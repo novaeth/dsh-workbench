@@ -64,12 +64,15 @@ export function rowProblemCardOf(t: Translate, row: MarketRow): ProblemCard | un
   if (problem === undefined) return undefined;
   const step = row.label ?? t(row.titleKey);
   if (problem.kind === 'startup') {
-    return promptCard(t, {
-      step,
-      why: t('env.unit.failed'),
-      fact: t('env.unit.failedHint'),
-      detail: problem.detail,
-    });
+    return {
+      ...promptCard(t, {
+        step,
+        why: t('env.unit.failed'),
+        fact: t('env.unit.failedHint'),
+        detail: problem.detail,
+      }),
+      title: undefined,
+    };
   }
   if (problem.kind === 'workbench-broken') {
     const why = t('panels.market.problem.workbenchTitle');
@@ -86,12 +89,15 @@ export function rowProblemCardOf(t: Translate, row: MarketRow): ProblemCard | un
     };
   }
   if (problem.kind === 'reinstall') {
-    return promptCard(t, {
-      step,
-      why: t('panels.market.problem.reinstallTitle'),
-      fact: t('panels.market.problem.reinstallFact'),
-      detail: problem.detail,
-    });
+    return {
+      ...promptCard(t, {
+        step,
+        why: t('panels.market.problem.reinstallTitle'),
+        fact: t('panels.market.problem.reinstallFact'),
+        detail: problem.detail,
+      }),
+      title: undefined,
+    };
   }
   const why = t('panels.market.problem.driftTitle');
   return {
