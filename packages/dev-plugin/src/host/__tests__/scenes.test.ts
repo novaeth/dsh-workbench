@@ -16,7 +16,7 @@ describe('夹具场景', () => {
     const panel = SCENES.filter((scene) => scene.id.startsWith('panel-'));
     expect(panel.length).toBeGreaterThan(0);
     for (const scene of panel) {
-      expect(scene.group === '面板' || scene.group === '面板配置').toBe(true);
+      expect(scene.group === '面板' || scene.group === '面板配置' || scene.group === '市场状态矩阵').toBe(true);
     }
     const groupOf = (id: string): string | undefined => SCENES.find((scene) => scene.id === id)?.group;
     expect(groupOf('panel-empty')).toBe('面板');
@@ -24,7 +24,9 @@ describe('夹具场景', () => {
     expect(groupOf('panel-one')).toBe('面板');
     expect(groupOf('panel-rows')).toBe('面板配置');
     expect(groupOf('panel-no-card')).toBe('面板配置');
-    const board = panel.filter((scene) => scene.group === '面板').map((scene) => scene.id);
+    const board = panel
+      .filter((scene) => scene.group === '面板' || scene.group === '市场状态矩阵')
+      .map((scene) => scene.id);
     expect(board).toEqual(
       expect.arrayContaining([
         'panel-one',
@@ -68,7 +70,7 @@ describe('夹具场景', () => {
       'panelcfg-disk-older',
       'panelcfg-drift',
     ];
-    for (const id of CONFIGURED) expect(groupOf(id), id).toBe('面板配置');
+    for (const id of CONFIGURED) expect(groupOf(id), id).toBe('市场状态矩阵');
   });
 
   it('★ 主矩阵每一行都有三屏：看板 / 面板配置 / 市场', () => {
@@ -117,7 +119,9 @@ describe('夹具场景', () => {
   });
 
   it('★ 看板的每一档都有场景：三档空态，加被挡住的那几屏（都走空态）', () => {
-    const ids = SCENES.filter((scene) => scene.group === '面板').map((scene) => scene.id);
+    const ids = SCENES.filter((scene) => scene.group === '面板' || scene.group === '市场状态矩阵').map(
+      (scene) => scene.id,
+    );
 
     expect(ids).toContain('panel-all-off');
     expect(ids).toContain('panel-background-only');
