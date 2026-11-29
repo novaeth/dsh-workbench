@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { panelsOf, validateWorld } from '@dsh-workbench/testkit';
+import { validateWorld } from '@dsh-workbench/testkit';
 import { SCENES } from '../scenes';
 
 describe('夹具场景', () => {
