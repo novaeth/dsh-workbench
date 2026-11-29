@@ -1,9 +1,10 @@
-import { MARKET_MANUAL_KEY, marketStatus } from '@dsh-workbench/shared';
+import { marketStatus } from '@dsh-workbench/shared';
 import type { UnitManifest, UnitTitle } from '@dsh-workbench/shared';
 import type { BundleVersionList, LatestUnavailable } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
 import type { ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
 import type { MarketNameMap } from './market-names';
+import { hostLabel } from '../host-requirement';
 import { updateBlockHintOf } from './market-update-block';
 import { noticeKeyOf } from './market-level';
 import type { MarketNote, MarketRow } from './market-row-types';
@@ -63,9 +64,7 @@ export function refusalRows(
       titleKey: refusal.unit,
       state: 'unusable',
       stateKey: 'panels.market.notLoaded',
-      ...(refusal.pkg === undefined
-        ? { hint: { key: MARKET_MANUAL_KEY } as const }
-        : { noticeKey: 'panels.market.notice.reinstallable' }),
+
       canInstall: false,
       canUpdate: false,
       canUninstall: true,
@@ -164,20 +163,36 @@ export function installedRows(
             pkg: module.pkg,
           });
     const noticeKey = decision === undefined ? undefined : noticeKeyOf(decision);
+    const displayKey =
+      decision?.status === 'update-available'
+        ? 'panels.market.moduleOutdated'
+        : decision?.status === 'deps-newer'
+          ? 'panels.market.depsHaveUpdate'
+          : undefined;
+    const updateFix =
+      decision !== undefined && (decision.fix.action === 'update' || decision.fix.action === 'update-dep');
+    const noticeParams =
+      decision?.noticeParams === undefined
+        ? undefined
+        : decision.notices[0] === 'version-needs-host'
+          ? { ...decision.noticeParams, host: hostLabel() }
+          : decision.noticeParams;
     rows.push({
       id: module.unit,
       titleKey: titleKey ?? module.unit,
       ...(remembered === undefined ? {} : { label: remembered }),
       state: refused.length > 0 ? 'unusable' : outdated ? 'installed' : missingRoster ? 'unknown' : 'installed',
       ...(refused.length > 0 ? { stateKey: 'panels.market.notLoaded' } : {}),
+      ...(displayKey === undefined ? {} : { stateKey: displayKey }),
+      ...(decision === undefined ? {} : { level: decision.level }),
+      ...(noticeParams === undefined ? {} : { noticeParams }),
+      ...(updateFix ? { updateFix } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(missingRoster && !outdated
         ? { hint: { key: 'panels.market.uncheckedHint' } as const }
         : blocked !== undefined
           ? { hint: updateBlockHintOf(blocked) }
-          : decision?.manual === true
-            ? { hint: { key: MARKET_MANUAL_KEY } as const }
-            : {}),
+          : {}),
       ...(note === undefined ? {} : { note }),
       ...(module.local === true ? { local: true } : {}),
       ...(drifted && declared !== undefined
