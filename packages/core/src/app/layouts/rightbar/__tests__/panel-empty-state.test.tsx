@@ -15,7 +15,7 @@ describe('面板配置 · 空态', () => {
     const html = renderToStaticMarkup(h(PanelEmpty, { t, onOpenMarket: () => undefined }));
 
     expect(html).toContain('暂无可用模块。');
-    expect(html).toContain('到模块市场安装；装好后在这里勾选。');
+    expect(html).toContain('到模块市场安装；安装完成后在这里勾选。');
     expect(html).toContain('<svg');
   });
 });

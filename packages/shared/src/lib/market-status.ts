@@ -255,11 +255,11 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
   }
 
   if (facts.latest !== undefined && facts.latest !== facts.installed) {
-    if (blocked !== undefined) return blockedDecision(blocked, of('attention', 'update-available', NONE, ['new-version']));
-    return of('attention', 'update-available', { action: 'update' }, ['new-version']);
+    if (blocked !== undefined) return blockedDecision(blocked, of('attention', 'update-available', NONE));
+    return of('attention', 'update-available', { action: 'update' });
   }
   if (capability.status === 'outdated') {
-    return of('attention', 'deps-newer', depFixOf(capability), ['deps-newer']);
+    return of('attention', 'deps-newer', depFixOf(capability));
   }
   return of('usable', 'installed', NONE);
 }
@@ -354,11 +354,11 @@ export function marketBadge(
       case 'updates':
         return decisions.some(
           (item) =>
-            item.notices.includes('new-version') ||
+            item.status === 'update-available' ||
+            item.status === 'deps-newer' ||
             item.notices.includes('version-needs-workbench') ||
             item.notices.includes('version-needs-host') ||
-            item.notices.includes('version-unverified') ||
-            item.notices.includes('deps-newer'),
+            item.notices.includes('version-unverified'),
         );
       case 'unknown':
         return decisions.some((item) => item.status === 'cannot-tell' || item.status === 'checking');
