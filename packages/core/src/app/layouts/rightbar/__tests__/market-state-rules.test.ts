@@ -160,7 +160,7 @@ describe('本机那份（link: 装的，含 DIY 工坊造的）', () => {
     expect(fromRegistry?.local).toBeUndefined();
   });
 
-  it('★ 「装了但用不上」那一行（本机那份 + 声明坏了）不给「更新」，给「重新安装」与卸载', () => {
+  it('★ 「装了但用不上」那一行（本机那份 + 声明坏了）只给「复制给 agent」', () => {
     const rows = installedRows(
       [
         {
@@ -180,7 +180,7 @@ describe('本机那份（link: 装的，含 DIY 工坊造的）', () => {
     expect(rows[0]?.moduleUpdate).toBeUndefined();
     expect(rows[0]?.local).toBe(true);
     expect(rows[0]?.version).toEqual({ installed: '0.1.0' });
-    expect(marketActions(rows[0] as never)).toEqual(['install-version', 'remove-bundle']);
+    expect(marketActions(rows[0] as never)).toEqual(['ask-agent']);
   });
 });
 

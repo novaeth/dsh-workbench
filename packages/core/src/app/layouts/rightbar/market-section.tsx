@@ -17,7 +17,15 @@ import {
   marketRowTitle,
   marketSwitchLocked,
 } from './market-rows';
-import { UPDATE_ACTIONS, actionLabelKey, depsOnlyInstall, progressKeyOf, type Pending } from './market-view-text';
+import {
+  UPDATE_ACTIONS,
+  actionLabelKey,
+  copyAgentPromptOf,
+  depsOnlyInstall,
+  progressKeyOf,
+  type Pending,
+} from './market-view-text';
+import { CopyAgentButton } from './market-copy-button';
 import { packageIcon, marketRowKind } from './market-row-icon';
 import type { MarketSectionIcon } from './market-section-icon';
 import { BuildApproval } from './BuildApproval';
@@ -228,6 +236,9 @@ export function MarketRowControls({
       ) : actions.length === 0 ? null : (
         <span className={styles.marketActions}>
           {actions.map((action) => {
+            if (action === 'ask-agent') {
+              return <CopyAgentButton key={action} t={t} prompt={copyAgentPromptOf(t, row)} />;
+            }
             const danger = CONFIRM_DANGER.some((one) => one === action);
             const update = UPDATE_ACTIONS.includes(action) || depsOnlyInstall(row, action);
             return (

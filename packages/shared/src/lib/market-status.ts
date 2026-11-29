@@ -237,11 +237,7 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
 
   if (facts.released === true) return of('absent', 'removed', install);
 
-  if (facts.refused === true) {
-    return facts.pkg === undefined
-      ? of('unusable', 'not-loaded', askAgent)
-      : of('unusable', 'not-loaded', reinstall);
-  }
+  if (facts.refused === true) return of('unusable', 'not-loaded', askAgent);
 
   if (facts.capability === null) return of('unknown', 'checking', NONE);
 
@@ -272,7 +268,13 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
   }
 
   if (capability.status === 'outdated' && !depOnlyOutdated(capability)) {
-    return of('unusable', 'unavailable', depFixOf(capability), ['missing-command']);
+    const command = capability.needs.find((need) => need.status === 'outdated')?.command;
+    return of(
+      'unusable',
+      'unavailable',
+      command === undefined ? askAgent : { action: 'update-dep', command },
+      ['missing-command'],
+    );
   }
 
   if (facts.latest !== undefined && facts.latest !== facts.installed) {

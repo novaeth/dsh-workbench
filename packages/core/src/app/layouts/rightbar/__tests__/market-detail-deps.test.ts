@@ -3,7 +3,14 @@ import type { Need, UnitCapability } from '@dsh-workbench/shared/host';
 import { dependencyRowActions, detailDependenciesOf } from '../market-detail-deps';
 
 function capabilityOf(
-  needs: readonly { kind?: string; name: string; status: string; installed?: string; latest?: string }[],
+  needs: readonly {
+    kind?: string;
+    name: string;
+    status: string;
+    installed?: string;
+    latest?: string;
+    command?: string;
+  }[],
 ): UnitCapability {
   return {
     unit: 'demo',
@@ -17,6 +24,7 @@ function capabilityOf(
       detail: '夹具',
       ...(need.installed === undefined ? {} : { installed: need.installed }),
       ...(need.latest === undefined ? {} : { latest: need.latest }),
+      ...(need.command === undefined ? {} : { command: need.command }),
     })),
   };
 }
@@ -44,7 +52,9 @@ describe('详情页的依赖一栏', () => {
   it('每行自己的动作：缺件给「安装」，旧了给「升级依赖」，好的不给', () => {
     const [missing] = detailDependenciesOf(capabilityOf([{ name: 'a', status: 'missing' }]));
     const [stale] = detailDependenciesOf(
-      capabilityOf([{ name: 'a', status: 'outdated', installed: '1.0.0', latest: '1.1.0' }]),
+      capabilityOf([
+        { name: 'a', status: 'outdated', installed: '1.0.0', latest: '1.1.0', command: 'opencli plugin update a' },
+      ]),
     );
     const [fine] = detailDependenciesOf(
       capabilityOf([{ name: 'a', status: 'ok', installed: '1.1.0', latest: '1.1.0' }]),
@@ -53,6 +63,14 @@ describe('详情页的依赖一栏', () => {
     expect(dependencyRowActions(missing as never)).toEqual(['install']);
     expect(dependencyRowActions(stale as never)).toEqual(['update-dependency']);
     expect(dependencyRowActions(fine as never)).toEqual([]);
+  });
+
+  it('★ 过期但探测没给可执行命令 → 不给「更新依赖」（点了也没命令可跑）', () => {
+    const [stale] = detailDependenciesOf(
+      capabilityOf([{ name: 'a', status: 'outdated', installed: '1.0.0', latest: '1.1.0' }]),
+    );
+
+    expect(dependencyRowActions(stale as never)).toEqual([]);
   });
 
   it('★★ 环境变量与可执行文件不归我们装：缺了也不给「安装」', () => {

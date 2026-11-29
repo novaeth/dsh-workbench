@@ -84,7 +84,7 @@ export function workbenchRow(
   const olderNote: MarketNote | undefined = older
     ? {
         key: 'panels.market.olderOnDiskNote',
-        params: { installed: version.installed, running: running ?? '' },
+        params: {},
         tone: 'alert',
       }
     : undefined;

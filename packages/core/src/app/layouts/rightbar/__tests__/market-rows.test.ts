@@ -16,12 +16,14 @@ import {
   checkingRows,
   installedRows,
   marketActions,
+  marketDotOf,
   marketHasUpdates,
   marketRowTitle,
   marketRows,
   sharedRows,
 } from '../market-rows';
 import { marketSections } from '../market-sections';
+import { actionLabelKey } from '../market-view-text';
 
 const DEMO = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 
@@ -350,6 +352,11 @@ describe('版本不一致（配置声明的版本与装上的不同）', () => {
 
     expect(row?.stateKey).toBe('panels.market.pluginVersionMismatch');
     expect(row?.level).toBe('attention');
+    expect(row?.reinstall).toBe('@acme/issues@1.1.12');
+    expect(row?.problem).toBeUndefined();
+    expect(row?.note?.key).toBe('panels.market.configDriftedNote');
+    expect(marketActions(row as never)).toEqual(['install-version', 'uninstall']);
+    expect(actionLabelKey(row, 'install-version')).toBe('panels.market.reinstall');
   });
 });
 
@@ -371,8 +378,42 @@ describe('正在检测与被挡的副注', () => {
 
 describe('marketActions', () => {
   it('★ 依赖有新版本 → [更新依赖][卸载]', () => {
-    const row = marketRows([unit('issues')], outdated())[0];
+    const row = marketRows([unit('issues')], outdated({ missing: [] }))[0];
     expect(marketActions(row as never)).toEqual(['update-dependency', 'uninstall']);
+  });
+
+  it('★ 没有 needs 的已装模块：没有能力读数也算可用（绿点），不落灰', () => {
+    const row = marketRows([unit('wallet', [])], {}, { wallet: { installed: '0.3.1', pkg: '@a/wallet' } })[0];
+
+    expect(row?.state).toBe('installed');
+    expect(row?.level).toBe('usable');
+    expect(marketDotOf(row as never)).toBe('done');
+  });
+
+  it('★ 未加载只给「复制给 agent」：有包名也不给重装、不给卸载', () => {
+    const rows = installedRows(
+      [{ unit: 'old', pkg: '@p/old', installed: '0.1.0', refused: ['声明坏了'] } as never],
+      [],
+      new Set(),
+    );
+
+    expect(rows[0]?.askAgent).toBe(true);
+    expect(marketActions(rows[0] as never)).toEqual(['ask-agent']);
+  });
+
+  it('★ 缺依赖不是死路：行上给「安装依赖」，走模块的安装动作', () => {
+    const row = marketRows([unit('issues')], missing(), { issues: { installed: '1.1.9', pkg: '@a/issues' } })[0];
+
+    expect(row?.installDeps).toBe(true);
+    expect(marketActions(row as never)).toEqual(['install', 'uninstall']);
+    expect(actionLabelKey(row, 'install')).toBe('panels.market.installDeps');
+  });
+
+  it('★ 缺命令且没有可执行命令 → [复制给 agent][卸载]', () => {
+    const row = marketRows([unit('issues')], outdated())[0];
+    expect(row?.askAgent).toBe(true);
+    expect(row?.missingCommands).toEqual(['x']);
+    expect(marketActions(row as never)).toEqual(['ask-agent', 'uninstall']);
   });
 
   it('未装且装得了 → [安装]', () => {

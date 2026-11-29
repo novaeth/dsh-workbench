@@ -94,7 +94,7 @@ describe('市场页上的失败卡（渲染）', () => {
     expect(html).toContain('请重启工作台后重试');
   });
 
-  it('★ 配置不一致：长句变成卡，按钮叫「重新安装」', () => {
+  it('★ 配置不一致：行上写副注与「重新安装」，不再画卡', () => {
     const drift = installedRows(
       [{ unit: 'issues', pkg: 'pkg-issues', installed: '0.4.1', declared: '0.4.2' }],
       [MANIFEST],
@@ -103,8 +103,9 @@ describe('市场页上的失败卡（渲染）', () => {
 
     const html = section(drift);
 
-    expect(html).toContain('工作台配置和实际安装不一致');
+    expect(html).toContain('版本不一致');
     expect(html).toContain('重新安装');
+    expect(html).not.toContain('工作台配置和实际安装不一致');
   });
 
   it('★ 更新失败：失败当场出一张卡，标题只有「更新失败」，原因进「查看输出」', () => {

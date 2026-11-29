@@ -119,11 +119,11 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
-    const outcome = await send(
+    const bodyOf = (target: string): Record<string, unknown> =>
       action === 'dismiss-followup'
         ? { action, id: row?.followUp?.id ?? '', ...builds }
         : dependency
-          ? { action, id, ...builds }
+          ? { action, id: target, ...builds }
           : byName
             ? {
                 action,
@@ -131,15 +131,20 @@ export function marketActOf(options: MarketActOptions): MarketAct {
                 ...builds,
               }
             : spec === undefined
-              ? { action, unit: id, ...builds }
+              ? { action, unit: target, ...builds }
               : {
                   action,
                   spec,
                   requestId: globalThis.crypto.randomUUID(),
                   ...(market?.route === undefined ? {} : { route: market.route }),
                   ...builds,
-                },
-    );
+                };
+    const targets = dependency && (row?.dependencyIds ?? []).length > 0 ? (row?.dependencyIds ?? []) : [id];
+    let outcome = await send(bodyOf(targets[0] ?? id));
+    for (const target of targets.slice(1)) {
+      if (!outcome.ok) break;
+      outcome = await send(bodyOf(target));
+    }
     if (!outcome.ok) {
       changed({ force: true });
       seats.setPending(null);

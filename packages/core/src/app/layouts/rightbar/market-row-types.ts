@@ -40,7 +40,8 @@ export type MarketRowAction =
   | 'uninstall-plugin'
   | 'update-workbench'
   | 'migrate-workbench'
-  | 'dismiss-followup';
+  | 'dismiss-followup'
+  | 'ask-agent';
 
 export type MarketState =
   | 'checking'
@@ -73,7 +74,6 @@ export interface MarketNote {
     | 'panels.market.pluginBroken'
     | 'panels.market.latestNoRegistry'
     | 'panels.market.latestProbeFailed'
-    | 'panels.market.runtimeVersionMismatch'
     | 'panels.market.workbenchBroken'
     | 'panels.market.workbenchBrokenNoFix'
     | 'panels.market.selfUpdateQueued'
@@ -97,7 +97,8 @@ export type MarketHintKey =
   | 'panels.market.needsHostVersion'
   | 'panels.market.updateIncompatible'
   | 'panels.market.updateUnverified'
-  | 'panels.market.selfUpdateMigration';
+  | 'panels.market.selfUpdateMigration'
+  | 'panels.market.noExecutableCommand';
 
 export interface MarketHint {
   readonly key: MarketHintKey;
@@ -134,6 +135,10 @@ export interface MarketRow {
   readonly noticeParams?: Readonly<Record<string, string>>;
   readonly updateFix?: boolean;
   readonly updateDependency?: boolean;
+  readonly dependencyIds?: readonly string[];
+  readonly askAgent?: boolean;
+  readonly installDeps?: boolean;
+  readonly missingCommands?: readonly string[];
   readonly canInstall: boolean;
   readonly canUpdate: boolean;
   readonly canUninstall: boolean;

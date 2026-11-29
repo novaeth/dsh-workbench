@@ -184,7 +184,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
       version: { installed: '0.1.18', latest: '0.1.19' },
       note: {
         key: 'panels.market.olderOnDiskNote',
-        params: { installed: '0.1.18', running: '0.1.19' },
+        params: {},
         tone: 'alert',
       },
     });

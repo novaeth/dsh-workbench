@@ -57,6 +57,24 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
     } as unknown as MarketRow;
   }
 
+  it('★ 更新依赖：按模块声明的每条过期依赖逐个发，不是发模块 id', async () => {
+    const row = {
+      id: 'mod',
+      titleKey: 'panels.market.sectionModules',
+      pkg: '@t/mod',
+      updateDependency: true,
+      dependencyIds: ['extension:a', 'lib:b'],
+    } as unknown as MarketRow;
+    const { act, sent } = actOf([row]);
+
+    await act('mod', 'update-dependency');
+
+    expect(sent).toEqual([
+      { action: 'update-dependency', id: 'extension:a' },
+      { action: 'update-dependency', id: 'lib:b' },
+    ]);
+  });
+
   it('★ 条目说是工作台模块 → install-version 带上 route=module', async () => {
     const { act, sent } = actOf([moduleRowOf({ route: 'module' })]);
 
