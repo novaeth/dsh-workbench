@@ -11,7 +11,7 @@ dev 期 dsh 夹具插件。不发布。
 
 ## 场景
 
-src/host/scenes/ 一个文件对应页面上的一组：market-matrix（市场状态矩阵 + 工作台）/ market / panel / panel-config / add-module / boot-gate，
+src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-workbench / market / panel / panel-config / add-module / boot-gate，
 共 89 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
 「市场状态矩阵」一行一个场景；工作台那一行的状态（待重启 / 待迁移 / 重启会回退）单独落在「工作台」组；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
 `面板` 是清单读取中、八张卡、崩卡、卡片内层；`面板配置` 是浮层里的行、开关、徽标、拖动与插件。

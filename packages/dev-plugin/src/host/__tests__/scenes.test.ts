@@ -4,6 +4,7 @@ import { validateWorld } from '@dsh-workbench/testkit';
 import addModuleScenes from '../scenes/add-module.json';
 import bootGateScenes from '../scenes/boot-gate.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
+import marketWorkbenchScenes from '../scenes/market-workbench.json';
 import marketScenes from '../scenes/market.json';
 import panelConfigScenes from '../scenes/panel-config.json';
 import panelScenes from '../scenes/panel.json';
@@ -13,25 +14,27 @@ describe('夹具场景', () => {
   it('★ 场景文件的分组和页面上的分组一一对应', () => {
     const files: readonly (readonly [string, readonly { readonly group?: string }[]])[] = [
       ['market-matrix', marketMatrixScenes],
+      ['market-workbench', marketWorkbenchScenes],
       ['market', marketScenes],
       ['panel', panelScenes],
       ['panel-config', panelConfigScenes],
       ['add-module', addModuleScenes],
       ['boot-gate', bootGateScenes],
     ];
-    const expected: Readonly<Record<string, readonly string[]>> = {
-      'market-matrix': ['市场状态矩阵', '工作台'],
-      market: ['模块市场'],
-      panel: ['面板'],
-      'panel-config': ['面板配置'],
-      'add-module': ['添加模块'],
-      'boot-gate': ['启动页'],
+    const expected: Readonly<Record<string, string>> = {
+      'market-matrix': '市场状态矩阵',
+      'market-workbench': '工作台',
+      market: '模块市场',
+      panel: '面板',
+      'panel-config': '面板配置',
+      'add-module': '添加模块',
+      'boot-gate': '启动页',
     };
     let total = 0;
     for (const [name, scenes] of files) {
       expect(scenes.length, name).toBeGreaterThan(0);
       total += scenes.length;
-      for (const scene of scenes) expect(expected[name], name).toContain(scene.group);
+      for (const scene of scenes) expect(scene.group, name).toBe(expected[name]);
     }
     expect(total).toBe(SCENES.length - 1);
   });
