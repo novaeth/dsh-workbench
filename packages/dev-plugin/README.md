@@ -6,14 +6,14 @@ dev 期 dsh 夹具插件。不发布。
 
 - 宿主侧：用 dsh webServer 的 exact 路由接管 /workbench/api/* 里需要假的端点；
   没接管的请求继续落到真工作台前缀处理器。
-- 浏览器侧：侧栏的面板列表里有一项「调试场景」，点开是 dsh MenuSurface（portal 到 body）的浮层面板，点外部/按 Esc 关闭，按落点分组、默认折叠（当前场景所在组自动展开并高亮），展开状态在关闭/重开之间保留；行用 dsh Button；启动页场景右上角还有一个 dev-only 的「退出启动页」，卡在 gate 里也能切回真宿主；右上角「重置」切回真宿主（模块市场 / 面板 / 面板配置 / 添加模块 / 启动页 / 通用）；也可用 ?wbScene=… 直接进某屏，应用后地址栏会清掉（当前场景在服务端）；「真实」把接管全部摘掉。
+- 浏览器侧：侧栏的面板列表里有一项「调试场景」，点开是 dsh MenuSurface（portal 到 body）的浮层面板，点外部/按 Esc 关闭，按落点分组、默认折叠（当前场景所在组自动展开并高亮），展开状态在关闭/重开之间保留；行用 dsh Button；启动页场景右上角还有一个 dev-only 的「退出启动页」，卡在 gate 里也能切回真宿主；右上角「重置」切回真宿主（市场状态矩阵 / 工作台 / 模块市场 / 面板 / 面板配置 / 添加模块 / 启动页 / 通用）；也可用 ?wbScene=… 直接进某屏，应用后地址栏会清掉（当前场景在服务端）；「真实」把接管全部摘掉。
 - 默认不接管：dev 起来仍是真宿主；选场景才激活。
 
 ## 场景
 
-src/host/scenes/ 一个文件对应页面上的一个分组：market-matrix / market / panel / panel-config / add-module / boot-gate，
+src/host/scenes/ 一个文件对应页面上的一组：market-matrix（市场状态矩阵 + 工作台）/ market / panel / panel-config / add-module / boot-gate，
 共 89 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
-「市场状态矩阵」一行一个场景；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
+「市场状态矩阵」一行一个场景；工作台那一行的状态（待重启 / 待迁移 / 重启会回退）单独落在「工作台」组；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
 `面板` 是清单读取中、八张卡、崩卡、卡片内层；`面板配置` 是浮层里的行、开关、徽标、拖动与插件。
 
 ## 已知限制
