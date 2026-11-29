@@ -1493,8 +1493,8 @@
   },
   {
     "id": "market-probing",
-    "label": "正在检测",
-    "note": "探测还没回来：卡照画（壳子还在），市场说「正在检测」，不发按钮、不误报。",
+    "label": "状态未知",
+    "note": "宿主说能力还没结论（unchecked）：行写「状态未知」+「暂时读不到状态」的提示，版本已知时仍给「更新」；侧栏徽标「状态未知」。",
     "group": "市场状态矩阵",
     "workbench": {
       "pkg": "@dsh-workbench/core",
@@ -1519,7 +1519,7 @@
       {
         "unit": "fixture-argocd",
         "status": "unchecked",
-        "detail": "正在检测…",
+        "detail": "还没有探测结论",
         "needs": []
       }
     ],
