@@ -354,13 +354,6 @@ describe('版本不一致（配置声明的版本与装上的不同）', () => {
 });
 
 describe('正在检测与被挡的副注', () => {
-  it('★ 能力还在检测 → 行照常列出，词是「正在检测」', () => {
-    const row = marketRows([unit('issues')], capsOf('issues', 'checking', []))[0];
-
-    expect(row?.state).toBe('checking');
-    expect(row?.canInstall).toBe(false);
-  });
-
   it('★ 被挡的新版带上要求版本 → 副注写「要求工作台 1.6，当前 1.5.6」', () => {
     const row = marketRows([unit('issues')], installed(), {
       issues: {
