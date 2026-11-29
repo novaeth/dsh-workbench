@@ -342,6 +342,17 @@ describe('marketRows：卸载过的模块（released）', () => {
   });
 });
 
+describe('版本不一致（配置声明的版本与装上的不同）', () => {
+  it('★ 声明 1.1.12、装着 1.1.10 → 行说「版本不一致」，颜色是黄', () => {
+    const row = marketRows([unit('issues')], installed(), {
+      issues: { installed: '1.1.10', declared: '1.1.12', pkg: '@acme/issues' },
+    })[0];
+
+    expect(row?.stateKey).toBe('panels.market.pluginVersionMismatch');
+    expect(row?.level).toBe('attention');
+  });
+});
+
 describe('marketActions', () => {
   it('★ 依赖有新版本 → [更新依赖][卸载]', () => {
     const row = marketRows([unit('issues')], outdated())[0];

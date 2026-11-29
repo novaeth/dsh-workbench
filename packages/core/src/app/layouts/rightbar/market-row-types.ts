@@ -107,6 +107,7 @@ export interface MarketHint {
 export interface ModuleUpdate {
   readonly installed: string;
   readonly latest?: string;
+  readonly declared?: string;
   readonly local?: boolean;
   readonly blocked?: ModuleUpdateBlock;
   readonly market?: MarketInstalledModule;

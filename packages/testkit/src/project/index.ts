@@ -171,6 +171,7 @@ export function moduleVersionsOf(world: World): ModuleVersionsPayload {
     ...(module.local === true ? { local: true } : {}),
     ...(module.spec === undefined ? {} : { spec: module.spec }),
     ...(module.latestUnavailable === undefined ? {} : { latestUnavailable: module.latestUnavailable }),
+    ...(module.declared === undefined ? {} : { declared: module.declared }),
     ...(module.latestBlocked === undefined ? {} : { latestBlocked: module.latestBlocked as ModuleVersion['latestBlocked'] }),
     ...(module.refused === undefined ? {} : { refused: module.refused }),
   }));
