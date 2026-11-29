@@ -1594,7 +1594,7 @@
     "id": "market-restart-pending",
     "label": "待重启",
     "note": "工作台装了新版还没重启：行上说「待重启」，徽标说「重启后生效」，不催更新模块。",
-    "group": "市场状态矩阵",
+    "group": "工作台",
     "catalog": {
       "manifests": [
         {
@@ -1669,7 +1669,7 @@
     "id": "market-migration",
     "label": "待迁移",
     "note": "有新数据要迁移：行上说「待迁移」并给「迁移」，徽标说「旧数据待迁移」。",
-    "group": "市场状态矩阵",
+    "group": "工作台",
     "catalog": {
       "manifests": [
         {
@@ -1747,7 +1747,7 @@
     "id": "market-disk-older",
     "label": "重启会回退",
     "note": "跑的是新版、盘上是旧版：行上说「待重启 · 重启会回退」，按钮「更新工作台」。",
-    "group": "市场状态矩阵",
+    "group": "工作台",
     "catalog": {
       "manifests": [
         {
