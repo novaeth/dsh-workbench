@@ -96,6 +96,7 @@ export function marketSwitchLocked(row: MarketRow): boolean {
 
 export function marketActions(row: MarketRow): MarketRowAction[] {
   if (row.workbench === true) return workbenchActionsOf(row);
+  const handoffOnly = row.askAgent === true && row.stateKey === 'panels.market.notLoaded';
   if (row.plugin === true) {
     return [
       ...(row.canUpdate ? (['update-plugin'] as const) : []),
@@ -103,13 +104,15 @@ export function marketActions(row: MarketRow): MarketRowAction[] {
     ];
   }
   return [
-    ...(row.canInstall ? (['install'] as const) : []),
+    ...(row.canInstall || row.installDeps === true ? (['install'] as const) : []),
     ...(row.reinstall !== undefined
       ? (['install-version'] as const)
       : row.moduleUpdate === undefined
-        ? row.canUpdate
-          ? [row.updateDependency === true ? ('update-dependency' as const) : ('update' as const)]
-          : []
+        ? row.askAgent === true
+          ? (['ask-agent'] as const)
+          : row.canUpdate
+            ? [row.updateDependency === true ? ('update-dependency' as const) : ('update' as const)]
+            : []
         : row.moduleUpdate.blocked === undefined
           ? ([
               row.market === undefined || row.pkg === undefined
@@ -117,7 +120,7 @@ export function marketActions(row: MarketRow): MarketRowAction[] {
                 : ('install-version' as const),
             ])
           : []),
-    ...(row.canUninstall
+    ...(row.canUninstall && !handoffOnly
       ? ([row.removeViaBundle === true ? 'remove-bundle' : 'uninstall'] as const)
       : []),
   ];
@@ -174,7 +177,7 @@ function noteOf(
   ) {
     return undefined;
   }
-  if (state === 'unsupported') return { key: 'panels.market.runtimeVersionMismatch', params: {} };
+  if (state === 'unsupported') return { key: 'panels.market.moduleRefused', params: {} };
   const problem: NeedState | undefined = capability?.needs.find((need) => need.status !== 'ok');
   if (problem === undefined) return undefined;
   if (problem.kind === 'env') return { key: 'panels.market.needEnv', params: { env: problem.name } };
@@ -303,6 +306,7 @@ export function marketRows(
     const onMachine = isOnMachine(state) || entry !== undefined;
     const reAdopt = capability?.released === true && !installDeclared;
     const drifted = entry?.declared !== undefined && entry.declared !== entry.installed;
+    const driftPkg = entry?.pkg ?? entry?.market?.pkg;
 
     const moduleUpdate =
       entry === undefined || entry.latest === undefined || entry.latest === entry.installed
@@ -325,9 +329,11 @@ export function marketRows(
     const staleDeps = staleAll.map((need) => need.name).filter((name) => !held.has(name));
     const depsOnly =
       moduleUpdate === undefined && capability !== undefined && depOnlyOutdated(capability);
+    const decisionCapability =
+      capability ?? (capabilities === null || supplyNeedsOf(manifest).length > 0 ? null : undefined);
     const decision = marketStatus({
       unit: manifest.id,
-      capability: capability ?? null,
+      ...(decisionCapability === undefined ? {} : { capability: decisionCapability }),
       ...(capability?.released === true ? { released: true } : {}),
       ...(entry?.installed === undefined ? {} : { installed: entry.installed }),
       ...(entry?.latest === undefined ? {} : { latest: entry.latest }),
@@ -345,14 +351,31 @@ export function marketRows(
           ? 'panels.market.depsHaveUpdate'
           : undefined;
     const updateDependency = decision.fix.action === 'update-dep';
+    const dependencyIds = updateDependency
+      ? (capability?.needs ?? [])
+          .filter((need) => need.status === 'outdated' && need.command !== undefined)
+          .map((need) => need.id)
+      : [];
     const updateFix = decision.fix.action === 'update' || decision.fix.action === 'update-dep';
+    const askAgent = decision.fix.action === 'ask-agent' && decision.status !== 'mount-failed';
+    const installDeps = decision.fix.action === 'install-dep';
+    const missingCommands = askAgent
+      ? (capability?.needs ?? []).flatMap((need) => need.missing ?? [])
+      : [];
     const noticeParams =
       decision.noticeParams === undefined
         ? undefined
         : decision.notices[0] === 'version-needs-host'
           ? { ...decision.noticeParams, host: hostLabel() }
           : decision.noticeParams;
-    const note = noteOf(shown, capability, manifest);
+    const note =
+      drifted && entry?.declared !== undefined
+        ? ({
+            key: 'panels.market.configDriftedNote',
+            params: { declared: entry.declared, installed: entry.installed },
+            tone: 'alert',
+          } as const)
+        : noteOf(shown, capability, manifest);
     const builtinBroken = (capability?.needs ?? []).some((need) => {
       if (need.status !== 'missing') return false;
       const declared = manifest.needs?.find(
@@ -365,8 +388,10 @@ export function marketRows(
       );
     });
     const hint: MarketHint | undefined =
-      moduleUpdate?.blocked !== undefined
-        ? updateBlockHintOf(moduleUpdate.blocked)
+      askAgent && decision.notices.includes('missing-command')
+        ? { key: 'panels.market.noExecutableCommand' }
+        : moduleUpdate?.blocked !== undefined
+          ? updateBlockHintOf(moduleUpdate.blocked)
         : shown === 'unknown' || shown === 'unchecked'
           ? { key: 'panels.market.uncheckedHint' }
           : shown === 'inactive'
@@ -382,6 +407,10 @@ export function marketRows(
       ...(noticeParams === undefined ? {} : { noticeParams }),
       ...(updateFix ? { updateFix } : {}),
       ...(updateDependency ? { updateDependency } : {}),
+      ...(dependencyIds.length === 0 ? {} : { dependencyIds }),
+      ...(askAgent ? { askAgent } : {}),
+      ...(installDeps ? { installDeps } : {}),
+      ...(missingCommands.length === 0 ? {} : { missingCommands }),
       ...(drifted
         ? { stateKey: 'panels.market.pluginVersionMismatch' }
         : capability?.released === true
@@ -416,6 +445,9 @@ export function marketRows(
       ...(entry?.spec === undefined ? {} : { spec: entry.spec }),
       ...(entry?.registry === undefined ? {} : { registry: entry.registry }),
       ...(entry?.market === undefined ? {} : { removeViaBundle: true }),
+      ...(drifted && entry?.declared !== undefined && driftPkg !== undefined
+        ? { reinstall: `${driftPkg}@${entry.declared}` }
+        : {}),
       ...(moduleUpdate === undefined ? (note === undefined ? {} : { note }) : {}),
       ...(capability?.status === 'failed'
         ? {

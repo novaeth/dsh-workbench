@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { namesOf, type MarketNameMap, type NameSource, type TitleResolve } from './market-names';
-import { capabilityOutdated } from './market-rows';
+import { capabilityOutdated, marketRowTitle } from './market-rows';
 import type { MarketRow, MarketRowAction, ModuleUpdateMap } from './market-rows';
 import type { SharedRow } from './market-shared-rows';
 import { MODULE_SETTLE_MS, settleLanded } from './market-settle';
@@ -21,6 +21,7 @@ export const ACTION_LABEL_KEY: Readonly<Record<MarketRowAction, string>> = {
   'update-workbench': 'panels.market.update',
   'migrate-workbench': 'panels.market.migrateAction',
   'dismiss-followup': 'panels.market.dismissFollowUp',
+  'ask-agent': 'askAgent.copy',
 };
 
 const PROGRESS_OF_LABEL: Readonly<Record<string, string>> = {
@@ -50,7 +51,10 @@ export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAct
 export function actionLabelKey(row: MarketRow | undefined, action: MarketRowAction): string {
   if (
     action === 'install-version' &&
-    (row?.problem?.kind === 'drift' || row?.state === 'broken' || row?.state === 'unusable')
+    (row?.problem?.kind === 'drift' ||
+      row?.stateKey === 'panels.market.pluginVersionMismatch' ||
+      row?.state === 'broken' ||
+      row?.state === 'unusable')
   ) {
     return 'panels.market.reinstall';
   }
@@ -61,6 +65,17 @@ export function actionLabelKey(row: MarketRow | undefined, action: MarketRowActi
   return ACTION_LABEL_KEY[action];
 }
 
+export function copyAgentPromptOf(t: Translate, row: MarketRow): string {
+  const commands = row.missingCommands ?? [];
+  const why =
+    commands.length === 0
+      ? t('panels.market.whyNotLoaded')
+      : t('panels.market.whyMissingCommand', {
+          commands: commands.join(t('panels.market.listSeparator')),
+        });
+  return t('panels.market.copyAgentPrompt', { name: marketRowTitle(row, t), why });
+}
+
 export function progressKeyOf(row: MarketRow | undefined, action: MarketRowAction): string {
   if (action === 'update' && row?.staleDeps !== undefined && row.moduleUpdate === undefined) {
     return 'panels.market.updatingDeps';
@@ -68,9 +83,11 @@ export function progressKeyOf(row: MarketRow | undefined, action: MarketRowActio
   return PROGRESS_OF_LABEL[actionLabelKey(row, action)] ?? PROGRESS_KEY[action];
 }
 
+const UPDATE_COPY: readonly string[] = ['panels.market.update', 'panels.market.updateDeps'];
+
 export const UPDATE_ACTIONS: readonly MarketRowAction[] = (
   Object.keys(ACTION_LABEL_KEY) as MarketRowAction[]
-).filter((action) => ACTION_LABEL_KEY[action] === 'panels.market.update');
+).filter((action) => UPDATE_COPY.includes(ACTION_LABEL_KEY[action]));
 
 export function approveKeyOf(action: MarketRowAction | undefined): string {
   return action === 'install' ? 'panels.market.approve.install' : 'panels.market.approve.update';

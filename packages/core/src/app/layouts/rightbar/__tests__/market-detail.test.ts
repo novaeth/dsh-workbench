@@ -36,6 +36,36 @@ function texts(node: unknown, out: string[] = []): string[] {
   return out;
 }
 
+function stateTextsOf(node: unknown, out: string[] = []): string[] {
+  if (node === null || node === undefined || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const item of node) stateTextsOf(item, out);
+    return out;
+  }
+  const props = (node as { props?: Record<string, unknown> }).props;
+  if (props === undefined) return out;
+  if (typeof props['stateText'] === 'string') out.push(props['stateText']);
+  for (const value of Object.values(props)) {
+    if (typeof value === 'object' && value !== null) stateTextsOf(value, out);
+  }
+  return out;
+}
+
+function notesOf(node: unknown, out: string[] = []): string[] {
+  if (node === null || node === undefined || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const item of node) notesOf(item, out);
+    return out;
+  }
+  const props = (node as { props?: Record<string, unknown> }).props;
+  if (props === undefined) return out;
+  if (typeof props['note'] === 'string') out.push(props['note']);
+  for (const value of Object.values(props)) {
+    if (typeof value === 'object' && value !== null) notesOf(value, out);
+  }
+  return out;
+}
+
 describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · 标题 · 包名 · 来源信息）', () => {
   it('★ 标题、包名、状态、来源与版本都摆得出来', () => {
     const tree = MarketDetail({
@@ -62,6 +92,52 @@ describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · �
     expect(shown).toContain('hello');
     expect(shown).toContain('panels.market.detailVersion');
     expect(shown).toContain('0.1.2');
+  });
+
+  it('★ 依赖过期但没有可执行命令：依赖行写「无法更新」，并给「复制给 agent」', () => {
+    const tree = MarketDetail({
+      t,
+      row: ROW,
+      pending: null,
+      failure: null,
+      notice: null,
+      onBack: () => undefined,
+      onRequest: () => undefined,
+      onRecheck: () => undefined,
+      rechecking: false,
+      dependencies: [
+        { kind: 'extension', name: 'fixture', status: 'outdated', installed: '1.0.0', latest: '1.1.0' },
+      ],
+    });
+
+    expect(stateTextsOf(tree)).toContain('panels.market.depCannotUpdate');
+    expect(notesOf(tree).some((note) => note.includes('panels.market.depCannotUpdate'))).toBe(false);
+  });
+
+  it('依赖过期且有可执行命令：不写「无法更新」', () => {
+    const tree = MarketDetail({
+      t,
+      row: ROW,
+      pending: null,
+      failure: null,
+      notice: null,
+      onBack: () => undefined,
+      onRequest: () => undefined,
+      onRecheck: () => undefined,
+      rechecking: false,
+      dependencies: [
+        {
+          kind: 'extension',
+          name: 'fixture',
+          status: 'outdated',
+          installed: '1.0.0',
+          latest: '1.1.0',
+          command: 'opencli plugin update fixture',
+        },
+      ],
+    });
+
+    expect(stateTextsOf(tree)).not.toContain('panels.market.depCannotUpdate');
   });
 
   it('★ 本地那份拿不到目录时，安装源退回「本机目录」', () => {
