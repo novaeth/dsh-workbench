@@ -205,6 +205,7 @@ export function moduleVersionsOf(world: World): ModuleVersionsPayload {
     modules,
     workbench,
     ...(world.machine.unreadable === undefined ? {} : { unreadable: world.machine.unreadable }),
+    ...(world.machine.selfUpdate === undefined ? {} : { selfUpdate: world.machine.selfUpdate }),
   };
 }
 

@@ -1,5 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   emptyWorld,
   transport,
@@ -42,6 +43,7 @@ interface GeneratedScene {
   readonly catalog: CatalogState;
   readonly modules: readonly GeneratedModule[];
   readonly workbench: WorkbenchState;
+  readonly selfUpdate?: WorkbenchSelfUpdate;
   readonly panels: {
     readonly units: readonly { readonly id: string; readonly shown: boolean; readonly source: 'default' | 'user'; readonly order?: number; readonly hasCard?: boolean }[];
     readonly plugins: readonly { readonly pkg: string; readonly title?: string; readonly shown: boolean; readonly source: 'default' | 'user'; readonly name?: string }[];
@@ -93,9 +95,10 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
     modules: item.modules as readonly InstalledModule[],
     plugins: item.plugins,
     capabilities: item.capabilities,
-    workbench: item.workbench,
+    workbench: { ...item.workbench },
     preflight: item.preflight,
     catalog: item.catalog,
+    ...(item.selfUpdate === undefined ? {} : { selfUpdate: item.selfUpdate }),
     workspaces: [
       {
         id: 'legacy',
