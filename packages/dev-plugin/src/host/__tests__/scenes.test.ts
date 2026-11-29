@@ -65,6 +65,19 @@ describe('夹具场景', () => {
     for (const id of CONFIGURED) expect(groupOf(id), id).toBe('市场状态矩阵');
   });
 
+  it('★ 矩阵里的三处状态带足数据：正在检测有模块、被挡带版本要求', () => {
+    const probing = SCENES.find((scene) => scene.id === 'market-probing');
+    expect(probing?.world.machine.modules.length).toBeGreaterThan(0);
+    expect(probing?.world.machine.capabilities?.[0]?.status).toBe('checking');
+
+    const blocked = SCENES.find((scene) => scene.id === 'market-version-blocked');
+    const module = blocked?.world.machine.modules[0];
+    expect(module?.latestBlocked).toMatchObject({
+      kind: 'needs-workbench',
+      requirements: { 'engines.dsh': '1.6' },
+    });
+  });
+
   it('★ 主矩阵每一行都有三屏：看板 / 面板配置 / 市场', () => {
     const ids = new Set(SCENES.map((scene) => scene.id));
     const rows: readonly (readonly [string, readonly string[]])[] = [
