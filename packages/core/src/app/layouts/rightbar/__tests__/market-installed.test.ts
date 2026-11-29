@@ -166,7 +166,8 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     );
 
     expect(rows[0]?.state).toBe('installed');
-    expect(rows[0]?.noticeKey).toBe('panels.market.moduleOutdated');
+    expect(rows[0]?.stateKey).toBe('panels.market.moduleOutdated');
+    expect(rows[0]?.noticeKey).toBeUndefined();
     expect(rows[0]?.hint).toBeUndefined();
   });
 
@@ -195,7 +196,6 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     );
     expect(rows[0]).toMatchObject({
       state: 'installed',
-      noticeKey: 'panels.market.moduleOutdated',
       moduleUpdate: { installed: '0.1.1', latest: '0.1.2' },
       canUpdate: true,
     });

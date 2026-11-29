@@ -50,7 +50,7 @@ describe('模块结论：一份事实只算一次', () => {
 
   it('有新版 → 黄、状态词「有新版本」、更新', () => {
     const decision = marketStatus(facts({ latest: '0.2.0' }));
-    expect(decision).toMatchObject({ level: 'attention', status: 'update-available', notices: ['new-version'] });
+    expect(decision).toMatchObject({ level: 'attention', status: 'update-available', notices: [] });
     expect(decision.fix.action).toBe('update');
     expect(MARKET_STATUS_KEY['update-available']).toBe('panels.market.moduleOutdated');
   });
@@ -64,7 +64,7 @@ describe('模块结论：一份事实只算一次', () => {
         }),
       }),
     );
-    expect(decision).toMatchObject({ level: 'attention', status: 'deps-newer', notices: ['deps-newer'] });
+    expect(decision).toMatchObject({ level: 'attention', status: 'deps-newer', notices: [] });
     expect(decision.fix).toEqual({ action: 'update-dep', command: 'opencli plugin update grafana' });
   });
 
