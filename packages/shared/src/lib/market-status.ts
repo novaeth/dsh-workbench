@@ -1,4 +1,5 @@
 import { depOnlyOutdated, type UnitCapability } from '../contract/unit-capability.js';
+import { requirementVersionText } from './bundle-requirements.js';
 
 /**
  * 一个单元在市场里的四档颜色含义：能用、能用但有事要处理、不能用、没有或不知道。
@@ -39,6 +40,7 @@ export type MarketStatus = (typeof MARKET_STATUSES)[number];
 export const MARKET_NOTICE_KEY = {
   'restart-rollback': 'panels.market.notice.restartRollback',
   'version-needs-workbench': 'panels.market.notice.needsWorkbench',
+  'version-needs-workbench-version': 'panels.market.notice.needsWorkbenchVersion',
   'version-needs-host': 'panels.market.needsHostVersion',
   'version-unverified': 'panels.market.notice.unverifiedVersion',
   'new-version': 'panels.market.moduleOutdated',
@@ -271,6 +273,13 @@ function depFixOf(capability: UnitCapability): MarketFix {
 
 function blockedDecision(blocked: MarketBlocked, base: MarketDecision): MarketDecision {
   if (blocked.kind === 'needs-workbench') {
+    if (blocked.requirement !== undefined && blocked.runtime !== undefined) {
+      return {
+        ...base,
+        notices: ['version-needs-workbench-version'],
+        noticeParams: { version: blocked.requirement, runtime: blocked.runtime },
+      };
+    }
     return {
       ...base,
       notices: ['version-needs-workbench'],
@@ -373,4 +382,28 @@ export function marketBadge(
     }
   }
   return null;
+}
+
+/**
+ * 把契约里的更新阻断（带 requirements / runtimeVersion）折成判定用的阻断。
+ * @param block 契约里的阻断，可能只有 requirements。
+ * @returns 判定用的阻断；没有就返回 undefined。
+ */
+export function marketBlockedOf(
+  block:
+    | {
+        readonly kind: 'needs-workbench' | 'incompatible' | 'unverified';
+        readonly requirements?: Readonly<Record<string, string>> | undefined;
+        readonly runtimeVersion?: string | undefined;
+      }
+    | undefined,
+): MarketBlocked | undefined {
+  if (block === undefined) return undefined;
+  const requirement = requirementVersionText(block.requirements);
+  const runtime = block.runtimeVersion;
+  return {
+    kind: block.kind,
+    ...(requirement === undefined ? {} : { requirement }),
+    ...(runtime === undefined ? {} : { runtime }),
+  };
 }

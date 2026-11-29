@@ -5,6 +5,7 @@ import {
   MARKET_NOTICE_KEY,
   MARKET_STATUS_KEY,
   marketBadge,
+  marketBlockedOf,
   marketStatus,
   type MarketDecision,
   type MarketFacts,
@@ -37,6 +38,27 @@ const facts = (over: Partial<MarketFacts> = {}): MarketFacts => ({
 });
 
 const dictionaries = { zh, en } as const;
+
+describe('被挡的副注带版本', () => {
+  it('★ 要求工作台那一档：副注写清要求哪版、当前哪版', () => {
+    const decision = marketStatus(
+      facts({
+        latest: '0.2.0',
+        blocked: marketBlockedOf({ kind: 'needs-workbench', requirements: { 'engines.dsh': '1.6' }, runtimeVersion: '1.5.6' }),
+      }),
+    );
+
+    expect(decision.notices).toEqual(['version-needs-workbench-version']);
+    expect(decision.noticeParams).toEqual({ version: '1.6', runtime: '1.5.6' });
+  });
+
+  it('拿不到版本时退回不带版本的那句', () => {
+    const decision = marketStatus(facts({ latest: '0.2.0', blocked: marketBlockedOf({ kind: 'needs-workbench' }) }));
+
+    expect(decision.notices).toEqual(['version-needs-workbench']);
+    expect(decision.noticeParams).toBeUndefined();
+  });
+});
 
 describe('模块结论：一份事实只算一次', () => {
   it('能用', () => {
