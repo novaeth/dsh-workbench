@@ -166,6 +166,7 @@ function useMarketScene(input: {
     names,
     byDefault,
     changed,
+    capabilities,
   );
   const refusedRows = refusalRows(refusals ?? [], new Set([...rows.map((row) => row.id), ...installedList.map((row) => row.id)]));
   return {
