@@ -48,7 +48,7 @@ const MARKET_STATE_TABLE: Readonly<Record<MarketState, { readonly key: string }>
   inactive: { key: 'panels.market.notActive' },
   unusable: { key: 'panels.market.notUsable' },
   broken: { key: 'panels.market.broken' },
-  unsupported: { key: 'panels.market.pluginVersionMismatch' },
+  unsupported: { key: 'panels.market.notUsable' },
   outdated: { key: 'panels.market.moduleOutdated' },
   'needs-update': { key: 'panels.market.needsUpdate' },
   'older-on-disk': { key: 'panels.market.olderOnDisk' },
