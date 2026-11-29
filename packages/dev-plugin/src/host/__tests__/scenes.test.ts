@@ -20,7 +20,7 @@ describe('夹具场景', () => {
     }
     const groupOf = (id: string): string | undefined => SCENES.find((scene) => scene.id === id)?.group;
     expect(groupOf('panel-empty')).toBe('面板');
-    expect(groupOf('panel-unread')).toBe('面板');
+    expect(groupOf('panel-manifests-failed')).toBe('市场状态矩阵');
     expect(groupOf('panel-one')).toBe('面板');
     expect(groupOf('panel-rows')).toBe('面板配置');
     expect(groupOf('panel-no-card')).toBe('面板配置');
@@ -39,9 +39,9 @@ describe('夹具场景', () => {
         'panel-version-blocked',
         'panel-refused',
         'panel-refused',
-        'panel-unread',
+        'panel-manifests-failed',
         'panel-manifests-reading',
-        'panel-read-failed',
+        'panel-manifests-failed',
         'panel-manifests-failed',
         'panel-many-cards',
         'panel-card-crash',
