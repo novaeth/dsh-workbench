@@ -16,6 +16,7 @@ import {
 import addModuleScenes from './scenes/add-module.json';
 import bootGateScenes from './scenes/boot-gate.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
+import marketWorkbenchScenes from './scenes/market-workbench.json';
 import marketScenes from './scenes/market.json';
 import panelConfigScenes from './scenes/panel-config.json';
 import panelScenes from './scenes/panel.json';
@@ -65,6 +66,7 @@ interface GeneratedFile {
 const data = {
   scenes: [
     ...marketMatrixScenes,
+    ...marketWorkbenchScenes,
     ...marketScenes,
     ...panelScenes,
     ...panelConfigScenes,
