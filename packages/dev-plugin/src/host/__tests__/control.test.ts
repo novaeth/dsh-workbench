@@ -97,7 +97,9 @@ describe('场景控制面', () => {
     expect(groupOf('panel-step')).toBe('面板');
     expect(groupOf('panel-manifests-reading')).toBe('面板');
     expect(groupOf('panel-read-failed')).toBe('面板');
-    expect(groupOf('panel-manifests-failed')).toBe('面板');
+    expect(groupOf('panel-manifests-failed')).toBe('市场状态矩阵');
+    expect(groupOf('panel-missing-command')).toBe('市场状态矩阵');
+    expect(groupOf('market-missing-command')).toBe('市场状态矩阵');
     expect(groupOf('panel-rows')).toBe('面板配置');
     expect(groupOf('panel-unchecked')).toBe('面板配置');
   });
