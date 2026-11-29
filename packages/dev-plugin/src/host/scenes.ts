@@ -15,7 +15,9 @@ import {
 } from '@dsh-workbench/testkit';
 import addModuleScenes from './scenes/add-module.json';
 import bootGateScenes from './scenes/boot-gate.json';
+import marketMatrixScenes from './scenes/market-matrix.json';
 import marketScenes from './scenes/market.json';
+import panelConfigScenes from './scenes/panel-config.json';
 import panelScenes from './scenes/panel.json';
 
 interface GeneratedModule {
@@ -61,7 +63,14 @@ interface GeneratedFile {
 }
 
 const data = {
-  scenes: [...marketScenes, ...panelScenes, ...addModuleScenes, ...bootGateScenes],
+  scenes: [
+    ...marketMatrixScenes,
+    ...marketScenes,
+    ...panelScenes,
+    ...panelConfigScenes,
+    ...addModuleScenes,
+    ...bootGateScenes,
+  ],
 } as unknown as GeneratedFile;
 
 export interface Scene {

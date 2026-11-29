@@ -3,6 +3,7 @@
     "id": "add-refused-invalid-spec",
     "label": "填包名 · 预检拒绝（invalid-spec）",
     "note": "预检拒绝原因：包名不是有效的包标识。界面停在输入步骤，不进入安装。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -66,6 +67,7 @@
     "id": "add-refused-already-installed",
     "label": "填包名 · 预检拒绝（already-installed）",
     "note": "预检拒绝原因：这个包已经安装。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -129,6 +131,7 @@
     "id": "add-refused-not-found",
     "label": "填包名 · 预检拒绝（not-found）",
     "note": "预检拒绝原因：来源中没有这个包。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -192,6 +195,7 @@
     "id": "add-refused-not-a-package",
     "label": "填包名 · 预检拒绝（not-a-package）",
     "note": "预检拒绝原因：目标不是 npm 包。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -255,6 +259,7 @@
     "id": "add-refused-not-a-bundle",
     "label": "填包名 · 预检拒绝（not-a-bundle）",
     "note": "预检拒绝原因：目标不是可安装包。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -318,6 +323,7 @@
     "id": "add-refused-not-a-module-or-plugin",
     "label": "填包名 · 预检拒绝（not-a-module-or-plugin）",
     "note": "预检拒绝原因：目标既不是工作台模块，也不是插件。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -381,6 +387,7 @@
     "id": "add-refused-not-a-workbench-module",
     "label": "填包名 · 预检拒绝（not-a-workbench-module）",
     "note": "预检拒绝原因：目标不是工作台模块。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -444,6 +451,7 @@
     "id": "add-refused-module-builtin-missing",
     "label": "填包名 · 预检拒绝（module-builtin-missing）",
     "note": "预检拒绝原因：模块声明的内置依赖缺失。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -507,6 +515,7 @@
     "id": "add-refused-network",
     "label": "填包名 · 预检拒绝（network）",
     "note": "预检拒绝原因：网络请求失败。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -570,6 +579,7 @@
     "id": "add-refused-unknown",
     "label": "填包名 · 预检拒绝（unknown）",
     "note": "预检拒绝原因：无法归类的预检错误。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -633,6 +643,7 @@
     "id": "add-preview",
     "label": "填包名 · 预检通过",
     "note": "预检通过：显示安装预览，点「安装」继续。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -701,6 +712,7 @@
     "id": "add-preview-no-source",
     "label": "填包名 · 预检通过 · 来源为空",
     "note": "来源一栏为空：安装预览无法说明从哪里安装。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -768,6 +780,7 @@
     "id": "add-preview-git",
     "label": "填包名 · 预检通过 · Git 来源",
     "note": "预览写出 repo、ref 与目录。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -839,6 +852,7 @@
     "id": "add-preview-plugin",
     "label": "填包名 · 预检通过 · 插件",
     "note": "安装的是运行时插件，不是工作台模块。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -904,6 +918,7 @@
     "id": "add-installing",
     "label": "填包名 · 点安装 · 安装中（可取消）",
     "note": "写请求不返回：显示安装中与取消；点取消后回到「已取消」。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -972,6 +987,7 @@
     "id": "add-needs-approval",
     "label": "填包名 · 点安装 · 安装脚本等待批准",
     "note": "安装已下载但被脚本审批拦截：列出等待批准的脚本。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1040,6 +1056,7 @@
     "id": "add-failed-registry",
     "label": "填包名 · 点安装 · 安装失败：来源没有这个包",
     "note": "失败卡说明来源中没有这个包。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1108,6 +1125,7 @@
     "id": "add-failed-pnpm",
     "label": "填包名 · 点安装 · 安装失败：命令执行出错",
     "note": "失败卡包含一段命令原始输出。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1176,6 +1194,7 @@
     "id": "add-failed-host",
     "label": "填包名 · 点安装 · 安装失败：返回内容不完整",
     "note": "返回内容不完整：界面仍需给出一句可读说明。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1251,6 +1270,7 @@
     "id": "add-done-applied",
     "label": "填包名 · 点安装 · 安装完成（立即生效）",
     "note": "结果页显示安装完成并立即生效。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1319,6 +1339,7 @@
     "id": "add-done-plugin",
     "label": "填包名 · 点安装 · 安装完成（插件）",
     "note": "结果页显示插件行。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1388,6 +1409,7 @@
     "id": "add-done-restart",
     "label": "填包名 · 点安装 · 安装完成（需要重启）",
     "note": "说明需要重启的原因：某个已安装包更换了目录。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1456,6 +1478,7 @@
     "id": "add-not-a-module",
     "label": "填包名 · 点安装 · 安装结果不是模块",
     "note": "结果页提供「移除」与后续指引。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1524,6 +1547,7 @@
     "id": "add-cancelled",
     "label": "填包名 · 点安装 · 点取消 · 已取消",
     "note": "结果页显示本次安装已取消。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
@@ -1592,6 +1616,7 @@
     "id": "add-removed",
     "label": "填包名 · 点安装 · 点移除 · 已移除",
     "note": "结果页显示不是模块的那一份已移除。",
+    "group": "添加模块",
     "catalog": {
       "manifests": [],
       "installable": [],
