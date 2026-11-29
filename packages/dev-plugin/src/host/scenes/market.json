@@ -2541,7 +2541,31 @@
       ],
       "refusals": []
     },
-    "modules": [],
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true,
+        "latest": "1.1.12"
+      }
+    ],
     "workbench": {
       "pkg": "@dsh-workbench/core",
       "installed": "1.5.6"
@@ -2561,7 +2585,13 @@
       "changed": {}
     },
     "plugins": [],
-    "capabilities": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "checking",
+        "needs": []
+      }
+    ],
     "preflight": {
       "phase": "ready",
       "at": 1790574156506,

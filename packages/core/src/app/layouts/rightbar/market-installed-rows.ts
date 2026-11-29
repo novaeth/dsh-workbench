@@ -201,7 +201,11 @@ export function installedRows(
       ...(note === undefined ? {} : { note }),
       ...(module.local === true ? { local: true } : {}),
       ...(drifted && declared !== undefined
-        ? { problem: { kind: 'drift' as const, declared, installed: module.installed } }
+        ? {
+            problem: { kind: 'drift' as const, declared, installed: module.installed },
+            stateKey: 'panels.market.pluginVersionMismatch',
+            level: 'attention' as const,
+          }
         : {}),
       ...(refused.length > 0 && module.installed !== undefined
         ? { reinstall: `${module.pkg}@${module.installed}` }
