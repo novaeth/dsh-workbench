@@ -53,6 +53,9 @@
 
 ## 仍未修的偏差
 
+0. **「未加载」这一档在夹具里复现不出来**：场景 `market-refused` 的 `catalog.refusals` 有数据（`/workbench/api/unit-manifests` 能读到「清单被撤回」），但市场行的拒因取的是客户端 `ClientUnitRegistry`（`app/host.ts` 里由真实单元注册表喂），夹具接管 HTTP 路由改不到它，所以行照旧显示「🟢 已安装」。这不是界面逻辑错，是夹具保真度缺口。
+
+
 0. **这两档没有对应按钮，而且其中一个是产品决定**：宿主对 `install-dependency` 明确打回（`provision-dependency.test` 里锁着"共用依赖没有安装动作"），所以「依赖没装」只能是「卸载」；「无法启动」也没有「重新安装」。矩阵两格已按现状改成「无」与「更新（有新版本时）」，并记进「尚未对齐」。
 
 
