@@ -15,6 +15,7 @@ import { SharedActions } from './SharedSection';
 import { marketDetailFacts, type MarketRuntimeFact } from './market-detail-facts';
 import { dependencyRowActions, type DetailDependency } from './market-detail-deps';
 import { DependencyLine } from './dependency-line';
+import { CopyAgentButton } from './market-copy-button';
 import { detailFacts } from '../market/detail-facts';
 import {
   installedDescription,
@@ -167,7 +168,7 @@ export function MarketDetail({
             )}
             {row.plugin === true || row.workbench === true
               ? null
-              : dependenciesSectionOf(t, dependencies, pending, onRequest)}
+              : dependenciesSectionOf(t, row, dependencies, pending, onRequest)}
           </Fragment>
         ),
       })}
@@ -175,8 +176,16 @@ export function MarketDetail({
   );
 }
 
+function depCopyPromptOf(t: Translate, row: MarketRow, need: DetailDependency): string {
+  return t('panels.market.copyAgentPrompt', {
+    name: marketRowTitle(row, t),
+    why: t('panels.market.whyDepCannotUpdate', { dep: need.name }),
+  });
+}
+
 function dependenciesSectionOf(
   t: Translate,
+  row: MarketRow,
   dependencies: readonly DetailDependency[],
   pending: Pending | null,
   onRequest: (action: MarketRowAction) => void,
@@ -202,7 +211,9 @@ function dependenciesSectionOf(
                 stateText={
                   need.kind === 'env' && need.status === 'missing'
                     ? t('panels.market.depEnvNotSet')
-                    : undefined
+                    : need.command === undefined && (need.status === 'outdated' || need.status === 'unsatisfied')
+                      ? t('panels.market.depCannotUpdate')
+                      : undefined
                 }
                 note={[
                   t(DEPENDENCY_KIND_KEY[need.kind]),
@@ -210,13 +221,17 @@ function dependenciesSectionOf(
                 ].join(t('panels.market.listSeparator'))}
               />
               <div className={styles.marketEnd}>
-                <SharedActions
-                  t={t}
-                  actions={dependencyRowActions(need)}
-                  running={null}
-                  locked={pending !== null}
-                  onAct={onRequest}
-                />
+                {need.command === undefined && (need.status === 'outdated' || need.status === 'unsatisfied') ? (
+                  <CopyAgentButton t={t} prompt={depCopyPromptOf(t, row, need)} />
+                ) : (
+                  <SharedActions
+                    t={t}
+                    actions={dependencyRowActions(need)}
+                    running={null}
+                    locked={pending !== null}
+                    onAct={onRequest}
+                  />
+                )}
               </div>
             </li>
           ))}

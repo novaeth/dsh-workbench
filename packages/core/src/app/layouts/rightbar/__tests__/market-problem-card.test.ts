@@ -146,14 +146,16 @@ describe('行数据带上问题与状态词', () => {
     expect(startup?.stateKey).toBe('panels.market.startupFailed');
   });
 
-  it('★ 配置记录的版本与实际安装不一致：行带 drift 问题', () => {
+  it('★ 配置记录的版本与实际安装不一致：行只写状态词与副注，不再画问题卡', () => {
     const [drift] = installedRows(
       [{ unit: 'issues', pkg: 'pkg-issues', installed: '1.0.0', declared: '2.0.0' }],
       [MANIFEST],
       new Set(),
     );
 
-    expect(drift?.problem).toEqual({ kind: 'drift', declared: '2.0.0', installed: '1.0.0' });
+    expect(drift?.problem).toBeUndefined();
+    expect(drift?.stateKey).toBe('panels.market.pluginVersionMismatch');
+    expect(drift?.note?.key).toBe('panels.market.configDriftedNote');
   });
 
   it('★ 工作台安装损坏 / 依赖没重装：行分别带 workbench-broken 与 reinstall', () => {

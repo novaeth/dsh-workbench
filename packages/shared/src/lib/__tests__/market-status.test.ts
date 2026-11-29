@@ -106,7 +106,7 @@ describe('模块结论：一份事实只算一次', () => {
     ).toEqual({ version: '>=1.6', runtime: '1.5.6' });
   });
 
-  it('缺命令：有没有可执行命令都给「更新依赖」', () => {
+  it('缺命令：有可执行命令走 update-dep，没有就走 ask-agent', () => {
     const withCommand = marketStatus(
       facts({
         capability: capability({
@@ -122,7 +122,7 @@ describe('模块结论：一份事实只算一次', () => {
       facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
     );
     expect(bare.notices).toEqual(['missing-command']);
-    expect(bare.fix).toEqual({ action: 'update-dep' });
+    expect(bare.fix).toEqual({ action: 'ask-agent' });
   });
 
   it('依赖没装 → 安装依赖', () => {
@@ -141,8 +141,11 @@ describe('模块结论：一份事实只算一次', () => {
     expect(bare.fix.action).toBe('ask-agent');
   });
 
-  it('未加载：有包名重新安装，没有包名交给 agent', () => {
-    expect(marketStatus(facts({ refused: true, pkg: '@x/demo' })).fix.action).toBe('reinstall');
+  it('未加载：有没有包名都只交给 agent（重装救不了）', () => {
+    const withPkg = marketStatus(facts({ refused: true, pkg: '@x/demo' }));
+    expect(withPkg).toMatchObject({ level: 'unusable', status: 'not-loaded', notices: [] });
+    expect(withPkg.fix).toEqual({ action: 'ask-agent', pkg: '@x/demo' });
+
     const bare = marketStatus(facts({ refused: true }));
     expect(bare).toMatchObject({ level: 'unusable', status: 'not-loaded', notices: [] });
     expect(bare.fix.action).toBe('ask-agent');
@@ -231,10 +234,20 @@ describe('侧栏徽标：红给更新救不了的，黄给更新能修的', () =
 
   it('更新能修的不可用 → 黄「需要更新」，不并进红色', () => {
     const fixable = marketStatus(
-      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
+      facts({
+        capability: capability({
+          status: 'outdated',
+          needs: [need({ status: 'outdated', missing: ['run'], command: 'opencli plugin update x' })],
+        }),
+      }),
     );
     expect(marketBadge([fixable])).toMatchObject({ tone: 'warning', badge: 'need-update' });
     expect(marketBadge([fixable, broken('a')])).toMatchObject({ tone: 'danger', badge: 'modules-problem' });
+
+    const stuck = marketStatus(
+      facts({ capability: capability({ status: 'outdated', needs: [need({ status: 'outdated', missing: ['run'] })] }) }),
+    );
+    expect(marketBadge([stuck])).toMatchObject({ tone: 'danger', badge: 'modules-problem' });
   });
 
   it('被挡的新版也算「有新版本」', () => {

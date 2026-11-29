@@ -34,8 +34,31 @@ const PROBLEM = { labelKey: 'panels.market.hasProblem', tone: 'danger' };
 const WORKBENCH_PROBLEM = { labelKey: 'panels.market.workbenchProblem', tone: 'danger' };
 const RESTART = { labelKey: 'panels.market.pendingRestart', tone: 'warning' };
 const NEED_UPDATE = { labelKey: 'panels.market.needUpdate', tone: 'warning' };
+const NEED_REINSTALL = { labelKey: 'panels.market.needsReinstall', tone: 'warning' };
+const UNKNOWN = { labelKey: 'panels.market.unchecked', tone: 'warning' };
 
 describe('左栏入口那枚标签：与市场页读同一份模块版本', () => {
+  it('★ 模块清单读不出来 → 徽标「状态未知」', () => {
+    expect(
+      marketHintOf({
+        manifests: [],
+        capabilities: null,
+        modules: null,
+        readFailure: '清单没读出来（夹具）',
+      }),
+    ).toEqual(UNKNOWN);
+  });
+
+  it('★ 配置记录的版本与装上的不一致 → 徽标「需重装」', () => {
+    expect(
+      marketHintOf({
+        manifests: [MANIFEST],
+        capabilities: OK,
+        modules: [{ unit: 'hello', pkg: 'pkg-hello', installed: '0.1.8', declared: '0.1.9' }],
+      }),
+    ).toEqual(NEED_REINSTALL);
+  });
+
   it('★ 模块包有新版本 → 标签亮（入口漏带这份读数时它永远不亮）', () => {
     expect(marketHintOf({ manifests: [MANIFEST], capabilities: OK, modules: BEHIND })).toEqual(NEW);
   });
@@ -536,7 +559,15 @@ const ERROR_CASES = {
         unit: 'hello',
         status: 'outdated',
         needs: [
-          { id: 'need-1', kind: 'extension', name: 'hello', status: 'outdated', detail: '', missing: ['run'] },
+          {
+            id: 'need-1',
+            kind: 'extension',
+            name: 'hello',
+            status: 'outdated',
+            detail: '',
+            missing: ['run'],
+            command: 'opencli plugin update hello',
+          },
         ],
       },
     },
@@ -572,7 +603,7 @@ const ERROR_BUCKET: Partial<Record<MarketState, string>> = {
 };
 
 describe('状态点与入口标签的对应', () => {
-  it('★ 总表里每个 dot=error 的 state 都落进 problem 那一档', () => {
+  it('★ 总表里每个 dot=error 的 state 都落进对应那一档', () => {
     const dots = Object.entries(MARKET_DOT)
       .filter(([, dot]) => dot === 'error')
       .map(([state]) => state);
@@ -583,6 +614,24 @@ describe('状态点与入口标签的对应', () => {
       const hint = marketHintOf(make());
       expect(hint?.labelKey, state).toBe(ERROR_BUCKET[state as MarketState]);
     }
+  });
+
+  it('★ 缺命令又没有可执行命令 → 修不了，徽标是红的「模块异常」', () => {
+    const hint = marketHintOf({
+      manifests: [MANIFEST],
+      capabilities: {
+        hello: {
+          unit: 'hello',
+          status: 'outdated',
+          needs: [
+            { id: 'need-1', kind: 'extension', name: 'hello', status: 'outdated', detail: '', missing: ['run'] },
+          ],
+        },
+      },
+      modules: [],
+    });
+
+    expect(hint).toEqual(PROBLEM);
   });
 
   it('★ 等重启那一格是黄点，且落进 restart 那一档；装了没载入那一格是「状态未知」', () => {

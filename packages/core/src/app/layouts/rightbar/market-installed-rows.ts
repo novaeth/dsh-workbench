@@ -70,6 +70,7 @@ export function refusalRows(
       canUpdate: false,
       canUninstall: true,
       note: { key: 'panels.market.moduleRefused', params: {} },
+      askAgent: true,
       ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
     });
   }
@@ -192,6 +193,15 @@ export function installedRows(
       ...(noticeParams === undefined ? {} : { noticeParams }),
       ...(updateFix ? { updateFix } : {}),
       ...(decision?.fix.action === 'update-dep' ? { updateDependency: true } : {}),
+      ...(decision?.fix.action === 'update-dep'
+        ? {
+            dependencyIds: (capabilities?.[module.unit]?.needs ?? [])
+              .filter((need) => need.status === 'outdated' && need.command !== undefined)
+              .map((need) => need.id),
+          }
+        : {}),
+      ...(decision?.fix.action === 'install-dep' ? { installDeps: true } : {}),
+      ...(decision?.fix.action === 'ask-agent' && decision.status !== 'mount-failed' ? { askAgent: true } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(missingRoster && !outdated
         ? { hint: { key: 'panels.market.uncheckedHint' } as const }
@@ -202,13 +212,9 @@ export function installedRows(
       ...(module.local === true ? { local: true } : {}),
       ...(drifted && declared !== undefined
         ? {
-            problem: { kind: 'drift' as const, declared, installed: module.installed },
             stateKey: 'panels.market.pluginVersionMismatch',
             level: 'attention' as const,
           }
-        : {}),
-      ...(refused.length > 0 && module.installed !== undefined
-        ? { reinstall: `${module.pkg}@${module.installed}` }
         : {}),
       pkg: module.pkg,
       ...(module.spec === undefined ? {} : { spec: module.spec }),

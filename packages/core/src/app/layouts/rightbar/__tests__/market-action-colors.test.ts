@@ -8,12 +8,18 @@ function rowOf(overrides: Record<string, unknown>): MarketRow {
 }
 
 describe('「更新」的颜色口径跟着文案走', () => {
-  it('凡是文案写「更新」的动作都在更新色名单里', () => {
+  it('凡是文案写「更新」或「更新依赖」的动作都在更新色名单里', () => {
+    const updateCopy = ['panels.market.update', 'panels.market.updateDeps'];
     for (const action of Object.keys(ACTION_LABEL_KEY) as (keyof typeof ACTION_LABEL_KEY)[]) {
-      if (ACTION_LABEL_KEY[action] === 'panels.market.update') {
+      if (updateCopy.includes(ACTION_LABEL_KEY[action])) {
         expect(UPDATE_ACTIONS, action).toContain(action);
       }
     }
+  });
+
+  it('依赖行的「更新依赖」也是更新色，和主按钮同一种黄', () => {
+    expect(ACTION_LABEL_KEY['update-dependency']).toBe('panels.market.updateDeps');
+    expect(UPDATE_ACTIONS).toContain('update-dependency');
   });
 
   it('有新版本、但要走「装指定版本」的那一行：动作是 install-version，它必须带更新色', () => {

@@ -2,7 +2,6 @@ import { createElement as h, useCallback, useEffect, useMemo, useState, useSyncE
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
-import type { UnitManifest } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
@@ -30,28 +29,22 @@ import styles from './MarketPage.module.css';
 
 export const MARKET_PANEL_ID = 'workbench-market';
 
-function useLiveManifests(units: ClientUnitRegistry): readonly UnitManifest[] {
+function useUnitsValue<T>(units: ClientUnitRegistry, read: (source: ClientUnitRegistry) => T): T {
   const subscribe = useCallback((listener: () => void) => units.subscribe(listener), [units]);
   const revision = useCallback(() => units.version(), [units]);
   useSyncExternalStore(subscribe, revision);
-  return units.manifests();
-}
-
-function useInstallableUnits(units: ClientUnitRegistry): ReadonlySet<string> | null {
-  const subscribe = useCallback((listener: () => void) => units.subscribe(listener), [units]);
-  const revision = useCallback(() => units.version(), [units]);
-  useSyncExternalStore(subscribe, revision);
-  return units.installable();
+  return read(units);
 }
 
 function makeMarketEntryIcon(units: ClientUnitRegistry) {
   return function MarketEntryIcon({ size = 16 }: { size?: number }) {
-    const manifests = useLiveManifests(units);
-    const installable = useInstallableUnits(units);
+    const manifests = useUnitsValue(units, (source) => source.manifests());
+    const installable = useUnitsValue(units, (source) => source.installable());
     const { capabilities } = useCapabilityMap(0);
     const { modules, plugins, workbench, selfUpdate } = useModuleVersions();
     const toldAt = useSelfUpdateTold(selfUpdate);
     const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
+    const readFailure = useUnitsValue(units, (source) => source.manifestReadFailure());
     const busy = useMarketBusy();
     const install = useMarketInstallState();
     const hint = marketHintOf({
@@ -62,6 +55,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
       installed,
       plugins,
       refusals: units.refusals(),
+      readFailure,
       workbench,
       selfUpdate,
       toldAt,
@@ -95,8 +89,9 @@ function MarketPanel({
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
 }) {
-  const manifests = useLiveManifests(units);
-  const installable = useInstallableUnits(units);
+  const manifests = useUnitsValue(units, (source) => source.manifests());
+  const installable = useUnitsValue(units, (source) => source.installable());
+  const manifestFailure = useUnitsValue(units, (source) => source.manifestReadFailure());
   const { capabilities, checkedAt, checking, forceProbe, reload: reloadCapability } = useCapabilityMap(0);
   const versions = useModuleVersions();
   const {
@@ -185,7 +180,7 @@ function MarketPanel({
           installed={installed}
           refusals={units.refusals()}
           unreadable={unreadable}
-          readFailure={readFailure}
+          readFailure={readFailure ?? manifestFailure}
           readStale={versionsStale}
           installedRead={installedRead}
           workbench={workbench}

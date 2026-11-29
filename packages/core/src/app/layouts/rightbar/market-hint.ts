@@ -34,6 +34,7 @@ export interface MarketHintInput {
   readonly plugins?: readonly InstalledPlugin[] | null | undefined;
   readonly workbench?: WorkbenchVersion | null | undefined;
   readonly selfUpdate?: WorkbenchSelfUpdate | null | undefined;
+  readonly readFailure?: string | null | undefined;
   readonly toldAt?: string | null | undefined;
   readonly busy?: ReadonlySet<string> | undefined;
   readonly installing?: boolean | undefined;
@@ -117,7 +118,7 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
   const problemKinds = new Set(rows.map((row) => problemKindOf(row)));
   const needUpdate = rows.some((row) => row.updateFix === true && levelOfState(row.state) === 'unusable');
   const workbenchUpdate = rows.some((row) => row.workbench === true && row.state === 'older-on-disk');
-  const drift = rows.some((row) => row.problem?.kind === 'drift');
+  const drift = rows.some((row) => row.stateKey === 'panels.market.pluginVersionMismatch');
   const brokenModules = rows.filter((row) => problemKindOf(row) === 'module').length;
   const signals: readonly Signal[] = [
     ...signal(WORKBENCH_PROBLEM_KEY, 'danger', problemKinds.has('workbench')),
@@ -129,7 +130,12 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
     ...signal(WORKBENCH_UPDATE_KEY, 'warning', workbenchUpdate),
     ...signal(NEED_UPDATE_KEY, 'warning', needUpdate),
     ...signal(FOLLOWUP_KEY, 'warning', rows.some((row) => row.state === 'pending-followup')),
-    ...signal(UNKNOWN_KEY, 'warning', !installing && rows.some((row) => isUnknown(row, rosterRead))),
+    ...signal(
+      UNKNOWN_KEY,
+      'warning',
+      (input.readFailure !== undefined && input.readFailure !== null) ||
+        (!installing && rows.some((row) => isUnknown(row, rosterRead))),
+    ),
     ...signal(
       UPDATES_KEY,
       'warning',

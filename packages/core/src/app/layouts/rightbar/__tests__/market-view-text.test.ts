@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extensionNeedOf, fakeNpmSource, manifestOf } from '@dsh-workbench/shared/testing';
+import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { installedToShow } from '../market-installed-list';
 import { marketRows } from '../market-rows';
 import { actionLabelKey, depsOnlyInstall, progressKeyOf } from '../market-view-text';
@@ -37,6 +38,40 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     const row = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];
 
     expect(actionLabelKey(row, 'update')).toBe('panels.market.update');
+  });
+
+  it('★ 缺命令：有命令叫「更新依赖」，没有命令叫「复制给 agent」', () => {
+    const need = {
+      id: 'extension:demo',
+      kind: 'extension' as const,
+      name: 'demo',
+      status: 'outdated' as const,
+      detail: '缺 1 条命令',
+      missing: ['x'],
+    };
+    const withCommand = {
+      argocd: {
+        unit: 'argocd',
+        status: 'outdated' as const,
+        needs: [{ ...need, command: 'opencli plugin update demo' }],
+      },
+    } satisfies CapabilityMap;
+    const withoutCommand = {
+      argocd: { unit: 'argocd', status: 'outdated' as const, needs: [need] },
+    } satisfies CapabilityMap;
+
+    const repaired = marketRows([unit], withCommand)[0];
+    expect(repaired?.noticeKey).toBe('panels.market.notice.missingCommand');
+    expect(actionLabelKey(repaired, 'update-dependency')).toBe('panels.market.updateDeps');
+    expect(repaired?.dependencyIds).toEqual(['extension:demo']);
+    expect(progressKeyOf(repaired, 'update-dependency')).toBe('panels.market.updating');
+
+    const handoff = marketRows([unit], withoutCommand)[0];
+    expect(handoff?.askAgent).toBe(true);
+    expect(actionLabelKey(handoff, 'ask-agent')).toBe('askAgent.copy');
+
+    const newer = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];
+    expect(actionLabelKey(newer, 'update-dependency')).toBe('panels.market.updateDeps');
   });
 });
 

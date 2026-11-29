@@ -60,8 +60,8 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       params: {},
     });
     expect(rows[0]?.hint).toBeUndefined();
-    expect(marketActions(rows[0]!)).toEqual(['install-version', 'remove-bundle']);
-    expect(actionLabelKey(rows[0], 'install-version')).toBe('panels.market.reinstall');
+    expect(marketActions(rows[0]!)).toEqual(['ask-agent']);
+    expect(actionLabelKey(rows[0], 'ask-agent')).toBe('askAgent.copy');
   });
 
   it('没被拒的行不带那句话（别给每一行都挂一句）', () => {
@@ -380,6 +380,17 @@ describe('拒因兜底行：不在目录也不在本机名册的单元也要有�
       pkg: '@acme/module-ghost',
       note: { key: 'panels.market.moduleRefused' },
     });
+  });
+
+  it('★ 没有包名的被拒单元：行上给「复制给 agent」；带包名的照旧走重装', () => {
+    const [bare] = refusalRows([{ unit: 'ghost', kind: 'withdrawn', reasons: ['清单被撤回'] }], new Set());
+    const [named] = refusalRows(
+      [{ unit: 'ghost', pkg: '@acme/module-ghost', kind: 'withdrawn', reasons: ['清单被撤回'] }],
+      new Set(),
+    );
+
+    expect(bare?.askAgent).toBe(true);
+    expect(named?.askAgent).toBe(true);
   });
 
   it('已经在别的行里出现过的不重复；「没有清单」那一类照旧不报', () => {
