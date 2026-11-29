@@ -1,9 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { validateWorld } from '@dsh-workbench/testkit';
+import addModuleScenes from '../scenes/add-module.json';
+import bootGateScenes from '../scenes/boot-gate.json';
+import marketMatrixScenes from '../scenes/market-matrix.json';
+import marketScenes from '../scenes/market.json';
+import panelConfigScenes from '../scenes/panel-config.json';
+import panelScenes from '../scenes/panel.json';
 import { SCENES } from '../scenes';
 
 describe('夹具场景', () => {
+  it('★ 场景文件的分组和页面上的分组一一对应', () => {
+    const files: readonly (readonly [string, readonly { readonly group?: string }[]])[] = [
+      ['market-matrix', marketMatrixScenes],
+      ['market', marketScenes],
+      ['panel', panelScenes],
+      ['panel-config', panelConfigScenes],
+      ['add-module', addModuleScenes],
+      ['boot-gate', bootGateScenes],
+    ];
+    const expected: Readonly<Record<string, string>> = {
+      'market-matrix': '市场状态矩阵',
+      market: '模块市场',
+      panel: '面板',
+      'panel-config': '面板配置',
+      'add-module': '添加模块',
+      'boot-gate': '启动页',
+    };
+    let total = 0;
+    for (const [name, scenes] of files) {
+      expect(scenes.length, name).toBeGreaterThan(0);
+      total += scenes.length;
+      for (const scene of scenes) expect(scene.group, name).toBe(expected[name]);
+    }
+    expect(total).toBe(SCENES.length - 1);
+  });
+
   it('★ 每个场景都是合法世界（不变量 + provenance）', () => {
     expect(SCENES.length).toBeGreaterThan(0);
     for (const scene of SCENES) {
@@ -25,44 +57,14 @@ describe('夹具场景', () => {
       .map((scene) => scene.id);
     expect(board).toEqual(
       expect.arrayContaining([
-        'panel-ok',
-        'panel-deps-newer',
-        'panel-version-blocked',
-        'panel-version-blocked',
-        'panel-refused',
-        'panel-refused',
         'panel-manifests-failed',
         'panel-manifests-reading',
-        'panel-manifests-failed',
-        'panel-manifests-failed',
         'panel-many-cards',
         'panel-card-crash',
         'panel-step',
       ]),
     );
 
-    const CONFIGURED = [
-      'panelcfg-ok',
-      'panelcfg-new-version',
-      'panelcfg-deps-newer',
-      'panelcfg-optional-missing',
-      'panelcfg-version-blocked',
-      'panelcfg-missing-command',
-      'panelcfg-missing-command-manual',
-      'panelcfg-deps-missing',
-      'panelcfg-mount-failed',
-      'panelcfg-mount-failed-no-pkg',
-      'panelcfg-refused',
-      'panelcfg-unsupported',
-      'panelcfg-released',
-      'panelcfg-absent',
-      'panelcfg-probing',
-      'panelcfg-restart-pending',
-      'panelcfg-migration',
-      'panelcfg-disk-older',
-      'panelcfg-drift',
-    ];
-    for (const id of CONFIGURED) expect(groupOf(id), id).toBe('市场状态矩阵');
   });
 
   it('★ 矩阵里的三处状态带足数据：正在检测有模块、被挡带版本要求', () => {
@@ -74,62 +76,56 @@ describe('夹具场景', () => {
     });
   });
 
-  it('★ 主矩阵每一行都有三屏：看板 / 面板配置 / 市场', () => {
+  it('★ 主矩阵每一行一个场景；清单读不出另有市场侧那一份', () => {
     const ids = new Set(SCENES.map((scene) => scene.id));
-    const rows: readonly (readonly [string, readonly string[]])[] = [
-      ['能用', ['panel-ok', 'panelcfg-ok', 'market-ok']],
-      ['能用 · 有新版', ['panel-new-version', 'panelcfg-new-version', 'market-new-version']],
-      ['能用 · 依赖有新版本', ['panel-deps-newer', 'panelcfg-deps-newer', 'market-deps-newer']],
-      ['能用 · 可选依赖未装', ['panel-optional-missing', 'panelcfg-optional-missing', 'market-optional-missing']],
-      ['能用 · 新版暂不可装', ['panel-version-blocked', 'panelcfg-version-blocked', 'market-version-blocked']],
-      [
-        '缺命令（有可执行命令）',
-        ['panel-missing-command', 'panelcfg-missing-command', 'market-missing-command'],
-      ],
-      [
-        '缺命令（无可执行命令）',
-        ['panel-missing-command-manual', 'panelcfg-missing-command-manual', 'market-missing-command-manual'],
-      ],
-      ['依赖未装（装过）', ['panel-deps-missing', 'panelcfg-deps-missing', 'market-deps-missing']],
-      ['无法启动（有包名）', ['panel-mount-failed', 'panelcfg-mount-failed', 'market-mount-failed']],
-      [
-        '无法启动（无包名）',
-        ['panel-mount-failed-no-pkg', 'panelcfg-mount-failed-no-pkg', 'market-mount-failed-no-pkg'],
-      ],
-      ['未加载（有包名）', ['panel-refused', 'panelcfg-refused', 'market-refused']],
-      ['未加载（无包名）', ['panel-refused-no-pkg', 'panelcfg-refused-no-pkg', 'market-refused-no-pkg']],
-      ['运行时对不上', ['panel-unsupported', 'panelcfg-unsupported', 'market-unsupported']],
-      ['已卸载', ['panel-released', 'panelcfg-released', 'market-released']],
-      ['从未装', ['panel-absent', 'panelcfg-absent', 'market-absent']],
-      ['正在检测', ['panel-probing', 'panelcfg-probing', 'market-probing']],
-      ['重启后生效', ['panel-restart-pending', 'panelcfg-restart-pending', 'market-restart-pending']],
-      ['待迁移', ['panel-migration', 'panelcfg-migration', 'market-migration']],
-      ['重启会回退', ['panel-disk-older', 'panelcfg-disk-older', 'market-disk-older']],
-      ['版本不一致', ['panel-drift', 'panelcfg-drift', 'market-drift']],
-      [
-        '清单读不出',
-        ['panel-manifests-failed', 'panelcfg-manifests-failed', 'market-unreadable'],
-      ],
+    const rows: readonly (readonly [string, string | readonly string[]])[] = [
+      ['能用', 'market-ok'],
+      ['能用 · 有新版', 'market-new-version'],
+      ['能用 · 依赖有新版本', 'market-deps-newer'],
+      ['能用 · 可选依赖未装', 'market-optional-missing'],
+      ['能用 · 新版暂不可装', 'market-version-blocked'],
+      ['缺命令（有可执行命令）', 'market-missing-command'],
+      ['缺命令（无可执行命令）', 'market-missing-command-manual'],
+      ['依赖未装（装过）', 'market-deps-missing'],
+      ['无法启动（有包名）', 'market-mount-failed'],
+      ['无法启动（无包名）', 'market-mount-failed-no-pkg'],
+      ['未加载（有包名）', 'market-refused'],
+      ['未加载（无包名）', 'market-refused-no-pkg'],
+      ['运行时对不上', 'market-unsupported'],
+      ['已卸载', 'market-released'],
+      ['从未装', 'market-absent'],
+      ['正在检测', 'market-probing'],
+      ['重启后生效', 'market-restart-pending'],
+      ['待迁移', 'market-migration'],
+      ['重启会回退', 'market-disk-older'],
+      ['版本不一致', 'market-drift'],
+      ['清单读不出', ['panel-manifests-failed', 'market-unreadable']],
     ];
     const missing: string[] = [];
     for (const [name, sceneIds] of rows) {
-      for (const id of sceneIds) if (!ids.has(id)) missing.push(`${name}: ${id}`);
+      for (const id of typeof sceneIds === 'string' ? [sceneIds] : sceneIds) {
+        if (!ids.has(id)) missing.push(`${name}: ${id}`);
+      }
     }
     expect(rows).toHaveLength(21);
     expect(missing).toEqual([]);
+
+    const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵');
+    expect(matrix).toHaveLength(22);
+    const keys = matrix.map((scene) => `${scene.label} | ${scene.note ?? ''}`);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('★ 看板的每一档都有场景：三档空态，加被挡住的那几屏（都走空态）', () => {
-    const ids = SCENES.filter((scene) => scene.group === '面板' || scene.group === '市场状态矩阵').map(
-      (scene) => scene.id,
-    );
+  it('★ 看板的每一档都落在主矩阵场景上', () => {
+    const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵').map((scene) => scene.id);
 
-    expect(ids).toContain('panel-ok');
-    expect(ids).toContain('panel-deps-newer');
-    expect(ids).toContain('panel-version-blocked');
-    expect(ids).toContain('panel-version-blocked');
-    expect(ids).toContain('panel-refused');
-    expect(ids).toContain('panel-refused');
+    expect(matrix).toContain('market-ok');
+    expect(matrix).toContain('market-missing-command');
+    expect(matrix).toContain('market-missing-command-manual');
+    expect(matrix).toContain('market-refused');
+    expect(matrix).toContain('market-absent');
+    expect(matrix).toContain('market-mount-failed');
+    expect(matrix).toContain('market-probing');
   });
 
   it('★ 样本 face 的文案键必须带 unit 前缀（否则整份词表被跳过，卡片标题变成裸键）', () => {
