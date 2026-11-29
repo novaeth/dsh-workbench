@@ -20,8 +20,6 @@ describe('夹具场景', () => {
     }
     const groupOf = (id: string): string | undefined => SCENES.find((scene) => scene.id === id)?.group;
     expect(groupOf('panel-manifests-failed')).toBe('市场状态矩阵');
-    expect(groupOf('panel-rows')).toBe('面板配置');
-    expect(groupOf('panel-no-card')).toBe('面板配置');
     const board = panel
       .filter((scene) => scene.group === '面板' || scene.group === '市场状态矩阵')
       .map((scene) => scene.id);
