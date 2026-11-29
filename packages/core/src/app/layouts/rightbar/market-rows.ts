@@ -255,7 +255,7 @@ export function marketUpdatesOf(
       ...(local || module.latest === undefined ? {} : { latest: module.latest }),
       ...(local || module.latest === undefined || module.latestBlocked === undefined
         ? {}
-        : { blocked: marketBlockedOf(module.latestBlocked) }),
+        : { blocked: module.latestBlocked }),
       ...(local ? { local: true } : {}),
       ...(module.declared === undefined ? {} : { declared: module.declared }),
       ...(local || module.market === undefined ? {} : { market: module.market }),
