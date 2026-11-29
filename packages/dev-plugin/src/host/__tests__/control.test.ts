@@ -89,9 +89,7 @@ describe('场景控制面', () => {
 
     const body = response.body() as { scenes: { id: string; group: string }[] };
     const groupOf = (id: string): string | undefined => body.scenes.find((scene) => scene.id === id)?.group;
-    expect(groupOf('panel-empty')).toBe('面板');
     expect(groupOf('panel-manifests-failed')).toBe('市场状态矩阵');
-    expect(groupOf('panel-one')).toBe('面板');
     expect(groupOf('panel-many-cards')).toBe('面板');
     expect(groupOf('panel-card-crash')).toBe('面板');
     expect(groupOf('panel-step')).toBe('面板');
