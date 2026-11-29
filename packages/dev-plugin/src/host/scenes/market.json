@@ -1640,7 +1640,11 @@
         "installable": true,
         "latest": "1.2.0",
         "latestBlocked": {
-          "kind": "needs-workbench"
+          "kind": "needs-workbench",
+          "requirements": {
+            "engines.dsh": "1.6"
+          },
+          "runtimeVersion": "1.5.6"
         }
       }
     ],
