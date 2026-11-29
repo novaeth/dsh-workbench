@@ -1,3 +1,4 @@
+import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { marketBlockedOf, marketStatus } from '@dsh-workbench/shared';
 import type { UnitManifest, UnitTitle } from '@dsh-workbench/shared';
 import type { BundleVersionList, LatestUnavailable } from '@/kernel/contract/bundle-install';
@@ -123,6 +124,7 @@ export function installedRows(
   names?: MarketNameMap | undefined,
   defaults: ReadonlySet<string> = new Set(),
   changed: Readonly<Record<string, number>> = {},
+  capabilities: CapabilityMap | null = {},
 ): MarketRow[] {
   const titles = new Map(
     manifests.map((manifest) => [manifest.id, manifest.titleKey] as const),
@@ -159,6 +161,8 @@ export function installedRows(
             ...(latest === undefined ? {} : { latest }),
             ...(marketBlockedOf(blocked) === undefined ? {} : { blocked: marketBlockedOf(blocked) }),
             ...(refused.length === 0 ? {} : { refused: true }),
+            ...(capabilities?.[module.unit] === undefined ? {} : { capability: capabilities[module.unit] }),
+            ...(capabilities?.[module.unit]?.released === true ? { released: true } : {}),
             ...(module.spec === undefined ? {} : { spec: module.spec }),
             pkg: module.pkg,
           });
