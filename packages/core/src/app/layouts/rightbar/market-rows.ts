@@ -310,7 +310,7 @@ export function marketRows(
         : {
             installed: entry.installed,
             latest: entry.latest,
-            ...(marketBlockedOf(entry.blocked) === undefined ? {} : { blocked: marketBlockedOf(entry.blocked) }),
+            ...(entry.blocked === undefined ? {} : { blocked: entry.blocked }),
             ...(entry.market === undefined ? {} : { market: entry.market }),
             ...(entry.pkg === undefined ? {} : { pkg: entry.pkg }),
             ...(entry.spec === undefined ? {} : { spec: entry.spec }),

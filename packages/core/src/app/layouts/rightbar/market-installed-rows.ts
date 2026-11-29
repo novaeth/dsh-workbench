@@ -224,7 +224,7 @@ export function installedRows(
             moduleUpdate: {
               installed: module.installed,
               latest,
-              ...(marketBlockedOf(blocked) === undefined ? {} : { blocked: marketBlockedOf(blocked) }),
+              ...(blocked === undefined ? {} : { blocked }),
               ...(module.market === undefined ? {} : { market: module.market }),
               ...(module.versions === undefined ? {} : { versions: module.versions }),
               pkg: module.pkg,

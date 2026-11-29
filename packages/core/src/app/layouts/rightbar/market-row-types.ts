@@ -1,6 +1,6 @@
-import type { BundleVersionList, ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
+import type { BundleVersionList } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
-import type { InstallFailure, MarketLevel } from '@dsh-workbench/shared';
+import type { InstallFailure, MarketBlockedSource, MarketLevel } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 
 export type SharedState =
@@ -109,7 +109,7 @@ export interface ModuleUpdate {
   readonly latest?: string;
   readonly declared?: string;
   readonly local?: boolean;
-  readonly blocked?: ModuleUpdateBlock;
+  readonly blocked?: MarketBlockedSource;
   readonly market?: MarketInstalledModule;
   readonly versions?: BundleVersionList;
   readonly pkg?: string;

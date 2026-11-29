@@ -122,6 +122,18 @@
 改到边界附近时跑对应的自检：`pnpm run check:module-tools`（模板 / 工具）、`pnpm run check:docs`、
 `pnpm run check:modules`；涉及环境脚本时跑 `packages/core/scripts/check-workshop-generation.sh`。
 
+### 跨层的可选字段：两侧都钉住，只许折一次
+
+契约里的 `ModuleUpdateBlock`（`requirements` / `runtimeVersion`）与判定层的
+`MarketBlocked`（`requirement` / `runtime`）字段名不同，两侧又都是可选字段——
+把折过的结论再折一次，TypeScript 不会拦（多出来的字段在变量赋值时被结构类型忽略），
+运行期只会静默丢掉版本号。
+
+守法是给两侧都加 `never` 约束：`MarketBlockedSource` 里写
+`readonly requirement?: never; readonly runtime?: never`，行数据只存 `MarketBlockedSource`。
+之后任何"存折过的值"或"把 `MarketBlocked` 传回 `marketBlockedOf`"都会变成类型错误，
+而不是少一句话。同类形状（`released` / `capability` / `update-dep`）加字段时照此办理。
+
 ## 7. 已知边界模糊处
 
 - **模块作者指引归 L1 还是 L4？** 内容主体是 L4 的方法，但由 core 随壳出货（`packages/core/skills/`）。
