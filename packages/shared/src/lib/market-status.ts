@@ -247,6 +247,13 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
   if (capability.status === 'unsupported') return of('unusable', 'unavailable', updateWorkbench);
 
   if (capability.status === 'missing') {
+    if (facts.installed === undefined) {
+      return of('absent', 'absent', {
+        action: 'install',
+        ...(facts.spec === undefined ? {} : { spec: facts.spec }),
+        ...(facts.pkg === undefined ? {} : { pkg: facts.pkg }),
+      });
+    }
     return of('unusable', 'unavailable', { action: 'install-dep', ...(facts.spec === undefined ? {} : { spec: facts.spec }) }, [
       'missing-dep',
     ]);
