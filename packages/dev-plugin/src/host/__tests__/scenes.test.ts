@@ -33,12 +33,12 @@ describe('夹具场景', () => {
         'panel-empty',
         'panel-all-off',
         'panel-background-only',
-        'panel-partial',
+        'panel-ok',
         'panel-deps-newer',
-        'panel-blocked-missing',
-        'panel-blocked-mixed',
-        'panel-blocked-unloaded',
-        'panel-blocked-refused',
+        'panel-version-blocked',
+        'panel-version-blocked',
+        'panel-refused',
+        'panel-refused',
         'panel-unread',
         'panel-manifests-reading',
         'panel-read-failed',
@@ -125,12 +125,12 @@ describe('夹具场景', () => {
 
     expect(ids).toContain('panel-all-off');
     expect(ids).toContain('panel-background-only');
-    expect(ids).toContain('panel-partial');
+    expect(ids).toContain('panel-ok');
     expect(ids).toContain('panel-deps-newer');
-    expect(ids).toContain('panel-blocked-missing');
-    expect(ids).toContain('panel-blocked-mixed');
-    expect(ids).toContain('panel-blocked-unloaded');
-    expect(ids).toContain('panel-blocked-refused');
+    expect(ids).toContain('panel-version-blocked');
+    expect(ids).toContain('panel-version-blocked');
+    expect(ids).toContain('panel-refused');
+    expect(ids).toContain('panel-refused');
   });
 
   it('★ 全收起的场景里一行都没开着（空态那一档，不是空白）', () => {
