@@ -60,17 +60,17 @@ describe('场景控制面', () => {
     const host = createFixtureHost();
     const response = fakeResponse();
 
-    await host.control(controlRequest({ scene: 'market-installed' }), response.res);
+    await host.control(controlRequest({ scene: 'market-new-version' }), response.res);
 
     expect(response.status()).toBe(200);
-    expect(response.body()).toMatchObject({ ok: true, scene: 'market-installed', rev: 1 });
+    expect(response.body()).toMatchObject({ ok: true, scene: 'market-new-version', rev: 1 });
     expect((response.body() as { facts: string[] }).facts).toContain('unit-manifests');
     expect(host.world().machine.modules.length).toBeGreaterThan(0);
   });
 
   it('重置到 real 会改 current，不只是回一句 ok', async () => {
     const host = createFixtureHost();
-    await host.control(controlRequest({ scene: 'market-installed' }), fakeResponse().res);
+    await host.control(controlRequest({ scene: 'market-ok' }), fakeResponse().res);
 
     const response = fakeResponse();
     await host.control(controlRequest({ scene: 'real' }), response.res);
@@ -106,7 +106,7 @@ describe('场景控制面', () => {
 
   it('changes 按 since 返回增量，epoch 不换', async () => {
     const host = createFixtureHost();
-    await host.control(controlRequest({ scene: 'market-installed' }), fakeResponse().res);
+    await host.control(controlRequest({ scene: 'market-ok' }), fakeResponse().res);
 
     const response = fakeResponse();
     await host.handle('changes', getRequest('/workbench/api/changes?since=0'), response.res);
@@ -140,7 +140,7 @@ describe('场景控制面', () => {
     await host.handle('unit-manifests', getRequest('/workbench/api/unit-manifests'), response.res);
     expect(response.ended()).toBe(false);
 
-    host.setScene('market-installed');
+    host.setScene('market-ok');
     await new Promise((resolve) => setTimeout(resolve, 10));
 
     expect(response.ended()).toBe(true);
@@ -172,7 +172,7 @@ describe('场景控制面', () => {
     await host.handleWrite('provision', getRequest('/workbench/api/provision'), response.res);
     expect(response.ended()).toBe(false);
 
-    host.setScene('market-installed');
+    host.setScene('market-ok');
     await new Promise((resolve) => setTimeout(resolve, 10));
 
     expect(response.ended()).toBe(true);
@@ -183,7 +183,7 @@ describe('场景控制面', () => {
     const response = fakeResponse();
 
     host.events(getRequest('/workbench/events?since=0'), response.res);
-    host.setScene('market-installed');
+    host.setScene('market-ok');
     await new Promise((resolve) => setTimeout(resolve, 10));
 
     const text = response.text();
