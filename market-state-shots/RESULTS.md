@@ -65,7 +65,7 @@
 
 ## 仍未修的偏差
 
-0. **「已卸载」的已装行没读能力状态**：`market-installed-rows` 构造判定事实时既没传 `capability` 也没传 `released`，所以判定层那条「已卸载 → 安装」的分支永远走不到，行只能靠版本推出「已卸载」，再叠一句「缺依赖」。
+0. **「已卸载」的已装行没读能力状态（已改代码，待重启验证）**：`installedRows` 现在收 `capabilities`，判定事实里补上 `capability` 与 `released`；类型检查与 660 个 rightbar 测试通过。但 3081 上跑的仍是旧产物，重截后界面没变，需要重新构建再验。**原分析**：`market-installed-rows` 构造判定事实时既没传 `capability` 也没传 `released`，所以判定层那条「已卸载 → 安装」的分支永远走不到，行只能靠版本推出「已卸载」，再叠一句「缺依赖」。
 
 0. **「未加载」这一档在夹具里复现不出来**：场景 `market-refused` 的 `catalog.refusals` 有数据（`/workbench/api/unit-manifests` 能读到「清单被撤回」），但市场行的拒因取的是客户端 `ClientUnitRegistry`（`app/host.ts` 里由真实单元注册表喂），夹具接管 HTTP 路由改不到它，所以行照旧显示「🟢 已安装」。这不是界面逻辑错，是夹具保真度缺口。
 

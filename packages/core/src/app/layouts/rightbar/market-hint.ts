@@ -102,7 +102,7 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
   );
   const listed = new Set(catalog.map((row) => row.id));
   const self = workbenchRow(input.workbench, input.selfUpdate, input.toldAt);
-  const installedList = installedRows(installed, input.manifests, listed);
+  const installedList = installedRows(installed, input.manifests, listed, undefined, new Set(), {}, input.capabilities);
   const known = new Set([...catalog.map((row) => row.id), ...installedList.map((row) => row.id)]);
   const rows = [
     ...catalog,
