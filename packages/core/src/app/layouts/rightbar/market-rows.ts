@@ -139,7 +139,6 @@ function stateOf(
   if (capability.released === true) return 'missing';
   if (capability.status === 'missing') return 'missing';
   if (capability.status === 'outdated') return depOnlyOutdated(capability) ? 'outdated' : 'needs-update';
-  if (capability.status === 'checking') return 'checking';
   if (capability.status === 'unchecked') return 'unchecked';
   if (capability.status === 'unsupported') return 'unsupported';
   if (capability.status === 'failed') return 'broken';

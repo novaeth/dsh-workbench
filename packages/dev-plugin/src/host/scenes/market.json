@@ -2526,25 +2526,48 @@
     "label": "正在检测",
     "note": "探测还没回来：卡照画（壳子还在），市场说「正在检测」，不发按钮、不误报。",
     "group": "市场状态矩阵",
-    "catalog": {
-      "manifests": [
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
         {
           "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
+          "shown": true,
+          "source": "user",
+          "hasCard": true
         }
       ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
     },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {},
     "modules": [
       {
         "unit": "fixture-argocd",
@@ -2570,54 +2593,25 @@
         "latest": "1.1.12"
       }
     ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [
+    "catalog": {
+      "manifests": [
         {
           "id": "fixture-argocd",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
         }
       ],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "checking",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
+      "installable": [
+        "fixture-argocd"
       ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
+      "refusals": []
+    }
   },
   {
     "id": "market-restart-pending",
