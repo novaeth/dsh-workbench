@@ -11,9 +11,10 @@ dev 期 dsh 夹具插件。不发布。
 
 ## 场景
 
-src/host/scenes/ 按落点分四份：market / panel / add-module / boot-gate，
-共 114 个场景（由旧 dev-fixtures 反建）。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
-panel 场景按屏幕再分两组：`面板` 是看板内容区（一张卡、空看板、模块都在但没放上板、只有后台模块、两张卡加一条缺卡提示、缺依赖 / 混排 / 界面没挂上 / 被拒四种阻断屏、配置与清单的读取中与读失败、八张卡、崩卡、卡片内层），`面板配置` 是浮层里的行、开关、徽标、拖动与插件。
+src/host/scenes/ 一个文件对应页面上的一个分组：market-matrix / market / panel / panel-config / add-module / boot-gate，
+共 89 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+「市场状态矩阵」一行一个场景；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
+`面板` 是清单读取中、八张卡、崩卡、卡片内层；`面板配置` 是浮层里的行、开关、徽标、拖动与插件。
 
 ## 已知限制
 
