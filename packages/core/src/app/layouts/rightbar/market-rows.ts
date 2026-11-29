@@ -326,6 +326,7 @@ export function marketRows(
     const decision = marketStatus({
       unit: manifest.id,
       capability: capability ?? null,
+      ...(capability?.released === true ? { released: true } : {}),
       ...(entry?.installed === undefined ? {} : { installed: entry.installed }),
       ...(entry?.latest === undefined ? {} : { latest: entry.latest }),
       ...(marketBlockedOf(entry?.blocked) === undefined ? {} : { blocked: marketBlockedOf(entry?.blocked) }),
@@ -387,11 +388,13 @@ export function marketRows(
             : { stateKey: 'panels.market.notInstalled' }
           : {}),
       canInstall:
-        !depsOnly &&
-        !builtinBroken &&
-        state !== 'installed' &&
-        levelOfState(state, entry !== undefined) !== 'unusable' &&
-        (install || reAdopt),
+        capability?.released === true
+          ? install || reAdopt
+          : !depsOnly &&
+            !builtinBroken &&
+            state !== 'installed' &&
+            levelOfState(state, entry !== undefined) !== 'unusable' &&
+            (install || reAdopt),
       canUpdate: onMachine && isOutdated(capability),
       canUninstall: entry !== undefined || isOnMachine(state),
       ...(staleDeps.length === 0 ? {} : { staleDeps: staleDeps.length }),

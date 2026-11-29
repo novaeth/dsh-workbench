@@ -43,6 +43,7 @@ export const PROGRESS_KEY: Readonly<Record<MarketRowAction, string>> = (() => {
 
 export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAction): boolean {
   if (action !== 'install' || row === undefined) return false;
+  if (row.stateKey === 'panels.market.removed') return false;
   return row.local === true || row.version?.installed !== undefined;
 }
 
