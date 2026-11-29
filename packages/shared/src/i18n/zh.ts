@@ -183,6 +183,7 @@ export const zh = {
   'panels.market.notice.missingCommand': '缺命令',
   'panels.market.notice.missingDep': '缺依赖',
   'panels.market.notice.needsWorkbench': '要求更新工作台',
+  'panels.market.notice.needsWorkbenchVersion': '要求工作台 {version}，当前 {runtime}',
   'panels.market.notice.unverifiedVersion': '新版未验证',
   'panels.market.needUpdate': '需要更新',
   'market.listUnread': '安装清单没读出来，所以这里可能不完整：{reason}',

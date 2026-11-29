@@ -10,7 +10,7 @@ export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-inst
 
 import type { ModuleVersion } from '@/kernel/contract/bundle-install';
 import { hostLabel } from '../host-requirement';
-import { marketStatus } from '@dsh-workbench/shared';
+import { marketBlockedOf, marketStatus } from '@dsh-workbench/shared';
 import { dotOfLevel, dotOfState, dotTable, levelOfState, noticeKeyOf, type MarketDot } from './market-level';
 import type { NeedState, SupplySource, Translate, UnitManifest } from '@dsh-workbench/shared';
 import { depOnlyOutdated, supplyNeedsOf } from '@dsh-workbench/shared';
@@ -255,7 +255,7 @@ export function marketUpdatesOf(
       ...(local || module.latest === undefined ? {} : { latest: module.latest }),
       ...(local || module.latest === undefined || module.latestBlocked === undefined
         ? {}
-        : { blocked: module.latestBlocked }),
+        : { blocked: marketBlockedOf(module.latestBlocked) }),
       ...(local ? { local: true } : {}),
       ...(local || module.market === undefined ? {} : { market: module.market }),
       pkg: module.pkg,
@@ -308,7 +308,7 @@ export function marketRows(
         : {
             installed: entry.installed,
             latest: entry.latest,
-            ...(entry.blocked === undefined ? {} : { blocked: entry.blocked }),
+            ...(marketBlockedOf(entry.blocked) === undefined ? {} : { blocked: marketBlockedOf(entry.blocked) }),
             ...(entry.market === undefined ? {} : { market: entry.market }),
             ...(entry.pkg === undefined ? {} : { pkg: entry.pkg }),
             ...(entry.spec === undefined ? {} : { spec: entry.spec }),
@@ -328,7 +328,7 @@ export function marketRows(
       capability: capability ?? null,
       ...(entry?.installed === undefined ? {} : { installed: entry.installed }),
       ...(entry?.latest === undefined ? {} : { latest: entry.latest }),
-      ...(entry?.blocked === undefined ? {} : { blocked: entry.blocked }),
+      ...(marketBlockedOf(entry?.blocked) === undefined ? {} : { blocked: marketBlockedOf(entry?.blocked) }),
       ...(entry?.spec === undefined ? {} : { spec: entry.spec }),
       ...(entry?.pkg === undefined ? {} : { pkg: entry.pkg }),
     });

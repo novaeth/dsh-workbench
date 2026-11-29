@@ -184,6 +184,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.notice.missingCommand': 'Missing command',
   'panels.market.notice.missingDep': 'Missing dependency',
   'panels.market.notice.needsWorkbench': 'Needs newer workbench',
+  'panels.market.notice.needsWorkbenchVersion': 'Needs workbench {version}, running {runtime}',
   'panels.market.notice.unverifiedVersion': 'New version unverified',
   'panels.market.needUpdate': 'Update needed',
   'market.listUnread': 'The installed list could not be read, so this may be incomplete: {reason}',
