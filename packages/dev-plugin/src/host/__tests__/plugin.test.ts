@@ -57,7 +57,7 @@ describe('夹具插件', () => {
     const fake = fakeContext();
     await apply(fake.ctx);
 
-    await fake.handlers.get('/workbench/api/__fixture/scene')?.(controlRequest('market-installed'), fakeResponse());
+    await fake.handlers.get('/workbench/api/__fixture/scene')?.(controlRequest('market-ok'), fakeResponse());
 
     expect(fake.active.has('/workbench/api/unit-manifests')).toBe(true);
     expect(fake.active.has('/workbench/api/changes')).toBe(true);
@@ -68,7 +68,7 @@ describe('夹具插件', () => {
     const fake = fakeContext();
     await apply(fake.ctx);
 
-    await fake.handlers.get('/workbench/api/__fixture/scene')?.(controlRequest('market-installed'), fakeResponse());
+    await fake.handlers.get('/workbench/api/__fixture/scene')?.(controlRequest('market-ok'), fakeResponse());
     await fake.handlers.get('/workbench/api/__fixture/scene')?.(controlRequest('real'), fakeResponse());
 
     expect([...fake.active].sort()).toEqual([
