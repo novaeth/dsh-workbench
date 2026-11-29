@@ -210,7 +210,7 @@ export function installedRows(
       ...(module.spec === undefined ? {} : { spec: module.spec }),
       ...(module.registry === undefined ? {} : { registry: module.registry }),
       removeViaBundle: true,
-      canInstall: false,
+      canInstall: decision?.fix.action === 'install',
       canUpdate: (outdated || drifted) && (blocked === undefined || blocked.kind === 'unverified'),
       canUninstall: true,
       version: { installed: module.installed, ...(latest === undefined ? {} : { latest }) },
