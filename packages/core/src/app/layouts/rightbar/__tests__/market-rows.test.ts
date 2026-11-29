@@ -343,9 +343,9 @@ describe('marketRows：卸载过的模块（released）', () => {
 });
 
 describe('marketActions', () => {
-  it('★ 要更新 → [更新][卸载]', () => {
+  it('★ 依赖有新版本 → [更新依赖][卸载]', () => {
     const row = marketRows([unit('issues')], outdated())[0];
-    expect(marketActions(row as never)).toEqual(['update', 'uninstall']);
+    expect(marketActions(row as never)).toEqual(['update-dependency', 'uninstall']);
   });
 
   it('未装且装得了 → [安装]', () => {

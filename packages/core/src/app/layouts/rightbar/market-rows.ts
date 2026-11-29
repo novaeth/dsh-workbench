@@ -108,7 +108,7 @@ export function marketActions(row: MarketRow): MarketRowAction[] {
       ? (['install-version'] as const)
       : row.moduleUpdate === undefined
         ? row.canUpdate
-          ? (['update'] as const)
+          ? [row.updateDependency === true ? ('update-dependency' as const) : ('update' as const)]
           : []
         : row.moduleUpdate.blocked === undefined
           ? ([
@@ -341,6 +341,7 @@ export function marketRows(
         : decision.status === 'deps-newer'
           ? 'panels.market.depsHaveUpdate'
           : undefined;
+    const updateDependency = decision.fix.action === 'update-dep';
     const updateFix = decision.fix.action === 'update' || decision.fix.action === 'update-dep';
     const noticeParams =
       decision.noticeParams === undefined
@@ -377,6 +378,7 @@ export function marketRows(
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(noticeParams === undefined ? {} : { noticeParams }),
       ...(updateFix ? { updateFix } : {}),
+      ...(updateDependency ? { updateDependency } : {}),
       ...(capability?.released === true
         ? { stateKey: 'panels.market.removed' }
         : entry === undefined && shown === 'missing'

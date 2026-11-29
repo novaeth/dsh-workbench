@@ -132,6 +132,7 @@ export interface MarketRow {
   readonly noticeKey?: string;
   readonly noticeParams?: Readonly<Record<string, string>>;
   readonly updateFix?: boolean;
+  readonly updateDependency?: boolean;
   readonly canInstall: boolean;
   readonly canUpdate: boolean;
   readonly canUninstall: boolean;
