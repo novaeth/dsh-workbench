@@ -257,6 +257,7 @@ export function marketUpdatesOf(
         ? {}
         : { blocked: marketBlockedOf(module.latestBlocked) }),
       ...(local ? { local: true } : {}),
+      ...(module.declared === undefined ? {} : { declared: module.declared }),
       ...(local || module.market === undefined ? {} : { market: module.market }),
       pkg: module.pkg,
       ...(module.spec === undefined ? {} : { spec: module.spec }),
@@ -301,6 +302,7 @@ export function marketRows(
         : stateOf(capability, manifest, entry !== undefined);
     const onMachine = isOnMachine(state) || entry !== undefined;
     const reAdopt = capability?.released === true && !installDeclared;
+    const drifted = entry?.declared !== undefined && entry.declared !== entry.installed;
 
     const moduleUpdate =
       entry === undefined || entry.latest === undefined || entry.latest === entry.installed
@@ -374,14 +376,16 @@ export function marketRows(
       id: manifest.id,
       titleKey: manifest.titleKey,
       state: shown,
-      level,
+      level: drifted ? ('attention' as const) : level,
       ...(displayKey === undefined ? {} : { stateKey: displayKey }),
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(noticeParams === undefined ? {} : { noticeParams }),
       ...(updateFix ? { updateFix } : {}),
       ...(updateDependency ? { updateDependency } : {}),
-      ...(capability?.released === true
-        ? { stateKey: 'panels.market.removed' }
+      ...(drifted
+        ? { stateKey: 'panels.market.pluginVersionMismatch' }
+        : capability?.released === true
+          ? { stateKey: 'panels.market.removed' }
         : entry === undefined && shown === 'missing'
           ? install === false && undeclared !== undefined
             ? { stateKey: 'panels.market.cannotInstall' }
