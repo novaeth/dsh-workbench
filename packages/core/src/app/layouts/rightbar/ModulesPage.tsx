@@ -1,6 +1,7 @@
 import { Fragment, createElement as h, useRef, useState } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { Translate } from '@dsh-workbench/shared';
+import { CenteredState, EmptyIllustration } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
@@ -119,12 +120,17 @@ function PanelRowItem({
 
 export function PanelEmpty({ t, onOpenMarket }: { readonly t: Translate; readonly onOpenMarket: () => void }) {
   return (
-    <div className={styles.panelEmpty}>
-      <p className={styles.panelEmptyText}>{t('panels.empty')}</p>
-      <Button type="button" size="sm" variant="outline" onClick={onOpenMarket}>
-        {t('panels.browseMarket')}
-      </Button>
-    </div>
+    <CenteredState
+      compact
+      icon={<EmptyIllustration size={72} />}
+      title={t('panels.noneInstalled')}
+      hint={t('panels.noneInstalledHint')}
+      action={
+        <Button type="button" size="sm" variant="outline" onClick={onOpenMarket}>
+          {t('panels.browseMarket')}
+        </Button>
+      }
+    />
   );
 }
 
