@@ -187,6 +187,7 @@ export function installedRows(
       ...(decision === undefined ? {} : { level: decision.level }),
       ...(noticeParams === undefined ? {} : { noticeParams }),
       ...(updateFix ? { updateFix } : {}),
+      ...(decision?.fix.action === 'update-dep' ? { updateDependency: true } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(missingRoster && !outdated
         ? { hint: { key: 'panels.market.uncheckedHint' } as const }
