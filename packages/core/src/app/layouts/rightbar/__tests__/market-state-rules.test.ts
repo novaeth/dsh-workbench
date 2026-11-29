@@ -342,14 +342,14 @@ describe('可选依赖没装：不打扰', () => {
 });
 
 describe('运行时与插件版本不一致：单独一档，不冒充损坏', () => {
-  it('★ unsupported → 单独一档，带红点（用不了），词是「版本不一致」', () => {
+  it('★ unsupported → 单独一档，带红点（用不了），词是「不可用」', () => {
     const row = marketRows(
       [unit('issues', 'demo')],
       capability('issues', 'unsupported'),
     )[0];
 
     expect(row?.state).toBe('unsupported');
-    expect(MARKET_STATE_KEY.unsupported).toBe('panels.market.pluginVersionMismatch');
+    expect(MARKET_STATE_KEY.unsupported).toBe('panels.market.notUsable');
     expect(MARKET_DOT.unsupported).toBe('error');
   });
 });
