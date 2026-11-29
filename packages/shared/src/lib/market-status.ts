@@ -111,6 +111,18 @@ export interface MarketBlocked {
 }
 
 /**
+ * 契约里的被挡形状；与 {@link MarketBlocked} 只差字段名，用 `never` 钉住两侧，
+ * 免得把已经折过的结论再折一次。
+ */
+export interface MarketBlockedSource {
+  readonly kind: MarketBlocked['kind'];
+  readonly requirements?: Readonly<Record<string, string>> | undefined;
+  readonly runtimeVersion?: string | undefined;
+  readonly requirement?: never;
+  readonly runtime?: never;
+}
+
+/**
  * 工作台自身的版本状态；模块的结论在它不稳时不可信。
  */
 export interface MarketWorkbenchFacts {
@@ -397,13 +409,7 @@ export function marketBadge(
  * @returns 判定用的阻断；没有就返回 undefined。
  */
 export function marketBlockedOf(
-  block:
-    | {
-        readonly kind: 'needs-workbench' | 'incompatible' | 'unverified';
-        readonly requirements?: Readonly<Record<string, string>> | undefined;
-        readonly runtimeVersion?: string | undefined;
-      }
-    | undefined,
+  block: MarketBlockedSource | undefined,
 ): MarketBlocked | undefined {
   if (block === undefined) return undefined;
   const requirement = requirementVersionText(block.requirements);
