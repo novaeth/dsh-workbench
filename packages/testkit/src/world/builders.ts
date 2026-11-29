@@ -1,5 +1,8 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { UnreadableModule } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type {
+  UnreadableModule,
+  WorkbenchSelfUpdate,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
 import type {
   CapabilityRow,
@@ -99,6 +102,7 @@ export interface WorldInput {
   readonly plugins?: readonly InstalledPluginState[];
   readonly capabilities?: readonly CapabilityRow[];
   readonly workbench?: Partial<WorkbenchState>;
+  readonly selfUpdate?: WorkbenchSelfUpdate;
   readonly preflight?: PreflightSnapshot;
   readonly workspaces?: readonly WorkspacePanelConfig[];
   readonly market?: Partial<MarketState>;
@@ -130,6 +134,7 @@ export function world(input: WorldInput = {}): World {
       workbench: { ...DEFAULT_WORKBENCH, ...input.workbench },
       preflight: input.preflight ?? READY_PREFLIGHT,
       ...(input.unreadable === undefined ? {} : { unreadable: input.unreadable }),
+      ...(input.selfUpdate === undefined ? {} : { selfUpdate: input.selfUpdate }),
     },
     workspaces: input.workspaces ?? [],
     market: { sources: input.market?.sources ?? [] },

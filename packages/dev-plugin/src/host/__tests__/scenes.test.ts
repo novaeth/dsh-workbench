@@ -119,7 +119,14 @@ describe('夹具场景', () => {
     expect(new Set(keys).size).toBe(keys.length);
 
     const workbench = SCENES.filter((scene) => scene.group === '工作台').map((scene) => scene.id);
-    expect(workbench.sort()).toEqual(['market-disk-older', 'market-migration', 'market-restart-pending']);
+    expect(workbench.sort()).toEqual([
+      'market-disk-older',
+      'market-migration',
+      'market-restart-pending',
+      'workbench-broken',
+      'workbench-reinstall-failed',
+      'workbench-self-update-failed',
+    ]);
   });
 
   it('★ 看板的每一档都落在主矩阵场景上', () => {

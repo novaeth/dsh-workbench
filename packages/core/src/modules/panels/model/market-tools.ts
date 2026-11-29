@@ -6,8 +6,9 @@ import type {
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketSourceInitializer } from '@/shared/api/host/market-source-init';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
-import { depOnlyOutdated, hostSurface } from '@dsh-workbench/shared/host';
+import type { BundleChange, ModuleVersion } from '@/kernel/contract/bundle-install';
+import { depOnlyOutdated, hostSurface, seamOf } from '@dsh-workbench/shared/host';
+import { moduleVersionsHandler } from '@/shared/api/host/bundle-routes';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { BundleSupply, MarketEntry, MarketService } from './market';
 import type { SharedDependency } from './market-dependency';
@@ -29,6 +30,26 @@ import {
   MARKET_ENABLE_TOOL,
   MARKET_DISABLE_TOOL,
 } from '../unit';
+
+interface ListedModule extends MarketEntry {
+  readonly installed?: string;
+  readonly latest?: string;
+  readonly refused?: readonly string[];
+}
+
+async function readModuleVersions(ctx: DshHostContext): Promise<readonly ModuleVersion[]> {
+  try {
+    const payload = (await moduleVersionsHandler(ctx, seamOf(ctx))(new URLSearchParams())) as {
+      readonly modules?: readonly ModuleVersion[];
+    };
+    return payload.modules ?? [];
+  } catch (error) {
+    ctx.logger?.warn?.(
+      `[dsh-workbench] 读模块版本失败：${error instanceof Error ? error.message : String(error)}`,
+    );
+    return [];
+  }
+}
 
 function supplyNamesOf(entry: MarketEntry): readonly string[] {
   return entry.needs
@@ -70,19 +91,30 @@ function stateOfDependency(dep: SharedDependency): string {
   }
 }
 
-function versionsOf(dep: SharedDependency): string {
-  if (dep.installed === undefined) return '';
-  return dep.latest === undefined ? ` · ${dep.installed}` : ` · ${dep.installed} → ${dep.latest}`;
+function versionArrow(installed: string | undefined, latest: string | undefined): string {
+  if (installed === undefined) return '';
+  return latest === undefined ? ` · ${installed}` : ` · ${installed} → ${latest}`;
 }
 
-function render(entries: readonly MarketEntry[], shared: readonly SharedDependency[]): string {
+function versionsOf(dep: SharedDependency): string {
+  return versionArrow(dep.installed, dep.latest);
+}
+
+function listedVersionOf(entry: ListedModule): string {
+  return versionArrow(entry.installed, entry.latest);
+}
+
+function render(entries: readonly ListedModule[], shared: readonly SharedDependency[]): string {
   const modules =
     entries.length === 0
       ? '没有可安装的模块。'
       : entries
           .map(
             (entry) =>
-              `${entry.unit} · ${stateOf(entry)}` +
+              `${entry.unit} · ${stateOf(entry)}${listedVersionOf(entry)}` +
+              (entry.refused === undefined || entry.refused.length === 0
+                ? ''
+                : ` · 拒因：${entry.refused.join('；')}`) +
               (supplyNamesOf(entry).length === 0 ? '' : ` · 插件 ${supplyNamesOf(entry).join('、')}`),
           )
           .join('\n');
@@ -236,7 +268,18 @@ export function registerMarketTools(
     output: OUTPUT,
     async execute() {
       const { modules, shared } = await market.list();
-      return { modules, shared, text: render(modules, shared) };
+      const versions = new Map((await readModuleVersions(ctx)).map((one) => [one.unit, one]));
+      const listed: ListedModule[] = modules.map((entry) => {
+        const version = versions.get(entry.unit);
+        if (version === undefined) return entry;
+        return {
+          ...entry,
+          ...(version.installed === undefined ? {} : { installed: version.installed }),
+          ...(version.latest === undefined ? {} : { latest: version.latest }),
+          ...(version.refused === undefined ? {} : { refused: version.refused }),
+        };
+      });
+      return { modules: listed, shared, text: render(listed, shared) };
     },
   };
 

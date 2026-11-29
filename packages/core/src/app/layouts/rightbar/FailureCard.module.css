@@ -43,6 +43,15 @@
   margin-left: calc(-1 * var(--wb-len-8));
 }
 
+.chevron {
+  display: inline-flex;
+  margin-left: var(--wb-len-2);
+}
+
+[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
 .hint {
   margin: 0;
   font: var(--dsw-font-xxs-12);

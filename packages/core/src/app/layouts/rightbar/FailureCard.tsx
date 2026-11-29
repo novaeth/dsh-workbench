@@ -1,6 +1,12 @@
 import { createElement as h, useCallback, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { Button, StateDot, TerminalBlock, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
+import {
+  Button,
+  IconChevronDownOutlineRegular,
+  StateDot,
+  TerminalBlock,
+  writeClipboard,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 import type { TerminalBlockLabels } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 import styles from './FailureCard.module.css';
@@ -86,8 +92,17 @@ export function FailureCard({
           </Button>
         )}
         {hasOutput ? (
-          <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
             {open ? hideOutputLabel : showOutputLabel}
+            <span className={styles.chevron} aria-hidden="true">
+              <IconChevronDownOutlineRegular size={14} />
+            </span>
           </Button>
         ) : null}
       </div>
