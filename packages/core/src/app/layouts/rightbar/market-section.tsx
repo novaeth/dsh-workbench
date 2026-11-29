@@ -106,7 +106,7 @@ export function MarketLineStatus({
       {row.noticeKey === undefined ? null : (
         <>
           <span className={styles.marketSep} aria-hidden="true">·</span>
-          <span className={styles.marketReason}>{t(row.noticeKey)}</span>
+          <span className={styles.marketReason}>{t(row.noticeKey, row.noticeParams)}</span>
         </>
       )}
       {row.hint === undefined ? null : (

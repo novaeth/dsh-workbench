@@ -54,6 +54,9 @@ const RESTART_KEY = 'panels.market.pendingRestart';
 const FOLLOWUP_KEY = 'panels.market.pendingFollowUp';
 const UNKNOWN_KEY = 'panels.market.unchecked';
 const UPDATES_KEY = 'panels.market.hasNew';
+const NEED_UPDATE_KEY = 'panels.market.needUpdate';
+const WORKBENCH_UPDATE_KEY = 'panels.market.workbenchNeedsUpdate';
+const DRIFT_KEY = 'panels.market.needsReinstall';
 
 const SELF_UPDATE_NOTES: ReadonlySet<string> = new Set<string>([
   'panels.market.selfUpdateReinstallFailed',
@@ -63,6 +66,7 @@ const SELF_UPDATE_NOTES: ReadonlySet<string> = new Set<string>([
 type ProblemKind = 'workbench' | 'module';
 
 function problemKindOf(row: MarketRow): ProblemKind | null {
+  if (row.updateFix === true) return null;
   const problem =
     row.broken === true ||
     levelOfState(row.state, row.version?.installed !== undefined) === 'unusable' ||
@@ -111,6 +115,9 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
   const signal = (key: string, tone: PanelHintTone, on: boolean): readonly Signal[] =>
     on ? [{ key, tone }] : [];
   const problemKinds = new Set(rows.map((row) => problemKindOf(row)));
+  const needUpdate = rows.some((row) => row.updateFix === true && levelOfState(row.state) === 'unusable');
+  const workbenchUpdate = rows.some((row) => row.workbench === true && row.state === 'older-on-disk');
+  const drift = rows.some((row) => row.problem?.kind === 'drift');
   const brokenModules = rows.filter((row) => problemKindOf(row) === 'module').length;
   const signals: readonly Signal[] = [
     ...signal(WORKBENCH_PROBLEM_KEY, 'danger', problemKinds.has('workbench')),
@@ -118,6 +125,9 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
       ? [{ key: PROBLEM_COUNT_KEY, tone: 'danger' as const, params: { count: brokenModules } }]
       : signal(PROBLEM_KEY, 'danger', brokenModules === 1)),
     ...signal(RESTART_KEY, 'warning', rows.some((row) => isRestart(row, installing))),
+    ...signal(DRIFT_KEY, 'warning', drift),
+    ...signal(WORKBENCH_UPDATE_KEY, 'warning', workbenchUpdate),
+    ...signal(NEED_UPDATE_KEY, 'warning', needUpdate),
     ...signal(FOLLOWUP_KEY, 'warning', rows.some((row) => row.state === 'pending-followup')),
     ...signal(UNKNOWN_KEY, 'warning', !installing && rows.some((row) => isUnknown(row, rosterRead))),
     ...signal(

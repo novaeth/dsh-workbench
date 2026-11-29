@@ -202,7 +202,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toEqual(['update-bundle', 'remove-bundle']);
   });
 
-  it('★ 源上的新版要更新的工作台 → 仍然说「有新版本」，但不给更新按钮，并说清为什么', () => {
+  it('★ 源上的新版要更新的工作台 → 说「有新版本」，副注写清要求，不给更新按钮', () => {
     const rows = installedRows(
       [
         {
@@ -218,13 +218,15 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     );
     expect(rows[0]).toMatchObject({
       state: 'installed',
-      noticeKey: 'panels.market.notice.newVersionBlocked',
+      stateKey: 'panels.market.moduleOutdated',
+      level: 'attention',
+      noticeKey: 'panels.market.notice.needsWorkbench',
       moduleUpdate: { installed: '0.1.1', latest: '0.2.0', blocked: { kind: 'needs-workbench' } },
       canUpdate: false,
       hint: { key: 'panels.market.updateNeedsWorkbench' },
     });
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
-    expect(marketHasUpdates(rows)).toBe(false);
+    expect(marketHasUpdates(rows)).toBe(true);
   });
 
   it('★ 新版和这一版工作台不匹配（更旧或形状不对）→ 也不给更新，换一句说清', () => {

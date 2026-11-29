@@ -105,19 +105,46 @@ export function workbenchRow(
     running !== version.installed;
   const followUp = version.followUp;
   const followUpState = !older && !stale && followUp !== undefined;
+  const rowState = older
+    ? 'older-on-disk'
+    : stale
+      ? 'pending-restart'
+      : followUpState
+        ? 'pending-followup'
+        : update === undefined
+          ? 'installed'
+          : 'outdated';
+  const level = rowState === 'installed' ? 'usable' : 'attention';
+  const blockedNotice =
+    blocked === undefined
+      ? undefined
+      : blocked.kind === 'needs-workbench'
+        ? 'panels.market.notice.needsWorkbench'
+        : blocked.kind === 'incompatible'
+          ? 'panels.market.notice.needsDsh'
+          : 'panels.market.notice.unverifiedVersion';
   return {
     id: WORKBENCH_ROW_ID,
     titleKey: WORKBENCH_TITLE_KEY,
     workbench: true,
-    state: older
-      ? 'older-on-disk'
-      : stale
-        ? 'pending-restart'
-        : followUpState
-          ? 'pending-followup'
-          : update === undefined
-            ? 'installed'
-            : 'outdated',
+    state: rowState,
+    ...(rowState === 'installed' ? {} : { level }),
+    ...(older ? { stateKey: 'panels.market.pendingRestartState' } : {}),
+    ...(older
+      ? { noticeKey: 'panels.market.notice.restartRollback', noticeParams: { version: version.installed } }
+      : blockedNotice === undefined
+        ? {}
+        : {
+            noticeKey: blockedNotice,
+            ...(blocked?.requirements === undefined || blocked.runtimeVersion === undefined
+              ? {}
+              : {
+                  noticeParams: {
+                    requirement: Object.values(blocked.requirements)[0] ?? '',
+                    runtime: blocked.runtimeVersion,
+                  },
+                }),
+          }),
     canInstall: false,
     canUpdate: !swapping && !busy && blocking === undefined && (update !== undefined || retry),
     canUninstall: false,

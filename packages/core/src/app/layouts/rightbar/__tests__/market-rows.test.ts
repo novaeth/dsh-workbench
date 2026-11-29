@@ -115,12 +115,14 @@ describe('marketRows', () => {
 
     expect(row).toMatchObject({
       state: 'installed',
-      noticeKey: 'panels.market.notice.newVersionBlocked',
+      stateKey: 'panels.market.moduleOutdated',
+      level: 'attention',
+      noticeKey: 'panels.market.notice.needsWorkbench',
       hint: { key: 'panels.market.updateNeedsWorkbench' },
       moduleUpdate: { installed: '1.0.0', latest: '2.0.0', blocked },
     });
     expect(marketActions(row as never)).toEqual(['uninstall']);
-    expect(marketHasUpdates([row as never])).toBe(false);
+    expect(marketHasUpdates([row as never])).toBe(true);
   });
 
   it('★ 新版和这一版工作台不匹配（更旧或形状不对）→ 也不给更新，换一句说清', () => {

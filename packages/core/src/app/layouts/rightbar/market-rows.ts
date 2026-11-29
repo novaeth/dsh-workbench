@@ -9,8 +9,9 @@ export {
 export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-installed-rows';
 
 import type { ModuleVersion } from '@/kernel/contract/bundle-install';
+import { hostLabel } from '../host-requirement';
 import { marketStatus } from '@dsh-workbench/shared';
-import { dotOfState, dotTable, levelOfState, noticeKeyOf, type MarketDot } from './market-level';
+import { dotOfLevel, dotOfState, dotTable, levelOfState, noticeKeyOf, type MarketDot } from './market-level';
 import type { NeedState, SupplySource, Translate, UnitManifest } from '@dsh-workbench/shared';
 import { depOnlyOutdated, supplyNeedsOf } from '@dsh-workbench/shared';
 import { isOnMachine } from './market-state';
@@ -83,6 +84,7 @@ export function marketRowTitle(row: MarketRow, t: Translate): string {
 const SWITCH_LOCKED: ReadonlySet<MarketState> = new Set(['unusable', 'broken']);
 
 export function marketDotOf(row: MarketRow): MarketDot {
+  if (row.level !== undefined && row.state !== 'checking') return dotOfLevel(row.level);
   if (row.state === 'missing' && row.version?.installed !== undefined) return 'error';
   return dotOfState(row.state);
 }
@@ -233,7 +235,6 @@ export function liveManifests(
 export function marketHasUpdates(rows: readonly MarketRow[], shared: readonly SharedRow[] = []): boolean {
   return (
     rows.some((row) => {
-      if (row.moduleUpdate?.blocked !== undefined) return false;
       const newer =
         row.version?.latest !== undefined && row.version.latest !== row.version.installed;
       return newer || row.staleDeps !== undefined || row.state === 'outdated';
@@ -333,6 +334,20 @@ export function marketRows(
     });
     const shown: MarketState = depsOnly ? 'installed' : state;
     const noticeKey = noticeKeyOf(decision);
+    const level = decision.level;
+    const displayKey =
+      decision.status === 'update-available'
+        ? 'panels.market.moduleOutdated'
+        : decision.status === 'deps-newer'
+          ? 'panels.market.depsHaveUpdate'
+          : undefined;
+    const updateFix = decision.fix.action === 'update' || decision.fix.action === 'update-dep';
+    const noticeParams =
+      decision.noticeParams === undefined
+        ? undefined
+        : decision.notices[0] === 'version-needs-host'
+          ? { ...decision.noticeParams, host: hostLabel() }
+          : decision.noticeParams;
     const note = noteOf(shown, capability, manifest);
     const builtinBroken = (capability?.needs ?? []).some((need) => {
       if (need.status !== 'missing') return false;
@@ -352,14 +367,16 @@ export function marketRows(
           ? { key: 'panels.market.uncheckedHint' }
           : shown === 'inactive'
             ? { key: 'panels.market.moduleRestartHint' }
-            : decision.manual === true
-              ? { key: 'panels.market.notice.manual' }
-              : undefined;
+            : undefined;
     rows.push({
       id: manifest.id,
       titleKey: manifest.titleKey,
       state: shown,
+      level,
+      ...(displayKey === undefined ? {} : { stateKey: displayKey }),
       ...(noticeKey === undefined ? {} : { noticeKey }),
+      ...(noticeParams === undefined ? {} : { noticeParams }),
+      ...(updateFix ? { updateFix } : {}),
       ...(capability?.released === true
         ? { stateKey: 'panels.market.removed' }
         : entry === undefined && shown === 'missing'

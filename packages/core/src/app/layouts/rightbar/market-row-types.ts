@@ -1,6 +1,6 @@
 import type { BundleVersionList, ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
-import type { InstallFailure } from '@dsh-workbench/shared';
+import type { InstallFailure, MarketLevel } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 
 export type SharedState =
@@ -90,7 +90,6 @@ export interface MarketNote {
 }
 
 export type MarketHintKey =
-  | 'panels.market.notice.manual'
   | 'panels.market.moduleRestartHint'
   | 'panels.market.uncheckedHint'
   | 'panels.market.migrationHint'
@@ -128,7 +127,11 @@ export interface MarketRow {
   readonly titleKey: string;
   readonly label?: string;
   readonly state: MarketState;
+  readonly stateKey?: string;
+  readonly level?: MarketLevel;
   readonly noticeKey?: string;
+  readonly noticeParams?: Readonly<Record<string, string>>;
+  readonly updateFix?: boolean;
   readonly canInstall: boolean;
   readonly canUpdate: boolean;
   readonly canUninstall: boolean;
@@ -146,7 +149,6 @@ export interface MarketRow {
   readonly defaultShown?: boolean;
   readonly defaultChanged?: number;
   readonly broken?: boolean;
-  readonly stateKey?: string;
   readonly problem?: MarketProblem;
   readonly followUp?: MarketFollowUp;
   readonly spec?: string;

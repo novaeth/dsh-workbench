@@ -15,6 +15,8 @@ export type MarketLevel = (typeof MARKET_LEVELS)[number];
  */
 export const MARKET_STATUSES = [
   'installed',
+  'update-available',
+  'deps-newer',
   'unavailable',
   'mount-failed',
   'not-loaded',
@@ -32,22 +34,28 @@ export const MARKET_STATUSES = [
 export type MarketStatus = (typeof MARKET_STATUSES)[number];
 
 /**
- * 市场行的副注：只写“是什么”，版本号与命令进详情。
+ * 市场行的副注：只写“是什么”，版本号与命令进详情。键即取值，顺序即优先级。
  */
-export const MARKET_NOTICES = [
-  'restart-rollback',
-  'new-version-blocked',
-  'new-version',
-  'deps-newer',
-  'missing-command',
-  'missing-dep',
-  'reinstallable',
-] as const;
+export const MARKET_NOTICE_KEY = {
+  'restart-rollback': 'panels.market.notice.restartRollback',
+  'version-needs-workbench': 'panels.market.notice.needsWorkbench',
+  'version-needs-host': 'panels.market.needsHostVersion',
+  'version-unverified': 'panels.market.notice.unverifiedVersion',
+  'new-version': 'panels.market.moduleOutdated',
+  'deps-newer': 'panels.market.depsHaveUpdate',
+  'missing-command': 'panels.market.notice.missingCommand',
+  'missing-dep': 'panels.market.notice.missingDep',
+} as const;
 
 /**
  * 市场行的副注。
  */
-export type MarketNotice = (typeof MARKET_NOTICES)[number];
+export type MarketNotice = keyof typeof MARKET_NOTICE_KEY;
+
+/**
+ * 副注的取值清单，顺序与判定一致。
+ */
+export const MARKET_NOTICES: readonly MarketNotice[] = Object.keys(MARKET_NOTICE_KEY) as readonly MarketNotice[];
 
 /**
  * 主按钮的动作；一行只有一颗，其余收进详情。
@@ -88,7 +96,7 @@ export interface MarketDecision {
   readonly status: MarketStatus;
   readonly notices: readonly MarketNotice[];
   readonly fix: MarketFix;
-  readonly manual?: boolean;
+  readonly noticeParams?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -96,6 +104,8 @@ export interface MarketDecision {
  */
 export interface MarketBlocked {
   readonly kind: 'needs-workbench' | 'incompatible' | 'unverified';
+  readonly requirement?: string;
+  readonly runtime?: string;
 }
 
 /**
@@ -134,6 +144,8 @@ export interface MarketFacts {
  */
 export const MARKET_STATUS_KEY: Readonly<Record<MarketStatus, string>> = {
   installed: 'panels.market.installed',
+  'update-available': 'panels.market.moduleOutdated',
+  'deps-newer': 'panels.market.depsHaveUpdate',
   unavailable: 'panels.market.notUsable',
   'mount-failed': 'panels.market.mountFailed',
   'not-loaded': 'panels.market.notLoaded',
@@ -148,21 +160,6 @@ export const MARKET_STATUS_KEY: Readonly<Record<MarketStatus, string>> = {
 /**
  * 副注对应的文案键。
  */
-export const MARKET_NOTICE_KEY: Readonly<Record<MarketNotice, string>> = {
-  'restart-rollback': 'panels.market.notice.restartRollback',
-  'new-version-blocked': 'panels.market.notice.newVersionBlocked',
-  'new-version': 'panels.market.moduleOutdated',
-  'deps-newer': 'panels.market.depsHaveUpdate',
-  'missing-command': 'panels.market.notice.missingCommand',
-  'missing-dep': 'panels.market.notice.missingDep',
-  reinstallable: 'panels.market.notice.reinstallable',
-};
-
-/**
- * 「需要人动手」这条副注的文案键；它是一条限定语，不占副注位。
- */
-export const MARKET_MANUAL_KEY = 'panels.market.notice.manual';
-
 /**
  * 主按钮对应的文案键。
  */
@@ -185,8 +182,8 @@ const of = (
   status: MarketStatus,
   fix: MarketFix,
   notices: readonly MarketNotice[] = [],
-  manual = false,
-): MarketDecision => ({ level, status, notices, fix, ...(manual ? { manual: true } : {}) });
+  noticeParams?: Readonly<Record<string, string>>,
+): MarketDecision => ({ level, status, notices, fix, ...(noticeParams === undefined ? {} : { noticeParams }) });
 
 /**
  * 把一单元的事实归到一个结论：同一份事实只算一次，六个显示面都从这里取。
@@ -194,45 +191,42 @@ const of = (
 export function marketStatus(facts: MarketFacts): MarketDecision {
   const workbench = facts.workbench;
   const askAgent: MarketFix = { action: 'ask-agent', ...(facts.pkg === undefined ? {} : { pkg: facts.pkg }) };
-  const reinstall: MarketFix = {
-    action: 'reinstall',
+  const specFix = (action: MarketFixAction): MarketFix => ({
+    action,
     ...(facts.spec === undefined ? {} : { spec: facts.spec }),
     ...(facts.pkg === undefined ? {} : { pkg: facts.pkg }),
-  };
+  });
+  const install = specFix('install');
+  const reinstall = specFix('reinstall');
   const updateWorkbench: MarketFix = {
     action: 'update-workbench',
     ...(workbench?.pkg === undefined ? {} : { target: workbench.pkg }),
   };
+  const blocked = facts.blocked;
 
   if (facts.isWorkbench === true) {
     if (workbench?.broken === true) return of('unusable', 'mount-failed', askAgent);
+    if (facts.followUp === true) return of('attention', 'migration-pending', { action: 'migrate' });
     if (workbench?.diskOlder === true) {
-      return {
-        ...of('attention', 'restart-pending', workbench.latest === undefined ? NONE : updateWorkbench, [
-          'restart-rollback',
-        ]),
-      };
+      return of('attention', 'restart-pending', workbench.latest === undefined ? NONE : updateWorkbench, [
+        'restart-rollback',
+      ], { version: facts.installed ?? '' });
     }
     if (workbench?.pendingRestart === true) return of('attention', 'restart-pending', NONE);
     if (facts.latest !== undefined && facts.latest !== facts.installed) {
-      return of('usable', 'installed', { action: 'update' }, ['new-version']);
+      return blocked === undefined
+        ? of('attention', 'update-available', NONE, ['new-version'])
+        : blockedDecision(blocked, of('attention', 'update-available', NONE, ['new-version']));
     }
     return of('usable', 'installed', NONE);
   }
 
-  if (facts.released === true) return of('absent', 'removed', reinstall);
+  if (facts.released === true) return of('absent', 'removed', install);
 
   if (facts.refused === true) {
     return facts.pkg === undefined
-      ? of('unusable', 'not-loaded', askAgent, [], true)
+      ? of('unusable', 'not-loaded', askAgent)
       : of('unusable', 'not-loaded', reinstall);
-  }
-
-  if (workbench?.broken === true) return of('unknown', 'cannot-tell', NONE);
-  if (workbench?.diskOlder === true) {
-    return of('attention', 'cannot-tell', workbench.latest === undefined ? NONE : updateWorkbench, [
-      'restart-rollback',
-    ]);
   }
 
   if (facts.capability === null) return of('unknown', 'checking', NONE);
@@ -244,8 +238,8 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
 
   if (capability.status === 'failed') {
     return facts.pkg === undefined
-      ? of('unusable', 'mount-failed', askAgent, [], true)
-      : of('unusable', 'mount-failed', reinstall, ['reinstallable']);
+      ? of('unusable', 'mount-failed', askAgent)
+      : of('unusable', 'mount-failed', reinstall);
   }
 
   if (capability.status === 'unsupported') return of('unusable', 'unavailable', updateWorkbench);
@@ -257,39 +251,40 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
   }
 
   if (capability.status === 'outdated' && !depOnlyOutdated(capability)) {
-    const command = capability.needs.find((need) => need.status === 'outdated')?.command;
-    if (command === undefined) return of('unusable', 'unavailable', askAgent, ['missing-command'], true);
-    return of('unusable', 'unavailable', { action: 'update-dep', command }, ['missing-command']);
+    return of('unusable', 'unavailable', depFixOf(capability), ['missing-command']);
   }
 
-  if (workbench?.pendingRestart === true) return of('attention', 'restart-pending', NONE);
-  if (facts.followUp === true) {
-    return of('attention', 'migration-pending', { action: 'migrate' });
-  }
-
-  if (facts.blocked?.kind === 'needs-workbench') {
-    return of('usable', 'installed', workbench?.latest === undefined ? NONE : updateWorkbench, [
-      'new-version-blocked',
-    ]);
-  }
-  if (facts.blocked?.kind === 'incompatible') {
-    return of('usable', 'installed', NONE, ['new-version-blocked']);
-  }
   if (facts.latest !== undefined && facts.latest !== facts.installed) {
-    return of('usable', 'installed', { action: 'update' }, ['new-version']);
+    if (blocked !== undefined) return blockedDecision(blocked, of('attention', 'update-available', NONE, ['new-version']));
+    return of('attention', 'update-available', { action: 'update' }, ['new-version']);
   }
   if (capability.status === 'outdated') {
-    const command = capability.needs.find((need) => need.status === 'outdated')?.command;
-    return of('usable', 'installed', { action: 'update-dep', ...(command === undefined ? {} : { command }) }, [
-      'deps-newer',
-    ]);
+    return of('attention', 'deps-newer', depFixOf(capability), ['deps-newer']);
   }
   return of('usable', 'installed', NONE);
 }
 
-/**
- * 侧栏徽标的文案键。
- */
+function depFixOf(capability: UnitCapability): MarketFix {
+  const command = capability.needs.find((need) => need.status === 'outdated')?.command;
+  return { action: 'update-dep', ...(command === undefined ? {} : { command }) };
+}
+
+function blockedDecision(blocked: MarketBlocked, base: MarketDecision): MarketDecision {
+  if (blocked.kind === 'needs-workbench') {
+    return {
+      ...base,
+      notices: ['version-needs-workbench'],
+    };
+  }
+  if (blocked.kind === 'incompatible') {
+    const params: Record<string, string> = {};
+    if (blocked.requirement !== undefined) params.version = blocked.requirement;
+    if (blocked.runtime !== undefined) params.runtime = blocked.runtime;
+    return { ...base, notices: ['version-needs-host'], noticeParams: params };
+  }
+  return { ...base, notices: ['version-unverified'] };
+}
+
 export const MARKET_BADGE_KEY = {
   'modules-problem': 'panels.market.hasProblem',
   'workbench-problem': 'panels.market.workbenchProblem',
@@ -297,6 +292,7 @@ export const MARKET_BADGE_KEY = {
   drift: 'panels.market.needsReinstall',
   restart: 'panels.market.pendingRestart',
   'workbench-update': 'panels.market.workbenchNeedsUpdate',
+  'need-update': 'panels.market.needUpdate',
   updates: 'panels.market.hasNew',
   unknown: 'panels.market.unchecked',
 } as const;
@@ -322,18 +318,22 @@ const BADGE_ORDER: readonly MarketBadge[] = [
   'drift',
   'restart',
   'workbench-update',
+  'need-update',
   'updates',
   'unknown',
 ];
+
+const UPDATE_FIXES: ReadonlySet<string> = new Set(['update', 'update-dep']);
 
 /**
  * 把若干结论合成侧栏徽标：红色优先，黄色按固定顺序取第一条。
  */
 export function marketBadge(
   decisions: readonly MarketDecision[],
-  extra: { readonly workbenchBroken?: boolean } = {},
+  extra: { readonly workbenchBroken?: boolean; readonly workbenchDiskOlder?: boolean } = {},
 ): MarketBadgeState | null {
-  const broken = decisions.filter((item) => item.level === 'unusable').length;
+  const unusable = decisions.filter((item) => item.level === 'unusable');
+  const broken = unusable.filter((item) => !UPDATE_FIXES.has(item.fix.action)).length;
   if (broken > 0) {
     return { tone: 'danger', badge: 'modules-problem', ...(broken > 1 ? { count: broken } : {}) };
   }
@@ -345,10 +345,21 @@ export function marketBadge(
         return decisions.some((item) => item.status === 'migration-pending');
       case 'restart':
         return decisions.some((item) => item.status === 'restart-pending');
+      case 'need-update':
+        return unusable.some((item) => UPDATE_FIXES.has(item.fix.action));
       case 'drift':
-        return decisions.some((item) => item.notices.includes('reinstallable'));
+        return false;
+      case 'workbench-update':
+        return extra.workbenchDiskOlder === true;
       case 'updates':
-        return decisions.some((item) => item.notices.includes('new-version'));
+        return decisions.some(
+          (item) =>
+            item.notices.includes('new-version') ||
+            item.notices.includes('version-needs-workbench') ||
+            item.notices.includes('version-needs-host') ||
+            item.notices.includes('version-unverified') ||
+            item.notices.includes('deps-newer'),
+        );
       case 'unknown':
         return decisions.some((item) => item.status === 'cannot-tell' || item.status === 'checking');
       default:
