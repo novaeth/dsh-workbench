@@ -1,4 +1,4 @@
-import type { CapabilityPayload, ShellLongTasksPayload } from '@dsh-workbench/shared';
+import type { CapabilityPayload, ShellLongTaskRow, ShellLongTasksPayload } from '@dsh-workbench/shared';
 import type {
   ModuleVersion,
   ModuleVersionsPayload,
@@ -238,6 +238,20 @@ export function longTasksOf(world: World): ShellLongTasksPayload & { readonly ok
   return { ok: true, runs: world.longTasks ?? [] };
 }
 
+const UNIT_RUNS = /^(.+)\/runs$/;
+
+export function longTaskRunsOf(
+  world: World,
+  unit: string,
+): { readonly ok: true; readonly runs: readonly ShellLongTaskRow[] } {
+  return { ok: true, runs: (world.longTasks ?? []).filter((row) => row.unit === unit) };
+}
+
+export function unitOfRunsRoute(route: string): string | null {
+  const matched = UNIT_RUNS.exec(route);
+  return matched === null ? null : matched[1];
+}
+
 export function preflightOf(world: World): PreflightSnapshot {
   return world.machine.preflight;
 }
@@ -268,6 +282,8 @@ export function projectRoute(
   if (route === MARKET_INSTALLED_ROUTE) return marketInstalledOf(world);
   if (route === INSTALLED_PLUGINS_ROUTE) return installedPluginsOf(world);
   if (route === LONG_TASKS_ROUTE) return longTasksOf(world);
+  const runsUnit = unitOfRunsRoute(route);
+  if (runsUnit !== null) return longTaskRunsOf(world, runsUnit);
   if (route === PREFLIGHT_ROUTE) return { ok: true, ...preflightOf(world) };
   if (route === HEALTH_ROUTE) {
     return { ok: true, capabilities: { console: true, pluginMarket: true, browserBridge: true } };

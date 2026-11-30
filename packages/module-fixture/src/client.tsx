@@ -6,11 +6,15 @@ const UNIT = 'fixture';
 
 const fixtureClient: UnitClientFace = {
   unit: UNIT,
-  card: ({ t, onRefresh }) =>
+  card: ({ t, onRefresh, world }) =>
     h(
       kit.components.Card,
       { t, title: t('fixture.title'), refreshing: false, onRefresh },
-      h('span', null, 'fixture card'),
+      h(kit.components.LongTaskSection, {
+        unit: UNIT,
+        workspace: world.current.workspace?.path ?? null,
+        t,
+      }),
     ),
   messages: {
     zh: { 'fixture.title': '夹具模块' },

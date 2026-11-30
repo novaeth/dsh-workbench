@@ -35,10 +35,14 @@ window.__ModuleLoader__.load({
     var UNIT = "fixture";
     var fixtureClient = {
       unit: UNIT,
-      card: ({ t, onRefresh }) => (0, import_react.createElement)(
+      card: ({ t, onRefresh, world }) => (0, import_react.createElement)(
         import_client.kit.components.Card,
         { t, title: t("fixture.title"), refreshing: false, onRefresh },
-        (0, import_react.createElement)("span", null, "fixture card")
+        (0, import_react.createElement)(import_client.kit.components.LongTaskSection, {
+          unit: UNIT,
+          workspace: world.current.workspace?.path ?? null,
+          t
+        })
       ),
       messages: {
         zh: { "fixture.title": "\u5939\u5177\u6A21\u5757" },
