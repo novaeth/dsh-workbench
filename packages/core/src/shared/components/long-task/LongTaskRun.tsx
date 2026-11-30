@@ -1,14 +1,10 @@
 import { createElement as h } from 'react';
 import type { CardViewLongTask, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import { useLongTaskWiring } from '@/shared/hooks/use-long-task';
+import { longTaskViewProps, type LongTaskTargetProps } from './long-task-handlers';
 import { SchemaLongTaskView } from './SchemaLongTaskView';
-import { longTaskHandlers } from './long-task-handlers';
 
-export interface LongTaskRunProps {
-  /** 单元 id。 */
-  readonly unit: string;
-  /** 当前工作区；`null` 时不读。 */
-  readonly workspace: string | null;
+export interface LongTaskRunProps extends LongTaskTargetProps {
   /** 要画的那一趟（来自模块自己的 `useLongTask` 或工作台）。 */
   readonly run: ShellLongTaskRow;
   /** 词表。 */
@@ -36,9 +32,5 @@ export function LongTaskRun(props: LongTaskRunProps) {
             ...(props.links === undefined ? {} : { links: props.links }),
           },
         ];
-  return h(SchemaLongTaskView, {
-    rows: [props.run],
-    ...(overrides === undefined ? {} : { overrides }),
-    ...longTaskHandlers(wiring, props.t),
-  });
+  return h(SchemaLongTaskView, longTaskViewProps([props.run], wiring, props.t, overrides));
 }

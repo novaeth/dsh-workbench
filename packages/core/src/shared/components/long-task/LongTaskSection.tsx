@@ -1,16 +1,10 @@
 import { createElement as h } from 'react';
-import type { CardViewLongTask, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
+import type { CardViewLongTask, ShellLongTaskRow } from '@dsh-workbench/shared';
 import { useLongTaskWiring } from '@/shared/hooks/use-long-task';
 import { SchemaLongTaskView } from './SchemaLongTaskView';
-import { longTaskHandlers } from './long-task-handlers';
+import { longTaskViewProps, type LongTaskTargetProps } from './long-task-handlers';
 
-export interface LongTaskSectionProps {
-  /** 单元 id。 */
-  readonly unit: string;
-  /** 当前工作区；`null` 时不读。 */
-  readonly workspace: string | null;
-  /** 词表。 */
-  readonly t: Translate;
+export interface LongTaskSectionProps extends LongTaskTargetProps {
   /** 只画哪些 run；不给就全画。 */
   readonly filter?: ((run: ShellLongTaskRow) => boolean) | undefined;
   /** 标题 / 行尾链接覆盖（`labelKey` 走词表）。 */
@@ -29,9 +23,5 @@ export function LongTaskSection(props: LongTaskSectionProps) {
   const rows =
     props.filter === undefined ? wiring.feed.runs : wiring.feed.runs.filter(props.filter);
   if (rows.length === 0) return null;
-  return h(SchemaLongTaskView, {
-    rows,
-    ...(props.overrides === undefined ? {} : { overrides: props.overrides(rows) }),
-    ...longTaskHandlers(wiring, props.t),
-  });
+  return h(SchemaLongTaskView, longTaskViewProps(rows, wiring, props.t, props.overrides?.(rows)));
 }

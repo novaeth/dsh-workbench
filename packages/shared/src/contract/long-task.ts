@@ -154,6 +154,7 @@ export interface LongTaskStepRow {
   readonly stepId?: string | undefined;
   readonly attempt?: number | undefined;
   readonly links?: readonly LongTaskLink[] | undefined;
+  readonly at?: string | undefined;
 }
 
 /**

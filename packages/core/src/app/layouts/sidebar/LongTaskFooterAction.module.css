@@ -116,21 +116,7 @@
 .countBadge {
   margin-left: auto;
   flex: none;
-  padding: 0 var(--wb-len-6);
-  border-radius: var(--dsw-radius-sm);
-  font-size: var(--dsw-font-xxxs-11-font-size);
-  line-height: var(--wb-line-16);
-}
-
-
-.countBadge[data-tone='warning'] {
-  color: var(--dsw-alias-state-warn-primary);
-  background: var(--dsw-alias-state-warn-tertiary);
-}
-
-.countBadge[data-tone='problem'] {
-  color: var(--dsw-alias-state-error-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  display: inline-flex;
 }
 
 .menu {

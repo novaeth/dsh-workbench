@@ -116,8 +116,6 @@ export interface SchemaLongTaskViewProps {
   readonly contextActionLabel?: string | undefined;
   readonly onContextPress?: (() => void) | undefined;
   readonly onOpenDetail?: ((row: ShellLongTaskRow) => void) | undefined;
-  readonly inlineLinks?: boolean | undefined;
-  readonly inlineState?: boolean | undefined;
   readonly variant?: 'rows' | 'detail' | undefined;
   readonly onBack?: (() => void) | undefined;
   readonly backLabel?: string | undefined;
@@ -208,8 +206,6 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
   contextActionLabel,
   onContextPress,
   onOpenDetail,
-  inlineLinks,
-  inlineState,
   variant,
   onBack,
   backLabel,
@@ -260,7 +256,7 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
           }
         : undefined;
       const step =
-        row.status === 'running' || row.status === 'stopped' ? row.step : undefined;
+        longTaskIsLive(row.status) || row.status === 'stopped' ? row.step : undefined;
       const dot =
         row.status === 'needs-human' || row.status === 'needs-login' ? 'warning' : undefined;
       const links = linksOf(row, override, t);
@@ -287,10 +283,25 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
               label: t('longTask.act.open'),
               onPress: () => onOpenDetail(row),
             };
+      const startedText = row.startedAt === undefined ? '' : dayjs(row.startedAt).format('HH:mm');
+      const detailMeta =
+        variant === 'detail'
+          ? [
+              context ?? '',
+              startedText === '' ? '' : t('longTask.detail.since', { time: startedText }),
+            ]
+              .filter((one) => one !== '')
+              .join(' · ')
+          : undefined;
       const elapsed = elapsedOf(row, now);
-      const durationText = trailText(t, longTaskTrailOf(row, now));
+      const trail = longTaskTrailOf(row, now);
+      const durationText =
+        variant === 'detail'
+          ? trailText(t, trail)
+          : elapsed === null
+            ? ''
+            : compactDuration(t, elapsed);
       const durationTitle = elapsed === null ? undefined : fullDurationText(t, elapsed);
-      const stateLabel = t(STATE_KEYS[row.status]);
       return h(LongTaskRow, {
         key: row.id,
         status: row.status,
@@ -299,6 +310,10 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         ...(contextActionLabel === undefined ? {} : { contextActionLabel }),
         ...(onContextPress === undefined ? {} : { onContextPress }),
         ...(variant === 'detail' ? { layout: 'detail' as const } : {}),
+        ...(detailMeta === undefined ? {} : { detailMeta }),
+        ...(variant === 'detail'
+          ? { planLabel: t('longTask.steps.plan'), stopText: t('longTask.stop.short') }
+          : {}),
         ...(onBack === undefined ? {} : { onBack }),
         ...(backLabel === undefined ? {} : { backLabel }),
         ...(variant === 'detail'
@@ -311,7 +326,6 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
             }
           : {}),
         ...(step === undefined || step === '' ? {} : { step }),
-        ...(stateLabel === '' || inlineState === false ? {} : { stateLabel }),
         ...(needAction === undefined ? {} : { action: needAction }),
         ...(durationText === '' ? {} : { durationText }),
         ...(durationTitle === undefined ? {} : { durationTitle }),
@@ -319,7 +333,7 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         dotLabel: t(STATE_KEYS[row.status]),
         attemptLabel: (attempt: number) => t('longTask.attempt', { attempt }),
         ...(row.status === 'failed' && row.why !== undefined ? { problem: row.why } : {}),
-        ...(links === undefined || (inlineLinks === false && variant !== 'detail') ? {} : { links }),
+        ...(variant !== 'detail' || links === undefined ? {} : { links }),
         stepsTitle: t('longTask.steps'),
         ...(row.steps === undefined ? {} : { steps: row.steps }),
         ...(row.history === undefined ? {} : { history: row.history }),

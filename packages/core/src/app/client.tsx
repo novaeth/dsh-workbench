@@ -63,6 +63,7 @@ import * as factsModule from '@/shared/hooks/use-facts';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
 import { setWriteSessionSource } from '@/shared/hooks/write-session';
 import { useLongTask } from '@/shared/hooks/use-long-task';
+import { setLongTaskDetailOpener } from '@/shared/hooks/long-task-detail';
 import * as capabilityGateModule from '@/shared/hooks/use-capability-gate';
 import * as unitBoardModule from '@/shared/hooks/use-unit-board';
 import * as visibleBusyModule from '@/shared/hooks/use-visible-busy';
@@ -228,6 +229,14 @@ function mount(ctx: DshClientContext): void {
   };
   ctx.effect(() => () => releaseRightbarWidthMemory(layoutPanels), 'dsh-workbench: 记住右栏宽度');
 
+  const openLongTaskDetail = (unit: string, id: string): void => {
+    store.open({ kind: longTaskStepKind(unit, id) });
+    store.setExpanded(true);
+    seedWidthOnce();
+    ctx.layout.openRightbar(true, false);
+  };
+  setLongTaskDetailOpener(openLongTaskDetail);
+
   const rightbarActions = {
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     applyRightbar: ({ shown, track, fullscreen }: { shown: boolean; track: boolean; fullscreen: boolean }) => {
@@ -359,12 +368,7 @@ function mount(ctx: DshClientContext): void {
             startSession: startSessionIn,
             toggleSidebar: () => ctx.layout.toggleSidebar(),
             selectPanel: (panelId: string | null) => ctx.layout.selectPanel(panelId as MainPanelId | null),
-            openLongTaskDetail: (unit: string, id: string) => {
-              store.open({ kind: longTaskStepKind(unit, id) });
-              store.setExpanded(true);
-              seedWidthOnce();
-              ctx.layout.openRightbar(true, false);
-            },
+            openLongTaskDetail,
             searchSessions,
           }),
         },

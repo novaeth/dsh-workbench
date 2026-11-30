@@ -1,10 +1,11 @@
 import type { FormEvent, MouseEvent, ReactNode } from 'react';
+import dayjs from 'dayjs';
 import {
   LONG_TASK_LINK_MAX,
   longTaskDot,
   longTaskIsLive,
   longTaskProgressIsValid,
-  longTaskStateTone,
+  longTaskProgressPercent,
   longTaskStopPress,
   longTaskStopStage,
   LONG_TASK_STOP_ARM_MS,
@@ -24,6 +25,7 @@ import {
   IconCodeOutlineRegular,
   IconStopFillRegular,
   StateDot,
+  Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import './LongTaskRow.css';
 
@@ -100,7 +102,7 @@ export interface LongTaskRowProps {
   readonly headline: string;
   /** 当前步骤；运行中 / 停止后给，不给不画。 */
   readonly step?: string | undefined;
-  /** 状态词 · 耗时那一行；给了 `stateLabel` / `durationText` 就不画它，老调用点照旧。 */
+  /** 「耗时」那一行；给了 `durationText` 就不画它，老调用点照旧。 */
   readonly meta?: string | undefined;
   /** 布局：`row`（默认，列表里那一行）或 `detail`（右列详情那一面）。 */
   readonly layout?: 'row' | 'detail' | undefined;
@@ -108,6 +110,12 @@ export interface LongTaskRowProps {
   readonly onBack?: (() => void) | undefined;
   /** 返回钮的读屏名。 */
   readonly backLabel?: string | undefined;
+  /** 详情头部那行小字（工作区 · 单元 · 开始时间）；不给就用 `context`。 */
+  readonly detailMeta?: string | undefined;
+  /** 详情里「计划：…」那一行的前缀；不给就把计划拼在步骤后面。 */
+  readonly planLabel?: string | undefined;
+  /** 停止钮上的字（详情里那颗粒）；不给就只画图标。 */
+  readonly stopText?: string | undefined;
   /** 详情里三个分区标题；不给就不画标题。 */
   readonly detailTitles?:
     | { readonly intervention: string; readonly problem: string; readonly links: string }
@@ -124,9 +132,7 @@ export interface LongTaskRowProps {
   readonly contextActionLabel?: string | undefined;
   /** 上下文可点时点它（多工作区时切过去）；不给就是一段纯文字。 */
   readonly onContextPress?: (() => void) | undefined;
-  /** 状态词（进行中 / 等你确认 / 失败…）；给了才画，按六态取色。 */
-  readonly stateLabel?: string | undefined;
-  /** 紧凑耗时（56 分 / 2 分）；给了才画在状态词右边。 */
+  /** 紧凑耗时（56 分 / 2 分）；给了才画。 */
   readonly durationText?: string | undefined;
   /** 完整耗时，挂在右格的 `title` 上。 */
   readonly durationTitle?: string | undefined;
@@ -218,6 +224,11 @@ function StepRow({
         </Link>
       ))}
       {attempt === undefined ? null : <span className="wb-longTaskStepAttempt">{attempt}</span>}
+      {row.at === undefined ? null : (
+        <time className="wb-longTaskStepAt" dateTime={row.at}>
+          {dayjs(row.at).format('HH:mm')}
+        </time>
+      )}
     </Fragment>
   );
   if (row.kind === 'info') {
@@ -280,32 +291,49 @@ function InterventionForm({ fields, submit }: InterventionFormProps) {
   return (
     <Fragment>
       <form className="wb-longTaskForm" onSubmit={onSubmit}>
-        {fields.map((field) => (
-          <label className="wb-longTaskField" key={field.key}>
-            <span className="wb-longTaskFieldLabel">
-              {field.label}
-              {field.required === true ? <span className="wb-longTaskFieldRequired">*</span> : null}
-            </span>
-            <input
-              className="wb-longTaskFieldInput"
-              type={field.kind === 'secret' ? 'password' : 'text'}
-              autoComplete="off"
-              placeholder={field.placeholder}
-              value={values[field.key] ?? ''}
-              onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
-            />
-          </label>
-        ))}
-        <Button type="submit" size="sm" variant="primary" disabled={submitBusy || requiredMissing}>
-          {submit.label}
-        </Button>
+        <div className="wb-longTaskFields">
+          {fields.map((field) => (
+            <label className="wb-longTaskField" key={field.key}>
+              <span className="wb-longTaskFieldLabel">
+                {field.label}
+                {field.required === true ? (
+                  <span className="wb-longTaskFieldRequired" aria-hidden="true">
+                    *
+                  </span>
+                ) : null}
+              </span>
+              <input
+                className="wb-longTaskFieldInput"
+                type={field.kind === 'secret' ? 'password' : 'text'}
+                autoComplete="off"
+                placeholder={field.placeholder}
+                aria-required={field.required === true}
+                value={values[field.key] ?? ''}
+                onChange={(event) => setValues({ ...values, [field.key]: event.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+        <div className="wb-longTaskFormFoot">
+          <Button type="submit" size="sm" variant="primary" disabled={submitBusy || requiredMissing}>
+            {submit.label}
+          </Button>
+        </div>
       </form>
       {submitFailed === '' ? null : <p className="wb-longTaskNeedWhy">{submitFailed}</p>}
     </Fragment>
   );
 }
 
-function StopControl({ stop, onFired }: { stop: LongTaskRowStop; onFired: () => void }) {
+function StopControl({
+  stop,
+  onFired,
+  text,
+}: {
+  stop: LongTaskRowStop;
+  onFired: () => void;
+  text?: string | undefined;
+}) {
   const [armed, setArmed] = useState(false);
   const busy = stop.busy === true;
 
@@ -330,7 +358,7 @@ function StopControl({ stop, onFired }: { stop: LongTaskRowStop; onFired: () => 
   return (
     <button
       type="button"
-      className={`wb-longTaskStop${armed ? ' wb-longTaskStopArmed' : ''}`}
+      className={`wb-longTaskStop${armed ? ' wb-longTaskStopArmed' : ''}${text === undefined ? '' : ' wb-longTaskStopPill'}`}
       data-stop-state={longTaskStopStage({ armed, busy })}
       aria-label={armed ? stop.armedLabel ?? stop.askLabel : stop.label}
       disabled={busy}
@@ -338,7 +366,11 @@ function StopControl({ stop, onFired }: { stop: LongTaskRowStop; onFired: () => 
       onBlur={() => setArmed(false)}
     >
       <IconStopFillRegular size={12} />
-      {armed ? <span className="wb-longTaskStopLabel">{stop.askLabel}</span> : null}
+      {armed ? (
+        <span className="wb-longTaskStopLabel">{stop.askLabel}</span>
+      ) : text === undefined ? null : (
+        <span className="wb-longTaskStopLabel">{text}</span>
+      )}
     </button>
   );
 }
@@ -346,47 +378,38 @@ function StopControl({ stop, onFired }: { stop: LongTaskRowStop; onFired: () => 
 function InterventionNeed({ intervention }: { intervention: LongTaskRowIntervention }) {
   const fields = intervention.fields ?? [];
   const submit = intervention.submit;
+  const actions = intervention.actions ?? [];
   return (
-    <Fragment>
-      <p className="wb-longTaskNeed">
+    <section className="wb-longTaskNeed" aria-label={intervention.title}>
+      <p className="wb-longTaskNeedHead">
         <span className="wb-longTaskNeedTitle">{intervention.title}</span>
         {intervention.hint === undefined ? null : (
           <span className="wb-longTaskNeedHint">{intervention.hint}</span>
         )}
-        {(intervention.actions ?? []).map((action) => (
-          <Button
-            key={action.key}
-            type="button"
-            size="sm"
-            variant={action.primary === true ? 'primary' : 'outline'}
-            disabled={action.busy === true}
-            onClick={action.onPress}
-          >
-            {action.label}
-          </Button>
-        ))}
       </p>
+      {actions.length === 0 ? null : (
+        <div className="wb-longTaskNeedActions" role="group" aria-label={intervention.title}>
+          {actions.map((action) => (
+            <Button
+              key={action.key}
+              type="button"
+              size="sm"
+              variant={action.primary === true ? 'primary' : 'outline'}
+              disabled={action.busy === true}
+              onClick={action.onPress}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      )}
       {fields.length === 0 || submit === undefined ? null : (
         <InterventionForm fields={fields} submit={submit} />
       )}
       {intervention.failed === undefined || intervention.failed === null || intervention.failed === '' ? null : (
         <p className="wb-longTaskNeedWhy">{intervention.failed}</p>
       )}
-    </Fragment>
-  );
-}
-
-function StateWord({
-  state,
-  tone,
-}: {
-  state: string;
-  tone: ReturnType<typeof longTaskStateTone>;
-}) {
-  return state === '' ? null : (
-    <span className="wb-longTaskState" data-tone={tone}>
-      {state}
-    </span>
+    </section>
   );
 }
 
@@ -433,15 +456,13 @@ function StepsList({
 }
 
 /**
- * 长任务那一行：第一行状态点 + 标题 + 状态标签 + 耗时，第二行当前步骤 + 进度 + 操作；步骤收在可展开里。
+ * 长任务那一行：第一行状态点 + 标题 + 耗时，第二行当前步骤 + 进度 + 操作；步骤与回执都在右列详情。
  * 发布、扫描、迁移这类跑得久的事都用它，别自己画进度。
  * @returns 一行长任务。
  */
 export function LongTaskRow(props: LongTaskRowProps) {
-  const [stepsOpen, setStepsOpen] = useState(props.status === 'failed' && props.dense !== true);
   const [rawOpen, setRawOpen] = useState(false);
   const [stopFired, setStopFired] = useState(false);
-  const failed = props.status === 'failed';
   const live = longTaskIsLive(props.status);
   const dot = props.dot ?? longTaskDot(props.status);
   const step = props.step ?? '';
@@ -451,7 +472,8 @@ export function LongTaskRow(props: LongTaskRowProps) {
   const problem = props.problem ?? '';
   const raw = (props.raw ?? '').trim();
   const steps = props.steps ?? [];
-  const pending = (props.pending ?? []).filter((text) => text.trim() !== '');
+  const pending =
+    props.status === 'running' ? (props.pending ?? []).filter((text) => text.trim() !== '') : [];
   const stop = props.stop;
   const busy = stop?.busy === true;
   const stopWhy = stop?.failed ?? '';
@@ -472,16 +494,8 @@ export function LongTaskRow(props: LongTaskRowProps) {
             ? 'warn'
             : 'busy';
 
-  useEffect(() => {
-    if (failed && props.dense !== true) setStepsOpen(true);
-  }, [failed, props.dense]);
-
-  const expandable =
-    props.stepsTitle !== undefined && (history.length > 0 || steps.length > 0 || pending.length > 0);
   const stepShown = step !== '' && !props.headline.includes(step);
-  const state = props.stateLabel ?? '';
   const trail = props.durationText ?? '';
-  const stateTone = longTaskStateTone(props.status);
   const metaText = props.meta ?? '';
   const showBar = progress !== undefined && props.status !== 'ok' && props.status !== 'stopped';
   const progressText =
@@ -492,6 +506,9 @@ export function LongTaskRow(props: LongTaskRowProps) {
   if (props.layout === 'detail') {
     const titles = props.detailTitles;
     const links = props.links ?? [];
+    const detailMeta = props.detailMeta ?? context;
+    const percent = longTaskProgressPercent(progress);
+    const percentText = percent === null ? '' : `${String(Math.round(percent))}%`;
     return (
       <article className="wb-longTaskDetail">
         <header className="wb-longTaskDetailHead">
@@ -506,15 +523,16 @@ export function LongTaskRow(props: LongTaskRowProps) {
             </button>
           )}
           <h1 className="wb-longTaskDetailTitle">{props.headline}</h1>
-          {stop === undefined ? null : <StopControl stop={stop} onFired={() => setStopFired(true)} />}
+          {stop === undefined ? null : (
+            <StopControl stop={stop} text={props.stopText} onFired={() => setStopFired(true)} />
+          )}
         </header>
-        {context === '' ? null : (
-          <p className="wb-longTaskDetailMeta" title={context}>
-            {context}
+        {detailMeta === '' ? null : (
+          <p className="wb-longTaskDetailMeta" title={detailMeta}>
+            {detailMeta}
           </p>
         )}
         <div className="wb-longTaskDetailStat">
-          <StateWord state={state} tone={stateTone} />
           <span className="wb-longTaskDetailTrail" title={props.durationTitle}>
             {trail}
           </span>
@@ -522,12 +540,15 @@ export function LongTaskRow(props: LongTaskRowProps) {
         </div>
         {progress === undefined ? null : (
           <div className="wb-longTaskDetailBar">
-            <ProgressBar
-              progress={progress}
-              size={4}
-              tone={progressTone}
-              {...(props.progressLabel === undefined ? {} : { label: props.progressLabel })}
-            />
+            <span className="wb-longTaskDetailTrack">
+              <ProgressBar
+                progress={progress}
+                size={4}
+                tone={progressTone}
+                {...(props.progressLabel === undefined ? {} : { label: props.progressLabel })}
+              />
+            </span>
+            {percentText === '' ? null : <span className="wb-longTaskDetailPercent">{percentText}</span>}
           </div>
         )}
         {stopPending === '' ? null : <p className="wb-longTaskStopPending">{stopPending}</p>}
@@ -555,7 +576,9 @@ export function LongTaskRow(props: LongTaskRowProps) {
             )}
             <div className="wb-longTaskDetailLinks">
               {links.map((link) => (
-                <RowLink href={link.href} key={`${link.text}@${link.href}`} text={link.text} />
+                <Tag tone="neutral" className="wb-longTaskDetailTag" key={`${link.text}@${link.href}`}>
+                  <RowLink href={link.href} text={link.text} />
+                </Tag>
               ))}
             </div>
           </section>
@@ -563,7 +586,9 @@ export function LongTaskRow(props: LongTaskRowProps) {
         {history.length === 0 && pending.length === 0 && steps.length === 0 ? null : (
           <section className="wb-longTaskDetailSection">
             {props.stepsTitle === undefined ? null : (
-              <h2 className="wb-longTaskDetailHeading">{props.stepsTitle}</h2>
+              <h2 className="wb-longTaskDetailHeading">
+                {progressText === '' ? props.stepsTitle : `${props.stepsTitle} · ${progressText}`}
+              </h2>
             )}
             {history.length === 0 ? (
               <ul className="wb-longTaskSteps">
@@ -574,12 +599,14 @@ export function LongTaskRow(props: LongTaskRowProps) {
                 ))}
               </ul>
             ) : (
-              <StepsList
-                history={history}
-                pending={pending}
-                live={live}
-                attemptLabel={props.attemptLabel}
-              />
+              <StepsList history={history} pending={[]} live={live} attemptLabel={props.attemptLabel} />
+            )}
+            {pending.length === 0 ? null : (
+              <p className="wb-longTaskPlan">
+                {props.planLabel === undefined
+                  ? pending.join(' · ')
+                  : `${props.planLabel}${pending.join(' · ')}`}
+              </p>
             )}
           </section>
         )}
@@ -623,13 +650,12 @@ export function LongTaskRow(props: LongTaskRowProps) {
       data-clickable={openDetail === undefined ? undefined : ''}
       onClick={rowClick}
     >
-      <div className="wb-longTaskHead" data-expanded={expandable && stepsOpen ? '' : undefined}>
+      <div className="wb-longTaskHead">
         <button
           type="button"
           className="wb-longTaskToggle"
-          aria-expanded={props.onOpenDetail === undefined && expandable ? stepsOpen : undefined}
-          disabled={props.onOpenDetail === undefined && !expandable}
-          onClick={props.onOpenDetail ?? (() => setStepsOpen((value) => !value))}
+          disabled={props.onOpenDetail === undefined}
+          onClick={props.onOpenDetail}
         >
           <span
             className="wb-longTaskDot"
@@ -639,18 +665,19 @@ export function LongTaskRow(props: LongTaskRowProps) {
             <StateDot state={dot} size={10} />
           </span>
           <span className="wb-longTaskHeadline">{props.headline}</span>
-          <StateWord state={state} tone={stateTone} />
-          <span className="wb-longTaskTrail" title={props.durationTitle}>
-            {trail}
-          </span>
+          {trail === '' ? null : (
+            <span className="wb-longTaskTrail" title={props.durationTitle}>
+              {trail}
+            </span>
+          )}
         </button>
         <span className="wb-longTaskStopSlot">
           {stop === undefined ? null : <StopControl stop={stop} onFired={() => setStopFired(true)} />}
         </span>
-        {expandable || props.onOpenDetail !== undefined ? (
-          <IconChevronRightOutlineRegular className="wb-longTaskChevron" size={12} aria-hidden="true" />
-        ) : (
+        {props.onOpenDetail === undefined ? (
           <span className="wb-longTaskChevronGap" aria-hidden="true" />
+        ) : (
+          <IconChevronRightOutlineRegular className="wb-longTaskChevron" size={14} aria-hidden="true" />
         )}
       </div>
       <div className="wb-longTaskSub">
@@ -675,10 +702,9 @@ export function LongTaskRow(props: LongTaskRowProps) {
           </span>
         )}
         {stepShown ? <span className="wb-longTaskStep">{step}</span> : null}
-        {metaText === '' || state !== '' || trail !== '' ? null : (
+        {metaText === '' || trail !== '' ? null : (
           <span className="wb-longTaskMeta">{metaText}</span>
         )}
-        {progressText === '' ? null : <span className="wb-longTaskProgressText">{progressText}</span>}
         {(props.links ?? []).map((link) => (
           <RowLink href={link.href} key={`${link.text}@${link.href}`} text={link.text} />
         ))}
@@ -691,40 +717,25 @@ export function LongTaskRow(props: LongTaskRowProps) {
       </div>
       {showBar ? (
         <div className="wb-longTaskProgress">
-          <ProgressBar
-            progress={progress}
-            size={props.dense === true ? 2 : 4}
-            tone={progressTone}
-            {...(props.progressLabel === undefined ? {} : { label: props.progressLabel })}
-          />
+          <span className="wb-longTaskProgressTrack">
+            <ProgressBar
+              progress={progress}
+              size={props.dense === true ? 2 : 4}
+              tone={progressTone}
+              {...(props.progressLabel === undefined ? {} : { label: props.progressLabel })}
+            />
+          </span>
+          {progressText === '' ? null : (
+            <span className="wb-longTaskProgressText">{progressText}</span>
+          )}
         </div>
       ) : null}
       {problem === '' ? null : <p className="wb-longTaskProblem">{problem}</p>}
       {stopPending === '' ? null : <p className="wb-longTaskStopPending">{stopPending}</p>}
+      {stopWhy === '' ? null : <p className="wb-longTaskStopWhy">{stopWhy}</p>}
       {props.intervention === undefined ? null : (
         <div className="wb-longTaskNeedBlock">
           <InterventionNeed intervention={props.intervention} />
-        </div>
-      )}
-      {stopWhy === '' ? null : <p className="wb-longTaskStopWhy">{stopWhy}</p>}
-      {props.onOpenDetail !== undefined || !expandable || !stepsOpen ? null : (
-        <div className="wb-longTaskBody">
-          {history.length === 0 && pending.length === 0 ? (
-            <CodeBlock
-              code={steps.join('\n')}
-              className="wb-longTaskDump"
-              showHeader={props.copyLabel !== undefined}
-              copyLabel={props.copyLabel ?? ''}
-              copiedLabel={props.copiedLabel ?? ''}
-            />
-          ) : (
-            <StepsList
-              history={history}
-              pending={pending}
-              live={live}
-              attemptLabel={props.attemptLabel}
-            />
-          )}
         </div>
       )}
       {raw === '' || props.rawTitle === undefined ? null : (

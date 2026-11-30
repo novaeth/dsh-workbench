@@ -1,6 +1,13 @@
-import type { Translate } from '@dsh-workbench/shared';
+import type { CardViewLongTask, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
+import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
 import type { LongTaskWiring } from '@/shared/hooks/use-long-task';
 import type { SchemaLongTaskViewProps } from './SchemaLongTaskView';
+
+export interface LongTaskTargetProps {
+  readonly unit: string;
+  readonly workspace: string | null;
+  readonly t: Translate;
+}
 
 export type LongTaskViewHandlers = Omit<SchemaLongTaskViewProps, 'rows' | 'overrides'>;
 
@@ -30,5 +37,20 @@ export function longTaskHandlers(
     onOpenUrl: wiring.open,
     onCopy: wiring.copy,
     copied: wiring.copied,
+  };
+}
+
+export function longTaskViewProps(
+  rows: readonly ShellLongTaskRow[],
+  wiring: LongTaskWiring,
+  t: Translate,
+  overrides?: readonly CardViewLongTask[] | undefined,
+): SchemaLongTaskViewProps {
+  return {
+    rows,
+    dense: true,
+    ...(overrides === undefined ? {} : { overrides }),
+    ...longTaskHandlers(wiring, t),
+    onOpenDetail: (row: ShellLongTaskRow) => openLongTaskDetailOf(row.unit, row.id),
   };
 }
