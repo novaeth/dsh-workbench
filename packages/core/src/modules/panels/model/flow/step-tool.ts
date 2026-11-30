@@ -42,7 +42,7 @@ function nextOf(step: string, destination: string | null): string {
 const STEP_NEXT: Readonly<Record<string, string>> = {
   probe: '站探完成后提交读取到的站点',
   scan: '检查完录制结果后提交「是否需要补录」与缺口',
-  build: '编写完成后提交模块标识',
+  build: '写界面前先查 kit 件与令牌（workbench_diy_surface），编写完成后提交模块标识',
   install: '安装完成后提交模块标识与安装结果',
   verify: '验证一遍后提交通过的与未验证的',
   ledger: '提交本次的设计文件名',
@@ -125,6 +125,15 @@ async function checkLedgerBaseline(
   }
   const destination = destinationOf(runs.inputOf(session));
   const labels = destination === 'headless' ? HEADLESS_LABELS : SECTION_LABELS;
+  if (destination === 'tweak') {
+    for (const key of README_SECTION_KEYS) {
+      const actual = readmeItems(readme[key]);
+      if (actual === null || actual.length === 0) {
+        throw new Error(`模块说明的「${labels[key]}」读不到或为空；先补齐这一段，再提交设计记录。`);
+      }
+    }
+    return '改模块按变化验收：方案是变更条目，模块说明不要求逐字一致。';
+  }
   for (const key of README_SECTION_KEYS) {
     const actual = readmeItems(readme[key]);
     if (actual === null) throw new Error(`模块说明的「${labels[key]}」读不到；先补齐这一段，再提交设计记录。`);

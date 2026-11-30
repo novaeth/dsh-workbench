@@ -66,4 +66,4 @@ description: 在工作台里分诊模块需求、创建或修改模块、按症�
 | **实现**：落点、模板、两个面、依赖与禁区 | [BUILD.md](BUILD.md) · [WIRING.md](WIRING.md) |
 | **验收与交付**：自动检查（门禁）、DIY 工具选择、发布 | [REVIEW.md](REVIEW.md) · [FAMILY.md](FAMILY.md) · [WIRING.md](WIRING.md) |
 
-查声明、模板或已安装包内的指引时，先用当前环境的只读查询面与模块工具链；模板位置见 [BUILD.md](BUILD.md)，包内指引以实际安装产物为准。
+查声明、模板或已安装包内的指引时，先用 `workbench_diy_surface` 与模块工具链；模板位置见 [BUILD.md](BUILD.md)，包内指引以实际安装产物为准。

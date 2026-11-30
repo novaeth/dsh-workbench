@@ -52,10 +52,6 @@ export function violationsOf({ text, file, toolNames, typeNames, kitNames }) {
   const found = [];
   for (const { token, line } of codeTokensOf(text)) {
     const first = token.trim().split(/\s+/)[0] ?? '';
-    if (first === 'workbench_diy_surface' || first === '_surface') {
-      found.push(`${file}:${line} 「${first}」把细节入口绑到 surface；改成声明/JSDoc，或只写“只读查询面”`);
-      continue;
-    }
     const expected = expectedToolOf(first);
     if (expected !== undefined && expected !== null) {
       if (token.trim() !== first) {
@@ -88,14 +84,14 @@ export const checks = [
         }),
       );
       const dirty = violationsOf({
-        text: '用 `_components` 查；`workbench_diy_surface name=<名>`；`_surface`；`_status` 在。',
+        text: '用 `_components` 查；`workbench_diy_surface name=<名>`；`_select`；`_status` 在。',
         file: 'demo.md',
         toolNames: new Set(['workbench_diy_status', 'workbench_diy_surface']),
         typeNames: new Set(),
         kitNames: new Set(),
       });
       const clean = violationsOf({
-        text: '用 `_status` 查。',
+        text: '用 `_surface` 查声明；`workbench_diy_status` 看状态。',
         file: 'demo.md',
         toolNames: new Set(['workbench_diy_status', 'workbench_diy_surface']),
         typeNames: new Set(),

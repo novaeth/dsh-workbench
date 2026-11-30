@@ -10,7 +10,7 @@
 | 定位、是否已安装、能否启动 | `_status`（`unit` 可省略）；它的「下一步」就是下一件事；带 `unit` 时 text 末尾多一条「发布出口：…」 |
 | 卡片空白 / 崩溃 / 读不到 | `_panel` |
 | 找 opencli 命令、看命令形状 | `_recon` → `_spec`（`--help -f json` 原样） |
-| kit 有什么 / 令牌叫什么 | 读声明与令牌表；只读查询面可加速，不写参数 |
+| kit 有什么 / 令牌叫什么 | `_surface`；读不到就读声明与令牌表 |
 | 安装一次 / 只添加到看板 | `_install` / `_show` |
 | 发布 | `_publish`，只在用户说「帮我发布」之后；材料与流程见 [WIRING.md](WIRING.md) §5 |
 | 查看 / 操作当前页 | `_state` · `_html` · `_find` · `_screenshot` · `_click` · `_hover` · `_type` · `_fill` · `_keys` · `_scroll` · `_wait` · `_network` · `_dialog` |
