@@ -36,16 +36,16 @@ export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
   return {
     name: DIY_SURFACE_TOOL,
     description:
-      '查询工作台提供的能力：kit、原语、令牌、dsh 进程能力与 deps。',
+      '查工作台已有的件与运行时事实：kit 组件、公开类型 / 原语 / 令牌 / deps / 平台能力。写模块界面、审批或契约字段前，按名字取那件的声明与 JSDoc（props、默认值、边界）；配色前查令牌（连浅深值），用 deps 前查成员。',
     parameters: {
       type: 'object',
       properties: {
         name: {
           type: 'string',
           description:
-            '要查询的名称（如 Card，或公开类型名 UnitSeam / CardProps；scope=deps 时是 deps 成员名；以 --dsw- 开头时连同取值返回；可逗号 / 空白分隔多个，一次回多段）。',
+            '组件名、公开类型名或 deps 成员（Card / ApprovalPlanData / seam）；--dsw- 开头时连同取值返回；可逗号 / 空白分隔多个，一次回多段。',
         },
-        scope: { type: 'string', enum: ['kit', 'primitives', 'tokens', 'platform', 'deps'], description: 'kit=组件 / primitives=原语 / tokens=令牌 / platform=dsh 进程能力 / deps=工作台依赖（可配 name 单点查）；默认 kit 与 primitives。' },
+        scope: { type: 'string', enum: ['kit', 'primitives', 'tokens', 'platform', 'deps'], description: '默认 kit 与 primitives。' },
         bucket: { type: 'string', description: '只列某一分组并展开全部（例 components）。' },
         all: { type: 'boolean', description: '列出全表；默认每组前 12 个。' },
       },
