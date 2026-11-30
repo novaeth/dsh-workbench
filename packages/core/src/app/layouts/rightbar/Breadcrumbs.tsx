@@ -1,5 +1,6 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
+import { longTaskStepRefOf } from '@dsh-workbench/shared';
 import type { PanelStep } from '@dsh-workbench/shared';
 
 import styles from './Breadcrumbs.module.css';
@@ -8,6 +9,7 @@ export type StepTitleKeyOf = (kind: string) => string | undefined;
 
 export function stepLabel(step: PanelStep, titleKeyOf: StepTitleKeyOf, t: Translate): string {
   if (step.kind === 'board') return t('board.title');
+  if (longTaskStepRefOf(step.kind) !== null) return t('longTask.detail.title');
   const titleKey = titleKeyOf(step.kind);
   return titleKey === undefined ? t('panels.unknownStep') : t(titleKey);
 }

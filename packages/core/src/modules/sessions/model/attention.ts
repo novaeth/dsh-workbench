@@ -12,9 +12,6 @@ export type AttentionSeverity = 'warning' | 'ongoing' | 'done';
 export interface WorkspaceAttention {
   readonly severity: AttentionSeverity;
   readonly count: number;
-  readonly longTask?: boolean | undefined;
-  readonly longTaskWaiting?: boolean | undefined;
-  readonly longTaskDone?: boolean | undefined;
 }
 
 export interface LongTaskPresence {
@@ -76,7 +73,6 @@ export interface AttentionInput {
   readonly statusById: SessionStatusSnapshot;
   readonly archivedIds: ReadonlySet<string>;
   readonly currentWorkspaceId: string | null;
-  readonly longTasks?: LongTaskPresence | undefined;
 }
 
 const RANK: Record<AttentionSeverity, number> = { warning: 2, done: 1, ongoing: 0 };
@@ -92,21 +88,6 @@ const SENTENCES: Record<AttentionSeverity, { readonly one: string; readonly othe
   ongoing: { one: 'project.attention.running.one', other: 'project.attention.running.other' },
   done: { one: 'project.attention.done.one', other: 'project.attention.done.other' },
 };
-
-const LONG_TASK_SENTENCES = {
-  one: 'project.attention.longTask.one',
-  other: 'project.attention.longTask.other',
-} as const;
-
-const LONG_TASK_WAITING_SENTENCES = {
-  one: 'project.attention.longTaskWaiting.one',
-  other: 'project.attention.longTaskWaiting.other',
-} as const;
-
-const LONG_TASK_DONE_SENTENCES = {
-  one: 'project.attention.longTaskDone.one',
-  other: 'project.attention.longTaskDone.other',
-} as const;
 
 function sentenceOf(
   t: Translate,
@@ -192,7 +173,7 @@ export function attentionOf(input: AttentionInput): Attention {
     let taggedCount = 0;
 
     for (const summary of sessionRows(workspace.sessionIds, input.sessions, input.archivedIds)) {
-      const ofSession = sessionAttentionOf(summary, input.statusById, input.sessions, input.longTasks);
+      const ofSession = attentionOfSession(summary, input.statusById, input.sessions);
       if (ofSession === undefined) continue;
 
       if (severity === undefined || RANK[ofSession] > RANK[severity]) {
@@ -212,28 +193,6 @@ export function attentionOf(input: AttentionInput): Attention {
       }
     }
 
-    const claim = (own: WorkspaceAttention): void => {
-      byWorkspace.set(workspace.workspaceId, own);
-      overall = merge(overall, own);
-      if (workspace.workspaceId !== input.currentWorkspaceId) elsewhere = merge(elsewhere, own);
-    };
-
-    const waiting = input.longTasks?.waitingByWorkspace.get(workspace.path) ?? 0;
-    if (waiting > 0) {
-      claim({ severity: 'warning', count: waiting, longTask: true, longTaskWaiting: true });
-      continue;
-    }
-
-    const longTasks = input.longTasks?.byWorkspace.get(workspace.path) ?? 0;
-    if (severity === undefined && longTasks > 0) {
-      byWorkspace.set(workspace.workspaceId, { severity: 'ongoing', count: longTasks, longTask: true });
-      continue;
-    }
-    const done = input.longTasks?.doneByWorkspace.get(workspace.path) ?? 0;
-    if (severity === undefined && done > 0) {
-      claim({ severity: 'done', count: done, longTask: true, longTaskDone: true });
-      continue;
-    }
     if (severity === undefined) continue;
     byWorkspace.set(workspace.workspaceId, { severity, count });
     if (tagged === undefined) continue;
@@ -249,25 +208,13 @@ export function attentionOf(input: AttentionInput): Attention {
 function merge(current: WorkspaceAttention | null, next: WorkspaceAttention): WorkspaceAttention {
   if (current === null || RANK[next.severity] > RANK[current.severity]) return next;
   if (next.severity !== current.severity) return current;
-  const waiting = current.longTaskWaiting === true && next.longTaskWaiting === true;
-  const done = current.longTaskDone === true && next.longTaskDone === true;
-  return {
-    severity: current.severity,
-    count: current.count + next.count,
-    ...(waiting ? { longTask: true, longTaskWaiting: true } : {}),
-    ...(done ? { longTask: true, longTaskDone: true } : {}),
-  };
+  return { severity: current.severity, count: current.count + next.count };
 }
 
 export function attentionLabel(attention: WorkspaceAttention, t: Translate): string {
-  if (attention.longTaskWaiting === true) return sentenceOf(t, attention.count, LONG_TASK_WAITING_SENTENCES);
-  if (attention.longTaskDone === true) return sentenceOf(t, attention.count, LONG_TASK_DONE_SENTENCES);
-  if (attention.longTask === true) return sentenceOf(t, attention.count, LONG_TASK_SENTENCES);
   return sentenceOf(t, attention.count, SENTENCES[attention.severity]);
 }
 
 export function attentionWordLabel(attention: WorkspaceAttention, t: Translate): string {
-  if (attention.longTaskWaiting === true) return t('project.attention.state.longTaskWaiting');
-  if (attention.longTaskDone === true) return t('project.attention.state.longTaskDone');
   return t(WORDS[attention.severity]);
 }

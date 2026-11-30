@@ -3,6 +3,7 @@ import {
   BUNDLE_REGISTRIES_ROUTE,
   MODULE_VERSIONS_ROUTE,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { LONG_TASKS_ROUTE } from '@dsh-workbench/shared/contract/protocol/long-tasks';
 import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { PANELS_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
 import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
@@ -10,6 +11,7 @@ import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/un
 export {
   BUNDLE_INSPECT_ROUTE,
   BUNDLE_REGISTRIES_ROUTE,
+  LONG_TASKS_ROUTE,
   MARKET_INSTALLED_ROUTE,
   MODULE_VERSIONS_ROUTE,
   PANELS_ROUTE,
@@ -32,6 +34,7 @@ export const READ_ROUTES = [
   MARKET_INSTALLED_ROUTE,
   INSTALLED_PLUGINS_ROUTE,
   PREFLIGHT_ROUTE,
+  LONG_TASKS_ROUTE,
   CHANGES_ROUTE,
 ] as const;
 

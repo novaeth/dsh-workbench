@@ -60,7 +60,7 @@ export default {
       themeFile: '',
       valueWhitelists: [
         { rule: 'D12', allow: ['0'] },
-        { rule: 'D13', allow: ['0'] },
+        { rule: 'D13', allow: ['0', '10'] },
         { rule: 'D14', allow: ['0'] },
       ],
     }),
@@ -81,6 +81,15 @@ export default {
         rule: 'S16',
         glob: 'src/i18n/*.ts',
         reason: '词典是逐条文案的平铺表：拆文件只会让键名与语种漂开，检查的是键集不是文件体积。',
+      },
+      {
+        rule: 'S16',
+        glob: 'src/components/card/LongTaskRow.tsx',
+        reason:
+          '这一行与右列详情共享同一套派生（标题回落、状态词、右列指标、干预收窄）：' +
+          '拆成两个组件会让二十来个派生值在文件之间来回穿线，改一处要同步两处；' +
+          '文件里另有六个只在本文件用的小件（链接、步骤行、展开块、回执表单、干预、停止钮），' +
+          '它们与两种布局一一对应。两种布局已由 layout 分支隔开，各自只读自己那一半。',
       },
       {
         rule: 'P06',

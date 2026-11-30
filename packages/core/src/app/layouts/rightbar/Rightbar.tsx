@@ -8,7 +8,13 @@ import type {
   Translate,
   WorkspaceSnapshot,
 } from '@dsh-workbench/shared';
-import { CardAnchor, CardBoundary, CenteredState, Spinner } from '@dsh-workbench/shared';
+import {
+  CardAnchor,
+  CardBoundary,
+  CenteredState,
+  longTaskStepRefOf,
+  Spinner,
+} from '@dsh-workbench/shared';
 import type { ModuleSummary, PanelStep, SuiteWorld } from '@dsh-workbench/shared';
 import { IconBrandMark } from '@dsh-workbench/shared';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
@@ -21,6 +27,7 @@ import { PanelModules } from './PanelModules';
 import { aggregateSummaries, selectBoardModules } from './board-selection';
 import { boardCountsOf, boardStateOf, type BoardState } from './board-state';
 import { BoardGrid, ModuleHost, workspacePathOf } from './BoardGrid';
+import { LongTaskStep } from './LongTaskStep';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarState } from './store';
 import { rightbarPresentation } from './presentation';
@@ -208,6 +215,9 @@ function BoardContent({
   const buildModuleWithPrompt = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
 
   if (top.kind !== 'board') {
+    if (longTaskStepRefOf(top.kind) !== null) {
+      return h(LongTaskStep, { kind: top.kind, t, onBack: () => onNavigate({ kind: 'board' }) });
+    }
     const owner = board.stepOwner(top.kind);
     if (owner === undefined) {
       return <CenteredState icon={<IconBrandMark size={32} />} title={t('panels.unknownStep')} />;

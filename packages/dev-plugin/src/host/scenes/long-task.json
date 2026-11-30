@@ -1,0 +1,1402 @@
+[
+  {
+    "id": "long-task-running",
+    "label": "运行中 · 有进度",
+    "note": "蓝点 + 3/7 进度条；步骤、链接、停止钮都在。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "running",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "progress": {
+          "done": 3,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "deploy",
+            "title": "发布"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "long-task-needs-human",
+    "label": "等人处理 · 回执",
+    "note": "琥珀点 + 干预块：open-url / copy 两个动作，text / secret 两个字段。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "needs-human",
+        "headline": "发布 1.5.7",
+        "step": "确认发布",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "需要你确认发布到生产",
+        "progress": {
+          "done": 4,
+          "total": 7
+        },
+        "intervention": {
+          "title": "确认发布到生产",
+          "hint": "检查构建产物与变更单",
+          "actions": [
+            {
+              "kind": "open-url",
+              "url": "https://example.com/build/1",
+              "label": "查看构建"
+            },
+            {
+              "kind": "copy",
+              "text": "release-1.5.7",
+              "label": "复制版本号"
+            }
+          ],
+          "fields": [
+            {
+              "key": "ticket",
+              "label": "变更单号",
+              "kind": "text",
+              "required": true
+            },
+            {
+              "key": "token",
+              "label": "审批令牌",
+              "kind": "secret"
+            }
+          ],
+          "submitLabel": "提交回执"
+        },
+        "answerable": true
+      }
+    ]
+  },
+  {
+    "id": "long-task-needs-login",
+    "label": "等待登录",
+    "note": "琥珀点 + 去登录；可恢复（resumable）。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "needs-login",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "登录已过期，去重新登录后继续",
+        "loginUrl": "https://example.com/login",
+        "resumable": true,
+        "progress": {
+          "done": 2,
+          "total": 7
+        }
+      }
+    ]
+  },
+  {
+    "id": "long-task-ok",
+    "label": "已完成 · 没看过",
+    "note": "绿点 + 7/7；行留十分钟，看过才清。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "ok",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建成功"
+          },
+          {
+            "kind": "succeed",
+            "text": "发布成功"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "why": "发布完成",
+        "progress": {
+          "done": 7,
+          "total": 7
+        }
+      }
+    ]
+  },
+  {
+    "id": "long-task-ok-seen",
+    "label": "已完成 · 看过了",
+    "note": "看过之后不再挂点；行还在列表里。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "ok",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": true,
+        "why": "发布完成（已查看）",
+        "progress": {
+          "done": 7,
+          "total": 7
+        }
+      }
+    ]
+  },
+  {
+    "id": "long-task-failed",
+    "label": "失败 · 带原因",
+    "note": "红点 + 失败原因；历史里那一步带构建日志链接。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "failed",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "fail",
+            "text": "构建失败：镜像层超时",
+            "links": [
+              {
+                "href": "https://example.com/build/1/log",
+                "text": "构建日志"
+              }
+            ]
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "构建失败：镜像层超时",
+        "progress": {
+          "done": 2,
+          "total": 7
+        }
+      }
+    ]
+  },
+  {
+    "id": "long-task-stopped",
+    "label": "已停止 · 停在哪步",
+    "note": "灰点 + 「停在 等待构建」；不是成功也不是失败。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-1",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "stopped",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "warn",
+            "text": "用户按停"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "停在 等待构建",
+        "progress": {
+          "done": 1,
+          "total": 7
+        }
+      }
+    ]
+  },
+  {
+    "id": "long-task-all",
+    "label": "六态混排 · 分组与计数",
+    "note": "一个工作区两个单元：运行中 / 等人 / 登录 / 完成 / 失败 / 停止；入口点取最重的一档。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "run-run",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "running",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "progress": {
+          "done": 1,
+          "total": 3
+        }
+      },
+      {
+        "unit": "fixture-long",
+        "id": "run-human",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "needs-human",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "需要你确认",
+        "intervention": {
+          "title": "确认发布"
+        }
+      },
+      {
+        "unit": "fixture-web",
+        "id": "run-login",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "needs-login",
+        "headline": "部署官网",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "登录已过期",
+        "loginUrl": "https://example.com/login"
+      },
+      {
+        "unit": "fixture-web",
+        "id": "run-ok",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "ok",
+        "headline": "部署官网",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "progress": {
+          "done": 2,
+          "total": 2
+        }
+      },
+      {
+        "unit": "fixture-web",
+        "id": "run-seen",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "ok",
+        "headline": "部署官网",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": true
+      },
+      {
+        "unit": "fixture-long",
+        "id": "run-fail",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "failed",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "构建失败：镜像层超时"
+      },
+      {
+        "unit": "fixture-long",
+        "id": "run-stop",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "stopped",
+        "headline": "发布 1.5.7",
+        "step": "构建镜像",
+        "steps": [
+          "合并",
+          "构建镜像"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过"
+          },
+          {
+            "kind": "info",
+            "text": "等待构建机"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "why": "停在 等待构建"
+      }
+    ]
+  },
+  {
+    "id": "long-task-empty",
+    "label": "没有长任务 · 入口不出现",
+    "note": "空列表：底部入口整条不渲染。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": []
+  },
+  {
+    "id": "long-task-stress",
+    "label": "全部极限同屏 · 排版压力",
+    "note": "60 字标题 / 无空格长串 / 空标题 / 10 动作 / 5 字段 / 20 步 / 3 链接 / 缺 at / 300 字原因 / 两个工作区。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-long",
+        "id": "stress-needs",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "needs-human",
+        "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
+        "session": "发布 1.5.7",
+        "version": "1.5.7",
+        "startedAt": "2026-11-30T04:00:00.000Z",
+        "at": "2026-11-30T04:02:00.000Z",
+        "intervention": {
+          "title": "确认发布到生产：核对变更单、审批令牌与灰度名单，确认后推送 10% 流量",
+          "hint": "检查构建产物与变更单；若发现异常请先在控制台回滚，再点「我已处理」，确认后系统会推送 10% 流量并在 30 分钟后自动评估",
+          "actions": [
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/1",
+              "label": "查看构建 1"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/2",
+              "label": "查看构建 2"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/3",
+              "label": "查看构建 3"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/4",
+              "label": "查看构建 4"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/5",
+              "label": "查看构建 5"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/6",
+              "label": "查看构建 6"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/7",
+              "label": "查看构建 7"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/8",
+              "label": "查看构建 8"
+            },
+            {
+              "kind": "open-url",
+              "url": "https://example.com/release/9",
+              "label": "查看构建 9"
+            },
+            {
+              "kind": "copy",
+              "text": "1.5.7",
+              "label": "复制版本号"
+            }
+          ],
+          "fields": [
+            {
+              "key": "change",
+              "label": "变更单号",
+              "required": true,
+              "placeholder": "CHG-1234"
+            },
+            {
+              "key": "token",
+              "label": "审批令牌（只回给模块，不落盘）",
+              "kind": "secret",
+              "required": true
+            },
+            {
+              "key": "gray",
+              "label": "灰度名单（逗号分隔）"
+            },
+            {
+              "key": "window",
+              "label": "回滚窗口（分钟）",
+              "placeholder": "30"
+            },
+            {
+              "key": "note",
+              "label": "备注"
+            }
+          ],
+          "submitLabel": "提交回执"
+        },
+        "history": [
+          {
+            "kind": "succeed",
+            "text": "步骤 1：合并完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 2：构建镜像完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 3：推送镜像完成"
+          },
+          {
+            "kind": "fail",
+            "text": "步骤 4：等待构建机失败：超时",
+            "attempt": 2
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 5：发布灰度完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 6：健康检查完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 7：合并完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 8：构建镜像完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 9：推送镜像完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 10：等待构建机完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 11：发布灰度完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 12：健康检查完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 13：合并完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 14：构建镜像完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 15：推送镜像完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 16：等待构建机完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 17：发布灰度完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 18：健康检查完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 19：合并完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 20：构建镜像完成"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          },
+          {
+            "href": "https://example.com/ci/build/42",
+            "text": "构建日志 https://ci.example.com/build/42 的超长文案"
+          },
+          {
+            "href": "https://example.com/change/1",
+            "text": "变更单"
+          }
+        ],
+        "plan": [
+          {
+            "id": "merge",
+            "title": "merge"
+          },
+          {
+            "id": "build",
+            "title": "build"
+          },
+          {
+            "id": "gray",
+            "title": "gray"
+          },
+          {
+            "id": "verify",
+            "title": "verify"
+          },
+          {
+            "id": "full",
+            "title": "full"
+          },
+          {
+            "id": "notify",
+            "title": "notify"
+          }
+        ],
+        "progress": {
+          "done": 12,
+          "total": 12
+        }
+      },
+      {
+        "unit": "fixture-web",
+        "id": "stress-rare",
+        "workspace": "/repo",
+        "target": "artifact",
+        "status": "needs-human",
+        "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+        "startedAt": "2026-11-27T04:00:00.000Z",
+        "at": "2026-11-27T04:02:00.000Z",
+        "intervention": {
+          "title": "确认发布"
+        }
+      },
+      {
+        "unit": "fixture-long",
+        "id": "stress-running",
+        "workspace": "/repo",
+        "target": "scan",
+        "status": "running",
+        "headline": "全量扫描 1.2 万个仓库的依赖与许可证",
+        "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖）",
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:12:00.000Z",
+        "history": [
+          {
+            "kind": "succeed",
+            "text": "步骤 1：合并完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 2：构建镜像完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 3：推送镜像完成"
+          },
+          {
+            "kind": "fail",
+            "text": "步骤 4：等待构建机失败：超时",
+            "attempt": 2
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 5：发布灰度完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 6：健康检查完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 7：合并完成"
+          },
+          {
+            "kind": "succeed",
+            "text": "步骤 8：构建镜像完成"
+          }
+        ],
+        "plan": [
+          {
+            "id": "scan",
+            "title": "扫描"
+          }
+        ]
+      },
+      {
+        "unit": "fixture-web",
+        "id": "stress-failed",
+        "workspace": "/repo-two",
+        "target": "deploy",
+        "status": "failed",
+        "headline": "部署官网到预发环境",
+        "why": "镜像层超时：拉取 node:20-alpine 时 registry 返回 502，重试 3 次仍失败，已保留构建缓存与日志；随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试",
+        "startedAt": "2026-11-27T02:00:00.000Z",
+        "at": "2026-11-27T02:30:00.000Z",
+        "links": [
+          {
+            "href": "https://example.com/ci/build/42",
+            "text": "构建日志"
+          }
+        ]
+      },
+      {
+        "unit": "fixture-long",
+        "id": "stress-stopped",
+        "workspace": "/repo-two",
+        "target": "migrate",
+        "status": "stopped",
+        "headline": "迁移 12 张表到新集群",
+        "step": "迁移到第 6 张表",
+        "startedAt": "2026-11-29T02:00:00.000Z"
+      },
+      {
+        "unit": "fixture-web",
+        "id": "stress-ok",
+        "workspace": "/repo",
+        "target": "deploy",
+        "status": "ok",
+        "headline": "",
+        "startedAt": "2026-11-30T05:00:00.000Z",
+        "at": "2026-11-30T05:18:00.000Z",
+        "progress": {
+          "done": 7,
+          "total": 7
+        },
+        "links": [
+          {
+            "href": "https://example.com/release/7",
+            "text": "发布详情"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "long-task-list-stress",
+    "label": "列表 · 内容极限",
+    "note": "8 条，每一条压一个内容维度：120 字标题 / 无空格长串 / 空标题 / 超长工作区与单元名 / 长步骤 / 300 字原因 / 缺 at / 只有标题的干预。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture-with-a-very-long-unit-name",
+        "id": "content-needs-long",
+        "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
+        "target": "release",
+        "status": "needs-human",
+        "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
+        "startedAt": "2026-11-30T04:00:00.000Z",
+        "intervention": {
+          "title": "确认发布到生产：核对变更单、审批令牌与灰度名单，确认后推送 10% 流量",
+          "hint": "检查构建产物与变更单；若发现异常请先在控制台回滚，再点「我已处理」"
+        }
+      },
+      {
+        "unit": "fixture-web",
+        "id": "content-needs-rare",
+        "workspace": "/repo",
+        "target": "artifact",
+        "status": "needs-human",
+        "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+        "startedAt": "2026-11-27T04:00:00.000Z",
+        "intervention": {
+          "title": "确认发布"
+        }
+      },
+      {
+        "unit": "fixture-long",
+        "id": "content-running",
+        "workspace": "/repo",
+        "target": "scan",
+        "status": "running",
+        "headline": "全量扫描",
+        "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖与可选依赖）",
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "progress": {
+          "done": 1,
+          "total": 3
+        }
+      },
+      {
+        "unit": "fixture-long",
+        "id": "content-running-emoji",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "running",
+        "headline": "发布 1.5.7 🚀 灰度 10% 观察 30 分钟",
+        "step": "构建镜像",
+        "startedAt": "2026-11-30T07:00:00.000Z",
+        "progress": {
+          "done": 6,
+          "total": 7
+        }
+      },
+      {
+        "unit": "fixture-db",
+        "id": "content-failed",
+        "workspace": "/repo-two",
+        "target": "deploy",
+        "status": "failed",
+        "headline": "部署官网到预发环境",
+        "why": "镜像层超时：拉取 node:20-alpine 时 registry 返回 502，重试 3 次仍失败，已保留构建缓存与日志；随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试",
+        "startedAt": "2026-11-27T02:00:00.000Z",
+        "at": "2026-11-27T02:30:00.000Z"
+      },
+      {
+        "unit": "fixture-web",
+        "id": "content-empty-headline",
+        "workspace": "/repo",
+        "target": "deploy",
+        "status": "ok",
+        "headline": "",
+        "startedAt": "2026-11-30T05:00:00.000Z",
+        "at": "2026-11-30T05:18:00.000Z"
+      },
+      {
+        "unit": "fixture-db",
+        "id": "content-no-at",
+        "workspace": "/repo-two",
+        "target": "migrate",
+        "status": "stopped",
+        "headline": "迁移 12 张表到新集群",
+        "step": "迁移到第 6 张表",
+        "startedAt": "2026-11-29T02:00:00.000Z"
+      },
+      {
+        "unit": "fixture-long",
+        "id": "content-login",
+        "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
+        "target": "sync",
+        "status": "needs-login",
+        "headline": "同步上游清单",
+        "startedAt": "2026-11-30T03:00:00.000Z",
+        "intervention": {
+          "title": "登录后继续"
+        }
+      }
+    ]
+  }
+]

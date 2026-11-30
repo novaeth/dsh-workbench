@@ -11,22 +11,19 @@ const CLIENT = read('../../client.tsx');
 const CSS = read('LongTaskFooterAction.module.css');
 
 describe('左栏底部的长任务入口：一条入口 + 一张全局长任务表', () => {
-  it('★★ 读的是全局长任务那一份，不另起一条轮询', () => {
+  it('★★ 读的是全局长任务那一份，不另起一条轮询；一条都没有时入口整个不出现', () => {
     expect(ACTION).toContain('useShellLongTasks()');
     expect(ACTION).toContain('if (rows.length === 0) return null;');
   });
 
-  it('★★ 按「工作区 → 单元」分组，每一条都复用外壳的长任务行（读 / 停 / 重查 / 回执全接好）', () => {
-    expect(ACTION).toContain('new Map<string, Map<string, ShellLongTaskRow[]>>()');
-    expect(ACTION).toContain('byWorkspace.get(row.workspace)');
-    expect(ACTION).toContain('units.get(row.unit)');
-    expect(ACTION).toContain('pathBase(workspace)');
-    expect(ACTION).toContain('IconFolderCloseRegular');
-    expect(ACTION).toContain('styles.units');
-    expect(ACTION).toContain('styles.unitTitle');
+  it('★★ 按紧迫度分四组，组内再按时间排；每条都复用外壳的长任务行（读 / 停 / 重查 / 回执全接好）', () => {
+    expect(ACTION).toContain('longTaskGroupOf(row.status)');
+    expect(ACTION).toContain('LONG_TASK_GROUP_ORDER');
+    expect(ACTION).toContain('grouped.needs.sort(byWaiting)');
+    expect(ACTION).toContain('grouped.running.sort(byRecent)');
+    expect(ACTION).toContain('grouped.settled.sort(byRecent)');
+    expect(ACTION).toContain('contextOf(row)');
     expect(ACTION).toContain('dense: true');
-    expect(CSS).toContain('.units {');
-    expect(CSS).toContain('padding-left: var(--wb-len-10)');
     expect(ACTION).toContain('h(SchemaLongTaskView, {');
     expect(ACTION).toContain('stopRouteOf(unit)');
     expect(ACTION).toContain('recheckRouteOf(unit)');
@@ -51,14 +48,19 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(ACTION).toContain("? 'warning'");
   });
 
-  it('★★ 打开面板、行渲染出来才记「看过」：收尾且没看过的行发一次 seen，去重', () => {
+  it('★★ 行在视口里停够 1.5 秒才记「看过」：收尾且没看过的行发一次 seen，去重', () => {
     expect(ACTION).toContain('export function ackableLongTaskRows');
     expect(ACTION).toContain('!longTaskIsLive(row.status) && row.seen !== true');
-    expect(ACTION).toContain('if (!open) return;');
+    expect(ACTION).toContain('new IntersectionObserver(');
+    expect(ACTION).toContain("entry.target.getAttribute('data-wb-seat')");
+    expect(ACTION).toContain('ACK_DWELL_MS = 1500');
+    expect(ACTION).toContain('if (acked.has(row.id) || !visible.has(row.id)) continue;');
+    expect(ACTION).toContain('ackOne(row);');
+    expect(CSS).toContain('.seat {');
     expect(ACTION).toContain('seenRouteOf(row.unit)');
-    expect(ACTION).toContain('acked.current.has(row.id)');
-    expect(ACTION).toContain('acked.current.add(row.id)');
-    expect(ACTION).toContain('if (!outcome.ok) acked.current.delete(row.id);');
+    expect(ACTION).toContain('acked.has(row.id)');
+    expect(ACTION).toContain('acked.add(row.id)');
+    expect(ACTION).toContain('if (!outcome.ok) acked.delete(row.id);');
   });
 
   it('★ 轮询按「有没有活任务」分档：有活 1.5 秒，全收尾 10 秒', () => {
@@ -67,10 +69,10 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
   });
 
 
-  it('★★ 工作区分组标题直接复用下拉菜单那套「切到该工作区」，不新增会话逻辑', () => {
-    expect(ACTION).toContain('pickWorkspacePath(patchWorkspace)'.replace('patchWorkspace', 'path'));
+  it('★★ 工作区收进行内上下文：多工作区才显示并点着切过去，不新增会话逻辑', () => {
+    expect(ACTION).toContain('onContextPress: openOf(row.workspace)');
     expect(ACTION).toContain("t('longTask.list.openWorkspace', {");
-    expect(ACTION).toContain("openOf(workspace) === undefined ? 'span' : 'button'");
+    expect(ACTION).toContain('workspaces.size > 1');
     expect(SHELL).toContain('pickWorkspacePath: (path) => openWorkspaceByPath(items, path, pickProject),');
     const pick = read('session-pick.ts');
     expect(pick).toContain('const target = items.find((one) => one.path === path);');
@@ -100,6 +102,16 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(CSS).toMatch(/prefers-reduced-motion: reduce[\s\S]{0,120}\.badgeBusy\s*\{\s*animation:\s*none/);
   });
 
+  it('★★ 顶部是一排筛选 chip：全部 + 三个有内容的组，点一下只看这组', () => {
+    expect(ACTION).toContain("t('longTask.list.all')");
+    expect(ACTION).toContain('styles.chips');
+    expect(ACTION).toContain("'aria-pressed': active");
+    expect(ACTION).toContain('setFilter(active ? null : group)');
+    expect(ACTION).toContain('const showChips = presentGroups.length > 1;');
+    expect(CSS).toContain('.chip {');
+    expect(CSS).toContain('.chip[data-active]');
+  });
+
   it('★★ 宽态占满一整格：外壳撑满一行，行高 / 圆角跟底部那几格对齐', () => {
     expect(CSS).toMatch(/\.anchorWide\s*\{[^}]*flex:\s*0 0 100%/);
     expect(CSS).toMatch(/\.entryWide\s*\{[^}]*min-height:\s*var\(--wb-len-36\)/);
@@ -107,10 +119,19 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(ACTION).toContain('wide === true ? styles.anchorWide : styles.anchor');
   });
 
-  it('★★ 悬停跟 dsh 左栏一致：用交互底色，不拿菜单底色当高亮', () => {
+  it('★★ 悬停跟 dsh 左栏一致：用交互底色；组头 sticky 才用菜单底色', () => {
     expect(CSS).toMatch(
       /\.entryWide:hover[\s\S]{0,120}background:\s*var\(--dsw-alias-interactive-bg-hover\)/,
     );
-    expect(CSS).not.toContain('var(--dsw-specific-menu)');
+    expect(CSS).toMatch(/\.sectionTitle\s*\{[^}]*display:\s*flex/);
+    expect(CSS).not.toMatch(/\.sectionTitle\s*\{[^}]*background:/);
+  });
+
+  it('★★ 刚结束不收起来，直接排在最后；一条都没有时整个入口不出现', () => {
+    expect(ACTION).not.toContain('settledOpen');
+    expect(ACTION).toContain('...groupRows.map((row) => rowOf(row))');
+    expect(ACTION).toContain('if (rows.length === 0) return null;');
+    expect(CSS).not.toContain('.empty {');
+    expect(CSS).toContain('padding: 0 var(--wb-len-12) 0 var(--wb-len-4);');
   });
 });
