@@ -45,8 +45,8 @@ export async function apply(ctx: DshHostContext): Promise<void> {
           await host.handle(`${unit}/runs`, req, res);
         });
         for (const tail of ['stop', 'recheck', 'answer', 'seen'] as const) {
-          registerAt(pathOf(`${unit}/runs/${tail}`), async (req, res) => {
-            await host.handleWrite(`${unit}/runs/${tail}`, req, res);
+          registerAt(pathOf(`actions/${unit}/runs/${tail}`), async (req, res) => {
+            await host.handleWrite(`actions/${unit}/runs/${tail}`, req, res);
           });
         }
       }
