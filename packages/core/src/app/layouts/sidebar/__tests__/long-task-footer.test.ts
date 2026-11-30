@@ -106,4 +106,11 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(CSS).toMatch(/\.entryWide\s*\{[^}]*border-radius:\s*var\(--dsw-radius-md\)/);
     expect(ACTION).toContain('wide === true ? styles.anchorWide : styles.anchor');
   });
+
+  it('★★ 悬停跟 dsh 左栏一致：用交互底色，不拿菜单底色当高亮', () => {
+    expect(CSS).toMatch(
+      /\.entryWide:hover[\s\S]{0,120}background:\s*var\(--dsw-alias-interactive-bg-hover\)/,
+    );
+    expect(CSS).not.toContain('var(--dsw-specific-menu)');
+  });
 });
