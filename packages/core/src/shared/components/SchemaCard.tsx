@@ -4,6 +4,7 @@ import { Card, CardHead } from '@dsh-workbench/shared';
 import { blockerOfError } from '@dsh-workbench/shared';
 import { useApiResource } from '@/shared/hooks/use-api-resource';
 import { useCapabilityGate } from '@/shared/hooks/use-capability-gate';
+import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
 import { useLongTaskWiring } from '@/shared/hooks/use-long-task';
 import { SchemaLongTaskView } from './long-task/SchemaLongTaskView';
 import { longTaskHandlers } from './long-task/long-task-handlers';
@@ -60,6 +61,9 @@ function SchemaFrameCard(props: SchemaCardProps) {
           ? {}
           : { overrides: props.view.customLongTask(longTasks.runs, props.t) }),
         ...longTaskHandlers(wiring, props.t),
+        dense: true,
+        onOpenDetail: (row: { readonly unit: string; readonly id: string }) =>
+          openLongTaskDetailOf(row.unit, row.id),
       })
     : undefined;
   const head = h(CardHead, {

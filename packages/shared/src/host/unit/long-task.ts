@@ -318,6 +318,7 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
         const historyRow: LongTaskStepRow = {
           kind: step.kind,
           text: step.text,
+          at: now(),
           ...pickDefined(
             {
               stepId: step.stepId,

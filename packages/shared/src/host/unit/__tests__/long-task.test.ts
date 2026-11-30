@@ -238,10 +238,11 @@ describe('createLongTaskRegistry.stop（停止只是转发给生产方，认不�
     });
 
     expect(runs.snapshot(started.id)?.history).toEqual([
-      { kind: 'start', text: '拉取 main' },
+      { kind: 'start', text: '拉取 main', at: '2026-10-21T02:00:00.000Z' },
       {
         kind: 'fail',
         text: '推送 tag 失败',
+        at: '2026-10-21T02:00:00.000Z',
         links: [{ href: 'https://example.test/pipeline/1', text: '打开流水线' }],
       },
     ]);
@@ -1083,6 +1084,7 @@ describe('history 按 stepId 归并（同一步的进行中与结果只留一行
         text: '源分支已合并到目标分支',
         stepId: 'merge',
         attempt: 2,
+        at: '2026-10-21T02:00:00.000Z',
         links: [{ href: 'https://example.test/x', text: '打开' }],
       },
     ]);
@@ -1098,8 +1100,8 @@ describe('history 按 stepId 归并（同一步的进行中与结果只留一行
     await flush();
     const [row] = runs.current('/w/a');
     expect(row?.['history']).toEqual([
-      { kind: 'start', text: '开始' },
-      { kind: 'succeed', text: '完成' },
+      { kind: 'start', text: '开始', at: '2026-10-21T02:00:00.000Z' },
+      { kind: 'succeed', text: '完成', at: '2026-10-21T02:00:00.000Z' },
     ]);
   });
 

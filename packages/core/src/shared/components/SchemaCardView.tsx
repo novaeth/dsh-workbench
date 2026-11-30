@@ -24,6 +24,7 @@ import {
   StateBlock,
 } from '@dsh-workbench/shared';
 import { StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
+import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
 import type { ResourceState } from '@/shared/hooks/use-api-resource';
 import { BlockerState } from './BlockerState';
 import { SchemaActions } from './SchemaActions';
@@ -390,6 +391,8 @@ export function SchemaCardView({
           onOpenUrl: onLongTaskOpenUrl ?? (() => {}),
           onCopy: onLongTaskCopy ?? (() => {}),
           copied: longTaskCopied ?? null,
+          dense: true,
+          onOpenDetail: (row: ShellLongTaskRow) => openLongTaskDetailOf(row.unit, row.id),
         });
   const placedTargets = new Set(
     (model === undefined ? [] : view.sections?.rows?.(model, t) ?? [])

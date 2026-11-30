@@ -88,10 +88,12 @@
         "target": "release",
         "status": "running",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
+        "step": "灰度发布",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布"
         ],
         "history": [
           {
@@ -100,11 +102,23 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
           },
           {
             "kind": "info",
-            "text": "等待构建机"
+            "text": "开始灰度发布",
+            "stepId": "gray"
           }
         ],
         "links": [
@@ -129,8 +143,24 @@
             "title": "构建镜像"
           },
           {
-            "id": "deploy",
-            "title": "发布"
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
           }
         ]
       }
@@ -228,7 +258,10 @@
         "step": "确认发布",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布",
+          "确认发布"
         ],
         "history": [
           {
@@ -237,11 +270,28 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
           },
           {
             "kind": "info",
-            "text": "等待构建机"
+            "text": "等你确认发布到生产",
+            "stepId": "full"
           }
         ],
         "links": [
@@ -287,7 +337,37 @@
           ],
           "submitLabel": "提交回执"
         },
-        "answerable": true
+        "answerable": true,
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
@@ -380,7 +460,7 @@
         "target": "release",
         "status": "needs-login",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
+        "step": "登录镜像仓库",
         "steps": [
           "合并",
           "构建镜像"
@@ -392,11 +472,18 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
           },
           {
             "kind": "info",
-            "text": "等待构建机"
+            "text": "需要登录镜像仓库",
+            "stepId": "push"
           }
         ],
         "links": [
@@ -413,7 +500,37 @@
         "progress": {
           "done": 2,
           "total": 7
-        }
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
@@ -506,10 +623,14 @@
         "target": "release",
         "status": "ok",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
+        "step": "发布完成",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布",
+          "全量发布",
+          "健康检查"
         ],
         "history": [
           {
@@ -518,15 +639,38 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
             "kind": "succeed",
-            "text": "构建成功"
+            "text": "构建镜像完成",
+            "stepId": "build"
           },
           {
             "kind": "succeed",
-            "text": "发布成功"
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
+          },
+          {
+            "kind": "succeed",
+            "text": "全量发布完成",
+            "stepId": "full"
+          },
+          {
+            "kind": "succeed",
+            "text": "健康检查通过",
+            "stepId": "health"
+          },
+          {
+            "kind": "succeed",
+            "text": "通知已发出",
+            "stepId": "notify"
           }
         ],
         "links": [
@@ -542,7 +686,37 @@
         "progress": {
           "done": 7,
           "total": 7
-        }
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
@@ -635,10 +809,14 @@
         "target": "release",
         "status": "ok",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
+        "step": "发布完成",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布",
+          "全量发布",
+          "健康检查"
         ],
         "history": [
           {
@@ -647,11 +825,38 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
-            "kind": "info",
-            "text": "等待构建机"
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
+          },
+          {
+            "kind": "succeed",
+            "text": "全量发布完成",
+            "stepId": "full"
+          },
+          {
+            "kind": "succeed",
+            "text": "健康检查通过",
+            "stepId": "health"
+          },
+          {
+            "kind": "succeed",
+            "text": "通知已发出",
+            "stepId": "notify"
           }
         ],
         "links": [
@@ -667,7 +872,37 @@
         "progress": {
           "done": 7,
           "total": 7
-        }
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
@@ -772,17 +1007,13 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
             "kind": "fail",
             "text": "构建失败：镜像层超时",
-            "links": [
-              {
-                "href": "https://example.com/build/1/log",
-                "text": "构建日志"
-              }
-            ]
+            "stepId": "build"
           }
         ],
         "links": [
@@ -795,16 +1026,46 @@
         "at": "2026-11-30T06:02:00.000Z",
         "why": "构建失败：镜像层超时",
         "progress": {
-          "done": 2,
+          "done": 1,
           "total": 7
-        }
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
   {
     "id": "long-task-stopped",
     "label": "已停止 · 停在哪步",
-    "note": "灰点 + 「停在 等待构建」；不是成功也不是失败。",
+    "note": "灰点 + 「停在 构建镜像」；不是成功也不是失败。",
     "group": "长任务",
     "catalog": {
       "manifests": [
@@ -901,8 +1162,14 @@
             "text": "开始发布 1.5.7"
           },
           {
+            "kind": "succeed",
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
             "kind": "warn",
-            "text": "用户按停"
+            "text": "用户按停",
+            "stepId": "build"
           }
         ],
         "links": [
@@ -917,14 +1184,44 @@
         "progress": {
           "done": 1,
           "total": 7
-        }
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
   {
     "id": "long-task-all",
     "label": "六态混排 · 分组与计数",
-    "note": "一个工作区两个单元：运行中 / 等人 / 登录 / 完成 / 失败 / 停止；入口点取最重的一档。",
+    "note": "一个工作区七条长任务：运行中 / 等人 / 登录 / 完成 / 失败 / 停止；入口点取最重的一档。",
     "group": "长任务",
     "catalog": {
       "manifests": [
@@ -1010,10 +1307,12 @@
         "target": "release",
         "status": "running",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
+        "step": "灰度发布",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布"
         ],
         "history": [
           {
@@ -1022,11 +1321,23 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
           },
           {
             "kind": "info",
-            "text": "等待构建机"
+            "text": "开始灰度发布",
+            "stepId": "gray"
           }
         ],
         "links": [
@@ -1038,9 +1349,39 @@
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:02:00.000Z",
         "progress": {
-          "done": 1,
-          "total": 3
-        }
+          "done": 3,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -1049,10 +1390,13 @@
         "target": "release",
         "status": "needs-human",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
+        "step": "确认发布",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布",
+          "确认发布"
         ],
         "history": [
           {
@@ -1061,11 +1405,28 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
           },
           {
             "kind": "info",
-            "text": "等待构建机"
+            "text": "等你确认发布到生产",
+            "stepId": "full"
           }
         ],
         "links": [
@@ -1079,7 +1440,41 @@
         "why": "需要你确认",
         "intervention": {
           "title": "确认发布"
-        }
+        },
+        "progress": {
+          "done": 4,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -1088,7 +1483,7 @@
         "target": "release",
         "status": "needs-login",
         "headline": "部署官网",
-        "step": "构建镜像",
+        "step": "登录镜像仓库",
         "steps": [
           "合并",
           "构建镜像"
@@ -1096,15 +1491,22 @@
         "history": [
           {
             "kind": "start",
-            "text": "开始发布 1.5.7"
+            "text": "开始部署官网"
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
           },
           {
             "kind": "info",
-            "text": "等待构建机"
+            "text": "需要登录镜像仓库",
+            "stepId": "push"
           }
         ],
         "links": [
@@ -1116,7 +1518,41 @@
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:02:00.000Z",
         "why": "登录已过期",
-        "loginUrl": "https://example.com/login"
+        "loginUrl": "https://example.com/login",
+        "progress": {
+          "done": 2,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -1125,23 +1561,54 @@
         "target": "release",
         "status": "ok",
         "headline": "部署官网",
-        "step": "构建镜像",
+        "step": "发布完成",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布",
+          "全量发布",
+          "健康检查"
         ],
         "history": [
           {
             "kind": "start",
-            "text": "开始发布 1.5.7"
+            "text": "开始部署官网"
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
-            "kind": "info",
-            "text": "等待构建机"
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
+          },
+          {
+            "kind": "succeed",
+            "text": "全量发布完成",
+            "stepId": "full"
+          },
+          {
+            "kind": "succeed",
+            "text": "健康检查通过",
+            "stepId": "health"
+          },
+          {
+            "kind": "succeed",
+            "text": "通知已发出",
+            "stepId": "notify"
           }
         ],
         "links": [
@@ -1153,9 +1620,39 @@
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:02:00.000Z",
         "progress": {
-          "done": 2,
-          "total": 2
-        }
+          "done": 7,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -1164,23 +1661,54 @@
         "target": "release",
         "status": "ok",
         "headline": "部署官网",
-        "step": "构建镜像",
+        "step": "发布完成",
         "steps": [
           "合并",
-          "构建镜像"
+          "构建镜像",
+          "推送镜像",
+          "灰度发布",
+          "全量发布",
+          "健康检查"
         ],
         "history": [
           {
             "kind": "start",
-            "text": "开始发布 1.5.7"
+            "text": "开始部署官网"
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
-            "kind": "info",
-            "text": "等待构建机"
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
+          },
+          {
+            "kind": "succeed",
+            "text": "全量发布完成",
+            "stepId": "full"
+          },
+          {
+            "kind": "succeed",
+            "text": "健康检查通过",
+            "stepId": "health"
+          },
+          {
+            "kind": "succeed",
+            "text": "通知已发出",
+            "stepId": "notify"
           }
         ],
         "links": [
@@ -1191,7 +1719,41 @@
         ],
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:02:00.000Z",
-        "seen": true
+        "seen": true,
+        "progress": {
+          "done": 7,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -1212,11 +1774,13 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
-            "kind": "info",
-            "text": "等待构建机"
+            "kind": "fail",
+            "text": "构建失败：镜像层超时",
+            "stepId": "build"
           }
         ],
         "links": [
@@ -1227,7 +1791,41 @@
         ],
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:02:00.000Z",
-        "why": "构建失败：镜像层超时"
+        "why": "构建失败：镜像层超时",
+        "progress": {
+          "done": 1,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -1248,11 +1846,13 @@
           },
           {
             "kind": "succeed",
-            "text": "合并通过"
+            "text": "合并通过",
+            "stepId": "merge"
           },
           {
-            "kind": "info",
-            "text": "等待构建机"
+            "kind": "warn",
+            "text": "用户按停",
+            "stepId": "build"
           }
         ],
         "links": [
@@ -1263,7 +1863,41 @@
         ],
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:02:00.000Z",
-        "why": "停在 等待构建"
+        "why": "停在 等待构建",
+        "progress": {
+          "done": 1,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
       }
     ]
   },
@@ -1353,7 +1987,7 @@
   {
     "id": "long-task-stress",
     "label": "全部极限同屏 · 排版压力",
-    "note": "60 字标题 / 无空格长串 / 空标题 / 10 动作 / 5 字段 / 20 步 / 3 链接 / 缺 at / 300 字原因 / 两个工作区。",
+    "note": "60 字标题 / 无空格长串 / 空标题 / 10 动作 / 5 字段 / 20 步 / 3 链接 / 缺 at / 300 字原因。",
     "group": "长任务",
     "catalog": {
       "manifests": [

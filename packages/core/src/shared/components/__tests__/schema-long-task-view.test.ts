@@ -228,14 +228,14 @@ describe('行内可读：状态词 · 耗时 · 当前步骤 · 结构化步骤'
     expect(VIEW).toContain("t('longTask.duration.sec', { s: seconds })");
   });
 
-  it('★★ 状态词与耗时分开传：行的时间从 startedAt 起算，结束态算到 at', () => {
+  it('★★ 行上只画时长，不带「已跑 / 已等」；详情仍带', () => {
     expect(VIEW).toContain('const ended = longTaskIsLive(row.status) ? now : dayjs(row.at).valueOf();');
-    expect(VIEW).toContain('const stateLabel = t(STATE_KEYS[row.status]);');
+    expect(VIEW).not.toContain('stateLabel');
     expect(VIEW).toContain('longTaskTrailOf(row, now)');
     expect(VIEW).toContain("t('longTask.time.running', { d: compact })");
     expect(VIEW).toContain("t('longTask.time.waiting', { d: compact })");
     expect(VIEW).toContain("t('longTask.time.ended', { d: compact })");
-    expect(VIEW).toContain("...(stateLabel === '' || inlineState === false ? {} : { stateLabel }),");
+    expect(VIEW).toContain("compactDuration(t, elapsed)");
     expect(VIEW).toContain("...(durationText === '' ? {} : { durationText }),");
     expect(VIEW).toContain('...(durationTitle === undefined ? {} : { durationTitle }),');
   });
@@ -255,9 +255,9 @@ describe('行内可读：状态词 · 耗时 · 当前步骤 · 结构化步骤'
     expect(VIEW).toContain('...(row.progress === undefined ? {} : { progress: row.progress }),');
   });
 
-  it('★★ 当前步骤只在 running / stopped 传（人待已有干预行，不重复）', () => {
+  it('★★ 当前步骤只要这趟还活着（含人待 / 待登录）或已停止就传', () => {
     expect(VIEW).toContain(
-      "row.status === 'running' || row.status === 'stopped' ? row.step : undefined",
+      "longTaskIsLive(row.status) || row.status === 'stopped' ? row.step : undefined",
     );
     expect(VIEW).toContain("...(step === undefined || step === '' ? {} : { step }),");
   });
@@ -305,7 +305,7 @@ describe('行尾链接：run 自带 + 卡片覆盖按 href 合并去重，最多
     expect(VIEW).toContain('if (!URL_PATTERN.test(link.href) || seen.has(link.href)) continue;');
     expect(VIEW).toContain('links.slice(0, LONG_TASK_LINK_MAX)');
     expect(VIEW).toContain(
-      "...(links === undefined || (inlineLinks === false && variant !== 'detail') ? {} : { links }),",
+      '...(variant !== \'detail\' || links === undefined ? {} : { links }),',
     );
   });
 });

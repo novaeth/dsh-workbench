@@ -12,15 +12,14 @@ const CLIENT = read('../../app/client.tsx');
 
 describe('LongTaskRun / LongTaskSection：模块把外壳那套长任务行搬进自己的 DOM', () => {
   it('★★ 单条：只画传进来的那一趟，标题 / 行尾链接可覆盖', () => {
-    expect(RUN).toContain('rows: [props.run]');
+    expect(RUN).toContain('longTaskViewProps([props.run], wiring, props.t, overrides)');
     expect(RUN).toContain('...(props.links === undefined ? {} : { links: props.links })');
     expect(RUN).toContain('...(props.headline === undefined ? {} : { headline: props.headline })');
-    expect(RUN).toContain('...longTaskHandlers(wiring, props.t)');
   });
 
   it('★★ 平铺：可过滤、可整批给覆盖；没有就什么都不画', () => {
     expect(SECTION).toContain('props.filter === undefined ? wiring.feed.runs : wiring.feed.runs.filter(props.filter)');
-    expect(SECTION).toContain('props.overrides(rows)');
+    expect(SECTION).toContain('longTaskViewProps(rows, wiring, props.t, props.overrides?.(rows))');
     expect(SECTION).toContain('if (rows.length === 0) return null;');
   });
 

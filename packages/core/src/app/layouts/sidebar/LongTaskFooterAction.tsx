@@ -12,7 +12,7 @@ import {
   stopRouteOf,
   type LongTaskGroup,
 } from '@dsh-workbench/shared';
-import { IconChecklistOutlineRegular, Menu, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconChecklistOutlineRegular, Menu, StateDot, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import { postWrite } from '@/shared/hooks/use-host-write';
 import { useExternalActions } from '@/shared/hooks/use-external-actions';
 import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
@@ -263,10 +263,9 @@ export function LongTaskFooterAction({
           'span',
           {
             className: styles.countBadge,
-            'data-tone': badgeTone,
             title: t('longTask.list.entry', { n: rows.length }),
           },
-          t(GROUP_TITLE[dominant]),
+          h(Tag, { tone: badgeTone === 'problem' ? 'danger' : 'warning' }, t(GROUP_TITLE[dominant])),
         )
       : null,
   );
@@ -321,8 +320,6 @@ export function LongTaskFooterAction({
       onCopy: external.copy,
       copied: external.copied,
         dense: true,
-        inlineLinks: false,
-        inlineState: false,
       }),
     );
 

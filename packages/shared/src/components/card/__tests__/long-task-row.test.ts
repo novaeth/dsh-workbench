@@ -14,21 +14,19 @@ const VIEW = readFileSync(
 );
 
 describe('长任务行：两行式头部', () => {
-  it('★★ 第一行：状态点 + 标题 + 状态标签 + 耗时 + 展开箭头；第二行：步骤 + 进度 + 操作', () => {
+  it('★★ 第一行：状态点 + 标题 + 耗时 + 详情箭头；第二行：步骤 + 进度 + 操作', () => {
     expect(ROW).toContain('className="wb-longTaskHead"');
     expect(ROW).toContain('className="wb-longTaskToggle"');
     expect(ROW).toContain('className="wb-longTaskHeadline"');
     expect(ROW).toContain('className="wb-longTaskSub"');
     expect(ROW).toContain('<IconChevronRightOutlineRegular');
-    expect(ROW).toContain(
-      'aria-expanded={props.onOpenDetail === undefined && expandable ? stepsOpen : undefined}',
-    );
-    expect(ROW).toContain('onClick={props.onOpenDetail ?? (() => setStepsOpen((value) => !value))}');
+    expect(ROW).toContain('disabled={props.onOpenDetail === undefined}');
+    expect(ROW).toContain('onClick={props.onOpenDetail}');
     expect(CSS).toContain('.wb-longTaskHead {');
     expect(CSS).toContain('.wb-longTaskToggle {');
     expect(CSS).toContain('.wb-longTaskHeadline {');
     expect(CSS).toContain('.wb-longTaskSub {');
-    expect(CSS).toContain('.wb-longTaskHead[data-expanded] .wb-longTaskChevron');
+    expect(CSS).not.toContain('[data-expanded]');
     expect(ROW).not.toContain('useTextMarquee');
   });
 
@@ -41,18 +39,17 @@ describe('长任务行：两行式头部', () => {
     expect(CSS).not.toContain('.wb-longTaskHeadEnd {');
   });
 
-  it('★★ 状态词按六态着色、耗时紧跟其后；完整耗时挂在 title 上', () => {
-    expect(ROW).toContain('const state = props.stateLabel ??');
-    expect(ROW).toContain('const stateTone = longTaskStateTone(props.status);');
-    expect(ROW).toContain('<StateWord state={state} tone={stateTone} />');
-    expect(ROW).toContain('data-tone={tone}');
+  it('★★ 状态词整条去掉，只留耗时；完整耗时挂在 title 上', () => {
+    expect(ROW).not.toContain('StateWord');
+    expect(ROW).not.toContain('stateLabel');
+    expect(CSS).not.toContain('.wb-longTaskState {');
     expect(ROW).toContain('className="wb-longTaskTrail" title={props.durationTitle}');
-    expect(CSS).toContain('.wb-longTaskState {');
-    expect(CSS).toContain(".wb-longTaskState[data-tone='warning'] {");
     expect(CSS).toContain('.wb-longTaskTrail {');
     expect(CSS).toContain('min-width: calc(var(--wb-len-72) + var(--wb-len-4));');
-    expect(CSS).toContain('min-height: var(--wb-len-48);');
-    expect(CSS).toContain('min-height: var(--wb-len-44);');
+    expect(CSS).not.toContain('min-height: var(--wb-len-48);');
+    expect(CSS).not.toContain('min-height: var(--wb-len-44);');
+    expect(CSS).toContain('justify-content: center;');
+    expect(CSS).toContain('.wb-longTaskDense {');
     expect(CSS).toContain('text-align: end;');
     expect(CSS).toContain('@container (max-width: 300px)');
     expect(ROW).toContain('wb-longTaskChevronGap');
@@ -66,12 +63,11 @@ describe('长任务行：两行式头部', () => {
     expect(CSS).toContain('--dsh-button-outline-color');
     expect(VIEW).toContain('compactDuration');
     expect(VIEW).toContain('longTaskTrailOf(row, now)');
-    expect(VIEW).toContain('stateLabel');
+    expect(VIEW).not.toContain('stateLabel');
     expect(VIEW).toContain('durationTitle');
   });
 
   it('★★ 六态取色：完成 / 失败 / 已停止 / 在跑 / 等人各一档', () => {
-    expect(ROW).toContain('longTaskStateTone(props.status)');
     expect(TONE).toContain("if (status === 'needs-human' || status === 'needs-login') return 'warning';");
     expect(TONE).toContain("if (status === 'running') return 'info';");
     expect(TONE).toContain("if (status === 'failed') return 'danger';");
@@ -91,18 +87,17 @@ describe('长任务行：进度与展开', () => {
     expect(CSS).toContain('font-variant-numeric: tabular-nums');
   });
 
-  it('★★ 展开体只有历史 / 计划；失败默认展开', () => {
-    expect(ROW).toContain("useState(props.status === 'failed' && props.dense !== true)");
-    expect(ROW).toContain('!expandable || !stepsOpen');
-    expect(ROW).toContain('history.length === 0 && pending.length === 0');
-    expect(ROW).toContain('data-kind="pending"');
+  it('★★ 行内不再展开：步骤、计划与回执都只在详情里画', () => {
+    expect(ROW).not.toContain('stepsOpen');
+    expect(ROW).not.toContain('const expandable =');
+    expect(ROW).not.toContain('className="wb-longTaskBody"');
+    expect(ROW).toContain('<StepsList');
     expect(ROW).toContain('<StateDot state="idle" size={8} />');
     expect(CSS).toContain(".wb-longTaskStepRow[data-kind='pending'] .wb-longTaskStepText {");
   });
 
-  it('★★ 计划里没开始的步骤排在已发生后面', () => {
-    expect(ROW).toContain('const pending = (props.pending ?? [])');
-    expect(ROW).toContain('history.length > 0 || steps.length > 0 || pending.length > 0');
+  it('★★ 计划里没开始的步骤只在运行中交给详情', () => {
+    expect(ROW).toContain("props.status === 'running' ? (props.pending ?? [])");
   });
 });
 
@@ -112,7 +107,8 @@ describe('长任务行：干预与停止', () => {
     expect(ROW).toContain('<InterventionNeed intervention={props.intervention} />');
     expect(ROW).toContain('InterventionForm');
     expect(CSS).toContain('.wb-longTaskNeedBlock {');
-    expect(CSS).toContain('border-left: 2px solid var(--dsw-alias-state-warn-primary)');
+    expect(CSS).toContain('.wb-longTaskNeedBlock {\n  margin: var(--wb-len-6) 0 0;');
+    expect(CSS).toContain('background: var(--dsw-alias-bg-layer-2);');
   });
 
   it('★★ 停止钮常驻固定槽：非 live 只留空槽，静止灰、hover / focus 红，两按确认', () => {
@@ -135,11 +131,11 @@ describe('长任务行：干预与停止', () => {
     expect(ROW).toContain('const [stopFired, setStopFired] = useState(false);');
   });
 
-  it('★ 失败原因在展开体上面，不在最底下', () => {
+  it('★ 失败原因在干预块上面，不在最底下', () => {
     const problem = ROW.indexOf('className="wb-longTaskProblem"');
-    const body = ROW.indexOf('className="wb-longTaskBody"');
+    const need = ROW.indexOf('className="wb-longTaskNeedBlock"');
     expect(problem).toBeGreaterThan(0);
-    expect(body).toBeGreaterThan(problem);
+    expect(need).toBeGreaterThan(problem);
   });
 });
 
