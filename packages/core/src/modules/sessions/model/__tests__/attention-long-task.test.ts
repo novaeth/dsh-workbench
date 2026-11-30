@@ -49,7 +49,7 @@ function statuses(entries: Array<[string, SessionStatus]>): SessionStatusSnapsho
 
 const ARCHIVED_NONE: ReadonlySet<string> = new Set();
 
-describe('长任务在跑（左栏会话行与项目下拉里那颗 loading 点）', () => {
+describe('长任务：会话行仍亮，工作区行只报会话', () => {
   const PRESENCE = (
     sessions: readonly string[],
     workspaces: Array<[string, number]>,
@@ -126,77 +126,6 @@ describe('长任务在跑（左栏会话行与项目下拉里那颗 loading 点�
     expect(attentionOfSession(list.byId.a as SessionSummary, statuses([]), list)).toBeUndefined();
   });
 
-  it('★ 会话自己起的长任务：工作区那颗点是 ongoing、计数是**会话**数，那句话照旧说会话', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1', 'a2'])],
-      sessions: snapshot([summary('a1'), summary('a2')]),
-      statusById: statuses([]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE(['a1'], [['/w/wa', 1]]),
-    });
-
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'ongoing', count: 1 });
-    expect(attention.elsewhere).toBeNull();
-    expect(attention.overall).toBeNull();
-  });
-
-  it('★★ 没有会话可归的那趟（用户在面板上按的）：计数是**长任务**条数，并且点名叫它', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1'])],
-      sessions: snapshot([summary('a1')]),
-      statusById: statuses([]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [['/w/wa', 2]]),
-    });
-
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'ongoing', count: 2, longTask: true });
-  });
-
-  it('★ 档序照旧：这一格里有"跑完没看"时，长任务在跑不许把它顶掉（在跑是最低那档）', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1'])],
-      sessions: snapshot([summary('a1')]),
-      statusById: statuses([['a1', { completionUnread: true }]]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [['/w/wa', 1]]),
-    });
-
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'done', count: 1 });
-    expect(attention.overall).toEqual({ severity: 'done', count: 1 });
-    expect(attention.elsewhere).toBeNull();
-  });
-
-  it('★ 长任务只在它自己那个工作区那一行亮：别的工作区不受影响', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1']), workspace('wb', ['b1'])],
-      sessions: snapshot([summary('a1'), summary('b1')]),
-      statusById: statuses([]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [['/w/wb', 1]]),
-    });
-
-    expect(attention.byWorkspace.get('wa')).toBeUndefined();
-    expect(attention.byWorkspace.get('wb')).toEqual({ severity: 'ongoing', count: 1, longTask: true });
-  });
-
-  it('★ 切工作区：只有长任务在跑的那条会话也挑得到（同档按最近更新）', () => {
-    const sessions = snapshot([summary('busy', { updatedAt: 3 }), summary('idle-newest', { updatedAt: 9 })]);
-
-    expect(
-      attentionSessionIdOf({
-        workspace: workspace('wa', ['busy', 'idle-newest']),
-        sessions,
-        statusById: statuses([]),
-        archivedIds: ARCHIVED_NONE,
-        longTasks: PRESENCE(['busy'], [['/w/wa', 1]]),
-      }),
-    ).toBe('busy');
-  });
-
   it('★★ 停在等人的会话：自己那档是 warning，压过 running / longTask / done', () => {
     const list = snapshot([summary('a', { running: true })]);
 
@@ -211,104 +140,18 @@ describe('长任务在跑（左栏会话行与项目下拉里那颗 loading 点�
     );
   });
 
-  it('★★ 工作区有等人长任务 ⇒ 档位至少 warning：计数是待人条数、点名叫长任务在等你处理', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1'])],
-      sessions: snapshot([summary('a1')]),
-      statusById: statuses([['a1', { completionUnread: true }]]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [['/w/wa', 2]], [], [['/w/wa', 1]]),
-    });
+  it('★ 切工作区：只有长任务在跑的那条会话也挑得到（同档按最近更新）', () => {
+    const sessions = snapshot([summary('busy', { updatedAt: 3 }), summary('idle-newest', { updatedAt: 9 })]);
 
-    const own = attention.byWorkspace.get('wa');
-    expect(own).toEqual({ severity: 'warning', count: 1, longTask: true, longTaskWaiting: true });
-    expect(attention.elsewhere).toBeNull();
-    expect(attention.overall).toEqual({ severity: 'warning', count: 1, longTask: true, longTaskWaiting: true });
-    expect(attentionLabel(own as WorkspaceAttention, t)).toBe('project.attention.longTaskWaiting.one:1');
-    expect(attentionWordLabel(own as WorkspaceAttention, t)).toBe('project.attention.state.longTaskWaiting');
-  });
-
-  it('★★ 两个工作区都在等人：overall 合并后仍说「长任务在等你处理」，不回落成通用 warning', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', []), workspace('wb', [])],
-      sessions: snapshot([]),
-      statusById: statuses([]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE(
-        [],
-        [
-          ['/w/wa', 1],
-          ['/w/wb', 1],
-        ],
-        [],
-        [
-          ['/w/wa', 1],
-          ['/w/wb', 1],
-        ],
-      ),
-    });
-
-    expect(attention.overall).toEqual({
-      severity: 'warning',
-      count: 2,
-      longTask: true,
-      longTaskWaiting: true,
-    });
-    expect(attentionLabel(attention.overall as WorkspaceAttention, t)).toBe(
-      'project.attention.longTaskWaiting.other:2',
-    );
-    expect(attention.elsewhere).toEqual({
-      severity: 'warning',
-      count: 1,
-      longTask: true,
-      longTaskWaiting: true,
-    });
-  });
-
-  it('★★ 同一格既有待审批会话又有等人长任务：文案优先说长任务，count 是待人 run 数', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1', 'a2'])],
-      sessions: snapshot([summary('a1'), summary('a2')]),
-      statusById: statuses([
-        ['a1', { pendingInteraction: { kind: 'approval' } }],
-        ['a2', { pendingInteraction: { kind: 'question' } }],
-      ]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: null,
-      longTasks: PRESENCE([], [['/w/wa', 3]], [], [['/w/wa', 2]]),
-    });
-
-    const own = attention.byWorkspace.get('wa');
-    expect(own).toEqual({ severity: 'warning', count: 2, longTask: true, longTaskWaiting: true });
-    expect(attention.elsewhere).toEqual(own);
-    expect(attentionLabel(own as WorkspaceAttention, t)).toBe('project.attention.longTaskWaiting.other:2');
-  });
-
-  it('★★ 等人只在它自己那个工作区亮；「在跑」那条旧规则不受影响（没有等人时仍是 ongoing）', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', ['a1']), workspace('wb', ['b1'])],
-      sessions: snapshot([summary('a1'), summary('b1')]),
-      statusById: statuses([]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [['/w/wa', 1], ['/w/wb', 1]], [], [['/w/wb', 1]]),
-    });
-
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'ongoing', count: 1, longTask: true });
-    expect(attention.byWorkspace.get('wb')).toEqual({
-      severity: 'warning',
-      count: 1,
-      longTask: true,
-      longTaskWaiting: true,
-    });
-    expect(attention.elsewhere).toEqual({
-      severity: 'warning',
-      count: 1,
-      longTask: true,
-      longTaskWaiting: true,
-    });
+    expect(
+      attentionSessionIdOf({
+        workspace: workspace('wa', ['busy', 'idle-newest']),
+        sessions,
+        statusById: statuses([]),
+        archivedIds: ARCHIVED_NONE,
+        longTasks: PRESENCE(['busy'], [['/w/wa', 1]]),
+      }),
+    ).toBe('busy');
   });
 
   it('★★ 切工作区：停在等人的那条会话挑得到（warning 压过 done 与在跑）', () => {
@@ -332,32 +175,60 @@ describe('长任务在跑（左栏会话行与项目下拉里那颗 loading 点�
     ).toBe('wait');
   });
 
-  it('★★ 收尾且没看过 ⇒ 工作区那行是 done 档，点名叫「长任务已完成」', () => {
+  it('★★ 工作区那颗点只报会话：长任务在跑不进 byWorkspace / elsewhere / overall', () => {
     const attention = attentionOf({
       workspaces: [workspace('wa', ['a1'])],
       sessions: snapshot([summary('a1')]),
       statusById: statuses([]),
       archivedIds: ARCHIVED_NONE,
       currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [], [], [], [], [['/w/wa', 2]]),
+    });
+
+    expect(attention.byWorkspace.size).toBe(0);
+    expect(attention.elsewhere).toBeNull();
+    expect(attention.overall).toBeNull();
+  });
+
+  it('★★ 同一格既有会话待审批又有长任务在等：工作区行说会话，不说长任务', () => {
+    const attention = attentionOf({
+      workspaces: [workspace('wa', ['a1', 'a2'])],
+      sessions: snapshot([summary('a1'), summary('a2')]),
+      statusById: statuses([
+        ['a1', { pendingInteraction: { kind: 'approval' } }],
+        ['a2', { pendingInteraction: { kind: 'question' } }],
+      ]),
+      archivedIds: ARCHIVED_NONE,
+      currentWorkspaceId: null,
     });
 
     const own = attention.byWorkspace.get('wa');
-    expect(own).toEqual({ severity: 'done', count: 2, longTask: true, longTaskDone: true });
-    expect(attention.elsewhere).toBeNull();
-    expect(attention.overall).toEqual({ severity: 'done', count: 2, longTask: true, longTaskDone: true });
-    expect(attentionLabel(own as WorkspaceAttention, t)).toBe('project.attention.longTaskDone.other:2');
-    expect(attentionWordLabel(own as WorkspaceAttention, t)).toBe('project.attention.state.longTaskDone');
+    expect(own).toEqual({ severity: 'warning', count: 2 });
+    expect(attention.elsewhere).toEqual(own);
+    expect(attentionLabel(own as WorkspaceAttention, t)).toBe('project.attention.warning.other:2');
+    expect(attentionWordLabel(own as WorkspaceAttention, t)).toBe('project.attention.state.warning');
   });
 
-  it('★★ 收尾但看过了 ⇒ 一行都不亮（行本身还在面板列表里）', () => {
+  it('★ 会话在跑 + 长任务在跑：工作区行只有会话的 ongoing 计数', () => {
+    const attention = attentionOf({
+      workspaces: [workspace('wa', ['a1'])],
+      sessions: snapshot([summary('a1')]),
+      statusById: statuses([['a1', { running: true }]]),
+      archivedIds: ARCHIVED_NONE,
+      currentWorkspaceId: 'wa',
+    });
+
+    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'ongoing', count: 1 });
+    expect(attention.elsewhere).toBeNull();
+    expect(attention.overall).toBeNull();
+  });
+
+  it('★ 收尾但看过了 ⇒ 一行都不亮（行本身还在面板列表里）', () => {
     const attention = attentionOf({
       workspaces: [workspace('wa', [])],
       sessions: snapshot([]),
       statusById: statuses([]),
       archivedIds: ARCHIVED_NONE,
       currentWorkspaceId: 'wa',
-      longTasks: longTaskPresenceOf([{ workspace: '/w/wa', status: 'ok', seen: true }]),
     });
 
     expect(attention.byWorkspace.size).toBe(0);
@@ -365,38 +236,25 @@ describe('长任务在跑（左栏会话行与项目下拉里那颗 loading 点�
     expect(attention.elsewhere).toBeNull();
   });
 
-  it('★ 同一工作区既有在跑又有刚收尾 ⇒ 报在跑（ongoing），不看 done', () => {
-    const attention = attentionOf({
-      workspaces: [workspace('wa', [])],
-      sessions: snapshot([]),
-      statusById: statuses([]),
-      archivedIds: ARCHIVED_NONE,
-      currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [['/w/wa', 1]], [], [], [], [['/w/wa', 2]]),
-    });
+  it('★★ 长任务的 waiting / done 只活在 presence 里，不再进工作区那行', () => {
+    const presence = longTaskPresenceOf([
+      { workspace: '/w/wa', status: 'needs-human' },
+      { workspace: '/w/wb', status: 'ok' },
+    ]);
 
-    expect(attention.byWorkspace.get('wa')).toEqual({ severity: 'ongoing', count: 1, longTask: true });
-  });
+    expect(presence.waitingByWorkspace.get('/w/wa')).toBe(1);
+    expect(presence.doneByWorkspace.get('/w/wb')).toBe(1);
 
-  it('★ 别的工作区的收尾走 elsewhere（触发器那句「N 个长任务已完成」）', () => {
     const attention = attentionOf({
       workspaces: [workspace('wa', []), workspace('wb', [])],
       sessions: snapshot([]),
       statusById: statuses([]),
       archivedIds: ARCHIVED_NONE,
       currentWorkspaceId: 'wa',
-      longTasks: PRESENCE([], [], [], [], [], [['/w/wb', 1]]),
     });
 
-    expect(attention.byWorkspace.get('wb')).toEqual({
-      severity: 'done',
-      count: 1,
-      longTask: true,
-      longTaskDone: true,
-    });
-    expect(attention.elsewhere).toEqual({ severity: 'done', count: 1, longTask: true, longTaskDone: true });
-    expect(attentionLabel(attention.elsewhere as WorkspaceAttention, t)).toBe(
-      'project.attention.longTaskDone.one:1',
-    );
+    expect(attention.byWorkspace.size).toBe(0);
+    expect(attention.elsewhere).toBeNull();
+    expect(attention.overall).toBeNull();
   });
 });

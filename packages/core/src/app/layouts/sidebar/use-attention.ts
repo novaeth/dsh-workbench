@@ -12,7 +12,6 @@ export interface SidebarAttentionInput {
   readonly archived: readonly string[];
   readonly storedId: string | null;
   readonly panelActive: boolean;
-  readonly longTasks: LongTaskPresence;
 }
 
 export interface SidebarAttentionState {
@@ -22,7 +21,7 @@ export interface SidebarAttentionState {
 }
 
 export function useSidebarAttention(input: SidebarAttentionInput): SidebarAttentionState {
-  const { items, sessions, statusById, archived, storedId, panelActive, longTasks } = input;
+  const { items, sessions, statusById, archived, storedId, panelActive } = input;
   const archivedIds = useMemo(() => new Set(archived), [archived]);
   const current = resolveCurrentWorkspace({ items, sessions, panelActive, storedId });
   const attention = useMemo(
@@ -33,9 +32,8 @@ export function useSidebarAttention(input: SidebarAttentionInput): SidebarAttent
         statusById,
         archivedIds,
         currentWorkspaceId: current?.workspaceId ?? null,
-        longTasks,
       }),
-    [items, sessions, statusById, archivedIds, current, longTasks],
+    [items, sessions, statusById, archivedIds, current],
   );
 
   return { current, archivedIds, attention };

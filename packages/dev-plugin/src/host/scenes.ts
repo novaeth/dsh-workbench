@@ -1,4 +1,4 @@
-import type { UnitManifest } from '@dsh-workbench/shared';
+import type { ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
@@ -16,6 +16,7 @@ import {
 } from '@dsh-workbench/testkit';
 import addModuleScenes from './scenes/add-module.json';
 import bootGateScenes from './scenes/boot-gate.json';
+import longTaskScenes from './scenes/long-task.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
 import marketWorkbenchScenes from './scenes/market-workbench.json';
 import marketScenes from './scenes/market.json';
@@ -59,6 +60,7 @@ interface GeneratedScene {
   readonly faults: Faults;
   readonly writes: Writes;
   readonly bundle?: BundleState;
+  readonly longTasks?: readonly ShellLongTaskRow[];
 }
 
 interface GeneratedFile {
@@ -74,6 +76,7 @@ const data = {
     ...panelConfigScenes,
     ...addModuleScenes,
     ...bootGateScenes,
+    ...longTaskScenes,
   ],
 } as unknown as GeneratedFile;
 
@@ -115,7 +118,8 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
     ],
     faults: item.faults,
     writes: item.writes,
-    ...(item.bundle === undefined ? {} : { bundle: item.bundle }),
+    bundle: item.bundle ?? {},
+    longTasks: item.longTasks ?? [],
     ...(item.unreadable === undefined ? {} : { unreadable: item.unreadable }),
   }),
 }));

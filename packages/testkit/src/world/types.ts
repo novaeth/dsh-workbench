@@ -1,4 +1,4 @@
-import type { CapabilityPayload, NeedState, UnitManifest } from '@dsh-workbench/shared';
+import type { CapabilityPayload, NeedState, ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
 import type { PanelSource } from '@dsh-workbench/shared/contract/protocol/panels';
 import type {
@@ -150,6 +150,7 @@ export interface World {
   readonly provenance: Provenance;
   readonly machine: MachineState;
   readonly workspaces: readonly WorkspacePanelConfig[];
+  readonly longTasks?: readonly ShellLongTaskRow[] | undefined;
   readonly market: MarketState;
   readonly faults: Faults;
   readonly writes?: Writes | undefined;

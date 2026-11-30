@@ -1,4 +1,4 @@
-import type { UnitManifest } from '@dsh-workbench/shared';
+import type { ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
 import type {
   UnreadableModule,
   WorkbenchSelfUpdate,
@@ -105,6 +105,7 @@ export interface WorldInput {
   readonly selfUpdate?: WorkbenchSelfUpdate;
   readonly preflight?: PreflightSnapshot;
   readonly workspaces?: readonly WorkspacePanelConfig[];
+  readonly longTasks?: readonly ShellLongTaskRow[];
   readonly market?: Partial<MarketState>;
   readonly unreadable?: readonly UnreadableModule[];
   readonly faults?: Faults;
@@ -137,6 +138,7 @@ export function world(input: WorldInput = {}): World {
       ...(input.selfUpdate === undefined ? {} : { selfUpdate: input.selfUpdate }),
     },
     workspaces: input.workspaces ?? [],
+    ...(input.longTasks === undefined ? {} : { longTasks: input.longTasks }),
     market: { sources: input.market?.sources ?? [] },
     faults: input.faults ?? {},
     writes: input.writes ?? {},

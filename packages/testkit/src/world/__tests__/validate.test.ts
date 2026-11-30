@@ -102,6 +102,36 @@ describe('世界不变量', () => {
     expect(problemsOf(built).length).toBeGreaterThanOrEqual(3);
   });
 
+  it('★ 长任务行：unit / id / workspace / 状态 / 进度 / 链接 / 计划都要合法', () => {
+    const bad = {
+      unit: '',
+      id: '',
+      workspace: '',
+      target: '',
+      status: 'nope',
+    } as unknown as NonNullable<World['longTasks']>[number];
+    const built = world({
+      longTasks: [
+        bad,
+        {
+          unit: 'u',
+          id: 'r',
+          workspace: '/repo',
+          target: 't',
+          status: 'running',
+          progress: { done: 9, total: 7 },
+          links: [{ href: 'ftp://x', text: '' }],
+          plan: [{ id: '' }, { id: '' }],
+        },
+      ],
+    });
+
+    const codes = codesOf(built);
+    expect(codes).toContain('long-task');
+    expect(codes).toContain('duplicate');
+    expect(problemsOf(built).length).toBeGreaterThanOrEqual(5);
+  });
+
   it('★ provenance 必填且要说实话：captured 要有版本与时间，derived 要列改动字段', () => {
     expect(codesOf({ ...emptyWorld(), provenance: { kind: 'captured', hostVersion: '', at: '' } })).toContain('provenance');
     expect(codesOf(world({ provenance: derived('base', []) }))).toContain('provenance');

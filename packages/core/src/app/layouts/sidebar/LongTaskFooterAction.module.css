@@ -113,108 +113,119 @@
   white-space: nowrap;
 }
 
+.countBadge {
+  margin-left: auto;
+  flex: none;
+  padding: 0 var(--wb-len-6);
+  border-radius: var(--dsw-radius-sm);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: var(--wb-line-16);
+}
+
+
+.countBadge[data-tone='warning'] {
+  color: var(--dsw-alias-state-warn-primary);
+  background: var(--dsw-alias-state-warn-tertiary);
+}
+
+.countBadge[data-tone='problem'] {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+}
+
 .menu {
   width: var(--wb-len-360);
   max-height: 60vh;
   overflow: auto;
-  padding: var(--wb-len-8);
+  padding: var(--wb-len-8) 0 var(--wb-len-8) var(--wb-len-8);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-len-6);
+  margin: 0 var(--wb-len-12) var(--wb-len-6) 0;
+  min-width: 0;
 }
 
 .title {
-  margin-bottom: var(--wb-len-6);
-  font-size: var(--dsw-font-xxs-12-font-size);
-  line-height: var(--wb-line-18);
-  color: var(--dsw-alias-label-secondary);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-}
-
-.group + .group {
-  margin-top: var(--wb-len-10);
-  padding-top: var(--wb-len-6);
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
-}
-
-.groupTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--wb-len-6);
-  margin-bottom: var(--wb-len-2);
-  font-size: var(--dsw-font-xxs-12-font-size);
-  line-height: var(--wb-line-18);
-  color: var(--dsw-alias-label-secondary);
-}
-
-.groupHead {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wb-len-6);
-  min-width: 0;
-}
-
-.groupOpen {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wb-len-6);
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--dsw-radius-sm);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.groupOpen:hover .groupName {
-  color: var(--dsw-alias-label-primary);
-  text-decoration: underline;
-}
-
-.groupOpen:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
-}
-
-.groupIcon {
-  display: inline-flex;
-  flex: none;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.groupName {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--wb-line-18);
+  color: var(--dsw-alias-label-secondary);
 }
 
-.groupCount {
-  flex: none;
-  margin-left: auto;
-  font-size: var(--dsw-font-xxxs-11-font-size);
-  color: var(--dsw-alias-label-tertiary);
-}
 
-.units {
+.list {
   display: flex;
   flex-direction: column;
-  margin-left: var(--wb-len-4);
-  padding-left: var(--wb-len-10);
-  border-left: 1px solid var(--dsw-alias-border-l2);
+  padding: 0 var(--wb-len-12) 0 var(--wb-len-4);
 }
 
-.unit + .unit {
-  margin-top: var(--wb-len-6);
+.seat + .seat {
+  margin-top: var(--wb-len-2);
 }
 
-.unitTitle {
-  margin-bottom: 0;
+.seat {
+  min-width: 0;
+}
+
+.chips {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--wb-len-4);
+  margin-left: auto;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wb-len-4);
+  height: var(--wb-len-22);
+  padding: 0 var(--wb-len-8);
+  border: 0;
+  border-radius: var(--wb-radius-pill);
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: var(--wb-line-16);
+  cursor: pointer;
+}
+
+.chip:hover,
+.chip:focus-visible,
+.chip[data-active] {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.chipCount {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.section + .section {
+  margin-top: 0;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-len-6);
+  padding: var(--wb-len-6) var(--wb-len-6) var(--wb-len-2);
   font-size: var(--dsw-font-xxxs-11-font-size);
   line-height: var(--wb-line-16);
   color: var(--dsw-alias-label-tertiary);
+}
+
+.sectionName {
+  flex: none;
 }

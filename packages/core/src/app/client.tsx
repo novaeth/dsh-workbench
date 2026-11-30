@@ -9,7 +9,7 @@ import type {
   SessionTarget,
   WorkspaceId,
 } from '@dsh-workbench/shared';
-import { LOCALE_NS, UNITS_SERVICE } from '@dsh-workbench/shared';
+import { LOCALE_NS, UNITS_SERVICE, longTaskStepKind } from '@dsh-workbench/shared';
 import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market-auto-check';
@@ -359,6 +359,12 @@ function mount(ctx: DshClientContext): void {
             startSession: startSessionIn,
             toggleSidebar: () => ctx.layout.toggleSidebar(),
             selectPanel: (panelId: string | null) => ctx.layout.selectPanel(panelId as MainPanelId | null),
+            openLongTaskDetail: (unit: string, id: string) => {
+              store.open({ kind: longTaskStepKind(unit, id) });
+              store.setExpanded(true);
+              seedWidthOnce();
+              ctx.layout.openRightbar(true, false);
+            },
             searchSessions,
           }),
         },

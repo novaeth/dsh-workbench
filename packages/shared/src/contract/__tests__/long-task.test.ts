@@ -10,6 +10,17 @@ import {
   longTaskProgressPercent,
   longTaskRunsOf,
   longTaskStopPress,
+  LONG_TASK_GROUP_ORDER,
+  LONG_TASK_HEADLINE_MAX,
+  LONG_TASK_INTERVENTION_HINT_MAX,
+  LONG_TASK_INTERVENTION_TITLE_MAX,
+  LONG_TASK_WHY_MAX,
+  LONG_TASK_STEP_PREFIX,
+  longTaskGroupOf,
+  longTaskStepKind,
+  longTaskStepRefOf,
+  longTaskStateTone,
+  longTaskTrailOf,
   longTaskStopStage,
   LONG_TASK_STOP_ARM_MS,
   recheckRouteOf,
@@ -58,6 +69,98 @@ describe('longTaskDot', () => {
 
   it('★ 用户按停的那一趟是灰点：不是成功、不是出错，落进 idle', () => {
     expect(longTaskDot('stopped')).toBe('idle');
+  });
+});
+
+describe('longTaskStateTone（状态词那颗标签的色档）', () => {
+  it('★ 六态六档：要人处理的最响，在跑其次，失败用错误色，完成用成功色，按停只剩灰', () => {
+    expect(longTaskStateTone('needs-human')).toBe('warning');
+    expect(longTaskStateTone('needs-login')).toBe('warning');
+    expect(longTaskStateTone('running')).toBe('info');
+    expect(longTaskStateTone('failed')).toBe('danger');
+    expect(longTaskStateTone('ok')).toBe('success');
+    expect(longTaskStateTone('stopped')).toBe('quiet');
+  });
+});
+
+describe('longTaskGroupOf（列表里的四组）', () => {
+  it('★ 六态四组：要人处理的两条同组，失败进「出问题」，成功与按停进「刚结束」', () => {
+    expect(longTaskGroupOf('needs-human')).toBe('needs');
+    expect(longTaskGroupOf('needs-login')).toBe('needs');
+    expect(longTaskGroupOf('running')).toBe('running');
+    expect(longTaskGroupOf('failed')).toBe('problem');
+    expect(longTaskGroupOf('ok')).toBe('settled');
+    expect(longTaskGroupOf('stopped')).toBe('settled');
+  });
+
+  it('★ 组顺序按紧迫度：需要你 → 进行中 → 出问题 → 刚结束', () => {
+    expect(LONG_TASK_GROUP_ORDER).toEqual(['needs', 'running', 'problem', 'settled']);
+  });
+});
+
+describe('longTaskTrailOf（右列那一个指标）', () => {
+  const NOW = Date.parse('2026-11-30T08:00:00.000Z');
+  const ago = (ms: number): string => new Date(NOW - ms).toISOString();
+
+  it('★★ 在跑：右列只放时间（已跑），进度不进右列', () => {
+    expect(longTaskTrailOf({ status: 'running', startedAt: ago(60_000) }, NOW)).toEqual({
+      kind: 'running',
+      ms: 60_000,
+    });
+    expect(longTaskTrailOf({ status: 'running', startedAt: ago(90_000) }, NOW)).toEqual({
+      kind: 'running',
+      ms: 90_000,
+    });
+  });
+
+  it('★★ 要人处理：从最近一次更新起算；`at` 缺失退回开始时间', () => {
+    expect(
+      longTaskTrailOf({ status: 'needs-human', at: ago(120_000), startedAt: ago(600_000) }, NOW),
+    ).toEqual({ kind: 'waiting', ms: 120_000 });
+    expect(longTaskTrailOf({ status: 'needs-login', startedAt: ago(30_000) }, NOW)).toEqual({
+      kind: 'waiting',
+      ms: 30_000,
+    });
+  });
+
+  it('★★ 结束的：给「多久以前」，不再给耗时', () => {
+    expect(
+      longTaskTrailOf({ status: 'failed', at: ago(5_000), startedAt: ago(600_000) }, NOW),
+    ).toEqual({ kind: 'ago', ms: 5_000 });
+    expect(longTaskTrailOf({ status: 'ok', at: ago(1) }, NOW)).toEqual({ kind: 'ago', ms: 1 });
+  });
+
+  it('★ 时间戳缺失 / 非法 / 落在未来 / 基准非法：一律留空', () => {
+    expect(longTaskTrailOf({ status: 'running' }, NOW)).toBeNull();
+    expect(longTaskTrailOf({ status: 'failed' }, NOW)).toBeNull();
+    expect(longTaskTrailOf({ status: 'failed', at: 'not-a-date' }, NOW)).toBeNull();
+    expect(longTaskTrailOf({ status: 'ok', at: new Date(NOW + 60_000).toISOString() }, NOW)).toBeNull();
+    expect(longTaskTrailOf({ status: 'ok', at: ago(1) }, Number.NaN)).toBeNull();
+  });
+});
+
+describe('longTaskStepKind / longTaskStepRefOf（右列详情那一格）', () => {
+  it('★★ 拼得回、拆得开；id 里带冒号也不丢', () => {
+    expect(longTaskStepKind('inventory', 'run-1')).toBe('long-task:inventory:run-1');
+    expect(longTaskStepRefOf('long-task:inventory:run-1')).toEqual({ unit: 'inventory', id: 'run-1' });
+    expect(longTaskStepRefOf('long-task:inventory:a:b')).toEqual({ unit: 'inventory', id: 'a:b' });
+  });
+
+  it('★ 不是长任务的 kind 一律 null', () => {
+    expect(longTaskStepRefOf('board')).toBeNull();
+    expect(longTaskStepRefOf('long-task:')).toBeNull();
+    expect(longTaskStepRefOf('long-task:inventory')).toBeNull();
+    expect(longTaskStepRefOf('long-task::run-1')).toBeNull();
+    expect(LONG_TASK_STEP_PREFIX).toBe('long-task:');
+  });
+});
+
+describe('长任务的文案上限', () => {
+  it('★ 四项上限：标题 80 / 干预标题 60 / 提示 120 / 原因 300', () => {
+    expect(LONG_TASK_HEADLINE_MAX).toBe(80);
+    expect(LONG_TASK_INTERVENTION_TITLE_MAX).toBe(60);
+    expect(LONG_TASK_INTERVENTION_HINT_MAX).toBe(120);
+    expect(LONG_TASK_WHY_MAX).toBe(300);
   });
 });
 

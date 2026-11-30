@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+
 /**
  * 一条长任务的六种态；`needs-human` 与旧的 `needs-login` 都跟 `running` 一样算还没结束，
  * `stopped` 是用户自己按停的。
@@ -24,6 +26,14 @@ export interface LongTaskLink {
 export const LONG_TASK_LINK_MAX = 3;
 
 export const LONG_TASK_HISTORY_MAX = 20;
+
+export const LONG_TASK_HEADLINE_MAX = 80;
+
+export const LONG_TASK_INTERVENTION_TITLE_MAX = 60;
+
+export const LONG_TASK_INTERVENTION_HINT_MAX = 120;
+
+export const LONG_TASK_WHY_MAX = 300;
 
 /**
  * 这一趟走到哪了：`done` 是已完成的数量，`total` 是一共多少。
@@ -244,6 +254,122 @@ export function longTaskDot(status: LongTaskStatus): 'ongoing' | 'done' | 'error
   if (status === 'failed') return 'error';
   if (status === 'running' || status === 'needs-human' || status === 'needs-login') return 'ongoing';
   return 'idle';
+}
+
+/**
+ * 把长任务态折成标签的色档：要人处理的最响，在跑其次，失败用错误色，完成用成功色，已停止只剩一档灰。
+ * @param status 长任务的六种态。
+ * @returns `Tag` 的 `tone`；`stopped` 落 `quiet`。
+ */
+export function longTaskStateTone(
+  status: LongTaskStatus,
+): 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'quiet' {
+  if (status === 'needs-human' || status === 'needs-login') return 'warning';
+  if (status === 'running') return 'info';
+  if (status === 'failed') return 'danger';
+  if (status === 'ok') return 'success';
+  return 'quiet';
+}
+
+export const LONG_TASK_STEP_PREFIX = 'long-task:';
+
+/**
+ * 右列那一格长任务详情怎么拼：`long-task:<unit>:<id>`。
+ * 前缀由工作台自己接住，不走模块的步骤认领。
+ * @param unit 单元 id。
+ * @param id 这一趟的 id。
+ * @returns 右列步骤的 `kind`。
+ */
+export function longTaskStepKind(unit: string, id: string): string {
+  return `${LONG_TASK_STEP_PREFIX}${unit}:${id}`;
+}
+
+/**
+ * 从右列步骤的 `kind` 里拆回单元与 id；不是长任务详情给 `null`。
+ * @param kind 面板步骤的 kind。
+ * @returns 拆出来的单元与 id，或 `null`。
+ */
+export function longTaskStepRefOf(
+  kind: string,
+): { readonly unit: string; readonly id: string } | null {
+  if (!kind.startsWith(LONG_TASK_STEP_PREFIX)) return null;
+  const rest = kind.slice(LONG_TASK_STEP_PREFIX.length);
+  const at = rest.indexOf(':');
+  if (at <= 0 || at === rest.length - 1) return null;
+  return { unit: rest.slice(0, at), id: rest.slice(at + 1) };
+}
+
+/**
+ * 列表里的四个组，按紧迫度从高到低：要人处理、在跑、出问题、刚结束。
+ */
+export type LongTaskGroup = 'needs' | 'running' | 'problem' | 'settled';
+
+/**
+ * 组的固定顺序；列表按它排，不按工作区。
+ */
+export const LONG_TASK_GROUP_ORDER: readonly LongTaskGroup[] = [
+  'needs',
+  'running',
+  'problem',
+  'settled',
+];
+
+/**
+ * 把六态折成列表里的组。
+ * @param status 长任务的六种态。
+ * @returns `needs`（needs-human / needs-login）、`running`、`problem`（failed）或 `settled`（ok / stopped）。
+ */
+export function longTaskGroupOf(status: LongTaskStatus): LongTaskGroup {
+  if (status === 'needs-human' || status === 'needs-login') return 'needs';
+  if (status === 'running') return 'running';
+  if (status === 'failed') return 'problem';
+  return 'settled';
+}
+
+/**
+ * 行右列那**一个**指标：百分比、已跑多久、已等多久、多久以前。
+ * 只给形状与毫秒数 —— 文案由调用点的词表出，契约层没有 `t`。
+ */
+export type LongTaskTrail =
+  | { readonly kind: 'running'; readonly ms: number }
+  | { readonly kind: 'waiting'; readonly ms: number }
+  | { readonly kind: 'ago'; readonly ms: number };
+
+function isoMs(value: string | undefined): number {
+  return value === undefined ? Number.NaN : dayjs(value).valueOf();
+}
+
+/**
+ * 算行右列该显示哪一个指标。
+ * 右列**只放时间**：在跑显示已跑，要人处理显示已等（从最近一次更新起算，缺 `at` 退回开始时间），
+ * 结束的显示多久以前。进度不进右列 —— 它靠行底那根条与 `3/7` 说。
+ * 时间戳缺失、非法或落在未来一律 `null`（右列留空，不挪标题）。
+ * @param row 这一趟的态与两个时间戳。
+ * @param now 基准时间（毫秒），由调用点注入以便纯渲染。
+ * @returns 指标；算不出给 `null`。
+ */
+export function longTaskTrailOf(
+  row: {
+    readonly status: LongTaskStatus;
+    readonly startedAt?: string | undefined;
+    readonly at?: string | undefined;
+  },
+  now: number,
+): LongTaskTrail | null {
+  if (!Number.isFinite(now)) return null;
+  const started = isoMs(row.startedAt);
+  const at = isoMs(row.at);
+  if (row.status === 'running') {
+    const ms = now - started;
+    return Number.isFinite(ms) && ms >= 0 ? { kind: 'running', ms } : null;
+  }
+  if (row.status === 'needs-human' || row.status === 'needs-login') {
+    const since = Number.isFinite(at) ? at : started;
+    const ms = now - since;
+    return Number.isFinite(ms) && ms >= 0 ? { kind: 'waiting', ms } : null;
+  }
+  const ms = now - at;
+  return Number.isFinite(ms) && ms >= 0 ? { kind: 'ago', ms } : null;
 }
 
 /**

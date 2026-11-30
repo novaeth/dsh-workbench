@@ -1,20 +1,18 @@
-import { createElement as h, useEffect, useRef, useState } from 'react';
+import { createElement as h, useCallback, useEffect, useId, useState } from 'react';
 import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import {
+  LONG_TASK_GROUP_ORDER,
   answerRouteOf,
   longTaskDot,
+  longTaskGroupOf,
   longTaskIsLive,
   pathBase,
   recheckRouteOf,
   seenRouteOf,
   stopRouteOf,
+  type LongTaskGroup,
 } from '@dsh-workbench/shared';
-import {
-  IconChecklistOutlineRegular,
-  IconFolderCloseRegular,
-  Menu,
-  StateDot,
-} from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconChecklistOutlineRegular, Menu, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import { postWrite } from '@/shared/hooks/use-host-write';
 import { useExternalActions } from '@/shared/hooks/use-external-actions';
 import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
@@ -26,6 +24,7 @@ export interface LongTaskFooterActionProps {
   readonly wide?: boolean | undefined;
   readonly t: Translate;
   readonly pickWorkspacePath?: ((path: string) => void) | undefined;
+  readonly openDetail?: ((unit: string, id: string) => void) | undefined;
 }
 
 type DoneKind = 'stop' | 'recheck' | 'answer';
@@ -47,6 +46,15 @@ const NETWORK: Readonly<Record<DoneKind, string>> = {
 
 const URL_PATTERN = /^https?:\/\//i;
 
+const ACK_DWELL_MS = 1500;
+
+const GROUP_TITLE = {
+  needs: 'longTask.group.needs',
+  running: 'longTask.group.running',
+  problem: 'longTask.group.problem',
+  settled: 'longTask.group.settled',
+} as const;
+
 function failedTextOf(failed: Failed | null, kind: DoneKind, id: string): string | null {
   return failed?.kind === kind && failed.id === id ? failed.text : null;
 }
@@ -65,6 +73,7 @@ export function LongTaskFooterAction({
   wide,
   t,
   pickWorkspacePath,
+  openDetail,
 }: LongTaskFooterActionProps) {
   const rows = useShellLongTasks();
   const openOf = (path: string): (() => void) | undefined => {
@@ -75,26 +84,89 @@ export function LongTaskFooterAction({
     };
   };
   const external = useExternalActions(() => undefined);
-  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState<LongTaskGroup | null>(null);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
-  const acked = useRef<Set<string>>(new Set());
+  const [open, setOpen] = useState(false);
+  const dominant: LongTaskGroup | null = rows.some(
+    (row) => row.status === 'needs-human' || row.status === 'needs-login',
+  )
+    ? 'needs'
+    : rows.some((row) => row.status === 'failed')
+      ? 'problem'
+      : null;
+  const badgeTone = dominant === 'problem' ? 'problem' : 'warning';
+  const [acked] = useState<Set<string>>(() => new Set());
+  const listId = useId();
+  const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
+
+  const ackOne = useCallback((row: ShellLongTaskRow): void => {
+    if (acked.has(row.id)) return;
+    acked.add(row.id);
+    void postWrite(
+      'actions',
+      seenRouteOf(row.unit),
+      { id: row.id },
+      '网络不通，标记为已查看的请求没发出去',
+    ).then((outcome) => {
+      if (!outcome.ok) acked.delete(row.id);
+    });
+  }, [acked]);
+
+  const openRowDetail = useCallback(
+    (row: ShellLongTaskRow): void => {
+      ackOne(row);
+      openDetail?.(row.unit, row.id);
+    },
+    [ackOne, openDetail],
+  );
 
   useEffect(() => {
-    if (!open) return;
+    const list = document.getElementById(listId);
+    if (!open || list === null) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setVisible((current) => {
+          let changed = false;
+          const next = new Set(current);
+          for (const entry of entries) {
+            const id = entry.target.getAttribute('data-wb-seat');
+            if (id === null) continue;
+            if (entry.isIntersecting && !next.has(id)) {
+              next.add(id);
+              changed = true;
+            } else if (!entry.isIntersecting && next.has(id)) {
+              next.delete(id);
+              changed = true;
+            }
+          }
+          return changed ? next : current;
+        });
+      },
+      { threshold: 0.5 },
+    );
+    for (const element of list.querySelectorAll('[data-wb-seat]')) observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [open, listId, rows, filter]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const timers = new Map<string, ReturnType<typeof setTimeout>>();
     for (const row of ackableLongTaskRows(rows)) {
-      if (acked.current.has(row.id)) continue;
-      acked.current.add(row.id);
-      void postWrite(
-        'actions',
-        seenRouteOf(row.unit),
-        { id: row.id },
-        '网络不通，标记为已查看的请求没发出去',
-      ).then((outcome) => {
-        if (!outcome.ok) acked.current.delete(row.id);
-      });
+      if (acked.has(row.id) || !visible.has(row.id)) continue;
+      timers.set(
+        row.id,
+        setTimeout(() => {
+          ackOne(row);
+        }, ACK_DWELL_MS),
+      );
     }
-  }, [open, rows]);
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+    };
+  }, [open, rows, visible, ackOne, acked]);
 
   if (rows.length === 0) return null;
 
@@ -111,22 +183,30 @@ export function LongTaskFooterAction({
         : states.includes('done')
           ? 'done'
           : 'idle';
-  const byWorkspace = new Map<string, Map<string, ShellLongTaskRow[]>>();
-  for (const row of rows) {
-    const units = byWorkspace.get(row.workspace) ?? new Map<string, ShellLongTaskRow[]>();
-    const list = units.get(row.unit) ?? [];
-    list.push(row);
-    units.set(row.unit, list);
-    byWorkspace.set(row.workspace, units);
-  }
-  const groups = [...byWorkspace].sort(([a], [b]) => a.localeCompare(b));
-  const orderOf = (status: ShellLongTaskRow['status']): number =>
-    status === 'needs-human' || status === 'needs-login' ? 0 : status === 'running' ? 1 : 2;
-  const orderedRows = (list: readonly ShellLongTaskRow[]): ShellLongTaskRow[] =>
-    [...list].sort((a, b) => {
-      const byStatus = orderOf(a.status) - orderOf(b.status);
-      return byStatus !== 0 ? byStatus : (b.startedAt ?? '').localeCompare(a.startedAt ?? '');
-    });
+  const grouped: Record<LongTaskGroup, ShellLongTaskRow[]> = {
+    needs: [],
+    running: [],
+    problem: [],
+    settled: [],
+  };
+  for (const row of rows) grouped[longTaskGroupOf(row.status)].push(row);
+  const byWaiting = (a: ShellLongTaskRow, b: ShellLongTaskRow): number =>
+    (a.at ?? a.startedAt ?? '').localeCompare(b.at ?? b.startedAt ?? '');
+  const byRecent = (a: ShellLongTaskRow, b: ShellLongTaskRow): number =>
+    (b.at ?? b.startedAt ?? '').localeCompare(a.at ?? a.startedAt ?? '');
+  grouped.needs.sort(byWaiting);
+  grouped.running.sort(byRecent);
+  grouped.problem.sort(byRecent);
+  grouped.settled.sort(byRecent);
+  const workspaces = new Set(rows.map((row) => row.workspace));
+  const contextOf = (row: ShellLongTaskRow): string =>
+    workspaces.size > 1 ? `${pathBase(row.workspace) || row.workspace} · ${row.unit}` : row.unit;
+  const presentGroups = LONG_TASK_GROUP_ORDER.filter((group) => grouped[group].length > 0);
+  const showChips = presentGroups.length > 1;
+  const activeFilter: LongTaskGroup | null =
+    filter !== null && grouped[filter].length > 0 ? filter : null;
+  const visibleGroups: readonly LongTaskGroup[] =
+    activeFilter === null ? LONG_TASK_GROUP_ORDER : [activeFilter];
 
   const run = async (kind: DoneKind, row: ShellLongTaskRow, body: Record<string, unknown>): Promise<void> => {
     setBusy({ kind, id: row.id });
@@ -154,7 +234,10 @@ export function LongTaskFooterAction({
       'aria-haspopup': 'menu',
       'aria-expanded': open,
       ...(wide === true ? {} : { title: t('longTask.list.title') }),
-      onClick: () => setOpen((value) => !value),
+      onClick: () => {
+        if (open) setVisible(new Set());
+        setOpen((value) => !value);
+      },
     },
     wide === true
       ? h('span', { className: styles.dot }, h(StateDot, { state: dotState }))
@@ -173,7 +256,18 @@ export function LongTaskFooterAction({
               ),
         ),
     wide === true
-      ? h('span', { className: styles.label }, t('longTask.list.entry', { n: rows.length }))
+      ? h('span', { className: styles.label }, t('longTask.list.title'))
+      : null,
+    wide === true && dominant !== null
+      ? h(
+          'span',
+          {
+            className: styles.countBadge,
+            'data-tone': badgeTone,
+            title: t('longTask.list.entry', { n: rows.length }),
+          },
+          t(GROUP_TITLE[dominant]),
+        )
       : null,
   );
 
@@ -192,9 +286,25 @@ export function LongTaskFooterAction({
   });
 
   const rowOf = (row: ShellLongTaskRow): JSX.Element =>
-    h(SchemaLongTaskView, {
-      key: row.id,
-      rows: [row],
+    h(
+      'div',
+      {
+        key: row.id,
+        className: styles.seat,
+        'data-wb-seat': row.id,
+      },
+      h(SchemaLongTaskView, {
+        rows: [row],
+        context: contextOf(row),
+        ...(openDetail === undefined ? {} : { onOpenDetail: openRowDetail }),
+      ...(pickWorkspacePath === undefined
+        ? {}
+        : {
+            contextActionLabel: t('longTask.list.openWorkspace', {
+              name: pathBase(row.workspace) || row.workspace,
+            }),
+            onContextPress: openOf(row.workspace),
+          }),
       ...wiringOf(row),
       t,
       onStop: (id: string) => {
@@ -210,70 +320,74 @@ export function LongTaskFooterAction({
       onOpenUrl: openSafe,
       onCopy: external.copy,
       copied: external.copied,
-      dense: true,
-    });
+        dense: true,
+        inlineLinks: false,
+        inlineState: false,
+      }),
+    );
 
   return h(
     Menu,
     {
       open,
-      onClose: () => setOpen(false),
+      onClose: () => {
+        setVisible(new Set());
+        setOpen(false);
+      },
       portal: true,
       autoFocus: true,
       className: wide === true ? styles.anchorWide : styles.anchor,
       listClassName: styles.menu,
       anchor: entry,
     },
-    h('div', { className: styles.title }, t('longTask.list.title')),
     h(
       'div',
-      { className: styles.list },
-      ...groups.map(([workspace, units]) =>
-        h(
-          'section',
-          { key: workspace, className: styles.group },
-          h(
+      { className: styles.header },
+      h('span', { className: styles.title }, t('longTask.list.title')),
+      showChips
+        ? h(
             'div',
-            { className: styles.groupTitle, title: workspace },
-            h(
-              openOf(workspace) === undefined ? 'span' : 'button',
-              {
-                className: openOf(workspace) === undefined ? styles.groupHead : styles.groupOpen,
-                ...(openOf(workspace) === undefined
-                  ? {}
-                  : {
-                      type: 'button',
-                      'aria-label': t('longTask.list.openWorkspace', {
-                        name: pathBase(workspace) || workspace,
-                      }),
-                      onClick: openOf(workspace),
-                    }),
-              },
-              h('span', { className: styles.groupIcon }, h(IconFolderCloseRegular, { size: 14 })),
-              h('span', { className: styles.groupName }, pathBase(workspace) || workspace),
-            ),
-            h(
-              'span',
-              { className: styles.groupCount },
-              t('longTask.list.count', {
-                n: [...units.values()].reduce((sum, list) => sum + list.length, 0),
-              }),
-            ),
-          ),
-          h(
-            'div',
-            { className: styles.units },
-            ...[...units].map(([unit, unitRows]) =>
+            { className: styles.chips, role: 'group', 'aria-label': t('longTask.list.title') },
+            ...([null, 'needs', 'running', 'problem'] as const).map((group) => {
+        const count = group === null ? rows.length : grouped[group].length;
+        if (group !== null && count === 0) return null;
+        const active = activeFilter === group;
+        return h(
+          'button',
+          {
+            key: group ?? 'all',
+            type: 'button',
+            className: styles.chip,
+            'data-active': active ? '' : undefined,
+            'aria-pressed': active,
+            onClick: () => {
+              setVisible(new Set());
+              setFilter(active ? null : group);
+            },
+          },
+                group === null ? t('longTask.list.all') : t(GROUP_TITLE[group]),
+                h('span', { className: styles.chipCount }, String(count)),
+              );
+            }),
+          )
+        : null,
+    ),
+    h(
+      'div',
+      { className: styles.list, id: listId },
+      ...visibleGroups.map((group) => {
+            const groupRows = grouped[group];
+            if (groupRows.length === 0) return null;
+            return h(
+              'section',
+              { key: group, className: styles.section, 'data-group': group },
               h(
                 'div',
-                { key: unit, className: styles.unit },
-                h('div', { className: styles.unitTitle }, unit),
-                ...orderedRows(unitRows).map((row) => rowOf(row)),
+                { className: styles.sectionTitle },
+                h('span', { className: styles.sectionName }, t(GROUP_TITLE[group])),
               ),
-            ),
-          ),
-        ),
-      ),
-    ),
+              ...groupRows.map((row) => rowOf(row)),
+            );
+        })),
   );
 }

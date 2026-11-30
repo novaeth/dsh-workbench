@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { validateWorld } from '@dsh-workbench/testkit';
 import addModuleScenes from '../scenes/add-module.json';
 import bootGateScenes from '../scenes/boot-gate.json';
+import longTaskScenes from '../scenes/long-task.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
 import marketWorkbenchScenes from '../scenes/market-workbench.json';
 import marketScenes from '../scenes/market.json';
@@ -20,6 +21,7 @@ describe('夹具场景', () => {
       ['panel-config', panelConfigScenes],
       ['add-module', addModuleScenes],
       ['boot-gate', bootGateScenes],
+      ['long-task', longTaskScenes],
     ];
     const expected: Readonly<Record<string, string>> = {
       'market-matrix': '市场状态矩阵',
@@ -29,6 +31,7 @@ describe('夹具场景', () => {
       'panel-config': '面板配置',
       'add-module': '添加模块',
       'boot-gate': '启动页',
+      'long-task': '长任务',
     };
     let total = 0;
     for (const [name, scenes] of files) {
@@ -146,6 +149,24 @@ describe('夹具场景', () => {
 
     expect(source).toContain("[id + '.title', title]");
     expect(source).not.toContain("'dsh-workbench.unit.'");
+  });
+
+  it('★ 场景组顺序包含工作台与长任务：面板不会把组丢掉', () => {
+    const source = readFileSync(new URL('../../../client.js', import.meta.url), 'utf8');
+
+    expect(source).toContain(
+      "['市场状态矩阵', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它']",
+    );
+  });
+
+  it('★★ 长任务组穷举六态：running / needs-human / needs-login / ok / failed / stopped 各有场景', () => {
+    const scenes = SCENES.filter((scene) => scene.group === '长任务');
+    expect(scenes).toHaveLength(11);
+    const statuses = new Set(scenes.flatMap((scene) => (scene.world.longTasks ?? []).map((row) => row.status)));
+    expect([...statuses].sort()).toEqual(['failed', 'needs-human', 'needs-login', 'ok', 'running', 'stopped']);
+    const ids = scenes.map((scene) => scene.id);
+    expect(ids).toContain('long-task-all');
+    expect(ids).toContain('long-task-empty');
   });
 
   it('场景 id 唯一、标签非空', () => {
