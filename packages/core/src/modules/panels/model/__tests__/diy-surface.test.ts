@@ -17,6 +17,14 @@ describe('workbench_diy_surface · 工具形状', () => {
     expect(WRITE_TOOLS).not.toContain(DIY_SURFACE_TOOL);
   });
 
+  it('★ 描述给得出「什么时候用」：写模块界面前取那件的声明与 JSDoc，配色前取令牌', () => {
+    const description = surfaceTool({} as never).description;
+
+    expect(description).toContain('JSDoc');
+    expect(description).toContain('props');
+    expect(description).toContain('令牌');
+  });
+
   it('name 支持逗号 / 空白分隔多个，一次回多段', async () => {
     const ctx = {
       get: (key: string) =>

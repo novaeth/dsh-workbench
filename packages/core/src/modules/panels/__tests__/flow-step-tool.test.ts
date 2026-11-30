@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFlowHost, README_SOURCE_FILE } from '@dsh-workbench/shared/host';
 import type { DshToolRunContext } from '@dsh-workbench/shared/host';
-import { DIY_BOARD_FLOW } from '../model/flow/definitions';
+import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW, type DiyFlow } from '../model/flow/definitions';
 import { createDiyFlowRuns } from '../model/flow/runs';
 import { registerDiyStepTool } from '../model/flow/step-tool';
 
@@ -18,10 +18,18 @@ const BASELINE = {
   data: ['库存表'],
 };
 
-function rig(moduleDirectoryOf?: (unit: string) => Promise<string | null>) {
+const TWEAK_BASELINE = {
+  baseline: true,
+  see: ['修改：卡片分成三组'],
+  do: ['没变'],
+  agent: ['没变'],
+  data: ['没变'],
+};
+
+function rig(moduleDirectoryOf?: (unit: string) => Promise<string | null>, flow: DiyFlow = DIY_BOARD_FLOW) {
   const runs = createDiyFlowRuns({
     host: createFlowHost(),
-    flow: DIY_BOARD_FLOW,
+    flow,
     onEnd: () => {},
   });
   const registered: unknown[] = [];
@@ -39,6 +47,22 @@ async function atLedger(
   runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });
   for (const value of [
     { sites: [] },
+    plan,
+    { unit: 'stock-tool' },
+    { unit: 'stock-tool', installed: true },
+    { passed: [], unverified: [] },
+  ]) {
+    runs.provide('s-1', value);
+    await tick();
+  }
+}
+
+async function atTweakLedger(
+  runs: ReturnType<typeof createDiyFlowRuns>,
+  plan: Record<string, unknown> = TWEAK_BASELINE,
+): Promise<void> {
+  runs.start('s-1', { destination: 'tweak', summary: '卡片分成三组' });
+  for (const value of [
     plan,
     { unit: 'stock-tool' },
     { unit: 'stock-tool', installed: true },
@@ -146,6 +170,39 @@ describe('流程递交工具', () => {
 
     await expect(tool.execute({ cancel: true }, exec)).rejects.toThrow(/原因/);
     expect(runs.stepOf('s-1')?.id).toBe('probe');
+  });
+});
+
+describe('改模块：按变化验收，不拿变更条目去比模块说明', () => {
+  it('★★ 方案写「修改：… / 没变」，ledger 放行；模块说明保持正文', async () => {
+    const dir = temporaryDirectory();
+    try {
+      writeReadme(dir, { see: ['卡片分成三组'], do: ['刷新'], agent: ['读取库存'], data: ['库存表'] });
+      const { runs, tool } = rig(async () => dir, DIY_TWEAK_FLOW);
+      await atTweakLedger(runs);
+
+      const out = (await tool.execute({ design: 'design.json' }, exec)) as { done: boolean; text: string };
+
+      expect(out.done).toBe(true);
+      expect(out.text).toContain('按变化验收');
+      expect(out.text).not.toContain('把模块说明改成与已批准的方案一致');
+      expect(readFileSync(join(dir, README_SOURCE_FILE), 'utf8')).not.toContain('修改：');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('★ 改模块也不放过空说明：某段为空照样拦住', async () => {
+    const dir = temporaryDirectory();
+    try {
+      writeReadme(dir, { see: [], do: ['刷新'], agent: ['读取库存'], data: ['库存表'] });
+      const { runs, tool } = rig(async () => dir, DIY_TWEAK_FLOW);
+      await atTweakLedger(runs);
+
+      await expect(tool.execute({ design: 'design.json' }, exec)).rejects.toThrow(/「你会看到什么」读不到或为空/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

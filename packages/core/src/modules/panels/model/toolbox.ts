@@ -57,7 +57,7 @@ function unitHint(description: string | undefined, tools: readonly { readonly na
 
 const SHELL_PACK_ROWS: readonly [ShellPackId, string, string, string, readonly string[]][] = [
   ['manage', '工作台管理', 'workbench admin', '面板 · 安装 / 卸载 / 更新模块 · 模块市场 · 长任务', MANAGE_TOOLS],
-  ['diy-flow', 'DIY 流程', 'DIY flow', '工坊流程 · 状态 / 计划 / 步骤 / 面板 / 查看已安装模块', DIY_FLOW_TOOLS],
+  ['diy-flow', 'DIY 流程', 'DIY flow', '工坊流程 · 状态 / 计划 / 步骤 / 面板 / 查询面 / 查看已安装模块', DIY_FLOW_TOOLS],
   ['diy-probe', 'DIY 数据源', 'DIY probe', '数据源 · 站点表 / 接口 / 请求配方', DIY_PROBE_TOOLS],
 ];
 
