@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { emptyWorld, projectRoute } from '../index';
-import { CHANGES_ROUTE, READ_ROUTES } from '../project/routes';
+import { CHANGES_ROUTE, LONG_TASKS_ROUTE, READ_ROUTES } from '../project/routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GOLDENS = join(HERE, '..', '..', 'goldens');
@@ -19,7 +19,7 @@ const PARITY_ROUTES = [
   'panels/plugins',
 ] as const;
 
-const RUNTIME_ROUTES = [CHANGES_ROUTE, 'health', 'preflight'] as const;
+const RUNTIME_ROUTES = [CHANGES_ROUTE, 'health', 'preflight', LONG_TASKS_ROUTE] as const;
 
 const GOLDEN_CASES = ['empty', 'installed', 'manifests-failed'] as const;
 

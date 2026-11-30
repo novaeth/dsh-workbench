@@ -8,7 +8,13 @@ import type {
   ShellLongTaskRow,
   Translate,
 } from '@dsh-workbench/shared';
-import { LONG_TASK_LINK_MAX, LongTaskRow, longTaskIsLive } from '@dsh-workbench/shared';
+import {
+  LONG_TASK_LINK_MAX,
+  LongTaskRow,
+  longTaskIsLive,
+  longTaskTrailOf,
+  type LongTaskTrail,
+} from '@dsh-workbench/shared';
 
 const URL_PATTERN = /^https?:\/\//i;
 
@@ -21,7 +27,7 @@ const STATE_KEYS: Readonly<Record<LongTaskStatus, string>> = {
   failed: 'longTask.state.failed',
 };
 
-function durationText(t: Translate, ms: number): string {
+function fullDurationText(t: Translate, ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
@@ -51,15 +57,41 @@ function linksOf(
   return links.length === 0 ? undefined : links.slice(0, LONG_TASK_LINK_MAX);
 }
 
-function metaOf(row: ShellLongTaskRow, t: Translate, now: number): string {
-  const state = t(STATE_KEYS[row.status]);
+function elapsedOf(row: ShellLongTaskRow, now: number): number | null {
   const started = row.startedAt === undefined ? Number.NaN : dayjs(row.startedAt).valueOf();
   const ended = longTaskIsLive(row.status) ? now : dayjs(row.at).valueOf();
-  const elapsed =
-    Number.isFinite(started) && Number.isFinite(ended) && ended >= started
-      ? ended - started
-      : null;
-  return elapsed === null ? state : `${state} · ${durationText(t, elapsed)}`;
+  return Number.isFinite(started) && Number.isFinite(ended) && ended >= started
+    ? ended - started
+    : null;
+}
+
+function compactDuration(t: Translate, ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  if (total < 60) return t('longTask.duration.justNow');
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return t('longTask.duration.minutes', { m: minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    const rest = minutes % 60;
+    return rest === 0
+      ? t('longTask.duration.hours', { h: hours })
+      : t('longTask.duration.hoursMinutes', { h: hours, m: rest });
+  }
+  const days = Math.floor(hours / 24);
+  const restHours = hours % 24;
+  return restHours === 0
+    ? t('longTask.duration.days', { d: days })
+    : t('longTask.duration.daysHours', { d: days, h: restHours });
+}
+
+function trailText(t: Translate, trail: LongTaskTrail | null): string {
+  if (trail === null) return '';
+  const compact = compactDuration(t, trail.ms);
+  if (trail.kind === 'running') return t('longTask.time.running', { d: compact });
+  if (trail.kind === 'waiting') return t('longTask.time.waiting', { d: compact });
+  return trail.ms < 60_000
+    ? t('longTask.duration.justNow')
+    : t('longTask.time.ended', { d: compact });
 }
 
 export interface SchemaLongTaskViewProps {
@@ -80,6 +112,15 @@ export interface SchemaLongTaskViewProps {
   readonly onCopy: (text: string) => void;
   readonly copied?: string | null | undefined;
   readonly dense?: boolean | undefined;
+  readonly context?: string | undefined;
+  readonly contextActionLabel?: string | undefined;
+  readonly onContextPress?: (() => void) | undefined;
+  readonly onOpenDetail?: ((row: ShellLongTaskRow) => void) | undefined;
+  readonly inlineLinks?: boolean | undefined;
+  readonly inlineState?: boolean | undefined;
+  readonly variant?: 'rows' | 'detail' | undefined;
+  readonly onBack?: (() => void) | undefined;
+  readonly backLabel?: string | undefined;
 }
 
 function interventionOf(
@@ -146,16 +187,15 @@ function interventionOf(
   };
 }
 
-export function SchemaLongTaskView({
-  rows,
-  overrides,
+export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
+  const { overrides, rows = [] } = props;
+  const {
   stopping,
   stopFailed,
   rechecking,
   recheckFailed,
   answering,
   answerFailed,
-  t,
   onStop,
   onRecheck,
   onAnswer,
@@ -164,7 +204,17 @@ export function SchemaLongTaskView({
   onCopy,
   copied,
   dense,
-}: SchemaLongTaskViewProps) {
+  context,
+  contextActionLabel,
+  onContextPress,
+  onOpenDetail,
+  inlineLinks,
+  inlineState,
+  variant,
+  onBack,
+  backLabel,
+  t,
+  } = props;
   const byId =
     overrides === undefined ? undefined : new Map(overrides.map((override) => [override.id, override]));
   const shown = byId === undefined ? rows : rows.filter((row) => byId.has(row.id));
@@ -177,7 +227,9 @@ export function SchemaLongTaskView({
     ...shown.map((row) => {
       const override = byId?.get(row.id);
       const stepText = row.step ?? '';
-      const headline = override?.headline ?? row.headline ?? (stepText === '' ? row.target : stepText);
+      const headline = [override?.headline, row.headline, row.target, stepText].find(
+        (one) => one !== undefined && one.trim() !== '',
+      ) ?? row.target;
       const loginUrl = row.loginUrl;
       const login =
         row.status === 'needs-login' && loginUrl !== undefined
@@ -220,28 +272,61 @@ export function SchemaLongTaskView({
       const pending = (row.plan ?? [])
         .filter((step) => !seenSteps.has(step.id))
         .map((step) => step.title ?? step.id);
-      const progressText =
-        row.progress === undefined
-          ? ''
-          : t('longTask.progress.text', { done: row.progress.done, total: row.progress.total });
-      const meta =
-        dense === true && progressText !== '' ? `${metaOf(row, t, now)} · ${progressText}` : metaOf(row, t, now);
+      const bareNeed =
+        intervention !== undefined &&
+        (intervention.actions ?? []).length === 0 &&
+        (intervention.fields ?? []).length === 0;
+      const inlineIntervention =
+        intervention === undefined || bareNeed || onOpenDetail !== undefined
+          ? undefined
+          : intervention;
+      const needAction =
+        onOpenDetail === undefined || intervention === undefined
+          ? undefined
+          : {
+              label: t('longTask.act.open'),
+              onPress: () => onOpenDetail(row),
+            };
+      const elapsed = elapsedOf(row, now);
+      const durationText = trailText(t, longTaskTrailOf(row, now));
+      const durationTitle = elapsed === null ? undefined : fullDurationText(t, elapsed);
+      const stateLabel = t(STATE_KEYS[row.status]);
       return h(LongTaskRow, {
         key: row.id,
         status: row.status,
         headline,
+        ...(context === undefined ? {} : { context }),
+        ...(contextActionLabel === undefined ? {} : { contextActionLabel }),
+        ...(onContextPress === undefined ? {} : { onContextPress }),
+        ...(variant === 'detail' ? { layout: 'detail' as const } : {}),
+        ...(onBack === undefined ? {} : { onBack }),
+        ...(backLabel === undefined ? {} : { backLabel }),
+        ...(variant === 'detail'
+          ? {
+              detailTitles: {
+                intervention: t('longTask.detail.intervention'),
+                problem: t('longTask.detail.problem'),
+                links: t('longTask.detail.links'),
+              },
+            }
+          : {}),
         ...(step === undefined || step === '' ? {} : { step }),
-        meta,
+        ...(stateLabel === '' || inlineState === false ? {} : { stateLabel }),
+        ...(needAction === undefined ? {} : { action: needAction }),
+        ...(durationText === '' ? {} : { durationText }),
+        ...(durationTitle === undefined ? {} : { durationTitle }),
         ...(dot === undefined ? {} : { dot }),
         dotLabel: t(STATE_KEYS[row.status]),
         attemptLabel: (attempt: number) => t('longTask.attempt', { attempt }),
         ...(row.status === 'failed' && row.why !== undefined ? { problem: row.why } : {}),
-        ...(links === undefined ? {} : { links }),
+        ...(links === undefined || (inlineLinks === false && variant !== 'detail') ? {} : { links }),
         stepsTitle: t('longTask.steps'),
         ...(row.steps === undefined ? {} : { steps: row.steps }),
         ...(row.history === undefined ? {} : { history: row.history }),
         ...(login === undefined ? {} : { login }),
-        ...(intervention === undefined ? {} : { intervention }),
+        ...(bareNeed && onOpenDetail === undefined ? { hint: intervention?.title ?? '' } : {}),
+        ...(inlineIntervention === undefined ? {} : { intervention: inlineIntervention }),
+        ...(onOpenDetail === undefined ? {} : { onOpenDetail: () => onOpenDetail(row) }),
         ...(stop === undefined ? {} : { stop }),
         ...(row.progress === undefined ? {} : { progress: row.progress }),
         ...(pending.length === 0 ? {} : { pending }),

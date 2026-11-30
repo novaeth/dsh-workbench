@@ -1,4 +1,4 @@
-import type { CapabilityPayload } from '@dsh-workbench/shared';
+import type { CapabilityPayload, ShellLongTasksPayload } from '@dsh-workbench/shared';
 import type {
   ModuleVersion,
   ModuleVersionsPayload,
@@ -35,6 +35,7 @@ import {
   CAPABILITY_ROUTE,
   HEALTH_ROUTE,
   INSTALLED_PLUGINS_ROUTE,
+  LONG_TASKS_ROUTE,
   MARKET_INSTALLED_ROUTE,
   MODULE_VERSIONS_ROUTE,
   PANELS_ROUTE,
@@ -233,6 +234,10 @@ export function installedPluginsOf(world: World): {
   return { ok: true, plugins: world.machine.plugins };
 }
 
+export function longTasksOf(world: World): ShellLongTasksPayload & { readonly ok: true } {
+  return { ok: true, runs: world.longTasks ?? [] };
+}
+
 export function preflightOf(world: World): PreflightSnapshot {
   return world.machine.preflight;
 }
@@ -262,6 +267,7 @@ export function projectRoute(
   if (route === MODULE_VERSIONS_ROUTE) return moduleVersionsOf(world);
   if (route === MARKET_INSTALLED_ROUTE) return marketInstalledOf(world);
   if (route === INSTALLED_PLUGINS_ROUTE) return installedPluginsOf(world);
+  if (route === LONG_TASKS_ROUTE) return longTasksOf(world);
   if (route === PREFLIGHT_ROUTE) return { ok: true, ...preflightOf(world) };
   if (route === HEALTH_ROUTE) {
     return { ok: true, capabilities: { console: true, pluginMarket: true, browserBridge: true } };

@@ -1,3 +1,4 @@
+import { longTaskProgressIsValid } from '@dsh-workbench/shared/contract/long-task';
 import type { Provenance, ValidationResult, World, WorldProblem } from './types';
 
 type ProvenanceProblem = readonly [code: string, message: string];
@@ -90,6 +91,32 @@ export function validateWorld(input: World): ValidationResult {
           '面板配置引用了没装的模块（如确实是待装/待摘，写进 pendingUnits / withdrawnUnits）',
         );
       }
+    }
+  }
+
+  const longTaskIds = new Set<string>();
+  for (const row of input.longTasks ?? []) {
+    const at = `longTasks.${row.unit}/${row.id}`;
+    if (row.unit === '') add('long-task', 'longTasks', '长任务缺 unit');
+    if (row.id === '') add('long-task', at, '长任务缺 id');
+    if (longTaskIds.has(at)) add('duplicate', at, '同一个单元的长任务 id 出现两次');
+    longTaskIds.add(at);
+    if (row.workspace === '') add('long-task', at, '长任务缺 workspace');
+    if (!['running', 'needs-human', 'needs-login', 'stopped', 'ok', 'failed'].includes(row.status)) {
+      add('long-task', at, `不认识的长任务状态：${row.status}`);
+    }
+    if (row.progress !== undefined && !longTaskProgressIsValid(row.progress)) {
+      add('long-task', `${at}.progress`, '进度不合法（total > 0 且 0 ≤ done ≤ total）');
+    }
+    for (const link of row.links ?? []) {
+      if (!/^https?:\/\//i.test(link.href)) add('long-task', `${at}.links`, `链接只认 http(s)：${link.href}`);
+      if (link.text === '') add('long-task', `${at}.links`, '链接缺文案');
+    }
+    const planIds = new Set<string>();
+    for (const step of row.plan ?? []) {
+      if (step.id === '') add('long-task', `${at}.plan`, '计划步骤缺 id');
+      if (planIds.has(step.id)) add('duplicate', `${at}.plan.${step.id}`, '计划步骤 id 重复');
+      planIds.add(step.id);
     }
   }
 

@@ -6,6 +6,7 @@ import {
   installedPlugin,
   marketInstalledOf,
   marketSource,
+  longTasksOf,
   moduleVersionsOf,
   panelsOf,
   panelPlugin,
@@ -88,6 +89,21 @@ describe('World 到契约 payload 的投影', () => {
     });
     expect(payload.modules).toHaveLength(1);
     expect(payload.ok).toBe(true);
+  });
+
+  it('long-tasks：世界里的行原样给读口，没配就是空', () => {
+    const built = world({
+      longTasks: [
+        { unit: 'fixture-long', id: 'run-1', workspace: '/repo', target: 'release', status: 'running' },
+      ],
+    });
+
+    expect(longTasksOf(built)).toEqual({
+      ok: true,
+      runs: [{ unit: 'fixture-long', id: 'run-1', workspace: '/repo', target: 'release', status: 'running' }],
+    });
+    expect(projectRoute(built, 'long-tasks')).toEqual(longTasksOf(built));
+    expect(longTasksOf(world())).toEqual({ ok: true, runs: [] });
   });
 
   it('按路由投影：未知路由返回 undefined，不猜', () => {

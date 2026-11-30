@@ -45,6 +45,7 @@ export interface SidebarActions {
   startSession: (workspaceId: string) => void;
   toggleSidebar: () => void;
   selectPanel: (panelId: string | null) => void;
+  openLongTaskDetail?: ((unit: string, id: string) => void) | undefined;
   openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint) => void;
 }
 
@@ -117,7 +118,6 @@ export function Sidebar(props: SidebarProps) {
     archived,
     storedId,
     panelActive: activePanelId !== null,
-    longTasks,
   });
 
   const search = useSidebarSearch(props.openSession);
@@ -228,6 +228,9 @@ export function Sidebar(props: SidebarProps) {
             wide,
             t,
             pickWorkspacePath: (path) => openWorkspaceByPath(items, path, pickProject),
+            ...(props.openLongTaskDetail === undefined
+              ? {}
+              : { openDetail: props.openLongTaskDetail }),
           })}
           {renderSlot('sidebar.footer.action', { wide })}
         </div>

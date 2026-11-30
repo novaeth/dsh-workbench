@@ -459,15 +459,6 @@ describe('attentionLabel 与 attentionWordLabel', () => {
     expect(attentionLabel({ severity: 'done', count: 3 }, t)).toBe('project.attention.done.other:3');
   });
 
-  it('★ 这一档说的是长任务时换那一句（没有会话在跑，就不能说「N 个会话在跑」）', () => {
-    expect(attentionLabel({ severity: 'ongoing', count: 1, longTask: true }, t)).toBe(
-      'project.attention.longTask.one:1',
-    );
-    expect(attentionLabel({ severity: 'ongoing', count: 2, longTask: true }, t)).toBe(
-      'project.attention.longTask.other:2',
-    );
-  });
-
   it('★ 短词：标签上就那三个字（触发器只打 warning / done 两档）', () => {
     expect(attentionWordLabel({ severity: 'warning', count: 1 }, t)).toBe('project.attention.state.warning');
     expect(attentionWordLabel({ severity: 'ongoing', count: 2 }, t)).toBe('project.attention.state.running');
