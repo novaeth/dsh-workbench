@@ -39,6 +39,17 @@ export async function apply(ctx: DshHostContext): Promise<void> {
       registerRoute('changes', async (req, res) => {
         await host.handle('changes', req, res);
       });
+      const units = new Set((host.world().longTasks ?? []).map((row) => row.unit));
+      for (const unit of units) {
+        registerRoute(`${unit}/runs`, async (req, res) => {
+          await host.handle(`${unit}/runs`, req, res);
+        });
+        for (const tail of ['stop', 'recheck', 'answer', 'seen'] as const) {
+          registerAt(pathOf(`${unit}/runs/${tail}`), async (req, res) => {
+            await host.handleWrite(`${unit}/runs/${tail}`, req, res);
+          });
+        }
+      }
       try {
         registerAt(EVENTS_PATH, (req, res) => {
           host.events(req, res);

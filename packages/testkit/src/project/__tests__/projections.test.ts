@@ -6,6 +6,7 @@ import {
   installedPlugin,
   marketInstalledOf,
   marketSource,
+  longTaskRunsOf,
   longTasksOf,
   moduleVersionsOf,
   panelsOf,
@@ -13,6 +14,7 @@ import {
   panelUnit,
   projectRoute,
   unitManifestsOf,
+  unitOfRunsRoute,
   validateWorld,
   workspacePanel,
   world,
@@ -104,6 +106,11 @@ describe('World 到契约 payload 的投影', () => {
     });
     expect(projectRoute(built, 'long-tasks')).toEqual(longTasksOf(built));
     expect(longTasksOf(world())).toEqual({ ok: true, runs: [] });
+    expect(unitOfRunsRoute('fixture-long/runs')).toBe('fixture-long');
+    expect(unitOfRunsRoute('long-tasks')).toBeNull();
+    expect(longTaskRunsOf(built, 'fixture-long')).toEqual({ ok: true, runs: built.longTasks });
+    expect(longTaskRunsOf(built, 'fixture-web')).toEqual({ ok: true, runs: [] });
+    expect(projectRoute(built, 'fixture-long/runs')).toEqual(longTaskRunsOf(built, 'fixture-long'));
   });
 
   it('按路由投影：未知路由返回 undefined，不猜', () => {

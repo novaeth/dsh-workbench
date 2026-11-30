@@ -29,6 +29,26 @@ describe('shellLongTaskRows：左栏那颗 loading 点读的那份清单', () =>
     expect(rows[1]?.session).toBeUndefined();
   });
 
+  it('★★ 同一个任务跑过多趟只留一行：活的那趟优先，否则留最新的一趟', async () => {
+    let clock = '2026-10-21T02:00:00.000Z';
+    const runs = createLongTaskRegistry<LongTaskBase>({
+      now: () => clock,
+      recentMs: 600_000,
+      run: async () => 'ok',
+      view: (snapshot) => ({ target: snapshot.target }),
+    });
+
+    const first = runs.start({ workspace: '/w/a', target: 'env-prod' });
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    clock = '2026-10-21T02:05:00.000Z';
+    const second = runs.start({ workspace: '/w/a', target: 'env-prod' });
+
+    const rows = shellLongTaskRows(new Map([['inventory', runs]]));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: 'running', id: second.id });
+    expect(rows[0]?.id).not.toBe(first.id);
+  });
+
   it('★ 登录那一步的 loginUrl / step / why 跟着行走，外壳才画得出「去登录」', async () => {
     const runs = createLongTaskRegistry<LongTaskBase>({
       run: async ({ onStep, signal }) => {

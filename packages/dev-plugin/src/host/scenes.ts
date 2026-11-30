@@ -104,8 +104,8 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
     ...(item.selfUpdate === undefined ? {} : { selfUpdate: item.selfUpdate }),
     workspaces: [
       {
-        id: 'legacy',
-        path: '/repo',
+        id: 'demo',
+        path: '/workspace/dsh-workbench',
         units: item.panels.units.map((row) => ({ unit: row.id, shown: row.shown, source: row.source, ...(row.order === undefined ? {} : { order: row.order }), ...(row.hasCard === undefined ? {} : { hasCard: row.hasCard }) })),
         plugins: item.panels.plugins.map((row) => ({ pkg: row.pkg, ...(row.title === undefined ? {} : { title: row.title }), shown: row.shown, source: row.source })),
         defaults: item.panels.defaults,
