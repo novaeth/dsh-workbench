@@ -169,6 +169,21 @@ describe('夹具场景', () => {
     expect(ids).toContain('long-task-empty');
   });
 
+  it('★★ 长任务场景的看板单元都在夹具客户端注册过：缺卡片时看板只剩空态', () => {
+    const source = readFileSync(new URL('../../../client.js', import.meta.url), 'utf8');
+    const opened = source.indexOf('var SAMPLE = [');
+    const sample = source.slice(opened, source.indexOf('];', opened));
+    const registered = new Set(Array.from(sample.matchAll(/\['([^']+)'/g), (matched) => matched[1]));
+    const units = SCENES.filter((scene) => scene.group === '长任务').flatMap((scene) =>
+      scene.world.workspaces.flatMap((workspace) => workspace.units.map((unit) => unit.unit)),
+    );
+
+    expect(opened).toBeGreaterThan(-1);
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) expect(registered.has(unit), unit).toBe(true);
+    expect(source).toContain('components.LongTaskSection');
+  });
+
   it('场景 id 唯一、标签非空', () => {
     const ids = new Set<string>();
     for (const scene of SCENES) {
