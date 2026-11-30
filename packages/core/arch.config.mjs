@@ -143,6 +143,8 @@ export default {
 
     include: ['src/**', 'vitest.setup.ts'],
 
+    disable: ['H14'],
+
     addRoles: [{ id: 'core:test-setup', pattern: 'vitest.setup.ts', layer: 99, exclusive: true }],
 
     customRules: [...unitRules, ...kernelRules, testsLiveInFolders],

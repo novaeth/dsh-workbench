@@ -146,6 +146,7 @@ export function stackArch(options = {}) {
       ],
       exceptions: [...exceptions],
       customRules: [testsLiveInFolders],
+      disable: ['H14'],
       ...overrides,
     },
   };

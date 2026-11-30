@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@arch-guard/core':
-        specifier: ^0.12.0
-        version: 0.12.0(typescript@5.9.3)
+        specifier: ^0.13.2
+        version: 0.13.2(typescript@5.9.3)
       '@commitlint/cli':
         specifier: ^21.2.4
         version: 21.2.4(conventional-commits-parser@7.1.3)(typescript@5.9.3)
@@ -263,8 +263,8 @@ importers:
         version: 2.9.1
     devDependencies:
       '@arch-guard/core':
-        specifier: ^0.12.0
-        version: 0.12.0(typescript@5.9.3)
+        specifier: ^0.13.2
+        version: 0.13.2(typescript@5.9.3)
       '@deepseek-ai/dsh-client-ui-primitives':
         specifier: 0.2.2-rc.2
         version: 0.2.2-rc.2(@deepseek-ai/cordis@4.1.0)
@@ -393,8 +393,8 @@ importers:
   packages/module-tools:
     dependencies:
       '@arch-guard/core':
-        specifier: ^0.12.0
-        version: 0.12.0(typescript@5.9.3)
+        specifier: ^0.13.2
+        version: 0.13.2(typescript@5.9.3)
       '@dsh-workbench/shared':
         specifier: workspace:*
         version: link:../shared
@@ -473,8 +473,8 @@ importers:
         version: 2.9.1
     devDependencies:
       '@arch-guard/core':
-        specifier: ^0.12.0
-        version: 0.12.0(typescript@5.9.3)
+        specifier: ^0.13.2
+        version: 0.13.2(typescript@5.9.3)
       '@deepseek-ai/dsh-agent':
         specifier: ^0.2.2-rc.2
         version: 0.2.2-rc.2(f47dad52125409688a1be5d1e9f1f24a)
@@ -650,8 +650,8 @@ importers:
 
 packages:
 
-  '@arch-guard/core@0.12.0':
-    resolution: {integrity: sha512-5pjDETqqjH8p5hU8bp6AJs5bzhLlgdf4MT9TV+4QfVfuOpSAdJ9hNpu3nL0IpCATgs0H5wuf1F1HG7IfkCSOVA==}
+  '@arch-guard/core@0.13.2':
+    resolution: {integrity: sha512-YKUG9c+ZdyaLDGpc0h8GKD4qQEOXB7TurV7AH7lOuZRys5Yd2EOClCNdTjjXhC1vSg5AUicQh6ZO9zzRXhtbOg==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -6612,7 +6612,7 @@ packages:
 
 snapshots:
 
-  '@arch-guard/core@0.12.0(typescript@5.9.3)':
+  '@arch-guard/core@0.13.2(typescript@5.9.3)':
     dependencies:
       commander: 15.0.0
       culori: 4.0.2
