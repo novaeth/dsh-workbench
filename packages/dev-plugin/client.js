@@ -8,6 +8,7 @@ window.__ModuleLoader__.load({
     var ui = require('@deepseek-ai/dsh-client-ui-primitives');
 
     var SAMPLE = [
+      ['fixture', '夹具模块'],
       ['fixture-argocd', 'argocd'],
       ['fixture-cmdb', 'cmdb'],
       ['fixture-demo', '演示看板'],
@@ -55,6 +56,27 @@ window.__ModuleLoader__.load({
       };
     }
 
+    function longTaskCardOf(id) {
+      return function (props) {
+        var kit = loadCardKit();
+        var components = kit === null ? undefined : kit.components;
+        var workspace =
+          props.world !== undefined && props.world.current !== undefined && props.world.current.workspace !== undefined
+            ? props.world.current.workspace.path
+            : null;
+        var section =
+          components === undefined || components.LongTaskSection === undefined
+            ? React.createElement('p', { style: { margin: 0, opacity: 0.7 } }, props.t(id + '.title'))
+            : React.createElement(components.LongTaskSection, { unit: id, workspace: workspace, t: props.t });
+        if (components === undefined || components.Card === undefined) return section;
+        return React.createElement(
+          components.Card,
+          { t: props.t, title: props.t(id + '.title'), refreshing: false, onRefresh: props.onRefresh },
+          section,
+        );
+      };
+    }
+
     function faceOf(id, title) {
       var face = {
         unit: id,
@@ -65,7 +87,9 @@ window.__ModuleLoader__.load({
               ? function () {
                   throw new Error('夹具：这张卡片故意渲染失败（看一张卡片崩溃不带走面板）');
                 }
-              : cardOf(id, title, id === 'fixture-board'),
+              : id === 'fixture'
+                ? longTaskCardOf(id)
+                : cardOf(id, title, id === 'fixture-board'),
         messages: {
           zh: Object.fromEntries([[id + '.title', title], [id + '.detail', '看板详情']]),
           en: Object.fromEntries([[id + '.title', title], [id + '.detail', 'Board detail']]),
