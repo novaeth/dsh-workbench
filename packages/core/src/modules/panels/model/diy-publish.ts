@@ -205,7 +205,7 @@ export function registerPublishTool(
         unit: { type: 'string', description: '模块标识（workbench_diy_status 会给出）。' },
         changelogNote: {
           type: 'string',
-          description: '这一版改了什么，一行一条；缺更新日志时必填（会先建文件）。',
+          description: '当前版本改了什么，一行一条；缺更新日志时必填（会先建文件）。',
         },
         changelogType: {
           type: 'string',

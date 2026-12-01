@@ -60,7 +60,7 @@ export function opencliHandshakeNote(report: OpencliVersionReport):
   | undefined {
   if (report.peerProblems.length > 0) {
     return {
-      zh: `${pluginRangesOf(report)}只适配别的运行时版本，本版是 ${report.pin} —— 插件更新后再试`,
+      zh: `${pluginRangesOf(report)}只适配别的运行时版本，当前版本是 ${report.pin} —— 插件更新后再试`,
       en: `${pluginRangesOf(report)} only accept another runtime version; this build is ${report.pin} — try again after those plugins update`,
     };
   }
@@ -99,10 +99,10 @@ function pluginRangesOf(report: OpencliVersionReport): string {
 
 export function opencliHandshakeText(report: OpencliVersionReport): string {
   if (report.peerProblems.length > 0) {
-    return `${pluginRangesOf(report)}不认本版的 ${report.pin}`;
+    return `${pluginRangesOf(report)}不认当前版本的 ${report.pin}`;
   }
   if (!report.compatible) {
-    return `通道插件只接受 ${report.peer}，本版固定 ${report.pin}`;
+    return `通道插件只接受 ${report.peer}，当前版本固定 ${report.pin}`;
   }
   if (report.cli === undefined) return `隔离运行时里还没有 ${report.pin}`;
   if (checkVersionRange(report.range, report.cli) === 'unsatisfied') return `已装 ${report.cli}，这段认 ${report.range}`;

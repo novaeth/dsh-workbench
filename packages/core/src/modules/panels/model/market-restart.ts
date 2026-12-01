@@ -7,7 +7,7 @@ export function restartLogLine(change: BundleChange | null | undefined): string 
   }
   const why = change.restartReason ?? '未提供';
   return (
-    `[dsh-workbench] ${change.target} 已安装，但这一版要${hostSurface().restartHint} 才生效` +
+    `[dsh-workbench] ${change.target} 已安装，但要${hostSurface().restartHint} 才生效` +
     `（dsh 返回的理由：${why}）`
   );
 }

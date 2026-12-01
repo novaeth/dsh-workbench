@@ -99,7 +99,7 @@ const CHANGELOG_HELP = `
   changelog check [版本] [--json]
 
 版本省略时使用 package.json 中的 version。发布时该版本必须有记录：
-release --changelog-note "这一版改了什么"（文件不存在时会先创建）。`;
+release --changelog-note "当前版本改了什么"（文件不存在时会先创建）。`;
 
 const COMMANDS = {
   build: '生成 dist/host.js（单文件 ESM）与 client.js（带加载器包装）；--watch 常驻，修改 src/** 后自动重建并推送到运行中的工作台',
