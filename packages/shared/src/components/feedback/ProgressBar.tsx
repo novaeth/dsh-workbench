@@ -3,7 +3,7 @@ import {
   longTaskProgressIsValid,
   longTaskProgressPercent,
   type LongTaskProgress,
-} from '../../contract/long-task.js';
+} from '../../contract/long-task/tree.js';
 import './ProgressBar.css';
 
 /**

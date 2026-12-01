@@ -74,18 +74,20 @@ describe('createFlowTask：流程 + 长任务 + 工具的三件套', () => {
     const seen: Array<{ done: number; total: number }> = [];
     task.runs.onChange((change) => {
       const progress = change.snapshot.progress;
-      if (change.kind === 'progress' && progress !== undefined) {
-        seen.push({ done: progress.done, total: progress.total });
-      }
+      seen.push({ done: progress.done, total: progress.total });
     });
 
     const started = task.start({ workspace: '/w/a' });
     await tick();
+    const snapshot = task.runs.snapshot(started.id);
 
-    expect(started.progress).toEqual({ done: 0, total: 3 });
-    expect(task.runs.snapshot(started.id)?.plan?.map((one) => one.id)).toEqual(['one', 'skip', 'two']);
-    expect(seen.some((one) => one.done === 1)).toBe(true);
-    expect(task.runs.snapshot(started.id)).toMatchObject({ status: 'ok', progress: { done: 3, total: 3 } });
+    expect(snapshot?.stages[0]?.children.map((one) => one.id)).toEqual([
+      'flow.one',
+      'flow.skip',
+      'flow.two',
+    ]);
+    expect(seen.some((one) => one.done > 0)).toBe(true);
+    expect(snapshot).toMatchObject({ status: 'ok', progress: { done: 3, total: 3 } });
     longTasks.dispose();
   });
 

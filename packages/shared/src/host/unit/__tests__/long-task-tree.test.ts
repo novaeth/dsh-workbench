@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../../contract/long-task-tree.js';
+import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../../contract/long-task/tree.js';
 import { createLongTaskTreeRegistry } from '../long-task-tree.js';
 
 const flush = async (): Promise<void> => {

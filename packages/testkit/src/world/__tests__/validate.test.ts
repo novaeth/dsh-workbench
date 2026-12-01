@@ -110,20 +110,33 @@ describe('世界不变量', () => {
       target: '',
       status: 'nope',
     } as unknown as NonNullable<World['longTasks']>[number];
+    const broken = {
+      unit: 'u',
+      id: 'r',
+      workspace: '/repo',
+      target: 't',
+      status: 'running',
+      progress: { done: 9, total: 7 },
+      seen: false,
+      stoppable: false,
+      startedAt: '2026-11-30T04:00:00.000Z',
+      at: '2026-11-30T04:00:00.000Z',
+      snapshot: {
+        id: 'r',
+        key: 'fixture',
+        workspace: '/repo',
+        target: 't',
+        status: 'running',
+        progress: { done: 9, total: 7 },
+        stages: [{ id: '', children: [] }, { id: '', children: [] }],
+        root: { events: [], artifacts: [], links: [{ href: 'ftp://x', text: '' }] },
+        startedAt: '2026-11-30T04:00:00.000Z',
+        at: '2026-11-30T04:00:00.000Z',
+        seen: false,
+      },
+    } as unknown as NonNullable<World['longTasks']>[number];
     const built = world({
-      longTasks: [
-        bad,
-        {
-          unit: 'u',
-          id: 'r',
-          workspace: '/repo',
-          target: 't',
-          status: 'running',
-          progress: { done: 9, total: 7 },
-          links: [{ href: 'ftp://x', text: '' }],
-          plan: [{ id: '' }, { id: '' }],
-        },
-      ],
+      longTasks: [bad, broken],
     });
 
     const codes = codesOf(built);

@@ -2,7 +2,7 @@ import { toolRegistryOf } from './tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { DebugStore, PanelStateStore } from '@dsh-workbench/shared/host';
 import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, supplyPortOf } from '@dsh-workbench/shared/host';
-import type { AdapterSet, LongTaskBase, LongTaskRegistry } from '@dsh-workbench/shared/host';
+import type { AdapterSet, LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
 
 import { registerSurfaceTool } from './diy-surface';
 import { registerDebugTools } from './diy-debug-tools';
@@ -70,7 +70,7 @@ export function registerDiyTools(
   debug: DebugStore,
   previewOf: (root: string, unit: string) => PublishPreview | null = () => null,
   inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined> = async () => undefined,
-  installRuns?: LongTaskRegistry<LongTaskBase>,
+  installRuns?: LongTaskTreeRegistry,
 ): Array<() => void> {
   const supply = supplyPortOf(ctx);
   const tools = toolRegistryOf(ctx, '跳过 DIY 工具注册');

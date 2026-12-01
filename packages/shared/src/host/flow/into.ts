@@ -1,5 +1,5 @@
-import type { LongTaskChildStage, LongTaskStageContext } from '../../contract/long-task-tree.js';
-import type { LongTaskIntervention, LongTaskLink } from '../../contract/long-task.js';
+import type { LongTaskChildStage, LongTaskStageContext } from '../../contract/long-task/tree.js';
+import type { PresentationIntervention, PresentationLink } from '../../contract/long-task/presentation.js';
 import type { FlowHost } from './kit.js';
 import type { FlowActionRegistry, FlowDefinition, FlowResult, FlowStepEvent } from './types.js';
 
@@ -118,7 +118,7 @@ function seed(
 function addLinks(
   child: LongTaskChildStage,
   path: string,
-  links: readonly LongTaskLink[] | undefined,
+  links: readonly PresentationLink[] | undefined,
   seen: Map<string, Set<string>>,
 ): void {
   if (links === undefined || links.length === 0) return;
@@ -135,7 +135,7 @@ function addLinks(
   }
 }
 
-function loginInterventionOf(event: FlowStepEvent): LongTaskIntervention {
+function loginInterventionOf(event: FlowStepEvent): PresentationIntervention {
   const url = event.loginUrl;
   return {
     title: event.message ?? event.title,

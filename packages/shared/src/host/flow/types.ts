@@ -1,5 +1,5 @@
 import type { DataCallOptions, PlanResults, RequestPlan } from '../../contract/data.js';
-import type { PresentationIntervention, PresentationLink } from '../../contract/presentation.js';
+import type { PresentationIntervention, PresentationLink } from '../../contract/long-task/presentation.js';
 import type { ImageLike } from '../ai/types.js';
 import type { AiPort } from '../ai/port.js';
 

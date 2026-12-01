@@ -33,6 +33,10 @@ export interface ProbeSupplyOptions {
 
 export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
   const seam = options.seam;
+  const profilePort = { profileDirOf, profileModules, readBundleManager, refusalReason, readInstalledModule, readProfilePackage, unreadableModules };
+  const registryPort = { createRegistryNotebook, declarationGaps, moduleDeclarationOf, registryDeclarationOf, pathDeclarationOf, declarationRefusalOf };
+  const releasePort = { splitNpmSpec, latestVersion, missingReleaseParts, isNewerVersion, pluginInstallPlan, packageRouteOf, probeRelease, versionManifestOf, resolvePluginSource };
+  const libPort = { libInstallCommand, libUninstallCommand };
   const port = {
     isolatedRoot,
     isolatedHome,
@@ -50,30 +54,10 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
       ensureLibsOpencliPeer();
       ensureLibsBinOnPath();
     },
-    profileDirOf,
-    profileModules,
-    readBundleManager,
-    refusalReason,
-    readInstalledModule,
-    readProfilePackage,
-    unreadableModules,
-      createRegistryNotebook,
-    declarationGaps,
-    moduleDeclarationOf,
-    registryDeclarationOf,
-    pathDeclarationOf,
-    declarationRefusalOf,
-      latestVersion,
-    missingReleaseParts,
-    isNewerVersion,
-    pluginInstallPlan,
-    packageRouteOf,
-    probeRelease,
-    versionManifestOf,
-    resolvePluginSource,
-    splitNpmSpec,
-    libInstallCommand,
-    libUninstallCommand,
+    ...profilePort,
+    ...registryPort,
+    ...releasePort,
+    ...libPort,
     recoveryCommand: (options: { readonly profile: string; readonly version: string }) =>
       recoveryCommand({ profile: options.profile, pkg: PLUGIN_ID, version: options.version, cli: selfUpdateCliFor(options.profile) }),
     startSelfUpdate: (request: SelfUpdateRequest, onError: (message: string) => void) =>

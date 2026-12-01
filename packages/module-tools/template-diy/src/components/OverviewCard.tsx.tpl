@@ -1,20 +1,20 @@
 import { createElement as h, useState } from 'react';
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { kit } from '@dsh-workbench/core/client';
 import { overviewStateOf, type OverviewReady } from '../model/overview';
-import { RUN_RESOURCE, type SampleRun } from '../model/flow';
+import { RUN_RESOURCE } from '../model/flow';
 import { NOTE_RESOURCE, NOTES_ROUTE, type Note } from '../model/notes';
 import { LIMIT_DEFAULT, PREFS_RESOURCE, PREFS_ROUTE, type Prefs } from '../model/prefs';
 import { NotesSection } from './NotesSection';
 import { OverviewBody } from './OverviewBody';
 import { PrefsSection } from './PrefsSection';
-import { RunSection } from './RunSection';
 import styles from './OverviewCard.module.css';
 
 const UNIT_ID = '__UNIT__';
 const OVERVIEW_ROUTE = `${UNIT_ID}/overview`;
 
-const { Card } = kit.components;
-const { useApiResource, useHostWrite, useLongTask } = kit.hooks;
+const { Card, Note } = kit.components;
+const { useApiResource, useHostWrite } = kit.hooks;
 
 interface NotesPayload {
   readonly ok: boolean;
@@ -49,10 +49,6 @@ export function OverviewCard(props: OverviewCardProps): ReturnType<typeof h> {
   const notesResource = useApiResource<NotesPayload>(NOTES_ROUTE, { path }, notesToken, {
     enabled: props.path !== '',
   });
-  const feed = useLongTask<SampleRun>({
-    unit: UNIT_ID,
-    workspace: props.path === '' ? null : props.path,
-  });
   const flowWrite = useHostWrite<{ runId: string }>({
     channel: 'actions',
     resource: RUN_RESOURCE,
@@ -78,20 +74,30 @@ export function OverviewCard(props: OverviewCardProps): ReturnType<typeof h> {
       refreshing: resource.phase === 'loading',
       onRefresh: () => {
         props.onRefresh();
-        feed.refresh();
         setNotesToken((token) => token + 1);
         setPrefsToken((token) => token + 1);
       },
     },
     h(OverviewBody, { state, t: props.t }),
-    h(RunSection, {
-      path: props.path,
-      className: styles.block,
-      t: props.t,
-      feed,
-      write: flowWrite,
-      failed: flowWrite.failed,
-    }),
+    h(
+      'div',
+      { className: styles.block },
+      h(
+        Button,
+        {
+          variant: 'ghost',
+          size: 'sm',
+          disabled: props.path === '' || flowWrite.busy,
+          onClick: () => {
+            void flowWrite.send({ path: props.path }).then((outcome) => {
+              if (outcome.ok) props.onRefresh();
+            });
+          },
+        },
+        props.t(`${UNIT_ID}.runSample`),
+      ),
+      flowWrite.failed === null ? null : h(Note, null, flowWrite.failed),
+    ),
     h(NotesSection, {
       path: props.path,
       className: styles.block,

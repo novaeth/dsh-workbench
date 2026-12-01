@@ -94,7 +94,6 @@ const face: UnitModuleFace = {
           en: messages.en['__UNIT__.approval.headline'],
         },
       }),
-      ...(sample.runs === undefined ? {} : { longTasks: sample.runs }),
     };
   },
 };

@@ -3,7 +3,6 @@ import type { SessionsSnapshot, Translate, WorkspaceSnapshot, WorkspaceView } fr
 import type { UnitManifest } from '../../contract/unit.js';
 import type { CapabilityPayload } from '../../contract/workbench-contract.js';
 import type { Dictionaries } from '../../i18n/index.js';
-import type { ShellLongTaskRow } from '../../contract/protocol/long-tasks.js';
 
 /**
  * 面板要跳去的一格：只用 `kind` 说去哪，具体负载由各 unit 自己约定。
@@ -180,18 +179,6 @@ export interface CardViewActivity {
  * `longTask` section 对一个 run 的覆盖：标题（行尾链接已弃用，链接只进详情）。
  * 函数返回的数组只列要画的 run；返回 `undefined` 表示这一节不覆盖、全部照画；空数组表示这一节不画。
  */
-export interface CardViewLongTask {
-  readonly id: string;
-  readonly headline?: string | undefined;
-  /** 已弃用：外壳不再把链接画在行上；下个主版本删。 */
-  readonly links?:
-    | readonly {
-        readonly href: string;
-        readonly labelKey: string;
-      }[]
-    | undefined;
-}
-
 /**
  * schema 卡的通用 section：模块从模型里取出外壳能画的行，外壳负责排版与状态点。
  */
@@ -201,7 +188,6 @@ export interface CardViewSections<Model> {
   metrics?(model: Model, t: Translate): readonly CardViewMetric[] | undefined;
   rows?(model: Model, t: Translate): readonly CardViewRow[] | undefined;
   activity?(model: Model, t: Translate): readonly CardViewActivity[] | undefined;
-  longTask?(model: Model, t: Translate): readonly CardViewLongTask[] | undefined;
 }
 
 /**
@@ -295,7 +281,6 @@ export interface CardView<Model = unknown> {
       ) => ReactNode)
     | undefined;
   readonly settingsGearKey?: string | undefined;
-  readonly customLongTask?: ((rows: readonly ShellLongTaskRow[], t: Translate) => readonly CardViewLongTask[] | undefined) | undefined;
   readonly read: CardViewRead<Model>;
   readonly sections?: CardViewSections<Model> | undefined;
   readonly settings?: CardViewSettings<Model> | undefined;

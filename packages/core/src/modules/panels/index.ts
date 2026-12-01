@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext, LongTaskBase, LongTaskRegistry, ProfileReload, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createLongTaskRegistry, createRecordStore, supplyNeedsOf, PANELS_SERVICE, dshHome, reconcileProfileRows, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import type { DshHostContext, LongTaskTreeRegistry, ProfileReload, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, supplyNeedsOf, PANELS_SERVICE, dshHome, reconcileProfileRows, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import type { McpToolsPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workspace-root';
@@ -97,7 +97,7 @@ function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
 export const panelsHost: UnitOwnedFace = {
   unit: panelsUnit.id,
   manifest: panelsUnit,
-  mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, longTaskRuns }) {
+  mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, longTasks, longTaskRuns }) {
     const ctx = moduleCtx as unknown as DshHostContext;
     const supply = supplyPortOf(ctx);
     const runtimeLabel = adaptersOf(ctx).runtime.profile?.(ctx)?.label ?? '';
@@ -156,18 +156,20 @@ export const panelsHost: UnitOwnedFace = {
         toolbox.autoOpen(session, flowPacksOf(step.id));
     });
     ctx.effect?.(() => () => offAutoPacks(), 'panels: 流程步自动开 DIY 子包（单调加开，结束收回）');
-    const installRuns: LongTaskRegistry<LongTaskBase> = createLongTaskRegistry<LongTaskBase>({
-      view: (snapshot) => ({
-        title: snapshot.target,
-        status: snapshot.status,
-        step: snapshot.step,
-        steps: snapshot.steps,
-      }),
-      run: ({ payload }) =>
-        new Promise<void>((resolve, reject) => {
-          (payload as { settle: (error?: unknown) => void }).settle = (error) =>
-            error === undefined ? resolve() : reject(error);
-        }),
+    const installRuns: LongTaskTreeRegistry | undefined = longTasks?.define({
+      key: 'install',
+      stoppable: false,
+      stages: [
+        {
+          id: 'install',
+          title: '安装并生效',
+          run: ({ payload }) =>
+            new Promise<void>((resolve, reject) => {
+              (payload as { settle: (error?: unknown) => void }).settle = (error) =>
+                error === undefined ? resolve() : reject(error);
+            }),
+        },
+      ],
     });
     const debug = withObserverCleanup(createDebugStore(), (workspace) => stopObservers(ctx, workspace), logger);
     ctx.provide(DIY_DEBUG_SERVICE, debug);
@@ -367,7 +369,6 @@ export const panelsHost: UnitOwnedFace = {
           inferredAuthorOf,
         ),
       },
-      longTasks: installRuns,
       registerTools: () => [
         ...registerToolboxTools(ctx, toolbox),
         ...registerDiagTools(ctx),

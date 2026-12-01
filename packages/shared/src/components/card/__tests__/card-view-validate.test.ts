@@ -41,9 +41,6 @@ describe('cardViewProblemsOf', () => {
     expect(cardViewProblemsOf({ ...view, customBody: true } as unknown)).toContain(
       'customBody 必须是函数',
     );
-    expect(cardViewProblemsOf({ ...view, customLongTask: true } as unknown)).toContain(
-      'customLongTask 必须是函数',
-    );
   });
 
   it('拼错的 section、不是函数的 section 都点名', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LongTaskSnapshot, LongTaskStageSpec, LongTaskTreeRegistry } from '../../../contract/long-task-tree.js';
+import type { LongTaskSnapshot, LongTaskStageSpec, LongTaskTreeRegistry } from '../../../contract/long-task/tree.js';
 import { createLongTaskTreeRegistry } from '../../unit/long-task-tree.js';
 import { flowInto } from '../into.js';
 import { createFlowHost } from '../kit.js';

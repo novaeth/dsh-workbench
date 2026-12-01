@@ -35,8 +35,8 @@ describe('公开类型索引', () => {
     ).toBe('CardProps');
     expect(declaredTypeIn('export declare const Card: (props: CardProps) => JSX.Element;', 'Card')).toBe('CardProps');
     expect(
-      declaredTypeIn('export declare function useLongTask<T>(options: LongTaskOptions): LongTaskFeed<T>;', 'useLongTask'),
-    ).toBe('LongTaskOptions');
+      declaredTypeIn('export declare function useUnitBoard(options: UseUnitBoardOptions): UnitBoard;', 'useUnitBoard'),
+    ).toBe('UseUnitBoardOptions');
     expect(
       declaredTypeIn('export declare function useUnitSetup({ steps }: UseUnitSetupOptions): UnitSetup;', 'useUnitSetup'),
     ).toBe('UseUnitSetupOptions');

@@ -368,24 +368,36 @@ function designRowsOf(dir, key) {
 
 function fakeLongTasks(created) {
   return {
-    create(options) {
-      created.push(options);
+    define(definition) {
+      created.push(definition);
 
       return {
+        key: definition.key,
+        stoppable: definition.stoppable === true,
         start: () => ({}),
+        rebind: () => {},
         snapshot: () => null,
-        active: () => null,
         current: () => [],
         live: () => [],
         recent: () => [],
         stop: () => false,
         seen: () => false,
-        onChange: () => () => {},
         recheck: () => false,
         answer: () => false,
-        answerable: false,
+        onChange: () => () => {},
       };
     },
+    treeSnapshots: () => [],
+    runs: () => ({
+      recent: () => [],
+      current: () => [],
+      snapshot: () => null,
+      stop: () => false,
+      seen: () => false,
+      recheck: () => false,
+      answer: () => false,
+      stoppableOf: () => false,
+    }),
   };
 }
 
@@ -499,10 +511,6 @@ function mountOf(face, created, manifest, tools) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
 }
-
-const LONG_TASK_METHODS = ['start', 'snapshot', 'active', 'current', 'live', 'recent', 'stop', 'seen', 'onChange', 'recheck', 'answer'];
-
-const LONG_TASK_RENDERERS = ['useLongTask', 'LongTaskRow', 'longTaskDot'];
 
 function installed(specifier, from) {
   try {
@@ -963,50 +971,17 @@ export async function run(options = {}) {
       }
     }
 
-    if (created.length > 0 || mounted?.longTasks !== undefined) {
-      const registry = mounted?.longTasks;
-      if (registry !== undefined) {
-        const missing = LONG_TASK_METHODS.filter((method) => typeof registry[method] !== 'function');
-        if (missing.length > 0) {
-          problems.push(
-            `${name}: 长任务注册表缺少方法 ${missing.join(' / ')} —— 工作台据此为该单元生成 /runs 路由（停止 / 已处理 / 回执三个按钮也据此发送），` +
-              `kit 的 useLongTask 与左栏会话行中的该 loading 指示点、左栏底部的长任务列表读取的也是它（后者使用 \`live()\` / \`recent()\`；注册表用 ` +
-              `@dsh-workbench/shared/host 的 createLongTaskRegistry 建）`,
-          );
+    if (created.length > 0) {
+      for (const definition of created) {
+        if (text(definition?.key) === '') {
+          problems.push(`${name}: longTasks.define 未提供 key —— 一个单元可以有多项长时间运行的任务，key 是它们的名称`);
         }
-      }
-      for (const options of created) {
-        if (text(options?.key) === '') {
-          problems.push(`${name}: longTasks.create 未提供 key —— 一个单元可以有多项长时间运行的任务，key 是它们的名称`);
+        if (typeof definition?.stoppable !== 'boolean') {
+          problems.push(`${name}: longTasks.define({key:'${String(definition?.key ?? '')}'}) 未声明 stoppable —— 要写清这一种任务能不能被停`);
         }
-        if (typeof options?.run !== 'function') {
-          problems.push(`${name}: longTasks.create({key:'${String(options?.key ?? '')}'}) 未提供 run —— 它运行什么`);
+        if (!Array.isArray(definition?.stages) && typeof definition?.stages !== 'function') {
+          problems.push(`${name}: longTasks.define({key:'${String(definition?.key ?? '')}'}) 未提供 stages —— 阶段树没有骨架`);
         }
-        if (typeof options?.view !== 'function') {
-          problems.push(
-            `${name}: longTasks.create({key:'${String(options?.key ?? '')}'}) 未提供 view —— 卡片上该行需要渲染的快照没有来源`,
-          );
-        }
-        if (
-          typeof options?.run === 'function' &&
-          options?.plan === undefined &&
-          !String(options.run).includes('onProgress')
-        ) {
-          warnings.push(
-            `${name}: longTasks.create({key:'${String(options?.key ?? '')}'}) 自己有 run 但没给 plan —— ` +
-              '这一趟算不出进度（行上没有进度条）：按流程的步骤给一次 plan（{ steps } 或 { total }），' +
-              '步数由工作台从步骤事件自己数，run 里不用报 done；步数要到运行时才知道的，在 run 里报 onProgress',
-          );
-        }
-      }
-      const clientText = existsSync(join(pkg.dir, 'client.js'))
-        ? readFileSync(join(pkg.dir, 'client.js'), 'utf8')
-        : '';
-      if (!LONG_TASK_RENDERERS.some((one) => clientText.includes(one))) {
-        problems.push(
-          `${name}: 注册了长任务，但客户端产物里没有 ${LONG_TASK_RENDERERS.join(' / ')}（kit 里那套）—— ` +
-            `用户点击后只会看到"无反应"，看不到进行中 / 等待处理 / 需要登录 / 已停止 / 已完成 / 出错`,
-        );
       }
     }
 

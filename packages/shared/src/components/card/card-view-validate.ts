@@ -31,9 +31,6 @@ export function cardViewProblemsOf(value: unknown): readonly string[] {
   if (value.customBody !== undefined && typeof value.customBody !== 'function') {
     reasons.push('customBody 必须是函数');
   }
-  if (value.customLongTask !== undefined && typeof value.customLongTask !== 'function') {
-    reasons.push('customLongTask 必须是函数');
-  }
   return reasons;
 }
 
@@ -83,7 +80,7 @@ function checkSections(value: unknown, reasons: string[]): void {
     reasons.push('sections 必须是对象');
     return;
   }
-  const known = new Set(['metrics', 'rows', 'activity', 'longTask']);
+  const known = new Set(['metrics', 'rows', 'activity']);
   for (const [key, section] of Object.entries(value)) {
     if (!known.has(key)) {
       reasons.push(`不认识的 section：${key}`);

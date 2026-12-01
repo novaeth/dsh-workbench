@@ -82,8 +82,7 @@ factsOf: (call) => (call.source === REBUILD_TOOL ? [factOfRoute(HEALTH_ROUTE)] :
 
 - `call.source` = 能力名，`call.args` = 本次参数。返回本次涉及的事实：`[]` = 涉及但无具体事实；
   `undefined` = 与面板无关。
-- 事实名用 `factOfRoute('<unit>/<路由>')`（`kit.api.factOfRoute`），不要手拼。读能力也认领；长任务写
-  `longTasks.create({ …, facts: () => [factOfRoute(HEALTH_ROUTE)] })`。
+- 事实名用 `factOfRoute('<unit>/<路由>')`（`kit.api.factOfRoute`），不要手拼。读能力也认领；长任务变化由宿主统一 bump `<unit>/runs`，模块不用写 `facts`。
 
 ```tsx
 const rev = useFactRevision(factOfRoute(HEALTH_ROUTE));

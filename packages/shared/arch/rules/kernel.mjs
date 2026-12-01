@@ -3,7 +3,6 @@ import { createRule } from '@arch-guard/core';
 const KERNEL_FILES = new Set([
   'src/contract/blocker.ts',
   'src/contract/facts.ts',
-  'src/contract/long-task.ts',
   'src/contract/unit-board.ts',
   'src/contract/unit-declaration.ts',
   'src/contract/unit.ts',

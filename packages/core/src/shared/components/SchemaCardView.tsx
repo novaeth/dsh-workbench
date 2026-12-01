@@ -24,11 +24,12 @@ import {
   StateBlock,
 } from '@dsh-workbench/shared';
 import { StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
-import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
+import type { LongTaskActions } from '@/shared/hooks/use-long-task-actions';
 import type { ResourceState } from '@/shared/hooks/use-api-resource';
 import { BlockerState } from './BlockerState';
 import { SchemaActions } from './SchemaActions';
 import { SchemaLongTaskView } from './long-task/SchemaLongTaskView';
+import { longTaskViewProps } from './long-task/long-task-view-props';
 import { SchemaMetric } from './SchemaMetric';
 import { SchemaRow } from './SchemaRow';
 import { SchemaSettings } from './SchemaSettings';
@@ -41,21 +42,7 @@ export interface SchemaCardViewProps extends BoardModuleProps {
   readonly refreshing: boolean;
   readonly blocker?: ModuleBlocker | undefined;
   readonly longTasks?: readonly ShellLongTaskRow[] | undefined;
-  readonly longTaskStopping?: string | null | undefined;
-  readonly longTaskStopFailed?: string | null | undefined;
-  readonly onLongTaskStop?: ((id: string) => void) | undefined;
-  readonly longTaskRechecking?: string | null | undefined;
-  readonly longTaskRecheckFailed?: string | null | undefined;
-  readonly onLongTaskRecheck?: ((id: string) => void) | undefined;
-  readonly longTaskAnswering?: string | null | undefined;
-  readonly longTaskAnswerFailed?: string | null | undefined;
-  readonly onLongTaskAnswer?:
-    | ((id: string, values: Readonly<Record<string, string>>) => void)
-    | undefined;
-  readonly onLongTaskLogin?: ((url: string) => void) | undefined;
-  readonly onLongTaskOpenUrl?: ((url: string) => void) | undefined;
-  readonly onLongTaskCopy?: ((text: string) => void) | undefined;
-  readonly longTaskCopied?: string | null | undefined;
+  readonly longTaskActions?: LongTaskActions | undefined;
 }
 
 const DOT_STATE: Record<CardViewTone, StateDotState> = {
@@ -332,19 +319,7 @@ export function SchemaCardView({
   refreshing,
   blocker,
   longTasks,
-  longTaskStopping,
-  longTaskStopFailed,
-  onLongTaskStop,
-  longTaskRechecking,
-  longTaskRecheckFailed,
-  onLongTaskRecheck,
-  longTaskAnswering,
-  longTaskAnswerFailed,
-  onLongTaskAnswer,
-  onLongTaskLogin,
-  onLongTaskOpenUrl,
-  onLongTaskCopy,
-  longTaskCopied,
+  longTaskActions,
   world,
   refreshToken,
   onRefresh,
@@ -367,43 +342,17 @@ export function SchemaCardView({
     if (autoOpen) setAutoDismissed(true);
   };
   const runs = longTasks ?? [];
-  const overrides =
-    view.sections?.longTask === undefined || model === undefined
-      ? undefined
-      : view.sections.longTask(model, t);
-  const longTaskNode = (rows: readonly ShellLongTaskRow[]): ReactNode =>
-    view.sections?.longTask === undefined
-      ? undefined
-      : h(SchemaLongTaskView, {
-          rows,
-          ...(overrides === undefined ? {} : { overrides }),
-          stopping: longTaskStopping ?? null,
-          stopFailed: longTaskStopFailed ?? null,
-          rechecking: longTaskRechecking ?? null,
-          recheckFailed: longTaskRecheckFailed ?? null,
-          answering: longTaskAnswering ?? null,
-          answerFailed: longTaskAnswerFailed ?? null,
-          t,
-          onStop: onLongTaskStop ?? (() => {}),
-          onRecheck: onLongTaskRecheck ?? (() => {}),
-          onAnswer: onLongTaskAnswer ?? (() => {}),
-          onLogin: onLongTaskLogin ?? (() => {}),
-          onOpenUrl: onLongTaskOpenUrl ?? (() => {}),
-          onCopy: onLongTaskCopy ?? (() => {}),
-          copied: longTaskCopied ?? null,
-          dense: true,
-          onOpenDetail: (row: ShellLongTaskRow) => openLongTaskDetailOf(row.unit, row.id),
-        });
+  const longTaskNode = (rows: readonly ShellLongTaskRow[]): ReactNode => {
+    if (longTaskActions === undefined || rows.length === 0) return undefined;
+    return h(SchemaLongTaskView, longTaskViewProps(rows, t, longTaskActions));
+  };
   const placedTargets = new Set(
     (model === undefined ? [] : view.sections?.rows?.(model, t) ?? [])
       .map((row) => row.longTaskTarget)
       .filter((target): target is string => target !== undefined),
   );
-  const longTaskOf =
-    view.sections?.longTask === undefined
-      ? undefined
-      : (target: string): ReactNode =>
-          longTaskNode(runs.filter((row) => row.target === target));
+  const longTaskOf = (target: string): ReactNode =>
+    longTaskNode(runs.filter((row) => row.target === target));
   const longTask = longTaskNode(runs.filter((row) => !placedTargets.has(row.target)));
   const actions = actionNodes(view, t, onRefresh);
   const settings = view.settings;

@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import type { LongTaskTrail, Translate } from '@dsh-workbench/shared';
+import type { Translate } from '@dsh-workbench/shared';
 
 export function fullDurationText(t: Translate, ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
@@ -28,13 +28,6 @@ export function compactDuration(t: Translate, ms: number): string {
   return restHours === 0
     ? t('longTask.duration.days', { d: days })
     : t('longTask.duration.daysHours', { d: days, h: restHours });
-}
-
-export function trailText(t: Translate, trail: LongTaskTrail | null): string {
-  if (trail === null) return '';
-  const compact = compactDuration(t, trail.ms);
-  if (trail.kind === 'running' || trail.kind === 'waiting') return compact;
-  return trail.ms < 60_000 ? t('longTask.duration.justNow') : t('longTask.time.ended', { d: compact });
 }
 
 export function elapsedOf(

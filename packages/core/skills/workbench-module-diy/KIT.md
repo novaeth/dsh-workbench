@@ -77,8 +77,7 @@ h(Rows, null,
 ```
 
 - `ActivityBlock` / `ActivityLine` / `ActivityAction`：活动记录；时间用它。
-- `LongTaskRow` / `LongTaskRun` / `LongTaskSection`：长任务行与自接线版（六态见 [TOOLS.md](TOOLS.md)）。`needs-human` 传 `intervention`，形状见 TOOLS.md；`stop` 要宿主认 signal。
-  进度：`longTasks.create({ plan })` 声明一次步数（`{ steps }` 或 `{ total }`），外壳从步骤事件自己数；下载这类量化场景才用 `onProgress`。没有计划不画。
+- `LongTaskRow` / `LongTaskSection`：长任务行与自接线版（六态见 [TOOLS.md](TOOLS.md)）。`needs-human` 传 `intervention`，形状见 TOOLS.md；`stop` 要宿主认 signal。进度由外壳从阶段树叶子派生，模块不写 `plan`。
 - `ApprovalDetail` / `ApprovalPlan`：审批屏两格；形状见 [DESIGN.md](DESIGN.md) §3 末节。
 - 路径显示：`shortenPath` 缩主目录（macOS / Linux / Windows 都认），`pathBase` 取末段（`/` 与 `\` 都认）。
 
@@ -121,7 +120,7 @@ h(Form<{ branch: string }>, {
 | 最短忙态 | `useVisibleBusy`（`busyView` / `heldPhase`） |
 | 整张卡片起步（gate + 忙 + 探针 + 上报 + blocker） | `useUnitBoard`（`read(gated)` 内调 `useApiResource`） |
 | 单点 / 整表能力门 | `useCapabilityGate` / `useCapabilityMap` |
-| 写（组件内不 fetch）/ 长任务轮询 | `useHostWrite` / `useLongTask`（`LongTaskRow`；`longTaskIsLive`；写后 `refresh()`） |
+| 写（组件内不 fetch）/ 长任务 | `useHostWrite`；长任务列表与详情由外壳从阶段树派生，模块不轮询；嵌一块用 `LongTaskSection`；是否运行中用 `longTaskIsLive` |
 | 平台事实 | `usePlatform`：client 有 primaryModifier；host 有 fileManager（finder / explorer / none） |
 
 取数链见 [LINKAGE.md](LINKAGE.md) §8；配置见 [PANEL.md](PANEL.md) §5。

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { LongTaskSnapshot, ShellLongTaskRow } from '@dsh-workbench/shared';
 import {
   capabilityOf,
   capabilityPayloadOf,
@@ -19,6 +20,44 @@ import {
   workspacePanel,
   world,
 } from '../../index';
+
+function rowOf(
+  unit: string,
+  id: string,
+  over: Partial<ShellLongTaskRow> = {},
+): ShellLongTaskRow {
+  const workspace = over.workspace ?? '/repo';
+  const target = over.target ?? 'release';
+  const status = over.status ?? 'running';
+  const at = over.at ?? '2026-11-30T04:00:00.000Z';
+  const snapshot: LongTaskSnapshot = {
+    id,
+    key: 'fixture',
+    workspace,
+    target,
+    status,
+    progress: over.progress ?? { done: 0, total: 1 },
+    stages: [],
+    root: { events: [], artifacts: [], links: [] },
+    startedAt: over.startedAt ?? '2026-11-30T04:00:00.000Z',
+    at,
+    seen: over.seen ?? false,
+  };
+  return {
+    unit,
+    id,
+    workspace,
+    target,
+    status,
+    progress: snapshot.progress,
+    startedAt: snapshot.startedAt,
+    at,
+    seen: snapshot.seen,
+    stoppable: over.stoppable ?? false,
+    snapshot,
+    ...over,
+  };
+}
 
 function sample() {
   return world({
@@ -94,16 +133,10 @@ describe('World 到契约 payload 的投影', () => {
   });
 
   it('long-tasks：按 (unit, workspace, target) 只留一趟，没配就是空', () => {
-    const built = world({
-      longTasks: [
-        { unit: 'fixture-long', id: 'run-1', workspace: '/repo', target: 'release', status: 'running' },
-      ],
-    });
+    const row = rowOf('fixture-long', 'run-1');
+    const built = world({ longTasks: [row] });
 
-    expect(longTasksOf(built)).toEqual({
-      ok: true,
-      runs: [{ unit: 'fixture-long', id: 'run-1', workspace: '/repo', target: 'release', status: 'running' }],
-    });
+    expect(longTasksOf(built)).toEqual({ ok: true, runs: [row] });
     expect(projectRoute(built, 'long-tasks')).toEqual(longTasksOf(built));
     expect(longTasksOf(world())).toEqual({ ok: true, runs: [] });
     expect(unitOfRunsRoute('fixture-long/runs')).toBe('fixture-long');
@@ -116,9 +149,9 @@ describe('World 到契约 payload 的投影', () => {
   it('★★ 同 target 的多趟折成一行（活优先、否则最新）；工作区不参与夹具过滤（场景路径是虚构的）', () => {
     const built = world({
       longTasks: [
-        { unit: 'fixture-long', id: 'old', workspace: '/repo', target: 'release', status: 'ok', at: '2026-11-30T05:00:00.000Z' },
-        { unit: 'fixture-long', id: 'live', workspace: '/repo', target: 'release', status: 'running', at: '2026-11-30T04:00:00.000Z' },
-        { unit: 'fixture-long', id: 'other', workspace: '/repo-two', target: 'release', status: 'running' },
+        rowOf('fixture-long', 'old', { status: 'ok', at: '2026-11-30T05:00:00.000Z' }),
+        rowOf('fixture-long', 'live', { status: 'running', at: '2026-11-30T04:00:00.000Z' }),
+        rowOf('fixture-long', 'other', { workspace: '/repo-two', status: 'running' }),
       ],
     });
 

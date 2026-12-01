@@ -4,9 +4,7 @@ import type {
   ShellLongTaskRow,
   Translate,
 } from '@dsh-workbench/shared';
-import { longTaskHostOf } from './long-task-links';
-
-const URL_PATTERN = /^https?:\/\//i;
+import { longTaskHostOf, longTaskUrlOf } from './long-task-links';
 
 export interface LongTaskInterventionHandlers {
   readonly copied: string | null;
@@ -16,8 +14,12 @@ export interface LongTaskInterventionHandlers {
   readonly answerFailed: string | null;
   readonly onOpenUrl: (url: string) => void;
   readonly onCopy: (text: string) => void;
-  readonly onRecheck: (id: string) => void;
-  readonly onAnswer: (id: string, values: Readonly<Record<string, string>>) => void;
+  readonly onRecheck: (row: ShellLongTaskRow, stageId: string) => void;
+  readonly onAnswer: (
+    row: ShellLongTaskRow,
+    stageId: string,
+    values: Readonly<Record<string, string>>,
+  ) => void;
 }
 
 export function interventionOf(
@@ -26,40 +28,42 @@ export function interventionOf(
   handlers: LongTaskInterventionHandlers,
 ): LongTaskRowIntervention | undefined {
   const intervention = row.intervention;
+  const stageId = row.stageId;
   if (row.status !== 'needs-human' || intervention === undefined) return undefined;
   const actions: LongTaskRowInterventionAction[] = [];
   let primary = true;
   (intervention.actions ?? []).forEach((action, index) => {
     if (action.kind === 'open-url') {
-      if (!URL_PATTERN.test(action.url)) return;
+      const url = longTaskUrlOf(action.url);
+      if (url === null) return;
       actions.push({
-        key: `${row.id}:${index}:open-url`,
+        key: row.id + ':' + String(index) + ':open-url',
         label: action.label ?? t('longTask.act.open'),
         kind: 'open-url',
         title: t('longTask.act.openHost', { host: longTaskHostOf(action.url) }),
         ...(primary ? { primary: true } : {}),
-        onPress: () => handlers.onOpenUrl(action.url),
+        onPress: () => handlers.onOpenUrl(url),
       });
       primary = false;
       return;
     }
     actions.push({
-      key: `${row.id}:${index}:copy`,
+      key: row.id + ':' + String(index) + ':copy',
       label: handlers.copied === action.text ? t('env.copied') : action.label ?? t('longTask.act.copy'),
       kind: 'copy',
       onPress: () => handlers.onCopy(action.text),
     });
   });
-  if (row.resumable === true) {
+  if (row.resumable === true && stageId !== undefined) {
     actions.push({
-      key: `${row.id}:handled`,
+      key: row.id + ':handled',
       label: t('longTask.handled'),
       busy: handlers.rechecking === row.id,
-      onPress: () => handlers.onRecheck(row.id),
+      onPress: () => handlers.onRecheck(row, stageId),
     });
   }
   const fields = intervention.fields ?? [];
-  const withForm = row.answerable === true && fields.length > 0;
+  const withForm = row.answerable === true && stageId !== undefined && fields.length > 0;
   return {
     title: intervention.title,
     ...(intervention.hint === undefined ? {} : { hint: intervention.hint }),
@@ -71,7 +75,7 @@ export function interventionOf(
             label: intervention.submitLabel ?? t('longTask.submit'),
             busy: handlers.answering === row.id,
             failed: handlers.answerFailed,
-            onSubmit: (values: Readonly<Record<string, string>>) => handlers.onAnswer(row.id, values),
+            onSubmit: (values: Readonly<Record<string, string>>) => handlers.onAnswer(row, stageId, values),
           },
         }
       : {}),

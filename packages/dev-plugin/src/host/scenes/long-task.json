@@ -86,97 +86,181 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "running",
-        "stoppable": true,
         "headline": "发布 1.5.7",
-        "step": "灰度发布",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "start",
-            "text": "开始灰度发布（灰度 10%）",
-            "stepId": "gray"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "artifacts": [
-          {
-            "text": "release-1.5.7.tar.gz",
-            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
-            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
-            "meta": "12.4 MB · linux/amd64"
-          },
-          {
-            "text": "镜像 registry.example.com/release:1.5.7",
-            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-            "meta": "推送完成于 14:03"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
+        "status": "running",
         "progress": {
           "done": 3,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "灰度发布",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "running",
+          "progress": {
+            "done": 3,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "running",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [
+              {
+                "text": "release-1.5.7.tar.gz",
+                "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+                "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+                "meta": "12.4 MB · linux/amd64"
+              },
+              {
+                "text": "镜像 registry.example.com/release:1.5.7",
+                "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+                "meta": "推送完成于 14:03"
+              }
+            ],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -267,96 +351,181 @@
         "id": "run-unstoppable",
         "workspace": "/repo",
         "target": "release",
-        "status": "running",
         "headline": "发布 1.5.7",
-        "step": "灰度发布",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "start",
-            "text": "开始灰度发布（灰度 10%）",
-            "stepId": "gray"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "artifacts": [
-          {
-            "text": "release-1.5.7.tar.gz",
-            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
-            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
-            "meta": "12.4 MB · linux/amd64"
-          },
-          {
-            "text": "镜像 registry.example.com/release:1.5.7",
-            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-            "meta": "推送完成于 14:03"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
+        "status": "running",
         "progress": {
           "done": 3,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "灰度发布",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-unstoppable",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "running",
+          "progress": {
+            "done": 3,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "running",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [
+              {
+                "text": "release-1.5.7.tar.gz",
+                "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+                "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+                "meta": "12.4 MB · linux/amd64"
+              },
+              {
+                "text": "镜像 registry.example.com/release:1.5.7",
+                "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+                "meta": "推送完成于 14:03"
+              }
+            ],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -447,97 +616,180 @@
         "id": "run-stopping",
         "workspace": "/repo",
         "target": "release",
-        "status": "stopping",
-        "stoppable": true,
         "headline": "发布 1.5.7",
-        "step": "正在收尾",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "start",
-            "text": "开始灰度发布（灰度 10%）",
-            "stepId": "gray"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "artifacts": [
-          {
-            "text": "release-1.5.7.tar.gz",
-            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
-            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
-            "meta": "12.4 MB · linux/amd64"
-          },
-          {
-            "text": "镜像 registry.example.com/release:1.5.7",
-            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-            "meta": "推送完成于 14:03"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
+        "status": "stopping",
         "progress": {
           "done": 3,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-stopping",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "stopping",
+          "progress": {
+            "done": 3,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [
+              {
+                "text": "release-1.5.7.tar.gz",
+                "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+                "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+                "meta": "12.4 MB · linux/amd64"
+              },
+              {
+                "text": "镜像 registry.example.com/release:1.5.7",
+                "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+                "meta": "推送完成于 14:03"
+              }
+            ],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -628,122 +880,181 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "needs-human",
-        "stoppable": true,
         "headline": "发布 1.5.7",
-        "step": "确认发布",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布",
-          "确认发布"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "info",
-            "text": "等你确认发布到生产",
-            "stepId": "full"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "需要你确认发布到生产",
+        "status": "needs-human",
         "progress": {
           "done": 4,
           "total": 7
         },
-        "intervention": {
-          "title": "确认发布到生产",
-          "hint": "检查构建产物与变更单",
-          "actions": [
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "needs-human",
+          "progress": {
+            "done": 4,
+            "total": 7
+          },
+          "stages": [
             {
-              "kind": "open-url",
-              "url": "https://example.com/build/1",
-              "label": "查看构建"
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
             },
             {
-              "kind": "copy",
-              "text": "release-1.5.7",
-              "label": "复制版本号"
-            }
-          ],
-          "fields": [
-            {
-              "key": "ticket",
-              "label": "变更单号",
-              "kind": "text",
-              "required": true
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
             },
             {
-              "key": "token",
-              "label": "审批令牌",
-              "kind": "secret"
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "等你确认发布到生产"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
             }
           ],
-          "submitLabel": "提交回执"
-        },
-        "answerable": true,
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
-          },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -834,80 +1145,167 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "needs-login",
-        "stoppable": true,
         "headline": "发布 1.5.7",
-        "step": "登录镜像仓库",
-        "steps": [
-          "合并",
-          "构建镜像"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "info",
-            "text": "需要登录镜像仓库",
-            "stepId": "push"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "登录已过期，去重新登录后继续",
-        "loginUrl": "https://example.com/login",
-        "resumable": true,
+        "status": "needs-human",
         "progress": {
           "done": 2,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "needs-human",
+          "progress": {
+            "done": 2,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "需要登录镜像仓库"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -998,102 +1396,196 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "ok",
         "headline": "发布 1.5.7",
-        "step": "发布完成",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布",
-          "全量发布",
-          "健康检查"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "succeed",
-            "text": "全量发布完成",
-            "stepId": "full"
-          },
-          {
-            "kind": "succeed",
-            "text": "健康检查通过",
-            "stepId": "health"
-          },
-          {
-            "kind": "succeed",
-            "text": "通知已发出",
-            "stepId": "notify"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "seen": false,
-        "why": "发布完成",
+        "status": "ok",
         "progress": {
           "done": 7,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "ok",
+          "progress": {
+            "done": 7,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "全量发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "健康检查通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "通知已发出"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -1184,102 +1676,196 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "ok",
         "headline": "发布 1.5.7",
-        "step": "发布完成",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布",
-          "全量发布",
-          "健康检查"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "succeed",
-            "text": "全量发布完成",
-            "stepId": "full"
-          },
-          {
-            "kind": "succeed",
-            "text": "健康检查通过",
-            "stepId": "health"
-          },
-          {
-            "kind": "succeed",
-            "text": "通知已发出",
-            "stepId": "notify"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "seen": true,
-        "why": "发布完成（已查看）",
+        "status": "ok",
         "progress": {
           "done": 7,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": true,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "ok",
+          "progress": {
+            "done": 7,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "全量发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "健康检查通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "通知已发出"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": true
+        }
       }
     ]
   },
@@ -1370,72 +1956,164 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "failed",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
-        "steps": [
-          "合并",
-          "构建镜像"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "fail",
-            "text": "构建失败：镜像层超时",
-            "stepId": "build"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "构建失败：镜像层超时",
+        "status": "failed",
         "progress": {
           "done": 1,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "构建镜像",
+        "why": "构建失败：镜像层超时",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "failed",
+          "progress": {
+            "done": 1,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "failed",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "warning",
+                  "text": "构建失败：镜像层超时"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "why": "构建失败：镜像层超时",
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -1526,72 +2204,162 @@
         "id": "run-1",
         "workspace": "/repo",
         "target": "release",
-        "status": "stopped",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
-        "steps": [
-          "合并",
-          "构建镜像"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "warn",
-            "text": "用户按停",
-            "stepId": "build"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "停在 等待构建",
+        "status": "stopped",
         "progress": {
           "done": 1,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "构建镜像",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-1",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "stopped",
+          "progress": {
+            "done": 1,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "stopped",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "用户按停"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -1682,615 +2450,1247 @@
         "id": "run-run",
         "workspace": "/repo",
         "target": "release",
-        "status": "running",
-        "stoppable": true,
         "headline": "发布 1.5.7",
-        "step": "灰度发布",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "start",
-            "text": "开始灰度发布（灰度 10%）",
-            "stepId": "gray"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "artifacts": [
-          {
-            "text": "release-1.5.7.tar.gz",
-            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
-            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
-            "meta": "12.4 MB · linux/amd64"
-          },
-          {
-            "text": "镜像 registry.example.com/release:1.5.7",
-            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-            "meta": "推送完成于 14:03"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
+        "status": "running",
         "progress": {
           "done": 3,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "灰度发布",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-run",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7",
+          "status": "running",
+          "progress": {
+            "done": 3,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "running",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [
+              {
+                "text": "release-1.5.7.tar.gz",
+                "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+                "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+                "meta": "12.4 MB · linux/amd64"
+              },
+              {
+                "text": "镜像 registry.example.com/release:1.5.7",
+                "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+                "meta": "推送完成于 14:03"
+              }
+            ],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "run-human",
         "workspace": "/repo",
         "target": "deploy",
-        "status": "needs-human",
-        "stoppable": true,
         "headline": "发布 1.5.7",
-        "step": "确认发布",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布",
-          "确认发布"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "info",
-            "text": "等你确认发布到生产",
-            "stepId": "full"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "需要你确认",
-        "intervention": {
-          "title": "确认发布"
-        },
+        "status": "needs-human",
         "progress": {
           "done": 4,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-human",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "deploy",
+          "headline": "发布 1.5.7",
+          "status": "needs-human",
+          "progress": {
+            "done": 4,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "等你确认发布到生产"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "run-login",
         "workspace": "/repo",
         "target": "scan",
-        "status": "needs-login",
-        "stoppable": true,
         "headline": "部署官网",
-        "step": "登录镜像仓库",
-        "steps": [
-          "合并",
-          "构建镜像"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始部署官网"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "info",
-            "text": "需要登录镜像仓库",
-            "stepId": "push"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "登录已过期",
-        "loginUrl": "https://example.com/login",
+        "status": "needs-human",
         "progress": {
           "done": 2,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "run-login",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "scan",
+          "headline": "部署官网",
+          "status": "needs-human",
+          "progress": {
+            "done": 2,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "需要登录镜像仓库"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始部署官网"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "run-ok",
         "workspace": "/repo",
         "target": "artifact",
-        "status": "ok",
         "headline": "部署官网",
-        "step": "发布完成",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布",
-          "全量发布",
-          "健康检查"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始部署官网"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "succeed",
-            "text": "全量发布完成",
-            "stepId": "full"
-          },
-          {
-            "kind": "succeed",
-            "text": "健康检查通过",
-            "stepId": "health"
-          },
-          {
-            "kind": "succeed",
-            "text": "通知已发出",
-            "stepId": "notify"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
+        "status": "ok",
         "progress": {
           "done": 7,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-ok",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "artifact",
+          "headline": "部署官网",
+          "status": "ok",
+          "progress": {
+            "done": 7,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "全量发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "健康检查通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "通知已发出"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始部署官网"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "run-seen",
         "workspace": "/repo",
         "target": "sync",
-        "status": "ok",
         "headline": "部署官网",
-        "step": "发布完成",
-        "steps": [
-          "合并",
-          "构建镜像",
-          "推送镜像",
-          "灰度发布",
-          "全量发布",
-          "健康检查"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始部署官网"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "succeed",
-            "text": "全量发布完成",
-            "stepId": "full"
-          },
-          {
-            "kind": "succeed",
-            "text": "健康检查通过",
-            "stepId": "health"
-          },
-          {
-            "kind": "succeed",
-            "text": "通知已发出",
-            "stepId": "notify"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "seen": true,
+        "status": "ok",
         "progress": {
           "done": 7,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "seen": true,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-seen",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "sync",
+          "headline": "部署官网",
+          "status": "ok",
+          "progress": {
+            "done": 7,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "全量发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "健康检查通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "通知已发出"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始部署官网"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": true
+        }
       },
       {
         "unit": "fixture",
         "id": "run-fail",
         "workspace": "/repo",
         "target": "preview",
-        "status": "failed",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
-        "steps": [
-          "合并",
-          "构建镜像"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "fail",
-            "text": "构建失败：镜像层超时",
-            "stepId": "build"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "构建失败：镜像层超时",
+        "status": "failed",
         "progress": {
           "done": 1,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "构建镜像",
+        "why": "构建失败：镜像层超时",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-fail",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "preview",
+          "headline": "发布 1.5.7",
+          "status": "failed",
+          "progress": {
+            "done": 1,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "failed",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "warning",
+                  "text": "构建失败：镜像层超时"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "why": "构建失败：镜像层超时",
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "run-stop",
         "workspace": "/repo",
         "target": "migrate",
-        "status": "stopped",
         "headline": "发布 1.5.7",
-        "step": "构建镜像",
-        "steps": [
-          "合并",
-          "构建镜像"
-        ],
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
-          },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
-          },
-          {
-            "kind": "warn",
-            "text": "用户按停",
-            "stepId": "build"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          }
-        ],
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:02:00.000Z",
-        "why": "停在 等待构建",
+        "status": "stopped",
         "progress": {
           "done": 1,
           "total": 7
         },
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "current": "构建镜像",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "run-stop",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "migrate",
+          "headline": "发布 1.5.7",
+          "status": "stopped",
+          "progress": {
+            "done": 1,
+            "total": 7
           },
-          {
-            "id": "build",
-            "title": "构建镜像"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "stopped",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:02:00.000Z",
+                  "kind": "log",
+                  "text": "用户按停"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:02:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T06:02:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              }
+            ]
           },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:02:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -2464,223 +3864,237 @@
         "id": "stress-needs",
         "workspace": "/repo",
         "target": "release",
-        "status": "needs-human",
-        "stoppable": true,
         "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
-        "session": "发布 1.5.7",
-        "version": "1.5.7",
-        "startedAt": "2026-11-30T04:00:00.000Z",
-        "at": "2026-11-30T04:02:00.000Z",
-        "intervention": {
-          "title": "确认发布到生产：核对变更单、审批令牌与灰度名单，确认后推送 10% 流量",
-          "hint": "检查构建产物与变更单；若发现异常请先在控制台回滚，再点「我已处理」，确认后系统会推送 10% 流量并在 30 分钟后自动评估",
-          "actions": [
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/1",
-              "label": "查看构建 1"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/2",
-              "label": "查看构建 2"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/3",
-              "label": "查看构建 3"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/4",
-              "label": "查看构建 4"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/5",
-              "label": "查看构建 5"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/6",
-              "label": "查看构建 6"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/7",
-              "label": "查看构建 7"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/8",
-              "label": "查看构建 8"
-            },
-            {
-              "kind": "open-url",
-              "url": "https://example.com/release/9",
-              "label": "查看构建 9"
-            },
-            {
-              "kind": "copy",
-              "text": "1.5.7",
-              "label": "复制版本号"
-            }
-          ],
-          "fields": [
-            {
-              "key": "change",
-              "label": "变更单号",
-              "required": true,
-              "placeholder": "CHG-1234"
-            },
-            {
-              "key": "token",
-              "label": "审批令牌（只回给模块，不落盘）",
-              "kind": "secret",
-              "required": true
-            },
-            {
-              "key": "gray",
-              "label": "灰度名单（逗号分隔）"
-            },
-            {
-              "key": "window",
-              "label": "回滚窗口（分钟）",
-              "placeholder": "30"
-            },
-            {
-              "key": "note",
-              "label": "备注"
-            }
-          ],
-          "submitLabel": "提交回执"
-        },
-        "history": [
-          {
-            "kind": "succeed",
-            "text": "步骤 1：合并完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 2：构建镜像完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 3：推送镜像完成"
-          },
-          {
-            "kind": "fail",
-            "text": "步骤 4：等待构建机失败：超时",
-            "attempt": 2
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 5：发布灰度完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 6：健康检查完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 7：合并完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 8：构建镜像完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 9：推送镜像完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 10：等待构建机完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 11：发布灰度完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 12：健康检查完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 13：合并完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 14：构建镜像完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 15：推送镜像完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 16：等待构建机完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 17：发布灰度完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 18：健康检查完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 19：合并完成"
-          },
-          {
-            "kind": "succeed",
-            "text": "步骤 20：构建镜像完成"
-          }
-        ],
-        "links": [
-          {
-            "href": "https://example.com/release/1",
-            "text": "发布详情"
-          },
-          {
-            "href": "https://example.com/ci/build/42",
-            "text": "构建日志 https://ci.example.com/build/42 的超长文案"
-          },
-          {
-            "href": "https://example.com/change/1",
-            "text": "变更单"
-          }
-        ],
-        "plan": [
-          {
-            "id": "merge",
-            "title": "merge"
-          },
-          {
-            "id": "build",
-            "title": "build"
-          },
-          {
-            "id": "gray",
-            "title": "gray"
-          },
-          {
-            "id": "verify",
-            "title": "verify"
-          },
-          {
-            "id": "full",
-            "title": "full"
-          },
-          {
-            "id": "notify",
-            "title": "notify"
-          }
-        ],
+        "status": "needs-human",
         "progress": {
           "done": 12,
           "total": 12
+        },
+        "startedAt": "2026-11-30T04:00:00.000Z",
+        "at": "2026-11-30T04:02:00.000Z",
+        "session": "发布 1.5.7",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "stress-needs",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "release",
+          "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
+          "status": "needs-human",
+          "progress": {
+            "done": 12,
+            "total": 12
+          },
+          "stages": [
+            {
+              "id": "merge",
+              "title": "merge",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "build",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "gray",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "verify",
+              "title": "verify",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "full",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "notify",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 1：合并完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 2：构建镜像完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 3：推送镜像完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "warning",
+                "text": "步骤 4：等待构建机失败：超时"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 5：发布灰度完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 6：健康检查完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 7：合并完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 8：构建镜像完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 9：推送镜像完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 10：等待构建机完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 11：发布灰度完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 12：健康检查完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 13：合并完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 14：构建镜像完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 15：推送镜像完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 16：等待构建机完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 17：发布灰度完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 18：健康检查完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 19：合并完成"
+              },
+              {
+                "at": "2026-11-30T04:02:00.000Z",
+                "kind": "log",
+                "text": "步骤 20：构建镜像完成"
+              }
+            ],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/1",
+                "text": "发布详情"
+              },
+              {
+                "href": "https://example.com/ci/build/42",
+                "text": "构建日志 https://ci.example.com/build/42 的超长文案"
+              },
+              {
+                "href": "https://example.com/change/1",
+                "text": "变更单"
+              }
+            ]
+          },
+          "startedAt": "2026-11-30T04:00:00.000Z",
+          "at": "2026-11-30T04:02:00.000Z",
+          "session": "发布 1.5.7",
+          "seen": false
         }
       },
       {
@@ -2688,13 +4102,36 @@
         "id": "stress-rare",
         "workspace": "/repo",
         "target": "artifact",
-        "status": "needs-human",
-        "stoppable": true,
         "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+        "status": "needs-human",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-27T04:00:00.000Z",
         "at": "2026-11-27T04:02:00.000Z",
-        "intervention": {
-          "title": "确认发布"
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "stress-rare",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "artifact",
+          "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+          "status": "needs-human",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-27T04:00:00.000Z",
+          "at": "2026-11-27T04:02:00.000Z",
+          "seen": false
         }
       },
       {
@@ -2702,167 +4139,388 @@
         "id": "stress-running",
         "workspace": "/repo",
         "target": "scan",
-        "status": "running",
-        "stoppable": true,
         "headline": "全量扫描 1.2 万个仓库的依赖与许可证",
-        "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖）",
-        "startedAt": "2026-11-30T06:00:00.000Z",
-        "at": "2026-11-30T06:12:00.000Z",
+        "status": "running",
         "progress": {
           "done": 8,
           "total": 12
         },
-        "history": [
-          {
-            "kind": "succeed",
-            "text": "批次 1 完成",
-            "stepId": "b1"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:12:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "stress-running",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "scan",
+          "headline": "全量扫描 1.2 万个仓库的依赖与许可证",
+          "status": "running",
+          "progress": {
+            "done": 8,
+            "total": 12
           },
-          {
-            "kind": "succeed",
-            "text": "批次 2 完成",
-            "stepId": "b2"
+          "stages": [
+            {
+              "id": "b1",
+              "title": "批次 1",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 1 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b2",
+              "title": "批次 2",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 2 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b3",
+              "title": "批次 3",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 3 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b4",
+              "title": "批次 4",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 4 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b5",
+              "title": "批次 5",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "warning",
+                  "text": "批次 5 失败：构建机超时，等待重试"
+                },
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 5 完成（重试成功）"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b6",
+              "title": "批次 6",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 6 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b7",
+              "title": "批次 7",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 7 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b8",
+              "title": "批次 8",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:12:00.000Z",
+                  "kind": "log",
+                  "text": "批次 8 完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:12:00.000Z",
+              "children": []
+            },
+            {
+              "id": "b9",
+              "title": "批次 9",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "b10",
+              "title": "批次 10",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "b11",
+              "title": "批次 11",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "b12",
+              "title": "批次 12",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
           },
-          {
-            "kind": "succeed",
-            "text": "批次 3 完成",
-            "stepId": "b3"
-          },
-          {
-            "kind": "succeed",
-            "text": "批次 4 完成",
-            "stepId": "b4"
-          },
-          {
-            "kind": "fail",
-            "text": "批次 5 失败：构建机超时，等待重试",
-            "stepId": "b5",
-            "attempt": 1
-          },
-          {
-            "kind": "succeed",
-            "text": "批次 5 完成（重试成功）",
-            "stepId": "b5",
-            "attempt": 2
-          },
-          {
-            "kind": "succeed",
-            "text": "批次 6 完成",
-            "stepId": "b6"
-          },
-          {
-            "kind": "succeed",
-            "text": "批次 7 完成",
-            "stepId": "b7"
-          },
-          {
-            "kind": "succeed",
-            "text": "批次 8 完成",
-            "stepId": "b8"
-          },
-          {
-            "kind": "start",
-            "text": "批次 9：node_modules 依赖树解析与许可证匹配",
-            "stepId": "b9"
-          }
-        ],
-        "plan": [
-          {
-            "id": "b1",
-            "title": "批次 1"
-          },
-          {
-            "id": "b2",
-            "title": "批次 2"
-          },
-          {
-            "id": "b3",
-            "title": "批次 3"
-          },
-          {
-            "id": "b4",
-            "title": "批次 4"
-          },
-          {
-            "id": "b5",
-            "title": "批次 5"
-          },
-          {
-            "id": "b6",
-            "title": "批次 6"
-          },
-          {
-            "id": "b7",
-            "title": "批次 7"
-          },
-          {
-            "id": "b8",
-            "title": "批次 8"
-          },
-          {
-            "id": "b9",
-            "title": "批次 9"
-          },
-          {
-            "id": "b10",
-            "title": "批次 10"
-          },
-          {
-            "id": "b11",
-            "title": "批次 11"
-          },
-          {
-            "id": "b12",
-            "title": "批次 12"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:12:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "stress-failed",
         "workspace": "/repo-two",
         "target": "deploy",
-        "status": "failed",
         "headline": "部署官网到预发环境",
-        "why": "镜像层超时：拉取 node:20-alpine 时 registry 返回 502，重试 3 次仍失败，已保留构建缓存与日志；随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试",
+        "status": "failed",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-27T02:00:00.000Z",
         "at": "2026-11-27T02:30:00.000Z",
-        "links": [
-          {
-            "href": "https://example.com/ci/build/42",
-            "text": "构建日志"
-          }
-        ]
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "stress-failed",
+          "key": "fixture",
+          "workspace": "/repo-two",
+          "target": "deploy",
+          "headline": "部署官网到预发环境",
+          "status": "failed",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/ci/build/42",
+                "text": "构建日志"
+              }
+            ]
+          },
+          "startedAt": "2026-11-27T02:00:00.000Z",
+          "at": "2026-11-27T02:30:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "stress-stopped",
         "workspace": "/repo-two",
         "target": "migrate",
-        "status": "stopped",
         "headline": "迁移 12 张表到新集群",
-        "step": "迁移到第 6 张表",
-        "startedAt": "2026-11-29T02:00:00.000Z"
+        "status": "stopped",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
+        "startedAt": "2026-11-29T02:00:00.000Z",
+        "at": "2026-11-29T02:00:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "stress-stopped",
+          "key": "fixture",
+          "workspace": "/repo-two",
+          "target": "migrate",
+          "headline": "迁移 12 张表到新集群",
+          "status": "stopped",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-29T02:00:00.000Z",
+          "at": "2026-11-29T02:00:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "stress-ok",
         "workspace": "/repo",
         "target": "deploy",
-        "status": "ok",
         "headline": "",
-        "startedAt": "2026-11-30T05:00:00.000Z",
-        "at": "2026-11-30T05:18:00.000Z",
+        "status": "ok",
         "progress": {
           "done": 7,
           "total": 7
         },
-        "links": [
-          {
-            "href": "https://example.com/release/7",
-            "text": "发布详情"
-          }
-        ]
+        "startedAt": "2026-11-30T05:00:00.000Z",
+        "at": "2026-11-30T05:18:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "stress-ok",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "deploy",
+          "headline": "",
+          "status": "ok",
+          "progress": {
+            "done": 7,
+            "total": 7
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": [
+              {
+                "href": "https://example.com/release/7",
+                "text": "发布详情"
+              }
+            ]
+          },
+          "startedAt": "2026-11-30T05:00:00.000Z",
+          "at": "2026-11-30T05:18:00.000Z",
+          "seen": false
+        }
       }
     ]
   },
@@ -2953,13 +4611,36 @@
         "id": "content-needs-long",
         "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
         "target": "release",
-        "status": "needs-human",
-        "stoppable": true,
         "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
+        "status": "needs-human",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-30T04:00:00.000Z",
-        "intervention": {
-          "title": "确认发布到生产：核对变更单、审批令牌与灰度名单，确认后推送 10% 流量",
-          "hint": "检查构建产物与变更单；若发现异常请先在控制台回滚，再点「我已处理」"
+        "at": "2026-11-30T04:00:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "content-needs-long",
+          "key": "fixture",
+          "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
+          "target": "release",
+          "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
+          "status": "needs-human",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-30T04:00:00.000Z",
+          "at": "2026-11-30T04:00:00.000Z",
+          "seen": false
         }
       },
       {
@@ -2967,12 +4648,36 @@
         "id": "content-needs-rare",
         "workspace": "/repo",
         "target": "artifact",
-        "status": "needs-human",
-        "stoppable": true,
         "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+        "status": "needs-human",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-27T04:00:00.000Z",
-        "intervention": {
-          "title": "确认发布"
+        "at": "2026-11-27T04:00:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "content-needs-rare",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "artifact",
+          "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+          "status": "needs-human",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-27T04:00:00.000Z",
+          "at": "2026-11-27T04:00:00.000Z",
+          "seen": false
         }
       },
       {
@@ -2980,170 +4685,418 @@
         "id": "content-running",
         "workspace": "/repo",
         "target": "scan",
-        "status": "running",
-        "stoppable": true,
         "headline": "全量扫描",
-        "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖与可选依赖）",
-        "startedAt": "2026-11-30T06:00:00.000Z",
+        "status": "running",
         "progress": {
           "done": 1,
           "total": 3
         },
-        "history": [
-          {
-            "kind": "succeed",
-            "text": "索引仓库清单",
-            "stepId": "index"
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:00:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "content-running",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "scan",
+          "headline": "全量扫描",
+          "status": "running",
+          "progress": {
+            "done": 1,
+            "total": 3
           },
-          {
-            "kind": "start",
-            "text": "扫描第 8031 个仓库",
-            "stepId": "scan"
-          }
-        ],
-        "plan": [
-          {
-            "id": "index",
-            "title": "索引仓库清单"
+          "stages": [
+            {
+              "id": "index",
+              "title": "索引仓库清单",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T06:00:00.000Z",
+                  "kind": "log",
+                  "text": "索引仓库清单"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T06:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "scan",
+              "title": "逐个仓库扫描依赖与许可证",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            },
+            {
+              "id": "report",
+              "title": "汇总报告",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
           },
-          {
-            "id": "scan",
-            "title": "逐个仓库扫描依赖与许可证"
-          },
-          {
-            "id": "report",
-            "title": "汇总报告"
-          }
-        ]
+          "startedAt": "2026-11-30T06:00:00.000Z",
+          "at": "2026-11-30T06:00:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "content-running-emoji",
         "workspace": "/repo",
         "target": "preview",
-        "status": "running",
-        "stoppable": true,
         "headline": "发布 1.5.7 🚀 灰度 10% 观察 30 分钟",
-        "step": "全量发布：构建镜像",
-        "startedAt": "2026-11-30T07:00:00.000Z",
+        "status": "running",
         "progress": {
           "done": 6,
           "total": 7
         },
-        "history": [
-          {
-            "kind": "start",
-            "text": "开始发布 1.5.7"
+        "startedAt": "2026-11-30T07:00:00.000Z",
+        "at": "2026-11-30T07:00:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "content-running-emoji",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "preview",
+          "headline": "发布 1.5.7 🚀 灰度 10% 观察 30 分钟",
+          "status": "running",
+          "progress": {
+            "done": 6,
+            "total": 7
           },
-          {
-            "kind": "succeed",
-            "text": "合并通过",
-            "stepId": "merge"
+          "stages": [
+            {
+              "id": "merge",
+              "title": "合并",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T07:00:00.000Z",
+                  "kind": "log",
+                  "text": "合并通过"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T07:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "build",
+              "title": "构建镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T07:00:00.000Z",
+                  "kind": "log",
+                  "text": "构建镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T07:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "push",
+              "title": "推送镜像",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T07:00:00.000Z",
+                  "kind": "log",
+                  "text": "推送镜像完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T07:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "gray",
+              "title": "灰度发布",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T07:00:00.000Z",
+                  "kind": "log",
+                  "text": "灰度发布完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T07:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "health",
+              "title": "健康检查",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T07:00:00.000Z",
+                  "kind": "log",
+                  "text": "健康检查完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T07:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "notify",
+              "title": "通知",
+              "state": "done",
+              "attempt": 1,
+              "progress": {
+                "done": 1,
+                "total": 1
+              },
+              "events": [
+                {
+                  "at": "2026-11-30T07:00:00.000Z",
+                  "kind": "log",
+                  "text": "通知完成"
+                }
+              ],
+              "artifacts": [],
+              "links": [],
+              "endedAt": "2026-11-30T07:00:00.000Z",
+              "children": []
+            },
+            {
+              "id": "full",
+              "title": "全量发布",
+              "state": "pending",
+              "attempt": 1,
+              "progress": {
+                "done": 0,
+                "total": 1
+              },
+              "events": [],
+              "artifacts": [],
+              "links": [],
+              "children": []
+            }
+          ],
+          "root": {
+            "events": [
+              {
+                "at": "2026-11-30T07:00:00.000Z",
+                "kind": "log",
+                "text": "开始发布 1.5.7"
+              }
+            ],
+            "artifacts": [],
+            "links": []
           },
-          {
-            "kind": "succeed",
-            "text": "构建镜像完成",
-            "stepId": "build"
-          },
-          {
-            "kind": "succeed",
-            "text": "推送镜像完成",
-            "stepId": "push"
-          },
-          {
-            "kind": "succeed",
-            "text": "灰度发布完成",
-            "stepId": "gray"
-          },
-          {
-            "kind": "succeed",
-            "text": "健康检查完成",
-            "stepId": "health"
-          },
-          {
-            "kind": "succeed",
-            "text": "通知完成",
-            "stepId": "notify"
-          },
-          {
-            "kind": "start",
-            "text": "全量发布，构建镜像",
-            "stepId": "full"
-          }
-        ],
-        "plan": [
-          {
-            "id": "merge",
-            "title": "合并"
-          },
-          {
-            "id": "build",
-            "title": "构建镜像"
-          },
-          {
-            "id": "push",
-            "title": "推送镜像"
-          },
-          {
-            "id": "gray",
-            "title": "灰度发布"
-          },
-          {
-            "id": "health",
-            "title": "健康检查"
-          },
-          {
-            "id": "notify",
-            "title": "通知"
-          },
-          {
-            "id": "full",
-            "title": "全量发布"
-          }
-        ]
+          "startedAt": "2026-11-30T07:00:00.000Z",
+          "at": "2026-11-30T07:00:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "content-failed",
         "workspace": "/repo-two",
         "target": "deploy",
-        "status": "failed",
         "headline": "部署官网到预发环境",
-        "why": "镜像层超时：拉取 node:20-alpine 时 registry 返回 502，重试 3 次仍失败，已保留构建缓存与日志；随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试随后发布窗口关闭，灰度名单未更新，变更单停留在待审批状态，需要人工确认回滚还是重试",
+        "status": "failed",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-27T02:00:00.000Z",
-        "at": "2026-11-27T02:30:00.000Z"
+        "at": "2026-11-27T02:30:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "content-failed",
+          "key": "fixture",
+          "workspace": "/repo-two",
+          "target": "deploy",
+          "headline": "部署官网到预发环境",
+          "status": "failed",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-27T02:00:00.000Z",
+          "at": "2026-11-27T02:30:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "content-empty-headline",
         "workspace": "/repo",
         "target": "deploy",
-        "status": "ok",
         "headline": "",
+        "status": "ok",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-30T05:00:00.000Z",
-        "at": "2026-11-30T05:18:00.000Z"
+        "at": "2026-11-30T05:18:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "content-empty-headline",
+          "key": "fixture",
+          "workspace": "/repo",
+          "target": "deploy",
+          "headline": "",
+          "status": "ok",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-30T05:00:00.000Z",
+          "at": "2026-11-30T05:18:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "content-no-at",
         "workspace": "/repo-two",
         "target": "migrate",
-        "status": "stopped",
         "headline": "迁移 12 张表到新集群",
-        "step": "迁移到第 6 张表",
-        "startedAt": "2026-11-29T02:00:00.000Z"
+        "status": "stopped",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
+        "startedAt": "2026-11-29T02:00:00.000Z",
+        "at": "2026-11-29T02:00:00.000Z",
+        "seen": false,
+        "stoppable": false,
+        "snapshot": {
+          "id": "content-no-at",
+          "key": "fixture",
+          "workspace": "/repo-two",
+          "target": "migrate",
+          "headline": "迁移 12 张表到新集群",
+          "status": "stopped",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-29T02:00:00.000Z",
+          "at": "2026-11-29T02:00:00.000Z",
+          "seen": false
+        }
       },
       {
         "unit": "fixture",
         "id": "content-login",
         "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
         "target": "sync",
-        "status": "needs-login",
-        "stoppable": true,
         "headline": "同步上游清单",
+        "status": "needs-human",
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
         "startedAt": "2026-11-30T03:00:00.000Z",
-        "intervention": {
-          "title": "登录后继续"
+        "at": "2026-11-30T03:00:00.000Z",
+        "seen": false,
+        "stoppable": true,
+        "snapshot": {
+          "id": "content-login",
+          "key": "fixture",
+          "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
+          "target": "sync",
+          "headline": "同步上游清单",
+          "status": "needs-human",
+          "progress": {
+            "done": 0,
+            "total": 1
+          },
+          "stages": [],
+          "root": {
+            "events": [],
+            "artifacts": [],
+            "links": []
+          },
+          "startedAt": "2026-11-30T03:00:00.000Z",
+          "at": "2026-11-30T03:00:00.000Z",
+          "seen": false
         }
       }
     ]

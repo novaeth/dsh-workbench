@@ -3,7 +3,6 @@ import { createDraftStore } from '@dsh-workbench/shared/host';
 import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
 import { mountUnits } from '@/kernel/host/mount-units';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host';
-import type { HostUnit } from '@/kernel/host/unit-registry';
 import { ctxWith, face, hostOf, manifest } from './unit-face-helpers';
 
 describe('mountUnits', () => {
@@ -354,109 +353,6 @@ describe('mountUnits', () => {
     mountUnits([spy], { ctx: ctxWith([]), manifests: () => [] });
 
     expect(received[0]?.()).toEqual([]);
-  });
-});
-
-describe('mountUnits：长任务（外壳自动挂那条投影 + 变了就推）', () => {
-  const runDeps = {
-    run: () => new Promise<never>(() => {}),
-    view: (snapshot: { id: string; workspace: string; target: string; status: string }) => ({
-      id: snapshot.id,
-      workspace: snapshot.workspace,
-      env: snapshot.target,
-      status: snapshot.status,
-    }),
-  };
-
-  function longTaskFace(unit: string): { host: HostUnit; start: () => void } {
-    const box: { start?: () => void } = {};
-    const spy = hostOf(manifest(unit, { inject: [] }), (deps) => {
-        const runs = deps.longTasks?.create({ key: 'release', ...runDeps });
-        if (runs !== undefined) {
-          box.start = () => {
-            runs.start({ workspace: '/w/a', target: 'innestest' });
-            runs.start({ workspace: '/w/a', target: 'test' });
-            runs.start({ workspace: '/w/other', target: 'test' });
-          };
-        }
-      return { routes: {}, registerTools: () => [], ...(runs === undefined ? {} : { longTasks: runs }) };
-    });
-    return { host: spy, start: () => box.start?.() };
-  }
-
-  it('★ 交回长任务表 → 外壳按 `<单元>/runs` 自动挂那条投影（只给这个工作区在跑的）', () => {
-    const { host: spy, start } = longTaskFace('demo');
-    const plan = mountUnits([spy], {
-      ctx: ctxWith([]),
-      manifests: () => [],
-      longTasks: { scope: `test-${String(Date.now())}-${Math.random()}`, bump: () => {} },
-    });
-
-    start();
-    const routes = plan.routes as Record<string, (search: URLSearchParams) => unknown>;
-
-    expect(Object.keys(plan.routes)).toEqual(['demo/runs']);
-    expect(routes['demo/runs']?.(new URLSearchParams('path=/w/a'))).toEqual({
-      ok: true,
-      runs: [
-        expect.objectContaining({ env: 'test' }),
-        expect.objectContaining({ env: 'innestest' }),
-      ],
-    });
-    expect(routes['demo/runs']?.(new URLSearchParams(''))).toEqual({ ok: true, runs: [] });
-  });
-
-  it('★ 一个目标至多一条：同一个环境起两趟也只给最新那条（界面按环境一行）', () => {
-    const box: { start?: () => void } = {};
-    let n = 0;
-    const spy = hostOf(manifest('demo', { inject: [] }), (deps) => {
-      {
-        const runs = deps.longTasks?.create({ key: 'release', ...runDeps, nextId: () => `run-${(n += 1)}` });
-        if (runs !== undefined) {
-          box.start = () => {
-            runs.start({ workspace: '/w/a', target: 'test' });
-            runs.start({ workspace: '/w/a', target: 'test' });
-            runs.start({ workspace: '/w/a', target: 'innestest' });
-          };
-        }
-        return { routes: {}, registerTools: () => [], ...(runs === undefined ? {} : { longTasks: runs }) };
-      }
-    });
-    const plan = mountUnits([spy], {
-      ctx: ctxWith([]),
-      manifests: () => [],
-      longTasks: { scope: `test-${String(Date.now())}-${Math.random()}`, bump: () => {} },
-    });
-    box.start?.();
-    const routes = plan.routes as Record<string, (search: URLSearchParams) => unknown>;
-
-    const body = routes['demo/runs']?.(new URLSearchParams('path=/w/a')) as { runs: { id: string; env: string }[] };
-    expect(body.runs.map((row) => row.id)).toEqual(['run-2', 'run-1']);
-    expect(body.runs.map((row) => row.env)).toEqual(['innestest', 'test']);
-  });
-
-  it('没交长任务表 → 不挂那条投影（模块按"没接编排"降级）', () => {
-    const plan = mountUnits([face(manifest('demo', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
-
-    expect(Object.keys(plan.routes)).toEqual([]);
-  });
-
-  it('★ 长任务一变就点名这个单元那条事实；卸载之后不再点名（不然热重载会推好几遍）', () => {
-    const bumps: string[][] = [];
-    const { host: spy, start } = longTaskFace('demo');
-    const plan = mountUnits([spy], {
-      ctx: ctxWith([]),
-      manifests: () => [],
-      longTasks: { scope: `test-${String(Date.now())}-${Math.random()}`, bump: (facts) => bumps.push([...facts]) },
-    });
-
-    start();
-    expect(bumps).toEqual([['demo/runs'], ['demo/runs'], ['demo/runs']]);
-
-    plan.disposeLongTasks();
-    plan.disposeLongTasks();
-    start();
-    expect(bumps).toHaveLength(3);
   });
 });
 
