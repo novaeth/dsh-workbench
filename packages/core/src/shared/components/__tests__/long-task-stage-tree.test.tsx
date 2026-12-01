@@ -390,15 +390,26 @@ describe('阶段树：一个阶段一个点，事件行没有点', () => {
     expect(dotRule?.[1]).toContain('corner-shape: round;');
     expect(dotRule?.[1]).toContain('background: transparent;');
     for (const state of ['running', 'stopped', 'skipped']) {
-      const rule = new RegExp(`\\[data-stage-state='${state}'\\] \\.dot \\{([^}]*)\\}`).exec(css);
+      const rule = new RegExp(
+        `\\[data-stage-state='${state}'\\] > \\.stageHead > \\.dot \\{([^}]*)\\}`,
+      ).exec(css);
       expect(rule, state).not.toBeNull();
       expect(rule?.[1], state).toContain('background: transparent;');
     }
     for (const state of ['done', 'failed', 'waiting']) {
-      const rule = new RegExp(`\\[data-stage-state='${state}'\\] \\.dot \\{([^}]*)\\}`).exec(css);
+      const rule = new RegExp(
+        `\\[data-stage-state='${state}'\\] > \\.stageHead > \\.dot \\{([^}]*)\\}`,
+      ).exec(css);
       expect(rule, state).not.toBeNull();
       expect(rule?.[1], state).toContain('var(--dsw-alias-state-');
     }
+  });
+
+  it('★★ 状态色只染自己那颗点：子阶段的点不许被父阶段的状态带跑（后代选择器会串色）', () => {
+    const css = readFileSync(new URL('../long-task/LongTaskStageTree.module.css', import.meta.url), 'utf8');
+
+    expect(css).not.toMatch(/\[data-stage-state='[a-z]+'\] \.dot/);
+    expect(css).toMatch(/\[data-stage-state='running'\] > \.stageHead > \.dot/);
   });
 });
 
@@ -484,6 +495,19 @@ describe('阶段树：卡住的阶段', () => {
     expect(source).toContain("querySelector('[data-long-task-head]')");
     expect(source).toContain('.scrollMarginTop =');
     expect(source).toContain("{ block: 'start' }");
+  });
+
+  it('★ 产出与链接不再自己画线：附件块和阶段标题左对齐，只有段间距', () => {
+    const css = readFileSync(
+      new URL('../long-task/LongTaskStageTree.module.css', import.meta.url),
+      'utf8',
+    );
+    const rule = /\.stageExtras \{([^}]*)\}/.exec(css);
+    expect(rule, '.stageExtras 要有自己的规则').not.toBeNull();
+    expect(rule?.[1]).not.toContain('border');
+    expect(rule?.[1]).not.toContain('padding-left');
+    expect(rule?.[1]).not.toContain('margin-left');
+    expect(rule?.[1]).toContain('margin-top');
   });
 
   it('★ 事件文字再长也不把时间挤到下一行：正文吃剩余宽度（flex: 1 1 0），时间 flex: none', () => {

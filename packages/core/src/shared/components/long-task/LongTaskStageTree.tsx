@@ -264,6 +264,11 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
       excludeOfStage(stage),
       sectionOpen(linksKey) ? Infinity : undefined,
     );
+    const hasExtras =
+      stageArtifacts.rows.length > 0 ||
+      stageArtifacts.rest > 0 ||
+      stageLinks.chips.length > 0 ||
+      stageLinks.rest > 0;
     return h(
       'li',
       {
@@ -319,8 +324,14 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
       events.length === 0
         ? null
         : h('ol', { className: `${styles.events} ${styles.stageEvents}` }, stageEvents),
-      stageSectionOf('artifacts', stageArtifacts.rows, stageArtifacts.rest, t, toggleSection(artifactsKey)),
-      stageSectionOf('links', stageLinks.chips, stageLinks.rest, t, toggleSection(linksKey)),
+      hasExtras
+        ? h(
+            'div',
+            { className: styles.stageExtras, 'data-stage-extras': '' },
+            stageSectionOf('artifacts', stageArtifacts.rows, stageArtifacts.rest, t, toggleSection(artifactsKey)),
+            stageSectionOf('links', stageLinks.chips, stageLinks.rest, t, toggleSection(linksKey)),
+          )
+        : null,
       needOf(stage),
       open && stage.children.length > 0
         ? h('ol', { className: styles.children }, stage.children.map((child) => stageOf(child)))
