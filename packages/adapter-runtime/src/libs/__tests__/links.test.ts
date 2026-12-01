@@ -6,6 +6,7 @@ import {
   detachLibsOpencliPeer,
   ensureLibsBinOnPath,
   ensureLibsOpencliPeer,
+  ensureLibsPrefix,
   ensureVendorOpencliPeer,
 } from '../links.js';
 
@@ -99,6 +100,17 @@ describe('ensureLibsBinOnPath', () => {
     expect(env.PATH.split(delimiter)[0].endsWith(expected)).toBe(true);
     expect(ensureLibsBinOnPath(env)).toBe(false);
     expect(env.PATH.split(delimiter).filter((one) => one.endsWith(expected))).toHaveLength(1);
+  });
+});
+
+describe('ensureLibsPrefix', () => {
+  it('★ 干净机器上 libs 还不存在 → 先建出来（pnpm add --dir 自己不建，真机 ENOENT）', () => {
+    const root = mkdtempSync(join(tmpdir(), 'wb-libs-'));
+    vi.stubEnv('DSH_WORKBENCH_HOME', root);
+
+    expect(ensureLibsPrefix()).toBe(true);
+    expect(existsSync(join(root, 'opencli/libs'))).toBe(true);
+    expect(ensureLibsPrefix()).toBe(false);
   });
 });
 

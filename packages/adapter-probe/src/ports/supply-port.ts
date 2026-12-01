@@ -1,5 +1,5 @@
 import type { Seam, SupplyPort } from '@dsh-workbench/shared/host';
-import { cliCatalogPath, detachLibsOpencliPeer, ensureLibsBinOnPath, ensureLibsOpencliPeer, isolatedHome, libInstallCommand, libUninstallCommand, libsPrefix, vendorPluginsDir, vendorPrefix } from '@dsh-workbench/adapter-runtime';
+import { cliCatalogPath, detachLibsOpencliPeer, ensureLibsBinOnPath, ensureLibsOpencliPeer, ensureLibsPrefix, isolatedHome, libInstallCommand, libUninstallCommand, libsPrefix, vendorPluginsDir, vendorPrefix } from '@dsh-workbench/adapter-runtime';
 import { isolatedRoot } from '@dsh-workbench/adapter-runtime';
 
 import { createRegistryNotebook, isNewerVersion } from '@dsh-workbench/adapter-profile';
@@ -48,6 +48,7 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
     buildPolicyDirs: () => [vendorPrefix(), libsPrefix()],
     runtimeInstallCommand: opencliInstallCommand,
     beforeLibInstall() {
+      ensureLibsPrefix();
       detachLibsOpencliPeer();
     },
     afterLibInstall() {
