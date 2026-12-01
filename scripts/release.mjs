@@ -342,7 +342,7 @@ function checkNpmLogin() {
 }
 
 function changelogStatus(targetVersion, file) {
-  const args = ["scripts/check-changelog.mjs", "--version", targetVersion];
+  const args = ["scripts/check-changelog.mjs", "--version", targetVersion, "--format"];
   if (file !== undefined) args.push("--file", file);
   return sh("node", args, { allowFailure: true }).status;
 }

@@ -56,7 +56,8 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 | 模块界面 / 配置 | 模块 | 用户 | 界面 | [FOR-USER](FOR-USER.md) |
 | 审批屏 | 工作台 / 模块 | 用户 | 界面 | [FOR-USER](FOR-USER.md) |
 | agent 回复 / 附注 | agent | 用户 | 交代 | [FOR-USER](FOR-USER.md) |
-| 文档 / README / 更新日志 | 全部 | 用户 / 作者 | 文档 | 本文件 + `writing-*` |
+| 文档 / README | 全部 | 用户 / 作者 | 文档 | 本文件 + `writing-*` |
+| 更新日志 | 工作台 / 模块 | 用户；模块作者看「破坏性变更」 | 文档 | [CHANGELOG.md](CHANGELOG.md) |
 | 工具描述 / schema | 工作台 / 模块 | agent | 技术 | [FOR-AGENT](FOR-AGENT.md) |
 | 工具返回 | 工作台 / 模块 | agent（可被引用） | 技术 | [FOR-AGENT](FOR-AGENT.md) |
 | 工具错误 / `reason` / `{blocked}` | 工作台 / 模块 | agent | 技术 | [FOR-AGENT](FOR-AGENT.md) |
@@ -97,12 +98,14 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 ## 非目标
 
 测试夹具、工具名与参数名（标识符）、dsh 自己的文案。
-文档 / README / 更新日志纳入同一套词表；结构与格式走 `writing-for-agents` / `writing-*`。
+文档 / README 纳入同一套词表；结构与格式走 `writing-for-agents` / `writing-*`。
+更新日志另有固定分类与预算，走 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 权威
 
 - 语域：[VOICE.md](VOICE.md)
 - 词表：[TERMS.md](TERMS.md)
+- 更新日志：[CHANGELOG.md](CHANGELOG.md)
 - agent 侧写什么删什么：`prompt-diet/spec.md`
 - 审批屏：`approval-copy/spec.md` · ADR-0065
 - 模块作者文案：[COPY.md](../../../packages/core/skills/workbench-module-diy/COPY.md)
