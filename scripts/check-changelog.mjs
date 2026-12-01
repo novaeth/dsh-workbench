@@ -8,7 +8,7 @@ const HEADING = /^##[ \t]+v?(\S+)[ \t]*$/;
 const SECTION = /^##[ \t]/;
 const SUB = /^### /;
 
-const FORMAT_FROM = [1, 5, 0];
+const FORMAT_FROM = [1, 3, 0];
 const SECTIONS = ['### ⚠ 破坏性变更', '### 要做什么', '### ✨ 新增', '### ⚡ 改进', '### 🐛 修复', '### 界面预览', '### 📦 产物'];
 const LIMITS = {
   lines: 40,
