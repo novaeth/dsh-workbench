@@ -102,33 +102,33 @@
   background: transparent;
 }
 
-.stage[data-stage-state='done'] .dot {
+.stage[data-stage-state='done'] > .stageHead > .dot {
   border-color: var(--dsw-alias-state-success-primary);
   background: var(--dsw-alias-state-success-primary);
 }
 
-.stage[data-stage-state='failed'] .dot {
+.stage[data-stage-state='failed'] > .stageHead > .dot {
   border-color: var(--dsw-alias-state-error-primary);
   background: var(--dsw-alias-state-error-primary);
 }
 
-.stage[data-stage-state='waiting'] .dot {
+.stage[data-stage-state='waiting'] > .stageHead > .dot {
   border-color: var(--dsw-alias-state-warn-primary);
   background: var(--dsw-alias-state-warn-primary);
 }
 
-.stage[data-stage-state='running'] .dot {
+.stage[data-stage-state='running'] > .stageHead > .dot {
   border-color: var(--dsw-alias-state-business-primary);
   background: transparent;
   animation: stageDotShimmer var(--wb-dur-1-4) ease-in-out infinite;
 }
 
-.stage[data-stage-state='stopped'] .dot {
+.stage[data-stage-state='stopped'] > .stageHead > .dot {
   border-color: var(--dsw-alias-label-tertiary);
   background: transparent;
 }
 
-.stage[data-stage-state='stopped'] .dot::after {
+.stage[data-stage-state='stopped'] > .stageHead > .dot::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -140,12 +140,12 @@
   background: var(--dsw-alias-label-tertiary);
 }
 
-.stage[data-stage-state='skipped'] .dot {
+.stage[data-stage-state='skipped'] > .stageHead > .dot {
   border-color: var(--dsw-alias-label-tertiary);
   background: transparent;
 }
 
-.stage[data-stage-state='skipped'] .dot::after {
+.stage[data-stage-state='skipped'] > .stageHead > .dot::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -216,6 +216,19 @@
   padding-left: var(--wb-len-8);
 }
 
+.stageExtras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-len-8);
+  min-width: 0;
+  margin-top: var(--wb-len-10);
+}
+
+.stageExtras .stageSection {
+  margin-top: 0;
+  padding-left: 0;
+}
+
 .stageSection {
   display: flex;
   flex-direction: column;
@@ -280,9 +293,9 @@
   gap: var(--wb-len-10);
   min-width: 0;
   padding: var(--wb-len-8) var(--wb-len-10);
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  border: var(--wb-len-0-5) solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-l2);
+  background: transparent;
 }
 
 .artifactBody {
@@ -496,7 +509,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage[data-stage-state='running'] .dot {
+  .stage[data-stage-state='running'] > .stageHead > .dot {
     animation: none;
   }
 }
