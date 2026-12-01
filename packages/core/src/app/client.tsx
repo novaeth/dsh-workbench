@@ -61,7 +61,7 @@ import * as cardSummaryModule from '@/shared/hooks/use-card-summary';
 import * as factsModule from '@/shared/hooks/use-facts';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
 import { setWriteSessionSource } from '@/shared/hooks/write-session';
-import { setLongTaskDetailOpener } from '@/shared/hooks/long-task-detail';
+import { openBootLongTaskDetail, setLongTaskDetailOpener } from '@/shared/hooks/long-task-detail';
 import * as capabilityGateModule from '@/shared/hooks/use-capability-gate';
 import * as unitBoardModule from '@/shared/hooks/use-unit-board';
 import * as visibleBusyModule from '@/shared/hooks/use-visible-busy';
@@ -323,6 +323,7 @@ function mount(ctx: DshClientContext): void {
     ctx.layout.openRightbar(true, false);
   };
   setLongTaskDetailOpener(openLongTaskDetail);
+  openBootLongTaskDetail();
 
   attemptEntry('rightbar-column', () => borrow.start());
 

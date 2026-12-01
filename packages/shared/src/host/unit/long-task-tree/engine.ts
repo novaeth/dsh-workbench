@@ -44,7 +44,6 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
       })),
       specs: new Map(specs.map((spec) => [spec.id, spec])),
       results: {},
-      root: { events: [], artifacts: [], links: [] },
       controller,
       status: 'running',
       startedAt,

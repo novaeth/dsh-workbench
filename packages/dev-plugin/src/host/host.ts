@@ -167,7 +167,13 @@ export function createFixtureHost(
       sendJson(res, 200, {
         ok: true,
         current: current.id,
-        scenes: SCENES.map((scene) => ({ id: scene.id, label: scene.label, note: scene.note ?? '', group: scene.group ?? '' })),
+        scenes: SCENES.map((scene) => ({
+          id: scene.id,
+          label: scene.label,
+          note: scene.note ?? '',
+          group: scene.group ?? '',
+          detail: scene.detail ?? null,
+        })),
         routes: TAKEOVER_ROUTES,
         paths: TAKEOVER_ROUTES.map((item) => pathOf(item.route)),
       });

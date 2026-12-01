@@ -17,6 +17,25 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(longTaskStopNotice('demo', changeOf({ kind: 'stop', snapshot: snapshotOf() }))).toBeNull();
   });
 
+  it('★★ 等待通知带上处理入口：干预里有 open-url 就把地址写进消息', () => {
+    const waiting = stageOf({
+      id: 'push',
+      title: '推送镜像',
+      state: 'waiting',
+      intervention: {
+        title: '登录发布台',
+        actions: [{ kind: 'open-url', url: 'https://example.com/login', label: '打开登录页' }],
+      },
+      progress: { done: 0, total: 1 },
+    });
+    const snapshot = snapshotOf({ status: 'needs-human', session: 's1', stages: [waiting] });
+    const notice = longTaskWaitNotice('demo', changeOf({ kind: 'stage', snapshot, stageId: 'push' }));
+    const block = notice?.message.content[0];
+    const text = block?.type === 'text' ? block.text : '';
+    expect(text).toContain('https://example.com/login');
+    expect(text).toContain('打开登录页');
+  });
+
   it('★★ 等待：停在具体阶段，带 intervention.title；同一个阶段只提示一次', () => {
     const waiting = stageOf({
       id: 'gray',

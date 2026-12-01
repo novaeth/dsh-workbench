@@ -50,11 +50,6 @@ export interface TreeRun<S> {
   readonly stages: TreeNode[];
   readonly specs: ReadonlyMap<string, LongTaskStageSpec<S>>;
   readonly results: Record<string, unknown>;
-  readonly root: {
-    events: LongTaskStageEvent[];
-    artifacts: LongTaskArtifact[];
-    links: LongTaskLink[];
-  };
   readonly controller: AbortController;
   status: LongTaskTreeStatus;
   startedAt: string;

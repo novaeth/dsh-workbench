@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { validateWorld } from '@dsh-workbench/testkit';
+import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import addModuleScenes from '../scenes/add-module.json';
 import bootGateScenes from '../scenes/boot-gate.json';
 import longTaskScenes from '../scenes/long-task.json';
@@ -161,7 +162,7 @@ describe('夹具场景', () => {
 
   it('★★ 长任务组穷举六态：running / stopping / needs-human / ok / failed / stopped 各有场景', () => {
     const scenes = SCENES.filter((scene) => scene.group === '长任务');
-    expect(scenes).toHaveLength(13);
+    expect(scenes).toHaveLength(19);
     const statuses = new Set(scenes.flatMap((scene) => (scene.world.longTasks ?? []).map((row) => row.status)));
     expect([...statuses].sort()).toEqual([
       'failed',
@@ -176,6 +177,26 @@ describe('夹具场景', () => {
     expect(ids).toContain('long-task-empty');
     expect(ids).toContain('long-task-unstoppable');
     expect(ids).toContain('long-task-stopping');
+    expect(ids).toContain('long-task-detail-gone');
+  });
+
+  it('★★ 每条长任务都带阶段树：不许再出现「只有状态、没有树」的空壳（当前阶段与干预都从树推）', () => {
+    for (const scene of SCENES) {
+      for (const row of scene.world.longTasks ?? []) {
+        expect(row.snapshot.stages.length, `${scene.id}: ${row.id}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('★★ 当前阶段不能跟标题重复：撞了行上就不画（夹具别把阶段名起进标题里）', () => {
+    for (const scene of SCENES) {
+      for (const row of scene.world.longTasks ?? []) {
+        const current = longTaskRowOf(row.unit, row.snapshot, row.stoppable).current;
+        if (current === undefined) continue;
+        const headline = row.snapshot.headline ?? row.target;
+        expect(headline.includes(current), `${scene.id}: ${current}`).toBe(false);
+      }
+    }
   });
 
   it('★★ 同一场景里 (unit, workspace, target) 不重复：夹具不摆生产里会折成一行的多趟', () => {
@@ -218,6 +239,7 @@ describe('夹具场景', () => {
     expect(units.length).toBeGreaterThan(0);
     for (const unit of units) expect(registered.has(unit), unit).toBe(true);
     expect(source).toContain('components.LongTaskSection');
+    expect(source).toContain("{ unit: id, workspace: null, t: props.t }");
   });
 
   it('场景 id 唯一、标签非空', () => {
