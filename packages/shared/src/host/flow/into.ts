@@ -77,7 +77,12 @@ export async function flowInto(
       return;
     }
     if (event.status === 'needs-human') {
-      child.need(event.intervention ?? { title: event.message ?? event.title });
+      child.need(
+        event.intervention ?? {
+          title: event.message ?? event.title,
+          hint: '回到会话里看看这一步发生了什么，或等它自己继续',
+        },
+      );
       return;
     }
     child.need(loginInterventionOf(event));

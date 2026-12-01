@@ -12,9 +12,18 @@ dev 期 dsh 夹具插件。不发布。
 ## 场景
 
 src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-共 101 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+共 107 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
 「市场状态矩阵」一行一个场景；工作台那一行的状态（待重启 / 待迁移 / 重启会回退）与它的失败卡（损坏 / 自更新失败 / 重装失败）落在「工作台」组；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
-「长任务」把六态（运行中 / 等人 / 等待登录 / 完成 / 失败 / 停止）与进度、干预回执、链接、看过/没看过、分组计数穷举成一组场景；看板上那张「夹具模块」卡片里画的是同一单元的长任务区（`LongTaskSection`，与模块作者摆进自己卡片的那份同源），底部「工作台任务」入口的徽标取最重一档。
+「长任务」把六态（运行中 / 等人 / 等待登录 / 完成 / 失败 / 停止）与进度、干预回执、链接、看过/没看过、分组计数穷举成一组场景；
+另有几屏专攻结构：嵌套两层与「4 个子阶段自动折叠」（`long-task-tree`）、重试次数 / 跳过 / 失败落在子阶段（`long-task-retry-skip`）、
+产出与链接超 5 条的上限（`long-task-overflow`）、只有标题或只有一个动作的裸干预（`long-task-bare-need`）、
+同 target 跨两个工作区（`long-task-multi-workspace`）。看板上那张「夹具模块」卡片里画的是同一单元的长任务区
+（`LongTaskSection`，与模块作者摆进自己卡片的那份同源），底部「工作台任务」入口的徽标取最重一档。
+行的 `current` / `intervention` / `why` 不手写：夹具与真宿主共用 `longTaskRowOf` 从快照推导。
+右栏详情是客户端内存态，场景换了就会清掉；要预览「这一趟已经没了」，场景可以带 `detail: { unit, id }`——
+切换时夹具把它写进 `?wbLongTask=unit:id`，工作台启动时按这个参数打开详情（`long-task-detail-gone` 用的就是这条）。
+卡片把 `workspace` 传 `null`：场景里的工作区是假的（`/repo`、`/repo-two`），浏览器的当前工作区仍是真宿主那一份，
+按工作区过滤会把每一行都筛掉，卡片就只剩一个空壳。
 `面板` 是清单读取中、八张卡、崩卡、卡片内层；`面板配置` 是浮层里的行、开关、徽标、拖动与插件。
 
 ## 已知限制

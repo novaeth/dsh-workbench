@@ -29,7 +29,6 @@ export function snapshotOf(over: Partial<LongTaskSnapshot> = {}): LongTaskSnapsh
       stageOf({ id: 'build', title: '构建', state: 'done', progress: { done: 1, total: 1 } }),
       stageOf({ id: 'ship', title: '发布', state: 'running' }),
     ],
-    root: { events: [], artifacts: [], links: [] },
     startedAt: '2026-12-01T02:00:00.000Z',
     at: '2026-12-01T02:10:00.000Z',
     seen: false,

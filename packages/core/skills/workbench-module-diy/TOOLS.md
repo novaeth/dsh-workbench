@@ -167,8 +167,11 @@ flow 的步骤会自动成为这个阶段的子节点。`start({ workspace, targ
 快照从注册表的 `snapshot` / `current` / `recent` 读。
 
 - 产出、链接、日志、干预都挂在产生它的阶段上：`ctx.artifact` / `ctx.link` / `ctx.log` / `ctx.need`。
-- 同一 URL 只出现一次：产物优先，链接去重；事件链接随事件行，不再复制进阶段 links；整趟入口才用 `ctx.root`。
+- 同一 URL 只出现一次：产物优先，链接去重；事件链接随事件行，不再复制进阶段 links。
+- 没有整趟级的写入口：契约里没有 `ctx.root`，详情也只有时间线，没有「整趟产出」那一块；
+  要「整趟的结果」就把产出挂在最后一步上。
 - 回执值只回给模块，不进快照；要「我处理完了」就在 `ctx.need(intervention, { recheck })` 里给处理函数。
+- `ctx.need` 至少给 `hint` / `actions` / `fields` 之一：只有标题的干预人没法处理，本次会直接失败。
 - 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；外壳只对声明可停的任务画停止钮，agent 工具也据此拒绝。
 - 列表 / 卡片 / 详情全部由外壳从阶段树派生：模块不写 `view`、不轮询、不在客户端画长任务行。
 - `contracts` 查 `define` 的 key / stoppable / stages；`workbench_long_tasks_list` 与 stop 仍共用宿主那一份读口。

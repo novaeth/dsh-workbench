@@ -81,7 +81,8 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
   it('★★ 工作区收进行内上下文：多工作区才显示并点着切过去，不新增会话逻辑', () => {
     expect(ACTION).toContain('onContextPress: openOf(row.workspace)');
     expect(ACTION).toContain("t('longTask.list.openWorkspace', {");
-    expect(ACTION).toContain('workspaces.size > 1');
+    expect(ACTION).toContain('const contextOf = (row: ShellLongTaskRow): string =>');
+    expect(ACTION).toContain('pathBase(row.workspace) || row.workspace} · ${row.unit}');
     expect(SHELL).toContain('pickWorkspacePath: (path) => openWorkspaceByPath(items, path, pickProject),');
     const pick = read('session-pick.ts');
     expect(pick).toContain('const target = items.find((one) => one.path === path);');
@@ -99,6 +100,7 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(CSS).toMatch(/\.badge\s*\{[^}]*transform:\s*translate\(50%,\s*-50%\)/);
     expect(CSS).toMatch(/\.badge\s*\{[^}]*top:\s*0/);
     expect(CSS).toMatch(/\.badge\s*\{[^}]*right:\s*0/);
+    expect(ACTION).toMatch(/wide === true\s*\?\s*dotState === 'idle'\s*\?\s*null/);
   });
 
 

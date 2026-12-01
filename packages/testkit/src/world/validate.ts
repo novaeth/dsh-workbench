@@ -112,10 +112,28 @@ export function validateWorld(input: World): ValidationResult {
       add('long-task', at, '长任务缺阶段树');
       continue;
     }
-    for (const link of row.snapshot.root.links) {
-      if (!/^https?:\/\//i.test(link.href)) add('long-task', `${at}.links`, `链接只认 http(s)：${link.href}`);
-      if (link.text === '') add('long-task', `${at}.links`, '链接缺文案');
-    }
+    const checkLink = (link: { readonly href: string; readonly text: string }, where: string): void => {
+      if (!/^https?:\/\//i.test(link.href)) add('long-task', where, `链接只认 http(s)：${link.href}`);
+      if (link.text === '') add('long-task', where, '链接缺文案');
+    };
+    const walkLinks = (
+      stages: readonly {
+        readonly id: string;
+        readonly links?: readonly { readonly href: string; readonly text: string }[];
+        readonly events?: readonly { readonly links?: readonly { readonly href: string; readonly text: string }[] }[];
+        readonly children: readonly unknown[];
+      }[],
+      where: string,
+    ): void => {
+      for (const stage of stages) {
+        for (const link of stage.links ?? []) checkLink(link, `${where}.${stage.id}.links`);
+        for (const event of stage.events ?? []) {
+          for (const link of event.links ?? []) checkLink(link, `${where}.${stage.id}.events`);
+        }
+        walkLinks(stage.children as typeof stages, where);
+      }
+    };
+    walkLinks(row.snapshot.stages, `${at}.stages`);
     const stageIds = new Set<string>();
     const visit = (stages: readonly { readonly id: string; readonly children: readonly unknown[] }[]): void => {
       for (const stage of stages) {

@@ -118,11 +118,6 @@ export abstract class TreeEngineSnapshot<S> extends TreeEngineScope<S> {
       status: run.status,
       progress: { done, total },
       stages: run.stages.map((node) => this.stageOf(node)),
-      root: {
-        events: run.root.events.map((event) => ({ ...event })),
-        artifacts: [...run.root.artifacts],
-        links: [...run.root.links],
-      },
       startedAt: run.startedAt,
       at: run.at,
       ...(run.session === undefined ? {} : { session: run.session }),

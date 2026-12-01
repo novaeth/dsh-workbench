@@ -133,19 +133,6 @@ function baseSnapshot(extra: Partial<LongTaskSnapshot> = {}): LongTaskSnapshot {
     startedAt: AT,
     at: AT,
     seen: false,
-    root: {
-      events: [
-        { at: AT, kind: 'log', text: '这一趟从这里开始' },
-        {
-          at: AT,
-          kind: 'warning',
-          text: '磁盘余量偏低',
-          links: [{ href: 'https://example.com/disk', text: '查看容量' }],
-        },
-      ],
-      artifacts: [{ text: '变更单', href: 'https://example.com/changelog', meta: '1.5.7' }],
-      links: [{ href: 'https://example.com/run', text: '运行记录' }],
-    },
     stages: [
       stageOf({
         id: 'release',
@@ -262,12 +249,11 @@ function ownerStageOf(ancestors: readonly ElementNode[]): string | undefined {
 }
 
 interface View {
-  readonly refs: Map<string, { readonly scrollIntoView: ReturnType<typeof vi.fn> }>;
   tree: unknown;
 }
 
 function mount(props: LongTaskStageTreeProps): View {
-  const view: View = { refs: new Map(), tree: null };
+  const view: View = { tree: null };
   const draw = (): void => {
     rt.cursor = 0;
     view.tree = LongTaskStageTree(props);
@@ -276,14 +262,6 @@ function mount(props: LongTaskStageTreeProps): View {
   rt.cursor = 0;
   rt.rerender = draw;
   draw();
-  for (const row of findAll(view.tree, (node) => typeof node.props['data-stage-id'] === 'string')) {
-    const ref = row.node.props['ref'];
-    if (typeof ref !== 'function') continue;
-    const id = row.node.props['data-stage-id'] as string;
-    const node = { scrollIntoView: vi.fn() };
-    (ref as (value: unknown) => void)(node);
-    view.refs.set(id, node);
-  }
   return view;
 }
 
@@ -398,12 +376,11 @@ describe('阶段树：一个阶段一个点，事件行没有点', () => {
     click(toggleOf(view.tree, 'release').node);
 
     const events = findAll(view.tree, (node) => 'data-stage-event' in node.props);
-    expect(events.length).toBeGreaterThanOrEqual(3);
+    expect(events.length).toBeGreaterThanOrEqual(1);
     for (const event of events) {
       expect(findAll(event.node, (node) => 'data-stage-dot' in node.props)).toHaveLength(0);
     }
     expect(textOf(view.tree)).toContain('正在跑冒烟用例');
-    expect(textOf(view.tree)).toContain('磁盘余量偏低');
   });
 
   it('样式里进行中 / 停止 / 跳过都是空心，圆点用 corner-shape: round', () => {
@@ -498,13 +475,39 @@ describe('阶段树：卡住的阶段', () => {
     expect(findAll(view.tree, (node) => 'data-stage-goto' in node.props)).toHaveLength(0);
   });
 
-  it('「去处理」滚到等待的那个阶段，block 用 nearest', () => {
-    const view = mount({ snapshot: baseSnapshot(), t });
-    expect([...view.refs.keys()]).toEqual(['login']);
+  it('★★ 「去处理」落在阶段头上、不钻到吸顶头下面：按头高设 scrollMarginTop，再 block: start', () => {
+    const source = readFileSync(
+      new URL('../long-task/LongTaskStageTree.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(source).toContain("closest('[data-long-task-detail]')");
+    expect(source).toContain("querySelector('[data-long-task-head]')");
+    expect(source).toContain('.scrollMarginTop =');
+    expect(source).toContain("{ block: 'start' }");
+  });
 
-    click(gotoButtonOf(view.tree).node);
+  it('★★ 失败原因不跟事件重复：一模一样的 warning 事件不画，带「第 N 次失败」前缀的留下', () => {
+    const view = mount({
+      snapshot: baseSnapshot({
+        stages: [
+          stageOf({
+            id: 'deploy',
+            title: '部署',
+            state: 'failed',
+            why: '部署脚本返回 1',
+            events: [
+              { at: AT, kind: 'warning', text: '部署脚本返回 1' },
+              { at: AT, kind: 'warning', text: '第 2 次失败：部署脚本返回 1' },
+            ],
+          }),
+        ],
+      }),
+      t,
+    });
+    const text = textOf(view.tree);
 
-    expect(view.refs.get('login')?.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(text.match(/部署脚本返回 1/g)).toHaveLength(2);
+    expect(text).toContain('第 2 次失败：部署脚本返回 1');
   });
 
   it('失败的原因就写在那一步下面', () => {
@@ -579,23 +582,19 @@ describe('阶段树：回执与重查按阶段', () => {
   });
 });
 
-describe('阶段树：根上只放整趟的，阶段产出留在阶段里', () => {
-  it('根事件与总览都在根部；阶段产出与链接归它自己的阶段', () => {
+describe('阶段树：产出与链接只归阶段', () => {
+  it('事件行没有归属时不存在：每一行事件都挂在某个阶段下', () => {
     const view = mount({ snapshot: baseSnapshot(), t });
     click(toggleOf(view.tree, 'release').node);
 
-    expect(textOf(view.tree)).toContain('总览');
-    expect(textOf(view.tree)).toContain('过程');
-    expect(textOf(view.tree)).toContain('这一趟从这里开始');
+    for (const event of findAll(view.tree, (node) => 'data-stage-event' in node.props)) {
+      expect(ownerStageOf(event.ancestors)).toBeDefined();
+    }
+  });
 
-    const rootEvents = findAll(view.tree, (node) => 'data-stage-event' in node.props).filter(
-      (one) => ownerStageOf(one.ancestors) === undefined,
-    );
-    expect(rootEvents.length).toBeGreaterThanOrEqual(2);
-
-    const rootLink = findAll(view.tree, (node) => node.props['href'] === 'https://example.com/run');
-    expect(rootLink).toHaveLength(1);
-    expect(ownerStageOf(rootLink[0].ancestors)).toBeUndefined();
+  it('阶段产出与链接归它自己的阶段', () => {
+    const view = mount({ snapshot: baseSnapshot(), t });
+    click(toggleOf(view.tree, 'release').node);
 
     const stageLink = findAll(view.tree, (node) => node.props['href'] === 'https://example.com/pr');
     expect(stageLink).toHaveLength(1);
@@ -643,49 +642,67 @@ describe('阶段树：产物与链接的边界', () => {
   it('产物可以复制：名字、sha、取回地址一起进剪贴板', () => {
     clipboard.mockClear();
     const view = mount({ snapshot: baseSnapshot(), t });
+    click(toggleOf(view.tree, 'release').node);
     const copy = findAll(view.tree, (node) => textOf(node) === '复制' && typeof node.props['onClick'] === 'function')[0];
     expect(copy).toBeDefined();
     click(copy.node);
 
-    expect(clipboard).toHaveBeenCalledWith('变更单\nhttps://example.com/changelog');
+    expect(clipboard).toHaveBeenCalledWith('发布包\nhttps://example.com/pkg');
     expect(textOf(view.tree)).toContain('已复制');
   });
 
-  it('超过上限显示还有 N 项', () => {
-    const artifacts = Array.from({ length: 7 }, (_, index) => ({ text: `产物 ${String(index + 1)}` }));
-    const links = Array.from({ length: 7 }, (_, index) => ({
-      href: `https://example.com/${String(index + 1)}`,
-      text: `链接 ${String(index + 1)}`,
-    }));
+  it('★★ 裸干预（只有标题）补一句兜底：告诉人去会话里问或等它继续，卡片不至于点了没反应', () => {
     const view = mount({
-      snapshot: baseSnapshot({ root: { events: [], artifacts, links } }),
+      snapshot: baseSnapshot({
+        stages: [
+          stageOf({ id: 'gray', title: '灰度发布', state: 'waiting', intervention: { title: '确认是否继续' } }),
+        ],
+      }),
+      t,
+    });
+
+    expect(findAll(view.tree, (node) => 'data-stage-need-bare' in node.props)).toHaveLength(1);
+    expect(textOf(view.tree)).toContain('任务无法继续，请终止');
+  });
+
+  it('★★ 超过上限先折成「还有 N 项」；点它把剩下的全列出来', () => {
+    const artifacts = Array.from({ length: 7 }, (_, index) => ({ text: `产物 ${String(index + 1)}` }));
+    const view = mount({
+      snapshot: baseSnapshot({
+        stages: [stageOf({ id: 'release', title: '发布', state: 'running', artifacts })],
+      }),
       t,
     });
 
     expect(textOf(view.tree)).toContain('还有 2 项');
     expect(findAll(view.tree, (node) => textOf(node) === '产物 1').length).toBeGreaterThan(0);
     expect(findAll(view.tree, (node) => textOf(node) === '产物 6')).toHaveLength(0);
-  });
 
-  it('总览在阶段树之前', () => {
-    const view = mount({ snapshot: baseSnapshot(), t });
-    const text = textOf(view.tree);
-    expect(text.indexOf('总览')).toBeGreaterThanOrEqual(0);
-    expect(text.indexOf('总览')).toBeLessThan(text.indexOf('发布 1.5.7'));
+    const more = findAll(
+      view.tree,
+      (node) => textOf(node) === '还有 2 项' && typeof node.props['onClick'] === 'function',
+    )[0];
+    click(need(more, '还有 2 项').node);
+
+    expect(textOf(view.tree)).toContain('产物 7');
+    expect(textOf(view.tree)).not.toContain('还有 2 项');
   });
 
   it('站内相对链接保留，协议相对与危险协议丢弃', () => {
     const view = mount({
       snapshot: baseSnapshot({
-        root: {
-          events: [],
-          artifacts: [],
-          links: [
-            { href: '/workbench/x', text: '站内' },
-            { href: '//evil.test/x', text: '协议相对' },
-            { href: 'javascript:alert(1)', text: '脚本' },
-          ],
-        },
+        stages: [
+          stageOf({
+            id: 'release',
+            title: '发布',
+            state: 'done',
+            links: [
+              { href: '/workbench/x', text: '站内' },
+              { href: '//evil.test/x', text: '协议相对' },
+              { href: 'javascript:alert(1)', text: '脚本' },
+            ],
+          }),
+        ],
       }),
       t,
     });

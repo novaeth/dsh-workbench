@@ -73,7 +73,6 @@ export function stopRuns(
     status: 'running',
     progress: { done: 0, total: 1 },
     stages: [stageOf({ id: 'step', title: '发布', state: 'running' })],
-    root: { events: [], artifacts: [], links: [] },
     startedAt: '2026-10-21T00:00:00.000Z',
     at: '2026-10-21T00:00:00.000Z',
     ...(options.session === undefined ? {} : { session: options.session }),

@@ -20,6 +20,7 @@ export interface LongTaskInterventionActionsProps {
   readonly className: string;
   readonly disabled?: boolean | undefined;
   readonly emphasize?: boolean | undefined;
+  readonly inline?: boolean | undefined;
 }
 
 /**
@@ -32,6 +33,7 @@ export function LongTaskInterventionActions({
   className,
   disabled = false,
   emphasize = true,
+  inline = false,
 }: LongTaskInterventionActionsProps) {
   if (actions.length === 0) return null;
   return (
@@ -41,7 +43,7 @@ export function LongTaskInterventionActions({
           key={action.key}
           type="button"
           size="sm"
-          variant={emphasize && action.primary === true ? 'primary' : 'outline'}
+          variant={inline ? 'ghost' : emphasize && action.primary === true ? 'primary' : 'outline'}
           disabled={action.busy === true || disabled}
           onClick={action.onPress}
           {...(action.title === undefined ? {} : { title: action.title })}

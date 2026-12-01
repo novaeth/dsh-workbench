@@ -6,19 +6,30 @@ const UNIT = 'fixture';
 
 const fixtureClient: UnitClientFace = {
   unit: UNIT,
-  card: ({ t, onRefresh, world }) =>
+  card: ({ t, onRefresh }) =>
     h(
       kit.components.Card,
       { t, title: t('fixture.title'), refreshing: false, onRefresh },
       h(kit.components.LongTaskSection, {
         unit: UNIT,
-        workspace: world.current.workspace?.path ?? null,
+        workspace: null,
         t,
       }),
     ),
+  steps: {
+    longTask: {
+      titleKey: 'fixture.longTask',
+      View: ({ t }) =>
+        h(kit.components.LongTaskSection, {
+          unit: UNIT,
+          workspace: null,
+          t,
+        }),
+    },
+  },
   messages: {
-    zh: { 'fixture.title': '夹具模块' },
-    en: { 'fixture.title': 'Fixture module' },
+    zh: { 'fixture.title': '夹具模块', 'fixture.longTask': '长任务' },
+    en: { 'fixture.title': 'Fixture module', 'fixture.longTask': 'Long tasks' },
   },
 };
 

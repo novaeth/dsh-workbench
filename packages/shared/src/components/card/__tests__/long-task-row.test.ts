@@ -94,8 +94,8 @@ describe('长任务行：进度与展开', () => {
 
 describe('长任务行：干预与停止', () => {
   it('★★ 干预块是块，不是一行；动作与回执都在块里', () => {
-    expect(ROW).toContain('className="wb-longTaskNeedBlock"');
-    expect(ROW).toContain('<InterventionNeed intervention={props.intervention} />');
+    expect(ROW).toContain("'wb-longTaskNeedBlock'");
+    expect(ROW).toContain('interventionInline');
     expect(ROW).toContain('InterventionForm');
     expect(CSS).toContain('.wb-longTaskNeedBlock {');
     expect(CSS).toContain('.wb-longTaskNeedBlock {\n  margin: var(--wb-len-6) 0 0;');
@@ -125,9 +125,27 @@ describe('长任务行：干预与停止', () => {
     expect(ROW).toContain('props.pending ??');
   });
 
+  it('★ 进度条与它下面那句（失败原因 / 正在结束任务）之间不留空：条自己只留 2px，下一行归零', () => {
+    expect(CSS).toMatch(/\.wb-longTaskProgress\s*\{[^}]*margin-bottom:\s*var\(--wb-len-2\)/);
+    expect(CSS).toContain('.wb-longTaskProgress + .wb-longTaskProblem');
+    expect(CSS).toContain('.wb-longTaskProgress + .wb-longTaskStopPending');
+    expect(CSS).toContain('.wb-longTaskProgress + .wb-longTaskStopWhy');
+  });
+
+  it('★★ 行内紧凑干预：标题与动作排成一行，动作走 ghost（链接作风）、不套盒子', () => {
+    expect(ROW).toContain('interventionInline');
+    expect(ROW).toContain('className="wb-longTaskNeedInlineRow"');
+    expect(ROW).toContain('className="wb-longTaskNeedActionsInline"');
+    expect(CSS).toContain('.wb-longTaskNeedInlineRow {');
+    expect(CSS).toContain('.wb-longTaskNeedActionsInline > button {');
+    expect(CSS).toMatch(/\.wb-longTaskNeedActionsInline > button \{[^}]*color: var\(--dsw-alias-label-secondary\)/);
+    expect(CSS).toMatch(/\.wb-longTaskNeedActionsInline \{[^}]*margin-left: auto/);
+    expect(CSS).not.toContain('var(--dsw-alias-label-link)');
+  });
+
   it('★ 失败原因在干预块上面，不在最底下', () => {
     const problem = ROW.indexOf('className="wb-longTaskProblem"');
-    const need = ROW.indexOf('className="wb-longTaskNeedBlock"');
+    const need = ROW.indexOf("'wb-longTaskNeedBlock'");
     expect(problem).toBeGreaterThan(0);
     expect(need).toBeGreaterThan(problem);
   });

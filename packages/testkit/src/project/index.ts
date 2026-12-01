@@ -21,6 +21,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { UnitManifestsPayload } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
+import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import type {
   CapabilityRow,
   FaultMode,
@@ -235,8 +236,12 @@ export function installedPluginsOf(world: World): {
   return { ok: true, plugins: world.machine.plugins };
 }
 
+function projectedRowsOf(world: World): readonly ShellLongTaskRow[] {
+  return (world.longTasks ?? []).map((row) => longTaskRowOf(row.unit, row.snapshot, row.stoppable));
+}
+
 export function longTasksOf(world: World): ShellLongTasksPayload & { readonly ok: true } {
-  return { ok: true, runs: longTaskRowsCollapsed(world.longTasks ?? []) };
+  return { ok: true, runs: longTaskRowsCollapsed(projectedRowsOf(world)) };
 }
 
 const UNIT_RUNS = /^(.+)\/runs$/;
@@ -245,7 +250,7 @@ export function longTaskRunsOf(
   world: World,
   unit: string,
 ): { readonly ok: true; readonly runs: readonly ShellLongTaskRow[] } {
-  return { ok: true, runs: longTaskRowsCollapsed((world.longTasks ?? []).filter((row) => row.unit === unit)) };
+  return { ok: true, runs: longTaskRowsCollapsed(projectedRowsOf(world).filter((row) => row.unit === unit)) };
 }
 
 export function unitOfRunsRoute(route: string): string | null {

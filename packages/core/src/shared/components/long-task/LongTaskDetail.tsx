@@ -1,8 +1,19 @@
 import { createElement as h } from 'react';
 import dayjs from 'dayjs';
 import type { LongTaskTreeStatus, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
-import { longTaskIsLive, longTaskProgressIsValid, useLongTaskStopArm } from '@dsh-workbench/shared';
-import { Button, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
+import {
+  ProgressBar,
+  Spinner,
+  longTaskIsLive,
+  longTaskProgressIsValid,
+  useLongTaskStopArm,
+  type ProgressBarTone,
+} from '@dsh-workbench/shared';
+import {
+  Button,
+  IconChevronLeftOutlineRegular,
+  IconStopFillRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 import type { LongTaskActions } from '@/shared/hooks/use-long-task-actions';
 import { elapsedOf, fullDurationText } from './long-task-format';
 import { LongTaskStageTree } from './LongTaskStageTree';
@@ -15,15 +26,6 @@ const STATE_LABEL: Readonly<Record<LongTaskTreeStatus, string>> = {
   stopped: 'longTask.state.stopped',
   ok: 'longTask.state.ok',
   failed: 'longTask.state.failed',
-};
-
-const DOT_STATE: Readonly<Record<LongTaskTreeStatus, StateDotState>> = {
-  running: 'ongoing',
-  stopping: 'ongoing',
-  'needs-human': 'warning',
-  stopped: 'idle',
-  ok: 'done',
-  failed: 'error',
 };
 
 export interface LongTaskDetailProps {
@@ -44,10 +46,19 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
   const duration = elapsed === null ? null : fullDurationText(t, elapsed);
   const stopping = actions.stopping === row.id;
   const canStop = live && row.stoppable && row.status !== 'stopping';
-  const needs = row.status === 'needs-human';
   const progress = longTaskProgressIsValid(row.progress)
     ? t('longTask.progress.text', { done: row.progress.done, total: row.progress.total })
     : null;
+  const progressTone: ProgressBarTone =
+    row.status === 'failed'
+      ? 'bad'
+      : row.status === 'needs-human'
+        ? 'warn'
+        : row.status === 'ok'
+          ? 'ok'
+          : row.status === 'stopped'
+            ? 'neutral'
+            : 'busy';
   const stopLabel = stopArm.armed
     ? t('longTask.stopConfirm')
     : stopping
@@ -55,16 +66,22 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
       : t('longTask.stop.short');
   return h(
     'article',
-    { className: styles.detail },
+    { className: styles.detail, 'data-long-task-detail': '' },
     h(
       'header',
-      { className: styles.head },
+      { className: styles.head, 'data-long-task-head': '' },
       h(
         'div',
         { className: styles.headTop },
         h(
           Button,
-          { type: 'button', size: 'sm', variant: 'ghost', onClick: onBack },
+          {
+            type: 'button',
+            size: 'sm',
+            variant: 'ghost',
+            icon: h(IconChevronLeftOutlineRegular, { size: 16 }),
+            onClick: onBack,
+          },
           t('longTask.detail.back'),
         ),
         canStop
@@ -74,6 +91,8 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
                 type: 'button',
                 size: 'sm',
                 variant: 'outline',
+                className: styles.stop,
+                icon: h(IconStopFillRegular, { size: 12 }),
                 disabled: stopping,
                 'aria-label': stopArm.armed
                   ? t('longTask.stopArmed')
@@ -91,12 +110,32 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
             )
           : null,
       ),
+      h('div', { className: styles.titleRow }, h('h1', { className: styles.title }, headline)),
       h(
         'div',
-        { className: styles.titleRow },
-        h(StateDot, { state: DOT_STATE[row.status], size: 10 }),
-        h('h1', { className: styles.title }, headline),
-        h('span', { className: needs ? styles.statusNeeds : styles.status }, t(STATE_LABEL[row.status])),
+        { className: styles.statusBlock },
+        h(
+          'div',
+          { className: styles.statusLine },
+          row.status === 'running'
+            ? h('span', { className: styles.statusBusy }, h(Spinner, { size: 10 }))
+            : null,
+          h('span', { className: styles.status, 'data-status': row.status }, t(STATE_LABEL[row.status])),
+          duration === null ? null : h('span', { className: styles.statusTime }, duration),
+        ),
+        progress === null
+          ? null
+          : h(
+              'div',
+              { className: styles.statusBar },
+              h(ProgressBar, {
+                progress: row.progress,
+                size: 4,
+                tone: progressTone,
+                label: t('longTask.progress.label'),
+              }),
+              h('span', { className: styles.statusCount }, progress),
+            ),
       ),
       h(
         'p',
@@ -111,12 +150,6 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
               { className: styles.metaSeparated },
               t('longTask.detail.session', { name: row.session }),
             ),
-        progress === null
-          ? null
-          : h('span', { className: styles.metaSeparated }, progress),
-        duration === null
-          ? null
-          : h('span', { className: styles.metaTime }, duration),
       ),
       actions.stopFailed === null
         ? null

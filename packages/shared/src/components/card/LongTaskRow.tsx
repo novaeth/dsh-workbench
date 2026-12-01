@@ -102,7 +102,9 @@ export interface LongTaskRowProps {
   readonly problem?: string | undefined;
   /** `needs-human` 时的「要人做什么」那一行与动作；不给不画。 */
   readonly intervention?: LongTaskRowIntervention | undefined;
-  /** 给了才在最右边画那颗两按停止钮；**不给就一个像素都不变**。`pending` 是「已请求停止，等模块确认」那句。 */
+  /** 行内紧凑版：标题与动作排成一行、动作走对话式的 ghost 按钮，不套盒子。 */
+  readonly interventionInline?: boolean | undefined;
+  /** 给了才在最右边画那颗两按停止钮；**不给就一个像素都不变**。`pending` 是「正在结束任务…」那句。 */
   readonly stop?: LongTaskRowStop | undefined;
   /** 这一趟已经在停、等模块收尾时那一句；给了常驻，不依赖本地点过停止钮。 */
   readonly pending?: string | undefined;
@@ -204,10 +206,29 @@ function StopControl({
   );
 }
 
-function InterventionNeed({ intervention }: { intervention: LongTaskRowIntervention }) {
+function InterventionNeed({
+  intervention,
+  inline,
+}: {
+  intervention: LongTaskRowIntervention;
+  inline: boolean;
+}) {
   const fields = intervention.fields ?? [];
   const submit = intervention.submit;
   const actions = intervention.actions ?? [];
+  if (inline) {
+    return (
+      <section className="wb-longTaskNeedInlineRow" aria-label={intervention.title}>
+        <span className="wb-longTaskNeedTitle">{intervention.title}</span>
+        <LongTaskInterventionActions
+          actions={actions}
+          label={intervention.title}
+          className="wb-longTaskNeedActionsInline"
+          inline
+        />
+      </section>
+    );
+  }
   return (
     <section className="wb-longTaskNeed" aria-label={intervention.title}>
       <p className="wb-longTaskNeedHead">
@@ -380,8 +401,8 @@ export function LongTaskRow(props: LongTaskRowProps) {
       {pendingText === '' ? null : <p className="wb-longTaskStopPending">{pendingText}</p>}
       {stopWhy === '' ? null : <p className="wb-longTaskStopWhy">{stopWhy}</p>}
       {props.intervention === undefined ? null : (
-        <div className="wb-longTaskNeedBlock">
-          <InterventionNeed intervention={props.intervention} />
+        <div className={props.interventionInline === true ? 'wb-longTaskNeedInline' : 'wb-longTaskNeedBlock'}>
+          <InterventionNeed intervention={props.intervention} inline={props.interventionInline === true} />
         </div>
       )}
     </div>

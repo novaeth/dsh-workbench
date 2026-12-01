@@ -12,6 +12,8 @@ export const LONG_TASK_NOTICE_KIND = 'workbench-long-task';
 
 export const LONG_TASK_WAIT_NOTICE_KIND = 'workbench-long-task-wait';
 
+const NOTICE_URL = /^https?:\/\//i;
+
 function noticeGate(
   change: LongTaskTreeChange,
   snapshot: LongTaskTreeChange['snapshot'],
@@ -59,8 +61,20 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
   if (gate === null) return null;
   const { session, target } = gate;
   const summary = '长任务：' + unit + ' 的「' + target + '」在等你处理';
+  let link: { readonly url: string; readonly label?: string | undefined } | undefined;
+  for (const action of intervention.actions ?? []) {
+    if (action.kind === 'open-url' && NOTICE_URL.test(action.url)) {
+      link = action;
+      break;
+    }
+  }
+  const where =
+    link === undefined
+      ? ''
+      : '去处理：' + link.url + '（' + (link.label ?? '处理入口') + '）。';
   const text =
     '［长任务 · ' + unit + '］「' + target + '」停在「' + intervention.title + '」—— 要你处理才能继续。' +
+    where +
     '处理完在界面上按「我处理完了」（模块给了才有），或它自己会继续；' +
     'workbench_long_tasks_list 看当前这几趟。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_WAIT_NOTICE_KIND) };

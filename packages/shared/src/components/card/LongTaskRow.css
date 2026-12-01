@@ -229,8 +229,14 @@
   align-items: center;
   gap: var(--wb-len-8);
   margin-top: var(--wb-len-2);
-  margin-bottom: var(--wb-len-4);
+  margin-bottom: var(--wb-len-2);
   padding-left: calc(var(--wb-len-8) + var(--wb-len-6));
+}
+
+.wb-longTaskProgress + .wb-longTaskProblem,
+.wb-longTaskProgress + .wb-longTaskStopPending,
+.wb-longTaskProgress + .wb-longTaskStopWhy {
+  margin-top: 0;
 }
 
 .wb-longTaskProblem {
@@ -268,6 +274,46 @@
   display: flex;
   flex-direction: column;
   gap: var(--wb-len-8);
+}
+
+.wb-longTaskNeedInline {
+  margin: var(--wb-len-4) 0 var(--wb-len-2);
+  padding-left: calc(var(--wb-len-8) + var(--wb-len-6));
+}
+
+.wb-longTaskNeedInlineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wb-len-8);
+  min-width: 0;
+}
+
+.wb-longTaskNeedInlineRow .wb-longTaskNeedTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  line-height: var(--wb-line-16);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.wb-longTaskNeedActionsInline {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wb-len-2);
+  margin-left: auto;
+  flex: none;
+}
+
+.wb-longTaskNeedActionsInline > button {
+  height: var(--wb-len-18);
+  padding: 0 var(--wb-len-4);
+  font-size: var(--dsw-font-xxxs-11-font-size);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .wb-longTaskNeed {

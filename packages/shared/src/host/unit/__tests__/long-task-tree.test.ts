@@ -197,6 +197,24 @@ describe('长任务阶段树', () => {
 });
 
 describe('长任务阶段树：等待、子阶段与注册表', () => {
+  it('★★ 裸干预（只有标题）直接失败：人没法处理，必须给 hint / actions / fields 之一', async () => {
+    const { runs } = engineOf([
+      {
+        id: 'gray',
+        title: '灰度',
+        run: async (ctx) => {
+          ctx.need({ title: '确认发布' });
+        },
+      },
+    ]);
+    const settled = settleOf(runs);
+    runs.start({ workspace: '/w/a', target: 'release' });
+    const done = await settled;
+    expect(done.status).toBe('failed');
+    expect(done.stages[0]?.state).toBe('failed');
+    expect(done.stages[0]?.why).toContain('hint');
+  });
+
   it('★★ 等待阶段：表单 / 回执 / 重查落在 stage 上，不是整趟', async () => {
     const gate = deferred();
     let got: Record<string, string> | null = null;
@@ -341,26 +359,23 @@ describe('长任务阶段树：等待、子阶段与注册表', () => {
     expect(done.progress).toEqual({ done: 1, total: 1 });
   });
 
-  it('★★ 根上的过程 / 产出 / 链接归整趟；阶段自己的仍在阶段里', async () => {
+  it('★★ 没有整趟级的产出：写在哪一步就归哪一步，快照上也没有 root', async () => {
     const { runs } = engineOf([
       {
         id: 'release',
         title: '发布',
         run: async (ctx) => {
-          ctx.root.log('开始发布');
-          ctx.root.artifact({ text: '发布报告' });
-          ctx.root.link({ href: 'https://example.com/report', text: '详情' });
           ctx.artifact({ text: '阶段产出' });
+          ctx.link({ href: 'https://example.com/report', text: '详情' });
         },
       },
     ]);
     const settled = settleOf(runs);
     runs.start({ workspace: '/w/a', target: 'release' });
     const done = await settled;
-    expect(done.root.events[0]?.text).toBe('开始发布');
-    expect(done.root.artifacts).toEqual([{ text: '发布报告' }]);
-    expect(done.root.links[0]?.text).toBe('详情');
     expect(done.stages[0]?.artifacts).toEqual([{ text: '阶段产出' }]);
+    expect(done.stages[0]?.links).toEqual([{ href: 'https://example.com/report', text: '详情' }]);
+    expect('root' in done).toBe(false);
   });
 
   it('★★ 警告是事件，不改阶段状态', async () => {
