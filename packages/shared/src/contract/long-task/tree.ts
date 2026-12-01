@@ -50,7 +50,7 @@ export interface LongTaskStage {
   readonly children: readonly LongTaskStage[];
 }
 
-/** 一趟长任务的快照：整棵树、根上的链接/产出/过程、派生状态与进度。 */
+/** 一趟长任务的快照：整棵树、派生状态与进度。 */
 export interface LongTaskSnapshot {
   readonly id: string;
   readonly key: string;
@@ -60,11 +60,6 @@ export interface LongTaskSnapshot {
   readonly status: LongTaskTreeStatus;
   readonly progress: LongTaskProgress;
   readonly stages: readonly LongTaskStage[];
-  readonly root: {
-    readonly events: readonly LongTaskStageEvent[];
-    readonly artifacts: readonly LongTaskArtifact[];
-    readonly links: readonly LongTaskLink[];
-  };
   readonly startedAt: string;
   readonly at: string;
   readonly session?: string | undefined;
@@ -75,14 +70,6 @@ export interface LongTaskSnapshot {
 export interface LongTaskNeedHandlers {
   readonly recheck?: (() => void) | undefined;
   readonly answer?: ((values: Readonly<Record<string, string>>) => void) | undefined;
-}
-
-/** 整趟级的写入口：根上的过程、产出、链接。 */
-export interface LongTaskRootScope {
-  log(text: string, links?: readonly LongTaskLink[]): void;
-  warn(text: string, links?: readonly LongTaskLink[]): void;
-  artifact(item: LongTaskArtifact): void;
-  link(item: LongTaskLink): void;
 }
 
 /** 一个阶段挂上来的子阶段句柄；执行器（桥、脚本、自定义代码）用它推进子树。 */
@@ -112,7 +99,6 @@ export interface LongTaskStageContext<S = unknown> {
   readonly attempt: number;
   readonly state: S;
   readonly results: Readonly<Record<string, unknown>>;
-  readonly root: LongTaskRootScope;
   log(text: string, links?: readonly LongTaskLink[]): void;
   warn(text: string, links?: readonly LongTaskLink[]): void;
   artifact(item: LongTaskArtifact): void;
@@ -151,7 +137,7 @@ export interface LongTaskTreeStart {
 
 /** 树发生变化时发的事件；stageId 指向被改的那一步（根/整趟不带）。 */
 export interface LongTaskTreeChange {
-  readonly kind: 'start' | 'stage' | 'root' | 'stop' | 'settle' | 'seen';
+  readonly kind: 'start' | 'stage' | 'stop' | 'settle' | 'seen';
   readonly snapshot: LongTaskSnapshot;
   readonly stageId?: string | undefined;
   readonly by?: string | undefined;

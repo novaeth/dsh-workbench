@@ -55,7 +55,6 @@ function registryOf(options: {
     status,
     progress: { done: 0, total: 1 },
     stages: [stage],
-    root: { events: [], artifacts: [], links: [] },
     startedAt: NOW,
     at: NOW,
     ...(options.session === undefined ? {} : { session: options.session }),

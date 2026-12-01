@@ -34,3 +34,14 @@ export interface PresentationIntervention {
   readonly fields?: readonly PresentationInterventionField[] | undefined;
   readonly submitLabel?: string | undefined;
 }
+
+/** 这一轮干预有没有给出可执行的东西：一句原因、一个动作或一项回执字段，至少一样。 */
+export function interventionHasBody(intervention: {
+  readonly hint?: string | undefined;
+  readonly actions?: readonly unknown[] | undefined;
+  readonly fields?: readonly unknown[] | undefined;
+}): boolean {
+  if ((intervention.hint ?? '').trim() !== '') return true;
+  if ((intervention.actions ?? []).length > 0) return true;
+  return (intervention.fields ?? []).length > 0;
+}

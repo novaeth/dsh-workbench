@@ -1,6 +1,13 @@
-import { createElement as h, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import {
+  createElement as h,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import type { LongTaskSnapshot, LongTaskStage, Translate } from '@dsh-workbench/shared';
-import { Link } from '@dsh-workbench/shared';
+import { Link, interventionHasBody } from '@dsh-workbench/shared';
 import { Button, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
 import { longTaskUrlOf } from './long-task-links';
 import {
@@ -8,7 +15,6 @@ import {
   collapsedOf,
   deepestWaitingOf,
   eventRowsOf,
-  excludeOfRoot,
   excludeOfStage,
   linkRowsOf,
   moreChipOf,
@@ -21,11 +27,27 @@ function stageSectionOf(
   rows: readonly ReactNode[],
   rest: number,
   t: Translate,
+  onMore: () => void,
 ): ReactNode {
   if (rows.length === 0 && rest === 0) return null;
-  return kind === 'artifacts'
-    ? h('ul', { className: `${styles.artifacts} ${styles.stageArtifacts}` }, rows, moreRowOf(t, rest))
-    : h('div', { className: `${styles.links} ${styles.stageLinks}` }, rows, moreChipOf(t, rest));
+  const artifacts = kind === 'artifacts';
+  const body = artifacts
+    ? h('ul', { className: styles.artifacts }, rows, moreRowOf(t, rest, onMore))
+    : h('div', { className: styles.links }, rows, moreChipOf(t, rest, onMore));
+  return h(
+    'div',
+    {
+      className: artifacts
+        ? `${styles.stageSection} ${styles.stageArtifacts}`
+        : `${styles.stageSection} ${styles.stageLinks}`,
+    },
+    h(
+      'span',
+      { className: styles.sectionLabel },
+      t(artifacts ? 'longTask.detail.artifacts' : 'longTask.detail.links'),
+    ),
+    body,
+  );
 }
 
 export interface LongTaskStageTreeProps {
@@ -42,7 +64,8 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
   const [draft, setDraft] = useState<
     Readonly<Record<string, Readonly<Record<string, string>> | undefined>>
   >({});
-  const [waitingNode, setWaitingNode] = useState<HTMLElement | null>(null);
+
+  const [openSections, setOpenSections] = useState<Readonly<Record<string, boolean | undefined>>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const waiting = deepestWaitingOf(snapshot.stages);
   const copyOf = (key: string, text: string): void => {
@@ -53,8 +76,22 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
     }, 1200);
   };
 
-  const goToWaiting = (): void => {
-    waitingNode?.scrollIntoView?.({ block: 'nearest' });
+  const sectionOpen = (key: string): boolean => openSections[key] === true;
+  const toggleSection = (key: string) => (): void => {
+    setOpenSections((current) => ({ ...current, [key]: current[key] !== true }));
+  };
+
+  const goToWaiting = (event: MouseEvent<HTMLElement>): void => {
+    if (waiting === null) return;
+    const tree = event.currentTarget.closest<HTMLElement>('[data-long-task-tree]');
+    const node = tree?.querySelector<HTMLElement>(`[data-stage-id="${waiting.id}"]`);
+    if (tree === null || node === null || node === undefined) return;
+    const head = tree
+      .closest('[data-long-task-detail]')
+      ?.querySelector('[data-long-task-head]');
+    const offset = (head?.getBoundingClientRect().height ?? 0) + 8;
+    node.style.scrollMarginTop = `${String(offset)}px`;
+    node.scrollIntoView?.({ block: 'start' });
   };
 
   const expandedOf = (stage: LongTaskStage): boolean => {
@@ -195,9 +232,11 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
       'section',
       { className: styles.needCard, 'data-stage-need': stage.id, 'aria-label': intervention.title },
       h('p', { className: styles.needTitle }, intervention.title),
-      intervention.hint === undefined || intervention.hint === ''
-        ? null
-        : h('p', { className: styles.needHint }, intervention.hint),
+      interventionHasBody(intervention)
+        ? intervention.hint === undefined || intervention.hint === ''
+          ? null
+          : h('p', { className: styles.needHint }, intervention.hint)
+        : h('p', { className: styles.needHint, 'data-stage-need-bare': '' }, t('longTask.need.bare')),
       actions.length === 0 ? null : h('div', { className: styles.actions }, actions),
       form,
     );
@@ -207,9 +246,24 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
     const open = expandedOf(stage);
     const time = timeTextOf(stage);
     const needs = collapsedOf(stage);
-    const stageEvents = eventRowsOf(stage.events, t);
-    const stageArtifacts = artifactRowsOf(stage.artifacts, t, copied, copyOf);
-    const stageLinks = linkRowsOf(stage.links, excludeOfStage(stage));
+    const why = stage.why === undefined ? '' : stage.why.trim();
+    const events =
+      why === '' ? stage.events : stage.events.filter((event) => event.text.trim() !== why);
+    const stageEvents = eventRowsOf(events, t);
+    const artifactsKey = `${stage.id}:artifacts`;
+    const linksKey = `${stage.id}:links`;
+    const stageArtifacts = artifactRowsOf(
+      stage.artifacts,
+      t,
+      copied,
+      copyOf,
+      sectionOpen(artifactsKey) ? Infinity : undefined,
+    );
+    const stageLinks = linkRowsOf(
+      stage.links,
+      excludeOfStage(stage),
+      sectionOpen(linksKey) ? Infinity : undefined,
+    );
     return h(
       'li',
       {
@@ -217,7 +271,7 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
         key: stage.id,
         'data-stage-id': stage.id,
         'data-stage-state': stage.state,
-        ref: waiting !== null && stage.id === waiting.id ? setWaitingNode : undefined,
+
       },
       h(
         'div',
@@ -234,9 +288,6 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
               { className: styles.stageCount },
               t('longTask.progress.text', { done: stage.progress.done, total: stage.progress.total }),
             ),
-        time === ''
-          ? null
-          : h('time', { className: styles.stageTime, dateTime: stage.endedAt ?? stage.startedAt }, time),
         stage.state === 'stopped'
           ? h('span', { className: styles.stageMark, 'data-stage-stopped': '' }, t('longTask.tree.stopped'))
           : null,
@@ -258,60 +309,24 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
                 : t('longTask.tree.expand', { count: stage.children.length }),
             )
           : null,
+        time === ''
+          ? null
+          : h('time', { className: styles.stageTime, dateTime: stage.endedAt ?? stage.startedAt }, time),
       ),
       stage.state === 'failed' && stage.why !== undefined && stage.why.trim() !== ''
         ? h('p', { className: styles.why, 'data-stage-why': '' }, stage.why)
         : null,
-      stage.events.length === 0
+      events.length === 0
         ? null
         : h('ol', { className: `${styles.events} ${styles.stageEvents}` }, stageEvents),
-      stageSectionOf('artifacts', stageArtifacts.rows, stageArtifacts.rest, t),
-      stageSectionOf('links', stageLinks.chips, stageLinks.rest, t),
+      stageSectionOf('artifacts', stageArtifacts.rows, stageArtifacts.rest, t, toggleSection(artifactsKey)),
+      stageSectionOf('links', stageLinks.chips, stageLinks.rest, t, toggleSection(linksKey)),
       needOf(stage),
       open && stage.children.length > 0
         ? h('ol', { className: styles.children }, stage.children.map((child) => stageOf(child)))
         : null,
     );
   };
-
-  const overviewBlock = (
-    title: string,
-    kind: 'events' | 'artifacts' | 'links',
-    rows: readonly ReactNode[],
-    rest: number,
-  ): ReactNode =>
-    rows.length === 0 && rest === 0
-      ? null
-      : h(
-          'div',
-          { className: styles.overviewBlock },
-          h('h3', { className: styles.blockHeading }, title),
-          kind === 'events'
-            ? h('ol', { className: styles.events }, rows)
-            : kind === 'artifacts'
-              ? h('ul', { className: styles.artifacts }, rows, moreRowOf(t, rest))
-              : h('div', { className: styles.links }, rows, moreChipOf(t, rest)),
-        );
-
-  const root = snapshot.root;
-  const rootEvents = eventRowsOf(root.events, t);
-  const rootArtifacts = artifactRowsOf(root.artifacts, t, copied, copyOf);
-  const rootLinks = linkRowsOf(root.links, excludeOfRoot(root));
-  const overview =
-    rootEvents.length === 0 &&
-    rootArtifacts.rows.length === 0 &&
-    rootArtifacts.rest === 0 &&
-    rootLinks.chips.length === 0 &&
-    rootLinks.rest === 0
-      ? null
-      : h(
-          'section',
-          { className: styles.overview, 'aria-label': t('longTask.tree.overview') },
-          h('h2', { className: styles.overviewHeading }, t('longTask.tree.overview')),
-          overviewBlock(t('longTask.tree.events'), 'events', rootEvents, 0),
-          overviewBlock(t('longTask.detail.artifacts'), 'artifacts', rootArtifacts.rows, rootArtifacts.rest),
-          overviewBlock(t('longTask.detail.links'), 'links', rootLinks.chips, rootLinks.rest),
-        );
 
   const headline =
     snapshot.headline === undefined || snapshot.headline.trim() === ''
@@ -320,7 +335,7 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
 
   return h(
     'article',
-    { className: styles.tree, 'aria-label': headline },
+    { className: styles.tree, 'aria-label': headline, 'data-long-task-tree': '' },
     waiting === null
       ? null
       : h(
@@ -340,7 +355,6 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
             t('longTask.act.open'),
           ),
         ),
-    overview,
     h('ol', { className: styles.stages }, snapshot.stages.map((stage) => stageOf(stage))),
   );
 }

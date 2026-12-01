@@ -60,14 +60,10 @@ window.__ModuleLoader__.load({
       return function (props) {
         var kit = loadCardKit();
         var components = kit === null ? undefined : kit.components;
-        var workspace =
-          props.world !== undefined && props.world.current !== undefined && props.world.current.workspace !== undefined
-            ? props.world.current.workspace.path
-            : null;
         var section =
           components === undefined || components.LongTaskSection === undefined
             ? React.createElement('p', { style: { margin: 0, opacity: 0.7 } }, props.t(id + '.title'))
-            : React.createElement(components.LongTaskSection, { unit: id, workspace: workspace, t: props.t });
+            : React.createElement(components.LongTaskSection, { unit: id, workspace: null, t: props.t });
         if (components === undefined || components.Card === undefined) return section;
         return React.createElement(
           components.Card,
@@ -332,6 +328,19 @@ window.__ModuleLoader__.load({
       history.replaceState(null, '', url);
     }
 
+    function applyDetailParam(scene) {
+      var target = sceneState.scenes.filter(function (one) { return one.id === scene; })[0];
+      var url = new URL(location.href);
+      if (target === undefined || target.detail === null || target.detail === undefined) {
+        if (!url.searchParams.has('wbLongTask')) return;
+        url.searchParams.delete('wbLongTask');
+        history.replaceState(null, '', url);
+        return;
+      }
+      url.searchParams.set('wbLongTask', target.detail.unit + ':' + target.detail.id);
+      history.replaceState(null, '', url);
+    }
+
     function switchScene(scene) {
       return fetch('/workbench/api/__fixture/scene', {
         method: 'POST',
@@ -342,6 +351,7 @@ window.__ModuleLoader__.load({
         .then(function (payload) {
           if (payload.ok !== true) throw new Error('切换失败');
           clearSceneParam();
+          applyDetailParam(String(payload.scene));
           publish(sceneState.scenes, String(payload.scene), '');
           if (typeof location !== 'undefined' && typeof location.reload === 'function') {
             location.reload();

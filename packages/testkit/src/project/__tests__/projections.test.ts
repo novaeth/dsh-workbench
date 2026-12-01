@@ -38,7 +38,6 @@ function rowOf(
     status,
     progress: over.progress ?? { done: 0, total: 1 },
     stages: [],
-    root: { events: [], artifacts: [], links: [] },
     startedAt: over.startedAt ?? '2026-11-30T04:00:00.000Z',
     at,
     seen: over.seen ?? false,

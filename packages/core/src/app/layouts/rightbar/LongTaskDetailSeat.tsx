@@ -35,8 +35,16 @@ export function LongTaskDetailSeat({ detail, t, onBack }: LongTaskDetailSeatProp
     return h(
       'div',
       { className: styles.longTaskGone },
-      h(CenteredState, { icon: null, title: t('longTask.detail.gone') }),
-      h(Button, { type: 'button', size: 'sm', variant: 'outline', onClick: onBack }, t('longTask.detail.back')),
+      h(CenteredState, {
+        icon: null,
+        title: t('longTask.detail.gone'),
+        hint: t('longTask.detail.goneHint'),
+        action: h(
+          Button,
+          { type: 'button', size: 'sm', variant: 'outline', onClick: onBack },
+          t('longTask.detail.back'),
+        ),
+      }),
     );
   }
   return h(LongTaskDetail, {

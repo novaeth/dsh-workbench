@@ -1,7 +1,7 @@
 import { createElement as h, Fragment } from 'react';
 import dayjs from 'dayjs';
 import type { LongTaskTreeStatus, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
-import { LongTaskRow, longTaskIsLive } from '@dsh-workbench/shared';
+import { LongTaskRow, interventionHasBody, longTaskIsLive } from '@dsh-workbench/shared';
 import { compactDuration, elapsedOf, fullDurationText } from './long-task-format';
 import { interventionOf, type LongTaskInterventionHandlers } from './long-task-intervention';
 
@@ -81,17 +81,19 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
               ...(stopFailed === null ? {} : { failed: stopFailed }),
             }
           : undefined;
-      const step = live || row.status === 'stopped' ? row.current : undefined;
+      const step =
+        live || row.status === 'stopped' || row.status === 'failed' ? row.current : undefined;
       const dot = row.status === 'needs-human' ? 'warning' : undefined;
       const pending = row.status === 'stopping' ? t('longTask.stopPending') : undefined;
-      const bareNeed =
-        intervention !== undefined &&
-        (intervention.actions ?? []).length === 0 &&
-        (intervention.fields ?? []).length === 0;
+      const bareNeed = intervention !== undefined && !interventionHasBody(intervention);
       const inlineIntervention =
-        intervention === undefined || bareNeed || onOpenDetail !== undefined ? undefined : intervention;
+        intervention === undefined || bareNeed || (intervention.fields ?? []).length > 0
+          ? undefined
+          : onOpenDetail === undefined
+            ? intervention
+            : { ...intervention, hint: undefined };
       const needAction =
-        onOpenDetail === undefined || intervention === undefined
+        onOpenDetail === undefined || intervention === undefined || inlineIntervention !== undefined
           ? undefined
           : {
               label: t('longTask.act.open'),
@@ -116,6 +118,7 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         ...(row.status === 'failed' && row.why !== undefined ? { problem: row.why } : {}),
         ...(bareNeed && onOpenDetail === undefined ? { hint: intervention?.title ?? '' } : {}),
         ...(inlineIntervention === undefined ? {} : { intervention: inlineIntervention }),
+        ...(inlineIntervention === undefined || onOpenDetail === undefined ? {} : { interventionInline: true }),
         ...(onOpenDetail === undefined ? {} : { onOpenDetail: () => onOpenDetail(row) }),
         ...(stop === undefined ? {} : { stop }),
         ...(pending === undefined ? {} : { pending }),

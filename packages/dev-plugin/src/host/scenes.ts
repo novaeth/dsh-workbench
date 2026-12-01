@@ -61,6 +61,7 @@ interface GeneratedScene {
   readonly writes: Writes;
   readonly bundle?: BundleState;
   readonly longTasks?: readonly ShellLongTaskRow[];
+  readonly detail?: { readonly unit: string; readonly id: string } | undefined;
 }
 
 interface GeneratedFile {
@@ -85,6 +86,7 @@ export interface Scene {
   readonly label: string;
   readonly note?: string | undefined;
   readonly group?: string | undefined;
+  readonly detail?: { readonly unit: string; readonly id: string } | undefined;
   readonly world: World;
 }
 
@@ -93,6 +95,7 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
   label: item.label,
   note: item.note,
   ...(item.group === undefined ? {} : { group: item.group }),
+  ...(item.detail === undefined ? {} : { detail: item.detail }),
   world: world({
     provenance: transport('由 dev-fixtures 旧场景反建（2026-11-28）'),
     modules: item.modules as readonly InstalledModule[],

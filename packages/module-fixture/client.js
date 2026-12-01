@@ -35,18 +35,28 @@ window.__ModuleLoader__.load({
     var UNIT = "fixture";
     var fixtureClient = {
       unit: UNIT,
-      card: ({ t, onRefresh, world }) => (0, import_react.createElement)(
+      card: ({ t, onRefresh }) => (0, import_react.createElement)(
         import_client.kit.components.Card,
         { t, title: t("fixture.title"), refreshing: false, onRefresh },
         (0, import_react.createElement)(import_client.kit.components.LongTaskSection, {
           unit: UNIT,
-          workspace: world.current.workspace?.path ?? null,
+          workspace: null,
           t
         })
       ),
+      steps: {
+        longTask: {
+          titleKey: "fixture.longTask",
+          View: ({ t }) => (0, import_react.createElement)(import_client.kit.components.LongTaskSection, {
+            unit: UNIT,
+            workspace: null,
+            t
+          })
+        }
+      },
       messages: {
-        zh: { "fixture.title": "\u5939\u5177\u6A21\u5757" },
-        en: { "fixture.title": "Fixture module" }
+        zh: { "fixture.title": "\u5939\u5177\u6A21\u5757", "fixture.longTask": "\u957F\u4EFB\u52A1" },
+        en: { "fixture.title": "Fixture module", "fixture.longTask": "Long tasks" }
       }
     };
     var inject = ["workbenchUnits"];

@@ -200,9 +200,8 @@ export function LongTaskFooterAction({
   grouped.running.sort(byRecent);
   grouped.problem.sort(byRecent);
   grouped.settled.sort(byRecent);
-  const workspaces = new Set(rows.map((row) => row.workspace));
   const contextOf = (row: ShellLongTaskRow): string =>
-    workspaces.size > 1 ? `${pathBase(row.workspace) || row.workspace} · ${row.unit}` : row.unit;
+    `${pathBase(row.workspace) || row.workspace} · ${row.unit}`;
   const presentGroups = LONG_TASK_GROUP_ORDER.filter((group) => grouped[group].length > 0);
   const showChips = presentGroups.length > 1;
   const activeFilter: LongTaskGroup | null =
@@ -242,7 +241,9 @@ export function LongTaskFooterAction({
       },
     },
     wide === true
-      ? h('span', { className: styles.dot }, h(StateDot, { state: dotState }))
+      ? dotState === 'idle'
+        ? null
+        : h('span', { className: styles.dot }, h(StateDot, { state: dotState }))
       : h(
           'span',
           { className: styles.icon, 'aria-hidden': true },

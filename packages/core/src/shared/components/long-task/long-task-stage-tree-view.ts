@@ -1,7 +1,6 @@
 import { createElement as h, type ReactNode } from 'react';
 import dayjs from 'dayjs';
 import type {
-  LongTaskSnapshot,
   LongTaskStage,
   LongTaskStageEvent,
   PresentationArtifact,
@@ -38,15 +37,11 @@ export function collapsedOf(stage: LongTaskStage): boolean {
 }
 
 function clockOf(value: string | undefined): string {
-  return value === undefined ? '' : dayjs(value).format('HH:mm');
+  return value === undefined ? '' : dayjs(value).format('HH:mm:ss');
 }
 
 export function timeTextOf(stage: LongTaskStage): string {
-  const start = clockOf(stage.startedAt);
-  const end = clockOf(stage.endedAt);
-  if (start === '') return end;
-  if (end === '' || end === start) return start;
-  return `${start}–${end}`;
+  return clockOf(stage.endedAt) || clockOf(stage.startedAt);
 }
 
 export interface LinkRows {
@@ -54,7 +49,11 @@ export interface LinkRows {
   readonly rest: number;
 }
 
-export function linkRowsOf(links: readonly PresentationLink[], exclude?: ReadonlySet<string>): LinkRows {
+export function linkRowsOf(
+  links: readonly PresentationLink[],
+  exclude?: ReadonlySet<string>,
+  limit?: number,
+): LinkRows {
   const seen = new Set<string>();
   const kept: { readonly href: string; readonly text: string }[] = [];
   for (const link of links) {
@@ -63,7 +62,7 @@ export function linkRowsOf(links: readonly PresentationLink[], exclude?: Readonl
     seen.add(href);
     kept.push({ href, text: link.text });
   }
-  const shown = kept.slice(0, LONG_TASK_LINK_MAX);
+  const shown = kept.slice(0, limit ?? LONG_TASK_LINK_MAX);
   const chips = shown.map((link) =>
     h(
       'span',
@@ -103,20 +102,40 @@ export function excludeOfStage(stage: LongTaskStage): ReadonlySet<string> {
   return excludeOf(stage.events, stage.artifacts);
 }
 
-export function excludeOfRoot(root: LongTaskSnapshot['root']): ReadonlySet<string> {
-  return excludeOf(root.events, root.artifacts);
+function moreOf(
+  t: Translate,
+  rest: number,
+  tag: 'span' | 'li',
+  className: string,
+  onMore?: () => void,
+): ReactNode {
+  if (rest <= 0) return null;
+  const label = t('longTask.tree.more', { count: rest });
+  return h(
+    tag,
+    { className, key: 'more' },
+    onMore === undefined
+      ? label
+      : h(
+          Button,
+          {
+            type: 'button',
+            size: 'sm',
+            variant: 'ghost',
+            className: styles.moreButton,
+            onClick: onMore,
+          },
+          label,
+        ),
+  );
 }
 
-function moreOf(t: Translate, rest: number, tag: 'span' | 'li', className: string): ReactNode {
-  return rest <= 0 ? null : h(tag, { className, key: 'more' }, t('longTask.tree.more', { count: rest }));
+export function moreChipOf(t: Translate, rest: number, onMore?: () => void): ReactNode {
+  return moreOf(t, rest, 'span', styles.more, onMore);
 }
 
-export function moreChipOf(t: Translate, rest: number): ReactNode {
-  return moreOf(t, rest, 'span', styles.more);
-}
-
-export function moreRowOf(t: Translate, rest: number): ReactNode {
-  return moreOf(t, rest, 'li', styles.moreRow);
+export function moreRowOf(t: Translate, rest: number, onMore?: () => void): ReactNode {
+  return moreOf(t, rest, 'li', styles.moreRow, onMore);
 }
 
 export function eventRowsOf(events: readonly LongTaskStageEvent[], t: Translate): ReactNode[] {
@@ -130,10 +149,10 @@ export function eventRowsOf(events: readonly LongTaskStageEvent[], t: Translate)
         'data-kind': event.kind,
         key: `${String(index)}:${event.at}:${event.text}`,
       },
-      h('time', { className: styles.eventAt, dateTime: event.at }, clockOf(event.at) || event.at),
       h('span', { className: styles.eventText }, event.text),
       ...links.chips,
       moreChipOf(t, links.rest),
+      h('time', { className: styles.eventAt, dateTime: event.at }, clockOf(event.at) || event.at),
     );
   });
 }
@@ -143,6 +162,7 @@ export function artifactRowsOf(
   t: Translate,
   copied: string | null,
   copy: (key: string, text: string) => void,
+  limit?: number,
 ): { rows: ReactNode[]; rest: number } {
   const seen = new Set<string>();
   const kept: {
@@ -160,7 +180,7 @@ export function artifactRowsOf(
     seen.add(key);
     kept.push({ artifact, text, href, key });
   }
-  const shown = kept.slice(0, LONG_TASK_ARTIFACT_MAX);
+  const shown = kept.slice(0, limit ?? LONG_TASK_ARTIFACT_MAX);
   const rows = shown.map((item) =>
     h(
       'li',

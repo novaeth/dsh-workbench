@@ -1,11 +1,11 @@
 import type {
   LongTaskChildStage,
   LongTaskNeedHandlers,
-  LongTaskRootScope,
   LongTaskStageContext,
   LongTaskStageEvent,
 } from '../../../contract/long-task/tree.js';
 import type { PresentationArtifact as LongTaskArtifact, PresentationIntervention, PresentationLink } from '../../../contract/long-task/presentation.js';
+import { interventionHasBody } from '../../../contract/long-task/presentation.js';
 import { TreeEngineBase } from './base.js';
 import { assertLocalId, assertTitle, isTerminal, type TreeNode, type TreeRun } from './types.js';
 
@@ -71,7 +71,6 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
       attempt: node.attempt,
       state: run.state,
       results: run.results,
-      root: this.rootScope(run),
       ...this.writerOf(run, node, guard),
     };
     return {
@@ -113,6 +112,9 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
     handlers?: LongTaskNeedHandlers,
   ): void {
     if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再要人处理');
+    if (!interventionHasBody(intervention)) {
+      throw new Error('要人处理时至少要给 hint、actions、fields 之一，否则人没法处理');
+    }
     const at = this.now();
     if (node.startedAt === undefined) node.startedAt = at;
     node.own = 'waiting';
@@ -222,37 +224,4 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
       },
     };
   }
-
-  protected rootScope(run: TreeRun<S>): LongTaskRootScope {
-    const event = (kind: LongTaskStageEvent['kind'], text: string, links?: readonly PresentationLink[]): void => {
-      run.root.events.push({
-        at: this.now(),
-        kind,
-        text,
-        ...(links === undefined || links.length === 0 ? {} : { links }),
-      });
-      this.touch(run);
-      this.notify(run, 'root');
-    };
-    return {
-      log: (text, links) => {
-        event('log', text, links);
-      },
-      warn: (text, links) => {
-        event('warning', text, links);
-      },
-      artifact: (item) => {
-        run.root.artifacts.push(item);
-        this.touch(run);
-        this.notify(run, 'root');
-      },
-      link: (item) => {
-        run.root.links.push(item);
-        this.touch(run);
-        this.notify(run, 'root');
-      },
-    };
-  }
-
-
 }
