@@ -1153,6 +1153,12 @@ export const zh = {
   'longTask.duration.days': '{d} 天',
   'longTask.duration.daysHours': '{d} 天 {h} 小时',
   'longTask.time.ended': '{d}前',
+  'longTask.tree.overview': '总览',
+  'longTask.tree.events': '过程',
+  'longTask.tree.stopped': '停在这里',
+  'longTask.tree.skipped': '跳过',
+  'longTask.tree.expand': '展开其余 {count} 个阶段',
+  'longTask.tree.collapse': '收起',
   ...zhNeedText,
 } as const;
 
