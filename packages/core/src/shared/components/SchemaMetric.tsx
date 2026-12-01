@@ -23,7 +23,12 @@ export function SchemaMetric({ label, value, percent, tone, actions }: SchemaMet
     h(
       'div',
       { className: styles.metricBarRow },
-      h(ProgressBar, { progress: { done: width, total: 100 }, size: 6, tone: tone ?? 'neutral' }),
+      h(ProgressBar, {
+        progress: { done: width, total: 100 },
+        size: 6,
+        tone: tone ?? 'neutral',
+        align: 'end',
+      }),
       h('span', { className: styles.metricPercent }, `${String(width)}%`),
     ),
   );
