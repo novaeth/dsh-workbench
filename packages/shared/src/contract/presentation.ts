@@ -1,0 +1,36 @@
+/** 一条「去哪看」的链接：流程步骤、长任务阶段或行尾都能挂。 */
+export interface PresentationLink {
+  readonly href: string;
+  readonly text: string;
+}
+
+/** 一件产出：名字、去哪取（只认 http(s)）、摘要与一句补充。 */
+export interface PresentationArtifact {
+  readonly text: string;
+  readonly href?: string | undefined;
+  readonly sha?: string | undefined;
+  readonly meta?: string | undefined;
+}
+
+/** 人工干预节点里的一个动作：打开一个地址，或复制一段文字。 */
+export type PresentationInterventionAction =
+  | { readonly kind: 'open-url'; readonly url: string; readonly label?: string | undefined }
+  | { readonly kind: 'copy'; readonly text: string; readonly label?: string | undefined };
+
+/** 人工干预节点里的一项结构化回执。 */
+export interface PresentationInterventionField {
+  readonly key: string;
+  readonly label: string;
+  readonly kind?: 'text' | 'secret' | undefined;
+  readonly placeholder?: string | undefined;
+  readonly required?: boolean | undefined;
+}
+
+/** 一轮「要人处理」：标题、为什么、去哪做、要填什么。 */
+export interface PresentationIntervention {
+  readonly title: string;
+  readonly hint?: string | undefined;
+  readonly actions?: readonly PresentationInterventionAction[] | undefined;
+  readonly fields?: readonly PresentationInterventionField[] | undefined;
+  readonly submitLabel?: string | undefined;
+}

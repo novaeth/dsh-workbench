@@ -92,6 +92,10 @@ export interface LongTaskChildStage {
   /** 完整路径。 */
   readonly id: string;
   readonly title: string;
+  readonly workspace: string;
+  readonly runId: string;
+  readonly session?: string | undefined;
+  readonly signal: AbortSignal;
   enter(): void;
   log(text: string, links?: readonly LongTaskLink[]): void;
   warn(text: string, links?: readonly LongTaskLink[]): void;
@@ -109,6 +113,9 @@ export interface LongTaskChildStage {
 export interface LongTaskStageContext<S = unknown> {
   readonly id: string;
   readonly title: string;
+  readonly workspace: string;
+  readonly runId: string;
+  readonly session?: string | undefined;
   readonly payload: unknown;
   readonly signal: AbortSignal;
   readonly attempt: number;

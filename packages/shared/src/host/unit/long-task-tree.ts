@@ -322,6 +322,9 @@ class TreeEngine<S> implements LongTaskTreeRegistry {
     const ctx: LongTaskStageContext<S> = {
       id: node.id,
       title: node.title,
+      workspace: run.workspace,
+      runId: run.id,
+      ...(run.session === undefined ? {} : { session: run.session }),
       payload: run.payload,
       signal: run.controller.signal,
       attempt: node.attempt,
@@ -471,10 +474,16 @@ class TreeEngine<S> implements LongTaskTreeRegistry {
     return {
       id: node.id,
       title: node.title,
+      workspace: run.workspace,
+      runId: run.id,
+      ...(run.session === undefined ? {} : { session: run.session }),
+      signal: run.controller.signal,
       enter: () => {
         guard();
-        if (node.own === 'pending') {
+        if (node.own === 'pending' || node.own === 'waiting') {
           node.own = 'running';
+          node.intervention = undefined;
+          node.handlers = undefined;
           if (node.startedAt === undefined) node.startedAt = this.now();
           this.touch(run);
           this.refresh(run);
