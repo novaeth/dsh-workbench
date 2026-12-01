@@ -21,6 +21,8 @@ export interface ProgressBarProps {
   readonly size?: 6 | 4 | 2;
   /** 色档，默认按「在走」取主色。 */
   readonly tone?: ProgressBarTone;
+  /** 填充贴哪一头：`start` 从左往右长（进度），`end` 贴右边（剩余量）。默认 `start`。 */
+  readonly align?: 'start' | 'end';
   /** 读屏用的名字；给了才挂读屏可见的进角色。 */
   readonly label?: string | undefined;
 }
@@ -38,12 +40,12 @@ const FILL: Readonly<Record<ProgressBarTone, string>> = {
  * @param props 进度、条高、色档与读屏名。
  * @returns 有进度时是一根带 `progressbar` 角色的条；没有合法进度时什么都不画。
  */
-export function ProgressBar({ progress, size = 4, tone = 'busy', label }: ProgressBarProps) {
+export function ProgressBar({ progress, size = 4, tone = 'busy', align = 'start', label }: ProgressBarProps) {
   if (!longTaskProgressIsValid(progress)) return null;
   const width = longTaskProgressPercent(progress) ?? 0;
   return (
     <div
-      className={`wb-progress wb-progress-${String(size)}`}
+      className={`wb-progress wb-progress-${String(size)}${align === 'end' ? ' wb-progressEnd' : ''}`}
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={progress.total}
