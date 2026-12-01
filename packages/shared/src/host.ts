@@ -14,6 +14,8 @@ export * from './contract/workbench-contract.js';
 export * from './contract/blocker.js';
 export * from './contract/facts.js';
 export * from './contract/long-task.js';
+export * from './contract/long-task-tree.js';
+export * from './contract/presentation.js';
 export * from './lib/text.js';
 export * from './lib/ui.js';
 export * from './lib/board-fact.js';
