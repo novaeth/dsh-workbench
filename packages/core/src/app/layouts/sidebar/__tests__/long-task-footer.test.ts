@@ -30,6 +30,15 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(ACTION).toContain('answerRouteOf(unit)');
   });
 
+  it('★★ 点一行进详情：先把浮层收掉（详情在右列，浮层不该还压在上面）', () => {
+    expect(ACTION).toContain('const openRowDetail = useCallback(');
+    expect(ACTION).toContain('openDetail?.(row.unit, row.id);');
+    expect(ACTION.indexOf('openDetail?.(row.unit, row.id);')).toBeLessThan(
+      ACTION.indexOf('setOpen(false);', ACTION.indexOf('const openRowDetail = useCallback(')),
+    );
+    expect(ACTION).toContain('setVisible(new Set());');
+  });
+
   it('★★ 入口挂在左栏底部、排在调试那条之前；不新增槽位注册', () => {
     expect(SHELL).toContain('h(LongTaskFooterAction, {');
     expect(SHELL).toContain('pickWorkspacePath: (path) => openWorkspaceByPath(');
@@ -65,7 +74,7 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
 
   it('★ 轮询按「有没有活任务」分档：有活 1.5 秒，全收尾 10 秒', () => {
     const hook = read('../../../shared/hooks/use-shell-long-tasks.ts');
-    expect(hook).toContain('longTaskPollMs(rows.some((row) => longTaskIsLive(row.status)))');
+    expect(hook).toContain('longTaskPollMs(state.rows.some((row) => longTaskIsLive(row.status)))');
   });
 
 

@@ -10,15 +10,14 @@ import {
   longTaskProgressPercent,
   longTaskRunsOf,
   longTaskStopPress,
+  LONG_TASK_ARTIFACT_MAX,
   LONG_TASK_GROUP_ORDER,
+  LONG_TASK_LINK_MAX,
   LONG_TASK_HEADLINE_MAX,
   LONG_TASK_INTERVENTION_HINT_MAX,
   LONG_TASK_INTERVENTION_TITLE_MAX,
   LONG_TASK_WHY_MAX,
-  LONG_TASK_STEP_PREFIX,
   longTaskGroupOf,
-  longTaskStepKind,
-  longTaskStepRefOf,
   longTaskStateTone,
   longTaskTrailOf,
   longTaskStopStage,
@@ -139,19 +138,10 @@ describe('longTaskTrailOf（右列那一个指标）', () => {
   });
 });
 
-describe('longTaskStepKind / longTaskStepRefOf（右列详情那一格）', () => {
-  it('★★ 拼得回、拆得开；id 里带冒号也不丢', () => {
-    expect(longTaskStepKind('inventory', 'run-1')).toBe('long-task:inventory:run-1');
-    expect(longTaskStepRefOf('long-task:inventory:run-1')).toEqual({ unit: 'inventory', id: 'run-1' });
-    expect(longTaskStepRefOf('long-task:inventory:a:b')).toEqual({ unit: 'inventory', id: 'a:b' });
-  });
-
-  it('★ 不是长任务的 kind 一律 null', () => {
-    expect(longTaskStepRefOf('board')).toBeNull();
-    expect(longTaskStepRefOf('long-task:')).toBeNull();
-    expect(longTaskStepRefOf('long-task:inventory')).toBeNull();
-    expect(longTaskStepRefOf('long-task::run-1')).toBeNull();
-    expect(LONG_TASK_STEP_PREFIX).toBe('long-task:');
+describe('产出与链接各自的上限', () => {
+  it('★ 产出最多三条、链接最多三条（两类各自算，不共享名额）', () => {
+    expect(LONG_TASK_ARTIFACT_MAX).toBe(3);
+    expect(LONG_TASK_LINK_MAX).toBe(3);
   });
 });
 

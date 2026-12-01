@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type {
@@ -12,14 +12,13 @@ import {
   CardAnchor,
   CardBoundary,
   CenteredState,
-  longTaskStepRefOf,
   Spinner,
 } from '@dsh-workbench/shared';
 import type { ModuleSummary, PanelStep, SuiteWorld } from '@dsh-workbench/shared';
 import { IconBrandMark } from '@dsh-workbench/shared';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
-import { Breadcrumbs, type StepTitleKeyOf } from './Breadcrumbs';
+import { Breadcrumbs, type BreadcrumbDetail, type StepTitleKeyOf } from './Breadcrumbs';
 import { publishBoardProbe, BOARD_PROBE_UNKNOWN } from './board-fact';
 import { BoardEmpty } from './BoardEmpty';
 import { BoardReadFailed } from './BoardReadFailed';
@@ -27,7 +26,7 @@ import { PanelModules } from './PanelModules';
 import { aggregateSummaries, selectBoardModules } from './board-selection';
 import { boardCountsOf, boardStateOf, type BoardState } from './board-state';
 import { BoardGrid, ModuleHost, workspacePathOf } from './BoardGrid';
-import { LongTaskStep } from './LongTaskStep';
+import { LongTaskDetailSeat } from './LongTaskDetailSeat';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarState } from './store';
 import { rightbarPresentation } from './presentation';
@@ -52,6 +51,7 @@ export interface RightbarActions {
   toggleRightbar: () => void;
   openPanel: (step: PanelStep) => void;
   goToPanel: (index: number) => void;
+  closeDetail: () => void;
   openMarket: () => void;
   buildModule: (prompt?: string) => void;
   reloadManifests: () => void;
@@ -94,6 +94,7 @@ interface PanelHeaderProps {
   readonly refreshToken: number;
   readonly onOpenMarket: () => void;
   readonly onCollapse: () => void;
+  readonly detail?: BreadcrumbDetail | undefined;
 }
 
 function PanelHeader({
@@ -112,11 +113,12 @@ function PanelHeader({
   refreshToken,
   onOpenMarket,
   onCollapse,
+  detail,
 }: PanelHeaderProps) {
   return (
       <header className="wb-panelHeader">
         <div className="wb-tabStrip">
-          <Breadcrumbs trail={trail} onGoTo={onGoTo} titleKeyOf={titleKeyOf} t={t} />
+          <Breadcrumbs trail={trail} onGoTo={onGoTo} titleKeyOf={titleKeyOf} t={t} detail={detail} />
           <span className="wb-stripFill" />
           <div className="wb-stripChrome">
             <Tip
@@ -215,9 +217,6 @@ function BoardContent({
   const buildModuleWithPrompt = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
 
   if (top.kind !== 'board') {
-    if (longTaskStepRefOf(top.kind) !== null) {
-      return h(LongTaskStep, { kind: top.kind, t, onBack: () => onNavigate({ kind: 'board' }) });
-    }
     const owner = board.stepOwner(top.kind);
     if (owner === undefined) {
       return <CenteredState icon={<IconBrandMark size={32} />} title={t('panels.unknownStep')} />;
@@ -385,9 +384,7 @@ export function Rightbar(props: RightbarProps) {
   }, [applyRightbar, shown, presentation.track, presentation.fullscreen]);
 
   const top = state.trail[state.trail.length - 1] ?? { kind: 'board' };
-  const navigate = (step: PanelStep) => props.openPanel(step);
-  const openMarket = () => props.openMarket();
-
+  const detail = state.detail;
   return (
     <aside
       ref={asideRef}
@@ -413,34 +410,71 @@ export function Rightbar(props: RightbarProps) {
         enabledUnits={panelBoard}
         workspace={boardWorkspace}
         refreshToken={panelToken}
-        onOpenMarket={openMarket}
+        onOpenMarket={() => props.openMarket()}
         onCollapse={props.toggleRightbar}
+        {...(detail === null
+          ? {}
+          : { detail: { label: props.t('longTask.detail.title'), onClose: props.closeDetail } })}
       />
 
-      <div className="wb-panelBody">
-        <BoardContent
-          top={top}
-          view={view}
-          world={world}
-          board={modules}
-          panelWidth={panelPixels}
-          panelToken={panelToken}
-          onPanelRefresh={refreshPanel}
-          onNavigate={navigate}
-          onOpenMarket={openMarket}
-          onSummary={onSummary}
-          onOpenModules={() => setModulesOpen(true)}
-          onCardFailure={onCardFailure}
-          buildModule={props.buildModule}
-          manifestsFailed={units.manifestReadFailure() !== null}
-          readDetail={units.manifestReadFailure() ?? panelRead.detail}
-          readCode={panelRead.code}
-          readStale={panelRead.stale || units.manifestReadFailure() !== null}
-          onRetryRead={retryBoardRead}
-          t={props.t}
-        />
-      </div>
+      <PanelBody
+        detail={detail}
+        t={props.t}
+        onCloseDetail={props.closeDetail}
+        board={{
+          top,
+          view,
+          world,
+          board: modules,
+          panelWidth: panelPixels,
+          panelToken,
+          onPanelRefresh: refreshPanel,
+          onNavigate: (step: PanelStep) => props.openPanel(step),
+          onOpenMarket: () => props.openMarket(),
+          onSummary,
+          onOpenModules: () => setModulesOpen(true),
+          onCardFailure,
+          buildModule: props.buildModule,
+          manifestsFailed: units.manifestReadFailure() !== null,
+          readDetail: units.manifestReadFailure() ?? panelRead.detail,
+          readCode: panelRead.code,
+          readStale: panelRead.stale || units.manifestReadFailure() !== null,
+          onRetryRead: retryBoardRead,
+          t: props.t,
+        }}
+      />
     </aside>
+  );
+}
+
+function PanelBody({
+  detail,
+  t,
+  onCloseDetail,
+  board,
+}: {
+  readonly detail: RightbarState['detail'];
+  readonly t: Translate;
+  readonly onCloseDetail: () => void;
+  readonly board: ComponentProps<typeof BoardContent>;
+}) {
+  const detailOpen = detail !== null;
+  return (
+    <div className="wb-panelBody">
+      <div
+        className={styles.boardLayer}
+        data-hidden={detailOpen ? '' : undefined}
+        aria-hidden={detailOpen ? true : undefined}
+        inert={detailOpen}
+      >
+        <BoardContent {...board} />
+      </div>
+      {detail === null ? null : (
+        <div className={styles.detailLayer}>
+          <LongTaskDetailSeat detail={detail} t={t} onBack={onCloseDetail} />
+        </div>
+      )}
+    </div>
   );
 }
 

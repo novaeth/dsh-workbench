@@ -6,6 +6,7 @@ const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
 const ROW = read('LongTaskRow.tsx');
+const ARM = read('long-task-stop-arm.ts');
 const CSS = read('LongTaskRow.css');
 const TONE = read('../../contract/long-task.ts');
 const VIEW = readFileSync(
@@ -62,7 +63,7 @@ describe('长任务行：两行式头部', () => {
     expect(CSS).toContain('var(--dsw-alias-state-warn-primary)');
     expect(CSS).toContain('--dsh-button-outline-color');
     expect(VIEW).toContain('compactDuration');
-    expect(VIEW).toContain('longTaskTrailOf(row, now)');
+    expect(VIEW).toContain('elapsedOf(row, live, now)');
     expect(VIEW).not.toContain('stateLabel');
     expect(VIEW).toContain('durationTitle');
   });
@@ -87,17 +88,16 @@ describe('长任务行：进度与展开', () => {
     expect(CSS).toContain('font-variant-numeric: tabular-nums');
   });
 
-  it('★★ 行内不再展开：步骤、计划与回执都只在详情里画', () => {
+  it('★★ 行内不再展开：步骤、计划、回执、原始输出都只在详情里画', () => {
     expect(ROW).not.toContain('stepsOpen');
     expect(ROW).not.toContain('const expandable =');
     expect(ROW).not.toContain('className="wb-longTaskBody"');
-    expect(ROW).toContain('<StepsList');
-    expect(ROW).toContain('<StateDot state="idle" size={8} />');
-    expect(CSS).toContain(".wb-longTaskStepRow[data-kind='pending'] .wb-longTaskStepText {");
-  });
-
-  it('★★ 计划里没开始的步骤只在运行中交给详情', () => {
-    expect(ROW).toContain("props.status === 'running' ? (props.pending ?? [])");
+    expect(ROW).not.toContain('<StepsList');
+    expect(ROW).not.toContain('props.pending');
+    expect(ROW).not.toContain('props.history');
+    expect(ROW).not.toContain('CodeBlock');
+    expect(CSS).not.toContain('.wb-longTaskSteps {');
+    expect(CSS).not.toContain('.wb-longTaskDump {');
   });
 });
 
@@ -115,9 +115,10 @@ describe('长任务行：干预与停止', () => {
     expect(ROW).toContain('const stop = props.stop;');
     expect(ROW).toContain('<span className="wb-longTaskStopSlot">');
     expect(ROW).toContain('stop === undefined ? null : <StopControl');
-    expect(ROW.match(/<StopControl/g)).toHaveLength(2);
+    expect(ROW.match(/<StopControl/g)).toHaveLength(1);
     expect(ROW).toContain('longTaskStopPress(longTaskStopStage({ armed, busy }))');
-    expect(ROW).toContain('LONG_TASK_STOP_ARM_MS');
+    expect(ROW).toContain('useLongTaskStopArm()');
+    expect(ARM).toContain('LONG_TASK_STOP_ARM_MS');
     expect(CSS).toContain('.wb-longTaskStop {');
     expect(CSS).toContain('.wb-longTaskStopSlot {');
     expect(CSS).toContain('.wb-longTaskStopArmed');
@@ -149,10 +150,8 @@ describe('长任务行：样式卫生', () => {
       '.wb-longTaskStep {',
       '.wb-longTaskMeta {',
       '.wb-longTaskStopPending {',
-      '.wb-longTaskSteps {',
-      '.wb-longTaskStepRow {',
-      '.wb-longTaskStepText {',
-      '.wb-longTaskStepLink {',
+      '.wb-longTaskProgressText {',
+      '.wb-longTaskNeedBlock {',
     ]) {
       expect(CSS).toContain(cls);
     }

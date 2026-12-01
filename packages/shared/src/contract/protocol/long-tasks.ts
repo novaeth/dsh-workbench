@@ -1,4 +1,5 @@
 import type {
+  LongTaskArtifact,
   LongTaskIntervention,
   LongTaskLink,
   LongTaskPlanStep,
@@ -26,6 +27,7 @@ export interface ShellLongTaskRow extends ShellLongTaskSeenFields {
   readonly steps?: readonly string[] | undefined;
   readonly history?: readonly LongTaskStepRow[] | undefined;
   readonly links?: readonly LongTaskLink[] | undefined;
+  readonly artifacts?: readonly LongTaskArtifact[] | undefined;
   readonly intervention?: LongTaskIntervention | undefined;
   readonly resumable?: boolean | undefined;
   readonly answerable?: boolean | undefined;
