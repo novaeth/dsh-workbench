@@ -46,6 +46,7 @@ describePosix('runtimeSeedPaths', () => {
     expect(paths.entryDir).toBe('/dsh/workbench/bin');
     expect(paths.opencliBin).toBe('/dsh/workbench/opencli/bin/opencli');
     expect(paths.opencliHome).toBe('/dsh/workbench/opencli/home');
+    expect(paths.opencliLibs).toBe('/dsh/workbench/opencli/libs');
     expect(paths.workshopPackages).toBe('/dsh/workbench/diy/packages');
     expect(paths.workshopManifest).toBe('/dsh/workbench/diy/package.json');
   });
@@ -268,6 +269,7 @@ describePosix('seedRuntimeFiles', () => {
     expect(done).toContain(join(paths.opencliRoot, 'toolchain', 'package.json'));
     expect(existsSync(paths.entryDir)).toBe(true);
     expect(existsSync(paths.opencliHome)).toBe(true);
+    expect(existsSync(paths.opencliLibs)).toBe(true);
     expect(existsSync(paths.workshopPackages)).toBe(true);
     expect(readFileSync(paths.opencliBin, 'utf8')).toBe(opencliWrapperScript(pkg, join(root, '.dsh')));
     expect(existsSync(join(stale, 'pnpm-workspace.yaml'))).toBe(true);

@@ -25,6 +25,13 @@ function pointsAt(link: string, target: string): boolean {
   }
 }
 
+export function ensureLibsPrefix(): boolean {
+  const dir = libsPrefix();
+  if (existsSync(dir)) return false;
+  mkdirSync(dir, { recursive: true });
+  return true;
+}
+
 export function libsOpencliPeerLink(): string {
   return join(libsPrefix(), 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'));
 }

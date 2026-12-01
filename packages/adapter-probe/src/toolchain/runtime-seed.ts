@@ -26,6 +26,7 @@ export interface RuntimeSeedPaths {
   readonly opencliBinDir: string;
   readonly opencliBin: string;
   readonly opencliHome: string;
+  readonly opencliLibs: string;
   readonly workshop: string;
   readonly workshopPackages: string;
   readonly workshopManifest: string;
@@ -54,6 +55,7 @@ export function runtimeSeedPaths(root: string, platform?: NodeJS.Platform): Runt
     opencliBinDir,
     opencliBin: join(opencliBinDir, opencliBinName(platform)),
     opencliHome: join(opencliRoot, 'home'),
+    opencliLibs: join(opencliRoot, 'libs'),
     workshop,
     workshopPackages: join(workshop, 'packages'),
     workshopManifest: join(workshop, 'package.json'),
@@ -213,7 +215,7 @@ export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[]
   const paths = runtimeSeedPaths(options.root, platform);
   const done: string[] = [];
   try {
-    for (const dir of [paths.entryDir, paths.opencliBinDir, paths.opencliHome, paths.workshopPackages]) {
+    for (const dir of [paths.entryDir, paths.opencliBinDir, paths.opencliHome, paths.opencliLibs, paths.workshopPackages]) {
       mkdirSync(dir, { recursive: true });
     }
     const manifest = join(paths.opencliRoot, 'toolchain', 'package.json');
