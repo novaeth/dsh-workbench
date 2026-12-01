@@ -226,9 +226,9 @@ export function longTaskProgressPercent(progress: LongTaskProgress | undefined):
   return (progress.done / progress.total) * 100;
 }
 
-export const LONG_TASK_LINK_MAX = 3;
+export const LONG_TASK_LINK_MAX = 5;
 
-export const LONG_TASK_ARTIFACT_MAX = 3;
+export const LONG_TASK_ARTIFACT_MAX = 5;
 
 /** 单元的长任务读口路由。 */
 export function runsRouteOf(unit: string): string {
