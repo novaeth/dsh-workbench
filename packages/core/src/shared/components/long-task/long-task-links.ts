@@ -2,7 +2,9 @@ const URL_PATTERN = /^https?:\/\//i;
 const HOST_PATTERN = /^https?:\/\/([^/?#]+)/i;
 
 export function longTaskUrlOf(href: string): string | null {
-  return URL_PATTERN.test(href) ? href : null;
+  if (URL_PATTERN.test(href)) return href;
+  if (href.startsWith('/') && !href.startsWith('//')) return href;
+  return null;
 }
 
 export function longTaskHostOf(href: string): string {

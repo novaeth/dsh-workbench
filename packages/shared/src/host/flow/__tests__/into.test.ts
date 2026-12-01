@@ -388,7 +388,7 @@ describe('flowInto：跳过、重试与边界', () => {
     expect(calls).toBe(2);
   });
 
-  it('★★ links 落到子节点，不重复', async () => {
+  it('★★ links 落在事件行，不再复制进子阶段 links', async () => {
     const link = { href: 'https://example.test/a', text: 'A' };
     const flow: FlowDefinition = {
       id: 'release',
@@ -412,8 +412,9 @@ describe('flowInto：跳过、重试与边界', () => {
     ]);
     const done = await settle;
     const child = done.stages[0]?.children[0];
-    expect(child?.events.some((event) => event.text === '日志')).toBe(true);
-    expect(child?.links).toEqual([link]);
+    const event = child?.events.find((one) => one.text === '日志');
+    expect(event?.links).toEqual([link]);
+    expect(child?.links).toEqual([]);
   });
 
   it('★★ 两条 flow 先建子组：组下两组 step，不撞路径', async () => {

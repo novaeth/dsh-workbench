@@ -52,6 +52,13 @@ vi.mock('react', () => {
   };
 });
 
+const clipboard = vi.hoisted(() => vi.fn());
+
+vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return { ...actual, writeClipboard: clipboard };
+});
+
 import { dictionaries } from '@dsh-workbench/shared';
 import type {
   LongTaskSnapshot,
@@ -598,5 +605,93 @@ describe('阶段树：根上只放整趟的，阶段产出留在阶段里', () =
       (one) => ownerStageOf(one.ancestors) === 'release.publish',
     );
     expect(stageArtifact.length).toBeGreaterThan(0);
+  });
+});
+
+describe('阶段树：产物与链接的边界', () => {
+  it('同一 URL 只出现一次：产物的 href 不再进阶段 links', () => {
+    const view = mount({
+      snapshot: baseSnapshot({
+        stages: [
+          stageOf({
+            id: 'release',
+            title: '发布',
+            state: 'done',
+            children: [
+              stageOf({
+                id: 'release.publish',
+                title: '发布',
+                state: 'done',
+                artifacts: [{ text: '发布包', href: 'https://example.com/pkg' }],
+                links: [
+                  { href: 'https://example.com/pkg', text: '同一地址' },
+                  { href: 'https://example.com/pr', text: 'PR' },
+                ],
+              }),
+            ],
+          }),
+        ],
+      }),
+      t,
+    });
+
+    expect(findAll(view.tree, (node) => node.props['href'] === 'https://example.com/pkg')).toHaveLength(1);
+    expect(findAll(view.tree, (node) => textOf(node) === '同一地址')).toHaveLength(0);
+    expect(findAll(view.tree, (node) => node.props['href'] === 'https://example.com/pr')).toHaveLength(1);
+  });
+
+  it('产物可以复制：名字、sha、取回地址一起进剪贴板', () => {
+    clipboard.mockClear();
+    const view = mount({ snapshot: baseSnapshot(), t });
+    const copy = findAll(view.tree, (node) => textOf(node) === '复制' && typeof node.props['onClick'] === 'function')[0];
+    expect(copy).toBeDefined();
+    click(copy.node);
+
+    expect(clipboard).toHaveBeenCalledWith('变更单\nhttps://example.com/changelog');
+    expect(textOf(view.tree)).toContain('已复制');
+  });
+
+  it('超过上限显示还有 N 项', () => {
+    const artifacts = Array.from({ length: 7 }, (_, index) => ({ text: `产物 ${String(index + 1)}` }));
+    const links = Array.from({ length: 7 }, (_, index) => ({
+      href: `https://example.com/${String(index + 1)}`,
+      text: `链接 ${String(index + 1)}`,
+    }));
+    const view = mount({
+      snapshot: baseSnapshot({ root: { events: [], artifacts, links } }),
+      t,
+    });
+
+    expect(textOf(view.tree)).toContain('还有 2 项');
+    expect(findAll(view.tree, (node) => textOf(node) === '产物 1').length).toBeGreaterThan(0);
+    expect(findAll(view.tree, (node) => textOf(node) === '产物 6')).toHaveLength(0);
+  });
+
+  it('总览在阶段树之前', () => {
+    const view = mount({ snapshot: baseSnapshot(), t });
+    const text = textOf(view.tree);
+    expect(text.indexOf('总览')).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf('总览')).toBeLessThan(text.indexOf('发布 1.5.7'));
+  });
+
+  it('站内相对链接保留，协议相对与危险协议丢弃', () => {
+    const view = mount({
+      snapshot: baseSnapshot({
+        root: {
+          events: [],
+          artifacts: [],
+          links: [
+            { href: '/workbench/x', text: '站内' },
+            { href: '//evil.test/x', text: '协议相对' },
+            { href: 'javascript:alert(1)', text: '脚本' },
+          ],
+        },
+      }),
+      t,
+    });
+
+    expect(findAll(view.tree, (node) => node.props['href'] === '/workbench/x')).toHaveLength(1);
+    expect(findAll(view.tree, (node) => node.props['href'] === '//evil.test/x')).toHaveLength(0);
+    expect(findAll(view.tree, (node) => node.props['href'] === 'javascript:alert(1)')).toHaveLength(0);
   });
 });

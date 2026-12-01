@@ -1,5 +1,5 @@
 import type { LongTaskChildStage, LongTaskStageContext } from '../../contract/long-task/tree.js';
-import type { PresentationIntervention, PresentationLink } from '../../contract/long-task/presentation.js';
+import type { PresentationIntervention } from '../../contract/long-task/presentation.js';
 import type { FlowHost } from './kit.js';
 import type { FlowActionRegistry, FlowDefinition, FlowResult, FlowStepEvent } from './types.js';
 
@@ -29,7 +29,6 @@ export async function flowInto(
   seed(parent, flow, '', nodes);
   const closed = new Set<string>();
   const attempts = new Map<string, number>();
-  const seenLinks = new Map<string, Set<string>>();
   const closeCascade = (path: string): void => {
     closed.add(path);
     for (const key of nodes.keys()) {
@@ -56,8 +55,7 @@ export async function flowInto(
       child.retry();
       attempts.set(event.stepId, event.attempt);
     }
-    if (event.message !== undefined && event.message !== '') child.log(event.message);
-    addLinks(child, event.stepId, event.links, seenLinks);
+    if (event.message !== undefined && event.message !== '') child.log(event.message, event.links);
     if (event.status === 'running') {
       child.enter();
       return;
@@ -112,26 +110,6 @@ function seed(
     const child = owner.child(step.id, step.title ?? step.id);
     nodes.set(path, child);
     if ('flow' in step) seed(child, step.flow, path, nodes);
-  }
-}
-
-function addLinks(
-  child: LongTaskChildStage,
-  path: string,
-  links: readonly PresentationLink[] | undefined,
-  seen: Map<string, Set<string>>,
-): void {
-  if (links === undefined || links.length === 0) return;
-  let keys = seen.get(path);
-  if (keys === undefined) {
-    keys = new Set<string>();
-    seen.set(path, keys);
-  }
-  for (const link of links) {
-    const key = link.href + '\u0000' + link.text;
-    if (keys.has(key)) continue;
-    keys.add(key);
-    child.link(link);
   }
 }
 

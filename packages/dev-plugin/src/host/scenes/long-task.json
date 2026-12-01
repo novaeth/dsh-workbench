@@ -146,8 +146,20 @@
                   "text": "构建镜像完成"
                 }
               ],
-              "artifacts": [],
-              "links": [],
+              "artifacts": [
+                {
+                  "text": "release-1.5.7.tar.gz",
+                  "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+                  "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+                  "meta": "12.4 MB · linux/amd64"
+                }
+              ],
+              "links": [
+                {
+                  "href": "https://example.com/logs/build-1.5.7",
+                  "text": "构建日志"
+                }
+              ],
               "endedAt": "2026-11-30T06:02:00.000Z",
               "children": []
             },
@@ -167,7 +179,13 @@
                   "text": "推送镜像完成"
                 }
               ],
-              "artifacts": [],
+              "artifacts": [
+                {
+                  "text": "镜像 registry.example.com/release:1.5.7",
+                  "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+                  "meta": "推送完成于 14:03"
+                }
+              ],
               "links": [],
               "endedAt": "2026-11-30T06:02:00.000Z",
               "children": []
@@ -237,19 +255,7 @@
                 "text": "开始发布 1.5.7"
               }
             ],
-            "artifacts": [
-              {
-                "text": "release-1.5.7.tar.gz",
-                "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
-                "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
-                "meta": "12.4 MB · linux/amd64"
-              },
-              {
-                "text": "镜像 registry.example.com/release:1.5.7",
-                "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
-                "meta": "推送完成于 14:03"
-              }
-            ],
+            "artifacts": [],
             "links": [
               {
                 "href": "https://example.com/release/1",
@@ -1872,7 +1878,7 @@
   {
     "id": "long-task-failed",
     "label": "失败 · 带原因",
-    "note": "红点 + 失败原因；历史里那一步带构建日志链接。",
+    "note": "红点 + 失败原因；失败阶段下带构建日志链接。",
     "group": "长任务",
     "catalog": {
       "manifests": [
@@ -2018,7 +2024,12 @@
                 }
               ],
               "artifacts": [],
-              "links": [],
+              "links": [
+                {
+                  "href": "https://example.com/logs/build-failed",
+                  "text": "构建日志"
+                }
+              ],
               "why": "构建失败：镜像层超时",
               "endedAt": "2026-11-30T06:02:00.000Z",
               "children": []
@@ -2813,7 +2824,7 @@
         "workspace": "/repo",
         "target": "scan",
         "headline": "部署官网",
-        "status": "needs-human",
+        "status": "stopping",
         "progress": {
           "done": 2,
           "total": 7
@@ -2828,7 +2839,7 @@
           "workspace": "/repo",
           "target": "scan",
           "headline": "部署官网",
-          "status": "needs-human",
+          "status": "stopping",
           "progress": {
             "done": 2,
             "total": 7

@@ -4,7 +4,7 @@ export interface PresentationLink {
   readonly text: string;
 }
 
-/** 一件产出：名字、去哪取（只认 http(s)）、摘要与一句补充。 */
+/** 一件产出：名字、去哪取（http(s) 或站内绝对路径）、摘要与一句补充。 */
 export interface PresentationArtifact {
   readonly text: string;
   readonly href?: string | undefined;
