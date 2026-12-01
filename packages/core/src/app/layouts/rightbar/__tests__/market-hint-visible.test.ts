@@ -347,6 +347,22 @@ describe('左栏入口那枚标签：四档（工作台异常 / 模块异常 / �
     ).toEqual(NEW);
   });
 
+  it('★ 已装版要求更高工作台 → 「需更新工作台」，不被「有新版本」顶掉', () => {
+    const installedBlocked = {
+      kind: 'needs-workbench' as const,
+      requirements: { '@dsh-workbench/core': '^1.6.0' },
+      runtimeVersion: '1.5.6',
+    };
+    expect(
+      marketHintOf({
+        manifests: [MANIFEST],
+        capabilities: OK,
+        modules: [{ unit: 'hello', pkg: 'pkg-hello', installed: '0.1.8', installedBlocked }],
+        installed: [{ unit: 'hello', pkg: 'pkg-hello', installed: '0.1.8', installedBlocked }],
+      }),
+    ).toEqual({ labelKey: 'panels.market.workbenchNeedsUpdate', tone: 'warning' });
+  });
+
   it('★ 源上有新版本 → 「有新版本」（outdated 是结论，压过「状态未知」）', () => {
     expect(
       marketHintOf({

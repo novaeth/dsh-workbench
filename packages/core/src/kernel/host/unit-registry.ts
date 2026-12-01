@@ -1,5 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { readDeclaration } from '@dsh-workbench/shared/host';
+import { corePeerVerdictOf, readDeclaration } from '@dsh-workbench/shared/host';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host';
 
 export interface UnitRefusal {
@@ -24,6 +24,7 @@ export interface UnitDeclarationSource {
   readonly pkg: string;
   readonly declaration: unknown;
   readonly description?: string;
+  readonly corePeer?: string;
 }
 
 export type UnitApplyState = 'applied' | 'pending' | 'unavailable';
@@ -66,8 +67,25 @@ function sourceLabel(source: UnitSource): string {
   return source.pkg;
 }
 
+function warnCorePeer(
+  source: UnitDeclarationSource,
+  options: { readonly workbenchVersion?: string | undefined; readonly logger?: { warn?(message: string): void } | undefined },
+): void {
+  const peer = source.corePeer?.trim() ?? '';
+  if (peer === '' || options.workbenchVersion === undefined) return;
+  const verdict = corePeerVerdictOf(peer, options.workbenchVersion);
+  if (verdict === 'unsatisfied') {
+    options.logger?.warn?.(
+      `[dsh-workbench] ${source.pkg} 要求工作台 ${peer}，当前 ${options.workbenchVersion} —— 仍然挂载，但可能有功能缺失`,
+    );
+  } else if (verdict === 'malformed') {
+    options.logger?.warn?.(`[dsh-workbench] ${source.pkg} 的 @dsh-workbench/core peer 范围读不懂：${peer}`);
+  }
+}
+
 export function createUnitRegistry(options: {
   declarationOf: (unit: string) => UnitDeclarationSource | undefined;
+  workbenchVersion?: string | undefined;
   logger?: { warn?(message: string): void } | undefined;
 }): UnitRegistry {
   const refusals: UnitRefusal[] = [];
@@ -131,6 +149,7 @@ export function createUnitRegistry(options: {
       }
       const read = readDeclaration(source.pkg, source.declaration);
       if (read.manifest === undefined) return refuse(source.pkg, read.problems);
+      warnCorePeer(source, options);
       const manifest =
         source.description === undefined ? read.manifest : { ...read.manifest, description: source.description };
       return add({ unit, manifest, face, source: { kind: 'package', pkg: source.pkg } });

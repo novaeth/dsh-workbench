@@ -295,6 +295,7 @@ export interface ModuleVersion {
   readonly title?: UnitTitle;
   readonly latest?: string;
   readonly latestBlocked?: ModuleUpdateBlock;
+  readonly installedBlocked?: ModuleUpdateBlock;
   readonly latestUnavailable?: LatestUnavailable;
   readonly local?: boolean;
   readonly refused?: readonly string[];

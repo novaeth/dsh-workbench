@@ -53,6 +53,7 @@ export function worldOfCaptured(input: CapturedHost): World {
       ...(version?.spec === undefined ? {} : { spec: version.spec }),
       ...(version?.latestUnavailable === undefined ? {} : { latestUnavailable: version.latestUnavailable }),
       ...(version?.latestBlocked === undefined ? {} : { latestBlocked: version.latestBlocked }),
+      ...(version?.installedBlocked === undefined ? {} : { installedBlocked: version.installedBlocked }),
       ...(refusals.get(manifest.id) === undefined ? {} : { refused: refusals.get(manifest.id) }),
     };
   });
