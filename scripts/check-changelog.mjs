@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseFlags } from './lib/flags.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_FILE = resolve(ROOT, 'packages', 'docs', 'site', 'desktop', 'views', 'changelog.md');
@@ -27,26 +28,17 @@ const LIMITS = {
 };
 const NOOP = /不用|无需|不需要|不必|照常|照旧/;
 const FORBIDDEN = [
-  ['packages/', '不写仓库路径'],
-  ['src/', '不写仓库路径'],
-  ['docs/', '不写仓库路径'],
-  ['pnpm', '不写命令'],
-  ['门禁', '不写内部词'],
-  ['契约', '不写内部词'],
-  ['投影', '不写内部词'],
-  ['宿主', '不写内部词'],
-  ['判据', '不写内部词'],
-  ['这一版', '写「当前版本」或直接删掉指代'],
-  ['本版', '写「当前版本」'],
-  ['全绿', '不写检查结果'],
-  ['20/20', '不写检查结果'],
+  { tokens: ['packages/', 'src/', 'docs/'], message: '不写仓库路径' },
+  { tokens: ['pnpm'], message: '不写命令' },
+  { tokens: ['门禁', '契约', '投影', '宿主', '判据'], message: '不写内部词' },
+  { tokens: ['这一版'], message: '写「当前版本」或直接删掉指代' },
+  { tokens: ['本版'], message: '写「当前版本」' },
+  { tokens: ['全绿', '20/20'], message: '不写检查结果' },
 ];
 
 function parse(args) {
   const options = { help: false, version: undefined, file: undefined, format: false };
-  for (let index = 0; index < args.length; index += 1) {
-    const [flag, inline] = args[index].split('=');
-    const value = () => (inline !== undefined ? inline : (args[++index] ?? ''));
+  parseFlags(args, (flag, value) => {
     switch (flag) {
       case '-h':
       case '--help':
@@ -66,7 +58,7 @@ function parse(args) {
       default:
         throw new Error('未知参数：' + flag);
     }
-  }
+  });
   return options;
 }
 
@@ -321,8 +313,10 @@ function formatOf(rows, headingLine) {
 
   visible.forEach((index) => {
     const text = rows[index].trim();
-    FORBIDDEN.forEach(([token, message]) => {
-      if (text.includes(token)) add(index, '不写「' + token + '」：' + message);
+    FORBIDDEN.forEach((rule) => {
+      rule.tokens
+        .filter((token) => text.includes(token))
+        .forEach((token) => add(index, '不写「' + token + '」：' + rule.message));
     });
     if (text.startsWith('|') || text === '---') add(index, '更新日志不写表格与分隔线');
   });

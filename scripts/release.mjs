@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { execaSync } from "execa";
 import enquirer from "enquirer";
 import semver from "semver";
+import { parseFlags } from "./lib/flags.mjs";
 
 const { prompt } = enquirer;
 
@@ -234,9 +235,7 @@ function parseArgs(argv) {
     allowDirty: false,
     target: "",
   };
-  for (let i = 0; i < argv.length; i += 1) {
-    const [flag, inline] = argv[i].split("=");
-    const value = () => (inline !== undefined ? inline : (argv[++i] ?? ""));
+  parseFlags(argv, (flag, value) => {
     switch (flag) {
       case "-h":
       case "--help":
@@ -270,7 +269,7 @@ function parseArgs(argv) {
       default:
         throw new ReleaseError(`未知参数：${flag}（用 --help 查看用法）`);
     }
-  }
+  });
   return options;
 }
 
