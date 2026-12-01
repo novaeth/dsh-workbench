@@ -156,7 +156,6 @@
 .wb-longTaskContext {
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 50%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
