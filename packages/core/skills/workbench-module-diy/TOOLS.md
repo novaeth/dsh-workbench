@@ -158,52 +158,20 @@
 
 ## 9 长任务
 
-耗时几十秒以上做成长任务：`mount` deps 的 `longTasks`：
+耗时几十秒以上做成长任务：`mount` deps 的 `longTasks` 是宿主给的入口。
 
-`deps.longTasks.create(...)` 建注册表、`start` 起一趟；字段见 `LongTaskDeps`、方法见 `LongTaskRegistry`
-`run` 里用 `onStep` 报步骤。
+`deps.longTasks.define({ key, stoppable, stages })` 声明任务；每个 stage 写 `{ id, title, run }`：
+`run` 的 resolve = 完成、throw = 失败、`ctx.need(intervention)` = 等人、`ctx.skip()` = 跳过。
+`ctx.child(id, title)` 挂自定义子阶段；要调 flow 就用 `flowInto(ctx, flow, { actions, host: deps.flow })`，
+flow 的步骤会自动成为这个阶段的子节点。`start({ workspace, target, payload?, session? })` 起一趟；
+快照从注册表的 `snapshot` / `current` / `recent` 读。
 
-- 来源：`runs.start({ …, session: deps.sessionIdOf(exec) ?? undefined })`。未记录 = 用户手动起的 → 停止需审批。
-- 流程事件默认用 `longTaskStepOf(event)`。
-- **产出**：`artifacts`（`{ text, href?, sha?, meta? }`，≤3）是这趟造出的东西，不放 `links`
-- **步骤链接**：步骤可带 `links`（`{ href, text }`，≤3、只认 `http(s)`），flow 用 `ctx.log(text, links?)`；
-  快照另攒 `history`（与 `steps` 同源同上限），旧视图照旧读 `steps`。
-- **要人处理的节点**：给这一步带 `intervention`（类型从 shared 取）：
-  `{ title, hint?, actions?: ({kind:'open-url',url,label?} | {kind:'copy',text,label?})[], fields?, submitLabel? }`；
-  `title` / `hint` 是字面量（宿主无 `t`），`label` 缺省用工作台的词；带它的步骤停在 `needs-human`，下一条不带回 `running`。
-- **结构化回执**：`fields` 在详情里出表单，`submitLabel` 是提交钮；回执给 `longTasks.create({ answer?(current, values) })`，
-  `<单元>/runs/answer` 交回；values 不进快照。
-- **恢复**：默认靠模块轮询。给了 `recheck?(current)` 详情才有「我处理完了」（只发 `<单元>/runs/recheck`，不承诺恢复）；
-  自动重试用 `withInterventionRetry(check)`（shared/host）当 `recheck`。
-- 进入 `needs-human` 时工作台自动向起它的会话发「在等你处理」notice（按 run 去重）。
-- 流程侧对应 `ctx.need(intervention)`；`ctx.login(url)` 是旧路（仍产 `needs-login` + `loginUrl`）
-- 浏览器侧：`useLongTask` 读 `feed.runs`，`stop` / `recheck` / `answer` 各自带 `stopping` / `failed`；
-  画 `LongTaskRow`（七态；`step` / `history` / `progress` 给了才画）
-
-```
-● 正在发布（2/3） [⏹]
-● 发布会话等你确认 · 去控制台点「确认」 [打开]
-● 要登录腾讯云 [登录 →] / 完成 [日志 →] / 失败 [步骤 · 原文] / 已停止
-```
-
-- 行上不展开：步骤、计划、链接、回执都在右列详情；行上只有标题、耗时、当前步骤与进度。
-
-- 停止：`run` 收到 `signal` 被 abort = 有人请求停止；在循环点与每条子命令前后查 `signal.aborted`。
-  **认 signal 才写 `stoppable: true`**：外壳只对声明了它的行画停止钮、才接停止请求；没声明就是停不了
-  （连 agent 工具也拒），不要靠"画了钮但什么都不做"。
-  请求提交后这一趟进 `stopping`，`run` 结算（resolve / reject 都算）之后才是 `stopped`。
-  画钮传 `stop`（`onStop: () => feed.stop(run.id)`、`busy`、`failed`、`label: 停止任务 {label}`、
-  `askLabel: '确认停止'`）；失败文案画行下；两步确认归组件。
-- 工作台自带 `workbench_long_tasks_list`（读）/`workbench_long_tasks_stop`（写）。自己起的无需审批；
-  他人的 / 用户手动启动的 / 未记录来源的需要审批；跨工作区直接拒绝。
-- `contracts` 查形状：注册表方法见 `LongTaskRegistry`，`create` 的字段见 `LongTaskDeps`；
-  产物含 `useLongTask` / `LongTaskRow` 之一。是否实际响应 signal 不在检查范围内。
-- 左栏状态点按 `live()` 驱动（等人升 warning）；底部「工作台任务」按 `recent()` 取数（运行中 + 十分钟内收尾），
-  收尾行被看到后工作台调 `seen()` 清提示。
-- 用 `stop` / `session` / 长任务工具需把 `@dsh-workbench/core` peer 下限抬到含它们的版本（`check --only kit` 查）。
-
-`registerTools()` 调用时才注册、返回清理函数；工具名与 `dsh.workbench.tools` 一字不差，没有就 `() => []`。
-样板：`dsh-wb-module init` 的 `template-diy` 模块。
+- 产出、链接、日志、干预都挂在产生它的阶段上：`ctx.artifact` / `ctx.link` / `ctx.log` / `ctx.need`。
+- 回执值只回给模块，不进快照；要「我处理完了」就在 `ctx.need(intervention, { recheck })` 里给处理函数。
+- 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；外壳只对声明可停的任务画停止钮，agent 工具也据此拒绝。
+- 列表 / 卡片 / 详情全部由外壳从阶段树派生：模块不写 `view`、不轮询、不在客户端画长任务行。
+- `contracts` 查 `define` 的 key / stoppable / stages；`workbench_long_tasks_list` 与 stop 仍共用宿主那一份读口。
+- 左栏会话点与底部「工作台任务」也读阶段树；收尾行被看到后工作台调 `seen` 清提示。
 
 ## 9.1 多步流程（workflow）
 

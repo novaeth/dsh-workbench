@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { LONG_TASK_STOP_ARM_MS } from '../../contract/long-task.js';
+import { LONG_TASK_STOP_ARM_MS } from '../../contract/long-task/tree.js';
 
 /**
  * 停止钮的「上膛」状态：按第一下上膛，三秒后自己落膛，失焦 / 离开也落膛。

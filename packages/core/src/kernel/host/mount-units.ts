@@ -17,9 +17,8 @@ import {
 import { homedir } from 'node:os';
 import type {
   ContextRenderer,
-  LongTaskBase,
-  LongTaskChange,
-  LongTaskRegistry,
+  LongTaskTreeChange,
+  LongTaskTreeRuns,
   Seam,
   UnitMountDeps,
   UnitMountResult,
@@ -314,10 +313,10 @@ export function mountUnits(
       | {
           readonly scope: string;
           readonly bump: (facts: readonly string[]) => void;
-          readonly notify?: ((change: LongTaskChange<LongTaskBase>) => void) | undefined;
+          readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
         }
       | undefined;
-    longTaskRuns?: Map<string, LongTaskRegistry<LongTaskBase>> | undefined;
+    longTaskRuns?: Map<string, LongTaskTreeRuns> | undefined;
     agents?: FlowAgentPort | undefined;
     ai?: AiPort | undefined;
   },
@@ -355,7 +354,7 @@ export function mountUnits(
   const declaredNotes = new Set<string>();
   const skipped: Array<{ id: string; missing: readonly string[] }> = [];
   const longTaskDisposers = new Map<MountedUnit, () => void>();
-  const longTaskRuns = deps.longTaskRuns ?? new Map<string, LongTaskRegistry<LongTaskBase>>();
+  const longTaskRuns = deps.longTaskRuns ?? new Map<string, LongTaskTreeRuns>();
   const ledger: Ledger = { failed: new Set(), failures: [] };
 
   for (const host of units) {
@@ -386,7 +385,9 @@ export function mountUnits(
             scope: deps.longTasks.scope,
             unit,
             bump: deps.longTasks.bump,
-            ...(deps.longTasks.notify === undefined ? {} : { notify: deps.longTasks.notify }),
+            ...(deps.longTasks.notifyTree === undefined
+              ? {}
+              : { notifyTree: deps.longTasks.notifyTree }),
           });
     let result: UnitMountResult;
     try {
@@ -417,18 +418,18 @@ export function mountUnits(
       ledger.failures.push({ id: unit, reason: failureReasonOf(error) });
       continue;
     }
+    const treeRuns = longTasks?.host.runs();
     const item: MountedUnit = {
       host,
       readiness,
-      result: withRunsRoute(result, unit),
+      result: treeRuns === undefined ? result : withRunsRoute(result, unit, treeRuns),
       rollbackTools: () => {
         for (const dispose of toolJournal.splice(0)) dispose();
       },
     };
     mounted.push(item);
     if (longTasks !== undefined) longTaskDisposers.set(item, longTasks.dispose);
-    const runs = item.result.longTasks;
-    if (runs !== undefined) longTaskRuns.set(unit, runs);
+    if (treeRuns !== undefined) longTaskRuns.set(unit, treeRuns);
   }
 
   const collected = collectRoutes(mounted, ledger);
@@ -452,10 +453,7 @@ export function mountUnits(
     if (!ledger.failed.has(item)) continue;
     longTaskDisposers.get(item)?.();
     longTaskDisposers.delete(item);
-    const runs = item.result.longTasks;
-    if (runs !== undefined && longTaskRuns.get(item.host.manifest.id) === runs) {
-      longTaskRuns.delete(item.host.manifest.id);
-    }
+    longTaskRuns.delete(item.host.manifest.id);
   }
 
   return {
@@ -476,12 +474,7 @@ export function mountUnits(
     disposeLongTasks: () => {
       for (const dispose of [...longTaskDisposers.values()]) dispose();
       longTaskDisposers.clear();
-      for (const item of mounted) {
-        const runs = item.result.longTasks;
-        if (runs !== undefined && longTaskRuns.get(item.host.manifest.id) === runs) {
-          longTaskRuns.delete(item.host.manifest.id);
-        }
-      }
+      for (const item of mounted) longTaskRuns.delete(item.host.manifest.id);
     },
   };
 }

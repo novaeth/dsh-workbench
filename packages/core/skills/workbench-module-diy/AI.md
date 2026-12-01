@@ -33,14 +33,19 @@ dsh 没有可查询的接口。模型不支持图片时，只有调用后才知�
 ## 3 长任务里的模型步骤
 
 ```ts
-const runs = deps.longTasks.create({
+const runs = deps.longTasks.define({
   key: 'myunit/batch',
-  view: (snapshot) => ({ ... }),
-  run: async ({ payload, onStep, signal }) => {
-    onStep({ kind: 'info', text: '模型初审' });
-    const got = await deps.ai.askJson({ prompt, images, schema, signal });
-    return { ok: true, got };
-  },
+  stoppable: false,
+  stages: [
+    {
+      id: 'review',
+      title: '模型初审',
+      run: async (ctx) => {
+        ctx.log('模型初审');
+        return deps.ai.askJson({ prompt, images, schema, signal: ctx.signal });
+      },
+    },
+  ],
 });
 ```
 

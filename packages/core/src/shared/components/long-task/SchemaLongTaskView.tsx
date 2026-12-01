@@ -1,94 +1,65 @@
 import { createElement as h, Fragment } from 'react';
 import dayjs from 'dayjs';
-import type {
-  CardViewLongTask,
-  LongTaskStatus,
-  ShellLongTaskRow,
-  Translate,
-} from '@dsh-workbench/shared';
+import type { LongTaskTreeStatus, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import { LongTaskRow, longTaskIsLive } from '@dsh-workbench/shared';
 import { compactDuration, elapsedOf, fullDurationText } from './long-task-format';
-import { interventionOf } from './long-task-intervention';
+import { interventionOf, type LongTaskInterventionHandlers } from './long-task-intervention';
 
-const STATE_KEYS: Readonly<Record<LongTaskStatus, string>> = {
+const STATE_KEYS: Readonly<Record<LongTaskTreeStatus, string>> = {
   running: 'longTask.state.running',
   stopping: 'longTask.state.stopping',
   'needs-human': 'longTask.state.needsHuman',
-  'needs-login': 'longTask.state.needsLogin',
   stopped: 'longTask.state.stopped',
   ok: 'longTask.state.ok',
   failed: 'longTask.state.failed',
 };
 
-export interface SchemaLongTaskViewProps {
+export interface SchemaLongTaskViewProps extends LongTaskInterventionHandlers {
   readonly rows: readonly ShellLongTaskRow[];
-  readonly overrides?: readonly CardViewLongTask[] | undefined;
+  readonly t: Translate;
   readonly stopping: string | null;
   readonly stopFailed: string | null;
-  readonly rechecking: string | null;
-  readonly recheckFailed: string | null;
-  readonly answering: string | null;
-  readonly answerFailed: string | null;
-  readonly t: Translate;
-  readonly onStop: (id: string) => void;
-  readonly onRecheck: (id: string) => void;
-  readonly onAnswer: (id: string, values: Readonly<Record<string, string>>) => void;
-  readonly onLogin: (url: string) => void;
-  readonly onOpenUrl: (url: string) => void;
-  readonly onCopy: (text: string) => void;
-  readonly copied?: string | null | undefined;
+  readonly onStop: (row: ShellLongTaskRow) => void;
+  readonly onOpenDetail?: ((row: ShellLongTaskRow) => void) | undefined;
   readonly dense?: boolean | undefined;
   readonly context?: string | undefined;
   readonly contextActionLabel?: string | undefined;
   readonly onContextPress?: (() => void) | undefined;
-  readonly onOpenDetail?: ((row: ShellLongTaskRow) => void) | undefined;
 }
 
 export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
-  const { overrides, rows = [] } = props;
   const {
+    rows,
+    t,
     stopping,
     stopFailed,
-    rechecking,
-    recheckFailed,
-    answering,
-    answerFailed,
     onStop,
-    onRecheck,
-    onAnswer,
-    onLogin,
-    onOpenUrl,
-    onCopy,
-    copied,
+    onOpenDetail,
     dense,
     context,
     contextActionLabel,
     onContextPress,
-    onOpenDetail,
-    t,
+    copied,
+    rechecking,
+    recheckFailed,
+    answering,
+    answerFailed,
+    onOpenUrl,
+    onCopy,
+    onRecheck,
+    onAnswer,
   } = props;
-  const byId =
-    overrides === undefined ? undefined : new Map(overrides.map((override) => [override.id, override]));
-  const shown = byId === undefined ? rows : rows.filter((row) => byId.has(row.id));
-  if (shown.length === 0) return null;
+  if (rows.length === 0) return null;
   const now = dayjs().valueOf();
 
   return h(
     Fragment,
     null,
-    ...shown.map((row) => {
-      const override = byId?.get(row.id);
-      const stepText = row.step ?? '';
-      const headline = [override?.headline, row.headline, row.target, stepText].find(
-        (one) => one !== undefined && one.trim() !== '',
-      ) ?? row.target;
-      const loginUrl = row.loginUrl;
-      const login =
-        row.status === 'needs-login' && loginUrl !== undefined
-          ? { label: t('longTask.login'), onOpen: () => onLogin(loginUrl) }
-          : undefined;
+    ...rows.map((row) => {
+      const headline = row.headline === undefined || row.headline.trim() === '' ? row.target : row.headline;
+      const live = longTaskIsLive(row.status);
       const intervention = interventionOf(row, t, {
-        copied: copied ?? null,
+        copied,
         rechecking,
         recheckFailed,
         answering,
@@ -99,9 +70,9 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         onAnswer,
       });
       const stop =
-        longTaskIsLive(row.status) && row.status !== 'stopping' && row.stoppable === true
+        live && row.status !== 'stopping' && row.stoppable
           ? {
-              onStop: () => onStop(row.id),
+              onStop: () => onStop(row),
               label: t('longTask.stop', { label: headline }),
               askLabel: t('longTask.stopConfirm'),
               armedLabel: t('longTask.stopArmed'),
@@ -110,10 +81,8 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
               ...(stopFailed === null ? {} : { failed: stopFailed }),
             }
           : undefined;
-      const step =
-        longTaskIsLive(row.status) || row.status === 'stopped' ? row.step : undefined;
-      const dot =
-        row.status === 'needs-human' || row.status === 'needs-login' ? 'warning' : undefined;
+      const step = live || row.status === 'stopped' ? row.current : undefined;
+      const dot = row.status === 'needs-human' ? 'warning' : undefined;
       const pending = row.status === 'stopping' ? t('longTask.stopPending') : undefined;
       const bareNeed =
         intervention !== undefined &&
@@ -128,12 +97,11 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
               label: t('longTask.act.open'),
               onPress: () => onOpenDetail(row),
             };
-      const live = longTaskIsLive(row.status);
       const elapsed = elapsedOf(row, live, now);
       const durationText = elapsed === null ? '' : compactDuration(t, elapsed);
       const durationTitle = elapsed === null ? undefined : fullDurationText(t, elapsed);
       return h(LongTaskRow, {
-        key: row.id,
+        key: row.unit + '\u0000' + row.id,
         status: row.status,
         headline,
         ...(context === undefined ? {} : { context }),
@@ -146,13 +114,12 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         dotLabel: t(STATE_KEYS[row.status]),
         ...(dot === undefined ? {} : { dot }),
         ...(row.status === 'failed' && row.why !== undefined ? { problem: row.why } : {}),
-        ...(login === undefined ? {} : { login }),
         ...(bareNeed && onOpenDetail === undefined ? { hint: intervention?.title ?? '' } : {}),
         ...(inlineIntervention === undefined ? {} : { intervention: inlineIntervention }),
         ...(onOpenDetail === undefined ? {} : { onOpenDetail: () => onOpenDetail(row) }),
         ...(stop === undefined ? {} : { stop }),
         ...(pending === undefined ? {} : { pending }),
-        ...(row.progress === undefined ? {} : { progress: row.progress }),
+        progress: row.progress,
         progressLabel: t('longTask.progress.label'),
         ...(dense === true ? { dense: true } : {}),
       });

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { ToolDefinition, ToolRunContext } from '@dsh-workbench/core/contract';
-import { createFlowHost, createLongTaskHost, type LongTaskBase } from '@dsh-workbench/shared/host';
+import { createFlowHost, createLongTaskHost, type LongTaskSnapshot, type LongTaskTreeRuns } from '@dsh-workbench/shared/host';
 
 vi.mock('@dsh-workbench/core/client', () => ({
   kit: {
@@ -16,13 +16,6 @@ vi.mock('@dsh-workbench/core/client', () => ({
         send: async () => ({ ok: true, value: {} }),
         fail: () => {},
         clear: () => {},
-      }),
-      useLongTask: () => ({
-        runs: [],
-        stop: async () => ({ ok: true }),
-        stopping: null,
-        stopFailed: null,
-        refresh: () => {},
       }),
     },
     components: {
@@ -53,10 +46,6 @@ import { PREFS_RESOURCE, PREFS_ROUTE } from '../model/prefs';
 interface Mounted {
   readonly routes: Record<string, (search: URLSearchParams) => Promise<unknown>>;
   registerTools(): Array<() => void>;
-  readonly longTasks?: {
-    snapshot(id: string): LongTaskBase | null;
-    stop(id: string): boolean;
-  };
   readonly actions?: readonly { readonly resource: string; handle(payload: unknown): unknown }[];
   readonly prefs?: { readonly resource: string; handle(payload: unknown): unknown };
   needsApproval?(call: { readonly name?: string; readonly arguments?: unknown }): unknown;
@@ -91,6 +80,7 @@ interface OverviewAnswer {
 interface Harness {
   readonly mounted: Mounted;
   readonly tools: ToolDefinition[];
+  readonly trees: LongTaskTreeRuns;
 }
 
 const scratch = mkdtempSync(join(tmpdir(), 'dsh-wb-diy-'));
@@ -147,7 +137,7 @@ function harness(): Harness {
     sessionIdOf: () => 'session-1',
     sessionWorkspace: () => join(scratch, 'sample'),
   };
-  return { mounted: hostFace().mount(deps), tools };
+  return { mounted: hostFace().mount(deps), tools, trees: longTasks.host.runs() };
 }
 
 function toolOf(h: Harness, name: string): ToolDefinition | undefined {
@@ -195,15 +185,15 @@ function overview(search: Record<string, string>): Promise<unknown> {
   return harness().mounted.routes[OVERVIEW_ROUTE](new URLSearchParams(search));
 }
 
-async function settled(h: Harness, id: string): Promise<LongTaskBase | null> {
+async function settled(h: Harness, id: string): Promise<LongTaskSnapshot | null> {
   for (let step = 0; step < 100; step += 1) {
-    const snapshot = h.mounted.longTasks?.snapshot(id) ?? null;
+    const snapshot = h.trees.snapshot(id);
     if (snapshot === null || snapshot.status !== 'running') return snapshot;
     await new Promise((resolve) => {
       setTimeout(resolve, 10);
     });
   }
-  return h.mounted.longTasks?.snapshot(id) ?? null;
+  return h.trees.snapshot(id);
 }
 
 const execContext = {
@@ -285,7 +275,7 @@ describe('宿主侧的长任务与工具', () => {
     expect(started.ok).toBe(true);
     const snapshot = await settled(h, started.runId);
     expect(snapshot?.status).toBe('ok');
-    expect(snapshot?.steps.length).toBeGreaterThan(0);
+    expect(snapshot?.stages[0]?.children.length).toBeGreaterThan(0);
   });
 
   it('按 runId 再看时回同一趟，不新起', async () => {

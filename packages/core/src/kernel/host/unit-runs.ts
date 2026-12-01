@@ -1,5 +1,5 @@
-import { answerRouteOf, param, recheckRouteOf, runsRouteOf, seenRouteOf, stopRouteOf } from '@dsh-workbench/shared/host';
-import type { LongTaskBase, LongTaskRegistry, UnitMountResult } from '@dsh-workbench/shared/host';
+import { answerRouteOf, longTaskStageById, param, recheckRouteOf, runsRouteOf, seenRouteOf, stopRouteOf } from '@dsh-workbench/shared/host';
+import type { LongTaskStage, LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/host';
 
 interface RunsAction {
   readonly resource: string;
@@ -7,62 +7,14 @@ interface RunsAction {
   handle(payload: unknown): unknown;
 }
 
-type IdMethod = 'stop' | 'recheck' | 'answer' | 'seen';
-
-interface IdActionOptions {
-  readonly gate?: (() => { readonly ok: false; readonly text: string } | null) | undefined;
-  readonly redact?: boolean | undefined;
-}
-
-const COPY: Readonly<Record<IdMethod, readonly [string, string, string]>> = {
-  stop: [
-    '这一份工作台仍是上一版的注册表，无法停止；重新启动工作台后即可停止。',
-    '没有指明要停哪一趟，请重试。',
-    '没有这一趟，列表可能已经变化。请重新打开面板。',
-  ],
-  seen: [
-    '这一份工作台仍是上一版的注册表，无法标记为已查看；重新启动工作台后即可。',
-    '没有指明要标记哪一趟，请重试。',
-    '没有这一趟，列表可能已经变化。请重新打开面板。',
-  ],
-  recheck: [
-    '这一份工作台仍是上一版的注册表，无法重查；重新启动工作台后即可重查。',
-    '没有指明要重查哪一趟，请重试。',
-    '没有这一趟，列表可能已经变化。请重新打开面板。',
-  ],
-  answer: [
-    '这一份工作台仍是上一版的注册表，无法提交回执；重新启动工作台后即可提交。',
-    '没有指明要交回执的哪一趟，请重试。',
-    '没有这一趟，列表可能已经变化。请重新打开面板。',
-  ],
-};
-
 function idOf(payload: unknown): string | null {
   const id = (payload as { readonly id?: unknown } | null)?.id;
   return typeof id === 'string' && id.trim() !== '' ? id : null;
 }
 
-function idAction(
-  runs: LongTaskRegistry<LongTaskBase>,
-  method: IdMethod,
-  resource: string,
-  done: (payload: unknown, id: string) => Record<string, unknown>,
-  options: IdActionOptions = {},
-): RunsAction {
-  const [legacy, ask, missing] = COPY[method];
-  const action: RunsAction = {
-    resource,
-    handle(payload) {
-      if (typeof runs[method] !== 'function') return { ok: false, text: legacy };
-      const gated = options.gate?.() ?? null;
-      if (gated !== null) return gated;
-      const id = idOf(payload);
-      if (id === null) return { ok: false, text: ask };
-      if (runs.snapshot(id) === null) return { ok: false, text: missing };
-      return done(payload, id);
-    },
-  };
-  return options.redact === true ? { ...action, redact: true } : action;
+function stageIdOf(payload: unknown): string | null {
+  const id = (payload as { readonly stageId?: unknown } | null)?.stageId;
+  return typeof id === 'string' && id.trim() !== '' ? id : null;
 }
 
 function stringValuesOf(raw: unknown): Readonly<Record<string, string>> {
@@ -74,62 +26,94 @@ function stringValuesOf(raw: unknown): Readonly<Record<string, string>> {
   return values;
 }
 
-export function withRunsRoute(result: UnitMountResult, unit: string): UnitMountResult {
-  const runs = result.longTasks;
-  if (runs === undefined) return result;
-  const stop = idAction(runs, 'stop', stopRouteOf(unit), (_payload, id) => {
-    const current = runs.snapshot(id);
-    if (current?.status === 'stopping') {
-      return { ok: false, text: '已经在停，等模块收尾。' };
-    }
-    if (runs.stoppable !== true) {
-      return { ok: false, text: '这一趟停不了：模块没有接中断信号。' };
-    }
-    if (runs.stop(id) !== true) {
-      return { ok: false, text: '这一趟已经不在运行，不用停。' };
-    }
-    return { ok: true, stopped: true };
-  });
-  const seen = idAction(runs, 'seen', seenRouteOf(unit), (_payload, id) =>
-    runs.seen(id) === true
-      ? { ok: true, seen: true }
-      : { ok: false, text: '这一趟还在运行，结束后才能标记为已查看。' },
-  );
-  const recheck = idAction(runs, 'recheck', recheckRouteOf(unit), (_payload, id) => ({
-    ok: true,
-    rechecked: runs.recheck(id),
-  }), {
-    gate: () =>
-      runs.resumable === true ? null : { ok: false, text: '这一趟没有可重查的入口，模块没有提供重查处理。' },
-  });
-  const answer = idAction(
-    runs,
-    'answer',
-    answerRouteOf(unit),
-    (payload, id) => {
-      const fields = runs.snapshot(id)?.intervention?.fields ?? [];
-      if (fields.length === 0) return { ok: false, text: '这一趟没有回执表单。' };
+function actionOf(resource: string, handle: (payload: unknown) => unknown, redact = false): RunsAction {
+  return redact ? { resource, redact, handle } : { resource, handle };
+}
+
+function answerOf(unit: string, runs: LongTaskTreeRuns): RunsAction {
+  const handle = (payload: unknown): unknown => {
+      const got = waitingOf(runs, payload, '交回执');
+      if ('text' in got) return { ok: false, text: got.text };
+      const { id, stageId } = got;
+      const stage = got.stage;
+      if (stage.answerable !== true) return { ok: false, text: '这一步交不了回执，模块没有提供回执处理。' };
+      const fields = stage.intervention?.fields ?? [];
+      if (fields.length === 0) return { ok: false, text: '这一步没有回执表单。' };
       const values = stringValuesOf((payload as { readonly values?: unknown } | null)?.values);
-      if (runs.answer(id, values) !== true) {
-        const missing = fields.filter(
-          (field) => field.required === true && (values[field.key] ?? '').trim() === '',
-        );
-        if (missing.length > 0) {
-          return {
-            ok: false,
-            text: `回执未提交，还差必填项：${missing.map((field) => field.label).join('、')}。`,
-          };
-        }
-        return { ok: false, text: '回执未提交：缺少必填项，或这一趟已经不在等待处理。' };
+      const missing = fields.filter(
+        (field) => field.required === true && (values[field.key] ?? '').trim() === '',
+      );
+      if (missing.length > 0) {
+        return { ok: false, text: '回执未提交，还差必填项：' + missing.map((field) => field.label).join('、') + '。' };
+      }
+      if (runs.answer(id, stageId, values) !== true) {
+        return { ok: false, text: '回执未提交：这一步已经不在等待。' };
       }
       return { ok: true, answered: true };
+  };
+  return actionOf(answerRouteOf(unit), handle, true);
+}
+
+function waitingOf(
+  runs: LongTaskTreeRuns,
+  payload: unknown,
+  action: string,
+): { readonly id: string; readonly stageId: string; readonly stage: LongTaskStage } | { readonly text: string } {
+  const id = idOf(payload);
+  const stageId = stageIdOf(payload);
+  if (id === null) return { text: '没有指明要' + action + '哪一趟，请重试。' };
+  if (stageId === null) return { text: '没有指明要' + action + '哪一步，请重试。' };
+  const snapshot = runs.snapshot(id);
+  if (snapshot === null) return { text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
+  const stage = longTaskStageById(snapshot.stages, stageId);
+  if (stage === null) return { text: '没有这一步，树可能已经变化。' };
+  if (stage.state !== 'waiting') return { text: '这一步不在等待，' + action + '不了。' };
+  return { id, stageId, stage };
+}
+
+export function withRunsRoute(
+  result: UnitMountResult,
+  unit: string,
+  runs: LongTaskTreeRuns,
+): UnitMountResult {
+  const stop: RunsAction = {
+    resource: stopRouteOf(unit),
+    handle(payload) {
+      const id = idOf(payload);
+      if (id === null) return { ok: false, text: '没有指明要停哪一趟，请重试。' };
+      const snapshot = runs.snapshot(id);
+      if (snapshot === null) return { ok: false, text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
+      if (snapshot.status === 'stopping') return { ok: false, text: '已经在停，等模块收尾。' };
+      return runs.stop(id)
+        ? { ok: true, stopped: true }
+        : { ok: false, text: '这一趟已经结束，停不了。' };
     },
-    {
-      redact: true,
-      gate: () =>
-        runs.answerable === true ? null : { ok: false, text: '这一趟交不了回执，模块没有提供回执处理。' },
+  };
+
+  const seen: RunsAction = {
+    resource: seenRouteOf(unit),
+    handle(payload) {
+      const id = idOf(payload);
+      if (id === null) return { ok: false, text: '没有指明要标记哪一趟，请重试。' };
+      if (runs.snapshot(id) === null) return { ok: false, text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
+      return runs.seen(id)
+        ? { ok: true, seen: true }
+        : { ok: false, text: '这一趟还在运行，结束后才能标记为已查看。' };
     },
-  );
+  };
+
+  const recheck = actionOf(recheckRouteOf(unit), (payload) => {
+    const got = waitingOf(runs, payload, '重查');
+    if ('text' in got) return { ok: false, text: got.text };
+    const { id, stageId, stage } = got;
+    if (stage.resumable !== true) return { ok: false, text: '这一步没有重查入口，模块没有提供重查处理。' };
+    return runs.recheck(id, stageId)
+      ? { ok: true, rechecked: true }
+      : { ok: false, text: '这一步已经不在等待，重查没有发出去。' };
+  });
+
+  const answer = answerOf(unit, runs);
+
   return {
     ...result,
     routes: {

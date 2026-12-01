@@ -285,19 +285,20 @@ const startAction = (mounted.actions ?? []).find((one) => one.resource === RUN_R
 check('动作通道里有起流程的入口（卡片那颗钮走的就是它）', typeof startAction?.handle === 'function');
 const started = startAction?.handle({ path: moduleDir });
 check('起一趟流程拿得到 runId', started?.ok === true && typeof started?.runId === 'string', JSON.stringify(started));
-let snapshot = started?.runId === undefined ? null : (mounted.longTasks?.snapshot(started.runId) ?? null);
+const treeRuns = longTaskHost.host.runs();
+let snapshot = started?.runId === undefined ? null : treeRuns.snapshot(started.runId);
 const deadline = Date.now() + 5000;
 while (snapshot !== null && snapshot.status === 'running' && Date.now() < deadline) {
   await new Promise((resolve) => {
     setTimeout(resolve, 20);
   });
-  snapshot = mounted.longTasks?.snapshot(started.runId);
+  snapshot = treeRuns.snapshot(started.runId);
 }
 check('流程整条跑到 ok', snapshot?.status === 'ok', String(snapshot?.status));
 check(
   '流水里有「读取目录」',
-  (snapshot?.steps ?? []).some((step) => step.includes('读取目录')),
-  (snapshot?.steps ?? []).join(' | '),
+  (snapshot?.stages[0]?.children ?? []).some((stage) => stage.title.includes('读取目录')),
+  (snapshot?.stages[0]?.children ?? []).map((stage) => stage.title).join(' | '),
 );
 
 // ── 写通道：笔记（动作通道 + 写工具）+ 审批；配置按工作区存 ──────────────

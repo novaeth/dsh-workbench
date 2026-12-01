@@ -36,13 +36,6 @@ vi.mock('@dsh-workbench/core/client', () => ({
         fail: () => {},
         clear: () => {},
       }),
-      useLongTask: () => ({
-        runs: [],
-        stop: async () => ({ ok: true }),
-        stopping: null,
-        stopFailed: null,
-        refresh: () => {},
-      }),
     },
     components: {
       Card: () => null,

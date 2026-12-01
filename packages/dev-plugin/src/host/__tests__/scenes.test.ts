@@ -159,14 +159,13 @@ describe('夹具场景', () => {
     );
   });
 
-  it('★★ 长任务组穷举七态：running / stopping / needs-human / needs-login / ok / failed / stopped 各有场景', () => {
+  it('★★ 长任务组穷举六态：running / stopping / needs-human / ok / failed / stopped 各有场景', () => {
     const scenes = SCENES.filter((scene) => scene.group === '长任务');
     expect(scenes).toHaveLength(13);
     const statuses = new Set(scenes.flatMap((scene) => (scene.world.longTasks ?? []).map((row) => row.status)));
     expect([...statuses].sort()).toEqual([
       'failed',
       'needs-human',
-      'needs-login',
       'ok',
       'running',
       'stopped',
@@ -194,14 +193,13 @@ describe('夹具场景', () => {
     for (const scene of SCENES) {
       for (const row of scene.world.longTasks ?? []) {
         if (scene.id === 'long-task-unstoppable') {
-          expect(row.stoppable, `${scene.id}/${row.id}`).toBeUndefined();
+          expect(row.stoppable, `${scene.id}/${row.id}`).toBe(false);
           continue;
         }
         const live =
           row.status === 'running' ||
           row.status === 'stopping' ||
-          row.status === 'needs-human' ||
-          row.status === 'needs-login';
+          row.status === 'needs-human';
         if (live) expect(row.stoppable, `${scene.id}/${row.id}`).toBe(true);
       }
     }

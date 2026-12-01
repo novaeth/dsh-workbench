@@ -8,43 +8,26 @@ const GUIDANCE_DIR = pkg('skills');
 
 const KIT_DOC = join(GUIDANCE_DIR, 'workbench-module-diy', 'KIT.md');
 
+const list = (text) => text.trim().split(/\s+/);
+
 const FROZEN = {
-  api: [
-    'CONTEXT_SOURCE', 'addContextChip', 'apiGet', 'apiPost', 'installContextChips', 'serializeChipRef',
-  ],
-  components: [
-    'ActivityAction', 'ActivityBlock', 'ActivityLine', 'ApprovalDetail', 'ApprovalPlan', 'BlockerState',
-    'Card', 'CardAnchor', 'CardBoundary', 'CardHead', 'CenteredState', 'ChoiceGroup', 'EmptyState',
-    'Field', 'Form', 'FormActions', 'FormRow', 'FormRows', 'IconBrandMark', 'IconConversation',
-    'IconModuleMark', 'IconNpm', 'IconOpencli', 'IconPanelScreen', 'Link', 'LongTaskRow', 'Note', 'Row',
-    'Rows', 'SaveBar', 'SelectField', 'SettingsSection', 'SetupShell', 'SkeletonRows', 'Spinner', 'Stack', 'StateBlock',
-    'TextField', 'Tip', 'UnitBlocker',
-  ],
-  hooks: [
-    'busyView', 'heldPhase', 'readKeyOf', 'requestResource', 'resourceIdentity', 'subscribeFactRevision',
-    'useApiResource', 'useCapabilityGate', 'useCapabilityMap', 'useCardSummary', 'useFactInvalidate',
-    'useFactRevision', 'useHostWrite', 'useLongTask', 'useUnitBoard', 'useUnitSetup', 'useVisibleBusy',
-  ],
-  lib: [
-    'MIN_BUSY_MS', 'blockerOfCapability', 'blockerOfError', 'cardIdOf', 'cx', 'defaultSelectFilter',
-    'duplicateKeysOf', 'errorReasonOf', 'excerpt', 'filterSelectOptions', 'firstProblemOf',
-    'formFirstProblemOf', 'formValuesOf', 'holdBusy', 'parseJsonLoose', 'parseLocalTimestamp', 'readText',
-    'relativeTime', 'relativeTimeAgo', 'relativeTimeBucket', 'relativeTimeCompact', 'revealFirstProblem',
-    'searchTextOf', 'selectCursorValue', 'selectEntries', 'shortenPath', 'stepSelectCursor', 'writeText',
-  ],
+  api: list('CONTEXT_SOURCE addContextChip apiGet apiPost installContextChips serializeChipRef'),
+  components: list('ActivityAction ActivityBlock ActivityLine ApprovalDetail ApprovalPlan BlockerState Card CardAnchor CardBoundary CardHead CenteredState ChoiceGroup EmptyState Field Form FormActions FormRow FormRows IconBrandMark IconConversation IconModuleMark IconNpm IconOpencli IconPanelScreen Link LongTaskRow Note Row Rows SaveBar SelectField SettingsSection SetupShell SkeletonRows Spinner Stack StateBlock TextField Tip UnitBlocker'),
+  hooks: list('busyView heldPhase readKeyOf requestResource resourceIdentity subscribeFactRevision useApiResource useCapabilityGate useCapabilityMap useCardSummary useFactInvalidate useFactRevision useHostWrite useUnitBoard useUnitSetup useVisibleBusy'),
+  lib: list('MIN_BUSY_MS blockerOfCapability blockerOfError cardIdOf cx defaultSelectFilter duplicateKeysOf errorReasonOf excerpt filterSelectOptions firstProblemOf formFirstProblemOf formValuesOf holdBusy parseJsonLoose parseLocalTimestamp readText relativeTime relativeTimeAgo relativeTimeBucket relativeTimeCompact revealFirstProblem searchTextOf selectCursorValue selectEntries shortenPath stepSelectCursor writeText'),
 };
 
-const ADDITIONS = [
-  { key: 'components.ConfirmBar', why: 'named' },
-  { key: 'components.LongTaskRun', why: 'named' },
-  { key: 'components.LongTaskSection', why: 'named' },
-  { key: 'lib.longTaskIsLive', why: 'named' },
 
-  { key: 'api.factOfRoute', why: 'named' },
-  { key: 'hooks.usePlatform', why: 'named' },
-  { key: 'lib.pathBase', why: 'named' },
-  { key: 'lib.blockerOf', why: 'named' },
-];
+const ADDITIONS = `
+components.ConfirmBar
+components.LongTaskSection
+lib.longTaskIsLive
+api.factOfRoute
+hooks.usePlatform
+lib.pathBase
+lib.blockerOf
+`.trim().split('\n').map((key) => ({ key, why: 'named' }));
+
 
 function sourceFilesUnder(dir, out = []) {
   if (!existsSync(dir)) return out;

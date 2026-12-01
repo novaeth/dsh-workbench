@@ -1,8 +1,8 @@
 import { createElement as h, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import dayjs from 'dayjs';
 import type {
-  LongTaskArtifact,
-  LongTaskLink,
+  PresentationArtifact,
+  PresentationLink,
   LongTaskSnapshot,
   LongTaskStage,
   LongTaskStageEvent,
@@ -18,6 +18,8 @@ export interface LongTaskStageTreeProps {
   readonly t: Translate;
   readonly onRecheck?: (stageId: string) => void;
   readonly onAnswer?: (stageId: string, values: Readonly<Record<string, string>>) => void;
+  readonly answering?: boolean | undefined;
+  readonly rechecking?: boolean | undefined;
 }
 
 const COLLAPSE_AT = 3;
@@ -54,7 +56,7 @@ function timeTextOf(stage: LongTaskStage): string {
   return `${start}–${end}`;
 }
 
-function linkChipsOf(links: readonly LongTaskLink[]): ReactNode[] {
+function linkChipsOf(links: readonly PresentationLink[]): ReactNode[] {
   const chips: ReactNode[] = [];
   const seen = new Set<string>();
   for (const link of links) {
@@ -90,7 +92,7 @@ function eventRowsOf(events: readonly LongTaskStageEvent[]): ReactNode[] {
   );
 }
 
-function artifactRowsOf(artifacts: readonly LongTaskArtifact[], t: Translate): ReactNode[] {
+function artifactRowsOf(artifacts: readonly PresentationArtifact[], t: Translate): ReactNode[] {
   const rows: ReactNode[] = [];
   const seen = new Set<string>();
   for (const artifact of artifacts) {
@@ -125,7 +127,7 @@ function artifactRowsOf(artifacts: readonly LongTaskArtifact[], t: Translate): R
   return rows;
 }
 
-export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer }: LongTaskStageTreeProps) {
+export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering, rechecking }: LongTaskStageTreeProps) {
   const [expanded, setExpanded] = useState<Readonly<Record<string, boolean | undefined>>>({});
   const [draft, setDraft] = useState<
     Readonly<Record<string, Readonly<Record<string, string>> | undefined>>
@@ -167,11 +169,10 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer }: LongTask
     const change = writeValuesOf(stage.id);
     const submit = (event: FormEvent<HTMLFormElement>): void => {
       event.preventDefault();
-      if (!answerable || missing) return;
+      if (!answerable || missing || answering === true) return;
       const sent: Record<string, string> = {};
       for (const field of fields) sent[field.key] = values[field.key] ?? '';
       onAnswer?.(stage.id, sent);
-      change({});
     };
     const actions: ReactNode[] = [];
     for (const action of intervention.actions ?? []) {
@@ -214,6 +215,7 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer }: LongTask
               type: 'button',
               size: 'sm',
               variant: 'outline',
+              disabled: rechecking === true,
               onClick: () => onRecheck?.(stage.id),
             },
             t('longTask.handled'),
@@ -264,7 +266,7 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer }: LongTask
                 type: 'submit',
                 size: 'sm',
                 variant: 'primary',
-                disabled: missing,
+                disabled: missing || answering === true,
               },
               intervention.submitLabel ?? t('longTask.submit'),
             ),
@@ -359,6 +361,24 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer }: LongTask
     );
   };
 
+  const overviewBlock = (
+    title: string,
+    kind: 'events' | 'artifacts' | 'links',
+    rows: readonly ReactNode[],
+  ): ReactNode =>
+    rows.length === 0
+      ? null
+      : h(
+          'div',
+          { className: styles.overviewBlock },
+          h('h3', { className: styles.blockHeading }, title),
+          kind === 'events'
+            ? h('ol', { className: styles.events }, rows)
+            : kind === 'artifacts'
+              ? h('ul', { className: styles.artifacts }, rows)
+              : h('div', { className: styles.links }, rows),
+        );
+
   const root = snapshot.root;
   const rootEvents = eventRowsOf(root.events);
   const rootArtifacts = artifactRowsOf(root.artifacts, t);
@@ -370,30 +390,9 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer }: LongTask
           'section',
           { className: styles.overview, 'aria-label': t('longTask.tree.overview') },
           h('h2', { className: styles.overviewHeading }, t('longTask.tree.overview')),
-          rootEvents.length === 0
-            ? null
-            : h(
-                'div',
-                { className: styles.overviewBlock },
-                h('h3', { className: styles.blockHeading }, t('longTask.tree.events')),
-                h('ol', { className: styles.events }, rootEvents),
-              ),
-          rootArtifacts.length === 0
-            ? null
-            : h(
-                'div',
-                { className: styles.overviewBlock },
-                h('h3', { className: styles.blockHeading }, t('longTask.detail.artifacts')),
-                h('ul', { className: styles.artifacts }, rootArtifacts),
-              ),
-          rootLinks.length === 0
-            ? null
-            : h(
-                'div',
-                { className: styles.overviewBlock },
-                h('h3', { className: styles.blockHeading }, t('longTask.detail.links')),
-                h('div', { className: styles.links }, rootLinks),
-              ),
+          overviewBlock(t('longTask.tree.events'), 'events', rootEvents),
+          overviewBlock(t('longTask.detail.artifacts'), 'artifacts', rootArtifacts),
+          overviewBlock(t('longTask.detail.links'), 'links', rootLinks),
         );
 
   const headline =

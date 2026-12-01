@@ -4,7 +4,7 @@ import type {
   LongTaskTreeChange,
   LongTaskTreeDefinition,
   LongTaskTreeRegistry,
-} from '../../../contract/long-task-tree.js';
+} from '../../../contract/long-task/tree.js';
 import { createLongTaskHost } from '../long-task-host.js';
 import { createLongTaskTreeRegistry } from '../long-task-tree.js';
 

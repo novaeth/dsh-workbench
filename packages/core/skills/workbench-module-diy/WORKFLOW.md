@@ -106,7 +106,7 @@ export const face: UnitModuleFace = {
 在模块 `mount` 里：
 
 - **优先用 `createFlowTask({ key, flow, actions, flowHost: deps.flow, longTasks: deps.longTasks, tool })`**（`@dsh-workbench/shared/host`）：它做 `flow.check`、建长任务注册表，返回 `{ runs, start, tool }`；`tool` 的 `execute` 与 `start` 共用同一实现，`runId` 参数自动支持「只看那条」。
-- 要自定义 `view` / `step` / `outcome` 时才手写 `const runs = deps.longTasks.create({ key, run, view, outcome, stopped })`；`run` 调 `deps.flow.run`，把 `onStep` 映射到长任务的 `onStep`；返回 `status === 'failed'` 时 throw，让注册表标 failed。默认映射用 `longTaskStepOf(event)`（`@dsh-workbench/shared/host` 导出，`running`/`ok`/`skipped`/`failed`/`needs-login`/`needs-human` 各对应一种 `kind`，`needs-human` 带 `intervention`、空 `loginUrl` 不再带键）；要改文案或过滤步骤就自己写映射。自己写 `view` 时要把 `intervention` 带上（默认 `view` 已透传），否则面板行只知道停在 `needs-human`、不知道要人做什么。
+- 长任务用 `deps.longTasks.define({ key, stoppable, stages })`；阶段里调 flow 用 `flowInto(ctx, flow, { actions, host: deps.flow })`，flow 的步骤自动成为这个阶段的子节点。只有要自定义多阶段树时才手写 `define`；一条 flow 直接用 `createFlowTask`。
 - `registerTools()`：**调用时才注册**，返回一组清理函数；里面 `tools.register(tool)`（`execute` 里 `start` 或 `runs.start`，返回 `{ ok, runId, status, text }`；再按 `runId` 查）。
 - 写平台的工具：清单 `writes: true` + `needsApproval`（含 `headline`）+ 客户端 `approval.plan`；动作里不要自己再问一遍。
 - 校验：`deps.flow.check(flow, actions)`；有问题先修复，不安装。
@@ -136,8 +136,8 @@ export const face: UnitModuleFace = {
 | 行尾链接 | 长任务快照 `links`（`{ href, text }`，≤3）；与卡片覆盖按 `href` 合并去重 |
 | 产出 | 长任务快照 `artifacts`（`{ text, href?, sha?, meta? }`，≤3）；详情单列「产出」，不塞进 `links` |
 | 步骤归并 | 同一 `stepId` 只留一行（结果覆盖进行中），`attempt` 记第几次；不传 `stepId` 的模块照旧逐条平铺 |
-| 人工干预 | 动作里调 `ctx.need(intervention)`（`title` 说清要人做什么，可选 `hint` / `actions`），长任务进 `needs-human`；报告后继续自行轮询，条件满足再发下一步；需要「我处理完了」这个按钮，就在 `longTasks.create` 里给可选 `recheck`（点击后只请模块重新检查一次，工作台不承诺恢复；要自动重试就用 `withInterventionRetry(check, { attempts, delayMs })` 当 handler，check 回 `true` 即停）；要行上出回执表单，就给 `intervention.fields`（`{key,label,kind?:'text'|'secret',placeholder?,required?}`）与 `submitLabel`，并在 `longTasks.create` 里给 `answer?(current, values)` —— values 只回给模块，不进快照 / agent 可读处 |
-| 登录 | 动作用 `withLoginRetry(action)`：认证失败自动 `ctx.login(url)` 并在原地重试；长任务进 `needs-login`。data 步骤换了新路：`auth` 且计划给了 `loginUrl` 进 `needs-human` + 登录链接；没给就当场失败 |
+| 人工干预 | 动作里调 `ctx.need(intervention)`（`title` 说清要人做什么，可选 `hint` / `actions`），长任务停在 `needs-human`；要「我处理完了」按钮就给 `ctx.need(intervention, { recheck })`；要回执表单就给 `intervention.fields` 与 `submitLabel`，再给 `answer(values)` —— values 只回给模块，不进快照 |
+| 登录 | 登录是等待阶段的一个动作：`ctx.need({ title, actions: [{ kind: 'open-url', url }] })`，不是独立状态。flow 的 `needs-login` 事件会被桥翻成同样的干预节点 |
 
 分支（`already_merged` / `can_merge` / `REVIEW_WAITING`）继续写在动作里；flow 只保留稳定的外层顺序。
 

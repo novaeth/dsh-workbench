@@ -1,4 +1,4 @@
-import { longTaskProgressIsValid } from '@dsh-workbench/shared/contract/long-task';
+import { longTaskProgressIsValid } from '@dsh-workbench/shared/contract/long-task/tree';
 import type { Provenance, ValidationResult, World, WorldProblem } from './types';
 
 type ProvenanceProblem = readonly [code: string, message: string];
@@ -102,21 +102,32 @@ export function validateWorld(input: World): ValidationResult {
     if (longTaskIds.has(at)) add('duplicate', at, '同一个单元的长任务 id 出现两次');
     longTaskIds.add(at);
     if (row.workspace === '') add('long-task', at, '长任务缺 workspace');
-    if (!['running', 'stopping', 'needs-human', 'needs-login', 'stopped', 'ok', 'failed'].includes(row.status)) {
+    if (!['running', 'stopping', 'needs-human', 'stopped', 'ok', 'failed'].includes(row.status)) {
       add('long-task', at, `不认识的长任务状态：${row.status}`);
     }
     if (row.progress !== undefined && !longTaskProgressIsValid(row.progress)) {
       add('long-task', `${at}.progress`, '进度不合法（total > 0 且 0 ≤ done ≤ total）');
     }
-    for (const link of row.links ?? []) {
+    if (row.snapshot === undefined) {
+      add('long-task', at, '长任务缺阶段树');
+      continue;
+    }
+    for (const link of row.snapshot.root.links) {
       if (!/^https?:\/\//i.test(link.href)) add('long-task', `${at}.links`, `链接只认 http(s)：${link.href}`);
       if (link.text === '') add('long-task', `${at}.links`, '链接缺文案');
     }
-    const planIds = new Set<string>();
-    for (const step of row.plan ?? []) {
-      if (step.id === '') add('long-task', `${at}.plan`, '计划步骤缺 id');
-      if (planIds.has(step.id)) add('duplicate', `${at}.plan.${step.id}`, '计划步骤 id 重复');
-      planIds.add(step.id);
+    const stageIds = new Set<string>();
+    const visit = (stages: readonly { readonly id: string; readonly children: readonly unknown[] }[]): void => {
+      for (const stage of stages) {
+        if (stage.id === '') add('long-task', `${at}.stages`, '阶段缺 id');
+        if (stageIds.has(stage.id)) add('duplicate', `${at}.stages.${stage.id}`, '阶段 id 重复');
+        stageIds.add(stage.id);
+      }
+    };
+    visit(row.snapshot.stages as readonly { readonly id: string; readonly children: readonly unknown[] }[]);
+    for (const stage of row.snapshot.stages) {
+      const nested = (stage.children ?? []) as readonly { readonly id: string; readonly children: readonly unknown[] }[];
+      if (nested.length > 0) visit(nested);
     }
   }
 

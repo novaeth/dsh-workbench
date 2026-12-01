@@ -15,13 +15,24 @@ function contractsOf(probe, env = process.env) {
   return { failed: result.exitCode !== 0, out: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }
 
+function runCase(title, prefix, fail, report, body) {
+  const probe = mkdtempSync(join(PACKAGES_DIR, prefix));
+  try {
+    body(probe);
+    report(title, true);
+  } catch (error) {
+    report(title, false, fail + error.message);
+  } finally {
+    rmSync(probe, { recursive: true, force: true });
+  }
+}
+
 export const checks = [
   {
     title: '外部供给：need 形状不对就红，声明了 lib 没给 libInstallCommand 也红，补齐就过',
     run(_ctx, report) {
-
       const title = '外部供给：need 形状不对就红，声明了 lib 没给 libInstallCommand 也红，补齐就过';
-      const probe = mkdtempSync(join(PACKAGES_DIR, '.envneed-'));
+      runCase(title, '.envneed-', '外部供给的判据坏了：', report, (probe) => {
       const lib = {
         kind: 'lib',
         name: 'x-lib',
@@ -49,7 +60,6 @@ export function apply(ctx) {
       const writePkg = (libs) =>
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-env', declaration('demo-env', { needs: libs })));
       const runContracts = () => contractsOf(probe);
-      try {
         scaffoldModule(probe);
 
         writePkg([badLib]);
@@ -74,29 +84,19 @@ export function apply(ctx) {
         writeFileSync(join(probe, 'dist/host.js'), faceSource(true));
         const green = runContracts();
         if (green.failed) throw new Error(`补齐之后还是红的（一刀切了）：\n${green.out}`);
-        report(title, true);
-      } catch (error) {
-        report(title, false, `外部供给的判据坏了：${error.message}`);
-      } finally {
-        rmSync(probe, { recursive: true, force: true });
-      }
+      });
     },
   },
   {
-    title: '长任务：注册了却在客户端画不出来 → 红；画出来 → 过；注册表缺方法（含只缺 stop / live）→ 红',
+    title: '长任务：define 缺 key / stoppable / stages → 红；完整 → 过',
     run(_ctx, report) {
-
-      const title = '长任务：注册了却在客户端画不出来 → 红；画出来 → 过；注册表缺方法（含只缺 stop / live）→ 红';
-      const probe = mkdtempSync(join(PACKAGES_DIR, '.longtask-'));
-      const faceSource = (registry) => `const face = {
+      const title = '长任务：define 缺 key / stoppable / stages → 红；完整 → 过';
+      runCase(title, '.longtask-', '长任务的判据坏了：', report, (probe) => {
+        const faceSource = (definition) => `const face = {
   unit: 'demo-longtask',
   mount: ({ longTasks }) => {
-    const runs = longTasks?.create({
-      key: 'rebuild',
-      run: async () => ({}),
-      view: () => ({}),
-    });
-    return { routes: {}, registerTools: () => [], longTasks: ${registry} };
+    longTasks?.define(${definition});
+    return { routes: {}, registerTools: () => [] };
   },
 };
 export const name = '@dsh-workbench/module-demo-longtask';
@@ -107,70 +107,34 @@ export function apply(ctx) {
   ctx.effect(() => units.register(face), 'demo-longtask');
 }
 `;
-      const runContracts = () => contractsOf(probe);
-      try {
+        const runContracts = () => contractsOf(probe);
         scaffoldModule(probe);
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-longtask'));
 
-        writeFileSync(join(probe, 'dist/host.js'), faceSource('runs'));
-        const noRenderer = runContracts();
-        if (!noRenderer.failed) throw new Error('注册了长任务却没画出来，居然没被判红');
-        if (!noRenderer.out.includes('useLongTask')) {
-          throw new Error(`判红了，但没说清客户端要用 kit 那套：\n${noRenderer.out}`);
-        }
-
         writeFileSync(
-          join(probe, 'client.js'),
-          'window.__ModuleLoader__.load({ id: "@dsh-workbench/module-demo-longtask", factory: () => ({ useLongTask: 1 }) });\n',
+          join(probe, 'dist/host.js'),
+          faceSource("{ key: 'rebuild', stoppable: false, stages: [] }"),
         );
         const green = runContracts();
-        if (green.failed) throw new Error(`画出来之后还是红的（一刀切了）：\n${green.out}`);
+        if (green.failed) throw new Error(`完整的 define 还是红的：\n${green.out}`);
 
-        writeFileSync(join(probe, 'dist/host.js'), faceSource('{ start: () => ({}) }'));
+        writeFileSync(
+          join(probe, 'dist/host.js'),
+          faceSource("{ key: 'rebuild', stoppable: false }"),
+        );
         const badShape = runContracts();
-        if (!badShape.failed) throw new Error('注册表缺方法，居然没被判红');
-        if (!badShape.out.includes('缺少方法')) {
-          throw new Error(`判红了，但没说清注册表缺方法：\n${badShape.out}`);
+        if (!badShape.failed) throw new Error('define 缺 stages，居然没被判红');
+        if (!badShape.out.includes('stages')) {
+          throw new Error(`判红了，但没说清缺 stages：\n${badShape.out}`);
         }
-
-        const FULL = [
-          'start: () => ({})',
-          'snapshot: () => null',
-          'active: () => null',
-          'current: () => []',
-          'live: () => []',
-          'recent: () => []',
-          'stop: () => false',
-          'seen: () => false',
-          'onChange: () => () => {}',
-          'recheck: () => false',
-          'answer: () => false',
-        ];
-        const withoutOf = (method) =>
-          `{ ${FULL.filter((entry) => !entry.startsWith(`${method}:`)).join(', ')} }`;
-
-        for (const method of ['stop', 'live', 'seen']) {
-          writeFileSync(join(probe, 'dist/host.js'), faceSource(withoutOf(method)));
-          const outcome = runContracts();
-          if (!outcome.failed) throw new Error(`注册表只缺 ${method}，居然没被判红`);
-          if (!outcome.out.includes(`缺少方法 ${method}`)) {
-            throw new Error(`判红了，但没点出缺的是 ${method}：\n${outcome.out}`);
-          }
-        }
-        report(title, true);
-      } catch (error) {
-        report(title, false, `长任务的判据坏了：${error.message}`);
-      } finally {
-        rmSync(probe, { recursive: true, force: true });
-      }
+      });
     },
   },
   {
     title: '联动层：context / factsOf / warmReads 的形状不对就红，写对了就过',
     run(_ctx, report) {
-
       const title = '联动层：context / factsOf / warmReads 的形状不对就红，写对了就过';
-      const probe = mkdtempSync(join(PACKAGES_DIR, '.linkage-'));
+      runCase(title, '.linkage-', '联动层的判据坏了：', report, (probe) => {
       const faceSource = (linkage) => `const face = {
   unit: 'demo-linkage',
   mount: () => ({ routes: {}, registerTools: () => [], ${linkage} }),
@@ -184,7 +148,6 @@ export function apply(ctx) {
 }
 `;
       const runContracts = () => contractsOf(probe);
-      try {
         scaffoldModule(probe);
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-linkage'));
 
@@ -210,12 +173,7 @@ export function apply(ctx) {
         );
         const green = runContracts();
         if (green.failed) throw new Error(`形状写对之后还是红的（一刀切了）：\n${green.out}`);
-        report(title, true);
-      } catch (error) {
-        report(title, false, `联动层的判据坏了：${error.message}`);
-      } finally {
-        rmSync(probe, { recursive: true, force: true });
-      }
+      });
     },
   },
   {

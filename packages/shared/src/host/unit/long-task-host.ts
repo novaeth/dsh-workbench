@@ -1,40 +1,12 @@
-import { runsRouteOf } from '../../contract/long-task.js';
-import { createLongTaskRegistry, type LongTaskBase, type LongTaskChange, type LongTaskDeps, type LongTaskRegistry } from './long-task.js';
+import { runsRouteOf } from '../../contract/long-task/tree.js';
 import { createLongTaskTreeRegistry } from './long-task-tree.js';
 import type {
   LongTaskSnapshot,
+  LongTaskTreeActions,
   LongTaskTreeChange,
   LongTaskTreeDefinition,
   LongTaskTreeRegistry,
-} from '../../contract/long-task-tree.js';
-
-function isRegistry(value: unknown): value is LongTaskRegistry<LongTaskBase> {
-  if (typeof value !== 'object' || value === null) return false;
-  const candidate = value as Partial<LongTaskRegistry<LongTaskBase>>;
-  return (
-    typeof candidate.start === 'function' &&
-    typeof candidate.current === 'function' &&
-    typeof candidate.snapshot === 'function' &&
-    typeof candidate.onChange === 'function'
-  );
-}
-
-export function sharedLongTaskRegistry<S extends LongTaskBase>(
-  scope: string,
-  key: string,
-  deps: LongTaskDeps<S>,
-): LongTaskRegistry<S> {
-  const store = globalThis as unknown as Record<symbol, LongTaskRegistry<LongTaskBase> | undefined>;
-  const slot = Symbol.for(`dsh-workbench:long-task:${scope}:${key}`);
-  const existing = store[slot];
-  if (existing !== undefined && isRegistry(existing)) {
-    existing.rebind?.(deps as LongTaskDeps<LongTaskBase>);
-    return existing as unknown as LongTaskRegistry<S>;
-  }
-  const created = createLongTaskRegistry(deps);
-  store[slot] = created as unknown as LongTaskRegistry<LongTaskBase>;
-  return created;
-}
+} from '../../contract/long-task/tree.js';
 
 export function sharedLongTaskTreeRegistry<S>(
   scope: string,
@@ -53,39 +25,37 @@ export function sharedLongTaskTreeRegistry<S>(
   return created;
 }
 
+/** 一个单元的树读口与动作口：所有 define 出来的注册表收在一处。 */
+export interface LongTaskTreeRuns extends LongTaskTreeActions {
+  current(workspace: string): readonly LongTaskSnapshot[];
+  snapshot(id: string): LongTaskSnapshot | null;
+  stoppableOf(id: string): boolean;
+}
+
+interface TreeHandle extends Omit<LongTaskTreeRuns, 'stoppableOf'> {
+  readonly stoppable: boolean;
+}
+
 /** 一个单元的长任务入口：按 key 建注册表。 */
 export interface LongTaskHost {
-  /** key 是模块内稳定的标识；run / view 必给，recheck / answer 决定行上有没有恢复与回执。 */
-  create<S extends LongTaskBase>(options: { readonly key: string } & LongTaskDeps<S>): LongTaskRegistry<S>;
   /** 用阶段树定义一个任务；返回这张注册表。 */
   define<S>(definition: LongTaskTreeDefinition<S>): LongTaskTreeRegistry<S>;
   /** 本单元所有 define 出来的树快照（活着的 + 收尾窗口内）。 */
   treeSnapshots(): readonly LongTaskSnapshot[];
+  /** 本单元所有树的读口与动作口；外壳与 <unit>/runs 走它。 */
+  runs(): LongTaskTreeRuns;
 }
 
 export function createLongTaskHost(options: {
   readonly scope: string;
   readonly unit: string;
   readonly bump: (facts: readonly string[]) => void;
-  readonly notify?: ((change: LongTaskChange<LongTaskBase>) => void) | undefined;
   readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
 }): { readonly host: LongTaskHost; dispose(): void } {
   const offs: Array<() => void> = [];
-  const trees = new Set<{ recent(): readonly LongTaskSnapshot[] }>();
+  const trees = new Set<TreeHandle>();
   return {
     host: {
-      create(createOptions) {
-        const { key, facts, ...deps } = createOptions;
-        const registry = sharedLongTaskRegistry(options.scope, `${options.unit}:${key}`, deps);
-        offs.push(
-          registry.onChange((change) => {
-            const named = [runsRouteOf(options.unit), ...(facts?.(change) ?? [])];
-            options.bump([...new Set(named)]);
-            options.notify?.(change);
-          }),
-        );
-        return registry;
-      },
       define(definition) {
         const registry = sharedLongTaskTreeRegistry(
           options.scope,
@@ -103,6 +73,24 @@ export function createLongTaskHost(options: {
       },
       treeSnapshots() {
         return [...trees].flatMap((runs) => runs.recent());
+      },
+      runs() {
+        const find = (id: string): TreeHandle | undefined => {
+          for (const tree of trees) {
+            if (tree.snapshot(id) !== null) return tree;
+          }
+          return undefined;
+        };
+        return {
+          recent: () => [...trees].flatMap((tree) => tree.recent()),
+          current: (workspace) => [...trees].flatMap((tree) => tree.current(workspace)),
+          snapshot: (id) => find(id)?.snapshot(id) ?? null,
+          stop: (id, by) => find(id)?.stop(id, by) ?? false,
+          seen: (id) => find(id)?.seen(id) ?? false,
+          recheck: (id, stageId) => find(id)?.recheck(id, stageId) ?? false,
+          answer: (id, stageId, values) => find(id)?.answer(id, stageId, values) ?? false,
+          stoppableOf: (id) => find(id)?.stoppable === true,
+        };
       },
     },
     dispose() {

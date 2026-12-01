@@ -5,17 +5,16 @@ import {
   longTaskProgressIsValid,
   longTaskStopPress,
   longTaskStopStage,
-  type LongTaskInterventionField,
   type LongTaskProgress,
-  type LongTaskStatus,
-} from '../../contract/long-task.js';
+  type LongTaskTreeStatus,
+} from '../../contract/long-task/tree.js';
+import type { PresentationInterventionField as LongTaskInterventionField } from '../../contract/long-task/presentation.js';
 import {
   LongTaskInterventionActions,
   type LongTaskRowInterventionAction,
 } from './LongTaskInterventionActions.js';
 import { useLongTaskStopArm } from './long-task-stop-arm.js';
 import { ProgressBar, type ProgressBarTone } from '../feedback/ProgressBar.js';
-import { Link } from '../layout/Link.js';
 import { Fragment, h, useState } from '../../lib/react.js';
 import {
   Button,
@@ -24,14 +23,6 @@ import {
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import './LongTaskRow.css';
-
-/**
- * 长任务行尾的一个链接：地址与文字。
- */
-export interface LongTaskRowLink {
-  readonly href: string;
-  readonly text: string;
-}
 
 /**
  * `LongTaskRow` 那颗两按停止钮的契约：确认之后真发的那一下、三句词、在飞与失败两态。
@@ -47,14 +38,6 @@ export interface LongTaskRowStop {
   readonly busy?: boolean | undefined;
   readonly failed?: string | null | undefined;
   readonly pending?: string | undefined;
-}
-
-/**
- * 跑在 `needs-login` 时那颗「去登录」：文案与点击。
- */
-export interface LongTaskRowLogin {
-  readonly label: string;
-  readonly onOpen: () => void;
 }
 
 export interface LongTaskInterventionSubmit {
@@ -82,7 +65,7 @@ export interface LongTaskRowIntervention {
  */
 export interface LongTaskRowProps {
   /** 六态之一，决定默认的点与「失败」那一块。 */
-  readonly status: LongTaskStatus;
+  readonly status: LongTaskTreeStatus;
   /** 这一行在干什么（一句话）。 */
   readonly headline: string;
   /** 当前步骤；运行中 / 停止后给，不给不画。 */
@@ -117,24 +100,12 @@ export interface LongTaskRowProps {
   readonly progressLabel?: string | undefined;
   /** 失败原因；不给不画。 */
   readonly problem?: string | undefined;
-  /** 行尾的链接；外壳已不再传（链接只进详情），保留一版给模块自定义卡片，下个主版本删。 */
-  readonly links?: readonly LongTaskRowLink[] | undefined;
-  /** `needs-login` 时那颗「去登录」；不给不画。 */
-  readonly login?: LongTaskRowLogin | undefined;
   /** `needs-human` 时的「要人做什么」那一行与动作；不给不画。 */
   readonly intervention?: LongTaskRowIntervention | undefined;
   /** 给了才在最右边画那颗两按停止钮；**不给就一个像素都不变**。`pending` 是「已请求停止，等模块确认」那句。 */
   readonly stop?: LongTaskRowStop | undefined;
   /** 这一趟已经在停、等模块收尾时那一句；给了常驻，不依赖本地点过停止钮。 */
   readonly pending?: string | undefined;
-}
-
-function RowLink({ href, text }: LongTaskRowLink) {
-  return (
-    <Link href={href} className="wb-longTaskLink">
-      {text}
-    </Link>
-  );
 }
 
 interface InterventionFormProps {
@@ -300,7 +271,7 @@ export function LongTaskRow(props: LongTaskRowProps) {
         ? 'bad'
         : props.status === 'stopped' || props.status === 'stopping'
           ? 'neutral'
-          : props.status === 'needs-human' || props.status === 'needs-login'
+          : props.status === 'needs-human'
             ? 'warn'
             : 'busy';
 
@@ -386,14 +357,8 @@ export function LongTaskRow(props: LongTaskRowProps) {
         {metaText === '' || trail !== '' ? null : (
           <span className="wb-longTaskMeta">{metaText}</span>
         )}
-        {(props.links ?? []).map((link) => (
-          <RowLink href={link.href} key={`${link.text}@${link.href}`} text={link.text} />
-        ))}
         {props.action === undefined ? null : (
           <SubAction label={props.action.label} onPress={props.action.onPress} />
-        )}
-        {props.login === undefined ? null : (
-          <SubAction label={props.login.label} onPress={props.login.onOpen} />
         )}
       </div>
       {showBar ? (
