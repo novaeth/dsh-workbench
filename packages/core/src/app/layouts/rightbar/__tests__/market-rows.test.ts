@@ -426,6 +426,32 @@ describe('marketActions', () => {
     expect(marketActions(row as never)).toEqual(['uninstall']);
   });
 
+  it('★ 已装版要求更高工作台：主市场行仍是已安装，副注带要求与当前', () => {
+    const row = marketRows(
+      [unit('issues')],
+      installed(),
+      {
+        issues: {
+          installed: '1.1.9',
+          pkg: '@a/issues',
+          installedBlocked: {
+            kind: 'needs-workbench',
+            requirements: { '@dsh-workbench/core': '^1.9.0' },
+            runtimeVersion: '1.5.6',
+          },
+        },
+      },
+    )[0];
+
+    expect(row).toMatchObject({
+      state: 'installed',
+      level: 'attention',
+      noticeKey: 'panels.market.notice.needsWorkbenchVersion',
+      noticeParams: { version: '1.9.0', runtime: '1.5.6' },
+    });
+    expect(marketActions(row as never)).toEqual(['uninstall']);
+  });
+
   it('还没探完 / 探不动 → 没有按钮', () => {
     expect(marketActions(marketRows([unit('issues')], null)[0] as never)).toEqual([]);
     expect(marketActions(marketRows([unit('issues')], capsOf('issues', 'unchecked'))[0] as never)).toEqual([]);

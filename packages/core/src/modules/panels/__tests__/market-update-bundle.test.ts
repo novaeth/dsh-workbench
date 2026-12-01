@@ -33,6 +33,7 @@ function depsOf(input: {
   readonly dshHome?: string;
   readonly swapWaitMs?: number;
   readonly swapPollMs?: number;
+  readonly runningVersion?: string;
   readonly route?: Partial<ReplaceBundleDeps>;
 }) {
   const manager: BundleManager = {
@@ -64,6 +65,7 @@ function depsOf(input: {
     ...(input.dshHome === undefined ? {} : { dshHome: input.dshHome }),
     ...(input.swapWaitMs === undefined ? {} : { swapWaitMs: input.swapWaitMs }),
     ...(input.swapPollMs === undefined ? {} : { swapPollMs: input.swapPollMs }),
+    ...(input.runningVersion === undefined ? {} : { runningVersion: input.runningVersion }),
     manager,
     routeDeps,
     sweep: async () => undefined,
@@ -214,9 +216,10 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     ).resolves.toBeNull();
   });
 
-  function supplyOf(apiVersion: number): SupplyPort {
+  function supplyOf(apiVersion: number, peer?: string): SupplyPort {
     return {
       latestVersion: async () => '0.2.0',
+      versionManifestOf: async () => (peer === undefined ? {} : { peerDependencies: { '@dsh-workbench/core': peer } }),
       registryDeclarationOf: async () => ({
         apiVersion,
         unit: 'mod',
@@ -265,6 +268,26 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
       }),
     );
     expect(installs).toBe(1);
+  });
+
+  it('★ 源上的新版要求更高工作台（core peer）→ 先拒，一个包都不碰', async () => {
+    let installs = 0;
+    await expect(
+      updateModuleBundle(
+        'mod',
+        depsOf({
+          installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.0', registry: 'https://r.test/' }),
+          install: async () => {
+            installs += 1;
+            return change();
+          },
+          seam: {} as unknown as Seam,
+          supply: supplyOf(3, '^1.9.0'),
+          runningVersion: '1.5.6',
+        }),
+      ),
+    ).rejects.toThrow(/要求工作台 \^1\.9\.0，当前 1\.5\.6/);
+    expect(installs).toBe(0);
   });
 
   it('★ registry 装的行优先走 dsh 的 updateBundle（拿到 check/回滚），不再走自己的换包一跳', async () => {
@@ -424,6 +447,7 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
   function supplyWith(latest: string, kind: 'dsh-module' | 'dsh-bundle' = 'dsh-module'): SupplyPort {
     return {
       latestVersion: async () => latest,
+      versionManifestOf: async () => undefined,
       registryDeclarationOf: async () => undefined,
       declarationRefusalOf: () => [],
       packageRouteOf: async () => ({ kind, pkg: PKG }),

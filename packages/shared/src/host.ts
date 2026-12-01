@@ -103,6 +103,7 @@ export * from './host/profile/profile-port.js';
 export * from './host/profile/profile-registries.js';
 export * from './host/runtime/boot-record.js';
 export * from './host/runtime/changelog.js';
+export * from './host/runtime/core-peer.js';
 export * from './host/runtime/cli-error.js';
 export * from './host/runtime/cli.js';
 export * from './host/runtime/diag-records.js';

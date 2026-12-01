@@ -74,13 +74,21 @@ describe('夹具场景', () => {
 
   });
 
-  it('★ 矩阵里的三处状态带足数据：正在检测有模块、被挡带版本要求', () => {
+  it('★ 矩阵里的状态带足数据：正在检测有模块、被挡带版本要求、已装版带 core peer', () => {
     const blocked = SCENES.find((scene) => scene.id === 'market-version-blocked');
     const module = blocked?.world.machine.modules[0];
     expect(module?.latestBlocked).toMatchObject({
       kind: 'needs-workbench',
       requirements: { 'engines.dsh': '1.6' },
     });
+
+    const mismatch = SCENES.find((scene) => scene.id === 'market-installed-needs-workbench');
+    expect(mismatch?.world.machine.modules[0]?.installedBlocked).toMatchObject({
+      kind: 'needs-workbench',
+      requirements: { '@dsh-workbench/core': '^1.6.0' },
+      runtimeVersion: '1.5.6',
+    });
+    expect(mismatch?.world.machine.workbench.latest).toBe('1.6.0');
   });
 
   it('★ 主矩阵每一行一个场景；清单读不出另有市场侧那一份', () => {
@@ -88,6 +96,7 @@ describe('夹具场景', () => {
     const rows: readonly (readonly [string, string | readonly string[]])[] = [
       ['能用', 'market-ok'],
       ['能用 · 有新版', 'market-new-version'],
+      ['能用 · 已装版要求更高工作台', 'market-installed-needs-workbench'],
       ['能用 · 依赖有新版本', 'market-deps-newer'],
       ['能用 · 可选依赖未装', 'market-optional-missing'],
       ['能用 · 新版暂不可装', 'market-version-blocked'],
@@ -114,11 +123,11 @@ describe('夹具场景', () => {
         if (!ids.has(id)) missing.push(`${name}: ${id}`);
       }
     }
-    expect(rows).toHaveLength(21);
+    expect(rows).toHaveLength(22);
     expect(missing).toEqual([]);
 
     const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵');
-    expect(matrix).toHaveLength(19);
+    expect(matrix).toHaveLength(20);
     const keys = matrix.map((scene) => `${scene.label} | ${scene.note ?? ''}`);
     expect(new Set(keys).size).toBe(keys.length);
 

@@ -2,7 +2,7 @@ import type { ModuleVersion, WorkbenchSelfUpdate, WorkbenchVersion } from '@/ker
 import { levelOfState } from './market-level';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
-import type { UnitManifest } from '@dsh-workbench/shared';
+import { MARKET_NOTICE_KEY, type UnitManifest } from '@dsh-workbench/shared';
 import type { PanelHint, PanelHintTone } from '../panel-hint';
 import { installedPluginRows } from './market-plugin-rows';
 import type { InstalledWorkbenchModule, MarketRow } from './market-rows';
@@ -57,6 +57,7 @@ const UNKNOWN_KEY = 'panels.market.unchecked';
 const UPDATES_KEY = 'panels.market.hasNew';
 const NEED_UPDATE_KEY = 'panels.market.needUpdate';
 const WORKBENCH_UPDATE_KEY = 'panels.market.workbenchNeedsUpdate';
+const WORKBENCH_NOTICE_KEY = MARKET_NOTICE_KEY['version-needs-workbench-version'];
 const DRIFT_KEY = 'panels.market.needsReinstall';
 
 const SELF_UPDATE_NOTES: ReadonlySet<string> = new Set<string>([
@@ -117,7 +118,9 @@ export function marketHintOf(input: MarketHintInput): PanelHint | null {
     on ? [{ key, tone }] : [];
   const problemKinds = new Set(rows.map((row) => problemKindOf(row)));
   const needUpdate = rows.some((row) => row.updateFix === true && levelOfState(row.state) === 'unusable');
-  const workbenchUpdate = rows.some((row) => row.workbench === true && row.state === 'older-on-disk');
+  const workbenchUpdate =
+    rows.some((row) => row.workbench === true && row.state === 'older-on-disk') ||
+    rows.some((row) => row.state === 'installed' && row.noticeKey === WORKBENCH_NOTICE_KEY);
   const drift = rows.some((row) => row.stateKey === 'panels.market.pluginVersionMismatch');
   const brokenModules = rows.filter((row) => problemKindOf(row) === 'module').length;
   const signals: readonly Signal[] = [
