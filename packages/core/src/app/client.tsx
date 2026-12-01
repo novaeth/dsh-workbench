@@ -9,7 +9,7 @@ import type {
   SessionTarget,
   WorkspaceId,
 } from '@dsh-workbench/shared';
-import { LOCALE_NS, UNITS_SERVICE, longTaskStepKind } from '@dsh-workbench/shared';
+import { LOCALE_NS, UNITS_SERVICE } from '@dsh-workbench/shared';
 import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market-auto-check';
@@ -229,14 +229,6 @@ function mount(ctx: DshClientContext): void {
   };
   ctx.effect(() => () => releaseRightbarWidthMemory(layoutPanels), 'dsh-workbench: 记住右栏宽度');
 
-  const openLongTaskDetail = (unit: string, id: string): void => {
-    store.open({ kind: longTaskStepKind(unit, id) });
-    store.setExpanded(true);
-    seedWidthOnce();
-    ctx.layout.openRightbar(true, false);
-  };
-  setLongTaskDetailOpener(openLongTaskDetail);
-
   const rightbarActions = {
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     applyRightbar: ({ shown, track, fullscreen }: { shown: boolean; track: boolean; fullscreen: boolean }) => {
@@ -258,6 +250,7 @@ function mount(ctx: DshClientContext): void {
     },
     openPanel: (step: PanelStep) => store.open(step),
     goToPanel: (index: number) => store.goTo(index),
+    closeDetail: () => store.closeDetail(),
     buildModule,
     reloadManifests: () => loadUnitManifests(units),
   };
@@ -318,6 +311,15 @@ function mount(ctx: DshClientContext): void {
   };
 
   ctx.effect(() => () => borrow.dispose(), 'dsh-workbench: 官方椅面订阅与借道');
+
+  const openLongTaskDetail = (unit: string, id: string): void => {
+    borrow.back();
+    store.openDetail(unit, id);
+    store.setExpanded(true);
+    seedWidthOnce();
+    ctx.layout.openRightbar(true, false);
+  };
+  setLongTaskDetailOpener(openLongTaskDetail);
 
   attemptEntry('rightbar-column', () => borrow.start());
 

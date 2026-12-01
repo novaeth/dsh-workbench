@@ -11,6 +11,35 @@
   z-index: var(--wb-z-40);
 }
 
+.boardLayer,
+.detailLayer {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--wb-len-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wb-len-12);
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.detailLayer {
+  padding: 0;
+}
+
+.boardLayer[data-hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@container (max-width: 340px) {
+  .boardLayer {
+    padding: var(--wb-len-8);
+  }
+}
+
 .readingRow {
   display: inline-flex;
   align-items: center;
@@ -44,12 +73,17 @@
   break-inside: avoid;
   margin-bottom: var(--wb-len-12);
 }
+.longTaskSeat {
+  padding: var(--wb-len-14) var(--wb-len-16);
+}
+
 .longTaskGone {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--wb-len-12);
+  padding: var(--wb-len-16);
   height: 100%;
   min-height: var(--wb-len-120);
 }

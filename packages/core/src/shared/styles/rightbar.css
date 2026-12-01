@@ -51,18 +51,9 @@
 }
 
 .wb-panelBody {
+  position: relative;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding: var(--wb-len-12);
+  overflow: hidden;
   display: flex;
-  flex-direction: column;
-  gap: var(--wb-len-12);
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
-@container (max-width: 340px) {
-  .wb-panelBody {
-    padding: var(--wb-len-8);
-  }}

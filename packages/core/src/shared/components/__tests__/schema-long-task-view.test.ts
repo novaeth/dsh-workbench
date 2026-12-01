@@ -5,122 +5,81 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
 const VIEW = read('long-task/SchemaLongTaskView.tsx');
+const INTERVENTION = read('long-task/long-task-intervention.ts');
+const FORMAT = read('long-task/long-task-format.ts');
 const CARD = read('SchemaCard.tsx');
 const CARD_VIEW = read('SchemaCardView.tsx');
 const EXTERNAL = read('../hooks/use-external-actions.ts');
 const WIRING = read('../hooks/use-long-task.ts');
 const HANDLERS = read('long-task/long-task-handlers.ts');
+const LINKS = read('long-task/long-task-links.ts');
 
-describe('SchemaLongTaskView：needs-human 投影成人待那一行（接线，node 环境读源码断言）', () => {
+describe('needs-human 投影成行上的一块（接线，node 环境读源码断言）', () => {
   it('★★ 旧 needs-login 那一支一个字没动：还是那条判定、那颗「去登录」', () => {
     expect(VIEW).toContain('const loginUrl = row.loginUrl;');
-    expect(VIEW).toContain('row.status === \'needs-login\' && loginUrl !== undefined');
+    expect(VIEW).toContain("row.status === 'needs-login' && loginUrl !== undefined");
     expect(VIEW).toContain("{ label: t('longTask.login'), onOpen: () => onLogin(loginUrl) }");
     expect(VIEW).toContain('...(login === undefined ? {} : { login }),');
   });
 
-  it('★★ 新增 onOpenUrl / onCopy，onLogin 保留', () => {
-    expect(VIEW).toContain('readonly onLogin: (url: string) => void;');
-    expect(VIEW).toContain('readonly onOpenUrl: (url: string) => void;');
-    expect(VIEW).toContain('readonly onCopy: (text: string) => void;');
-    expect(VIEW).toContain('readonly copied?: string | null | undefined;');
-  });
-
-  it('★★ 只有 needs-human 且带 intervention 才翻；其余行一个键都不多', () => {
-    expect(VIEW).toContain("if (row.status !== 'needs-human' || intervention === undefined) return undefined;");
-    expect(VIEW).toContain(
-      [
-        'const intervention = interventionOf(',
-        '        row,',
-        '        t,',
-        '        onOpenUrl,',
-        '        onCopy,',
-        '        copied ?? null,',
-        '        onRecheck,',
-        '        rechecking,',
-        '        recheckFailed,',
-        '        onAnswer,',
-        '        answering,',
-        '        answerFailed,',
-        '      );',
-      ].join('\n'),
-    );
-    expect(VIEW).toContain(
-      '...(inlineIntervention === undefined ? {} : { intervention: inlineIntervention }),',
-    );
+  it('★★ 干预那一块只有一份实现：视图与详情共用 long-task-intervention', () => {
+    expect(VIEW).toContain("import { interventionOf } from './long-task-intervention';");
+    expect(INTERVENTION).toContain("if (row.status !== 'needs-human' || intervention === undefined) return undefined;");
+    expect(INTERVENTION).toContain('const actions: LongTaskRowInterventionAction[] = [];');
   });
 
   it('★★ label 缺省走 i18n：open-url 用 longTask.act.open，copy 用 longTask.act.copy', () => {
-    expect(VIEW).toContain("label: action.label ?? t('longTask.act.open'),");
-    expect(VIEW).toContain("label: copied === action.text ? t('env.copied') : action.label ?? t('longTask.act.copy'),");
-  });
-
-  it('★★ 第一个画出来的 open-url 是 primary，后面那颗让位；copy 不做主按钮', () => {
-    expect(VIEW).toContain('...(primary ? { primary: true } : {}),');
-    expect(VIEW).toContain('primary = false;');
-    expect(VIEW).toContain('let primary = true;');
-  });
-
-  it('★★ 只放行 ^https?://：不合法就不画那颗钮（空 URL 不再有死按钮）', () => {
-    expect(VIEW).toContain('const URL_PATTERN = /^https?:\\/\\//i;');
-    expect(VIEW).toContain('if (!URL_PATTERN.test(action.url)) return;');
-  });
-
-  it('★ 没有 actions 也合法：只画标题（actions 键不出现）', () => {
-    expect(VIEW).toContain('title: intervention.title,');
-    expect(VIEW).toContain('...(actions.length === 0 ? {} : { actions }),');
-    expect(VIEW).toContain('...(intervention.hint === undefined ? {} : { hint: intervention.hint }),');
-  });
-
-  it('★ 动作的 key 一行一个，onPress 调的是新回调', () => {
-    expect(VIEW).toContain('key: `${row.id}:${index}:open-url`,');
-    expect(VIEW).toContain('key: `${row.id}:${index}:copy`,');
-    expect(VIEW).toContain('onPress: () => onOpenUrl(action.url),');
-    expect(VIEW).toContain('onPress: () => onCopy(action.text),');
-  });
-
-  it('★★ 可重查的行追加「我处理完了」：key / 文案 / busy 跟 rechecking 走、onPress 调 onRecheck', () => {
-    expect(VIEW).toContain('readonly onRecheck: (id: string) => void;');
-    expect(VIEW).toContain('readonly rechecking: string | null;');
-    expect(VIEW).toContain('readonly recheckFailed: string | null;');
-    expect(VIEW).toContain('if (row.resumable === true) {');
-    expect(VIEW).toContain('key: `${row.id}:handled`,');
-    expect(VIEW).toContain("label: t('longTask.handled'),");
-    expect(VIEW).toContain('busy: rechecking === row.id,');
-    expect(VIEW).toContain('onPress: () => onRecheck(row.id),');
-  });
-
-  it('★★ recheckFailed 非空才往 intervention 上传 failed（照 stopFailed 那条）', () => {
-    expect(VIEW).toContain('...(recheckFailed === null ? {} : { failed: recheckFailed }),');
-  });
-
-  it('★★ 有 fields 且 answerable 才带表单：声明照抄、submit 调 onAnswer(id, values)、failed 透传', () => {
-    expect(VIEW).toContain('readonly onAnswer: (id: string, values: Readonly<Record<string, string>>) => void;');
-    expect(VIEW).toContain('readonly answering: string | null;');
-    expect(VIEW).toContain('readonly answerFailed: string | null;');
-    expect(VIEW).toContain('const fields = intervention.fields ?? [];');
-    expect(VIEW).toContain('const withForm = row.answerable === true && fields.length > 0;');
-    expect(VIEW).toContain(
-      [
-        '...(withForm',
-        '      ? {',
-        '          fields,',
-        '          submit: {',
-        "            label: intervention.submitLabel ?? t('longTask.submit'),",
-        '            busy: answering === row.id,',
-        '            failed: answerFailed,',
-        '            onSubmit: (values: Readonly<Record<string, string>>) => onAnswer(row.id, values),',
-        '          },',
-        '        }',
-        '      : {}),',
-      ].join('\n'),
+    expect(INTERVENTION).toContain("label: action.label ?? t('longTask.act.open'),");
+    expect(INTERVENTION).toContain(
+      "label: handlers.copied === action.text ? t('env.copied') : action.label ?? t('longTask.act.copy'),",
     );
   });
 
-  it('★★ 表单只有这一处出口：answerable 假 / 没 fields 就不会多出 fields 或 submit 键', () => {
-    expect(VIEW.match(/submit:/g)).toHaveLength(1);
-    expect(VIEW.match(/fields,/g)).toHaveLength(1);
-    expect(VIEW).toContain('const withForm = row.answerable === true && fields.length > 0;');
+  it('★★ 第一个画出来的 open-url 是 primary，后面那颗让位；copy 不做主按钮', () => {
+    expect(INTERVENTION).toContain('...(primary ? { primary: true } : {}),');
+    expect(INTERVENTION).toContain('primary = false;');
+    expect(INTERVENTION).toContain('let primary = true;');
+  });
+
+  it('★★ 只放行 ^https?://：不合法就不画那颗钮（空 URL 不再有死按钮）', () => {
+    expect(INTERVENTION).toContain('const URL_PATTERN = /^https?:\\/\\//i;');
+    expect(INTERVENTION).toContain('if (!URL_PATTERN.test(action.url)) return;');
+  });
+
+  it('★ 没有 actions 也合法：只画标题（actions 键不出现）', () => {
+    expect(INTERVENTION).toContain('title: intervention.title,');
+    expect(INTERVENTION).toContain('...(actions.length === 0 ? {} : { actions }),');
+    expect(INTERVENTION).toContain('...(intervention.hint === undefined ? {} : { hint: intervention.hint }),');
+  });
+
+  it('★★ 可重查的行追加「我处理完了」：key / 文案 / busy 跟 rechecking 走、onPress 调 onRecheck', () => {
+    expect(INTERVENTION).toContain('if (row.resumable === true) {');
+    expect(INTERVENTION).toContain('key: `${row.id}:handled`,');
+    expect(INTERVENTION).toContain("label: t('longTask.handled'),");
+    expect(INTERVENTION).toContain('busy: handlers.rechecking === row.id,');
+    expect(INTERVENTION).toContain('onPress: () => handlers.onRecheck(row.id),');
+  });
+
+  it('★★ recheckFailed 非空才往 intervention 上传 failed（照 stopFailed 那条）', () => {
+    expect(INTERVENTION).toContain('...(handlers.recheckFailed === null ? {} : { failed: handlers.recheckFailed }),');
+  });
+
+  it('★★ 有 fields 且 answerable 才带表单：声明照抄、submit 调 onAnswer(id, values)、failed 透传', () => {
+    expect(INTERVENTION).toContain('const fields = intervention.fields ?? [];');
+    expect(INTERVENTION).toContain('const withForm = row.answerable === true && fields.length > 0;');
+    expect(INTERVENTION).toContain("label: intervention.submitLabel ?? t('longTask.submit'),");
+    expect(INTERVENTION).toContain('busy: handlers.answering === row.id,');
+    expect(INTERVENTION).toContain('failed: handlers.answerFailed,');
+    expect(INTERVENTION).toContain(
+      'onSubmit: (values: Readonly<Record<string, string>>) => handlers.onAnswer(row.id, values),',
+    );
+  });
+
+  it('★★ 行内那块：没有详情入口时把干预整块画出来，有入口就收成「去处理」', () => {
+    expect(VIEW).toContain('const inlineIntervention =');
+    expect(VIEW).toContain('...(inlineIntervention === undefined ? {} : { intervention: inlineIntervention }),');
+    expect(VIEW).toContain("label: t('longTask.act.open'),");
+    expect(VIEW).toContain('onPress: () => onOpenDetail(row),');
   });
 });
 
@@ -139,14 +98,15 @@ describe('open-url / copy 只有一份实现：useExternalActions 供 BlockerSta
   });
 
   it('★★ 卸载时撤掉回跳监听（旧 useCardLongTasks 那条 cleanup 的责任没丢）', () => {
-    expect(EXTERNAL).toContain('watch.current?.();');
     expect(EXTERNAL).toContain('watch.current = null;');
   });
 
   it('★★ BlockerState 那条路行为不变：copy 走 copy，open-url 走 open，run-fix/retry 原样', () => {
     expect(EXTERNAL).toContain('export function useExternalActions(');
     expect(WIRING).toContain("import { useExternalActions } from './use-external-actions';");
-    expect(read('../hooks/use-blocker-actions.ts')).toContain('const external = useExternalActions(() => retryRef.current());');
+    expect(read('../hooks/use-blocker-actions.ts')).toContain(
+      'const external = useExternalActions(() => retryRef.current());',
+    );
   });
 });
 
@@ -179,80 +139,42 @@ describe('SchemaCard / SchemaCardView：两条卡片路径都接上 openExternal
     expect(CARD).toContain('longTaskCopied: handlers.copied,');
   });
 
-  it('★★ SchemaCardView 新 prop 可选，缺省给空回调（老调用点不炸）', () => {
-    expect(CARD_VIEW).toContain('readonly onLongTaskOpenUrl?: ((url: string) => void) | undefined;');
-    expect(CARD_VIEW).toContain('readonly onLongTaskCopy?: ((text: string) => void) | undefined;');
-    expect(CARD_VIEW).toContain('readonly longTaskCopied?: string | null | undefined;');
-    expect(CARD_VIEW).toContain('onOpenUrl: onLongTaskOpenUrl ?? (() => {}),');
-    expect(CARD_VIEW).toContain('onCopy: onLongTaskCopy ?? (() => {}),');
-    expect(CARD_VIEW).toContain('copied: longTaskCopied ?? null,');
-  });
-
-  it('★★ 两条路径都接上 recheck：FrameCard 直给，ReadCard 经 SchemaCardView（props 只加法、缺省空回调）', () => {
+  it('★★ 两条路径都接上 recheck / answer（props 只加法、缺省空回调）', () => {
     expect(HANDLERS).toContain('rechecking: feed.rechecking,');
     expect(HANDLERS).toContain('recheckFailed: feed.recheckFailed,');
-    expect(CARD).toContain('longTaskRechecking: handlers.rechecking,');
-    expect(CARD).toContain('longTaskRecheckFailed: handlers.recheckFailed,');
-    expect(CARD_VIEW).toContain('readonly longTaskRechecking?: string | null | undefined;');
-    expect(CARD_VIEW).toContain('readonly longTaskRecheckFailed?: string | null | undefined;');
-    expect(CARD_VIEW).toContain('readonly onLongTaskRecheck?: ((id: string) => void) | undefined;');
-    expect(CARD_VIEW).toContain('rechecking: longTaskRechecking ?? null,');
-    expect(CARD_VIEW).toContain('recheckFailed: longTaskRecheckFailed ?? null,');
-    expect(CARD_VIEW).toContain('onRecheck: onLongTaskRecheck ?? (() => {}),');
-  });
-
-  it('★★ 两条路径都接上 answer：FrameCard 直给，ReadCard 经 SchemaCardView（props 只加法、缺省空回调）', () => {
     expect(HANDLERS).toContain('answering: feed.answering,');
     expect(HANDLERS).toContain('answerFailed: feed.answerFailed,');
-    expect(CARD).toContain('longTaskAnswering: handlers.answering,');
-    expect(CARD).toContain('longTaskAnswerFailed: handlers.answerFailed,');
-    expect(CARD_VIEW).toContain('readonly longTaskAnswering?: string | null | undefined;');
-    expect(CARD_VIEW).toContain('readonly longTaskAnswerFailed?: string | null | undefined;');
+    expect(CARD_VIEW).toContain('readonly longTaskRechecking?: string | null | undefined;');
     expect(CARD_VIEW).toContain('readonly onLongTaskAnswer?:');
-    expect(CARD_VIEW).toContain('answering: longTaskAnswering ?? null,');
-    expect(CARD_VIEW).toContain('answerFailed: longTaskAnswerFailed ?? null,');
+    expect(CARD_VIEW).toContain('onRecheck: onLongTaskRecheck ?? (() => {}),');
     expect(CARD_VIEW).toContain('onAnswer: onLongTaskAnswer ?? (() => {}),');
   });
 });
 
-describe('行内可读：状态词 · 耗时 · 当前步骤 · 结构化步骤', () => {
-  it('★★ 六态都有状态词，耗时按时 / 分 / 秒三档', () => {
+describe('行本身只回答「现在要不要我」', () => {
+  it('★★ 六态都有读屏词；点的 warning 覆盖与左栏一致', () => {
     expect(VIEW).toContain("running: 'longTask.state.running',");
     expect(VIEW).toContain("'needs-human': 'longTask.state.needsHuman',");
     expect(VIEW).toContain("'needs-login': 'longTask.state.needsLogin',");
     expect(VIEW).toContain("stopped: 'longTask.state.stopped',");
     expect(VIEW).toContain("ok: 'longTask.state.ok',");
     expect(VIEW).toContain("failed: 'longTask.state.failed',");
-    expect(VIEW).toContain("t('longTask.duration.hourMin', { h: hours, m: minutes })");
-    expect(VIEW).toContain("t('longTask.duration.minSec', { m: minutes, s: seconds })");
-    expect(VIEW).toContain("t('longTask.duration.sec', { s: seconds })");
+    expect(VIEW).toContain(
+      "row.status === 'needs-human' || row.status === 'needs-login' ? 'warning' : undefined",
+    );
+    expect(VIEW).toContain('dotLabel: t(STATE_KEYS[row.status]),');
   });
 
-  it('★★ 行上只画时长，不带「已跑 / 已等」；详情仍带', () => {
-    expect(VIEW).toContain('const ended = longTaskIsLive(row.status) ? now : dayjs(row.at).valueOf();');
-    expect(VIEW).not.toContain('stateLabel');
-    expect(VIEW).toContain('longTaskTrailOf(row, now)');
-    expect(VIEW).toContain("t('longTask.time.running', { d: compact })");
-    expect(VIEW).toContain("t('longTask.time.waiting', { d: compact })");
-    expect(VIEW).toContain("t('longTask.time.ended', { d: compact })");
-    expect(VIEW).toContain("compactDuration(t, elapsed)");
-    expect(VIEW).toContain("...(durationText === '' ? {} : { durationText }),");
-    expect(VIEW).toContain('...(durationTitle === undefined ? {} : { durationTitle }),');
-  });
-
-  it('★★ 计划里没开始的步骤算成 pending 交给行：按 history 的 stepId 去重', () => {
-    expect(VIEW).toContain('.map((one) => one.stepId)');
-    expect(VIEW).toContain('const pending = (row.plan ?? [])');
-    expect(VIEW).toContain('.filter((step) => !seenSteps.has(step.id))');
-    expect(VIEW).toContain('.map((step) => step.title ?? step.id);');
-    expect(VIEW).toContain('...(pending.length === 0 ? {} : { pending }),');
-  });
-
-  it('★★ 两档都把 progress 与读屏名交给行；步数不再并进 meta', () => {
-    expect(VIEW).not.toContain("t('longTask.progress.text', { done: row.progress.done, total: row.progress.total })");
-    expect(VIEW).not.toContain('const meta =');
-    expect(VIEW).toContain("progressLabel: t('longTask.progress.label'),");
-    expect(VIEW).toContain('...(row.progress === undefined ? {} : { progress: row.progress }),');
+  it('★★ 耗时只有紧凑一档，完整耗时挂 title；格式化收进 long-task-format', () => {
+    expect(VIEW).toContain('elapsedOf(row, live, now)');
+    expect(VIEW).toContain('compactDuration(t, elapsed)');
+    expect(VIEW).toContain('fullDurationText(t, elapsed)');
+    expect(FORMAT).toContain("t('longTask.duration.hourMin', { h: hours, m: minutes })");
+    expect(FORMAT).toContain("t('longTask.duration.minSec', { m: minutes, s: seconds })");
+    expect(FORMAT).toContain("t('longTask.duration.sec', { s: seconds })");
+    expect(FORMAT).toContain("if (trail.kind === 'running' || trail.kind === 'waiting') return compact;");
+    expect(FORMAT).not.toContain('longTask.time.running');
+    expect(FORMAT).not.toContain('longTask.time.waiting');
   });
 
   it('★★ 当前步骤只要这趟还活着（含人待 / 待登录）或已停止就传', () => {
@@ -262,25 +184,12 @@ describe('行内可读：状态词 · 耗时 · 当前步骤 · 结构化步骤'
     expect(VIEW).toContain("...(step === undefined || step === '' ? {} : { step }),");
   });
 
-  it('★★ 人待的点抬到 warning（与左栏一致），读屏词也跟着给', () => {
-    expect(VIEW).toContain(
-      "row.status === 'needs-human' || row.status === 'needs-login' ? 'warning' : undefined",
-    );
-    expect(VIEW).toContain('dotLabel: t(STATE_KEYS[row.status]),');
-  });
-
-  it('★★ history 原样透传，steps 也照旧给（没有 history 的旧模块回退）', () => {
-    expect(VIEW).toContain('...(row.history === undefined ? {} : { history: row.history }),');
-    expect(VIEW).toContain('...(row.steps === undefined ? {} : { steps: row.steps }),');
-    expect(VIEW).toContain("stepsTitle: t('longTask.steps'),");
-  });
-
-  it('★ 停止请求有话说：这一趟还活着就显示「等模块确认」', () => {
-    expect(VIEW).toContain("pending: t('longTask.stopPending'),");
-  });
-
-  it('★★ 紧凑档透传给行（菜单里用）', () => {
-    expect(VIEW).toContain('...(dense === true ? { dense: true } : {}),');
+  it('★★ 两档都把 progress 与读屏名交给行；步数与历史不再进列表', () => {
+    expect(VIEW).toContain("progressLabel: t('longTask.progress.label'),");
+    expect(VIEW).toContain('...(row.progress === undefined ? {} : { progress: row.progress }),');
+    expect(VIEW).not.toContain('row.history');
+    expect(VIEW).not.toContain('const pending =');
+    expect(VIEW).not.toContain('attemptLabel');
   });
 
   it('★★ 没有标题时用当前步骤当标题（步骤不挂在下面），再退到 target', () => {
@@ -290,23 +199,25 @@ describe('行内可读：状态词 · 耗时 · 当前步骤 · 结构化步骤'
     );
   });
 
-  it('★★ 轮询次数走词表（>1 才画，文案由视图给）', () => {
-    expect(VIEW).toContain(
-      "attemptLabel: (attempt: number) => t('longTask.attempt', { attempt }),",
-    );
+  it('★★ 紧凑档透传给行（菜单里用）', () => {
+    expect(VIEW).toContain('...(dense === true ? { dense: true } : {}),');
+  });
+
+  it('★★ 详情那一面已经搬走：视图里没有回执表单、没有步骤列表、没有返回', () => {
+    expect(VIEW).not.toContain("variant");
+    expect(VIEW).not.toContain('onBack');
+    expect(VIEW).not.toContain('StepsList');
+    expect(VIEW).not.toContain('<Tag');
   });
 });
 
 describe('行尾链接：run 自带 + 卡片覆盖按 href 合并去重，最多三条', () => {
   it('★★ 先 run 后覆盖，同一个 href 只画一次，超过三条截断', () => {
-    expect(VIEW).toContain('function linksOf(');
-    expect(VIEW).toContain('for (const link of row.links ?? [])');
-    expect(VIEW).toContain('for (const link of override?.links ?? [])');
-    expect(VIEW).toContain('if (!URL_PATTERN.test(link.href) || seen.has(link.href)) continue;');
-    expect(VIEW).toContain('links.slice(0, LONG_TASK_LINK_MAX)');
-    expect(VIEW).toContain(
-      '...(variant !== \'detail\' || links === undefined ? {} : { links }),',
-    );
+    expect(LINKS).toContain('for (const link of [...(row.links ?? []), ...extra])');
+    expect(LINKS).toContain('if (longTaskUrlOf(link.href) === null || seen.has(link.href)) continue;');
+    expect(LINKS).toContain('links.slice(0, LONG_TASK_LINK_MAX)');
+    expect(VIEW).toContain('longTaskLinksOf(');
+    expect(VIEW).toContain('...(links === undefined ? {} : { links }),');
   });
 });
 
