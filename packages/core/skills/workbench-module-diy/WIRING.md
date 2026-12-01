@@ -67,7 +67,7 @@ DIY 族仅在选了 DIY 模式的会话出现（按模式，不按工作区）�
 
 默认 `private: true`，不发布到任何来源。用户说「帮我发布」时，**不要手动修改 `package.json`，也不要让用户直接操作 npm**，改走 `workbench_diy_publish`（`unit=…`）：
 
-1. 如果这一版还没有更新日志（`workbench_diy_status` 会提示），把改动内容放进 `changelogNote`（一行一条；`changelogType` 选择分类，缺省为 changed），
+1. 如果当前版本还没有更新日志（`workbench_diy_status` 会提示），把改动内容放进 `changelogNote`（一行一条；`changelogType` 选择分类，缺省为 changed），
    发布时一并写进 `CHANGELOG.md`（文件不存在会先创建）；审批屏会展示将要写入的那一段，用户批准后才写入。已有内容则不必传。
    真卡片验收过（`design accept`）。
    出口、署名、标题与安装命令都由工具和审批屏处理：不需要询问，也不需要补传；用户没有点名出口时不要传 target。

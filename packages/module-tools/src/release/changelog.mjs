@@ -12,7 +12,7 @@ import {
 
 const USAGE = `用法：
   changelog check [版本]   检查该版本是否有记录（省略版本时使用 package.json 中的版本）
-发布时写入该版本：release --changelog-note "这一版改了什么"（文件不存在时会先创建）`;
+发布时写入该版本：release --changelog-note "当前版本改了什么"（文件不存在时会先创建）`;
 
 function positional(args, at) {
   const value = args[at];
@@ -45,13 +45,13 @@ export function changelogProblemOf(root, version) {
   if (text.trim() === '') {
     return {
       reason: `包中还没有 ${CHANGELOG_FILE} —— 更新日志需要随包发布`,
-      command: 'dsh-wb-module release --yes --changelog-note "这一版改了什么"',
+      command: 'dsh-wb-module release --yes --changelog-note "当前版本改了什么"',
     };
   }
   if (!changelogHasEntry(text, version)) {
     return {
-      reason: `${CHANGELOG_FILE} 中没有 ${version} 这一版的内容 —— 发布时请写入该版本`,
-      command: 'dsh-wb-module release --yes --changelog-note "这一版改了什么"',
+      reason: `${CHANGELOG_FILE} 中没有 ${version} 的记录 —— 发布时请写入该版本`,
+      command: 'dsh-wb-module release --yes --changelog-note "当前版本改了什么"',
     };
   }
   return undefined;

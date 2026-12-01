@@ -140,7 +140,7 @@ const REMOVE_BLOCKED = new Set(['not-removable', 'management-required', 'stop-pr
 function failureText(change: BundleChange): string {
   const code = change.errorCode ?? change.application;
   if (code === 'already-installed') {
-    return '它已在这份工作台配置中，本次未能卸载（这一版 dsh 不能就地覆盖安装，需要先卸载再安装）';
+    return '它已在这份工作台配置中，本次未能卸载（当前版本的 dsh 不能就地覆盖安装，需要先卸载再安装）';
   }
   const surface = hostSurface();
   if (REMOVE_BLOCKED.has(code)) {
@@ -203,7 +203,7 @@ function describeWorkbenchUpdate(change: BundleChange): string {
     return `更新失败：${failureText(change)}`;
   }
   return change.application === 'restart-required'
-    ? `工作台已更新到新版本；这一版要${hostSurface().restartHint} 才生效，重启由用户执行，agent 不要自行重启。`
+    ? `工作台已更新到新版本；要${hostSurface().restartHint} 才生效，重启由用户执行，agent 不要自行重启。`
     : '工作台已更新到新版本；客户端与宿主会自动更新生效，无需重启。';
 }
 
@@ -321,7 +321,7 @@ export function registerMarketTools(
         return {
           module: outcome.entry,
           text:
-            `卸载失败：${id} 仍在这份工作台配置中（${code}）；这一版 dsh 不能卸载正在加载的模块。` +
+            `卸载失败：${id} 仍在这份工作台配置中（${code}）；当前版本的 dsh 不能卸载正在加载的模块。` +
             `下一步：让用户在终端执行 dsh plugin --profile <profile> remove ${id} 的包，完成后重启一次工作台；` +
             '不要再次调用本工具重试。',
         };

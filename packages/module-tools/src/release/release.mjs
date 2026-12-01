@@ -776,7 +776,7 @@ export async function runRelease({
     const problem = changelogProblemOf(root, releaseVersion);
     throw new NeedsUser(
       'changelog',
-      problem?.reason ?? `${CHANGELOG_FILE} 中没有 ${String(releaseVersion)} 这一版`,
+      problem?.reason ?? `${CHANGELOG_FILE} 中没有 ${String(releaseVersion)} 的记录`,
       problem?.command,
       { target, version: releaseVersion },
     );

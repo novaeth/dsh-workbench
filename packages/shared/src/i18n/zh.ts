@@ -1074,7 +1074,7 @@ export const zh = {
   'approval.publish.twoCommits': '打包文件和条目文件分两次提交，一次推送',
   'approval.publish.reading': '读取中…',
   'approval.publish.changelog': '{version} 的更新日志',
-  'approval.publish.changelogPending': '这一版（{version}）会写入更新日志，随包一起发布。',
+  'approval.publish.changelogPending': '当前版本（{version}）会写入更新日志，随包一起发布。',
   'approval.publish.changelogMissing': '这个版本（{version}）还没有更新日志，发布会被阻止。',
   'approval.publish.targetAuto': '按配置默认',
   'approval.publish.targetTeam': '团队源',

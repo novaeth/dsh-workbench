@@ -305,7 +305,7 @@ async function wireModule(deps: Omit<BundleInstallDeps, 'spec' | 'options'>, pkg
   const listed = (): boolean => profileBundlesOf(dir).includes(pkg);
   if (listed() === wanted) return;
   const setEnabled = deps.manager.setEnabled?.bind(deps.manager);
-  const shape = wanted ? '这一版声明了 dsh.bundle' : '这一版未声明 dsh.bundle';
+  const shape = wanted ? '这个包声明了 dsh.bundle' : '这个包未声明 dsh.bundle';
   const move = wanted ? '加入 dsh.profile.bundles' : '从 dsh.profile.bundles 移除';
   if (setEnabled === undefined) {
     throw new Error(`${shape}，但这份 dsh 无法把它${move}`);

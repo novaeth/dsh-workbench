@@ -21,6 +21,7 @@ function pairsOf(text) {
 const COLLOQUIAL = pairsOf(`
 这一下=本次操作
 这一块=这里
+这一版=当前版本
 这一趟=本次
 这一跳=这一步
 这一轮=本次

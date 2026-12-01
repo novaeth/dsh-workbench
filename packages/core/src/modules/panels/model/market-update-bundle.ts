@@ -172,7 +172,7 @@ export async function updateModuleBundle(
       force: true,
     });
     if (declared !== undefined && supply.declarationRefusalOf(pkg, declared).length > 0) {
-      throw new Error('源上的新版和当前这一版工作台不匹配 —— 先升级工作台，再更新这个模块。');
+      throw new Error('源上的新版和当前工作台的版本不匹配 —— 先升级工作台，再更新这个模块。');
     }
   }
   const spec = latest === undefined ? pkg : `${pkg}@${latest}`;
