@@ -1160,5 +1160,11 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'longTask.duration.days': '{d}d',
   'longTask.duration.daysHours': '{d}d {h}h',
   'longTask.time.ended': '{d} ago',
+  'longTask.tree.overview': 'Overview',
+  'longTask.tree.events': 'Process',
+  'longTask.tree.stopped': 'Stopped here',
+  'longTask.tree.skipped': 'Skipped',
+  'longTask.tree.expand': 'Show {count} more stages',
+  'longTask.tree.collapse': 'Collapse',
   ...enNeedText,
 };
