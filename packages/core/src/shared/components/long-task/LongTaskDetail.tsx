@@ -179,6 +179,7 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
       snapshot: row.snapshot,
       t,
       onRecheck: (stageId) => actions.recheck(row, stageId),
+      onOpenUrl: (url) => actions.open(url),
       onAnswer: (stageId, values) => actions.answer(row, stageId, values),
       answering: actions.answering === row.id,
       rechecking: actions.rechecking === row.id,

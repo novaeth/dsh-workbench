@@ -51,9 +51,13 @@ describe('长任务详情头部：返回带箭头、停止是红描边', () => {
     expect(CSS).toContain('.titleRow {');
   });
 
-  it('★★ 「去处理」跳到等待阶段时要让开吸顶头：头和根都打上标记，滚动时按头高留边', () => {
+  it('★ 详情根与吸顶头都打上标记，树按它定位', () => {
     expect(DETAIL).toContain("'data-long-task-head': ''");
     expect(DETAIL).toContain("'data-long-task-detail': ''");
+  });
+
+  it('★ 「打开登录页」交给动作层开窗：树只交地址', () => {
+    expect(DETAIL).toContain('onOpenUrl: (url) => actions.open(url)');
   });
 
   it('★ 运行中前面挂一枚转圈（只在 running 时），转圈走共享的 Spinner，不自画动画', () => {
