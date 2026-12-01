@@ -643,6 +643,7 @@ export function createAdapterSet(ctx): AdapterSet {
   靠市场写入的那一行装载。**新模块不要再声明 `dsh.bundle`**：装载方式以「在不在
   `dsh.profile.bundles` 里」为准，两种声明同时出现在一个包里只会让插件页多一行。
 - `apiVersion` 管形状；不认就不装、不挂。v3 把卡片标题挪成顶层的 `title`（`{ zh, en }` 字面量，`card` 只剩 `order`），v2 声明会被拒收并给迁移提示；v2 起 `env` 换成 `needs`。
+- `apiVersion` 与 core peer 是两把尺子：前者管清单形状，后者管服务面。dsh 自己的兼容预检只认 `engines.dsh` 与 `@deepseek-ai/dsh*`，**不认 `@dsh-workbench/core`**；core peer 由工作台自己判：发现页按运行版本判兼容，已装行与源上最新版不满足时标「要求工作台 X，当前 Y」，更新前直接拒，加载时只记 warn、不拒挂。
 - `needs` 只有四种 `kind`：`bin`（机器上的命令）/ `extension`（运行时插件）/ `lib`（共用 npm 依赖）/ `env`（环境变量）。
   未知 `kind` / `source.kind` 判红；need 内未知字段降为警告，`x-` 前缀忽略；`purpose` 必填。
 - `lib` 自己会起运行时的命令（发布编排库自己 `execFile('opencli')` 就是这种）就写 `runs: ["opencli"]`：
@@ -650,7 +651,7 @@ export function createAdapterSet(ctx): AdapterSet {
   与面板同一份 opencli。库版本旧、没有这个接缝时退回它自己按 PATH 找，只记一条 warn。
 - `sources` 按顺序试（本地 → 私有 → 公共），没写就只探不代装。
 - 这些依赖怎么被判、怎么修，见 §5.10。
-- `peerDependencies['@dsh-workbench/core']` 管服务面。
+- `peerDependencies['@dsh-workbench/core']` 管服务面；判它的四处是发现页、已装行、更新前检查与加载日志（细节见上一条）。
 - `host.writes` 声明模块会写哪一档：`unit`（运行时根下自己的数据目录，常开）或 `workspace`（当前会话工作区）；
   没声明就不给执行缝门面。模块起命令走 `deps.seam`，不直接拿 dsh 的 shell 服务（模块判据会拦）。
   工作台自己的执行缝：`run` 走 dsh 的 `ctx.shell` + `ctx.sandboxPolicy`，不另写 shell；`spawn` / `open` / 宿主后台命令走工作台自己的 process host（detached、双向管道、完整 env）。宿主侧不 require dsh 包，dsh 类型只经 `@dsh-workbench/shared` 的别名层；bash / pwsh 由组合层按 `process.platform` 选，执行缝不翻译方言。
@@ -853,6 +854,12 @@ WorkspaceStore ──► POST /workbench/api/prefs
 
 host.inject 缺硬依赖
       └── 单元跳过，其它单元照常
+
+已装模块 core peer 不满足
+      └── 照常挂载，市场行标「要求工作台 X，当前 Y」；加载日志一条 warn
+
+源上新版 core peer 不满足
+      └── 更新前拒，不卸载、不替换
 
 host.optional 缺
       └── 单元挂载，相关能力降级

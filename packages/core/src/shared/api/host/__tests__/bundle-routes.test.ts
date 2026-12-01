@@ -32,6 +32,7 @@ function fakeShell(
   versions: Readonly<Record<string, string>>,
   declarations: Readonly<Record<string, string>> = {},
   lists: Readonly<Record<string, readonly string[]>> = {},
+  manifests: Readonly<Record<string, string>> = {},
 ): { seam: unknown; commands: string[] } {
   const commands: string[] = [];
   const shell = {
@@ -41,16 +42,23 @@ function fakeShell(
     },
     execute: async (spec: { readonly command?: string }) => {
       const command = String(spec?.command ?? '');
-      const name = (/npm view (\S+)/.exec(command)?.[1] ?? '').replace(/^'|'$/g, '');
+      const ref = (/npm view (\S+)/.exec(command)?.[1] ?? '').replace(/^'|'$/g, '');
+      const secondAt = ref.indexOf('@', 1);
+      const name = ref.startsWith('@')
+        ? secondAt === -1
+          ? ref
+          : ref.slice(0, secondAt)
+        : (ref.split('@')[0] ?? ref);
       const declared = /\sdsh(?:\s|$)/.test(command) ? declarations[name] : undefined;
       const listed =
         command.includes('versions --json') && lists[name] !== undefined
           ? JSON.stringify(lists[name])
           : undefined;
+      const manifest = command.includes('peerDependencies') ? manifests[name] : undefined;
       const tarball = command.includes('dist.tarball')
         ? `https://registry.example/${String(name).replace('/', '-')}.tgz\n`
         : undefined;
-      const text = tarball ?? declared ?? listed ?? versions[name] ?? '';
+      const text = tarball ?? declared ?? manifest ?? listed ?? versions[name] ?? '';
       return {
         result: async () => ({
           exitCode: text === '' ? 1 : 0,
@@ -421,6 +429,7 @@ describe('已装模块的最新版（打开市场页问一次 registry）', () =
     version: string,
     scope = '@a',
     title?: { readonly zh: string; readonly en: string },
+    peer?: string,
   ): { dir: string; cleanup: () => void } {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-versions-'));
     fs.writeFileSync(
@@ -449,6 +458,9 @@ describe('已装模块的最新版（打开市场页问一次 registry）', () =
             },
           },
           ...(pkg === `${scope}/mod` ? { publishConfig: { registry: 'https://declared.example/' } } : {}),
+          ...(pkg === `${scope}/mod` && peer !== undefined
+            ? { peerDependencies: { '@dsh-workbench/core': peer } }
+            : {}),
         }),
         'utf8',
       );
@@ -797,6 +809,82 @@ describe('已装模块的最新版（打开市场页问一次 registry）', () =
     const mod = result.modules.find((module) => module.unit === 'mod');
     expect(mod).toMatchObject({ latest: '0.2.0' });
     expect(mod).not.toHaveProperty('latestBlocked');
+    cleanup();
+  });
+
+  it('★ 新版要求更高工作台（core peer）→ latestBlocked 带要求与当前版本', async () => {
+    const { dir, cleanup } = profileWith('0.1.2');
+    const { seam } = fakeShell(
+      { '@a/mod': '0.2.0' },
+      { '@a/mod': declarationOf('mod', 3) },
+      {},
+      { '@a/mod': JSON.stringify({ peerDependencies: { '@dsh-workbench/core': '^1.9.0' } }) },
+    );
+
+    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam as never, '1.5.6')(
+      new URLSearchParams(),
+    )) as { modules: { unit: string; latestBlocked?: unknown }[] };
+
+    expect(result.modules[0]).toMatchObject({
+      unit: 'mod',
+      latest: '0.2.0',
+      latestBlocked: {
+        kind: 'needs-workbench',
+        requirements: { '@dsh-workbench/core': '^1.9.0' },
+        runtimeVersion: '1.5.6',
+      },
+    });
+    cleanup();
+  });
+
+  it('★ 新版要求的工作台当前满足 → 不标 latestBlocked', async () => {
+    const { dir, cleanup } = profileWith('0.1.2');
+    const { seam } = fakeShell(
+      { '@a/mod': '0.2.0' },
+      { '@a/mod': declarationOf('mod', 3) },
+      {},
+      { '@a/mod': JSON.stringify({ peerDependencies: { '@dsh-workbench/core': '^1.0.0' } }) },
+    );
+
+    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam as never, '1.5.6')(
+      new URLSearchParams(),
+    )) as { modules: { unit: string; latest?: string; latestBlocked?: unknown }[] };
+
+    const mod = result.modules.find((module) => module.unit === 'mod');
+    expect(mod?.latest).toBe('0.2.0');
+    expect(mod).not.toHaveProperty('latestBlocked');
+    cleanup();
+  });
+
+  it('★ 已装版自己要求更高工作台 → installedBlocked，已装版本不动', async () => {
+    const { dir, cleanup } = profileWith('0.1.2', '@a', undefined, '^1.9.0');
+    const { seam } = fakeShell({ '@a/mod': '0.1.2' });
+
+    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam as never, '1.5.6')(
+      new URLSearchParams(),
+    )) as { modules: { unit: string; installed: string; installedBlocked?: unknown }[] };
+
+    expect(result.modules[0]).toMatchObject({
+      unit: 'mod',
+      installed: '0.1.2',
+      installedBlocked: {
+        kind: 'needs-workbench',
+        requirements: { '@dsh-workbench/core': '^1.9.0' },
+        runtimeVersion: '1.5.6',
+      },
+    });
+    cleanup();
+  });
+
+  it('★ 已装版 peer 范围读不懂 → 不标 installedBlocked（不假报不兼容）', async () => {
+    const { dir, cleanup } = profileWith('0.1.2', '@a', undefined, 'nonsense');
+    const { seam } = fakeShell({ '@a/mod': '0.1.2' });
+
+    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam as never, '1.5.6')(
+      new URLSearchParams(),
+    )) as { modules: { unit: string; installedBlocked?: unknown }[] };
+
+    expect(result.modules.find((module) => module.unit === 'mod')).not.toHaveProperty('installedBlocked');
     cleanup();
   });
 

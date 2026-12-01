@@ -111,6 +111,7 @@ export interface ModuleUpdate {
   readonly declared?: string;
   readonly local?: boolean;
   readonly blocked?: MarketBlockedSource;
+  readonly installedBlocked?: MarketBlockedSource;
   readonly market?: MarketInstalledModule;
   readonly versions?: BundleVersionList;
   readonly pkg?: string;

@@ -17,6 +17,7 @@ export interface InstalledWorkbenchModule {
   readonly title?: UnitTitle | undefined;
   readonly latest?: string | undefined;
   readonly latestBlocked?: ModuleUpdateBlock | undefined;
+  readonly installedBlocked?: ModuleUpdateBlock | undefined;
   readonly latestUnavailable?: LatestUnavailable | undefined;
   readonly local?: boolean | undefined;
   readonly refused?: readonly string[] | undefined;
@@ -161,6 +162,9 @@ export function installedRows(
             ...(module.installed === undefined ? {} : { installed: module.installed }),
             ...(latest === undefined ? {} : { latest }),
             ...(marketBlockedOf(blocked) === undefined ? {} : { blocked: marketBlockedOf(blocked) }),
+            ...(module.installedBlocked === undefined
+              ? {}
+              : { installedBlocked: marketBlockedOf(module.installedBlocked) }),
             ...(refused.length === 0 ? {} : { refused: true }),
             ...(capabilities?.[module.unit] === undefined ? {} : { capability: capabilities[module.unit] }),
             ...(capabilities?.[module.unit]?.released === true ? { released: true } : {}),

@@ -259,6 +259,7 @@ export function marketUpdatesOf(
       ...(local || module.latest === undefined || module.latestBlocked === undefined
         ? {}
         : { blocked: module.latestBlocked }),
+      ...(module.installedBlocked === undefined ? {} : { installedBlocked: module.installedBlocked }),
       ...(local ? { local: true } : {}),
       ...(module.declared === undefined ? {} : { declared: module.declared }),
       ...(local || module.market === undefined ? {} : { market: module.market }),
@@ -338,6 +339,9 @@ export function marketRows(
       ...(entry?.installed === undefined ? {} : { installed: entry.installed }),
       ...(entry?.latest === undefined ? {} : { latest: entry.latest }),
       ...(marketBlockedOf(entry?.blocked) === undefined ? {} : { blocked: marketBlockedOf(entry?.blocked) }),
+      ...(entry?.installedBlocked === undefined
+        ? {}
+        : { installedBlocked: marketBlockedOf(entry.installedBlocked) }),
       ...(entry?.spec === undefined ? {} : { spec: entry.spec }),
       ...(entry?.pkg === undefined ? {} : { pkg: entry.pkg }),
     });

@@ -3,9 +3,13 @@ import type { DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import {
   builtinCommandsOf,
   builtinMissingOf,
+  corePeerBlockOf,
+  corePeerOfManifest,
+  corePeerVerdictOf,
   declarationProblemsOf,
   declaresPackage,
   dshVersionIn,
+  moduleCorePeerOf,
   readDeclaration,
   isValidVersion,
   param,
@@ -267,12 +271,28 @@ export function moduleVersionsHandler(
           latest === undefined || latest === module.version || seam === undefined || registry === undefined
             ? undefined
             : await supply.registryDeclarationOf({ seam, name: module.pkg, registry, force });
+        const latestManifest =
+          latest === undefined || latest === module.version || seam === undefined || registry === undefined
+            ? undefined
+            : await supply.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
         const peerBlocked =
           latestRaw === undefined
             ? undefined
             : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
+        const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
         const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
-        const latestBlocked = peerBlocked ?? dshBlockOf(incompatible);
+        const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
+        const installedPeer = moduleCorePeerOf(dir, module.pkg);
+        const installedBlocked =
+          corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
+          installedPeer !== undefined &&
+          running !== undefined
+            ? {
+                kind: 'needs-workbench' as const,
+                requirements: { '@dsh-workbench/core': installedPeer },
+                runtimeVersion: running,
+              }
+            : undefined;
         if (refused === undefined) {
           refusalLog.delete(module.pkg);
         } else {
@@ -288,7 +308,12 @@ export function moduleVersionsHandler(
           installed: module.version,
           ...(title === undefined ? {} : { title }),
           ...(latest === undefined ? {} : { latest }),
-          ...(latestBlocked === undefined ? {} : { latestBlocked }),
+          ...(latestBlocked === undefined && installedBlocked === undefined
+            ? {}
+            : {
+                ...(latestBlocked === undefined ? {} : { latestBlocked }),
+                ...(installedBlocked === undefined ? {} : { installedBlocked }),
+              }),
           ...(local
             ? { local: true, latestUnavailable: 'local' as const }
             : latest !== undefined

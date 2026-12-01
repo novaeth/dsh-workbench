@@ -1,6 +1,16 @@
 import { join } from 'node:path';
 import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host';
-import { PLUGIN_ID, hasModuleRow, profileBundlesOf, quoteShellArg, requireSupply, storeMismatchIn } from '@dsh-workbench/shared/host';
+import {
+  PLUGIN_ID,
+  corePeerOfManifest,
+  corePeerVerdictOf,
+  hasModuleRow,
+  profileBundlesOf,
+  quoteShellArg,
+  requireSupply,
+  runningVersionOf,
+  storeMismatchIn,
+} from '@dsh-workbench/shared/host';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import { approveBuildsOrProblem } from './market-pending-builds';
@@ -28,6 +38,7 @@ export interface BundleUpdateDeps {
   readonly buildPolicyDirs?: readonly string[] | undefined;
   readonly swapWaitMs?: number | undefined;
   readonly swapPollMs?: number | undefined;
+  readonly runningVersion?: string | undefined;
 }
 
 const SHIPPED_APPLICATIONS: ReadonlySet<string> = new Set(['applied', 'restart-required', 'overridden']);
@@ -139,7 +150,21 @@ export async function updateModuleBundle(
           prereleaseChannels: deps.prereleaseChannels?.() ?? [],
         });
   if (latest !== undefined && supply.isNewerVersion(before, latest)) return null;
+  const running = deps.runningVersion ?? runningVersionOf(import.meta.url);
   if (latest !== undefined && deps.seam !== undefined && registry !== undefined) {
+    const manifest = await supply.versionManifestOf({
+      seam: deps.seam,
+      name: pkg,
+      version: latest,
+      registry,
+      force: true,
+    });
+    const peer = corePeerOfManifest(manifest);
+    if (peer !== undefined && corePeerVerdictOf(peer, running) === 'unsatisfied') {
+      throw new Error(
+        `源上的新版要求工作台 ${peer}，当前 ${running ?? '未知'} —— 先升级工作台，再更新这个模块。`,
+      );
+    }
     const declared = await supply.registryDeclarationOf({
       seam: deps.seam,
       name: pkg,

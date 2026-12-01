@@ -42,6 +42,34 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
 
+  it('★ 已装版要求更高工作台：仍是已安装，副注写清要求与当前，不给新按钮', () => {
+    const rows = installedRows(
+      [
+        {
+          unit: 'hello',
+          pkg: '@dsh-workbench/module-hello',
+          installed: '0.1.2',
+          installedBlocked: {
+            kind: 'needs-workbench',
+            requirements: { '@dsh-workbench/core': '^1.6.0' },
+            runtimeVersion: '1.5.6',
+          },
+        },
+      ],
+      [unit('hello')],
+      new Set(),
+    );
+
+    expect(rows[0]).toMatchObject({
+      id: 'hello',
+      state: 'installed',
+      level: 'attention',
+      noticeKey: 'panels.market.notice.needsWorkbenchVersion',
+      noticeParams: { version: '1.6.0', runtime: '1.5.6' },
+    });
+    expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
+  });
+
   it('★ 装上了却被拒的，要在这一行上说出来（不然"用不了"只在日志里）', () => {
     const rows = installedRows(
       [

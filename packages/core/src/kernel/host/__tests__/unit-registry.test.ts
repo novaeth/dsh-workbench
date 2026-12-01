@@ -210,6 +210,52 @@ describe('createUnitRegistry', () => {
   });
 });
 
+describe('createUnitRegistry · 已装模块的 core peer', () => {
+  function registryWithPeer(peer: string, warnings: string[]) {
+    return createUnitRegistry({
+      declarationOf: (unit) => ({
+        pkg: `@t/module-${unit}`,
+        declaration: declaration(unit),
+        corePeer: peer,
+      }),
+      workbenchVersion: '1.5.6',
+      logger: { warn: (message) => warnings.push(message) },
+    });
+  }
+
+  it('★ 不满足时只 warn，照常挂载（不拒挂、不写拒因）', () => {
+    const warnings: string[] = [];
+    const registry = registryWithPeer('>=9.0.0', warnings);
+
+    registry.register(face('issues'));
+
+    expect(registry.all().map((item) => item.unit)).toEqual(['issues']);
+    expect(registry.refusals()).toEqual([]);
+    expect(warnings.join('\n')).toContain('>=9.0.0');
+    expect(warnings.join('\n')).toContain('1.5.6');
+  });
+
+  it('满足时不说话', () => {
+    const warnings: string[] = [];
+    const registry = registryWithPeer('^1.0.0', warnings);
+
+    registry.register(face('issues'));
+
+    expect(registry.all()).toHaveLength(1);
+    expect(warnings).toEqual([]);
+  });
+
+  it('范围读不懂也只 warn，不拦住模块', () => {
+    const warnings: string[] = [];
+    const registry = registryWithPeer('nonsense', warnings);
+
+    registry.register(face('issues'));
+
+    expect(registry.all()).toHaveLength(1);
+    expect(warnings.join('\n')).toContain('peer 范围读不懂');
+  });
+});
+
 describe('createUnitRegistry · 起得来没（装配失败的现场）', () => {
   it('失败与恢复都记在注册表上，按 unit 取（不靠日志）', () => {
     const registry = registryOf();

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { DshHostContext } from '../../api/dsh.js';
 import { asRecord } from '../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../contract/unit-declaration.js';
+import { corePeerOfManifest } from '../runtime/core-peer.js';
 import { packageSourceOf } from './installed-sources.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
 import { npmrcEntries } from './npmrc.js';
@@ -14,6 +15,7 @@ export interface UnitDeclarationSource {
   readonly pkg: string;
   readonly declaration: unknown;
   readonly description?: string;
+  readonly corePeer?: string;
 }
 
 function asText(value: unknown): string {
@@ -109,10 +111,12 @@ export function createDeclarationLookup(
     }
     if (pkg === undefined) return undefined;
     const description = moduleDescriptionOf(profileDir, pkg);
+    const corePeer = moduleCorePeerOf(profileDir, pkg);
     return {
       pkg,
       declaration: moduleDeclarationOf(profileDir, pkg),
       ...(description === undefined ? {} : { description }),
+      ...(corePeer === undefined ? {} : { corePeer }),
     };
   };
 }
@@ -164,25 +168,29 @@ function registryOf(
   return locked === undefined ? registryFromNpmrc(profileDir, pkg) : locked;
 }
 
-export function moduleDeclarationOf(profileDir: string | null, pkg: string): unknown {
+function installedManifestOf(
+  profileDir: string | null,
+  pkg: string,
+): Readonly<Record<string, unknown>> | undefined {
   if (profileDir === null || !isPackageName(pkg)) return undefined;
   try {
-    const text = fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8');
-    return asRecord(asRecord(asRecord(JSON.parse(text))?.dsh)?.workbench);
+    return asRecord(JSON.parse(fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8')));
   } catch {
     return undefined;
   }
 }
 
+export function moduleDeclarationOf(profileDir: string | null, pkg: string): unknown {
+  return asRecord(asRecord(installedManifestOf(profileDir, pkg)?.['dsh'])?.['workbench']);
+}
+
+export function moduleCorePeerOf(profileDir: string | null, pkg: string): string | undefined {
+  return corePeerOfManifest(installedManifestOf(profileDir, pkg));
+}
+
 export function moduleDescriptionOf(profileDir: string | null, pkg: string): string | undefined {
-  if (profileDir === null || !isPackageName(pkg)) return undefined;
-  try {
-    const text = fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8');
-    const description = asText(asRecord(JSON.parse(text))?.description).trim();
-    return description === '' ? undefined : description;
-  } catch {
-    return undefined;
-  }
+  const description = asText(installedManifestOf(profileDir, pkg)?.['description']).trim();
+  return description === '' ? undefined : description;
 }
 
 export interface DeclarationGap {

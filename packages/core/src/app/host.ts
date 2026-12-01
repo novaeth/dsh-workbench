@@ -145,6 +145,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   routes[SIDEBAR_EDITION_ROUTE] = sidebarEditionHandler({ profileDir });
   const units = createUnitRegistry({
     declarationOf: adapters.plugins.declarationLookup(profileDir),
+    workbenchVersion: runningVersionOf(import.meta.url),
     logger: ctx.logger,
   });
   ctx.provide(UNITS_SERVICE, units);

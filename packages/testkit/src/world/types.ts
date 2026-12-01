@@ -36,6 +36,7 @@ export interface InstalledModule {
   readonly spec?: string | undefined;
   readonly latestUnavailable?: 'local' | 'no-registry' | 'not-registry' | 'probe-failed' | undefined;
   readonly latestBlocked?: unknown;
+  readonly installedBlocked?: unknown;
   readonly declared?: string | undefined;
 }
 

@@ -176,6 +176,9 @@ export function moduleVersionsOf(world: World): ModuleVersionsPayload {
     ...(module.latestUnavailable === undefined ? {} : { latestUnavailable: module.latestUnavailable }),
     ...(module.declared === undefined ? {} : { declared: module.declared }),
     ...(module.latestBlocked === undefined ? {} : { latestBlocked: module.latestBlocked as ModuleVersion['latestBlocked'] }),
+    ...(module.installedBlocked === undefined
+      ? {}
+      : { installedBlocked: module.installedBlocked as ModuleVersion['installedBlocked'] }),
     ...(module.refused === undefined ? {} : { refused: module.refused }),
   }));
   const workbench: WorkbenchVersion = {

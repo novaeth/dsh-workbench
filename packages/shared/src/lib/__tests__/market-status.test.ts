@@ -60,6 +60,33 @@ describe('被挡的副注带版本', () => {
   });
 });
 
+describe('已装版自己的 core peer 不满足', () => {
+  const installedBlocked = marketBlockedOf({
+    kind: 'needs-workbench',
+    requirements: { '@dsh-workbench/core': '^1.6.0' },
+    runtimeVersion: '1.5.6',
+  });
+
+  it('★ 仍是已安装（不拿走能用的模块），黄档 + 带版本副注，不给按钮', () => {
+    const decision = marketStatus(facts({ installedBlocked }));
+
+    expect(decision).toMatchObject({ level: 'attention', status: 'installed', fix: { action: 'none' } });
+    expect(decision.notices).toEqual(['version-needs-workbench-version']);
+    expect(decision.noticeParams).toEqual({ version: '1.6.0', runtime: '1.5.6' });
+  });
+
+  it('有新版时仍先给「有新版本」：更新是更该先做的事', () => {
+    const decision = marketStatus(facts({ latest: '0.2.0', installedBlocked }));
+
+    expect(decision).toMatchObject({ level: 'attention', status: 'update-available', fix: { action: 'update' } });
+  });
+
+  it('侧栏徽标说「需更新工作台」，不说「有新版本」——这行没有新版本', () => {
+    const decision = marketStatus(facts({ installedBlocked }));
+    expect(marketBadge([decision])).toMatchObject({ tone: 'warning', badge: 'workbench-update' });
+  });
+});
+
 describe('模块结论：一份事实只算一次', () => {
   it('能用', () => {
     expect(marketStatus(facts())).toEqual({

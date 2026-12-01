@@ -6,14 +6,15 @@ import type {
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketSourceInitializer } from '@/shared/api/host/market-source-init';
-import type { BundleChange, ModuleVersion } from '@/kernel/contract/bundle-install';
-import { depOnlyOutdated, hostSurface, seamOf } from '@dsh-workbench/shared/host';
+import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@/kernel/contract/bundle-install';
+import { depOnlyOutdated, hostSurface, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
 import { moduleVersionsHandler } from '@/shared/api/host/bundle-routes';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { BundleSupply, MarketEntry, MarketService } from './market';
 import type { SharedDependency } from './market-dependency';
 import { pluginKeptText, type PluginUninstallOutcome } from './plugin-actions';
 import { pluginTermOf } from '@/shared/api/host/plugin-term';
+import { installedBlockedText } from './market-blocked-text';
 import { marketCategoriesTool } from './market-categories-tool';
 import { marketSourcesTool } from './market-sources-tool';
 import { textOutput } from './tool-output';
@@ -35,11 +36,16 @@ interface ListedModule extends MarketEntry {
   readonly installed?: string;
   readonly latest?: string;
   readonly refused?: readonly string[];
+  readonly installedBlocked?: ModuleUpdateBlock;
 }
 
 async function readModuleVersions(ctx: DshHostContext): Promise<readonly ModuleVersion[]> {
   try {
-    const payload = (await moduleVersionsHandler(ctx, seamOf(ctx))(new URLSearchParams())) as {
+    const payload = (await moduleVersionsHandler(
+      ctx,
+      seamOf(ctx),
+      runningVersionOf(import.meta.url),
+    )(new URLSearchParams())) as {
       readonly modules?: readonly ModuleVersion[];
     };
     return payload.modules ?? [];
@@ -111,7 +117,7 @@ function render(entries: readonly ListedModule[], shared: readonly SharedDepende
       : entries
           .map(
             (entry) =>
-              `${entry.unit} · ${stateOf(entry)}${listedVersionOf(entry)}` +
+              `${entry.unit} · ${stateOf(entry)}${listedVersionOf(entry)}${installedBlockedText(entry.installedBlocked)}` +
               (entry.refused === undefined || entry.refused.length === 0
                 ? ''
                 : ` · 拒因：${entry.refused.join('；')}`) +
@@ -277,6 +283,7 @@ export function registerMarketTools(
           ...(version.installed === undefined ? {} : { installed: version.installed }),
           ...(version.latest === undefined ? {} : { latest: version.latest }),
           ...(version.refused === undefined ? {} : { refused: version.refused }),
+          ...(version.installedBlocked === undefined ? {} : { installedBlocked: version.installedBlocked }),
         };
       });
       return { modules: listed, shared, text: render(listed, shared) };

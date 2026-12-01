@@ -146,6 +146,7 @@ export interface MarketFacts {
   readonly installed?: string;
   readonly latest?: string;
   readonly blocked?: MarketBlocked;
+  readonly installedBlocked?: MarketBlocked;
   readonly spec?: string;
   readonly pkg?: string;
   readonly workbench?: MarketWorkbenchFacts;
@@ -281,6 +282,9 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
     if (blocked !== undefined) return blockedDecision(blocked, of('attention', 'update-available', NONE));
     return of('attention', 'update-available', { action: 'update' });
   }
+  if (facts.installedBlocked !== undefined) {
+    return blockedDecision(facts.installedBlocked, of('attention', 'installed', NONE));
+  }
   if (capability.status === 'outdated') {
     return of('attention', 'deps-newer', depFixOf(capability));
   }
@@ -380,13 +384,19 @@ export function marketBadge(
       case 'drift':
         return false;
       case 'workbench-update':
-        return extra.workbenchDiskOlder === true;
+        return (
+          extra.workbenchDiskOlder === true ||
+          decisions.some(
+            (item) => item.status === 'installed' && item.notices.includes('version-needs-workbench-version'),
+          )
+        );
       case 'updates':
         return decisions.some(
           (item) =>
             item.status === 'update-available' ||
             item.status === 'deps-newer' ||
             item.notices.includes('version-needs-workbench') ||
+            item.notices.includes('version-needs-workbench-version') ||
             item.notices.includes('version-needs-host') ||
             item.notices.includes('version-unverified'),
         );
