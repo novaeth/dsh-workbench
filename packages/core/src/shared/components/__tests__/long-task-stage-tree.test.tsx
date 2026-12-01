@@ -486,6 +486,16 @@ describe('阶段树：卡住的阶段', () => {
     expect(source).toContain("{ block: 'start' }");
   });
 
+  it('★ 事件文字再长也不把时间挤到下一行：正文吃剩余宽度（flex: 1 1 0），时间 flex: none', () => {
+    const css = readFileSync(
+      new URL('../long-task/LongTaskStageTree.module.css', import.meta.url),
+      'utf8',
+    );
+    expect(css).toMatch(/\.eventText \{[^}]*flex: 1 1 0/);
+    expect(css).toMatch(/\.eventAt \{[^}]*flex: none/);
+    expect(css).toMatch(/\.eventText \{[^}]*overflow-wrap: anywhere/);
+  });
+
   it('★★ 失败原因不跟事件重复：一模一样的 warning 事件不画，带「第 N 次失败」前缀的留下', () => {
     const view = mount({
       snapshot: baseSnapshot({
