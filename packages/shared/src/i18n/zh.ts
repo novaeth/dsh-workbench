@@ -1111,7 +1111,6 @@ export const zh = {
   'longTask.list.title': '工作台任务',
   'longTask.detail.title': '长任务详情',
   'longTask.detail.back': '返回',
-  'longTask.detail.intervention': '需要你处理',
   'longTask.need.bare': '任务无法继续，请终止',
   'longTask.detail.session': '来自会话「{name}」',
   'longTask.detail.links': '相关链接',
