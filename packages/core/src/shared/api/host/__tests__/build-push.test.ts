@@ -82,6 +82,8 @@ describe('watchBuildPush（构建完就推，不轮询）', () => {
       }),
     );
 
+    await armed();
+
     writeFileSync(join(dir, 'bad.json'), '{ 这不是 JSON', 'utf8');
     writeFileSync(join(dir, 'empty.json'), JSON.stringify({ unit: '' }), 'utf8');
 
