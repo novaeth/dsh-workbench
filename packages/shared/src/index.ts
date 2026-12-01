@@ -57,6 +57,8 @@ export * from './contract/git.js';
 export * from './contract/guards.js';
 export * from './contract/lib.js';
 export * from './contract/long-task.js';
+export * from './contract/long-task-tree.js';
+export * from './contract/presentation.js';
 export * from './contract/module-context.js';
 export * from './contract/needs.js';
 export * from './contract/plugin-source.js';
