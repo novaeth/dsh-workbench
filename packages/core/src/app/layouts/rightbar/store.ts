@@ -6,10 +6,16 @@ export type { PanelStep } from '@dsh-workbench/shared';
 
 export type RightbarColumn = 'workbench' | 'dsh';
 
+export interface LongTaskDetailRef {
+  readonly unit: string;
+  readonly id: string;
+}
+
 export interface RightbarState {
   readonly expanded: boolean;
   readonly column: RightbarColumn;
   readonly trail: readonly PanelStep[];
+  readonly detail: LongTaskDetailRef | null;
 }
 
 export interface RightbarStore {
@@ -21,6 +27,8 @@ export interface RightbarStore {
   open(step: PanelStep): void;
   goTo(index: number): void;
   back(): void;
+  openDetail(unit: string, id: string): void;
+  closeDetail(): void;
 }
 
 export interface RightbarPersistence {
@@ -69,6 +77,7 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     expanded: persistence.readFlag(STORAGE_KEY_RIGHTBAR, RIGHTBAR_DEFAULT_EXPANDED),
     column: readColumn(persistence),
     trail: [BOARD_STEP],
+    detail: null,
   };
 
   const listeners = new Set<() => void>();
@@ -77,7 +86,8 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     if (
       next.expanded === state.expanded &&
       next.column === state.column &&
-      next.trail === state.trail
+      next.trail === state.trail &&
+      sameDetail(next.detail, state.detail)
     ) {
       return;
     }
@@ -90,6 +100,7 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
       expanded: state.expanded,
       column: state.column,
       trail: trail.length === 0 ? [BOARD_STEP] : trail,
+      detail: null,
     });
   }
 
@@ -104,7 +115,7 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     setExpanded(expanded) {
       if (expanded === state.expanded) return;
       persistence.writeFlag(STORAGE_KEY_RIGHTBAR, expanded);
-      commit({ expanded, column: state.column, trail: state.trail });
+      commit({ expanded, column: state.column, trail: state.trail, detail: state.detail });
     },
 
     toggleExpanded() {
@@ -114,12 +125,17 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
     setColumn(column) {
       if (column === state.column) return;
       persistence.writeText(STORAGE_KEY_RIGHTBAR_COLUMN, column);
-      commit({ expanded: state.expanded, column, trail: state.trail });
+      commit({ expanded: state.expanded, column, trail: state.trail, detail: state.detail });
     },
 
     open(step) {
       const top = state.trail[state.trail.length - 1];
-      if (top !== undefined && sameStep(top, step)) return;
+      if (top !== undefined && sameStep(top, step)) {
+        if (state.detail !== null) {
+          commit({ expanded: state.expanded, column: state.column, trail: state.trail, detail: null });
+        }
+        return;
+      }
       setTrail([...state.trail, step]);
     },
 
@@ -132,9 +148,22 @@ export function createRightbarStore(persistence: RightbarPersistence = browserPe
       if (state.trail.length <= 1) return;
       setTrail(state.trail.slice(0, -1));
     },
+
+    openDetail(unit, id) {
+      commit({ expanded: state.expanded, column: state.column, trail: state.trail, detail: { unit, id } });
+    },
+
+    closeDetail() {
+      if (state.detail === null) return;
+      commit({ expanded: state.expanded, column: state.column, trail: state.trail, detail: null });
+    },
   };
 }
 
 function sameStep(a: PanelStep, b: PanelStep): boolean {
   return a.kind === b.kind;
+}
+
+function sameDetail(a: LongTaskDetailRef | null, b: LongTaskDetailRef | null): boolean {
+  return a === b || (a !== null && b !== null && a.unit === b.unit && a.id === b.id);
 }

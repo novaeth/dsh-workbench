@@ -25,6 +25,20 @@ export interface LongTaskLink {
 
 export const LONG_TASK_LINK_MAX = 3;
 
+/**
+ * 这一趟制造出来的一件东西：`text` 是名字，`href` 是去哪取（只认 http(s)），
+ * `sha` 是摘要（只给复制，不进流水线），`meta` 是一句补充（大小 / 平台 / 完成时间）。
+ * 与「相关链接」分开：产出是结果，链接是入口。
+ */
+export interface LongTaskArtifact {
+  readonly text: string;
+  readonly href?: string | undefined;
+  readonly sha?: string | undefined;
+  readonly meta?: string | undefined;
+}
+
+export const LONG_TASK_ARTIFACT_MAX = 3;
+
 export const LONG_TASK_HISTORY_MAX = 20;
 
 export const LONG_TASK_HEADLINE_MAX = 80;
@@ -55,11 +69,6 @@ export function longTaskProgressIsValid(progress: LongTaskProgress): boolean {
   return Number.isFinite(done) && Number.isFinite(total) && total > 0 && done >= 0 && done <= total;
 }
 
-/**
- * 把进度折成 0..100 的百分比，供那根条用。
- * @param progress 进度；没给就当没有进度。
- * @returns 百分比；没给或不合法回 `null`。
- */
 /**
  * 计划里的一步：`id` 与步骤事件里的 `stepId` 对齐，`title` 只是给展开里那行用的名字。
  */
@@ -95,6 +104,11 @@ export function longTaskPlanStepsOf(plan: LongTaskPlan): readonly LongTaskPlanSt
   return 'steps' in plan ? plan.steps : [];
 }
 
+/**
+ * 把进度折成 0..100 的百分比，供那根条用。
+ * @param progress 进度；没给就当没有进度。
+ * @returns 百分比；没给或不合法回 `null`。
+ */
 export function longTaskProgressPercent(progress: LongTaskProgress | undefined): number | null {
   if (progress === undefined || !longTaskProgressIsValid(progress)) return null;
   return (progress.done / progress.total) * 100;
@@ -270,34 +284,6 @@ export function longTaskStateTone(
   if (status === 'failed') return 'danger';
   if (status === 'ok') return 'success';
   return 'quiet';
-}
-
-export const LONG_TASK_STEP_PREFIX = 'long-task:';
-
-/**
- * 右列那一格长任务详情怎么拼：`long-task:<unit>:<id>`。
- * 前缀由工作台自己接住，不走模块的步骤认领。
- * @param unit 单元 id。
- * @param id 这一趟的 id。
- * @returns 右列步骤的 `kind`。
- */
-export function longTaskStepKind(unit: string, id: string): string {
-  return `${LONG_TASK_STEP_PREFIX}${unit}:${id}`;
-}
-
-/**
- * 从右列步骤的 `kind` 里拆回单元与 id；不是长任务详情给 `null`。
- * @param kind 面板步骤的 kind。
- * @returns 拆出来的单元与 id，或 `null`。
- */
-export function longTaskStepRefOf(
-  kind: string,
-): { readonly unit: string; readonly id: string } | null {
-  if (!kind.startsWith(LONG_TASK_STEP_PREFIX)) return null;
-  const rest = kind.slice(LONG_TASK_STEP_PREFIX.length);
-  const at = rest.indexOf(':');
-  if (at <= 0 || at === rest.length - 1) return null;
-  return { unit: rest.slice(0, at), id: rest.slice(at + 1) };
 }
 
 /**

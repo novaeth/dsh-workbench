@@ -59,10 +59,8 @@ export function RunSection({ path, className, t, feed, write, failed }: RunSecti
       : h(LongTaskRow, {
           status: run.status,
           headline: headlineOf(run),
+          step: run.steps[run.steps.length - 1],
           problem: run.status === 'failed' ? run.why : undefined,
-          steps: run.steps,
-          raw: run.why,
-          stepsTitle: t(`${UNIT_ID}.stepsTitle`),
           stop,
         }),
   );

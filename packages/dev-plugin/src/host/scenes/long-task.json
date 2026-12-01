@@ -116,8 +116,8 @@
             "stepId": "push"
           },
           {
-            "kind": "info",
-            "text": "开始灰度发布",
+            "kind": "start",
+            "text": "开始灰度发布（灰度 10%）",
             "stepId": "gray"
           }
         ],
@@ -125,6 +125,19 @@
           {
             "href": "https://example.com/release/1",
             "text": "发布详情"
+          }
+        ],
+        "artifacts": [
+          {
+            "text": "release-1.5.7.tar.gz",
+            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+            "meta": "12.4 MB · linux/amd64"
+          },
+          {
+            "text": "镜像 registry.example.com/release:1.5.7",
+            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+            "meta": "推送完成于 14:03"
           }
         ],
         "startedAt": "2026-11-30T06:00:00.000Z",
@@ -1335,8 +1348,8 @@
             "stepId": "push"
           },
           {
-            "kind": "info",
-            "text": "开始灰度发布",
+            "kind": "start",
+            "text": "开始灰度发布（灰度 10%）",
             "stepId": "gray"
           }
         ],
@@ -1344,6 +1357,19 @@
           {
             "href": "https://example.com/release/1",
             "text": "发布详情"
+          }
+        ],
+        "artifacts": [
+          {
+            "text": "release-1.5.7.tar.gz",
+            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+            "meta": "12.4 MB · linux/amd64"
+          },
+          {
+            "text": "镜像 registry.example.com/release:1.5.7",
+            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+            "meta": "推送完成于 14:03"
           }
         ],
         "startedAt": "2026-11-30T06:00:00.000Z",
@@ -2312,45 +2338,112 @@
         "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖）",
         "startedAt": "2026-11-30T06:00:00.000Z",
         "at": "2026-11-30T06:12:00.000Z",
+        "progress": {
+          "done": 8,
+          "total": 12
+        },
         "history": [
           {
             "kind": "succeed",
-            "text": "步骤 1：合并完成"
+            "text": "批次 1 完成",
+            "stepId": "b1"
           },
           {
             "kind": "succeed",
-            "text": "步骤 2：构建镜像完成"
+            "text": "批次 2 完成",
+            "stepId": "b2"
           },
           {
             "kind": "succeed",
-            "text": "步骤 3：推送镜像完成"
+            "text": "批次 3 完成",
+            "stepId": "b3"
+          },
+          {
+            "kind": "succeed",
+            "text": "批次 4 完成",
+            "stepId": "b4"
           },
           {
             "kind": "fail",
-            "text": "步骤 4：等待构建机失败：超时",
+            "text": "批次 5 失败：构建机超时，等待重试",
+            "stepId": "b5",
+            "attempt": 1
+          },
+          {
+            "kind": "succeed",
+            "text": "批次 5 完成（重试成功）",
+            "stepId": "b5",
             "attempt": 2
           },
           {
             "kind": "succeed",
-            "text": "步骤 5：发布灰度完成"
+            "text": "批次 6 完成",
+            "stepId": "b6"
           },
           {
             "kind": "succeed",
-            "text": "步骤 6：健康检查完成"
+            "text": "批次 7 完成",
+            "stepId": "b7"
           },
           {
             "kind": "succeed",
-            "text": "步骤 7：合并完成"
+            "text": "批次 8 完成",
+            "stepId": "b8"
           },
           {
-            "kind": "succeed",
-            "text": "步骤 8：构建镜像完成"
+            "kind": "start",
+            "text": "批次 9：node_modules 依赖树解析与许可证匹配",
+            "stepId": "b9"
           }
         ],
         "plan": [
           {
-            "id": "scan",
-            "title": "扫描"
+            "id": "b1",
+            "title": "批次 1"
+          },
+          {
+            "id": "b2",
+            "title": "批次 2"
+          },
+          {
+            "id": "b3",
+            "title": "批次 3"
+          },
+          {
+            "id": "b4",
+            "title": "批次 4"
+          },
+          {
+            "id": "b5",
+            "title": "批次 5"
+          },
+          {
+            "id": "b6",
+            "title": "批次 6"
+          },
+          {
+            "id": "b7",
+            "title": "批次 7"
+          },
+          {
+            "id": "b8",
+            "title": "批次 8"
+          },
+          {
+            "id": "b9",
+            "title": "批次 9"
+          },
+          {
+            "id": "b10",
+            "title": "批次 10"
+          },
+          {
+            "id": "b11",
+            "title": "批次 11"
+          },
+          {
+            "id": "b12",
+            "title": "批次 12"
           }
         ]
       },
@@ -2522,7 +2615,33 @@
         "progress": {
           "done": 1,
           "total": 3
-        }
+        },
+        "history": [
+          {
+            "kind": "succeed",
+            "text": "索引仓库清单",
+            "stepId": "index"
+          },
+          {
+            "kind": "start",
+            "text": "扫描第 8031 个仓库",
+            "stepId": "scan"
+          }
+        ],
+        "plan": [
+          {
+            "id": "index",
+            "title": "索引仓库清单"
+          },
+          {
+            "id": "scan",
+            "title": "逐个仓库扫描依赖与许可证"
+          },
+          {
+            "id": "report",
+            "title": "汇总报告"
+          }
+        ]
       },
       {
         "unit": "fixture",
@@ -2531,12 +2650,83 @@
         "target": "release",
         "status": "running",
         "headline": "发布 1.5.7 🚀 灰度 10% 观察 30 分钟",
-        "step": "构建镜像",
+        "step": "全量发布：构建镜像",
         "startedAt": "2026-11-30T07:00:00.000Z",
         "progress": {
           "done": 6,
           "total": 7
-        }
+        },
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "succeed",
+            "text": "灰度发布完成",
+            "stepId": "gray"
+          },
+          {
+            "kind": "succeed",
+            "text": "健康检查完成",
+            "stepId": "health"
+          },
+          {
+            "kind": "succeed",
+            "text": "通知完成",
+            "stepId": "notify"
+          },
+          {
+            "kind": "start",
+            "text": "全量发布，构建镜像",
+            "stepId": "full"
+          }
+        ],
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          }
+        ]
       },
       {
         "unit": "fixture",

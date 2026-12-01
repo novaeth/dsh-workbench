@@ -117,6 +117,8 @@ export function LongTaskFooterAction({
     (row: ShellLongTaskRow): void => {
       ackOne(row);
       openDetail?.(row.unit, row.id);
+      setVisible(new Set());
+      setOpen(false);
     },
     [ackOne, openDetail],
   );

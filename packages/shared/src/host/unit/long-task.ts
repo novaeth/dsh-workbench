@@ -5,6 +5,7 @@ import {
   LONG_TASK_LINK_MAX,
   longTaskPlanTotalOf,
   longTaskPlanStepsOf,
+  type LongTaskArtifact,
   type LongTaskIntervention,
   type LongTaskLink,
   type LongTaskPlan,
@@ -43,6 +44,7 @@ export interface LongTaskBase {
   readonly steps: readonly string[];
   readonly history?: readonly LongTaskStepRow[] | undefined;
   readonly links?: readonly LongTaskLink[] | undefined;
+  readonly artifacts?: readonly LongTaskArtifact[] | undefined;
   readonly intervention?: LongTaskIntervention | undefined;
   readonly loginUrl?: string | undefined;
   readonly why?: string | undefined;
@@ -159,6 +161,7 @@ export function longTaskRowBase(snapshot: LongTaskBase): LongTaskRowBase {
       'headline',
       'history',
       'links',
+      'artifacts',
       'intervention',
       'loginUrl',
       'why',

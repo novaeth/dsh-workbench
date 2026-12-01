@@ -199,11 +199,61 @@ describe('createRightbarStore', () => {
   });
 });
 
+describe('详情是一条独立的通道，不进 trail', () => {
+  it('打开详情不动 trail，也不写 localStorage', () => {
+    const { persistence, writes } = memoryPersistence();
+    const store = createRightbarStore(persistence);
+    store.openDetail('inventory', 'run-1');
+    expect(store.getSnapshot().detail).toEqual({ unit: 'inventory', id: 'run-1' });
+    expect(store.getSnapshot().trail).toEqual([{ kind: 'board' }]);
+    expect(writes).toEqual([]);
+  });
+
+  it('关掉就回到原来那一格；同一趟再开一次不重复通知', () => {
+    const { persistence } = memoryPersistence();
+    const store = createRightbarStore(persistence);
+    let notified = 0;
+    store.subscribe(() => {
+      notified += 1;
+    });
+    store.openDetail('inventory', 'run-1');
+    store.openDetail('inventory', 'run-1');
+    expect(notified).toBe(1);
+    store.closeDetail();
+    expect(store.getSnapshot().detail).toBeNull();
+    expect(notified).toBe(2);
+    store.closeDetail();
+    expect(notified).toBe(2);
+  });
+
+  it('打开模块面板 / 换面包屑会先清掉详情', () => {
+    const { persistence } = memoryPersistence();
+    const store = createRightbarStore(persistence);
+    store.open({ kind: 'board' });
+    store.openDetail('inventory', 'run-1');
+    store.open({ kind: 'board' });
+    expect(store.getSnapshot().detail).toBeNull();
+
+    store.openDetail('inventory', 'run-1');
+    store.goTo(0);
+    expect(store.getSnapshot().detail).toBeNull();
+  });
+
+  it('详情不跨刷新保留（只有展开态与列写盘）', () => {
+    const { persistence } = memoryPersistence();
+    const first = createRightbarStore(persistence);
+    first.openDetail('inventory', 'run-1');
+    const second = createRightbarStore(persistence);
+    expect(second.getSnapshot().detail).toBeNull();
+  });
+});
+
 describe('pressedColumns', () => {
   const state = (column: RightbarState['column'], expanded: boolean): RightbarState => ({
     column,
     expanded,
     trail: [{ kind: 'board' }],
+    detail: null,
   });
 
   it('亮的是「那一列正开着」的那颗，不是「上次点过的」那颗', () => {
