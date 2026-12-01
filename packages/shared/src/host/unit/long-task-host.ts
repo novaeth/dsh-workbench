@@ -2,6 +2,7 @@ import { runsRouteOf } from '../../contract/long-task.js';
 import { createLongTaskRegistry, type LongTaskBase, type LongTaskChange, type LongTaskDeps, type LongTaskRegistry } from './long-task.js';
 import { createLongTaskTreeRegistry } from './long-task-tree.js';
 import type {
+  LongTaskSnapshot,
   LongTaskTreeChange,
   LongTaskTreeDefinition,
   LongTaskTreeRegistry,
@@ -58,6 +59,8 @@ export interface LongTaskHost {
   create<S extends LongTaskBase>(options: { readonly key: string } & LongTaskDeps<S>): LongTaskRegistry<S>;
   /** 用阶段树定义一个任务；返回这张注册表。 */
   define<S>(definition: LongTaskTreeDefinition<S>): LongTaskTreeRegistry<S>;
+  /** 本单元所有 define 出来的树快照（活着的 + 收尾窗口内）。 */
+  treeSnapshots(): readonly LongTaskSnapshot[];
 }
 
 export function createLongTaskHost(options: {
@@ -68,6 +71,7 @@ export function createLongTaskHost(options: {
   readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
 }): { readonly host: LongTaskHost; dispose(): void } {
   const offs: Array<() => void> = [];
+  const trees = new Set<{ recent(): readonly LongTaskSnapshot[] }>();
   return {
     host: {
       create(createOptions) {
@@ -94,11 +98,16 @@ export function createLongTaskHost(options: {
             options.notifyTree?.(change);
           }),
         );
+        trees.add(registry);
         return registry;
+      },
+      treeSnapshots() {
+        return [...trees].flatMap((runs) => runs.recent());
       },
     },
     dispose() {
       for (const off of offs.splice(0)) off();
+      trees.clear();
     },
   };
 }

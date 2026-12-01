@@ -78,4 +78,17 @@ describe('longTasks.define：阶段树接进 host', () => {
     expect(runs.snapshot(oldRun.id)?.stages[0]?.title).toBe('旧');
     expect(runs.snapshot(newRun.id)?.stages[0]?.title).toBe('新');
   });
+
+  it('★★ treeSnapshots：本单元 define 的运行汇总', async () => {
+    const box = createLongTaskHost({ scope: 'test-host-snapshots', unit: 'demo', bump: () => {} });
+    const runs = box.host.define(definitionOf('A'));
+    expect(box.host.treeSnapshots()).toEqual([]);
+    const settle = settleOf(runs);
+    const started = runs.start({ workspace: '/w/a', target: 'release' });
+    await settle;
+    const snapshots = box.host.treeSnapshots();
+    expect(snapshots.map((one) => one.id)).toContain(started.id);
+    expect(snapshots.find((one) => one.id === started.id)?.status).toBe('ok');
+    box.dispose();
+  });
 });
