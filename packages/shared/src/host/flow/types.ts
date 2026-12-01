@@ -1,5 +1,5 @@
 import type { DataCallOptions, PlanResults, RequestPlan } from '../../contract/data.js';
-import type { LongTaskIntervention, LongTaskLink } from '../../contract/long-task.js';
+import type { PresentationIntervention, PresentationLink } from '../../contract/presentation.js';
 import type { ImageLike } from '../ai/types.js';
 import type { AiPort } from '../ai/port.js';
 
@@ -208,9 +208,9 @@ export interface FlowActionContext {
   readonly runId: string;
   readonly workspace: string;
   readonly stepId: string;
-  log(text: string, links?: readonly LongTaskLink[]): void;
+  log(text: string, links?: readonly PresentationLink[]): void;
   login(url: string): void;
-  need(intervention: LongTaskIntervention): void;
+  need(intervention: PresentationIntervention): void;
 }
 
 /**
@@ -258,8 +258,8 @@ export interface FlowStepEvent {
   readonly attempt?: number | undefined;
   readonly message?: string | undefined;
   readonly loginUrl?: string | undefined;
-  readonly intervention?: LongTaskIntervention | undefined;
-  readonly links?: readonly LongTaskLink[] | undefined;
+  readonly intervention?: PresentationIntervention | undefined;
+  readonly links?: readonly PresentationLink[] | undefined;
 }
 
 /**

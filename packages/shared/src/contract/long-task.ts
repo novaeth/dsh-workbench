@@ -1,4 +1,11 @@
 import dayjs from 'dayjs';
+import type {
+  PresentationArtifact,
+  PresentationIntervention,
+  PresentationInterventionAction,
+  PresentationInterventionField,
+  PresentationLink,
+} from './presentation.js';
 
 /**
  * 一条长任务的七种态；`stopping` 是已经请求停止、生产方还没收尾的那一段。
@@ -18,18 +25,13 @@ export type LongTaskStatus =
  * 人工干预节点里的一个动作：打开一个地址，或复制一段文字。
  * `label` 不给就用外壳的词（去处理 / 复制）。
  */
-export type LongTaskInterventionAction =
-  | { readonly kind: 'open-url'; readonly url: string; readonly label?: string | undefined }
-  | { readonly kind: 'copy'; readonly text: string; readonly label?: string | undefined };
+export type LongTaskInterventionAction = PresentationInterventionAction;
 
 /**
  * 一条「去哪看」的链接：步骤行尾或行进尾部。
  * `text` 是模块写好的字（宿主侧没有 `t`），外壳只放行 `http(s)`。
  */
-export interface LongTaskLink {
-  readonly href: string;
-  readonly text: string;
-}
+export type LongTaskLink = PresentationLink;
 
 export const LONG_TASK_LINK_MAX = 3;
 
@@ -38,12 +40,7 @@ export const LONG_TASK_LINK_MAX = 3;
  * `sha` 是摘要（只给复制，不进流水线），`meta` 是一句补充（大小 / 平台 / 完成时间）。
  * 与「相关链接」分开：产出是结果，链接是入口。
  */
-export interface LongTaskArtifact {
-  readonly text: string;
-  readonly href?: string | undefined;
-  readonly sha?: string | undefined;
-  readonly meta?: string | undefined;
-}
+export type LongTaskArtifact = PresentationArtifact;
 
 export const LONG_TASK_ARTIFACT_MAX = 3;
 
@@ -131,26 +128,14 @@ export type LongTaskInterventionFieldKind = 'text' | 'secret';
  * 人工干预节点里的一项结构化回执：让人填一个值，提交后原样交给模块。
  * 字段是给人填的回执，值只回给模块 —— 绝不进快照、不进 agent 可读处，密钥类用 `kind: 'secret'`。
  */
-export interface LongTaskInterventionField {
-  readonly key: string;
-  readonly label: string;
-  readonly kind?: LongTaskInterventionFieldKind | undefined;
-  readonly placeholder?: string | undefined;
-  readonly required?: boolean | undefined;
-}
+export type LongTaskInterventionField = PresentationInterventionField;
 
 /**
  * 一轮「要人处理」：要人做什么、为什么、去哪做；需要人填回执时带上 `fields` / `submitLabel`。
  * 步骤带上它，这一趟就停在 `needs-human`；下一条不带它的步骤表示继续跑。
  * 字段是给人填的回执，值只回给模块 —— 绝不进快照、不进 agent 可读处。
  */
-export interface LongTaskIntervention {
-  readonly title: string;
-  readonly hint?: string | undefined;
-  readonly actions?: readonly LongTaskInterventionAction[] | undefined;
-  readonly fields?: readonly LongTaskInterventionField[] | undefined;
-  readonly submitLabel?: string | undefined;
-}
+export type LongTaskIntervention = PresentationIntervention;
 
 /**
  * 长任务步骤流里的一行：kind 定样式；带 `intervention` 的那一步是人工干预节点。

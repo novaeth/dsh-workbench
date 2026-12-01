@@ -60,6 +60,7 @@ export * from './host/flow/check.js';
 export * from './host/flow/create.js';
 export * from './host/flow/data.js';
 export * from './host/flow/expr.js';
+export * from './host/flow/into.js';
 export * from './host/flow/kit.js';
 export * from './host/flow/login-retry.js';
 export * from './host/flow/open.js';
