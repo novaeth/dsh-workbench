@@ -8,7 +8,7 @@ import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 
 const NOW = '2026-10-21T00:00:00.000Z';
 
-type Mode = 'running' | 'needs-human' | 'needs-login' | 'stopped' | 'ok' | 'failed';
+type Mode = 'running' | 'stopping' | 'needs-human' | 'needs-login' | 'stopped' | 'ok' | 'failed';
 
 function registryOf(options: {
   readonly id: string;
@@ -17,12 +17,14 @@ function registryOf(options: {
   readonly step?: string | undefined;
   readonly session?: string | undefined;
   readonly workspace?: string | undefined;
+  readonly stoppable?: boolean | undefined;
   readonly onStop?: ((change: LongTaskChange<LongTaskBase>) => void) | undefined;
 }): LongTaskRegistry<LongTaskBase> {
   const registry = createLongTaskRegistry<LongTaskBase>({
+    stoppable: options.stoppable !== false,
     run: ({ onStep }) => {
       if (options.step !== undefined) onStep({ kind: 'info', text: options.step });
-      if (options.mode === 'running') return new Promise(() => {});
+      if (options.mode === 'running' || options.mode === 'stopping') return new Promise(() => {});
       if (options.mode === 'failed') return Promise.reject(new Error('炸了'));
       if (options.mode === 'needs-human') {
         onStep({
@@ -47,7 +49,7 @@ function registryOf(options: {
     target: options.target,
     ...(options.session === undefined ? {} : { session: options.session }),
   });
-  if (options.mode === 'stopped') registry.stop(options.id);
+  if (options.mode === 'stopped' || options.mode === 'stopping') registry.stop(options.id);
   if (options.onStop !== undefined) registry.onChange(options.onStop);
   return registry;
 }
@@ -124,20 +126,22 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     );
   });
 
-  it('★ 六种口径词一一对应六种态（running / needs-human / needs-login / stopped / ok / failed）', async () => {
+  it('★ 七种口径词一一对应七种态（running / stopping / needs-human / needs-login / stopped / ok / failed）', async () => {
     const runs = seeded([
       ['a', registryOf({ id: 'run-1', target: 'one', mode: 'running' })],
-      ['b', registryOf({ id: 'run-2', target: 'two', mode: 'needs-human' })],
-      ['c', registryOf({ id: 'run-3', target: 'three', mode: 'needs-login' })],
-      ['d', registryOf({ id: 'run-4', target: 'four', mode: 'stopped' })],
-      ['e', registryOf({ id: 'run-5', target: 'five', mode: 'ok' })],
-      ['f', registryOf({ id: 'run-6', target: 'six', mode: 'failed' })],
+      ['b', registryOf({ id: 'run-2', target: 'two', mode: 'stopping' })],
+      ['c', registryOf({ id: 'run-3', target: 'three', mode: 'needs-human' })],
+      ['d', registryOf({ id: 'run-4', target: 'four', mode: 'needs-login' })],
+      ['e', registryOf({ id: 'run-5', target: 'five', mode: 'stopped' })],
+      ['f', registryOf({ id: 'run-6', target: 'six', mode: 'ok' })],
+      ['g', registryOf({ id: 'run-7', target: 'seven', mode: 'failed' })],
     ]);
     await tick();
     const result = await run(LONG_TASKS_LIST_TOOL, runs, {}, execAt('/w/x', 's1'));
     const text = String(result['text']);
 
     expect(text).toContain('运行中');
+    expect(text).toContain('停止中');
     expect(text).toContain('待处理');
     expect(text).toContain('需要登录');
     expect(text).toContain('已停止');
@@ -252,15 +256,15 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
   const inventory = (mode: Mode, workspace = '/w/x', session?: string): LongTaskRunsLookup =>
     seeded([['inventory', registryOf({ id: 'run-1', target: 'env-prod', mode, workspace, session })]]);
 
-  it('★ 认识且活着：停掉 + 那句回执逐字', async () => {
+  it('★★ 认识且活着：请求停止 → stopping + 那句回执逐字', async () => {
     const runs = inventory('running');
     const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
     expect(result['text']).toBe(
-      '已停止：inventory · env-prod（run-1）。模块已收到中断信号，何时停止与停在哪一步由模块决定。',
+      '已请求停止：inventory · env-prod（run-1）。模块收尾之后才会变成已停止。',
     );
     expect(result['stopped']).toBe(true);
-    expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('stopped');
+    expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('stopping');
   });
 
   it('★ 停自己起的那一趟：`by` 交给注册表（回流靠它认"是不是自己按的"）', async () => {
@@ -270,7 +274,7 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     ]);
     await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
-    expect(changes.at(-1)?.kind).toBe('settle');
+    expect(changes.at(-1)?.kind).toBe('stop');
     expect(changes.at(-1)?.by).toBe('s1');
     expect(changes.at(-1)?.snapshot.session).toBe('s1');
   });
@@ -279,12 +283,34 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     const finished = inventory('ok');
     await tick();
     const done = await run(LONG_TASKS_STOP_TOOL, finished, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
-    const stopped = await run(LONG_TASKS_STOP_TOOL, inventory('stopped'), { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
+    const stoppedRuns = inventory('stopped');
+    await tick();
+    const stopped = await run(LONG_TASKS_STOP_TOOL, stoppedRuns, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
-    expect(done['text']).toBe('这条长任务已停止运行（已完成），未重复执行。');
-    expect(stopped['text']).toBe('这条长任务已停止运行（已停止），未重复执行。');
+    expect(done['text']).toBe('这条长任务已不在运行（已完成），未重复执行。');
+    expect(stopped['text']).toBe('这条长任务已不在运行（已停止），未重复执行。');
     expect(done['stopped']).toBe(false);
     expect(finished().get('inventory')?.snapshot('run-1')?.status).toBe('ok');
+  });
+
+  it('★★ 模块没声明 stoppable：拒，状态与信号都不动', async () => {
+    const runs = seeded([
+      ['inventory', registryOf({ id: 'run-1', target: 'env-prod', mode: 'running', stoppable: false })],
+    ]);
+    const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
+
+    expect(result['text']).toBe('这条长任务停不了：模块没有接中断信号。');
+    expect(result['stopped']).toBe(false);
+    expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
+  });
+
+  it('★ 已经在停：回"已经在停"，不重复发', async () => {
+    const runs = inventory('stopping');
+    const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
+
+    expect(result['text']).toBe('这条长任务已经在停（inventory · env-prod），等模块收尾。');
+    expect(result['stopped']).toBe(false);
+    expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('stopping');
   });
 
   it('★ 不认识的 id / 空 id / 空 unit / 没这一格：都回"没有这一趟 —— unit/id 对不上"', async () => {

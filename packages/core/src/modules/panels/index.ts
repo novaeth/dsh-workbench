@@ -158,7 +158,7 @@ export const panelsHost: UnitOwnedFace = {
     ctx.effect?.(() => () => offAutoPacks(), 'panels: 流程步自动开 DIY 子包（单调加开，结束收回）');
     const installRuns: LongTaskRegistry<LongTaskBase> = createLongTaskRegistry<LongTaskBase>({
       view: (snapshot) => ({
-        title: snapshot.status === 'stopped' ? `${snapshot.target} · 已停止等待（安装可能仍在进行）` : snapshot.target,
+        title: snapshot.target,
         status: snapshot.status,
         step: snapshot.step,
         steps: snapshot.steps,

@@ -62,7 +62,9 @@ export function LongTaskDetail({ row, removed, stale, t, wiring, onBack, onRetry
     row.startedAt === undefined ? '' : t('longTask.detail.since', { time: dayjs(row.startedAt).format('HH:mm') });
   const stopWhy = feed.stopFailed ?? '';
   const stopPending =
-    stopFired && live && feed.stopping !== row.id && stopWhy === '' ? t('longTask.stopPending') : '';
+    stopFired && live && row.status !== 'stopping' && feed.stopping !== row.id && stopWhy === ''
+      ? t('longTask.stopPending')
+      : '';
 
   const requestClose = (): void => {
     if (dirty) {
@@ -112,6 +114,7 @@ export function LongTaskDetail({ row, removed, stale, t, wiring, onBack, onRetry
         headline={headline}
         meta={detailMetaOf(row, t, startedAt)}
         live={live}
+        stoppable={row.stoppable === true}
         armed={armed}
         stopping={feed.stopping === row.id}
         readOnly={removed}

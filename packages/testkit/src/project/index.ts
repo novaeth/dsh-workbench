@@ -1,4 +1,5 @@
 import type { CapabilityPayload, ShellLongTaskRow, ShellLongTasksPayload } from '@dsh-workbench/shared';
+import { longTaskRowsCollapsed } from '@dsh-workbench/shared/contract/long-task';
 import type {
   ModuleVersion,
   ModuleVersionsPayload,
@@ -235,7 +236,7 @@ export function installedPluginsOf(world: World): {
 }
 
 export function longTasksOf(world: World): ShellLongTasksPayload & { readonly ok: true } {
-  return { ok: true, runs: world.longTasks ?? [] };
+  return { ok: true, runs: longTaskRowsCollapsed(world.longTasks ?? []) };
 }
 
 const UNIT_RUNS = /^(.+)\/runs$/;
@@ -244,7 +245,7 @@ export function longTaskRunsOf(
   world: World,
   unit: string,
 ): { readonly ok: true; readonly runs: readonly ShellLongTaskRow[] } {
-  return { ok: true, runs: (world.longTasks ?? []).filter((row) => row.unit === unit) };
+  return { ok: true, runs: longTaskRowsCollapsed((world.longTasks ?? []).filter((row) => row.unit === unit)) };
 }
 
 export function unitOfRunsRoute(route: string): string | null {

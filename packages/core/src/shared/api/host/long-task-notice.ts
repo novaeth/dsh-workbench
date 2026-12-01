@@ -18,18 +18,18 @@ export interface LongTaskStopNotice {
 }
 
 export function longTaskStopNotice(unit: string, change: LongTaskChange<LongTaskBase>): LongTaskStopNotice | null {
-  if (change.kind !== 'settle') return null;
+  if (change.kind !== 'stop') return null;
   const snapshot = change.snapshot;
-  if (snapshot.status !== 'stopped') return null;
+  if (snapshot.status !== 'stopping') return null;
   const session = snapshot.session;
   if (session === undefined || session === '') return null;
   if (change.by === session) return null;
   const target = snapshot.target;
-  const summary = `长任务：${unit} 的「${target}」已停止`;
+  const summary = `长任务：${unit} 的「${target}」已请求停止`;
   const who = change.by === undefined ? '用户' : '别的会话';
   const text =
-    `［长任务 · ${unit}］「${target}」已由${who}停止，不要再按运行中处理；` +
-    '如需继续，重新发起一次（用 workbench_long_tasks_list 查看当前任务）。';
+    `［长任务 · ${unit}］「${target}」已由${who}请求停止，模块正在收尾；` +
+    '不要再按运行中处理。workbench_long_tasks_list 看当前状态（模块收尾后才是已停止）。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_NOTICE_KIND) };
 }
 
@@ -43,11 +43,7 @@ export function notifyLongTaskStop(
   return deliverDebugNotice(agents, notice.session, notice.message, 'drop');
 }
 
-export interface LongTaskWaitNotice {
-  readonly session: string;
-  readonly message: NoticeMessage;
-  readonly summary: string;
-}
+export type LongTaskWaitNotice = LongTaskStopNotice;
 
 export function longTaskWaitNotice(unit: string, change: LongTaskChange<LongTaskBase>): LongTaskWaitNotice | null {
   if (change.kind !== 'step') return null;

@@ -29,6 +29,31 @@ describe('shellLongTaskRows：左栏那颗 loading 点读的那份清单', () =>
     expect(rows[1]?.session).toBeUndefined();
   });
 
+  it('★★ 模块声明了 stoppable 才在行上带这个键；没声明就不带（老注册表一样）', () => {
+    const stoppable = createLongTaskRegistry<LongTaskBase>({
+      stoppable: true,
+      run: pending,
+      view: (snapshot) => ({ target: snapshot.target }),
+    });
+    stoppable.start({ workspace: '/w/a', target: 'env-prod' });
+
+    const plain = createLongTaskRegistry<LongTaskBase>({
+      run: pending,
+      view: (snapshot) => ({ target: snapshot.target }),
+    });
+    plain.start({ workspace: '/w/a', target: 'env-prod' });
+
+    const rows = shellLongTaskRows(
+      new Map<string, LongTaskRegistry<LongTaskBase>>([
+        ['inventory', stoppable],
+        ['board', plain],
+      ]),
+    );
+
+    expect(rows[0]).toMatchObject({ unit: 'inventory', stoppable: true });
+    expect(rows[1]).not.toHaveProperty('stoppable');
+  });
+
   it('★★ 同一个任务跑过多趟只留一行：活的那趟优先，否则留最新的一趟', async () => {
     let clock = '2026-10-21T02:00:00.000Z';
     const runs = createLongTaskRegistry<LongTaskBase>({

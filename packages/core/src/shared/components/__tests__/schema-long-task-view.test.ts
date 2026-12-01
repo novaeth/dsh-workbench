@@ -152,8 +152,9 @@ describe('SchemaCard / SchemaCardView：两条卡片路径都接上 openExternal
 });
 
 describe('行本身只回答「现在要不要我」', () => {
-  it('★★ 六态都有读屏词；点的 warning 覆盖与左栏一致', () => {
+  it('★★ 七态都有读屏词；点的 warning 覆盖与左栏一致', () => {
     expect(VIEW).toContain("running: 'longTask.state.running',");
+    expect(VIEW).toContain("stopping: 'longTask.state.stopping',");
     expect(VIEW).toContain("'needs-human': 'longTask.state.needsHuman',");
     expect(VIEW).toContain("'needs-login': 'longTask.state.needsLogin',");
     expect(VIEW).toContain("stopped: 'longTask.state.stopped',");
@@ -177,6 +178,12 @@ describe('行本身只回答「现在要不要我」', () => {
     expect(FORMAT).not.toContain('longTask.time.waiting');
   });
 
+  it('★★ 停止钮只在「活着 + 模块声明了 stoppable + 不在停止中」时给', () => {
+    expect(VIEW).toContain(
+      "longTaskIsLive(row.status) && row.status !== 'stopping' && row.stoppable === true",
+    );
+  });
+
   it('★★ 当前步骤只要这趟还活着（含人待 / 待登录）或已停止就传', () => {
     expect(VIEW).toContain(
       "longTaskIsLive(row.status) || row.status === 'stopped' ? row.step : undefined",
@@ -184,11 +191,11 @@ describe('行本身只回答「现在要不要我」', () => {
     expect(VIEW).toContain("...(step === undefined || step === '' ? {} : { step }),");
   });
 
-  it('★★ 两档都把 progress 与读屏名交给行；步数与历史不再进列表', () => {
+  it('★★ 两档都把 progress 与读屏名交给行；步数与历史不再进列表；停止中带一句', () => {
     expect(VIEW).toContain("progressLabel: t('longTask.progress.label'),");
     expect(VIEW).toContain('...(row.progress === undefined ? {} : { progress: row.progress }),');
+    expect(VIEW).toContain("const pending = row.status === 'stopping' ? t('longTask.stopPending') : undefined;");
     expect(VIEW).not.toContain('row.history');
-    expect(VIEW).not.toContain('const pending =');
     expect(VIEW).not.toContain('attemptLabel');
   });
 
@@ -211,13 +218,13 @@ describe('行本身只回答「现在要不要我」', () => {
   });
 });
 
-describe('行尾链接：run 自带 + 卡片覆盖按 href 合并去重，最多三条', () => {
-  it('★★ 先 run 后覆盖，同一个 href 只画一次，超过三条截断', () => {
+describe('行尾链接：行上不画，只进详情', () => {
+  it('★★ 合并去重那一份留给详情用；视图不再把链接传给行', () => {
     expect(LINKS).toContain('for (const link of [...(row.links ?? []), ...extra])');
     expect(LINKS).toContain('if (longTaskUrlOf(link.href) === null || seen.has(link.href)) continue;');
     expect(LINKS).toContain('links.slice(0, LONG_TASK_LINK_MAX)');
-    expect(VIEW).toContain('longTaskLinksOf(');
-    expect(VIEW).toContain('...(links === undefined ? {} : { links }),');
+    expect(VIEW).not.toContain('longTaskLinksOf(');
+    expect(VIEW).not.toContain('{ links }');
   });
 });
 

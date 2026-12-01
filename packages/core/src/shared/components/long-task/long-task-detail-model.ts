@@ -10,6 +10,7 @@ import type { ProgressBarTone } from '@dsh-workbench/shared';
 
 export const DETAIL_STATE_KEYS: Readonly<Record<LongTaskStatus, string>> = {
   running: 'longTask.state.running',
+  stopping: 'longTask.state.stopping',
   'needs-human': 'longTask.state.needsHuman',
   'needs-login': 'longTask.state.needsLogin',
   stopped: 'longTask.state.stopped',
@@ -54,7 +55,7 @@ export function detailProgressOf(row: ShellLongTaskRow): LongTaskProgress | unde
 export function detailProgressToneOf(status: LongTaskStatus): ProgressBarTone {
   if (status === 'ok') return 'ok';
   if (status === 'failed') return 'bad';
-  if (status === 'stopped') return 'neutral';
+  if (status === 'stopped' || status === 'stopping') return 'neutral';
   if (status === 'needs-human' || status === 'needs-login') return 'warn';
   return 'busy';
 }

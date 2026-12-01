@@ -1135,6 +1135,7 @@ export const zh = {
   'longTask.group.problem': '失败',
   'longTask.group.settled': '已结束',
   'longTask.state.running': '运行中',
+  'longTask.state.stopping': '停止中',
   'longTask.state.needsHuman': '等你确认',
   'longTask.state.needsLogin': '需要登录',
   'longTask.state.stopped': '已停止',

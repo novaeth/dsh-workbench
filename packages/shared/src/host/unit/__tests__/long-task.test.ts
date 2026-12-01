@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LongTaskIntervention, LongTaskStep } from '../../../contract/long-task.js';
+import { longTaskRowsCollapsed } from '../../../contract/long-task.js';
 import {
   createLongTaskRegistry,
   longTaskRowBase,
@@ -19,6 +20,7 @@ function harness(over: Partial<LongTaskDeps<Probe>> = {}) {
   let settle: ((result: unknown) => void) | undefined;
   let fail: ((error: unknown) => void) | undefined;
   const base: LongTaskDeps<Probe> = {
+    stoppable: true,
     now: () => '2026-10-21T02:00:00.000Z',
     run: (options) =>
       new Promise((resolve, reject) => {
@@ -139,31 +141,120 @@ describe('长任务计划（plan）：外壳自己数步数，模块不报数字
   });
 });
 
-describe('createLongTaskRegistry.stop（停止只是转发给生产方，认不认 signal 是模块的事）', () => {
-  it('★★ stop：run 拿到的 signal 被 abort，这一趟变 stopped，回 true', () => {
-    const h = harness();
+describe('longTaskRowsCollapsed（外壳读口与夹具共用的「同 target 只留一趟」）', () => {
+  const row = (
+    id: string,
+    patch: {
+      readonly unit?: string;
+      readonly workspace?: string;
+      readonly target?: string;
+      readonly status?: 'running' | 'stopping' | 'needs-human' | 'needs-login' | 'stopped' | 'ok' | 'failed';
+      readonly at?: string;
+    } = {},
+  ) => ({
+    unit: patch.unit ?? 'fixture',
+    workspace: patch.workspace ?? '/repo',
+    target: patch.target ?? 'release',
+    status: patch.status ?? ('running' as const),
+    id,
+    at: patch.at ?? '2026-11-30T06:00:00.000Z',
+  });
+
+  it('★★ 同一 (unit, workspace, target) 只留一趟：活着的优先，否则 at 最新的', () => {
+    const rows = longTaskRowsCollapsed([
+      row('old-ok', { status: 'ok', at: '2026-11-30T05:00:00.000Z' }),
+      row('new-failed', { status: 'failed', at: '2026-11-30T06:00:00.000Z' }),
+      row('live', { status: 'running', at: '2026-11-30T04:00:00.000Z' }),
+    ]);
+    expect(rows.map((one) => one.id)).toEqual(['live']);
+  });
+
+  it('★★ 停止中也算活着（能压过更新的收尾行）；两趟都死时按 at 取最新', () => {
+    expect(
+      longTaskRowsCollapsed([
+        row('stopping', { status: 'stopping', at: '2026-11-30T05:00:00.000Z' }),
+        row('ok-newer', { status: 'ok', at: '2026-11-30T06:00:00.000Z' }),
+      ]).map((one) => one.id),
+    ).toEqual(['stopping']);
+    expect(
+      longTaskRowsCollapsed([
+        row('older', { status: 'failed', at: '2026-11-30T05:00:00.000Z' }),
+        row('newer', { status: 'ok', at: '2026-11-30T06:00:00.000Z' }),
+      ]).map((one) => one.id),
+    ).toEqual(['newer']);
+  });
+
+  it('★★ 不同 target / 不同工作区 / 不同单元都不折；顺序按第一次出现', () => {
+    const rows = longTaskRowsCollapsed([
+      row('a', { target: 'release' }),
+      row('b', { target: 'deploy' }),
+      row('c', { workspace: '/other' }),
+      row('d', { unit: 'other' }),
+      row('e', { target: 'release', status: 'ok' }),
+    ]);
+    expect(rows.map((one) => one.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('★ 没有 at 时退回 startedAt；两个都缺就保留先到的', () => {
+    expect(
+      longTaskRowsCollapsed([
+        { unit: 'u', workspace: 'w', target: 't', status: 'ok', id: 'first', startedAt: '2026-11-30T05:00:00.000Z' },
+        { unit: 'u', workspace: 'w', target: 't', status: 'ok', id: 'second', startedAt: '2026-11-30T06:00:00.000Z' },
+      ]).map((one) => one.id),
+    ).toEqual(['second']);
+    expect(
+      longTaskRowsCollapsed([
+        { unit: 'u', workspace: 'w', target: 't', status: 'ok', id: 'first' },
+        { unit: 'u', workspace: 'w', target: 't', status: 'ok', id: 'second' },
+      ]).map((one) => one.id),
+    ).toEqual(['first']);
+  });
+});
+
+describe('createLongTaskRegistry.stop（先声明 stoppable，请求后进 stopping）', () => {
+  it('★★ 没声明 stoppable：stop 回 false，signal 不 abort，状态不动，投影不带这个键', () => {
+    const h = harness({ stoppable: false });
     const runs = createLongTaskRegistry(h.deps);
     const started = runs.start({ workspace: '/w/a', target: 'release' });
 
     expect(h.signal()?.aborted).toBe(false);
-    expect(runs.stop(started.id)).toBe(true);
-    expect(h.signal()?.aborted).toBe(true);
-    expect(runs.snapshot(started.id)?.status).toBe('stopped');
+    expect(runs.stoppable).toBe(false);
+    expect(runs.stop(started.id)).toBe(false);
+    expect(h.signal()?.aborted).toBe(false);
+    expect(runs.snapshot(started.id)?.status).toBe('running');
+    expect(runs.current('/w/a')[0]).not.toHaveProperty('stoppable');
   });
 
-  it('★★ 结算首胜：停过之后 run 再 resolve 也不许翻案（还是 stopped，不是 ok）', async () => {
+  it('★★ 声明了：stop 回 true、进 stopping、signal abort；再按回 false', () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const started = runs.start({ workspace: '/w/a', target: 'release' });
 
+    expect(runs.stoppable).toBe(true);
+    expect(runs.current('/w/a')[0]?.['stoppable']).toBe(true);
+    expect(h.signal()?.aborted).toBe(false);
+    expect(runs.stop(started.id)).toBe(true);
+    expect(h.signal()?.aborted).toBe(true);
+    expect(runs.snapshot(started.id)?.status).toBe('stopping');
+    expect(runs.stop(started.id)).toBe(false);
+    expect(runs.snapshot(started.id)?.status).toBe('stopping');
+  });
+
+  it('★★ 结算首胜：停过之后 run resolve 结算成 stopped（不是 ok），走 deps.stopped', async () => {
+    const h = harness({ stopped: () => ({ note: '用户按停的' }) });
+    const runs = createLongTaskRegistry(h.deps);
+    const started = runs.start({ workspace: '/w/a', target: 'release' });
+
     runs.stop(started.id);
+    expect(runs.snapshot(started.id)?.note).toBeUndefined();
     h.done({ anything: true });
     await flush();
 
     expect(runs.snapshot(started.id)?.status).toBe('stopped');
+    expect(runs.snapshot(started.id)?.note).toBe('用户按停的');
   });
 
-  it('★★ 被 abort 的 run 常常 reject（AbortError）：那一趟不许变成 failed', async () => {
+  it('★★ 被 abort 的 run 常常 reject（AbortError）：那一趟也不许变成 failed', async () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const started = runs.start({ workspace: '/w/a', target: 'release' });
@@ -190,17 +281,7 @@ describe('createLongTaskRegistry.stop（停止只是转发给生产方，认不�
     expect(runs.current('/w/a')).toHaveLength(1);
   });
 
-  it('★★ 停这一下走 deps.stopped（与 outcome 之于 ok 同形：停在哪、文案怎么写是模块的知识）', () => {
-    const h = harness({ stopped: () => ({ note: '用户按停的' }) });
-    const runs = createLongTaskRegistry(h.deps);
-    const started = runs.start({ workspace: '/w/a', target: 'release' });
-
-    runs.stop(started.id);
-
-    expect(runs.snapshot(started.id)?.note).toBe('用户按停的');
-  });
-
-  it('★ 等你登录时也能停：登录地址跟着清掉', () => {
+  it('★ 等你登录时也能停：地址跟着清掉，收尾后才是 stopped', async () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const started = runs.start({ workspace: '/w/a', target: 'release' });
@@ -209,11 +290,15 @@ describe('createLongTaskRegistry.stop（停止只是转发给生产方，认不�
     expect(runs.snapshot(started.id)?.status).toBe('needs-login');
 
     expect(runs.stop(started.id)).toBe(true);
-    expect(runs.snapshot(started.id)?.status).toBe('stopped');
+    expect(runs.snapshot(started.id)?.status).toBe('stopping');
     expect(runs.snapshot(started.id)?.loginUrl).toBeUndefined();
+
+    h.done({});
+    await flush();
+    expect(runs.snapshot(started.id)?.status).toBe('stopped');
   });
 
-  it('★ 停过之后迟到的步骤也不进这一趟（结算首胜）', () => {
+  it('★ 停过之后迟到的步骤也不进这一趟', () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const started = runs.start({ workspace: '/w/a', target: 'release' });
@@ -222,7 +307,24 @@ describe('createLongTaskRegistry.stop（停止只是转发给生产方，认不�
     h.step({ kind: 'info', text: '迟到一步' });
 
     expect(runs.snapshot(started.id)?.steps).toEqual([]);
-    expect(runs.snapshot(started.id)?.status).toBe('stopped');
+    expect(runs.snapshot(started.id)?.status).toBe('stopping');
+  });
+
+  it('★★ stopping 仍是活的：live / recent / active 都算；start 越过它再起新的', () => {
+    const h = harness();
+    const runs = createLongTaskRegistry(h.deps);
+    const first = runs.start({ workspace: '/w/a', target: 'release' });
+
+    runs.stop(first.id);
+    expect(runs.live().map((one) => one.id)).toEqual([first.id]);
+    expect(runs.recent().map((one) => one.id)).toEqual([first.id]);
+    expect(runs.active('/w/a', 'release')?.status).toBe('stopping');
+    expect(runs.current('/w/a')[0]?.['status']).toBe('stopping');
+
+    const second = runs.start({ workspace: '/w/a', target: 'release' });
+    expect(second.id).not.toBe(first.id);
+    expect(runs.snapshot(first.id)?.status).toBe('stopped');
+    expect(second.status).toBe('running');
   });
 
   it('★★ 步骤另攒一份结构化的 history：kind / text / links，与 steps 同源', () => {
@@ -358,7 +460,7 @@ describe('createLongTaskRegistry 的人工干预节点（needs-human）', () => 
     expect(runs.snapshot(started.id)?.loginUrl).toBeUndefined();
   });
 
-  it('★★ 结算三态都清载荷：ok / failed / stopped', async () => {
+  it('★★ 结算三态都清载荷：ok / failed / stopping→stopped', async () => {
     const okHarness = harness();
     const okRuns = createLongTaskRegistry(okHarness.deps);
     const okStarted = okRuns.start({ workspace: '/w/a', target: 'release' });
@@ -382,7 +484,11 @@ describe('createLongTaskRegistry 的人工干预节点（needs-human）', () => 
     const stoppedStarted = stoppedRuns.start({ workspace: '/w/a', target: 'release' });
     stoppedHarness.step({ kind: 'info', text: '等人', intervention: need });
     expect(stoppedRuns.stop(stoppedStarted.id)).toBe(true);
+    expect(stoppedRuns.snapshot(stoppedStarted.id)?.status).toBe('stopping');
     expect(stoppedRuns.snapshot(stoppedStarted.id)?.intervention).toBeUndefined();
+    stoppedHarness.done({});
+    await flush();
+    expect(stoppedRuns.snapshot(stoppedStarted.id)?.status).toBe('stopped');
   });
 
   it('★★ live / current / active 三处都认 needs-human', () => {
@@ -500,15 +606,19 @@ describe('createLongTaskRegistry 的人工干预节点（needs-human）', () => 
     expect('progress' in (runs.snapshot(started.id) ?? {})).toBe(false);
   });
 
-  it('★ 等人那一趟能停，载荷跟着清掉', () => {
+  it('★ 等人那一趟能停，载荷跟着清掉，收尾后才是 stopped', async () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const started = runs.start({ workspace: '/w/a', target: 'release' });
     h.step({ kind: 'info', text: '等人', intervention: need });
 
     expect(runs.stop(started.id)).toBe(true);
-    expect(runs.snapshot(started.id)?.status).toBe('stopped');
+    expect(runs.snapshot(started.id)?.status).toBe('stopping');
     expect(runs.snapshot(started.id)?.intervention).toBeUndefined();
+
+    h.done({});
+    await flush();
+    expect(runs.snapshot(started.id)?.status).toBe('stopped');
   });
 });
 
@@ -831,7 +941,7 @@ describe('withInterventionRetry（看一眼没接上就有界地再试，永不�
 });
 
 describe('createLongTaskRegistry.live（外壳侧栏那颗 loading 点读的：不分工作区，只给活着的）', () => {
-  it('★★ 两个工作区各一趟在跑 ⇒ 两趟都在；收尾的 / 停掉的不在', async () => {
+  it('★★ 两个工作区各一趟在跑 ⇒ 两趟都在；收尾的不在，停止中还在', async () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const a = runs.start({ workspace: '/w/a', target: 'release', session: 's-1' });
@@ -845,7 +955,8 @@ describe('createLongTaskRegistry.live（外壳侧栏那颗 loading 点读的：�
     expect(runs.live().map((one) => one.id)).toEqual([a.id]);
 
     runs.stop(a.id);
-    expect(runs.live()).toEqual([]);
+    expect(runs.live().map((one) => one.id)).toEqual([a.id]);
+    expect(runs.live()[0]?.status).toBe('stopping');
   });
 
   it('★ 要登录那种也算活着（与 longTaskDot 同一口径）', () => {
@@ -928,7 +1039,7 @@ describe('来源会话（谁的这一趟，决定停它要不要审批）', () =
     expect(Object.keys(runs.snapshot(started.id) ?? {})).not.toContain('session');
   });
 
-  it('★★ stop(id, by)：谁按的落在那条 settle 通知上', () => {
+  it('★★ stop(id, by)：谁按的落在那条 stop 通知上；收尾另发一条 settle', async () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
     const seen: Array<{ kind: string; by: string | undefined; status: string }> = [];
@@ -938,24 +1049,27 @@ describe('来源会话（谁的这一趟，决定停它要不要审批）', () =
     const started = runs.start({ workspace: '/w/a', target: 'release', session: 's-1' });
 
     expect(runs.stop(started.id, 's-2')).toBe(true);
-
     expect(seen).toEqual([
       { kind: 'start', by: undefined, status: 'running' },
-      { kind: 'settle', by: 's-2', status: 'stopped' },
+      { kind: 'stop', by: 's-2', status: 'stopping' },
     ]);
+
+    h.done({});
+    await flush();
+    expect(seen.at(-1)).toEqual({ kind: 'settle', by: undefined, status: 'stopped' });
   });
 
   it('★★ stop(id) 不给 by ⇒ 通知里的 by 是 undefined（界面上按的用户）', () => {
     const h = harness();
     const runs = createLongTaskRegistry(h.deps);
-    let settleBy: string | undefined = 'sentinel';
+    let stopBy: string | undefined = 'sentinel';
     runs.onChange((change) => {
-      if (change.kind === 'settle') settleBy = change.by;
+      if (change.kind === 'stop') stopBy = change.by;
     });
     const started = runs.start({ workspace: '/w/a', target: 'release' });
 
     expect(runs.stop(started.id)).toBe(true);
-    expect(settleBy).toBeUndefined();
+    expect(stopBy).toBeUndefined();
   });
 });
 
@@ -976,7 +1090,7 @@ describe('createLongTaskHost 的 notify（每次变更都叫一下，bump 那半
     h.step({ kind: 'start', text: '走一步' });
 
     expect(runs.stop('run-1', 's-1')).toBe(true);
-    expect(seen).toEqual(['start:running:-', 'step:running:-', 'settle:stopped:s-1']);
+    expect(seen).toEqual(['start:running:-', 'step:running:-', 'stop:stopping:s-1']);
     expect(bumps).toEqual([['demo/runs'], ['demo/runs'], ['demo/runs']]);
   });
 

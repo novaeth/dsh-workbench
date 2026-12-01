@@ -159,14 +159,52 @@ describe('夹具场景', () => {
     );
   });
 
-  it('★★ 长任务组穷举六态：running / needs-human / needs-login / ok / failed / stopped 各有场景', () => {
+  it('★★ 长任务组穷举七态：running / stopping / needs-human / needs-login / ok / failed / stopped 各有场景', () => {
     const scenes = SCENES.filter((scene) => scene.group === '长任务');
-    expect(scenes).toHaveLength(11);
+    expect(scenes).toHaveLength(13);
     const statuses = new Set(scenes.flatMap((scene) => (scene.world.longTasks ?? []).map((row) => row.status)));
-    expect([...statuses].sort()).toEqual(['failed', 'needs-human', 'needs-login', 'ok', 'running', 'stopped']);
+    expect([...statuses].sort()).toEqual([
+      'failed',
+      'needs-human',
+      'needs-login',
+      'ok',
+      'running',
+      'stopped',
+      'stopping',
+    ]);
     const ids = scenes.map((scene) => scene.id);
     expect(ids).toContain('long-task-all');
     expect(ids).toContain('long-task-empty');
+    expect(ids).toContain('long-task-unstoppable');
+    expect(ids).toContain('long-task-stopping');
+  });
+
+  it('★★ 同一场景里 (unit, workspace, target) 不重复：夹具不摆生产里会折成一行的多趟', () => {
+    for (const scene of SCENES) {
+      const seen = new Set<string>();
+      for (const row of scene.world.longTasks ?? []) {
+        const key = [row.unit, row.workspace, row.target].join('|');
+        expect(seen.has(key), `${scene.id}: ${key}`).toBe(false);
+        seen.add(key);
+      }
+    }
+  });
+
+  it('★★ 活着的行默认声明 stoppable；「停不下来」那条不声明（没有停止钮）', () => {
+    for (const scene of SCENES) {
+      for (const row of scene.world.longTasks ?? []) {
+        if (scene.id === 'long-task-unstoppable') {
+          expect(row.stoppable, `${scene.id}/${row.id}`).toBeUndefined();
+          continue;
+        }
+        const live =
+          row.status === 'running' ||
+          row.status === 'stopping' ||
+          row.status === 'needs-human' ||
+          row.status === 'needs-login';
+        if (live) expect(row.stoppable, `${scene.id}/${row.id}`).toBe(true);
+      }
+    }
   });
 
   it('★★ 长任务场景的看板单元都在夹具客户端注册过：缺卡片时看板只剩空态', () => {
