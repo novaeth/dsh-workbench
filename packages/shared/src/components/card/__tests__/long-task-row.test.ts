@@ -143,6 +143,13 @@ describe('长任务行：干预与停止', () => {
     expect(CSS).not.toContain('var(--dsw-alias-label-link)');
   });
 
+  it('★ 第二行那句只在真没地方时才省略：不许给它 50% 的死上限', () => {
+    expect(CSS).toContain('.wb-longTaskContext {');
+    expect(CSS).not.toContain('max-width: 50%;');
+    expect(CSS).toMatch(/\.wb-longTaskContext \{[^}]*text-overflow: ellipsis/);
+    expect(CSS).toMatch(/\.wb-longTaskContext \{[^}]*min-width: 0/);
+  });
+
   it('★ 失败原因在干预块上面，不在最底下', () => {
     const problem = ROW.indexOf('className="wb-longTaskProblem"');
     const need = ROW.indexOf("'wb-longTaskNeedBlock'");
