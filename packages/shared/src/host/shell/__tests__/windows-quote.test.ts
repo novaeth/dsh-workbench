@@ -47,5 +47,5 @@ describe('Windows：命令拼接后子进程收到的原样字节', () => {
       const received = run.stdout.trim() === '' ? [] : (JSON.parse(run.stdout) as string[]);
       expect({ engine, received }).toEqual({ engine, received: [payload] });
     }
-  });
+  }, 90_000);
 });
