@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import type {
   LongTaskStage,
   LongTaskStageEvent,
+  LongTaskStageState,
   PresentationArtifact,
   PresentationLink,
   Translate,
@@ -13,7 +14,10 @@ import { longTaskUrlOf } from './long-task-links';
 import styles from './LongTaskStageTree.module.css';
 const COLLAPSE_AT = 3;
 
-export function deepestWaitingOf(stages: readonly LongTaskStage[]): LongTaskStage | null {
+function deepestOf(
+  stages: readonly LongTaskStage[],
+  pick: (state: LongTaskStageState) => boolean,
+): LongTaskStage | null {
   const pending: { readonly stage: LongTaskStage; readonly depth: number }[] = stages.map((stage) => ({
     stage,
     depth: 0,
@@ -23,13 +27,20 @@ export function deepestWaitingOf(stages: readonly LongTaskStage[]): LongTaskStag
   while (pending.length > 0) {
     const item = pending.pop();
     if (item === undefined) break;
-    if (item.stage.state === 'waiting' && item.depth >= bestDepth) {
+    if (pick(item.stage.state) && item.depth >= bestDepth) {
       best = item.stage;
       bestDepth = item.depth;
     }
     for (const child of item.stage.children) pending.push({ stage: child, depth: item.depth + 1 });
   }
   return best;
+}
+
+export function activeStageOf(stages: readonly LongTaskStage[]): LongTaskStage | null {
+  return (
+    deepestOf(stages, (state) => state === 'running') ??
+    deepestOf(stages, (state) => state === 'waiting')
+  );
 }
 
 export function collapsedOf(stage: LongTaskStage): boolean {

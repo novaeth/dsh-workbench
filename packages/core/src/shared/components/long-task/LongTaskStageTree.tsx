@@ -1,19 +1,24 @@
 import {
   createElement as h,
+  useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
-  type MouseEvent,
   type ReactNode,
 } from 'react';
 import type { LongTaskSnapshot, LongTaskStage, Translate } from '@dsh-workbench/shared';
-import { Link, interventionHasBody } from '@dsh-workbench/shared';
-import { Button, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
+import { interventionHasBody } from '@dsh-workbench/shared';
+import {
+  Button,
+  IconRightUpOutlineRegular,
+  writeClipboard,
+} from '@deepseek-ai/dsh-client-ui-primitives';
 import { longTaskUrlOf } from './long-task-links';
 import {
+  activeStageOf,
   artifactRowsOf,
   collapsedOf,
-  deepestWaitingOf,
   eventRowsOf,
   excludeOfStage,
   linkRowsOf,
@@ -22,6 +27,7 @@ import {
   timeTextOf,
 } from './long-task-stage-tree-view';
 import styles from './LongTaskStageTree.module.css';
+const GAP_ROWS = 2;
 function stageSectionOf(
   kind: 'artifacts' | 'links',
   rows: readonly ReactNode[],
@@ -54,12 +60,22 @@ export interface LongTaskStageTreeProps {
   readonly snapshot: LongTaskSnapshot;
   readonly t: Translate;
   readonly onRecheck?: (stageId: string) => void;
+  readonly onOpenUrl?: (url: string) => void;
   readonly onAnswer?: (stageId: string, values: Readonly<Record<string, string>>) => void;
   readonly answering?: boolean | undefined;
   readonly rechecking?: boolean | undefined;
 }
 
-export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering, rechecking }: LongTaskStageTreeProps) {
+export function LongTaskStageTree({
+  snapshot,
+  t,
+  onRecheck,
+  onOpenUrl,
+  onAnswer,
+  answering,
+  rechecking,
+}: LongTaskStageTreeProps) {
+  const root = useRef<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState<Readonly<Record<string, boolean | undefined>>>({});
   const [draft, setDraft] = useState<
     Readonly<Record<string, Readonly<Record<string, string>> | undefined>>
@@ -67,7 +83,7 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
 
   const [openSections, setOpenSections] = useState<Readonly<Record<string, boolean | undefined>>>({});
   const [copied, setCopied] = useState<string | null>(null);
-  const waiting = deepestWaitingOf(snapshot.stages);
+  const activeId = activeStageOf(snapshot.stages)?.id ?? '';
   const copyOf = (key: string, text: string): void => {
     void writeClipboard(text);
     setCopied(key);
@@ -81,18 +97,24 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
     setOpenSections((current) => ({ ...current, [key]: current[key] !== true }));
   };
 
-  const goToWaiting = (event: MouseEvent<HTMLElement>): void => {
-    if (waiting === null) return;
-    const tree = event.currentTarget.closest<HTMLElement>('[data-long-task-tree]');
-    const node = tree?.querySelector<HTMLElement>(`[data-stage-id="${waiting.id}"]`);
-    if (tree === null || node === null || node === undefined) return;
-    const head = tree
-      .closest('[data-long-task-detail]')
-      ?.querySelector('[data-long-task-head]');
-    const offset = (head?.getBoundingClientRect().height ?? 0) + 8;
-    node.style.scrollMarginTop = `${String(offset)}px`;
-    node.scrollIntoView?.({ block: 'start' });
-  };
+  useEffect(() => {
+    const box = root.current;
+    if (box === null || activeId === '') return undefined;
+    const frame = globalThis.requestAnimationFrame(() => {
+      const node = box.querySelector<HTMLElement>(`[data-stage-id="${activeId}"]`);
+      if (node === null) return;
+      const head = box
+        .closest('[data-long-task-detail]')
+        ?.querySelector<HTMLElement>('[data-long-task-head]');
+      const row = node.querySelector<HTMLElement>('[data-stage-head]');
+      const gap = GAP_ROWS * (row?.getBoundingClientRect().height ?? 0);
+      node.style.scrollMarginTop = `${String((head?.getBoundingClientRect().height ?? 0) + gap)}px`;
+      node.scrollIntoView?.({ block: 'start' });
+    });
+    return () => {
+      globalThis.cancelAnimationFrame(frame);
+    };
+  }, [snapshot.id, activeId]);
 
   const expandedOf = (stage: LongTaskStage): boolean => {
     const override = expanded[stage.id];
@@ -136,9 +158,16 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
         if (url === null) continue;
         actions.push(
           h(
-            'span',
-            { className: styles.linkChip, key: `open-url:${action.url}` },
-            h(Link, { href: url }, action.label ?? t('longTask.act.open')),
+            Button,
+            {
+              type: 'button',
+              size: 'sm',
+              variant: 'outline',
+              key: `open-url:${action.url}`,
+              onClick: () => onOpenUrl?.(url),
+            },
+            action.label ?? t('longTask.act.open'),
+            h(IconRightUpOutlineRegular, { size: 12 }),
           ),
         );
         continue;
@@ -280,7 +309,7 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
       },
       h(
         'div',
-        { className: styles.stageHead },
+        { className: styles.stageHead, 'data-stage-head': '' },
         h('span', { className: styles.dot, 'data-stage-dot': '', 'aria-hidden': 'true' }),
         h('span', { className: styles.stageTitle }, stage.title),
         stage.attempt > 1
@@ -346,26 +375,8 @@ export function LongTaskStageTree({ snapshot, t, onRecheck, onAnswer, answering,
 
   return h(
     'article',
-    { className: styles.tree, 'aria-label': headline, 'data-long-task-tree': '' },
-    waiting === null
-      ? null
-      : h(
-          'p',
-          { className: styles.needsBar, 'data-stage-goto': waiting.id },
-          h('span', { className: styles.needsLabel }, t('longTask.detail.intervention')),
-          h('span', { className: styles.needsSep, 'aria-hidden': 'true' }, '·'),
-          h('span', { className: styles.needsTitle }, waiting.title),
-          h(
-            Button,
-            {
-              type: 'button',
-              size: 'sm',
-              variant: 'outline',
-              onClick: goToWaiting,
-            },
-            t('longTask.act.open'),
-          ),
-        ),
+    // eslint-disable-next-line react-hooks/refs -- h 就是 createElement，ref 由 React 落到 article 上，这里不读 ref.current
+    { className: styles.tree, ref: root, 'aria-label': headline, 'data-long-task-tree': '' },
     h('ol', { className: styles.stages }, snapshot.stages.map((stage) => stageOf(stage))),
   );
 }

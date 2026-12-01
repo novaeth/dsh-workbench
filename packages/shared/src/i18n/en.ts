@@ -1118,7 +1118,6 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'longTask.list.title': 'Workbench tasks',
   'longTask.detail.title': 'Task detail',
   'longTask.detail.back': 'Back',
-  'longTask.detail.intervention': 'Needs you',
   'longTask.need.bare': 'This task cannot continue; stop it',
   'longTask.detail.session': 'from session “{name}”',
   'longTask.detail.links': 'Related links',

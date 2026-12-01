@@ -67,6 +67,7 @@ import type {
   Translate,
 } from '@dsh-workbench/shared';
 import { LongTaskStageTree, type LongTaskStageTreeProps } from '../long-task/LongTaskStageTree';
+import { activeStageOf } from '../long-task/long-task-stage-tree-view';
 
 const zh = dictionaries.zh as Record<string, string>;
 
@@ -305,14 +306,6 @@ function submitButtonOf(tree: unknown, stageId: string): Found {
   return button;
 }
 
-function gotoButtonOf(tree: unknown): Found {
-  const bar = findAll(tree, (node) => typeof node.props['data-stage-goto'] === 'string')[0];
-  if (bar === undefined) throw new Error('没有顶部那一行');
-  const button = findAll(bar.node, (node) => typeof node.props['onClick'] === 'function')[0];
-  if (button === undefined) throw new Error('顶部那一行没有按钮');
-  return button;
-}
-
 function toggleOf(tree: unknown, stageId: string): Found {
   const toggle = findAll(tree, (node) => node.props['data-stage-toggle'] === stageId)[0];
   if (toggle === undefined) throw new Error(`${stageId} 没有折叠开关`);
@@ -381,6 +374,17 @@ describe('阶段树：一个阶段一个点，事件行没有点', () => {
       expect(findAll(event.node, (node) => 'data-stage-dot' in node.props)).toHaveLength(0);
     }
     expect(textOf(view.tree)).toContain('正在跑冒烟用例');
+  });
+
+  it('★ 点跟标题居中对齐：上边距按「阶段上内距 + (行高 − 点径)/2」算，不写死像素', () => {
+    const css = readFileSync(
+      new URL('../long-task/LongTaskStageTree.module.css', import.meta.url),
+      'utf8',
+    );
+    const dotRule = /\.dot \{([^}]*)\}/.exec(css);
+    expect(dotRule?.[1]).toContain(
+      'top: calc(var(--wb-len-6) + (var(--wb-line-18) - var(--wb-len-8)) / 2);',
+    );
   });
 
   it('样式里进行中 / 停止 / 跳过都是空心，圆点用 corner-shape: round', () => {
@@ -452,7 +456,7 @@ describe('阶段树：完成的组收起，活动路径展开', () => {
 });
 
 describe('阶段树：卡住的阶段', () => {
-  it('等待的表单就在那个阶段里；顶部只有一行「需要你处理 · … [去处理]」，不重复表单', () => {
+  it('等待的表单就在那个阶段里，全树只有这一份表单', () => {
     const view = mount({ snapshot: baseSnapshot(), t });
     const row = stageRow(view.tree, 'login');
     const cards = findAll(row.node, (node) => node.props['data-stage-need'] === 'login');
@@ -460,41 +464,70 @@ describe('阶段树：卡住的阶段', () => {
     expect(cards).toHaveLength(1);
     expect(findAll(cards[0].node, (node) => typeof node.props['onSubmit'] === 'function')).toHaveLength(1);
     expect(findAll(view.tree, (node) => typeof node.props['onSubmit'] === 'function')).toHaveLength(1);
-
-    const goto = findAll(view.tree, (node) => node.props['data-stage-goto'] === 'login');
-    expect(goto).toHaveLength(1);
-    expect(textOf(gotoButtonOf(view.tree).node)).toBe('去处理');
-    expect(textOf(view.tree)).toContain('需要你处理');
     expect(textOf(view.tree)).toContain('等你登录');
   });
 
-  it('没有等待阶段就没有顶部那一行', () => {
-    const snapshot = baseSnapshot();
-    const settled = snapshot.stages.map((stage) =>
-      stage.state === 'waiting'
-        ? {
-            ...stage,
-            state: 'done' as LongTaskStageState,
-            intervention: undefined,
-            resumable: false,
-            answerable: false,
-          }
-        : stage,
-    );
-    const view = mount({ snapshot: { ...snapshot, stages: settled }, t });
+  it('★ 干预里的「打开登录页」和右边同一种按钮：outline + sm，点了才开', () => {
+    const onOpenUrl = vi.fn();
+    const view = mount({ snapshot: baseSnapshot(), t, onOpenUrl });
+    const open = findAll(
+      view.tree,
+      (node) => textOf(node) === '打开登录页' && typeof node.props['onClick'] === 'function',
+    )[0];
 
-    expect(findAll(view.tree, (node) => 'data-stage-goto' in node.props)).toHaveLength(0);
+    expect(open?.node.props['variant']).toBe('outline');
+    expect(open?.node.props['size']).toBe('sm');
+    expect(
+      findAll(view.tree, (node) => node.props['href'] === 'https://example.com/login'),
+    ).toHaveLength(0);
+
+    click(need(open, '打开登录页').node);
+    expect(onOpenUrl).toHaveBeenCalledWith('https://example.com/login');
   });
 
-  it('★★ 「去处理」落在阶段头上、不钻到吸顶头下面：按头高设 scrollMarginTop，再 block: start', () => {
+  it('★★ 顶部不再单起一行催你：没有「需要你处理 · … [去处理]」，打开靠自动滚到那一步', () => {
+    const view = mount({ snapshot: baseSnapshot(), t });
+    expect(findAll(view.tree, (node) => 'data-stage-goto' in node.props)).toHaveLength(0);
+    expect(textOf(view.tree)).not.toContain('需要你处理');
+
+    const source = readFileSync(
+      new URL('../long-task/LongTaskStageTree.tsx', import.meta.url),
+      'utf8',
+    );
+    expect(source).toContain('activeStageOf(snapshot.stages)');
+    expect(source).not.toContain('data-stage-goto');
+  });
+
+  it('★★ 滚到顶部而不是中间：让开吸顶头，再空出约两个阶段的高度，block: start', () => {
     const source = readFileSync(
       new URL('../long-task/LongTaskStageTree.tsx', import.meta.url),
       'utf8',
     );
     expect(source).toContain("closest('[data-long-task-detail]')");
-    expect(source).toContain("querySelector('[data-long-task-head]')");
+    expect(source).toContain("querySelector<HTMLElement>('[data-long-task-head]')");
     expect(source).toContain('.scrollMarginTop =');
-    expect(source).toContain("{ block: 'start' }");
+    expect(source).toContain("block: 'start'");
+    expect(source).toContain('const GAP_ROWS = 2;');
+    expect(source).toContain("querySelector<HTMLElement>('[data-stage-head]')");
+    expect(source).toContain('GAP_ROWS *');
+    expect(source).not.toContain("block: 'center'");
+  });
+
+  it('★★ 自动滚的是正在跑的那一步：最深的一个在跑的；没有在跑的退到等你的；都没有就不动', () => {
+    expect(activeStageOf(baseSnapshot().stages)?.id).toBe('smoke.ui');
+
+    const waiting = baseSnapshot({
+      stages: [
+        stageOf({ id: 'login', title: '等你登录', state: 'waiting', intervention: { title: '确认' } }),
+      ],
+    });
+    expect(activeStageOf(waiting.stages)?.id).toBe('login');
+
+    const settled = baseSnapshot({
+      stages: [stageOf({ id: 'release', title: '发布', state: 'done' })],
+    });
+    expect(activeStageOf(settled.stages)).toBeNull();
+    expect(activeStageOf([])).toBeNull();
   });
 
   it('★ 产出与链接不再自己画线：附件块和阶段标题左对齐，只有段间距', () => {
