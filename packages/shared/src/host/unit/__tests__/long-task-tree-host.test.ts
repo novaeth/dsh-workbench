@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import type {
+  LongTaskSnapshot,
+  LongTaskTreeChange,
+  LongTaskTreeDefinition,
+  LongTaskTreeRegistry,
+} from '../../../contract/long-task-tree.js';
+import { createLongTaskHost } from '../long-task-host.js';
+import { createLongTaskTreeRegistry } from '../long-task-tree.js';
+
+function settleOf(runs: LongTaskTreeRegistry): Promise<LongTaskSnapshot> {
+  return new Promise((resolve) => {
+    const off = runs.onChange((change) => {
+      if (change.kind !== 'settle') return;
+      off();
+      resolve(change.snapshot);
+    });
+  });
+}
+
+const definitionOf = (title: string): LongTaskTreeDefinition => ({
+  key: 'release',
+  stoppable: true,
+  stages: [{ id: 'a', title, run: async () => {} }],
+});
+
+describe('longTasks.define：阶段树接进 host', () => {
+  it('★★ define 建注册表、start 跑树、bump 打 runs 路由、notifyTree 收到变化', async () => {
+    const bumps: string[][] = [];
+    const changes: LongTaskTreeChange[] = [];
+    const box = createLongTaskHost({
+      scope: 'test-host-tree',
+      unit: 'demo',
+      bump: (facts) => {
+        bumps.push([...facts]);
+      },
+      notifyTree: (change) => {
+        changes.push(change);
+      },
+    });
+    const runs = box.host.define(definitionOf('A'));
+    const settle = settleOf(runs);
+    const started = runs.start({ workspace: '/w/a', target: 'release' });
+    const done = await settle;
+    expect(done.status).toBe('ok');
+    expect(runs.snapshot(started.id)?.status).toBe('ok');
+    expect(bumps.at(-1)).toEqual(['demo/runs']);
+    expect(changes.some((change) => change.kind === 'settle')).toBe(true);
+    box.dispose();
+  });
+
+  it('★★ 同一个 scope/unit/key 热重载不丢：复用注册表并按新定义起新的一趟', async () => {
+    const first = createLongTaskHost({ scope: 'test-host-hot', unit: 'demo', bump: () => {} });
+    const runsA = first.host.define(definitionOf('旧'));
+    const second = createLongTaskHost({ scope: 'test-host-hot', unit: 'demo', bump: () => {} });
+    const runsB = second.host.define(definitionOf('新'));
+    expect(runsB).toBe(runsA);
+    const settle = settleOf(runsB);
+    const started = runsB.start({ workspace: '/w/a', target: 'release' });
+    const done = await settle;
+    expect(done.stages[0]?.title).toBe('新');
+    expect(runsB.snapshot(started.id)?.stages[0]?.title).toBe('新');
+    first.dispose();
+    second.dispose();
+  });
+
+  it('★★ registry.rebind：已经起的一趟保持旧快照，新的一趟用新定义', async () => {
+    const runs = createLongTaskTreeRegistry(definitionOf('旧'));
+    const oldSettle = settleOf(runs);
+    const oldRun = runs.start({ workspace: '/w/a', target: 'old' });
+    const oldDone = await oldSettle;
+    expect(oldDone.stages[0]?.title).toBe('旧');
+    runs.rebind(definitionOf('新'));
+    const newSettle = settleOf(runs);
+    const newRun = runs.start({ workspace: '/w/a', target: 'new' });
+    const newDone = await newSettle;
+    expect(newDone.stages[0]?.title).toBe('新');
+    expect(runs.snapshot(oldRun.id)?.stages[0]?.title).toBe('旧');
+    expect(runs.snapshot(newRun.id)?.stages[0]?.title).toBe('新');
+  });
+});
