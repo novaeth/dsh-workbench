@@ -53,7 +53,6 @@ import {
 } from '@/app/layouts/sidebar/edition';
 import { bootSidebarEdition } from '@/app/layouts/sidebar/edition-boot';
 import { LongTaskDot } from '@/app/layouts/sidebar/LongTaskDot';
-import { LongTaskRun } from '@/shared/components/long-task/LongTaskRun';
 import { LongTaskSection } from '@/shared/components/long-task/LongTaskSection';
 import { LongTaskHover } from '@/app/layouts/sidebar/LongTaskHover';
 import * as chipsModule from '@/shared/api/context-chips';
@@ -62,7 +61,6 @@ import * as cardSummaryModule from '@/shared/hooks/use-card-summary';
 import * as factsModule from '@/shared/hooks/use-facts';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
 import { setWriteSessionSource } from '@/shared/hooks/write-session';
-import { useLongTask } from '@/shared/hooks/use-long-task';
 import { setLongTaskDetailOpener } from '@/shared/hooks/long-task-detail';
 import * as capabilityGateModule from '@/shared/hooks/use-capability-gate';
 import * as unitBoardModule from '@/shared/hooks/use-unit-board';
@@ -75,6 +73,8 @@ import {
   ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor, CardBoundary,
   CardHead, CenteredState, ChoiceGroup, ConfirmBar, EmptyState, Field, Form, FormActions, FormRow, FormRows,
   IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconOpencli, IconPanelScreen, Link, LongTaskRow,
+} from '@dsh-workbench/shared';
+import {
   longTaskIsLive,
   MIN_BUSY_MS, Note, Row, Rows, SaveBar, SelectField, SettingsSection, SetupShell, SkeletonRows, Spinner, Stack,
   StateBlock, TextField, apiGet, apiPost, blockerOf, blockerOfCapability, blockerOfError, cardIdOf, cx,
@@ -88,27 +88,30 @@ export { SchemaCardView as schemaCard } from '@/shared/components/SchemaCardView
 import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/entry-report';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 
+const cardComponents = {
+  ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor, CardBoundary,
+  CardHead, CenteredState, ChoiceGroup, ConfirmBar, EmptyState, Field, Form, FormActions, FormRow, FormRows,
+  IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconOpencli, IconPanelScreen, Link, LongTaskRow,
+  Note, Row, Rows,
+};
+
+const stateComponents = {
+  SaveBar, SelectField, SettingsSection, SetupShell, SkeletonRows, Spinner, Stack, StateBlock, TextField,
+};
+
 export const kit = {
   hooks: {
     ...apiResourceModule,
     ...cardSummaryModule,
     ...factsModule,
     useHostWrite,
-    useLongTask,
     ...capabilityGateModule,
     ...unitBoardModule,
     ...visibleBusyModule,
     usePlatform,
     useUnitSetup,
   },
-  components: {
-    ...blockerStateModule,
-    ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor,
-    CardBoundary, CardHead, CenteredState, ChoiceGroup, ConfirmBar, EmptyState, Field, Form, FormActions, FormRow,
-    FormRows, IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconOpencli, IconPanelScreen, Link,
-    LongTaskRow, LongTaskRun, LongTaskSection, Note, Row, Rows, SaveBar, SelectField, SettingsSection,
-    SkeletonRows, Spinner, Stack,
-    StateBlock, TextField, Tip, UnitBlocker, SetupShell, },
+  components: { ...blockerStateModule, ...cardComponents, ...stateComponents, LongTaskSection, Tip, UnitBlocker },
 
   api: { apiGet, apiPost, factOfRoute, ...chipsModule },
   lib: {

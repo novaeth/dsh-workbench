@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { LongTaskBase, LongTaskChange, LongTaskRegistry } from '@dsh-workbench/shared/host';
-import { createLongTaskRegistry } from '@dsh-workbench/shared/host';
+import type {
+  DshHostContext,
+  DshToolDefinition,
+  DshToolRunContext,
+  LongTaskSnapshot,
+  LongTaskTreeChange,
+  LongTaskTreeRuns,
+} from '@dsh-workbench/shared/host';
 import { panelsFactsOf } from '../handoff';
 import { registerLongTaskTools, type LongTaskRunsLookup } from '../long-task-tools';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
+import { stageOf } from '../../../../shared/api/host/__tests__/long-task-fixtures';
 
 const NOW = '2026-10-21T00:00:00.000Z';
 
-type Mode = 'running' | 'stopping' | 'needs-human' | 'needs-login' | 'stopped' | 'ok' | 'failed';
+type Mode = 'running' | 'stopping' | 'needs-human' | 'stopped' | 'ok' | 'failed';
 
 function registryOf(options: {
   readonly id: string;
@@ -18,47 +24,71 @@ function registryOf(options: {
   readonly session?: string | undefined;
   readonly workspace?: string | undefined;
   readonly stoppable?: boolean | undefined;
-  readonly onStop?: ((change: LongTaskChange<LongTaskBase>) => void) | undefined;
-}): LongTaskRegistry<LongTaskBase> {
-  const registry = createLongTaskRegistry<LongTaskBase>({
-    stoppable: options.stoppable !== false,
-    run: ({ onStep }) => {
-      if (options.step !== undefined) onStep({ kind: 'info', text: options.step });
-      if (options.mode === 'running' || options.mode === 'stopping') return new Promise(() => {});
-      if (options.mode === 'failed') return Promise.reject(new Error('炸了'));
-      if (options.mode === 'needs-human') {
-        onStep({
-          kind: 'info',
-          text: '等你确认发布会话',
-          intervention: { title: '去控制台点确认' },
-        });
-        return new Promise(() => {});
-      }
-      if (options.mode === 'needs-login') {
-        onStep({ kind: 'info', text: '凭证过期了', loginUrl: 'https://example.com/login' });
-        return new Promise(() => {});
-      }
-      return Promise.resolve('done');
-    },
-    view: (snapshot) => ({ target: snapshot.target, status: snapshot.status, step: snapshot.step }),
-    nextId: () => options.id,
-    now: () => NOW,
+  readonly onStop?: ((change: LongTaskTreeChange) => void) | undefined;
+}): LongTaskTreeRuns {
+  const workspace = options.workspace ?? '/w/x';
+  let status = options.mode;
+  const stage = stageOf({
+    id: 'step',
+    title: options.step ?? (options.mode === 'needs-human' ? '等你确认发布会话' : ''),
+    state:
+      options.mode === 'needs-human'
+        ? 'waiting'
+        : options.mode === 'stopped'
+          ? 'stopped'
+          : options.mode === 'ok'
+            ? 'done'
+            : options.mode === 'failed'
+              ? 'failed'
+              : 'running',
+    progress: { done: 0, total: 1 },
+    ...(options.mode === 'needs-human'
+      ? { intervention: { title: '去控制台点确认' } }
+      : {}),
+    ...(options.mode === 'failed' ? { why: '炸了' } : {}),
   });
-  registry.start({
-    workspace: options.workspace ?? '/w/x',
+  const snapshot = (): LongTaskSnapshot => ({
+    id: options.id,
+    key: 'release',
+    workspace,
     target: options.target,
+    status,
+    progress: { done: 0, total: 1 },
+    stages: [stage],
+    root: { events: [], artifacts: [], links: [] },
+    startedAt: NOW,
+    at: NOW,
     ...(options.session === undefined ? {} : { session: options.session }),
+    seen: false,
   });
-  if (options.mode === 'stopped' || options.mode === 'stopping') registry.stop(options.id);
-  if (options.onStop !== undefined) registry.onChange(options.onStop);
-  return registry;
+  const current = snapshot();
+  return {
+    recent: () => [current],
+    current: (path) => (path === workspace ? [current] : []),
+    snapshot: (id) => {
+      if (id !== options.id) return null;
+      const next = snapshot();
+      return { ...next, status };
+    },
+    stop: (id, by) => {
+      if (id !== options.id) return false;
+      if (status === 'ok' || status === 'stopped' || status === 'failed') return false;
+      status = 'stopping';
+      options.onStop?.({ kind: 'stop', snapshot: { ...snapshot(), status }, ...(by === undefined ? {} : { by }) });
+      return true;
+    },
+    seen: () => false,
+    recheck: () => false,
+    answer: () => false,
+    stoppableOf: () => options.stoppable !== false,
+  };
 }
 
 function tick(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function seeded(entries: ReadonlyArray<readonly [string, LongTaskRegistry<LongTaskBase>]>): LongTaskRunsLookup {
+function seeded(entries: ReadonlyArray<readonly [string, LongTaskTreeRuns]>): LongTaskRunsLookup {
   const table = new Map(entries);
   return () => table;
 }
@@ -126,12 +156,11 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     );
   });
 
-  it('★ 七种口径词一一对应七种态（running / stopping / needs-human / needs-login / stopped / ok / failed）', async () => {
+  it('★ 六种口径词一一对应六种态（running / stopping / needs-human / stopped / ok / failed）', async () => {
     const runs = seeded([
       ['a', registryOf({ id: 'run-1', target: 'one', mode: 'running' })],
       ['b', registryOf({ id: 'run-2', target: 'two', mode: 'stopping' })],
       ['c', registryOf({ id: 'run-3', target: 'three', mode: 'needs-human' })],
-      ['d', registryOf({ id: 'run-4', target: 'four', mode: 'needs-login' })],
       ['e', registryOf({ id: 'run-5', target: 'five', mode: 'stopped' })],
       ['f', registryOf({ id: 'run-6', target: 'six', mode: 'ok' })],
       ['g', registryOf({ id: 'run-7', target: 'seven', mode: 'failed' })],
@@ -143,7 +172,6 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     expect(text).toContain('运行中');
     expect(text).toContain('停止中');
     expect(text).toContain('待处理');
-    expect(text).toContain('需要登录');
     expect(text).toContain('已停止');
     expect(text).toContain('已完成');
     expect(text).toContain('失败');
@@ -162,10 +190,9 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     );
   });
 
-  it('★ 没人等人的行不补那句；要登录那行也不补（intervention 只属于等人节点）', async () => {
+  it('★ 没人等人的行不补那句（intervention 只属于等人节点）', async () => {
     const runs = seeded([
       ['a', registryOf({ id: 'run-1', target: 'one', mode: 'running', session: 's1' })],
-      ['b', registryOf({ id: 'run-2', target: 'two', mode: 'needs-login', session: 's1' })],
     ]);
     await tick();
     const result = await run(LONG_TASKS_LIST_TOOL, runs, {}, execAt('/w/x', 's1'));
@@ -268,7 +295,7 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
   });
 
   it('★ 停自己起的那一趟：`by` 交给注册表（回流靠它认"是不是自己按的"）', async () => {
-    const changes: LongTaskChange<LongTaskBase>[] = [];
+    const changes: LongTaskTreeChange[] = [];
     const runs = seeded([
       ['inventory', registryOf({ id: 'run-1', target: 'env-prod', mode: 'running', session: 's1', onStop: (change) => changes.push(change) })],
     ]);
@@ -347,15 +374,10 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
   });
 
-  it('★ 没有注册表（老外壳）→ 没有这一趟；注册表是上一版（没有 stop）→ 那句话说清要重启', async () => {
+  it('★ 没有注册表 → 没有这一趟', async () => {
     const none = await run(LONG_TASKS_STOP_TOOL, undefined, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
-    const stale = seeded([
-      ['inventory', { snapshot: () => null, current: () => [], start: () => ({}) } as unknown as LongTaskRegistry<LongTaskBase>],
-    ]);
-    const old = await run(LONG_TASKS_STOP_TOOL, stale, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
     expect(none['text']).toBe('没有这条长任务，unit 与 id 不匹配。');
-    expect(old['text']).toBe('这一份工作台仍是上一版的注册表，无法停止；重新启动工作台后即可停止。');
   });
 
   it('★ 两把工具都进注册表（`writes` 分类只有清单那处真相：stop 在 `WRITE_TOOLS` 里，扫全表那套判据在 approval.test.ts）', () => {

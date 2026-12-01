@@ -1,13 +1,12 @@
 import { createElement as h, Fragment, useState } from 'react';
-import type { BoardModuleProps, CardView } from '@dsh-workbench/shared';
-import { Card, CardHead } from '@dsh-workbench/shared';
-import { blockerOfError } from '@dsh-workbench/shared';
+import type { BoardModuleProps, CardView, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
+import { Card, CardHead, blockerOfError } from '@dsh-workbench/shared';
 import { useApiResource } from '@/shared/hooks/use-api-resource';
 import { useCapabilityGate } from '@/shared/hooks/use-capability-gate';
-import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
-import { useLongTaskWiring } from '@/shared/hooks/use-long-task';
+import { useLongTaskActions, type LongTaskActions } from '@/shared/hooks/use-long-task-actions';
+import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
 import { SchemaLongTaskView } from './long-task/SchemaLongTaskView';
-import { longTaskHandlers } from './long-task/long-task-handlers';
+import { longTaskViewProps } from './long-task/long-task-view-props';
 import { useUnitBoard, type CardFeed } from '@/shared/hooks/use-unit-board';
 import { SchemaCardView } from './SchemaCardView';
 
@@ -29,16 +28,21 @@ function useCardFeed(
   return { state, refreshing: state.phase === 'loading', at: state.at ?? null };
 }
 
-function useCardWiring(
-  unit: string,
-  world: BoardModuleProps['world'],
-  enabled: boolean,
-): ReturnType<typeof useLongTaskWiring> {
-  return useLongTaskWiring({
-    unit,
-    workspace: world.current.workspace?.path ?? null,
-    enabled,
-  });
+function useLongTaskRows(unit: string, world: BoardModuleProps['world']): readonly ShellLongTaskRow[] {
+  const rows = useShellLongTasks();
+  const workspace = world.current.workspace?.path ?? null;
+  return rows.filter(
+    (row) => row.unit === unit && (workspace === null || row.workspace === workspace),
+  );
+}
+
+function treeOf(
+  rows: readonly ShellLongTaskRow[],
+  t: Translate,
+  actions: LongTaskActions,
+): JSX.Element | undefined {
+  if (rows.length === 0) return undefined;
+  return h(SchemaLongTaskView, longTaskViewProps(rows, t, actions));
 }
 
 export function SchemaCard(props: SchemaCardProps) {
@@ -51,21 +55,9 @@ function SchemaFrameCard(props: SchemaCardProps) {
   const title = props.t(props.view.titleKey);
   const platform = props.view.platform;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const hasLongTask = props.view.customLongTask !== undefined;
-  const wiring = useCardWiring(props.unit, props.world, hasLongTask);
-  const longTasks = wiring.feed;
-  const longTask = hasLongTask
-    ? h(SchemaLongTaskView, {
-        rows: longTasks.runs,
-        ...(props.view.customLongTask === undefined
-          ? {}
-          : { overrides: props.view.customLongTask(longTasks.runs, props.t) }),
-        ...longTaskHandlers(wiring, props.t),
-        dense: true,
-        onOpenDetail: (row: { readonly unit: string; readonly id: string }) =>
-          openLongTaskDetailOf(row.unit, row.id),
-      })
-    : undefined;
+  const rows = useLongTaskRows(props.unit, props.world);
+  const actions = useLongTaskActions(props.t);
+  const longTask = treeOf(rows, props.t, actions);
   const head = h(CardHead, {
     t: props.t,
     title,
@@ -117,33 +109,14 @@ function SchemaReadCard(props: SchemaCardProps) {
       }),
     read: () => feed,
   });
-  const hasLongTask = view.sections?.longTask !== undefined;
-  const wiring = useCardWiring(unit, props.world, hasLongTask);
-  const longTasks = wiring.feed;
-
-  const handlers = longTaskHandlers(wiring, props.t);
+  const rows = useLongTaskRows(unit, props.world);
+  const actions = useLongTaskActions(props.t);
   return h(SchemaCardView, {
     ...props,
     state: board.feed.state,
     refreshing: board.feed.refreshing,
     ...(board.blocker === undefined ? {} : { blocker: board.blocker }),
-    ...(hasLongTask
-      ? {
-          longTasks: longTasks.runs,
-          longTaskStopping: handlers.stopping,
-          longTaskStopFailed: handlers.stopFailed,
-          onLongTaskStop: handlers.onStop,
-          longTaskRechecking: handlers.rechecking,
-          longTaskRecheckFailed: handlers.recheckFailed,
-          onLongTaskRecheck: handlers.onRecheck,
-          longTaskAnswering: handlers.answering,
-          longTaskAnswerFailed: handlers.answerFailed,
-          onLongTaskAnswer: handlers.onAnswer,
-          onLongTaskLogin: handlers.onLogin,
-          onLongTaskOpenUrl: handlers.onOpenUrl,
-          onLongTaskCopy: handlers.onCopy,
-          longTaskCopied: handlers.copied,
-        }
-      : {}),
+    longTasks: rows,
+    longTaskActions: actions,
   });
 }

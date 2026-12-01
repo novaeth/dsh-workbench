@@ -1,5 +1,5 @@
 import type { CapabilityPayload, ShellLongTaskRow, ShellLongTasksPayload } from '@dsh-workbench/shared';
-import { longTaskRowsCollapsed } from '@dsh-workbench/shared/contract/long-task';
+import { longTaskRowsCollapsed } from '@dsh-workbench/shared/contract/long-task/tree';
 import type {
   ModuleVersion,
   ModuleVersionsPayload,

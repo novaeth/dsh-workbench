@@ -31,7 +31,7 @@ import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
 import { LONG_TASKS_ROUTE } from '@/kernel/contract/long-tasks';
 import { shellLongTaskRows } from '@/shared/api/host/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/context-inject';
-import type { DshHostContext, LongTaskBase, LongTaskRegistry, UnitCall, UnitMountResult, ToolScopeContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, LongTaskTreeRuns, UnitCall, UnitMountResult, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { applyPlanFailures, declaredNotesOf, mountUnits, failureReasonOf, type UnitsPlan } from '@/kernel/host/mount-units';
 import { createUnitProbe } from '@/kernel/host/unit-probe';
 import { createUnitRegistry, installableUnitsOf, type HostUnit } from '@/kernel/host/unit-registry';
@@ -55,7 +55,7 @@ import { createApprovalGate } from '@/shared/api/host/approval-gate';
 import { registerBootThemeGuard } from '@/shared/api/host/boot-theme-guard';
 import { mountDiyPreset } from '@/shared/api/host/diy-preset-host';
 import { createFlowAgentGateway, FLOW_CHILD_HIDDEN_TOOLS, flowChildHiddenNames } from '@/shared/api/host/flow/agent';
-import { notifyLongTaskChange } from '@/shared/api/host/long-task-notice';
+import { notifyLongTaskTreeChange } from '@/shared/api/host/long-task-notice';
 import { installToolResultEffects, provideToolNames } from '@/shared/api/host/tool-result-effects';
 export const name = 'dsh-workbench';
 interface ReleasedLookup { isReleased(id: string): boolean }
@@ -212,7 +212,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   }
   const mounted = new Map<string, Mounted>();
   const mountFailures = new Map<string, { readonly reason: string; readonly host: HostUnit }>();
-  const longTaskRuns = new Map<string, LongTaskRegistry<LongTaskBase>>();
+  const longTaskRuns = new Map<string, LongTaskTreeRuns>();
   const factsOfMap = new Map<string, (call: UnitCall) => readonly string[] | undefined>();
   const routesOfUnitMap = new Map<string, readonly string[]>();
   const ownersMap = new Map<string, string>();
@@ -291,8 +291,8 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         longTasks: {
           scope: process.env['DSH_HOME'] ?? '',
           bump: (names) => facts.bump([...names, LONG_TASKS_ROUTE]),
-          notify: (change) =>
-            notifyLongTaskChange(ctx.get('agents') as AgentsLookup | undefined, host.unit, change),
+          notifyTree: (change) =>
+            notifyLongTaskTreeChange(ctx.get('agents') as AgentsLookup | undefined, host.unit, change),
         },
         longTaskRuns, agents: flowAgents.port, ai: flowAgents.ai,
       });

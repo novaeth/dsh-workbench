@@ -1,6 +1,6 @@
-import type { LongTaskBase } from '@dsh-workbench/shared/host';
-import { createLongTaskRegistry } from '@dsh-workbench/shared/host';
+import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
 import type { LongTaskRunsLookup } from '../model/long-task-tools';
+import { stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';
 import {
   DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,
@@ -65,18 +65,31 @@ export const WRITE_CALLS: Readonly<Record<string, unknown>> = {
 export function stopRuns(
   options: { readonly session?: string | undefined; readonly target?: string | undefined } = {},
 ): LongTaskRunsLookup {
-  const registry = createLongTaskRegistry<LongTaskBase>({
-    run: () => new Promise(() => {}),
-    view: (snapshot) => ({ target: snapshot.target, status: snapshot.status, step: snapshot.step }),
-    nextId: () => 'run-1',
-    now: () => '2026-10-21T00:00:00.000Z',
-  });
-  registry.start({
+  const snapshot: LongTaskSnapshot = {
+    id: 'run-1',
+    key: 'release',
     workspace: '/w/x',
     target: options.target ?? 'env-prod',
+    status: 'running',
+    progress: { done: 0, total: 1 },
+    stages: [stageOf({ id: 'step', title: '发布', state: 'running' })],
+    root: { events: [], artifacts: [], links: [] },
+    startedAt: '2026-10-21T00:00:00.000Z',
+    at: '2026-10-21T00:00:00.000Z',
     ...(options.session === undefined ? {} : { session: options.session }),
-  });
-  return () => new Map([['inventory', registry]]);
+    seen: false,
+  };
+  const facade: LongTaskTreeRuns = {
+    recent: () => [snapshot],
+    current: () => [snapshot],
+    snapshot: (id) => (id === 'run-1' ? snapshot : null),
+    stop: () => true,
+    seen: () => false,
+    recheck: () => false,
+    answer: () => false,
+    stoppableOf: () => true,
+  };
+  return () => new Map([['inventory', facade]]);
 }
 
 export const ALLOWED_WRITES = new Set<string>([

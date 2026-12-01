@@ -36,6 +36,8 @@ import {
   DIY_PLAN_TOOL,
   DIY_RECORD_PREPARE_TOOL,
   LONG_TASKS_STOP_TOOL,
+} from '@/modules/panels/client';
+import {
   MARKET_DISABLE_TOOL,
   MARKET_ENABLE_TOOL,
   MODULES_INSTALL_BUNDLE_TOOL,

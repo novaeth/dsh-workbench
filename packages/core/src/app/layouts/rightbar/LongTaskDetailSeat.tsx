@@ -1,9 +1,9 @@
-import { createElement as h } from 'react';
+import { createElement as h, useEffect, useRef } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { CenteredState, SkeletonRows } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
+import { useLongTaskActions } from '@/shared/hooks/use-long-task-actions';
 import { lastShellLongTaskRow, retryShellLongTasks, useShellLongTasksState } from '@/shared/hooks/use-shell-long-tasks';
-import { useLongTaskWiring } from '@/shared/hooks/use-long-task';
 import { LongTaskDetail } from '@/shared/components/long-task/LongTaskDetail';
 import type { LongTaskDetailRef } from './store';
 import styles from './Rightbar.module.css';
@@ -18,11 +18,18 @@ export function LongTaskDetailSeat({ detail, t, onBack }: LongTaskDetailSeatProp
   const state = useShellLongTasksState();
   const row = state.rows.find((one) => one.unit === detail.unit && one.id === detail.id);
   const shown = row ?? lastShellLongTaskRow(detail.unit, detail.id);
-  const wiring = useLongTaskWiring({
-    unit: detail.unit,
-    workspace: shown?.workspace ?? null,
-    enabled: row !== undefined,
-  });
+  const actions = useLongTaskActions(t);
+  const seen = actions.seen;
+  const marked = useRef(new Set<string>());
+  const unit = row?.unit;
+  const id = row?.id;
+  useEffect(() => {
+    if (row === undefined || unit === undefined || id === undefined) return;
+    const key = unit + '\u0000' + id;
+    if (marked.current.has(key)) return;
+    marked.current.add(key);
+    seen(row);
+  }, [unit, id, row, seen]);
   if (shown === undefined) {
     if (!state.ready) return h('div', { className: styles.longTaskSeat }, h(SkeletonRows, { rows: 4 }));
     return h(
@@ -37,7 +44,7 @@ export function LongTaskDetailSeat({ detail, t, onBack }: LongTaskDetailSeatProp
     removed: row === undefined,
     stale: state.failed && state.at !== null,
     t,
-    wiring,
+    actions,
     onBack,
     onRetry: retryShellLongTasks,
   });

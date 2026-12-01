@@ -2,8 +2,7 @@ import type { HostContext } from '../../contract/module-context.js';
 import type { UnitManifest } from '../../contract/unit.js';
 import type { Need } from '../../contract/needs.js';
 import type { RouteTable } from '../runtime/http.js';
-import type { LongTaskBase, LongTaskRegistry } from './long-task.js';
-import type { LongTaskHost } from './long-task-host.js';
+import type { LongTaskHost, LongTaskTreeRuns } from './long-task-host.js';
 import type { ProvisionHandler } from '../supply/provision.js';
 import type { UnitCapability } from '../../contract/unit-capability.js';
 import type { ApprovalCall, ApprovalFacts, ApprovalPolicy } from './tool-approval.js';
@@ -61,7 +60,7 @@ export interface UnitMountDeps extends HostKit {
   /** 长任务入口；没有时 undefined。 */
   readonly longTasks?: LongTaskHost | undefined;
   /** 读当前长任务运行表；没有时 undefined。 */
-  readonly longTaskRuns?: (() => ReadonlyMap<string, LongTaskRegistry<LongTaskBase>>) | undefined;
+  readonly longTaskRuns?: (() => ReadonlyMap<string, LongTaskTreeRuns>) | undefined;
 }
 
 export type ContextRenderer = (ref: {
@@ -101,7 +100,6 @@ export interface UnitMountResult {
   readonly prefs?: { readonly resource: string; handle(payload: unknown): unknown };
   readonly actions?: readonly { readonly resource: string; handle(payload: unknown): unknown }[];
   readonly provision?: ProvisionHandler;
-  readonly longTasks?: LongTaskRegistry<LongTaskBase> | undefined;
   readonly approvalDetail?:
     | ((call: ApprovalCall) => ApprovalFacts | undefined | Promise<ApprovalFacts | undefined>)
     | undefined;

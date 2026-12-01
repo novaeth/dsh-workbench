@@ -89,7 +89,7 @@ export function LongTaskFooterAction({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [open, setOpen] = useState(false);
   const dominant: LongTaskGroup | null = rows.some(
-    (row) => row.status === 'needs-human' || row.status === 'needs-login',
+    (row) => row.status === 'needs-human',
   )
     ? 'needs'
     : rows.some((row) => row.status === 'failed')
@@ -172,7 +172,7 @@ export function LongTaskFooterAction({
 
   if (rows.length === 0) return null;
 
-  const waiting = rows.some((row) => row.status === 'needs-human' || row.status === 'needs-login');
+  const waiting = rows.some((row) => row.status === 'needs-human');
   const states = rows
     .filter((row) => longTaskIsLive(row.status) || row.seen !== true)
     .map((row) => longTaskDot(row.status));
@@ -308,16 +308,19 @@ export function LongTaskFooterAction({
           }),
       ...wiringOf(row),
       t,
-      onStop: (id: string) => {
-        void run('stop', row, { id });
+      onStop: (one: ShellLongTaskRow) => {
+        void run('stop', one, { id: one.id });
       },
-      onRecheck: (id: string) => {
-        void run('recheck', row, { id });
+      onRecheck: (one: ShellLongTaskRow, stageId: string) => {
+        void run('recheck', one, { id: one.id, stageId });
       },
-      onAnswer: (id: string, values: Readonly<Record<string, string>>) => {
-        void run('answer', row, { id, values });
+      onAnswer: (
+        one: ShellLongTaskRow,
+        stageId: string,
+        values: Readonly<Record<string, string>>,
+      ) => {
+        void run('answer', one, { id: one.id, stageId, values });
       },
-      onLogin: openSafe,
       onOpenUrl: openSafe,
       onCopy: external.copy,
       copied: external.copied,

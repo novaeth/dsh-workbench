@@ -1,27 +1,30 @@
 import { createElement as h } from 'react';
-import type { CardViewLongTask, ShellLongTaskRow } from '@dsh-workbench/shared';
-import { useLongTaskWiring } from '@/shared/hooks/use-long-task';
+import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
+import { useLongTaskActions } from '@/shared/hooks/use-long-task-actions';
+import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
 import { SchemaLongTaskView } from './SchemaLongTaskView';
-import { longTaskViewProps, type LongTaskTargetProps } from './long-task-handlers';
+import { longTaskViewProps } from './long-task-view-props';
 
-export interface LongTaskSectionProps extends LongTaskTargetProps {
-  /** 只画哪些 run；不给就全画。 */
-  readonly filter?: ((run: ShellLongTaskRow) => boolean) | undefined;
-  /** 标题 / 行尾链接覆盖（`labelKey` 走词表）。 */
-  readonly overrides?:
-    | ((runs: readonly ShellLongTaskRow[]) => readonly CardViewLongTask[])
-    | undefined;
+export interface LongTaskSectionProps {
+  /** 单元标识。 */
+  readonly unit: string;
+  /** 只显示这个工作区；null 表示不限。 */
+  readonly workspace: string | null;
+  /** 词表。 */
+  readonly t: Translate;
+  /** 额外的行过滤。 */
+  readonly filter?: ((row: ShellLongTaskRow) => boolean) | undefined;
 }
 
-/**
- * 一个单元的长任务列表：读、写、干预全接好，模块只要给单元、工作区与词表。
- * 读是单飞的，与卡片那一节、模块自己的 `useLongTask` 共用同一条轮询。
- * @returns 这一单元的长任务；没有就是 `null`。
- */
+/** 单元自己的长任务列表；行、详情与停止/回执都已接线。 */
 export function LongTaskSection(props: LongTaskSectionProps) {
-  const wiring = useLongTaskWiring({ unit: props.unit, workspace: props.workspace });
-  const rows =
-    props.filter === undefined ? wiring.feed.runs : wiring.feed.runs.filter(props.filter);
+  const rows = useShellLongTasks().filter(
+    (row) =>
+      row.unit === props.unit &&
+      (props.workspace === null || row.workspace === props.workspace) &&
+      (props.filter === undefined || props.filter(row)),
+  );
+  const actions = useLongTaskActions(props.t);
   if (rows.length === 0) return null;
-  return h(SchemaLongTaskView, longTaskViewProps(rows, wiring, props.t, props.overrides?.(rows)));
+  return h(SchemaLongTaskView, longTaskViewProps(rows, props.t, actions));
 }

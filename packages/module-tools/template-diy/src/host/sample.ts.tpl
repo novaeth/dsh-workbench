@@ -4,12 +4,12 @@ import {
   createFlowTask,
   recordOf,
   textOf,
-  type LongTaskBase,
-  type LongTaskRegistry,
+  type LongTaskSnapshot,
+  type LongTaskTreeRegistry,
 } from '@dsh-workbench/shared/host';
 import { LIST_LIMIT } from '../model/overview';
 import { DECLARED_TOOLS } from '../declared-tools';
-import { RUN_TASK, headlineOf, sampleFlow } from '../model/flow';
+import { RUN_TASK, sampleFlow } from '../model/flow';
 import { readOverview } from './overview';
 
 export interface StartResult {
@@ -24,7 +24,7 @@ export interface StartResult {
 
 
 export interface Sample {
-  readonly runs: LongTaskRegistry<LongTaskBase> | undefined;
+  readonly runs: LongTaskTreeRegistry | undefined;
   readonly runTool: ToolDefinition;
   startFromPayload(payload: unknown): StartResult;
 }
@@ -55,6 +55,14 @@ export function createSample(deps: UnitMountDeps): Sample {
     { title: '汇总' },
   );
 
+  const runTextOf = (run: LongTaskSnapshot): string => {
+    if (run.status === 'ok') return '示例流程已完成';
+    if (run.status === 'failed') return '示例流程失败';
+    if (run.status === 'stopped') return '示例流程已停止';
+    if (run.status === 'needs-human') return '示例流程等待处理';
+    return '示例流程运行中';
+  };
+
   const flowTask =
     deps.longTasks === undefined
       ? undefined
@@ -75,7 +83,7 @@ export function createSample(deps: UnitMountDeps): Sample {
       input: { path: workspace },
       ...(session === null ? {} : { session }),
     });
-    return { ok: true, runId: run.id, status: run.status, text: headlineOf(run) };
+    return { ok: true, runId: run.id, status: run.status, text: runTextOf(run) };
   };
 
   const runTool: ToolDefinition = flowTask?.tool ?? {

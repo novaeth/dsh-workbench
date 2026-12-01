@@ -102,8 +102,9 @@ pnpm prepack                 # 打包前构建（npm pack / publish 自动触发
   一次性提供；写工具的审批口径使用 `writeApprovalOf`；`recordOf` / `textOf` 也从那里获取，不要在每个文件中重复。
 - **只读工具**：`registerTools()` 在**调用时才注册**，返回清理函数；工具名必须与 `package.json` 的
   `dsh.workbench.tools` 完全一致。`__UNIT___run` 启动一次流程，传入 `runId` 则只查看同一次运行。
-- **长任务**：`deps.longTasks.create()` 返回一张注册表，在 `run` 中调用 `deps.flow.run()`，并把
-  `onStep` 交给 `longTaskStepOf`（shared/host 的默认映射）；卡片用 `useLongTask` 读取，用 `LongTaskRow` 渲染。
+- **长任务**：`deps.longTasks.define({ key, stoppable, stages })` 声明阶段树，每个阶段只写执行体；
+  阶段里要调 flow 就用 `flowInto(ctx, flow, { actions, host })`，flow 的步骤自动成为该阶段的子节点。
+  列表、卡片和详情由外壳从树派生，模块不写 `view`，也不需要在客户端渲染长任务。
 - **写通道 + 审批**：`__UNIT___add_note` 在清单中写 `writes: true`，`mount()` 返回 `needsApproval`
   （本次需要批准）与 `headline`（具体标题）；客户端提交 `approval.plan`（对象 / 修改后 / 目标位置 / 影响范围
   四行，可加 extra），`approvalDetail` 可省。agent 调用前，工作台会拦截一次。卡片上的按钮走动作通道

@@ -1,16 +1,15 @@
 import { toolRegistryOf } from './tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { LongTaskBase, LongTaskRegistry } from '@dsh-workbench/shared/host';
-import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
+import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
+import { longTaskDeepestStage, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../unit';
 
-export type LongTaskRunsLookup = () => ReadonlyMap<string, LongTaskRegistry<LongTaskBase>>;
+export type LongTaskRunsLookup = () => ReadonlyMap<string, LongTaskTreeRuns>;
 
 const STATUS_WORDS: Readonly<Record<string, string>> = {
   running: '运行中',
   stopping: '停止中',
   'needs-human': '待处理',
-  'needs-login': '需要登录',
   stopped: '已停止',
   ok: '已完成',
   failed: '失败',
@@ -21,8 +20,6 @@ const NO_WORKSPACE = '读不到当前会话所在的工作区。长任务按工�
 const NO_RUNS = '当前工作区没有运行中的长任务，也没有十分钟内刚结束的。';
 
 const NO_RUN = '没有这条长任务，unit 与 id 不匹配。';
-
-const STALE_REGISTRY = '这一份工作台仍是上一版的注册表，无法停止；重新启动工作台后即可停止。';
 
 const LIST_OUTPUT: DshToolOutputDefinition = {
   schema: {
@@ -100,22 +97,29 @@ function originOf(session: string, caller: string | null): string {
   return session === caller ? '本会话发起' : '其他会话发起';
 }
 
+function listedOf(unit: string, snapshot: LongTaskSnapshot): ListedRun {
+  const waiting = longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'waiting');
+  const failed = longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'failed');
+  const current =
+    longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'running') ??
+    waiting ??
+    longTaskDeepestStage(snapshot.stages, (stage) => stage.state === 'stopped') ??
+    failed;
+  return {
+    unit,
+    id: snapshot.id,
+    target: snapshot.target,
+    status: snapshot.status,
+    step: current?.title ?? failed?.why ?? '',
+    intervention: waiting?.intervention?.title ?? '',
+    session: snapshot.session ?? '',
+  };
+}
+
 function listed(runs: LongTaskRunsLookup | undefined, workspace: string): readonly ListedRun[] {
   const out: ListedRun[] = [];
-  for (const [unit, registry] of runs?.() ?? []) {
-    for (const row of registry.current(workspace)) {
-      const id = str(row['id']);
-      const run = id === '' ? null : registry.snapshot(id);
-      out.push({
-        unit,
-        id,
-        target: str(row['target']) || str(run?.target),
-        status: str(row['status']) || str(run?.status),
-        step: str(row['step']) || str(row['why']) || str(run?.step) || str(run?.why),
-        intervention: run?.status === 'needs-human' ? str(run.intervention?.title) : '',
-        session: str(row['session']) || str(run?.session),
-      });
-    }
+  for (const [unit, facade] of runs?.() ?? []) {
+    for (const snapshot of facade.current(workspace)) out.push(listedOf(unit, snapshot));
   }
   return out;
 }
@@ -126,17 +130,17 @@ function lineOf(run: ListedRun, index: number, caller: string | null): string {
     run.target,
     statusWord(run.status),
     run.step,
-    run.intervention === '' ? '' : `待用户处理：${run.intervention}`,
-    run.id === '' ? '' : `id=${run.id}`,
+    run.intervention === '' ? '' : '待用户处理：' + run.intervention,
+    run.id === '' ? '' : 'id=' + run.id,
     originOf(run.session, caller),
   ];
-  return `${String(index + 1)}. ${parts.filter((part) => part !== '').join(' · ')}`;
+  return String(index + 1) + '. ' + parts.filter((part) => part !== '').join(' · ');
 }
 
 function renderList(runs: readonly ListedRun[], workspace: string, caller: string | null): string {
   if (runs.length === 0) return NO_RUNS;
   return [
-    `当前工作区：${workspace}`,
+    '当前工作区：' + workspace,
     ...runs.map((run, index) => lineOf(run, index, caller)),
   ].join('\n');
 }
@@ -181,26 +185,23 @@ export function registerLongTaskTools(
       const unit = arg(raw, 'unit');
       const id = arg(raw, 'id');
       if (unit === '' || id === '') return { text: NO_RUN, stopped: false };
-      const registry = longTaskRuns?.().get(unit);
-      if (registry === undefined || typeof registry.stop !== 'function') {
-        return { text: registry === undefined ? NO_RUN : STALE_REGISTRY, stopped: false };
-      }
-      const run = registry.snapshot(id);
-      if (run === null) return { text: NO_RUN, stopped: false };
+      const facade = longTaskRuns?.().get(unit);
+      const run = facade?.snapshot(id) ?? null;
+      if (facade === undefined || run === null) return { text: NO_RUN, stopped: false };
       if (run.workspace !== sessionWorkspace(exec)) {
-        return { text: `这条长任务不在当前工作区（位于 ${run.workspace}），未执行停止。`, stopped: false };
+        return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
       }
       if (run.status === 'stopping') {
-        return { text: `这条长任务已经在停（${unit} · ${run.target}），等模块收尾。`, stopped: false };
+        return { text: '这条长任务已经在停（' + unit + ' · ' + run.target + '），等模块收尾。', stopped: false };
       }
-      if (registry.stoppable !== true) {
+      if (!facade.stoppableOf(id)) {
         return { text: '这条长任务停不了：模块没有接中断信号。', stopped: false };
       }
-      if (!registry.stop(id, sessionIdOf(exec) ?? undefined)) {
-        return { text: `这条长任务已不在运行（${statusWord(run.status)}），未重复执行。`, stopped: false };
+      if (!facade.stop(id, sessionIdOf(exec) ?? undefined)) {
+        return { text: '这条长任务已不在运行（' + statusWord(run.status) + '），未重复执行。', stopped: false };
       }
       return {
-        text: `已请求停止：${unit} · ${run.target}（${id}）。模块收尾之后才会变成已停止。`,
+        text: '已请求停止：' + unit + ' · ' + run.target + '（' + id + '）。模块收尾之后才会变成已停止。',
         stopped: true,
       };
     },

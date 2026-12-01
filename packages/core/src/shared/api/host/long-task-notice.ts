@@ -1,4 +1,5 @@
-import type { LongTaskBase, LongTaskChange } from '@dsh-workbench/shared/host';
+import { longTaskDeepestStage, longTaskStageById } from '@dsh-workbench/shared/host';
+import type { LongTaskTreeChange } from '@dsh-workbench/shared/host';
 import {
   deliverDebugNotice,
   noticeMessage,
@@ -11,53 +12,55 @@ export const LONG_TASK_NOTICE_KIND = 'workbench-long-task';
 
 export const LONG_TASK_WAIT_NOTICE_KIND = 'workbench-long-task-wait';
 
+function noticeGate(
+  change: LongTaskTreeChange,
+  snapshot: LongTaskTreeChange['snapshot'],
+): { readonly session: string; readonly target: string } | null {
+  const session = snapshot.session;
+  if (session === undefined || session === '') return null;
+  if (change.by === session) return null;
+  return { session, target: snapshot.target };
+}
+
 export interface LongTaskStopNotice {
   readonly session: string;
   readonly message: NoticeMessage;
   readonly summary: string;
 }
 
-export function longTaskStopNotice(unit: string, change: LongTaskChange<LongTaskBase>): LongTaskStopNotice | null {
+export function longTaskStopNotice(unit: string, change: LongTaskTreeChange): LongTaskStopNotice | null {
   if (change.kind !== 'stop') return null;
   const snapshot = change.snapshot;
   if (snapshot.status !== 'stopping') return null;
-  const session = snapshot.session;
-  if (session === undefined || session === '') return null;
-  if (change.by === session) return null;
-  const target = snapshot.target;
-  const summary = `长任务：${unit} 的「${target}」已请求停止`;
+  const gate = noticeGate(change, snapshot);
+  if (gate === null) return null;
+  const { session, target } = gate;
+  const summary = '长任务：' + unit + ' 的「' + target + '」已请求停止';
   const who = change.by === undefined ? '用户' : '别的会话';
   const text =
-    `［长任务 · ${unit}］「${target}」已由${who}请求停止，模块正在收尾；` +
+    '［长任务 · ' + unit + '］「' + target + '」已由' + who + '请求停止，模块正在收尾；' +
     '不要再按运行中处理。workbench_long_tasks_list 看当前状态（模块收尾后才是已停止）。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_NOTICE_KIND) };
 }
 
-export function notifyLongTaskStop(
-  agents: AgentsLookup | undefined,
-  unit: string,
-  change: LongTaskChange<LongTaskBase>,
-): NoticeDelivery | null {
-  const notice = longTaskStopNotice(unit, change);
-  if (notice === null) return null;
-  return deliverDebugNotice(agents, notice.session, notice.message, 'drop');
-}
-
 export type LongTaskWaitNotice = LongTaskStopNotice;
 
-export function longTaskWaitNotice(unit: string, change: LongTaskChange<LongTaskBase>): LongTaskWaitNotice | null {
-  if (change.kind !== 'step') return null;
+export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): LongTaskWaitNotice | null {
+  if (change.kind !== 'stage') return null;
   const snapshot = change.snapshot;
   if (snapshot.status !== 'needs-human') return null;
-  const intervention = change.step?.intervention;
+  const stage =
+    change.stageId === undefined
+      ? longTaskDeepestStage(snapshot.stages, (one) => one.state === 'waiting')
+      : longTaskStageById(snapshot.stages, change.stageId);
+  const intervention = stage?.intervention;
   if (intervention === undefined) return null;
-  const session = snapshot.session;
-  if (session === undefined || session === '') return null;
-  if (change.by === session) return null;
-  const target = snapshot.target;
-  const summary = `长任务：${unit} 的「${target}」在等你处理`;
+  const gate = noticeGate(change, snapshot);
+  if (gate === null) return null;
+  const { session, target } = gate;
+  const summary = '长任务：' + unit + ' 的「' + target + '」在等你处理';
   const text =
-    `［长任务 · ${unit}］「${target}」停在「${intervention.title}」—— 要你处理才能继续。` +
+    '［长任务 · ' + unit + '］「' + target + '」停在「' + intervention.title + '」—— 要你处理才能继续。' +
     '处理完在界面上按「我处理完了」（模块给了才有），或它自己会继续；' +
     'workbench_long_tasks_list 看当前这几趟。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_WAIT_NOTICE_KIND) };
@@ -66,13 +69,13 @@ export function longTaskWaitNotice(unit: string, change: LongTaskChange<LongTask
 export function createLongTaskWaitNotifier(): (
   agents: AgentsLookup | undefined,
   unit: string,
-  change: LongTaskChange<LongTaskBase>,
+  change: LongTaskTreeChange,
 ) => NoticeDelivery | null {
   const seen = new Set<string>();
   return (agents, unit, change) => {
     const notice = longTaskWaitNotice(unit, change);
     if (notice === null) return null;
-    const key = `${unit}:${change.snapshot.id}`;
+    const key = unit + ':' + change.snapshot.id + ':' + (change.stageId ?? '');
     if (seen.has(key)) return null;
     seen.add(key);
     return deliverDebugNotice(agents, notice.session, notice.message, 'hold');
@@ -81,16 +84,17 @@ export function createLongTaskWaitNotifier(): (
 
 const WAIT_NOTICERS = new Map<string, ReturnType<typeof createLongTaskWaitNotifier>>();
 
-export function notifyLongTaskChange(
+export function notifyLongTaskTreeChange(
   agents: AgentsLookup | undefined,
   unit: string,
-  change: LongTaskChange<LongTaskBase>,
+  change: LongTaskTreeChange,
 ): void {
   let wait = WAIT_NOTICERS.get(unit);
   if (wait === undefined) {
     wait = createLongTaskWaitNotifier();
     WAIT_NOTICERS.set(unit, wait);
   }
-  notifyLongTaskStop(agents, unit, change);
+  const stop = longTaskStopNotice(unit, change);
+  if (stop !== null) deliverDebugNotice(agents, stop.session, stop.message, 'drop');
   wait(agents, unit, change);
 }

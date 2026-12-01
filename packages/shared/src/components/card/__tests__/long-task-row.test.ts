@@ -8,7 +8,6 @@ const read = (name: string): string =>
 const ROW = read('LongTaskRow.tsx');
 const ARM = read('long-task-stop-arm.ts');
 const CSS = read('LongTaskRow.css');
-const TONE = read('../../contract/long-task.ts');
 const VIEW = readFileSync(
   new URL('../../../../../core/src/shared/components/long-task/SchemaLongTaskView.tsx', import.meta.url),
   'utf8',
@@ -68,15 +67,6 @@ describe('长任务行：两行式头部', () => {
     expect(VIEW).toContain('durationTitle');
   });
 
-  it('★★ 七态取色：完成 / 失败 / 停完 / 停止中 / 在跑 / 等人各一档', () => {
-    expect(TONE).toContain(
-      "if (status === 'needs-human' || status === 'needs-login' || status === 'stopping') return 'warning';",
-    );
-    expect(TONE).toContain("if (status === 'running') return 'info';");
-    expect(TONE).toContain("if (status === 'failed') return 'danger';");
-    expect(TONE).toContain("if (status === 'ok') return 'success';");
-    expect(TONE).toContain("return 'quiet';");
-  });
 });
 
 describe('长任务行：进度与展开', () => {
