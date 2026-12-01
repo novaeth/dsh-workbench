@@ -1142,6 +1142,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'longTask.group.problem': 'Problems',
   'longTask.group.settled': 'Settled',
   'longTask.state.running': 'Running',
+  'longTask.state.stopping': 'Stopping',
   'longTask.state.needsHuman': 'Waiting for you',
   'longTask.state.needsLogin': 'Needs sign-in',
   'longTask.state.stopped': 'Stopped',

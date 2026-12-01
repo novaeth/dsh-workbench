@@ -102,7 +102,7 @@ export function validateWorld(input: World): ValidationResult {
     if (longTaskIds.has(at)) add('duplicate', at, '同一个单元的长任务 id 出现两次');
     longTaskIds.add(at);
     if (row.workspace === '') add('long-task', at, '长任务缺 workspace');
-    if (!['running', 'needs-human', 'needs-login', 'stopped', 'ok', 'failed'].includes(row.status)) {
+    if (!['running', 'stopping', 'needs-human', 'needs-login', 'stopped', 'ok', 'failed'].includes(row.status)) {
       add('long-task', at, `不认识的长任务状态：${row.status}`);
     }
     if (row.progress !== undefined && !longTaskProgressIsValid(row.progress)) {

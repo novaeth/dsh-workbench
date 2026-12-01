@@ -93,7 +93,7 @@ describe('World 到契约 payload 的投影', () => {
     expect(payload.ok).toBe(true);
   });
 
-  it('long-tasks：世界里的行原样给读口，没配就是空', () => {
+  it('long-tasks：按 (unit, workspace, target) 只留一趟，没配就是空', () => {
     const built = world({
       longTasks: [
         { unit: 'fixture-long', id: 'run-1', workspace: '/repo', target: 'release', status: 'running' },
@@ -111,6 +111,31 @@ describe('World 到契约 payload 的投影', () => {
     expect(longTaskRunsOf(built, 'fixture-long')).toEqual({ ok: true, runs: built.longTasks });
     expect(longTaskRunsOf(built, 'fixture-web')).toEqual({ ok: true, runs: [] });
     expect(projectRoute(built, 'fixture-long/runs')).toEqual(longTaskRunsOf(built, 'fixture-long'));
+  });
+
+  it('★★ 同 target 的多趟折成一行（活优先、否则最新）；工作区不参与夹具过滤（场景路径是虚构的）', () => {
+    const built = world({
+      longTasks: [
+        { unit: 'fixture-long', id: 'old', workspace: '/repo', target: 'release', status: 'ok', at: '2026-11-30T05:00:00.000Z' },
+        { unit: 'fixture-long', id: 'live', workspace: '/repo', target: 'release', status: 'running', at: '2026-11-30T04:00:00.000Z' },
+        { unit: 'fixture-long', id: 'other', workspace: '/repo-two', target: 'release', status: 'running' },
+      ],
+    });
+
+    expect(longTaskRunsOf(built, 'fixture-long')).toEqual({
+      ok: true,
+      runs: [
+        expect.objectContaining({ id: 'live' }),
+        expect.objectContaining({ id: 'other' }),
+      ],
+    });
+    expect(projectRoute(built, 'fixture-long/runs', new URLSearchParams('path=/real/workbench'))).toEqual({
+      ok: true,
+      runs: [
+        expect.objectContaining({ id: 'live' }),
+        expect.objectContaining({ id: 'other' }),
+      ],
+    });
   });
 
   it('按路由投影：未知路由返回 undefined，不猜', () => {

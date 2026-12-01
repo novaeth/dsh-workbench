@@ -68,8 +68,10 @@ describe('长任务行：两行式头部', () => {
     expect(VIEW).toContain('durationTitle');
   });
 
-  it('★★ 六态取色：完成 / 失败 / 已停止 / 在跑 / 等人各一档', () => {
-    expect(TONE).toContain("if (status === 'needs-human' || status === 'needs-login') return 'warning';");
+  it('★★ 七态取色：完成 / 失败 / 停完 / 停止中 / 在跑 / 等人各一档', () => {
+    expect(TONE).toContain(
+      "if (status === 'needs-human' || status === 'needs-login' || status === 'stopping') return 'warning';",
+    );
     expect(TONE).toContain("if (status === 'running') return 'info';");
     expect(TONE).toContain("if (status === 'failed') return 'danger';");
     expect(TONE).toContain("if (status === 'ok') return 'success';");
@@ -93,7 +95,6 @@ describe('长任务行：进度与展开', () => {
     expect(ROW).not.toContain('const expandable =');
     expect(ROW).not.toContain('className="wb-longTaskBody"');
     expect(ROW).not.toContain('<StepsList');
-    expect(ROW).not.toContain('props.pending');
     expect(ROW).not.toContain('props.history');
     expect(ROW).not.toContain('CodeBlock');
     expect(CSS).not.toContain('.wb-longTaskSteps {');
@@ -130,6 +131,8 @@ describe('长任务行：干预与停止', () => {
     expect(ROW).toContain("stopFired && live && !busy && stopWhy === ''");
     expect(ROW).toContain('className="wb-longTaskStopPending"');
     expect(ROW).toContain('const [stopFired, setStopFired] = useState(false);');
+    expect(ROW).toContain('const pendingText =');
+    expect(ROW).toContain('props.pending ??');
   });
 
   it('★ 失败原因在干预块上面，不在最底下', () => {

@@ -17,7 +17,12 @@ import {
 } from '../../contract/long-task.js';
 
 function isLiveStatus(status: LongTaskStatus): boolean {
-  return status === 'running' || status === 'needs-human' || status === 'needs-login';
+  return (
+    status === 'running' ||
+    status === 'stopping' ||
+    status === 'needs-human' ||
+    status === 'needs-login'
+  );
 }
 
 const RECENT_MS = 10 * 60 * 1000;
@@ -64,7 +69,7 @@ export interface LongTaskStart {
 }
 
 export interface LongTaskChange<S extends LongTaskBase> {
-  readonly kind: 'start' | 'step' | 'progress' | 'settle' | 'seen';
+  readonly kind: 'start' | 'step' | 'progress' | 'stop' | 'settle' | 'seen';
   readonly snapshot: S;
   readonly step?: LongTaskStep | undefined;
   readonly by?: string | undefined;
@@ -72,6 +77,8 @@ export interface LongTaskChange<S extends LongTaskBase> {
 
 /** 长任务怎么跑、怎么投影成面板那一行。 */
 export interface LongTaskDeps<S extends LongTaskBase> {
+  /** 这一趟的 `run` 认不认 `signal`；不写就是停不了（没有停止钮，停止请求一律拒绝）。 */
+  readonly stoppable?: boolean | undefined;
   /** 这一趟打算走几步；给了就有进度条（外壳从步骤事件自己数），没给就不画。 */
   readonly plan?: LongTaskPlan | undefined;
   /** 真正执行任务：payload 来自 start，onStep 报步骤，onProgress 报走到哪了，signal 被 abort 时尽快退出。 */
@@ -101,6 +108,8 @@ export interface LongTaskDeps<S extends LongTaskBase> {
  * loading 点要的（**不分工作区、不分目标**，把现在活着的每一趟交出来），`stop` 只把中断信号转给生产方。
  */
 export interface LongTaskRegistry<S extends LongTaskBase> {
+  /** 这一趟停不停得了；建注册表时声明了 `stoppable: true` 才为真。 */
+  readonly stoppable: boolean;
   /** 行上有没有「我处理完了」；建注册表时给了 recheck 才 true。 */
   readonly resumable: boolean;
   /** 行上有没有结构化回执表单；建注册表时给了 answer 才 true。 */
@@ -238,7 +247,35 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
     notify({ kind: 'progress', snapshot: patched as S });
   };
 
+  const settleIfStopped = (id: string): LongTaskBase | null => {
+    const current = runs.get(id);
+    if (current === undefined || current.status === 'stopped') return null;
+    controls.delete(id);
+    if (current.status !== 'stopping') return current;
+    settleStopped(id);
+    return null;
+  };
+
+  const settleStopped = (id: string): void => {
+    const current = runs.get(id);
+    if (current === undefined || current.status !== 'stopping') return;
+    patch(
+      id,
+      {
+        ...(bound.stopped?.(current as S) ?? {}),
+        status: 'stopped',
+        intervention: undefined,
+        loginUrl: undefined,
+      },
+      { kind: 'settle' },
+    );
+  };
+
   return {
+    get stoppable() {
+      return bound.stoppable === true;
+    },
+
     get resumable() {
       return bound.recheck !== undefined;
     },
@@ -271,6 +308,7 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
           ...longTaskRowBase(snapshot),
           ...bound.view(snapshot as S),
           id: snapshot.id,
+          ...(bound.stoppable === true ? { stoppable: true } : {}),
           ...(bound.recheck === undefined ? {} : { resumable: true }),
           ...(bound.answer === undefined ? {} : { answerable: true }),
         }));
@@ -289,7 +327,10 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
 
     start(options) {
       const running = this.active(options.workspace, options.target);
-      if (running !== null) return running;
+      if (running !== null) {
+        if (running.status !== 'stopping') return running;
+        settleStopped(running.id);
+      }
       const id = nextId();
       const startedAt = now();
       const planTotal = bound.plan === undefined ? 0 : longTaskPlanTotalOf(bound.plan);
@@ -313,7 +354,7 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
 
       const onStep = (step: LongTaskStep): void => {
         const current = live(id);
-        if (current === null) return;
+        if (current === null || current.status === 'stopping') return;
         const repeated =
           current.step === step.text &&
           step.intervention !== undefined &&
@@ -404,7 +445,8 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
       controls.set(id, control);
 
       const onProgress = (next: LongTaskProgress): void => {
-        if (live(id) === null) return;
+        const current = live(id);
+        if (current === null || current.status === 'stopping') return;
         reported.add(id);
         counted.add(id);
         setProgress(id, next);
@@ -413,10 +455,9 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
       void bound
         .run({ payload: options.payload, onStep, onProgress, signal: control.signal })
         .then((result) => {
-          const current = live(id);
+          const current = settleIfStopped(id);
           if (current === null) return;
-          controls.delete(id);
-          const outcome: Partial<S> = bound.outcome?.(result, current) ?? {};
+          const outcome: Partial<S> = bound.outcome?.(result, current as S) ?? {};
           const filled =
             outcome.progress ??
             (current.progress === undefined
@@ -435,8 +476,8 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
           );
         })
         .catch((error: unknown) => {
-          if (live(id) === null) return;
-          controls.delete(id);
+          const current = settleIfStopped(id);
+          if (current === null) return;
           patch(
             id,
             {
@@ -479,19 +520,20 @@ export function createLongTaskRegistry<S extends LongTaskBase>(deps: LongTaskDep
     },
 
     stop(id, by) {
-      const current = live(id);
-      if (current === null) return false;
+      const current = runs.get(id);
+      if (current === undefined || !isLiveStatus(current.status)) return false;
+      if (current.status === 'stopping') return false;
+      if (bound.stoppable !== true) return false;
       controls.get(id)?.abort();
       controls.delete(id);
       patch(
         id,
         {
-          ...(bound.stopped?.(current) ?? {}),
-          status: 'stopped',
+          status: 'stopping',
           intervention: undefined,
           loginUrl: undefined,
         },
-        { kind: 'settle', by },
+        { kind: 'stop', by },
       );
       return true;
     },

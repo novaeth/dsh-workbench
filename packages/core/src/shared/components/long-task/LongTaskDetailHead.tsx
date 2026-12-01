@@ -22,6 +22,7 @@ export interface LongTaskDetailHeadProps {
   readonly headline: string;
   readonly meta: readonly string[];
   readonly live: boolean;
+  readonly stoppable: boolean;
   readonly armed: boolean;
   readonly stopping: boolean;
   readonly readOnly: boolean;
@@ -40,6 +41,7 @@ export function LongTaskDetailHead({
   headline,
   meta,
   live,
+  stoppable,
   armed,
   stopping,
   readOnly,
@@ -62,7 +64,7 @@ export function LongTaskDetailHead({
             ←
           </button>
           <h1 className={styles.title}>{headline}</h1>
-          {!live ? null : (
+          {!live || !stoppable || row.status === 'stopping' ? null : (
             <button
               type="button"
               className={styles.stop}

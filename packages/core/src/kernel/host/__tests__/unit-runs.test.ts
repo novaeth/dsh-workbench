@@ -51,10 +51,11 @@ describe('withRunsRoute', () => {
     expect(read?.(new URLSearchParams())).toEqual({ ok: true, runs: [] });
   });
 
-  it('停止：正常回 ok，空 id / 不认识 id 各回一句人话', () => {
+  it('停止：声明了 stoppable 才回 ok，空 id / 不认识 id 各回一句人话', () => {
     const stopped: string[] = [];
     const mounted = withRunsRoute(
       mountResult({
+        stoppable: true,
         snapshot: (id: string) => (id === 'run-1' ? { id } : null),
         stop: (id: string) => {
           stopped.push(id);

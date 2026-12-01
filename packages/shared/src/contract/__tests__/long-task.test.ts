@@ -58,8 +58,9 @@ describe('answerRouteOf（结构化回执那条写路由）', () => {
 });
 
 describe('longTaskDot', () => {
-  it('★ 三个"还在等"的状态都转圈：等编排、等你处理、等你登录是同一个信号', () => {
+  it('★ 四个"还没完"的状态都转圈：在跑、停止中、等你处理、等你登录是同一个信号', () => {
     expect(longTaskDot('running')).toBe('ongoing');
+    expect(longTaskDot('stopping')).toBe('ongoing');
     expect(longTaskDot('needs-human')).toBe('ongoing');
     expect(longTaskDot('needs-login')).toBe('ongoing');
     expect(longTaskDot('ok')).toBe('done');
@@ -72,9 +73,10 @@ describe('longTaskDot', () => {
 });
 
 describe('longTaskStateTone（状态词那颗标签的色档）', () => {
-  it('★ 六态六档：要人处理的最响，在跑其次，失败用错误色，完成用成功色，按停只剩灰', () => {
+  it('★ 七态七档：要人处理与停止中最响，在跑其次，失败用错误色，完成用成功色，停完只剩灰', () => {
     expect(longTaskStateTone('needs-human')).toBe('warning');
     expect(longTaskStateTone('needs-login')).toBe('warning');
+    expect(longTaskStateTone('stopping')).toBe('warning');
     expect(longTaskStateTone('running')).toBe('info');
     expect(longTaskStateTone('failed')).toBe('danger');
     expect(longTaskStateTone('ok')).toBe('success');
@@ -83,10 +85,11 @@ describe('longTaskStateTone（状态词那颗标签的色档）', () => {
 });
 
 describe('longTaskGroupOf（列表里的四组）', () => {
-  it('★ 六态四组：要人处理的两条同组，失败进「出问题」，成功与按停进「刚结束」', () => {
+  it('★ 七态四组：要人处理的两条同组，在跑与停止中同组，失败进「出问题」，成功与停完进「刚结束」', () => {
     expect(longTaskGroupOf('needs-human')).toBe('needs');
     expect(longTaskGroupOf('needs-login')).toBe('needs');
     expect(longTaskGroupOf('running')).toBe('running');
+    expect(longTaskGroupOf('stopping')).toBe('running');
     expect(longTaskGroupOf('failed')).toBe('problem');
     expect(longTaskGroupOf('ok')).toBe('settled');
     expect(longTaskGroupOf('stopped')).toBe('settled');
@@ -109,6 +112,10 @@ describe('longTaskTrailOf（右列那一个指标）', () => {
     expect(longTaskTrailOf({ status: 'running', startedAt: ago(90_000) }, NOW)).toEqual({
       kind: 'running',
       ms: 90_000,
+    });
+    expect(longTaskTrailOf({ status: 'stopping', startedAt: ago(120_000) }, NOW)).toEqual({
+      kind: 'running',
+      ms: 120_000,
     });
   });
 
@@ -155,8 +162,16 @@ describe('长任务的文案上限', () => {
 });
 
 describe('longTaskIsLive（调用点判「还在跑」用的那个谓词）', () => {
-  it('★ 只认 running / needs-human / needs-login —— 与 longTaskDot 的 ongoing 同一口径', () => {
-    for (const status of ['running', 'needs-human', 'needs-login', 'ok', 'failed', 'stopped'] as const) {
+  it('★ 只认 running / stopping / needs-human / needs-login —— 与 longTaskDot 的 ongoing 同一口径', () => {
+    for (const status of [
+      'running',
+      'stopping',
+      'needs-human',
+      'needs-login',
+      'ok',
+      'failed',
+      'stopped',
+    ] as const) {
       expect(longTaskIsLive(status)).toBe(longTaskDot(status) === 'ongoing');
     }
   });
@@ -166,7 +181,7 @@ describe('longTaskIsLive（调用点判「还在跑」用的那个谓词）', ()
     expect(longTaskIsLive('needs-login')).toBe(true);
   });
 
-  it('★ 结束的三态（成功 / 失败 / 用户按停）都不是"在跑"', () => {
+  it('★ 结束的三态（成功 / 失败 / 停完）都不是"在跑"', () => {
     expect(longTaskIsLive('ok')).toBe(false);
     expect(longTaskIsLive('failed')).toBe(false);
     expect(longTaskIsLive('stopped')).toBe(false);

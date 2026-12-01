@@ -77,12 +77,13 @@ function targetOf(flow: FlowDefinition, input: unknown): string {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : flow.id;
 }
 
-/** 把流程跑成长任务：run / outcome / view / stopped 四条默认实现。 */
+/** 把流程跑成长任务：stoppable / run / outcome / view / stopped 默认实现。 */
 export function flowTaskDeps(
   actions: FlowActionRegistry,
   flowHost?: FlowHost,
-): Pick<LongTaskDeps<LongTaskBase>, 'run' | 'outcome' | 'view' | 'stopped'> {
+): Pick<LongTaskDeps<LongTaskBase>, 'stoppable' | 'run' | 'outcome' | 'view' | 'stopped'> {
   return {
+    stoppable: true,
     run: async ({ payload, onStep, onProgress, signal }) => {
       const parsed = payloadOf(payload);
       if (parsed === null) throw new Error('流程 run 的 payload 不对');

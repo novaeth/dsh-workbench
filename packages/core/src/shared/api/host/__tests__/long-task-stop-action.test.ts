@@ -19,6 +19,7 @@ describe('mountUnits：长任务的停止（外壳按单元自动挂那条动作
     const host = hostOf(manifest(unit, { inject: [] }), (deps) => {
       const runs = deps.longTasks?.create({
         key: 'release',
+        stoppable: true,
         run,
         view: (snapshot: { id: string; workspace: string; target: string; status: string }) => ({
           id: snapshot.id,
@@ -66,31 +67,57 @@ describe('mountUnits：长任务的停止（外壳按单元自动挂那条动作
     expect(stop?.unit).toBe('demo');
   });
 
-  it('★ `{ id }` 对 → `{ ok: true, stopped: true }`，读路由那条随之变 `stopped`；再按一下回 `stopped: false`', () => {
+  it('★ `{ id }` 对 → `{ ok: true, stopped: true }`，读路由那条随之变 `stopping`；再按一下回那句"已经在停"', () => {
     const { face: stopped, stop, routes } = mountStopFace();
     const id = stopped.start();
     expect(stopped.statusOf(id)).toBe('running');
 
     expect(stop?.handle({ id })).toEqual({ ok: true, stopped: true });
 
-    expect(stopped.statusOf(id)).toBe('stopped');
+    expect(stopped.statusOf(id)).toBe('stopping');
     expect(routes['demo/runs']?.(new URLSearchParams('path=/w/a'))).toEqual({
       ok: true,
-      runs: [expect.objectContaining({ id, status: 'stopped' })],
+      runs: [expect.objectContaining({ id, status: 'stopping' })],
     });
 
-    expect(stop?.handle({ id })).toEqual({ ok: true, stopped: false });
+    expect(stop?.handle({ id })).toEqual({ ok: false, text: '已经在停，等模块收尾。' });
   });
 
-  it('★ 认识这个 id 但已经不在跑（已收尾）→ `{ ok: true, stopped: false }`（按晚了不算错）', async () => {
+  it('★ 认识这个 id 但已经不在跑（已收尾）→ `{ ok: false }` 带那句"不用停"（按晚了不算错）', async () => {
     const { face: stopped, stop } = mountStopFace({ run: () => Promise.resolve({}) });
     const id = stopped.start();
     await Promise.resolve();
     await Promise.resolve();
     expect(stopped.statusOf(id)).toBe('ok');
 
-    expect(stop?.handle({ id })).toEqual({ ok: true, stopped: false });
+    expect(stop?.handle({ id })).toEqual({ ok: false, text: '这一趟已经不在运行，不用停。' });
     expect(stopped.statusOf(id)).toBe('ok');
+  });
+
+  it('★★ 模块没声明 stoppable（安装那类停不下来）→ 拒，状态不动', () => {
+    const box: { start?: () => string; status?: (id: string) => string | undefined } = {};
+    const host = hostOf(manifest('demo', { inject: [] }), (deps) => {
+      const runs = deps.longTasks?.create({
+        key: 'install',
+        run: () => new Promise<never>(() => {}),
+        view: (snapshot: { id: string; status: string }) => ({ id: snapshot.id, status: snapshot.status }),
+      });
+      if (runs !== undefined) {
+        box.start = () => runs.start({ workspace: '/w/a', target: 'test' }).id;
+        box.status = (id: string) => runs.snapshot(id)?.status;
+      }
+      return { routes: {}, registerTools: () => [], ...(runs === undefined ? {} : { longTasks: runs }) };
+    });
+    const plan = mountUnits([host], {
+      ctx: ctxWith([]),
+      manifests: () => [],
+      longTasks: { scope: `test-${String(Date.now())}-${Math.random()}`, bump: () => {} },
+    });
+    const stop = plan.actions.find((item) => item.resource === 'demo/runs/stop');
+    const id = box.start?.() ?? '';
+
+    expect(stop?.handle({ id })).toEqual({ ok: false, text: '这一趟停不了：模块没有接中断信号。' });
+    expect(box.status?.(id)).toBe('running');
   });
 
   it('★ `{}` / 空 id / 不认识的 id → `{ ok: false, … }`，什么都不变', () => {
@@ -361,6 +388,7 @@ describe('mountUnits：长任务的「看过」（收尾后清掉未看提示）
     const host = hostOf(manifest('demo', { inject: [] }), (deps) => {
       const runs = deps.longTasks?.create({
         key: 'release',
+        stoppable: true,
         run,
         view: (snapshot: { id: string; workspace: string; target: string; status: string }) => ({
           id: snapshot.id,
