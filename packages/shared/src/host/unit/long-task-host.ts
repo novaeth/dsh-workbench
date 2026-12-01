@@ -1,5 +1,11 @@
 import { runsRouteOf } from '../../contract/long-task.js';
 import { createLongTaskRegistry, type LongTaskBase, type LongTaskChange, type LongTaskDeps, type LongTaskRegistry } from './long-task.js';
+import { createLongTaskTreeRegistry } from './long-task-tree.js';
+import type {
+  LongTaskTreeChange,
+  LongTaskTreeDefinition,
+  LongTaskTreeRegistry,
+} from '../../contract/long-task-tree.js';
 
 function isRegistry(value: unknown): value is LongTaskRegistry<LongTaskBase> {
   if (typeof value !== 'object' || value === null) return false;
@@ -29,10 +35,29 @@ export function sharedLongTaskRegistry<S extends LongTaskBase>(
   return created;
 }
 
+export function sharedLongTaskTreeRegistry<S>(
+  scope: string,
+  key: string,
+  definition: LongTaskTreeDefinition<S>,
+): LongTaskTreeRegistry<S> {
+  const store = globalThis as unknown as Record<symbol, LongTaskTreeRegistry<S> | undefined>;
+  const slot = Symbol.for(`dsh-workbench:long-task-tree:${scope}:${key}`);
+  const existing = store[slot];
+  if (existing !== undefined) {
+    existing.rebind(definition);
+    return existing;
+  }
+  const created = createLongTaskTreeRegistry(definition);
+  store[slot] = created;
+  return created;
+}
+
 /** 一个单元的长任务入口：按 key 建注册表。 */
 export interface LongTaskHost {
   /** key 是模块内稳定的标识；run / view 必给，recheck / answer 决定行上有没有恢复与回执。 */
   create<S extends LongTaskBase>(options: { readonly key: string } & LongTaskDeps<S>): LongTaskRegistry<S>;
+  /** 用阶段树定义一个任务；返回这张注册表。 */
+  define<S>(definition: LongTaskTreeDefinition<S>): LongTaskTreeRegistry<S>;
 }
 
 export function createLongTaskHost(options: {
@@ -40,6 +65,7 @@ export function createLongTaskHost(options: {
   readonly unit: string;
   readonly bump: (facts: readonly string[]) => void;
   readonly notify?: ((change: LongTaskChange<LongTaskBase>) => void) | undefined;
+  readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
 }): { readonly host: LongTaskHost; dispose(): void } {
   const offs: Array<() => void> = [];
   return {
@@ -52,6 +78,20 @@ export function createLongTaskHost(options: {
             const named = [runsRouteOf(options.unit), ...(facts?.(change) ?? [])];
             options.bump([...new Set(named)]);
             options.notify?.(change);
+          }),
+        );
+        return registry;
+      },
+      define(definition) {
+        const registry = sharedLongTaskTreeRegistry(
+          options.scope,
+          `${options.unit}:${definition.key}`,
+          definition,
+        );
+        offs.push(
+          registry.onChange((change) => {
+            options.bump([runsRouteOf(options.unit)]);
+            options.notifyTree?.(change);
           }),
         );
         return registry;

@@ -130,10 +130,10 @@ function resolveSpecs<S>(
   return specs;
 }
 
-class TreeEngine<S> implements LongTaskTreeRegistry {
-  readonly key: string;
-  readonly stoppable: boolean;
-  private readonly definition: LongTaskTreeDefinition<S>;
+class TreeEngine<S> implements LongTaskTreeRegistry<S> {
+  key: string;
+  stoppable: boolean;
+  private definition: LongTaskTreeDefinition<S>;
   private readonly now: () => string;
   private readonly nextId: () => string;
   private readonly recentMs: number;
@@ -148,6 +148,13 @@ class TreeEngine<S> implements LongTaskTreeRegistry {
     this.now = options.now ?? nowIso;
     this.nextId = options.nextId ?? randomUUID;
     this.recentMs = options.recentMs ?? LONG_TASK_TREE_RECENT_MS;
+  }
+
+  rebind(definition: LongTaskTreeDefinition<S>): void {
+    validateDefinition(definition);
+    this.definition = definition;
+    this.key = definition.key;
+    this.stoppable = definition.stoppable;
   }
 
   start(options: LongTaskTreeStart): LongTaskSnapshot {
@@ -858,6 +865,6 @@ function findNode(nodes: readonly TreeNode[], id: string): TreeNode | undefined 
 export function createLongTaskTreeRegistry<S>(
   definition: LongTaskTreeDefinition<S>,
   options: LongTaskTreeOptions = {},
-): LongTaskTreeRegistry {
+): LongTaskTreeRegistry<S> {
   return new TreeEngine(definition, options);
 }

@@ -167,10 +167,11 @@ export interface LongTaskTreeChange {
 }
 
 /** 一个任务类型的内存注册表；读、停、看、回执、重查都在这里。 */
-export interface LongTaskTreeRegistry {
+export interface LongTaskTreeRegistry<S = unknown> {
   readonly key: string;
   readonly stoppable: boolean;
   start(options: LongTaskTreeStart): LongTaskSnapshot;
+  rebind(definition: LongTaskTreeDefinition<S>): void;
   snapshot(id: string): LongTaskSnapshot | null;
   current(workspace: string): readonly LongTaskSnapshot[];
   live(): readonly LongTaskSnapshot[];
