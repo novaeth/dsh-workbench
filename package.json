@@ -24,7 +24,7 @@
     "check:swallow:strict": "node scripts/check-swallow.mjs --fail-on-new",
     "swallow:accept": "node scripts/check-swallow.mjs --accept",
     "swallow:report": "node scripts/check-swallow.mjs --report",
-    "check:docs": "arch-guard --config packages/core/arch.config.mjs --check-docs && node packages/module-tools/scripts/check-docs.mjs && node scripts/doc-facts/index.mjs --check",
+    "check:docs": "arch-guard --config packages/core/arch.config.mjs --check-docs && node packages/module-tools/scripts/check-docs.mjs && node scripts/doc-facts/index.mjs --check && node scripts/check-changelog.mjs --format",
     "check:docs:strict": "pnpm run check:docs && node scripts/gates/target.mjs --tag=docs --fail-on-red",
     "check:copy": "node scripts/check-copy.mjs",
     "check:copy:strict": "node scripts/check-copy.mjs --fail-on-red",
