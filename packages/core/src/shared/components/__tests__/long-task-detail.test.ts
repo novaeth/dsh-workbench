@@ -194,12 +194,14 @@ describe('详情面：固定分区与顺序', () => {
     expect(CSS).toContain('text-overflow: ellipsis;');
   });
 
-  it('★★ 停止：两按 + 3 秒落膛，请求在飞时禁用；请求之后说「等模块确认」', () => {
+  it('★★ 停止：两按 + 3 秒落膛，请求在飞时禁用；模块声明了 stoppable 才有钮，停止中不再画', () => {
     expect(DETAIL).toContain('longTaskStopStage({ armed, busy: feed.stopping === row.id })');
     expect(DETAIL).toContain('longTaskStopPress(');
     expect(ARM).toContain('LONG_TASK_STOP_ARM_MS');
     expect(DETAIL).toContain('setStopFired(true);');
     expect(DETAIL).toContain("t('longTask.stopPending')");
+    expect(DETAIL).toContain('stoppable={row.stoppable === true}');
+    expect(HEAD).toContain("!live || !stoppable || row.status === 'stopping' ? null : (");
   });
 });
 

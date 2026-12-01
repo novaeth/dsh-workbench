@@ -87,8 +87,370 @@
         "workspace": "/repo",
         "target": "release",
         "status": "running",
+        "stoppable": true,
         "headline": "发布 1.5.7",
         "step": "灰度发布",
+        "steps": [
+          "合并",
+          "构建镜像",
+          "推送镜像",
+          "灰度发布"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "start",
+            "text": "开始灰度发布（灰度 10%）",
+            "stepId": "gray"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "artifacts": [
+          {
+            "text": "release-1.5.7.tar.gz",
+            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+            "meta": "12.4 MB · linux/amd64"
+          },
+          {
+            "text": "镜像 registry.example.com/release:1.5.7",
+            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+            "meta": "推送完成于 14:03"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "progress": {
+          "done": 3,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "long-task-unstoppable",
+    "label": "运行中 · 停不下来",
+    "note": "没有停止钮：模块没声明 stoppable（安装这类收不了中断信号的活）。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture",
+          "titleKey": "fixture.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture",
+        "pkg": "@dsh-workbench/module-fixture",
+        "title": {
+          "zh": "夹具模块",
+          "en": "Fixture"
+        },
+        "installed": "1.5.7",
+        "manifest": {
+          "id": "fixture",
+          "titleKey": "fixture.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture",
+        "id": "run-unstoppable",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "running",
+        "headline": "发布 1.5.7",
+        "step": "灰度发布",
+        "steps": [
+          "合并",
+          "构建镜像",
+          "推送镜像",
+          "灰度发布"
+        ],
+        "history": [
+          {
+            "kind": "start",
+            "text": "开始发布 1.5.7"
+          },
+          {
+            "kind": "succeed",
+            "text": "合并通过",
+            "stepId": "merge"
+          },
+          {
+            "kind": "succeed",
+            "text": "构建镜像完成",
+            "stepId": "build"
+          },
+          {
+            "kind": "succeed",
+            "text": "推送镜像完成",
+            "stepId": "push"
+          },
+          {
+            "kind": "start",
+            "text": "开始灰度发布（灰度 10%）",
+            "stepId": "gray"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://example.com/release/1",
+            "text": "发布详情"
+          }
+        ],
+        "artifacts": [
+          {
+            "text": "release-1.5.7.tar.gz",
+            "href": "https://example.com/artifacts/release-1.5.7.tar.gz",
+            "sha": "sha256:9f2c4b1d7a80e3c56f0b2d9a4e1c8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d",
+            "meta": "12.4 MB · linux/amd64"
+          },
+          {
+            "text": "镜像 registry.example.com/release:1.5.7",
+            "sha": "sha256:7d1a0c2b3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+            "meta": "推送完成于 14:03"
+          }
+        ],
+        "startedAt": "2026-11-30T06:00:00.000Z",
+        "at": "2026-11-30T06:02:00.000Z",
+        "progress": {
+          "done": 3,
+          "total": 7
+        },
+        "plan": [
+          {
+            "id": "merge",
+            "title": "合并"
+          },
+          {
+            "id": "build",
+            "title": "构建镜像"
+          },
+          {
+            "id": "push",
+            "title": "推送镜像"
+          },
+          {
+            "id": "gray",
+            "title": "灰度发布"
+          },
+          {
+            "id": "full",
+            "title": "全量发布"
+          },
+          {
+            "id": "health",
+            "title": "健康检查"
+          },
+          {
+            "id": "notify",
+            "title": "通知"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "long-task-stopping",
+    "label": "停止中 · 等模块收尾",
+    "note": "已请求停止、模块还没收尾：没有停止钮，行上说一句，状态词是「停止中」。",
+    "group": "长任务",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture",
+          "titleKey": "fixture.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture",
+        "pkg": "@dsh-workbench/module-fixture",
+        "title": {
+          "zh": "夹具模块",
+          "en": "Fixture"
+        },
+        "installed": "1.5.7",
+        "manifest": {
+          "id": "fixture",
+          "titleKey": "fixture.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.7"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 0,
+      "steps": []
+    },
+    "faults": {},
+    "writes": {},
+    "longTasks": [
+      {
+        "unit": "fixture",
+        "id": "run-stopping",
+        "workspace": "/repo",
+        "target": "release",
+        "status": "stopping",
+        "stoppable": true,
+        "headline": "发布 1.5.7",
+        "step": "正在收尾",
         "steps": [
           "合并",
           "构建镜像",
@@ -267,6 +629,7 @@
         "workspace": "/repo",
         "target": "release",
         "status": "needs-human",
+        "stoppable": true,
         "headline": "发布 1.5.7",
         "step": "确认发布",
         "steps": [
@@ -472,6 +835,7 @@
         "workspace": "/repo",
         "target": "release",
         "status": "needs-login",
+        "stoppable": true,
         "headline": "发布 1.5.7",
         "step": "登录镜像仓库",
         "steps": [
@@ -1319,6 +1683,7 @@
         "workspace": "/repo",
         "target": "release",
         "status": "running",
+        "stoppable": true,
         "headline": "发布 1.5.7",
         "step": "灰度发布",
         "steps": [
@@ -1413,8 +1778,9 @@
         "unit": "fixture",
         "id": "run-human",
         "workspace": "/repo",
-        "target": "release",
+        "target": "deploy",
         "status": "needs-human",
+        "stoppable": true,
         "headline": "发布 1.5.7",
         "step": "确认发布",
         "steps": [
@@ -1506,8 +1872,9 @@
         "unit": "fixture",
         "id": "run-login",
         "workspace": "/repo",
-        "target": "release",
+        "target": "scan",
         "status": "needs-login",
+        "stoppable": true,
         "headline": "部署官网",
         "step": "登录镜像仓库",
         "steps": [
@@ -1584,7 +1951,7 @@
         "unit": "fixture",
         "id": "run-ok",
         "workspace": "/repo",
-        "target": "release",
+        "target": "artifact",
         "status": "ok",
         "headline": "部署官网",
         "step": "发布完成",
@@ -1684,7 +2051,7 @@
         "unit": "fixture",
         "id": "run-seen",
         "workspace": "/repo",
-        "target": "release",
+        "target": "sync",
         "status": "ok",
         "headline": "部署官网",
         "step": "发布完成",
@@ -1785,7 +2152,7 @@
         "unit": "fixture",
         "id": "run-fail",
         "workspace": "/repo",
-        "target": "release",
+        "target": "preview",
         "status": "failed",
         "headline": "发布 1.5.7",
         "step": "构建镜像",
@@ -1857,7 +2224,7 @@
         "unit": "fixture",
         "id": "run-stop",
         "workspace": "/repo",
-        "target": "release",
+        "target": "migrate",
         "status": "stopped",
         "headline": "发布 1.5.7",
         "step": "构建镜像",
@@ -2098,6 +2465,7 @@
         "workspace": "/repo",
         "target": "release",
         "status": "needs-human",
+        "stoppable": true,
         "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
         "session": "发布 1.5.7",
         "version": "1.5.7",
@@ -2321,6 +2689,7 @@
         "workspace": "/repo",
         "target": "artifact",
         "status": "needs-human",
+        "stoppable": true,
         "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
         "startedAt": "2026-11-27T04:00:00.000Z",
         "at": "2026-11-27T04:02:00.000Z",
@@ -2334,6 +2703,7 @@
         "workspace": "/repo",
         "target": "scan",
         "status": "running",
+        "stoppable": true,
         "headline": "全量扫描 1.2 万个仓库的依赖与许可证",
         "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖）",
         "startedAt": "2026-11-30T06:00:00.000Z",
@@ -2584,6 +2954,7 @@
         "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
         "target": "release",
         "status": "needs-human",
+        "stoppable": true,
         "headline": "发布 1.5.7 到生产环境（灰度 10%）并通知全量用户，含回滚预案与发布后 30 分钟观察，以及三地机房的健康检查、对账与补偿任务 🚀🚀",
         "startedAt": "2026-11-30T04:00:00.000Z",
         "intervention": {
@@ -2597,6 +2968,7 @@
         "workspace": "/repo",
         "target": "artifact",
         "status": "needs-human",
+        "stoppable": true,
         "headline": "release/1.5.7-build.42/artifact.tar.gz?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0",
         "startedAt": "2026-11-27T04:00:00.000Z",
         "intervention": {
@@ -2609,6 +2981,7 @@
         "workspace": "/repo",
         "target": "scan",
         "status": "running",
+        "stoppable": true,
         "headline": "全量扫描",
         "step": "扫描第 8031 个仓库：node_modules 依赖树解析与许可证匹配（含间接依赖与可选依赖）",
         "startedAt": "2026-11-30T06:00:00.000Z",
@@ -2647,8 +3020,9 @@
         "unit": "fixture",
         "id": "content-running-emoji",
         "workspace": "/repo",
-        "target": "release",
+        "target": "preview",
         "status": "running",
+        "stoppable": true,
         "headline": "发布 1.5.7 🚀 灰度 10% 观察 30 分钟",
         "step": "全量发布：构建镜像",
         "startedAt": "2026-11-30T07:00:00.000Z",
@@ -2765,6 +3139,7 @@
         "workspace": "/Users/ksen/项目/个人项目/dsh-workbench/packages/core/prototype/very-long-workspace-name-for-stress",
         "target": "sync",
         "status": "needs-login",
+        "stoppable": true,
         "headline": "同步上游清单",
         "startedAt": "2026-11-30T03:00:00.000Z",
         "intervention": {

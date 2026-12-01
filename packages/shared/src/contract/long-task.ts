@@ -1,10 +1,18 @@
 import dayjs from 'dayjs';
 
 /**
- * 一条长任务的六种态；`needs-human` 与旧的 `needs-login` 都跟 `running` 一样算还没结束，
- * `stopped` 是用户自己按停的。
+ * 一条长任务的七种态；`stopping` 是已经请求停止、生产方还没收尾的那一段。
+ * `needs-human`、旧的 `needs-login` 与 `stopping` 都跟 `running` 一样算还没结束；
+ * `stopped` 是生产方确认停完（或用户发起新的一趟时被结算掉）。
  */
-export type LongTaskStatus = 'running' | 'needs-human' | 'needs-login' | 'stopped' | 'ok' | 'failed';
+export type LongTaskStatus =
+  | 'running'
+  | 'stopping'
+  | 'needs-human'
+  | 'needs-login'
+  | 'stopped'
+  | 'ok'
+  | 'failed';
 
 /**
  * 人工干预节点里的一个动作：打开一个地址，或复制一段文字。
@@ -261,25 +269,32 @@ export function longTaskRunsOf<T>(state: {
 
 /**
  * 把长任务态折成状态点的那一档。
- * @param status 长任务的六种态。
- * @returns ongoing / done / error / idle；needs-human 与 needs-login 都算进行中；`stopped` 落进 idle —— 灰点：不是成功、不是出错，是用户自己按停的。
+ * @param status 长任务的七种态。
+ * @returns ongoing / done / error / idle；running / stopping / needs-human / needs-login 都算进行中；`stopped` 落进 idle —— 灰点：不是成功、不是出错，是停完或用户按停的。
  */
 export function longTaskDot(status: LongTaskStatus): 'ongoing' | 'done' | 'error' | 'idle' {
   if (status === 'ok') return 'done';
   if (status === 'failed') return 'error';
-  if (status === 'running' || status === 'needs-human' || status === 'needs-login') return 'ongoing';
+  if (
+    status === 'running' ||
+    status === 'stopping' ||
+    status === 'needs-human' ||
+    status === 'needs-login'
+  ) {
+    return 'ongoing';
+  }
   return 'idle';
 }
 
 /**
- * 把长任务态折成标签的色档：要人处理的最响，在跑其次，失败用错误色，完成用成功色，已停止只剩一档灰。
- * @param status 长任务的六种态。
+ * 把长任务态折成标签的色档：要人处理与停止中最响，在跑其次，失败用错误色，完成用成功色，停完只剩一档灰。
+ * @param status 长任务的七种态。
  * @returns `Tag` 的 `tone`；`stopped` 落 `quiet`。
  */
 export function longTaskStateTone(
   status: LongTaskStatus,
 ): 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'quiet' {
-  if (status === 'needs-human' || status === 'needs-login') return 'warning';
+  if (status === 'needs-human' || status === 'needs-login' || status === 'stopping') return 'warning';
   if (status === 'running') return 'info';
   if (status === 'failed') return 'danger';
   if (status === 'ok') return 'success';
@@ -302,13 +317,13 @@ export const LONG_TASK_GROUP_ORDER: readonly LongTaskGroup[] = [
 ];
 
 /**
- * 把六态折成列表里的组。
- * @param status 长任务的六种态。
- * @returns `needs`（needs-human / needs-login）、`running`、`problem`（failed）或 `settled`（ok / stopped）。
+ * 把七态折成列表里的组。
+ * @param status 长任务的七种态。
+ * @returns `needs`（needs-human / needs-login）、`running`（含 stopping）、`problem`（failed）或 `settled`（ok / stopped）。
  */
 export function longTaskGroupOf(status: LongTaskStatus): LongTaskGroup {
   if (status === 'needs-human' || status === 'needs-login') return 'needs';
-  if (status === 'running') return 'running';
+  if (status === 'running' || status === 'stopping') return 'running';
   if (status === 'failed') return 'problem';
   return 'settled';
 }
@@ -346,7 +361,7 @@ export function longTaskTrailOf(
   if (!Number.isFinite(now)) return null;
   const started = isoMs(row.startedAt);
   const at = isoMs(row.at);
-  if (row.status === 'running') {
+  if (row.status === 'running' || row.status === 'stopping') {
     const ms = now - started;
     return Number.isFinite(ms) && ms >= 0 ? { kind: 'running', ms } : null;
   }
@@ -360,14 +375,60 @@ export function longTaskTrailOf(
 }
 
 /**
- * 这一趟还在不在跑（`running`、`needs-human` 与 `needs-login` 都算）。
+ * 这一趟还在不在跑（`running`、`stopping`、`needs-human` 与 `needs-login` 都算）。
  * 卡片要判"这一行要不要摆停止钮""这套环境里有没有活着的跑"时用这个 —— **不是** `longTaskDot`：
  * 那一件是状态点的**长相**（四档），归 `LongTaskRow` 自己用，不该被调用点拿去当判据。
- * @param status 长任务的六种态。
- * @returns 在跑 `true`；成功 / 失败 / 用户按停都是 `false`。
+ * @param status 长任务的七种态。
+ * @returns 还在跑 `true`；成功 / 失败 / 停完都是 `false`。
  */
 export function longTaskIsLive(status: LongTaskStatus): boolean {
-  return status === 'running' || status === 'needs-human' || status === 'needs-login';
+  return (
+    status === 'running' ||
+    status === 'stopping' ||
+    status === 'needs-human' ||
+    status === 'needs-login'
+  );
+}
+
+/**
+ * 一条长任务在列表里的身份：谁的、哪个工作区、哪个目标。
+ */
+export interface LongTaskRowIdentity {
+  readonly unit: string;
+  readonly workspace: string;
+  readonly target: string;
+  readonly status: LongTaskStatus;
+  readonly at?: string | undefined;
+  readonly startedAt?: string | undefined;
+}
+
+function longTaskRowStampOf(row: LongTaskRowIdentity): string {
+  return row.at ?? row.startedAt ?? '';
+}
+
+/**
+ * 把同一 `(unit, workspace, target)` 的多趟折成一趟：活着的优先，否则最新的（`at`，缺了退回 `startedAt`）。
+ * 外壳读口与 dev 夹具共用这一份，别各写一套。
+ * @param rows 一批外壳行。
+ * @returns 每个目标只剩一趟，顺序按第一次出现。
+ */
+export function longTaskRowsCollapsed<T extends LongTaskRowIdentity>(rows: readonly T[]): T[] {
+  const byTask = new Map<string, T>();
+  for (const row of rows) {
+    const key = [row.unit, row.workspace, row.target].join('\u0000');
+    const existing = byTask.get(key);
+    if (existing === undefined) {
+      byTask.set(key, row);
+      continue;
+    }
+    const live = longTaskIsLive(row.status) ? 1 : 0;
+    const liveExisting = longTaskIsLive(existing.status) ? 1 : 0;
+    const newer =
+      live > liveExisting ||
+      (live === liveExisting && longTaskRowStampOf(row) > longTaskRowStampOf(existing));
+    if (newer) byTask.set(key, row);
+  }
+  return [...byTask.values()];
 }
 
 /**

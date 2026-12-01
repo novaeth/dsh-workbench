@@ -117,7 +117,7 @@ export interface LongTaskRowProps {
   readonly progressLabel?: string | undefined;
   /** 失败原因；不给不画。 */
   readonly problem?: string | undefined;
-  /** 行尾的链接，通常指向产物或日志。 */
+  /** 行尾的链接；外壳已不再传（链接只进详情），保留一版给模块自定义卡片，下个主版本删。 */
   readonly links?: readonly LongTaskRowLink[] | undefined;
   /** `needs-login` 时那颗「去登录」；不给不画。 */
   readonly login?: LongTaskRowLogin | undefined;
@@ -125,6 +125,8 @@ export interface LongTaskRowProps {
   readonly intervention?: LongTaskRowIntervention | undefined;
   /** 给了才在最右边画那颗两按停止钮；**不给就一个像素都不变**。`pending` 是「已请求停止，等模块确认」那句。 */
   readonly stop?: LongTaskRowStop | undefined;
+  /** 这一趟已经在停、等模块收尾时那一句；给了常驻，不依赖本地点过停止钮。 */
+  readonly pending?: string | undefined;
 }
 
 function RowLink({ href, text }: LongTaskRowLink) {
@@ -284,8 +286,9 @@ export function LongTaskRow(props: LongTaskRowProps) {
   const stop = props.stop;
   const busy = stop?.busy === true;
   const stopWhy = stop?.failed ?? '';
-  const stopPending =
-    stopFired && live && !busy && stopWhy === '' ? stop?.pending ?? '' : '';
+  const pendingText =
+    props.pending ??
+    (stopFired && live && !busy && stopWhy === '' ? stop?.pending ?? '' : '');
   const progress =
     props.progress === undefined || !longTaskProgressIsValid(props.progress)
       ? undefined
@@ -295,7 +298,7 @@ export function LongTaskRow(props: LongTaskRowProps) {
       ? 'ok'
       : props.status === 'failed'
         ? 'bad'
-        : props.status === 'stopped'
+        : props.status === 'stopped' || props.status === 'stopping'
           ? 'neutral'
           : props.status === 'needs-human' || props.status === 'needs-login'
             ? 'warn'
@@ -409,7 +412,7 @@ export function LongTaskRow(props: LongTaskRowProps) {
         </div>
       ) : null}
       {problem === '' ? null : <p className="wb-longTaskProblem">{problem}</p>}
-      {stopPending === '' ? null : <p className="wb-longTaskStopPending">{stopPending}</p>}
+      {pendingText === '' ? null : <p className="wb-longTaskStopPending">{pendingText}</p>}
       {stopWhy === '' ? null : <p className="wb-longTaskStopWhy">{stopWhy}</p>}
       {props.intervention === undefined ? null : (
         <div className="wb-longTaskNeedBlock">

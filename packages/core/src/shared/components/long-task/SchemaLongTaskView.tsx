@@ -9,10 +9,10 @@ import type {
 import { LongTaskRow, longTaskIsLive } from '@dsh-workbench/shared';
 import { compactDuration, elapsedOf, fullDurationText } from './long-task-format';
 import { interventionOf } from './long-task-intervention';
-import { longTaskLinksOf } from './long-task-links';
 
 const STATE_KEYS: Readonly<Record<LongTaskStatus, string>> = {
   running: 'longTask.state.running',
+  stopping: 'longTask.state.stopping',
   'needs-human': 'longTask.state.needsHuman',
   'needs-login': 'longTask.state.needsLogin',
   stopped: 'longTask.state.stopped',
@@ -98,25 +98,23 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         onRecheck,
         onAnswer,
       });
-      const stop = longTaskIsLive(row.status)
-        ? {
-            onStop: () => onStop(row.id),
-            label: t('longTask.stop', { label: headline }),
-            askLabel: t('longTask.stopConfirm'),
-            armedLabel: t('longTask.stopArmed'),
-            pending: t('longTask.stopPending'),
-            busy: stopping === row.id,
-            ...(stopFailed === null ? {} : { failed: stopFailed }),
-          }
-        : undefined;
+      const stop =
+        longTaskIsLive(row.status) && row.status !== 'stopping' && row.stoppable === true
+          ? {
+              onStop: () => onStop(row.id),
+              label: t('longTask.stop', { label: headline }),
+              askLabel: t('longTask.stopConfirm'),
+              armedLabel: t('longTask.stopArmed'),
+              pending: t('longTask.stopPending'),
+              busy: stopping === row.id,
+              ...(stopFailed === null ? {} : { failed: stopFailed }),
+            }
+          : undefined;
       const step =
         longTaskIsLive(row.status) || row.status === 'stopped' ? row.step : undefined;
       const dot =
         row.status === 'needs-human' || row.status === 'needs-login' ? 'warning' : undefined;
-      const links = longTaskLinksOf(
-        row,
-        (override?.links ?? []).map((link) => ({ href: link.href, text: t(link.labelKey) })),
-      );
+      const pending = row.status === 'stopping' ? t('longTask.stopPending') : undefined;
       const bareNeed =
         intervention !== undefined &&
         (intervention.actions ?? []).length === 0 &&
@@ -148,12 +146,12 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         dotLabel: t(STATE_KEYS[row.status]),
         ...(dot === undefined ? {} : { dot }),
         ...(row.status === 'failed' && row.why !== undefined ? { problem: row.why } : {}),
-        ...(links === undefined ? {} : { links }),
         ...(login === undefined ? {} : { login }),
         ...(bareNeed && onOpenDetail === undefined ? { hint: intervention?.title ?? '' } : {}),
         ...(inlineIntervention === undefined ? {} : { intervention: inlineIntervention }),
         ...(onOpenDetail === undefined ? {} : { onOpenDetail: () => onOpenDetail(row) }),
         ...(stop === undefined ? {} : { stop }),
+        ...(pending === undefined ? {} : { pending }),
         ...(row.progress === undefined ? {} : { progress: row.progress }),
         progressLabel: t('longTask.progress.label'),
         ...(dense === true ? { dense: true } : {}),

@@ -23,13 +23,13 @@ const PKG_ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 function change(over: Partial<LongTaskBase> & { readonly by?: string | undefined } = {}): LongTaskChange<LongTaskBase> {
   const { by, ...snapshot } = over;
   return {
-    kind: 'settle',
+    kind: 'stop',
     by,
     snapshot: {
       id: 'run-1',
       workspace: '/w/a',
       target: 'env-prod',
-      status: 'stopped',
+      status: 'stopping',
       step: '',
       steps: [],
       startedAt: '2026-10-21T00:00:00.000Z',
@@ -89,25 +89,33 @@ describe('longTaskStopNotice：被停了要不要回流给发起它的那个会�
     const notice = longTaskStopNotice('inventory', change({ session: 's-1' }));
 
     expect(notice?.session).toBe('s-1');
-    expect(notice?.summary).toBe('长任务：inventory 的「env-prod」已停止');
+    expect(notice?.summary).toBe('长任务：inventory 的「env-prod」已请求停止');
     expect(notice?.message.content[0]?.text).toBe(
-      '［长任务 · inventory］「env-prod」已由用户停止，不要再按运行中处理；如需继续，重新发起一次（用 workbench_long_tasks_list 查看当前任务）。',
+      '［长任务 · inventory］「env-prod」已由用户请求停止，模块正在收尾；不要再按运行中处理。workbench_long_tasks_list 看当前状态（模块收尾后才是已停止）。',
     );
   });
 
   it('★ 别的会话按的（`by` 有值且不等于发起方）：文案里是「别的会话」', () => {
     const notice = longTaskStopNotice('inventory', change({ session: 's-1', by: 's-2' }));
 
-    expect(notice?.message.content[0]?.text).toContain('已由别的会话停止');
+    expect(notice?.message.content[0]?.text).toContain('已由别的会话请求停止');
   });
 
   it('★ 自己停自己不发（`by === snapshot.session`）', () => {
     expect(longTaskStopNotice('inventory', change({ session: 's-1', by: 's-1' }))).toBeNull();
   });
 
-  it('★ 跑完 / 失败不发（那是模块自己那把工具的活）', () => {
+  it('★ 跑完 / 失败 / 结算成 stopped 都不发（那是模块自己那把工具的活）', () => {
     expect(longTaskStopNotice('inventory', change({ session: 's-1', status: 'ok' }))).toBeNull();
     expect(longTaskStopNotice('inventory', change({ session: 's-1', status: 'failed' }))).toBeNull();
+    const settled = change({ session: 's-1' });
+    expect(
+      longTaskStopNotice('inventory', {
+        ...settled,
+        kind: 'settle',
+        snapshot: { ...settled.snapshot, status: 'stopped' },
+      }),
+    ).toBeNull();
   });
 
   it('★ 界面起的那趟（没记会话）不发 —— 没人可通知', () => {

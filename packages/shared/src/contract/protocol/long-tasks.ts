@@ -16,7 +16,48 @@ interface ShellLongTaskSeenFields {
   readonly plan?: readonly LongTaskPlanStep[] | undefined;
 }
 
-export interface ShellLongTaskRow extends ShellLongTaskSeenFields {
+interface ShellLongTaskCapabilities {
+  readonly resumable?: boolean | undefined;
+  readonly answerable?: boolean | undefined;
+  readonly stoppable?: true | undefined;
+}
+
+interface ShellLongTaskOrigin {
+  readonly loginUrl?: string | undefined;
+  readonly why?: string | undefined;
+  readonly session?: string | undefined;
+}
+
+interface ShellLongTaskLegacy {
+  readonly version?: string | undefined;
+  readonly url?: string | undefined;
+  readonly appUrl?: string | undefined;
+  readonly sha?: string | undefined;
+}
+
+interface ShellLongTaskContent {
+  readonly history?: readonly LongTaskStepRow[] | undefined;
+  readonly steps?: readonly string[] | undefined;
+}
+
+interface ShellLongTaskOutputs {
+  readonly artifacts?: readonly LongTaskArtifact[] | undefined;
+  readonly links?: readonly LongTaskLink[] | undefined;
+}
+
+interface ShellLongTaskTimes {
+  readonly startedAt?: string | undefined;
+  readonly at?: string | undefined;
+}
+
+export interface ShellLongTaskRow
+  extends ShellLongTaskSeenFields,
+    ShellLongTaskCapabilities,
+    ShellLongTaskOrigin,
+    ShellLongTaskLegacy,
+    ShellLongTaskContent,
+    ShellLongTaskOutputs,
+    ShellLongTaskTimes {
   readonly unit: string;
   readonly id: string;
   readonly workspace: string;
@@ -24,22 +65,7 @@ export interface ShellLongTaskRow extends ShellLongTaskSeenFields {
   readonly headline?: string | undefined;
   readonly status: LongTaskStatus;
   readonly step?: string | undefined;
-  readonly steps?: readonly string[] | undefined;
-  readonly history?: readonly LongTaskStepRow[] | undefined;
-  readonly links?: readonly LongTaskLink[] | undefined;
-  readonly artifacts?: readonly LongTaskArtifact[] | undefined;
   readonly intervention?: LongTaskIntervention | undefined;
-  readonly resumable?: boolean | undefined;
-  readonly answerable?: boolean | undefined;
-  readonly loginUrl?: string | undefined;
-  readonly why?: string | undefined;
-  readonly session?: string | undefined;
-  readonly version?: string | undefined;
-  readonly url?: string | undefined;
-  readonly appUrl?: string | undefined;
-  readonly sha?: string | undefined;
-  readonly startedAt?: string | undefined;
-  readonly at?: string | undefined;
 }
 
 export interface ShellLongTasksPayload {

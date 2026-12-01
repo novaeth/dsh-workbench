@@ -77,10 +77,19 @@ function stringValuesOf(raw: unknown): Readonly<Record<string, string>> {
 export function withRunsRoute(result: UnitMountResult, unit: string): UnitMountResult {
   const runs = result.longTasks;
   if (runs === undefined) return result;
-  const stop = idAction(runs, 'stop', stopRouteOf(unit), (_payload, id) => ({
-    ok: true,
-    stopped: runs.stop(id),
-  }));
+  const stop = idAction(runs, 'stop', stopRouteOf(unit), (_payload, id) => {
+    const current = runs.snapshot(id);
+    if (current?.status === 'stopping') {
+      return { ok: false, text: '已经在停，等模块收尾。' };
+    }
+    if (runs.stoppable !== true) {
+      return { ok: false, text: '这一趟停不了：模块没有接中断信号。' };
+    }
+    if (runs.stop(id) !== true) {
+      return { ok: false, text: '这一趟已经不在运行，不用停。' };
+    }
+    return { ok: true, stopped: true };
+  });
   const seen = idAction(runs, 'seen', seenRouteOf(unit), (_payload, id) =>
     runs.seen(id) === true
       ? { ok: true, seen: true }

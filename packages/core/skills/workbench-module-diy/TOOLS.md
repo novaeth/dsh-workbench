@@ -178,7 +178,7 @@
 - 进入 `needs-human` 时工作台自动向起它的会话发「在等你处理」notice（按 run 去重）。
 - 流程侧对应 `ctx.need(intervention)`；`ctx.login(url)` 是旧路（仍产 `needs-login` + `loginUrl`）
 - 浏览器侧：`useLongTask` 读 `feed.runs`，`stop` / `recheck` / `answer` 各自带 `stopping` / `failed`；
-  画 `LongTaskRow`（六态；`step` / `history` / `progress` 给了才画）
+  画 `LongTaskRow`（七态；`step` / `history` / `progress` 给了才画）
 
 ```
 ● 正在发布（2/3） [⏹]
@@ -188,9 +188,12 @@
 
 - 行上不展开：步骤、计划、链接、回执都在右列详情；行上只有标题、耗时、当前步骤与进度。
 
-- 停止：`run` 收到 `signal` 被 abort = 有人点击停止；在循环点与每条子命令前后查 `signal.aborted`。
-  不响应 signal 就不要画停止按钮。画钮传 `stop`（`onStop: () => feed.stop(run.id)`、`busy`、`failed`、
-  `label: 停止任务 {label}`、`askLabel: '确认停止'`）；失败文案画行下；两步确认归组件。
+- 停止：`run` 收到 `signal` 被 abort = 有人请求停止；在循环点与每条子命令前后查 `signal.aborted`。
+  **认 signal 才写 `stoppable: true`**：外壳只对声明了它的行画停止钮、才接停止请求；没声明就是停不了
+  （连 agent 工具也拒），不要靠"画了钮但什么都不做"。
+  请求提交后这一趟进 `stopping`，`run` 结算（resolve / reject 都算）之后才是 `stopped`。
+  画钮传 `stop`（`onStop: () => feed.stop(run.id)`、`busy`、`failed`、`label: 停止任务 {label}`、
+  `askLabel: '确认停止'`）；失败文案画行下；两步确认归组件。
 - 工作台自带 `workbench_long_tasks_list`（读）/`workbench_long_tasks_stop`（写）。自己起的无需审批；
   他人的 / 用户手动启动的 / 未记录来源的需要审批；跨工作区直接拒绝。
 - `contracts` 查形状：注册表方法见 `LongTaskRegistry`，`create` 的字段见 `LongTaskDeps`；

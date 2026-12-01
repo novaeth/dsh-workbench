@@ -11,7 +11,7 @@ export interface LongTaskRunProps extends LongTaskTargetProps {
   readonly t: Translate;
   /** 标题覆盖；不给用 run 自带的那句。 */
   readonly headline?: string | undefined;
-  /** 行尾链接覆盖（`labelKey` 走词表）；与 run 自带链接按 `href` 合并。 */
+  /** 已弃用：外壳不再把链接画在行上（链接只进详情）；下个主版本删。 */
   readonly links?: CardViewLongTask['links'] | undefined;
 }
 
