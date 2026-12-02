@@ -12,7 +12,7 @@ dev 期 dsh 夹具插件。不发布。
 ## 场景
 
 src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-共 114 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+共 115 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
 「市场状态矩阵」一行一个场景；工作台那一行的状态（待重启 / 待迁移 / 重启会回退）与它的失败卡（损坏 / 自更新失败 / 重装失败）落在「工作台」组；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
 「长任务」把六态（运行中 / 等人 / 等待登录 / 完成 / 失败 / 停止）与进度、干预回执、链接、看过/没看过、分组计数穷举成一组场景；
 另有几屏专攻结构：嵌套两层与「4 个子阶段自动折叠」（`long-task-tree`）、重试次数 / 跳过 / 失败落在子阶段（`long-task-retry-skip`）、
