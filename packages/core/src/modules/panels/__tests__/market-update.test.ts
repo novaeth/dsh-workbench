@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
@@ -5,6 +8,8 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
+import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
+import { moduleDeclarationOf, profileModules } from '@dsh-workbench/shared/host';
 import { createMarketService } from '../model/market';
 
 const plainUnit: UnitManifest = {
@@ -352,5 +357,107 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
   it('连模块花名册都没有 → 也是 null（不是抛）', async () => {
     const market = createMarketService({ command: 'opencli', manifests: [], bundles: bundlesOf() });
     expect(await market.updateBundle('issues')).toBeNull();
+  });
+});
+
+describe('更新到新版：新版清单里新加的依赖要跟着装上', () => {
+  const PKG = '@acme/module-gitops';
+  const UNIT = 'gitops';
+
+  function profileOf(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-update-supply-'));
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ name: 'p', dependencies: { [PKG]: '1.0.0' } }),
+      'utf8',
+    );
+    writeFileSync(join(dir, 'cordis.patch.yml'), `- insert:\n    - id: wb-mod\n      name: '${PKG}'\n`, 'utf8');
+    const pkgDir = join(dir, 'node_modules', '@acme', 'module-gitops');
+    mkdirSync(pkgDir, { recursive: true });
+    writeFileSync(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({
+        name: PKG,
+        version: '1.1.0',
+        dsh: {
+          workbench: {
+            apiVersion: 3,
+            unit: UNIT,
+            title: { zh: 'GitOps', en: 'GitOps' },
+            card: null,
+            tools: [],
+            host: { inject: [] },
+            needs: [
+              {
+                kind: 'extension',
+                runtime: 'opencli',
+                name: 'coding',
+                commands: ['gitops'],
+                purpose: '跑平台命令',
+                sources: [{ kind: 'git', url: 'git@x:coding.git' }],
+              },
+            ],
+          },
+        },
+      }),
+      'utf8',
+    );
+    return dir;
+  }
+
+  it('★ 换完包按盘上新清单补上 coding：不是只升版本，也不等重启后手点安装依赖', async () => {
+    const dir = profileOf();
+    const fake = createFakeShell([{ stdout: '' }, { stdout: '' }]);
+    const capability = (): UnitCapability => {
+      const done = fake.commands().some((line) => line.includes('coding'));
+      return {
+        unit: UNIT,
+        status: done ? 'ok' : 'missing',
+        needs: done
+          ? []
+          : [
+              {
+                id: 'extension:coding',
+                kind: 'extension',
+                name: 'coding',
+                status: 'missing',
+                detail: '缺插件 coding',
+                provision: 'ready',
+                command: "'opencli' plugin install 'git@x:coding.git'",
+              },
+            ],
+        detail: '假探测',
+      };
+    };
+    const installed: InstalledModule = { kind: 'module', pkg: PKG, unit: UNIT, version: '1.1.0' };
+    const supply = {
+      moduleDeclarationOf,
+      profileModules,
+      packageRouteOf: async () => ({ kind: 'dsh-module', pkg: PKG }),
+      buildPolicyDirs: () => [],
+      modules: {
+        isolatedRoot: () => join(tmpdir(), 'wb-update-supply-root'),
+        isolatedHome: () => join(tmpdir(), 'wb-update-supply-home'),
+      },
+    } as unknown as SupplyPort;
+    const market = createMarketService({
+      command: 'opencli',
+      manifests: [
+        { id: UNIT, titleKey: 'gitops.mine', card: { order: 10 }, tools: [], host: { inject: [] } },
+      ],
+      probe: async () => capability(),
+      seam: fakeSeamOf(fake.shell, { allowHost: true }),
+      bundles: bundlesOf(),
+      installed: () => installed,
+      modules: () => profileModules(dir),
+      profileDir: dir,
+      supply,
+    });
+
+    const outcome = await market.replaceBundle(`${PKG}@1.1.0`);
+
+    expect(outcome.change.application).toBe('applied');
+    expect(fake.commands()).toEqual(["'opencli' plugin install 'git@x:coding.git'"]);
+    expect(outcome.supply).toMatchObject({ state: 'installed' });
   });
 });

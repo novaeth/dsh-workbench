@@ -22,9 +22,15 @@ export function createUnitProbe(deps: UnitProbeDeps) {
     const { seam, runtimeReport } = deps;
     if (seam === undefined) return undefined;
     const listed = deps.inputs();
-    const declared = needs ?? listed.find((input) => input.unit === unit)?.needs;
+    const row = listed.find((input) => input.unit === unit);
+    const declared = needs ?? row?.needs;
     if (declared === undefined || declared.length === 0) return undefined;
-    const units = listed.some((input) => input.unit === unit) ? listed : [...listed, { unit, needs: declared }];
+    const units =
+      needs === undefined
+        ? listed
+        : row === undefined
+          ? [...listed, { unit, needs }]
+          : listed.map((input) => (input.unit === unit ? { unit, needs } : input));
     const options: UnitProbeOptions = {
       seam,
       runtimeCommands: deps.runtimeCommands,

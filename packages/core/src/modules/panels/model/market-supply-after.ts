@@ -6,7 +6,12 @@ import type { BundleSupply, MarketEntry, SupplyInstallOptions } from './market-t
 
 export interface SupplyAfterDeps {
   readonly declaredNeeds: (unit: string) => readonly Need[] | undefined;
-  readonly install: (unit: string, options?: SupplyInstallOptions) => Promise<MarketEntry>;
+  readonly declaredOnDisk?: ((pkg: string) => readonly Need[] | undefined) | undefined;
+  readonly install: (
+    unit: string,
+    options?: SupplyInstallOptions,
+    declared?: readonly Need[] | undefined,
+  ) => Promise<MarketEntry>;
 }
 
 export function createSupplyAfter(deps: SupplyAfterDeps) {
@@ -16,14 +21,14 @@ export function createSupplyAfter(deps: SupplyAfterDeps) {
     options?: SupplyInstallOptions,
   ): Promise<BundleSupply> => {
     if (module.kind !== 'module') return { state: 'not-a-module' };
-    const declared = deps.declaredNeeds(module.unit);
+    const declared = deps.declaredOnDisk?.(module.pkg) ?? deps.declaredNeeds(module.unit);
     if (declared === undefined) {
       return change.application === 'restart-required' ? { state: 'pending-restart' } : { state: 'no-needs' };
     }
     const needs = declared.filter((need) => need.kind === 'extension' || need.kind === 'lib').length;
     if (needs === 0) return { state: 'no-needs' };
     try {
-      return { state: 'installed', entry: await deps.install(module.unit, options) };
+      return { state: 'installed', entry: await deps.install(module.unit, options, declared) };
     } catch (error) {
       const pending = pendingBuildsOfError(error);
       return {

@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { needsOf as needsOfManifest } from '@dsh-workbench/shared/host';
+import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host';
 import type { BundleManager, BinNeed, UnitCapability } from '@dsh-workbench/shared/host';
 import type {
   InstalledModule,
@@ -12,12 +12,10 @@ import type {
 import type { RegistryNotebook } from '@dsh-workbench/shared/host';
 import { hasModuleRow, requireSupply, type SupplyPort, type UnitMountDeps } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
-import { quoteShellArg, runningVersionOf } from '@dsh-workbench/shared/host';
+import { runningVersionOf } from '@dsh-workbench/shared/host';
 import { dshVersionIn } from '@dsh-workbench/shared/host';
 import { createInstallControl, createInstallRunner } from './market-install-run';
-import { installMissingNeed } from './market-needs-install';
 import { updateDependency } from './market-bin-update';
-import { mergeInstallCommands } from './market-batch';
 import {
   affectedUnitsOf,
   findDependency,
@@ -29,14 +27,7 @@ import { installRouted, replaceRouted, type ReplaceBundleDeps } from './market-r
 import { updateModuleBundle } from './market-update-bundle';
 import { removeDshBundle, removeWorkbenchModule } from './market-remove';
 import { routeDepsOf, syncModuleRowsOf } from './market-route-deps';
-import {
-  createMarketEntries,
-  declaredNeedsOf,
-  installableNeedsOf,
-  looseEntryOf,
-  probeBeforeInstall,
-} from './market-entry';
-import { supplyUpdateStillBehind } from './market-verify';
+import { createMarketEntries, declaredNeedsOf, looseEntryOf } from './market-entry';
 import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import { updateWorkbenchOnce } from './market-workbench-update';
 import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from './market-follow-up';
@@ -44,8 +35,9 @@ import { createEnvDropper } from './market-env';
 import type { RegistryFixDeps } from './market-registry';
 import { createPluginActions, type PluginReferences } from './plugin-actions';
 import { noteInstalled } from './market-adopt';
-import { approveBuildsOrProblem, runInstallStep } from './market-pending-builds';
+import { approveBuildsOrProblem } from './market-pending-builds';
 import { createSupplyAfter } from './market-supply-after';
+import { createNeedsRun } from './market-needs-run';
 import type { PluginLedger } from './plugin-ledger';
 import type {
   BundleInstallOptions,
@@ -144,10 +136,19 @@ export function createMarketService(options: {
   const declaredNeeds = (unit: string): readonly Need[] | undefined =>
     declaredNeedsOf(unit, { manifests: catalog, modules, profileDir, declarationOf: supply.moduleDeclarationOf });
 
-  const looseEntry = (unit: string, capability?: UnitCapability): Promise<MarketEntry> =>
+  const declaredOnDisk = (pkg: string): readonly Need[] | undefined => {
+    if (profileDir === undefined || profileDir === null) return undefined;
+    return readDeclaration(pkg, supply.moduleDeclarationOf(profileDir, pkg)).manifest?.needs;
+  };
+
+  const looseEntry = (
+    unit: string,
+    capability?: UnitCapability,
+    declared?: readonly Need[] | undefined,
+  ): Promise<MarketEntry> =>
     looseEntryOf(unit, {
       manifests: catalog,
-      needsOf: declaredNeeds,
+      needsOf: declared === undefined ? declaredNeeds : () => declared,
       capabilityOf,
       ...(capability === undefined ? {} : { capability }),
     });
@@ -159,6 +160,22 @@ export function createMarketService(options: {
   }): Promise<void> {
     for (const unit of affectedUnitsOf(catalog(), request)) await capabilityOf(unit, true);
   }
+
+  const needsRun = createNeedsRun({
+    requireKnown,
+    capabilityOf,
+    looseEntry,
+    probeSharing,
+    installRelease,
+    buildPolicyDirs: () => supply.buildPolicyDirs?.() ?? [],
+    command,
+    run,
+    runAll,
+    beforeLib: () => supply.beforeLibInstall(),
+    afterLib: () => supply.afterLibInstall(),
+    onInstalled,
+    ...(logger === undefined ? {} : { logger }),
+  });
 
   async function snapshot(force = false): Promise<{ modules: MarketEntry[]; shared: SharedDependency[] }> {
     const modules = await Promise.all(catalog().map((manifest) => entryOf(manifest.id, force)));
@@ -226,7 +243,9 @@ export function createMarketService(options: {
 
   const supplyAfter = createSupplyAfter({
     declaredNeeds,
-    install: (unit, options) => service.install(unit, options),
+    declaredOnDisk,
+    install: (unit, options, declared) =>
+      needsRun.install(unit, declared ?? declaredNeeds(unit), options),
   });
 
   const registryFix: RegistryFixDeps = {
@@ -286,87 +305,11 @@ export function createMarketService(options: {
     },
 
     async install(unit, options) {
-      requireKnown(unit);
-      const declared = declaredNeeds(unit);
-      const before = await probeBeforeInstall(unit, declared, capabilityOf);
-      logger?.info?.(
-        `[dsh-workbench] 安装依赖：unit=${unit} 声明=${installableNeedsOf(declared).map((need) => `${need.kind}:${need.name}`).join(',') || '无'} 状态=${before.status} 缺=${before.needs.filter((state) => state.status === 'missing').map((state) => `${state.kind}:${state.name}`).join(',') || '无'}`,
-      );
-      const absent = before.needs.filter(
-        (state) =>
-          state.status === 'missing' &&
-          (state.kind === 'extension' || state.kind === 'lib' || state.kind === 'bin'),
-      );
-      if (absent.length === 0) {
-        onInstalled?.(unit);
-        return looseEntry(unit);
-      }
-      for (const state of absent) {
-        await installMissingNeed(state, {
-          declared,
-          installRelease,
-          approvedBuilds: options?.approvedBuilds,
-          buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
-          run,
-          runAll,
-          beforeLib: () => supply.beforeLibInstall(),
-          afterLib: () => supply.afterLibInstall(),
-          ...(logger === undefined ? {} : { logger }),
-        });
-      }
-      await probeSharing({ action: 'install', unit });
-      const after = await capabilityOf(unit, true, declared);
-      onInstalled?.(unit);
-      logger?.info?.(`[dsh-workbench] 依赖装完：unit=${unit} 结论=${after.status}`);
-      return looseEntry(unit, after);
+      return needsRun.install(unit, declaredNeeds(unit), options);
     },
 
     async update(unit, options) {
-      requireKnown(unit);
-      const approved = options?.approvedBuilds;
-      const buildDirs = supply.buildPolicyDirs?.() ?? [];
-      const runLine = (line: string): Promise<void> =>
-        runInstallStep({ command: line }, approved, buildDirs, { run, runAll });
-      const before = await capabilityOf(unit, true, declaredNeeds(unit));
-      const stale = before.needs.filter(
-        (state) =>
-          (state.kind === 'extension' || state.kind === 'lib') &&
-          (state.status === 'outdated' || state.status === 'unsatisfied'),
-      );
-      const lineOf = (state: (typeof stale)[number]): string =>
-        state.command ?? `${quoteShellArg(command)} plugin update ${quoteShellArg(state.name)}`;
-      const runGroup = async (states: readonly (typeof stale)[number][], withLibs: boolean): Promise<void> => {
-        if (states.length === 0) return;
-        const lines = states.map((state) => lineOf(state));
-        const merged = mergeInstallCommands(lines);
-        if (withLibs) supply.beforeLibInstall();
-        try {
-          if (merged !== undefined) {
-            await runLine(merged);
-          } else {
-            for (const line of lines) await runLine(line);
-          }
-        } finally {
-          if (withLibs) supply.afterLibInstall();
-        }
-        for (const state of states) logger?.info?.(`[dsh-workbench] 已更新 ${state.name}`);
-      };
-      await runGroup(
-        stale.filter((state) => state.kind === 'lib'),
-        true,
-      );
-      await runGroup(
-        stale.filter((state) => state.kind === 'extension'),
-        false,
-      );
-      if (stale.length === 0 && before.status === 'outdated') {
-        throw new Error(`没有可执行的更新命令（这一格还是旧的样子：${before.detail ?? ''}）`);
-      }
-      await probeSharing({ action: 'update', unit });
-      const entry = await looseEntry(unit);
-      const behind = supplyUpdateStillBehind(entry.capability);
-      if (behind !== undefined) throw new Error(behind);
-      return entry;
+      return needsRun.update(unit, declaredNeeds(unit), options);
     },
 
     async uninstall(unit) {
@@ -467,11 +410,12 @@ export function createMarketService(options: {
         buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
       ...(reconcile === undefined ? {} : { reconcile }),
         routeDeps: routeDeps(manager),
+        declaredOnDisk,
         sweep: async () => {
           await plugins.sweep((plugin) => envDropper.usersOf(plugin, undefined, catalog()));
         },
-        refreshSupply: async (id) => {
-          await service.update(id);
+        refreshSupply: async (id, declared) => {
+          await needsRun.update(id, declared ?? declaredNeeds(id));
         },
         ...(logger === undefined ? {} : { logger }),
       });

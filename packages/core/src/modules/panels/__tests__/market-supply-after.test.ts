@@ -39,6 +39,30 @@ describe('装完之后补依赖：失败要带上「待批的构建脚本」', (
     expect(await after(module, change('applied'))).toEqual({ state: 'no-needs' });
   });
 
+  it('★ 盘上新清单多了一条：按盘上那份补，旧的内存清单不顶事', async () => {
+    const coding: Need = { kind: 'extension', runtime: 'opencli', name: 'coding', purpose: '测试' };
+    const codingEntry: MarketEntry = { unit: 'a', titleKey: 'a', needs: [coding], capability: { unit: 'a', status: 'ok', needs: [] } };
+    const install = vi.fn(async () => codingEntry);
+    const after = createSupplyAfter({
+      declaredNeeds: () => [],
+      declaredOnDisk: () => [coding],
+      install,
+    });
+
+    expect(await after(module, change('applied'))).toEqual({ state: 'installed', entry: codingEntry });
+    expect(install).toHaveBeenCalledWith('a', undefined, [coding]);
+  });
+
+  it('盘上读不到声明 → 退回内存里那份', async () => {
+    const after = createSupplyAfter({
+      declaredNeeds: () => [extension],
+      declaredOnDisk: () => undefined,
+      install: async () => entry,
+    });
+
+    expect(await after(module, change('applied'))).toEqual({ state: 'installed', entry });
+  });
+
   it('装着 → installed；被构建脚本拦下 → failed 且带 pendingBuilds', async () => {
     const installed = createSupplyAfter({ declaredNeeds: () => [extension], install: async () => entry });
     expect(await installed(module, change('applied'))).toEqual({ state: 'installed', entry });
