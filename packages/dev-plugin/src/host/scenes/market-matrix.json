@@ -535,7 +535,6 @@
               "kind": "lib",
               "name": "opencli-workflow",
               "purpose": "在机器上跑平台命令",
-              "required": false,
               "version": "^1.1.28",
               "sources": [
                 {
@@ -590,7 +589,6 @@
               "kind": "lib",
               "name": "opencli-workflow",
               "purpose": "在机器上跑平台命令",
-              "required": false,
               "version": "^1.1.28",
               "sources": [
                 {
@@ -707,7 +705,6 @@
               "kind": "lib",
               "name": "opencli-workflow",
               "purpose": "在机器上跑平台命令",
-              "required": false,
               "version": "^1.1.28",
               "sources": [
                 {
@@ -762,7 +759,6 @@
               "kind": "lib",
               "name": "opencli-workflow",
               "purpose": "在机器上跑平台命令",
-              "required": false,
               "version": "^1.1.28",
               "sources": [
                 {
@@ -801,7 +797,7 @@
     "capabilities": [
       {
         "unit": "fixture-argocd",
-        "status": "ok",
+        "status": "outdated",
         "needs": [
           {
             "id": "bin:gitops",

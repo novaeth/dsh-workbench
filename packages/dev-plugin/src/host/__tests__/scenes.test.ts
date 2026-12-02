@@ -90,6 +90,18 @@ describe('夹具场景', () => {
     });
     expect(mismatch?.world.machine.workbench.latest).toBe('1.6.0');
 
+    const derived = marketMatrixScenes.find(
+      (scene) => scene.id === 'market-derived-lib-outdated',
+    ) as
+      | {
+          readonly modules: readonly { readonly manifest: { readonly needs?: readonly { kind: string; required?: boolean }[] } }[];
+          readonly capabilities: readonly { status: string }[];
+        }
+      | undefined;
+    const derivedLib = derived?.modules[0]?.manifest.needs?.find((need) => need.kind === 'lib');
+    expect(derivedLib?.required, '派生 lib 现在是必需依赖，夹具别再标可选').not.toBe(false);
+    expect(derived?.capabilities[0]?.status, '派生 lib 旧了 → 单元就是 outdated').toBe('outdated');
+
     const outdated = marketMatrixScenes.find(
       (scene) => scene.id === 'market-derived-lib-outdated',
     ) as { capabilities: readonly { needs: readonly { id: string; command?: string }[] }[] } | undefined;

@@ -67,6 +67,7 @@ export type BinInstall =
       readonly assets: Readonly<Record<string, string>>;
       readonly bin: string;
       readonly sha256?: string | undefined;
+      readonly base?: string | undefined;
       readonly platforms?: readonly string[] | undefined;
     };
 
@@ -317,6 +318,9 @@ function releaseInstallProblemsOf(raw: Readonly<Record<string, unknown>>, at: st
   if (raw['sha256'] !== undefined && text(raw['sha256']) === '') {
     errors.push(`${at}.install.sha256 是空串 —— 不校验就整条删掉`);
   }
+  if (raw['base'] !== undefined && !REGISTRY_PATTERN.test(text(raw['base']))) {
+    errors.push(`${at}.install.base 要是 http(s):// 的下载基址`);
+  }
   const assets = raw['assets'];
   if (assets === undefined) {
     errors.push(`${at}.install.assets 没写 —— 每个平台用哪一份资产`);
@@ -358,6 +362,7 @@ export function binInstallProblemsOf(raw: unknown, at: string): readonly string[
         'assets',
         'bin',
         'sha256',
+        'base',
       ].includes(key)
     ) {
       errors.push(`${at}.install 有不认识的字段 ${key}`);
