@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { capabilityOf, extensionNeedOf, libNeedOf, manifestOf, needStateOf } from '@dsh-workbench/shared/testing';
+import { effectiveNeedsOf } from '@dsh-workbench/shared';
 import { planStepText, type NeedState, type UnitManifest } from '@dsh-workbench/shared/host';
 import {
   affectedUnitsOf,
@@ -234,5 +235,30 @@ describe('dependencyCommandPlan：只跑探测给出的那条修法', () => {
     });
 
     expect(plan?.[0] === undefined ? undefined : planStepText(plan[0])).toContain('opencli-workflow@1.1.22');
+  });
+});
+
+describe('npm 装出来的命令：那个包也算它的依赖', () => {
+  it('★ 只写了 bin（npm 来源）的模块，是 lib:opencli-workflow 的使用者', () => {
+    const gitops = unit(
+      'gitops',
+      effectiveNeedsOf(
+        manifestOf({
+          id: 'gitops',
+          needs: [
+            {
+              kind: 'bin',
+              name: 'gitops',
+              purpose: '在机器上跑平台命令',
+              install: { kind: 'npm', package: 'opencli-workflow' },
+            },
+          ],
+        }),
+      ),
+    );
+
+    const target = findDependency([gitops], 'lib:opencli-workflow');
+
+    expect(target?.users.map((manifest) => manifest.id)).toEqual(['gitops']);
   });
 });
