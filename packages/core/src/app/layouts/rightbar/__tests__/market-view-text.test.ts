@@ -73,6 +73,32 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     const newer = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];
     expect(actionLabelKey(newer, 'update-dependency')).toBe('panels.market.updateDeps');
   });
+
+  it('★ 发布产物装的命令旧了：没有 shell 命令也叫「更新依赖」，id 是 bin:<名字>', () => {
+    const capabilities = {
+      argocd: {
+        unit: 'argocd',
+        status: 'outdated' as const,
+        needs: [
+          {
+            id: 'bin:gh',
+            kind: 'bin' as const,
+            name: 'gh',
+            status: 'outdated' as const,
+            detail: '装的 2.106.0，源上最新 2.107.0',
+            installed: '2.106.0',
+            latest: '2.107.0',
+            release: true as const,
+          },
+        ],
+      },
+    } satisfies CapabilityMap;
+
+    const row = marketRows([unit], capabilities)[0];
+
+    expect(actionLabelKey(row, 'update-dependency')).toBe('panels.market.updateDeps');
+    expect(row?.dependencyIds).toEqual(['bin:gh']);
+  });
 });
 
 describe('安装过程中哪些行还留在已安装那一栏', () => {

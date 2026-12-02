@@ -18,6 +18,8 @@ export interface NeedState {
   readonly installed?: string;
   readonly latest?: string;
   readonly provision?: 'ready' | ProvisionProblem;
+  /** 这条命令由发布产物装；市场据此把它当可更新的依赖（没有 shell 命令也能更新）。 */
+  readonly release?: true;
 }
 
 /**
