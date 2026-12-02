@@ -98,6 +98,7 @@ describe('夹具场景', () => {
       ['能用 · 有新版', 'market-new-version'],
       ['能用 · 已装版要求更高工作台', 'market-installed-needs-workbench'],
       ['能用 · 依赖有新版本', 'market-deps-newer'],
+      ['npm 装出来的命令 · 摊出一条可选依赖', 'market-derived-lib'],
       ['能用 · 可选依赖未装', 'market-optional-missing'],
       ['能用 · 新版暂不可装', 'market-version-blocked'],
       ['缺命令（有可执行命令）', 'market-missing-command'],
@@ -109,6 +110,7 @@ describe('夹具场景', () => {
       ['未加载（无包名）', 'market-refused-no-pkg'],
       ['运行时对不上', 'market-unsupported'],
       ['已卸载', 'market-released'],
+      ['已卸载 · 包还在盘上', 'market-released-installed'],
       ['从未装', 'market-absent'],
       ['正在检测', 'market-probing'],
       ['重启后生效', 'market-restart-pending'],
@@ -123,11 +125,11 @@ describe('夹具场景', () => {
         if (!ids.has(id)) missing.push(`${name}: ${id}`);
       }
     }
-    expect(rows).toHaveLength(22);
+    expect(rows).toHaveLength(24);
     expect(missing).toEqual([]);
 
     const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵');
-    expect(matrix).toHaveLength(20);
+    expect(matrix).toHaveLength(22);
     const keys = matrix.map((scene) => `${scene.label} | ${scene.note ?? ''}`);
     expect(new Set(keys).size).toBe(keys.length);
 
