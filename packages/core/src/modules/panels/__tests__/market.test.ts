@@ -110,7 +110,7 @@ describe('createMarketService：install', () => {
       command: 'opencli',
       manifests: [uiUnit],
       modules: () => [
-        { unit: 'argocd', pkg: '@dsh-workbench/module-argocd', version: '1.1.9', local: true },
+        { unit: 'argocd', pkg: '@acme/module-argocd', version: '1.1.9', local: true },
       ],
       probe: probeWith({ argocd: { unit: 'argocd', status: 'missing', needs: [missingState()] } }),
       seam: fakeSeamOf(fake.shell),
@@ -125,7 +125,7 @@ describe('createMarketService：install', () => {
 
   it('★ 刚装完包、单元还没注册：按包声明探，不把「没结论」当「没有依赖」', async () => {
     const profile = mkdtempSync(join(tmpdir(), 'wb-market-profile-'));
-    const pkg = '@dsh-workbench/module-argocd';
+    const pkg = '@acme/module-argocd';
     mkdirSync(join(profile, 'node_modules', pkg), { recursive: true });
     writeFileSync(
       join(profile, 'node_modules', pkg, 'package.json'),
