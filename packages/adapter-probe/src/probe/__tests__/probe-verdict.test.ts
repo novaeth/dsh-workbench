@@ -72,6 +72,24 @@ describe('aggregate：交叉依赖并进结论', () => {
 
     expect(out.status).toBe('ok');
     expect(out.needs[0]?.status).toBe('missing');
+    expect(out.needs[0]?.required).toBe(false);
+  });
+
+  it('★ 必装依赖旧 + 可选依赖缺 → 汇总仍是 outdated，可选那条带 required:false', () => {
+    const optional = libNeedOf('optional-lib', { required: false });
+    const behind = needStateOf(WORKFLOW, 'outdated', {
+      installed: '1.1.22',
+      latest: '1.1.23',
+      command: 'npm i --prefix ... opencli-workflow@1.1.23',
+    });
+    const out = aggregate(
+      'inventory',
+      [WORKFLOW, optional],
+      [behind, needStateOf(optional, 'missing')],
+    );
+
+    expect(out.status).toBe('outdated');
+    expect(out.needs.find((need) => need.name === 'optional-lib')?.required).toBe(false);
   });
 });
 
