@@ -172,8 +172,14 @@ export function aggregate(
   states: readonly NeedState[],
   runtimeProblem?: string | undefined,
 ): UnitCapability {
+  const optional = new Set(
+    needs.filter((need) => need.required === false).map((need) => needIdOf(need)),
+  );
+  const marked = states.map((state) =>
+    optional.has(state.id) ? { ...state, required: false } : state,
+  );
   if (runtimeProblem !== undefined) {
-    return { unit, status: 'unsupported', needs: [...states], detail: runtimeProblem };
+    return { unit, status: 'unsupported', needs: marked, detail: runtimeProblem };
   }
   const required = new Set(
     needs.filter((need) => need.required !== false).map((need) => needIdOf(need)),
@@ -189,11 +195,11 @@ export function aggregate(
       : worst === 'missing' || worst === 'unsatisfied'
         ? 'missing'
         : worst;
-  const first = states.find((state) => state.status !== 'ok');
+  const first = marked.find((state) => state.status !== 'ok');
   return {
     unit,
     status,
-    needs: [...states],
+    needs: marked,
     detail: first === undefined ? '依赖都齐了' : first.detail,
   };
 }
