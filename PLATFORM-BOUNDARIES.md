@@ -278,5 +278,5 @@ interface HostIntegration {
 - **可关**：机器级开关 `DSH_WORKBENCH_WINDOWS_MODULE_SANDBOX`，置 `off` / `false` / `0` 关掉，回到「模块命令仍受沙箱约束」。
 - **可见**：`host.capabilities.moduleCommandSandbox` 为 `false` 时，模块面板显示一行说明；模块按能力面分叉，不比较 OS 字面量。
 - **安全账**：模块宿主代码与宿主同进程，本来就不隔离；这次丢掉的是对诚实但有 bug 的模块的误写保护，不是新增攻击面。
-- **真机清单**：Windows 上在 `workspace-write` 下跑一次 gitops `ls`，确认成功，且执行事实里有 `reason: win32-unit-command` 与模块名。
+- **Windows CI 真机**：`packages/shared/src/host/seam/__tests__/windows-acl-scenarios.test.ts` 用上游 `AclSandbox` 在 Windows 腿覆盖产品域 / 工作区域 / 外部路径 / 模块例外开关 / 只读 / 具名管道基线；由 `platform-smoke` 的 win-2022 / win-2025 腿与 `windows-full` 执行。剩下的「真 Desktop + 真模块」只作人工端到端。
 - **退出方式**：上游放开具名管道、或误写成为真问题，关开关、换兼容层即可；不改模块契约。
