@@ -1,0 +1,135 @@
+import type { Need } from '@dsh-workbench/shared';
+import { quoteShellArg, type BinNeed, type UnitCapability } from '@dsh-workbench/shared/host';
+import type { InstallRunner } from './market-install-run';
+import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
+import { installMissingNeed } from './market-needs-install';
+import { mergeInstallCommands } from './market-batch';
+import { runInstallStep } from './market-pending-builds';
+import { supplyUpdateStillBehind } from './market-verify';
+import type { MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
+
+export function createNeedsRun(deps: NeedsRunDeps) {
+  const { capabilityOf, looseEntry, logger } = deps;
+
+  async function install(
+    unit: string,
+    declared: readonly Need[] | undefined,
+    options?: SupplyInstallOptions,
+  ): Promise<MarketEntry> {
+    deps.requireKnown(unit);
+    const before = await probeBeforeInstall(unit, declared, capabilityOf);
+    logger?.info?.(
+      `[dsh-workbench] 安装依赖：unit=${unit} 声明=${installableNeedsOf(declared).map((need) => `${need.kind}:${need.name}`).join(',') || '无'} 状态=${before.status} 缺=${before.needs.filter((state) => state.status === 'missing').map((state) => `${state.kind}:${state.name}`).join(',') || '无'}`,
+    );
+    const absent = before.needs.filter(
+      (state) =>
+        state.status === 'missing' &&
+        (state.kind === 'extension' || state.kind === 'lib' || state.kind === 'bin'),
+    );
+    if (absent.length === 0) {
+      deps.onInstalled?.(unit);
+      return looseEntry(unit, undefined, declared);
+    }
+    for (const state of absent) {
+      await installMissingNeed(state, {
+        declared,
+        installRelease: deps.installRelease,
+        approvedBuilds: options?.approvedBuilds,
+        buildPolicyDirs: deps.buildPolicyDirs(),
+        run: deps.run,
+        runAll: deps.runAll,
+        beforeLib: deps.beforeLib,
+        afterLib: deps.afterLib,
+        ...(logger === undefined ? {} : { logger }),
+      });
+    }
+    await deps.probeSharing({ action: 'install', unit });
+    const after = await capabilityOf(unit, true, declared);
+    deps.onInstalled?.(unit);
+    logger?.info?.(`[dsh-workbench] 依赖装完：unit=${unit} 结论=${after.status}`);
+    return looseEntry(unit, after, declared);
+  }
+
+  async function update(
+    unit: string,
+    declared: readonly Need[] | undefined,
+    options?: SupplyInstallOptions,
+  ): Promise<MarketEntry> {
+    deps.requireKnown(unit);
+    const approved = options?.approvedBuilds;
+    const buildDirs = deps.buildPolicyDirs();
+    const runLine = (line: string): Promise<void> =>
+      runInstallStep(
+        { command: line },
+        approved,
+        buildDirs,
+        { run: (one) => deps.run(one).then(() => undefined), runAll: deps.runAll },
+      );
+    const before = await capabilityOf(unit, true, declared);
+    const stale = before.needs.filter(
+      (state) =>
+        (state.kind === 'extension' || state.kind === 'lib') &&
+        (state.status === 'outdated' || state.status === 'unsatisfied'),
+    );
+    const lineOf = (state: (typeof stale)[number]): string =>
+      state.command ?? `${quoteShellArg(deps.command)} plugin update ${quoteShellArg(state.name)}`;
+    const runGroup = async (states: readonly (typeof stale)[number][], withLibs: boolean): Promise<void> => {
+      if (states.length === 0) return;
+      const lines = states.map((state) => lineOf(state));
+      const merged = mergeInstallCommands(lines);
+      if (withLibs) deps.beforeLib();
+      try {
+        if (merged !== undefined) {
+          await runLine(merged);
+        } else {
+          for (const line of lines) await runLine(line);
+        }
+      } finally {
+        if (withLibs) deps.afterLib();
+      }
+      for (const state of states) logger?.info?.(`[dsh-workbench] 已更新 ${state.name}`);
+    };
+    await runGroup(
+      stale.filter((state) => state.kind === 'lib'),
+      true,
+    );
+    await runGroup(
+      stale.filter((state) => state.kind === 'extension'),
+      false,
+    );
+    if (stale.length === 0 && before.status === 'outdated') {
+      throw new Error(`没有可执行的更新命令（这一格还是旧的样子：${before.detail ?? ''}）`);
+    }
+    await deps.probeSharing({ action: 'update', unit });
+    const entry = await looseEntry(unit, undefined, declared);
+    const behind = supplyUpdateStillBehind(entry.capability);
+    if (behind !== undefined) throw new Error(behind);
+    return entry;
+  }
+
+  return { install, update };
+}
+
+export interface NeedsRunDeps {
+  readonly requireKnown: (unit: string) => void;
+  readonly capabilityOf: CapabilityProbe;
+  readonly looseEntry: (
+    unit: string,
+    capability?: UnitCapability,
+    declared?: readonly Need[] | undefined,
+  ) => Promise<MarketEntry>;
+  readonly probeSharing: (request: {
+    readonly action: MarketAction;
+    readonly unit?: string | undefined;
+    readonly id?: string | undefined;
+  }) => Promise<void>;
+  readonly installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
+  readonly buildPolicyDirs: () => readonly string[];
+  readonly command: string;
+  readonly run: (line: string, quiet?: boolean) => Promise<unknown>;
+  readonly runAll: InstallRunner['runAll'];
+  readonly beforeLib: () => void;
+  readonly afterLib: () => void;
+  readonly onInstalled?: ((unit: string) => void) | undefined;
+  readonly logger?: { info?(message: string): void } | undefined;
+}

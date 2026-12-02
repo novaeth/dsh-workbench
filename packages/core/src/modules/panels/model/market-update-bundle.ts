@@ -11,6 +11,7 @@ import {
   runningVersionOf,
   storeMismatchIn,
 } from '@dsh-workbench/shared/host';
+import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import { approveBuildsOrProblem } from './market-pending-builds';
@@ -26,7 +27,8 @@ export interface BundleUpdateDeps {
   readonly manager: BundleManager;
   readonly routeDeps: ReplaceBundleDeps;
   readonly sweep: () => Promise<void>;
-  readonly refreshSupply: (unit: string) => Promise<void>;
+  readonly refreshSupply: (unit: string, declared?: readonly Need[] | undefined) => Promise<void>;
+  readonly declaredOnDisk?: ((pkg: string) => readonly Need[] | undefined) | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
   readonly supply?: SupplyPort | undefined;
   readonly profile?: string | undefined;
@@ -254,9 +256,18 @@ export async function updateModuleBundle(
       ...(swapVersion === '' ? {} : { version: swapVersion }),
     };
   }
+  const declared = after.kind === 'module' ? deps.declaredOnDisk?.(after.pkg) : undefined;
+  const supplyState =
+    forwarded === null || after.kind !== 'module'
+      ? base.supply
+      : await deps.routeDeps.supplyAfter(
+          after,
+          change,
+          deps.approvedBuilds === undefined ? undefined : { approvedBuilds: deps.approvedBuilds },
+        );
   let depRefresh: { state: 'failed'; reason: string } | undefined;
   try {
-    await deps.refreshSupply(unit);
+    await deps.refreshSupply(unit, declared);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     depRefresh = { state: 'failed', reason };
@@ -269,6 +280,7 @@ export async function updateModuleBundle(
     ...base,
     change,
     module: after,
+    supply: supplyState,
     ...(restoredVersion === undefined ? {} : { restored: restoredVersion }),
     ...(depRefresh === undefined ? {} : { depRefresh }),
     ...(remedy === undefined ? {} : { remedy }),
