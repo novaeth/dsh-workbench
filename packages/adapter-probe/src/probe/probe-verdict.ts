@@ -171,6 +171,7 @@ export function binStateOf(
             ? `装的 ${installedVersion}，源上最新 ${sourceLatest}`
             : `装的 ${installedVersion}，模块要 ${declared}`
           : `装的 ${installedVersion}，跟模块要的一致`,
+    ...(need.install?.kind === 'release' ? { release: true as const } : {}),
     ...(present && installedVersion !== undefined ? { installed: installedVersion } : {}),
     ...(present && behind ? { latest: wanted } : {}),
   };
