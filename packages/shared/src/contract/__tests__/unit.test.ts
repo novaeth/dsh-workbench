@@ -75,7 +75,6 @@ describe('effectiveNeedsOf：npm 装出来的命令，也当依赖管', () => {
       kind: 'lib',
       name: 'opencli-workflow',
       purpose: '跑平台命令',
-      required: false,
       version: '^1.1.28',
       sources: [
         {
@@ -95,7 +94,6 @@ describe('effectiveNeedsOf：npm 装出来的命令，也当依赖管', () => {
       kind: 'lib',
       name: 'opencli-workflow',
       purpose: '跑平台命令',
-      required: false,
       sources: [{ kind: 'npm', package: 'opencli-workflow' }],
     });
   });

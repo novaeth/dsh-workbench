@@ -79,11 +79,27 @@ export function npmSourceOfInstall(
 }
 
 /**
+ * 这条命令归谁管：`runtime` 只认工作台运行时里的那一份，机器上另装的不算；
+ * `machine` 认这台机器上的任意安装。没写就是 `runtime`。
+ */
+export type BinScope = 'runtime' | 'machine';
+
+/**
+ * 读一条 bin need 的作用域。
+ * @param need 一条 bin need。
+ * @returns 作用域；没写就是 `runtime`。
+ */
+export function binScopeOf(need: BinNeed): BinScope {
+  return need.scope ?? 'runtime';
+}
+
+/**
  * 机器上要有一个可执行文件；探法是 `command -v` / `where`。
  */
 export interface BinNeed extends NeedCommon {
   readonly kind: 'bin';
   readonly name: string;
+  readonly scope?: BinScope | undefined;
   readonly install?: BinInstall | undefined;
   readonly docs?: string | undefined;
 }
@@ -150,6 +166,7 @@ export const NEED_KEYS: readonly string[] = [
   'sources',
   'secret',
   'install',
+  'scope',
   'docs',
   'runs',
 ];
@@ -252,6 +269,26 @@ function commonProblemsOf(raw: Readonly<Record<string, unknown>>, at: string): r
   return errors;
 }
 
+function binScopeProblemsOf(raw: Readonly<Record<string, unknown>>, at: string): readonly string[] {
+  const scope = raw['scope'];
+  if (scope !== undefined && scope !== 'runtime' && scope !== 'machine') {
+    return [`${at}.scope 只认 runtime（我们的运行时，默认）或 machine（这台机器）`];
+  }
+  const install = raw['install'];
+  const installKind = isRecord(install) ? text(install['kind']) : '';
+  if (scope !== 'machine' && installKind === 'command') {
+    return [
+      `${at}.scope 缺省是 runtime，但 install 是 command —— 一条命令装到系统，跟「只认运行时里的那份」不自洽；要么写 scope: "machine"，要么改成 npm 安装`,
+    ];
+  }
+  if (scope === 'machine' && installKind === 'npm') {
+    return [
+      `${at}.scope 写了 machine，但 install 是 npm —— 我们装进运行时的包不该被机器上的命令顶替；要么去掉 scope（默认 runtime），要么改成 command`,
+    ];
+  }
+  return [];
+}
+
 export function binInstallProblemsOf(raw: unknown, at: string): readonly string[] {
   if (raw === undefined) return [];
   if (!isRecord(raw)) return [`${at}.install 要是对象`];
@@ -306,7 +343,10 @@ function perKindProblemsOf(
   if (kind === 'bin' || kind === 'lib' || kind === 'env') {
     if (text(raw['name']) === '') errors.push(`${at}.name 没写`);
   }
-  if (kind === 'bin') errors.push(...binInstallProblemsOf(raw['install'], at));
+  if (kind === 'bin') {
+    errors.push(...binInstallProblemsOf(raw['install'], at));
+    errors.push(...binScopeProblemsOf(raw, at));
+  }
   if (raw['docs'] !== undefined && text(raw['docs']) === '') errors.push(`${at}.docs 是空串`);
   if (kind === 'lib') errors.push(...libRunsProblemsOf(raw['runs'], at));
   if (kind === 'extension') {

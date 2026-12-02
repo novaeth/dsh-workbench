@@ -183,6 +183,37 @@
       "tests": [
         "packages/adapter-runtime/src/browser/__tests__/browser-read.test.ts"
       ]
+    },
+    "adapters.probe.bins": {
+      "path": "packages/adapter-probe/src/toolchain/managed-bins.ts",
+      "platforms": [
+        "win32"
+      ],
+      "tests": {
+        "win32": [
+          "packages/adapter-probe/src/toolchain/__tests__/managed-bins.test.ts",
+          "packages/adapter-probe/src/probe/__tests__/probe-units.test.ts"
+        ]
+      }
+    },
+    "adapters.probe.bin-probe": {
+      "path": "packages/adapter-probe/src/probe/probe-units.ts",
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "tests": {
+        "darwin": [
+          "packages/adapter-probe/src/probe/__tests__/probe-units.test.ts"
+        ],
+        "linux": [
+          "packages/adapter-probe/src/probe/__tests__/probe-units.test.ts"
+        ],
+        "win32": [
+          "packages/adapter-probe/src/probe/__tests__/probe-units.test.ts"
+        ]
+      }
     }
   },
   "ports": {

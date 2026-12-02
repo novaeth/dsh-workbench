@@ -1,5 +1,5 @@
 import type { AuthLoss } from './data.js';
-import { npmSourceOfInstall } from './needs.js';
+import { binScopeOf, npmSourceOfInstall } from './needs.js';
 import type { ExtensionNeed, LibNeed, Need } from './needs.js';
 
 /**
@@ -133,7 +133,8 @@ export function effectiveNeedsOf(manifest: UnitManifest): readonly Need[] {
   const taken = new Set(needs.filter((need) => need.kind === 'lib').map((need) => need.name));
   const derived: LibNeed[] = [];
   for (const need of needs) {
-    const install = need.kind === 'bin' ? need.install : undefined;
+    if (need.kind !== 'bin' || binScopeOf(need) !== 'runtime') continue;
+    const install = need.install;
     if (install === undefined || install.kind !== 'npm') continue;
     const name = install.package.trim();
     if (name === '' || taken.has(name)) continue;
@@ -142,7 +143,6 @@ export function effectiveNeedsOf(manifest: UnitManifest): readonly Need[] {
       kind: 'lib',
       name,
       purpose: need.purpose,
-      required: false,
       ...(install.version === undefined ? {} : { version: install.version }),
       sources: [npmSourceOfInstall(install)],
     });
