@@ -32,7 +32,7 @@ describe('daemon 与 CLI 版本不一致：先停再起，不必等人动手', (
     ]);
   });
 
-  it('★★ 停完再起还是不一致 → 保留 stale，把那条命令交给人', async () => {
+  it('★★ 停完再起还是不一致 → 保留 daemon-stale，把那条命令交给人', async () => {
     const stale = DOWN_DAEMON_BRIDGE.replace(
       '[MISSING] Daemon: not running',
       '[WARN] Daemon: running on port 19825 (v2.0.3, stale; CLI v1.8.8)',
@@ -48,7 +48,7 @@ describe('daemon 与 CLI 版本不一致：先停再起，不必等人动手', (
     const snapshot = await preflight.run();
 
     expect(snapshot.steps[1]?.status).toBe('warn');
-    expect(snapshot.bridgeIssues).toContain('stale');
+    expect(snapshot.bridgeIssues).toContain('daemon-stale');
     expect(snapshot.steps[1]?.command).toContain('daemon stop && ');
     expect(fake.commands().filter((one) => one.includes('daemon restart'))).toHaveLength(1);
   });
@@ -125,9 +125,10 @@ describe('启动预热站点登录态（ADR-0024）', () => {
   });
 
   it('★ bridge 只是「daemon 没起来 / 版本不匹配」→ 照样预热（下一条浏览器命令自己会把它治好）', async () => {
-    expect(canWarm({ ok: false, issues: ['stale'] })).toBe(true);
+    expect(canWarm({ ok: false, issues: ['daemon-stale'] })).toBe(true);
     expect(canWarm({ ok: false, issues: ['daemon'] })).toBe(true);
-    expect(canWarm({ ok: false, issues: ['daemon', 'stale'] })).toBe(true);
+    expect(canWarm({ ok: false, issues: ['daemon', 'daemon-stale'] })).toBe(true);
+    expect(canWarm({ ok: false, issues: ['profile-stale'] })).toBe(false);
     expect(canWarm({ ok: false, issues: ['extension'] })).toBe(false);
     expect(canWarm({ ok: false, issues: ['profile'] })).toBe(false);
     expect(canWarm({ ok: false, issues: ['daemon', 'extension'] })).toBe(false);

@@ -281,6 +281,35 @@ describe('夹具场景', () => {
     expect(source).toContain("{ unit: id, workspace: null, t: props.t }");
   });
 
+  it('★★ 启动页穷举浏览器通道每一档：正常 / 未连接 / 版本不一致 / 不兼容 / 服务未启动 / 服务版本 / 待选账号 / 未知', () => {
+    const scenes = SCENES.filter((scene) => scene.group === '启动页');
+    const preflightOf = (id: string) => {
+      const scene = scenes.find((one) => one.id === id);
+      expect(scene, id).toBeDefined();
+      return scene?.world.machine.preflight;
+    };
+    const bridgeOf = (id: string) =>
+      preflightOf(id)?.steps.find((one) => one.id === 'bridge');
+
+    expect(preflightOf('boot-ready')?.bridgeIssues).toBeUndefined();
+    expect(preflightOf('boot-warn-extension')?.bridgeIssues).toEqual(['extension']);
+
+    const version = preflightOf('boot-warn-extension-version');
+    expect(version?.phase).toBe('ready');
+    expect(version?.bridgeIssues).toBeUndefined();
+    expect(bridgeOf('boot-warn-extension-version')?.status).toBe('warn');
+
+    expect(preflightOf('boot-warn-bridge-incompatible')?.bridgeIssues).toEqual(['extension-incompatible']);
+    expect(bridgeOf('boot-warn-bridge-incompatible')?.status).toBe('failed');
+    expect(preflightOf('boot-warn-daemon')?.bridgeIssues).toContain('daemon');
+    expect(preflightOf('boot-warn-daemon-stale')?.bridgeIssues).toEqual(['daemon-stale']);
+    expect(bridgeOf('boot-warn-daemon-stale')?.command).toContain('daemon stop');
+    expect(preflightOf('boot-warn-profile')?.bridgeIssues).toEqual(['profile']);
+    expect(preflightOf('boot-warn-profile-stale')?.bridgeIssues).toEqual(['profile-stale']);
+    expect(bridgeOf('boot-warn-profile-stale')?.command).toContain('profile list');
+    expect(preflightOf('boot-warn-bridge-unknown')?.bridgeIssues).toEqual(['unknown']);
+  });
+
   it('场景 id 唯一、标签非空', () => {
     const ids = new Set<string>();
     for (const scene of SCENES) {
