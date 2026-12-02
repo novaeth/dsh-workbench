@@ -146,6 +146,11 @@
   这种 npm 安装来源也算依赖：工作台把它摊成一条同名 `lib` 一起比对与计数（依赖页会多那一行，卸载时按引用计数留着）。
   摊出来那条跟着 `bin` 的作用域走：默认 `runtime` 时它是**必需**的（命令只可能来自那个包，包不在就是真缺依赖）。
   要钉版本就写 `install.version`（版本或范围）；不写表示不钉版本，只保证命令在。
+  命令不是 npm 包时（`gh`、`kubectl` 这类），写 `install.kind: "release"`：`repo`（owner/name）、钉住的 `version`、
+  `assets`（`darwin-arm64` / `linux-x64` / `win32-x64` 各用哪一份资产名，`${version}` 会被换掉）、
+  `bin`（归档里哪个文件是命令，运行时那边要 `bin/gh` 这种相对路径），可选的 `sha256`（校验和文件名）。
+  工作台下载、校验、解包，落到运行时 bin 目录，装完就是「我们的那份」。资产名一项项写，**不要指望模板猜中**
+  （真实发布产物的命名是 `gh_2.106.0_macOS_arm64.zip` / `..._linux_amd64.tar.gz` 这种，大小写和 amd64 各不相同）。
 - `bin` 默认只认**工作台运行时里的那一份**（`~/.dsh/workbench` 下的入口、opencli、隔离 libs、工具链，以及
   Desktop 自带 runtime）：机器上另装的同名命令不算，这样「装模块」才等于「装好」。
   确实要用户自己负责（`gh`、`kubectl` 这类通用工具）才写 `scope: "machine"`，那时 `command -v` 在整条 PATH 上找得到的都算。
