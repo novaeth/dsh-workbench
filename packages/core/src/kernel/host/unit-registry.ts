@@ -1,5 +1,5 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { corePeerVerdictOf, readDeclaration } from '@dsh-workbench/shared/host';
+import { corePeerVerdictOf, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host';
 
 export interface UnitRefusal {
@@ -100,7 +100,14 @@ export function createUnitRegistry(options: {
     for (const listener of listeners) listener();
   }
 
-  function add(host: HostUnit): () => void {
+  function withSupplies(input: HostUnit): HostUnit {
+    const needs = effectiveNeedsOf(input.manifest);
+    if (needs.length === (input.manifest.needs?.length ?? 0)) return input;
+    return { ...input, manifest: { ...input.manifest, needs } };
+  }
+
+  function add(input: HostUnit): () => void {
+    const host = withSupplies(input);
     const taken = byUnit.get(host.unit);
     if (taken !== undefined) {
       throw new Error(

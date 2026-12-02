@@ -55,10 +55,28 @@ export type BinInstall =
   | {
       readonly kind: 'npm';
       readonly package: string;
+      readonly version?: string | undefined;
       readonly registryEnv?: string | undefined;
       readonly registryDefault?: string | undefined;
       readonly platforms?: readonly string[] | undefined;
     };
+
+/**
+ * 把 `install.kind: "npm"` 折成一条 npm 供给来源：包名去掉空白，registry 没有就不带。
+ * 安装器与「命令摊成 lib」两处都从这里取，免得同一个包的来源写两份。
+ * @param install bin 的 npm 安装来源。
+ * @returns 可直接放进 `sources` 的 npm 来源。
+ */
+export function npmSourceOfInstall(
+  install: Extract<BinInstall, { kind: 'npm' }>,
+): Extract<SupplySource, { kind: 'npm' }> {
+  return {
+    kind: 'npm',
+    package: install.package.trim(),
+    ...(install.registryEnv === undefined ? {} : { registryEnv: install.registryEnv }),
+    ...(install.registryDefault === undefined ? {} : { registryDefault: install.registryDefault }),
+  };
+}
 
 /**
  * 机器上要有一个可执行文件；探法是 `command -v` / `where`。
@@ -239,7 +257,7 @@ export function binInstallProblemsOf(raw: unknown, at: string): readonly string[
   if (!isRecord(raw)) return [`${at}.install 要是对象`];
   const errors: string[] = [];
   for (const key of Object.keys(raw)) {
-    if (!['kind', 'line', 'platforms', 'package', 'registryEnv', 'registryDefault'].includes(key)) {
+    if (!['kind', 'line', 'platforms', 'package', 'version', 'registryEnv', 'registryDefault'].includes(key)) {
       errors.push(`${at}.install 有不认识的字段 ${key}`);
     }
   }
@@ -252,6 +270,9 @@ export function binInstallProblemsOf(raw: unknown, at: string): readonly string[
   }
   if (kind === 'npm' && text(raw['package']) === '') {
     errors.push(`${at}.install.package 没写 —— 这个命令由哪个 npm 包提供`);
+  }
+  if (raw['version'] !== undefined && (kind !== 'npm' || text(raw['version']) === '')) {
+    errors.push(`${at}.install.version 只给 npm 用，要一个非空版本或范围`);
   }
   if (raw['registryDefault'] !== undefined && !REGISTRY_PATTERN.test(text(raw['registryDefault']))) {
     errors.push(`${at}.install.registryDefault 要是 http(s):// 或 file:// 的源地址`);

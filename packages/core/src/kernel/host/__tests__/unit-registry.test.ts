@@ -282,3 +282,65 @@ describe('createUnitRegistry · 起得来没（装配失败的现场）', () => 
     expect(() => registry.recovered('never')).not.toThrow();
   });
 });
+
+describe('npm 装出来的命令：清单里连那份 lib 一起摊出来', () => {
+  it('★ 只写了 bin（npm 来源）→ manifests 里多一条同名 lib', () => {
+    const registry = createUnitRegistry({
+      declarationOf: () => ({
+        pkg: '@t/module-gitops',
+        declaration: {
+          apiVersion: 3,
+          unit: 'gitops',
+          title: { zh: 'GitOps', en: 'GitOps' },
+          card: null,
+          tools: [],
+          host: { inject: [] },
+          needs: [
+            {
+              kind: 'bin',
+              name: 'gitops',
+              purpose: '在机器上跑平台命令',
+              install: { kind: 'npm', package: 'opencli-workflow' },
+            },
+          ],
+        },
+      }),
+    });
+
+    registry.register(face('gitops'));
+
+    expect(registry.manifests()[0]?.needs?.map((need) => `${need.kind}:${need.name}`)).toEqual([
+      'bin:gitops',
+      'lib:opencli-workflow',
+    ]);
+  });
+
+  it('作者自己写了 lib 时不多摊一条', () => {
+    const registry = createUnitRegistry({
+      declarationOf: () => ({
+        pkg: '@t/module-gitops',
+        declaration: {
+          apiVersion: 3,
+          unit: 'gitops',
+          title: { zh: 'GitOps', en: 'GitOps' },
+          card: null,
+          tools: [],
+          host: { inject: [] },
+          needs: [
+            {
+              kind: 'bin',
+              name: 'gitops',
+              purpose: '在机器上跑平台命令',
+              install: { kind: 'npm', package: 'opencli-workflow' },
+            },
+            { kind: 'lib', name: 'opencli-workflow', version: '^1.1.28', purpose: '作者写的' },
+          ],
+        },
+      }),
+    });
+
+    registry.register(face('gitops'));
+
+    expect(registry.manifests()[0]?.needs).toHaveLength(2);
+  });
+});

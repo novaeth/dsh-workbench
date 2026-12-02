@@ -1,4 +1,5 @@
 import type { AuthLoss } from './data.js';
+import { npmSourceOfInstall } from './needs.js';
 import type { ExtensionNeed, LibNeed, Need } from './needs.js';
 
 /**
@@ -118,6 +119,35 @@ export interface UnitManifest {
  */
 export function needsOf(manifest: UnitManifest): readonly Need[] {
   return manifest.needs ?? [];
+}
+
+/**
+ * 模块实际要宿主管的那些需要：声明里写的，加上「npm 形式装出来的命令」那份共用依赖。
+ * 命令由某个 npm 包装进隔离运行时，那个包就该跟 lib 一样被比对、被计数、被回收，
+ * 而不是只在缺命令时才想起来它。
+ * @param manifest 模块清单。
+ * @returns 声明 + 派生的 lib；没派生时原样返回声明的表。
+ */
+export function effectiveNeedsOf(manifest: UnitManifest): readonly Need[] {
+  const needs = needsOf(manifest);
+  const taken = new Set(needs.filter((need) => need.kind === 'lib').map((need) => need.name));
+  const derived: LibNeed[] = [];
+  for (const need of needs) {
+    const install = need.kind === 'bin' ? need.install : undefined;
+    if (install === undefined || install.kind !== 'npm') continue;
+    const name = install.package.trim();
+    if (name === '' || taken.has(name)) continue;
+    taken.add(name);
+    derived.push({
+      kind: 'lib',
+      name,
+      purpose: need.purpose,
+      required: false,
+      ...(install.version === undefined ? {} : { version: install.version }),
+      sources: [npmSourceOfInstall(install)],
+    });
+  }
+  return derived.length === 0 ? needs : [...needs, ...derived];
 }
 
 /**

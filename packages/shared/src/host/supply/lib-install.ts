@@ -1,3 +1,4 @@
+import { npmSourceOfInstall } from '../../contract/needs.js';
 import type { BinNeed, LibNeed, SupplySource } from '../../contract/needs.js';
 import type { HostOs } from '../../contract/protocol/platform.js';
 import { npmRegistryOf } from './npm-registry.js';
@@ -43,12 +44,7 @@ export function binInstallCommand(
     prefix,
     ...(storeDir === undefined ? {} : { storeDir }),
     need: { kind: 'lib', name: packageName, purpose: need.purpose },
-    source: {
-      kind: 'npm',
-      package: packageName,
-      ...(install.registryEnv === undefined ? {} : { registryEnv: install.registryEnv }),
-      ...(install.registryDefault === undefined ? {} : { registryDefault: install.registryDefault }),
-    },
+    source: npmSourceOfInstall(install),
     env,
   });
 }
