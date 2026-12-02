@@ -1,4 +1,4 @@
-import type { Need, NeedState, PluginPlanStep } from '@dsh-workbench/shared/host';
+import type { Need, NeedState, PluginPlanStep, UnitManifest } from '@dsh-workbench/shared/host';
 import type { BinNeed } from '@dsh-workbench/shared/host';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
 import { runInstallStep } from './market-pending-builds';
@@ -13,6 +13,19 @@ export interface MissingNeedsDeps {
   readonly beforeLib: () => void;
   readonly afterLib: () => void;
   readonly logger?: { info?(message: string): void } | undefined;
+}
+
+export function releaseBinOf(manifests: readonly UnitManifest[], id: string): BinNeed | undefined {
+  if (!id.startsWith('bin:')) return undefined;
+  const name = id.slice('bin:'.length);
+  for (const manifest of manifests) {
+    const need = (manifest.needs ?? []).find(
+      (item): item is BinNeed =>
+        item.kind === 'bin' && item.name === name && item.install?.kind === 'release',
+    );
+    if (need !== undefined) return need;
+  }
+  return undefined;
 }
 
 function releaseNeedOf(declared: readonly Need[] | undefined, name: string): BinNeed | undefined {

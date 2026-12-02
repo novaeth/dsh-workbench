@@ -7,7 +7,7 @@ import { fakeSeamOf } from './seam-fake';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import type { NeedState, SupplySource, UnitManifest } from '@dsh-workbench/shared';
-import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
+import { binNeedOf, extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 import { createEnvDropper } from '../model/market-env';
 import { createMarketService } from '../model/market';
 import { createPluginLedger } from '../model/plugin-ledger';
@@ -26,6 +26,16 @@ const DEMO = extensionNeedOf('demo', { commands: ['x'] });
 const LODASH = libNeedOf('lodash', {
   purpose: '工具',
   sources: [{ kind: 'npm', registryEnv: 'DSH_WB_TEST_REGISTRY', registryDefault: 'https://r.example/' }],
+});
+
+const GH = binNeedOf('gh', {
+  install: {
+    kind: 'release',
+    repo: 'cli/cli',
+    version: '2.106.0',
+    assets: { 'darwin-arm64': 'gh_${version}_macOS_arm64.zip' },
+    bin: 'bin/gh',
+  },
 });
 
 const probeOf =
@@ -200,11 +210,13 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
     catalog: readonly UnitManifest[];
     released?: readonly string[];
     references?: { trustworthy: boolean; unreadable: readonly string[] };
+    removeReleaseBin?: (name: string) => Promise<boolean>;
   }) {
     const runs: string[] = [];
     const logs: string[] = [];
     const dropper = createEnvDropper({
       libUninstallCommand: (need) => `npm uninstall --prefix '/w/libs' '${need.name}'`,
+      ...(options.removeReleaseBin === undefined ? {} : { removeReleaseBin: options.removeReleaseBin }),
       catalog: () => options.catalog,
       isReleased: (id) => (options.released ?? []).includes(id),
       ...(options.references === undefined ? {} : { references: () => options.references as never }),
@@ -229,6 +241,50 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
     expect(runs[1]).toContain('npm uninstall --prefix');
     expect(runs[1]).toContain("'lodash'");
     expect(keptFor).toEqual([]);
+  });
+
+  it('★ 最后一个用它的模块卸掉 → 发布产物收回（命令与账本一起清）', async () => {
+    const removed: string[] = [];
+    const { dropper, runs } = makeDropper({
+      catalog: [unit('coding', 'demo')],
+      references: { trustworthy: true, unreadable: [] },
+      removeReleaseBin: async (name) => {
+        removed.push(name);
+        return true;
+      },
+    });
+
+    await dropper.drop('coding', [GH], capability);
+
+    expect(removed).toEqual(['gh']);
+    expect(runs).toEqual([]);
+  });
+
+  it('★ 还有模块要用它 → 一条都不动，并把还在用的模块报出来', async () => {
+    const removed: string[] = [];
+    const other: UnitManifest = { ...unit('builds', 'demo'), id: 'builds', needs: [GH] };
+    const { dropper } = makeDropper({
+      catalog: [unit('coding', 'demo'), other],
+      references: { trustworthy: true, unreadable: [] },
+      removeReleaseBin: async (name) => {
+        removed.push(name);
+        return true;
+      },
+    });
+
+    const kept = await dropper.drop('coding', [GH], capability);
+
+    expect(removed).toEqual([]);
+    expect(kept).toEqual(['builds']);
+  });
+
+  it('★ 没接上收回器（老配置）→ 安静跳过，不把卸载整个搞挂', async () => {
+    const { dropper } = makeDropper({
+      catalog: [unit('coding', 'demo')],
+      references: { trustworthy: true, unreadable: [] },
+    });
+
+    await expect(dropper.drop('coding', [GH], capability)).resolves.toEqual([]);
   });
 
   it('★ 引用不可信 → 插件那侧一根手指都不碰，还说清为什么（库里那份照旧）', async () => {

@@ -1,6 +1,7 @@
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
+import { join } from 'node:path';
 import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.js';
 import {
   OPENCLI_TIMEOUT_MS,
@@ -17,6 +18,9 @@ import {
   quoteShellArgFor,
   toolLookupOf,
   mapWithLimit,
+  readJsonObject,
+  releaseRecordOf,
+  releaseRecordPathOf,
   workbenchRoot,
   type Seam,
   type ExtensionNeed,
@@ -51,6 +55,12 @@ export function parsePluginList(stdout: string): unknown[] | undefined {
   if (Array.isArray(parsed)) return parsed;
   if (typeof parsed === 'object' && parsed !== null && 'error' in parsed) return [];
   return /no plugins? installed/i.test(stdout) ? [] : undefined;
+}
+
+function passedThrough<T extends object>(value: Record<string, unknown>): T {
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) if (item !== undefined) out[key] = item;
+  return out as T;
 }
 
 function nodePlatformOf(platform: HostOs): NodeJS.Platform {
@@ -214,6 +224,7 @@ export async function probeUnits(options: {
   force?: boolean;
   platform?: HostOs | undefined;
   managedBinDirs?: readonly string[] | undefined;
+  binRoot?: string | undefined;
 }): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force = false } = options;
   const platform = options.platform ?? hostOsOf();
@@ -230,15 +241,18 @@ export async function probeUnits(options: {
     if (shared !== undefined) return shared;
   }
 
-  const task = loadCapabilities({
-    seam,
-    runtimeCommands,
-    units,
-    force,
-    platform,
-    ...(options.managedBinDirs === undefined ? {} : { managedBinDirs: options.managedBinDirs }),
-    ...(options.runtimeReport === undefined ? {} : { runtimeReport: options.runtimeReport }),
-  });
+  const task = loadCapabilities(
+    passedThrough({
+      seam,
+      runtimeCommands,
+      units,
+      force,
+      platform,
+      managedBinDirs: options.managedBinDirs,
+      binRoot: options.binRoot,
+      runtimeReport: options.runtimeReport,
+    }),
+  );
   pendingProbes.set(key, task);
   try {
     return await task;
@@ -255,6 +269,7 @@ async function loadCapabilities(options: {
   force: boolean;
   platform: HostOs;
   managedBinDirs?: readonly string[] | undefined;
+  binRoot?: string | undefined;
 }): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force, platform } = options;
   const index = buildSupplyIndex(units.map((unit) => ({ id: unit.unit, needs: unit.needs })), {
@@ -277,8 +292,13 @@ async function loadCapabilities(options: {
     unit.needs.filter((need): need is LibNeed => need.kind === 'lib'),
   );
 
-  const managedDirs =
-    options.managedBinDirs ?? managedBinDirsOf(workbenchRoot(), nodePlatformOf(platform));
+  const root = workbenchRoot();
+  const managedDirs = options.managedBinDirs ?? managedBinDirsOf(root, nodePlatformOf(platform));
+  const binRoot = options.binRoot ?? join(root, 'bin');
+  const recordOf = (name: string): string | undefined => {
+    const raw = readJsonObject(releaseRecordPathOf(binRoot, name));
+    return releaseRecordOf(raw)?.version;
+  };
   const binaries = new Map<string, BinProbe>();
   const lists = new Map<string, RuntimeProbe>();
   const runtimeNames = Object.values(runtimeCommands);
@@ -329,7 +349,7 @@ async function loadCapabilities(options: {
         const probe = binaries.get(need.name);
         const present =
           probe === undefined ? false : binScopeOf(need) === 'machine' ? probe.found : probe.managed;
-        return binStateOf(need, present);
+        return binStateOf(need, present, recordOf(need.name));
       }
       if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, process.env[need.name]);
       if (probeClass === 'package' && need.kind === 'lib') {
@@ -397,14 +417,16 @@ export async function probeUnitCommands(options: {
   platform?: HostOs | undefined;
 }): Promise<UnitCapability> {
   const units = options.catalog === undefined ? [options.unit] : options.catalog;
-  const all = await probeUnits({
-    seam: options.seam,
-    runtimeCommands: options.runtimeCommands ?? {},
-    units,
-    ...(options.runtimeReport === undefined ? {} : { runtimeReport: options.runtimeReport }),
-    ...(options.force === undefined ? {} : { force: options.force }),
-    ...(options.platform === undefined ? {} : { platform: options.platform }),
-  });
+  const all = await probeUnits(
+    passedThrough({
+      seam: options.seam,
+      runtimeCommands: options.runtimeCommands ?? {},
+      units,
+      runtimeReport: options.runtimeReport,
+      force: options.force,
+      platform: options.platform,
+    }),
+  );
   const found = all.find((item) => item.unit === options.unit.unit);
   return (
     found ?? aggregate(options.unit.unit, options.unit.needs, [])

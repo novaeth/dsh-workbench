@@ -1,11 +1,14 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   hostOsOf,
   installReleaseBin,
+  releaseFileNameOf,
+  releaseRecordPathOf,
   releaseTargetOf,
   workbenchRoot,
   writeBytesFileAsync,
+  writeJsonFileAsync,
 } from '@dsh-workbench/shared/host';
 import type { BinNeed } from '@dsh-workbench/shared/host';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
@@ -20,7 +23,11 @@ export interface ReleaseBinInstallerOptions {
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
-export type ReleaseBinInstaller = (need: BinNeed) => Promise<string>;
+export type ReleaseBinRemover = (name: string) => Promise<boolean>;
+
+export type ReleaseBinInstaller = ((need: BinNeed) => Promise<string>) & {
+  remove: ReleaseBinRemover;
+};
 
 export function createReleaseBinInstaller(options: ReleaseBinInstallerOptions = {}): ReleaseBinInstaller {
   const root = options.root ?? workbenchRoot();
@@ -40,7 +47,17 @@ export function createReleaseBinInstaller(options: ReleaseBinInstallerOptions = 
     return new Uint8Array(await response.arrayBuffer());
   }
 
-  return async function install(need: BinNeed): Promise<string> {
+  const binDir = join(root, 'bin');
+  async function remove(name: string): Promise<boolean> {
+    const file = join(binDir, releaseFileNameOf(name, os));
+    const record = releaseRecordPathOf(binDir, name);
+    const existed = existsSync(file) || existsSync(record);
+    rmSync(file, { force: true });
+    rmSync(record, { force: true });
+    return existed;
+  }
+
+  async function installOne(need: BinNeed): Promise<string> {
     const install = need.install;
     if (install === undefined || install.kind !== 'release') {
       throw new Error(`${need.name} 没有声明发布产物（install.kind: "release"）`);
@@ -61,9 +78,18 @@ export function createReleaseBinInstaller(options: ReleaseBinInstallerOptions = 
           mkdirSync(path, { recursive: true });
         },
         exists: (path) => existsSync(path),
+        record: async (path, record) => {
+          await writeJsonFileAsync(path, record);
+        },
       },
     });
     if (!outcome.ok) throw new Error(outcome.reason);
     return outcome.path;
-  };
+  }
+
+  return Object.assign(installOne, { remove });
+}
+
+export function createReleaseBinRemover(options: ReleaseBinInstallerOptions = {}): ReleaseBinRemover {
+  return (name) => createReleaseBinInstaller(options).remove(name);
 }

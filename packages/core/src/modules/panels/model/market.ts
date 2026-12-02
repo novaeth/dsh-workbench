@@ -16,6 +16,7 @@ import { quoteShellArg, runningVersionOf } from '@dsh-workbench/shared/host';
 import { dshVersionIn } from '@dsh-workbench/shared/host';
 import { createInstallControl, createInstallRunner } from './market-install-run';
 import { installMissingNeed } from './market-needs-install';
+import { updateDependency } from './market-bin-update';
 import { mergeInstallCommands } from './market-batch';
 import {
   affectedUnitsOf,
@@ -36,7 +37,6 @@ import {
   probeBeforeInstall,
 } from './market-entry';
 import { supplyUpdateStillBehind } from './market-verify';
-import { updateDependencyRow as runDependencyUpdate } from './market-dependency-update';
 import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import { updateWorkbenchOnce } from './market-workbench-update';
 import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from './market-follow-up';
@@ -93,6 +93,7 @@ export function createMarketService(options: {
   logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   supply?: SupplyPort | undefined;
   installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
+  removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
 }): MarketService {
   const {
     manifests,
@@ -117,6 +118,7 @@ export function createMarketService(options: {
     prereleaseChannels,
     reconcile,
     installRelease,
+    removeReleaseBin,
   } = options;
   const supply = supplyOption ?? requireSupply();
   const command = options.command;
@@ -185,10 +187,11 @@ export function createMarketService(options: {
   }
 
   function updateDependencyRow(id: string, options?: SupplyInstallOptions): Promise<readonly SharedDependency[]> {
-    return runDependencyUpdate(requireDependency(id), {
-      capabilityOf, runAll, snapshot: async () => (await snapshot()).shared,
-      ...(options?.approvedBuilds === undefined ? {} : { approvedBuilds: options.approvedBuilds }),
+    return updateDependency({
+      id, options, catalog, requireDependency, capabilityOf, runAll, installRelease,
+      snapshot: async () => (await snapshot()).shared,
       buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
+      reprobe: () => probeSharing({ action: 'update-dependency', id }),
       ...(logger === undefined ? {} : { logger }),
     });
   }
@@ -206,6 +209,7 @@ export function createMarketService(options: {
     command,
     run,
     libUninstallCommand: (need) => supply.libUninstallCommand({ need: need as LibNeed }),
+    ...(removeReleaseBin === undefined ? {} : { removeReleaseBin }),
     beforeLibCommand: () => supply.beforeLibInstall(),
     afterLibCommand: () => supply.afterLibInstall(),
     ...(logger === undefined ? {} : { logger }),
