@@ -43,23 +43,61 @@ describe('needs 校验矩阵', () => {
         kind: 'bin',
         name: 'gitops',
         purpose: '平台命令',
+        scope: 'machine',
         install: { kind: 'command', line: 'brew install pagoda/tap/gitops', platforms: ['darwin'] },
         docs: 'https://internal/gitops',
       }),
     ).toEqual([]);
 
-    expect(errorsOf({ kind: 'bin', name: 'x', purpose: 'p', install: { kind: 'brew', line: 'x' } }).join(' ')).toContain(
+    expect(
+      errorsOf({ kind: 'bin', name: 'x', purpose: 'p', scope: 'machine', install: { kind: 'brew', line: 'x' } }).join(' '),
+    ).toContain(
       'install.kind 只认 command',
     );
-    expect(errorsOf({ kind: 'bin', name: 'x', purpose: 'p', install: { kind: 'command', line: '' } }).join(' ')).toContain(
+    expect(
+      errorsOf({ kind: 'bin', name: 'x', purpose: 'p', scope: 'machine', install: { kind: 'command', line: '' } }).join(' '),
+    ).toContain(
       'install.line 没写',
     );
     expect(
-      errorsOf({ kind: 'bin', name: 'x', purpose: 'p', install: { kind: 'command', line: 'x', platforms: ['mac'] } }).join(' '),
+      errorsOf({
+        kind: 'bin',
+        name: 'x',
+        purpose: 'p',
+        scope: 'machine',
+        install: { kind: 'command', line: 'x', platforms: ['mac'] },
+      }).join(' '),
     ).toContain('darwin / linux / win32');
-    expect(errorsOf({ kind: 'bin', name: 'x', purpose: 'p', install: { kind: 'command', line: 'x', url: 'y' } }).join(' ')).toContain(
+    expect(
+      errorsOf({
+        kind: 'bin',
+        name: 'x',
+        purpose: 'p',
+        scope: 'machine',
+        install: { kind: 'command', line: 'x', url: 'y' },
+      }).join(' '),
+    ).toContain(
       'install 有不认识的字段 url',
     );
+  });
+
+  it('★ scope：默认 runtime；command 只配 machine，npm 只配 runtime', () => {
+    expect(errorsOf({ kind: 'bin', name: 'gh', purpose: '开 PR' })).toEqual([]);
+    expect(errorsOf({ kind: 'bin', name: 'gh', purpose: '开 PR', scope: 'machine' })).toEqual([]);
+    expect(errorsOf({ kind: 'bin', name: 'gitops', purpose: 'p', install: { kind: 'npm', package: 'opencli-workflow' } })).toEqual(
+      [],
+    );
+    expect(
+      errorsOf({ kind: 'bin', name: 'gitops', purpose: 'p', scope: 'runtime', install: { kind: 'npm', package: 'opencli-workflow' } }),
+    ).toEqual([]);
+
+    expect(
+      errorsOf({ kind: 'bin', name: 'gh', purpose: 'p', install: { kind: 'command', line: 'brew install gh' } }).join(' '),
+    ).toContain('install 是 command');
+    expect(
+      errorsOf({ kind: 'bin', name: 'gh', purpose: 'p', scope: 'machine', install: { kind: 'npm', package: 'gh-cli' } }).join(' '),
+    ).toContain('install 是 npm');
+    expect(errorsOf({ kind: 'bin', name: 'gh', purpose: 'p', scope: 'robot' }).join(' ')).toContain('scope 只认 runtime');
   });
 
   it('bin 的 install 也可以是一个 npm 包（命令由包提供，装进隔离运行时）', () => {

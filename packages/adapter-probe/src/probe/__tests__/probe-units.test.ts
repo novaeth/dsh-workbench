@@ -24,10 +24,15 @@ const listOf = (commands: string[], name = 'demo') => ({ stdout: JSON.stringify(
 const stateOf = (capability: { needs: readonly NeedState[] }, kind: string, name: string) =>
   capability.needs.find((need) => need.kind === kind && need.name === name);
 
+const MANAGED = ['/opt/workbench/bin'] as const;
+
 async function probeOne(
   needs: readonly Need[],
   responses: Parameters<typeof createFakeShell>[0] = [],
-  options: { runtimeCommands?: Readonly<Record<string, string>> } = {},
+  options: {
+    runtimeCommands?: Readonly<Record<string, string>>;
+    managedBinDirs?: readonly string[];
+  } = {},
 ) {
   const fake = createFakeShell(responses);
   const found = await probeUnits({
@@ -35,6 +40,7 @@ async function probeOne(
     runtimeCommands: options.runtimeCommands ?? RUNTIMES,
     units: [{ unit: 'u', needs }],
     force: true,
+    managedBinDirs: options.managedBinDirs ?? MANAGED,
   });
   return { fake, capability: found[0]! };
 }
@@ -265,10 +271,44 @@ describe('probeUnits：bin / env 两类', () => {
     expect(stateOf(capability, 'bin', 'gitops')?.provision).toBeUndefined();
   });
 
-  it('bin 在 PATH → ok', async () => {
-    const { capability } = await probeOne([binNeedOf('gitops')], [{ exitCode: 0, stdout: '/usr/bin/gitops' }]);
+  it('★ 默认只认我们运行时里的那份：命令在运行时目录 → ok', async () => {
+    const { capability } = await probeOne([binNeedOf('gitops')], [
+      { exitCode: 0, stdout: '/opt/workbench/bin/gitops\n' },
+    ]);
 
     expect(stateOf(capability, 'bin', 'gitops')?.status).toBe('ok');
+  });
+
+  it('★ 机器上装了但不在我们的运行时里 → missing（默认作用域 runtime）', async () => {
+    const { capability } = await probeOne([binNeedOf('gh')], [{ exitCode: 0, stdout: '/opt/homebrew/bin/gh\n' }]);
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('missing');
+    expect(state?.detail).toContain('运行时里没有');
+  });
+
+  it('★ scope: machine 才认机器上的任意安装', async () => {
+    const { capability } = await probeOne([binNeedOf('gh', { scope: 'machine' })], [
+      { exitCode: 0, stdout: '/opt/homebrew/bin/gh\n' },
+    ]);
+
+    expect(stateOf(capability, 'bin', 'gh')?.status).toBe('ok');
+  });
+
+  it('★ scope: machine 缺命令时说「这台机器上找不到」，不说运行时', async () => {
+    const { capability } = await probeOne([binNeedOf('gh', { scope: 'machine' })], [{ exitCode: 1 }]);
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('missing');
+    expect(state?.detail).toContain('这台机器上找不到');
+  });
+
+  it('★ 运行时目录之外的同名命令不算：机器上有也不满足 runtime 作用域', async () => {
+    const { capability } = await probeOne([binNeedOf('gitops')], [
+      { exitCode: 0, stdout: '/usr/local/bin/gitops\n' },
+    ]);
+
+    expect(stateOf(capability, 'bin', 'gitops')?.status).toBe('missing');
   });
 
   it('★ 和运行时命令同名 → 不探（工作台自己的 opencli 不在 PATH 也算有）', async () => {
@@ -408,7 +448,9 @@ describe('parsePluginList', () => {
 describe('跨平台的命令形态', () => {
   it('★ win32 的 bin 探测走 where.exe（PowerShell 里 where 是 Where-Object 的别名）', async () => {
     const fake = createFakeShell((call) =>
-      call.command.startsWith('where.exe ') ? { exitCode: 0, stdout: 'C:\\tools\\gh.exe\n' } : { exitCode: 1 },
+      call.command.startsWith('where.exe ')
+        ? { exitCode: 0, stdout: 'C:\\workbench\\bin\\gh.exe\n' }
+        : { exitCode: 1 },
     );
 
     const found = await probeUnits({
@@ -417,6 +459,7 @@ describe('跨平台的命令形态', () => {
       units: [{ unit: 'u', needs: [binNeedOf('gh')] }],
       force: true,
       platform: 'win32',
+      managedBinDirs: ['C:\\workbench\\bin'],
     });
 
     expect(fake.commands()).toEqual(["where.exe 'gh'"]);
@@ -425,7 +468,7 @@ describe('跨平台的命令形态', () => {
 
   it('★ POSIX 的 bin 探测照旧 command -v', async () => {
     const fake = createFakeShell((call) =>
-      call.command.startsWith('command -v ') ? { exitCode: 0, stdout: '/usr/bin/gh\n' } : { exitCode: 1 },
+      call.command.startsWith('command -v ') ? { exitCode: 0, stdout: '/opt/workbench/bin/gh\n' } : { exitCode: 1 },
     );
 
     const found = await probeUnits({
@@ -434,6 +477,7 @@ describe('跨平台的命令形态', () => {
       units: [{ unit: 'u', needs: [binNeedOf('gh')] }],
       force: true,
       platform: 'linux',
+      managedBinDirs: MANAGED,
     });
 
     expect(fake.commands()).toEqual(["command -v 'gh'"]);

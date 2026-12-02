@@ -9,7 +9,7 @@ import type {
   UnitCapability,
 } from '@dsh-workbench/shared/host';
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { checkVersionRange, needIdOf, quoteShellArg } from '@dsh-workbench/shared/host';
+import { binScopeOf, checkVersionRange, needIdOf, quoteShellArg } from '@dsh-workbench/shared/host';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
 import { isNewerVersion } from '@dsh-workbench/adapter-profile';
 import { currentHostOs } from '../runtime/platform.js';
@@ -139,12 +139,17 @@ export function extensionStateOf(options: {
 }
 
 export function binStateOf(need: BinNeed, present: boolean): NeedState {
+  const scope = binScopeOf(need);
+  const missing =
+    scope === 'machine'
+      ? `这台机器上找不到 ${need.name} 命令（PATH 里没有）`
+      : `运行时里没有 ${need.name} 命令（不是我们装的）`;
   const base: NeedState = {
     id: needIdOf(need),
     kind: 'bin',
     name: need.name,
     status: present ? 'ok' : 'missing',
-    detail: present ? `${need.name} 命令在` : `这台机器上找不到 ${need.name} 命令（PATH 里没有）`,
+    detail: present ? `${need.name} 命令在` : missing,
   };
   if (present) return base;
   const command = binInstallCommand(need, currentHostOs());

@@ -144,8 +144,13 @@
   跨平台要么按 `darwin` / `linux` / `win32` 各写一条 `install.platforms`，要么只写你那一个平台并说明；
   不要让 Windows 用户看到 `brew install`。`install.kind: "npm"` 时，由工作台装进隔离运行时并接入 PATH。
   这种 npm 安装来源也算依赖：工作台把它摊成一条同名 `lib` 一起比对与计数（依赖页会多那一行，卸载时按引用计数留着）。
-  摊出来那条是**可选**的（`required: false`）：命令在不在仍由 `bin` 判，包没装进隔离运行时只是依赖行写「未安装」，不单独判死模块。
+  摊出来那条跟着 `bin` 的作用域走：默认 `runtime` 时它是**必需**的（命令只可能来自那个包，包不在就是真缺依赖）。
   要钉版本就写 `install.version`（版本或范围）；不写表示不钉版本，只保证命令在。
+- `bin` 默认只认**工作台运行时里的那一份**（`~/.dsh/workbench` 下的入口、opencli、隔离 libs、工具链，以及
+  Desktop 自带 runtime）：机器上另装的同名命令不算，这样「装模块」才等于「装好」。
+  确实要用户自己负责（`gh`、`kubectl` 这类通用工具）才写 `scope: "machine"`，那时 `command -v` 在整条 PATH 上找得到的都算。
+  两者必须自洽：`install.kind: "command"`（一行 shell 装到系统）只配 `machine`；`install.kind: "npm"` 只配默认的 `runtime`，
+  写错了声明期就红。
 - `lib` 自行启动运行时的命令（例如发布编排库自己调用 `execFile('opencli')`）时，就写 `runs: ["opencli"]`：
   工作台把手上那份「运行 opencli」的执行器注入进去（库侧约定暴露 `setOpencliRunner`），
   这样编排与面板使用同一份 opencli（同一套插件、同一份登录状态）。不写 `runs` 时，按库自己的 PATH 查找。
