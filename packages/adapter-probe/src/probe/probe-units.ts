@@ -25,6 +25,7 @@ import {
   type Seam,
   type ExtensionNeed,
   type LibNeed,
+  type BinNeed,
   type Need,
   type NeedProbeInput,
   type NeedState,
@@ -37,6 +38,7 @@ import { npmRegistryOf } from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { probeLibs } from './probe-libs.js';
+import { releaseLatestOf } from './probe-release-bins.js';
 import { cliCatalogPath } from '@dsh-workbench/adapter-runtime';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 
@@ -225,6 +227,7 @@ export async function probeUnits(options: {
   platform?: HostOs | undefined;
   managedBinDirs?: readonly string[] | undefined;
   binRoot?: string | undefined;
+  fetchLatest?: typeof fetch | undefined;
 }): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force = false } = options;
   const platform = options.platform ?? hostOsOf();
@@ -250,6 +253,7 @@ export async function probeUnits(options: {
       platform,
       managedBinDirs: options.managedBinDirs,
       binRoot: options.binRoot,
+      fetchLatest: options.fetchLatest,
       runtimeReport: options.runtimeReport,
     }),
   );
@@ -270,6 +274,7 @@ async function loadCapabilities(options: {
   platform: HostOs;
   managedBinDirs?: readonly string[] | undefined;
   binRoot?: string | undefined;
+  fetchLatest?: typeof fetch | undefined;
 }): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force, platform } = options;
   const index = buildSupplyIndex(units.map((unit) => ({ id: unit.unit, needs: unit.needs })), {
@@ -327,8 +332,24 @@ async function loadCapabilities(options: {
     }),
   );
   const libProbes = probeLibs({ needs: libNeeds, seam, force, index });
+  const releaseBinNeeds = units.flatMap((unit) =>
+    unit.needs.filter(
+      (need): need is BinNeed => need.kind === 'bin' && need.install?.kind === 'release',
+    ),
+  );
+  const latestProbes = releaseLatestOf({
+    needs: releaseBinNeeds,
+    force,
+    ...(options.fetchLatest === undefined ? {} : { fetchImpl: options.fetchLatest }),
+  });
   const releaseProbes = releasesOf(index, { seam, force });
-  const [, , libStates, releases] = await Promise.all([binProbes, runtimeProbes, libProbes, releaseProbes]);
+  const [, , libStates, releases, latestByRepo] = await Promise.all([
+    binProbes,
+    runtimeProbes,
+    libProbes,
+    releaseProbes,
+    latestProbes,
+  ]);
   const builtin = builtinCommandsOf(cliCatalogPath());
 
   const runtimeProblems = runtimeMismatchOf(options.runtimeReport);
@@ -349,7 +370,8 @@ async function loadCapabilities(options: {
         const probe = binaries.get(need.name);
         const present =
           probe === undefined ? false : binScopeOf(need) === 'machine' ? probe.found : probe.managed;
-        return binStateOf(need, present, recordOf(need.name));
+        const repo = need.install?.kind === 'release' ? need.install.repo.trim() : '';
+        return binStateOf(need, present, recordOf(need.name), latestByRepo.get(repo));
       }
       if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, process.env[need.name]);
       if (probeClass === 'package' && need.kind === 'lib') {

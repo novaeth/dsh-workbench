@@ -138,10 +138,19 @@ export function extensionStateOf(options: {
   };
 }
 
-export function binStateOf(need: BinNeed, present: boolean, installedVersion?: string): NeedState {
+export function binStateOf(
+  need: BinNeed,
+  present: boolean,
+  installedVersion?: string,
+  sourceLatest?: string,
+): NeedState {
   const scope = binScopeOf(need);
   const declared = need.install?.kind === 'release' ? need.install.version.trim() : '';
-  const behind = installedVersion !== undefined && declared !== '' && declared !== installedVersion;
+  const wanted =
+    installedVersion === undefined || sourceLatest === undefined || !isNewerVersion(sourceLatest, installedVersion)
+      ? declared
+      : sourceLatest;
+  const behind = installedVersion !== undefined && wanted !== '' && wanted !== installedVersion;
   const missing =
     scope === 'machine'
       ? `这台机器上找不到 ${need.name} 命令（PATH 里没有）`
@@ -158,10 +167,12 @@ export function binStateOf(need: BinNeed, present: boolean, installedVersion?: s
       : installedVersion === undefined
         ? `${need.name} 命令在`
         : behind
-          ? `装的 ${installedVersion}，模块要 ${declared}`
+          ? sourceLatest !== undefined && wanted === sourceLatest
+            ? `装的 ${installedVersion}，源上最新 ${sourceLatest}`
+            : `装的 ${installedVersion}，模块要 ${declared}`
           : `装的 ${installedVersion}，跟模块要的一致`,
     ...(present && installedVersion !== undefined ? { installed: installedVersion } : {}),
-    ...(present && behind ? { latest: declared } : {}),
+    ...(present && behind ? { latest: wanted } : {}),
   };
   if (present) return base;
   const command = binInstallCommand(need, currentHostOs());

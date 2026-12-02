@@ -26,6 +26,16 @@ const stateOf = (capability: { needs: readonly NeedState[] }, kind: string, name
 
 const MANAGED = ['/opt/workbench/bin'] as const;
 
+function latestFetch(versions: Readonly<Record<string, string>>): typeof fetch {
+  return (async (input: string | URL | Request) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const repo = /\/repos\/(.+)\/releases\/latest$/.exec(url)?.[1] ?? '';
+    const version = versions[repo];
+    if (version === undefined) return new Response('{}', { status: 404 });
+    return new Response(JSON.stringify({ tag_name: `v${version}` }), { status: 200 });
+  }) as typeof fetch;
+}
+
 function releaseInstall(version: string): Extract<Need, { kind: 'bin' }>['install'] {
   return {
     kind: 'release',
@@ -54,6 +64,7 @@ async function probeOne(
     runtimeCommands?: Readonly<Record<string, string>>;
     managedBinDirs?: readonly string[];
     binRoot?: string;
+    latest?: Readonly<Record<string, string>>;
   } = {},
 ) {
   const fake = createFakeShell(responses);
@@ -64,6 +75,7 @@ async function probeOne(
     force: true,
     managedBinDirs: options.managedBinDirs ?? MANAGED,
     ...(options.binRoot === undefined ? {} : { binRoot: options.binRoot }),
+    fetchLatest: latestFetch(options.latest ?? {}),
   });
   return { fake, capability: found[0]! };
 }
@@ -337,6 +349,43 @@ describe('probeUnits：bin / env 两类', () => {
     expect(state?.installed).toBe('2.105.0');
     expect(state?.latest).toBe('2.106.0');
     expect(state?.detail).toContain('模块要 2.106.0');
+  });
+
+  it('★ 源上有更新的版本 → 依赖行说「源上最新」，不是只比声明', async () => {
+    const binRoot = ledgerRoot({ gh: '2.106.0' });
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 0, stdout: '/opt/workbench/bin/gh\n' }],
+      { binRoot, latest: { 'cli/cli': '2.107.0' } },
+    );
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('outdated');
+    expect(state?.installed).toBe('2.106.0');
+    expect(state?.latest).toBe('2.107.0');
+    expect(state?.detail).toContain('源上最新 2.107.0');
+  });
+
+  it('★ 源上就是装的那版 → 不误报', async () => {
+    const binRoot = ledgerRoot({ gh: '2.106.0' });
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 0, stdout: '/opt/workbench/bin/gh\n' }],
+      { binRoot, latest: { 'cli/cli': '2.106.0' } },
+    );
+
+    expect(stateOf(capability, 'bin', 'gh')?.status).toBe('ok');
+  });
+
+  it('★ 查不到最新版（没网 / 限流）→ 不因此判旧，也不报错', async () => {
+    const binRoot = ledgerRoot({ gh: '2.106.0' });
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 0, stdout: '/opt/workbench/bin/gh\n' }],
+      { binRoot },
+    );
+
+    expect(stateOf(capability, 'bin', 'gh')?.status).toBe('ok');
   });
 
   it('★ 命令在但没有账本（不是我们装的）→ 仍然可用，但不算版本', async () => {

@@ -15,7 +15,10 @@ export interface MissingNeedsDeps {
   readonly logger?: { info?(message: string): void } | undefined;
 }
 
-export function releaseBinOf(manifests: readonly UnitManifest[], id: string): BinNeed | undefined {
+export function releaseBinOf(
+  manifests: readonly UnitManifest[],
+  id: string,
+): { readonly unit: string; readonly need: BinNeed } | undefined {
   if (!id.startsWith('bin:')) return undefined;
   const name = id.slice('bin:'.length);
   for (const manifest of manifests) {
@@ -23,7 +26,7 @@ export function releaseBinOf(manifests: readonly UnitManifest[], id: string): Bi
       (item): item is BinNeed =>
         item.kind === 'bin' && item.name === name && item.install?.kind === 'release',
     );
-    if (need !== undefined) return need;
+    if (need !== undefined) return { unit: manifest.id, need };
   }
   return undefined;
 }

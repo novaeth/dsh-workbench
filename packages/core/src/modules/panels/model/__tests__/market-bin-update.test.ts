@@ -39,8 +39,8 @@ function inputOf(patch: Partial<DependencyUpdateInput> = {}) {
     runAll: async () => {},
     snapshot: async () => [],
     buildPolicyDirs: [],
-    installRelease: async (need) => {
-      installed.push(need.name);
+    installRelease: async (need, version) => {
+      installed.push(version === undefined ? need.name : `${need.name}@${version}`);
       return '/w/bin/gh';
     },
     reprobe: async () => {
@@ -53,7 +53,8 @@ function inputOf(patch: Partial<DependencyUpdateInput> = {}) {
 
 describe('releaseBinOf：从依赖 id 找回那条发布产物声明', () => {
   it('★ 只在 bin:<名字> 且声明了 release 时才认', () => {
-    expect(releaseBinOf([MANIFEST], 'bin:gh')?.name).toBe('gh');
+    expect(releaseBinOf([MANIFEST], 'bin:gh')?.need.name).toBe('gh');
+    expect(releaseBinOf([MANIFEST], 'bin:gh')?.unit).toBe('coding');
     expect(releaseBinOf([MANIFEST], 'bin:gitops')).toBeUndefined();
     expect(releaseBinOf([MANIFEST], 'lib:opencli-workflow')).toBeUndefined();
   });
@@ -78,6 +79,30 @@ describe('updateDependency：旧了的那份命令怎么更新', () => {
     expect(installed).toEqual(['gh']);
     expect(reprobed).toEqual(['probe']);
     expect(resolved).toEqual([]);
+  });
+
+  it('★ 源上有更新的版本 → 按那一版装，不是照声明重装一遍', async () => {
+    const { input, installed } = inputOf({
+      capabilityOf: async () => ({
+        unit: 'coding',
+        status: 'outdated' as const,
+        needs: [
+          {
+            id: 'bin:gh',
+            kind: 'bin' as const,
+            name: 'gh',
+            status: 'outdated' as const,
+            detail: '装的 2.106.0，源上最新 2.107.0',
+            installed: '2.106.0',
+            latest: '2.107.0',
+          },
+        ],
+      }),
+    });
+
+    await updateDependency(input);
+
+    expect(installed).toEqual(['gh@2.107.0']);
   });
 
   it('★ 没人接上安装器 → 说明白，不去跑一条不存在的命令', async () => {
