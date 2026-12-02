@@ -502,6 +502,178 @@
     "writes": {}
   },
   {
+    "id": "market-derived-lib",
+    "label": "npm 装出来的命令",
+    "note": "只写着 bin（gitops 由 opencli-workflow 这个包装出来）：装配期摊出一条可选的 opencli-workflow，依赖里能看到它，卸载时按引用计数留着。",
+    "group": "市场状态矩阵",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          },
+          "needs": [
+            {
+              "kind": "bin",
+              "name": "gitops",
+              "purpose": "在机器上跑平台命令",
+              "install": {
+                "kind": "npm",
+                "package": "opencli-workflow",
+                "version": "^1.1.28",
+                "registryEnv": "DSH_WORKBENCH_OPENCLI_WORKFLOW_REGISTRY",
+                "registryDefault": "https://registry.example/"
+              }
+            },
+            {
+              "kind": "lib",
+              "name": "opencli-workflow",
+              "purpose": "在机器上跑平台命令",
+              "required": false,
+              "version": "^1.1.28",
+              "sources": [
+                {
+                  "kind": "npm",
+                  "package": "opencli-workflow",
+                  "registryEnv": "DSH_WORKBENCH_OPENCLI_WORKFLOW_REGISTRY",
+                  "registryDefault": "https://registry.example/"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          },
+          "needs": [
+            {
+              "kind": "bin",
+              "name": "gitops",
+              "purpose": "在机器上跑平台命令",
+              "install": {
+                "kind": "npm",
+                "package": "opencli-workflow",
+                "version": "^1.1.28",
+                "registryEnv": "DSH_WORKBENCH_OPENCLI_WORKFLOW_REGISTRY",
+                "registryDefault": "https://registry.example/"
+              }
+            },
+            {
+              "kind": "lib",
+              "name": "opencli-workflow",
+              "purpose": "在机器上跑平台命令",
+              "required": false,
+              "version": "^1.1.28",
+              "sources": [
+                {
+                  "kind": "npm",
+                  "package": "opencli-workflow",
+                  "registryEnv": "DSH_WORKBENCH_OPENCLI_WORKFLOW_REGISTRY",
+                  "registryDefault": "https://registry.example/"
+                }
+              ]
+            }
+          ]
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": [
+          {
+            "id": "bin:gitops",
+            "kind": "bin",
+            "name": "gitops",
+            "status": "ok",
+            "detail": "gitops 命令在"
+          },
+          {
+            "id": "lib:opencli-workflow",
+            "kind": "lib",
+            "name": "opencli-workflow",
+            "status": "ok",
+            "detail": "1.1.30 版本对",
+            "installed": "1.1.30",
+            "latest": "1.1.30"
+          }
+        ]
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
     "id": "market-optional-missing",
     "label": "可选依赖没装",
     "note": "可选依赖没装不算问题：卡照画、行上不挂说明、徽标不响，只有详情里能看到。",
@@ -1486,6 +1658,97 @@
       {
         "unit": "fixture-argocd",
         "status": "missing",
+        "released": true,
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
+    "id": "market-released-installed",
+    "label": "已卸载 · 包还在盘上",
+    "note": "放手过、包还装着：市场说「已卸载」并给「安装」，侧栏不亮徽标——这一档以前会被算成红色「模块异常」。",
+    "group": "市场状态矩阵",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.8",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
         "released": true,
         "needs": []
       }
