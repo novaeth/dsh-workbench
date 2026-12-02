@@ -15,7 +15,8 @@ export interface DependencyUpdateDeps {
   readonly snapshot: () => Promise<readonly SharedDependency[]>;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   readonly release?: BinNeed | undefined;
-  readonly installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
+  readonly installRelease?: ((need: BinNeed, version?: string) => Promise<string>) | undefined;
+  readonly targetVersion?: string | undefined;
   readonly reprobe?: (() => Promise<void>) | undefined;
 }
 
@@ -27,7 +28,7 @@ async function updateReleaseBin(
     throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
   }
   deps.logger?.info?.(`[dsh-workbench] 重装发布产物：${need.name}`);
-  await deps.installRelease(need);
+  await deps.installRelease(need, deps.targetVersion);
   await deps.reprobe?.();
   return deps.snapshot();
 }

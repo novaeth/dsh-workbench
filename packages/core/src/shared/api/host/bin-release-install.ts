@@ -25,7 +25,7 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 
 export type ReleaseBinRemover = (name: string) => Promise<boolean>;
 
-export type ReleaseBinInstaller = ((need: BinNeed) => Promise<string>) & {
+export type ReleaseBinInstaller = ((need: BinNeed, version?: string) => Promise<string>) & {
   remove: ReleaseBinRemover;
 };
 
@@ -57,12 +57,12 @@ export function createReleaseBinInstaller(options: ReleaseBinInstallerOptions = 
     return existed;
   }
 
-  async function installOne(need: BinNeed): Promise<string> {
+  async function installOne(need: BinNeed, version?: string): Promise<string> {
     const install = need.install;
     if (install === undefined || install.kind !== 'release') {
       throw new Error(`${need.name} 没有声明发布产物（install.kind: "release"）`);
     }
-    const resolved = releaseTargetOf(need, install, { os, arch });
+    const resolved = releaseTargetOf(need, install, { os, arch, ...(version === undefined ? {} : { version }) });
     if (!resolved.ok) throw new Error(resolved.reason);
     const outcome = await installReleaseBin({
       target: resolved.target,
