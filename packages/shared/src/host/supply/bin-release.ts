@@ -73,6 +73,28 @@ function releaseBaseOf(repo: string, tag: string): string {
 }
 
 /**
+ * 查「这个仓最新一版是什么」的地址。
+ * @param repo `owner/name`。
+ * @returns GitHub 的 latest 接口地址。
+ */
+export function releaseLatestUrlOf(repo: string): string {
+  return `https://api.github.com/repos/${repo.trim()}/releases/latest`;
+}
+
+/**
+ * 从 GitHub 的 latest 响应里取版本号（去掉前导 `v`）。
+ * @param raw 解析后的 JSON。
+ * @returns 版本号；形状不对就是 `undefined`。
+ */
+export function releaseVersionOfJson(raw: unknown): string | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const tag = (raw as Record<string, unknown>)['tag_name'];
+  if (typeof tag !== 'string') return undefined;
+  const trimmed = tag.trim().replace(/^v/, '');
+  return trimmed === '' ? undefined : trimmed;
+}
+
+/**
  * 算出这个平台要下载什么。
  * @param need 一条声明了 release 安装的 bin need。
  * @param install 声明里的 release 安装来源。
@@ -82,7 +104,7 @@ function releaseBaseOf(repo: string, tag: string): string {
 export function releaseTargetOf(
   need: BinNeed,
   install: ReleaseInstall,
-  options: { readonly os: HostOs; readonly arch: string },
+  options: { readonly os: HostOs; readonly arch: string; readonly version?: string | undefined },
 ): ReleaseTargetResult {
   if (install.platforms !== undefined && !install.platforms.includes(options.os)) {
     return { ok: false, reason: `这个模块没给 ${options.os} 准备发布资产` };
@@ -94,7 +116,7 @@ export function releaseTargetOf(
     const known = Object.keys(install.assets).sort().join(' / ');
     return { ok: false, reason: `${install.repo} 没有声明 ${key} 的资产（写了：${known}）` };
   }
-  const version = install.version.trim();
+  const version = (options.version ?? install.version).trim();
   const tag = tagOf(version);
   const asset = withVersion(template, version);
   const base = releaseBaseOf(install.repo.trim(), tag);
