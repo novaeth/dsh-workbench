@@ -157,11 +157,7 @@ export function createMarketService(options: {
     readonly unit?: string;
     readonly id?: string;
   }): Promise<void> {
-    const affected = affectedUnitsOf(catalog(), request);
-    const first = affected[0];
-    if (first === undefined) return;
-    await capabilityOf(first, true);
-    for (const id of affected.slice(1)) await capabilityOf(id, false);
+    for (const unit of affectedUnitsOf(catalog(), request)) await capabilityOf(unit, true);
   }
 
   async function snapshot(force = false): Promise<{ modules: MarketEntry[]; shared: SharedDependency[] }> {
