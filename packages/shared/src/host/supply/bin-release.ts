@@ -68,7 +68,9 @@ function tagOf(version: string): string {
   return version.startsWith('v') ? version : `v${version}`;
 }
 
-function releaseBaseOf(repo: string, tag: string): string {
+function releaseBaseOf(repo: string, tag: string, base?: string | undefined): string {
+  const root = base?.trim().replace(/\/+$/, '');
+  if (root !== undefined && root !== '') return `${root}/releases/download/${tag}`;
   return `https://github.com/${repo}/releases/download/${tag}`;
 }
 
@@ -119,7 +121,7 @@ export function releaseTargetOf(
   const version = (options.version ?? install.version).trim();
   const tag = tagOf(version);
   const asset = withVersion(template, version);
-  const base = releaseBaseOf(install.repo.trim(), tag);
+  const base = releaseBaseOf(install.repo.trim(), tag, install.base);
   const checksumAsset = install.sha256 === undefined ? undefined : withVersion(install.sha256, version);
   return {
     ok: true,

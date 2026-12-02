@@ -64,6 +64,32 @@ describe('releaseTargetOf：这个平台要下载哪一份', () => {
     expect(assetOf('darwin', 'x64')).toBe('gh_2.106.0_macOS_amd64.zip');
   });
 
+  it('★ 写了 base 就走这个基址（镜像 / 私有源），没写还去 GitHub', () => {
+    const mirroredInstall = { ...GH, base: 'https://mirror.example/acme' };
+    const mirrored = releaseTargetOf(needOf(mirroredInstall), mirroredInstall, {
+      os: 'darwin',
+      arch: 'arm64',
+    });
+
+    expect(mirrored.ok).toBe(true);
+    if (!mirrored.ok) return;
+    expect(mirrored.target.url).toBe(
+      'https://mirror.example/acme/releases/download/v2.106.0/gh_2.106.0_macOS_arm64.zip',
+    );
+    expect(mirrored.target.checksumUrl).toBe(
+      'https://mirror.example/acme/releases/download/v2.106.0/gh_2.106.0_checksums.txt',
+    );
+  });
+
+  it('★ 版本可以覆盖（按源上最新装，而不是照声明重装）', () => {
+    const newer = releaseTargetOf(needOf(GH), GH, { os: 'darwin', arch: 'arm64', version: '2.107.0' });
+
+    expect(newer.ok).toBe(true);
+    if (!newer.ok) return;
+    expect(newer.target.version).toBe('2.107.0');
+    expect(newer.target.asset).toBe('gh_2.107.0_macOS_arm64.zip');
+  });
+
   it('★ 这个平台没声明资产 → 说清写了哪些，不静默', () => {
     const got = releaseTargetOf(needOf(GH), GH, { os: 'linux', arch: 'arm64' });
 
