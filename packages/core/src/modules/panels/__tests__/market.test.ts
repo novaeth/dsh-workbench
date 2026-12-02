@@ -255,6 +255,21 @@ describe('createMarketService：install', () => {
     expect(probe).toHaveBeenCalledWith('issues', { force: true });
   });
 
+  it('★ 装完那一跳：受影响的行逐个强探，不只第一份', async () => {
+    const probe = probeWith({ issues: { unit: 'issues', status: 'missing', needs: [missingState()] } });
+    const fake = createFakeShell([{ stdout: '' }]);
+    const market = createMarketService({
+      command: 'opencli',
+      manifests: [unit('issues'), unit('builds')],
+      probe,
+      seam: fakeSeamOf(fake.shell),
+    });
+
+    await market.install('issues');
+
+    expect(probe).toHaveBeenCalledWith('builds', { force: true });
+  });
+
   it('跑探测给出的那条安装命令，并通知装配方', async () => {
     const onInstalled = vi.fn();
     const fake = createFakeShell([{ stdout: '' }]);

@@ -117,8 +117,8 @@ describe('共用依赖那一跳：跑完要强探，仍落后就抛', () => {
   });
 });
 
-describe('共用依赖那一跳：同批模块只强探一次', () => {
-  it('★ 第一份强探、其余复用同一次读数（装前一趟、装后一趟）', async () => {
+describe('共用依赖那一跳：装前只强探一次，装完每份都强探', () => {
+  it('★ 装前那一趟只强探第一份；装完那一趟每份都强探（读数不许停在装前）', async () => {
     const second: UnitManifest = { ...unit, id: 'b', titleKey: 'b.mine' };
     const target = findDependency([unit, second], 'extension:demo');
     if (target === undefined) throw new Error('找不到目标');
@@ -136,6 +136,30 @@ describe('共用依赖那一跳：同批模块只强探一次', () => {
       snapshot: async () => [],
     });
 
-    expect(forces).toEqual([true, false, true, false]);
+    expect(forces).toEqual([true, false, true, true]);
+  });
+
+  it('★ 装完读到的是装前那笔缓存 → 不许当成「还差一步」', async () => {
+    const second: UnitManifest = { ...unit, id: 'b', titleKey: 'b.mine' };
+    const target = findDependency([unit, second], 'extension:demo');
+    if (target === undefined) throw new Error('找不到目标');
+    const memo = new Map<string, UnitCapability>();
+    let ran = false;
+
+    await expect(
+      updateDependencyRow(target, {
+        capabilityOf: async (id, force = false) => {
+          const cached = force ? undefined : memo.get(id);
+          if (cached !== undefined) return cached;
+          const fresh = { ...state(ran ? 'ok' : 'outdated'), unit: id };
+          memo.set(id, fresh);
+          return fresh;
+        },
+        runAll: async () => {
+          ran = true;
+        },
+        snapshot: async () => [],
+      }),
+    ).resolves.toEqual([]);
   });
 });
