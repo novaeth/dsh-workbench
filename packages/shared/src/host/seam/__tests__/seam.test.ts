@@ -237,7 +237,7 @@ describe('createSeam', () => {
 describe('createUnitSeam', () => {
   it('unit 域：根在产品域内，env 落在模块目录', async () => {
     const fake = createFakeShell([{}]);
-    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT, realHome: REAL_HOME });
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT, realHome: REAL_HOME, platform: 'darwin' });
     const unit = createUnitSeam({ seam, unit: 'demo', runtimeRoot: ROOT, realHome: REAL_HOME });
     await unit.run({ command: 'echo hi', scope: 'unit' });
     expect(policyOf(fake.calls[0])).toEqual({ mode: 'workspace-write', workspaceRoot: ROOT });
@@ -251,6 +251,7 @@ describe('createUnitSeam', () => {
     const seam = createSeam({
       shell: fake.shell,
       runtimeRoot: ROOT,
+      platform: 'darwin',
       grantOf: () => ({ mode: 'workspace-write', workspaceRoot: PROJECT }),
     });
     const undeclared = createUnitSeam({ seam, unit: 'demo', runtimeRoot: ROOT });

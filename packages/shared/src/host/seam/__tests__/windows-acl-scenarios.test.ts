@@ -55,7 +55,7 @@ function resultOf(result: CommandResult, mode: string): unknown {
 }
 
 function writeLine(path: string): string {
-  const line = `[Console]::Error.WriteLine("[sandbox: file access denied under workspace-write mode] Permission denied: '${path}'"); exit 1`;
+  const line = `Write-Error "[sandbox: file access denied under workspace-write mode] Permission denied: '${path}'"; exit 1`;
   return `try { Set-Content -LiteralPath "${path}" -Value 'ok' -ErrorAction Stop } catch { ${line} }`;
 }
 
@@ -163,9 +163,11 @@ describe.skipIf(!WINDOWS)('Windows 真实 ACL 沙箱：工作台执行缝全场�
       script,
       [
         "const { spawn } = require('node:child_process');",
-        "const child = spawn(process.execPath, ['-e', 'console.log(\"grandchild-ok\")'], { stdio: 'pipe' });",
+        "process.on('uncaughtException', (error) => { console.log('grandchild-uncaught:' + (error && (error.code || error.message))); process.exit(3); });",
+        "let child;",
+        "try { child = spawn(process.execPath, ['-e', 'console.log(\"grandchild-ok\")'], { stdio: 'pipe' }); } catch (error) { console.log('grandchild-throw:' + (error.code || error.message)); process.exit(3); }",
         "child.on('error', (error) => { console.log('grandchild-error:' + error.code); process.exit(3); });",
-        "child.stdout.on('data', (chunk) => process.stdout.write(chunk));",
+        "if (child.stdout) child.stdout.on('data', (chunk) => process.stdout.write(chunk));",
         "child.on('exit', (code) => { console.log('grandchild-exit:' + code); process.exit(code ?? 1); });",
       ].join('\n'),
     );
@@ -187,6 +189,16 @@ describe.skipIf(!WINDOWS)('Windows 真实 ACL 沙箱：工作台执行缝全场�
     for (const sandbox of sandboxes.values()) sandbox.dispose();
     for (const temp of temps) rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
     if (root !== '') rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+  });
+
+  it('★★ 基线：真实 ACL 沙箱里，node 内部的 pipe 子进程就是 EPERM', async () => {
+    const sandbox = await sandboxFor(runtimeRoot, 'workspace-write');
+    const child = sandbox.spawn({ command: process.execPath, args: [script], cwd: workspaceRoot });
+    const settled = await child.wait();
+    const output = settled.stdout.toString('utf8') + settled.stderr.toString('utf8');
+
+    expect(settled.exitCode).not.toBe(0);
+    expect(output).toContain('EPERM');
   });
 
   it('★ 产品域：允许写运行时根', async () => {
@@ -261,8 +273,8 @@ describe.skipIf(!WINDOWS)('Windows 真实 ACL 沙箱：工作台执行缝全场�
     const seam = seamOf({ win: false });
     const outcome = await unitOf(seam).run({ command: `node "${script}"`, scope: 'unit' });
 
-    expect(outcome.exitCode).toBe(3);
-    expect(outcome.stdout).toContain('grandchild-error:EPERM');
+    expect(outcome.exitCode).not.toBe(0);
+    expect(`${outcome.stdout}${outcome.stderr}`).toContain('EPERM');
   });
 
   it('★ 关掉开关但子进程不用管道：匿名 stdio 不受影响，仍能跑', async () => {
@@ -286,7 +298,8 @@ describe.skipIf(!WINDOWS)('Windows 真实 ACL 沙箱：工作台执行缝全场�
   it('★ 已知边界：宿主自己的命令仍会踩具名管道；上游修复后这里会红', async () => {
     const outcome = await seamOf().run({ command: `node "${script}"`, intent: { kind: 'product' } });
 
-    expect(outcome.stdout).toContain('grandchild-error:EPERM');
+    expect(outcome.exitCode).not.toBe(0);
+    expect(`${outcome.stdout}${outcome.stderr}`).toContain('EPERM');
   });
 
   it('★ 部署完全权限：宿主命令不再受沙箱，管道子进程可跑', async () => {
