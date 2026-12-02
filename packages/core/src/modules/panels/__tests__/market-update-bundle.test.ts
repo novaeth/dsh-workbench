@@ -7,6 +7,7 @@ import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host
 import { declarationProblemsOf, isNewerVersion } from '@dsh-workbench/shared/host';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
 import type { ReplaceBundleDeps } from '../model/market-route';
+import type { MarketEntry } from '../model/market-types';
 import { updateModuleBundle } from '../model/market-update-bundle';
 
 const PKG = '@a/mod';
@@ -314,6 +315,42 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     expect(outcome?.change.application).toBe('applied');
     expect(outcome?.change.version).toBe('0.2.0');
     expect(outcome?.module).toMatchObject({ kind: 'module', version: '0.2.0' });
+  });
+
+  it('★ 交给 dsh 换包的那条也要补依赖：换完照旧走 supplyAfter，结果进 outcome.supply', async () => {
+    let version = '0.1.0';
+    const seen: InstalledModule[] = [];
+    const entry: MarketEntry = {
+      unit: 'mod',
+      titleKey: 'mod',
+      needs: [],
+      capability: { unit: 'mod', status: 'ok', needs: [] },
+    };
+    const outcome = await updateModuleBundle(
+      'mod',
+      depsOf({
+        installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version, registry: 'https://r.test/' }),
+        install: async () => {
+          throw new Error('不该走到自己的换包');
+        },
+        updateBundle: async () => {
+          version = '0.2.0';
+          return { from: '0.1.0', to: '0.2.0', step: 'install', change: change({ version: '0.2.0' }) };
+        },
+        route: {
+          supplyAfter: async (module) => {
+            seen.push(module);
+            return { state: 'installed', entry };
+          },
+        },
+        seam: {} as unknown as Seam,
+        supply: supplyOf(3),
+      }),
+    );
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ kind: 'module', version: '0.2.0' });
+    expect(outcome?.supply).toEqual({ state: 'installed', entry });
   });
 
   it('★ 更新失败、包还在盘上但 profile 名单那行被摘了 → 把行放回去，不让模块凭空消失', async () => {

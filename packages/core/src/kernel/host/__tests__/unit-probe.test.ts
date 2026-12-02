@@ -50,6 +50,28 @@ describe('单元探针：按声明探，不要求单元已经注册', () => {
     expect(probe.mock.calls[0]?.[0]?.units.map((input) => input.unit)).toEqual(['issues', 'argocd']);
   });
 
+  it('★ 显式给了声明：注册表里那一条按新声明探，不拿旧的凑', async () => {
+    const coding: Need = { kind: 'extension', runtime: 'opencli', name: 'coding', purpose: '测试' };
+    const probe = vi.fn(async (_options: UnitProbeOptions) => [capabilityOf('argocd')]);
+    const probeOne = createUnitProbe({
+      seam,
+      runtimeCommands: {},
+      inputs: () => [
+        { unit: 'issues', needs: [extension] },
+        { unit: 'argocd', needs: [] },
+      ],
+      released: () => false,
+      probe,
+    });
+
+    await probeOne('argocd', true, [coding]);
+
+    expect(probe.mock.calls[0]?.[0]?.units).toEqual([
+      { unit: 'issues', needs: [extension] },
+      { unit: 'argocd', needs: [coding] },
+    ]);
+  });
+
   it('没声明也没注册 → 不探，直接给不出结论', async () => {
     const probe = vi.fn(async (_options: UnitProbeOptions) => []);
     const probeOne = createUnitProbe({ seam, runtimeCommands: {}, inputs: () => [], released: () => false, probe });
