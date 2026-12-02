@@ -63,6 +63,7 @@ import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedRe
 import { registerToolboxTools } from './model/toolbox-tools';
 import { registerDiagTools } from './model/diag-tool';
 import { createReleaseBinInstaller } from '@/shared/api/host/bin-release-install';
+import { createReleaseBinRemover } from '@/shared/api/host/bin-release-install';
 import { registerUnitSkills } from './model/unit-skills';
 import type { UnitSkillDeps } from './model/unit-skills';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
@@ -220,6 +221,7 @@ export const panelsHost: UnitOwnedFace = {
       supply,
       bundles,
       installRelease: createReleaseBinInstaller(),
+      removeReleaseBin: createReleaseBinRemover(),
       installed: (pkg) => supply.readInstalledModule(profileDir, pkg),
       modules: () => supply.profileModules(profileDir),
       workbench: (pkg) => supply.readProfilePackage(profileDir, pkg),

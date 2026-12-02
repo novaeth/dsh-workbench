@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { BinInstall, BinNeed } from '../../contract/needs.js';
 import type { HostOs } from '../../contract/protocol/platform.js';
 import { archiveKindOf, readArchiveEntry } from './archive.js';
+import { now } from '../runtime/time.js';
 
 /**
  * 发布资产按 `平台-架构` 一项一项写：发布者怎么命名就怎么写，不靠模板猜。
@@ -122,6 +123,7 @@ export interface ReleaseInstallIo {
   readonly write: (path: string, bytes: Uint8Array) => Promise<void>;
   readonly mkdir: (path: string) => Promise<void>;
   readonly exists: (path: string) => boolean;
+  readonly record: (path: string, record: ReleaseRecord) => Promise<void>;
 }
 
 /**
@@ -173,6 +175,46 @@ export function checksumOfAsset(text: string, asset: string): string | undefined
  */
 export function sha256Of(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
+}
+
+/**
+ * 装过的那份命令记在盘上的样子：哪个仓、哪个版本、哪份资产、什么时候装的。
+ */
+export interface ReleaseRecord {
+  readonly name: string;
+  readonly repo: string;
+  readonly version: string;
+  readonly asset: string;
+  readonly at: number;
+}
+
+/**
+ * 记一份「这个命令是我们装的」的账，写在命令旁边的隐藏文件里。
+ * @param dir 命令所在目录。
+ * @param name 命令名。
+ * @returns 账本文件的路径。
+ */
+export function releaseRecordPathOf(dir: string, name: string): string {
+  return join(dir, `.${name}.json`);
+}
+
+/**
+ * 把盘上读到的东西认成一份账；形状不对就当没有，不拿半个记录糊弄。
+ * @param raw 读出来的 JSON。
+ * @returns 认得出就是这条记录。
+ */
+export function releaseRecordOf(raw: unknown): ReleaseRecord | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const record = raw as Record<string, unknown>;
+  const name = record['name'];
+  const repo = record['repo'];
+  const version = record['version'];
+  const asset = record['asset'];
+  const at = record['at'];
+  if (typeof name !== 'string' || name.trim() === '') return undefined;
+  if (typeof repo !== 'string' || typeof version !== 'string' || version.trim() === '') return undefined;
+  if (typeof asset !== 'string' || typeof at !== 'number') return undefined;
+  return { name, repo, version, asset, at };
 }
 
 function messageOf(error: unknown): string {
@@ -238,6 +280,13 @@ export async function installReleaseBin(options: {
   try {
     await io.mkdir(dir);
     await io.write(path, content);
+    await io.record(releaseRecordPathOf(dir, target.name), {
+      name: target.name,
+      repo: target.repo,
+      version: target.version,
+      asset: target.asset,
+      at: now(),
+    });
   } catch (error) {
     return { ok: false, problem: 'write', reason: `写不进 ${path}：${messageOf(error)}` };
   }

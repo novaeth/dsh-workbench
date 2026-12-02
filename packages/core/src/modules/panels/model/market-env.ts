@@ -25,6 +25,7 @@ export function createEnvDropper(options: {
   readonly command: string;
   readonly run: (line: string, optional?: boolean) => Promise<void>;
   readonly libUninstallCommand: (need: Need) => string;
+  readonly removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
   readonly beforeLibCommand?: (() => void) | undefined;
   readonly afterLibCommand?: (() => void) | undefined;
   readonly pluginPackagePrefix?: string | undefined;
@@ -101,6 +102,30 @@ export function createEnvDropper(options: {
           logger?.warn?.(`[dsh-workbench] ${need.name} 的来源声明有冲突，按插件名卸`);
         }
         await run(`${quoteShellArg(command)} plugin uninstall ${quoteShellArg(need.name)}`);
+      }
+
+      const bins = (needs ?? []).filter(
+        (need): need is Extract<Need, { kind: 'bin' }> => need.kind === 'bin' && need.install?.kind === 'release',
+      );
+      for (const need of bins) {
+        const keepers = known
+          .filter(
+            (item) =>
+              item.id !== unit &&
+              !(isReleased?.(item.id) ?? false) &&
+              needsOf(item).some(
+                (one) => one.kind === 'bin' && one.name === need.name && one.install?.kind === 'release',
+              ),
+          )
+          .map((item) => item.id);
+        if (keepers.length > 0) {
+          for (const id of keepers) kept.add(id);
+          continue;
+        }
+        if (options.removeReleaseBin === undefined) continue;
+        if (await options.removeReleaseBin(need.name)) {
+          logger?.info?.(`[dsh-workbench] 收回了发布产物 ${need.name}`);
+        }
       }
 
       for (const need of libs) {
