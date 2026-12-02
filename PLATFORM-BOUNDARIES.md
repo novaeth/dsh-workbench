@@ -148,7 +148,7 @@ interface HostIntegration {
 | 能力 | 公开形式 | 说明 |
 |---|---|---|
 | 部署形态 / 运行时 | `usePlatform().client.deployment` / `.shell` | Desktop vs web、electron vs browser |
-| 宿主能力 | `usePlatform().host?.capabilities` | `pageDebug` / `recording` / `browserWake` / `selfUpdateCli` / `safeMode` |
+| 宿主能力 | `usePlatform().host?.capabilities` | `pageDebug` / `recording` / `browserWake` / `selfUpdateCli` / `safeMode` / `moduleCommandSandbox` |
 | 宿主文件管理器 | `host.capabilities.fileManager` | `finder` / `explorer` / `none`；**归 host**，因为 reveal 动作在宿主执行 |
 | 浏览器能力 | `usePlatform().client.capabilities` | `debugFooter` / `primaryModifier`（`meta` / `ctrl`），**归 client**，因为键盘在浏览器 |
 | 重启提示 / 工具链 | `host.restartHint` / `host.toolchain` | 平台相关文案与安装计划，模块只展示 |
@@ -260,7 +260,6 @@ interface HostIntegration {
 | 6 | 收口 | `allow` 只剩命名异常；登记表只有命名落点与命名端口；整条 `pnpm run check` 绿 |
 
 每个阶段一个可验收的小目标，一个提交。`allow` 只减不增；新平台分支必须先登记落点或端口，否则红。
-
 ## 7. 非目标
 
 - 不重写 `ctx.shell`，不替换 dsh 的 shell/sandbox provider。
@@ -268,3 +267,16 @@ interface HostIntegration {
 - 不让业务代码按 OS 字面量分支；模块按 capabilities 分叉。
 - 不引入新的全局可变 platform 对象；facts 在组合根生成，按次注入。
 - 本轮不处理 WSL / `process.arch`；需要时单独开阶段。
+
+## 8. 已知边界：Windows 上的模块命令
+
+- Windows 的文件沙箱用受限令牌；第三方命令用 `stdio: 'pipe'` 再起子进程时，具名管道的默认安全描述符不允许受限令牌写入，报 `spawn EPERM`。上游把具名管道当边界（匿名管道已修），不会在短期内改变。
+- **平台例外**：Windows 上，凡是从模块门面（`deps.seam`）起的命令一律按 `danger-full-access` 执行；宿主自己的命令（安装、探针、自更新）保持原样。
+- **只读不穿过**：会话只读、部署只读（`DSH_PERMISSION_MODE=read-only`）时模块命令仍按原模式执行，不会被例外放宽。
+- **审批不变**：工具层 `ask` 与写审批照旧；执行缝里的命令本来就不经过工具审批。
+- **一处解析**：`moduleCommandModeOf`（`packages/shared/src/host/seam/policy.ts`）是唯一判断点，输入平台、来源、已解析模式与机器级开关。执行事实记最终模式、原因 `win32-unit-command` 与模块名。
+- **可关**：机器级开关 `DSH_WORKBENCH_WINDOWS_MODULE_SANDBOX`，置 `off` / `false` / `0` 关掉，回到「模块命令仍受沙箱约束」。
+- **可见**：`host.capabilities.moduleCommandSandbox` 为 `false` 时，模块面板显示一行说明；模块按能力面分叉，不比较 OS 字面量。
+- **安全账**：模块宿主代码与宿主同进程，本来就不隔离；这次丢掉的是对诚实但有 bug 的模块的误写保护，不是新增攻击面。
+- **真机清单**：Windows 上在 `workspace-write` 下跑一次 gitops `ls`，确认成功，且执行事实里有 `reason: win32-unit-command` 与模块名。
+- **退出方式**：上游放开具名管道、或误写成为真问题，关开关、换兼容层即可；不改模块契约。

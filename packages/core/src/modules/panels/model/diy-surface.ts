@@ -114,6 +114,7 @@ export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
           `browserWake: ${String(capabilities.browserWake)}`,
           `selfUpdateCli: ${capabilities.selfUpdateCli}`,
           `safeMode: ${String(capabilities.safeMode)}`,
+          `moduleCommandSandbox: ${String(capabilities.moduleCommandSandbox)}`,
         ].join('\n');
         return plainJson({ workspace: root, scope, name, bucket, all, capabilities, text });
       }

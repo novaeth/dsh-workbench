@@ -20,6 +20,17 @@
         ]
       }
     },
+    "host.seam.module-command": {
+      "path": "packages/shared/src/host/seam/policy.ts",
+      "platforms": [
+        "win32"
+      ],
+      "tests": {
+        "win32": [
+          "packages/shared/src/host/seam/__tests__/module-exception.test.ts"
+        ]
+      }
+    },
     "host.integration.front-app": {
       "path": "packages/shared/src/host/platform/integration/front-app.ts",
       "platforms": [

@@ -1,13 +1,69 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, parse, resolve, sep } from 'node:path';
-import type { DenialScope, SeamMode, SeamPolicy, WriteIntent } from './intent.js';
+import type { DenialScope, SeamMode, SeamModeReason, SeamPolicy, SeamSource, WriteIntent } from './intent.js';
 import { SeamError } from './intent.js';
 
 export const SEAM_MODES: readonly SeamMode[] = ['read-only', 'workspace-write', 'danger-full-access'];
 
+/** 机器级开关：置 off / false / 0 关掉 Windows 上模块命令的平台例外。 */
+export const WINDOWS_MODULE_SANDBOX_ENV = 'DSH_WORKBENCH_WINDOWS_MODULE_SANDBOX';
+
+/**
+ * 平台例外是否开着：默认开，只有显式关掉才回到沙箱。
+ * @param env - 要读的环境变量表；缺省读进程环境。
+ * @returns 关掉这一档时返回 `false`。
+ */
+export function windowsModuleSandboxEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  const value = (env[WINDOWS_MODULE_SANDBOX_ENV] ?? '').trim().toLowerCase();
+  return value !== 'off' && value !== 'false' && value !== '0';
+}
+
 export function seamModeOf(value: string | undefined): SeamMode {
   const text = value?.trim();
   return text === 'read-only' || text === 'workspace-write' || text === 'danger-full-access' ? text : 'workspace-write';
+}
+
+export interface SeamModeDecision {
+  readonly mode: SeamMode;
+  readonly reason?: SeamModeReason | undefined;
+}
+
+export interface ModuleCommandModeInput {
+  readonly platform: NodeJS.Platform | string;
+  readonly source: SeamSource | undefined;
+  readonly mode: SeamMode;
+  readonly enabled: boolean;
+}
+
+/**
+ * 一次调用最终交给 shell 的模式：Windows 上模块命令按完全权限跑，其余原样。
+ * @param input - 平台、来源、已解析的有效模式与机器级开关。
+ * @returns 最终模式；走了平台例外时带上原因。
+ */
+export function moduleCommandModeOf(input: ModuleCommandModeInput): SeamModeDecision {
+  if (input.platform !== 'win32' || input.source !== 'unit' || input.mode === 'read-only' || !input.enabled) {
+    return { mode: input.mode };
+  }
+  return { mode: 'danger-full-access', reason: 'win32-unit-command' };
+}
+
+export interface SeamPolicyDecision {
+  readonly policy: SeamPolicy;
+  readonly reason?: SeamModeReason | undefined;
+}
+
+export function moduleCommandPolicyOf(
+  policy: SeamPolicy,
+  input: Omit<ModuleCommandModeInput, 'mode'>,
+): SeamPolicyDecision {
+  const decision = moduleCommandModeOf({ ...input, mode: policy.mode });
+  if (decision.reason === undefined) return { policy };
+  return {
+    policy: { mode: decision.mode, workspaceRoot: policy.workspaceRoot },
+    reason: decision.reason,
+  };
 }
 
 function rank(mode: SeamMode): number {

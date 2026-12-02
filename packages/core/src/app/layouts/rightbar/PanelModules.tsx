@@ -9,6 +9,8 @@ import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 import styles from './ModulesPage.module.css';
 import { MARKET_STALE_MS, shouldProbeOnEnter } from './market-freshness';
 import { ModulesPage } from './ModulesPage';
+import { PlatformSandboxNote } from './PlatformSandboxNote';
+import { usePlatform } from '@/shared/hooks/use-platform';
 import type { PanelBoardView } from './use-panels';
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives';
 import { dismissPanelByPointer } from './panel-dismiss';
@@ -33,6 +35,7 @@ export function PanelModules({
   onOpenMarket,
 }: PanelModulesProps) {
   const { capabilities, checkedAt, forceProbe } = useCapabilityMap(refreshToken);
+  const platform = usePlatform();
   const decided = useRef(false);
   useEffect(() => {
     if (!open || decided.current) return;
@@ -69,6 +72,8 @@ export function PanelModules({
           <header className={styles.head}>
             <span className={styles.title}>{t('panels.tab.modules')}</span>
           </header>
+
+          <PlatformSandboxNote t={t} host={platform.host} />
 
           <ModulesPage
             t={t}

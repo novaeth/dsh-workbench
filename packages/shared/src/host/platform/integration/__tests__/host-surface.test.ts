@@ -13,4 +13,10 @@ describe('hostSurface', () => {
     expect(profileNameOf('C:\\dsh\\desktop')).toBe('desktop');
     expect(profileNameOf('other')).toBe('other');
   });
+
+  it('★ Windows 上模块命令不开文件沙箱；开关关掉就回到受约束', () => {
+    expect(hostSurface({ platform: 'win32', windowsModuleSandbox: true }).capabilities.moduleCommandSandbox).toBe(false);
+    expect(hostSurface({ platform: 'win32', windowsModuleSandbox: false }).capabilities.moduleCommandSandbox).toBe(true);
+    expect(hostSurface({ platform: 'darwin', windowsModuleSandbox: true }).capabilities.moduleCommandSandbox).toBe(true);
+  });
 });

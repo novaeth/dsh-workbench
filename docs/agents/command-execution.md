@@ -93,6 +93,8 @@ seam.open({ target, intent, env?, cwd? })                                       
   产品侧中间产物走 `/tmp`。
 - **会话只读**只挡工作区与外部路径；产品域仍按部署上限执行。
 - **`DSH_PERMISSION_MODE` 是上限**，不是答案；`danger-full-access` 时执行缝不额外收窄。
+- **Windows 上模块命令有平台例外**：从 `deps.seam` 起的命令按 `danger-full-access` 跑（只读不覆盖），
+  审批不变；宿主自己的命令不受影响。原因、开关与真机清单见 [PLATFORM-BOUNDARIES.md](../../PLATFORM-BOUNDARIES.md) §8。
 - **旧入口已删除**：`shellOf` / `WORKBENCH_SHELL` / `withSandboxPolicy` 不再存在；宿主侧只有执行缝一条路，
   模块只有 `deps.seam`。新代码再写 `runShell` / `execa` / `node:child_process` 会被 selfcheck 判红。
 
