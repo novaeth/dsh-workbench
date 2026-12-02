@@ -100,6 +100,33 @@ describe('needs 校验矩阵', () => {
     expect(errorsOf({ kind: 'bin', name: 'gh', purpose: 'p', scope: 'robot' }).join(' ')).toContain('scope 只认 runtime');
   });
 
+  it('★ release 安装：repo / 版本 / 每平台资产 / 归档里的 bin 都要写对', () => {
+    const gh = {
+      kind: 'bin',
+      name: 'gh',
+      purpose: '开 PR',
+      install: {
+        kind: 'release',
+        repo: 'cli/cli',
+        version: '2.106.0',
+        assets: { 'darwin-arm64': 'gh_${version}_macOS_arm64.zip' },
+        bin: 'bin/gh',
+        sha256: 'gh_${version}_checksums.txt',
+      },
+    };
+    expect(errorsOf(gh)).toEqual([]);
+
+    const bad = (install: Record<string, unknown>): string =>
+      errorsOf({ ...gh, install: { ...gh.install, ...install } }).join(' ');
+    expect(bad({ repo: 'cli' })).toContain('install.repo 要写成 owner/name');
+    expect(bad({ version: '' })).toContain('install.version 没写');
+    expect(bad({ bin: '' })).toContain('install.bin 没写');
+    expect(bad({ bin: '../gh' })).toContain('不许带 ..');
+    expect(bad({ assets: {} })).toContain('install.assets 是空对象');
+    expect(bad({ assets: { macos: 'x.zip' } })).toContain('不认');
+    expect(bad({ sha256: '' })).toContain('install.sha256 是空串');
+  });
+
   it('bin 的 install 也可以是一个 npm 包（命令由包提供，装进隔离运行时）', () => {
     expect(
       errorsOf({

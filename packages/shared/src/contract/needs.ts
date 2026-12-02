@@ -59,6 +59,15 @@ export type BinInstall =
       readonly registryEnv?: string | undefined;
       readonly registryDefault?: string | undefined;
       readonly platforms?: readonly string[] | undefined;
+    }
+  | {
+      readonly kind: 'release';
+      readonly repo: string;
+      readonly version: string;
+      readonly assets: Readonly<Record<string, string>>;
+      readonly bin: string;
+      readonly sha256?: string | undefined;
+      readonly platforms?: readonly string[] | undefined;
     };
 
 /**
@@ -281,12 +290,54 @@ function binScopeProblemsOf(raw: Readonly<Record<string, unknown>>, at: string):
       `${at}.scope 缺省是 runtime，但 install 是 command —— 一条命令装到系统，跟「只认运行时里的那份」不自洽；要么写 scope: "machine"，要么改成 npm 安装`,
     ];
   }
-  if (scope === 'machine' && installKind === 'npm') {
+  if (scope === 'machine' && (installKind === 'npm' || installKind === 'release')) {
     return [
-      `${at}.scope 写了 machine，但 install 是 npm —— 我们装进运行时的包不该被机器上的命令顶替；要么去掉 scope（默认 runtime），要么改成 command`,
+      `${at}.scope 写了 machine，但 install 是 ${installKind} —— 我们装进运行时的东西不该被机器上的命令顶替；要么去掉 scope（默认 runtime），要么改成 command`,
     ];
   }
   return [];
+}
+
+const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
+const ASSET_KEY_PATTERN = /^(?:darwin|linux|win32)-(?:x64|arm64|ia32|arm)$/;
+
+function releaseInstallProblemsOf(raw: Readonly<Record<string, unknown>>, at: string): readonly string[] {
+  const errors: string[] = [];
+  if (!REPO_PATTERN.test(text(raw['repo']))) {
+    errors.push(`${at}.install.repo 要写成 owner/name`);
+  }
+  if (text(raw['version']) === '') {
+    errors.push(`${at}.install.version 没写 —— 发布产物要钉住一个版本（从最新版取还没做）`);
+  }
+  if (text(raw['bin']) === '') {
+    errors.push(`${at}.install.bin 没写 —— 归档里哪个文件是这条命令`);
+  } else if (text(raw['bin']).includes('..')) {
+    errors.push(`${at}.install.bin 不许带 ..`);
+  }
+  if (raw['sha256'] !== undefined && text(raw['sha256']) === '') {
+    errors.push(`${at}.install.sha256 是空串 —— 不校验就整条删掉`);
+  }
+  const assets = raw['assets'];
+  if (assets === undefined) {
+    errors.push(`${at}.install.assets 没写 —— 每个平台用哪一份资产`);
+    return errors;
+  }
+  if (!isRecord(assets)) {
+    errors.push(`${at}.install.assets 要是对象（键是 darwin-arm64 这种，值是资产名）`);
+    return errors;
+  }
+  const keys = Object.keys(assets);
+  if (keys.length === 0) {
+    errors.push(`${at}.install.assets 是空对象`);
+    return errors;
+  }
+  for (const key of keys) {
+    if (!ASSET_KEY_PATTERN.test(key)) {
+      errors.push(`${at}.install.assets 的键 ${key} 不认 —— 要写成 darwin-arm64 / linux-x64 / win32-x64 这种`);
+    }
+    if (text(assets[key]) === '') errors.push(`${at}.install.assets.${key} 是空串`);
+  }
+  return errors;
 }
 
 export function binInstallProblemsOf(raw: unknown, at: string): readonly string[] {
@@ -294,13 +345,29 @@ export function binInstallProblemsOf(raw: unknown, at: string): readonly string[
   if (!isRecord(raw)) return [`${at}.install 要是对象`];
   const errors: string[] = [];
   for (const key of Object.keys(raw)) {
-    if (!['kind', 'line', 'platforms', 'package', 'version', 'registryEnv', 'registryDefault'].includes(key)) {
+    if (
+      ![
+        'kind',
+        'line',
+        'platforms',
+        'package',
+        'version',
+        'registryEnv',
+        'registryDefault',
+        'repo',
+        'assets',
+        'bin',
+        'sha256',
+      ].includes(key)
+    ) {
       errors.push(`${at}.install 有不认识的字段 ${key}`);
     }
   }
   const kind = text(raw['kind']);
-  if (kind !== 'command' && kind !== 'npm') {
-    errors.push(`${at}.install.kind 只认 command（一条命令）或 npm（一个包，装进隔离运行时）`);
+  if (kind !== 'command' && kind !== 'npm' && kind !== 'release') {
+    errors.push(
+      `${at}.install.kind 只认 command（一条命令）、npm（一个包，装进隔离运行时）或 release（发布产物里的二进制）`,
+    );
   }
   if (kind === 'command' && text(raw['line']) === '') {
     errors.push(`${at}.install.line 没写 —— 要一条能直接粘进终端的命令`);
@@ -308,9 +375,13 @@ export function binInstallProblemsOf(raw: unknown, at: string): readonly string[
   if (kind === 'npm' && text(raw['package']) === '') {
     errors.push(`${at}.install.package 没写 —— 这个命令由哪个 npm 包提供`);
   }
-  if (raw['version'] !== undefined && (kind !== 'npm' || text(raw['version']) === '')) {
-    errors.push(`${at}.install.version 只给 npm 用，要一个非空版本或范围`);
+  if (raw['version'] !== undefined && kind === 'command') {
+    errors.push(`${at}.install.version 只给 npm 与 release 用`);
   }
+  if (raw['version'] !== undefined && kind !== 'command' && text(raw['version']) === '') {
+    errors.push(`${at}.install.version 要是非空的版本或范围`);
+  }
+  if (kind === 'release') errors.push(...releaseInstallProblemsOf(raw, at));
   if (raw['registryDefault'] !== undefined && !REGISTRY_PATTERN.test(text(raw['registryDefault']))) {
     errors.push(`${at}.install.registryDefault 要是 http(s):// 或 file:// 的源地址`);
   }

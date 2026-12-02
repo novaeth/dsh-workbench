@@ -145,6 +145,8 @@ export * from './host/supply/installed-module.js';
 export * from './host/supply/installed-sources.js';
 export * from './host/supply/lib-capabilities.js';
 export * from './host/supply/lib-install.js';
+export * from './host/supply/archive.js';
+export * from './host/supply/bin-release.js';
 export * from './host/supply/lib-runners.js';
 export * from './host/supply/market-index-claim.js';
 export * from './host/supply/market-index-doc.js';
