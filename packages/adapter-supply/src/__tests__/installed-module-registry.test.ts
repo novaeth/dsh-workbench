@@ -37,11 +37,11 @@ afterEach(() => {
 
 describe('registry 从哪来（publishConfig → lockfile → profile .npmrc）', () => {
   it('★ 包里没写 publishConfig 时，按 .npmrc 的 @scope:registry 找源', () => {
-    const pkg = '@dsh-workbench/module-x';
+    const pkg = '@acme/module-x';
     const root = profileWithNpmrc(
       pkg,
       moduleManifest(pkg),
-      '# dsh-workbench 写的\n@dsh-workbench:registry=https://private.example/npm/\n',
+      '# dsh-workbench 写的\n@acme:registry=https://private.example/npm/\n',
     );
 
     expect(readInstalledModule(root, pkg)).toMatchObject({

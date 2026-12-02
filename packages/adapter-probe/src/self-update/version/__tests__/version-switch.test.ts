@@ -72,7 +72,7 @@ function fakeProfile(): string {
         dependencies: {
           '@dsh-workbench/core': V1,
           '@dsh-workbench/shared': V1,
-          '@dsh-workbench/module-cmdb': '1.1.5',
+          '@acme/module-cmdb': '1.1.5',
         },
       },
       null,
@@ -235,7 +235,7 @@ describe('翻链：只换指针，不碰旧版本目录', () => {
       expect(link.spec.startsWith('link:')).toBe(true);
       expect(isManagedLinkSpec(link.spec, versionsDir, profileDir)).toBe(true);
     }
-    expect(manifest.dependencies['@dsh-workbench/module-cmdb']).toBe('1.1.5');
+    expect(manifest.dependencies['@acme/module-cmdb']).toBe('1.1.5');
     expect(manifest.dsh.profile.bundles).toEqual([
       '@deepseek-ai/dsh-base',
       '@deepseek-ai/dsh-web-app',
@@ -363,7 +363,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     };
     writeJsonFile(join(profileDir, 'package.json'), {
       ...manifestNow,
-      dependencies: { ...manifestNow.dependencies, '@dsh-workbench/module-new': '2.0.0' },
+      dependencies: { ...manifestNow.dependencies, '@acme/module-new': '2.0.0' },
     });
 
     const restored = restoreUpdateJournal({ record: { ...record, state: 'manifest' }, file: journalPath });
@@ -374,7 +374,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
       dependencies: Record<string, string>;
     };
     for (const pkg of PACKAGES) expect(after.dependencies[pkg]).toBe(manifestBefore.dependencies[pkg]);
-    expect(after.dependencies['@dsh-workbench/module-new']).toBe('2.0.0');
+    expect(after.dependencies['@acme/module-new']).toBe('2.0.0');
     expect(existsSync(journalPath)).toBe(false);
   });
 

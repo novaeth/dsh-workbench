@@ -44,7 +44,7 @@ describe('needs 校验矩阵', () => {
         name: 'gitops',
         purpose: '平台命令',
         scope: 'machine',
-        install: { kind: 'command', line: 'brew install example/tap/gitops', platforms: ['darwin'] },
+        install: { kind: 'command', line: 'brew install acme/tap/gitops', platforms: ['darwin'] },
         docs: 'https://internal/gitops',
       }),
     ).toEqual([]);

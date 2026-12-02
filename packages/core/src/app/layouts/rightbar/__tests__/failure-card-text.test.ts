@@ -97,7 +97,7 @@ describe('installCardOf（安装失败那一行：一句话原因 + 下一步 + 
     const card = installCardOf(
       {
         application: 'failed',
-        target: '@dsh-workbench/module-cmdb',
+        target: '@acme/module-cmdb',
         errorCode: 'operation-error',
         errorDetail: '命令失败（退出码 127）：bash: nope',
         packageResult: {

@@ -124,6 +124,14 @@ function handwrittenRowsIn(text) {
   return hits;
 }
 
+function shortNameOf(name) {
+  return name.startsWith('@') ? name.slice(name.indexOf('/') + 1) : name;
+}
+
+function exemptionKeyOf(pkg, file) {
+  return `${shortNameOf(pkg.manifest.name)}:${relative(pkg.dir, file)}`;
+}
+
 const FORM_ROW_EXEMPT = new Map([]);
 
 const FORM_ACTIONS_EXEMPT = new Map([]);
@@ -132,31 +140,31 @@ const FORM_EXEMPT = new Map([]);
 
 const ANCHOR_EXEMPT = new Map([
   [
-    '@dsh-workbench/module-demo-anchor-exempt:src/components/IssueRow.tsx',
+    'module-demo-anchor-exempt:src/components/IssueRow.tsx',
     '自检探针：整行链接形态的裸 `<a>`（仅在这个临时探针包中出现）',
   ],
   [
-    '@dsh-workbench/module-argocd:src/components/views/EnvRows.tsx',
+    'module-argocd:src/components/views/EnvRows.tsx',
     '图标按钮 / 按钮外观 / 整行链接：外观与交互沿用既有视图，文字链接已使用 kit 的 Link',
   ],
   [
-    '@dsh-workbench/module-argocd:src/components/views/IdentityFields.tsx',
+    'module-argocd:src/components/views/IdentityFields.tsx',
     '图标按钮 / 按钮外观：登录入口沿用既有视图，文字链接已使用 kit 的 Link',
   ],
   [
-    '@dsh-workbench/module-coding-analysis:src/components/views/AnalysisBody.tsx',
+    'module-coding-analysis:src/components/views/AnalysisBody.tsx',
     '图标按钮：卡片角上的外链按钮，不是正文文字链接',
   ],
   [
-    '@dsh-workbench/module-coding-analysis:src/components/views/AnalysisStates.tsx',
+    'module-coding-analysis:src/components/views/AnalysisStates.tsx',
     '按钮外观的链接：空态行动区，沿用既有视图',
   ],
   [
-    '@dsh-workbench/module-coding-analysis:src/components/views/EnvSettings.tsx',
+    'module-coding-analysis:src/components/views/EnvSettings.tsx',
     '按钮外观的链接：设置区行动入口，沿用既有视图',
   ],
   [
-    '@dsh-workbench/module-coding-issues:src/components/IssueRow.tsx',
+    'module-coding-issues:src/components/IssueRow.tsx',
     '整行链接：缺陷行整行可点击，不是正文文字链接',
   ],
 ]);
@@ -392,7 +400,7 @@ export async function run(options = {}) {
       });
 
       if (/\.css$/.test(file)) {
-        const key = `${pkg.manifest.name}:${relative(pkg.dir, file)}`;
+        const key = exemptionKeyOf(pkg, file);
         const exemptRows = FORM_ROW_EXEMPT.has(key);
         for (const hit of selfManagedRowsIn(text, (reason) =>
           onBroken(
@@ -411,8 +419,8 @@ export async function run(options = {}) {
 
       if (isTestSource(file)) continue;
       if (!/\.tsx?$/.test(file)) continue;
-      const exemptControls = CONTROL_EXEMPT.has(`${pkg.manifest.name}:${relative(pkg.dir, file)}`);
-      const anchorKey = `${pkg.manifest.name}:${relative(pkg.dir, file)}`;
+      const exemptControls = CONTROL_EXEMPT.has(exemptionKeyOf(pkg, file));
+      const anchorKey = exemptionKeyOf(pkg, file);
       const exemptAnchors = ANCHOR_EXEMPT.has(anchorKey);
       for (const hit of bareAnchorsIn(text)) {
         anchorHits.add(anchorKey);
@@ -433,7 +441,7 @@ export async function run(options = {}) {
         }
       }
       if (/\.tsx$/.test(file)) {
-        const key = `${pkg.manifest.name}:${relative(pkg.dir, file)}`;
+        const key = exemptionKeyOf(pkg, file);
         const exemptRows = FORM_ROW_EXEMPT.has(key);
         for (const hit of handwrittenRowsIn(text)) {
           formRowHits.add(key);
@@ -445,7 +453,7 @@ export async function run(options = {}) {
           );
         }
       }
-      const actionKey = `${pkg.manifest.name}:${relative(pkg.dir, file)}`;
+      const actionKey = exemptionKeyOf(pkg, file);
       const exemptActions = FORM_ACTIONS_EXEMPT.has(actionKey);
       lines.forEach((line, index) => {
         if (!ACTION_AREA_CLASS.test(line)) return;
@@ -458,7 +466,7 @@ export async function run(options = {}) {
             `${line.trim().slice(0, 80)}`,
         );
       });
-      const formKey = `${pkg.manifest.name}:${relative(pkg.dir, file)}`;
+      const formKey = exemptionKeyOf(pkg, file);
       const exemptForms = FORM_EXEMPT.has(formKey);
       for (const hit of bareFormsIn(text)) {
         formHits.add(formKey);
@@ -522,7 +530,7 @@ export async function run(options = {}) {
     }
   }
 
-  const present = new Set(modules.map((pkg) => pkg.manifest.name));
+  const present = new Set(modules.map((pkg) => shortNameOf(pkg.manifest.name)));
   const staleRows = [];
   for (const [key, reason] of FORM_ROW_EXEMPT) {
     const owner = key.slice(0, key.indexOf(':'));
