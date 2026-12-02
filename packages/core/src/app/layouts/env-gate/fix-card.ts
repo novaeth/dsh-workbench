@@ -11,7 +11,7 @@ import styles from './BootGate.module.css';
 
 const EXTENSIONS_URL = 'chrome://extensions';
 const METHOD_MARKERS = ['①', '②', '③', '④', '⑤'];
-const ISSUE_ORDER = ['daemon', 'extension-incompatible', 'extension', 'profile', 'stale'] as const;
+const ISSUE_ORDER = ['daemon-stale', 'daemon', 'extension-incompatible', 'extension', 'profile', 'profile-stale'] as const;
 
 export type FixAction = 'retry' | 'skip' | 'wake' | 'agent';
 
@@ -154,6 +154,12 @@ function incompatibleFixOf(snapshot: PreflightSnapshot, t: Translate): FixCardDa
   };
 }
 
+function bridgeFixKeyOf(issue: string): string {
+  if (issue === 'daemon-stale') return 'daemonStale';
+  if (issue === 'profile-stale') return 'stale';
+  return issue;
+}
+
 export function bridgeFixOf(
   snapshot: PreflightSnapshot,
   t: Translate,
@@ -165,7 +171,7 @@ export function bridgeFixOf(
   if (issue === 'extension-incompatible') return incompatibleFixOf(snapshot, t);
   const step = snapshot.steps.find((one) => one.id === 'bridge');
   const steps = runCommandSteps(step?.command, t);
-  const fix = fixes?.[issue];
+  const fix = fixes?.[bridgeFixKeyOf(issue)];
   return {
     actions: ['retry', 'skip'],
     title: t('env.fix.title'),

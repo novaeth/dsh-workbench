@@ -353,9 +353,9 @@
     "writes": {}
   },
   {
-    "id": "boot-warn-bridge-incompatible",
+    "id": "boot-warn-extension-version",
     "label": "扩展版本不一致",
-    "note": "扩展已连接但版本不匹配：给出三步（打开扩展页、重新加载或更新、确认版本），不再说明安装。",
+    "note": "扩展已连上，只是版本和工作台自带的不一致：不挡门，启动页随后关闭；行尾显示「扩展版本不一致」，模块照常能用。",
     "group": "启动页",
     "catalog": {
       "manifests": [],
@@ -391,7 +391,63 @@
         {
           "id": "bridge",
           "status": "warn",
-          "detail": "[OK] Daemon: running on port 19825 (v2.0.3)\n[MISSING] Extension: not connected\n[OK] Connectivity: connected in 0.0s\n\nIssues:\n  • Daemon is running but the Chrome/Chromium extension is not connected.\nIf the extension is already installed, try: opencli daemon restart\nIf the extension is not installed:\n  1. Download from https://github.com/jackwener/opencli/releases\n  2. Open chrome://extensions/ → Enable Developer Mode\n  3. Click \"Load unpacked\" → select the extension folder"
+          "detail": "浏览器扩展是 v1.0.22，工作台自带的是 v1.0.27",
+          "log": [
+            "> 'opencli' doctor",
+            "{\"ok\":true,\"data\":{\"extensionConnected\":true,\"extensionVersion\":\"1.0.22\",\"extensionOutdated\":true,\"latestExtensionVersion\":\"1.0.27\"}}"
+          ]
+        }
+      ],
+      "extensionDir": "/Users/you/.dsh/workbench/opencli/extension",
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      },
+      "at": 1790574156506
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
+    "id": "boot-warn-bridge-incompatible",
+    "label": "扩展版本不兼容",
+    "note": "扩展已连接但版本不兼容：给出三步（打开扩展页、重新加载或更新、确认版本），不再说明安装；行尾显示「扩展版本不兼容」。",
+    "group": "启动页",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3",
+          "log": [
+            "> 'opencli' --version",
+            "2.0.3"
+          ]
+        },
+        {
+          "id": "bridge",
+          "status": "failed",
+          "detail": "[OK] Daemon: running on port 19825 (v2.0.3)\n[OK] Extension: connected (v3.1.0)\n[OK] Connectivity: connected in 0.0s\n\nIssues:\n  • CLI version incompatible with extension: extension v3.1.0 requires CLI <2.0.0, but CLI is v2.0.3"
         }
       ],
       "bridgeIssues": [
@@ -411,7 +467,7 @@
   {
     "id": "boot-warn-daemon",
     "label": "服务未启动",
-    "note": "后台服务（daemon）未启动，扩展也无法连接：同时说明两项，命令为 daemon restart。",
+    "note": "后台服务（daemon）未启动，扩展也无法连接：同时说明两项，命令为 daemon restart；行尾显示「后台服务未启动」。",
     "group": "启动页",
     "catalog": {
       "manifests": [],
@@ -465,9 +521,127 @@
     "writes": {}
   },
   {
+    "id": "boot-warn-daemon-stale",
+    "label": "后台服务版本不一致",
+    "note": "后台服务与命令行工具的版本对不上：预检先停旧服务再起新的，仍对不上就停在启动页。行尾显示「后台服务需重启」，卡片给出 stop 后 restart 的命令。",
+    "group": "启动页",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3",
+          "log": [
+            "> 'opencli' --version",
+            "2.0.3"
+          ]
+        },
+        {
+          "command": "opencli daemon stop && opencli daemon restart",
+          "id": "bridge",
+          "status": "warn",
+          "detail": "Stale daemon detected: daemon v1.8.8 != CLI v2.0.3.\n  Run: opencli daemon restart",
+          "log": [
+            "> 'opencli' doctor",
+            "{\"ok\":true,\"data\":{\"cliVersion\":\"2.0.3\",\"daemonRunning\":true,\"daemonStale\":true,\"daemonVersion\":\"1.8.8\",\"extensionConnected\":true,\"extensionVersion\":\"1.0.22\",\"connectivity\":{\"ok\":true,\"durationMs\":12},\"issues\":[\"Stale daemon detected: daemon v1.8.8 != CLI v2.0.3.\"]}}"
+          ]
+        }
+      ],
+      "bridgeIssues": [
+        "daemon-stale"
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      },
+      "at": 1790574156506
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
+    "id": "boot-warn-profile-stale",
+    "label": "默认浏览器账号失效",
+    "note": "默认的浏览器账号记的是上一次的扩展实例，已经不存在：停住，行尾显示「待选浏览器账号」，命令为 profile list。",
+    "group": "启动页",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3",
+          "log": [
+            "> 'opencli' --version",
+            "2.0.3"
+          ]
+        },
+        {
+          "command": "opencli profile list",
+          "id": "bridge",
+          "status": "warn",
+          "detail": "Default browser profile is stale: r3dpffsn is not connected (the extension instance it names no longer exists).\n  Commands currently fall back to the only connected profile: abc123.\n  Refresh it with: opencli profile list, then opencli profile use <name>.",
+          "log": [
+            "> 'opencli' doctor",
+            "{\"ok\":true,\"data\":{\"daemonRunning\":true,\"daemonStale\":false,\"extensionConnected\":true,\"extensionVersion\":\"1.0.22\",\"connectivity\":{\"ok\":true,\"durationMs\":12},\"profiles\":[{\"contextId\":\"abc123\"}],\"issues\":[\"Default browser profile is stale: r3dpffsn is not connected.\"]}}"
+          ]
+        }
+      ],
+      "bridgeIssues": [
+        "profile-stale"
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      },
+      "at": 1790574156506
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
     "id": "boot-warn-profile",
     "label": "未选择默认浏览器配置",
-    "note": "连接了多个浏览器配置但未选择默认：只说明如何选择（重启服务不能解决），命令为 profile list。",
+    "note": "连接了多个浏览器配置但未选择默认：只说明如何选择（重启服务不能解决），命令为 profile list；行尾显示「待选浏览器账号」。",
     "group": "启动页",
     "catalog": {
       "manifests": [],
@@ -863,7 +1037,7 @@
   {
     "id": "boot-warn-bridge-unknown",
     "label": "浏览器连接原因未知",
-    "note": "doctor 报告问题但无法归类：卡片陈述事实并提供「复制给 agent」，不要求用户展开原文判断。",
+    "note": "doctor 报告问题但无法归类：卡片陈述事实并提供「复制给 agent」，不要求用户展开原文判断；行尾显示「未就绪」。",
     "group": "启动页",
     "catalog": {
       "manifests": [],

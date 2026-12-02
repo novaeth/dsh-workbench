@@ -3,7 +3,7 @@ import { readJsonObject } from '@dsh-workbench/shared/host';
 import { readBridgeReport, type PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import { rememberBridgeFacts } from '../runtime/bridge-facts.js';
 
-const WARMABLE_BRIDGE_ISSUES: readonly PreflightBridgeIssue[] = ['daemon', 'stale'];
+const WARMABLE_BRIDGE_ISSUES: readonly PreflightBridgeIssue[] = ['daemon', 'daemon-stale'];
 
 export interface BridgeVerdict {
   readonly ok: boolean;
@@ -50,7 +50,7 @@ export function createBridgeProbe(deps: BridgeProbeDeps): () => Promise<BridgeVe
     issues: readonly PreflightBridgeIssue[];
   }): Promise<BridgeVerdict | undefined> {
     if (healed) return undefined;
-    if (!report.issues.includes('stale')) return undefined;
+    if (!report.issues.includes('daemon-stale')) return undefined;
     healed = true;
     deps.log('先停旧 daemon 再起新的：版本不一致时 restart 顶不掉占着端口的那一个');
     await deps.stop();
