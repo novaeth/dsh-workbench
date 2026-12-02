@@ -38,6 +38,7 @@ export function binInstallCommand(
     const line = install.line.trim();
     return line === '' ? undefined : line;
   }
+  if (install.kind === 'release') return undefined;
   const packageName = install.package.trim();
   if (packageName === '') return undefined;
   return libInstallCommand({

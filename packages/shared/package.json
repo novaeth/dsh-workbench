@@ -42,8 +42,8 @@
     "arch": "arch-guard"
   },
   "peerDependencies": {
-    "react": "*",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.2"
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.2",
+    "react": "*"
   },
   "devDependencies": {
     "@arch-guard/core": "^0.13.2",
@@ -95,7 +95,9 @@
     "@types/semver": "^7.8.0",
     "@types/write-file-atomic": "^4.0.3",
     "@vitest/coverage-v8": "^5.0.2",
+    "adm-zip": "^0.6.1",
     "react": "^19.3.1",
+    "tar": "^8.0.5",
     "typescript": "5.9",
     "vitest": "^5.0.2"
   },

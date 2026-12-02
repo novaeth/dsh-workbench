@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import { needsOf as needsOfManifest } from '@dsh-workbench/shared/host';
-import type { BundleManager, UnitCapability } from '@dsh-workbench/shared/host';
+import type { BundleManager, BinNeed, UnitCapability } from '@dsh-workbench/shared/host';
 import type {
   InstalledModule,
   LibNeed,
@@ -15,12 +15,11 @@ import type { Seam } from '@dsh-workbench/shared/host';
 import { quoteShellArg, runningVersionOf } from '@dsh-workbench/shared/host';
 import { dshVersionIn } from '@dsh-workbench/shared/host';
 import { createInstallControl, createInstallRunner } from './market-install-run';
+import { installMissingNeed } from './market-needs-install';
 import { mergeInstallCommands } from './market-batch';
 import {
   affectedUnitsOf,
   findDependency,
-  sourceEnvOf,
-  sourceProblemText,
   sharedDependencies,
   type DependencyTarget,
   type SharedDependency,
@@ -93,6 +92,7 @@ export function createMarketService(options: {
   runMigration?: WorkbenchFollowUpDeps['runMigration'];
   logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   supply?: SupplyPort | undefined;
+  installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
 }): MarketService {
   const {
     manifests,
@@ -116,6 +116,7 @@ export function createMarketService(options: {
     profileName,
     prereleaseChannels,
     reconcile,
+    installRelease,
   } = options;
   const supply = supplyOption ?? requireSupply();
   const command = options.command;
@@ -301,18 +302,17 @@ export function createMarketService(options: {
         return looseEntry(unit);
       }
       for (const state of absent) {
-        if (state.provision !== undefined && state.provision !== 'ready') {
-          const need = (declared ?? []).find((item) => item.name === state.name);
-          throw new Error(sourceProblemText(state.provision, sourceEnvOf(need)));
-        }
-        if (state.command === undefined) {
-          throw new Error(`没有可执行的安装命令（${state.detail}）`);
-        }
-        logger?.info?.(`[dsh-workbench] 跑安装命令：${state.kind}:${state.name} → ${state.command}`);
-        if (state.kind === 'lib') supply.beforeLibInstall();
-        const step = { command: state.command, ...(state.steps === undefined ? {} : { steps: state.steps }) };
-        await runInstallStep(step, options?.approvedBuilds, supply.buildPolicyDirs?.() ?? [], { run, runAll });
-        supply.afterLibInstall();
+        await installMissingNeed(state, {
+          declared,
+          installRelease,
+          approvedBuilds: options?.approvedBuilds,
+          buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
+          run,
+          runAll,
+          beforeLib: () => supply.beforeLibInstall(),
+          afterLib: () => supply.afterLibInstall(),
+          ...(logger === undefined ? {} : { logger }),
+        });
       }
       await probeSharing({ action: 'install', unit });
       const after = await capabilityOf(unit, true, declared);
