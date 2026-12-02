@@ -74,10 +74,17 @@ describe('长任务行：进度与展开', () => {
     expect(ROW).toContain('const showBar = progress !== undefined');
     expect(ROW).toContain("props.status !== 'ok' && props.status !== 'stopped'");
     expect(ROW).toContain('<ProgressBar');
-    expect(ROW).toContain('size={props.dense === true ? 2 : 4}');
+    expect(ROW).toContain('size={props.dense === true ? 4 : 6}');
     expect(ROW).toContain('className="wb-longTaskProgressText"');
     expect(CSS).toContain('.wb-longTaskProgressText {');
     expect(CSS).toContain('font-variant-numeric: tabular-nums');
+  });
+
+  it('★★ 分段进度从快照的叶子阶段来，行只把段透传给条', () => {
+    expect(ROW).toContain('readonly segments?: readonly LongTaskSegment[]');
+    expect(ROW).toContain('props.segments === undefined ? {} : { segments: props.segments }');
+    expect(VIEW).toContain('segments: longTaskSegmentsOf(row.snapshot)');
+    expect(VIEW).toContain('longTaskSegmentsOf');
   });
 
   it('★★ 行内不再展开：步骤、计划、回执、原始输出都只在详情里画', () => {

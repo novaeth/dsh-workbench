@@ -26,6 +26,8 @@ describe('长任务详情头部：返回带箭头、停止是红描边', () => {
 
   it('★★ 头部是吸顶的状态条：状态词 · 总执行时长，3/7 跟在条后', () => {
     expect(DETAIL).toContain('h(ProgressBar, {');
+    expect(DETAIL).toContain('longTaskSegmentsOf(row.snapshot)');
+    expect(DETAIL).toContain('segments,');
     expect(DETAIL).toContain('size: 4,');
     expect(DETAIL).toContain("duration === null ? null : h('span', { className: styles.statusTime }, duration)");
     expect(DETAIL).not.toContain('longTask.detail.elapsed');

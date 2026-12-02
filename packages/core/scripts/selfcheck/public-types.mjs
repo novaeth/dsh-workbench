@@ -58,6 +58,7 @@ packages/shared/src/components/layout/SetupShell.tsx|SetupShellProps=all|SetupSt
 packages/core/src/shared/hooks/use-api-resource.ts|ApiResourceOptions=all
 packages/shared/src/api/workbench-client.ts|ApiError=all|ApiGetOptions=all
 packages/shared/src/components/feedback/ProgressBar.tsx|ProgressBarProps=all
+packages/shared/src/contract/long-task/tree.ts|LongTaskSegment=all
 packages/shared/src/components/card/use-text-marquee.ts|TextMarquee=all
 `.trim().split("\n");
 

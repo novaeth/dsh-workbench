@@ -6,6 +6,7 @@ import {
   longTaskStopPress,
   longTaskStopStage,
   type LongTaskProgress,
+  type LongTaskSegment,
   type LongTaskTreeStatus,
 } from '../../contract/long-task/tree.js';
 import type { PresentationInterventionField as LongTaskInterventionField } from '../../contract/long-task/presentation.js';
@@ -92,10 +93,12 @@ export interface LongTaskRowProps {
   readonly dot?: 'done' | 'ongoing' | 'error' | 'idle' | 'warning' | undefined;
   /** 点的读屏文案；不给就不挂 `aria-label`。 */
   readonly dotLabel?: string | undefined;
-  /** 紧凑档（默认 false）；进度条降到 2px，数字由调用点并进 `meta`。 */
+  /** 紧凑档（默认 false）；进度条降到 4px，数字由调用点并进 `meta`。 */
   readonly dense?: boolean | undefined;
   /** 这一趟走到哪了；不合法或没给就一根条都不画。 */
   readonly progress?: LongTaskProgress | undefined;
+  /** 分段进度；段数等于 `progress.total` 时按段画，否则退回连续条。 */
+  readonly segments?: readonly LongTaskSegment[] | undefined;
   /** 进度条的读屏名；不给就不挂 `aria-label`。 */
   readonly progressLabel?: string | undefined;
   /** 失败原因；不给不画。 */
@@ -387,8 +390,9 @@ export function LongTaskRow(props: LongTaskRowProps) {
           <span className="wb-longTaskProgressTrack">
             <ProgressBar
               progress={progress}
-              size={props.dense === true ? 2 : 4}
+              size={props.dense === true ? 4 : 6}
               tone={progressTone}
+              {...(props.segments === undefined ? {} : { segments: props.segments })}
               {...(props.progressLabel === undefined ? {} : { label: props.progressLabel })}
             />
           </span>
