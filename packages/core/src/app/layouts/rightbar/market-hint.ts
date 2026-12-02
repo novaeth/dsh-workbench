@@ -59,6 +59,7 @@ const NEED_UPDATE_KEY = 'panels.market.needUpdate';
 const WORKBENCH_UPDATE_KEY = 'panels.market.workbenchNeedsUpdate';
 const WORKBENCH_NOTICE_KEY = MARKET_NOTICE_KEY['version-needs-workbench-version'];
 const DRIFT_KEY = 'panels.market.needsReinstall';
+const REMOVED_KEY = 'panels.market.removed';
 
 const SELF_UPDATE_NOTES: ReadonlySet<string> = new Set<string>([
   'panels.market.selfUpdateReinstallFailed',
@@ -69,6 +70,7 @@ type ProblemKind = 'workbench' | 'module';
 
 function problemKindOf(row: MarketRow): ProblemKind | null {
   if (row.updateFix === true) return null;
+  if (row.stateKey === REMOVED_KEY) return null;
   const problem =
     row.broken === true ||
     levelOfState(row.state, row.version?.installed !== undefined) === 'unusable' ||
