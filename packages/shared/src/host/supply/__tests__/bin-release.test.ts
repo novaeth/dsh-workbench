@@ -116,16 +116,23 @@ describe('installReleaseBin：下载、校验、解包、落盘', () => {
     `${sha256Of(bytes)}  gh_2.106.0_macOS_arm64.zip\n`,
   );
 
-  function ioOf(overrides: Partial<ReleaseInstallIo> = {}): ReleaseInstallIo & { written: string[] } {
+  function ioOf(
+    overrides: Partial<ReleaseInstallIo> = {},
+  ): ReleaseInstallIo & { written: string[]; records: [string, unknown][] } {
     const written: string[] = [];
+    const records: [string, unknown][] = [];
     return {
       written,
+      records,
       download: async (url) => (url.endsWith('checksums.txt') ? checksums : bytes),
       write: async (path) => {
         written.push(path);
       },
       mkdir: async () => {},
       exists: () => true,
+      record: async (path, record) => {
+        records.push([path, record]);
+      },
       ...overrides,
     };
   }
@@ -142,6 +149,9 @@ describe('installReleaseBin：下载、校验、解包、落盘', () => {
 
     expect(got).toEqual({ ok: true, path: join('/w/bin', 'gh') });
     expect(io.written).toEqual([join('/w/bin', 'gh')]);
+    expect(io.records).toHaveLength(1);
+    expect(io.records[0]?.[0]).toBe(join('/w/bin', '.gh.json'));
+    expect(io.records[0]?.[1]).toMatchObject({ name: 'gh', repo: 'cli/cli', version: '2.106.0' });
   });
 
   it('★ 校验和对不上 → 一个字节都不落盘', async () => {

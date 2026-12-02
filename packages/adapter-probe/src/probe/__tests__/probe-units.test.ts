@@ -26,12 +26,34 @@ const stateOf = (capability: { needs: readonly NeedState[] }, kind: string, name
 
 const MANAGED = ['/opt/workbench/bin'] as const;
 
+function releaseInstall(version: string): Extract<Need, { kind: 'bin' }>['install'] {
+  return {
+    kind: 'release',
+    repo: 'cli/cli',
+    version,
+    assets: { 'darwin-arm64': `gh_${version}_macOS_arm64.zip`, 'linux-x64': `gh_${version}_linux_amd64.tar.gz` },
+    bin: 'bin/gh',
+  };
+}
+
+function ledgerRoot(versions: Readonly<Record<string, string>>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'wb-ledger-'));
+  for (const [name, version] of Object.entries(versions)) {
+    writeFileSync(
+      join(dir, `.${name}.json`),
+      JSON.stringify({ name, repo: 'cli/cli', version, asset: 'x.zip', at: 1 }),
+    );
+  }
+  return dir;
+}
+
 async function probeOne(
   needs: readonly Need[],
   responses: Parameters<typeof createFakeShell>[0] = [],
   options: {
     runtimeCommands?: Readonly<Record<string, string>>;
     managedBinDirs?: readonly string[];
+    binRoot?: string;
   } = {},
 ) {
   const fake = createFakeShell(responses);
@@ -41,6 +63,7 @@ async function probeOne(
     units: [{ unit: 'u', needs }],
     force: true,
     managedBinDirs: options.managedBinDirs ?? MANAGED,
+    ...(options.binRoot === undefined ? {} : { binRoot: options.binRoot }),
   });
   return { fake, capability: found[0]! };
 }
@@ -285,6 +308,59 @@ describe('probeUnits：bin / env 两类', () => {
     const state = stateOf(capability, 'bin', 'gh');
     expect(state?.status).toBe('missing');
     expect(state?.detail).toContain('运行时里没有');
+  });
+
+  it('★ 有账本且版本一致 → 已安装并带上版本', async () => {
+    const binRoot = ledgerRoot({ gh: '2.106.0' });
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 0, stdout: '/opt/workbench/bin/gh\n' }],
+      { binRoot },
+    );
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('ok');
+    expect(state?.installed).toBe('2.106.0');
+    expect(state?.detail).toContain('2.106.0');
+  });
+
+  it('★ 账本里的版本跟模块要的不一样 → 谈不上新版本，只是「装的那份旧了」', async () => {
+    const binRoot = ledgerRoot({ gh: '2.105.0' });
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 0, stdout: '/opt/workbench/bin/gh\n' }],
+      { binRoot },
+    );
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('outdated');
+    expect(state?.installed).toBe('2.105.0');
+    expect(state?.latest).toBe('2.106.0');
+    expect(state?.detail).toContain('模块要 2.106.0');
+  });
+
+  it('★ 命令在但没有账本（不是我们装的）→ 仍然可用，但不算版本', async () => {
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 0, stdout: '/opt/workbench/bin/gh\n' }],
+      { binRoot: ledgerRoot({}) },
+    );
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('ok');
+    expect(state?.installed).toBeUndefined();
+  });
+
+  it('★ 账本还在、文件没了 → missing，并说清是装过又丢的', async () => {
+    const { capability } = await probeOne(
+      [binNeedOf('gh', { install: releaseInstall('2.106.0') })],
+      [{ exitCode: 1 }],
+      { binRoot: ledgerRoot({ gh: '2.106.0' }) },
+    );
+
+    const state = stateOf(capability, 'bin', 'gh');
+    expect(state?.status).toBe('missing');
+    expect(state?.detail).toContain('记录里装过');
   });
 
   it('★ scope: machine 才认机器上的任意安装', async () => {

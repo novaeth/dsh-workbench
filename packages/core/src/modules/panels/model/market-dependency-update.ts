@@ -1,4 +1,4 @@
-import type { PluginPlanStep, UnitCapability } from '@dsh-workbench/shared/host';
+import type { BinNeed, PluginPlanStep, UnitCapability } from '@dsh-workbench/shared/host';
 import {
   dependencyCommandPlan,
   type DependencyTarget,
@@ -14,12 +14,30 @@ export interface DependencyUpdateDeps {
   readonly buildPolicyDirs?: readonly string[] | undefined;
   readonly snapshot: () => Promise<readonly SharedDependency[]>;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
+  readonly release?: BinNeed | undefined;
+  readonly installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
+  readonly reprobe?: (() => Promise<void>) | undefined;
+}
+
+async function updateReleaseBin(
+  need: BinNeed,
+  deps: DependencyUpdateDeps,
+): Promise<readonly SharedDependency[]> {
+  if (deps.installRelease === undefined) {
+    throw new Error('这份工作台没有接上二进制安装（install.kind: "release"）');
+  }
+  deps.logger?.info?.(`[dsh-workbench] 重装发布产物：${need.name}`);
+  await deps.installRelease(need);
+  await deps.reprobe?.();
+  return deps.snapshot();
 }
 
 export async function updateDependencyRow(
-  target: DependencyTarget,
+  target: DependencyTarget | undefined,
   deps: DependencyUpdateDeps,
 ): Promise<readonly SharedDependency[]> {
+  if (deps.release !== undefined) return updateReleaseBin(deps.release, deps);
+  if (target === undefined) throw new Error('市场里没有这份依赖');
   if (target.conflict !== undefined) {
     throw new Error(`这一行有两份来源，先统一声明再更新：${target.conflict}`);
   }
