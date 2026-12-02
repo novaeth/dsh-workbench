@@ -6,6 +6,7 @@ import {
   Spinner,
   longTaskIsLive,
   longTaskProgressIsValid,
+  longTaskSegmentsOf,
   useLongTaskStopArm,
   type ProgressBarTone,
 } from '@dsh-workbench/shared';
@@ -46,6 +47,7 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
   const duration = elapsed === null ? null : fullDurationText(t, elapsed);
   const stopping = actions.stopping === row.id;
   const canStop = live && row.stoppable && row.status !== 'stopping';
+  const segments = longTaskSegmentsOf(row.snapshot);
   const progress = longTaskProgressIsValid(row.progress)
     ? t('longTask.progress.text', { done: row.progress.done, total: row.progress.total })
     : null;
@@ -130,6 +132,7 @@ export function LongTaskDetail({ row, removed, stale, t, actions, onBack, onRetr
               { className: styles.statusBar },
               h(ProgressBar, {
                 progress: row.progress,
+                segments,
                 size: 4,
                 tone: progressTone,
                 label: t('longTask.progress.label'),

@@ -18,8 +18,84 @@
   height: var(--wb-len-4);
 }
 
+.wb-progress-3 {
+  height: var(--wb-len-3);
+}
+
 .wb-progress-2 {
   height: var(--wb-len-2);
+}
+
+.wb-progressSegmented {
+  gap: var(--wb-len-2);
+  background: transparent;
+}
+
+.wb-progressSegment {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--wb-len-1);
+  background: transparent;
+  pointer-events: auto;
+}
+
+.wb-progressSegment[data-state='pending'] {
+  background: var(--dsw-alias-bg-skeleton);
+}
+
+.wb-progressSegment[data-state='done'] {
+  background: var(--dsw-alias-state-success-primary);
+}
+
+.wb-progressSegment[data-state='skipped'] {
+  background: var(--dsw-alias-state-success-primary);
+  opacity: 0.45;
+}
+
+.wb-progressSegment[data-state='running'] {
+  position: relative;
+  overflow: hidden;
+  background: var(--dsw-alias-state-business-primary);
+}
+
+.wb-progressSegment[data-state='running']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 30%,
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 30%, transparent) 50%,
+    transparent 70%,
+    transparent 100%
+  );
+  animation: wb-progressRunningShine var(--wb-dur-1-4) linear infinite;
+  pointer-events: none;
+}
+
+@keyframes wb-progressRunningShine {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.wb-progressSegment[data-state='waiting'] {
+  background: var(--dsw-alias-state-warn-primary);
+}
+
+.wb-progressSegment[data-state='failed'] {
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.wb-progressSegment[data-state='stopped'] {
+  background: var(--dsw-alias-label-tertiary);
+  opacity: 0.5;
 }
 
 .wb-progressEnd .wb-progressFill {
@@ -36,6 +112,11 @@
 @media (prefers-reduced-motion: reduce) {
   .wb-progressFill {
     transition: none;
+  }
+
+  .wb-progressSegment[data-state='running']::after {
+    animation: none;
+    opacity: 0;
   }
 }
 

@@ -169,6 +169,41 @@ export interface LongTaskProgress {
   readonly total: number;
 }
 
+/**
+ * 进度条上的一段：一个叶子阶段。
+ */
+export interface LongTaskSegment {
+  /** 阶段 id，树内唯一。 */
+  readonly id: string;
+  /** 阶段标题；段本身不画字，留给 `title` 与后续跳转用。 */
+  readonly title: string;
+  /** 这一段现在在哪一态。 */
+  readonly state: LongTaskStageState;
+}
+
+/** 分段进度最多画多少段；超过就退回连续条，避免几十段挤成发丝。 */
+export const LONG_TASK_SEGMENT_MAX = 32;
+
+/**
+ * 把快照的叶子阶段按深度优先拍成进度段。
+ * @param snapshot 一趟长任务的快照。
+ * @returns 与 `progress.total` 等长的段。
+ */
+export function longTaskSegmentsOf(snapshot: LongTaskSnapshot): readonly LongTaskSegment[] {
+  const segments: LongTaskSegment[] = [];
+  const visit = (stages: readonly LongTaskStage[]): void => {
+    for (const stage of stages) {
+      if (stage.children.length === 0) {
+        segments.push({ id: stage.id, title: stage.title, state: stage.state });
+        continue;
+      }
+      visit(stage.children);
+    }
+  };
+  visit(snapshot.stages);
+  return segments;
+}
+
 /** 进度是否可用：两个有限数、`total > 0`、`done` 落在 `[0, total]`。 */
 export function longTaskStageById(
   stages: readonly LongTaskStage[],
