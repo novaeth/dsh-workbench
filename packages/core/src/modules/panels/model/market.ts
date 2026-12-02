@@ -44,7 +44,7 @@ import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from './market-f
 import { createEnvDropper } from './market-env';
 import type { RegistryFixDeps } from './market-registry';
 import { createPluginActions, type PluginReferences } from './plugin-actions';
-import { restartLogLine } from './market-restart';
+import { noteInstalled } from './market-adopt';
 import { approveBuildsOrProblem, runInstallStep } from './market-pending-builds';
 import { createSupplyAfter } from './market-supply-after';
 import type { PluginLedger } from './plugin-ledger';
@@ -269,8 +269,7 @@ export function createMarketService(options: {
         ...(watched === undefined ? {} : { options: watched }),
         ...(registry === undefined ? {} : { registry }),
       });
-      const restart = restartLogLine(outcome?.change);
-      if (restart !== undefined) logger?.info?.(restart);
+      noteInstalled(outcome, { onInstalled, logger });
       logger?.info?.(
         `[dsh-workbench] 组合包装完：application=${outcome?.change.application} kind=${outcome?.module.kind} pkg=${outcome?.module.pkg}`,
       );
@@ -407,8 +406,7 @@ export function createMarketService(options: {
         ...(options === undefined ? {} : options),
         ...(registry === undefined ? {} : { registry }),
       });
-      const restart = restartLogLine(outcome.change);
-      if (restart !== undefined) logger?.info?.(restart);
+      noteInstalled(outcome, { onInstalled, logger });
       return outcome;
     },
 

@@ -253,6 +253,16 @@ describe('左栏入口那枚标签：四档（工作台异常 / 模块异常 / �
     ).toEqual(PROBLEM);
   });
 
+  it('★ 放手过、包还在盘上（已卸载）→ 不算「模块异常」', () => {
+    expect(
+      marketHintOf({
+        manifests: [MANIFEST],
+        capabilities: { hello: { unit: 'hello', status: 'ok', needs: [], released: true } },
+        modules: [{ unit: 'hello', pkg: 'pkg-hello', installed: '0.1.8' }],
+      }),
+    ).toBeNull();
+  });
+
   it('目录里还没装的模块不算异常：标签只认装到本机的那份', () => {
     expect(
       marketHintOf({

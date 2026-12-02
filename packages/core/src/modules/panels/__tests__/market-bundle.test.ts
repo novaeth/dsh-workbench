@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
-import { libNeedOf } from '@dsh-workbench/shared/testing';
+import { binNeedOf, libNeedOf } from '@dsh-workbench/shared/testing';
 import type { NeedState, UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
@@ -419,5 +419,41 @@ describe('列表那行的「卸载」：已出包的模块走真卸包', () => {
     expect(outcome.entry.capability.released).toBe(true);
     expect(outcome.change).toBeUndefined();
     expect(fake.commands()).toEqual(["'opencli' plugin uninstall 'demo'"]);
+  });
+});
+
+const binOnly: UnitManifest = {
+  id: 'gitops',
+  titleKey: 'gitops.mine',
+  card: { order: 10 },
+  tools: [],
+  host: { inject: [] },
+  needs: [binNeedOf('gitops', { purpose: '在机器上跑平台命令' })],
+};
+
+const binOnlyMarket = (onInstalled: () => void) =>
+  createMarketService({
+    command: 'opencli',
+    manifests: [binOnly],
+    bundles: bundlesOf(),
+    installed: () => isModule('gitops'),
+    onInstalled,
+  });
+
+describe('市场装模块包：装成了就收回放手', () => {
+  it('★ install-bundle 装成 → 通知面板收回放手（只声明 bin 依赖的模块走不到供给那条路）', async () => {
+    const onInstalled = vi.fn();
+
+    await binOnlyMarket(onInstalled).installBundle('@dsh-workbench/module-gitops');
+
+    expect(onInstalled).toHaveBeenCalledWith('gitops');
+  });
+
+  it('★ install-version 装成 → 同样收回放手', async () => {
+    const onInstalled = vi.fn();
+
+    await binOnlyMarket(onInstalled).replaceBundle('@dsh-workbench/module-gitops');
+
+    expect(onInstalled).toHaveBeenCalledWith('gitops');
   });
 });
