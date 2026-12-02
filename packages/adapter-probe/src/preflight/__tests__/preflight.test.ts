@@ -94,6 +94,40 @@ describe('createPreflight', () => {
     expect(step?.detail).toContain('1.0.30');
   });
 
+  it('★★ 扩展只是有更新（1.0.22）→ 仍放行：bridge 记 warn，不产 bridgeIssues', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-ext-'));
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ version: '1.0.27' }));
+    const outdated = JSON.stringify({
+      ok: true,
+      data: {
+        cliVersion: '2.0.3',
+        daemonRunning: true,
+        daemonFlaky: false,
+        daemonStale: false,
+        daemonVersion: '2.0.3',
+        extensionConnected: true,
+        extensionFlaky: false,
+        extensionVersion: '1.0.22',
+        extensionOutdated: true,
+        latestExtensionVersion: '1.0.27',
+        connectivity: { ok: true, durationMs: 10 },
+        profiles: [{ contextId: 'abc', extensionConnected: true, pending: 0 }],
+        issues: ['Extension update available: v1.0.22 → v1.0.27'],
+      },
+    });
+    const fake = createFakeShell([{ stdout: '2.0.3\n' }, { stdout: outdated }]);
+    const preflight = createPreflight({ seam: seamFor(fake.shell), extensionDir: dir });
+
+    const snapshot = await preflight.run();
+    rmSync(dir, { recursive: true, force: true });
+
+    const step = snapshot.steps.find((one) => one.id === 'bridge');
+    expect(snapshot.phase).toBe('ready');
+    expect(step?.status).toBe('warn');
+    expect(step?.detail).toContain('1.0.22');
+    expect(snapshot.bridgeIssues).toBeUndefined();
+  });
+
   it('★ doctor 说扩展不兼容 → bridge 记 failed，并带上要升级到的版本', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'wb-ext-'));
     writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ version: '1.0.30' }));
