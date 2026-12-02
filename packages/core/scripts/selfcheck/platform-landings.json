@@ -27,7 +27,8 @@
       ],
       "tests": {
         "win32": [
-          "packages/shared/src/host/seam/__tests__/module-exception.test.ts"
+          "packages/shared/src/host/seam/__tests__/module-exception.test.ts",
+          "packages/shared/src/host/seam/__tests__/windows-acl-scenarios.test.ts"
         ]
       }
     },
