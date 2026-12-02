@@ -18,6 +18,7 @@ export interface HostCapabilities {
   readonly selfUpdateCli: SelfUpdateCli;
   readonly safeMode: boolean;
   readonly fileManager: 'finder' | 'explorer' | 'none';
+  readonly moduleCommandSandbox: boolean;
 }
 
 export interface ToolchainPlan {

@@ -4,6 +4,12 @@
  */
 export type SeamMode = 'read-only' | 'workspace-write' | 'danger-full-access';
 
+/** 这条命令从哪来：模块门面（unit）还是工作台自己（workbench）。 */
+export type SeamSource = 'unit' | 'workbench';
+
+/** 最终模式为什么和解析出来的不一样；只有平台例外会写。 */
+export type SeamModeReason = 'win32-unit-command';
+
 export interface ProductWriteIntent {
   readonly kind: 'product';
 }
@@ -41,7 +47,10 @@ export interface SeamFact {
   readonly verb: 'run' | 'spawn' | 'open';
   readonly command: string;
   readonly intent: WriteIntent['kind'] | 'host';
+  readonly source?: SeamSource | undefined;
+  readonly unit?: string | undefined;
   readonly mode: SeamMode | 'host';
+  readonly reason?: SeamModeReason | undefined;
   readonly workspaceRoot: string;
   readonly exitCode: number | null;
   readonly timedOut: boolean;

@@ -41,6 +41,8 @@ export function createUnitSeam(ports: UnitSeamPorts): UnitSeam {
         return ports.seam.run({
           ...common,
           intent: { kind: 'product' },
+          source: 'unit',
+          unit: ports.unit,
           env: { ...env, ...(request.env ?? {}) },
         });
       }
@@ -56,6 +58,8 @@ export function createUnitSeam(ports: UnitSeamPorts): UnitSeam {
       return ports.seam.run({
         ...common,
         intent: { kind: 'workspace' },
+        source: 'unit',
+        unit: ports.unit,
         session: request.session,
         env: { ...(request.env ?? {}) },
       });
