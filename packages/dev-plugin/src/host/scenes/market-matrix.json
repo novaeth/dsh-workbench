@@ -796,6 +796,166 @@
     "writes": {}
   },
   {
+    "id": "market-optional-deps-newer",
+    "label": "依赖有新版本 × 可选依赖未装",
+    "note": "交叉态：必装依赖旧了、可选依赖没装。前者只该给「依赖有新版本」（黄点、更新依赖），不能因为可选那条被算成「不可用 · 缺命令」；可选缺失只在详情里出现。这行要是又变红，先看 depOnlyOutdated 有没有把 required:false 的 missing 算进去。",
+    "group": "市场状态矩阵",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-cmdb",
+          "titleKey": "fixture-cmdb.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          },
+          "needs": [
+            {
+              "kind": "lib",
+              "name": "opencli-workflow",
+              "version": "^1.1.25",
+              "purpose": "发布编排",
+              "sources": [
+                {
+                  "kind": "npm",
+                  "package": "opencli-workflow",
+                  "registryEnv": "DSH_WORKBENCH_OPENCLI_WORKFLOW_REGISTRY",
+                  "registryDefault": "https://registry.example/"
+                }
+              ]
+            },
+            {
+              "kind": "env",
+              "name": "DSH_WORKBENCH_CMDB_ENTERPRISE",
+              "required": false,
+              "purpose": "CMDB 默认企业 id 的预填"
+            }
+          ]
+        }
+      ],
+      "installable": [
+        "fixture-cmdb"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-cmdb",
+        "pkg": "@acme/fixture-cmdb",
+        "title": {
+          "zh": "CMDB",
+          "en": "CMDB"
+        },
+        "installed": "1.1.14",
+        "manifest": {
+          "id": "fixture-cmdb",
+          "titleKey": "fixture-cmdb.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          },
+          "needs": [
+            {
+              "kind": "lib",
+              "name": "opencli-workflow",
+              "version": "^1.1.25",
+              "purpose": "发布编排",
+              "sources": [
+                {
+                  "kind": "npm",
+                  "package": "opencli-workflow",
+                  "registryEnv": "DSH_WORKBENCH_OPENCLI_WORKFLOW_REGISTRY",
+                  "registryDefault": "https://registry.example/"
+                }
+              ]
+            },
+            {
+              "kind": "env",
+              "name": "DSH_WORKBENCH_CMDB_ENTERPRISE",
+              "required": false,
+              "purpose": "CMDB 默认企业 id 的预填"
+            }
+          ]
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-cmdb",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-cmdb",
+        "status": "outdated",
+        "needs": [
+          {
+            "id": "lib:opencli-workflow",
+            "kind": "lib",
+            "name": "opencli-workflow",
+            "status": "outdated",
+            "detail": "装的 1.1.30，源上最新 1.1.31",
+            "installed": "1.1.30",
+            "latest": "1.1.31",
+            "command": "pnpm add --dir ... opencli-workflow@1.1.31"
+          },
+          {
+            "id": "env:DSH_WORKBENCH_CMDB_ENTERPRISE",
+            "kind": "env",
+            "name": "DSH_WORKBENCH_CMDB_ENTERPRISE",
+            "status": "missing",
+            "required": false,
+            "detail": "环境变量 DSH_WORKBENCH_CMDB_ENTERPRISE 没设"
+          }
+        ]
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {}
+  },
+  {
     "id": "market-version-blocked",
     "label": "新版无法安装",
     "note": "有新版但要先更新工作台：副注「新版无法安装」，不给更新按钮，动作在详情里。",

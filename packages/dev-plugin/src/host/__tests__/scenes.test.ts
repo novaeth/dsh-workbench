@@ -100,6 +100,7 @@ describe('夹具场景', () => {
       ['能用 · 依赖有新版本', 'market-deps-newer'],
       ['npm 装出来的命令 · 摊出一条可选依赖', 'market-derived-lib'],
       ['能用 · 可选依赖未装', 'market-optional-missing'],
+      ['能用 · 依赖有新版本 × 可选依赖未装', 'market-optional-deps-newer'],
       ['能用 · 新版暂不可装', 'market-version-blocked'],
       ['缺命令（有可执行命令）', 'market-missing-command'],
       ['缺命令（无可执行命令）', 'market-missing-command-manual'],
@@ -125,11 +126,11 @@ describe('夹具场景', () => {
         if (!ids.has(id)) missing.push(`${name}: ${id}`);
       }
     }
-    expect(rows).toHaveLength(24);
+    expect(rows).toHaveLength(25);
     expect(missing).toEqual([]);
 
     const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵');
-    expect(matrix).toHaveLength(22);
+    expect(matrix).toHaveLength(23);
     const keys = matrix.map((scene) => `${scene.label} | ${scene.note ?? ''}`);
     expect(new Set(keys).size).toBe(keys.length);
 
@@ -142,6 +143,14 @@ describe('夹具场景', () => {
       'workbench-reinstall-failed',
       'workbench-self-update-failed',
     ]);
+  });
+
+  it('★ 可选依赖没装 + 必装依赖旧：场景把可选那条的 required:false 带上', () => {
+    const scene = SCENES.find((one) => one.id === 'market-optional-deps-newer');
+    const row = scene?.world.machine.capabilities.find((one) => one.unit === 'fixture-cmdb');
+
+    expect(row?.status).toBe('outdated');
+    expect(row?.needs?.find((need) => need.kind === 'env')?.required).toBe(false);
   });
 
   it('★ 看板的每一档都落在主矩阵场景上', () => {
