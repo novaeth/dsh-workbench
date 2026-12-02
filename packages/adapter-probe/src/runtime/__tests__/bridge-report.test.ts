@@ -49,7 +49,7 @@ describe('readBridgeReport：手上的 doctor 是 JSON 还是文本', () => {
     );
 
     expect(report.ok).toBe(false);
-    expect(report.issues).toContain('stale');
+    expect(report.issues).toContain('daemon-stale');
     expect(report.detail).toContain('Stale daemon');
   });
 
@@ -62,10 +62,29 @@ describe('readBridgeReport：手上的 doctor 是 JSON 还是文本', () => {
     expect(report.issues).toEqual(['extension']);
   });
 
-  it('★ 2.x 的 JSON、扩展太旧 → 也算 extension 的账', () => {
-    const report = readBridgeReport(jsonReport({ ...GOOD, extensionOutdated: true }));
+  it('★ 2.x 的 JSON、扩展只是有更新 → 还算连着，不归成没连上', () => {
+    const report = readBridgeReport(
+      jsonReport({ ...GOOD, extensionVersion: '1.0.22', extensionOutdated: true, latestExtensionVersion: '1.0.27' }),
+    );
 
-    expect(report.issues).toContain('extension');
+    expect(report.ok).toBe(true);
+    expect(report.issues).toEqual([]);
+    expect(report.detail).toContain('1.0.22');
+  });
+
+  it('★ 2.x 的 JSON、没连上且标了过旧 → 仍按没连上算', () => {
+    const report = readBridgeReport(
+      jsonReport({
+        ...GOOD,
+        extensionConnected: false,
+        extensionOutdated: true,
+        profiles: [],
+        issues: ['Extension not connected'],
+      }),
+    );
+
+    expect(report.ok).toBe(false);
+    expect(report.issues).toEqual(['extension']);
   });
 
   it('★ 多个 profile 同时连着 → profile', () => {
@@ -80,6 +99,49 @@ describe('readBridgeReport：手上的 doctor 是 JSON 还是文本', () => {
     expect(report.issues).toContain('profile');
   });
 
+  it('★ 2.x 的 JSON、默认浏览器账号失效 → profile-stale', () => {
+    const report = readBridgeReport(
+      jsonReport({
+        ...GOOD,
+        issues: ['Default browser profile is stale: abc is not connected (the extension instance it names no longer exists).'],
+      }),
+    );
+
+    expect(report.ok).toBe(false);
+    expect(report.issues).toEqual(['profile-stale']);
+    expect(report.issues).not.toContain('extension');
+  });
+
+  it('★ 2.x 的 JSON、扩展和 CLI 不兼容 → extension-incompatible', () => {
+    const report = readBridgeReport(
+      jsonReport({
+        ...GOOD,
+        issues: ['CLI version incompatible with extension: extension v3.1.0 requires CLI <2.0.0, but CLI is v2.0.3'],
+      }),
+    );
+
+    expect(report.ok).toBe(false);
+    expect(report.issues).toEqual(['extension-incompatible']);
+  });
+
+  it('★ 1.x 的文本：默认浏览器账号失效 → profile-stale，不冒充扩展没连上', () => {
+    const report = readBridgeReport(
+      [
+        'opencli v1.8.8 doctor (node v24.21.0)',
+        '',
+        '[OK] Daemon: running on port 19825 (v2.0.3)',
+        '[OK] Extension: connected (v1.0.27)',
+        '[OK] Connectivity: connected in 0.0s',
+        '',
+        'Issues:',
+        '  • Default browser profile is stale: abc is not connected.',
+      ].join('\n'),
+    );
+
+    expect(report.ok).toBe(false);
+    expect(report.issues).toEqual(['profile-stale']);
+  });
+
   it('★ 1.x 的文本输出仍然读得懂（灰度期两边都能跑）', () => {
     const report = readBridgeReport(TEXT_OK);
 
@@ -87,7 +149,7 @@ describe('readBridgeReport：手上的 doctor 是 JSON 还是文本', () => {
     expect(report.detail).toBe('Everything looks good!');
   });
 
-  it('★★ 旧 CLI 说 daemon 是旧进程（stale; CLI vX）→ 认成 stale，不只当它没起来', () => {
+  it('★★ 旧 CLI 说 daemon 是旧进程（stale; CLI vX）→ 认成 daemon-stale，不只当它没起来', () => {
     const report = readBridgeReport(
       [
         'opencli v1.8.8 doctor (node v24.21.0)',
@@ -98,11 +160,11 @@ describe('readBridgeReport：手上的 doctor 是 JSON 还是文本', () => {
       ].join('\n'),
     );
 
-    expect(report.issues).toContain('stale');
+    expect(report.issues).toContain('daemon-stale');
     expect(report.issues).toContain('daemon');
   });
 
-  it('★★ 版本对不上的另一种写法（v2.0.3 != CLI v2.0.2）也认成 stale', () => {
+  it('★★ 版本对不上的另一种写法（v2.0.3 != CLI v2.0.2）也认成 daemon-stale', () => {
     const report = readBridgeReport(
       [
         'opencli v2.0.2 doctor (node v24.15.0)',
@@ -112,7 +174,7 @@ describe('readBridgeReport：手上的 doctor 是 JSON 还是文本', () => {
       ].join('\n'),
     );
 
-    expect(report.issues).toContain('stale');
+    expect(report.issues).toContain('daemon-stale');
   });
 
   it('★ 读不懂的输出 → unknown，不假装通过', () => {
@@ -166,7 +228,7 @@ describe('readBridgeReport：把 JSON 里的可用事实带出来', () => {
   });
 
   it('★ daemon 旧进程时 facts.stale 为真（界面据此提示重启一次）', () => {
-    const report = readBridgeReport(jsonReport({ ...GOOD, daemonStale: true, issues: ['stale'] }));
+    const report = readBridgeReport(jsonReport({ ...GOOD, daemonStale: true, issues: ['daemon-stale'] }));
 
     expect(report.facts?.stale).toBe(true);
   });

@@ -30,13 +30,43 @@ export function hostVersionWhyText(gap: PreflightHostGap, t: Translate): string 
   return gap.tier === 'older' ? t('env.hostVersion.older.why', params) : t('env.hostVersion.newer.why', params);
 }
 
+const BRIDGE_LABEL_ORDER = [
+  'extension-incompatible',
+  'profile',
+  'profile-stale',
+  'daemon-stale',
+  'daemon',
+  'extension',
+  'unknown',
+] as const;
+
+function bridgeDetailText(step: PreflightStep, snapshot: PreflightSnapshot, t: Translate): string {
+  if (step.status === 'ok') return t('env.bridge.ok');
+  const issues = snapshot.bridgeIssues ?? [];
+  const issue = BRIDGE_LABEL_ORDER.find((one) => issues.includes(one));
+  if (issue === undefined) return t('env.bridge.drift');
+  if (issue === 'extension-incompatible') return t('env.bridge.incompatible.short');
+  if (issue === 'profile' || issue === 'profile-stale') return t('env.bridge.profile');
+  if (issue === 'daemon-stale') return t('env.bridge.daemonStale');
+  if (issue === 'daemon') return t('env.bridge.daemon');
+  if (issue === 'extension') return t('env.bridge.short');
+  return t('env.bridge.notReady');
+}
+
 export function stepDetailText(step: PreflightStep, snapshot: PreflightSnapshot, t: Translate): string {
+  if (
+    step.status === 'failed' &&
+    step.id === 'bridge' &&
+    (snapshot.bridgeIssues ?? []).includes('extension-incompatible')
+  ) {
+    return t('env.bridge.incompatible.short');
+  }
   if (step.status === 'failed') return failedStepText(snapshot.guidance, t);
   if (step.status === 'pending') return '';
   if (step.status === 'running') return '';
   if (step.id === 'toolchain') return step.status === 'ok' ? t('env.toolchain.ok') : t('env.toolchain.warn');
   if (step.id === 'cli') return step.status === 'ok' ? t('env.runtime.ok') : '';
-  if (step.id === 'bridge') return step.status === 'ok' ? t('env.bridge.ok') : t('env.bridge.short');
+  if (step.id === 'bridge') return bridgeDetailText(step, snapshot, t);
   if (step.id === 'diy') return step.status === 'ok' ? t('env.diy.ok') : t('env.diy.short');
   if (step.id === 'host') {
     if (step.status === 'ok') return t('env.runtime.ok');
@@ -55,7 +85,12 @@ export function gateHintOf(snapshot: PreflightSnapshot, t: Translate): string {
     return toolchain ? t('env.installingToolchain') : t('env.installing');
   }
   if (snapshot.phase === 'ready') {
-    if ((snapshot.bridgeIssues?.length ?? 0) > 0) return t('env.bridge.hold');
+    const bridgeIssues = snapshot.bridgeIssues ?? [];
+    if (bridgeIssues.length > 0) {
+      return bridgeIssues.length === 1 && bridgeIssues[0] === 'extension'
+        ? t('env.bridge.hold')
+        : t('env.bridge.hold.other');
+    }
     if (snapshot.hostGap !== undefined) return hostVersionWhyText(snapshot.hostGap, t);
     if (snapshot.diyGap !== undefined) return t('env.diy.hold');
   }
