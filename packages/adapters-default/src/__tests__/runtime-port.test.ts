@@ -2,7 +2,8 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runtimeSeedPaths } from '@dsh-workbench/adapter-probe';
+import { managedBinDirsOf, runtimeSeedPaths } from '@dsh-workbench/adapter-probe';
+import { workbenchRoot } from '@dsh-workbench/shared/host';
 import { libsBinDir } from '@dsh-workbench/adapter-runtime';
 import { createRuntimePort, prependRuntimePath, runtimePathDirs } from '../runtime-port.js';
 
@@ -13,6 +14,13 @@ describe('运行时上 PATH：顺序就是优先级', () => {
       libsBinDir(),
       join('/dsh/workbench', 'bin'),
     ]);
+  });
+
+  it('★ 拼进 PATH 的每个目录都算「我们的」——探针认的清单不会比 PATH 窄', () => {
+    const root = workbenchRoot();
+    const managed = managedBinDirsOf(root, 'darwin', () => false);
+
+    for (const dir of runtimePathDirs(runtimeSeedPaths(root))) expect(managed).toContain(dir);
   });
 
   it('★ 前插之后，子进程按名字找 opencli 命中的是运行时那份', () => {
