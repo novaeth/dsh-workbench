@@ -9,6 +9,8 @@ export interface NeedState {
   readonly kind: NeedKind;
   readonly name: string;
   readonly status: 'ok' | 'missing' | 'outdated' | 'unsatisfied' | 'unchecked';
+  /** 可选依赖：缺了只提示，不参与「模块能不能用」的判定。 */
+  readonly required?: boolean;
   readonly detail: string;
   readonly command?: string;
   readonly steps?: readonly PluginPlanStep[];
@@ -41,6 +43,7 @@ export function depOnlyOutdated(capability: UnitCapability): boolean {
   if (capability.status !== 'outdated') return false;
   return capability.needs.every(
     (need) =>
+      need.required === false ||
       need.status === 'ok' ||
       (need.status === 'outdated' && (need.missing ?? []).length === 0),
   );

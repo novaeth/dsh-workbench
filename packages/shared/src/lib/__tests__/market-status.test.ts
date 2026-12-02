@@ -117,6 +117,52 @@ describe('模块结论：一份事实只算一次', () => {
     expect(decision.fix).toEqual({ action: 'update-dep', command: 'opencli plugin update grafana' });
   });
 
+  it('★ 可选依赖缺了 + 必装依赖旧 → 仍是「依赖有新版本」，不是不可用', () => {
+    const command = 'pnpm add --dir ... opencli-workflow@1.1.31';
+    const decision = marketStatus(
+      facts({
+        capability: capability({
+          status: 'outdated',
+          needs: [
+            need({
+              id: 'lib:opencli-workflow',
+              kind: 'lib',
+              name: 'opencli-workflow',
+              status: 'outdated',
+              command,
+            }),
+            need({
+              id: 'env:DSH_WORKBENCH_CMDB_ENTERPRISE',
+              kind: 'env',
+              name: 'DSH_WORKBENCH_CMDB_ENTERPRISE',
+              status: 'missing',
+              required: false,
+            }),
+          ],
+        }),
+      }),
+    );
+
+    expect(decision).toMatchObject({ level: 'attention', status: 'deps-newer', notices: [] });
+    expect(decision.fix).toEqual({ action: 'update-dep', command });
+  });
+
+  it('没有可选标记时，缺的必装依赖仍算不可用', () => {
+    const decision = marketStatus(
+      facts({
+        capability: capability({
+          status: 'outdated',
+          needs: [
+            need({ id: 'lib:opencli-workflow', kind: 'lib', status: 'outdated', command: 'x' }),
+            need({ id: 'env:X', kind: 'env', status: 'missing' }),
+          ],
+        }),
+      }),
+    );
+
+    expect(decision).toMatchObject({ level: 'unusable', status: 'unavailable', notices: ['missing-command'] });
+  });
+
   it('新版被挡：三种原因各有副注，都不给按钮', () => {
     for (const [blocked, notice] of [
       [{ kind: 'needs-workbench' }, 'version-needs-workbench'],
