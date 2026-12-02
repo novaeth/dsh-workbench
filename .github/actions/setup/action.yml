@@ -9,8 +9,14 @@ runs:
       with:
         node-version-file: .nvmrc
         cache: pnpm
+    # windows-2022/2025 有一部分 runner 的 D: 盘是 ReFS：硬链进 node_modules 的包文件取真实路径会
+    # 指回 D:/.pnpm-store，tsc 报 TS6231。复制导入让每个文件只有一个名字，不走这条路。
     - name: Install (immutable)
       shell: bash
-      run: pnpm install --frozen-lockfile
       env:
         HUSKY: 0
+      run: |
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          export npm_config_package_import_method=copy
+        fi
+        pnpm install --frozen-lockfile
