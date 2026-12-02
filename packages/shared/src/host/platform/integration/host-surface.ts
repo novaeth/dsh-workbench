@@ -1,4 +1,5 @@
 import type { HostSurface, ProfileName, SelfUpdateCli } from '../../../contract/protocol/platform.js';
+import { windowsModuleSandboxEnabled } from '../../seam/policy.js';
 import { hostOsOf } from '../facts.js';
 
 export { hostOsOf } from '../facts.js';
@@ -7,6 +8,7 @@ export interface HostSurfaceInput {
   readonly proc?: { readonly versions: { readonly electron?: string | undefined; readonly node?: string | undefined } };
   readonly profile?: string | undefined;
   readonly platform?: NodeJS.Platform | undefined;
+  readonly windowsModuleSandbox?: boolean | undefined;
 }
 
 export function profileNameOf(raw: string | undefined): ProfileName {
@@ -23,6 +25,7 @@ export function hostSurface(input: HostSurfaceInput = {}): HostSurface {
   const hostOs = hostOsOf(input.platform);
   const pageDebug = deployment !== 'desktop';
   const selfUpdateCli: SelfUpdateCli = profile === 'desktop' ? 'desktop-cli' : 'path-dsh';
+  const moduleSandboxEnabled = input.windowsModuleSandbox ?? windowsModuleSandboxEnabled();
   return {
     deployment,
     hostOs,
@@ -36,6 +39,7 @@ export function hostSurface(input: HostSurfaceInput = {}): HostSurface {
       selfUpdateCli,
       safeMode: deployment === 'desktop',
       fileManager: hostOs === 'darwin' ? 'finder' : hostOs === 'win32' ? 'explorer' : 'none',
+      moduleCommandSandbox: !(hostOs === 'win32' && moduleSandboxEnabled),
     },
     restartHint: deployment === 'desktop' ? '退出并重开 Desktop' : '重启一次 dsh',
     toolchain: {

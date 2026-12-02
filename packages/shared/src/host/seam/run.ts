@@ -2,11 +2,13 @@ import { now } from '../runtime/time.js';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { DshShell } from '../../api/dsh.js';
+import type { HostOs } from '../../contract/protocol/platform.js';
 import { workbenchRoot } from '../data/data-root.js';
 import { shellKindOf } from '../shell/shell-text.js';
 import { callOperatorOf, invocationOf, quotedArgvLine, quotedLineOf } from '../shell/shell-render.js';
 import { runShell, type ShellResult } from '../shell/shell.js';
-import { deniedPathOf, sandboxDeniedOf } from './denial.js';
+import { denialMessageOf, deniedPathOf, sandboxDeniedOf } from './denial.js';
+import { runFactOf } from './facts.js';
 import { abortedResult, errorHookOf, killHookOf, killTreeOf } from './handles.js';
 import { seamProductEnv } from './env.js';
 import { definedEnvOf, hostEnvOf } from './host-env.js';
@@ -29,9 +31,22 @@ import {
   type SeamFact,
   type SeamMode,
   type SeamPolicy,
+  type SeamSource,
   type WriteIntent,
 } from './intent.js';
-import { denialScopeOf, narrowerMode, pathsPolicy, policyOf, productPolicy, seamModeOf, workspacePolicy } from './policy.js';
+import { platformOf } from '../platform/facts.js';
+import {
+  denialScopeOf,
+  moduleCommandPolicyOf,
+  narrowerMode,
+  pathsPolicy,
+  policyOf,
+  productPolicy,
+  seamModeOf,
+  type SeamPolicyDecision,
+  windowsModuleSandboxEnabled,
+  workspacePolicy,
+} from './policy.js';
 import { createNodeProcessHost } from './process.js';
 
 export interface SeamRequest {
@@ -47,6 +62,8 @@ export interface SeamRequest {
   readonly retry?: 'safe' | 'never' | undefined;
   readonly bestEffort?: true | undefined;
   readonly signal?: AbortSignal | undefined;
+  readonly source?: SeamSource | undefined;
+  readonly unit?: string | undefined;
 }
 
 export interface SeamOutcome extends ShellResult {
@@ -71,27 +88,11 @@ export interface SeamPorts {
   readonly processes?: ProcessHost | undefined;
   readonly factLimit?: number | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
+  readonly platform?: NodeJS.Platform | HostOs | undefined;
+  readonly windowsModuleSandbox?: boolean | undefined;
 }
 
-const DENIAL_MARKER = /\[sandbox: file access denied under [a-z-]+ mode\]/i;
 const DEFAULT_MAX_BYTES = 8 * 1024 * 1024;
-
-function scopeText(scope: DenialScope): string {
-  if (scope === 'product') return '工作台自己的目录';
-  if (scope === 'workspace') return '会话工作区';
-  if (scope === 'external') return '工作区之外的路径';
-  return '没认出来的路径';
-}
-
-function denialMessageOf(scope: DenialScope, path: string | undefined, output: string): string {
-  const where = path === undefined ? '' : `：${path}`;
-  const marker = DENIAL_MARKER.test(output) ? '' : '（输出里没有沙箱标记，按拒绝处理）';
-  const next =
-    scope === 'external'
-      ? '写入工作区外的路径需要用户批准。下一步：把目标改到工作区，或让工具补充审批后重试。'
-      : '这是工作台自己的声明问题，不是用户的配置问题：把命令、域与路径一起记下来交给维护者';
-  return `被沙箱挡住了（${scopeText(scope)}${where}）${marker}。${next}`;
-}
 
 function settle(result: ShellResult, denial?: SeamDenial): SeamOutcome {
   return {
@@ -146,11 +147,17 @@ export function createSeam(ports: SeamPorts): Seam {
   const allowHost = ports.allowHost === true;
   const processes = ports.processes ?? createNodeProcessHost();
   const limit = ports.factLimit ?? 80;
+  const platform = ports.platform ?? platformOf();
+  const windowsModuleSandbox = ports.windowsModuleSandbox ?? windowsModuleSandboxEnabled();
   const facts: SeamFact[] = [];
 
   function record(fact: SeamFact): void {
     facts.push(fact);
     if (facts.length > limit) facts.splice(0, facts.length - limit);
+  }
+
+  function modulePolicyOf(policy: SeamPolicy, request: SeamRequest): SeamPolicyDecision {
+    return moduleCommandPolicyOf(policy, { platform, source: request.source, enabled: windowsModuleSandbox });
   }
 
   function grantFor(session: unknown): SeamPolicy | undefined {
@@ -418,33 +425,27 @@ export function createSeam(ports: SeamPorts): Seam {
       }
       const granted = grantFor(request.session);
       const intent: WriteIntent = request.intent;
-      const policy = policyOf(intent, ceiling, runtimeRoot, granted);
+      const resolved = modulePolicyOf(policyOf(intent, ceiling, runtimeRoot, granted), request);
+      const policy = resolved.policy;
+      let reason = resolved.reason;
       const line = sandboxedLineOf(target, request.shellKind);
       let result = await attempt(request, policy, line);
       if (!sandboxDeniedOf(result.sandbox)) {
-        record({
-          at: now(),
-          verb: 'run',
-          command: line,
-          intent: intent.kind,
-          mode: policy.mode,
-          workspaceRoot: policy.workspaceRoot,
-          exitCode: result.exitCode,
-          timedOut: result.timedOut,
-          stalled: result.stalled,
-        });
+        record(runFactOf({ request, intent, policy, reason, line, result }));
         return settle(result);
       }
 
       const path = deniedPathOf(result.stderr, result.stdout);
       const scope = denialScopeOf(path, policy, runtimeRoot, granted);
       const healedPolicy = request.retry === 'safe' ? healPolicyOf(intent, scope, granted) : undefined;
+      const healedResolved = healedPolicy === undefined ? undefined : modulePolicyOf(healedPolicy, request);
       let healed = false;
-      if (healedPolicy !== undefined) {
-        const retried = await attempt(request, healedPolicy, line).catch(() => undefined);
+      if (healedResolved !== undefined) {
+        const retried = await attempt(request, healedResolved.policy, line).catch(() => undefined);
         if (retried !== undefined && !sandboxDeniedOf(retried.sandbox)) {
           result = retried;
           healed = true;
+          reason = healedResolved.reason;
         }
       }
       const denial: SeamDenial = {
@@ -452,18 +453,7 @@ export function createSeam(ports: SeamPorts): Seam {
         scope,
         ...(healed ? { healed: true } : {}),
       };
-      record({
-        at: now(),
-        verb: 'run',
-        command: line,
-        intent: intent.kind,
-        mode: policy.mode,
-        workspaceRoot: policy.workspaceRoot,
-        exitCode: result.exitCode,
-        timedOut: result.timedOut,
-        stalled: result.stalled,
-        denial,
-      });
+      record(runFactOf({ request, intent, policy, reason, line, result, denial }));
       if (healed) return settle(result, denial);
       if (request.bestEffort === true) {
         ports.logger?.warn?.(`[dsh-workbench] ${denialMessageOf(scope, path, `${result.stderr}\n${result.stdout}`)}`);

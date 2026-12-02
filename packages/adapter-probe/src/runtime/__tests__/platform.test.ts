@@ -76,3 +76,21 @@ describe('宿主平台面', () => {
     expect(surface.capabilities.browserWake).toBe(true);
   });
 });
+
+describe('模块命令的平台例外（能力面）', () => {
+  it('★ Windows 默认不开文件沙箱：能力面写成 false', () => {
+    const surface = hostSurface({ platform: 'win32' });
+    expect(surface.capabilities.moduleCommandSandbox).toBe(false);
+  });
+
+  it('macOS / Linux 不受影响：模块命令仍受文件沙箱约束', () => {
+    for (const platform of ['darwin', 'linux'] as const) {
+      expect(hostSurface({ platform }).capabilities.moduleCommandSandbox).toBe(true);
+    }
+  });
+
+  it('★ 机器级开关关掉：Windows 也回到受约束', () => {
+    const surface = hostSurface({ platform: 'win32', windowsModuleSandbox: false });
+    expect(surface.capabilities.moduleCommandSandbox).toBe(true);
+  });
+});
