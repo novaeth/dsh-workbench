@@ -28,12 +28,12 @@ describe('模块行的 id 与来源', () => {
   it('★ 在 bundles 里但没声明 dsh.bundle 的模块照写行（否则永远加载不起来）', () => {
     const modules = [
       { unit: 'hello', pkg: '@dsh-workbench/module-hello' },
-      { unit: 'zentao-stories', pkg: '@pagoda-dsh-workbench/module-zentao-stories' },
+      { unit: 'zentao-stories', pkg: '@acme/module-zentao-stories' },
     ];
 
     expect(moduleRowsFrom(modules)).toEqual([
       { id: 'wb-hello', name: '@dsh-workbench/module-hello' },
-      { id: 'wb-zentao-stories', name: '@pagoda-dsh-workbench/module-zentao-stories' },
+      { id: 'wb-zentao-stories', name: '@acme/module-zentao-stories' },
     ]);
   });
 
@@ -110,7 +110,7 @@ describe('写模块行', () => {
   });
 
   it('★ 加一个模块：同一块里两行', () => {
-    const argocd = { id: moduleRowId('argocd'), name: '@pagoda-dsh-workbench/module-argocd' };
+    const argocd = { id: moduleRowId('argocd'), name: '@acme/module-argocd' };
     const next = withModuleRows(withModuleRows(OTHER, [HELLO]), [HELLO, argocd]);
     expect(moduleRowsIn(next)).toEqual([HELLO, argocd]);
     expect(next.match(/- insert:/g)).toHaveLength(1);
@@ -123,7 +123,7 @@ describe('写模块行', () => {
   });
 
   it('移除其中一个，另一个留着', () => {
-    const argocd = { id: moduleRowId('argocd'), name: '@pagoda-dsh-workbench/module-argocd' };
+    const argocd = { id: moduleRowId('argocd'), name: '@acme/module-argocd' };
     const withBoth = withModuleRows(OTHER, [HELLO, argocd]);
     const onlyArgocd = withModuleRows(withBoth, [argocd]);
     expect(moduleRowsIn(onlyArgocd)).toEqual([argocd]);

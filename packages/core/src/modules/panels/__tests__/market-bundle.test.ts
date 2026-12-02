@@ -444,7 +444,7 @@ describe('市场装模块包：装成了就收回放手', () => {
   it('★ install-bundle 装成 → 通知面板收回放手（只声明 bin 依赖的模块走不到供给那条路）', async () => {
     const onInstalled = vi.fn();
 
-    await binOnlyMarket(onInstalled).installBundle('@pagoda-dsh-workbench/module-gitops');
+    await binOnlyMarket(onInstalled).installBundle('@acme/module-gitops');
 
     expect(onInstalled).toHaveBeenCalledWith('gitops');
   });
@@ -452,7 +452,7 @@ describe('市场装模块包：装成了就收回放手', () => {
   it('★ install-version 装成 → 同样收回放手', async () => {
     const onInstalled = vi.fn();
 
-    await binOnlyMarket(onInstalled).replaceBundle('@pagoda-dsh-workbench/module-gitops');
+    await binOnlyMarket(onInstalled).replaceBundle('@acme/module-gitops');
 
     expect(onInstalled).toHaveBeenCalledWith('gitops');
   });

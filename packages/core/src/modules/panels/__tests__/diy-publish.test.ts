@@ -585,7 +585,7 @@ describe('workbench_diy_publish · 审批', () => {
         return { ok: false, reason: `当前工作区里没有模块「${unit}」，发布不会进行。` };
       }
       return ok({
-        name: '@pagoda-dsh-workbench/module-argocd',
+        name: '@acme/module-argocd',
         version: '1.1.8',
         market: {
           url: 'https://git.example.com/wb/market.git',
@@ -606,7 +606,7 @@ describe('workbench_diy_publish · 审批', () => {
     expect(seen).toEqual(['/w/repo']);
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
-    expect(verdict.reason).toContain('@pagoda-dsh-workbench/module-argocd@1.1.8');
+    expect(verdict.reason).toContain('@acme/module-argocd@1.1.8');
     expect(verdict.reason).toContain('https://git.example.com/wb/market.git');
     expect(verdict.question.zh).toContain('市场仓库');
     expect(verdict.question.zh).not.toContain('只写本机');

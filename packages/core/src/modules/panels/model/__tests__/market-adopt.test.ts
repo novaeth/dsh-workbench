@@ -6,19 +6,19 @@ import type { BundleInstallOutcome } from '../market-types';
 
 const MODULE: InstalledModule = {
   kind: 'module',
-  pkg: '@pagoda-dsh-workbench/module-gitops',
+  pkg: '@acme/module-gitops',
   unit: 'gitops',
   version: '1.1.8',
 };
 
-const NOT_MODULE: InstalledModule = { kind: 'not-module', pkg: '@pagoda-dsh-workbench/module-gitops' };
-const UNKNOWN: InstalledModule = { kind: 'unknown', pkg: '@pagoda-dsh-workbench/module-gitops' };
+const NOT_MODULE: InstalledModule = { kind: 'not-module', pkg: '@acme/module-gitops' };
+const UNKNOWN: InstalledModule = { kind: 'unknown', pkg: '@acme/module-gitops' };
 
 const change = (over: Partial<BundleChange> = {}): BundleChange => ({
   application: 'applied',
   stage: 'install',
   changed: true,
-  target: '@pagoda-dsh-workbench/module-gitops',
+  target: '@acme/module-gitops',
   ...over,
 });
 

@@ -33,20 +33,20 @@ afterEach(() => {
 
 describe('把「不是 bundle 的模块」同步成 profile patch 里的行', () => {
   it('★ 在 bundles 里、但没声明 dsh.bundle 的模块也写行（bundles 载不动它）', () => {
-    const root = profile(['@dsh-workbench/core', '@pagoda-dsh-workbench/module-argocd'], {
+    const root = profile(['@dsh-workbench/core', '@acme/module-argocd'], {
       '@dsh-workbench/core': 'link:/core',
       '@dsh-workbench/module-hello': 'link:/hello',
-      '@pagoda-dsh-workbench/module-argocd': 'link:/argocd',
+      '@acme/module-argocd': 'link:/argocd',
     });
     const out = syncModuleRows({
       profileDir: root,
-      modules: modules(['hello', '@dsh-workbench/module-hello'], ['argocd', '@pagoda-dsh-workbench/module-argocd']),
+      modules: modules(['hello', '@dsh-workbench/module-hello'], ['argocd', '@acme/module-argocd']),
     });
     expect(out.changed).toBe(true);
     expect(out.added).toEqual(['wb-hello', 'wb-argocd']);
     expect(moduleRowsIn(fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8'))).toEqual([
       { id: 'wb-hello', name: '@dsh-workbench/module-hello' },
-      { id: 'wb-argocd', name: '@pagoda-dsh-workbench/module-argocd' },
+      { id: 'wb-argocd', name: '@acme/module-argocd' },
     ]);
   });
 

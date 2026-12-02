@@ -264,7 +264,7 @@ describe('probeUnits：bin / env 两类', () => {
     const { capability } = await probeOne(
       [
         binNeedOf('gitops', {
-          install: { kind: 'command', line: 'brew install pagoda/tap/gitops', platforms: [process.platform] },
+          install: { kind: 'command', line: 'brew install acme/tap/gitops', platforms: [process.platform] },
         }),
       ],
       [{ exitCode: 1, stdout: '' }],
@@ -273,7 +273,7 @@ describe('probeUnits：bin / env 两类', () => {
     expect(stateOf(capability, 'bin', 'gitops')).toMatchObject({
       status: 'missing',
       provision: 'ready',
-      command: 'brew install pagoda/tap/gitops',
+      command: 'brew install acme/tap/gitops',
     });
   });
 

@@ -396,24 +396,24 @@ describe('插件命令的审批详情座：从清单与参数把"跑哪条命令
   it('★★ 插件 / 命令 / 附注 / 命令声明过的参数各一行；没声明的格子不上屏', () => {
     const rows = pluginApprovalRows(
       {
-        plugin: 'pagoda-permission',
+        plugin: 'demo-permission',
         command: 'personnel-authorize',
         args: ['ASCode', 'authorizations'],
       },
       {
         ASCode: 'auth_6dc3eb9b7012119',
-        authorizations: [{ code: '20191104004', roleCode: 'dify_developer' }],
-        approval_note: '给陈孝群(20191104004)加开发者角色',
+        authorizations: [{ code: '10000001', roleCode: 'dify_developer' }],
+        approval_note: '给 demo-user(10000001) 加开发者角色',
       },
       t,
     );
 
     expect(rows.map((row) => [row.label, row.value])).toEqual([
-      ['插件', 'pagoda-permission'],
+      ['插件', 'demo-permission'],
       ['命令', 'personnel-authorize'],
-      ['agent 说明', '给陈孝群(20191104004)加开发者角色'],
+      ['agent 说明', '给 demo-user(10000001) 加开发者角色'],
       ['ASCode', 'auth_6dc3eb9b7012119'],
-      ['authorizations', ['{"code":"20191104004","roleCode":"dify_developer"}']],
+      ['authorizations', ['{"code":"10000001","roleCode":"dify_developer"}']],
     ]);
   });
 
