@@ -1,7 +1,7 @@
 import { createElement as h, Fragment } from 'react';
 import dayjs from 'dayjs';
 import type { LongTaskTreeStatus, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
-import { LongTaskRow, interventionHasBody, longTaskIsLive } from '@dsh-workbench/shared';
+import { LongTaskRow, interventionHasBody, longTaskIsLive, longTaskSegmentsOf } from '@dsh-workbench/shared';
 import { compactDuration, elapsedOf, fullDurationText } from './long-task-format';
 import { interventionOf, type LongTaskInterventionHandlers } from './long-task-intervention';
 
@@ -123,6 +123,7 @@ export function SchemaLongTaskView(props: SchemaLongTaskViewProps) {
         ...(stop === undefined ? {} : { stop }),
         ...(pending === undefined ? {} : { pending }),
         progress: row.progress,
+        segments: longTaskSegmentsOf(row.snapshot),
         progressLabel: t('longTask.progress.label'),
         ...(dense === true ? { dense: true } : {}),
       });
