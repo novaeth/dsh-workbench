@@ -132,6 +132,15 @@ function exemptionKeyOf(pkg, file) {
   return `${shortNameOf(pkg.manifest.name)}:${relative(pkg.dir, file)}`;
 }
 
+function pushHits({ set, key, hits, sink, seen, build }) {
+  const exempt = set.has(key);
+  for (const hit of hits) {
+    seen?.add(key);
+    if (exempt) continue;
+    sink.push(build(hit));
+  }
+}
+
 const FORM_ROW_EXEMPT = new Map([]);
 
 const FORM_ACTIONS_EXEMPT = new Map([]);
@@ -419,46 +428,47 @@ export async function run(options = {}) {
 
       if (isTestSource(file)) continue;
       if (!/\.tsx?$/.test(file)) continue;
-      const exemptControls = CONTROL_EXEMPT.has(exemptionKeyOf(pkg, file));
-      const anchorKey = exemptionKeyOf(pkg, file);
-      const exemptAnchors = ANCHOR_EXEMPT.has(anchorKey);
-      for (const hit of bareAnchorsIn(text)) {
-        anchorHits.add(anchorKey);
-        if (exemptAnchors) continue;
-        anchors.push(
-          `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line} 手写了裸 <a> —— ` +
-            `正文中的文字链接一律使用 kit 的 Link（新窗口、noopener、自带外链小箭头；样式只有这一份）：` +
-            `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`,
-        );
-      }
-      if (!exemptControls) {
-        for (const hit of bareControlsIn(text)) {
-          controls.push(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line} 手写了裸 <${hit.tag}>（${hit.what}）—— ` +
-              `使用 ${hit.use}（手写版本使用浏览器默认样式：悬停、禁用、焦点环、色板都需要自行实现，且不跟随主题）：` +
-              `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`,
-          );
-        }
-      }
+      const key = exemptionKeyOf(pkg, file);
+      const at = (hit) => `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line}`;
+      const tail = (hit) => `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`;
+      pushHits({
+        set: ANCHOR_EXEMPT,
+        seen: anchorHits,
+        sink: anchors,
+        key,
+        hits: bareAnchorsIn(text),
+        build: (hit) =>
+          `${at(hit)} 手写了裸 <a> —— ` +
+          `正文中的文字链接一律使用 kit 的 Link（新窗口、noopener、自带外链小箭头；样式只有这一份）：` +
+          tail(hit),
+      });
+      pushHits({
+        set: CONTROL_EXEMPT,
+        sink: controls,
+        key,
+        hits: bareControlsIn(text),
+        build: (hit) =>
+          `${at(hit)} 手写了裸 <${hit.tag}>（${hit.what}）—— ` +
+          `使用 ${hit.use}（手写版本使用浏览器默认样式：悬停、禁用、焦点环、色板都需要自行实现，且不跟随主题）：` +
+          tail(hit),
+      });
       if (/\.tsx$/.test(file)) {
-        const key = exemptionKeyOf(pkg, file);
-        const exemptRows = FORM_ROW_EXEMPT.has(key);
-        for (const hit of handwrittenRowsIn(text)) {
-          formRowHits.add(key);
-          if (exemptRows) continue;
-          rows.push(
-            `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line} 手写的「标签 + 控件」行（标签在 ${hit.labelLine} 行，控件是 ${hit.control}）—— ` +
-              `使用 FormRow：标签归它（面 → 行 → 控件，中间那层归 FormRow(s)）：` +
-              `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`,
-          );
-        }
+        pushHits({
+          set: FORM_ROW_EXEMPT,
+          seen: formRowHits,
+          sink: rows,
+          key,
+          hits: handwrittenRowsIn(text),
+          build: (hit) =>
+            `${at(hit)} 手写的「标签 + 控件」行（标签在 ${hit.labelLine} 行，控件是 ${hit.control}）—— ` +
+            `使用 FormRow：标签归它（面 → 行 → 控件，中间那层归 FormRow(s)）：` +
+            tail(hit),
+        });
       }
-      const actionKey = exemptionKeyOf(pkg, file);
-      const exemptActions = FORM_ACTIONS_EXEMPT.has(actionKey);
       lines.forEach((line, index) => {
         if (!ACTION_AREA_CLASS.test(line)) return;
-        actionAreaHits.add(actionKey);
-        if (exemptActions) return;
+        actionAreaHits.add(key);
+        if (FORM_ACTIONS_EXEMPT.has(key)) return;
         actionAreas.push(
           `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 手写了操作区（借了工作台的槽类 wb-formActions）—— ` +
             `使用 kit 的 FormActions（主操作在右、一个区一个 primary、danger 紧挨其左侧且有二次确认、` +
@@ -466,23 +476,23 @@ export async function run(options = {}) {
             `${line.trim().slice(0, 80)}`,
         );
       });
-      const formKey = exemptionKeyOf(pkg, file);
-      const exemptForms = FORM_EXEMPT.has(formKey);
-      for (const hit of bareFormsIn(text)) {
-        formHits.add(formKey);
-        if (exemptForms) continue;
-        forms.push(
-          `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${hit.line} 手写了裸 <form> —— ` +
-            '改用 kit 的 Form（fields 传入，其余全部归它：行的排布 / 校验时机 / 错误位置 / 提交如何被阻止 / ' +
-            '第一处错误如何定位 / 操作区如何排列）：' +
-            `${(lines[hit.line - 1] ?? '').trim().slice(0, 80)}`,
-        );
-      }
+      pushHits({
+        set: FORM_EXEMPT,
+        seen: formHits,
+        sink: forms,
+        key,
+        hits: bareFormsIn(text),
+        build: (hit) =>
+          `${at(hit)} 手写了裸 <form> —— ` +
+          '改用 kit 的 Form（fields 传入，其余全部归它：行的排布 / 校验时机 / 错误位置 / 提交如何被阻止 / ' +
+          '第一处错误如何定位 / 操作区如何排列）：' +
+          tail(hit),
+      });
       lines.forEach((line, index) => {
         const slot = line.match(FORM_SLOT_CLASS);
         if (slot === null) return;
-        formHits.add(formKey);
-        if (exemptForms) return;
+        formHits.add(key);
+        if (FORM_EXEMPT.has(key)) return;
         forms.push(
           `${pkg.manifest.name}: ${relative(pkg.dir, file)}:${index + 1} 手写了表单的行（借了工作台的槽类 ${slot[0]}）—— ` +
             '改用 kit 的 Form（面 → 行 → 控件：标签 + 控件这一行归 FormRow(s)，整张表单归 Form）：' +
