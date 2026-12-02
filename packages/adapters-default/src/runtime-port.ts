@@ -105,6 +105,12 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
               en: 'The opencli daemon is not running. It usually starts by itself — run the command below in your terminal first.',
             },
           },
+          daemonStale: {
+            text: {
+              zh: '后台服务的版本和命令行工具对不上：先停掉旧的后台服务，再起一个新的。',
+              en: 'The background service is on a different version than the command-line tool: stop the old service, then start a new one.',
+            },
+          },
           extension: {
             text: {
               zh: '浏览器扩展没连上：确认浏览器开着、扩展已启用；没装就从商店装一次（装完回来点「重试」）。',
