@@ -14,6 +14,7 @@ packages/shared/src/host/runtime/workspace-store.ts|WorkspaceStore=for
 packages/shared/src/host/unit/long-task-host.ts|LongTaskHost=define,treeSnapshots,runs
 packages/shared/src/host/ai/port.ts|AiPort=ask,askJson,askRich,agent
 packages/shared/src/contract/data.ts|DataReader=read,request,requestMany,plan,submitPlan,submit|DataCallOptions=all
+packages/shared/src/contract/unit-capability.ts|NeedState=required
 packages/shared/src/host/ai/types.ts|AiRequest=prompt,images,schema,signal,onStep,onDelta,model,temperature,retry,timeoutMs,strict
 packages/shared/src/components/card/board-module.ts|BoardModuleProps=all|CardViewCustomProps=all|ApprovalPlanData=all|ApprovalPlanExtra=all
 packages/shared/src/components/card/Activity.tsx|ActivityBlockProps=all|ActivityLineProps=all|ActivityActionProps=all
