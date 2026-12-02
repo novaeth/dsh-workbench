@@ -89,6 +89,12 @@ describe('夹具场景', () => {
       runtimeVersion: '1.5.6',
     });
     expect(mismatch?.world.machine.workbench.latest).toBe('1.6.0');
+
+    const outdated = marketMatrixScenes.find(
+      (scene) => scene.id === 'market-derived-lib-outdated',
+    ) as { capabilities: readonly { needs: readonly { id: string; command?: string }[] }[] } | undefined;
+    const lib = outdated?.capabilities[0]?.needs.find((need) => need.id === 'lib:opencli-workflow');
+    expect(lib?.command, '旧的 lib 没带安装命令，详情会写「无法更新」').toBeTruthy();
   });
 
   it('★ 主矩阵每一行一个场景；清单读不出另有市场侧那一份', () => {
