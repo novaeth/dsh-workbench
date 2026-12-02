@@ -3,7 +3,7 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { installedPluginRows } from '../market-plugin-rows';
 import { marketHintOf, type MarketHintInput } from '../market-hint';
-import { MARKET_DOT, installedRows, marketUpdatesOf, type MarketState } from '../market-rows';
+import { MARKET_DOT, installedRows, marketRows, marketUpdatesOf, type MarketState } from '../market-rows';
 import { workbenchRow } from '../market-workbench-row';
 
 const CORE = '@dsh-workbench/core';
@@ -90,6 +90,52 @@ describe('左栏入口那枚标签：与市场页读同一份模块版本', () =
       },
     };
     expect(marketHintOf({ manifests: [MANIFEST], capabilities: shared, modules: null })).toEqual(NEW);
+  });
+
+  it('★ npm 摊出来的可选依赖旧了 → 徽标「有新版本」，模块行仍是已安装', () => {
+    const manifest: UnitManifest = {
+      id: 'hello',
+      titleKey: 'hello.mine', card: { order: 10 },
+      tools: [],
+      host: { inject: [] },
+      needs: [
+        {
+          kind: 'bin',
+          name: 'gitops',
+          purpose: '跑平台命令',
+          install: { kind: 'npm', package: 'opencli-workflow' },
+        },
+        {
+          kind: 'lib',
+          name: 'opencli-workflow',
+          purpose: '跑平台命令',
+          required: false,
+          sources: [{ kind: 'npm', package: 'opencli-workflow' }],
+        },
+      ],
+    };
+    const capabilities: CapabilityMap = {
+      hello: {
+        unit: 'hello',
+        status: 'ok',
+        detail: 'opencli-workflow 旧了',
+        needs: [
+          { id: 'bin:gitops', kind: 'bin', name: 'gitops', status: 'ok', detail: 'gitops 命令在' },
+          {
+            id: 'lib:opencli-workflow',
+            kind: 'lib',
+            name: 'opencli-workflow',
+            status: 'outdated',
+            detail: '1.1.30 → 1.1.31',
+            installed: '1.1.30',
+            latest: '1.1.31',
+          },
+        ],
+      },
+    };
+
+    expect(marketHintOf({ manifests: [manifest], capabilities, modules: [] })).toEqual(NEW);
+    expect(marketRows([manifest], capabilities)[0]?.state).toBe('installed');
   });
 
   it('marketUpdatesOf：没有读数就是空表；没问到 latest 就不写这个键', () => {
