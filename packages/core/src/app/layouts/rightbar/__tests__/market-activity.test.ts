@@ -361,4 +361,32 @@ describe('market activity slice', () => {
     );
     expect(display.terminal.get('unit:a')).toBe('failed');
   });
+
+  it('keeps a succeeded target in checking until capability lands', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'a',
+      state: 'unknown',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = buildMarketDisplay(run({ activity: [write('succeeded', 0)] }), client(0), [row]);
+    expect(display.marketRows[0]?.state).toBe('checking');
+    expect(display.marketRows[0]?.stateKey).toBe('panels.market.checking');
+  });
+
+  it('does not turn a row in progress into the unknown badge', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'a',
+      state: 'unknown',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0), [row]);
+    expect(display.progress.size).toBe(1);
+    expect(display.badge).toBeNull();
+  });
 });

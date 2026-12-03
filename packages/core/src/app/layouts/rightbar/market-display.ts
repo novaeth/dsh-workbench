@@ -103,7 +103,10 @@ function badgeOfRows(
     ) ??
     warning((row) => row.state === 'unusable' && row.updateFix === true, 'panels.market.needUpdate') ??
     warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
-    warning((row) => row.state === 'unchecked' || row.state === 'unknown', 'panels.market.unchecked') ??
+    warning(
+      (row) => progress.size === 0 && (row.state === 'unchecked' || row.state === 'unknown'),
+      'panels.market.unchecked',
+    ) ??
     warning(
       (row) =>
         row.state === 'outdated' ||
@@ -192,6 +195,15 @@ function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, 
     if (state === 'unconfirmed') {
       const { stateKey: _stateKey, note: _note, ...rest } = row;
       return { ...rest, state: 'unknown' as const };
+    }
+    if (state === 'succeeded' && row.state === 'unknown') {
+      return {
+        ...row,
+        state: 'checking' as const,
+        stateKey: 'panels.market.checking',
+        hint: undefined,
+        note: undefined,
+      };
     }
     return row;
   });
