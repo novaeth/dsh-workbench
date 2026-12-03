@@ -23,6 +23,8 @@ export interface MarketBodyProps {
   readonly pending: Pending | null;
   readonly failed: MarketFailure | null;
   readonly notice: string | null;
+  readonly noticeAction?: 'retry' | 'repair' | 'dismiss' | undefined;
+  readonly onNoticeAction?: (() => void) | undefined;
   readonly readFailure?: string | null | undefined;
   readonly act: MarketAct;
   readonly onConfirming: (id: string | null) => void;
@@ -48,7 +50,6 @@ export interface MarketSceneExtras {
   readonly rowById: ReadonlyMap<string, MarketRow>;
   readonly settled: boolean;
   readonly nothing: boolean;
-  readonly settlingSize: number;
   readonly onBack: () => void;
   readonly onBuildModule?: (() => void) | undefined;
 }

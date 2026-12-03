@@ -13,7 +13,6 @@ import {
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import {
   MARKET_STATE_KEY,
-  checkingRows,
   installedRows,
   marketActions,
   marketDotOf,
@@ -458,10 +457,9 @@ describe('marketActions', () => {
 describe('marketSections：装的那一刻行别跳栏', () => {
   it('★ 正在检测 / 暂未生效，但本机有这一版 → 仍在「已安装」，不跳到未就绪', () => {
     const checking = marketRows([unit('issues')], {}, { issues: { installed: '1.1.9', pkg: '@a/issues' } });
-    const checkingRowsShown = checkingRows(checking, { units: new Set() });
     const installedOnly = installedRows([{ unit: 'local-a', pkg: '@a/local', installed: '1.1.9' }], [], new Set());
 
-    expect(marketSections(checkingRowsShown)[0]?.id).toBe('installed');
+    expect(marketSections(checking)[0]?.id).toBe('installed');
     expect(marketSections(installedOnly)[0]?.id).toBe('installed');
   });
 });
@@ -497,55 +495,5 @@ describe('marketSections', () => {
     expect(marketSections(marketRows([unit('issues')], capsOf('issues', 'unchecked')))[0]?.id).toBe(
       'not-installed',
     );
-  });
-});
-
-
-
-describe('checkingRows：装的过程中 / 刚装完那一下的读数缺口', () => {
-  const scoped = (units: readonly string[]) => ({ units: new Set(units) });
-
-  it('★ 能力表还没跟上：正在装 / 刚装完的那一单元说「检测中」，不挂「重启再试」', () => {
-    const rows = marketRows([unit('issues')], {});
-    expect(rows[0]?.state).toBe('unknown');
-    expect(rows[0]?.hint).toEqual({ key: 'panels.market.uncheckedHint' });
-
-    expect(checkingRows(rows, scoped(['issues']))[0]).toMatchObject({
-      state: 'checking',
-      hint: undefined,
-    });
-    expect(checkingRows(rows, scoped(['other']))[0]?.state).toBe('unknown');
-  });
-
-  it('★ 探针自己说检测不了（unchecked）同一处理', () => {
-    const rows = marketRows([unit('issues')], capsOf('issues', 'unchecked'));
-    expect(rows[0]?.state).toBe('unchecked');
-    expect(checkingRows(rows, scoped(['issues']))[0]?.state).toBe('checking');
-  });
-
-  it('★ 还没结论的依赖说明也一起摘掉（别在「检测中」底下说缺什么）', () => {
-    const rows = marketRows(
-      [unit('issues')],
-      capsOf('issues', 'unchecked', [needStateOf(DEMO, 'unchecked', { provision: 'not-declared' })]),
-    );
-    expect(rows[0]?.note?.key).toBe('panels.market.noSourceNeed');
-    expect(checkingRows(rows, scoped(['issues']))[0]?.note).toBeUndefined();
-  });
-
-  it('★ 不在装、也不是它 → 原样（判据没被放宽）', () => {
-    const rows = marketRows([unit('issues')], {});
-    expect(checkingRows(rows, scoped([]))[0]).toBe(rows[0]);
-    expect(checkingRows(rows, scoped(['other']))[0]).toBe(rows[0]);
-  });
-
-  it('★ 已经有结论的行不动（已装 / 缺依赖）', () => {
-    const rows = marketRows(
-      [unit('issues'), unit('builds')],
-      { ...installed('issues'), ...missing({}, 'builds') },
-    );
-    const next = checkingRows(rows, scoped(['issues', 'builds']));
-
-    expect(next[0]?.state).toBe('installed');
-    expect(next[1]?.state).toBe('missing');
   });
 });

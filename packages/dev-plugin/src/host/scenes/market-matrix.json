@@ -473,7 +473,8 @@
             "status": "outdated",
             "detail": "fixture 1.0.0 → 1.1.0",
             "installed": "1.0.0",
-            "latest": "1.1.0"
+            "latest": "1.1.0",
+            "command": "opencli plugin update fixture"
           }
         ]
       }

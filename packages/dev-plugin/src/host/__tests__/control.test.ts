@@ -185,4 +185,17 @@ describe('场景控制面', () => {
     expect(text).toContain('"type":"bump"');
     expect(text).toContain('unit-manifests');
   });
+
+  it('★ 市场快照路由回场景里的 snapshot', async () => {
+    const host = createFixtureHost();
+    host.setScene('market-restart-required');
+    const response = fakeResponse();
+    await host.handle('panels/market/snapshot', {} as DshRequest, response.res);
+    expect(response.status()).toBe(200);
+    expect(response.body()).toMatchObject({
+      ok: true,
+      revision: 1,
+      restartRequired: [{ target: 'unit:fixture-argocd', state: 'pending' }],
+    });
+  });
 });

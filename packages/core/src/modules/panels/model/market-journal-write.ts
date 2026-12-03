@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { MarketService } from './market';
 import { MarketJournal, restartKindOf, type JournalIntent } from '@/shared/api/host/market-journal';
+import { landsImmediately } from './market-landing';
 
 const WRITERS = new Set([
   'install',
@@ -27,12 +28,33 @@ function intentOf(name: string, args: readonly unknown[]): JournalIntent {
     return { target: `spec:${value}`, kind: 'installing', landing: name === 'replaceBundle' ? 'version' : 'roster' };
   }
   if (name === 'removeBundle') return { target: `spec:${value}`, kind: 'removing', landing: 'removal' };
-  if (name === 'updateDependency') return { target: `shared:lib:${value}`, kind: 'updating-deps', landing: 'dependency' };
+  if (name === 'updateDependency') return { target: `shared:lib:${value}`, kind: 'updating-deps', landing: 'shared' };
   if (name === 'updatePlugin') return { target: `plugin:${value}`, kind: 'updating', landing: 'plugin' };
-  if (name === 'uninstallPlugin') return { target: `plugin:${value}`, kind: 'removing', landing: 'plugin' };
+  if (name === 'uninstallPlugin') return { target: `plugin:${value}`, kind: 'removing', landing: 'removal' };
   if (name === 'updateWorkbench') return { target: 'workbench:self', kind: 'updating', landing: 'workbench' };
   if (name === 'migrateWorkbench') return { target: 'workbench:self', kind: 'migrating', landing: 'migration' };
   return { target: `spec:${value}`, kind: 'dismissing', landing: 'none' };
+}
+
+function textOf(value: unknown): string | undefined {
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+function versionsOf(result: unknown): { readonly version?: string; readonly beforeVersion?: string } {
+  if (typeof result !== 'object' || result === null) return {};
+  const box = result as Readonly<Record<string, unknown>>;
+  const module = typeof box['module'] === 'object' && box['module'] !== null ? box['module'] as Readonly<Record<string, unknown>> : undefined;
+  const entry = typeof box['entry'] === 'object' && box['entry'] !== null ? box['entry'] as Readonly<Record<string, unknown>> : undefined;
+  const version = textOf(box['version']) ?? textOf(module?.['version']) ?? textOf(entry?.['version']);
+  const beforeVersion =
+    textOf(box['beforeVersion']) ??
+    textOf(module?.['beforeVersion']) ??
+    textOf(entry?.['beforeVersion']) ??
+    textOf(box['previousVersion']);
+  return {
+    ...(version === undefined ? {} : { version }),
+    ...(beforeVersion === undefined ? {} : { beforeVersion }),
+  };
 }
 
 function removedOf(name: string, result: unknown): boolean {
@@ -64,21 +86,29 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           if (intent.target.startsWith('spec:') && typeof unit === 'string' && unit !== '') {
             journal.rekey(requestId, `unit:${unit}`);
           }
-          if (intent.landing === 'none') {
+          const { version, beforeVersion } = versionsOf(result);
+          const restart = (): void => {
+            if (intent.target === 'workbench:self' || intent.kind === 'removing') return;
+            journal.restartRequired({
+              target: intent.target,
+              kind: restartKindOf(intent.target),
+              requestId,
+              reason: version === undefined && beforeVersion === undefined ? 'unknown' : 'applied',
+              ...(version === undefined ? {} : { version }),
+              ...(beforeVersion === undefined ? {} : { beforeVersion }),
+            });
+          };
+          if (landsImmediately(intent.landing)) {
             journal.landed(requestId, removedOf(prop, result) ? 'removed' : 'installed');
+            if (application === 'restart-required') restart();
             return result;
           }
           if (application === 'restart-required') {
             journal.landed(requestId, removedOf(prop, result) ? 'removed' : 'installed');
-            if (intent.target !== 'workbench:self') journal.restartRequired({
-              target: intent.target,
-              kind: restartKindOf(intent.target),
-              requestId,
-              reason: 'applied',
-            });
+            restart();
             return result;
           }
-          journal.landing(requestId);
+          journal.landing(requestId, version, beforeVersion);
           return result;
         } catch (error) {
           journal.fail(requestId, error instanceof Error ? error.message : String(error));

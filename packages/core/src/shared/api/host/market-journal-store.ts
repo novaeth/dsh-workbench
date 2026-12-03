@@ -24,6 +24,7 @@ export function createMarketJournalStore(root: string): MarketJournalStore {
     }
   }
   journal.interrupt();
+  journal.prune();
   let writing: Promise<void> = Promise.resolve();
   journal.subscribe(() => {
     writing = writing

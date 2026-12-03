@@ -22,8 +22,9 @@ import { Breadcrumbs, type BreadcrumbDetail, type StepTitleKeyOf } from './Bread
 import { publishBoardProbe, BOARD_PROBE_UNKNOWN } from './board-fact';
 import { BoardEmpty } from './BoardEmpty';
 import { BoardReadFailed } from './BoardReadFailed';
-import { PanelModules } from './PanelModules';
+import { PanelModules, type PanelModulesProps } from './PanelModules';
 import { aggregateSummaries, selectBoardModules } from './board-selection';
+import { useMarketDisplay } from './use-market-display';
 import { boardCountsOf, boardStateOf, type BoardState } from './board-state';
 import { BoardGrid, ModuleHost, workspacePathOf } from './BoardGrid';
 import { LongTaskDetailSeat } from './LongTaskDetailSeat';
@@ -31,7 +32,7 @@ import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarState } from './store';
 import { rightbarPresentation } from './presentation';
 import { createSuiteWorld } from './suite-world';
-import { useBoardWorkspace, useEnabledUnitsState, type PanelBoardView } from './use-panels';
+import { useBoardWorkspace, useEnabledUnitsState } from './use-panels';
 import { reportPanelCrash, setPanelWorkspace } from '@/shared/hooks/panel-state-report';
 import { Button, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives';
 import styles from './Rightbar.module.css';
@@ -78,7 +79,8 @@ function ReadingState({
   );
 }
 
-interface PanelHeaderProps {
+interface PanelHeaderProps
+  extends Pick<PanelModulesProps, 'enabledUnits' | 'unitUsable' | 'workspace' | 'refreshToken' | 'onOpenMarket'> {
   readonly t: Translate;
   readonly trail: readonly PanelStep[];
   readonly onGoTo: (index: number) => void;
@@ -89,10 +91,6 @@ interface PanelHeaderProps {
   readonly onRefresh: () => void;
   readonly modulesOpen: boolean;
   readonly onModulesOpenChange: (open: boolean) => void;
-  readonly enabledUnits: PanelBoardView | null;
-  readonly workspace: string | null;
-  readonly refreshToken: number;
-  readonly onOpenMarket: () => void;
   readonly onCollapse: () => void;
   readonly detail?: BreadcrumbDetail | undefined;
 }
@@ -109,6 +107,7 @@ function PanelHeader({
   modulesOpen,
   onModulesOpenChange,
   enabledUnits,
+  unitUsable,
   workspace,
   refreshToken,
   onOpenMarket,
@@ -148,6 +147,7 @@ function PanelHeader({
               open={modulesOpen}
               onOpenChange={onModulesOpenChange}
               enabledUnits={enabledUnits}
+              unitUsable={unitUsable}
               workspace={workspace}
               refreshToken={refreshToken}
               onOpenMarket={onOpenMarket}
@@ -303,11 +303,11 @@ export function Rightbar(props: RightbarProps) {
   const panelRead = useEnabledUnitsState(panelToken, boardWorkspace);
   const panelBoard = panelRead.board;
   const enabledUnits = panelBoard?.units ?? null;
-
   const [modulesOpen, setModulesOpen] = useState(false);
   const asideRef = useRef<HTMLElement | null>(null);
 
-  const visibleModules = selectBoardModules(enabledUnits, (id) => modules.byId(id), capabilities);
+  const { unitUsable } = useMarketDisplay([], []);
+  const visibleModules = selectBoardModules(enabledUnits, (id) => modules.byId(id), unitUsable);
   const view = boardStateOf({
     configRead: panelBoard !== null,
     configFailed: panelRead.failed,
@@ -408,6 +408,7 @@ export function Rightbar(props: RightbarProps) {
         modulesOpen={modulesOpen}
         onModulesOpenChange={setModulesOpen}
         enabledUnits={panelBoard}
+        unitUsable={unitUsable}
         workspace={boardWorkspace}
         refreshToken={panelToken}
         onOpenMarket={() => props.openMarket()}

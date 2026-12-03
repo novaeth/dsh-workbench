@@ -4,12 +4,11 @@ import type { Translate } from '@dsh-workbench/shared';
 import { CenteredState, EmptyIllustration } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 
 import { PanelFoot } from '@/shared/components/PanelFoot';
 import styles from './ModulesPage.module.css';
 import { Button, RiskConfirmation } from '@deepseek-ai/dsh-client-ui-primitives';
-import { panelDropTarget, rowAtPoint, selectPanelRows, type PanelRow } from './board-selection';
+import { panelDropTarget, rowAtPoint, selectPanelRows, type PanelRow, type SelectableUsable } from './board-selection';
 import { useVisibleBusy } from '@/shared/hooks/use-visible-busy';
 import { PanelGroupRows } from './PanelGroupRows';
 import { UnusableMark } from './UnusableMark';
@@ -183,7 +182,7 @@ export interface ModulesPageProps {
   readonly units: readonly PanelUnit[];
   readonly plugins?: readonly PanelPluginUnit[];
   readonly workspace: string | null;
-  readonly capabilities: CapabilityMap | null;
+  readonly usable: SelectableUsable;
   readonly loading?: boolean;
   readonly onOpenMarket: () => void;
   readonly own?: boolean;
@@ -194,7 +193,7 @@ export function ModulesPage({
   units,
   plugins = [],
   workspace,
-  capabilities,
+  usable,
   loading = false,
   onOpenMarket,
   own = false,
@@ -205,7 +204,7 @@ export function ModulesPage({
   const [failed, setFailed] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const listRef = useRef<HTMLUListElement | null>(null);
-  const rows = selectPanelRows(units, plugins, capabilities);
+  const rows = selectPanelRows(units, plugins, usable);
   const modules: PanelRow[] = rows.filter((row) => !row.plugin);
   const carded: PanelRow[] = modules.filter((row) => row.hasCard !== false);
   const background: PanelRow[] = rows.filter((row) => row.plugin || row.hasCard === false);

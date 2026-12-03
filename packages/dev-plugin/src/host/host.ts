@@ -1,9 +1,16 @@
 import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host';
-import { emptyWorld, READ_ROUTES, type World } from '@dsh-workbench/testkit';
+import {
+  capabilityPayloadOf,
+  emptyWorld,
+  installedPluginsOf,
+  moduleVersionsOf,
+  READ_ROUTES,
+  type World,
+} from '@dsh-workbench/testkit';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
 import { reply, sendJson } from './reply';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
-import { pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
+import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
 
 const CONTROL_ENDPOINT = '/workbench/api/__fixture/scene';
 const SCENES_ENDPOINT = '/workbench/api/__fixture/scenes';
@@ -50,6 +57,45 @@ async function bodyOf(req: DshRequest): Promise<string> {
   const chunks: Uint8Array[] = [];
   for await (const chunk of req as AsyncIterable<Uint8Array>) chunks.push(chunk);
   return Buffer.concat(chunks).toString('utf8');
+}
+
+function modulesOf(world: World) {
+  return world.machine.modules.filter((module) => module.packageModule !== false);
+}
+
+function versionsOf(world: World) {
+  return moduleVersionsOf(world).modules ?? [];
+}
+
+function installedOf(world: World): readonly Record<string, unknown>[] {
+  return modulesOf(world).map((module) => ({
+      pkg: module.pkg ?? '',
+      unit: module.unit,
+      version: module.latest ?? module.installed,
+      sourceId: module.sourceId ?? 'registry',
+      sourceLabel: 'registry',
+      source: { type: 'npm' },
+    }));
+}
+
+function snapshotOf(world: World, configured: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (configured !== undefined) return configured;
+  return {
+    revision: 1,
+    epoch: 'e0',
+    serverNow: Date.now(),
+    facts: {
+      installed: installedOf(world),
+      versions: versionsOf(world),
+      plugins: installedPluginsOf(world).plugins,
+      workbenchVersion: world.machine.workbench,
+      selfUpdate: world.machine.selfUpdate ?? null,
+      capabilities: Object.fromEntries(capabilityPayloadOf(world).units.map((unit) => [unit.unit, unit])),
+    },
+    activity: [],
+    reads: [],
+    restartRequired: [],
+  };
 }
 
 export interface FixtureHostOptions {
@@ -123,6 +169,14 @@ export function createFixtureHost(
       if (route === 'changes') {
         const since = Number(queryOf(req).get('since') ?? 0) || 0;
         sendJson(res, 200, { ok: true, ...log.since(since) });
+        return;
+      }
+      if (route === 'panels/market-installed') {
+        sendJson(res, 200, { ok: true, modules: installedOf(world) });
+        return;
+      }
+      if (route === MARKET_SNAPSHOT_TAKEOVER.route) {
+        sendJson(res, 200, { ok: true, ...snapshotOf(world, current.snapshot) });
         return;
       }
       const result = await reply(world, route, req, res);

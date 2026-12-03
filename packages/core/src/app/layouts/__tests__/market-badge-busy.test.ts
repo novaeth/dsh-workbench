@@ -31,13 +31,12 @@ describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线�
   });
 });
 
-describe('左栏那枚徽标：装的过程中 / 刚装完那一下（接线判据）', () => {
-  it('★ 装入口只有一份：添加模块对话框发「正在装」与「已经落地的那一单元」', () => {
+describe('装的过程中 / 刚装完那一下：只读市场端点（接线判据）', () => {
+  it('★ 装入口不再自己发「正在装 / 已经落地」：进度与落地都归宿主 journal', () => {
     const hook = read('market/use-add-module.ts');
 
-    expect(hook).toContain('usePublishMarketInstalling(');
-    expect(hook).toContain('const applied = appliedUnitsOf(value);');
-    expect(hook).toContain('publishMarketApplied(applied);');
+    expect(hook).not.toContain('usePublishMarketInstalling(');
+    expect(hook).not.toContain('publishMarketApplied(');
     expect(hook).toContain('dropConclusion(unit)');
   });
 
@@ -47,20 +46,6 @@ describe('左栏那枚徽标：装的过程中 / 刚装完那一下（接线判�
     expect(discover).toContain('onAddModule(');
     expect(discover).not.toContain("action: 'install-version'");
     expect(discover).not.toContain('usePublishMarketInstalling(');
-  });
-
-  it('★ 入口徽标不再阅读安装本地事实，统一读端点', () => {
-    const panel = read('market/panel.tsx');
-
-    expect(panel).toContain('const install = useMarketInstallState();');
-    expect(panel).not.toContain('marketHintOf');
-  });
-
-  it('★ 装完（applied）那一单元在市场上也先按住（这份读数只用来画进度，不改行状态）', () => {
-    const panel = read('market/panel.tsx');
-
-    expect(panel).toContain('const held = install.applied;');
-    expect(panel).toContain('settling={held}');
   });
 
   it('★ 装模块一步到位：装完包接着装它声明的依赖（模块行路径回到 supplyAfter）', () => {
@@ -75,14 +60,5 @@ describe('左栏那枚徽标：装的过程中 / 刚装完那一下（接线判�
     const reload = read('market/use-market-reload.ts');
 
     expect(reload).toContain('scheduleCapabilityReprobe()');
-  });
-
-  it('★ 市场页也带上「正在装」：那几拍的行说「检测中」，不落「状态未知 + 重启再试」', () => {
-    const panel = read('market/panel.tsx');
-    const view = read('rightbar/MarketView.tsx');
-
-    expect(panel).toContain('installing={install.installing}');
-    expect(view).toContain('checkingRows(marketRows(');
-    expect(view).toContain('readonly installing?: boolean | undefined;');
   });
 });

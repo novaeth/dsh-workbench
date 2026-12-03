@@ -152,10 +152,6 @@ function isOutdated(capability: CapabilityMap[string] | undefined): boolean {
   return capability?.needs.some((need) => need.status === 'outdated' || need.status === 'unsatisfied') === true;
 }
 
-export function capabilityOutdated(capabilities: CapabilityMap | null, unit: string): boolean {
-  return isOutdated(capabilities?.[unit]);
-}
-
 function envNameOf(source: SupplySource | undefined): string {
   if (source === undefined) return '';
   if (source.kind === 'local') return source.env ?? '';
@@ -257,17 +253,6 @@ export function marketUpdatesOf(
     };
   }
   return next;
-}
-
-export function checkingRows(
-  rows: readonly MarketRow[],
-  scope: { readonly units: ReadonlySet<string> },
-): MarketRow[] {
-  return rows.map((row) => {
-    if (row.state !== 'unknown' && row.state !== 'unchecked') return row;
-    if (!scope.units.has(row.id)) return row;
-    return { ...row, state: 'checking', hint: undefined, note: undefined };
-  });
 }
 
 export function marketRows(

@@ -1,4 +1,4 @@
-import { createElement as h } from 'react';
+import { createElement as h, useEffect } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
@@ -10,21 +10,18 @@ import { useVisibleBusy } from '@/shared/hooks/use-visible-busy';
 
 import { marketSettled } from './market-freshness';
 import { useMarketDisplay } from './use-market-display';
+import { targetIdOfId, type MarketDisplayState } from './market-display';
 import { useMarketReadRequest } from './use-market-read-request';
-import { useClearMarketAppliedFrom } from './market-install';
 import { useMarketChecks } from './use-market-checks';
-import { installedToShow } from './market-installed-list';
 
 import { useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from './market-settle-hold';
 import { useMarketTransient } from './market-transient-state';
 import { useMarketDetail } from './use-market-detail';
 import { detailDependenciesFor } from './market-detail-deps';
 import { marketNothingOf, marketPluginReadOf } from './market-plugins-held';
-import { marketLandedOf } from './market-landed';
 import type { MarketFreshness } from './market-freshness';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import {
-  checkingRows,
   installedIdSet,
   installedRows,
   liveManifests,
@@ -59,8 +56,6 @@ import { useMarketDefault } from './use-market-default';
 import type { VersionsCheck, VersionsPart } from '../market/use-module-versions';
 import type { MarketReloadOptions } from '../market/use-market-reload';
 
-const NO_UNITS: ReadonlySet<string> = new Set();
-
 export interface MarketViewProps {
   readonly t: Translate;
   readonly titleOf: TitleResolve;
@@ -69,6 +64,7 @@ export interface MarketViewProps {
   readonly capabilities: CapabilityMap | null;
   readonly runtimePluginMarket?: boolean | undefined;
   readonly freshness: MarketFreshness;
+  readonly capabilityReady?: boolean | undefined;
   readonly onChanged: (options?: MarketReloadOptions) => void;
   readonly onPending?: ((pending: boolean) => void) | undefined;
   readonly updates?: ModuleUpdateMap | undefined;
@@ -92,8 +88,6 @@ export interface MarketViewProps {
   readonly workbench?: WorkbenchVersion | null | undefined;
   readonly selfUpdate?: WorkbenchSelfUpdate | null | undefined;
   readonly plugins?: readonly InstalledPlugin[] | null | undefined;
-  readonly settling?: ReadonlySet<string> | undefined;
-  readonly installing?: boolean | undefined;
   readonly defaults?: readonly string[] | undefined;
   readonly changed?: Readonly<Record<string, number>> | undefined;
   readonly onDetailChange?: ((open: boolean) => void) | undefined;
@@ -117,8 +111,6 @@ function useMarketScene(input: {
         readonly reasons: readonly string[];
       }[]
     | undefined;
-  readonly settling: ReadonlySet<string> | undefined;
-  readonly installing: boolean;
   readonly defaults: readonly string[];
   readonly changed: Readonly<Record<string, number>>;
   readonly pending: Pending | null;
@@ -139,7 +131,7 @@ function useMarketScene(input: {
   readonly removing: string | null;
   readonly busyId: string | null;
 } {
-  const { t, titleOf, manifests, installable, capabilities, updates, installed, refusals, settling, defaults, changed, pending, failed, heldPlugins } = input;
+  const { t, titleOf, manifests, installable, capabilities, updates, installed, refusals, defaults, changed, pending, failed, heldPlugins } = input;
   const names = marketNamesOf(t, installed ?? [], titleOf);
   const catalog = manifests;
   const marketable = marketCatalog(manifests, installable);
@@ -148,9 +140,7 @@ function useMarketScene(input: {
   const source = liveManifests(marketable, effective, installedIds);
   const byDefault = new Set(defaults);
   const updateMap = updates ?? {};
-  const rows = checkingRows(marketRows(source, effective, updateMap, byDefault, changed, heldPlugins), {
-    units: settling ?? NO_UNITS,
-  });
+  const rows = marketRows(source, effective, updateMap, byDefault, changed, heldPlugins);
   const shared = sharedRows(source, effective);
   const removing = removingIdOf(pending, failed);
   const steady = useHeldRow(pending, (id) => catalog.some((manifest) => manifest.id === id));
@@ -158,13 +148,9 @@ function useMarketScene(input: {
   const busyId = heldIdOf(pending, steady.held);
   const listedIds = new Set(rows.map((row) => row.id));
   const installedList = installedRows(
-    installedToShow(installed ?? [], {
-      listed: listedIds,
-      settling: settling ?? NO_UNITS,
-      ...(busyId === null ? {} : { busyId }),
-      ...(pinned === undefined ? {} : { pinnedId: pinned.id }),
-      ...(removing === null ? {} : { removing }),
-    }),
+    (installed ?? []).filter(
+      (module) => module.unit !== pinned?.id && (removing === null || module.unit !== removing),
+    ),
     catalog,
     listedIds,
     names,
@@ -198,6 +184,13 @@ function workbenchSelfOf(input: {
   return workbenchRow(input.workbench, input.selfUpdate, input.toldAt);
 }
 
+function displayNoticeOf(display: MarketDisplayState, t: MarketViewProps['t']): string | null {
+  if (display.notice === null) return null;
+  if (display.notice.kind === 'journal-error') return t('panels.market.journalError');
+  if (display.notice.kind === 'snapshot-error') return t('panels.market.snapshotError');
+  return display.notice.text;
+}
+
 export function MarketView({
   t,
   titleOf,
@@ -206,6 +199,7 @@ export function MarketView({
   capabilities,
   runtimePluginMarket,
   freshness,
+  capabilityReady = true,
   onChanged,
   onPending,
   updates,
@@ -222,8 +216,6 @@ export function MarketView({
   workbench,
   selfUpdate,
   plugins,
-  settling,
-  installing = false,
   defaults = [],
   changed = {},
   onDetailChange,
@@ -231,12 +223,12 @@ export function MarketView({
 }: MarketViewProps) {
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
     useMarketTransient({ onPending });
-  const { source: pluginSource, rows: pluginList, held: heldPlugins } = marketPluginReadOf(
+  const { rows: pluginList, held: heldPlugins } = marketPluginReadOf(
     plugins ?? null,
     new Set(defaults),
     changed,
   );
-  const { names, effective, updateMap, rows, listedIds, shared, installedList, steady, pinned, removing, busyId } =
+  const { names, effective, rows, shared, installedList, steady, pinned, removing, busyId } =
     useMarketScene({
       t,
       titleOf,
@@ -246,8 +238,6 @@ export function MarketView({
       updates,
       installed,
       refusals,
-      settling,
-      installing,
       defaults,
       changed,
       pending,
@@ -289,21 +279,23 @@ export function MarketView({
     onChanged,
   });
 
-  const landed = marketLandedOf({
-    pending,
-    updates: updateMap,
-    capabilities: effective,
-    installedVersion: workbench?.installed,
-    shared,
-    pluginSource,
-    pluginList,
-    installed,
-  });
-  useClearMarketAppliedFrom(installedList, installed ?? [], listedIds, effective);
-  const display = useMarketDisplay([...shown, ...installedList], shared);
+  const display = useMarketDisplay([...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList], shared, freshness.checking || !capabilityReady);
   useMarketReadRequest(display, onChanged);
+  useEffect(() => {
+    if (pending === null) return;
+    const since = pending.since;
+    if (since === undefined) return;
+    const target = targetIdOfId(pending.id);
+    const latest = pending.id.startsWith('spec:')
+      ? [...display.terminalAt.values()].filter((value) => value >= since).sort((a, b) => b - a)[0]
+      : undefined;
+    const at = display.terminalAt.get(target) ?? latest;
+    if (at === undefined || at < since) return;
+    setPending(null);
+  }, [display.terminalAt, pending, setPending]);
+  const displayNotice = displayNoticeOf(display, t);
 
-  useSettleHold({ pending, landed, t, onChanged, selfUpdate: effectiveSelfUpdate, setPending, setFailed });
+  useSettleHold({ pending, t, onChanged, selfUpdate: effectiveSelfUpdate, setPending, setFailed });
   useSelfUpdateBusyRefresh(effectiveSelfUpdate?.busy === true, onChanged);
   const nothing = marketNothingOf(shown, self, installedList, pluginList);
   const listUnread = unreadable.length === 0 && readFailure !== null;
@@ -321,9 +313,11 @@ export function MarketView({
       unreadable={unreadable}
       readStale={readStale}
       pending={pending}
-      failed={failed}
-      notice={notice}
-      readFailure={listUnread ? readFailure : null}
+      failed={display.failures[0] ?? failed}
+      notice={displayNotice ?? notice}
+      noticeAction={display.notice?.action}
+      onNoticeAction={() => onChanged()}
+      readFailure={display.readFailure ?? (listUnread ? readFailure : null)}
       act={act}
       onConfirming={setConfirming}
       setDefault={setDefault}
@@ -342,7 +336,6 @@ export function MarketView({
       rowById={rowById}
       settled={marketSettled(freshness, installedRead)}
       nothing={nothing}
-      settlingSize={settling?.size ?? 0}
       onBuildModule={onBuildModule}
       onBack={() => setDetailId(null)}
     />

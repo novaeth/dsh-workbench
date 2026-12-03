@@ -2,7 +2,7 @@ import type { MarketRow } from './market-rows';
 import { isOnMachine } from './market-state';
 
 export interface MarketSection {
-  readonly id: 'in-progress' | 'installed' | 'not-installed';
+  readonly id: 'in-progress' | 'installed' | 'not-installed' | 'plugin';
   readonly titleKey: string;
   readonly rows: readonly MarketRow[];
 }

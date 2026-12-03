@@ -20,6 +20,7 @@ export interface PanelModulesProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly enabledUnits: PanelBoardView | null;
+  readonly unitUsable: ReadonlyMap<string, boolean>;
   readonly workspace: string | null;
   readonly refreshToken: number;
   readonly onOpenMarket: () => void;
@@ -30,11 +31,12 @@ export function PanelModules({
   open,
   onOpenChange,
   enabledUnits,
+  unitUsable,
   workspace,
   refreshToken,
   onOpenMarket,
 }: PanelModulesProps) {
-  const { capabilities, checkedAt, forceProbe } = useCapabilityMap(refreshToken);
+  const { checkedAt, forceProbe } = useCapabilityMap(refreshToken);
   const platform = usePlatform();
   const decided = useRef(false);
   useEffect(() => {
@@ -79,7 +81,7 @@ export function PanelModules({
             t={t}
             units={units}
             plugins={enabledUnits?.plugins ?? []}
-            capabilities={capabilities}
+            usable={unitUsable}
             loading={enabledUnits === null}
             own={enabledUnits?.own === true}
             onOpenMarket={onOpenMarket}

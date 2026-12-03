@@ -1,23 +1,7 @@
 import dayjs from 'dayjs';
 import { hostRequirementParams } from '../host-requirement';
 import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
-import type { MarketNote, MarketRowAction, ModuleUpdate } from './market-row-types';
-import type { SharedState } from './market-shared-rows';
-
-export function holdBack(
-  installed: readonly string[],
-  roster: ReadonlySet<string>,
-  active: ReadonlySet<string>,
-  previous: ReadonlySet<string> | null,
-): readonly string[] {
-  const pending = installed.filter((unit) => !roster.has(unit));
-  const fresh = previous === null ? [] : pending.filter((unit) => !previous.has(unit));
-  return pending.filter((unit) => active.has(unit) || fresh.includes(unit));
-}
-
-export function swapLanded(until: string | undefined, installed: string | undefined): boolean {
-  return until !== undefined && installed === until;
-}
+import type { MarketNote, MarketRowAction } from './market-row-types';
 
 export function swapUntil(
   action: string,
@@ -51,57 +35,6 @@ export function awaitsReadBack(
   if (REMOVAL_ACTIONS.has(action)) return true;
   if (!READ_BACK_ACTIONS.has(action)) return false;
   return action === 'update-bundle' || action === 'install-version' ? version !== undefined : true;
-}
-
-export function readBackDone(input: {
-  readonly action: MarketRowAction;
-  readonly entry: ModuleUpdate | undefined;
-  readonly clicked: string | undefined;
-  readonly outdated: boolean;
-}): boolean {
-  if (input.action === 'update') return !input.outdated;
-  if (input.entry === undefined || input.entry.local === true || input.entry.latest === undefined) {
-    return true;
-  }
-  if (input.entry.latest === input.entry.installed) return true;
-  if (input.clicked === undefined) return true;
-  return input.entry.installed !== input.clicked;
-}
-
-export function settleLanded(input: {
-  readonly action: MarketRowAction;
-  readonly until: string | undefined;
-  readonly readBack: boolean | undefined;
-  readonly installed: string | undefined;
-  readonly entry: ModuleUpdate | undefined;
-  readonly clicked: string | undefined;
-  readonly outdated: boolean;
-  readonly sharedState?: SharedState | undefined;
-  readonly pluginOutdated?: boolean | null | undefined;
-  readonly unitGone?: boolean | null | undefined;
-  readonly pluginGone?: boolean | null | undefined;
-  readonly reinstall?: boolean | undefined;
-  readonly stillBroken?: boolean | undefined;
-}): boolean {
-  if (input.reinstall === true && input.stillBroken !== undefined) return !input.stillBroken;
-  if (input.until !== undefined) return swapLanded(input.until, input.installed);
-  if (input.readBack !== true) return true;
-  if (input.action === 'remove-bundle' || input.action === 'uninstall') return input.unitGone === true;
-  if (input.action === 'uninstall-plugin') return input.pluginGone === true;
-  const settled = (state: SharedState | undefined): boolean =>
-    state !== undefined &&
-    state !== 'outdated' &&
-    state !== 'unsatisfied' &&
-    state !== 'checking' &&
-    state !== 'unchecked';
-  if (input.action === 'update-dependency') return settled(input.sharedState);
-  if (input.action === 'update-plugin') return input.pluginOutdated === false;
-  return readBackDone({
-    action: input.action,
-    entry: input.entry,
-    clicked: input.clicked,
-    outdated: input.outdated,
-  });
 }
 
 export type SelfUpdateCause = NonNullable<WorkbenchSelfUpdate['reason']>;

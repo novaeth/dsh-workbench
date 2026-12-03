@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ActivityEntry, MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
+import { createMarketLanding, marketLandedOf, marketLandingFailureOf } from '../market-landing';
+
+function entryOf(patch: Partial<ActivityEntry>): ActivityEntry {
+  return {
+    requestId: 'r1',
+    target: 'unit:a',
+    kind: 'updating',
+    status: 'awaiting-landing',
+    landing: 'version',
+    startedAt: 0,
+    ...patch,
+  };
+}
+
+function factsOf(patch: Partial<MarketSnapshotFacts>): MarketSnapshotFacts {
+  return { ...emptyMarketFacts(), ...patch };
+}
+
+describe('市场落地判定', () => {
+  it('版本更新要等版号真的变了，不是“还在”就算落地', () => {
+    const same = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
+    expect(marketLandedOf(entryOf({ version: '2.0.0' }), same)).toBe(false);
+    expect(marketLandedOf(entryOf({ version: '2.0.0' }), factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '2.0.0' }] }))).toBe(true);
+  });
+
+  it('没有目标版号时按“不再旧了”判', () => {
+    const facts = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '2.0.0', latest: '2.0.0' }] });
+    expect(marketLandedOf(entryOf({}), facts)).toBe(true);
+    expect(marketLandedOf(entryOf({}), factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0', latest: '2.0.0' }] }))).toBe(false);
+  });
+
+  it('安装看目标在不在，给了版号就要对得上', () => {
+    const facts = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
+    expect(marketLandedOf(entryOf({ landing: 'roster' }), facts)).toBe(true);
+    expect(marketLandedOf(entryOf({ landing: 'roster', version: '2.0.0' }), facts)).toBe(false);
+  });
+
+  it('卸载看目标确实没了', () => {
+    expect(marketLandedOf(entryOf({ landing: 'removal', kind: 'removing' }), emptyMarketFacts())).toBe(true);
+    expect(marketLandedOf(entryOf({ landing: 'removal', kind: 'removing' }), factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] }))).toBe(false);
+  });
+
+  it('插件看已装版追没追上最新', () => {
+    const facts = factsOf({ plugins: [{ kind: 'runtime-plugin', pkg: '@p/x', installed: '1.0.0', latest: '2.0.0' }] });
+    expect(marketLandedOf(entryOf({ target: 'plugin:@p/x', landing: 'plugin' }), facts)).toBe(false);
+    expect(marketLandedOf(entryOf({ target: 'plugin:@p/x', landing: 'plugin' }), factsOf({ plugins: [{ kind: 'runtime-plugin', pkg: '@p/x', installed: '2.0.0', latest: '2.0.0' }] }))).toBe(true);
+  });
+
+  it('工作台看外部进程给的状态', () => {
+    const entry = entryOf({ target: 'workbench:self', landing: 'workbench', kind: 'updating' });
+    expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'ok' } }))).toBe(true);
+    expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'pending-restart' } }))).toBe(true);
+    expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'running' } }))).toBe(false);
+    expect(marketLandingFailureOf(entry, factsOf({ selfUpdate: { state: 'failed' } }))).toBe('workbench-update-failed');
+  });
+
+  it('调度器到点发一条落地读，确认后写成功', async () => {
+    vi.useFakeTimers();
+    try {
+      const journal = new MarketJournal();
+      const startedAt = Date.now();
+      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt });
+      journal.landing('r1');
+      const facts = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
+      const stop = createMarketLanding(journal, () => facts).start();
+      await vi.advanceTimersByTimeAsync(900);
+      expect(journal.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
+      expect(journal.snapshot(facts).reads.filter((read) => read.purpose === 'landing')).toHaveLength(1);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('能力结论到了才算落地', () => {
+    const entry = entryOf({ landing: 'capability', kind: 'updating' });
+    expect(marketLandedOf(entry, emptyMarketFacts())).toBe(false);
+    expect(marketLandedOf(entry, factsOf({ capabilities: { a: { unit: 'a', status: 'ok', needs: [] } } }))).toBe(true);
+  });
+});

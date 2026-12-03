@@ -24,7 +24,7 @@ describe('全局已装读也进宿主 journal', () => {
     expect(snapshot.reads[0]?.concludedAt).toBeTypeOf('number');
   });
 
-  it('等待落地的写会在同一拍全局读里补一条 landing 读，落地后写成功', async () => {
+  it('全局读只记自己，等落地的写交给落地调度单独确认', async () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
     journal.landing('r1');
@@ -37,11 +37,8 @@ describe('全局已装读也进宿主 journal', () => {
     )[MARKET_INSTALLED_ROUTE];
     await route?.(new URLSearchParams());
     const snapshot = journal.snapshot(emptyMarketFacts());
-    expect(snapshot.reads.find((read) => read.purpose === 'landing')).toMatchObject({
-      status: 'completed',
-      outcome: 'landed',
-    });
-    expect(snapshot.activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
+    expect(snapshot.reads.filter((read) => read.purpose === 'landing')).toHaveLength(0);
+    expect(snapshot.activity[0]).toMatchObject({ status: 'awaiting-landing' });
   });
 
   it('读抛错记 failed + probe-error', async () => {

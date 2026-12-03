@@ -2,9 +2,9 @@
 
 给读者：改市场页、看板、面板配置、侧栏徽标的人。**模块能不能用只有一处判定**，其余显示面一律从它派生，不得各自重算。
 
-实现落点：模块“能不能用”仍由 `packages/shared/src/lib/market-status.ts` 判定；但“此刻该显示什么”只由 `packages/core/src/app/layouts/rightbar/market-activity.ts` 的 `MarketDisplayState` 产出。它消费宿主 `MarketSnapshot`（facts / activity / reads / restartRequired / revision / epoch），加上客户端名册、拒绝与上次结论，输出行、徽标、详情、看板、配置、插件、共用依赖与失败卡共同读取的一份结果。行构建器只提供稳态行形状，不再各自判断是否在进度中。
+实现落点：模块“能不能用”仍由 `packages/shared/src/lib/market-status.ts` 判定；但“此刻该显示什么”只由 `packages/core/src/app/layouts/rightbar/market-display.ts` 的 `MarketDisplayState` 产出。它消费宿主 `MarketSnapshot`（facts / activity / reads / restartRequired / revision / epoch），加上客户端事实与上次结论，输出行、徽标、详情、看板、配置、插件、共用依赖与失败卡共同读取的一份结果。行构建器只提供稳态行形状，不再各自判断是否在进度中。
 
-宿主活动与终态只由 `packages/core/src/shared/api/host/market-journal.ts` 记录，持久化在 `<workbenchRoot>/market/journal.json`。浏览器按钮、agent 工具、添加模块、插件、共用依赖、工作台自更新都写同一份 journal；宿主重启把未终态活动标为 `interrupted` 并递增 epoch，不标 failed。
+宿主活动与终态只由 `packages/core/src/shared/api/host/market-journal.ts` 记录，持久化在 `<workbenchRoot>/market/journal.json`。浏览器按钮、agent 工具、添加模块、插件、共用依赖、工作台自更新都写同一份 journal；宿主重启把 working / awaiting-landing 活动标为 `interrupted` 并递增 epoch，不标 failed；queued 是保留的兼容状态，当前写路径不产生，调度器只处理 working / awaiting-landing / interrupted。
 
 ## 判定模型
 
@@ -70,7 +70,7 @@
 
 市场只承认两种东西，二者都由 `MarketDisplayState` 给出：
 
-- **进行中**：queued / working / awaiting-landing / confirming / interrupted / checking。它是过程，不是颜色档，不参与“模块异常 / 有新版本 / 状态未知”的聚合。进行中的行进入单独的「进行中」分组，位置在「已安装」之前、「未就绪」之前；空分组不显示。
+- **进行中**：working / awaiting-landing / confirming / interrupted / checking；`queued` 仅作兼容取值，当前写路径不产生。它是过程，不是颜色档，不参与“模块异常 / 有新版本 / 状态未知”的聚合。进行中的行进入单独的「进行中」分组，位置在「已安装」之前、「未就绪」之前；空分组不显示。
 - **结论**：已安装、有新版本、不可用、未加载、已卸载、未安装、待重启、状态未知、检测超时。只有读完成并落地，或动作到达终态，才出现。
 
 进行中的目标：
@@ -87,7 +87,7 @@
 | --- | --- |
 | 超过 15 秒 | 文案换成「仍在进行，可能较慢」 |
 | 工作台排队 12 小时 | 仍显示“退出 Desktop 后安装才会完成”+ 刷新/取消，不判失败 |
-| 客户端 fetch 失败 | 保留快照里的进行中事实，显示「暂时连不上宿主」+ 重试，不落结论 |
+| 客户端 fetch 失败 | 保留快照里的进行中事实，显示「暂时连不上服务」+ 重试，不落结论 |
 | 客户端 30 秒无响应 | 中止本次请求并上报；是否失败由宿主 journal 按真实结果判定 |
 
 真实超时只来自宿主探针或写通道，结果带 `reason=timeout`：只读超时显示「检测超时」+ 重试；写还在飞时不给会并发提交的重试。任何“等够多少秒就改显示 / 落结论”的 UI 计时器都已删除。
@@ -95,8 +95,10 @@
 ### F5 与宿主重启
 
 - 宿主 journal 持久化 activity、reads 与 restart-required；F5 后快照恢复 awaiting-landing / confirming / interrupted。
+- 安装的落地只看宿主 facts：roster 落地按 `facts.versions` 里该 unit 的已装版本判定，客户端名册只供 UI 行集合，不参与落地；宿主重启后由 verification 读确认，不由 UI 计时器推断。落地调度在 `packages/core/src/modules/panels/model/market-landing.ts`。
 - 本会话第一次完成读之前，不把恢复的旧完成读当成新结论；没有可信旧结论时显示「正在检测」，不显示“已安装 / 状态未知”冒充新结论。
-- 宿主重启时未终态活动标 `interrupted`，显示「上次操作中断，正在确认」+ 重试；读取确认已安装则落结论，确认未安装则落 absent/removed，只有真实读取失败才出失败卡。
+- 宿主重启时未终态活动标 `interrupted`，显示「上次操作中断，正在确认」+ 重试；读取确认已安装则落结论，确认未安装则安装落 `failed`、removal 落 `removed`，只有真实读取失败才出失败卡。
+- 落地读按 800ms → 60s 退避；20 次或 10 分钟仍没等到落地 → `unconfirmed`（「状态未知」+ 重试），不是 UI 计时器。
 - `restart-required` 是终态，不是进度：显示「未生效 · 重启后生效」；有进行中的写时让位，写终态后再判断。
 
 ### 结论优先级
@@ -123,7 +125,7 @@
 
 **工作台的状态不参与模块行的判定**：待重启、重启会回退、安装损坏、待迁移、有新版本都只在工作台那一行显示，模块行不随之变化。工作台那一行见下一节。
 
-这条性质由检查项覆盖（`packages/shared/src/lib/__tests__/market-status.test.ts` 穷举 418 个多条件组合，
+这条性质由检查项覆盖（`packages/shared/src/lib/__tests__/market-status.test.ts` 穷举多条件组合，
 每条都必须等于其中某一个单条件的结论）。
 
 | 情况 | 看板 | 卡内 | 配置行 | 配置区：面板配置 | 看板区：唯一模块时 | 市场行：点 · 状态 · 副注 | 主按钮 | 详情 | 依赖行 | 徽标 | 失败卡 |
@@ -208,7 +210,7 @@
 | 侧栏徽标 | 聚合规则见上：红给更新救不了的，黄「需要更新」给更新能修的；窄栏只显示颜色 |
 | 失败卡 | 一个组件四种呈现态：默认（红点 + 标题 + 一句说明 + 一排次要按钮，输出折叠）/ 展开输出（命令 · 输出 · 退出码，最多 8 行）/ 已复制（文案变「已复制」，1.2 秒复原，有提示句的再挂一行）/ 重试中（该按钮禁用）。行内卡不重复行上的状态词：启动失败、依赖没重装只出说明、不画标题；只有补充原因时才画标题（如「工作台的安装已损坏」）。「操作失败」卡不属于任何状态行：点动作失败时显示在该行下方，标题为空、主按钮是「复制输出」 |
 
-以上六面（看板、卡片、配置、市场行、详情、徽标）与插件行、共用依赖行、refusal 行都只读 `MarketDisplayState` 的同一份字段；显示面不得自己 import `use-capabilities` / `use-module-versions` / `use-self-update` 重新判断，也不得在进度期间按时间改显示。市场行、已装行、插件行、共用依赖行、工作台行都从这一份结果取 `progress` / `terminal`；`unitUsable` 只给看板选卡与卡片，`configRows` 只给配置行。
+以上六面（看板、卡片、配置、市场行、详情、徽标）与插件行、共用依赖行、refusal 行都只读 `MarketDisplayState` 的同一份字段；显示面不得自己 import `use-capabilities` / `use-module-versions` / `use-self-update` 重新判断，也不得在进度期间按时间改显示。市场行、已装行、插件行、共用依赖行、工作台行都从这一份结果取 `progress` / `terminal`；`unitUsable` 给看板选卡、卡片与配置行；配置行与共用依赖行各自读自己的输入，不再从 `MarketDisplayState` 复制一份。
 
 ## 可选依赖不打扰
 

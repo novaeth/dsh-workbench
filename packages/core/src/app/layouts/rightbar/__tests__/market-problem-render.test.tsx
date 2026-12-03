@@ -12,7 +12,7 @@ import { MarketSection } from '../market-section';
 import { MarketBody } from '../market-body';
 import { buildMarketDisplay } from '../market-display';
 import { displayOfPending } from './display-fixture';
-import { emptyMarketSnapshot } from '../market-activity';
+import { emptyMarketSnapshot } from '../market-display';
 
 const CORE = '@dsh-workbench/core';
 const AT = '2026-11-27T00:00:00.000Z';
@@ -188,7 +188,6 @@ describe('市场页上的进行中分组（渲染）', () => {
     } as MarketRow;
     const snapshot = {
       ...emptyMarketSnapshot(),
-      clientReport: { roster: [], refusals: [] },
       activity: [
         {
           requestId: 'r1',

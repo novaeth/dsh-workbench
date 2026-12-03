@@ -1,5 +1,6 @@
-import { buildMarketDisplay, emptyMarketSnapshot, targetIdOfRow } from '../market-activity';
-import type { ClientFacts, MarketDisplayState } from '../market-activity';
+import { buildMarketDisplay, targetIdOfRow } from '../market-display';
+import { emptyMarketSnapshot } from '../market-display';
+import type { ClientFacts, MarketDisplayState } from '../market-display';
 import type { MarketRow } from '../market-row-types';
 import type { Pending } from '../market-view-text';
 
@@ -30,7 +31,6 @@ export function displayOfPending(
   const now = Date.now();
   const snapshot = {
     ...emptyMarketSnapshot(),
-    clientReport: { roster: [], refusals: [] },
     serverNow: now,
     activity:
       pending === null
