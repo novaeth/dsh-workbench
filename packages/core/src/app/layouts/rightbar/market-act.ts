@@ -55,6 +55,7 @@ export interface MarketActSeats {
   readonly setConfirming: (next: string | null) => void;
   readonly setFailed: (next: MarketFailure | null) => void;
   readonly setNotice: (next: string | null) => void;
+  readonly notify?: ((message: string) => void) | undefined;
 }
 
 export interface MarketActOptions {
@@ -76,6 +77,30 @@ export interface MarketAct {
 
 export function marketActOf(options: MarketActOptions): MarketAct {
   const { t, rowOf, seats, send, onChanged } = options;
+  const toastOf = (action: MarketRowAction, label: string | undefined): void => {
+    if (seats.notify === undefined) return;
+    const name = label ?? '';
+    if (action === 'uninstall' || action === 'remove-bundle' || action === 'uninstall-plugin') {
+      seats.notify(t('panels.market.toastUninstalled', { name }));
+      return;
+    }
+    if (action === 'update-workbench') {
+      seats.notify(t('panels.market.toastWorkbenchUpdated'));
+      return;
+    }
+    if (action === 'install' || action === 'install-version') {
+      seats.notify(t('panels.market.toastInstalled', { name }));
+      return;
+    }
+    if (
+      action === 'update' ||
+      action === 'update-bundle' ||
+      action === 'update-plugin' ||
+      action === 'update-dependency'
+    ) {
+      seats.notify(t('panels.market.toastUpdated', { name }));
+    }
+  };
   let quiet = false;
   const changed = (reload?: MarketReloadOptions): void => {
     if (!quiet) onChanged(reload);
@@ -259,7 +284,9 @@ export function marketActOf(options: MarketActOptions): MarketAct {
         ...(install === undefined ? {} : { card: install }),
         ...(change?.pendingBuilds === undefined ? {} : { pendingBuilds: change.pendingBuilds, action }),
       });
+      return;
     }
+    toastOf(action, label);
   };
 
   const many = async (ids: readonly string[], action: MarketRowAction): Promise<void> => {
