@@ -260,6 +260,30 @@ describe('probeUnits：bin / env 两类', () => {
     expect(fake.commands().some((line) => line.includes('plugin list'))).toBe(false);
   });
 
+  it('★★ 探测超时 → unchecked，不判 missing，也不给安装命令', async () => {
+    const { capability } = await probeOne(
+      [
+        binNeedOf('gitops', {
+          install: { kind: 'command', line: 'brew install acme/tap/gitops', platforms: [process.platform] },
+        }),
+      ],
+      [{ timedOut: true, exitCode: 1 }],
+    );
+
+    expect(stateOf(capability, 'bin', 'gitops')).toMatchObject({ status: 'unchecked' });
+    expect(stateOf(capability, 'bin', 'gitops')?.detail).toContain('稍后重试');
+    expect(stateOf(capability, 'bin', 'gitops')?.command).toBeUndefined();
+  });
+
+  it('★ 探测进程起不来 → unchecked，不是 missing', async () => {
+    const { capability } = await probeOne(
+      [binNeedOf('gitops')],
+      [{ failWith: new Error('spawn failed') }],
+    );
+
+    expect(stateOf(capability, 'bin', 'gitops')).toMatchObject({ status: 'unchecked' });
+  });
+
   it('★ 作者声明了 install 且机器上缺 → 带上那条命令，界面才有得点', async () => {
     const { capability } = await probeOne(
       [
