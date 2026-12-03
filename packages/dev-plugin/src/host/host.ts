@@ -10,6 +10,7 @@ import {
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
 import { reply, sendJson } from './reply';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
+import { MARKET_DISCOVER_TAKEOVER } from './takeover';
 import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
 
 const CONTROL_ENDPOINT = '/workbench/api/__fixture/scene';
@@ -178,6 +179,12 @@ export function createFixtureHost(
       if (route === MARKET_SNAPSHOT_TAKEOVER.route) {
         sendJson(res, 200, { ok: true, ...snapshotOf(world, current.snapshot) });
         return;
+      }
+      if (route === MARKET_DISCOVER_TAKEOVER.route) {
+        if (current.discover !== undefined) {
+          sendJson(res, 200, current.discover);
+          return;
+        }
       }
       const result = await reply(world, route, req, res);
       if (result.held) held.add({ route, req, res });

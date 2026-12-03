@@ -1,8 +1,9 @@
-import { createElement as h, useState } from 'react';
+import { createElement as h, useEffect, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { TextField } from '@dsh-workbench/shared';
-import { Button, IconWarningOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { GitTransportState, TransportProbe } from './use-git-transport';
+import { DiscoverNotice } from './discover-states';
 import styles from './MarketPage.module.css';
 
 function stateText(t: Translate, state: TransportProbe): string {
@@ -24,6 +25,7 @@ export interface DiscoverTransportProps {
 
 export function DiscoverTransport({ t, transport }: DiscoverTransportProps) {
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const chosenRow = transport.rows.find((row) => row.url === transport.chosen);
   const chosenState = chosenRow === undefined ? undefined : (transport.states[chosenRow.url] ?? 'checking');
   const probing = transport.probing;
@@ -38,7 +40,12 @@ export function DiscoverTransport({ t, transport }: DiscoverTransportProps) {
     transport.rows.length > 0 &&
     transport.rows.every((row) => transport.states[row.url] === 'auth') &&
     transport.customState !== 'ok';
+  const blocked = !transport.probing && transport.chosen === null;
+  const expanded = open || (blocked && !hidden);
   const customBusy = transport.customState === 'checking';
+  useEffect(() => {
+    if (!blocked) setHidden(false);
+  }, [blocked]);
 
   return (
     <div className={styles.discoverTransport}>
@@ -48,12 +55,24 @@ export function DiscoverTransport({ t, transport }: DiscoverTransportProps) {
         {summaryState === '' ? null : (
           <span className={styles.discoverTransportState}>{summaryState}</span>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen((value) => !value)}>
-          {t(open ? 'panels.discover.transportChangeHide' : 'panels.discover.transportChange')}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            if (expanded) {
+              if (blocked) setHidden(true);
+              else setOpen(false);
+            } else {
+              setOpen(true);
+            }
+          }}
+        >
+          {t(expanded ? 'panels.discover.transportChangeHide' : 'panels.discover.transportChange')}
         </Button>
       </div>
 
-      {open ? (
+      {expanded ? (
         <div
           className={styles.discoverTransportRows}
           role="radiogroup"
@@ -80,7 +99,7 @@ export function DiscoverTransport({ t, transport }: DiscoverTransportProps) {
         </div>
       ) : null}
 
-      {open ? (
+      {expanded ? (
         <div className={styles.discoverTransportCustom}>
           <TextField
             type="text"
@@ -111,12 +130,8 @@ export function DiscoverTransport({ t, transport }: DiscoverTransportProps) {
         </div>
       ) : null}
 
-      {needsAuth ? (
-        <p className={styles.discoverNotice} role="note">
-          <IconWarningOutlineRegular size={14} aria-hidden="true" />
-          <span>{t('panels.discover.transportNeedsAuth')}</span>
-        </p>
-      ) : null}
+      {needsAuth ? <DiscoverNotice text={t('panels.discover.transportNeedsAuth')} /> : null}
+      {blocked && !needsAuth ? <DiscoverNotice text={t('panels.discover.transportFailed')} /> : null}
     </div>
   );
 }
