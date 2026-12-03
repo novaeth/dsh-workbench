@@ -32,6 +32,21 @@ function actOf(rows: readonly MarketRow[]) {
   return { act, reloads, sent };
 }
 
+describe('动作成功的 toast', () => {
+  it('卸载成功后给一句已卸载', async () => {
+    const toasts: string[] = [];
+    const act = marketActOf({
+      t: ((key: string) => key) as never,
+      rowOf: (id) => rowOf(id),
+      seats: { ...seatsOf(), notify: (message) => toasts.push(message) },
+      send: async () => ({ ok: true, value: undefined }) as never,
+      onChanged: () => undefined,
+    });
+    await act('a', 'uninstall');
+    expect(toasts).toEqual(['panels.market.toastUninstalled']);
+  });
+});
+
 describe('装/更新：把市场条目已知的形态一起交上去', () => {
   function moduleRowOf(market: Record<string, unknown>): MarketRow {
     return {
