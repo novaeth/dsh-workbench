@@ -63,7 +63,6 @@ export function MarketBody({
           ...section,
           rows: marketOrder(section.rows, (row) => marketRowTitle(row, t)),
         }));
-  const inProgressSection = sections.find((section) => section.id === 'in-progress');
   const installed = sections.find((section) => section.id === 'installed');
   const installedRows = installed?.rows ?? NO_ROWS;
   const pendingSection = sections.find((section) => section.id === 'not-installed');
@@ -105,15 +104,6 @@ export function MarketBody({
       {self === undefined ? null : (
         <div className={styles.marketSelfDivider} aria-hidden="true" />
       )}
-      {inProgressSection === undefined ? null : (
-        <MarketSection
-          {...common}
-          titleKey="panels.market.inProgress"
-          icon={marketSectionIcon('in-progress')}
-          rows={inProgressSection.rows}
-          keepHead
-        />
-      )}
       {listCard === undefined ? null : (
         <div className={styles.marketFailureSeat}>
           <FailureCard t={t} model={listCard} extras={listCard} onRecheck={onRecheck} rechecking={rechecking} />
@@ -130,10 +120,7 @@ export function MarketBody({
           headAction={checks.modules}
         />
       )}
-      {installedRows.length === 0 &&
-      inProgressSection === undefined &&
-      readFailure === null &&
-      pendingSection === undefined ? (
+      {installedRows.length === 0 && readFailure === null && pendingSection === undefined ? (
         <div className={styles.marketEmptyInline}>
           <MarketEmpty t={t} {...(onBuildModule === undefined ? {} : { onBuildModule })} />
         </div>
