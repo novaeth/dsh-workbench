@@ -207,6 +207,45 @@ export const checks = [
     },
   },
   {
+    title: '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',
+    run(_ctx, report) {
+      const view = read(pkg('src/app/layouts/rightbar/MarketView.tsx'));
+      const body = read(pkg('src/app/layouts/rightbar/market-body.tsx'));
+      const panel = marketPanel();
+      const hold = read(pkg('src/app/layouts/rightbar/market-settle-hold.ts'));
+      const projection = read(pkg('src/app/layouts/rightbar/market-display.ts'));
+      const pageReads =
+        view.includes('useMarketDisplay(') &&
+        view.includes('display.failures') &&
+        view.includes('useMarketReadRequest(display') &&
+        !view.includes('marketLandedOf(');
+      const bodyReads =
+        body.includes('display.sections') &&
+        body.includes('display.progress') &&
+        body.includes('display.terminal');
+      const badgeReads =
+        panel.includes('buildMarketDisplay(') &&
+        panel.includes('useMarketSnapshot(') &&
+        !panel.includes('marketUpdatesOf(versions.modules)');
+      const hostOwnsLanding = !hold.includes('verifyMarketTarget(');
+      const projectionOwned = projection.includes('export function buildMarketDisplay(');
+      const ok = pageReads && bodyReads && badgeReads && hostOwnsLanding && projectionOwned;
+      report(
+        '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',
+        ok,
+        ok
+          ? '页面 · 行 · 徽标 · 落地都在一份 display 上'
+          : [
+              pageReads ? '' : 'MarketView 没走 useMarketDisplay / display.failures / readRequest 或还在自己算 landed',
+              bodyReads ? '' : 'MarketBody 没从 display 取 sections / progress / terminal',
+              badgeReads ? '' : '入口徽标没从快照 facts 建行',
+              hostOwnsLanding ? '' : 'market-settle-hold 还在自己确认落地',
+              projectionOwned ? '' : 'market-display.ts 不是投影本体',
+            ].filter((one) => one !== '').join(' · '),
+      );
+    },
+  },
+  {
     title: '★ 每个套件都交"读工具惊动哪些事实"（factsOf；漏了的套件读工具永远不惊动面板）',
     run(ctx, report) {
 

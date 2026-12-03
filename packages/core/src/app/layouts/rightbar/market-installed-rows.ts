@@ -142,6 +142,8 @@ export function installedRows(
     const loaded = titles.has(module.unit);
     const refused = refusalReasons(module.refused, module.clientRefused);
     const missingRoster = !loaded && refused.length === 0;
+    const capability = capabilities?.[module.unit];
+    const unresolved = capability === undefined ? missingRoster : capability.status === 'unchecked';
     const titleKey = titles.get(module.unit);
     const remembered = titleKey === undefined ? names?.get(module.unit) : undefined;
     const note =
@@ -190,7 +192,7 @@ export function installedRows(
       id: module.unit,
       titleKey: titleKey ?? module.unit,
       ...(remembered === undefined ? {} : { label: remembered }),
-      state: refused.length > 0 ? 'unusable' : outdated ? 'installed' : missingRoster ? 'unknown' : 'installed',
+      state: refused.length > 0 ? 'unusable' : outdated ? 'installed' : unresolved ? 'unknown' : 'installed',
       ...(refused.length > 0 ? { stateKey: 'panels.market.notLoaded' } : {}),
       ...(displayKey === undefined ? {} : { stateKey: displayKey }),
       ...(decision === undefined ? {} : { level: decision.level }),
@@ -207,7 +209,7 @@ export function installedRows(
       ...(decision?.fix.action === 'install-dep' ? { installDeps: true } : {}),
       ...(decision?.fix.action === 'ask-agent' && decision.status !== 'mount-failed' ? { askAgent: true } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
-      ...(missingRoster && !outdated
+      ...(unresolved && !outdated
         ? { hint: { key: 'panels.market.uncheckedHint' } as const }
         : blocked !== undefined
           ? { hint: updateBlockHintOf(blocked) }

@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Translate } from '@dsh-workbench/shared';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { namesOf, type MarketNameMap, type NameSource, type TitleResolve } from './market-names';
-import { capabilityOutdated, marketRowTitle } from './market-rows';
-import type { MarketRow, MarketRowAction, ModuleUpdateMap } from './market-rows';
-import type { SharedRow } from './market-shared-rows';
-import { settleLanded } from './market-settle';
+import { marketRowTitle } from './market-rows';
+import type { MarketRow, MarketRowAction } from './market-rows';
 
 export const ACTION_LABEL_KEY: Readonly<Record<MarketRowAction, string>> = {
   install: 'panels.market.install',
@@ -116,54 +113,6 @@ export function holdOf(pending: Pending | null, application: string | undefined)
   if (pending === null || pending.row === undefined) return undefined;
   if (application !== 'applied') return undefined;
   return { id: pending.id, row: pending.row };
-}
-
-export interface RemovalRead {
-  readonly units: ReadonlySet<string> | null;
-  readonly plugins: ReadonlySet<string> | null;
-}
-
-export function pendingLanded(
-  pending: Pending | null,
-  updates: ModuleUpdateMap,
-  capabilities: CapabilityMap | null,
-  installed: string | undefined,
-  shared: readonly SharedRow[] = [],
-  plugins: readonly MarketRow[] | null = null,
-  removal: RemovalRead = { units: null, plugins: null },
-): boolean {
-  if (pending === null) return true;
-  if (pending.action === 'update' && capabilities === null) return false;
-  return settleLanded({
-    action: pending.action,
-    until: pending.until,
-    readBack: pending.readBack,
-    installed,
-    entry: updates[pending.id],
-    clicked: pending.version,
-    outdated: capabilityOutdated(capabilities, pending.id),
-    ...(pending.action === 'install-version' &&
-    (pending.row?.state === 'broken' || pending.row?.state === 'unusable')
-      ? {
-          reinstall: true,
-          stillBroken:
-            capabilities === null || capabilities[pending.id] === undefined
-              ? undefined
-              : capabilities[pending.id]?.status === 'failed',
-        }
-      : {}),
-    unitGone: removal.units === null ? null : !removal.units.has(pending.id),
-    pluginGone: removal.plugins === null ? null : !removal.plugins.has(pending.id),
-    ...(pending.action === 'update-dependency'
-      ? { sharedState: shared.find((row) => row.id === pending.id)?.state }
-      : {}),
-    ...(pending.action === 'update-plugin'
-      ? {
-          pluginOutdated:
-            plugins === null ? null : (plugins.find((row) => row.id === pending.id)?.canUpdate ?? false),
-        }
-      : {}),
-  });
 }
 
 export function heldIdOf(pending: Pending | null, held: HeldRow | undefined): string | null {

@@ -24,8 +24,8 @@ export interface MarketDetailFact {
 
 const DIRECT_SOURCE = /^(?:git\+|git:|github:|gitlab:|bitbucket:|https?:|ssh:|file:|link:|workspace:|\.{0,2}\/|\/)/i;
 
-export function isDirectSourceSpec(spec: string): boolean {
-  return DIRECT_SOURCE.test(spec.trim());
+export function isDirectSourceSpec(spec: string | undefined): boolean {
+  return DIRECT_SOURCE.test((spec ?? '').trim());
 }
 
 export function localPathOf(row: MarketRow): string | undefined {
@@ -62,7 +62,7 @@ function addFact(
   value: string | undefined,
   code = false,
 ): void {
-  if (value === undefined || value.trim() === '') return;
+  if (typeof value !== 'string' || value.trim() === '') return;
   facts.push({ labelKey, value, ...(code ? { code: true } : {}) });
 }
 
@@ -79,7 +79,7 @@ function infoFactsOf(info: InstalledPackageInfo | null | undefined): MarketDetai
   if (info === null || info === undefined) return [];
   const facts: MarketDetailFact[] = [];
   addFact(facts, 'panels.market.detailAuthor', info.author);
-  const homepage = info.homepage === undefined ? undefined : httpUrlOf(info.homepage.trim());
+  const homepage = typeof info.homepage === 'string' ? httpUrlOf(info.homepage.trim()) : undefined;
   if (homepage !== undefined) {
     facts.push({ labelKey: 'panels.market.detailHomepage', value: homepage, link: true });
   }

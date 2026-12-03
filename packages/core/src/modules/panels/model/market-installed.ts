@@ -107,22 +107,7 @@ export interface MarketInstalledOptions {
 export interface MarketInstalledPorts {
   read(): MarketInstalledPayload | Promise<MarketInstalledPayload>;
   refresh(options: MarketInstalledOptions): Promise<DiscoverProblem | undefined>;
-  landingUnits?(): readonly string[] | Promise<readonly string[]>;
 }
-
-export function landingUnitsOf(
-  modules: readonly { readonly unit: string }[],
-  plugins: readonly { readonly package: string; readonly name?: string | undefined }[],
-): readonly string[] {
-  return [
-    ...modules.map((module) => `unit:${module.unit}`),
-    ...plugins.flatMap((plugin) => [
-      `plugin:${plugin.package}`,
-      ...(plugin.name === undefined ? [] : [`plugin:${plugin.name}`]),
-    ]),
-  ];
-}
-
 export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: MarketJournal): RouteTable {
   return {
     [MARKET_INSTALLED_ROUTE]: async (search) => {
@@ -131,24 +116,19 @@ export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: Mar
         force: flag(search, 'force'),
       };
       const readId = randomUUID();
-      const landing = journal?.beginLandingReads() ?? [];
       journal?.readStart({ readId, purpose: 'global', scope: { mode: 'all' } });
       try {
         const problem = options.check ? await ports.refresh(options) : undefined;
+        const facts = await ports.read();
         const payload = {
           ok: true as const,
-          ...(await ports.read()),
+          ...facts,
           ...(problem === undefined ? {} : { problem }),
         };
-        const units = ports.landingUnits === undefined
-          ? (payload.modules ?? []).map((module) => `unit:${module.unit}`)
-          : await ports.landingUnits();
-        journal?.readComplete(readId, 'concluded');
-        journal?.completeLandingReads(landing, new Set(units));
+        journal?.readComplete(readId, problem === undefined && options.check ? 'concluded' : 'unchecked');
         return payload;
       } catch (error) {
         journal?.readFailed(readId, 'probe-error');
-        journal?.failLandingReads(landing, 'probe-error');
         throw error;
       }
     },

@@ -1,6 +1,4 @@
 import type { CapabilityPayload } from '../workbench-contract';
-import type { UnitManifestRefusal } from './unit-manifests';
-
 import type {
   BundleInstalledPlugin,
   ModuleVersion,
@@ -11,9 +9,7 @@ import type { MarketInstalledModule } from './market-index';
 
 export const MARKET_SNAPSHOT_ROUTE = 'panels/market/snapshot';
 
-export const MARKET_CLIENT_REPORT_ROUTE = 'panels/market/client-report';
 
-export const MARKET_VERIFY_ROUTE = 'panels/market/verify';
 
 export type MarketTargetId = string;
 
@@ -107,6 +103,8 @@ export interface ActivityEntry {
   readonly landing: LandingKind;
   readonly label?: string;
   readonly startedAt: number;
+  readonly landingAttempts?: number;
+  readonly lastLandingAt?: number;
   readonly version?: string;
   readonly beforeVersion?: string;
   readonly failure?: string;
@@ -126,15 +124,22 @@ export interface RestartRequired {
   readonly reason: 'applied' | 'interrupted' | 'unknown';
 }
 
-export interface ClientReport {
-  readonly roster: readonly string[];
-  readonly refusals: readonly UnitManifestRefusal[];
+export interface MarketSnapshotPlugin extends BundleInstalledPlugin {
+  readonly installed?: string;
+  readonly latest?: string;
+  readonly local?: boolean;
+  readonly broken?: boolean;
+  readonly runtimeProblem?: {
+    readonly label: string;
+    readonly need: string;
+    readonly have: string;
+  };
 }
 
 export interface MarketSnapshotFacts {
   readonly installed: readonly MarketInstalledModule[];
   readonly versions: readonly ModuleVersion[];
-  readonly plugins: readonly BundleInstalledPlugin[];
+  readonly plugins: readonly MarketSnapshotPlugin[];
   readonly workbenchVersion: WorkbenchVersion | null;
   readonly selfUpdate: WorkbenchSelfUpdate | null;
   readonly capabilities: Readonly<Record<string, CapabilityPayload>> | null;
@@ -151,7 +156,5 @@ export interface MarketSnapshot {
   readonly journalError?: string;
 }
 
-export interface MarketViewSnapshot extends MarketSnapshot {
-  readonly clientReport: ClientReport;
-}
+export type MarketViewSnapshot = MarketSnapshot;
 

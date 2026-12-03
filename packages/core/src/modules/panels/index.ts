@@ -25,7 +25,7 @@ import { releaseQuietly } from './model/diy-record';
 import { createMarketService } from './model/market';
 import { createMarketDiscover } from './model/market-discover';
 import { marketDiscoverRoutes } from './model/market-discover-routes';
-import { landingUnitsOf, marketInstalledRoutes, transportOfSpec } from './model/market-installed';
+import { marketInstalledRoutes, transportOfSpec } from './model/market-installed';
 import { dependencyReader } from '@/shared/api/host/profile-dependencies';
 import { probeGitAddressCached } from '@/shared/api/host/git-probe';
 import { markSourceReadOnly, marketSourcesAction, marketSourcesRoutes } from './model/market-sources-act';
@@ -42,7 +42,6 @@ import { createMarketJournalStore } from '@/shared/api/host/market-journal-store
 import { withMarketJournal } from './model/market-journal-write';
 import { marketSnapshotRoutes } from './model/market-snapshot-routes';
 import { createMarketSnapshotSource } from './model/market-snapshot-source';
-import { marketVerifyRoutes } from './model/market-verify-routes';
 import { registerMarketTools } from './model/market-tools';
 import { applyPanelsPref, PANELS_PREF_RESOURCE } from './model/prefs';
 import { panelsFactsOf } from './model/handoff';
@@ -51,7 +50,8 @@ import { panelRoutes } from './model/routes';
 import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '@/shared/api/host/workbench-settings';
 import { createPluginLedger } from './model/plugin-ledger';
 import { pluginPanelRefs } from './model/plugin-panel';
-import { pluginRoutes } from './model/plugin-section';
+import { installedPlugins, pluginRoutes } from './model/plugin-section';
+import { createMarketLanding } from './model/market-landing';
 import { pluginDirOf } from './model/plugin-name';
 import { installedPackageRoutes } from './model/installed-package-routes';
 import { registerPanelTools } from './model/tools';
@@ -269,9 +269,11 @@ export const panelsHost: UnitOwnedFace = {
       preferred: (host) => marketSources.read().transports?.[host],
       probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000 }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
-      plugins: () => ledger.list(),
+      plugins: () => installedPlugins({ ledger, check: false, supply, ...(seam === undefined ? {} : { seam }) }),
       selfUpdate: () => adaptersOf(ctx).profile.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
     });
+    const marketLanding = createMarketLanding(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets));
+    ctx.effect?.(() => marketLanding.start(), 'panels: 市场落地读按退避调度');
     const marketSources = createMarketSourcesStore({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
     const marketIndex = createMarketIndexReader({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
     const marketDocs = createMarketDocReader({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
@@ -364,8 +366,7 @@ export const panelsHost: UnitOwnedFace = {
         ...diyRecordRoutes(record),
         ...marketDiscoverRoutes(discover),
         ...marketSourcesRoutes(marketSources),
-        ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets)),
-        ...marketVerifyRoutes(marketJournal, (targets) => snapshotSource.verify(targets)),
+        ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts()),
         ...marketInstalledRoutes({
           refresh: async ({ force }) => {
             const read = marketSources.read();
@@ -382,7 +383,6 @@ export const panelsHost: UnitOwnedFace = {
               modules: await snapshotSource.installed(),
             };
           },
-          landingUnits: () => landingUnitsOf(supply.profileModules(profileDir) ?? [], ledger.list()),
         }, marketJournal),
         ...installedPackageRoutes((pkg) => installedPackages.info(pkg)),
         ...publishPreviewRoutes(

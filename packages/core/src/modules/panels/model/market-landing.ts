@@ -1,0 +1,233 @@
+import { randomUUID } from 'node:crypto';
+import { isNewerVersion } from '@dsh-workbench/shared/host';
+import type {
+  ActivityEntry,
+  LandingKind,
+  MarketSnapshotFacts,
+} from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { LandingRead, MarketJournal } from '@/shared/api/host/market-journal';
+
+function unitOf(target: string): string | undefined {
+  return target.startsWith('unit:') ? target.slice('unit:'.length) : undefined;
+}
+
+function pluginOf(target: string): string | undefined {
+  return target.startsWith('plugin:') ? target.slice('plugin:'.length) : undefined;
+}
+
+function versionCaughtUp(installed: string, latest: string): boolean {
+  return !isNewerVersion(latest, installed);
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = globalThis.setTimeout(() => reject(new Error('verification timeout')), ms);
+    promise.then(
+      (value) => {
+        globalThis.clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        globalThis.clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+function sharedNameOf(target: string): string | undefined {
+  return target.startsWith('shared:lib:') ? target.slice('shared:lib:'.length) : undefined;
+}
+
+function sharedLandedOf(facts: MarketSnapshotFacts, target: string): boolean {
+  const name = sharedNameOf(target);
+  if (name === undefined || name === '') return false;
+  if (facts.capabilities === null) return false;
+  for (const capability of Object.values(facts.capabilities)) {
+    for (const need of capability.needs) {
+      if (need.name === name && need.status !== 'ok') return false;
+    }
+  }
+  for (const plugin of facts.plugins) {
+    if (plugin.name !== name && plugin.pkg !== name) continue;
+    if (plugin.broken === true) return false;
+    if (plugin.installed !== undefined && plugin.latest !== undefined && isNewerVersion(plugin.latest, plugin.installed)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function landsImmediately(kind: LandingKind): boolean {
+  return kind === 'none' || kind === 'migration';
+}
+
+export function marketLandedOf(entry: ActivityEntry, facts: MarketSnapshotFacts): boolean {
+  const unit = unitOf(entry.target);
+  const plugin = pluginOf(entry.target);
+  if (landsImmediately(entry.landing)) return true;
+  if (entry.landing === 'shared' || entry.landing === 'dependency') return sharedLandedOf(facts, entry.target);
+  if (entry.landing === 'workbench') {
+    const state = facts.selfUpdate?.state;
+    return state === 'ok' || state === 'restored' || state === 'pending-restart';
+  }
+  if (entry.landing === 'removal') {
+    if (unit !== undefined) {
+      return !facts.versions.some((one) => one.unit === unit);
+    }
+    if (plugin !== undefined) {
+      return !facts.plugins.some((one) => one.pkg === plugin || one.name === plugin);
+    }
+    return false;
+  }
+  if (entry.landing === 'plugin') {
+    const found = facts.plugins.find((one) => one.pkg === plugin || one.name === plugin);
+    if (found === undefined) return false;
+    if (entry.version !== undefined) return found.installed === entry.version;
+    if (found.installed !== undefined && found.latest !== undefined) return versionCaughtUp(found.installed, found.latest);
+    return true;
+  }
+  if (entry.landing === 'capability') {
+    const capability = unit === undefined ? undefined : facts.capabilities?.[unit];
+    return capability !== undefined && capability.status !== 'unchecked';
+  }
+  if (unit === undefined) return true;
+  if (entry.landing === 'roster') {
+    const found = facts.versions.find((one) => one.unit === unit);
+    if (found === undefined) return false;
+    if (entry.version !== undefined && found.installed !== entry.version) return false;
+    return true;
+  }
+  const found = facts.versions.find((one) => one.unit === unit);
+  if (found === undefined) return false;
+  if (entry.version !== undefined && found.installed === entry.version) return true;
+  if (entry.beforeVersion !== undefined && found.installed !== entry.beforeVersion) return true;
+  if (entry.landing === 'version' && found.latest !== undefined) return versionCaughtUp(found.installed, found.latest);
+  return entry.version === undefined;
+}
+
+export function marketLandingFailureOf(entry: ActivityEntry, facts: MarketSnapshotFacts): string | undefined {
+  if (entry.landing === 'workbench' && facts.selfUpdate?.state === 'failed') return 'workbench-update-failed';
+  return undefined;
+}
+
+export interface MarketLanding {
+  start(): () => void;
+}
+
+export function createMarketLanding(
+  journal: MarketJournal,
+  facts: () => Promise<MarketSnapshotFacts> | MarketSnapshotFacts,
+  verify?: (targets: readonly string[]) => Promise<readonly { readonly target: string; readonly installed: boolean }[]>,
+): MarketLanding {
+  let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
+  let stopped = false;
+  let working = false;
+  const verifyAttempts = new Map<string, number>();
+
+  let deadline = 0;
+  const later = (): void => {
+    if (stopped) return;
+    const wait = journal.landingWaitMs(undefined, verify !== undefined);
+    if (!Number.isFinite(wait)) return;
+    const next = Date.now() + Math.max(0, wait);
+    if (timer !== null && deadline <= next) return;
+    if (timer !== null) globalThis.clearTimeout(timer);
+    deadline = next;
+    timer = globalThis.setTimeout(
+      () => {
+        timer = null;
+        deadline = 0;
+        void tick();
+      },
+      Math.max(0, next - Date.now()),
+    );
+  };
+
+  const settle = async (): Promise<void> => {
+    journal.exhaust();
+    const reads: readonly LandingRead[] = journal.beginLandingReads();
+    if (reads.length === 0) return;
+    let current: MarketSnapshotFacts;
+    try {
+      current = await withTimeout(Promise.resolve(facts()), 5_000);
+    } catch (error) {
+      console.warn('[dsh-workbench] market landing read failed', error);
+      journal.failLandingReads(reads, 'transport');
+      return;
+    }
+    const failed: LandingRead[] = [];
+    const rest: LandingRead[] = [];
+    for (const read of reads) {
+      const entry = journal.activityOf(read.requestId);
+      if (entry !== undefined && marketLandingFailureOf(entry, current) !== undefined) failed.push(read);
+      else rest.push(read);
+    }
+    if (failed.length > 0) journal.failLandingReads(failed, 'unknown');
+    if (rest.length > 0) journal.completeLandingReads(rest, (entry) => marketLandedOf(entry, current));
+  };
+
+  const verifyConfirming = async (): Promise<void> => {
+    if (verify === undefined) return;
+    let pending: string[] = [];
+    try {
+      const snapshot = journal.snapshot(await facts());
+      pending = [
+        ...snapshot.restartRequired.filter((record) => record.state === 'confirming').map((record) => record.target),
+        ...snapshot.activity.filter((entry) => entry.status === 'interrupted').map((entry) => entry.target),
+      ];
+      if (pending.length === 0) return;
+      const result = await withTimeout(verify(pending), 5_000);
+      const returned = new Set(result.map((one) => one.target));
+      for (const one of result) {
+        verifyAttempts.delete(one.target);
+        const readId = randomUUID();
+        journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } });
+        journal.confirmTarget(one.target, one.installed);
+        journal.readComplete(readId, one.installed ? 'confirmed' : 'not-installed');
+      }
+      for (const target of pending) {
+        if (returned.has(target)) continue;
+        const attempts = (verifyAttempts.get(target) ?? 0) + 1;
+        verifyAttempts.set(target, attempts);
+        if (attempts >= 20) journal.unconfirm(target);
+      }
+    } catch (error) {
+      console.warn('[dsh-workbench] market verification failed', error);
+      if (pending.length === 0) return;
+      for (const target of pending) {
+        const attempts = (verifyAttempts.get(target) ?? 0) + 1;
+        verifyAttempts.set(target, attempts);
+        if (attempts >= 20) journal.unconfirm(target);
+      }
+      const readId = randomUUID();
+      journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: pending } });
+      journal.readFailed(readId, 'unknown');
+    }
+  };
+
+  const tick = async (): Promise<void> => {
+    if (stopped || working) return;
+    working = true;
+    try {
+      await verifyConfirming();
+      await settle();
+    } finally {
+      working = false;
+      later();
+    }
+  };
+
+  const unsubscribe = journal.subscribe(() => later());
+
+  return {
+    start() {
+      later();
+      return () => {
+        stopped = true;
+        unsubscribe();
+        if (timer !== null) globalThis.clearTimeout(timer);
+      };
+    },
+  };
+}

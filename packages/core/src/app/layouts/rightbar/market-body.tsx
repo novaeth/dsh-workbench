@@ -1,4 +1,5 @@
 import { Fragment, createElement as h } from 'react';
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { FailureCard } from './FailureCard';
 import { MarketEmpty } from './MarketStates';
 import type { MarketFailure, MarketRow } from './market-row-types';
@@ -12,7 +13,7 @@ import { listReadCardOf } from './market-problem-card';
 import { UpdateAllPlugins } from './UpdateAllPlugins';
 import { marketSectionIcon } from './market-section-icon';
 import { CONFIRM_ACTIONS } from './market-actions';
-import { targetIdOfRow } from './market-activity';
+import { targetIdOfRow } from './market-display';
 import { PanelFoot } from '@/shared/components/PanelFoot';
 import styles from '../market/MarketPage.module.css';
 
@@ -30,6 +31,8 @@ export function MarketBody({
   pending,
   failed,
   notice,
+  noticeAction,
+  onNoticeAction,
   readFailure = null,
   act,
   onConfirming,
@@ -42,10 +45,17 @@ export function MarketBody({
   onOpenDetail,
   onBuildModule,
 }: MarketBodyProps & MarketBodyExtras) {
-  const failureOf = (id: string): MarketFailure | null => (failed?.id === id ? failed : null);
-  const shownRows = display === undefined ? shown : display.marketRows;
+  const failureOf = (id: string): MarketFailure | null =>
+    display?.failures.find((failure) => failure.id === id) ?? (failed?.id === id ? failed : null);
+  const pluginRows = display === undefined ? pluginList : display.pluginList;
   const shownInstalled = display === undefined ? installedList : display.installedList;
-  const foot = marketFootVisible(shownRows, shownInstalled);
+  const shownRows = display === undefined ? shown : display.marketRows;
+  const foot =
+    readFailure === null &&
+    marketFootVisible(
+      shownRows.filter((row) => row.plugin !== true),
+      shownInstalled,
+    );
   const sections =
     display === undefined
       ? marketSections(marketOrder([...shown, ...installedList], (row) => marketRowTitle(row, t)))
@@ -57,7 +67,12 @@ export function MarketBody({
   const installed = sections.find((section) => section.id === 'installed');
   const installedRows = installed?.rows ?? NO_ROWS;
   const pendingSection = sections.find((section) => section.id === 'not-installed');
-  const listCard = readFailure === null ? undefined : listReadCardOf(t, readFailure);
+  const pluginSection = sections.find((section) => section.id === 'plugin');
+  const readFailureText =
+    readFailure === null
+      ? null
+      : t(readFailure === 'timeout' ? 'panels.market.terminalTimeout' : 'panels.market.terminalUnknown');
+  const listCard = readFailureText === null ? undefined : listReadCardOf(t, readFailureText);
   const common = {
     t,
     progressOf: display === undefined ? undefined : (row: MarketRow) => display.progress.get(targetIdOfRow(row)),
@@ -76,7 +91,14 @@ export function MarketBody({
   return (
     <>
       {listCard === undefined && notice !== null ? (
-        <div className={styles.marketNote}>{notice}</div>
+        <div className={styles.marketNote}>
+          {notice}
+          {noticeAction !== undefined && onNoticeAction !== undefined ? (
+            <Button type="button" size="sm" variant="ghost" onClick={onNoticeAction}>
+              {t('panels.market.retry')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {readStale ? <div className={styles.marketNote}>{t('panels.staleNote')}</div> : null}
       <MarketSection {...common} rows={self === undefined ? [] : [self]} />
@@ -108,7 +130,10 @@ export function MarketBody({
           headAction={checks.modules}
         />
       )}
-      {installedRows.length === 0 && inProgressSection === undefined && readFailure === null ? (
+      {installedRows.length === 0 &&
+      inProgressSection === undefined &&
+      readFailure === null &&
+      pendingSection === undefined ? (
         <div className={styles.marketEmptyInline}>
           <MarketEmpty t={t} {...(onBuildModule === undefined ? {} : { onBuildModule })} />
         </div>
@@ -126,11 +151,11 @@ export function MarketBody({
           {...common}
           titleKey="panels.market.sectionPlugins"
           icon={marketSectionIcon('plugins')}
-          rows={pluginList}
+          rows={pluginSection?.rows ?? pluginRows}
           headAction={
             <Fragment>
               {checks.plugins}
-              {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginList), act })}
+              {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginRows), act })}
             </Fragment>
           }
         />

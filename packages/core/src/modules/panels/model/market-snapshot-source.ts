@@ -6,6 +6,7 @@ import type {
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
+import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
 
 type Workbench = NonNullable<MarketSnapshotFacts['workbenchVersion']>;
@@ -23,14 +24,14 @@ export interface MarketSnapshotSourceDeps {
   readonly preferred: (host: string) => 'https' | 'ssh' | undefined;
   readonly probeGit: (url: string) => Promise<GitProbeStatus>;
   readonly probeUnit: ((unit: string) => Promise<Capability | undefined>) | undefined;
-  readonly plugins: () => readonly { readonly package: string; readonly name?: string | undefined }[];
+  readonly plugins: () => readonly InstalledPlugin[] | Promise<readonly InstalledPlugin[]>;
   readonly selfUpdate: () => MarketSnapshotFacts['selfUpdate'];
 }
 
 export interface MarketSnapshotSource {
   installed(): Promise<MarketSnapshotFacts['installed']>;
   facts(): Promise<MarketSnapshotFacts>;
-  verify(targets: readonly string[]): readonly { readonly target: string; readonly installed: boolean; readonly usable?: boolean }[];
+  verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean; readonly usable?: boolean }[]>;
 }
 
 export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): MarketSnapshotSource {
@@ -69,22 +70,29 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
         installed: one.version,
         ...(one.local === true ? { local: true } : {}),
       }));
+      const plugins = await deps.plugins();
       return {
         installed: installedRows,
         versions,
-        plugins: deps.plugins().map((entry) => ({
+        plugins: plugins.map((entry) => ({
           kind: 'runtime-plugin' as const,
-          pkg: entry.package,
+          pkg: entry.pkg,
           ...(entry.name === undefined ? {} : { name: entry.name }),
+          ...(entry.installed === undefined ? {} : { installed: entry.installed }),
+          ...(entry.latest === undefined ? {} : { latest: entry.latest }),
+          ...(entry.local === true ? { local: true } : {}),
+          ...(entry.broken === true ? { broken: true } : {}),
+          ...(entry.runtimeProblem === undefined ? {} : { runtimeProblem: entry.runtimeProblem }),
         })),
         workbenchVersion: deps.readWorkbench(),
         selfUpdate: deps.selfUpdate(),
         capabilities,
       };
     },
-    verify(targets) {
+    async verify(targets) {
       const modules = deps.modules();
-      const plugins = deps.plugins();
+      const plugins = await deps.plugins();
+      const current = targets.some((target) => target.startsWith('shared:')) ? await this.facts() : undefined;
       return targets.map((target) => {
         if (target.startsWith('unit:')) {
           const unit = target.slice('unit:'.length);
@@ -92,7 +100,19 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
         }
         if (target.startsWith('plugin:')) {
           const name = target.slice('plugin:'.length);
-          return { target, installed: plugins.some((plugin) => plugin.package === name || plugin.name === name), usable: true };
+          return { target, installed: plugins.some((plugin) => plugin.pkg === name || plugin.name === name), usable: true };
+        }
+        if (target.startsWith('shared:lib:')) {
+          const name = target.slice('shared:lib:'.length);
+          const needsOk = Object.values(current?.capabilities ?? {}).every((capability) =>
+            capability.needs.every((need) => need.name !== name || need.status === 'ok'),
+          );
+          const pluginOk = (current?.plugins ?? []).every((plugin) => {
+            if (plugin.name !== name && plugin.pkg !== name) return true;
+            if (plugin.broken === true) return false;
+            return !(plugin.installed !== undefined && plugin.latest !== undefined && deps.isNewer(plugin.latest, plugin.installed));
+          });
+          return { target, installed: needsOk && pluginOk, usable: true };
         }
         return { target, installed: false, usable: false };
       });

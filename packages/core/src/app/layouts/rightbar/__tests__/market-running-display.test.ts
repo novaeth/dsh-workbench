@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { MarketRow } from '../market-row-types';
 import {
   holdOf,
-  pendingLanded,
   pendingRowOf,
   marketFootVisible,
   pinnedRowOf,
@@ -140,28 +139,16 @@ describe('卸载那一段的行：名字也用点下去时那一份', () => {
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-describe('更新跑完那一格：解锁挂在读数上，不是挂到写响应上', () => {
-  it('★ 面板把"读数追上了"算出来交给等待那一格，那一格才去清 pending', () => {
+describe('更新跑完那一格：落地归宿主 journal，面板不再自己算', () => {
+  it('★ 显示只消费 MarketDisplayState，落地判定与确认都在宿主', () => {
     const view = read('MarketView.tsx');
-    const landed = read('market-landed.ts');
-    const text = read('market-view-text.ts');
     const hold = read('market-settle-hold.ts');
 
-    expect(landed).toContain('pendingLanded(');
-    expect(view).toContain('marketLandedOf({');
-    expect(landed).toContain('input.installedVersion,');
-    expect(landed).toContain('new Set(input.installed.map((one) => one.unit))');
-    expect(landed).toContain('new Set(input.pluginList.map((row) => row.id))');
-    expect(view).toMatch(/useSettleHold\(\{/);
-    expect(view).toContain('selfUpdate:');
-    expect(text).toContain('settleLanded({');
-    expect(hold).toMatch(/if \(!watching \|\| !landed\) return;/);
-    expect(hold).toContain('verifyMarketTarget(');
-    expect(hold).toContain('setPending(null);');
-    expect(hold).not.toContain('holdWindowMs');
-    expect(hold).not.toContain('panels.market.swapSlow');
-    expect(hold).not.toContain('panels.market.removeSlow');
-    expect(hold).not.toContain('REMOVAL_ACTIONS');
+    expect(view).toContain('useMarketDisplay(');
+    expect(view).toContain('useMarketReadRequest(display');
+    expect(view).not.toContain('marketLandedOf(');
+    expect(hold).not.toContain('verifyMarketTarget(');
+    expect(hold).not.toContain('watching');
   });
 
   it('★ 等读数期间不再有到点轮询或到点结论', () => {
@@ -171,80 +158,5 @@ describe('更新跑完那一格：解锁挂在读数上，不是挂到写响应�
     expect(hold).not.toContain('onChanged();');
     expect(hold).not.toContain('holdWindowMs');
     expect(reload).toMatch(/reloadVersions\(\);/);
-  });
-
-  it('★ 等读数这一格认的是 pending 自己那两枚记号（不给别的动作长挂）', () => {
-    const hold = read('market-settle-hold.ts');
-
-    expect(hold).toContain('pending.until !== undefined || pending.readBack === true');
-  });
-
-  it('★ 重装：探测还说失败就继续等，不再一装完就收', () => {
-    const pending: Pending = {
-      id: 'broken',
-      action: 'install-version',
-      row: row({ id: 'broken', state: 'broken' }),
-    };
-    const broken = { broken: { unit: 'broken', status: 'failed' as const, needs: [] } };
-    const fixed = { broken: { unit: 'broken', status: 'ok' as const, needs: [] } };
-
-    expect(pendingLanded(pending, {}, broken, '0.1.0')).toBe(false);
-    expect(pendingLanded(pending, {}, fixed, '0.1.0')).toBe(true);
-  });
-
-  it('★ 普通更新走 install-version 时不受重装规则影响，按版本追平就收', () => {
-    const pending: Pending = { id: 'delivery', action: 'install-version', row: row({ state: 'installed' }) };
-    expect(pendingLanded(pending, { delivery: { installed: '0.10.0', latest: '0.10.0' } }, {}, '0.9.0')).toBe(true);
-  });
-
-  it('★ 那一笔的"追上了没有"：读数还没动就挂着，读数动了/追平就放行', () => {
-    const updates = { delivery: { installed: '0.9.0', latest: '0.10.0' } };
-    const fresh = { delivery: { installed: '0.10.0', latest: '0.10.0' } };
-    const pending = { id: 'delivery', action: 'update-bundle' as const, version: '0.9.0', readBack: true };
-
-    expect(pendingLanded(null, updates, null, undefined)).toBe(true);
-    expect(pendingLanded(pending, updates, null, undefined)).toBe(false);
-    expect(pendingLanded(pending, fresh, null, undefined)).toBe(true);
-  });
-
-  it('★ 卸载那一跳：名单里还有它 → 还挂着；没它了 → 才解锁；名单没读出来 → 不能替它说卸掉了', () => {
-    const removal = (units: ReadonlySet<string> | null, plugins: ReadonlySet<string> | null) =>
-      ({ units, plugins });
-    const modulePending = { id: 'delivery', action: 'remove-bundle' as const, readBack: true };
-    const pluginPending = { id: 'plugin:@p/x', action: 'uninstall-plugin' as const, readBack: true };
-
-    expect(
-      pendingLanded(modulePending, {}, null, undefined, [], null, removal(new Set(['delivery']), new Set())),
-    ).toBe(false);
-    expect(pendingLanded(modulePending, {}, null, undefined, [], null, removal(new Set(), new Set()))).toBe(true);
-    expect(pendingLanded(modulePending, {}, null, undefined, [], null, removal(null, null))).toBe(false);
-    expect(
-      pendingLanded(pluginPending, {}, null, undefined, [], [], removal(new Set(), new Set(['plugin:@p/x']))),
-    ).toBe(false);
-    expect(pendingLanded(pluginPending, {}, null, undefined, [], [], removal(new Set(), new Set()))).toBe(true);
-  });
-
-  it('★ 能力那一跳（update）看的是"那几条命令还缺不缺"，不看版本那一格', () => {
-    const pending = { id: 'delivery', action: 'update' as const, version: '0.9.0', readBack: true };
-    const capabilities = {
-      delivery: {
-        unit: 'delivery',
-        status: 'outdated' as const,
-        needs: [{ id: 'extension:x', kind: 'extension' as const, name: 'x', status: 'outdated' as const, missing: ['x'], detail: '' }],
-      },
-    };
-    const ok = { delivery: { unit: 'delivery', status: 'ok' as const, needs: [] } };
-
-    expect(pendingLanded(pending, {}, capabilities, undefined)).toBe(false);
-    expect(pendingLanded(pending, {}, ok, undefined)).toBe(true);
-  });
-
-  it('★ 工作台那一跳不吃读数那一格，照旧比"盘上真到那一版"', () => {
-    const pending = { id: 'workbench', action: 'update-workbench' as const, until: '0.2.6' };
-
-    expect(
-      pendingLanded(pending, { workbench: { installed: '0.2.6', latest: '0.2.6' } }, null, '0.2.5'),
-    ).toBe(false);
-    expect(pendingLanded(pending, {}, null, '0.2.6')).toBe(true);
   });
 });

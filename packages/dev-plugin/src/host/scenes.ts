@@ -17,6 +17,7 @@ import {
 import addModuleScenes from './scenes/add-module.json';
 import bootGateScenes from './scenes/boot-gate.json';
 import longTaskScenes from './scenes/long-task.json';
+import marketJournalScenes from './scenes/market-journal.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
 import marketWorkbenchScenes from './scenes/market-workbench.json';
 import marketScenes from './scenes/market.json';
@@ -62,6 +63,7 @@ interface GeneratedScene {
   readonly bundle?: BundleState;
   readonly longTasks?: readonly ShellLongTaskRow[];
   readonly detail?: { readonly unit: string; readonly id: string } | undefined;
+  readonly snapshot?: Record<string, unknown> | undefined;
 }
 
 interface GeneratedFile {
@@ -70,6 +72,7 @@ interface GeneratedFile {
 
 const data = {
   scenes: [
+    ...marketJournalScenes,
     ...marketMatrixScenes,
     ...marketWorkbenchScenes,
     ...marketScenes,
@@ -87,15 +90,19 @@ export interface Scene {
   readonly note?: string | undefined;
   readonly group?: string | undefined;
   readonly detail?: { readonly unit: string; readonly id: string } | undefined;
+  readonly snapshot?: Record<string, unknown> | undefined;
   readonly world: World;
+}
+
+function defined<T extends Record<string, unknown>>(values: T): Partial<T> {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Partial<T>;
 }
 
 const generated: readonly Scene[] = data.scenes.map((item) => ({
   id: item.id,
   label: item.label,
   note: item.note,
-  ...(item.group === undefined ? {} : { group: item.group }),
-  ...(item.detail === undefined ? {} : { detail: item.detail }),
+  ...defined({ group: item.group, detail: item.detail, snapshot: item.snapshot }),
   world: world({
     provenance: transport('由 dev-fixtures 旧场景反建（2026-11-28）'),
     modules: item.modules as readonly InstalledModule[],

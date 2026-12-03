@@ -25,11 +25,11 @@ export function marketInstallTarget(
   version: string,
   source: MarketIndexSource,
 ): { readonly spec: string; readonly registry?: string } {
-  if (source.type === 'npm') {
+  if (source.type !== 'git') {
     const registry = (source.registry ?? '').trim();
     return { spec: `${name}@${version}`, ...(registry === '' ? {} : { registry }) };
   }
-  const base = `git+${source.url.trim().replace(/^git\+/, '')}#${source.commit}`;
+  const base = `git+${(source.url ?? '').trim().replace(/^git\+/, '')}#${source.commit}`;
   const path = (source.path ?? '').trim().replace(/^\/+/, '');
   return { spec: path === '' ? base : `${base}&path:/${path}` };
 }

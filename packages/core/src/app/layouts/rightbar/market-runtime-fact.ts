@@ -9,7 +9,8 @@ export function workbenchRuntimeFact(
   const entry = Object.entries(runtimes ?? {})[0];
   if (entry === undefined) return undefined;
   const [id, status] = entry;
-  const name = label.trim() === '' ? id : label.trim();
+  const text = label ?? '';
+  const name = text.trim() === '' ? id : text.trim();
   return {
     label: name,
     ...(status.version === undefined ? {} : { version: status.version }),

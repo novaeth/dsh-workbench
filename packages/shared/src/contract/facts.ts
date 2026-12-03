@@ -235,5 +235,5 @@ export function parseFactFrame(data: unknown): FactFrame | null {
  * @returns 该路由对应的事实名（就是路由本身）。
  */
 export function factOfRoute(route: string): string {
-  return route === 'panels/market/snapshot' || route === 'panels/market/client-report' || route === 'panels/market/verify' ? MARKET_FACT : route;
+  return route === 'panels/market/snapshot' ? MARKET_FACT : route;
 }

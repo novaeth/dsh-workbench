@@ -5,10 +5,7 @@ import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 import type { MarketFailure } from './market-row-types';
 import { selfUpdateFailureCardOf } from './market-problem-card';
 import { selfUpdateNote, selfUpdateStop } from './market-settle';
-import { clearMarketApplied } from './market-install';
 import type { Pending } from './market-view-text';
-import { targetIdOfId, targetIdOfRow } from './market-activity';
-import { verifyMarketTarget } from '@/shared/hooks/market-queries';
 
 const TOLD_KEY = 'dsh-workbench.market.selfUpdate.told';
 
@@ -41,30 +38,21 @@ export function useSelfUpdateTold(
 
 export function useSettleHold(input: {
   readonly pending: Pending | null;
-  readonly landed: boolean;
   readonly t: Translate;
   readonly onChanged: () => void;
   readonly selfUpdate?: WorkbenchSelfUpdate | null | undefined;
   readonly setPending: (next: Pending | null) => void;
   readonly setFailed: (next: MarketFailure | null) => void;
 }): void {
-  const { pending, landed, t, selfUpdate, setPending, setFailed } = input;
+  const { pending, t, selfUpdate, setPending, setFailed } = input;
   const until = pending?.until;
   const id = pending?.id ?? '';
-  const watching = pending !== null && (pending.until !== undefined || pending.readBack === true);
   const stopRef = useRef('');
   const stop = selfUpdateStop({ until, since: pending?.since, update: selfUpdate });
   const stopKind = stop?.kind;
   const stopCause = stop?.cause;
   const stopFix = stop?.fix;
   const stopVersion = stop?.version;
-
-  useEffect(() => {
-    if (!watching || !landed) return;
-    verifyMarketTarget(pending?.row === undefined ? targetIdOfId(id) : targetIdOfRow(pending.row));
-    setPending(null);
-    clearMarketApplied([id]);
-  }, [watching, landed, id, pending, setPending]);
 
   useEffect(() => {
     if (stopKind === undefined) return;
