@@ -65,6 +65,7 @@ export interface MarketViewProps {
   readonly runtimePluginMarket?: boolean | undefined;
   readonly freshness: MarketFreshness;
   readonly capabilityReady?: boolean | undefined;
+  readonly notify?: ((message: string) => void) | undefined;
   readonly onChanged: (options?: MarketReloadOptions) => void;
   readonly onPending?: ((pending: boolean) => void) | undefined;
   readonly updates?: ModuleUpdateMap | undefined;
@@ -200,6 +201,7 @@ export function MarketView({
   runtimePluginMarket,
   freshness,
   capabilityReady = true,
+  notify,
   onChanged,
   onPending,
   updates,
@@ -269,8 +271,7 @@ export function MarketView({
     shared,
     onDetailChange,
   );
-
-  const seats = { setPending, setHeld: steady.hold, setConfirming, setFailed, setNotice };
+  const seats = { setPending, setHeld: steady.hold, setConfirming, setFailed, setNotice, notify };
   const act = marketActOf({
     t,
     rowOf: (id) => rowById.get(id),

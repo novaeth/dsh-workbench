@@ -93,11 +93,13 @@ function MarketPanel({
   units,
   titleOf,
   buildModule,
+  notify,
 }: {
   t: Translate;
   units: ClientUnitRegistry;
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
+  notify?: ((message: string) => void) | undefined;
 }) {
   const manifests = useUnitsValue(units, (source) => source.manifests());
   const installable = useUnitsValue(units, (source) => source.installable());
@@ -178,6 +180,7 @@ function MarketPanel({
           runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
           freshness={freshness}
           capabilityReady={checkedAt !== null}
+          {...(notify === undefined ? {} : { notify })}
           onChanged={reload}
           onPending={setActing}
           updates={updates}
@@ -204,7 +207,10 @@ function MarketPanel({
           open={adding !== null}
           {...(adding === null || adding.spec === '' ? {} : { preset: adding })}
           onClose={() => setAdding(null)}
-          onInstalled={() => reload({ force: true })}
+          onInstalled={() => {
+            reload({ force: true });
+            notify?.(t('panels.market.toastModuleInstalled'));
+          }}
         />
       </div>
       <div
@@ -247,7 +253,17 @@ export function registerMarketPanel(ctx: DshClientContext, units: ClientUnitRegi
 
   ctx.slots.inject('main', () =>
     ctx.slots.register(
-      { name: 'main', key: MARKET_PANEL_ID, locale: LOCALE_NS, inject: () => ({ units, titleOf, buildModule }) },
+      {
+        name: 'main',
+        key: MARKET_PANEL_ID,
+        locale: LOCALE_NS,
+        inject: () => ({
+          units,
+          titleOf,
+          buildModule,
+          notify: (message: string) => ctx.get('contextMenus')?.notify(message, false),
+        }),
+      },
       MarketPanel,
     ),
   );
