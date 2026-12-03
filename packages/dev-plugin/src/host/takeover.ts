@@ -19,10 +19,12 @@ export const WRITE_TAKEOVER: readonly TakeoverRoute[] = [
 ];
 
 export const MARKET_SNAPSHOT_TAKEOVER: TakeoverRoute = { route: 'panels/market/snapshot', kind: 'read' };
+export const MARKET_DISCOVER_TAKEOVER: TakeoverRoute = { route: 'panels/market-discover', kind: 'read' };
 
 export const TAKEOVER_ROUTES: readonly TakeoverRoute[] = [
   ...READ_TAKEOVER,
   MARKET_SNAPSHOT_TAKEOVER,
+  MARKET_DISCOVER_TAKEOVER,
   ...WRITE_TAKEOVER,
 ];
 
@@ -40,6 +42,7 @@ export function validateTakeover(routes: readonly TakeoverRoute[]): readonly str
     seen.add(item.route);
     const known =
       item.route === MARKET_SNAPSHOT_TAKEOVER.route ||
+      item.route === MARKET_DISCOVER_TAKEOVER.route ||
       READ_ROUTES.includes(item.route as (typeof READ_ROUTES)[number]) ||
       item.kind === 'write';
     if (!known) problems.push(`接管路由没有对应的投影：${item.route}`);

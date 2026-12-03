@@ -625,6 +625,7 @@ export const zh = {
   'panels.discover.transportTest': '测试这个地址',
   'panels.discover.transportPlaceholder': '或粘贴其他地址（公司镜像、别名）',
   'panels.discover.transportNeedsAuth': '这个仓库需要凭证。请先在终端 clone 一次，或配置 SSH key / 凭据助手，然后点击安装。',
+  'panels.discover.transportFailed': '无法读取这些地址。可以换一个地址重试，或查看上方检测结果。',
   'panels.discover.transportChange': '更换地址',
   'panels.discover.transportChangeHide': '收起',
   'panels.discover.transportNone': '没有可用的地址',

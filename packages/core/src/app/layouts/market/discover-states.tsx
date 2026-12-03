@@ -102,6 +102,11 @@ export function DiscoverNoSource({ t, onAdd }: { readonly t: Translate; readonly
   );
 }
 
+export function DiscoverNotice({ text }: { readonly text: string }) {
+  const icon = <IconWarningOutlineRegular size={14} aria-hidden="true" />;
+  return <p className={styles.discoverNotice} role="note">{icon}<span>{text}</span></p>;
+}
+
 export function DiscoverReadFailure({
   t,
   text,
@@ -116,12 +121,7 @@ export function DiscoverReadFailure({
   return (
     <Fragment>
       <DiscoverFailure t={t} text={text} onRetry={onRetry} />
-      {auth ? (
-        <p className={styles.discoverNotice} role="note">
-          <IconWarningOutlineRegular size={14} aria-hidden="true" />
-          <span>{t('panels.discover.sourceAuth')}</span>
-        </p>
-      ) : null}
+      {auth ? <DiscoverNotice text={t('panels.discover.sourceAuth')} /> : null}
     </Fragment>
   );
 }
