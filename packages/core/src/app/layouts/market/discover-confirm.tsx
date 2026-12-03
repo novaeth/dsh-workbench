@@ -126,10 +126,12 @@ function DiscoverConfirmBody({
             </div>
           ))}
         </div>
-        <p className={styles.discoverNotice} role="note">
-          <IconWarningOutlineRegular size={14} aria-hidden="true" />
-          <span>{t('panels.discover.installTrust')}</span>
-        </p>
+        {ready ? (
+          <p className={styles.discoverNotice} role="note">
+            <IconWarningOutlineRegular size={14} aria-hidden="true" />
+            <span>{t('panels.discover.installTrust')}</span>
+          </p>
+        ) : null}
       </div>
     </Modal>
   );
