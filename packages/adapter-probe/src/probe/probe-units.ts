@@ -1,8 +1,9 @@
-import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { libsBinDir, opencliResultOf } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
 import { join } from 'node:path';
 import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.js';
+import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
   OPENCLI_TIMEOUT_MS,
   PROBE_TTL_MS,
@@ -72,13 +73,21 @@ function nodePlatformOf(platform: HostOs): NodeJS.Platform {
 interface BinProbe {
   readonly found: boolean;
   readonly managed: boolean;
+  readonly failure?: string | undefined;
+}
+
+interface BinaryProbe {
+  readonly found: boolean;
+  readonly path: string | undefined;
+  readonly failure?: string | undefined;
 }
 
 async function probeBinary(
   seam: Seam,
   name: string,
   platform: HostOs,
-): Promise<{ found: boolean; path: string | undefined }> {
+  env: Readonly<Record<string, string | undefined>>,
+): Promise<BinaryProbe> {
   const lookup = toolLookupOf(name, platform);
   const result = await seam
     .run({
@@ -87,9 +96,17 @@ async function probeBinary(
       retry: 'safe',
       timeoutMs: BINARY_PROBE_TIMEOUT_MS,
       bestEffort: true,
+      env,
     })
     .catch(() => undefined);
-  if (result?.exitCode !== 0) return { found: false, path: undefined };
+  if (result === undefined) return { found: false, path: undefined, failure: '探测命令没有跑起来' };
+  if (result.timedOut || result.stalled || result.aborted) {
+    return { found: false, path: undefined, failure: '探测超时' };
+  }
+  if (result.denial !== undefined || result.sandbox?.denied === true) {
+    return { found: false, path: undefined, failure: '探测被拦截' };
+  }
+  if (result.exitCode !== 0) return { found: false, path: undefined };
   const resolved = (result.stdout ?? '')
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -298,6 +315,9 @@ async function loadCapabilities(options: {
   );
 
   const root = workbenchRoot();
+  const probeEnv: NodeJS.ProcessEnv = { ...process.env };
+  const seedPaths = runtimeSeedPaths(root, nodePlatformOf(platform));
+  for (const dir of [seedPaths.opencliBinDir, libsBinDir(), seedPaths.entryDir]) prependPath(dir, probeEnv);
   const managedDirs = options.managedBinDirs ?? managedBinDirsOf(root, nodePlatformOf(platform));
   const binRoot = options.binRoot ?? join(root, 'bin');
   const recordOf = (name: string): string | undefined => {
@@ -310,12 +330,14 @@ async function loadCapabilities(options: {
   const binProbes = Promise.all(
     binNames.map(async (name) => {
       const known = runtimeNames.some((command) => commandNamesMatch(name, command));
-      const probe = known ? { found: true, path: undefined } : await probeBinary(seam, name, platform);
+      const probe: BinaryProbe = known
+        ? { found: true, path: undefined }
+        : await probeBinary(seam, name, platform, probeEnv);
       const managed =
         known ||
         (probe.path !== undefined &&
           pathInManagedBins(probe.path, managedDirs, nodePlatformOf(platform)));
-      binaries.set(name, { found: probe.found, managed });
+      binaries.set(name, { found: probe.found, managed, ...(probe.failure === undefined ? {} : { failure: probe.failure }) });
     }),
   );
   const runtimeProbes = Promise.all(
@@ -371,7 +393,7 @@ async function loadCapabilities(options: {
         const present =
           probe === undefined ? false : binScopeOf(need) === 'machine' ? probe.found : probe.managed;
         const repo = need.install?.kind === 'release' ? need.install.repo.trim() : '';
-        return binStateOf(need, present, recordOf(need.name), latestByRepo.get(repo));
+        return binStateOf(need, present, recordOf(need.name), latestByRepo.get(repo), probe?.failure);
       }
       if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, process.env[need.name]);
       if (probeClass === 'package' && need.kind === 'lib') {
