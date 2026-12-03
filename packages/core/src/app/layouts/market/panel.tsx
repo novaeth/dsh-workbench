@@ -6,6 +6,7 @@ import { IconModules } from '@/shared/components/IconModules';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
 import { LOCALE_NS } from '@dsh-workbench/shared';
+import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
 import { marketRows, marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
@@ -93,14 +94,16 @@ function MarketPanel({
   units,
   titleOf,
   buildModule,
-  notify,
 }: {
   t: Translate;
   units: ClientUnitRegistry;
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
-  notify?: ((message: string) => void) | undefined;
 }) {
+  const [toast, setToast] = useState<{ readonly text: string; readonly id: number } | null>(null);
+  const notify = useCallback((text: string) => {
+    setToast({ text, id: Date.now() });
+  }, []);
   const manifests = useUnitsValue(units, (source) => source.manifests());
   const installable = useUnitsValue(units, (source) => source.installable());
   const manifestFailure = useUnitsValue(units, (source) => source.manifestReadFailure());
@@ -180,7 +183,7 @@ function MarketPanel({
           runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
           freshness={freshness}
           capabilityReady={checkedAt !== null}
-          {...(notify === undefined ? {} : { notify })}
+          notify={notify}
           onChanged={reload}
           onPending={setActing}
           updates={updates}
@@ -209,7 +212,7 @@ function MarketPanel({
           onClose={() => setAdding(null)}
           onInstalled={() => {
             reload({ force: true });
-            notify?.(t('panels.market.toastModuleInstalled'));
+            notify(t('panels.market.toastModuleInstalled'));
           }}
         />
       </div>
@@ -229,6 +232,7 @@ function MarketPanel({
           onDetailChange={setDiscoverDetailOpen}
         />
       </div>
+      {toast === null ? null : <Toast key={toast.id} text={toast.text} tone="success" onDone={() => setToast(null)} />}
     </div>
   );
 }
@@ -257,12 +261,7 @@ export function registerMarketPanel(ctx: DshClientContext, units: ClientUnitRegi
         name: 'main',
         key: MARKET_PANEL_ID,
         locale: LOCALE_NS,
-        inject: () => ({
-          units,
-          titleOf,
-          buildModule,
-          notify: (message: string) => ctx.get('contextMenus')?.notify(message, false),
-        }),
+        inject: () => ({ units, titleOf, buildModule }),
       },
       MarketPanel,
     ),
