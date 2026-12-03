@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROBE_TTL_MS } from '@dsh-workbench/shared/host';
 import { probeUnits, resetProbeCache } from '../../index.js';
+import { binNeedOf } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
 
@@ -50,6 +51,18 @@ describe('probeUnits 的保鲜期', () => {
 
     now.mockReturnValue(1_000 + PROBE_TTL_MS);
     expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('ok');
+    expect(fake.calls).toHaveLength(2);
+  });
+
+  it('★ 探测失败的 unchecked 不缓存：下一轮马上重探，不把未知留 30 秒', async () => {
+    const fake = createFakeShell([
+      { timedOut: true, exitCode: 1 },
+      { exitCode: 0, stdout: '/opt/workbench/bin/gitops\n' },
+    ]);
+    const units = [{ unit: 'bin-retry', needs: [binNeedOf('gitops')] }];
+
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: {}, units, managedBinDirs: ['/opt/workbench/bin'] }))[0]?.status).toBe('unchecked');
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: {}, units, managedBinDirs: ['/opt/workbench/bin'] }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
   });
 

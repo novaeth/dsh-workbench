@@ -275,6 +275,16 @@ describe('probeUnits：bin / env 两类', () => {
     expect(stateOf(capability, 'bin', 'gitops')?.command).toBeUndefined();
   });
 
+  it('★ where 报 Access is denied → unchecked，不是 missing', async () => {
+    const { capability } = await probeOne(
+      [binNeedOf('gitops')],
+      [{ exitCode: 1, stderr: 'Access is denied.\n' }],
+    );
+
+    expect(stateOf(capability, 'bin', 'gitops')).toMatchObject({ status: 'unchecked' });
+    expect(stateOf(capability, 'bin', 'gitops')?.detail).toContain('稍后重试');
+  });
+
   it('★ 探测进程起不来 → unchecked，不是 missing', async () => {
     const { capability } = await probeOne(
       [binNeedOf('gitops')],
