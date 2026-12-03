@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-
-import { MODULE_SETTLE_MS } from './market-settle';
+import { subscribeSet } from './market-subscription';
 
 export interface MarketInstallState {
   readonly installing: boolean;
@@ -14,7 +13,6 @@ const tokens = new Set<string>();
 const applied = new Map<string, number>();
 const listeners = new Set<() => void>();
 let snapshot: MarketInstallState = IDLE;
-let timer: ReturnType<typeof setTimeout> | undefined;
 
 function sameUnits(left: ReadonlySet<string>, right: ReadonlySet<string>): boolean {
   if (left.size !== right.size) return false;
@@ -22,17 +20,7 @@ function sameUnits(left: ReadonlySet<string>, right: ReadonlySet<string>): boole
   return true;
 }
 
-function schedule(now: number): void {
-  if (timer !== undefined) clearTimeout(timer);
-  timer = undefined;
-  if (applied.size === 0) return;
-  let soonest = Number.POSITIVE_INFINITY;
-  for (const at of applied.values()) soonest = Math.min(soonest, at);
-  timer = setTimeout(() => refresh(Date.now()), Math.max(0, soonest + MODULE_SETTLE_MS - now) + 1);
-}
-
-function refresh(now: number): void {
-  for (const [unit, at] of applied) if (now - at >= MODULE_SETTLE_MS) applied.delete(unit);
+function refresh(_now: number): void {
   const next: MarketInstallState =
     tokens.size === 0 && applied.size === 0
       ? IDLE
@@ -41,7 +29,6 @@ function refresh(now: number): void {
     snapshot = next;
     for (const listener of [...listeners]) listener();
   }
-  schedule(now);
 }
 
 export function marketInstallState(): MarketInstallState {
@@ -49,10 +36,7 @@ export function marketInstallState(): MarketInstallState {
 }
 
 export function subscribeMarketInstall(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return subscribeSet(listeners, listener);
 }
 
 export function publishMarketInstalling(token: string, active: boolean): void {
@@ -69,11 +53,47 @@ export function publishMarketApplied(units: readonly string[]): void {
   refresh(now);
 }
 
+export function clearMarketApplied(units: readonly string[]): void {
+  for (const unit of new Set(units)) applied.delete(unit);
+  refresh(Date.now());
+}
+
+export function clearedAppliedOf(
+  applied: Iterable<string>,
+  visible: Iterable<string>,
+): string[] {
+  const seen = new Set(visible);
+  return [...applied].filter((unit) => seen.has(unit));
+}
+
+export function useClearMarketAppliedFrom(
+  rows: readonly { readonly id: string }[],
+  modules: readonly { readonly unit: string }[],
+  listed: ReadonlySet<string>,
+  capabilities: Readonly<Record<string, unknown>> | null,
+): void {
+  useClearMarketApplied([
+    ...rows.map((row) => row.id),
+    ...modules
+      .filter((one) => listed.has(one.unit) || capabilities?.[one.unit] !== undefined)
+      .map((one) => one.unit),
+  ]);
+}
+
+export function useClearMarketApplied(units: readonly string[]): void {
+  const install = useMarketInstallState();
+  const unitKey = [...new Set(units)].sort().join('|');
+  const appliedKey = [...install.applied].sort().join('|');
+  useEffect(() => {
+    if (unitKey === '' || appliedKey === '') return;
+    const clear = clearedAppliedOf(appliedKey.split('|'), unitKey.split('|'));
+    if (clear.length > 0) clearMarketApplied(clear);
+  }, [unitKey, appliedKey]);
+}
+
 export function resetMarketInstall(): void {
   tokens.clear();
   applied.clear();
-  if (timer !== undefined) clearTimeout(timer);
-  timer = undefined;
   snapshot = IDLE;
   for (const listener of [...listeners]) listener();
 }

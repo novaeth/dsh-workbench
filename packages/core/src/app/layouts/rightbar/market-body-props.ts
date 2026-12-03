@@ -1,16 +1,21 @@
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
-import type { MarketAct } from './market-act';
-import type { MarketFailure, MarketRow } from './market-row-types';
-import type { Pending } from './market-view-text';
-import type { DetailDependency } from './market-detail-deps';
-import type { SharedRow } from './market-shared-rows';
-import type { VersionsPart } from '../market/use-module-versions';
+import type {
+  DetailDependency,
+  MarketAct,
+  MarketDisplayState,
+  MarketFailure,
+  MarketRow,
+  Pending,
+  SharedRow,
+  VersionsPart,
+} from './market-body-types';
 
 export interface MarketBodyProps {
   readonly t: Translate;
   readonly runtimePluginMarket?: boolean | undefined;
   readonly self: MarketRow | undefined;
   readonly shown: readonly MarketRow[];
+  readonly display?: MarketDisplayState | undefined;
   readonly pluginList: readonly MarketRow[];
   readonly installedList: readonly MarketRow[];
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;

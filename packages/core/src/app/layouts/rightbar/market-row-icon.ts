@@ -12,21 +12,18 @@ const COMMAND_SIZE = 32;
 
 const ARTWORK = 36;
 
+const PACKAGE_ICONS = {
+  module: [PluginArtworkDefault, ARTWORK],
+  plugin: [IconOpencli, SIZE],
+  lib: [IconNpm, SIZE],
+  workbench: [IconBrandMarkColor, SIZE],
+  command: [IconCommand, COMMAND_SIZE],
+  env: [IconEnv, SIZE],
+} as const;
+
 export function packageIcon(kind: PackageKind) {
-  switch (kind) {
-    case 'module':
-      return h(PluginArtworkDefault, { size: ARTWORK });
-    case 'plugin':
-      return h(IconOpencli, { size: SIZE });
-    case 'lib':
-      return h(IconNpm, { size: SIZE });
-    case 'workbench':
-      return h(IconBrandMarkColor, { size: SIZE });
-    case 'command':
-      return h(IconCommand, { size: COMMAND_SIZE });
-    case 'env':
-      return h(IconEnv, { size: SIZE });
-  }
+  const [icon, size] = PACKAGE_ICONS[kind];
+  return h(icon, { size });
 }
 
 export function marketRowKind(row: MarketRow): PackageKind {

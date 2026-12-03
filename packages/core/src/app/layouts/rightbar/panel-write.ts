@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 
-export const PANEL_SETTLE_MS = 4000;
-
 export interface BoardSignRow {
   readonly id: string;
   readonly shown: boolean;
@@ -51,12 +49,6 @@ export function useBoardSettle(signature: string): BoardSettle {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 这是一次性复位，不是派生：held 记的是"按下那一刻的签名"，签名一变就作废（改走再改回同一个字符串也算新的一次，推导式分不出来）
     setHeld((current) => nextPending(current, signature));
   }, [signature]);
-
-  useEffect(() => {
-    if (held === null) return undefined;
-    const timer = setTimeout(() => setHeld(null), PANEL_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [held]);
 
   return {
     pending: held !== null,

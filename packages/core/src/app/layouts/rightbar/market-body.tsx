@@ -1,7 +1,7 @@
 import { Fragment, createElement as h } from 'react';
 import { FailureCard } from './FailureCard';
 import { MarketEmpty } from './MarketStates';
-import type { MarketFailure, MarketRow, MarketRowAction } from './market-row-types';
+import type { MarketFailure, MarketRow } from './market-row-types';
 import type { MarketBodyExtras, MarketBodyProps } from './market-body-props';
 import { marketFootVisible } from './market-view-text';
 import { marketRowTitle, updatablePlugins } from './market-rows';
@@ -11,16 +11,18 @@ import { MarketUnreadableBadge } from './market-unreadable-badge';
 import { listReadCardOf } from './market-problem-card';
 import { UpdateAllPlugins } from './UpdateAllPlugins';
 import { marketSectionIcon } from './market-section-icon';
+import { CONFIRM_ACTIONS } from './market-actions';
+import { targetIdOfRow } from './market-activity';
 import { PanelFoot } from '@/shared/components/PanelFoot';
 import styles from '../market/MarketPage.module.css';
 
-const CONFIRM_ACTIONS = ['uninstall', 'remove-bundle', 'uninstall-plugin'] as const satisfies readonly MarketRowAction[];
 const NO_ROWS: readonly MarketRow[] = [];
 
 export function MarketBody({
   t,
   self,
   shown,
+  display,
   pluginList,
   installedList,
   unreadable = [],
@@ -41,16 +43,25 @@ export function MarketBody({
   onBuildModule,
 }: MarketBodyProps & MarketBodyExtras) {
   const failureOf = (id: string): MarketFailure | null => (failed?.id === id ? failed : null);
-  const foot = marketFootVisible(shown, installedList);
-  const sections = marketSections(
-    marketOrder([...shown, ...installedList], (row) => marketRowTitle(row, t)),
-  );
+  const shownRows = display === undefined ? shown : display.marketRows;
+  const shownInstalled = display === undefined ? installedList : display.installedList;
+  const foot = marketFootVisible(shownRows, shownInstalled);
+  const sections =
+    display === undefined
+      ? marketSections(marketOrder([...shown, ...installedList], (row) => marketRowTitle(row, t)))
+      : display.sections.map((section) => ({
+          ...section,
+          rows: marketOrder(section.rows, (row) => marketRowTitle(row, t)),
+        }));
+  const inProgressSection = sections.find((section) => section.id === 'in-progress');
   const installed = sections.find((section) => section.id === 'installed');
   const installedRows = installed?.rows ?? NO_ROWS;
   const pendingSection = sections.find((section) => section.id === 'not-installed');
   const listCard = readFailure === null ? undefined : listReadCardOf(t, readFailure);
   const common = {
     t,
+    progressOf: display === undefined ? undefined : (row: MarketRow) => display.progress.get(targetIdOfRow(row)),
+    terminalOf: display === undefined ? undefined : (row: MarketRow) => display.terminal.get(targetIdOfRow(row)),
     onDefault: setDefault,
     boardBusy,
     pending,
@@ -72,6 +83,15 @@ export function MarketBody({
       {self === undefined ? null : (
         <div className={styles.marketSelfDivider} aria-hidden="true" />
       )}
+      {inProgressSection === undefined ? null : (
+        <MarketSection
+          {...common}
+          titleKey="panels.market.inProgress"
+          icon={marketSectionIcon('in-progress')}
+          rows={inProgressSection.rows}
+          keepHead
+        />
+      )}
       {listCard === undefined ? null : (
         <div className={styles.marketFailureSeat}>
           <FailureCard t={t} model={listCard} extras={listCard} onRecheck={onRecheck} rechecking={rechecking} />
@@ -88,7 +108,7 @@ export function MarketBody({
           headAction={checks.modules}
         />
       )}
-      {installedRows.length === 0 && readFailure === null ? (
+      {installedRows.length === 0 && inProgressSection === undefined && readFailure === null ? (
         <div className={styles.marketEmptyInline}>
           <MarketEmpty t={t} {...(onBuildModule === undefined ? {} : { onBuildModule })} />
         </div>

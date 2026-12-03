@@ -305,6 +305,7 @@ export function mountUnits(
     commands?: UnitMountDeps['commands'];
     probe?: UnitMountDeps['probe'];
     store?: UnitMountDeps['store'];
+    bumpFacts?: UnitMountDeps['bumpFacts'];
     drafts?: DraftStore;
     values?: UnitMountDeps['values'];
     surface?: HostSurface | undefined;
@@ -408,6 +409,7 @@ export function mountUnits(
         ...(deps.commands === undefined ? {} : { commands: deps.commands }),
         ...(deps.probe === undefined ? {} : { probe: deps.probe }),
         ...(deps.values === undefined ? {} : { values: deps.values }),
+        ...(deps.bumpFacts === undefined ? {} : { bumpFacts: deps.bumpFacts }),
         ...(longTasks === undefined ? {} : { longTasks: longTasks.host }),
         longTaskRuns: () => longTaskRuns,
         store,
