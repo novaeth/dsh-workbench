@@ -128,7 +128,6 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.browseMarket': 'Browse the module market',
   'panels.noneInstalled': 'No usable modules yet.',
   'panels.noneInstalledHint': 'Install from the module market, then tick them here.',
-  'panels.moduleSandboxNote': 'On Windows, module commands skip the file sandbox; approvals are unchanged.',
   'panels.market.installed': 'installed',
   'diag.code.readFailed': 'Could not read',
   'diag.hint.readFailed': 'The data could not be fetched. This is not the same as having no data; try again.',
