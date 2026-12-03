@@ -182,7 +182,7 @@ export function createFixtureHost(
       }
       if (route === MARKET_DISCOVER_TAKEOVER.route) {
         if (current.discover !== undefined) {
-          sendJson(res, 200, current.discover);
+          sendJson(res, 200, { ok: true, ...current.discover });
           return;
         }
       }
