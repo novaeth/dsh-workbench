@@ -1,0 +1,90 @@
+[
+  {
+    "id": "market-transport-unreadable",
+    "label": "市场地址都不可读",
+    "note": "安装对话框的两个探测地址都不可用；打开后自动展开并显示提示。",
+    "group": "安装器调试",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.6.2"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {},
+    "discover": {
+      "state": "ready",
+      "sources": [
+        {
+          "id": "fixture-unreachable",
+          "label": "不可读的来源",
+          "kind": "git",
+          "url": "git@127.0.0.1:no/repo.git",
+          "ref": "main",
+          "writable": false
+        }
+      ],
+      "selected": "fixture-unreachable",
+      "entries": [
+        {
+          "name": "@fixture/transport-unreadable",
+          "title": {
+            "zh": "地址都不可读",
+            "en": "Unreadable address"
+          },
+          "description": {
+            "zh": "两个传输都连不上，用来查看失败提示。",
+            "en": "Both transports fail; used to preview the failure notice."
+          },
+          "labels": [],
+          "versions": [
+            {
+              "version": "1.0.0",
+              "source": {
+                "type": "git",
+                "url": "git@127.0.0.1:no/repo.git",
+                "commit": "0000000000000000000000000000000000000000",
+                "path": "artifacts/@fixture/transport-unreadable"
+              },
+              "compat": "ok",
+              "install": "not-installed"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

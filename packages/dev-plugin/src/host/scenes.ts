@@ -1,4 +1,5 @@
 import type { ShellLongTaskRow, UnitManifest } from '@dsh-workbench/shared';
+import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
 import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
@@ -21,6 +22,7 @@ import marketJournalScenes from './scenes/market-journal.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
 import marketWorkbenchScenes from './scenes/market-workbench.json';
 import marketScenes from './scenes/market.json';
+import transportScenes from './scenes/transport.json';
 import panelConfigScenes from './scenes/panel-config.json';
 import panelScenes from './scenes/panel.json';
 
@@ -64,6 +66,7 @@ interface GeneratedScene {
   readonly longTasks?: readonly ShellLongTaskRow[];
   readonly detail?: { readonly unit: string; readonly id: string } | undefined;
   readonly snapshot?: Record<string, unknown> | undefined;
+  readonly discover?: DiscoverPayload | undefined;
 }
 
 interface GeneratedFile {
@@ -76,6 +79,7 @@ const data = {
     ...marketMatrixScenes,
     ...marketWorkbenchScenes,
     ...marketScenes,
+    ...transportScenes,
     ...panelScenes,
     ...panelConfigScenes,
     ...addModuleScenes,
@@ -91,6 +95,7 @@ export interface Scene {
   readonly group?: string | undefined;
   readonly detail?: { readonly unit: string; readonly id: string } | undefined;
   readonly snapshot?: Record<string, unknown> | undefined;
+  readonly discover?: DiscoverPayload | undefined;
   readonly world: World;
 }
 
@@ -102,7 +107,7 @@ const generated: readonly Scene[] = data.scenes.map((item) => ({
   id: item.id,
   label: item.label,
   note: item.note,
-  ...defined({ group: item.group, detail: item.detail, snapshot: item.snapshot }),
+  ...defined({ group: item.group, detail: item.detail, snapshot: item.snapshot, discover: item.discover }),
   world: world({
     provenance: transport('由 dev-fixtures 旧场景反建（2026-11-28）'),
     modules: item.modules as readonly InstalledModule[],

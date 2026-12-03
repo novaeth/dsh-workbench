@@ -630,6 +630,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.discover.transportTest': 'Test this address',
   'panels.discover.transportPlaceholder': 'Or paste another address (corporate mirror, alias)',
   'panels.discover.transportNeedsAuth': 'This repository needs credentials. Clone it once in a terminal, or set up an SSH key or credential helper, then click Install.',
+  'panels.discover.transportFailed': 'These addresses cannot be read. Try another address, or check the results above.',
   'panels.discover.transportChange': 'Change address',
   'panels.discover.transportChangeHide': 'Hide',
   'panels.discover.transportNone': 'No usable address',

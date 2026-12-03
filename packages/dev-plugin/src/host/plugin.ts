@@ -1,6 +1,6 @@
 import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host';
 import { createFixtureHost, CONTROL_ENDPOINT, EVENTS_PATH, SCENES_ENDPOINT, TAKEOVER_ENDPOINT } from './host';
-import { pathOf } from './takeover';
+import { MARKET_DISCOVER_TAKEOVER, pathOf } from './takeover';
 
 export const name = 'dsh-workbench-dev-plugin';
 
@@ -25,7 +25,12 @@ export async function apply(ctx: DshHostContext): Promise<void> {
         host.close();
         return;
       }
+      const discoverPath = pathOf(MARKET_DISCOVER_TAKEOVER.route);
+      const discoverKey = `exact:${discoverPath}`;
+      offs.get(discoverKey)?.();
+      offs.delete(discoverKey);
       for (const item of host.routes) {
+        if (item.route === MARKET_DISCOVER_TAKEOVER.route && host.scene()?.discover === undefined) continue;
         if (item.kind === 'write') {
           registerAt(pathOf(item.route), async (req, res) => {
             await host.handleWrite(item.route, req, res);

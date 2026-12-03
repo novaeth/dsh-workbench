@@ -9,6 +9,7 @@ import marketJournalScenes from '../scenes/market-journal.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
 import marketWorkbenchScenes from '../scenes/market-workbench.json';
 import marketScenes from '../scenes/market.json';
+import transportScenes from '../scenes/transport.json';
 import panelConfigScenes from '../scenes/panel-config.json';
 import panelScenes from '../scenes/panel.json';
 import { SCENES } from '../scenes';
@@ -20,6 +21,7 @@ describe('夹具场景', () => {
       ['market-matrix', marketMatrixScenes],
       ['market-workbench', marketWorkbenchScenes],
       ['market', marketScenes],
+      ['transport', transportScenes],
       ['panel', panelScenes],
       ['panel-config', panelConfigScenes],
       ['add-module', addModuleScenes],
@@ -31,6 +33,7 @@ describe('夹具场景', () => {
       'market-matrix': '市场状态矩阵',
       'market-workbench': '工作台',
       market: '模块市场',
+      transport: '安装器调试',
       panel: '面板',
       'panel-config': '面板配置',
       'add-module': '添加模块',
