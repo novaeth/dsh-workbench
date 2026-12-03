@@ -143,6 +143,7 @@ export function binStateOf(
   present: boolean,
   installedVersion?: string,
   sourceLatest?: string,
+  probeFailure?: string,
 ): NeedState {
   const scope = binScopeOf(need);
   const declared = need.install?.kind === 'release' ? need.install.version.trim() : '';
@@ -161,9 +162,11 @@ export function binStateOf(
     id: needIdOf(need),
     kind: 'bin',
     name: need.name,
-    status: !present ? 'missing' : behind ? 'outdated' : 'ok',
+    status: !present ? (probeFailure === undefined ? 'missing' : 'unchecked') : behind ? 'outdated' : 'ok',
     detail: !present
-      ? missing
+      ? probeFailure === undefined
+        ? missing
+        : `这次没探到 ${need.name} 命令；${probeFailure}，稍后重试。`
       : installedVersion === undefined
         ? `${need.name} 命令在`
         : behind
@@ -175,7 +178,7 @@ export function binStateOf(
     ...(present && installedVersion !== undefined ? { installed: installedVersion } : {}),
     ...(present && behind ? { latest: wanted } : {}),
   };
-  if (present) return base;
+  if (present || probeFailure !== undefined) return base;
   const command = binInstallCommand(need, currentHostOs());
   if (command === undefined) return base;
   return { ...base, command, provision: 'ready' };
