@@ -108,7 +108,7 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
     const view = read('MarketView.tsx');
     const seat = read('use-market-default.ts');
 
-    expect(row).toMatch(/row\.defaultShown === undefined \? null : \(/);
+    expect(row).toMatch(/shownDefault === undefined \? null : \(/);
     expect(row).toContain("t('panels.market.defaultLabel')");
     expect(row).toContain('marketRowTitle(row, t)');
     expect(row).not.toContain('marketDefaultLabel');

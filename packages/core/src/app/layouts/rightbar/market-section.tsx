@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useState } from 'react';
+import { Fragment, createElement as h, useEffect, useState } from 'react';
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { Tip } from '@/shared/components/Tip';
@@ -129,6 +129,12 @@ export function MarketRowControls({
   const switchLocked = marketSwitchLocked(row);
   const depsLocked = row.state === 'missing' && row.version?.installed !== undefined;
   const [confirm, setConfirm] = useState<'migration' | 'dismiss' | null>(null);
+  const [lastDefault, setLastDefault] = useState(row.defaultShown);
+  useEffect(() => {
+    if (row.defaultShown !== undefined) setLastDefault(row.defaultShown);
+  }, [row.defaultShown]);
+  const shownDefault =
+    row.defaultShown ?? (progress !== undefined || running !== null ? lastDefault : undefined);
   return (
     <>
       {progress !== undefined ? (
@@ -180,7 +186,7 @@ export function MarketRowControls({
           })}
         </span>
       )}
-      {row.defaultShown === undefined ? null : (
+      {shownDefault === undefined ? null : (
         <Tip
           label={t(
             depsLocked
@@ -192,7 +198,7 @@ export function MarketRowControls({
         >
           <span className={styles.marketSwitchSeat}>
             <Switch
-              checked={row.defaultShown}
+              checked={shownDefault}
               disabled={boardBusy === true || locked || switchLocked}
               label={`${marketRowTitle(row, t)} · ${t('panels.market.defaultLabel')}`}
               onChange={(next) => onDefault?.(next)}
@@ -298,9 +304,7 @@ function MarketLine({
             <span className={styles.marketLocalTag}>{t('panels.market.localMark')}</span>
           ) : null}
         </span>
-        {progress === undefined ? (
-          <MarketLineStatus t={t} row={row} quiet={quiet} terminal={terminal} />
-        ) : null}
+        <MarketLineStatus t={t} row={row} quiet={quiet} terminal={terminal} />
       </div>
 
       <div className={styles.marketEnd}>
