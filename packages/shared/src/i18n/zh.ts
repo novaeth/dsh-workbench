@@ -127,7 +127,6 @@ export const zh = {
   'panels.browseMarket': '浏览模块市场',
   'panels.noneInstalled': '暂无可用模块。',
   'panels.noneInstalledHint': '到模块市场安装；安装完成后在这里勾选。',
-  'panels.moduleSandboxNote': 'Windows 上模块命令不使用文件沙箱；审批不变。',
   'panels.market.installed': '已安装',
   'diag.code.readFailed': '读取失败',
   'diag.hint.readFailed': '数据没能取回来。这次不是「没有数据」，重试一次看看。',
