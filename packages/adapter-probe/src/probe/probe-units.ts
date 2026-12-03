@@ -106,7 +106,14 @@ async function probeBinary(
   if (result.denial !== undefined || result.sandbox?.denied === true) {
     return { found: false, path: undefined, failure: '探测被拦截' };
   }
-  if (result.exitCode !== 0) return { found: false, path: undefined };
+  if (result.exitCode === null) return { found: false, path: undefined, failure: '探测没有正常退出' };
+  if (result.exitCode !== 0) {
+    const stderr = (result.stderr ?? '').trim();
+    if (stderr !== '' && !/could not find files|not found|no .* found/i.test(stderr)) {
+      return { found: false, path: undefined, failure: `探测命令失败：${stderr.split(/\r?\n/)[0] ?? stderr}` };
+    }
+    return { found: false, path: undefined };
+  }
   const resolved = (result.stdout ?? '')
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -446,7 +453,12 @@ async function loadCapabilities(options: {
       statesOfUnit(unit),
       runtimeMismatchIn(unit.needs, runtimeProblems),
     );
-    unitCache.set(cacheKeyOf(commandKeyOf(runtimeCommands, platform), units, unit.unit), capability);
+    const cacheable = !capability.needs.some(
+      (need) => need.kind === 'bin' && need.status === 'unchecked',
+    );
+    if (cacheable) {
+      unitCache.set(cacheKeyOf(commandKeyOf(runtimeCommands, platform), units, unit.unit), capability);
+    }
     return capability;
   });
 }
