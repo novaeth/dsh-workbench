@@ -5,18 +5,18 @@ import { Tip } from '@/shared/components/Tip';
 import {
   Button,
   IconTrashOutlineRegular,
-  RiskConfirmation,
-  StateDot,
   Switch,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRow, MarketRowAction } from './market-row-types';
+import type { MarketProgress, TerminalState } from './market-display';
 import {
-  MARKET_STATE_KEY,
   marketActions,
-  marketDotOf,
   marketRowTitle,
   marketSwitchLocked,
 } from './market-rows';
+import { MarketLineStatus } from './market-line-status';
+import { CONFIRM_ACTIONS, MARKET_PROGRESS_KEY } from './market-actions';
+import { MarketRiskConfirm } from './market-risk-confirm';
 import {
   UPDATE_ACTIONS,
   actionLabelKey,
@@ -34,104 +34,6 @@ import { failureCardOf } from './failure-card-text';
 import { rowProblemCardOf } from './market-problem-card';
 import styles from '../market/MarketPage.module.css';
 
-const CONFIRM_DANGER = ['uninstall', 'remove-bundle', 'uninstall-plugin'] as const satisfies readonly MarketRowAction[];
-
-function MigrationConfirm({
-  t,
-  onConfirm,
-  onCancel,
-}: {
-  readonly t: Translate;
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
-}) {
-  const [acknowledged, setAcknowledged] = useState(false);
-  return (
-    <RiskConfirmation
-      open
-      title={t('panels.market.migrateConfirmTitle')}
-      description={t('panels.market.migrateConfirmDetail')}
-      acknowledgeLabel={t('panels.market.migrateConfirmAck')}
-      cancelLabel={t('panels.market.confirmNo')}
-      closeLabel={t('panels.market.confirmNo')}
-      confirmLabel={t('panels.market.migrateConfirmYes')}
-      acknowledged={acknowledged}
-      onAcknowledgedChange={setAcknowledged}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
-function DismissFollowUpConfirm({
-  t,
-  onConfirm,
-  onCancel,
-}: {
-  readonly t: Translate;
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
-}) {
-  const [acknowledged, setAcknowledged] = useState(false);
-  return (
-    <RiskConfirmation
-      open
-      title={t('panels.market.dismissFollowUpTitle')}
-      description={t('panels.market.dismissFollowUpDetail')}
-      acknowledgeLabel={t('panels.market.dismissFollowUpAck')}
-      cancelLabel={t('panels.market.confirmNo')}
-      closeLabel={t('panels.market.confirmNo')}
-      confirmLabel={t('panels.market.dismissFollowUpYes')}
-      acknowledged={acknowledged}
-      onAcknowledgedChange={setAcknowledged}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
-export function MarketLineStatus({
-  t,
-  row,
-  quiet,
-}: {
-  readonly t: Translate;
-  readonly row: MarketRow;
-  readonly quiet: boolean;
-}) {
-  const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
-  const hiddenNote = row.problem !== undefined && row.problem.kind !== 'startup';
-  const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
-  if (quiet) return null;
-  return (
-    <span className={styles.marketStatus}>
-      {row.state === 'checking' ? (
-        <Spinner size={14} />
-      ) : (
-        <StateDot state={marketDotOf(row)} size={9} />
-      )}
-      <span className={styles.marketStateText}>{stateText}</span>
-      {row.noticeKey === undefined ? null : (
-        <>
-          <span className={styles.marketSep} aria-hidden="true">·</span>
-          <span className={styles.marketReason}>{t(row.noticeKey, row.noticeParams)}</span>
-        </>
-      )}
-      {row.hint === undefined ? null : (
-        <>
-          <span className={styles.marketSep} aria-hidden="true">·</span>
-          <span className={styles.marketReason}>{t(row.hint.key, row.hint.params)}</span>
-        </>
-      )}
-      {noteText === null ? null : (
-        <>
-          <span className={styles.marketSep} aria-hidden="true">·</span>
-          <span className={styles.marketReason}>{noteText}</span>
-        </>
-      )}
-    </span>
-  );
-}
 
 export function MarketRowFailure({
   t,
@@ -205,6 +107,7 @@ export function MarketRowControls({
   t,
   row,
   pending,
+  progress,
   boardBusy,
   onRequest,
   onDefault,
@@ -213,22 +116,27 @@ export function MarketRowControls({
   readonly t: Translate;
   readonly row: MarketRow;
   readonly pending: Pending | null;
+  readonly progress?: MarketProgress | undefined;
   readonly boardBusy?: boolean | undefined;
   readonly onRequest: (action: MarketRowAction) => void;
   readonly onDefault?: ((next: boolean) => void) | undefined;
   readonly compact?: boolean | undefined;
 }) {
   const running = pending !== null && pending.id === row.id ? pending : null;
-  const locked = pending !== null;
+  const locked = pending !== null || progress !== undefined;
   const allActions = marketActions(row);
   const actions = compact ? allActions.slice(0, 1) : allActions;
   const switchLocked = marketSwitchLocked(row);
   const depsLocked = row.state === 'missing' && row.version?.installed !== undefined;
-  const [migrationOpen, setMigrationOpen] = useState(false);
-  const [dismissOpen, setDismissOpen] = useState(false);
+  const [confirm, setConfirm] = useState<'migration' | 'dismiss' | null>(null);
   return (
     <>
-      {running !== null ? (
+      {progress !== undefined ? (
+        <span className={styles.marketProgress}>
+          <Spinner size={14} />
+          {t(MARKET_PROGRESS_KEY[progress.kind])}
+        </span>
+      ) : running !== null ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {t(progressKeyOf(row, running.action))}
@@ -239,7 +147,7 @@ export function MarketRowControls({
             if (action === 'ask-agent') {
               return <CopyAgentButton key={action} t={t} prompt={copyAgentPromptOf(t, row)} />;
             }
-            const danger = CONFIRM_DANGER.some((one) => one === action);
+            const danger = CONFIRM_ACTIONS.some((one) => one === action);
             const update = UPDATE_ACTIONS.includes(action) || depsOnlyInstall(row, action);
             return (
               <Button
@@ -254,8 +162,8 @@ export function MarketRowControls({
                 }
                 disabled={locked}
                 onClick={() => {
-                  if (action === 'migrate-workbench') setMigrationOpen(true);
-                  else if (action === 'dismiss-followup') setDismissOpen(true);
+                  if (action === 'migrate-workbench') setConfirm('migration');
+                  else if (action === 'dismiss-followup') setConfirm('dismiss');
                   else onRequest(action);
                 }}
               >
@@ -285,26 +193,21 @@ export function MarketRowControls({
           </span>
         </Tip>
       )}
-      {migrationOpen ? (
-        <MigrationConfirm
+      {confirm === null ? null : (
+        <MarketRiskConfirm
           t={t}
-          onCancel={() => setMigrationOpen(false)}
+          title={t(confirm === 'migration' ? 'panels.market.migrateConfirmTitle' : 'panels.market.dismissFollowUpTitle')}
+          description={t(confirm === 'migration' ? 'panels.market.migrateConfirmDetail' : 'panels.market.dismissFollowUpDetail')}
+          acknowledge={t(confirm === 'migration' ? 'panels.market.migrateConfirmAck' : 'panels.market.dismissFollowUpAck')}
+          confirm={t(confirm === 'migration' ? 'panels.market.migrateConfirmYes' : 'panels.market.dismissFollowUpYes')}
+          onCancel={() => setConfirm(null)}
           onConfirm={() => {
-            setMigrationOpen(false);
-            onRequest('migrate-workbench');
+            const action = confirm === 'migration' ? 'migrate-workbench' : 'dismiss-followup';
+            setConfirm(null);
+            onRequest(action);
           }}
         />
-      ) : null}
-      {dismissOpen ? (
-        <DismissFollowUpConfirm
-          t={t}
-          onCancel={() => setDismissOpen(false)}
-          onConfirm={() => {
-            setDismissOpen(false);
-            onRequest('dismiss-followup');
-          }}
-        />
-      ) : null}
+      )}
     </>
   );
 }
@@ -313,6 +216,8 @@ function MarketLine({
   t,
   row,
   pending,
+  progress,
+  terminal,
   failure,
   onAct,
   onApprove,
@@ -325,6 +230,8 @@ function MarketLine({
   t: Translate;
   row: MarketRow;
   pending: Pending | null;
+  progress?: MarketProgress | undefined;
+  terminal?: TerminalState | undefined;
   failure: MarketFailure | null;
   onAct: (action: MarketRowAction) => void;
   onApprove?: (() => void) | undefined;
@@ -384,7 +291,9 @@ function MarketLine({
             <span className={styles.marketLocalTag}>{t('panels.market.localMark')}</span>
           ) : null}
         </span>
-        <MarketLineStatus t={t} row={row} quiet={quiet} />
+        {progress === undefined ? (
+          <MarketLineStatus t={t} row={row} quiet={quiet} terminal={terminal} />
+        ) : null}
       </div>
 
       <div className={styles.marketEnd}>
@@ -392,6 +301,7 @@ function MarketLine({
           t={t}
           row={row}
           pending={pending}
+          progress={progress}
           boardBusy={boardBusy}
           onDefault={(next) => onDefault?.(next)}
           onRequest={(action) => onAct(action)}
@@ -422,6 +332,8 @@ export function MarketSection({
   icon,
   rows,
   pending,
+  progressOf,
+  terminalOf,
   failureOf,
   act,
   confirmActions,
@@ -440,6 +352,8 @@ export function MarketSection({
   readonly icon?: MarketSectionIcon;
   readonly rows: readonly MarketRow[];
   readonly pending: Pending | null;
+  readonly progressOf?: ((row: MarketRow) => MarketProgress | undefined) | undefined;
+  readonly terminalOf?: ((row: MarketRow) => TerminalState | undefined) | undefined;
   readonly failureOf: (id: string) => MarketFailure | null;
   readonly act: (id: string, action: MarketRowAction, options?: { approvedBuilds?: readonly string[] | undefined }) => Promise<void>;
   readonly onDefault?: ((id: string, next: boolean) => void) | undefined;
@@ -481,6 +395,8 @@ export function MarketSection({
               t={t}
               row={row}
               pending={pending}
+              progress={progressOf?.(row)}
+              terminal={terminalOf?.(row)}
               failure={failureOf(row.id)}
               onAct={(action) => request(row.id, action)}
               onApprove={() => {

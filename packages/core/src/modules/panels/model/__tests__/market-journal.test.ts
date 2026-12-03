@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { emptyMarketFacts, journalIntentOf, MarketJournal, restartKindOf } from '@/shared/api/host/market-journal';
+
+const facts = emptyMarketFacts();
+
+describe('宿主市场 journal', () => {
+  it('把写请求映射到 target / kind / landing', () => {
+    expect(journalIntentOf({ action: 'install', unit: 'a' })).toEqual({ target: 'unit:a', kind: 'installing', landing: 'roster' });
+    expect(journalIntentOf({ action: 'install-bundle', spec: 'pkg@1' })?.target).toBe('spec:pkg@1');
+    expect(journalIntentOf({ action: 'update-plugin', name: '@p/hello' })?.target).toBe('plugin:@p/hello');
+    expect(journalIntentOf({ action: 'update-workbench' })?.target).toBe('workbench:self');
+    expect(journalIntentOf({ action: 'update-dependency', id: 'git' })?.target).toBe('shared:lib:git');
+    expect(journalIntentOf({ action: 'cancel-install', requestId: 'r1' })).toBeNull();
+    expect(restartKindOf('plugin:@p/hello')).toBe('plugin');
+    expect(restartKindOf('shared:lib:git')).toBe('shared');
+    expect(restartKindOf('unit:a')).toBe('module');
+  });
+
+  it('记录开始、等待落地、成功', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    journal.landing('r1');
+    journal.landed('r1', 'installed');
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.activity[0]?.status).toBe('succeeded');
+    expect(snapshot.activity[0]?.result).toBe('installed');
+    expect(snapshot.revision).toBe(3);
+  });
+
+  it('宿主重启把进行中的写和读标成 interrupted，并 bump epoch', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.readStart({ readId: 'read1', purpose: 'landing', scope: { mode: 'targets', targets: ['unit:a'] }, startedAt: 11 });
+    journal.interrupt();
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.activity[0]?.status).toBe('interrupted');
+    expect(snapshot.reads[0]?.status).toBe('interrupted');
+    expect(snapshot.epoch).toBe('e1');
+  });
+
+  it('读完成带 concludedAt，失败带 reason', () => {
+    const journal = new MarketJournal();
+    journal.readStart({ readId: 'read1', purpose: 'verification', scope: { mode: 'all' }, startedAt: 10 });
+    journal.readComplete('read1', 'confirmed', 20);
+    journal.readStart({ readId: 'read2', purpose: 'global', scope: { mode: 'all' }, startedAt: 30 });
+    journal.readFailed('read2', 'timeout');
+    const snapshot = journal.snapshot(facts, 40);
+    expect(snapshot.reads[0]).toMatchObject({ status: 'completed', outcome: 'confirmed', concludedAt: 20 });
+    expect(snapshot.reads[1]).toMatchObject({ status: 'failed', reason: 'timeout' });
+  });
+
+  it('卸载落地看“不在”，不是看“在”', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'removing', landing: 'removal', startedAt: 10 });
+    journal.landing('r1');
+    const reads = journal.beginLandingReads();
+    journal.completeLandingReads(reads, new Set());
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'removed' });
+  });
+
+  it('restart-required 去重，清除后消失', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    journal.restartRequired({ target: 'unit:a', kind: 'module', requestId: 'r1', reason: 'applied' });
+    journal.restartRequired({ target: 'unit:a', kind: 'module', requestId: 'r1', reason: 'applied' });
+    expect(journal.snapshot(facts).restartRequired[0]).toMatchObject({ state: 'pending' });
+    journal.clearRestart('unit:a');
+    expect(journal.snapshot(facts).restartRequired).toHaveLength(0);
+  });
+
+  it('序列化后可以恢复并 bump revision', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    const text = journal.serialize();
+    const next = new MarketJournal();
+    next.restore(text);
+    const snapshot = next.snapshot(facts, 20);
+    expect(snapshot.activity[0]?.requestId).toBe('r1');
+    expect(snapshot.revision).toBe(2);
+  });
+});

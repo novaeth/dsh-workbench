@@ -59,7 +59,7 @@ describe('panelsFactsOf', () => {
     for (const source of READ_TOOLS) {
       const facts = panelsFactsOf({ source, args: {}, result: {} }, manifests) ?? [];
       for (const fact of facts) {
-        expect([PANELS_FACT, 'capability', DIY_RECORD_FACT, DIY_FLOW_ROUTE], `${source} · ${fact}`).toContain(fact);
+        expect([PANELS_FACT, 'capability', 'market', DIY_RECORD_FACT, DIY_FLOW_ROUTE], `${source} · ${fact}`).toContain(fact);
       }
       expect(panelsFactsOf({ source, args: { unit: 'inventory' }, result: {} }, manifests) ?? [], source).not.toContain(
         'inventory*',
@@ -80,19 +80,20 @@ describe('panelsFactsOf', () => {
     expect(panelsFactsOf({ source: MODULES_LIST_TOOL, args: {}, result: {} }, manifests)).toEqual([
       PANELS_FACT,
       'capability',
+      'market',
     ]);
   });
 
   it('★ 装 / 升 / 卸一个模块 → 连共用同一份安装的模块一起点名（用它的面板不许停在旧数据）', () => {
     expect(
       panelsFactsOf({ source: MODULES_INSTALL_TOOL, args: { id: 'inventory' }, result: {} }, manifests),
-    ).toEqual([PANELS_FACT, 'capability', 'inventory*', 'issues*', 'analysis*']);
+    ).toEqual([PANELS_FACT, 'capability', 'market', 'inventory*', 'issues*', 'analysis*']);
     expect(
       panelsFactsOf({ source: MODULES_UPDATE_TOOL, args: { id: 'inventory' }, result: {} }, manifests),
-    ).toEqual([PANELS_FACT, 'capability', 'inventory*', 'issues*', 'analysis*']);
+    ).toEqual([PANELS_FACT, 'capability', 'market', 'inventory*', 'issues*', 'analysis*']);
     expect(
       panelsFactsOf({ source: MODULES_UNINSTALL_TOOL, args: { id: 'inventory' }, result: {} }, manifests),
-    ).toEqual([PANELS_FACT, 'capability', 'inventory*', 'issues*', 'analysis*']);
+    ).toEqual([PANELS_FACT, 'capability', 'market', 'inventory*', 'issues*', 'analysis*']);
   });
 
   it('★ 升共用依赖 → 点名的是**声明它的模块**（不是发起那一个）', () => {
@@ -101,13 +102,14 @@ describe('panelsFactsOf', () => {
         { source: MODULES_UPDATE_DEPENDENCY_TOOL, args: { id: 'extension:demo' }, result: {} },
         manifests,
       ),
-    ).toEqual([PANELS_FACT, 'capability', 'inventory*', 'issues*', 'analysis*']);
+    ).toEqual([PANELS_FACT, 'capability', 'market', 'inventory*', 'issues*', 'analysis*']);
   });
 
   it('★ 更新工作台自己 → 配置与能力两条投影都重读（新版装上了，那一行要改成"还没生效"）', () => {
     expect(panelsFactsOf({ source: MODULES_UPDATE_WORKBENCH_TOOL, args: {}, result: {} }, manifests)).toEqual([
       PANELS_FACT,
       'capability',
+      'market',
     ]);
   });
 
@@ -118,7 +120,7 @@ describe('panelsFactsOf', () => {
   it('★ 工坊里装一个（workbench_diy_install）→ 与市场装同一个口径（配置 + 能力 + 共用那份安装的模块）', () => {
     expect(
       panelsFactsOf({ source: DIY_INSTALL_TOOL, args: { unit: 'inventory' }, result: {} }, manifests),
-    ).toEqual([PANELS_FACT, 'capability', 'inventory*', 'issues*', 'analysis*']);
+    ).toEqual([PANELS_FACT, 'capability', 'market', 'inventory*', 'issues*', 'analysis*']);
     expect(panelsFactsOf({ source: DIY_INSTALL_TOOL, args: {}, result: {} }, manifests)).toBeUndefined();
   });
 

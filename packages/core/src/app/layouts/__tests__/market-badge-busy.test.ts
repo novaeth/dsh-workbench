@@ -15,11 +15,12 @@ describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线�
     );
   });
 
-  it('★ 入口那枚徽标读数带上这份事实（漏传 = 判据白写）', () => {
+  it('★ 入口徽标只读市场端点算出的 badge，不再另算一份', () => {
     const panel = read('market/panel.tsx');
 
-    expect(panel).toContain('const busy = useMarketBusy();');
-    expect(panel).toMatch(/marketHintOf\(\{[\s\S]*?\bbusy,/);
+    expect(panel).toContain('useMarketSnapshot(0)');
+    expect(panel).toContain('.badge');
+    expect(panel).not.toContain('marketHintOf');
   });
 
   it('★ 发布方与读取方是同一份事实（各自造集合 = 会漂的第二份口径）', () => {
@@ -48,11 +49,11 @@ describe('左栏那枚徽标：装的过程中 / 刚装完那一下（接线判�
     expect(discover).not.toContain('usePublishMarketInstalling(');
   });
 
-  it('★ 入口徽标读数带上这两份事实（漏传 = 判据白写）', () => {
+  it('★ 入口徽标不再阅读安装本地事实，统一读端点', () => {
     const panel = read('market/panel.tsx');
 
     expect(panel).toContain('const install = useMarketInstallState();');
-    expect(panel).toMatch(/marketHintOf\(\{[\s\S]*?\.\.\.install,/);
+    expect(panel).not.toContain('marketHintOf');
   });
 
   it('★ 装完（applied）那一单元在市场上也先按住（这份读数只用来画进度，不改行状态）', () => {

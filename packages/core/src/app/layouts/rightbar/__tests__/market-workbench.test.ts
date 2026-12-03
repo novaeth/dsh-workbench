@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { WorkbenchVersion } from '@/kernel/contract/bundle-install';
 import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows';
-import { marketHintOf } from '../market-hint';
 import { ACTION_LABEL_KEY } from '../market-view-text';
 import { workbenchRow } from '../market-workbench-row';
 import type { MarketRow } from '../market-rows';
@@ -538,10 +536,10 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(marketActions(queued as MarketRow)).toEqual([]);
     expect(running?.canUpdate).toBe(false);
     expect(marketActions(running as MarketRow)).toEqual([]);
-    expect(stale?.canUpdate).toBe(true);
-    expect(marketActions(stale as MarketRow)).toEqual(['update-workbench']);
-    expect(expired?.canUpdate).toBe(true);
-    expect(marketActions(expired as MarketRow)).toEqual(['update-workbench']);
+    expect(stale?.canUpdate).toBe(false);
+    expect(marketActions(stale as MarketRow)).toEqual([]);
+    expect(expired?.canUpdate).toBe(false);
+    expect(marketActions(expired as MarketRow)).toEqual([]);
   });
 });
 
@@ -575,42 +573,6 @@ describe('工作台那一行：不混进模块里，也不单占一段', () => {
     }
   });
 
-  it('★ 左栏那枚「有新版本」也认它（否则面板上有新版本、侧栏一声不响）', () => {
-    const manifests = [
-      {
-        id: 'issues',
-        titleKey: 'issues.mine', card: { order: 10 },
-        tools: [],
-        host: { inject: [] },
-        needs: [{ kind: 'extension', runtime: 'opencli', name: 'x', commands: ['y'], purpose: '测试' }],
-      },
-    ] as const;
-    const capabilities = {
-      issues: { unit: 'issues', status: 'ok' as const, needs: [] },
-    };
-    const hintOf = (workbench: WorkbenchVersion | null) =>
-      marketHintOf({ manifests, capabilities, modules: [], workbench });
-
-    expect(hintOf(null)).toBeNull();
-    expect(hintOf({ pkg: CORE, installed: '0.1.18' })).toBeNull();
-    expect(hintOf({ pkg: CORE, installed: '0.1.18', latest: '0.1.19' })).toEqual({
-      labelKey: 'panels.market.hasNew',
-      tone: 'warning',
-    });
-    expect(hintOf({ pkg: CORE, installed: '0.1.18', latest: '0.1.19', local: true })).toBeNull();
-    expect(hintOf({ pkg: CORE, installed: '0.1.19', running: '0.1.18' })).toEqual({
-      labelKey: 'panels.market.pendingRestart',
-      tone: 'warning',
-    });
-    expect(hintOf({ pkg: CORE, installed: '0.1.19', followUp: { id: 'data-root-migration', kind: 'data-migration', hard: false } })).toEqual({
-      labelKey: 'panels.market.pendingFollowUp',
-      tone: 'warning',
-    });
-    expect(hintOf({ pkg: CORE, installed: '', broken: true, rescue: 'dsh plugin add x' })).toEqual({
-      labelKey: 'panels.market.workbenchProblem',
-      tone: 'danger',
-    });
-  });
 });
 
 describe('工作台那一行上的人话', () => {

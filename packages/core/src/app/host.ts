@@ -288,6 +288,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         commands: adapters.commands,
         probe: (unit, options) => probeOne(unit, options?.force ?? false, options?.needs),
         values, surface,
+        bumpFacts: (names) => facts.bump(names),
         ...(seam === undefined ? {} : { seam }),
         longTasks: {
           scope: process.env['DSH_HOME'] ?? '',

@@ -9,6 +9,9 @@ import { MarketRowFailure } from './market-section';
 import { SharedActions } from './SharedSection';
 import { sharedDetailFacts } from './market-detail-facts';
 import type { Pending } from './market-view-text';
+import { targetIdOfId } from './market-activity';
+import type { MarketDisplayState } from './market-display';
+import { marketDetailTitle } from './market-detail-title';
 import { detailFacts } from '../market/detail-facts';
 import {
   installedDescription,
@@ -25,6 +28,7 @@ import styles from '../market/MarketPage.module.css';
 export interface SharedDetailProps extends InstalledDetailTabProps, InstalledDetailRecheckProps {
   readonly t: Translate;
   readonly row: SharedRow;
+  readonly display?: MarketDisplayState | undefined;
   readonly pending: Pending | null;
   readonly failure: MarketFailure | null;
   readonly onBack: () => void;
@@ -40,6 +44,7 @@ export function sharedPackageOf(row: SharedRow): string | undefined {
 export function SharedDetail({
   t,
   row,
+  display,
   pending,
   failure,
   onBack,
@@ -53,7 +58,10 @@ export function SharedDetail({
 }: SharedDetailProps) {
   const activeTab = tab ?? 'overview';
   const running = pending !== null && pending.id === row.id ? pending : null;
-  const locked = pending !== null;
+  const target = targetIdOfId(row.id);
+  const progress = display?.progress.get(target);
+  const terminal = display?.terminal.get(target);
+  const locked = pending !== null || progress !== undefined;
   const actions = sharedActions(row);
   const version = row.version?.installed ?? row.version?.latest;
   const pkg = sharedPackageOf(row);
@@ -79,13 +87,16 @@ export function SharedDetail({
         ),
         children: (
           <div className={styles.discoverMain}>
-            <div className={styles.discoverTitleRow}>
-              <h3 className={styles.discoverDetailTitle}>{row.label}</h3>
-              {version === undefined ? null : <Tag tone="neutral">{version}</Tag>}
-              {row.state === 'installed' ? null : (
-                <Tag tone={toneOfShared(row.state)}>{t(SHARED_STATE_KEY[row.state])}</Tag>
-              )}
-            </div>
+            {marketDetailTitle({
+              t,
+              title: row.label,
+              ...(version === undefined ? {} : { version }),
+              state:
+                row.state === 'installed' ? undefined : (
+                  <Tag tone={toneOfShared(row.state)}>{t(SHARED_STATE_KEY[row.state])}</Tag>
+                ),
+              ...(terminal === undefined ? {} : { terminal }),
+            })}
           </div>
         ),
       })}

@@ -9,6 +9,9 @@ import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/use-visible-busy';
 
 import { marketSettled } from './market-freshness';
+import { useMarketDisplay } from './use-market-display';
+import { useMarketReadRequest } from './use-market-read-request';
+import { useClearMarketAppliedFrom } from './market-install';
 import { useMarketChecks } from './use-market-checks';
 import { installedToShow } from './market-installed-list';
 
@@ -127,6 +130,7 @@ function useMarketScene(input: {
   readonly effective: CapabilityMap | null;
   readonly updateMap: ModuleUpdateMap;
   readonly rows: MarketRow[];
+  readonly listedIds: ReadonlySet<string>;
   readonly shared: SharedRow[];
   readonly installedList: MarketRow[];
   readonly byDefault: ReadonlySet<string>;
@@ -175,6 +179,7 @@ function useMarketScene(input: {
     effective,
     updateMap,
     rows,
+    listedIds,
     shared,
     installedList: [...installedList, ...refusedRows],
     byDefault,
@@ -231,7 +236,7 @@ export function MarketView({
     new Set(defaults),
     changed,
   );
-  const { names, effective, updateMap, rows, shared, installedList, steady, pinned, removing, busyId } =
+  const { names, effective, updateMap, rows, listedIds, shared, installedList, steady, pinned, removing, busyId } =
     useMarketScene({
       t,
       titleOf,
@@ -294,6 +299,10 @@ export function MarketView({
     pluginList,
     installed,
   });
+  useClearMarketAppliedFrom(installedList, installed ?? [], listedIds, effective);
+  const display = useMarketDisplay([...shown, ...installedList], shared);
+  useMarketReadRequest(display, onChanged);
+
   useSettleHold({ pending, landed, t, onChanged, selfUpdate: effectiveSelfUpdate, setPending, setFailed });
   useSelfUpdateBusyRefresh(effectiveSelfUpdate?.busy === true, onChanged);
   const nothing = marketNothingOf(shown, self, installedList, pluginList);
@@ -306,6 +315,7 @@ export function MarketView({
       runtimePluginMarket={runtimePluginMarket}
       self={self}
       shown={shown}
+      display={display}
       pluginList={pluginList}
       installedList={installedList}
       unreadable={unreadable}

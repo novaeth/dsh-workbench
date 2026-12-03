@@ -4,6 +4,22 @@ const marketPanel = () => read(pkg('src/app/layouts/market/panel.tsx'));
 const marketEnterProbeSource = () =>
   `${marketPanel()}\n${read(pkg('src/app/layouts/market/use-market-reload.ts'))}`;
 
+function sharedSourceCheck(title, path, label) {
+  return {
+    title,
+    run(_ctx, report) {
+      const source = read(pkg(path));
+      const state = source.match(/useState\(/g) ?? [];
+      const shared = source.includes('useSyncExternalStore(');
+      report(
+        title,
+        state.length === 0 && shared,
+        `${label}：useState ${String(state.length)} 处 · useSyncExternalStore ${shared ? '用着' : '没在'}（结论只该有一份，读者只读它）`,
+      );
+    },
+  };
+}
+
 export const checks = [
   {
     title: '★ 卡片的 ⟳ 都要能转（refreshing → wb-spinning，两个套件同一颗按钮不许长得不一样）',
@@ -67,47 +83,30 @@ export const checks = [
       );
     },
   },
-  {
-    title: '★ 能力结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
-    run(ctx, report) {
-
-      const capabilitySource = read(pkg('src/shared/hooks/use-capabilities.ts'));
-      const capabilityState = capabilitySource.match(/useState\(/g) ?? [];
-      const capabilityShared = capabilitySource.includes('useSyncExternalStore(');
-      report(
-        '★ 能力结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
-        capabilityState.length === 0 && capabilityShared,
-        `use-capabilities.ts：useState ${capabilityState.length} 处 · useSyncExternalStore ${capabilityShared ? '用着' : '没在'}（结论只该有一份，读者只读它）`,
-      );
-    },
-  },
+  sharedSourceCheck(
+    '★ 能力结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
+    'src/shared/hooks/use-capabilities.ts',
+    'use-capabilities.ts',
+  ),
   {
     title: '★ 左栏那枚徽标认模块包的新版、也认市场里的异常（入口漏带模块版本 = 模块有新版本时标签永远不亮）',
     run(ctx, report) {
 
       const source = marketPanel();
-      const entryHintCalls = source.match(/marketHintOf\(/g) ?? [];
-      const entryHintReadsVersions = source.includes('useModuleVersions(');
+      const snapshotReads = source.match(/useMarketSnapshot\(/g) ?? [];
+      const entryHintReadsBadge = source.includes('.badge');
       report(
         '★ 左栏那枚徽标认模块包的新版、也认市场里的异常（入口漏带模块版本 = 模块有新版本时标签永远不亮）',
-        entryHintCalls.length === 1 && entryHintReadsVersions,
-        `market/panel.tsx：marketHintOf ${entryHintCalls.length} 处 · useModuleVersions ${entryHintReadsVersions ? '用着' : '没在'}（入口的徽标只该走那一处判据，版本读数取自共享 store）`,
+        snapshotReads.length === 1 && entryHintReadsBadge,
+        `market/panel.tsx：useMarketSnapshot ${String(snapshotReads.length)} 处 · badge ${entryHintReadsBadge ? '读着' : '没读'}（入口的徽标只该走市场端点那一处判据）`,
       );
     },
   },
-  {
-    title: '★ 模块版本结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
-    run(ctx, report) {
-      const moduleVersionsSource = read(pkg('src/app/layouts/market/use-module-versions.ts'));
-      const moduleVersionsState = moduleVersionsSource.match(/useState\(/g) ?? [];
-      const moduleVersionsShared = moduleVersionsSource.includes('useSyncExternalStore(');
-      report(
-        '★ 模块版本结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
-        moduleVersionsState.length === 0 && moduleVersionsShared,
-        `use-module-versions.ts：useState ${moduleVersionsState.length} 处 · useSyncExternalStore ${moduleVersionsShared ? '用着' : '没在'}（结论只该有一份，读者只读它）`,
-      );
-    },
-  },
+  sharedSourceCheck(
+    '★ 模块版本结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
+    'src/app/layouts/market/use-module-versions.ts',
+    'use-module-versions.ts',
+  ),
   {
     title: '★ 面板名单只在换工作区时清空（事实推送重读清空 = 整块板的卡都重打平台）',
     run(ctx, report) {

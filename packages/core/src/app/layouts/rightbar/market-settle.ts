@@ -1,14 +1,8 @@
 import dayjs from 'dayjs';
-import {
-  SELF_UPDATE_QUEUED_TTL_MS,
-  SELF_UPDATE_RUNNING_TTL_MS,
-} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostRequirementParams } from '../host-requirement';
 import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 import type { MarketNote, MarketRowAction, ModuleUpdate } from './market-row-types';
 import type { SharedState } from './market-shared-rows';
-
-export const MODULE_SETTLE_MS = 15000;
 
 export function holdBack(
   installed: readonly string[],
@@ -20,9 +14,6 @@ export function holdBack(
   const fresh = previous === null ? [] : pending.filter((unit) => !previous.has(unit));
   return pending.filter((unit) => active.has(unit) || fresh.includes(unit));
 }
-
-export const WORKBENCH_SWAP_MS = 180000;
-export const WORKBENCH_SWAP_POLL_MS = 800;
 
 export function swapLanded(until: string | undefined, installed: string | undefined): boolean {
   return until !== undefined && installed === until;
@@ -227,20 +218,6 @@ export function selfUpdateNote(
   return { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' };
 }
 
-export const WORKBENCH_SWAP_RUNNING_MS = SELF_UPDATE_RUNNING_TTL_MS;
-
-export const WORKBENCH_QUEUE_WAIT_MS = SELF_UPDATE_QUEUED_TTL_MS;
-
 export function selfUpdateSwapping(update: WorkbenchSelfUpdate | null | undefined): boolean {
-  if (update === undefined || update === null) return false;
-  if (update.state !== 'queued' && update.state !== 'running') return false;
-  if (update.state === 'queued' && update.at === undefined) return true;
-  if (update.at === undefined) return true;
-  const at = dayjs(update.at).valueOf();
-  const window = update.state === 'queued' ? WORKBENCH_QUEUE_WAIT_MS : WORKBENCH_SWAP_RUNNING_MS;
-  return !Number.isFinite(at) || Date.now() - at < window;
-}
-
-export function holdWindowMs(until: string | undefined): number {
-  return until === undefined ? MODULE_SETTLE_MS : WORKBENCH_SWAP_MS;
+  return update !== undefined && update !== null && (update.state === 'queued' || update.state === 'running');
 }

@@ -70,9 +70,10 @@ describe('marketRows：状态点', () => {
 
   it('★ 状态那一行只为"绿的已安装"让位：别的状态（含「重启后生效」）都得把点和话摆出来', () => {
     const section = readFileSync(new URL('../market-section.tsx', import.meta.url), 'utf8');
+    const status = readFileSync(new URL('../market-line-status.tsx', import.meta.url), 'utf8');
 
     expect(section).toContain("row.state === 'installed'");
-    expect(section).toContain('if (quiet) return null;');
+    expect(status).toContain('if (quiet) return null;');
     expect(section).toContain('<MarketLineStatus');
     expect(MARKET_STATE_KEY['pending-restart']).not.toBe(MARKET_STATE_KEY.installed);
   });

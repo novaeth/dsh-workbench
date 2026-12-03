@@ -17,10 +17,8 @@ import {
   installedRows,
   marketActions,
   marketDotOf,
-  marketHasUpdates,
   marketRowTitle,
   marketRows,
-  sharedRows,
 } from '../market-rows';
 import { marketSections } from '../market-sections';
 import { actionLabelKey } from '../market-view-text';
@@ -124,7 +122,6 @@ describe('marketRows', () => {
       moduleUpdate: { installed: '1.0.0', latest: '2.0.0', blocked },
     });
     expect(marketActions(row as never)).toEqual(['uninstall']);
-    expect(marketHasUpdates([row as never])).toBe(true);
   });
 
   it('★ 新版和这一版工作台不匹配（更旧或形状不对）→ 也不给更新，换一句说清', () => {
@@ -500,40 +497,6 @@ describe('marketSections', () => {
     expect(marketSections(marketRows([unit('issues')], capsOf('issues', 'unchecked')))[0]?.id).toBe(
       'not-installed',
     );
-  });
-});
-
-describe('marketHasUpdates', () => {
-  const newer = capsOf('issues', 'outdated', [needStateOf(DEMO, 'outdated', { installed: '1.0.16', latest: '1.0.17' })]);
-
-  it('★ 有要更新的行 → 亮（模块缺命令；或一份**共用依赖**有新版本）', () => {
-    const manifests = [unit('issues')];
-
-    expect(marketHasUpdates(marketRows(manifests, outdated()))).toBe(false);
-    expect(marketHasUpdates(marketRows(manifests, newer))).toBe(true);
-    expect(marketHasUpdates([], sharedRows(manifests, newer))).toBe(true);
-  });
-
-  it('★ 全都好用 / 未装 / 还没探完 / 探不动 → 不亮', () => {
-    expect(marketHasUpdates(marketRows([unit('issues')], installed()))).toBe(false);
-    expect(marketHasUpdates(marketRows([unit('issues')], missing({ provision: 'ready' })))).toBe(false);
-    expect(marketHasUpdates(marketRows([unit('issues')], null))).toBe(false);
-    expect(marketHasUpdates(marketRows([unit('issues')], capsOf('issues', 'unchecked')))).toBe(false);
-    expect(marketHasUpdates([])).toBe(false);
-  });
-
-  it('★ 动作之后重探的那一份 → 入口那颗标签就该灭', () => {
-    const manifests = [unit('issues')];
-    expect(marketHasUpdates(marketRows(manifests, newer))).toBe(true);
-    expect(marketHasUpdates(marketRows(manifests, installed()))).toBe(false);
-  });
-
-  it('多行里有**一行**要更新就够了', () => {
-    const rows = marketRows(
-      [unit('issues'), unit('builds')],
-      { ...installed('issues'), ...capsOf('builds', 'outdated', [needStateOf(DEMO, 'outdated')]) },
-    );
-    expect(marketHasUpdates(rows)).toBe(true);
   });
 });
 

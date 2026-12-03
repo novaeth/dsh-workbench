@@ -4,8 +4,11 @@ import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 
 import type { MarketFailure } from './market-row-types';
 import { selfUpdateFailureCardOf } from './market-problem-card';
-import { REMOVAL_ACTIONS, WORKBENCH_SWAP_POLL_MS, holdWindowMs, selfUpdateNote, selfUpdateStop } from './market-settle';
+import { selfUpdateNote, selfUpdateStop } from './market-settle';
+import { clearMarketApplied } from './market-install';
 import type { Pending } from './market-view-text';
+import { targetIdOfId, targetIdOfRow } from './market-activity';
+import { verifyMarketTarget } from '@/shared/hooks/market-queries';
 
 const TOLD_KEY = 'dsh-workbench.market.selfUpdate.told';
 
@@ -45,15 +48,10 @@ export function useSettleHold(input: {
   readonly setPending: (next: Pending | null) => void;
   readonly setFailed: (next: MarketFailure | null) => void;
 }): void {
-  const { pending, landed, t, onChanged, selfUpdate, setPending, setFailed } = input;
+  const { pending, landed, t, selfUpdate, setPending, setFailed } = input;
   const until = pending?.until;
   const id = pending?.id ?? '';
   const watching = pending !== null && (pending.until !== undefined || pending.readBack === true);
-  const slowKey =
-    pending !== null && REMOVAL_ACTIONS.has(pending.action)
-      ? 'panels.market.removeSlow'
-      : 'panels.market.swapSlow';
-  const sinceRef = useRef(0);
   const stopRef = useRef('');
   const stop = selfUpdateStop({ until, since: pending?.since, update: selfUpdate });
   const stopKind = stop?.kind;
@@ -63,8 +61,10 @@ export function useSettleHold(input: {
 
   useEffect(() => {
     if (!watching || !landed) return;
+    verifyMarketTarget(pending?.row === undefined ? targetIdOfId(id) : targetIdOfRow(pending.row));
     setPending(null);
-  }, [watching, landed, setPending]);
+    clearMarketApplied([id]);
+  }, [watching, landed, id, pending, setPending]);
 
   useEffect(() => {
     if (stopKind === undefined) return;
@@ -90,20 +90,4 @@ export function useSettleHold(input: {
     });
   }, [stopKind, stopCause, stopFix, stopVersion, id, setPending, setFailed, t, selfUpdate]);
 
-  useEffect(() => {
-    if (!watching) {
-      sinceRef.current = 0;
-      return undefined;
-    }
-    if (sinceRef.current === 0) sinceRef.current = Date.now();
-    const deadline = sinceRef.current + holdWindowMs(until);
-    const tick = window.setInterval(() => {
-      onChanged();
-      if (Date.now() < deadline) return;
-      window.clearInterval(tick);
-      setPending(null);
-      setFailed({ id, message: t(slowKey) });
-    }, WORKBENCH_SWAP_POLL_MS);
-    return () => window.clearInterval(tick);
-  }, [watching, landed, until, id, onChanged, setPending, setFailed, t, slowKey]);
 }

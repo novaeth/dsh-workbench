@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import type { Pending } from './market-view-text';
+import { subscribeSet } from './market-subscription';
 import type { MarketFailure } from './market-row-types';
 
 export interface MarketTransient {
@@ -51,10 +52,7 @@ export function marketTransientFacts(): MarketTransientFacts {
 }
 
 export function subscribeMarketTransient(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return subscribeSet(listeners, listener);
 }
 
 export function resetMarketTransient(): void {

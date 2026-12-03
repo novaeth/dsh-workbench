@@ -8,6 +8,7 @@ import {
   CAPABILITY_FACT,
   DIY_DEBUG_FACT,
   DIY_RECORD_FACT,
+  MARKET_FACT,
   PANELS_FACT,
 } from '@dsh-workbench/shared/contract/facts';
 import { affectedUnitsOf } from './market-dependency';
@@ -99,8 +100,8 @@ export function panelsFactsOf(
   if (call.source === PANELS_LIST_TOOL) return [PANELS_FACT];
   if (call.source === MARKET_SOURCES_RESOURCE) return [PANELS_FACT];
   if (call.source === LONG_TASKS_LIST_TOOL) return listedRunUnits(call.result).map(runsRouteOf);
-  if (call.source === MODULES_LIST_TOOL) return [PANELS_FACT, CAPABILITY_FACT];
-  if (call.source === MODULES_UPDATE_WORKBENCH_TOOL) return [PANELS_FACT, CAPABILITY_FACT];
+  if (call.source === MODULES_LIST_TOOL) return [PANELS_FACT, CAPABILITY_FACT, MARKET_FACT];
+  if (call.source === MODULES_UPDATE_WORKBENCH_TOOL) return [PANELS_FACT, CAPABILITY_FACT, MARKET_FACT];
   if (call.source === DIY_STATUS_TOOL || call.source === DIY_PANEL_TOOL) return [PANELS_FACT];
   if (call.source === DIY_PLAN_TOOL || call.source === DIY_STEP_TOOL) return [DIY_FLOW_ROUTE];
   if (DEBUG_TOOLS.includes(call.source)) return [DIY_DEBUG_FACT];
@@ -110,6 +111,7 @@ export function panelsFactsOf(
   return [
     PANELS_FACT,
     CAPABILITY_FACT,
+    MARKET_FACT,
     ...affectedUnitsOf(manifests, request).map(unitFactScope),
   ];
 }

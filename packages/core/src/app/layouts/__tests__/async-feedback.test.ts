@@ -25,7 +25,8 @@ describe('每一次异步操作都要自己显形（ADR-0039）', () => {
     expect(seat).toContain('settle.clear()');
     expect(market).toContain('useMarketDefault(');
     expect(settle).toContain('setHeld((current) => nextPending(current, signature))');
-    expect(settle).toContain('setTimeout(() => setHeld(null), PANEL_SETTLE_MS)');
+    expect(settle).not.toContain('PANEL_SETTLE_MS');
+    expect(settle).not.toContain('setTimeout(');
   });
 
   it('★ 秒级那一档：行内有进度文字 + 转圈那颗，不是只有按钮禁用', () => {

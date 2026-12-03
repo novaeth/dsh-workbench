@@ -8,11 +8,10 @@ import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
-import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
-import { marketHintOf } from '../rightbar/market-hint';
-import { useSelfUpdateTold } from '../rightbar/market-settle-hold';
-import { useMarketBusy } from '../rightbar/market-busy';
+import { marketRows, marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
 import { useMarketInstallState } from '../rightbar/market-install';
+import { marketSessionStartedAt, useMarketSnapshot } from '../rightbar/use-market-snapshot';
+import { buildMarketDisplay } from '../rightbar/market-activity';
 import { MarketView } from '../rightbar/MarketView';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
@@ -38,30 +37,22 @@ function useUnitsValue<T>(units: ClientUnitRegistry, read: (source: ClientUnitRe
 
 function makeMarketEntryIcon(units: ClientUnitRegistry) {
   return function MarketEntryIcon({ size = 16 }: { size?: number }) {
+    const snapshotRead = useMarketSnapshot(0);
     const manifests = useUnitsValue(units, (source) => source.manifests());
-    const installable = useUnitsValue(units, (source) => source.installable());
     const { capabilities } = useCapabilityMap(0);
-    const { modules, plugins, workbench, selfUpdate } = useModuleVersions();
-    const toldAt = useSelfUpdateTold(selfUpdate);
-    const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
-    const readFailure = useUnitsValue(units, (source) => source.manifestReadFailure());
-    const busy = useMarketBusy();
-    const install = useMarketInstallState();
-    const hint = marketHintOf({
-      manifests,
-      installable,
-      capabilities,
-      modules,
-      installed,
-      plugins,
-      refusals: units.refusals(),
-      readFailure,
-      workbench,
-      selfUpdate,
-      toldAt,
-      busy,
-      ...install,
-    });
+    const versions = useModuleVersions();
+    const rows = marketRows(manifests, capabilities, marketUpdatesOf(versions.modules));
+    const hint =
+      snapshotRead.value === undefined
+        ? null
+        : buildMarketDisplay(
+            snapshotRead.value,
+            {
+              clientSessionStartedAt: marketSessionStartedAt(),
+              ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error.message }),
+            },
+            rows,
+          ).badge;
 
     useEffect(() => {
       publishPanelHint(MARKET_PANEL_ID, hint);

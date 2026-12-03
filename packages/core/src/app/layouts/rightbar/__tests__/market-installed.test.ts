@@ -8,7 +8,6 @@ import {
   MARKET_STATE_KEY,
   installedRows,
   marketActions,
-  marketHasUpdates,
   refusalReasons,
   withClientRefusals,
   refusalRows,
@@ -254,7 +253,6 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       hint: { key: 'panels.market.updateNeedsWorkbench' },
     });
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
-    expect(marketHasUpdates(rows)).toBe(true);
   });
 
   it('★ 新版和这一版工作台不匹配（更旧或形状不对）→ 也不给更新，换一句说清', () => {

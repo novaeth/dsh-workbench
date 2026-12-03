@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, ProfileReload, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, supplyNeedsOf, PANELS_SERVICE, dshHome, reconcileProfileRows, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, reconcileProfileRows, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import type { McpToolsPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workspace-root';
@@ -25,7 +25,7 @@ import { releaseQuietly } from './model/diy-record';
 import { createMarketService } from './model/market';
 import { createMarketDiscover } from './model/market-discover';
 import { marketDiscoverRoutes } from './model/market-discover-routes';
-import { installedFromIndexes, marketInstalledRoutes, transportOfSpec } from './model/market-installed';
+import { landingUnitsOf, marketInstalledRoutes, transportOfSpec } from './model/market-installed';
 import { dependencyReader } from '@/shared/api/host/profile-dependencies';
 import { probeGitAddressCached } from '@/shared/api/host/git-probe';
 import { markSourceReadOnly, marketSourcesAction, marketSourcesRoutes } from './model/market-sources-act';
@@ -38,6 +38,11 @@ import { createMarketSourcesStore } from '@/shared/api/host/market-sources-store
 import { createMarketSourceInitializer } from '@/shared/api/host/market-source-init';
 import { affectedUnitsOf } from './model/market-dependency';
 import { dispatchMarket } from './model/market-dispatch';
+import { createMarketJournalStore } from '@/shared/api/host/market-journal-store';
+import { withMarketJournal } from './model/market-journal-write';
+import { marketSnapshotRoutes } from './model/market-snapshot-routes';
+import { createMarketSnapshotSource } from './model/market-snapshot-source';
+import { marketVerifyRoutes } from './model/market-verify-routes';
 import { registerMarketTools } from './model/market-tools';
 import { applyPanelsPref, PANELS_PREF_RESOURCE } from './model/prefs';
 import { panelsFactsOf } from './model/handoff';
@@ -99,7 +104,7 @@ function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
 export const panelsHost: UnitOwnedFace = {
   unit: panelsUnit.id,
   manifest: panelsUnit,
-  mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, longTasks, longTaskRuns }) {
+  mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, bumpFacts, longTasks, longTaskRuns }) {
     const ctx = moduleCtx as unknown as DshHostContext;
     const supply = supplyPortOf(ctx);
     const runtimeLabel = adaptersOf(ctx).runtime.profile?.(ctx)?.label ?? '';
@@ -249,6 +254,24 @@ export const panelsHost: UnitOwnedFace = {
     });
 
     const marketRoot = workbenchRoot();
+    const marketJournal = createMarketJournalStore(marketRoot).journal;
+    ctx.effect?.(() => marketJournal.subscribe(() => bumpFacts?.(['market'])), 'panels: 市场 journal 变了就记市场事实');
+    const marketWithJournal = withMarketJournal(market, marketJournal);
+    const snapshotSource = createMarketSnapshotSource({
+      profileDir,
+      modules: () => supply.profileModules(profileDir) ?? [],
+      readWorkbench: () => {
+        const found = supply.readProfilePackage(profileDir, SHELL_PACKAGE);
+        return found === undefined ? null : { pkg: found.pkg, installed: found.version, ...(found.local === true ? { local: true } : {}) };
+      },
+      readSources: () => marketSources.read(), cached: (source) => marketIndex.cached(source)?.index,
+      dependencyOf: dependencyReader(profileDir), isNewer: supply.isNewerVersion,
+      preferred: (host) => marketSources.read().transports?.[host],
+      probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000 }).then((one) => one.status),
+      probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
+      plugins: () => ledger.list(),
+      selfUpdate: () => adaptersOf(ctx).profile.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
+    });
     const marketSources = createMarketSourcesStore({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
     const marketIndex = createMarketIndexReader({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
     const marketDocs = createMarketDocReader({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
@@ -341,6 +364,8 @@ export const panelsHost: UnitOwnedFace = {
         ...diyRecordRoutes(record),
         ...marketDiscoverRoutes(discover),
         ...marketSourcesRoutes(marketSources),
+        ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets)),
+        ...marketVerifyRoutes(marketJournal, (targets) => snapshotSource.verify(targets)),
         ...marketInstalledRoutes({
           refresh: async ({ force }) => {
             const read = marketSources.read();
@@ -353,20 +378,12 @@ export const panelsHost: UnitOwnedFace = {
             return undefined;
           },
           read: async () => {
-            const read = marketSources.read();
             return {
-              modules: await installedFromIndexes({
-                sources: read.sources,
-                cached: (source) => marketIndex.cached(source)?.index,
-                modules: supply.profileModules(profileDir),
-                dependencyOf: dependencyReader(profileDir),
-                isNewer: supply.isNewerVersion,
-                preferred: (host) => read.transports?.[host],
-                probe: (url: string) => probeGitAddressCached(url, { timeoutMs: 4000 }).then((one) => one.status),
-              }),
+              modules: await snapshotSource.installed(),
             };
           },
-        }),
+          landingUnits: () => landingUnitsOf(supply.profileModules(profileDir) ?? [], ledger.list()),
+        }, marketJournal),
         ...installedPackageRoutes((pkg) => installedPackages.info(pkg)),
         ...publishPreviewRoutes(
           { registered: (workspace) => registeredWorkspacePathOf(ctx, workspace) },
@@ -379,7 +396,7 @@ export const panelsHost: UnitOwnedFace = {
         ...registerPanelTools(ctx, panels, values),
         ...registerMarketTools(
           ctx,
-          market,
+          marketWithJournal,
           {
             read: () => marketSources.read(),
             init: marketInit,
@@ -389,7 +406,7 @@ export const panelsHost: UnitOwnedFace = {
         ),
         ...registerDiyTools(
           ctx,
-          market,
+          marketWithJournal,
           panels,
           debug,
           publishPreviewOf,
@@ -469,7 +486,7 @@ export const panelsHost: UnitOwnedFace = {
       prefs: { resource: PANELS_PREF_RESOURCE, handle: (payload: unknown) => applyPanelsPref(panels, payload) },
       provision: {
         handle: async (request) => {
-          const result = await dispatchMarket(market, request);
+          const result = await dispatchMarket(marketWithJournal, request);
           const application = (result as { readonly change?: { readonly application?: string } }).change
             ?.application;
           if (

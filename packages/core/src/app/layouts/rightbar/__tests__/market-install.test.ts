@@ -1,15 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   marketInstallState,
+  clearMarketApplied,
+  clearedAppliedOf,
   publishMarketApplied,
   publishMarketInstalling,
   resetMarketInstall,
   subscribeMarketInstall,
 } from '../market-install';
-import { MODULE_SETTLE_MS } from '../market-settle';
-
 afterEach(() => {
-  vi.useRealTimers();
   resetMarketInstall();
 });
 
@@ -26,41 +26,46 @@ describe('「市场正在装 / 刚装上、等热换落地」这条事实', () =
     expect(marketInstallState().installing).toBe(false);
   });
 
-  it('applied 那一单元单独记着，直到期限到了才撤', () => {
-    vi.useFakeTimers();
+  it('applied 不再按时间撤，只有 reset 才清', () => {
     publishMarketApplied(['hello']);
 
     expect([...marketInstallState().applied]).toEqual(['hello']);
     expect(marketInstallState().installing).toBe(false);
 
-    vi.advanceTimersByTime(MODULE_SETTLE_MS - 1);
-    expect([...marketInstallState().applied]).toEqual(['hello']);
-
-    vi.advanceTimersByTime(2);
+    resetMarketInstall();
     expect([...marketInstallState().applied]).toEqual([]);
   });
 
-  it('★ 同一单元再发一遍不顺延期限（到点必撤，别把「整个模块真的没起来」也一起哑掉）', () => {
-    vi.useFakeTimers();
+  it('★ 落地确认后才清掉 applied（不是模块版本读数）', () => {
     publishMarketApplied(['hello']);
-
-    vi.advanceTimersByTime(1000);
-    publishMarketApplied(['hello']);
-    vi.advanceTimersByTime(MODULE_SETTLE_MS - 1001);
-    expect([...marketInstallState().applied]).toEqual(['hello']);
-
-    vi.advanceTimersByTime(2);
+    clearMarketApplied(['hello']);
     expect([...marketInstallState().applied]).toEqual([]);
+    const hold = readFileSync(new URL('../market-settle-hold.ts', import.meta.url), 'utf8');
+    const view = readFileSync(new URL('../MarketView.tsx', import.meta.url), 'utf8');
+    const install = readFileSync(new URL('../market-install.ts', import.meta.url), 'utf8');
+    expect(hold).toContain('clearMarketApplied([id]);');
+    expect(view).toContain('useClearMarketAppliedFrom(installedList, installed ?? [], listedIds, effective);');
+    expect(install).toContain('listed.has(one.unit) || capabilities?.[one.unit] !== undefined');
   });
 
-  it('★ 发布方没了（对话框关了 / 面板切走）也自己到期撤', () => {
-    vi.useFakeTimers();
+  it('★ hello 这种无 needs、已列出、无 capability 的单元也能被清', () => {
+    expect(clearedAppliedOf(new Set(['hello']), new Set(['hello']))).toEqual(['hello']);
+    expect(clearedAppliedOf(new Set(['hello']), new Set())).toEqual([]);
+  });
+
+  it('★ 同一单元再发一遍不重复，也不按时间撤', () => {
+    publishMarketApplied(['hello']);
+    publishMarketApplied(['hello']);
+
+    expect([...marketInstallState().applied]).toEqual(['hello']);
+  });
+
+  it('★ 发布方没了不清 applied，reset 才清', () => {
     publishMarketInstalling('add-module', true);
     publishMarketApplied(['hello']);
 
-    vi.advanceTimersByTime(MODULE_SETTLE_MS + 1);
     expect(marketInstallState().installing).toBe(true);
-    expect([...marketInstallState().applied]).toEqual([]);
+    expect([...marketInstallState().applied]).toEqual(['hello']);
   });
 
   it('内容没变不通知；变了才通知', () => {

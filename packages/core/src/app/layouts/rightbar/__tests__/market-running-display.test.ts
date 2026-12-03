@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MarketRow } from '../market-row-types';
-import { MODULE_SETTLE_MS } from '../market-settle';
 import {
-  holdExpired,
   holdOf,
   pendingLanded,
   pendingRowOf,
@@ -47,14 +45,10 @@ describe('点下去那一行：从点下去到真的安定，只有右边在变'
     expect(shown[0]?.canUpdate).toBe(true);
   });
 
-  it('★ 装完那一瞬间（名册还没回来）还是那一份；名册回来才交给真实行', () => {
+  it('★ 装完那一瞬间（名册还没回来）还是那一份；不再按时间丢', () => {
     const held: HeldRow = { id: 'delivery', row: clicked };
 
     expect(pinnedRowOf(null, held)).toBe(clicked);
-    expect(holdExpired(held, true, 10)).toBe(true);
-    expect(holdExpired(held, false, MODULE_SETTLE_MS - 1)).toBe(false);
-    expect(holdExpired(held, false, MODULE_SETTLE_MS)).toBe(true);
-    expect(holdExpired(undefined, false, 0)).toBe(true);
   });
 
   it('★ 宿主说真换上了（applied）才留那一份；★ 说要重启（restart-required）当场不留', () => {
@@ -161,19 +155,21 @@ describe('更新跑完那一格：解锁挂在读数上，不是挂到写响应�
     expect(view).toMatch(/useSettleHold\(\{/);
     expect(view).toContain('selfUpdate:');
     expect(text).toContain('settleLanded({');
-    expect(hold).toMatch(/if \(!watching \|\| !landed\) return;\s*setPending\(null\);/);
-    expect(hold).toContain('holdWindowMs(until)');
-    expect(hold).toContain('panels.market.swapSlow');
-    expect(hold).toContain('panels.market.removeSlow');
-    expect(hold).toContain('REMOVAL_ACTIONS.has(pending.action)');
+    expect(hold).toMatch(/if \(!watching \|\| !landed\) return;/);
+    expect(hold).toContain('verifyMarketTarget(');
+    expect(hold).toContain('setPending(null);');
+    expect(hold).not.toContain('holdWindowMs');
+    expect(hold).not.toContain('panels.market.swapSlow');
+    expect(hold).not.toContain('panels.market.removeSlow');
+    expect(hold).not.toContain('REMOVAL_ACTIONS');
   });
 
-  it('★ 等读数期间每 800ms 那趟轮询只读已安装，不是一次「检测更新」', () => {
+  it('★ 等读数期间不再有到点轮询或到点结论', () => {
     const hold = read('market-settle-hold.ts');
     const reload = read('../market/use-market-reload.ts');
 
-    expect(hold).toContain('onChanged();');
-    expect(hold).not.toContain('check: true');
+    expect(hold).not.toContain('onChanged();');
+    expect(hold).not.toContain('holdWindowMs');
     expect(reload).toMatch(/reloadVersions\(\);/);
   });
 
