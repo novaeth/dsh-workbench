@@ -11,6 +11,7 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
   const {
     t,
     shown,
+    display,
     installedList,
     unreadable = [],
     pending,
@@ -35,24 +36,21 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     onBack,
     onBuildModule,
   } = props;
+  const detailCommon = { t, display, pending, onBack, onRecheck, rechecking };
   if (detailShared !== undefined) {
     const sharedFailure = failed?.id === detailShared.id ? failed : null;
     return (
       <SharedDetailPage
         key={detailShared.id}
-        t={t}
         row={detailShared}
-        pending={pending}
+        {...detailCommon}
         failure={sharedFailure}
-        onBack={onBack}
         onAct={(action) => void act(detailShared.id, action)}
         onApproveBuilds={() => {
           if (sharedFailure?.pendingBuilds !== undefined && sharedFailure.action !== undefined) {
             void act(detailShared.id, sharedFailure.action, { approvedBuilds: sharedFailure.pendingBuilds });
           }
         }}
-        onRecheck={onRecheck}
-        rechecking={rechecking}
       />
     );
   }
@@ -61,22 +59,18 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     return (
       <MarketDetailPage
         key={detailRow.id}
-        t={t}
         row={detailRow}
+        {...detailCommon}
         dependencies={detailDependencies}
-        pending={pending}
         failure={moduleFailure}
         notice={notice}
         boardBusy={boardBusy}
         confirming={confirming}
         confirmingRow={confirmingRow}
         rowById={rowById}
-        onBack={onBack}
         onConfirming={onConfirming}
         onDefault={setDefault}
         onAct={act}
-        onRecheck={onRecheck}
-        rechecking={rechecking}
       />
     );
   }

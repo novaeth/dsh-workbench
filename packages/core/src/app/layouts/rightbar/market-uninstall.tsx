@@ -1,8 +1,9 @@
-import { createElement as h, useState } from 'react';
+import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { RiskConfirmation } from '@deepseek-ai/dsh-client-ui-primitives';
+
 import type { MarketRow, MarketRowAction } from './market-rows';
 import { marketRowTitle } from './market-rows';
+import { MarketRiskConfirm } from './market-risk-confirm';
 
 function ConfirmUninstall({
   t,
@@ -15,18 +16,14 @@ function ConfirmUninstall({
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
-  const [acknowledged, setAcknowledged] = useState(false);
   return (
-    <RiskConfirmation
+    <MarketRiskConfirm
+      t={t}
       open={name !== null}
       title={t('panels.market.confirmUninstallTitle', { name: name ?? '' })}
       description={t('panels.market.confirmUninstallDetail')}
-      acknowledgeLabel={t('panels.market.confirmUninstallAck')}
-      cancelLabel={t('panels.market.confirmNo')}
-      closeLabel={t('panels.market.confirmNo')}
-      confirmLabel={t('panels.market.confirmYes')}
-      acknowledged={acknowledged}
-      onAcknowledgedChange={setAcknowledged}
+      acknowledge={t('panels.market.confirmUninstallAck')}
+      confirm={t('panels.market.confirmYes')}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />

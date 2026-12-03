@@ -10,6 +10,9 @@ import { WORKBENCH_ROW_ID, workbenchRow } from '../market-workbench-row';
 import { selfUpdateFailureCardOf } from '../market-problem-card';
 import { MarketSection } from '../market-section';
 import { MarketBody } from '../market-body';
+import { buildMarketDisplay } from '../market-display';
+import { displayOfPending } from './display-fixture';
+import { emptyMarketSnapshot } from '../market-activity';
 
 const CORE = '@dsh-workbench/core';
 const AT = '2026-11-27T00:00:00.000Z';
@@ -48,6 +51,182 @@ function section(rows: readonly MarketRow[], failureOf: (id: string) => MarketFa
     }),
   );
 }
+
+describe('市场页上的进行中分组（渲染）', () => {
+  it('★ 有 display 时渲染 in-progress，进行中的行不从列表消失', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'unchecked',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = displayOfPending([row], { id: 'a', action: 'install', since: 0 }, false);
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [row],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).toContain('进行中');
+    expect(html).toContain('正在安装');
+    expect(html).toContain('A');
+  });
+
+  it('★ 完整行集合里的 installed/refusal 行不因 display 丢失', () => {
+    const a = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'unchecked',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const b = {
+      id: 'b',
+      titleKey: 'B',
+      state: 'unchecked',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = displayOfPending([a, b], null, false);
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [a],
+        display,
+        pluginList: [],
+        installedList: [b],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).toContain('A');
+    expect(html).toContain('B');
+  });
+
+  it('★ display 路径仍按可见名字排序', () => {
+    const a = {
+      id: 'a',
+      titleKey: '甲',
+      state: 'unchecked',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const b = {
+      id: 'b',
+      titleKey: '乙',
+      state: 'unchecked',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = displayOfPending([b, a], null, false);
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [b, a],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html.indexOf('甲')).toBeLessThan(html.indexOf('乙'));
+  });
+
+  it('★ display.terminal 被行状态消费', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'unchecked',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const snapshot = {
+      ...emptyMarketSnapshot(),
+      clientReport: { roster: [], refusals: [] },
+      activity: [
+        {
+          requestId: 'r1',
+          target: 'unit:a',
+          kind: 'installing' as const,
+          status: 'failed' as const,
+          landing: 'none' as const,
+          startedAt: 0,
+        },
+      ],
+    };
+    const display = buildMarketDisplay(snapshot, { clientSessionStartedAt: 0 }, [row]);
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [row],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).toContain('data-terminal="failed"');
+    expect(html).toContain('操作失败');
+  });
+});
 
 describe('市场页上的失败卡（渲染）', () => {
   it('★ 启动失败：行上说「启动失败」，卡里说影响面与出口，不再出现「安装已损坏」', () => {

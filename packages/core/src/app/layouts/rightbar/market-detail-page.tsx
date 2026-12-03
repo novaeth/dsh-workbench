@@ -3,6 +3,8 @@ import type { Translate } from '@dsh-workbench/shared';
 import type { MarketFailure, MarketRow, MarketRowAction } from './market-row-types';
 import type { Pending } from './market-view-text';
 import type { DetailDependency } from './market-detail-deps';
+import { targetIdOfRow } from './market-activity';
+import type { MarketDisplayState } from './market-display';
 import { MarketDetail } from './market-detail';
 import { UninstallConfirm } from './market-uninstall';
 import { useInstalledInfo } from '../market/use-installed-info';
@@ -16,6 +18,7 @@ const CONFIRM_ACTIONS: readonly MarketRowAction[] = ['uninstall', 'remove-bundle
 export function MarketDetailPage({
   t,
   row,
+  display,
   pending,
   failure,
   notice,
@@ -33,6 +36,7 @@ export function MarketDetailPage({
 }: {
   readonly t: Translate;
   readonly row: MarketRow;
+  readonly display?: MarketDisplayState | undefined;
   readonly pending: Pending | null;
   readonly failure: MarketFailure | null;
   readonly notice: string | null;
@@ -59,6 +63,9 @@ export function MarketDetailPage({
     retryAction === undefined || retryBuilds === undefined
       ? undefined
       : (): void => void onAct(row.id, retryAction, { approvedBuilds: retryBuilds });
+  const target = targetIdOfRow(row);
+  const progress = display?.progress.get(target);
+  const terminal = display?.terminal.get(target);
   const info = useInstalledInfo(row.pkg);
   const runtimes = useRuntimeStatuses();
   const runtime =
@@ -71,6 +78,8 @@ export function MarketDetailPage({
         t={t}
         row={row}
         pending={pending}
+        {...(progress === undefined ? {} : { progress })}
+        {...(terminal === undefined ? {} : { terminal })}
         failure={failure}
         notice={notice}
         boardBusy={boardBusy}

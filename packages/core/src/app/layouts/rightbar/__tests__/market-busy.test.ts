@@ -1,17 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  MARKET_BUSY_MS,
-  marketBusyIds,
-  publishMarketBusy,
-  subscribeMarketBusy,
-} from '../market-busy';
+import { marketBusyIds, publishMarketBusy, subscribeMarketBusy } from '../market-busy';
 
 afterEach(() => {
   vi.useRealTimers();
   publishMarketBusy([]);
 });
 
-describe('「市场自己正在动它」这条事实：发布 / 整体替换 / 到点自撤', () => {
+describe('「市场自己正在动它」这条事实：发布 / 整体替换 / 不由时间撤', () => {
   it('发布过的单元算忙；同样的内容再发一遍不通知', () => {
     let hits = 0;
     const off = subscribeMarketBusy(() => (hits += 1));
@@ -42,27 +37,25 @@ describe('「市场自己正在动它」这条事实：发布 / 整体替换 / �
     expect([...marketBusyIds()]).toEqual(['delivery']);
   });
 
-  it('★ 同一个 id 一直发不会把期限往后顺延（到点必撤）', () => {
+  it('★ 同一个 id 一直发，时间过去也不撤', () => {
     vi.useFakeTimers();
     publishMarketBusy(['inventory']);
 
     vi.advanceTimersByTime(1000);
     publishMarketBusy(['inventory']);
-    vi.advanceTimersByTime(MARKET_BUSY_MS - 1001);
-    expect([...marketBusyIds()]).toEqual(['inventory']);
+    vi.advanceTimersByTime(200000);
 
-    vi.advanceTimersByTime(2);
-    expect([...marketBusyIds()]).toEqual([]);
+    expect([...marketBusyIds()]).toEqual(['inventory']);
   });
 
-  it('★ 发布方没了（页面卸载）也自己到期撤：不然徽标会一直哑着', () => {
+  it('★ 发布方没了（页面卸载）只能由发布方显式撤，不按时间撤', () => {
     vi.useFakeTimers();
     publishMarketBusy(['inventory']);
 
-    vi.advanceTimersByTime(MARKET_BUSY_MS - 1);
+    vi.advanceTimersByTime(200000);
     expect([...marketBusyIds()]).toEqual(['inventory']);
 
-    vi.advanceTimersByTime(2);
+    publishMarketBusy([]);
     expect([...marketBusyIds()]).toEqual([]);
   });
 });

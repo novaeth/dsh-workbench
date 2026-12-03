@@ -1,6 +1,11 @@
 import type { ApiResponse } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
 import {
+  MARKET_SNAPSHOT_ROUTE,
+  MARKET_VERIFY_ROUTE,
+} from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import {
   MARKET_DISCOVER_ROUTE,
   MARKET_DOC_ROUTE,
   MARKET_GIT_PROBE_ROUTE,
@@ -66,5 +71,15 @@ export function readPublishPreview(
     ...(changelog === undefined || changelog.trim() === '' ? {} : { changelog }),
     ...(changelogType === undefined || changelogType === '' ? {} : { changelogType }),
     ...(workspace === undefined || workspace === '' ? {} : { workspace }),
+  });
+}
+
+export function fetchMarketSnapshot(signal: AbortSignal): Promise<ApiResponse<MarketSnapshot>> {
+  return apiGet<MarketSnapshot>(MARKET_SNAPSHOT_ROUTE, {}, { signal });
+}
+
+export function verifyMarketTarget(target: string): void {
+  void apiGet(MARKET_VERIFY_ROUTE, { targets: target }).catch((error) => {
+    console.warn('[dsh-workbench] market verify failed', error);
   });
 }

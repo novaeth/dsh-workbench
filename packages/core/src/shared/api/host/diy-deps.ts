@@ -6,6 +6,8 @@ import { depthOf } from './diy-lines';
 import { publicTypeOf, typeNameIn } from './diy-types';
 import { skillDirOf } from './diy-surface';
 
+const BUMP_FACTS = 'bumpFacts' as const;
+
 export const DEPS_NAMES = [
   'flow',
   'sessionIdOf',
@@ -29,6 +31,7 @@ export const DEPS_NAMES = [
   'store',
   'values',
   'probe',
+  BUMP_FACTS,
   'longTasks',
   'longTaskRuns',
 ] as const satisfies readonly (keyof UnitMountDeps)[];

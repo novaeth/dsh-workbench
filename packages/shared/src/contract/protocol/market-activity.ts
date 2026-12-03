@@ -1,0 +1,157 @@
+import type { CapabilityPayload } from '../workbench-contract';
+import type { UnitManifestRefusal } from './unit-manifests';
+
+import type {
+  BundleInstalledPlugin,
+  ModuleVersion,
+  WorkbenchSelfUpdate,
+  WorkbenchVersion,
+} from './bundle-install';
+import type { MarketInstalledModule } from './market-index';
+
+export const MARKET_SNAPSHOT_ROUTE = 'panels/market/snapshot';
+
+export const MARKET_CLIENT_REPORT_ROUTE = 'panels/market/client-report';
+
+export const MARKET_VERIFY_ROUTE = 'panels/market/verify';
+
+export type MarketTargetId = string;
+
+export type ActivityKind =
+  | 'installing'
+  | 'installing-deps'
+  | 'updating'
+  | 'updating-deps'
+  | 'removing'
+  | 'migrating'
+  | 'dismissing';
+
+export type ActivityStatus =
+  | 'queued'
+  | 'working'
+  | 'awaiting-landing'
+  | 'interrupted'
+  | 'unconfirmed'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled'
+  | 'overridden';
+
+export type LandingKind =
+  | 'roster'
+  | 'version'
+  | 'dependency'
+  | 'plugin'
+  | 'shared'
+  | 'removal'
+  | 'workbench'
+  | 'migration'
+  | 'capability'
+  | 'none';
+
+export type ReadReason = 'timeout' | 'probe-error' | 'transport' | 'unknown';
+
+export type ReadScope =
+  | { readonly mode: 'all' }
+  | { readonly mode: 'targets'; readonly targets: readonly MarketTargetId[] };
+
+interface ReadBase {
+  readonly readId: string;
+  readonly requestId?: string;
+  readonly startedAt: number;
+  readonly concludedAt?: number;
+}
+
+type ReadRunning<P extends string> = ReadBase & {
+  readonly purpose: P;
+  readonly scope: ReadScope;
+  readonly status: 'running';
+};
+
+type ReadCompleted<P extends string, O extends string> = ReadBase & {
+  readonly purpose: P;
+  readonly scope: ReadScope;
+  readonly status: 'completed';
+  readonly outcome: O;
+};
+
+type ReadFailed = ReadBase & {
+  readonly purpose: 'global' | 'landing' | 'verification';
+  readonly scope: ReadScope;
+  readonly status: 'failed';
+  readonly reason: ReadReason;
+};
+
+type ReadInterrupted = ReadBase & {
+  readonly purpose: 'global' | 'landing' | 'verification';
+  readonly scope: ReadScope;
+  readonly status: 'interrupted';
+};
+
+export type ReadEntry =
+  | ReadRunning<'global'>
+  | ReadCompleted<'global', 'concluded' | 'unchecked'>
+  | ReadRunning<'landing'>
+  | ReadCompleted<'landing', 'landed' | 'not-landed' | 'unchecked'>
+  | ReadRunning<'verification'>
+  | ReadCompleted<'verification', 'confirmed' | 'not-installed' | 'unchecked'>
+  | ReadFailed
+  | ReadInterrupted;
+
+export interface ActivityEntry {
+  readonly requestId: string;
+  readonly target: MarketTargetId;
+  readonly kind: ActivityKind;
+  readonly variant?: 'command' | 'version';
+  readonly status: ActivityStatus;
+  readonly landing: LandingKind;
+  readonly label?: string;
+  readonly startedAt: number;
+  readonly version?: string;
+  readonly beforeVersion?: string;
+  readonly failure?: string;
+  readonly reason?: ReadReason;
+  readonly selfUpdate?: boolean;
+  readonly result?: 'installed' | 'removed';
+}
+
+export interface RestartRequired {
+  readonly target: MarketTargetId;
+  readonly kind: 'module' | 'plugin' | 'shared';
+  readonly state: 'pending' | 'confirming';
+  readonly version?: string;
+  readonly beforeVersion?: string;
+  readonly since: number;
+  readonly requestId: string;
+  readonly reason: 'applied' | 'interrupted' | 'unknown';
+}
+
+export interface ClientReport {
+  readonly roster: readonly string[];
+  readonly refusals: readonly UnitManifestRefusal[];
+}
+
+export interface MarketSnapshotFacts {
+  readonly installed: readonly MarketInstalledModule[];
+  readonly versions: readonly ModuleVersion[];
+  readonly plugins: readonly BundleInstalledPlugin[];
+  readonly workbenchVersion: WorkbenchVersion | null;
+  readonly selfUpdate: WorkbenchSelfUpdate | null;
+  readonly capabilities: Readonly<Record<string, CapabilityPayload>> | null;
+}
+
+export interface MarketSnapshot {
+  readonly revision: number;
+  readonly epoch: string;
+  readonly serverNow: number;
+  readonly facts: MarketSnapshotFacts;
+  readonly activity: readonly ActivityEntry[];
+  readonly reads: readonly ReadEntry[];
+  readonly restartRequired: readonly RestartRequired[];
+  readonly journalError?: string;
+}
+
+export interface MarketViewSnapshot extends MarketSnapshot {
+  readonly clientReport: ClientReport;
+}
+

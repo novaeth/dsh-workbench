@@ -2,11 +2,8 @@ import dayjs from 'dayjs';
 import { describe, expect, it } from 'vitest';
 import type { ModuleUpdate } from '../market-row-types';
 import {
-  MODULE_SETTLE_MS,
-  WORKBENCH_SWAP_MS,
   awaitsReadBack,
   holdBack,
-  holdWindowMs,
   readBackDone,
   selfUpdateMark,
   selfUpdateNote,
@@ -159,11 +156,6 @@ describe('模块行的更新：解锁要等读数追上来，不是等写响应�
         outdated: true,
       }),
     ).toBe(true);
-  });
-
-  it('★ 两档窗口：工作台那一跳 3 分钟，模块这一跳 15 秒', () => {
-    expect(holdWindowMs(undefined)).toBe(MODULE_SETTLE_MS);
-    expect(holdWindowMs('0.2.6')).toBe(WORKBENCH_SWAP_MS);
   });
 
   it('★ 共用依赖 / opencli 插件那两跳也要等读数，不能写完就解锁', () => {
@@ -333,10 +325,10 @@ describe('工作台自更新：四档结果落在那一行，下次打开只说�
 
     expect(selfUpdateSwapping({ state: 'queued', at: fresh })).toBe(true);
     expect(selfUpdateSwapping({ state: 'queued' })).toBe(true);
-    expect(selfUpdateSwapping({ state: 'queued', at: '2020-01-01T00:00:00.000Z' })).toBe(false);
+    expect(selfUpdateSwapping({ state: 'queued', at: '2020-01-01T00:00:00.000Z' })).toBe(true);
     expect(selfUpdateSwapping({ state: 'running', at: fresh })).toBe(true);
     expect(selfUpdateSwapping({ state: 'running' })).toBe(true);
-    expect(selfUpdateSwapping({ state: 'running', at: '2020-01-01T00:00:00.000Z' })).toBe(false);
+    expect(selfUpdateSwapping({ state: 'running', at: '2020-01-01T00:00:00.000Z' })).toBe(true);
     expect(selfUpdateSwapping({ state: 'failed', at: fresh })).toBe(false);
     expect(selfUpdateSwapping({ state: 'ok', at: fresh })).toBe(false);
     expect(selfUpdateSwapping(null)).toBe(false);

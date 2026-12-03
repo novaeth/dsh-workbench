@@ -47,9 +47,9 @@ describe('workbench_diy_surface · 解析与落点', () => {
     expect([wantsPrimitives('deps'), wantsKit('deps')]).toEqual([false, false]);
   });
 
-  it('deps 面覆盖工作台 kit 与单元挂载口：24 个成员，含 drafts', () => {
-    expect(DEPS_NAMES).toHaveLength(24);
-    expect(new Set(DEPS_NAMES).size).toBe(24);
+  it('deps 面覆盖工作台 kit 与单元挂载口：25 个成员，含 drafts', () => {
+    expect(DEPS_NAMES).toHaveLength(25);
+    expect(new Set(DEPS_NAMES).size).toBe(25);
     for (const name of ['surface', 'flow', 'commands', 'seam', 'data', 'store', 'longTasks', 'drafts']) {
       expect(DEPS_NAMES).toContain(name);
     }
@@ -63,7 +63,7 @@ describe('workbench_diy_surface · 解析与落点', () => {
     expect(files).toHaveLength(2);
 
     const facts = depDeclarationsOf(root);
-    expect(facts).toHaveLength(24);
+    expect(facts).toHaveLength(25);
     for (const fact of facts) expect(fact.text.trimStart().startsWith('/**'), fact.name).toBe(true);
 
     const drafts = facts.find((one) => one.name === 'drafts');
@@ -82,7 +82,7 @@ describe('workbench_diy_surface · 解析与落点', () => {
   it('deps 列表：先给声明文件，每项首句来自 JSDoc；单点给 路径:行 + JSDoc + 声明', () => {
     const root = surfaceCoreRoot();
     const text = renderDepsText(root);
-    expect(text.startsWith('工作台 deps（UnitMountDeps，24 项）：')).toBe(true);
+    expect(text.startsWith('工作台 deps（UnitMountDeps，25 项）：')).toBe(true);
     expect(text).toContain('声明：');
     expect(text).toContain('drafts: 会话草稿库');
 

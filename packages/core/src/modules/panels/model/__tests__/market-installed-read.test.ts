@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
+import { marketInstalledRoutes } from '../market-installed';
+
+describe('全局已装读也进宿主 journal', () => {
+  it('读开始/完成各记一条，scope 是 all', async () => {
+    const journal = new MarketJournal();
+    const route = marketInstalledRoutes(
+      {
+        refresh: async () => undefined,
+        read: async () => ({ modules: [] }),
+      },
+      journal,
+    )[MARKET_INSTALLED_ROUTE];
+    await route?.(new URLSearchParams());
+    const snapshot = journal.snapshot(emptyMarketFacts());
+    expect(snapshot.reads[0]).toMatchObject({
+      purpose: 'global',
+      scope: { mode: 'all' },
+      status: 'completed',
+      outcome: 'concluded',
+    });
+    expect(snapshot.reads[0]?.concludedAt).toBeTypeOf('number');
+  });
+
+  it('等待落地的写会在同一拍全局读里补一条 landing 读，落地后写成功', async () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    journal.landing('r1');
+    const route = marketInstalledRoutes(
+      {
+        refresh: async () => undefined,
+        read: async () => ({ modules: [{ pkg: 'pkg-a', unit: 'a', version: '1.0.0', sourceId: 's1', sourceLabel: 's', source: { type: 'npm' } }] }),
+      },
+      journal,
+    )[MARKET_INSTALLED_ROUTE];
+    await route?.(new URLSearchParams());
+    const snapshot = journal.snapshot(emptyMarketFacts());
+    expect(snapshot.reads.find((read) => read.purpose === 'landing')).toMatchObject({
+      status: 'completed',
+      outcome: 'landed',
+    });
+    expect(snapshot.activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
+  });
+
+  it('读抛错记 failed + probe-error', async () => {
+    const journal = new MarketJournal();
+    const route = marketInstalledRoutes(
+      {
+        refresh: async () => undefined,
+        read: async () => {
+          throw new Error('probe');
+        },
+      },
+      journal,
+    )[MARKET_INSTALLED_ROUTE];
+    await expect(route?.(new URLSearchParams())).rejects.toThrow('probe');
+    expect(journal.snapshot(emptyMarketFacts()).reads[0]).toMatchObject({
+      purpose: 'global',
+      status: 'failed',
+      reason: 'probe-error',
+    });
+  });
+});

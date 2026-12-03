@@ -15,6 +15,8 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { randomUUID } from 'node:crypto';
+import type { MarketJournal } from '@/shared/api/host/market-journal';
 import type { RouteTable } from '@dsh-workbench/shared/host';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -105,21 +107,50 @@ export interface MarketInstalledOptions {
 export interface MarketInstalledPorts {
   read(): MarketInstalledPayload | Promise<MarketInstalledPayload>;
   refresh(options: MarketInstalledOptions): Promise<DiscoverProblem | undefined>;
+  landingUnits?(): readonly string[] | Promise<readonly string[]>;
 }
 
-export function marketInstalledRoutes(ports: MarketInstalledPorts): RouteTable {
+export function landingUnitsOf(
+  modules: readonly { readonly unit: string }[],
+  plugins: readonly { readonly package: string; readonly name?: string | undefined }[],
+): readonly string[] {
+  return [
+    ...modules.map((module) => `unit:${module.unit}`),
+    ...plugins.flatMap((plugin) => [
+      `plugin:${plugin.package}`,
+      ...(plugin.name === undefined ? [] : [`plugin:${plugin.name}`]),
+    ]),
+  ];
+}
+
+export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: MarketJournal): RouteTable {
   return {
     [MARKET_INSTALLED_ROUTE]: async (search) => {
       const options: MarketInstalledOptions = {
         check: param(search, 'check') !== '0',
         force: flag(search, 'force'),
       };
-      const problem = options.check ? await ports.refresh(options) : undefined;
-      return {
-        ok: true,
-        ...(await ports.read()),
-        ...(problem === undefined ? {} : { problem }),
-      };
+      const readId = randomUUID();
+      const landing = journal?.beginLandingReads() ?? [];
+      journal?.readStart({ readId, purpose: 'global', scope: { mode: 'all' } });
+      try {
+        const problem = options.check ? await ports.refresh(options) : undefined;
+        const payload = {
+          ok: true as const,
+          ...(await ports.read()),
+          ...(problem === undefined ? {} : { problem }),
+        };
+        const units = ports.landingUnits === undefined
+          ? (payload.modules ?? []).map((module) => `unit:${module.unit}`)
+          : await ports.landingUnits();
+        journal?.readComplete(readId, 'concluded');
+        journal?.completeLandingReads(landing, new Set(units));
+        return payload;
+      } catch (error) {
+        journal?.readFailed(readId, 'probe-error');
+        journal?.failLandingReads(landing, 'probe-error');
+        throw error;
+      }
     },
   };
 }

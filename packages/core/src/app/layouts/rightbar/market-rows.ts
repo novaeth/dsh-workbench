@@ -24,7 +24,6 @@ import type {
   ModuleUpdate,
 } from './market-row-types';
 import { updateBlockHintOf } from './market-update-block';
-import type { SharedRow } from './market-shared-rows';
 import { workbenchActionsOf } from './market-workbench-row';
 
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
@@ -233,17 +232,6 @@ export function liveManifests(
   );
   if (gone.size === 0) return manifests;
   return manifests.filter((manifest) => !gone.has(manifest.id));
-}
-
-export function marketHasUpdates(rows: readonly MarketRow[], shared: readonly SharedRow[] = []): boolean {
-  return (
-    rows.some((row) => {
-      const newer =
-        row.version?.latest !== undefined && row.version.latest !== row.version.installed;
-      return newer || row.staleDeps !== undefined || row.state === 'outdated';
-    }) ||
-    shared.some((row) => row.state === 'outdated' || row.state === 'unsatisfied')
-  );
 }
 
 export function marketUpdatesOf(

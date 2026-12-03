@@ -1,0 +1,58 @@
+import { Fragment, createElement as h, type ReactNode } from 'react';
+import type { Translate } from '@dsh-workbench/shared';
+import { Spinner } from '@dsh-workbench/shared';
+import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
+import type { MarketRow } from './market-row-types';
+import type { TerminalState } from './market-display';
+import { MARKET_STATE_KEY, marketDotOf } from './market-rows';
+import styles from '../market/MarketPage.module.css';
+
+export const TERMINAL_KEY: Partial<Record<TerminalState, string>> = {
+  failed: 'panels.market.terminalFailed',
+  unknown: 'panels.market.terminalUnknown',
+  'probe-timeout': 'panels.market.terminalTimeout',
+  'restart-required': 'panels.market.terminalRestart',
+  unconfirmed: 'panels.market.terminalUnconfirmed',
+};
+
+function Reason({ children }: { readonly children: ReactNode }) {
+  return (
+    <>
+      <span className={styles.marketSep} aria-hidden="true">·</span>
+      <span className={styles.marketReason}>{children}</span>
+    </>
+  );
+}
+
+export function MarketLineStatus({
+  t,
+  row,
+  quiet,
+  terminal,
+}: {
+  readonly t: Translate;
+  readonly row: MarketRow;
+  readonly quiet: boolean;
+  readonly terminal?: TerminalState | undefined;
+}) {
+  const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
+  const hiddenNote = row.problem !== undefined && row.problem.kind !== 'startup';
+  const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
+  if (quiet) return null;
+  return (
+    <span className={styles.marketStatus} data-terminal={terminal}>
+      {row.state === 'checking' ? (
+        <Spinner size={14} />
+      ) : (
+        <StateDot state={marketDotOf(row)} size={9} />
+      )}
+      <span className={styles.marketStateText}>{stateText}</span>
+      {terminal === undefined || TERMINAL_KEY[terminal] === undefined ? null : (
+        <Reason>{t(TERMINAL_KEY[terminal] ?? '')}</Reason>
+      )}
+      {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
+      {row.hint === undefined ? null : <Reason>{t(row.hint.key, row.hint.params)}</Reason>}
+      {noteText === null ? null : <Reason>{noteText}</Reason>}
+    </span>
+  );
+}

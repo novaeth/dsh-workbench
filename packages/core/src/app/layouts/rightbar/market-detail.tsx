@@ -9,10 +9,12 @@ import type { Pending } from './market-view-text';
 import type { SharedState } from './market-shared-rows';
 import type { PackageKind } from './market-row-icon';
 import { MarketRowControls, MarketRowFailure } from './market-section';
+import { marketDetailTitle } from './market-detail-title';
 import { FailureCard } from './FailureCard';
 import { rowProblemCardOf } from './market-problem-card';
 import { SharedActions } from './SharedSection';
 import { marketDetailFacts, type MarketRuntimeFact } from './market-detail-facts';
+import type { MarketProgress, TerminalState } from './market-display';
 import { dependencyRowActions, type DetailDependency } from './market-detail-deps';
 import { DependencyLine } from './dependency-line';
 import { CopyAgentButton } from './market-copy-button';
@@ -53,6 +55,8 @@ export interface MarketDetailProps extends InstalledDetailTabProps, InstalledDet
   readonly t: Translate;
   readonly row: MarketRow;
   readonly pending: Pending | null;
+  readonly progress?: MarketProgress | undefined;
+  readonly terminal?: TerminalState | undefined;
   readonly failure: MarketFailure | null;
   readonly notice: string | null;
   readonly boardBusy?: boolean | undefined;
@@ -68,6 +72,8 @@ export function MarketDetail({
   t,
   row,
   pending,
+  progress,
+  terminal,
   failure,
   notice,
   boardBusy,
@@ -110,6 +116,7 @@ export function MarketDetail({
               t={t}
               row={row}
               pending={pending}
+              {...(progress === undefined ? {} : { progress })}
               boardBusy={boardBusy}
               onRequest={onRequest}
               onDefault={onDefault}
@@ -118,14 +125,17 @@ export function MarketDetail({
         ),
         children: (
           <div className={styles.discoverMain}>
-            <div className={styles.discoverTitleRow}>
-              <h3 className={styles.discoverDetailTitle}>{title}</h3>
-              {version === undefined ? null : <Tag tone="neutral">{version}</Tag>}
-              {row.state === 'installed' ? null : (
-                <Tag tone={toneOfState(row.state)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
-              )}
-              {row.local === true ? <Tag tone="neutral">{t('panels.market.localMark')}</Tag> : null}
-            </div>
+            {marketDetailTitle({
+              t,
+              title,
+              ...(version === undefined ? {} : { version }),
+              state:
+                row.state === 'installed' ? undefined : (
+                  <Tag tone={toneOfState(row.state)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
+                ),
+              ...(terminal === undefined ? {} : { terminal }),
+              mark: row['local'],
+            })}
             {row.pkg === undefined ? null : (
               <p className={styles.marketDetailName}>
                 <code>{row.pkg}</code>

@@ -57,6 +57,8 @@ export interface UnitMountDeps extends HostKit {
     unit: string,
     options?: { readonly force?: boolean; readonly needs?: readonly Need[] },
   ) => Promise<UnitCapability | undefined>;
+  /** 让客户端重读指定事实；没有时 undefined。 */
+  readonly bumpFacts?: ((names: readonly string[]) => void) | undefined;
   /** 长任务入口；没有时 undefined。 */
   readonly longTasks?: LongTaskHost | undefined;
   /** 读当前长任务运行表；没有时 undefined。 */
