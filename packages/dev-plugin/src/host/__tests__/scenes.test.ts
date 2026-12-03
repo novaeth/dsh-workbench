@@ -5,6 +5,7 @@ import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import addModuleScenes from '../scenes/add-module.json';
 import bootGateScenes from '../scenes/boot-gate.json';
 import longTaskScenes from '../scenes/long-task.json';
+import marketJournalScenes from '../scenes/market-journal.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
 import marketWorkbenchScenes from '../scenes/market-workbench.json';
 import marketScenes from '../scenes/market.json';
@@ -15,6 +16,7 @@ import { SCENES } from '../scenes';
 describe('夹具场景', () => {
   it('★ 场景文件的分组和页面上的分组一一对应', () => {
     const files: readonly (readonly [string, readonly { readonly group?: string }[]])[] = [
+      ['market-journal', marketJournalScenes],
       ['market-matrix', marketMatrixScenes],
       ['market-workbench', marketWorkbenchScenes],
       ['market', marketScenes],
@@ -25,6 +27,7 @@ describe('夹具场景', () => {
       ['long-task', longTaskScenes],
     ];
     const expected: Readonly<Record<string, string>> = {
+      'market-journal': '市场进行中',
       'market-matrix': '市场状态矩阵',
       'market-workbench': '工作台',
       market: '模块市场',

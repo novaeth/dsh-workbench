@@ -38,6 +38,38 @@ describe('宿主市场 journal', () => {
     expect(snapshot.epoch).toBe('e1');
   });
 
+  it('重启后的 confirming 也会排期，不靠下一个 awaiting-landing', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.landing('r1');
+    journal.interrupt();
+    expect(journal.landingWaitMs(20)).toBe(800);
+  });
+
+  it('确认成功会清掉 restart 标记', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.landing('r1');
+    journal.interrupt();
+    journal.landed('r1', 'installed');
+    expect(journal.snapshot(facts, 20).restartRequired).toEqual([]);
+  });
+
+  it('重启时为等落地的写补一条 reason=interrupted 的 restart-required', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10, version: '2.0.0' });
+    journal.landing('r1');
+    journal.interrupt();
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.restartRequired[0]).toMatchObject({
+      target: 'unit:a',
+      state: 'confirming',
+      reason: 'interrupted',
+      version: '2.0.0',
+    });
+    expect(snapshot.activity[0]?.status).toBe('interrupted');
+  });
+
   it('读完成带 concludedAt，失败带 reason', () => {
     const journal = new MarketJournal();
     journal.readStart({ readId: 'read1', purpose: 'verification', scope: { mode: 'all' }, startedAt: 10 });
@@ -53,9 +85,42 @@ describe('宿主市场 journal', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'removing', landing: 'removal', startedAt: 10 });
     journal.landing('r1');
-    const reads = journal.beginLandingReads();
-    journal.completeLandingReads(reads, new Set());
+    const reads = journal.beginLandingReads(810);
+    journal.completeLandingReads(reads, () => true, 810);
     expect(journal.snapshot(facts).activity[0]).toMatchObject({ status: 'succeeded', result: 'removed' });
+  });
+
+  it('落地读按退避排，失败只标 not-landed 不落结论', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
+    journal.landing('r1');
+    expect(journal.beginLandingReads(0)).toHaveLength(0);
+    const first = journal.beginLandingReads(800);
+    expect(first).toHaveLength(1);
+    journal.completeLandingReads(first, () => false, 800);
+    expect(journal.beginLandingReads(1000)).toHaveLength(0);
+    expect(journal.beginLandingReads(2800)).toHaveLength(1);
+  });
+
+  it('确认耗尽标 unconfirmed，不是 failed', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
+    journal.landing('r1');
+    const reads = journal.beginLandingReads(800);
+    journal.completeLandingReads(reads, () => false, 800);
+    journal.exhaust(600_000);
+    const snapshot = journal.snapshot(facts, 600_000);
+    expect(snapshot.activity[0]).toMatchObject({ status: 'unconfirmed', reason: 'unknown' });
+  });
+
+  it('保留最近终态，清掉过期记录', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'old', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 0 });
+    journal.landed('old', 'installed');
+    journal.begin({ requestId: 'new', target: 'unit:b', kind: 'installing', landing: 'roster', startedAt: 8 * 24 * 60 * 60 * 1000 });
+    journal.landed('new', 'installed');
+    journal.prune(9 * 24 * 60 * 60 * 1000);
+    expect(journal.snapshot(facts).activity.map((entry) => entry.requestId)).toEqual(['new']);
   });
 
   it('restart-required 去重，清除后消失', () => {

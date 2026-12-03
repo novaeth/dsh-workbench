@@ -198,6 +198,20 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(rows[0]?.hint).toBeUndefined();
   });
 
+  it('★ 本地 link 不在市场名册里，但 capability 有结论时仍判已安装', () => {
+    const rows = installedRows(
+      [{ unit: 'wallet', pkg: '@dsh-workbench/module-wallet', installed: '0.1.0', local: true }],
+      [],
+      new Set(),
+      undefined,
+      undefined,
+      undefined,
+      { wallet: { unit: 'wallet', status: 'ok', needs: [] } },
+    );
+    expect(rows[0]?.state).toBe('installed');
+    expect(rows[0]?.hint).toBeUndefined();
+  });
+
   it('★ 本地装的（link:）只标来源，不给任何解释 —— 更不许说「还没生效」', () => {
     const rows = installedRows(
       [

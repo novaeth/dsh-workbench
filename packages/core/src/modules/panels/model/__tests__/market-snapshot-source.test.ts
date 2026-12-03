@@ -12,7 +12,7 @@ const deps = {
   preferred: () => undefined,
   probeGit: async () => 'ok' as const,
   probeUnit: async () => ({ unit: 'a', status: 'ok' as const, needs: [] }),
-  plugins: () => [{ package: '@p/hello', name: 'hello' }],
+  plugins: () => [{ pkg: '@p/hello', name: 'hello' }],
   selfUpdate: () => null,
 };
 
@@ -25,9 +25,9 @@ describe('市场 snapshot 事实源', () => {
     expect(facts.capabilities?.['a']?.status).toBe('ok');
   });
 
-  it('verify 认 unit 与 plugin 的名字', () => {
+  it('verify 认 unit 与 plugin 的名字', async () => {
     const source = createMarketSnapshotSource(deps);
-    expect(source.verify(['unit:a', 'plugin:hello', 'plugin:@p/hello'])).toEqual([
+    await expect(source.verify(['unit:a', 'plugin:hello', 'plugin:@p/hello'])).resolves.toEqual([
       { target: 'unit:a', installed: true, usable: true },
       { target: 'plugin:hello', installed: true, usable: true },
       { target: 'plugin:@p/hello', installed: true, usable: true },

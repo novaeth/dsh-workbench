@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { MarketDisplayState } from './market-activity';
+import type { MarketDisplayState } from './market-display';
 
 export function useMarketReadRequest(
   display: MarketDisplayState,
@@ -9,7 +9,7 @@ export function useMarketReadRequest(
   useEffect(() => {
     const request = display.readRequest;
     if (request === null) return;
-    const key = `${display.epoch}:${display.revision}`;
+    const key = `${display.epoch}:${request.reason}:${JSON.stringify(request.scope)}`;
     if (requested.current === key) return;
     requested.current = key;
     onChanged({ force: true });

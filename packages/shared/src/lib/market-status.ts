@@ -432,3 +432,14 @@ export function marketBlockedOf(
     ...(runtime === undefined ? {} : { runtime }),
   };
 }
+
+/**
+ * 一条能力结论能不能让选择面与配置行算「能用」。
+ * @param capability 能力结论；没有读数时按能用处理。
+ */
+export function marketCapabilityUsable(capability: UnitCapability | undefined): boolean {
+  if (capability === undefined) return true;
+  if (capability.released === true) return false;
+  if (capability.status === 'outdated') return depOnlyOutdated(capability);
+  return capability.status === 'ok' || capability.status === 'degraded' || capability.status === 'unchecked';
+}

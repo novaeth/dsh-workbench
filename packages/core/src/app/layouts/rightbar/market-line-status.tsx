@@ -47,7 +47,9 @@ export function MarketLineStatus({
         <StateDot state={marketDotOf(row)} size={9} />
       )}
       <span className={styles.marketStateText}>{stateText}</span>
-      {terminal === undefined || TERMINAL_KEY[terminal] === undefined ? null : (
+      {terminal === undefined ||
+      TERMINAL_KEY[terminal] === undefined ||
+      (terminal === 'unconfirmed' && row.state === 'unknown') ? null : (
         <Reason>{t(TERMINAL_KEY[terminal] ?? '')}</Reason>
       )}
       {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}

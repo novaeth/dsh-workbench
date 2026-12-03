@@ -1,8 +1,24 @@
 import type { ModuleSummary } from '@dsh-workbench/shared';
-import { depOnlyOutdated } from '@dsh-workbench/shared';
-import type { BoardModule } from '@dsh-workbench/shared';
+import { marketCapabilityUsable, type BoardModule } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import type { PanelPluginUnit, PanelUnit } from './use-panels';
+
+type UsableValue = CapabilityMap[string] | boolean;
+
+export type SelectableUsable =
+  | Readonly<Record<string, UsableValue>>
+  | ReadonlyMap<string, UsableValue>
+  | null;
+
+function usableOf(value: UsableValue | undefined): boolean {
+  return typeof value === 'boolean' ? value : marketCapabilityUsable(value);
+}
+
+function usableValueOf(usable: SelectableUsable, id: string): UsableValue | undefined {
+  if (usable === null) return undefined;
+  if (usable instanceof Map) return usable.get(id);
+  return (usable as Readonly<Record<string, UsableValue>>)[id];
+}
 
 export interface SelectableUnit {
   readonly id: string;
@@ -21,12 +37,7 @@ export interface PanelRow {
 }
 
 export function available(capability: CapabilityMap[string] | undefined): boolean {
-  if (capability === undefined) return true;
-  if (capability.released === true) return false;
-  if (capability.status === 'outdated') return depOnlyOutdated(capability);
-  return (
-    capability.status === 'ok' || capability.status === 'degraded' || capability.status === 'unchecked'
-  );
+  return marketCapabilityUsable(capability);
 }
 
 export function panelDropTarget(
@@ -53,14 +64,14 @@ export function rowAtPoint(
   return null;
 }
 
-function moduleRow(unit: PanelUnit, capability: CapabilityMap[string] | undefined): PanelRow {
+function moduleRow(unit: PanelUnit, usable: CapabilityMap[string] | boolean | undefined): PanelRow {
   return {
     id: unit.id,
     titleKey: unit.titleKey,
     plugin: false,
     hasCard: unit.hasCard,
     shown: unit.shown,
-    usable: available(capability),
+    usable: usableOf(usable),
     source: unit.source,
   };
 }
@@ -78,13 +89,13 @@ function pluginRow(plugin: PanelPluginUnit): PanelRow {
 export function selectPanelRows(
   units: readonly PanelUnit[],
   plugins: readonly PanelPluginUnit[],
-  capabilities: CapabilityMap | null,
+  usable: SelectableUsable,
 ): PanelRow[] {
   const listed = new Set(plugins.map((plugin) => plugin.id));
   return [
     ...units
       .filter((unit) => !listed.has(unit.id))
-      .map((unit) => moduleRow(unit, capabilities?.[unit.id])),
+      .map((unit) => moduleRow(unit, usableValueOf(usable, unit.id))),
     ...plugins.map(pluginRow),
   ];
 }
@@ -92,11 +103,11 @@ export function selectPanelRows(
 export function selectBoardModules(
   units: readonly SelectableUnit[] | null,
   byId: (id: string) => BoardModule | undefined,
-  capabilities: CapabilityMap | null,
+  usable: SelectableUsable,
 ): BoardModule[] {
   if (units === null) return [];
   return units
-    .filter((unit) => unit.shown && available(capabilities?.[unit.id]))
+    .filter((unit) => unit.shown && usableOf(usableValueOf(usable, unit.id)))
     .map((unit) => byId(unit.id))
     .filter((module): module is BoardModule => module !== undefined);
 }

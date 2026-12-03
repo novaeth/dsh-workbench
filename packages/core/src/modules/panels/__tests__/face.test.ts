@@ -104,7 +104,6 @@ describe('panelsHost', () => {
       'panels/market-doc',
       'panels/market-sources',
       'panels/market/snapshot',
-      'panels/market/verify',
       'panels/market-installed',
       'panels/market-installed-info',
       'panels/market-publish-preview',
@@ -358,5 +357,15 @@ describe('panelsHost：装/卸之后面板跟着变', () => {
     expect(JSON.parse(written())).toEqual({ ids: ['board-x'] });
     expect(JSON.parse(fs.readFileSync(configFile('/w/a'), 'utf8'))).toEqual({ shown: [], hidden: [] });
     expect(JSON.parse(fs.readFileSync(configFile('/w/b'), 'utf8'))).toEqual({ shown: [], hidden: [] });
+  });
+});
+
+describe('市场快照路由', () => {
+  it('装了 supply 之后快照取得到，不把 500 抛给界面', async () => {
+    const { ctx } = fakeCtx();
+    const result = mount({ ctx, manifests: [panelsUnit] });
+    const route = result.routes['panels/market/snapshot'];
+
+    await expect(route?.(new URLSearchParams())).resolves.toMatchObject({ ok: true });
   });
 });

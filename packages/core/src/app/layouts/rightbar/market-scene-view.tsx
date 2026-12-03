@@ -10,9 +10,7 @@ import { UninstallConfirm } from './market-uninstall';
 export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
   const {
     t,
-    shown,
     display,
-    installedList,
     unreadable = [],
     pending,
     failed,
@@ -32,7 +30,6 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     rowById,
     settled,
     nothing,
-    settlingSize,
     onBack,
     onBuildModule,
   } = props;
@@ -74,8 +71,7 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
       />
     );
   }
-  if (!settled || (settlingSize > 0 && shown.length === 0 && installedList.length === 0))
-    return <MarketChecking t={t} />;
+  if (!settled) return <MarketChecking t={t} />;
   if (nothing && readFailure === null) {
     return (
       <>

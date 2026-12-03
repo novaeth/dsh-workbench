@@ -1,9 +1,420 @@
-export { buildMarketDisplay, stateKeyOf } from './market-activity';
-export type {
-  ClientFacts,
-  MarketDisplayState,
-  MarketNoticeView,
-  MarketProgress,
-  SectionFacts,
-  TerminalState,
-} from './market-activity';
+import { marketCapabilityUsable } from '@dsh-workbench/shared';
+import type {
+  ActivityEntry,
+  ActivityKind,
+  MarketSnapshot,
+  MarketSnapshotFacts,
+  MarketViewSnapshot,
+  ReadEntry,
+  ReadScope,
+} from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { MarketSection } from './market-sections';
+import type { PanelHint } from '../panel-hint';
+import { MARKET_STATE_KEY } from './market-rows';
+import type { MarketFailure, MarketRow, MarketRowAction } from './market-row-types';
+import type { SharedRow } from './market-shared-rows';
+import { marketSections } from './market-sections';
+
+export type { MarketViewSnapshot };
+
+type MarketProgressPhase = 'queued' | 'working' | 'awaiting-landing' | 'confirming' | 'interrupted' | 'checking';
+export interface MarketProgress {
+  readonly requestId: string;
+  readonly kind: ActivityKind | 'checking';
+  readonly phase: MarketProgressPhase;
+  readonly slow: boolean;
+}
+
+export type TerminalState =
+  | 'restart-required'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled'
+  | 'overridden'
+  | 'unconfirmed'
+  | 'unknown'
+  | 'probe-timeout'
+  | 'absent'
+  | 'removed';
+
+export interface MarketNoticeView {
+  readonly kind: 'action' | 'journal-error' | 'snapshot-error';
+  readonly text: string | null;
+  readonly action?: 'retry' | 'repair' | 'dismiss';
+}
+
+export interface MarketDisplayState {
+  readonly marketRows: readonly MarketRow[];
+  readonly self: MarketRow | undefined;
+  readonly installedList: readonly MarketRow[];
+  readonly pluginList: readonly MarketRow[];
+  readonly inProgress: readonly MarketRow[];
+  readonly sections: readonly MarketSection[];
+  readonly unitUsable: ReadonlyMap<string, boolean>;
+  readonly progress: ReadonlyMap<string, MarketProgress>;
+  readonly terminal: ReadonlyMap<string, TerminalState>;
+  readonly terminalAt: ReadonlyMap<string, number>;
+  readonly failures: readonly MarketFailure[];
+  readonly notice: MarketNoticeView | null;
+  readonly readFailure: string | null;
+  readonly badge: PanelHint | null;
+  readonly readRequest: { readonly reason: 'f5'; readonly scope: ReadScope } | null;
+  readonly revision: number;
+  readonly epoch: string;
+}
+
+export interface ClientFacts {
+  readonly clientSessionStartedAt: number;
+  readonly lastConclusions?: ReadonlySet<string>;
+  readonly rowTargets?: ReadonlySet<string>;
+  readonly snapshotError?: string;
+  readonly checking?: boolean;
+}
+
+function badgeOfRows(
+  rows: readonly MarketRow[],
+  terminal: ReadonlyMap<string, TerminalState>,
+  progress: ReadonlyMap<string, MarketProgress>,
+): PanelHint | null {
+  const idle = rows.filter((row) => !progress.has(targetIdOfId(row.id)));
+  const hard = idle.some(
+    (row) =>
+      row.broken === true ||
+      row.problem !== undefined ||
+      (row.state === 'unusable' && row.updateFix !== true) ||
+      (row.state === 'missing' && row.version?.installed !== undefined && row.stateKey !== 'panels.market.removed') ||
+      row.state === 'unsupported' ||
+      row.state === 'broken',
+  );
+  if (hard) return { labelKey: 'panels.market.hasProblem', tone: 'danger' };
+  const warning = (
+    test: (row: MarketRow) => boolean,
+    labelKey: string,
+  ): PanelHint | null => (idle.some(test) ? { labelKey, tone: 'warning' } : null);
+  return (
+    warning((row) => terminal.get(targetIdOfId(row.id)) === 'restart-required', 'panels.market.pendingRestart') ??
+    warning((row) => row.stateKey === 'panels.market.pluginVersionMismatch', 'panels.market.needsReinstall') ??
+    warning(
+      (row) =>
+        row.state === 'older-on-disk' ||
+        row.noticeKey === 'panels.market.workbenchNeedsUpdate' ||
+        row.noticeKey === 'panels.market.versionNeedsWorkbenchVersion',
+      'panels.market.workbenchNeedsUpdate',
+    ) ??
+    warning((row) => row.state === 'unusable' && row.updateFix === true, 'panels.market.needUpdate') ??
+    warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
+    warning((row) => row.state === 'unchecked' || row.state === 'unknown', 'panels.market.unchecked') ??
+    warning(
+      (row) =>
+        row.state === 'outdated' ||
+        row.state === 'needs-update' ||
+        row.stateKey === 'panels.market.moduleOutdated' ||
+        (row.state === 'installed' && row.updateFix === true),
+      'panels.market.hasNew',
+    )
+  );
+}
+
+function rowIdOfTarget(target: string): string {
+  if (target.startsWith('unit:')) return target.slice('unit:'.length);
+  if (target.startsWith('shared:lib:')) return `lib:${target.slice('shared:lib:'.length)}`;
+  if (target.startsWith('plugin:')) return target.slice('plugin:'.length);
+  return target;
+}
+
+function retryOf(entry: ActivityEntry): MarketRowAction | undefined {
+  if (entry.kind === 'installing') return 'install';
+  if (entry.kind === 'updating') return entry.target.startsWith('plugin:') ? 'update-plugin' : 'update';
+  if (entry.kind === 'updating-deps') return 'update-dependency';
+  if (entry.kind === 'removing') return entry.target.startsWith('plugin:') ? 'uninstall-plugin' : 'uninstall';
+  if (entry.kind === 'migrating') return 'migrate-workbench';
+  if (entry.kind === 'dismissing') return 'dismiss-followup';
+  return undefined;
+}
+
+function marketUnitUsable(
+  capabilities: MarketSnapshotFacts['capabilities'],
+): ReadonlyMap<string, boolean> {
+  return new Map(
+    Object.entries(capabilities ?? {}).map(([unit, capability]) => [unit, marketCapabilityUsable(capability)]),
+  );
+}
+
+export function emptyMarketSnapshot(): MarketSnapshot {
+  return {
+    revision: 0,
+    epoch: 'e0',
+    serverNow: 0,
+    facts: {
+      installed: [],
+      versions: [],
+      plugins: [],
+      workbenchVersion: null,
+      selfUpdate: null,
+      capabilities: null,
+    },
+    activity: [],
+    reads: [],
+    restartRequired: [],
+  };
+}
+
+export function targetIdOfId(id: string): string {
+  if (id.startsWith('unit:') || id.startsWith('plugin:') || id.startsWith('workbench:') || id.startsWith('spec:')) return id;
+  if (id.startsWith('extension:')) return `shared:${id}`;
+  if (id.startsWith('lib:')) return `shared:${id}`;
+  return `unit:${id}`;
+}
+
+export function targetIdOfRow(row: MarketRow): string {
+  return targetIdOfId(row.id);
+}
+
+function withChecking(rows: readonly MarketRow[], checking: boolean): MarketRow[] {
+  if (!checking) return [...rows];
+  return rows.map((row): MarketRow =>
+    row.state === 'unknown'
+      ? { ...row, state: 'checking' as const, stateKey: 'panels.market.checking', hint: undefined, note: undefined }
+      : row,
+  );
+}
+
+function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, TerminalState>): MarketRow[] {
+  return rows.map((row): MarketRow => {
+    const state = terminal.get(targetIdOfRow(row));
+    if (state === 'restart-required') {
+      return {
+        ...row,
+        state: 'inactive' as const,
+        stateKey: MARKET_STATE_KEY.inactive,
+      };
+    }
+    if (state === 'unconfirmed') {
+      const { stateKey: _stateKey, note: _note, ...rest } = row;
+      return { ...rest, state: 'unknown' as const };
+    }
+    return row;
+  });
+}
+
+export function buildMarketDisplay(
+  snapshot: MarketSnapshot,
+  clientFacts: ClientFacts,
+  rows: readonly MarketRow[] = [],
+  _shared: readonly SharedRow[] = [],
+): MarketDisplayState {
+  const progress = new Map<string, MarketProgress>();
+  const terminal = new Map<string, TerminalState>();
+  const terminalAt = new Map<string, number>();
+  const latest = new Map<string, ActivityEntry>();
+  for (const entry of snapshot.activity) {
+    const current = latest.get(entry.target);
+    if (current === undefined || entry.startedAt > current.startedAt || (entry.startedAt === current.startedAt && entry.requestId > current.requestId)) {
+      latest.set(entry.target, entry);
+    }
+  }
+  for (const [target, entry] of latest) {
+    if (entry.status === 'working' || entry.status === 'awaiting-landing' || entry.status === 'queued' || entry.status === 'interrupted') {
+      progress.set(target, {
+        ...(entry.label === undefined ? {} : { label: entry.label }),
+        requestId: entry.requestId,
+        kind: entry.kind,
+        phase: entry.status,
+        slow: snapshot.serverNow - entry.startedAt > 15_000,
+      });
+      continue;
+    }
+    if (entry.status === 'failed') terminal.set(target, 'failed');
+    if (entry.status === 'unconfirmed') terminal.set(target, 'unconfirmed');
+    if (entry.status === 'cancelled') terminal.set(target, 'cancelled');
+    if (entry.status === 'overridden') terminal.set(target, 'overridden');
+    if (entry.status === 'succeeded') terminal.set(target, entry.result === 'removed' ? 'removed' : 'succeeded');
+    if (terminal.has(target)) terminalAt.set(target, entry.startedAt);
+  }
+  for (const record of snapshot.restartRequired) {
+    if (progress.has(record.target)) continue;
+    const existing = terminal.get(record.target);
+    if (
+      existing === 'failed' ||
+      existing === 'unconfirmed' ||
+      existing === 'probe-timeout' ||
+      existing === 'unknown' ||
+      existing === 'absent' ||
+      existing === 'removed'
+    ) {
+      continue;
+    }
+    if (record.state === 'pending') terminal.set(record.target, 'restart-required');
+    if (record.state === 'confirming') {
+      terminal.delete(record.target);
+      progress.set(record.target, {
+        requestId: record.requestId,
+        kind: 'installing',
+        phase: 'confirming',
+        slow: false,
+      });
+    }
+  }
+  for (const read of snapshot.reads) {
+    if (read.purpose !== 'landing' || read.status !== 'failed') continue;
+    const targets = read.scope.mode === 'targets' ? read.scope.targets : (clientFacts.rowTargets ?? []);
+    for (const target of targets) {
+      const entry = latest.get(target);
+      if (entry === undefined || entry.requestId !== read.requestId) continue;
+      if (entry.status !== 'awaiting-landing' && entry.status !== 'interrupted') continue;
+      progress.delete(target);
+      terminal.set(target, 'failed');
+    }
+  }
+  const latestReads = new Map<string, ReadEntry>();
+  for (const read of snapshot.reads) {
+    if (read.purpose !== 'global' && read.purpose !== 'verification') continue;
+    const targets = read.scope.mode === 'targets' ? read.scope.targets : (clientFacts.rowTargets ?? []);
+    for (const target of targets) {
+      const current = latestReads.get(target);
+      if (current === undefined || read.startedAt > current.startedAt) latestReads.set(target, read);
+    }
+  }
+  for (const [target, read] of latestReads) {
+    const stale =
+      read.status === 'completed' &&
+      read.concludedAt !== undefined &&
+      read.concludedAt < clientFacts.clientSessionStartedAt;
+    if (stale) {
+      if (progress.has(target)) continue;
+      const existing = terminal.get(target);
+      if (existing !== 'failed' && existing !== 'unconfirmed') {
+        progress.delete(target);
+        if (clientFacts.lastConclusions?.has(target) !== true) terminal.set(target, 'unknown');
+      }
+      continue;
+    }
+    if (read.status === 'failed') {
+      const existing = terminal.get(target);
+      if (existing !== 'failed' && existing !== 'unconfirmed') {
+        progress.delete(target);
+        terminal.set(target, read.purpose === 'landing' ? 'failed' : 'probe-timeout');
+      }
+      continue;
+    }
+    if (read.status === 'completed' && read.purpose === 'verification') {
+      const live = progress.get(target);
+      if (live !== undefined && live.phase !== 'interrupted') continue;
+      progress.delete(target);
+      const removing = latest.get(target)?.kind === 'removing';
+      if (read.outcome === 'confirmed') terminal.set(target, removing ? 'removed' : 'succeeded');
+      else if (read.outcome === 'not-installed') terminal.set(target, removing ? 'removed' : 'failed');
+      else terminal.set(target, 'unknown');
+      continue;
+    }
+    if (progress.has(target) || terminal.has(target)) continue;
+    if (read.status === 'running' && clientFacts.lastConclusions?.has(target) !== true) {
+      progress.set(target, {
+        requestId: read.requestId ?? read.readId,
+        kind: 'checking',
+        phase: 'checking',
+        slow: snapshot.serverNow - read.startedAt > 15_000,
+      });
+    }
+    if (read.status === 'interrupted') {
+      progress.set(target, {
+        requestId: read.requestId ?? read.readId,
+        kind: 'checking',
+        phase: 'checking',
+        slow: false,
+      });
+    }
+  }
+  const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal);
+  const mainRows = displayRows.filter((row) => row.plugin !== true && row.workbench !== true);
+  const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));
+  const rest = mainRows.filter((row) => !progress.has(targetIdOfRow(row)));
+  const pluginRows = displayRows.filter((row) => row.plugin === true);
+  const sections: MarketSection[] = [
+    ...(inProgress.length === 0 ? [] : [{ id: 'in-progress' as const, titleKey: 'panels.market.inProgress', rows: inProgress }]),
+    ...marketSections(rest),
+    ...(pluginRows.length === 0
+      ? []
+      : [{ id: 'plugin' as const, titleKey: 'panels.market.sectionPlugins', rows: pluginRows }]),
+  ];
+  const staleTargets = new Set<string>();
+  let staleAll = false;
+  const freshTargets = new Set<string>();
+  let freshAll = false;
+  for (const read of snapshot.reads) {
+    if (read.status !== 'completed' || (read.purpose !== 'global' && read.purpose !== 'verification')) continue;
+    if (read.concludedAt === undefined) continue;
+    if (read.concludedAt >= clientFacts.clientSessionStartedAt) {
+      if (read.scope.mode === 'all') freshAll = true;
+      else for (const target of read.scope.targets) freshTargets.add(target);
+      continue;
+    }
+    if (read.scope.mode === 'all') staleAll = true;
+    else for (const target of read.scope.targets) staleTargets.add(target);
+  }
+  if (freshAll) staleAll = false;
+  for (const target of freshTargets) staleTargets.delete(target);
+  const notice =
+    snapshot.journalError === undefined
+      ? clientFacts.snapshotError === undefined
+        ? null
+        : { kind: 'snapshot-error' as const, text: clientFacts.snapshotError, action: 'retry' as const }
+      : { kind: 'journal-error' as const, text: snapshot.journalError, action: 'retry' as const };
+  const badge: PanelHint | null = badgeOfRows(displayRows, terminal, progress);
+  return {
+    marketRows: displayRows,
+    self: displayRows.find((row) => row.workbench === true),
+    installedList: displayRows.filter(
+      (row) => row.plugin !== true && row.workbench !== true && (row.state === 'installed' || row.state === 'inactive'),
+    ),
+    pluginList: pluginRows,
+    inProgress,
+    sections,
+    unitUsable: (() => {
+      const usable = new Map(marketUnitUsable(snapshot.facts.capabilities));
+      for (const target of progress.keys()) {
+        if (target.startsWith('unit:')) usable.set(target.slice('unit:'.length), true);
+      }
+      return usable;
+    })(),
+    progress,
+    terminal,
+    terminalAt,
+    failures: [...latest.values()]
+      .filter((entry) => entry.status === 'failed')
+      .sort((left, right) => right.startedAt - left.startedAt)
+      .map((entry) => {
+        const retry = retryOf(entry);
+        return {
+          id: rowIdOfTarget(entry.target),
+          message: entry.failure ?? entry.reason ?? '',
+          ...(entry.failure === undefined ? {} : { detail: entry.failure }),
+          ...(retry === undefined ? {} : { retry }),
+        };
+      }),
+    notice,
+    readFailure: (() => {
+      for (let index = snapshot.reads.length - 1; index >= 0; index -= 1) {
+        const read = snapshot.reads[index];
+        if (
+          read !== undefined &&
+          read.status === 'failed' &&
+          read.purpose === 'global' &&
+          (read.concludedAt === undefined || read.concludedAt >= clientFacts.clientSessionStartedAt)
+        ) {
+          return read.reason;
+        }
+      }
+      return null;
+    })(),
+    badge,
+    readRequest:
+      staleTargets.size > 0
+        ? { reason: 'f5', scope: { mode: 'targets', targets: [...staleTargets] } }
+        : staleAll
+          ? { reason: 'f5', scope: { mode: 'all' } }
+          : null,
+    revision: snapshot.revision,
+    epoch: snapshot.epoch,
+  };
+}

@@ -9,7 +9,7 @@ import { MarketRowFailure } from './market-section';
 import { SharedActions } from './SharedSection';
 import { sharedDetailFacts } from './market-detail-facts';
 import type { Pending } from './market-view-text';
-import { targetIdOfId } from './market-activity';
+import { targetIdOfId } from './market-display';
 import type { MarketDisplayState } from './market-display';
 import { marketDetailTitle } from './market-detail-title';
 import { detailFacts } from '../market/detail-facts';

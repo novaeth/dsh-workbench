@@ -169,7 +169,10 @@ export function moduleVersionsOf(world: World): ModuleVersionsPayload {
     unit: module.unit,
     pkg: module.pkg,
     installed: module.installed,
-    title: { zh: module.title.zh, en: module.title.en ?? module.title.zh },
+    title: {
+      zh: module.title?.zh ?? module.unit,
+      en: module.title?.en ?? module.title?.zh ?? module.unit,
+    },
     ...(module.latest === undefined ? {} : { latest: module.latest }),
     ...(module.local === true ? { local: true } : {}),
     ...(module.spec === undefined ? {} : { spec: module.spec }),

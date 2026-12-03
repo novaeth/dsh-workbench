@@ -1,7 +1,7 @@
 import { createElement as h, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
-import type { Translate } from '@dsh-workbench/shared';
+import type { Translate, UnitManifest } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
@@ -9,10 +9,10 @@ import { LOCALE_NS } from '@dsh-workbench/shared';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
 import { marketRows, marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
-import { useMarketInstallState } from '../rightbar/market-install';
 import { marketSessionStartedAt, useMarketSnapshot } from '../rightbar/use-market-snapshot';
-import { buildMarketDisplay } from '../rightbar/market-activity';
+import { buildMarketDisplay } from '../rightbar/market-display';
 import { MarketView } from '../rightbar/MarketView';
+import { workbenchRow } from '../rightbar/market-workbench-row';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
 import { DiscoverPanel } from './DiscoverPanel';
@@ -39,9 +39,27 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
   return function MarketEntryIcon({ size = 16 }: { size?: number }) {
     const snapshotRead = useMarketSnapshot(0);
     const manifests = useUnitsValue(units, (source) => source.manifests());
-    const { capabilities } = useCapabilityMap(0);
-    const versions = useModuleVersions();
-    const rows = marketRows(manifests, capabilities, marketUpdatesOf(versions.modules));
+    const facts = snapshotRead.value?.facts;
+    const known = new Set(manifests.map((manifest) => manifest.id));
+    const extra: UnitManifest[] =
+      facts === undefined
+        ? []
+        : facts.versions
+            .filter((version) => !known.has(version.unit))
+            .map((version) => ({
+              id: version.unit,
+              titleKey: version.unit,
+              card: { order: 0 },
+              tools: [],
+              host: { inject: [] },
+            }));
+    const unitRows =
+      facts === undefined
+        ? []
+        : marketRows([...manifests, ...extra], facts.capabilities, marketUpdatesOf(facts.versions));
+    const selfRow =
+      facts === undefined ? undefined : workbenchRow(facts.workbenchVersion, facts.selfUpdate, null);
+    const rows = [...(selfRow === undefined ? [] : [selfRow]), ...unitRows];
     const hint =
       snapshotRead.value === undefined
         ? null
@@ -49,6 +67,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
             snapshotRead.value,
             {
               clientSessionStartedAt: marketSessionStartedAt(),
+              rowTargets: new Set(rows.map((row) => `unit:${row.id}`)),
               ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error.message }),
             },
             rows,
@@ -102,7 +121,6 @@ function MarketPanel({
     reload: reloadVersions,
   } = versions;
   const machineBoard = useEnabledUnits(0, null);
-  const install = useMarketInstallState();
   const runtimeCapabilities = useRuntimeCapabilities();
 
   const [adding, setAdding] = useState<AddModulePreset | null>(null);
@@ -121,8 +139,6 @@ function MarketPanel({
     reloadCapability,
     reloadVersions,
   });
-
-  const held = install.applied;
 
   const freshness: MarketFreshness = {
     loaded: capabilities !== null,
@@ -161,6 +177,7 @@ function MarketPanel({
           capabilities={capabilities}
           runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
           freshness={freshness}
+          capabilityReady={checkedAt !== null}
           onChanged={reload}
           onPending={setActing}
           updates={updates}
@@ -177,8 +194,6 @@ function MarketPanel({
           workbench={workbench}
           selfUpdate={selfUpdate}
           plugins={plugins}
-          settling={held}
-          installing={install.installing}
           defaults={machineBoard?.defaults ?? []}
           changed={machineBoard?.changed ?? {}}
           onBuildModule={onBuildModule}

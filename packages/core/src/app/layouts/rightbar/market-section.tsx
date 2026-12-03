@@ -134,7 +134,14 @@ export function MarketRowControls({
       {progress !== undefined ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
-          {t(MARKET_PROGRESS_KEY[progress.kind])}
+          {t(
+            progress.phase === 'confirming'
+              ? 'panels.market.confirmingRestart'
+              : progress.phase === 'interrupted'
+                ? 'panels.market.interrupted'
+                : MARKET_PROGRESS_KEY[progress.kind],
+          )}
+          {progress.slow ? <span className={styles.marketReason}>{t('panels.market.stillWorking')}</span> : null}
         </span>
       ) : running !== null ? (
         <span className={styles.marketProgress}>
