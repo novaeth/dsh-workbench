@@ -11,6 +11,7 @@ import {
   moduleVersionsHandler,
 } from '@/shared/api/host/bundle-routes';
 import { gitProbeHandler } from '@/shared/api/host/git-routes';
+import { createShellGitRunner } from '@/shared/api/host/git-process';
 import { DIAG_RECORDS_ROUTE, diagRecordsHandler, type DiagRoutesDeps } from '@/shared/api/host/diag-routes';
 import {
   BUNDLE_INSPECT_ROUTE,
@@ -29,13 +30,16 @@ export function createHostRoutes(input: {
   const { ctx, facts, runtimes, running, profile, diag } = input;
   const prereleaseChannels = (): readonly string[] =>
     (ctx.get(WORKBENCH_SETTINGS_SERVICE) as WorkbenchSettingsStore | undefined)?.read().prereleaseChannels ?? [];
+  const probeSeam = seamOf(ctx);
   return {
     health: healthHandler(ctx, runtimes),
     changes: changesHandler(facts),
     [DSH_PLUGINS_ROUTE]: profile.dshPlugins(ctx),
     [BUNDLE_REGISTRIES_ROUTE]: bundleRegistriesHandler(ctx),
     [BUNDLE_INSPECT_ROUTE]: bundleInspectHandler(ctx),
-    [MARKET_GIT_PROBE_ROUTE]: gitProbeHandler(),
+    [MARKET_GIT_PROBE_ROUTE]: gitProbeHandler(
+      probeSeam === undefined ? {} : { runGit: createShellGitRunner(probeSeam) },
+    ),
     ...(diag === undefined
       ? {}
       : { [DIAG_RECORDS_ROUTE]: diagRecordsHandler({ ...diag, dirOf: () => profile.dirOf(ctx) }) }),

@@ -30,7 +30,7 @@ function probeOrUnknown(url: string): Promise<TransportProbe> {
 }
 
 function usable(state: TransportProbe | undefined): boolean {
-  return state !== undefined && state !== 'auth' && state !== 'checking';
+  return state === 'ok';
 }
 
 function defaultOf(rows: readonly GitTransportRow[], states: Readonly<Record<string, TransportProbe>>): string | null {
@@ -91,6 +91,8 @@ export function useGitTransport(
 
   const known = picked !== null && (rows.some((row) => row.url === picked) || picked === custom.trim());
   const chosen = known ? picked : defaultOf(rows, states);
+  const chosenState =
+    chosen === null ? undefined : chosen === custom.trim() ? customState : states[chosen];
 
   return {
     rows,
@@ -99,7 +101,7 @@ export function useGitTransport(
     custom,
     customState,
     probing: rows.some((row) => states[row.url] === 'checking'),
-    ready: chosen !== null,
+    ready: chosen !== null && chosenState === 'ok',
     setChosen: setPicked,
     setCustom,
     checkCustom,
