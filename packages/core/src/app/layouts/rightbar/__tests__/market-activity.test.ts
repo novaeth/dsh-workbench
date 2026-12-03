@@ -305,7 +305,7 @@ describe('market activity slice', () => {
     expect(display.terminal.get('unit:a')).toBe('probe-timeout');
   });
 
-  it('overlays progress onto a real MarketRow and puts it in the in-progress section', () => {
+  it('overlays progress onto a real MarketRow without moving it out of its section', () => {
     const row = {
       id: 'a',
       titleKey: 'unit.a',
@@ -317,7 +317,8 @@ describe('market activity slice', () => {
     const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0), [row]);
     expect(display.marketRows).toEqual([row]);
     expect(display.inProgress).toEqual([row]);
-    expect(display.sections.find((section) => section.id === 'in-progress')?.rows).toEqual([row]);
+    expect(display.sections.some((section) => section.id === 'in-progress')).toBe(false);
+    expect(display.sections.find((section) => section.id === 'not-installed')?.rows).toEqual([row]);
   });
 
   it('feeds a real MarketBody consumer from displayOfPending', () => {
@@ -333,11 +334,12 @@ describe('market activity slice', () => {
     const working = displayOfPending([row], pending, false);
     expect(working.marketRows).toEqual([row]);
     expect(working.inProgress).toEqual([row]);
-    expect(working.sections.find((section) => section.id === 'in-progress')?.rows).toEqual([row]);
+    expect(working.sections.some((section) => section.id === 'in-progress')).toBe(false);
+    expect(working.sections.find((section) => section.id === 'not-installed')?.rows).toEqual([row]);
 
     const done = displayOfPending([row], pending, true);
     expect(done.inProgress).toEqual([]);
-    expect(done.sections.some((section) => section.id === 'in-progress')).toBe(false);
+    expect(done.sections.find((section) => section.id === 'not-installed')?.rows).toEqual([row]);
   });
 
   it('turns a real landing read failure into failed', () => {

@@ -340,11 +340,9 @@ export function buildMarketDisplay(
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal);
   const mainRows = displayRows.filter((row) => row.plugin !== true && row.workbench !== true);
   const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));
-  const rest = mainRows.filter((row) => !progress.has(targetIdOfRow(row)));
   const pluginRows = displayRows.filter((row) => row.plugin === true);
   const sections: MarketSection[] = [
-    ...(inProgress.length === 0 ? [] : [{ id: 'in-progress' as const, titleKey: 'panels.market.inProgress', rows: inProgress }]),
-    ...marketSections(rest),
+    ...marketSections(mainRows),
     ...(pluginRows.length === 0
       ? []
       : [{ id: 'plugin' as const, titleKey: 'panels.market.sectionPlugins', rows: pluginRows }]),

@@ -85,7 +85,8 @@ describe('市场页上的进行中分组（渲染）', () => {
         onOpenDetail: () => undefined,
       }),
     );
-    expect(html).toContain('进行中');
+    expect(html).not.toContain('进行中');
+    expect(html).toContain('未就绪');
     expect(html).toContain('正在安装');
     expect(html).toContain('A');
   });
