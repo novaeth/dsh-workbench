@@ -33,7 +33,7 @@ describe('夹具场景', () => {
       'market-matrix': '市场状态矩阵',
       'market-workbench': '工作台',
       market: '模块市场',
-      transport: '安装器调试',
+      transport: '模块市场',
       panel: '面板',
       'panel-config': '面板配置',
       'add-module': '添加模块',
