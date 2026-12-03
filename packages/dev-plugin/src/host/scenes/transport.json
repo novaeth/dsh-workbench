@@ -3,7 +3,7 @@
     "id": "market-transport-unreadable",
     "label": "市场地址都不可读",
     "note": "安装对话框的两个探测地址都不可用；打开后自动展开并显示提示。",
-    "group": "安装器调试",
+    "group": "模块市场",
     "catalog": {
       "manifests": [],
       "installable": [],
