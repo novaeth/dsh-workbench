@@ -20,6 +20,26 @@ export function inheritedEnvOf(parent: NodeJS.ProcessEnv | EnvLayer): Record<str
 }
 
 /**
+ * 组装用户登录环境的 Git 凭据变量，让子进程能看到真实凭据助手。
+ * @param parent 父环境（通常是 `process.env`）。
+ * @param home 真实用户主目录。
+ * @returns 带 HOME / GIT_CONFIG_GLOBAL / GIT_TERMINAL_PROMPT 的 env。
+ */
+export function gitCredentialEnvOf(
+  parent: NodeJS.ProcessEnv | EnvLayer = process.env,
+  home: string = homedir(),
+): Record<string, string> {
+  const env = inheritedEnvOf(parent);
+  env.HOME = home;
+  env.USERPROFILE = home;
+  env.GIT_TERMINAL_PROMPT = '0';
+  const config = join(home, '.gitconfig');
+  if (existsSync(config)) env.GIT_CONFIG_GLOBAL = config;
+  else delete env.GIT_CONFIG_GLOBAL;
+  return env;
+}
+
+/**
  * 在一层 env 上叠另一层；`undefined` 表示删掉这个键。
  * @param base 底层 env。
  * @param layer 上层 env；值为 undefined 的键被删除。

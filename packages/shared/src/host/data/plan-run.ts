@@ -9,6 +9,7 @@ import { planStepText } from '../shell/shell-render.js';
 export interface PlanRunDeps {
   readonly seam: Seam;
   readonly intent: ExecIntent;
+  readonly env?: Readonly<Record<string, string>> | undefined;
   readonly timeoutMs?: number | undefined;
   readonly check?: ((step: PluginPlanStep) => void) | undefined;
   readonly collect?: ((output: string) => void) | undefined;
@@ -83,12 +84,16 @@ function applyFileStep(step: Exclude<PluginPlanStep, { readonly kind: 'run' }>):
 }
 
 async function runCommandStep(step: Extract<PluginPlanStep, { readonly kind: 'run' }>, deps: PlanRunDeps): Promise<string> {
-  const env = envOf(step, deps.seam);
+  const stepEnv = envOf(step, deps.seam);
+  const env = {
+    ...(deps.env ?? {}),
+    ...(stepEnv ?? {}),
+  };
   const outcome = await deps.seam.run({
     command: step.line,
     intent: isHostStep(step) ? { kind: 'host' } : deps.intent,
     ...(deps.timeoutMs === undefined ? {} : { timeoutMs: deps.timeoutMs }),
-    ...(env === undefined ? {} : { env }),
+    ...(Object.keys(env).length === 0 ? {} : { env }),
     ...(deps.signal === undefined ? {} : { signal: deps.signal }),
   });
   if (outcome.aborted) throw new PlanCancelledError(step);
