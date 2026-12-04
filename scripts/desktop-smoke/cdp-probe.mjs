@@ -78,6 +78,12 @@ const marketOpenTexts = [
 ];
 const marketInstalledTexts = copyOf('panels.market.tabInstalled');
 const workbenchUpdateTexts = [...new Set([...copyOf('panels.market.update'), ...legacyUpdateTexts])];
+const checkUpdatesTexts = copyOf('panels.market.checkUpdates');
+const checkStateTexts = [
+  ['checking', copyOf('panels.market.checkingNow')],
+  ['notChecked', copyOf('panels.market.notCheckedYet')],
+  ['failed', copyOf('panels.market.checkFailed')],
+];
 const selfUpdateReadyRe = copyPattern(['panels.market.selfUpdatePendingRestart']);
 const selfUpdateFailedRe = copyPattern([
   'panels.market.selfUpdateRetry',
@@ -1137,15 +1143,32 @@ function updateButtonOf(row) {
   return buttons.find((one) => workbenchUpdateTexts.includes(one.text) || workbenchUpdateTexts.includes(one.label));
 }
 
+async function checkStateOf(cdp) {
+  const result = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+  const text = document.body.innerText || '';
+  const flags = ${JSON.stringify(checkStateTexts)};
+  const seen = flags.filter(([, copies]) => copies.some((one) => text.includes(one))).map(([name]) => name);
+  return 'check=' + (seen.join(',') || 'none');
+})()`,
+    returnByValue: true,
+  });
+  return result.result?.value ?? '';
+}
+
 async function smokeSelfUpdate(cdp) {
   const result = { updated: false, ready: false, live: false, to: '' };
   await openMarket(cdp);
   writeText(`${prefix}-body.txt`, await bodyOf(cdp));
+  const kicked = await click(cdp, checkUpdatesTexts, 1200);
+  log(`self-update check: ${JSON.stringify(kicked)} ${await checkStateOf(cdp)}`);
   const rowUntil = Date.now() + remaining('等工作台那一行的「更新」钮', UPDATE_ROW_WAIT_MS);
   let row = await workbenchRowOf(cdp);
   let updateButton = updateButtonOf(row);
   while (updateButton === undefined && Date.now() < rowUntil) {
-    log(`self-update row wait: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))}`);
+    log(
+      `self-update row wait: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))} ${await checkStateOf(cdp)}`,
+    );
     await sleep(POLL_MS);
     row = await workbenchRowOf(cdp);
     updateButton = updateButtonOf(row);
