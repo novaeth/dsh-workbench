@@ -201,6 +201,34 @@ describe('runPlan', () => {
     expect(processes.calls[0]?.env?.['NPM_CONFIG_REGISTRY']).toBe('https://r.example');
   });
 
+  it('★ 安装 host 步用真实 Git home/config，同时保留产品域 env', async () => {
+    const fake = createFakeShell([{}]);
+    const processes = createFakeProcesses([{}]);
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT, allowHost: true, processes: processes.host });
+
+    await runPlan(
+      [hostCommandStep({ kind: 'run', line: 'pnpm add --dir /p x', env: { NPM_CONFIG_REGISTRY: 'https://r.example' } })],
+      {
+        seam,
+        intent: { kind: 'product' },
+        env: {
+          HOME: '/Users/u',
+          USERPROFILE: '/Users/u',
+          GIT_CONFIG_GLOBAL: '/Users/u/.gitconfig',
+          GIT_TERMINAL_PROMPT: '0',
+          PATH: '/Users/u/bin',
+        },
+      },
+    );
+
+    expect(processes.calls[0]?.env).toMatchObject({
+      HOME: '/Users/u',
+      GIT_CONFIG_GLOBAL: '/Users/u/.gitconfig',
+      GIT_TERMINAL_PROMPT: '0',
+      NPM_CONFIG_REGISTRY: 'https://r.example',
+    });
+  });
+
   it('★ 缝没开宿主能力 → host 步被拒，不静默退回沙箱（fail closed）', async () => {
     const { fake, seam } = seamWith([{}]);
 
