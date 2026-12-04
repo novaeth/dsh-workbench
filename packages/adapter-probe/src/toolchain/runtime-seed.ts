@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { cmdNameOf, hostOsOf, pathWithBinsOf, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
+import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
 import {
   desktopBundledBins,
@@ -158,9 +158,11 @@ export function runDetached(
 }
 
 export function prependPath(entryDir: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  const parts = (env.PATH ?? '').split(delimiter).filter((part) => part !== '');
+  const key = pathKeyOf(env);
+  const current = env[key] ?? '';
+  const parts = current.split(delimiter).filter((part) => part !== '');
   if (parts.includes(entryDir)) return false;
-  env.PATH = pathWithBinsOf(env.PATH, [entryDir]);
+  env[key] = pathWithBinsOf(current, [entryDir]);
   return true;
 }
 

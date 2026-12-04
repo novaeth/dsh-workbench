@@ -86,6 +86,18 @@ export function pathWithBinsOf(
   return [...bins, ...parts].join(separator);
 }
 
+/**
+ * env 里 PATH 的实际键名：Windows 上常见 `Path`，写死 `PATH` 会造出第二个键并把原值丢掉。
+ * @param env 环境变量表。
+ * @returns 已存在的键名（大小写不敏感），没有则返回 `PATH`。
+ */
+export function pathKeyOf(env: Readonly<Record<string, string | undefined>>): string {
+  for (const key of Object.keys(env)) {
+    if (key.toLowerCase() === 'path') return key;
+  }
+  return 'PATH';
+}
+
 function existingPointer(realHome: string, name: string): string | undefined {
   const file = join(realHome, name);
   return existsSync(file) ? file : undefined;
@@ -184,7 +196,7 @@ export interface BootstrapEnvInput {
  */
 export function bootstrapEnvOf(input: BootstrapEnvInput): Record<string, string> {
   const env = inheritedEnvOf(input.parent ?? process.env);
-  if (input.path !== undefined) env['PATH'] = input.path;
+  if (input.path !== undefined) env[pathKeyOf(env)] = input.path;
   const home = join(input.root, 'home');
   env['HOME'] = home;
   if (input.shellKind === 'pwsh') Object.assign(env, homeEnvOf(home));

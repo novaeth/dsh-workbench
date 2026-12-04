@@ -17,6 +17,17 @@ const ENV_PREFIX_ALLOWED = new Map([
 const SHELL_INVOCATION_OWN = 'packages/shared/src/host/platform/ops/shell-render.ts';
 const LINK_TYPE_OWN = 'packages/core/scripts/selfcheck/checks/platform.mjs';
 const PATH_SPLIT_OWN = 'packages/core/scripts/selfcheck/checks/platform.mjs';
+const PATH_WRITE_OWN = 'packages/core/scripts/selfcheck/checks/platform.mjs';
+const PATH_WRITE_ALLOWED = new Map([
+  [
+    'packages/adapter-probe/src/runtime/desktop-runtime.ts',
+    '给子进程新建的 env 对象：故意归一成 PATH 并删掉原键，消费方读 .PATH',
+  ],
+  [
+    'packages/core/scripts/selfcheck/checks/workshop-wiring.mjs',
+    '改的是活的 process.env（Windows 上由 Node 代理解析大小写），不是复制出来的 env',
+  ],
+]);
 const SHELL_PROBE_OWN = 'packages/core/scripts/selfcheck/lib.mjs';
 const SHELL_INVOCATION_PATTERNS = [/-NoProfile/, /-NonInteractive/, /'bash', args: \['-c'/];
 const BARE_SHELL =
@@ -157,6 +168,14 @@ function pathSplitProblems(source) {
     const arg = match[1].trim();
     if (/^(?:[\w$]+\.)?delimiter$/u.test(arg)) continue;
     out.push({ line: ref.line, arg });
+  }
+  return out;
+}
+
+function pathWriteProblems(source) {
+  const out = [];
+  for (const match of source.matchAll(/(?:\.\s*PATH|\[\s*['"]PATH['"]\s*\])\s*=(?!=)/gu)) {
+    out.push({ line: lineAt(source, match.index), text: match[0] });
   }
   return out;
 }
@@ -393,6 +412,34 @@ export const checks = [
         hits.length === 0
           ? negative
             ? 'PATH 都按 node:path 的 delimiter 切（判据负例也过）'
+            : '判据自己的负例没过：匹配不可信'
+          : hits.join(' · '),
+      );
+    },
+  },
+  {
+    title: '★ 写 PATH 时认已有键名（Windows 上是 Path；复制 env 后写死 PATH 会把 System32 顶掉）',
+    run(_ctx, report) {
+      const hits = [];
+      for (const { rel, source } of packageSources()) {
+        if (rel === PATH_WRITE_OWN || PATH_WRITE_ALLOWED.has(rel)) continue;
+        for (const problem of pathWriteProblems(source)) {
+          hits.push(`${rel}:${problem.line} 直接写 ${problem.text.trim()}（改走 pathKeyOf）`);
+        }
+      }
+      const negative = [
+        pathWriteProblems("env.PATH = pathWithBinsOf(env.PATH, [dir]);").length === 1,
+        pathWriteProblems("env['PATH'] = value;").length === 1,
+        pathWriteProblems('env[pathKeyOf(env)] = value;').length === 0,
+        pathWriteProblems("const current = env.PATH ?? '';").length === 0,
+        pathWriteProblems('if (env.PATH === value) {}').length === 0,
+      ].every((one) => one === true);
+      report(
+        '★ 写 PATH 时认已有键名（Windows 上是 Path；复制 env 后写死 PATH 会把 System32 顶掉）',
+        hits.length === 0 && negative,
+        hits.length === 0
+          ? negative
+            ? '写 PATH 都先认已有键名（判据负例也过）'
             : '判据自己的负例没过：匹配不可信'
           : hits.join(' · '),
       );

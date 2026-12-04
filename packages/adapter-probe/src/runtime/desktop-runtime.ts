@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
-import { inheritedEnvOf, pathWithBinsOf } from '@dsh-workbench/shared/host';
+import { inheritedEnvOf, pathKeyOf, pathWithBinsOf } from '@dsh-workbench/shared/host';
 import { hostSurface } from './platform.js';
 
 export interface PnpmProcess {
@@ -62,7 +62,11 @@ export function desktopRuntimeEnv(
 ): Record<string, string> {
   const bins = desktopBundledBins(proc, exists);
   if (bins.length === 0) return {};
-  return { ...inheritedEnvOf(parent), PATH: pathWithBinsOf(parent.PATH, bins) };
+  const env = inheritedEnvOf(parent);
+  const key = pathKeyOf(parent);
+  if (key !== 'PATH') delete env[key];
+  env.PATH = pathWithBinsOf(parent[key], bins);
+  return env;
 }
 
 export function desktopPnpmVersion(proc: PnpmProcess = process, exists: (path: string) => boolean = existsSync): string | undefined {
