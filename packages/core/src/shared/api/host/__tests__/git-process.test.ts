@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeam, type Seam } from '@dsh-workbench/shared/host';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import type { FakeProcessReply } from '@dsh-workbench/shared/testing';
-import { createGitRunner, createShellGitRunner, provideGitProcessSeam, runGitProcess } from '../git-process';
+import { createGitRunner, provideGitProcessSeam, runGitProcess } from '../git-process';
 
 function seamWith(replies: readonly FakeProcessReply[]): {
   readonly seam: Seam;
@@ -63,21 +63,6 @@ describe('市场 git 一级命令：走执行缝的宿主域', () => {
 
     expect(result).toEqual({ exitCode: null, stdout: '', stderr: '', timedOut: true });
     expect(calls[0]?.file).toBe('git');
-  });
-
-  it('★ shell runner 与安装走同一个执行缝/产品域，环境不再另起一套', async () => {
-    const fake = createFakeShell([{ stdout: 'main\n' }]);
-    const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-seam-test' });
-
-    const result = await createShellGitRunner(seam)(['ls-remote', 'git@h:a.git'], {
-      cwd: '/w/checkout',
-      timeoutMs: 4_000,
-    });
-
-    expect(result).toEqual({ exitCode: 0, stdout: 'main\n', stderr: '', timedOut: false });
-    expect(fake.calls[0]?.command).toBe("'git' 'ls-remote' 'git@h:a.git'");
-    expect(fake.calls[0]?.workdir).toBe('/w/checkout');
-    expect(fake.calls[0]?.timeoutMs).toBe(4_000);
   });
 
   it('默认 runner 没接执行缝时直接说清，不自己起进程', async () => {
