@@ -71,6 +71,7 @@ import { createReleaseBinInstaller } from '@/shared/api/host/bin-release-install
 import { createReleaseBinRemover } from '@/shared/api/host/bin-release-install';
 import { registerUnitSkills } from './model/unit-skills';
 import type { UnitSkillDeps } from './model/unit-skills';
+import { unitCatalogWiring } from './model/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
 
 function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
@@ -424,6 +425,7 @@ export const panelsHost: UnitOwnedFace = {
           logger,
           workspaceOf: (cwd) => registeredWorkspacePathOf(ctx, cwd),
           subscribe: (listener) => panels.subscribe(listener),
+          ...unitCatalogWiring(ctx),
         }),
       ],
       factsOf: (call) => panelsFactsOf(call, manifests()),
