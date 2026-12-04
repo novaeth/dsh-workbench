@@ -1,5 +1,4 @@
 import type { Seam } from '@dsh-workbench/shared/host';
-import { gitCredentialEnvOf, productWrite, quoteShellArgFor } from '@dsh-workbench/shared/host';
 import { gitNoPromptProcessEnv } from './git-exec.js';
 
 export interface GitRunResult {
@@ -46,22 +45,6 @@ export function createGitRunner(seam: Seam): GitRunner {
       await seam.run(
         withOptions(
           { argv: ['git', ...args], intent: { kind: 'host' as const }, env: promptlessEnv() },
-          options,
-        ),
-      ),
-    );
-}
-
-export function createShellGitRunner(seam: Seam): GitRunner {
-  return async (args, options = {}) =>
-    resultOf(
-      await seam.run(
-        withOptions(
-          {
-            command: ['git', ...args].map((arg) => quoteShellArgFor(arg)).join(' '),
-            intent: productWrite(),
-            env: gitCredentialEnvOf(),
-          },
           options,
         ),
       ),
