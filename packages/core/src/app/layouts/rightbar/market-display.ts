@@ -1,4 +1,5 @@
 import { marketCapabilityUsable } from '@dsh-workbench/shared';
+import type { ApiError } from '@dsh-workbench/shared';
 import type {
   ActivityEntry,
   ActivityKind,
@@ -37,11 +38,21 @@ export type TerminalState =
   | 'absent'
   | 'removed';
 
-export interface MarketNoticeView {
-  readonly kind: 'action' | 'journal-error' | 'snapshot-error';
+export type MarketNoticeReason = 'timeout' | 'network' | 'http';
+
+interface MarketNoticeBase {
   readonly text: string | null;
   readonly action?: 'retry' | 'repair' | 'dismiss';
 }
+
+export type MarketNoticeView =
+  | (MarketNoticeBase & { readonly kind: 'action' | 'journal-error' })
+  | {
+      readonly kind: 'snapshot-error';
+      readonly reason: MarketNoticeReason;
+      readonly error: ApiError;
+      readonly action?: 'retry' | 'repair' | 'dismiss';
+    };
 
 export interface MarketDisplayState {
   readonly marketRows: readonly MarketRow[];
@@ -56,6 +67,7 @@ export interface MarketDisplayState {
   readonly terminalAt: ReadonlyMap<string, number>;
   readonly failures: readonly MarketFailure[];
   readonly notice: MarketNoticeView | null;
+  readonly snapshotRetrying: boolean;
   readonly readFailure: string | null;
   readonly badge: PanelHint | null;
   readonly readRequest: { readonly reason: 'f5'; readonly scope: ReadScope } | null;
@@ -67,7 +79,8 @@ export interface ClientFacts {
   readonly clientSessionStartedAt: number;
   readonly lastConclusions?: ReadonlySet<string>;
   readonly rowTargets?: ReadonlySet<string>;
-  readonly snapshotError?: string;
+  readonly snapshotError?: ApiError;
+  readonly snapshotRetrying?: boolean;
   readonly checking?: boolean;
 }
 
@@ -133,6 +146,12 @@ function retryOf(entry: ActivityEntry): MarketRowAction | undefined {
   if (entry.kind === 'migrating') return 'migrate-workbench';
   if (entry.kind === 'dismissing') return 'dismiss-followup';
   return undefined;
+}
+
+function noticeReasonOf(code: string): MarketNoticeReason {
+  if (code === 'timeout') return 'timeout';
+  if (code === 'network') return 'network';
+  return 'http';
 }
 
 function marketUnitUsable(
@@ -368,7 +387,12 @@ export function buildMarketDisplay(
     snapshot.journalError === undefined
       ? clientFacts.snapshotError === undefined
         ? null
-        : { kind: 'snapshot-error' as const, text: clientFacts.snapshotError, action: 'retry' as const }
+        : {
+            kind: 'snapshot-error' as const,
+            reason: noticeReasonOf(clientFacts.snapshotError.code),
+            error: clientFacts.snapshotError,
+            action: 'retry' as const,
+          }
       : { kind: 'journal-error' as const, text: snapshot.journalError, action: 'retry' as const };
   const badge: PanelHint | null = badgeOfRows(displayRows, terminal, progress);
   return {
@@ -403,6 +427,7 @@ export function buildMarketDisplay(
         };
       }),
     notice,
+    snapshotRetrying: clientFacts.snapshotRetrying === true,
     readFailure: (() => {
       for (let index = snapshot.reads.length - 1; index >= 0; index -= 1) {
         const read = snapshot.reads[index];

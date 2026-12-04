@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
 import { MARKET_FACT } from '@dsh-workbench/shared/contract/facts';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { fetchMarketSnapshot } from '@/shared/hooks/market-queries';
-import { useFactRevision } from '@/shared/hooks/use-facts';
+import { useFactInvalidate, useFactRevision } from '@/shared/hooks/use-facts';
 import type { ResourceState } from '@/shared/hooks/use-api-resource';
 
 let sessionStartedAt: number | null = null;
@@ -15,6 +15,11 @@ export function marketSessionStartedAt(): number {
 }
 
 const SNAPSHOT_TIMEOUT_MS = 30_000;
+
+export function useMarketSnapshotRefresh(): () => void {
+  const invalidate = useFactInvalidate();
+  return useCallback(() => invalidate(MARKET_FACT), [invalidate]);
+}
 
 export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSnapshot> {
   const revision = useFactRevision(MARKET_FACT);
@@ -28,6 +33,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
       phase: 'loading',
       ...(previous.value === undefined ? {} : { value: previous.value }),
       ...(previous.at === undefined ? {} : { at: previous.at }),
+      ...(previous.error === undefined ? {} : { error: previous.error, stale: true }),
     }));
 
     const fail = (error: ApiError): void => {

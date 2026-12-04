@@ -69,7 +69,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
             {
               clientSessionStartedAt: marketSessionStartedAt(),
               rowTargets: new Set(rows.map((row) => `unit:${row.id}`)),
-              ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error.message }),
+              ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error }),
             },
             rows,
           ).badge;
