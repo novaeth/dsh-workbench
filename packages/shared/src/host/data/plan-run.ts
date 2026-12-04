@@ -83,12 +83,32 @@ function applyFileStep(step: Exclude<PluginPlanStep, { readonly kind: 'run' }>):
   copyDirInto(step.from, step.to);
 }
 
+const CREDENTIAL_ENV_KEYS = [
+  'HOME',
+  'USERPROFILE',
+  'PATH',
+  'GIT_CONFIG_GLOBAL',
+  'GIT_TERMINAL_PROMPT',
+  'GIT_ASKPASS',
+  'GIT_SSH_COMMAND',
+  'SSH_AUTH_SOCK',
+  'SSH_ASKPASS',
+] as const;
+
+function credentialEnvOf(env: Readonly<Record<string, string>> | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of CREDENTIAL_ENV_KEYS) {
+    const value = env?.[key];
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
 async function runCommandStep(step: Extract<PluginPlanStep, { readonly kind: 'run' }>, deps: PlanRunDeps): Promise<string> {
   const stepEnv = envOf(step, deps.seam);
-  const env = {
-    ...(deps.env ?? {}),
-    ...(stepEnv ?? {}),
-  };
+  const env = isHostStep(step)
+    ? { ...(stepEnv ?? {}), ...credentialEnvOf(deps.env) }
+    : { ...(deps.env ?? {}), ...(stepEnv ?? {}) };
   const outcome = await deps.seam.run({
     command: step.line,
     intent: isHostStep(step) ? { kind: 'host' } : deps.intent,
