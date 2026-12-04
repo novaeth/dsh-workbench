@@ -264,7 +264,8 @@ function MarketLine({
       : row.problem?.kind === 'reinstall'
         ? () => onAct('update-workbench')
         : onRecheck;
-  const failureAction = failure?.retry === undefined ? onRecheck : () => onAct(failure.retry as MarketRowAction);
+  const failureAction =
+    failure?.onRetry ?? (failure?.retry === undefined ? onRecheck : () => onAct(failure.retry as MarketRowAction));
   return (
     <li className={styles.marketRow} data-open={clickable ? 'true' : undefined}>
       <span className={styles.marketIcon} aria-hidden="true">

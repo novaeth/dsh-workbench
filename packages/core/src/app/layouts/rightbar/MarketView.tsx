@@ -1,4 +1,4 @@
-import { createElement as h, useEffect } from 'react';
+import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
@@ -10,11 +10,13 @@ import { useVisibleBusy } from '@/shared/hooks/use-visible-busy';
 
 import { marketSettled } from './market-freshness';
 import { useMarketDisplay } from './use-market-display';
-import { targetIdOfId, type MarketDisplayState } from './market-display';
+import type { MarketDisplayState } from './market-display';
 import { useMarketReadRequest } from './use-market-read-request';
+import { snapshotNoticeCardOf } from './market-problem-card';
+import { useMarketSnapshotRefresh } from './use-market-snapshot';
 import { useMarketChecks } from './use-market-checks';
 
-import { useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from './market-settle-hold';
+import { usePendingSettled, useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from './market-settle-hold';
 import { useMarketTransient } from './market-transient-state';
 import { useMarketDetail } from './use-market-detail';
 import { detailDependenciesFor } from './market-detail-deps';
@@ -188,8 +190,8 @@ function workbenchSelfOf(input: {
 function displayNoticeOf(display: MarketDisplayState, t: MarketViewProps['t']): string | null {
   if (display.notice === null) return null;
   if (display.notice.kind === 'journal-error') return t('panels.market.journalError');
-  if (display.notice.kind === 'snapshot-error') return t('panels.market.snapshotError');
-  return display.notice.text;
+  if (display.notice.kind === 'action') return display.notice.text;
+  return null;
 }
 
 export function MarketView({
@@ -225,6 +227,7 @@ export function MarketView({
 }: MarketViewProps) {
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
     useMarketTransient({ onPending });
+  const retrySnapshot = useMarketSnapshotRefresh();
   const { rows: pluginList, held: heldPlugins } = marketPluginReadOf(
     plugins ?? null,
     new Set(defaults),
@@ -282,19 +285,9 @@ export function MarketView({
 
   const display = useMarketDisplay([...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList], shared, freshness.checking || !capabilityReady);
   useMarketReadRequest(display, onChanged);
-  useEffect(() => {
-    if (pending === null) return;
-    const since = pending.since;
-    if (since === undefined) return;
-    const target = targetIdOfId(pending.id);
-    const latest = pending.id.startsWith('spec:')
-      ? [...display.terminalAt.values()].filter((value) => value >= since).sort((a, b) => b - a)[0]
-      : undefined;
-    const at = display.terminalAt.get(target) ?? latest;
-    if (at === undefined || at < since) return;
-    setPending(null);
-  }, [display.terminalAt, pending, setPending]);
+  usePendingSettled(pending, display.terminalAt, setPending);
   const displayNotice = displayNoticeOf(display, t);
+  const noticeCard = snapshotNoticeCardOf(t, display);
 
   useSettleHold({ pending, t, onChanged, selfUpdate: effectiveSelfUpdate, setPending, setFailed });
   useSelfUpdateBusyRefresh(effectiveSelfUpdate?.busy === true, onChanged);
@@ -318,6 +311,9 @@ export function MarketView({
       notice={displayNotice ?? notice}
       noticeAction={display.notice?.action}
       onNoticeAction={() => onChanged()}
+      noticeCard={noticeCard}
+      onSnapshotRetry={retrySnapshot}
+      snapshotRetrying={display.snapshotRetrying}
       readFailure={display.readFailure ?? (listUnread ? readFailure : null)}
       act={act}
       onConfirming={setConfirming}

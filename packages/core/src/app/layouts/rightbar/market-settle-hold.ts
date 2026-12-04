@@ -3,6 +3,7 @@ import { readText, writeText, type Translate } from '@dsh-workbench/shared';
 import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 
 import type { MarketFailure } from './market-row-types';
+import { targetIdOfId } from './market-display';
 import { selfUpdateFailureCardOf } from './market-problem-card';
 import { selfUpdateNote, selfUpdateStop } from './market-settle';
 import type { Pending } from './market-view-text';
@@ -17,6 +18,25 @@ export function useSelfUpdateBusyRefresh(busy: boolean, onChanged: () => void): 
     const tick = window.setInterval(onChanged, SELF_UPDATE_BUSY_POLL_MS);
     return () => window.clearInterval(tick);
   }, [busy, onChanged]);
+}
+
+export function usePendingSettled(
+  pending: Pending | null,
+  terminalAt: ReadonlyMap<string, number>,
+  setPending: (next: Pending | null) => void,
+): void {
+  useEffect(() => {
+    if (pending === null) return;
+    const since = pending.since;
+    if (since === undefined) return;
+    const target = targetIdOfId(pending.id);
+    const latest = pending.id.startsWith('spec:')
+      ? [...terminalAt.values()].filter((value) => value >= since).sort((a, b) => b - a)[0]
+      : undefined;
+    const at = terminalAt.get(target) ?? latest;
+    if (at === undefined || at < since) return;
+    setPending(null);
+  }, [terminalAt, pending, setPending]);
 }
 
 export function useSelfUpdateTold(

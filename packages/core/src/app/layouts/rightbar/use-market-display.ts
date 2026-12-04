@@ -23,11 +23,12 @@ export function useMarketDisplay(
         clientSessionStartedAt: marketSessionStartedAt(),
         rowTargets: targets,
         lastConclusions: conclusions,
-        ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error.message }),
+        ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error }),
+        snapshotRetrying: snapshotRead.phase === 'loading' && snapshotRead.error !== undefined,
         checking,
       },
       rows,
       shared,
     );
-  }, [rows, shared, snapshotRead.value, snapshotRead.error, targets, conclusions, checking]);
+  }, [rows, shared, snapshotRead.value, snapshotRead.error, snapshotRead.phase, targets, conclusions, checking]);
 }

@@ -1,6 +1,7 @@
-import type { Translate } from '@dsh-workbench/shared';
+import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { faultPromptOf, firstLineOf } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
+import type { MarketDisplayState, MarketNoticeReason } from './market-display';
 import type { MarketRow } from './market-row-types';
 
 type ProblemCard = FailureCardModel & FailureCardExtras;
@@ -120,6 +121,50 @@ export function listReadCardOf(t: Translate, detail: string): ProblemCard {
     fact: t('panels.market.problem.listFact'),
     detail,
     detailLabels: true,
+  });
+}
+
+const SNAPSHOT_REASON_KEYS: Readonly<Record<MarketNoticeReason, string>> = {
+  timeout: 'panels.market.snapshotTimeout',
+  network: 'panels.market.snapshotNetwork',
+  http: 'panels.market.snapshotHttp',
+};
+
+export function snapshotReadCardOf(
+  t: Translate,
+  input: {
+    readonly reason: MarketNoticeReason;
+    readonly busy: boolean;
+    readonly error: ApiError;
+  },
+): ProblemCard {
+  const why = t('panels.market.problem.snapshotTitle');
+  const detail = [t(SNAPSHOT_REASON_KEYS[input.reason]), input.error.message, input.error.detail ?? '', input.error.hint ?? '']
+    .filter((line) => line !== '')
+    .join('\n');
+  const reason = t(SNAPSHOT_REASON_KEYS[input.reason]);
+  return {
+    ...promptCard(t, {
+      step: why,
+      why,
+      fact: t(input.busy ? 'panels.market.problem.snapshotFactBusy' : 'panels.market.problem.snapshotFact'),
+      detail,
+      detailLabels: true,
+    }),
+    fix: faultPromptOf(
+      { screen: t('askAgent.screen.market'), step: why, problem: { why, reason: `${reason}：${input.error.message}` } },
+      t,
+    ),
+  };
+}
+
+export function snapshotNoticeCardOf(t: Translate, display: MarketDisplayState): ProblemCard | undefined {
+  const notice = display.notice;
+  if (notice === null || notice.kind !== 'snapshot-error') return undefined;
+  return snapshotReadCardOf(t, {
+    reason: notice.reason,
+    busy: display.inProgress.length > 0,
+    error: notice.error,
   });
 }
 
