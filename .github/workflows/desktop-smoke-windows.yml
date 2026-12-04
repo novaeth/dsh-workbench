@@ -180,6 +180,13 @@ jobs:
             $to = (node -e "try{const p=JSON.parse(require('node:fs').readFileSync(process.argv[1],'utf8'));process.stdout.write(typeof p.to==='string'?p.to:'')}catch{process.stdout.write('')}" $ready | Out-String).Trim()
           }
           if ($to -eq '') { throw "update-probe: 探针没写出 $ready，或里面没有 to" }
+          Invoke-Logged 'pointer-before-restart' { node scripts/desktop-smoke/assert-pointer.mjs $appRoot 'desktop' $to }
+          if (Test-Path -LiteralPath (Join-Path $appRoot 'profiles/desktop/pnpm-lock.yaml')) {
+            Invoke-Logged 'frozen-lockfile' { pnpm install --frozen-lockfile --ignore-scripts --dir (Join-Path $appRoot 'profiles/desktop') }
+          } else {
+            Write-Host 'profile 没有 pnpm-lock.yaml，跳过 frozen-lockfile 这一拍'
+          }
+          Invoke-Logged 'pointer-after-install' { node scripts/desktop-smoke/assert-pointer.mjs $appRoot 'desktop' $to }
           $env:DESKTOP_SMOKE_EXPECT_RUNNING_VERSION = $to
           Stop-App
           $app7 = Start-App 9228 $out7 $err7

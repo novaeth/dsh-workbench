@@ -1,9 +1,9 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { linkDir, writeJsonFile, writeTextFile } from '../runtime/fs-write.js';
+import { generationPointerPackagePath, generationPointerSpec, writeGenerationPointer } from './generation-pointer.js';
 
 const SCOPE = '@dsh-workbench';
-const LINK_PREFIX = 'link:';
 const LOCK_FILES = ['pnpm-lock.yaml', join('node_modules', '.pnpm', 'lock.yaml')];
 
 export interface WorkbenchLinkReconcileInput {
@@ -43,15 +43,15 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
     }
     fixed.push(pkg);
   }
-  const specs = new Map(
-    fixed.map((pkg) => [pkg, linkSpecOf(input.profileDir, input.versionDir, pkg)] as const),
-  );
+  if (unsupported.length > 0) return { changed: [], unsupported: unsupported.sort() };
+  const specs = new Map(fixed.map((pkg) => [pkg, generationPointerSpec(pkg)] as const));
   const changed = new Set<string>();
+  writeGenerationPointer(input.profileDir, input.versionDir);
   for (const pkg of rewriteManifest(input.profileDir, specs)) changed.add(pkg);
   for (const file of LOCK_FILES) {
     for (const pkg of rewriteLock(join(input.profileDir, file), specs)) changed.add(pkg);
   }
-  for (const pkg of relinkPackages(input.profileDir, input.versionDir, fixed)) changed.add(pkg);
+  for (const pkg of relinkPackages(input.profileDir, fixed)) changed.add(pkg);
   return { changed: [...changed].sort(), unsupported: unsupported.sort() };
 }
 
@@ -66,11 +66,6 @@ function managedPackagesOf(versionDir: string): readonly string[] {
   } catch {
     return [];
   }
-}
-
-function linkSpecOf(profileDir: string, versionDir: string, pkg: string): string {
-  const target = join(versionDir, 'node_modules', pkg);
-  return `${LINK_PREFIX}${relative(profileDir, target).split(sep).join('/')}`;
 }
 
 function manifestDependencies(profileDir: string): Record<string, string> | undefined {
@@ -153,15 +148,11 @@ export function resolveLinkTarget(link: string): string | undefined {
   }
 }
 
-function relinkPackages(
-  profileDir: string,
-  versionDir: string,
-  packages: readonly string[],
-): readonly string[] {
+function relinkPackages(profileDir: string, packages: readonly string[]): readonly string[] {
   const changed: string[] = [];
   for (const pkg of packages) {
     const link = join(profileDir, 'node_modules', pkg);
-    const target = join(versionDir, 'node_modules', pkg);
+    const target = generationPointerPackagePath(profileDir, pkg);
     let info: ReturnType<typeof lstatSync> | undefined;
     try {
       info = lstatSync(link);

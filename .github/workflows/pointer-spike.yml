@@ -1,0 +1,49 @@
+name: pointer-spike
+
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/spikes/**'
+      - '.github/workflows/pointer-spike.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pointer-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spike:
+    name: pointer / ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      HUSKY: 0
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: linux
+          - os: macos-15
+            label: mac
+          - os: windows-2025
+            label: win-2025
+          - os: windows-2022
+            label: win-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Pointer spike
+        shell: bash
+        run: node scripts/spikes/pointer-spike.mjs
+      - name: Summarize failure
+        if: failure() || cancelled()
+        shell: bash
+        run: |
+          {
+            echo "## pointer / ${{ matrix.label }}"
+            echo "node scripts/spikes/pointer-spike.mjs"
+          } >> "$GITHUB_STEP_SUMMARY"

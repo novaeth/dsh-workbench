@@ -200,6 +200,13 @@ jobs:
             echo "::error title=update-probe::探针没写出 $ready，或里面没有 to"
             exit 1
           fi
+          run_logged pointer-before-restart node "$GITHUB_WORKSPACE/scripts/desktop-smoke/assert-pointer.mjs" "$HOME/.dsh" "$to"
+          if [ -f "$HOME/.dsh/profiles/desktop/pnpm-lock.yaml" ]; then
+            run_logged frozen-lockfile pnpm install --frozen-lockfile --ignore-scripts --dir "$HOME/.dsh/profiles/desktop"
+          else
+            echo 'profile 没有 pnpm-lock.yaml，跳过 frozen-lockfile 这一拍'
+          fi
+          run_logged pointer-after-install node "$GITHUB_WORKSPACE/scripts/desktop-smoke/assert-pointer.mjs" "$HOME/.dsh" "$to"
           export DESKTOP_SMOKE_EXPECT_RUNNING_VERSION="$to"
           stop_app
           start_app 9228

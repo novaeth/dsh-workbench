@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { copyDirInto, linkDir, removePath, writeJsonFile, writeTextFile } from '../runtime/fs-write.js';
 import { readJsonObject } from '../runtime/read-json.js';
+import { generationPointerPackagePath, generationPointerSpec, writeGenerationPointer } from './generation-pointer.js';
 import type { UpdateJournalRecord } from './update-journal-types.js';
 
 /** 用 Pick 绑定日志结构，字段增删会变成编译错误而不是静默漂移。 */
@@ -15,6 +16,7 @@ export type ManifestRecord = Pick<
   | 'manifestText'
   | 'manifestDeps'
   | 'links'
+  | 'pointer'
   | 'carry'
 >;
 
@@ -50,6 +52,9 @@ export function rollForward(
   link: LinkFn = linkDir,
 ): { readonly ok: boolean; readonly detail: string } {
   const failures: string[] = [];
+  if (record.pointer !== undefined && record.pointer.kind !== 'symlink' && record.pointer.kind !== 'missing') {
+    return { ok: false, detail: '换新版的指针现场不是链接，不敢覆盖' };
+  }
   const planned: { readonly link: UpdateJournalRecord['links'][number]; readonly target: string }[] = [];
   for (const link of record.links) {
     if (link.kind === 'other') {
@@ -64,20 +69,31 @@ export function rollForward(
     planned.push({ link, target });
   }
   if (failures.length > 0) return { ok: false, detail: `换新版的链接没补齐（${failures.join('；')}）` };
+  if (record.pointer !== undefined) {
+    try {
+      writeGenerationPointer(record.profileDir, record.versionDir);
+    } catch (error) {
+      revertPointer(record);
+      return { ok: false, detail: `换新版的指针没写成（${messageOf(error)}）` };
+    }
+  }
 
   const changed: typeof planned = [];
   const specs: Record<string, string> = {};
   for (const item of planned) {
     changed.push(item);
     try {
-      link(item.target, item.link.path);
-      specs[item.link.pkg] = linkSpecOf(record.profileDir, item.target);
+      const target = record.pointer === undefined ? item.target : generationPointerPackagePath(record.profileDir, item.link.pkg);
+      link(target, item.link.path);
+      specs[item.link.pkg] =
+        record.pointer === undefined ? linkSpecOf(record.profileDir, item.target) : generationPointerSpec(item.link.pkg);
     } catch (error) {
       failures.push(`${item.link.pkg}：${messageOf(error)}`);
       break;
     }
   }
   if (failures.length > 0) {
+    revertPointer(record);
     for (const item of changed.reverse()) revertLink(record, item.link, link);
     return { ok: false, detail: `换新版的链接没补齐（${failures.join('；')}）` };
   }
@@ -88,10 +104,23 @@ export function rollForward(
     for (const [pkg, spec] of Object.entries(specs)) dependencies[pkg] = spec;
     writeJsonFile(record.manifestPath, { ...current, dependencies }, { fsync: true });
   } catch (error) {
+    revertPointer(record);
     for (const item of changed.reverse()) revertLink(record, item.link, link);
     return { ok: false, detail: `换新版的清单没写成（${messageOf(error)}）` };
   }
   return { ok: true, detail: `已经按 ${record.to} 补好链接与清单` };
+}
+
+function revertPointer(record: ManifestRecord): void {
+  const pointer = record.pointer;
+  if (pointer === undefined) return;
+  try {
+    if (pointer.kind === 'symlink' && pointer.target !== undefined) {
+      linkDir(resolve(dirname(pointer.path), pointer.target), pointer.path);
+      return;
+    }
+    if (pointer.kind === 'missing') removePath(pointer.path);
+  } catch {}
 }
 
 function revertLink(record: ManifestRecord, link: UpdateJournalRecord['links'][number], apply: LinkFn): void {

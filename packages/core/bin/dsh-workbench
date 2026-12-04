@@ -6,6 +6,8 @@
 #   ./bin/dsh-workbench setup                 #    建默认 workbench profile（幂等）
 #   ./bin/dsh-workbench setup --from web --profile wb2
 #                                            #    以 web 为模板建一个独立工作台
+#   ./bin/dsh-workbench setup --allow-downgrade
+#                                            #    允许把 profile 换成更旧的一代
 #   ./bin/dsh-workbench --profile wb2         # ② 起指定 profile，默认 :3081
 #   ./bin/dsh-workbench --no-open             #    其余参数透传给 dsh web
 #   ./bin/dsh-workbench migrate               #    把旧实例的会话/项目/附件并到共用数据根（--force 可重跑）
@@ -38,6 +40,7 @@ SETUP=0
 CREATE=0
 MIGRATE=0
 FORCE=0
+ALLOW_DOWNGRADE=0
 DSH_ARGS=()
 
 die() {
@@ -46,7 +49,7 @@ die() {
 }
 
 usage() {
-  sed -n '3,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '3,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 if [ "${1:-}" = "create" ]; then
@@ -85,6 +88,11 @@ while [ $# -gt 0 ]; do
     --force)
       [ "$MIGRATE" = "1" ] || die "--force 只用于 migrate"
       FORCE=1
+      shift
+      ;;
+    --allow-downgrade)
+      [ "$SETUP" = "1" ] || die "--allow-downgrade 只用于 setup"
+      ALLOW_DOWNGRADE=1
       shift
       ;;
     --no-settings) WB_COPY_SETTINGS=0; shift ;;
@@ -273,17 +281,41 @@ run_setup() {
       node "$REPO_DIR/scripts/clone-profile.mjs" || die "从 $SRC_PROFILE 初始化 $PROFILE 失败"
   fi
 
+  GENERATION_ADOPT=0
   if [ -n "$GIT_TOP" ]; then
     SPEC="$REPO_DIR"
     echo "→ 仓库副本：以 link 方式装本目录（${SPEC}）"
   else
-    SPEC="$PKG@^$(pkg_version)"
-    echo "→ 从内网源装 ${SPEC}（源在 package.json 的 publishConfig.registry）"
-    echo "  这一份启动器是装在哪就是哪一代：换 profile / 重建 profile 之前，先"
-    echo "  npm i -g ${PKG}@latest。已经在跑的那个 profile 升级走市场里工作台那一行的「更新」。"
+    GEN_SCRIPT="$REPO_DIR/scripts/setup-generation.mjs"
+    if [ -f "$GEN_SCRIPT" ]; then
+      GEN_ARGS=(install --profile-dir "$PROFILE_DIR" --version "$(pkg_version)")
+      [ "$ALLOW_DOWNGRADE" = "1" ] && GEN_ARGS+=(--allow-downgrade)
+      if GEN_SPEC="$(node "$GEN_SCRIPT" "${GEN_ARGS[@]}")"; then
+        SPEC="$GEN_SPEC"
+        GENERATION_ADOPT=1
+        echo "→ 已装到版本目录：${SPEC}"
+      else
+        status=$?
+        [ "$status" = "3" ] && die "拒绝降级；确实要降级请加 --allow-downgrade"
+        echo "→ 版本目录没装成，退回 registry 安装（首次升级会再迁到指针）" >&2
+        SPEC="$PKG@^$(pkg_version)"
+      fi
+    else
+      SPEC="$PKG@^$(pkg_version)"
+    fi
+    if [ "$GENERATION_ADOPT" = "0" ]; then
+      echo "→ 从内网源装 ${SPEC}（源在 package.json 的 publishConfig.registry）"
+      echo "  这一份启动器是装在哪就是哪一代：换 profile / 重建 profile 之前，先"
+      echo "  npm i -g ${PKG}@latest。已经在跑的那个 profile 升级走市场里工作台那一行的「更新」。"
+    fi
   fi
 
   dsh plugin --profile "$PROFILE" add "$SPEC"
+
+  if [ "$GENERATION_ADOPT" = "1" ]; then
+    node "$GEN_SCRIPT" adopt --profile-dir "$PROFILE_DIR" --version "$(pkg_version)" || \
+      echo "→ 指针没写成就留到下次启动/升级再迁；profile 现在能用" >&2
+  fi
 
   # 装包与"被选中"是 dsh 那侧的两件事：`dsh plugin add` 的 pnpm 那半管装，
   # 而登记 `dsh.profile.bundles` 是它装完后的对账，那条对账**跳过已存在的依赖** ——

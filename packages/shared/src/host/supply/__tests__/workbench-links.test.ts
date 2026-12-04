@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync,
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { generationPointerTarget } from '../generation-pointer.js';
 import { reconcileWorkbenchLinks } from '../workbench-links.js';
 
 const PKGS = ['core', 'shared'] as const;
@@ -86,14 +87,15 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(result.unsupported).toEqual([]);
     const specs = manifestSpecs(profile);
     const lock = readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8');
+    expect(generationPointerTarget(profile)).toBe(versions.new);
     for (const pkg of PKGS) {
-      const wanted = `link:../../workbench/versions/1.3.1/node_modules/@dsh-workbench/${pkg}`;
+      const wanted = `link:.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`;
       expect(specs[`@dsh-workbench/${pkg}`]).toBe(wanted);
       expect(lock).toContain(`specifier: ${wanted}`);
       expect(lock).toContain(`version: ${wanted}`);
       const link = join(profile, 'node_modules', '@dsh-workbench', pkg);
       expect(resolve(dirname(link), readlinkSync(link))).toBe(
-        resolve(profile, `../../workbench/versions/1.3.1/node_modules/@dsh-workbench/${pkg}`),
+        resolve(profile, `.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`),
       );
     }
   });
@@ -115,7 +117,7 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
 
     expect(result.changed).toEqual(['@dsh-workbench/core', '@dsh-workbench/shared']);
     expect(existsSync(join(profile, 'pnpm-lock.yaml'))).toBe(false);
-    expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('versions/1.3.1/');
+    expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('.dsh-workbench/current/');
   });
 
   it('node_modules 里是真目录、不是软链 → 记进 unsupported，不动它', () => {

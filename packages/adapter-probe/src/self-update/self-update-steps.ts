@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { SelfUpdatePaths, SelfUpdateRequest } from '@dsh-workbench/shared/host';
+import { activeHostLeases, type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { desktopPnpmEntry, selfUpdateCliFor, type SelfUpdateProcess } from './self-update-cli.js';
 import {
   recoveryCommand,
@@ -134,6 +134,17 @@ export function selfUpdateStepsOf(
   const proc = options.proc ?? process;
   const exists = options.exists ?? existsSync;
   const migration = migrationReportOf({ profileDir, packages }).needed;
+  const leased = activeHostLeases(profileDir)
+    .map((lease) => lease.version)
+    .filter((one): one is string => one !== undefined && one !== '');
+  const keep = [
+    ...new Set([
+      version,
+      request.from,
+      ...(request.running === undefined || request.running === '' ? [] : [request.running]),
+      ...leased,
+    ]),
+  ];
   return {
     profileDir,
     migration,
@@ -173,7 +184,7 @@ export function selfUpdateStepsOf(
           : {}),
       },
       { kind: 'bundles', profileDir, bundle: request.pkg },
-      { kind: 'prune', versionsDir: paths.versionsDir, profilesDir: join(request.dshHome, 'profiles'), keep: [version, request.from] },
+      { kind: 'prune', versionsDir: paths.versionsDir, profilesDir: join(request.dshHome, 'profiles'), keep },
       { kind: 'marker', state: 'pending-restart', version },
       {
         kind: 'expect-boot',
