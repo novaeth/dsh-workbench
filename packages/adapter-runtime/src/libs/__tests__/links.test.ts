@@ -101,6 +101,13 @@ describe('ensureLibsBinOnPath', () => {
     expect(ensureLibsBinOnPath(env)).toBe(false);
     expect(env.PATH.split(delimiter).filter((one) => one.endsWith(expected))).toHaveLength(1);
   });
+
+  it('★ 键名是 Path 时写回原键：不新造一个空的 PATH', () => {
+    const env: { Path?: string; PATH?: string } = { Path: `/usr/bin${delimiter}/bin` };
+    expect(ensureLibsBinOnPath(env as NodeJS.ProcessEnv)).toBe(true);
+    expect(env.Path?.split(delimiter)[0]?.endsWith(join('opencli', 'libs', 'node_modules', '.bin'))).toBe(true);
+    expect(env.PATH).toBeUndefined();
+  });
 });
 
 describe('ensureLibsPrefix', () => {

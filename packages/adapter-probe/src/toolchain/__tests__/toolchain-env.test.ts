@@ -51,6 +51,13 @@ describe('Desktop 自带工具链的 PATH', () => {
     expect(desktopRuntimeEnv({ PATH: '/usr/bin' }, { versions: {}, execPath: '/usr/bin/node' }, existsIn([nodeBin]))).toEqual({});
   });
 
+  it('★ 父环境键名是 Path 时也能拼出 PATH（不丢原值）', () => {
+    const env = desktopRuntimeEnv({ Path: '/usr/bin', HOME: '/home/u' } as NodeJS.ProcessEnv, proc, existsIn([nodeBin, pnpmBin]));
+    expect(env['PATH']).toBe([nodeBin, pnpmBin, '/usr/bin'].join(delimiter));
+    expect(env['Path']).toBeUndefined();
+    expect(env['HOME']).toBe('/home/u');
+  });
+
   it('★ 不是 Desktop（web 部署）就不动 PATH', () => {
     const web = { versions: {}, execPath: '/usr/bin/node' };
     expect(desktopRuntimeEnvPath('/usr/bin', web, existsIn([nodeBin]), ':')).toBeUndefined();
