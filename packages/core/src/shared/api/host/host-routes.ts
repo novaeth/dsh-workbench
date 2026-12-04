@@ -11,7 +11,7 @@ import {
   moduleVersionsHandler,
 } from '@/shared/api/host/bundle-routes';
 import { gitProbeHandler } from '@/shared/api/host/git-routes';
-import { createShellGitRunner } from '@/shared/api/host/git-process';
+import { createGitRunner } from '@/shared/api/host/git-process';
 import { DIAG_RECORDS_ROUTE, diagRecordsHandler, type DiagRoutesDeps } from '@/shared/api/host/diag-routes';
 import {
   BUNDLE_INSPECT_ROUTE,
@@ -38,7 +38,7 @@ export function createHostRoutes(input: {
     [BUNDLE_REGISTRIES_ROUTE]: bundleRegistriesHandler(ctx),
     [BUNDLE_INSPECT_ROUTE]: bundleInspectHandler(ctx),
     [MARKET_GIT_PROBE_ROUTE]: gitProbeHandler(
-      probeSeam === undefined ? {} : { runGit: createShellGitRunner(probeSeam) },
+      probeSeam === undefined ? {} : { runGit: createGitRunner(probeSeam) },
     ),
     ...(diag === undefined
       ? {}
