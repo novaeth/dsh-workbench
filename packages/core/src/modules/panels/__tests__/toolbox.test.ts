@@ -10,6 +10,7 @@ import {
   PANELS_SERVICE,
   SESSION_PROJECTIONS_SERVICE,
   TOOLBOX_SERVICE,
+  UNITS_SERVICE,
   type McpServerPacks,
 } from '@dsh-workbench/shared/host';
 import { createHostKit, createWorkspaceStore, hostSurface, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
@@ -83,6 +84,8 @@ function mount(
   const registered: DshToolDefinition[] = [];
   const warnings: string[] = [];
   const handlers = new Map<string, (payload: unknown) => void>();
+  const events: Array<{ readonly event: string; readonly payload: unknown }> = [];
+  const unitListeners = new Set<() => void>();
   const provided = new Map<string, unknown>();
   const skillRegistry = {
     providers: [] as SkillProvider[],
@@ -123,6 +126,13 @@ function mount(
                     return () => {};
                   },
                 }
+              : key === UNITS_SERVICE
+              ? {
+                  subscribe: (listener: () => void) => {
+                    unitListeners.add(listener);
+                    return () => { unitListeners.delete(listener); };
+                  },
+                }
               : key === 'skills'
                 ? skills
                   ? skillRegistry
@@ -133,6 +143,9 @@ function mount(
     on: (event: string, handler: (payload: unknown) => void) => {
       handlers.set(event, handler);
       return () => { handlers.delete(event); };
+    },
+    emit: (event: string, payload: unknown) => {
+      events.push({ event, payload });
     },
     provide: (name: string, service: unknown) => {
       provided.set(name, service);
@@ -152,7 +165,18 @@ function mount(
     ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface() }),
   });
   mounted.registerTools();
-  return { mounted, registered, handlers, warnings, skillRegistry, provided };
+  return {
+    mounted,
+    registered,
+    handlers,
+    warnings,
+    skillRegistry,
+    provided,
+    events,
+    unitsChanged: () => {
+      for (const listener of [...unitListeners]) listener();
+    },
+  };
 }
 
 const exec = (session?: string) =>
@@ -594,13 +618,30 @@ describe('模块 skill：/workbench-<unit-id> 只列当前工作区可用、仅�
     expect(skill?.content).not.toContain('workbench_board_x_list');
   });
 
-  it('面板变化会让 skill 目录失效', () => {
-    const { skillRegistry, provided } = mount();
+  it('★ 面板变化：宿主目录失效，并广播一次让浏览器丢掉会话级缓存', () => {
+    const { skillRegistry, provided, events } = mount();
     const panels = provided.get(PANELS_SERVICE) as PanelsService | undefined;
 
     expect(skillRegistry.invalidations).toBe(0);
     panels?.reset(dir);
     expect(skillRegistry.invalidations).toBe(1);
+    expect(events).toEqual([{ event: 'plugin-manager/changed', payload: { reason: 'bundle' } }]);
+  });
+
+  it('★ 单元花名册变化：也失效、也广播（装上就默认可见的单元不经过面板通知）', () => {
+    const { skillRegistry, events, unitsChanged } = mount();
+
+    expect(skillRegistry.invalidations).toBe(0);
+    unitsChanged();
+    expect(skillRegistry.invalidations).toBe(1);
+    expect(events).toEqual([{ event: 'plugin-manager/changed', payload: { reason: 'bundle' } }]);
+  });
+
+  it('没有 skills 服务：不订阅花名册，也不广播', () => {
+    const { events, unitsChanged } = mount([], [], () => null, false);
+
+    unitsChanged();
+    expect(events).toEqual([]);
   });
 
   it('skills 服务缺失：不炸，也不注册', () => {

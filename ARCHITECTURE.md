@@ -1133,6 +1133,11 @@ packages/core/skills/workbench-module-diy/
 `/workbench-<unit>` 列当前项目里启用且有工具的模块/插件单元，`/workbench` 是工作台自己那一套
 （`manage` / `diy-*`）。两者都只表达「用哪个工具包」的意图，不开包；开包仍由 agent 自己做。
 
+目录是活的：面板显示/隐藏、卸载、单元花名册变化都会让宿主的 skill 目录失效。dsh 的 `/workbench-*`
+候选在浏览器里按会话只拉一次，而 `skills/change` 还没进 dsh 的转发白名单，所以失效时工作台宿主
+再补广播一次 `plugin-manager/changed`（dsh 已转发、ui-skill 收到就清全部会话缓存）。dsh 补上
+`skills/change` 的转发后，这条补广播应当删掉。
+
 仓库根 `.agents/skills/` 是给在本仓写代码的 agent 用的工程 skill，和上面这套出货 skill 不是一层。
 
 ## 9. 安装与发布

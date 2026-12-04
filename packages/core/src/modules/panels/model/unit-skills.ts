@@ -45,6 +45,8 @@ export interface UnitSkillDeps {
   readonly toolbox: Pick<Toolbox, 'resolve'>;
   readonly workspaceOf: (cwd: string | null) => string | null;
   readonly subscribe: (listener: () => void) => () => void;
+  readonly subscribeUnits?: ((listener: () => void) => () => void) | undefined;
+  readonly announceCatalog?: (() => void) | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
 }
 
@@ -101,8 +103,16 @@ export function registerUnitSkills(deps: UnitSkillDeps): Array<() => void> {
   if (deps.skills === undefined) return [];
   const warned = new Set<string>();
   const dispose = deps.skills.registerProvider((control) => {
-    const offChange = deps.subscribe(() => control.invalidate());
-    control.signal.addEventListener('abort', () => offChange(), { once: true });
+    const refresh = (): void => {
+      control.invalidate();
+      deps.announceCatalog?.();
+    };
+    const offChange = deps.subscribe(refresh);
+    const offUnits = deps.subscribeUnits?.(refresh);
+    control.signal.addEventListener('abort', () => {
+      offChange();
+      offUnits?.();
+    }, { once: true });
     return {
       name: SKILL_PROVIDER,
       async list(options) {
