@@ -6,11 +6,12 @@ import type {
   CommandRequest,
   CommandResult,
 } from '@dsh-workbench/shared';
-import { noWrite, quoteShellArg, writeTextFile, type Seam } from '@dsh-workbench/shared/host';
+import { noWrite, quoteShellArg, writeTextFile, type Seam, type SeamSource } from '@dsh-workbench/shared/host';
 
 export interface CommandReaderOptions {
   readonly seam: Seam;
   readonly tmpRoot?: string | undefined;
+  readonly source?: SeamSource | undefined;
 }
 
 interface TempFiles {
@@ -35,7 +36,7 @@ function writeFiles(request: CommandRequest, tmpRoot: string): TempFiles | undef
 }
 
 export function createCommandReader(options: CommandReaderOptions): CommandReader {
-  const { seam } = options;
+  const { seam, source } = options;
   const tmpRoot = options.tmpRoot ?? tmpdir();
 
   return {
@@ -50,6 +51,7 @@ export function createCommandReader(options: CommandReaderOptions): CommandReade
         const result = await seam.run({
           command: quoteAll(argv),
           intent: noWrite(),
+          ...(source === undefined ? {} : { source }),
           ...(request.timeoutMs === undefined ? {} : { timeoutMs: request.timeoutMs }),
           ...(request.cwd === undefined ? {} : { workdir: request.cwd }),
           ...(request.env === undefined ? {} : { env: request.env }),
