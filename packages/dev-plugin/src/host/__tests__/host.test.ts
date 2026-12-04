@@ -94,6 +94,56 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     expect(read()).toMatchObject({ status: 500, body: { ok: false, error: { code: 'read-failed' } } });
   });
 
+  it('★ 快照路由也吃夹具故障：回了错误就回真实状态码', async () => {
+    const host = createFixtureHost(
+      world({ faults: { 'panels/market/snapshot': { kind: 'http', status: 503 } } }),
+    );
+    const { res, read } = fakeResponse();
+
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), res);
+
+    expect(read().status).toBe(503);
+  });
+
+  it('★ 快照回一段非 JSON 文本：客户端按连不上处理', async () => {
+    const host = createFixtureHost(
+      world({
+        faults: {
+          'panels/market/snapshot': { kind: 'text', status: 200, body: '<html>502 Bad Gateway</html>' },
+        },
+      }),
+    );
+    const seen: { status: number; body: string } = { status: 0, body: '' };
+    const res = {
+      statusCode: 0,
+      setHeader: () => undefined,
+      end: (chunk: string) => {
+        seen.status = res.statusCode;
+        seen.body = chunk;
+      },
+    } as unknown as DshResponse;
+
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), res);
+
+    expect(seen).toEqual({ status: 200, body: '<html>502 Bad Gateway</html>' });
+  });
+
+  it('★ 快照挂住：宿主不回包，页面等 30 秒超时', async () => {
+    const host = createFixtureHost(world({ faults: { 'panels/market/snapshot': { kind: 'hang' } } }));
+    let ended = false;
+    const res = {
+      statusCode: 0,
+      setHeader: () => undefined,
+      end: () => {
+        ended = true;
+      },
+    } as unknown as DshResponse;
+
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), res);
+
+    expect(ended).toBe(false);
+  });
+
   it('prefs/panels 用更深的 exact 路径盖住 core 的 prefs 前缀', async () => {
     const host = createFixtureHost(sample());
     const { res, read } = fakeResponse();

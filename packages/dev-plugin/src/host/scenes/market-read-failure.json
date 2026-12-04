@@ -1,0 +1,444 @@
+[
+ {
+  "id": "market-read-offline",
+  "label": "读不到工作台 · 连不上",
+  "note": "快照读回一段不是 JSON 的文本（代理页 / 断线）：卡片说看板可能不是最新的，详情里是原始内容。",
+  "group": "市场读失败",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {
+   "panels/market/snapshot": {
+    "kind": "text",
+    "status": 200,
+    "body": "<html><body>502 Bad Gateway</body></html>"
+   }
+  },
+  "writes": {}
+ },
+ {
+  "id": "market-read-timeout",
+  "label": "读不到工作台 · 超时",
+  "note": "宿主直接回超时码（不用真等 30 秒）：卡片说工作台没有响应。真挂住要等 30 秒才看得见同一张卡。",
+  "group": "市场读失败",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {
+   "panels/market/snapshot": {
+    "kind": "envelope",
+    "body": {
+     "ok": false,
+     "error": {
+      "code": "timeout",
+      "message": "夹具：读工作台超时（错误信封直接喂超时码）"
+     }
+    }
+   }
+  },
+  "writes": {}
+ },
+ {
+  "id": "market-read-http",
+  "label": "读不到工作台 · 回了错误",
+  "note": "快照回 HTTP 503：卡片把错误原文放进详情，复制给 agent 的提示词带原因。",
+  "group": "市场读失败",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {
+   "panels/market/snapshot": {
+    "kind": "http",
+    "status": 503
+   }
+  },
+  "writes": {}
+ },
+ {
+  "id": "market-read-journal",
+  "label": "操作记录损坏",
+  "note": "上次操作记录读不出来：仍是那行提示，不是失败卡。",
+  "group": "市场读失败",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 10000,
+   "facts": {
+    "installed": [
+     {
+      "pkg": "@acme/fixture-argocd",
+      "unit": "fixture-argocd",
+      "version": "1.1.10",
+      "sourceId": "registry",
+      "sourceLabel": "registry",
+      "source": {}
+     }
+    ],
+    "versions": [],
+    "plugins": [],
+    "workbenchVersion": null,
+    "selfUpdate": null,
+    "capabilities": {
+     "fixture-argocd": {
+      "unit": "fixture-argocd",
+      "status": "ok",
+      "needs": []
+     }
+    }
+   },
+   "activity": [],
+   "reads": [],
+   "restartRequired": [],
+   "journalError": "EACCES: /Users/you/.dsh/workbench/market-journal.json"
+  }
+ }
+]

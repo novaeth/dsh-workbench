@@ -122,6 +122,7 @@ export interface MarketState {
 
 export type FaultMode =
   | { readonly kind: 'http'; readonly status: number; readonly body?: unknown }
+  | { readonly kind: 'text'; readonly status: number; readonly body: string }
   | { readonly kind: 'adapter-error'; readonly error: string }
   | { readonly kind: 'hang' }
   | { readonly kind: 'latency'; readonly ms: number }

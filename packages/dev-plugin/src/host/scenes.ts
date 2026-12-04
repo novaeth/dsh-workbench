@@ -19,6 +19,7 @@ import addModuleScenes from './scenes/add-module.json';
 import bootGateScenes from './scenes/boot-gate.json';
 import longTaskScenes from './scenes/long-task.json';
 import marketJournalScenes from './scenes/market-journal.json';
+import marketReadFailureScenes from './scenes/market-read-failure.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
 import marketWorkbenchScenes from './scenes/market-workbench.json';
 import marketScenes from './scenes/market.json';
@@ -76,6 +77,7 @@ interface GeneratedFile {
 const data = {
   scenes: [
     ...marketJournalScenes,
+    ...marketReadFailureScenes,
     ...marketMatrixScenes,
     ...marketWorkbenchScenes,
     ...marketScenes,

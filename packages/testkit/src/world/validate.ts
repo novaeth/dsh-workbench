@@ -181,6 +181,10 @@ export function validateWorld(input: World): ValidationResult {
     if (mode.kind === 'http' && (mode.status < 100 || mode.status > 599)) {
       add('fault', `faults.${route}`, `HTTP 状态码不合法：${mode.status}`);
     }
+    if (mode.kind === 'text' && (mode.status < 100 || mode.status > 599)) {
+      add('fault', `faults.${route}`, `HTTP 状态码不合法：${mode.status}`);
+    }
+    if (mode.kind === 'text' && mode.body === '') add('fault', `faults.${route}`, '文本故障缺正文');
     if (mode.kind === 'latency' && mode.ms < 0) add('fault', `faults.${route}`, '延迟不能是负数');
     if (mode.kind === 'adapter-error' && mode.error === '') add('fault', `faults.${route}`, '适配器故障缺原因');
   }

@@ -8,6 +8,12 @@ export function sendJson(res: DshResponse, status: number, payload: unknown): vo
   res.end(JSON.stringify(payload));
 }
 
+function sendText(res: DshResponse, status: number, body: string): void {
+  res.statusCode = status;
+  res.setHeader('content-type', 'text/plain; charset=utf-8');
+  res.end(body);
+}
+
 function failureOf(route: string, fault: FaultMode): { readonly status: number; readonly payload: unknown } {
   if (fault.kind === 'http') {
     return {
@@ -24,6 +30,31 @@ function failureOf(route: string, fault: FaultMode): { readonly status: number; 
   };
 }
 
+export type FaultOutcome = 'none' | 'responded' | 'held';
+
+export async function applyFault(world: World, route: string, res: DshResponse): Promise<FaultOutcome> {
+  const fault = faultOf(world, route);
+  if (fault?.kind === 'envelope') {
+    sendJson(res, 200, fault.body);
+    return 'responded';
+  }
+  if (fault?.kind === 'text') {
+    sendText(res, fault.status, fault.body);
+    return 'responded';
+  }
+  if (fault?.kind === 'http' || fault?.kind === 'adapter-error') {
+    const failure = failureOf(route, fault);
+    sendJson(res, failure.status, failure.payload);
+    return 'responded';
+  }
+  if (fault?.kind === 'latency') {
+    await new Promise((resolve) => setTimeout(resolve, fault.ms));
+    return 'none';
+  }
+  if (fault?.kind === 'hang') return 'held';
+  return 'none';
+}
+
 export interface ReplyResult {
   readonly held: boolean;
 }
@@ -34,22 +65,8 @@ export async function reply(
   req: DshRequest,
   res: DshResponse,
 ): Promise<ReplyResult> {
-  const fault = faultOf(world, route);
-  if (fault?.kind === 'envelope') {
-    sendJson(res, 200, fault.body);
-    return { held: false };
-  }
-  if (fault?.kind === 'http' || fault?.kind === 'adapter-error') {
-    const failure = failureOf(route, fault);
-    sendJson(res, failure.status, failure.payload);
-    return { held: false };
-  }
-  if (fault?.kind === 'latency') {
-    await new Promise((resolve) => setTimeout(resolve, fault.ms));
-  }
-  if (fault?.kind === 'hang') {
-    return { held: true };
-  }
+  const outcome = await applyFault(world, route, res);
+  if (outcome !== 'none') return { held: outcome === 'held' };
   const raw = req.url ?? '/';
   const cut = raw.indexOf('?');
   const query = new URLSearchParams(cut === -1 ? '' : raw.slice(cut + 1));
