@@ -180,6 +180,21 @@ function pathWriteProblems(source) {
   return out;
 }
 
+function pathCriterion({ title, skip, problemsOf, hitText, negative, ok, mismatch }) {
+  return {
+    title,
+    run(_ctx, report) {
+      const hits = [];
+      for (const { rel, source } of packageSources()) {
+        if (skip.has(rel)) continue;
+        for (const problem of problemsOf(source)) hits.push(hitText(rel, problem));
+      }
+      const holds = negative.length > 0 && negative.every(([code, want]) => problemsOf(code).length === want);
+      report(title, hits.length === 0 && holds, hits.length === 0 ? (holds ? ok : mismatch) : hits.join(' · '));
+    },
+  };
+}
+
 export const checks = [
   {
     title: '★ Desktop/Electron 的原始事实只在平台适配器里读（业务代码只许问能力）',
@@ -389,62 +404,36 @@ export const checks = [
       );
     },
   },
-  {
+  pathCriterion({
     title: '★ PATH 只许按 node:path 的 delimiter 切（Windows 上分隔符是分号）',
-    run(_ctx, report) {
-      const hits = [];
-      for (const { rel, source } of packageSources()) {
-        if (rel === PATH_SPLIT_OWN) continue;
-        for (const problem of pathSplitProblems(source)) {
-          hits.push(`${rel}:${problem.line} PATH 不是按 node:path 的 delimiter 切（split 的实参是 ${problem.arg}）`);
-        }
-      }
-      const negative = [
-        pathSplitProblems("const parts = (env.PATH ?? '').split(':');").length === 1,
-        pathSplitProblems("const parts = (process.env.PATH ?? '').split(delimiter);").length === 0,
-        pathSplitProblems("const parts = (process.env.PATH ?? '')\n  .split(':');").length === 1,
-        pathSplitProblems("const parts = (process.env['Path'] ?? '').split(';');").length === 1,
-        pathSplitProblems("const parts = process.env.PATHEXT.split(';');").length === 0,
-      ].every((one) => one === true);
-      report(
-        '★ PATH 只许按 node:path 的 delimiter 切（Windows 上分隔符是分号）',
-        hits.length === 0 && negative,
-        hits.length === 0
-          ? negative
-            ? 'PATH 都按 node:path 的 delimiter 切（判据负例也过）'
-            : '判据自己的负例没过：匹配不可信'
-          : hits.join(' · '),
-      );
-    },
-  },
-  {
+    skip: new Set([PATH_SPLIT_OWN]),
+    problemsOf: pathSplitProblems,
+    hitText: (rel, problem) => `${rel}:${problem.line} PATH 不是按 node:path 的 delimiter 切（split 的实参是 ${problem.arg}）`,
+    negative: [
+      ["const parts = (env.PATH ?? '').split(':');", 1],
+      ["const parts = (process.env.PATH ?? '').split(delimiter);", 0],
+      ["const parts = (process.env.PATH ?? '')\n  .split(':');", 1],
+      ["const parts = (process.env['Path'] ?? '').split(';');", 1],
+      ["const parts = process.env.PATHEXT.split(';');", 0],
+    ],
+    ok: 'PATH 都按 node:path 的 delimiter 切（判据负例也过）',
+    mismatch: '判据自己的负例没过：匹配不可信',
+  }),
+  pathCriterion({
     title: '★ 写 PATH 时认已有键名（Windows 上是 Path；复制 env 后写死 PATH 会把 System32 顶掉）',
-    run(_ctx, report) {
-      const hits = [];
-      for (const { rel, source } of packageSources()) {
-        if (rel === PATH_WRITE_OWN || PATH_WRITE_ALLOWED.has(rel)) continue;
-        for (const problem of pathWriteProblems(source)) {
-          hits.push(`${rel}:${problem.line} 直接写 ${problem.text.trim()}（改走 pathKeyOf）`);
-        }
-      }
-      const negative = [
-        pathWriteProblems("env.PATH = pathWithBinsOf(env.PATH, [dir]);").length === 1,
-        pathWriteProblems("env['PATH'] = value;").length === 1,
-        pathWriteProblems('env[pathKeyOf(env)] = value;').length === 0,
-        pathWriteProblems("const current = env.PATH ?? '';").length === 0,
-        pathWriteProblems('if (env.PATH === value) {}').length === 0,
-      ].every((one) => one === true);
-      report(
-        '★ 写 PATH 时认已有键名（Windows 上是 Path；复制 env 后写死 PATH 会把 System32 顶掉）',
-        hits.length === 0 && negative,
-        hits.length === 0
-          ? negative
-            ? '写 PATH 都先认已有键名（判据负例也过）'
-            : '判据自己的负例没过：匹配不可信'
-          : hits.join(' · '),
-      );
-    },
-  },
+    skip: new Set([PATH_WRITE_OWN, ...PATH_WRITE_ALLOWED.keys()]),
+    problemsOf: pathWriteProblems,
+    hitText: (rel, problem) => `${rel}:${problem.line} 直接写 ${problem.text.trim()}（改走 pathKeyOf）`,
+    negative: [
+      ["env.PATH = pathWithBinsOf(env.PATH, [dir]);", 1],
+      ["env['PATH'] = value;", 1],
+      ['env[pathKeyOf(env)] = value;', 0],
+      ["const current = env.PATH ?? '';", 0],
+      ['if (env.PATH === value) {}', 0],
+    ],
+    ok: '写 PATH 都先认已有键名（判据负例也过）',
+    mismatch: '判据自己的负例没过：匹配不可信',
+  }),
   {
     title: '★ 起 POSIX 探针只有一处（脚本与 bin 里写死 bash / sh，换台没装 shell 的机器整条判据就崩）',
     run(_ctx, report) {
