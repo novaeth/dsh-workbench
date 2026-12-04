@@ -1,6 +1,19 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
-import { ensureDir, isManagedLinkSpec, linkDir, moveDir, removePath, resolveLinkTarget, withReleaseAge, writeJsonFile, writeTextFile } from '@dsh-workbench/shared/host';
+import { dirname, join } from 'node:path';
+import {
+  ensureDir,
+  generationPointerPackagePath,
+  generationPointerSpec,
+  generationPointerTarget,
+  isManagedLinkSpec,
+  linkDir,
+  moveDir,
+  removePath,
+  withReleaseAge,
+  writeGenerationPointer,
+  writeJsonFile,
+  writeTextFile,
+} from '@dsh-workbench/shared/host';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from '../../install/install-retry.js';
 import { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES } from '../self-update-plan.js';
 import { isRealDir } from './version-migrate.js';
@@ -9,7 +22,6 @@ export { isManagedLinkSpec };
 
 const DEFAULT_WORKSPACE = 'packages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\n';
 const CORE = '@dsh-workbench/core';
-const LINK_PREFIX = 'link:';
 
 export interface VersionProject {
   readonly dir: string;
@@ -23,6 +35,8 @@ export interface VersionLink {
   readonly target: string;
   readonly link: string;
   readonly spec: string;
+  readonly profileDir: string;
+  readonly versionDir: string;
 }
 
 export interface VersionInstallDeps {
@@ -149,15 +163,17 @@ export function versionLinksOf(input: {
   readonly packages?: readonly string[] | undefined;
 }): readonly VersionLink[] {
   const packages = input.packages ?? SELF_UPDATE_PACKAGES;
-  return packages.map((pkg) => profileLinkOf(input.profileDir, pkg, join(input.versionDir, 'node_modules', pkg)));
+  return packages.map((pkg) => profileLinkOf(input.profileDir, pkg, input.versionDir));
 }
 
-export function profileLinkOf(profileDir: string, pkg: string, target: string): VersionLink {
+export function profileLinkOf(profileDir: string, pkg: string, versionDir: string): VersionLink {
   return {
     pkg,
-    target,
+    target: join(versionDir, 'node_modules', pkg),
     link: join(profileDir, 'node_modules', pkg),
-    spec: `${LINK_PREFIX}${relative(profileDir, target).split(sep).join('/')}`,
+    spec: generationPointerSpec(pkg),
+    profileDir,
+    versionDir,
   };
 }
 
@@ -169,13 +185,8 @@ export function previousVersionLinksOf(input: {
 }): readonly VersionLink[] {
   const packages = input.packages ?? SELF_UPDATE_PACKAGES;
   const kept = versionDirOf(input.versionsDir, input.version);
-  return packages.map((pkg) =>
-    profileLinkOf(
-      input.profileDir,
-      pkg,
-      resolveLinkTarget(join(input.profileDir, 'node_modules', pkg)) ?? join(kept, 'node_modules', pkg),
-    ),
-  );
+  const versionDir = generationPointerTarget(input.profileDir) ?? kept;
+  return packages.map((pkg) => profileLinkOf(input.profileDir, pkg, versionDir));
 }
 
 export function carryPreviousVersion(input: {
@@ -205,7 +216,10 @@ export function carryPreviousVersion(input: {
 }
 
 export function flipProfileLinks(links: readonly VersionLink[]): void {
-  for (const link of links) linkDir(link.target, link.link);
+  const first = links[0];
+  if (first === undefined) return;
+  writeGenerationPointer(first.profileDir, first.versionDir);
+  for (const link of links) linkDir(generationPointerPackagePath(link.profileDir, link.pkg), link.link);
 }
 
 export function writeProfileLinks(input: {

@@ -1,8 +1,12 @@
+import { existsSync } from 'node:fs';
 import type { AdapterSet, DshHostContext } from '@dsh-workbench/shared/host';
 import type { ModulePort } from '@dsh-workbench/shared/host';
 import {
   ensureReleaseAge,
+  generationDirOf,
+  generationMatchesInstalled,
   nowIso,
+  reconcileWorkbenchLinks,
   recoverUpdateJournal,
   runningVersionOf,
   updateJournalFile,
@@ -60,6 +64,19 @@ export function noteBoot(input: BootNoteInput = {}): string | undefined {
 export function bootChores(input: BootChoresInput): string | undefined {
   const version = noteBoot(input);
   if (version !== undefined && input.profileDir !== null) {
+    const generationDir = generationDirOf(import.meta.url);
+    if (
+      generationDir !== undefined &&
+      !existsSync(updateJournalFile(workbenchRoot())) &&
+      generationMatchesInstalled(input.profileDir, generationDir)
+    ) {
+      try {
+        const aligned = reconcileWorkbenchLinks({ profileDir: input.profileDir, versionDir: generationDir });
+        if (aligned.changed.length > 0) input.log?.(`工作台已迁到稳定指针（${aligned.changed.join('、')}）`);
+      } catch (error) {
+        input.log?.(`工作台指针没迁成：${textOf(error)}`);
+      }
+    }
     try {
       ensureReleaseAge({ dir: input.profileDir });
     } catch (error) {

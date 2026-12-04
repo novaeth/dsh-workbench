@@ -1,5 +1,5 @@
 import type { DshHostContext, DshPluginInstallRequestId, DshPluginManager } from '../../api/dsh.js';
-import { profileDirOf } from '../supply/installed-module.js';
+import { generationMatchesInstalled, profileDirOf } from '../supply/installed-module.js';
 import { generationDirOf } from '../supply/module-root.js';
 import { reconcileWorkbenchLinks } from '../supply/workbench-links.js';
 import { RESTART_REASONS } from '../../contract/protocol/bundle-install.js';
@@ -299,6 +299,7 @@ function alignWorkbenchLinks(ctx: DshHostContext): void {
   if (versionDir === undefined) return;
   const profileDir = profileDirOf(ctx);
   if (profileDir === null) return;
+  if (!generationMatchesInstalled(profileDir, versionDir)) return;
   try {
     reconcileWorkbenchLinks({ profileDir, versionDir });
   } catch {

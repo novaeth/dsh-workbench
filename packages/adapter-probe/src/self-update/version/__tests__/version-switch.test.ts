@@ -248,6 +248,9 @@ describe('翻链：只换指针，不碰旧版本目录', () => {
     const versionsDir = join(caseDir(), 'versions');
     const managed = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES })[0];
     expect(isManagedLinkSpec(managed?.spec ?? '', versionsDir, profileDir)).toBe(true);
+    expect(
+      isManagedLinkSpec('link:.dsh-workbench/current/node_modules/@dsh-workbench/core', versionsDir, profileDir),
+    ).toBe(true);
     expect(isManagedLinkSpec('link:../../../../项目/个人项目/dsh-workbench/packages/core', versionsDir, profileDir)).toBe(false);
     expect(isManagedLinkSpec(`link:${['..', 'elsewhere', 'core'].join('/')}`, versionsDir, profileDir)).toBe(false);
     expect(isManagedLinkSpec(V2, versionsDir, profileDir)).toBe(false);
@@ -274,6 +277,22 @@ describe('迁移现场：真目录先搬进版本目录，回退才翻得回去'
     expect(existsSync(join(profileDir, 'node_modules', PACKAGES[0] as string))).toBe(false);
     expect(lstatSync(join(profileDir, 'node_modules', PACKAGES[1] as string)).isSymbolicLink()).toBe(true);
     expect(existsSync(join(versionsDir, V0, 'package.json'))).toBe(true);
+  });
+
+  it('★ 真目录 carry 可重入：再跑一次不会把已搬走的又搬回来', () => {
+    const profileDir = fakeProfile();
+    const versionsDir = join(caseDir(), 'versions');
+    for (const pkg of PACKAGES) writePackage(profileDir, pkg, V1);
+
+    const first = carryPreviousVersion({ profileDir, versionsDir, version: V1, packages: PACKAGES });
+    const second = carryPreviousVersion({ profileDir, versionsDir, version: V1, packages: PACKAGES });
+
+    expect(first).toEqual(PACKAGES);
+    expect(second).toEqual([]);
+    for (const pkg of PACKAGES) {
+      expect(existsSync(join(profileDir, 'node_modules', pkg))).toBe(false);
+      expect(existsSync(join(versionsDir, V1, 'node_modules', pkg, 'package.json'))).toBe(true);
+    }
   });
 
   it('回退那七条按现场算：真目录落进版本目录，已有的链接回自己那条', () => {
@@ -339,6 +358,46 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     expect(restored.ok).toBe(true);
     for (const pkg of PACKAGES) expect(linkedVersion(profileDir, pkg)).toBe(V1);
     expect(readFileSync(join(profileDir, 'package.json'), 'utf8')).toBe(manifestBefore);
+    expect(existsSync(journalPath)).toBe(false);
+  });
+
+  it('★ schema 1 旧日志（没有指针快照）仍按老快照恢复', () => {
+    const base = caseDir();
+    const versionsDir = join(base, 'versions');
+    fakeVersionDir(versionsDir, V1);
+    fakeVersionDir(versionsDir, V2);
+    const profileDir = fakeProfile();
+    const links = PACKAGES.map((pkg) => {
+      const link = join(profileDir, 'node_modules', pkg);
+      const target = join(versionsDir, V1, 'node_modules', pkg);
+      mkdirSync(dirname(link), { recursive: true });
+      linkDir(target, link);
+      return { pkg, path: link, kind: 'symlink' as const, target };
+    });
+    const record: UpdateJournalRecord = {
+      schema: 1,
+      state: 'flipping',
+      from: V1,
+      to: V2,
+      profileDir,
+      versionsDir,
+      versionDir: join(versionsDir, V2),
+      manifestPath: join(profileDir, 'package.json'),
+      manifestText: readFileSync(join(profileDir, 'package.json'), 'utf8'),
+      links,
+      carry: [],
+      cursor: 1,
+      carried: 0,
+      at: '2026-11-14T10:00:00.000Z',
+    };
+    const journalPath = updateJournalFile(base);
+    writeUpdateJournal(journalPath, record);
+    linkDir(join(versionsDir, V2, 'node_modules', PACKAGES[0] as string), links[0]?.path ?? '');
+
+    const restored = restoreUpdateJournal({ record, file: journalPath });
+
+    expect(restored.ok).toBe(true);
+    expect(linkedVersion(profileDir, PACKAGES[0] as string)).toBe(V1);
     expect(existsSync(journalPath)).toBe(false);
   });
 
@@ -447,9 +506,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     expect(result.ok).toBe(false);
     for (const pkg of PACKAGES) expect(linkedVersion(profileDir, pkg)).toBe(V1);
     const failed = record.links[1];
-    expect(
-      calls.slice(2).some((call) => call.path === failed?.path && call.target.includes(V1)),
-    ).toBe(true);
+    expect(calls.slice(2).some((call) => call.path === failed?.path)).toBe(true);
   });
 
   it('搬迁过的实目录按快照搬回来，版本目录里的副本不再留着', () => {

@@ -141,6 +141,7 @@ export * from './host/shell/shell.js';
 export * from './host/shell/tokens.js';
 export * from './host/supply/builtin-catalog.js';
 export * from './host/supply/install-failure.js';
+export * from './host/supply/generation-pointer.js';
 export * from './host/supply/installed-module.js';
 export * from './host/supply/installed-sources.js';
 export * from './host/supply/lib-capabilities.js';

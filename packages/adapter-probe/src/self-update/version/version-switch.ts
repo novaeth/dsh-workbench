@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import type { UpdateJournalCarry, UpdateJournalLink, UpdateJournalRecord } from '@dsh-workbench/shared/host';
+import { generationPointerPath, type UpdateJournalCarry, type UpdateJournalLink, type UpdateJournalRecord, type UpdateJournalPointer } from '@dsh-workbench/shared/host';
 import type { SelfUpdateCarry } from '../self-update-steps.js';
 import { versionDirOf, type VersionLink } from './version-dir.js';
 import { isRealDir } from './version-migrate.js';
@@ -41,7 +41,7 @@ export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournal
     }
   }
   return {
-    schema: 1,
+    schema: 2,
     state: 'prepared',
     from: input.from,
     to: input.to,
@@ -52,6 +52,7 @@ export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournal
     manifestText,
     manifestDeps,
     links: input.links.map(linkSnapshotOf),
+    pointer: pointerSnapshotOf(input.profileDir),
     carry,
     cursor: 0,
     carried: 0,
@@ -78,6 +79,19 @@ function manifestDepsOf(manifestText: string, links: readonly VersionLink[]): Re
     deps[link.pkg] = typeof spec === 'string' ? spec : null;
   }
   return deps;
+}
+
+function pointerSnapshotOf(profileDir: string): UpdateJournalPointer {
+  const path = generationPointerPath(profileDir);
+  try {
+    const info = lstatSync(path);
+    if (info.isSymbolicLink()) return { path, kind: 'symlink', target: readlinkSync(path) };
+    if (info.isDirectory()) return { path, kind: 'dir' };
+    return { path, kind: 'other' };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { path, kind: 'missing' };
+    throw error;
+  }
 }
 
 function linkSnapshotOf(link: VersionLink): UpdateJournalLink {

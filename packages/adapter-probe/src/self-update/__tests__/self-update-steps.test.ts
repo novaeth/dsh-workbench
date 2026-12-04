@@ -4,7 +4,13 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createFakeProcesses } from '@dsh-workbench/shared/testing';
 import type { ProcessSpawnOptions } from '@dsh-workbench/shared/host';
-import { acquireHostLease, readReinstallRecord, reinstallRecordFile, updateJournalFile } from '@dsh-workbench/shared/host';
+import {
+  acquireHostLease,
+  generationPointerTarget,
+  readReinstallRecord,
+  reinstallRecordFile,
+  updateJournalFile,
+} from '@dsh-workbench/shared/host';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import type { SelfUpdatePaths } from '@dsh-workbench/shared/host';
 import { selfUpdateStepsOf } from '../self-update-steps.js';
@@ -109,6 +115,26 @@ describe('自更新：编排是一份有序步骤（不是脚本）', () => {
     expect(plan.versionDir).toBe(join(paths.versionsDir, TO));
   });
 
+  it('prune 的保留集合带上来源版本与当前运行版本', () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf({ ...request, running: '1.2.2' }, paths);
+    const prune = plan.steps.find((step) => step.kind === 'prune') as { keep: readonly string[] } | undefined;
+    expect(prune?.keep).toEqual(expect.arrayContaining([FROM, TO, '1.2.2']));
+  });
+
+  it('prune 也保留活租约对应的版本', () => {
+    const { request, paths } = caseDirs();
+    const profileDir = join(request.dshHome, 'profiles', request.profile);
+    const lease = acquireHostLease({ profileDir, profile: request.profile, version: '1.2.1' });
+    try {
+      const plan = planOf(request, paths);
+      const prune = plan.steps.find((step) => step.kind === 'prune') as { keep: readonly string[] } | undefined;
+      expect(prune?.keep).toContain('1.2.1');
+    } finally {
+      lease.release();
+    }
+  });
+
   it('切换那一步：七个包都是自己管的 link:，包名与版本目录对得上', () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths);
@@ -167,9 +193,8 @@ describe('自更新：runner 按步骤跑，失败只落在 marker 上', () => {
       dependencies: Record<string, string>;
       dsh: { profile: { bundles: readonly string[] } };
     };
-    expect(manifest.dependencies[CORE]?.replaceAll('\\', '/')).toBe(
-      `link:../../workbench/versions/${TO}/node_modules/${CORE}`,
-    );
+    expect(manifest.dependencies[CORE]).toBe(`link:.dsh-workbench/current/node_modules/${CORE}`);
+    expect(generationPointerTarget(plan.profileDir)).toBe(join(plan.versionsDir, TO));
     expect(manifest.dsh.profile.bundles).toContain(CORE);
     expect(JSON.parse(readFileSync(plan.markerPath, 'utf8'))).toMatchObject({ state: 'pending-restart', version: TO });
     expect(readReinstallRecord(reinstallRecordFile(dirname(plan.markerPath)))).toMatchObject({
@@ -195,8 +220,8 @@ describe('自更新：runner 按步骤跑，失败只落在 marker 上', () => {
 
     expect(result.ok).toBe(true);
     const text = readFileSync(lock, 'utf8');
-    expect(text).toContain(`link:../../workbench/versions/${TO}/node_modules/${CORE}`);
-    expect(text).not.toContain(`versions/${FROM}/`);
+    expect(text).toContain(`link:.dsh-workbench/current/node_modules/${CORE}`);
+    expect(text).not.toContain('versions/');
   });
 
   it('装失败：marker 落 failed，后面的步一步都不跑（没换链接）', async () => {
