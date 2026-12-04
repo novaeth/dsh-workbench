@@ -63,6 +63,20 @@ describe('createCommandReader', () => {
     expect(fake.commands()[0]).toBe("'gitops' 'ls'");
   });
 
+  it('★ 模块命令标记 source: unit 后，Windows 上拿到平台例外', async () => {
+    const fake = createFakeShell([{ stdout: 'ok' }]);
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-seam-test', platform: 'win32' });
+    await createCommandReader({ seam, source: 'unit' }).run({ argv: ['gitops', 'ls'] });
+    expect(fake.calls[0]?.sandboxPolicy).toMatchObject({ mode: 'danger-full-access' });
+  });
+
+  it('★ 没有来源标记时保持沙箱：平台例外不外溢', async () => {
+    const fake = createFakeShell([{ stdout: 'ok' }]);
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-seam-test', platform: 'win32' });
+    await createCommandReader({ seam }).run({ argv: ['gitops', 'ls'] });
+    expect(fake.calls[0]?.sandboxPolicy).toMatchObject({ mode: 'workspace-write' });
+  });
+
   it('输出被宿主截断时把 truncated 带出来', async () => {
     const fake = createFakeShell([{ stdout: 'half', truncated: true }]);
     await expect(
