@@ -8,7 +8,7 @@ import {
   type World,
 } from '@dsh-workbench/testkit';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
-import { reply, sendJson } from './reply';
+import { applyFault, reply, sendJson } from './reply';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
 import { MARKET_DISCOVER_TAKEOVER } from './takeover';
 import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
@@ -146,6 +146,15 @@ export function createFixtureHost(
     sendJson(res, 200, { ok: true, route });
   };
 
+  const answered = async (route: string, req: DshRequest, res: DshResponse): Promise<boolean> => {
+    const outcome = await applyFault(world, route, res);
+    if (outcome === 'held') {
+      held.add({ route, req, res });
+      return true;
+    }
+    return outcome === 'responded';
+  };
+
   const switchTo = async (scene: Scene): Promise<void> => {
     current = scene;
     world = scene.world;
@@ -177,10 +186,12 @@ export function createFixtureHost(
         return;
       }
       if (route === MARKET_SNAPSHOT_TAKEOVER.route) {
+        if (await answered(route, req, res)) return;
         sendJson(res, 200, { ok: true, ...snapshotOf(world, current.snapshot) });
         return;
       }
       if (route === MARKET_DISCOVER_TAKEOVER.route) {
+        if (await answered(route, req, res)) return;
         if (current.discover !== undefined) {
           sendJson(res, 200, { ok: true, ...current.discover });
           return;

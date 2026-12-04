@@ -236,7 +236,7 @@ window.__ModuleLoader__.load({
     }
 
     function grouped(scenes) {
-      var order = ['市场状态矩阵', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它'];
+      var order = ['市场状态矩阵', '市场读失败', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它'];
       var buckets = {};
       scenes.forEach(function (scene) {
         if (scene.id === 'real') return;

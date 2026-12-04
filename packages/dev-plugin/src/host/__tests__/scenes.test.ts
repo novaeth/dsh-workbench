@@ -6,6 +6,7 @@ import addModuleScenes from '../scenes/add-module.json';
 import bootGateScenes from '../scenes/boot-gate.json';
 import longTaskScenes from '../scenes/long-task.json';
 import marketJournalScenes from '../scenes/market-journal.json';
+import marketReadFailureScenes from '../scenes/market-read-failure.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
 import marketWorkbenchScenes from '../scenes/market-workbench.json';
 import marketScenes from '../scenes/market.json';
@@ -18,6 +19,7 @@ describe('夹具场景', () => {
   it('★ 场景文件的分组和页面上的分组一一对应', () => {
     const files: readonly (readonly [string, readonly { readonly group?: string }[]])[] = [
       ['market-journal', marketJournalScenes],
+      ['market-read-failure', marketReadFailureScenes],
       ['market-matrix', marketMatrixScenes],
       ['market-workbench', marketWorkbenchScenes],
       ['market', marketScenes],
@@ -30,6 +32,7 @@ describe('夹具场景', () => {
     ];
     const expected: Readonly<Record<string, string>> = {
       'market-journal': '市场进行中',
+      'market-read-failure': '市场读失败',
       'market-matrix': '市场状态矩阵',
       'market-workbench': '工作台',
       market: '模块市场',
@@ -170,6 +173,29 @@ describe('夹具场景', () => {
     ]);
   });
 
+  it('★ 读不到工作台：连不上 / 超时 / 回了错误 / 记录损坏各一档', () => {
+    const scenes = SCENES.filter((scene) => scene.group === '市场读失败');
+    expect(scenes.map((scene) => scene.id).sort()).toEqual([
+      'market-read-http',
+      'market-read-journal',
+      'market-read-offline',
+      'market-read-timeout',
+    ]);
+
+    const faultOf = (id: string): unknown =>
+      SCENES.find((scene) => scene.id === id)?.world.faults['panels/market/snapshot'];
+    expect(faultOf('market-read-offline')).toMatchObject({ kind: 'text', status: 200 });
+    expect(faultOf('market-read-timeout')).toMatchObject({
+      kind: 'envelope',
+      body: { ok: false, error: { code: 'timeout' } },
+    });
+    expect(faultOf('market-read-http')).toMatchObject({ kind: 'http', status: 503 });
+    expect(faultOf('market-read-journal')).toBeUndefined();
+    expect(SCENES.find((scene) => scene.id === 'market-read-journal')?.snapshot?.journalError).toEqual(
+      expect.any(String),
+    );
+  });
+
   it('★ 可选依赖没装 + 必装依赖旧：场景把可选那条的 required:false 带上', () => {
     const scene = SCENES.find((one) => one.id === 'market-optional-deps-newer');
     const row = scene?.world.machine.capabilities.find((one) => one.unit === 'fixture-cmdb');
@@ -201,7 +227,7 @@ describe('夹具场景', () => {
     const source = readFileSync(new URL('../../../client.js', import.meta.url), 'utf8');
 
     expect(source).toContain(
-      "['市场状态矩阵', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它']",
+      "['市场状态矩阵', '市场读失败', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它']",
     );
   });
 
