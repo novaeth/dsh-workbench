@@ -12,6 +12,7 @@ import {
   storeMismatchIn,
 } from '@dsh-workbench/shared/host';
 import type { PluginPlanStep, Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
 import { installError } from './market-install-error';
 import type { BundleInstallOptions } from './market-types';
 
@@ -68,6 +69,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
       runPlan(steps, {
         seam,
         intent: productWrite(),
+        env: gitCredentialEnvOf(),
         timeoutMs: INSTALL_TIMEOUT_MS,
         collect: (output) => {
           lastOutput = `${lastOutput}${output}`;

@@ -1,6 +1,7 @@
 export {
   bootstrapEnvOf,
   envTextOf,
+  gitCredentialEnvOf,
   inheritedEnvOf,
   overlayEnvOf,
   pathWithBinsOf,
