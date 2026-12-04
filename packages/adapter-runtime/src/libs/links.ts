@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
-import { linkDir, pathWithBinsOf, removePath } from '@dsh-workbench/shared/host';
+import { linkDir, pathKeyOf, pathWithBinsOf, removePath } from '@dsh-workbench/shared/host';
 import {
   OPENCLI_NPM_PACKAGE,
   libsBinDir,
@@ -12,8 +12,10 @@ import {
 
 export function ensureLibsBinOnPath(env: NodeJS.ProcessEnv = process.env): boolean {
   const dir = libsBinDir();
-  if ((env.PATH ?? '').split(delimiter).includes(dir)) return false;
-  env.PATH = pathWithBinsOf(env.PATH, [dir]);
+  const key = pathKeyOf(env);
+  const current = env[key] ?? '';
+  if (current.split(delimiter).includes(dir)) return false;
+  env[key] = pathWithBinsOf(current, [dir]);
   return true;
 }
 

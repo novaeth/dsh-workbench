@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import { isolatedRoot } from '@dsh-workbench/adapter-runtime';
-import { bootstrapEnvOf, failureSummaryOf, invocationOf, tailLines } from '@dsh-workbench/shared/host';
+import { bootstrapEnvOf, failureSummaryOf, invocationOf, pathKeyOf, tailLines } from '@dsh-workbench/shared/host';
 import type { Seam, ShellKind } from '@dsh-workbench/shared/host';
 import { desktopRuntimeEnvPath } from './desktop-runtime.js';
 import { currentShellKind } from './platform.js';
@@ -50,7 +50,7 @@ export function bootstrapEnv(options: BootstrapEnvOptions = {}): Record<string, 
     realHome: options.realHome ?? homedir(),
     shellKind: options.shellKind ?? currentShellKind(),
     parent,
-    path: desktopRuntimeEnvPath(parent.PATH),
+    path: desktopRuntimeEnvPath(parent[pathKeyOf(parent)]),
   });
 }
 

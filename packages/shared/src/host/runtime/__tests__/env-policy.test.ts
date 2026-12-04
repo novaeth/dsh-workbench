@@ -121,6 +121,15 @@ describe('受控 env 入口', () => {
     expect(env['USERPROFILE']).toBeUndefined();
     const pwsh = bootstrapEnvOf({ root: join(RUNTIME, 'opencli'), realHome: REAL_HOME, shellKind: 'pwsh', parent });
     expect(pwsh['USERPROFILE']).toBe(join(RUNTIME, 'opencli', 'home'));
+    const windows = bootstrapEnvOf({
+      root: join(RUNTIME, 'opencli'),
+      realHome: REAL_HOME,
+      shellKind: 'pwsh',
+      parent: { Path: 'C:\\Windows\\System32', KEEP: 'yes' },
+      path: 'C:\\dsh\\bin',
+    });
+    expect(windows['Path']).toBe('C:\\dsh\\bin');
+    expect(windows['PATH']).toBeUndefined();
   });
 
   it('promptless：posix 关 askpass 指向 false，win32 删掉父进程的 askpass', () => {

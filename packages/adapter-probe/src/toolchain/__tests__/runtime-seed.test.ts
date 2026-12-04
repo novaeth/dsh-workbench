@@ -250,6 +250,16 @@ describePosix('prependPath', () => {
     expect(prependPath('/dsh/bin', padded)).toBe(true);
     expect(padded.PATH).toBe(['/dsh/bin', '/usr/bin'].join(delimiter));
   });
+
+});
+
+describe('prependPath：PATH 键名大小写', () => {
+  it('★ 键名是 Path 时写回原键：不新造一个空的 PATH 把 System32 顶掉', () => {
+    const env: NodeJS.ProcessEnv = { Path: ['/usr/bin', '/bin'].join(delimiter) };
+    expect(prependPath('/dsh/bin', env)).toBe(true);
+    expect(env['Path']).toBe(['/dsh/bin', '/usr/bin', '/bin'].join(delimiter));
+    expect(env['PATH']).toBeUndefined();
+  });
 });
 
 describePosix('seedRuntimeFiles', () => {
