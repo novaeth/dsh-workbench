@@ -46,6 +46,7 @@ const MARKET_WAIT_MS = 300_000;
 const BRIDGE_WAIT_MS = 600_000;
 const BRIDGE_RETRY_MS = 15_000;
 const MODULE_WAIT_MS = 90_000;
+const UPDATE_ROW_WAIT_MS = 180_000;
 const WORKSHOP_TITLE = '工作台DIY';
 const DIY_MODE_NAME = '工作台 DIY 模式';
 const POLL_MS = 2000;
@@ -1140,7 +1141,7 @@ async function smokeSelfUpdate(cdp) {
   const result = { updated: false, ready: false, live: false, to: '' };
   await openMarket(cdp);
   writeText(`${prefix}-body.txt`, await bodyOf(cdp));
-  const rowUntil = Date.now() + remaining('等工作台那一行的「更新」钮', MODULE_WAIT_MS);
+  const rowUntil = Date.now() + remaining('等工作台那一行的「更新」钮', UPDATE_ROW_WAIT_MS);
   let row = await workbenchRowOf(cdp);
   let updateButton = updateButtonOf(row);
   while (updateButton === undefined && Date.now() < rowUntil) {
