@@ -248,7 +248,10 @@
 }
 
 .marketNote {
-  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wb-len-8);
   font: var(--dsw-font-s-14);
   color: var(--dsw-alias-state-warn-primary);
   overflow-wrap: anywhere;

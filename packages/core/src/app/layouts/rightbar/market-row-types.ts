@@ -20,6 +20,7 @@ export type MarketProblem =
 export interface MarketFailure {
   readonly id: string;
   readonly message: string;
+  readonly onRetry?: (() => void) | undefined;
   readonly failure?: InstallFailure;
   readonly card?: FailureCardModel & FailureCardExtras;
   readonly action?: MarketRowAction;

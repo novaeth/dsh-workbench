@@ -1,4 +1,5 @@
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
+import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 import type {
   DetailDependency,
   MarketAct,
@@ -25,6 +26,9 @@ export interface MarketBodyProps {
   readonly notice: string | null;
   readonly noticeAction?: 'retry' | 'repair' | 'dismiss' | undefined;
   readonly onNoticeAction?: (() => void) | undefined;
+  readonly noticeCard?: (FailureCardModel & FailureCardExtras) | undefined;
+  readonly onSnapshotRetry?: (() => void) | undefined;
+  readonly snapshotRetrying?: boolean | undefined;
   readonly readFailure?: string | null | undefined;
   readonly act: MarketAct;
   readonly onConfirming: (id: string | null) => void;
