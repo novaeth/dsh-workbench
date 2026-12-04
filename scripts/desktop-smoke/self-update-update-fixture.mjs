@@ -71,7 +71,7 @@ async function main() {
   } catch (error) {
     fail(String(error?.message ?? error));
   }
-  const { versions, paths, versionDir } = planted;
+  const { paths, versionDir } = planted;
 
   const launcher = join(
     process.env.DSH_WORKBENCH_HOME,
