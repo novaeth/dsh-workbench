@@ -1,0 +1,2922 @@
+[
+ {
+  "id": "slow-self-update-queued",
+  "label": "自更新排队（Desktop 占用）",
+  "note": "电脑卡：模块更新占着，工作台自更新排队（occupied）；模块行「更新中」，工作台行的更新是禁用的；最后成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.5",
+   "latest": "1.5.6"
+  },
+  "selfUpdate": {
+   "state": "queued",
+   "busy": true,
+   "reason": "occupied",
+   "from": "1.5.5",
+   "to": "1.5.6",
+   "version": "1.5.6",
+   "at": "2026-12-05T00:20:00.000Z"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "working",
+     "landing": "version",
+     "startedAt": 988000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-self-update-running",
+  "label": "自更新进行中（需要退出 Desktop）",
+  "note": "自更新正在跑：行上禁用更新，给「本次更新需要先退出 Desktop」提示；没有失败，退出后自动完成。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.5",
+   "latest": "1.5.6"
+  },
+  "selfUpdate": {
+   "state": "running",
+   "busy": true,
+   "migration": true,
+   "from": "1.5.5",
+   "to": "1.5.6",
+   "version": "1.5.6",
+   "at": "2026-12-05T00:20:00.000Z"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-self-update-pending-restart",
+  "label": "自更新完成待重启",
+  "note": "自更新完成、等重启：行上「待重启 · 新版本已就绪」，不催再更新；重启后生效，不是失败。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6",
+   "latest": "1.5.6",
+   "running": "1.5.5"
+  },
+  "selfUpdate": {
+   "state": "pending-restart",
+   "version": "1.5.6",
+   "at": "2026-12-05T00:20:00.000Z"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-install-working",
+  "label": "安装进行中 · 慢（17 秒）",
+  "note": "安装进行中 17 秒：行上「安装中 · 仍在进行，可能较慢」，动作按钮全锁；命令跑完就成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "working",
+     "landing": "roster",
+     "startedAt": 983000
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-update-working",
+  "label": "更新进行中 · 慢（42 秒）",
+  "note": "更新进行中 42 秒：行上「更新中 · 仍在进行，可能较慢」，版本还没落地；命令跑完就成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "working",
+     "landing": "version",
+     "startedAt": 958000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-uninstall-working",
+  "label": "卸载进行中 · 慢（18 秒）",
+  "note": "卸载进行中 18 秒：行上「卸载中 · 仍在进行，可能较慢」，按钮全锁；命令跑完就成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-jenkins",
+    "pkg": "@acme/fixture-jenkins",
+    "title": {
+     "zh": "jenkins",
+     "en": "jenkins"
+    },
+    "installed": "1.0.0",
+    "manifest": {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-remove-c",
+     "target": "unit:fixture-jenkins",
+     "kind": "removing",
+     "status": "working",
+     "landing": "removal",
+     "startedAt": 982000,
+     "beforeVersion": "1.0.0"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-install-awaiting",
+  "label": "安装落地确认中",
+  "note": "命令已跑完、正在确认落地（第 2 次）：行上「安装中 · 正在确认是否已生效」；确认完就成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "awaiting-landing",
+     "landing": "roster",
+     "startedAt": 978000,
+     "landingAttempts": 2,
+     "lastLandingAt": 997000
+    }
+   ],
+   "reads": [
+    {
+     "readId": "read-landing-a",
+     "requestId": "r-install-a",
+     "purpose": "landing",
+     "scope": {
+      "mode": "targets",
+      "targets": [
+       "unit:fixture-argocd"
+      ]
+     },
+     "status": "running",
+     "startedAt": 997000
+    }
+   ],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-update-pending-restart",
+  "label": "更新成功 · 待重启",
+  "note": "更新成功、重启后生效：行上「待重启」，不是失败；重启工作台后版本生效。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "succeeded",
+     "landing": "version",
+     "startedAt": 940000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10",
+     "result": "installed"
+    }
+   ],
+   "reads": [],
+   "restartRequired": [
+    {
+     "target": "unit:fixture-cmdb",
+     "kind": "module",
+     "state": "pending",
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10",
+     "since": 996000,
+     "requestId": "r-update-b",
+     "reason": "applied"
+    }
+   ]
+  }
+ },
+ {
+  "id": "slow-uninstall-succeeded",
+  "label": "卸载成功",
+  "note": "卸载成功：行上「已卸载」并给「安装」；没有失败卡，要再装点安装即可。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": [],
+    "released": true
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-remove-c",
+     "target": "unit:fixture-jenkins",
+     "kind": "removing",
+     "status": "succeeded",
+     "landing": "removal",
+     "startedAt": 970000,
+     "beforeVersion": "1.0.0",
+     "result": "removed"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-cross-install-update",
+  "label": "交叉：安装 + 更新落地确认",
+  "note": "安装 A 刚点下去、更新 B 已落地确认中：两行各自转，B 慢；最终都成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "working",
+     "landing": "roster",
+     "startedAt": 996000
+    },
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "awaiting-landing",
+     "landing": "version",
+     "startedAt": 978000,
+     "landingAttempts": 1,
+     "lastLandingAt": 998000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10"
+    }
+   ],
+   "reads": [
+    {
+     "readId": "read-landing-b",
+     "requestId": "r-update-b",
+     "purpose": "landing",
+     "scope": {
+      "mode": "targets",
+      "targets": [
+       "unit:fixture-cmdb"
+      ]
+     },
+     "status": "running",
+     "startedAt": 998000
+    }
+   ],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-cross-update-uninstall",
+  "label": "交叉：更新 + 卸载",
+  "note": "更新 B 和卸载 C 同时进行：两行都「仍在进行，可能较慢」；最终都成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   },
+   {
+    "unit": "fixture-jenkins",
+    "pkg": "@acme/fixture-jenkins",
+    "title": {
+     "zh": "jenkins",
+     "en": "jenkins"
+    },
+    "installed": "1.0.0",
+    "manifest": {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "working",
+     "landing": "version",
+     "startedAt": 982000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10"
+    },
+    {
+     "requestId": "r-remove-c",
+     "target": "unit:fixture-jenkins",
+     "kind": "removing",
+     "status": "working",
+     "landing": "removal",
+     "startedAt": 958000,
+     "beforeVersion": "1.0.0"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-cross-self-update-install",
+  "label": "交叉：自更新排队 + 安装慢 + 检测慢",
+  "note": "自更新排队（模块安装占着）+ 安装 A 慢 + B 正在检测慢：三处都在转，最后都成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.5",
+   "latest": "1.5.6"
+  },
+  "selfUpdate": {
+   "state": "queued",
+   "busy": true,
+   "reason": "occupied",
+   "from": "1.5.5",
+   "to": "1.5.6",
+   "version": "1.5.6",
+   "at": "2026-12-05T00:20:00.000Z"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "working",
+     "landing": "roster",
+     "startedAt": 984000
+    }
+   ],
+   "reads": [
+    {
+     "readId": "read-global-b",
+     "requestId": "r-check-b",
+     "purpose": "global",
+     "scope": {
+      "mode": "targets",
+      "targets": [
+       "unit:fixture-cmdb"
+      ]
+     },
+     "status": "running",
+     "startedAt": 980000
+    }
+   ],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-cross-three",
+  "label": "交叉：排队 + 进行中 + 落地确认",
+  "note": "三个动作同屏：安装 A 排队、更新 B 进行中 18 秒、卸载 C 落地确认 45 秒；全部成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   },
+   {
+    "unit": "fixture-jenkins",
+    "pkg": "@acme/fixture-jenkins",
+    "title": {
+     "zh": "jenkins",
+     "en": "jenkins"
+    },
+    "installed": "1.0.0",
+    "manifest": {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "queued",
+     "landing": "roster",
+     "startedAt": 999500
+    },
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "working",
+     "landing": "version",
+     "startedAt": 982000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10"
+    },
+    {
+     "requestId": "r-remove-c",
+     "target": "unit:fixture-jenkins",
+     "kind": "removing",
+     "status": "awaiting-landing",
+     "landing": "removal",
+     "startedAt": 955000,
+     "landingAttempts": 3,
+     "lastLandingAt": 995000,
+     "beforeVersion": "1.0.0"
+    }
+   ],
+   "reads": [
+    {
+     "readId": "read-landing-c",
+     "requestId": "r-remove-c",
+     "purpose": "landing",
+     "scope": {
+      "mode": "targets",
+      "targets": [
+       "unit:fixture-jenkins"
+      ]
+     },
+     "status": "running",
+     "startedAt": 995000
+    }
+   ],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-cross-confirming",
+  "label": "交叉：确认中 + 安装落地 + 卸载成功",
+  "note": "更新 B 正在确认重启生效、安装 A 落地确认中、卸载 C 已卸载：三行分别是「确认中」「安装中」「已卸载」，没有失败。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   },
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": [],
+    "released": true
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "awaiting-landing",
+     "landing": "roster",
+     "startedAt": 988000,
+     "landingAttempts": 1,
+     "lastLandingAt": 998000
+    },
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "succeeded",
+     "landing": "version",
+     "startedAt": 940000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10",
+     "result": "installed"
+    },
+    {
+     "requestId": "r-remove-c",
+     "target": "unit:fixture-jenkins",
+     "kind": "removing",
+     "status": "succeeded",
+     "landing": "removal",
+     "startedAt": 970000,
+     "beforeVersion": "1.0.0",
+     "result": "removed"
+    }
+   ],
+   "reads": [
+    {
+     "readId": "read-landing-a",
+     "requestId": "r-install-a",
+     "purpose": "landing",
+     "scope": {
+      "mode": "targets",
+      "targets": [
+       "unit:fixture-argocd"
+      ]
+     },
+     "status": "running",
+     "startedAt": 998000
+    }
+   ],
+   "restartRequired": [
+    {
+     "target": "unit:fixture-cmdb",
+     "kind": "module",
+     "state": "confirming",
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10",
+     "since": 997000,
+     "requestId": "r-update-b",
+     "reason": "applied"
+    }
+   ]
+  }
+ },
+ {
+  "id": "slow-cross-plugin",
+  "label": "交叉：模块安装 + 插件更新",
+  "note": "模块安装 + 插件更新同时进行：插件行慢转、模块行转；最终都成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [
+   {
+    "pkg": "acme-plugin-inventory",
+    "name": "inventory",
+    "installed": "1.0.24",
+    "latest": "1.0.25",
+    "registry": "https://r.example/team/",
+    "installedAt": "2026-12-05T00:00:00.000Z"
+   }
+  ],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "working",
+     "landing": "roster",
+     "startedAt": 995000
+    },
+    {
+     "requestId": "r-plugin-p",
+     "target": "plugin:acme-plugin-inventory",
+     "kind": "updating",
+     "status": "working",
+     "landing": "plugin",
+     "startedAt": 980000,
+     "version": "1.0.25",
+     "beforeVersion": "1.0.24"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-cross-success-mixed",
+  "label": "交叉：成功 + 进行中 + 成功",
+  "note": "安装 A 已成功、更新 B 还在慢转、卸载 C 已卸载：成功和进行中混在一起，最后都成功。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   },
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "missing",
+    "needs": [],
+    "released": true
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [
+    {
+     "requestId": "r-install-a",
+     "target": "unit:fixture-argocd",
+     "kind": "installing",
+     "status": "succeeded",
+     "landing": "roster",
+     "startedAt": 960000,
+     "version": "1.1.10",
+     "result": "installed"
+    },
+    {
+     "requestId": "r-update-b",
+     "target": "unit:fixture-cmdb",
+     "kind": "updating",
+     "status": "working",
+     "landing": "version",
+     "startedAt": 980000,
+     "version": "1.1.12",
+     "beforeVersion": "1.1.10"
+    },
+    {
+     "requestId": "r-remove-c",
+     "target": "unit:fixture-jenkins",
+     "kind": "removing",
+     "status": "succeeded",
+     "landing": "removal",
+     "startedAt": 970000,
+     "beforeVersion": "1.0.0",
+     "result": "removed"
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "slow-live",
+  "label": "真机慢动作 · 你来点（20 秒）",
+  "note": "点更新 cmdb / 卸载 jenkins / 更新工作台：动作真的跑 20 秒，进度、15 秒慢文案、成功都是现场生成的；每次一个动作。argocd 在「未就绪」里，先不管它。",
+  "group": "电脑卡 · 网络慢",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "latest": "1.1.12",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   },
+   {
+    "unit": "fixture-jenkins",
+    "pkg": "@acme/fixture-jenkins",
+    "title": {
+     "zh": "jenkins",
+     "en": "jenkins"
+    },
+    "installed": "1.0.0",
+    "manifest": {
+     "id": "fixture-jenkins",
+     "titleKey": "fixture-jenkins.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.5",
+   "latest": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-jenkins",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-jenkins",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "live",
+    "ms": 20000
+   }
+  },
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 1000000,
+   "activity": [],
+   "reads": [],
+   "restartRequired": []
+  }
+ }
+]

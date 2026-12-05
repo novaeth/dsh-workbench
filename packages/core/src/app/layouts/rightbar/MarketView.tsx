@@ -1,4 +1,4 @@
-import { createElement as h } from 'react';
+import { createElement as h, useEffect } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
@@ -284,6 +284,12 @@ export function MarketView({
   });
 
   const display = useMarketDisplay([...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList], shared, freshness.checking || !capabilityReady);
+  const snapshotInProgress = display.inProgress.length > 0;
+  useEffect(() => {
+    if (pending === null && !snapshotInProgress) return;
+    const timer = setInterval(() => retrySnapshot(), 1500);
+    return () => clearInterval(timer);
+  }, [pending, snapshotInProgress, retrySnapshot]);
   useMarketReadRequest(display, onChanged);
   usePendingSettled(pending, display.terminalAt, setPending);
   const displayNotice = displayNoticeOf(display, t);

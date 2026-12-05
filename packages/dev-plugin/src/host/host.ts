@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host';
 import {
   capabilityPayloadOf,
@@ -12,6 +13,7 @@ import { applyFault, reply, sendJson } from './reply';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
 import { MARKET_DISCOVER_TAKEOVER } from './takeover';
 import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
+import { beginLive, createLiveState, finishLive, liveIntentOf, liveSnapshotOf, resetLive, type LiveAction, type LiveState } from './live';
 
 const CONTROL_ENDPOINT = '/workbench/api/__fixture/scene';
 const SCENES_ENDPOINT = '/workbench/api/__fixture/scenes';
@@ -60,6 +62,25 @@ async function bodyOf(req: DshRequest): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+async function jsonBodyOf(req: DshRequest | undefined): Promise<Record<string, unknown> | undefined> {
+  if (req === undefined) return undefined;
+  const text = await bodyOf(req);
+  if (text === '') return undefined;
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined;
+  } catch (error) {
+    console.warn('[fixture] 写请求体不是 JSON', error);
+    return undefined;
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 function modulesOf(world: World) {
   return world.machine.modules.filter((module) => module.packageModule !== false);
 }
@@ -79,9 +100,12 @@ function installedOf(world: World): readonly Record<string, unknown>[] {
     }));
 }
 
-function snapshotOf(world: World, configured: Record<string, unknown> | undefined): Record<string, unknown> {
-  if (configured !== undefined) return configured;
-  return {
+function snapshotOf(
+  world: World,
+  configured: Record<string, unknown> | undefined,
+  live: LiveState,
+): Record<string, unknown> {
+  const base = {
     revision: 1,
     epoch: 'e0',
     serverNow: Date.now(),
@@ -96,6 +120,24 @@ function snapshotOf(world: World, configured: Record<string, unknown> | undefine
     activity: [],
     reads: [],
     restartRequired: [],
+  };
+  const liveSnapshot = liveSnapshotOf(live);
+  const activity = [...(Array.isArray(configured?.activity) ? configured.activity : []), ...liveSnapshot.activity];
+  const reads = Array.isArray(configured?.reads) ? configured.reads : [];
+  const restartRequired = [
+    ...(Array.isArray(configured?.restartRequired) ? configured.restartRequired : []),
+    ...liveSnapshot.restartRequired,
+  ];
+  return {
+    ...base,
+    ...configured,
+    serverNow:
+      liveSnapshot.serverNow === 0
+        ? (typeof configured?.serverNow === 'number' ? configured.serverNow : Date.now())
+        : liveSnapshot.serverNow,
+    activity,
+    reads,
+    restartRequired,
   };
 }
 
@@ -117,6 +159,7 @@ export function createFixtureHost(
   const streams = new Set<DshResponse>();
   let current: Scene = REAL_SCENE;
   let world = initial;
+  const live = createLiveState();
 
   const releaseHeld = async (): Promise<void> => {
     for (const item of [...held]) {
@@ -125,20 +168,53 @@ export function createFixtureHost(
     }
     for (const item of [...heldWrites]) {
       heldWrites.delete(item);
-      await writeTo(item.route, item.res);
+      await writeTo(item.route, item.req, item.res);
     }
   };
 
-  const writeTo = async (route: string, res: DshResponse): Promise<void> => {
+  const writeTo = async (route: string, req: DshRequest, res: DshResponse): Promise<void> => {
     const mode = world.writes?.[route] ?? { kind: 'ok' as const };
     if (mode.kind === 'hang') {
-      heldWrites.add({ route, req: {} as DshRequest, res });
+      heldWrites.add({ route, req, res });
       return;
     }
     if (mode.kind === 'fail') {
       sendJson(res, mode.status ?? 500, {
         ok: false,
         error: { code: mode.code, message: mode.message, ...(mode.detail === undefined ? {} : { detail: mode.detail }) },
+      });
+      return;
+    }
+    if (mode.kind === 'live') {
+      const body = await jsonBodyOf(req);
+      const intent = liveIntentOf(world, body);
+      if (intent === undefined) {
+        log.bump(FACT_ROUTES);
+        sendJson(res, 200, { ok: true, route });
+        return;
+      }
+      const requestId =
+        typeof body?.requestId === 'string' && body.requestId !== '' ? body.requestId : randomUUID();
+      const action: LiveAction = { ...intent, requestId, startedAt: Date.now(), ms: mode.ms };
+      live.pending.set(requestId, action);
+      world = beginLive(world, action);
+      log.bump(FACT_ROUTES);
+      await sleep(mode.ms);
+      const finished = finishLive(world, action);
+      world = finished.world;
+      live.pending.delete(requestId);
+      live.recent.push(finished.done);
+      if (live.recent.length > 10) live.recent.splice(0, live.recent.length - 10);
+      log.bump(FACT_ROUTES);
+      const unit = finished.done.unit;
+      const pkg = unit === undefined ? undefined : world.machine.modules.find((module) => module.unit === unit)?.pkg;
+      sendJson(res, 200, {
+        ok: true,
+        route,
+        change: { application: finished.done.application },
+        ...(unit === undefined || pkg === undefined
+          ? {}
+          : { module: { kind: 'module', pkg, unit, version: finished.done.version } }),
       });
       return;
     }
@@ -158,6 +234,7 @@ export function createFixtureHost(
   const switchTo = async (scene: Scene): Promise<void> => {
     current = scene;
     world = scene.world;
+    resetLive(live);
     log.bump(FACT_ROUTES);
     options.onScene?.(scene.id);
     await releaseHeld();
@@ -182,12 +259,13 @@ export function createFixtureHost(
         return;
       }
       if (route === 'panels/market-installed') {
+        if (await answered(route, req, res)) return;
         sendJson(res, 200, { ok: true, modules: installedOf(world) });
         return;
       }
       if (route === MARKET_SNAPSHOT_TAKEOVER.route) {
         if (await answered(route, req, res)) return;
-        sendJson(res, 200, { ok: true, ...snapshotOf(world, current.snapshot) });
+        sendJson(res, 200, { ok: true, ...snapshotOf(world, current.snapshot, live) });
         return;
       }
       if (route === MARKET_DISCOVER_TAKEOVER.route) {
@@ -200,8 +278,8 @@ export function createFixtureHost(
       const result = await reply(world, route, req, res);
       if (result.held) held.add({ route, req, res });
     },
-    async handleWrite(route, _req, res) {
-      await writeTo(route, res);
+    async handleWrite(route, req, res) {
+      await writeTo(route, req, res);
     },
     async control(req, res) {
       if (req.method !== undefined && req.method !== 'POST') {
