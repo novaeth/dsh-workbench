@@ -20,6 +20,7 @@ import bootGateScenes from './scenes/boot-gate.json';
 import longTaskScenes from './scenes/long-task.json';
 import marketJournalScenes from './scenes/market-journal.json';
 import marketReadFailureScenes from './scenes/market-read-failure.json';
+import marketSlowScenes from './scenes/market-slow.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
 import marketWorkbenchScenes from './scenes/market-workbench.json';
 import marketScenes from './scenes/market.json';
@@ -78,6 +79,7 @@ const data = {
   scenes: [
     ...marketJournalScenes,
     ...marketReadFailureScenes,
+    ...marketSlowScenes,
     ...marketMatrixScenes,
     ...marketWorkbenchScenes,
     ...marketScenes,

@@ -14,7 +14,7 @@ export function marketSessionStartedAt(): number {
   return sessionStartedAt ?? Date.now();
 }
 
-const SNAPSHOT_TIMEOUT_MS = 30_000;
+const SNAPSHOT_TIMEOUT_MS = 120_000;
 
 export function useMarketSnapshotRefresh(): () => void {
   const invalidate = useFactInvalidate();

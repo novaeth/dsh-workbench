@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
 import { createInstallRunner } from '../model/market-install-run';
@@ -33,6 +33,19 @@ describe('createInstallRunner', () => {
     const { fake, runner } = runnerWith([{}]);
     await runner.run("'opencli' plugin install '/opt/plugin'");
     expect(fake.commands()).toEqual(["'opencli' plugin install '/opt/plugin'"]);
+  });
+
+  it('★ 慢命令旋钮：设了就先等，再跑同一条命令', async () => {
+    vi.stubEnv('DSH_WB_SLOW_COMMAND_MS', '20');
+    try {
+      const { fake, runner } = runnerWith([{}]);
+      const startedAt = Date.now();
+      await runner.run("'opencli' plugin install '/opt/plugin'");
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(10);
+      expect(fake.commands()).toEqual(["'opencli' plugin install '/opt/plugin'"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('★ 没有执行缝就直说：装 / 卸做不了（不是静默成功）', async () => {

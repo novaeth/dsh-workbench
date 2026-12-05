@@ -236,17 +236,18 @@ window.__ModuleLoader__.load({
     }
 
     function grouped(scenes) {
-      var order = ['市场状态矩阵', '市场读失败', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它'];
+      var names = [];
       var buckets = {};
       scenes.forEach(function (scene) {
         if (scene.id === 'real') return;
         var name = groupOfScene(scene);
-        if (buckets[name] === undefined) buckets[name] = [];
+        if (buckets[name] === undefined) {
+          buckets[name] = [];
+          names.push(name);
+        }
         buckets[name].push(scene);
       });
-      return order
-        .filter(function (name) { return buckets[name] !== undefined && buckets[name].length > 0; })
-        .map(function (name) { return [name, buckets[name]]; });
+      return names.map(function (name) { return [name, buckets[name]]; });
     }
 
     function labelOf(id) {
