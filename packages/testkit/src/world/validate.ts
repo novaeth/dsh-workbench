@@ -174,6 +174,7 @@ export function validateWorld(input: World): ValidationResult {
     if (mode.kind === 'fail' && mode.status !== undefined && (mode.status < 100 || mode.status > 599)) {
       add('write', `writes.${route}`, '写失败的 HTTP 状态码不合法');
     }
+    if (mode.kind === 'live' && mode.ms < 0) add('write', `writes.${route}`, '慢动作时长不能是负数');
   }
 
   for (const [route, mode] of Object.entries(input.faults)) {

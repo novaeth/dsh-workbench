@@ -7,6 +7,7 @@ import bootGateScenes from '../scenes/boot-gate.json';
 import longTaskScenes from '../scenes/long-task.json';
 import marketJournalScenes from '../scenes/market-journal.json';
 import marketReadFailureScenes from '../scenes/market-read-failure.json';
+import marketSlowScenes from '../scenes/market-slow.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
 import marketWorkbenchScenes from '../scenes/market-workbench.json';
 import marketScenes from '../scenes/market.json';
@@ -20,6 +21,7 @@ describe('夹具场景', () => {
     const files: readonly (readonly [string, readonly { readonly group?: string }[]])[] = [
       ['market-journal', marketJournalScenes],
       ['market-read-failure', marketReadFailureScenes],
+      ['market-slow', marketSlowScenes],
       ['market-matrix', marketMatrixScenes],
       ['market-workbench', marketWorkbenchScenes],
       ['market', marketScenes],
@@ -33,6 +35,7 @@ describe('夹具场景', () => {
     const expected: Readonly<Record<string, string>> = {
       'market-journal': '市场进行中',
       'market-read-failure': '市场读失败',
+      'market-slow': '电脑卡 · 网络慢',
       'market-matrix': '市场状态矩阵',
       'market-workbench': '工作台',
       market: '模块市场',
@@ -196,6 +199,57 @@ describe('夹具场景', () => {
     );
   });
 
+  it('★ 电脑卡 · 网络慢：自更新 / 安装 / 更新 / 卸载 / 交叉都在，且没有失败结局', () => {
+    const scenes = SCENES.filter((scene) => scene.group === '电脑卡 · 网络慢');
+    expect(scenes.length).toBe(17);
+    expect(scenes.map((scene) => scene.id)).toEqual(
+      expect.arrayContaining([
+        'slow-self-update-queued',
+        'slow-self-update-running',
+        'slow-self-update-pending-restart',
+        'slow-install-working',
+        'slow-update-working',
+        'slow-uninstall-working',
+        'slow-install-awaiting',
+        'slow-update-pending-restart',
+        'slow-uninstall-succeeded',
+        'slow-cross-install-update',
+        'slow-cross-update-uninstall',
+        'slow-cross-self-update-install',
+        'slow-cross-three',
+        'slow-cross-confirming',
+        'slow-cross-plugin',
+        'slow-cross-success-mixed',
+        'slow-live',
+      ]),
+    );
+    expect(scenes.find((scene) => scene.id === 'slow-live')?.world.writes?.['provision']).toMatchObject({
+      kind: 'live',
+      ms: 20_000,
+    });
+    const activity = scenes.flatMap(
+      (scene) =>
+        (scene.snapshot as { readonly activity?: readonly { readonly status?: string }[] } | undefined)?.activity ?? [],
+    );
+    const statuses = activity.map((entry) => entry.status);
+    expect(statuses).not.toContain('failed');
+    expect(statuses).not.toContain('unconfirmed');
+    expect(statuses).not.toContain('interrupted');
+    expect(statuses).not.toContain('cancelled');
+    const selfUpdateStates = scenes
+      .map((scene) => (scene.world.machine.selfUpdate === undefined ? undefined : scene.world.machine.selfUpdate.state))
+      .filter((state) => state !== undefined);
+    expect(selfUpdateStates).toEqual(expect.arrayContaining(['queued', 'running', 'pending-restart']));
+    expect(selfUpdateStates).not.toContain('failed');
+    const slow = scenes.filter((scene) => {
+      const snapshot = scene.snapshot as
+        | { readonly serverNow?: number; readonly activity?: readonly { readonly startedAt?: number }[] }
+        | undefined;
+      return (snapshot?.activity ?? []).some((entry) => (snapshot?.serverNow ?? 0) - (entry.startedAt ?? 0) > 15_000);
+    });
+    expect(slow.length).toBeGreaterThan(0);
+  });
+
   it('★ 可选依赖没装 + 必装依赖旧：场景把可选那条的 required:false 带上', () => {
     const scene = SCENES.find((one) => one.id === 'market-optional-deps-newer');
     const row = scene?.world.machine.capabilities.find((one) => one.unit === 'fixture-cmdb');
@@ -223,12 +277,12 @@ describe('夹具场景', () => {
     expect(source).not.toContain("'dsh-workbench.unit.'");
   });
 
-  it('★ 场景组顺序包含工作台与长任务：面板不会把组丢掉', () => {
+  it('★ 场景组顺序由数据决定：新增 JSON 分类不用再改客户端', () => {
     const source = readFileSync(new URL('../../../client.js', import.meta.url), 'utf8');
 
-    expect(source).toContain(
-      "['市场状态矩阵', '市场读失败', '工作台', '模块市场', '面板', '面板配置', '添加模块', '启动页', '长任务', '其它']",
-    );
+    expect(source).not.toContain("var order = ['市场状态矩阵'");
+    expect(source).toContain('var name = groupOfScene(scene);');
+    expect(source).toContain('names.map(function (name) { return [name, buckets[name]]; })');
   });
 
   it('★★ 长任务组穷举六态：running / stopping / needs-human / ok / failed / stopped 各有场景', () => {

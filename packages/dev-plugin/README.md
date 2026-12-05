@@ -11,11 +11,18 @@ dev 期 dsh 夹具插件。不发布。
 
 ## 场景
 
-src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-read-failure / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-共 129 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
-「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新）；「市场状态矩阵」一行一个场景；工作台那一行的状态（待重启 / 待迁移 / 重启会回退）与它的失败卡（损坏 / 自更新失败 / 重装失败）落在「工作台」组；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
-「市场读失败」专补快照读口：连不上（回的不是 JSON）、超时（挂住 30 秒）、回了错误（HTTP 503）、操作记录损坏，
-分别对应市场页顶部那张失败卡与那行提示；路由故障走 World 的 `faults`，快照路由同样认。
+src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-read-failure / market-slow / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
+共 146 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新）。
+「电脑卡 · 网络慢」是慢机 / 慢网的独立一组：工作台自更新（排队 / 进行中 / 待重启）、安装 / 更新 / 卸载（排队 / 进行中 17–45 秒 / 落地确认 / 待重启 / 成功），
+以及交叉（安装 + 更新、更新 + 卸载、自更新 + 安装 + 检测、三个动作同屏、确认中、插件更新、成功 + 进行中）；每条都走成功路径，不摆失败；
+慢只由 `startedAt` 与 `serverNow` 的真实差值（>15 秒）判出来，不写死文案。
+`slow-live` 是**可交互**的那条：写行为走 `writes.provision = { kind: 'live', ms: 20000 }`，点安装 / 更新 / 卸载 / 更新工作台会真的等 20 秒，
+期间快照带 `working` activity（客户端每 1.5 秒轮询一次），到点改世界并回 `change`；面板上看到的是现场进度，不是预先摆好的静态态。
+「市场状态矩阵」一行一个场景；工作台那一行的状态（待重启 / 待迁移 / 重启会回退）与它的失败卡（损坏 / 自更新失败 / 重装失败）落在「工作台」组；清单读不出共用一条（`panel-manifests-failed`），市场侧另用 `market-unreadable` 表示逐条读不出。
+「市场读失败」专补快照读口：连不上（回的不是 JSON）、超时（回超时信封，不用真等）、回了错误（HTTP 503）、操作记录损坏，
+分别对应市场页顶部那张失败卡与那行提示；路由故障走 World 的 `faults`，已装清单与快照路由同样认。
+客户端快照读 2 分钟 abort；超时态用静态信封演，不真挂 2 分钟。
 「长任务」把六态（运行中 / 等人 / 等待登录 / 完成 / 失败 / 停止）与进度、干预回执、链接、看过/没看过、分组计数穷举成一组场景；
 另有几屏专攻结构：嵌套两层与「4 个子阶段自动折叠」（`long-task-tree`）、重试次数 / 跳过 / 失败落在子阶段（`long-task-retry-skip`）、
 产出与链接超 5 条的上限（`long-task-overflow`）、只有标题或只有一个动作的裸干预（`long-task-bare-need`）、
@@ -27,6 +34,17 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 卡片把 `workspace` 传 `null`：场景里的工作区是假的（`/repo`、`/repo-two`），浏览器的当前工作区仍是真宿主那一份，
 按工作区过滤会把每一行都筛掉，卡片就只剩一个空壳。
 `面板` 是清单读取中、八张卡、崩卡、卡片内层；`面板配置` 是浮层里的行、开关、徽标、拖动与插件。
+
+## 真慢动作
+
+夹具不跑真命令，安装 / 更新 / 卸载的「慢」要在真宿主上造：
+
+```bash
+DSH_WB_SLOW_COMMAND_MS=20000 pnpm run dev
+```
+
+设了这条之后，每次安装计划真正执行前都先等 20 秒（[market-install-run.ts](../core/src/modules/panels/model/market-install-run.ts)）；
+journal、进度、5 分钟超时、清单变化都还是真的。想更接近网络慢，再叠加系统级限速或慢 registry；不设就是 0，不影响正常开发。
 
 ## 已知限制
 

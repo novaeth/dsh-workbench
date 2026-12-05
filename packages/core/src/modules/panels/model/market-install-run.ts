@@ -51,6 +51,19 @@ function installFailureOf(error: PlanStepError, root: string): Error {
   );
 }
 
+const SLOW_COMMAND_ENV = 'DSH_WB_SLOW_COMMAND_MS';
+
+function slowCommandMs(): number {
+  const value = Number(process.env[SLOW_COMMAND_ENV] ?? '');
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
   function commandStep(line: string, optional: boolean): PluginPlanStep {
     return optional ? { kind: 'run', line, optional: true } : { kind: 'run', line };
@@ -65,8 +78,10 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
       throw new Error('本机没有 shell 服务，无法安装或卸载。');
     }
     const root = supply.modules.isolatedRoot();
-    const attempt = (): Promise<string> =>
-      runPlan(steps, {
+    const slow = slowCommandMs();
+    const attempt = async (): Promise<string> => {
+      if (slow > 0) await sleep(slow);
+      return runPlan(steps, {
         seam,
         intent: productWrite(),
         env: gitCredentialEnvOf(),
@@ -81,6 +96,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
           if (blocked !== undefined) throw installError(blocked);
         },
       });
+    };
     try {
       await attempt();
       return;

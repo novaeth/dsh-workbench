@@ -30,6 +30,15 @@ function request(url: string): DshRequest {
   return { url } as DshRequest;
 }
 
+function writeRequest(body: unknown): DshRequest {
+  return {
+    method: 'POST',
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from(JSON.stringify(body));
+    },
+  } as unknown as DshRequest;
+}
+
 function sample() {
   return world({
     modules: [installedModule('issues')],
@@ -128,7 +137,153 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     expect(seen).toEqual({ status: 200, body: '<html>502 Bad Gateway</html>' });
   });
 
-  it('★ 快照挂住：宿主不回包，页面等 30 秒超时', async () => {
+  it('★ 真慢动作：写请求在跑时快照里是 working，跑完世界真的变了', async () => {
+    const host = createFixtureHost(
+      world({
+        catalog: {
+          manifests: [{ id: 'fixture-argocd', titleKey: 'fixture-argocd.title', card: { order: 1 }, tools: [], host: { inject: [] } }],
+          installable: ['fixture-argocd'],
+          refusals: [],
+        },
+        writes: { provision: { kind: 'live', ms: 40 } },
+      }),
+    );
+    const write = fakeResponse();
+    const pending = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'install', unit: 'fixture-argocd' }),
+      write.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const during = fakeResponse();
+    await host.handle(
+      'panels/market/snapshot',
+      request('/workbench/api/panels/market/snapshot'),
+      during.res,
+    );
+    expect(during.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-argocd', status: 'working', kind: 'installing' }],
+    });
+    await pending;
+    expect(write.read().body).toMatchObject({
+      ok: true,
+      change: { application: 'applied' },
+      module: { kind: 'module', unit: 'fixture-argocd' },
+    });
+    expect(host.world().machine.modules.map((module) => module.unit)).toContain('fixture-argocd');
+    const after = fakeResponse();
+    await host.handle(
+      'panels/market/snapshot',
+      request('/workbench/api/panels/market/snapshot'),
+      after.res,
+    );
+    expect(after.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-argocd', status: 'succeeded', result: 'installed' }],
+    });
+  });
+
+  it('★ 真慢动作：install-version 带 spec 时按已装更新走，版本落到 spec', async () => {
+    const host = createFixtureHost(
+      world({
+        modules: [installedModule('fixture-cmdb', { installed: '1.1.10', latest: '1.1.12' })],
+        capabilities: [capabilityOf('fixture-cmdb')],
+        writes: { provision: { kind: 'live', ms: 40 } },
+      }),
+    );
+    const write = fakeResponse();
+    const pending = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'install-version', spec: '@acme/fixture-cmdb@1.1.12' }),
+      write.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const during = fakeResponse();
+    await host.handle(
+      'panels/market/snapshot',
+      request('/workbench/api/panels/market/snapshot'),
+      during.res,
+    );
+    expect(during.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-cmdb', status: 'working', kind: 'updating' }],
+    });
+    await pending;
+    expect(write.read().body).toMatchObject({
+      ok: true,
+      change: { application: 'restart-required' },
+      module: { kind: 'module', unit: 'fixture-cmdb', version: '1.1.12' },
+    });
+    expect(host.world().machine.modules.find((module) => module.unit === 'fixture-cmdb')?.installed).toBe(
+      '1.1.12',
+    );
+  });
+
+  it('★ 真慢动作：自更新跑完是 pending-restart，世界上的版本真的换了', async () => {
+    const host = createFixtureHost(
+      world({
+        workbench: { pkg: '@dsh-workbench/core', installed: '1.5.5', latest: '1.5.6' },
+        writes: { provision: { kind: 'live', ms: 40 } },
+      }),
+    );
+    const write = fakeResponse();
+    const pending = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'update-workbench', name: '@dsh-workbench/core' }),
+      write.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const during = fakeResponse();
+    await host.handle(
+      'panels/market/snapshot',
+      request('/workbench/api/panels/market/snapshot'),
+      during.res,
+    );
+    expect((during.read().body as { facts: { selfUpdate?: { state?: string } } }).facts.selfUpdate).toMatchObject({
+      state: 'running',
+    });
+    await pending;
+    expect(write.read().body).toMatchObject({ ok: true, change: { application: 'restart-required' } });
+    expect(host.world().machine.workbench.installed).toBe('1.5.6');
+    expect(host.world().machine.selfUpdate).toMatchObject({ state: 'pending-restart' });
+  });
+
+  it('★ 真慢动作：卸载跑完世界没有这个模块，能力标成已卸载', async () => {
+    const host = createFixtureHost(
+      world({
+        modules: [installedModule('fixture-jenkins')],
+        capabilities: [capabilityOf('fixture-jenkins')],
+        writes: { provision: { kind: 'live', ms: 30 } },
+      }),
+    );
+    const write = fakeResponse();
+    await host.handleWrite(
+      'provision',
+      writeRequest({ action: 'uninstall', unit: 'fixture-jenkins' }),
+      write.res,
+    );
+    expect(write.read().body).toMatchObject({ ok: true, change: { application: 'applied' } });
+    expect(host.world().machine.modules.map((module) => module.unit)).not.toContain('fixture-jenkins');
+    expect(host.world().machine.capabilities).toContainEqual(
+      expect.objectContaining({ unit: 'fixture-jenkins', status: 'missing', released: true }),
+    );
+  });
+
+  it('★ 已装模块清单也吃夹具故障：挂住就不回包', async () => {
+    const host = createFixtureHost(world({ faults: { 'panels/market-installed': { kind: 'hang' } } }));
+    let ended = false;
+    const res = {
+      statusCode: 0,
+      setHeader: () => undefined,
+      end: () => {
+        ended = true;
+      },
+    } as unknown as DshResponse;
+
+    await host.handle('panels/market-installed', request('/workbench/api/panels/market-installed'), res);
+
+    expect(ended).toBe(false);
+  });
+
+  it('★ 快照挂住：宿主不回包，页面等 2 分钟超时', async () => {
     const host = createFixtureHost(world({ faults: { 'panels/market/snapshot': { kind: 'hang' } } }));
     let ended = false;
     const res = {
