@@ -31,6 +31,8 @@ export function createMarketJournalStore(root: string): MarketJournalStore {
       .then(async () => {
         mkdirSync(dirname(path), { recursive: true });
         await writeTextFileAsync(path, journal.serialize());
+        journal.clearUnreadable();
+        journal.prune();
       })
       .catch((error) => {
         console.warn('[dsh-workbench] market journal write failed', error);

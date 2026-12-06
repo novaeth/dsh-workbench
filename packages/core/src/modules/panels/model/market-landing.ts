@@ -246,7 +246,13 @@ export function createMarketLanding(
         ...snapshot.restartRequired.filter((record) => record.state === 'confirming').map((record) => record.target),
         ...snapshot.activity.filter((entry) => entry.status === 'interrupted').map((entry) => entry.target),
       ];
-      if (pending.length === 0) return;
+      if (pending.length === 0) {
+        verifyAttempts.clear();
+        return;
+      }
+      for (const target of [...verifyAttempts.keys()]) {
+        if (!pending.includes(target)) verifyAttempts.delete(target);
+      }
       const result = await withTimeout(verify(pending), 15_000);
       const returned = new Set(result.map((one) => one.target));
       for (const one of result) {
