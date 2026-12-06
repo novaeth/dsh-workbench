@@ -901,7 +901,7 @@
  {
   "id": "slow-install-awaiting",
   "label": "安装落地确认中",
-  "note": "命令已跑完、正在确认落地（第 2 次）：行上「安装中 · 正在确认是否已生效」；确认完就成功。",
+  "note": "安装命令已跑完、正在确认落地：行上是「正在安装…」+「仍在进行，可能较慢」，确认完就成功。",
   "group": "电脑卡 · 网络慢",
   "catalog": {
    "manifests": [
@@ -1295,7 +1295,8 @@
     }
    ],
    "installable": [
-    "fixture-argocd"
+    "fixture-argocd",
+    "fixture-jenkins"
    ],
    "refusals": []
   },
@@ -2223,7 +2224,8 @@
     }
    ],
    "installable": [
-    "fixture-argocd"
+    "fixture-argocd",
+    "fixture-jenkins"
    ],
    "refusals": []
   },
@@ -2623,7 +2625,8 @@
     }
    ],
    "installable": [
-    "fixture-argocd"
+    "fixture-argocd",
+    "fixture-jenkins"
    ],
    "refusals": []
   },
