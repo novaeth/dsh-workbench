@@ -99,7 +99,7 @@ function newRequestId(): string {
 }
 
 export function useAddModule(options: {
-  readonly onInstalled: () => void;
+  readonly onInstalled: (kind?: 'installed' | 'removed') => void;
   readonly failedText: string;
   readonly preset?: AddModulePreset | undefined;
 }): AddModuleState {
@@ -260,7 +260,7 @@ export function useAddModule(options: {
         setFailure(result.message);
         return;
       }
-      onInstalled();
+      onInstalled('removed');
     });
   }, [outcome, remove, onInstalled]);
 

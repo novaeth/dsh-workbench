@@ -428,6 +428,7 @@ export const zh = {
   'panels.market.dismissed': '已不再提醒。旧数据仍在旧目录，需要时仍可运行 dsh-workbench migrate 迁移。',
   'panels.market.toastInstalled': '{name} 已安装',
   'panels.market.toastModuleInstalled': '模块已安装',
+  'panels.market.toastModuleRemoved': '模块已移除',
   'panels.market.toastUpdated': '{name} 已更新',
   'panels.market.toastDepsUpdated': '{name} 的依赖已更新',
   'panels.market.toastDepsInstalled': '{name} 的依赖已安装',

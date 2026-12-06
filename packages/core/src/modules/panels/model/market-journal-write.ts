@@ -38,7 +38,11 @@ function intentOf(name: string, args: readonly unknown[]): JournalIntent {
     };
   }
   if (name === 'installBundle' || name === 'replaceBundle') {
-    return { target: `spec:${value}`, kind: 'installing', landing: name === 'replaceBundle' ? 'version' : 'roster' };
+    return {
+      target: `spec:${value}`,
+      kind: name === 'replaceBundle' ? 'updating' : 'installing',
+      landing: name === 'replaceBundle' ? 'version' : 'roster',
+    };
   }
   if (name === 'removeBundle') return { target: `spec:${value}`, kind: 'removing', landing: 'removal' };
   if (name === 'updateDependency') return { target: `shared:${value}`, kind: 'updating-deps', landing: 'shared' };
@@ -167,7 +171,7 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
             const pkg = pluginPkgOf(settled, args[0], prop);
             if (pkg !== undefined) {
               journalTarget = `plugin:${pkg}`;
-              journal.rekey(requestId, journalTarget, 'plugin');
+              journal.rekey(requestId, journalTarget, intent.kind === 'removing' ? 'removal' : 'plugin');
             }
           }
           const failure = change.errorDetail ?? change.errorCode ?? change.application;
@@ -181,6 +185,10 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           }
           if (change.application === 'failed') {
             journal.failActivity(requestId, { code: 'write-failed', detail: failure });
+            return result;
+          }
+          if (journalTarget.startsWith('spec:')) {
+            journal.landed(requestId);
             return result;
           }
           const { version, beforeVersion } = versionsOf(settled);
