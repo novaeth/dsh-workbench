@@ -42,7 +42,11 @@ describe('市场写入口 journal 代理', () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(
       fakeMarket({
-        installBundle: async () => ({ module: { kind: 'plugin', pkg: '@a/p' }, change: { application: 'applied' } }),
+        installBundle: async () => ({
+          module: { kind: 'not-module', pkg: '@a/p' },
+          plugin: { kind: 'runtime-plugin', pkg: '@a/p' },
+          change: { application: 'applied' },
+        }),
       }),
       journal,
     );
