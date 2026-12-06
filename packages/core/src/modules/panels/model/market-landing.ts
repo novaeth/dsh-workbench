@@ -100,7 +100,7 @@ export function marketLandedOf(entry: ActivityEntry, facts: MarketSnapshotFacts)
     const capability = unit === undefined ? undefined : facts.capabilities?.[unit];
     return capability !== undefined && capability.status !== 'unchecked';
   }
-  if (unit === undefined) return true;
+  if (unit === undefined) return false;
   if (entry.landing === 'roster') {
     const found = facts.versions.find((one) => one.unit === unit);
     if (found === undefined) return false;

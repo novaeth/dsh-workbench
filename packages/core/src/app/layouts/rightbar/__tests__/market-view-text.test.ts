@@ -63,6 +63,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
       'panels.market.toastDepsInstalled:argocd',
     );
     expect(toastKeyOfAction(drift, 'update-bundle')).toBe('panels.market.toastUpdated');
+    expect(toastKeyOfAction(undefined, 'update-workbench')).toBe('panels.market.toastWorkbenchUpdated');
   });
 
   it('update 是依赖更新，统一说「更新依赖」', () => {
