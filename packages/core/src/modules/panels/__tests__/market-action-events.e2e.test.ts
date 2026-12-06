@@ -41,7 +41,7 @@ describe('市场动作事件端到端', () => {
       status: 'succeeded',
       result: 'installed',
     });
-    expect(toastTextOf('update', 'argos', t)).toBe('panels.market.toastUpdated:argos');
+    expect(toastTextOf('update', 'argos', t)).toBe('panels.market.toastDepsUpdated:argos');
   });
 
   it('update-bundle 回退模块路径：tagged 结果 + 同 requestId 只产生一条 activity', async () => {
