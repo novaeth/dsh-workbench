@@ -175,6 +175,9 @@ export function validateWorld(input: World): ValidationResult {
       add('write', `writes.${route}`, '写失败的 HTTP 状态码不合法');
     }
     if (mode.kind === 'live' && mode.ms < 0) add('write', `writes.${route}`, '慢动作时长不能是负数');
+    if (mode.kind === 'fail' && mode.pendingBuilds !== undefined && mode.journaled !== true) {
+      add('write', `writes.${route}`, '待批准的构建要同时标 journaled（没有活动就不该出批准卡）');
+    }
   }
 
   for (const [route, mode] of Object.entries(input.faults)) {

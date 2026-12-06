@@ -12,8 +12,8 @@ dev 期 dsh 夹具插件。不发布。
 ## 场景
 
 src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-read-failure / market-slow / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-另有 `market-audit.ts` 一组「审计复现」（见下），共 158 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
-「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新）。
+另有 `market-audit.ts` 一组「审计复现」（见下），共 162 个场景（由旧 dev-fixtures 反建 + 审计验收补充），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新），另有一条 `market-legacy-journal`：快照里那条记录只有 kind/status/result（没有 verb/outcome），用来盯旧 journal 读取与「不补弹历史 toast」。
 「电脑卡 · 网络慢」是慢机 / 慢网的独立一组：工作台自更新（排队 / 进行中 / 待重启）、安装 / 更新 / 卸载（排队 / 进行中 17–45 秒 / 落地确认 / 待重启 / 成功），
 以及交叉（安装 + 更新、更新 + 卸载、自更新 + 安装 + 检测、三个动作同屏、确认中、插件更新、成功 + 进行中）；每条都走成功路径，不摆失败；
 慢只由 `startedAt` 与 `serverNow` 的真实差值（>15 秒）判出来，不写死文案。
@@ -51,6 +51,9 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 - `audit-restart-update`（P2）：点更新到「待重启」→ 更新按钮不再出现。
 - `audit-two-failures`（3.1）：两行各失败一次 → 打开任一行详情都能看到它自己的失败卡。
 - `audit-update-all`（3.5）：插件区「全部更新」→ 一失败一成功，失败那行留下错误卡（不再被下一次点击吞掉）；第二笔落地前按钮不可点。
+- `audit-build-approval`（3.5 / 批准）：点「更新」→ 宿主已 journaled 的 build-blocked 仍留本地「允许并更新」卡（待批准名单 esbuild），刷新后只剩普通失败行。
+- `audit-batch-all-ok`（3.5 / 批量）：两个插件都成功 → 只出一条「已更新 2 个」，中途不弹单条。
+- `audit-bin-origin`（3.3 / 依赖）：更新 bin 依赖（`shared:bin:gitops`）→ 进度与失败按 origin 挂回 cmdb 行，不落到不存在的依赖行。
 
 场景可以带 `flows`：键是动作名（也可写成 `动作:unit/name/id` 精确到一行），值是 `{ target, kind, landing, phases }`。
 每个 phase 用 `at`（相对触发的毫秒数）定时间点，能改 activity 状态、加落地读、记待重启、改 World、回写包；

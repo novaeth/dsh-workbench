@@ -414,6 +414,11 @@ describe('夹具场景', () => {
       ['P2 待重启的行仍给更新按钮', 'audit-restart-update'],
       ['P1 全部更新时部分失败被吞', 'audit-update-all'],
     ];
+    const extras: readonly (readonly [string, string])[] = [
+      ['构建待批准 · journaled 仍留本地批准卡', 'audit-build-approval'],
+      ['批量全成功 · 只出一条汇总', 'audit-batch-all-ok'],
+      ['bin 依赖进度按 origin 挂回模块行', 'audit-bin-origin'],
+    ];
     const byId = new Map(SCENES.map((scene) => [scene.id, scene]));
     const missing: string[] = [];
     for (const [item, id] of coverage) {
@@ -427,8 +432,16 @@ describe('夹具场景', () => {
       expect(Object.keys(scene.flows ?? {}).length, item).toBeGreaterThan(0);
     }
     expect(missing).toEqual([]);
-    expect(MARKET_AUDIT_SCENES).toHaveLength(coverage.length);
+    for (const [item, id] of extras) {
+      const scene = byId.get(id);
+      expect(scene, item).toBeDefined();
+      expect(scene?.group, item).toBe('审计复现');
+    }
+    expect(MARKET_AUDIT_SCENES).toHaveLength(coverage.length + extras.length);
     for (const scene of MARKET_AUDIT_SCENES) {
+      const listed =
+        coverage.some(([, id]) => id === scene.id) || extras.some(([, id]) => id === scene.id);
+      expect(listed, `${scene.id} 不在审计清单里（要么进 coverage，要么进 extras）`).toBe(true);
       for (const [action, flow] of Object.entries(scene.flows ?? {})) {
         expect(action, scene.id).not.toBe('');
         if (scene.id !== 'audit-working-forever') {
