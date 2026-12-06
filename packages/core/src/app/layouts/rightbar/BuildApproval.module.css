@@ -28,3 +28,7 @@
   font-weight: 600;
   color: var(--dsw-alias-state-warn-primary);
 }
+
+.action {
+  align-self: flex-start;
+}
