@@ -215,6 +215,7 @@ function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, 
       return {
         ...rest,
         state: 'inactive' as const,
+        level: 'attention' as const,
         stateKey: MARKET_STATE_KEY.inactive,
         canUpdate: false,
         updateDependency: false,
@@ -222,10 +223,11 @@ function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, 
       };
     }
     if (state === 'removed') {
-      return { ...row, state: 'missing' as const, stateKey: 'panels.market.removed' };
+      const { level: _level, ...rest } = row;
+      return { ...rest, state: 'missing' as const, stateKey: 'panels.market.removed' };
     }
     if (state === 'unconfirmed') {
-      const { stateKey: _stateKey, note: _note, ...rest } = row;
+      const { stateKey: _stateKey, note: _note, level: _level, ...rest } = row;
       return { ...rest, state: 'unknown' as const };
     }
     if (state === 'succeeded' && row.state === 'unknown') {
