@@ -251,6 +251,22 @@ describe('宿主市场 journal', () => {
     expect(snapshot.restartRequired).toEqual([]);
   });
 
+  it('★ 只剩 restart-required 记录时，20 次确认失败也要把它收回 pending（不再永久 800ms）', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
+    journal.landing('r1');
+    journal.landed('r1');
+    journal.restartRequired({ target: 'unit:a', kind: 'module', requestId: 'r1', reason: 'applied' });
+    journal.interrupt();
+    expect(journal.snapshot(facts, 10).restartRequired[0]).toMatchObject({ state: 'confirming' });
+
+    expect(journal.confirmTarget('unit:a', false)).toBe(false);
+    for (let i = 0; i < 20; i += 1) journal.unconfirm('unit:a');
+
+    expect(journal.snapshot(facts, 40).restartRequired[0]).toMatchObject({ state: 'pending' });
+    expect(journal.landingWaitMs(40, true)).not.toBe(800);
+  });
+
   it('★ 已到终态的活动不会被迟到的 landing 打回 awaiting', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'shared:lib:a', kind: 'updating-deps', landing: 'shared', startedAt: 0 });

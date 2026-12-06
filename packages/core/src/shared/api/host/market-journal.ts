@@ -367,7 +367,15 @@ export class MarketJournal extends MarketJournalBase {
     const entry = [...this.activity]
       .reverse()
       .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
-    if (entry === undefined) return;
+    if (entry === undefined) {
+      const stuck = this.restart.some((record) => record.target === target && record.state === 'confirming');
+      if (!stuck) return;
+      this.restart = this.restart.map((record) =>
+        record.target === target ? { ...record, state: 'pending' } : record,
+      );
+      this.bump();
+      return;
+    }
     this.activity = this.activity.map((one) =>
       one.requestId === entry.requestId
         ? { ...one, status: 'unconfirmed', failureCode: 'confirmation-failed', reason: 'unknown' }

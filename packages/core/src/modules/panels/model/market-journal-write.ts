@@ -208,7 +208,7 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
             if (change.application === 'restart-required') restart();
             return result;
           }
-          if (change.application === 'restart-required') {
+          if (change.application === 'restart-required' && journalTarget !== 'workbench:self') {
             journal.landed(requestId);
             restart();
             return result;
