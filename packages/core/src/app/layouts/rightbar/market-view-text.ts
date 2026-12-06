@@ -75,20 +75,12 @@ export function toastTextOf(
 ): string | undefined {
   if (batch !== undefined) return t('panels.market.batchUpdated', { total: String(batch) });
   const name = label ?? '';
-  if (action === 'uninstall' || action === 'remove-bundle' || action === 'uninstall-plugin') {
-    return t('panels.market.toastUninstalled', { name });
-  }
-  if (action === 'update-workbench') return t('panels.market.toastWorkbenchUpdated');
-  if (action === 'install') return t('panels.market.toastInstalled', { name });
-  if (action === 'install-version') return t('panels.market.toastUpdated', { name });
-  if (
-    action === 'update' ||
-    action === 'update-bundle' ||
-    action === 'update-plugin' ||
-    action === 'update-dependency'
-  ) {
-    return t('panels.market.toastUpdated', { name });
-  }
+  const verb = verbOf(action);
+  if (verb === 'remove') return t('panels.market.toastUninstalled', { name });
+  if (verb === 'update-workbench') return t('panels.market.toastWorkbenchUpdated');
+  if (verb === 'install') return t('panels.market.toastInstalled', { name });
+  if (verb === 'update-deps') return t('panels.market.toastDepsUpdated', { name });
+  if (verb === 'update' || verb === 'update-version') return t('panels.market.toastUpdated', { name });
   return undefined;
 }
 
