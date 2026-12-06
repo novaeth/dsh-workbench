@@ -261,7 +261,7 @@ describe('市场页上的失败卡（渲染）', () => {
     expect(html).toContain('dsh plugin --profile workbench add x');
   });
 
-  it('★ 依赖没有重新安装：行上是 quiet 的，也要把卡画出来', () => {
+  it('★ 依赖没有重新安装：行上照常给「已安装 · 依赖安装失败」，卡带标题', () => {
     const reinstall = workbenchRow(
       { pkg: CORE, installed: '0.1.19' },
       { state: 'ok', at: AT, version: '0.1.19', reinstall: { state: 'failed', attempts: 1, reason: 'ERR' } },
@@ -269,8 +269,9 @@ describe('市场页上的失败卡（渲染）', () => {
 
     const html = section(reinstall === undefined ? [] : [reinstall]);
 
-    expect(html).not.toContain('更新已完成，依赖没有重新安装');
+    expect(html).toContain('更新已完成，依赖没有重新安装');
     expect(html).toContain('请重启工作台后重试');
+    expect(html).toContain('依赖重新安装失败');
   });
 
   it('★ 配置不一致：行上写副注与「重新安装」，不再画卡', () => {

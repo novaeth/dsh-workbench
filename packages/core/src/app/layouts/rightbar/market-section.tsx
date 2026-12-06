@@ -255,7 +255,11 @@ function MarketLine({
   rechecking: boolean;
 }) {
   const title = marketRowTitle(row, t);
-  const quiet = row.workbench === true && row.state === 'installed' && row.hint === undefined;
+  const quiet =
+    row.workbench === true &&
+    row.state === 'installed' &&
+    row.hint === undefined &&
+    row.problem === undefined;
   const clickable = row.pkg !== undefined && onOpenDetail !== undefined;
   const problemModel = row.problem === undefined ? undefined : rowProblemCardOf(t, row);
   const problemAction =

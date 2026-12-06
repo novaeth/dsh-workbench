@@ -97,7 +97,7 @@ export function rowProblemCardOf(t: Translate, row: MarketRow): ProblemCard | un
         fact: t('panels.market.problem.reinstallFact'),
         detail: problem.detail,
       }),
-      title: undefined,
+      title: t('panels.market.problem.reinstallTitle'),
     };
   }
   const why = t('panels.market.problem.driftTitle');
