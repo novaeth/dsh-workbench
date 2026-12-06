@@ -6,6 +6,7 @@ import {
   generationPointerSpec,
   generationPointerTarget,
   isManagedLinkSpec,
+  isRegistryDependencySpec,
   moveDir,
   relinkTo,
   removePath,
@@ -220,6 +221,24 @@ export function flipProfileLinks(links: readonly VersionLink[]): void {
   if (first === undefined) return;
   writeGenerationPointer(first.profileDir, first.versionDir);
   for (const link of links) relinkTo(link.link, generationPointerPackagePath(link.profileDir, link.pkg));
+}
+
+export function unmanagedUpdateLinks(input: {
+  readonly profileDir: string;
+  readonly versionsDir: string;
+  readonly links: readonly VersionLink[];
+}): readonly string[] {
+  const manifest = JSON.parse(readFileSync(join(input.profileDir, 'package.json'), 'utf8')) as {
+    readonly dependencies?: Readonly<Record<string, string>> | undefined;
+  };
+  const dependencies = manifest.dependencies ?? {};
+  return input.links
+    .map((link) => link.pkg)
+    .filter((pkg) => {
+      const spec = dependencies[pkg];
+      if (spec === undefined) return false;
+      return !isRegistryDependencySpec(spec) && !isManagedLinkSpec(spec, input.versionsDir, input.profileDir);
+    });
 }
 
 export function writeProfileLinks(input: {

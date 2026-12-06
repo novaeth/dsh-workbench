@@ -698,6 +698,25 @@ describe('换版事务：失败不留半成品，提交后不再改判失败', (
     expect(existsSync(journalPath)).toBe(false);
   });
 
+  it('★ 清单里是 git spec：不静默改成指针，整次失败并退回旧版', async () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf(request, paths, { at: AT });
+    const profileDir = oldProfile(plan);
+    const manifestPath = join(profileDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[CORE] = 'github:someone/dsh-workbench#v1.2.3';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const manifestBefore = readFileSync(manifestPath, 'utf8');
+    const processes = installing(plan.packages, paths.versionsDir, TO);
+
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => AT });
+
+    expect(result.state).toBe('failed');
+    expect(result.detail).toContain('不是托管形态');
+    expect(readFileSync(manifestPath, 'utf8')).toBe(manifestBefore);
+    expect(linkedVersion(profileDir)).toBe(FROM);
+  });
+
   it('★ 提交之后 marker 写不下去：不改判失败，仍留重启后生效', async () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths, { at: AT });

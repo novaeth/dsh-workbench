@@ -4,6 +4,7 @@ import { isAbsolute, join, relative } from 'node:path';
 import { execa } from 'execa';
 import { reconcileWorkbenchLinks } from '../../packages/shared/dist/host.js';
 import { pruneVersions } from '../../packages/adapter-probe/dist/self-update/self-update-prune.js';
+import { versionLinksOf, writeProfileLinks } from '../../packages/adapter-probe/dist/self-update/version/version-dir.js';
 
 const IS_WIN = process.platform === 'win32';
 const PNPM = IS_WIN ? 'pnpm.cmd' : 'pnpm';
@@ -242,25 +243,21 @@ failPnpm('迁移后 --frozen-lockfile 通过', await pnpmIn(LEGACY, ['install', 
 check('迁移后冻结安装不再改锁字节', readFileSync(join(LEGACY, 'pnpm-lock.yaml'), 'utf8') === legacyLockAfter);
 
 const REG = join(ROOT, 'profiles', 'registry');
-const regTarget = join(REG, '.dsh-workbench', 'current');
+const regVersionDir = join(LEGACY_VERSIONS, '1.2.0');
 mkdirSync(join(REG, 'node_modules', '@dsh-workbench'), { recursive: true });
-mkdirSync(join(REG, '.dsh-workbench'), { recursive: true });
-symlinkSync(IS_WIN ? join(LEGACY_VERSIONS, '1.2.0') : relative(join(REG, '.dsh-workbench'), join(LEGACY_VERSIONS, '1.2.0')), regTarget, 'junction');
 writeFileSync(
   join(REG, 'package.json'),
   `${JSON.stringify({ name: 'dsh-profile-registry', private: true, dependencies: { [CORE]: '^1.6.3' } }, null, 2)}\n`,
 );
 writeFileSync(join(REG, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\n');
-symlinkSync(join(regTarget, 'node_modules', CORE), join(REG, 'node_modules', CORE), 'junction');
 writeFileSync(
   join(REG, 'pnpm-lock.yaml'),
   "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      '@dsh-workbench/core':\n        specifier: ^1.6.3\n        version: 1.6.3\n\npackages:\n\n  '@dsh-workbench/core@1.6.3':\n    resolution: {integrity: sha512-obsolete}\n\nsnapshots:\n\n  '@dsh-workbench/core@1.6.3': {}\n",
 );
-writeFileSync(
-  join(REG, 'package.json'),
-  `${JSON.stringify({ name: 'dsh-profile-registry', private: true, dependencies: { [CORE]: `link:${relative(REG, join(LEGACY_VERSIONS, '1.2.0', 'node_modules', CORE)).split('\\').join('/')}` } }, null, 2)}\n`,
-);
-const regMigrated = reconcileWorkbenchLinks({ profileDir: REG, versionDir: join(LEGACY_VERSIONS, '1.2.0') });
+const regLinks = versionLinksOf({ profileDir: REG, versionDir: regVersionDir, packages: [CORE] });
+writeProfileLinks({ profileDir: REG, links: regLinks });
+check('registry 布局切到指针 spec', JSON.parse(readFileSync(join(REG, 'package.json'), 'utf8')).dependencies[CORE] === SPEC);
+const regMigrated = reconcileWorkbenchLinks({ profileDir: REG, versionDir: regVersionDir });
 check('registry 锁条目也改成字面 spec', regMigrated.changed.length === 1 && regMigrated.unsupported.length === 0, JSON.stringify(regMigrated));
 const regLock = readFileSync(join(REG, 'pnpm-lock.yaml'), 'utf8');
 check('registry 锁的 specifier / version 都换了', regLock.split(SPEC).length - 1 === 2);

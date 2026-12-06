@@ -29,6 +29,7 @@ import { pruneVersions } from './self-update-prune.js';
 import {
   carryPreviousVersion,
   flipProfileLinks,
+  unmanagedUpdateLinks,
   versionMissingOf,
   versionSelfCheck,
   versionTreeNoteOf,
@@ -334,6 +335,14 @@ async function applyStep(
     }
     const writeManifest = deps.writeManifest ?? writeProfileLinks;
     try {
+      const unmanaged = unmanagedUpdateLinks({
+        profileDir: step.profileDir,
+        versionsDir: plan.versionsDir,
+        links: step.links,
+      });
+      if (unmanaged.length > 0) {
+        throw new Error(`这些依赖不是托管形态，先不切过去：${unmanaged.join('、')}`);
+      }
       persist({ state: 'manifest' });
       writeManifest({ profileDir: step.profileDir, links: step.links });
       const aligned = reconcileWorkbenchLinks({ profileDir: step.profileDir, versionDir: plan.versionDir });

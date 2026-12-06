@@ -79,7 +79,7 @@ export function bootChores(input: BootChoresInput): string | undefined {
         const aligned = reconcileWorkbenchLinks({ profileDir: input.profileDir, versionDir: generationDir });
         if (aligned.changed.length > 0) input.log?.(`工作台已迁到稳定指针（${aligned.changed.join('、')}）`);
         if (aligned.unsupported.length > 0) {
-          input.log?.(`这几条不是托管链接，启动期不迁：${aligned.unsupported.join('、')}`);
+          input.log?.(`这几条启动期不迁（不是托管链接，或版本目录里没有）：${aligned.unsupported.join('、')}`);
         }
       } catch (error) {
         input.log?.(`工作台指针没迁成：${textOf(error)}`);

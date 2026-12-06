@@ -357,6 +357,7 @@ describe('换链与前滚写出去的链接目标', () => {
     expect(rolled.ok).toBe(true);
     for (const pkg of PACKAGES) {
       const link = join(profileDir, 'node_modules', pkg);
+      expect(readlinkSync(link).startsWith('/')).toBe(false);
       expect(resolve(dirname(link), readlinkSync(link))).toBe(
         resolve(profileDir, '.dsh-workbench/current/node_modules', pkg),
       );

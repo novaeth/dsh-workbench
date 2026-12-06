@@ -109,9 +109,6 @@ export function generationAlignedProblems(input: {
   const dependencies = manifestDependencies(input.profileDir) ?? {};
   const packages =
     input.packages ?? managedPackagesOf(input.versionDir).filter((pkg) => Object.hasOwn(dependencies, pkg));
-  const lockFile = join(input.profileDir, 'pnpm-lock.yaml');
-  const lockText = readLockText(lockFile);
-  const lockEntries = lockText === undefined ? undefined : importerEntriesOf(lockText, packages);
   for (const pkg of packages) {
     const spec = generationPointerSpec(pkg);
     if (dependencies[pkg] !== spec) problems.push(`${pkg} 的清单还是 ${dependencies[pkg] ?? '空'}`);
@@ -119,10 +116,13 @@ export function generationAlignedProblems(input: {
     if (linkTarget === undefined || resolve(linkTarget) !== resolve(generationPointerPackagePath(input.profileDir, pkg))) {
       problems.push(`${pkg} 的 node_modules 链接不对`);
     }
-    if (lockEntries === undefined) continue;
-    const entry = lockEntries.get(pkg);
-    if (entry === undefined) problems.push(`锁里没有 ${pkg}`);
-    else if (entry.specifier !== spec || entry.version !== spec) problems.push(`锁里的 ${pkg} 还是旧 spec`);
+    for (const file of LOCK_FILES) {
+      const text = readLockText(join(input.profileDir, file));
+      if (text === undefined || !text.includes('importers:')) continue;
+      const entry = importerEntriesOf(text, [pkg]).get(pkg);
+      if (entry === undefined) problems.push(`${file} 里没有 ${pkg}`);
+      else if (entry.specifier !== spec || entry.version !== spec) problems.push(`${file} 里的 ${pkg} 还是旧 spec`);
+    }
   }
   return problems;
 }

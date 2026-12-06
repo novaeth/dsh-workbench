@@ -147,7 +147,7 @@ function revertLink(record: ManifestRecord, link: UpdateJournalRecord['links'][n
     }
     if (record.to === record.from) {
       const target = join(record.versionDir, 'node_modules', link.pkg);
-      if (existsSync(target)) apply(target, link.path);
+      if (existsSync(target)) apply(generationLinkTarget(link.path, target), link.path);
     }
   } catch {
     // 尽力而为：退不回去就保留日志，下次启动还会再试
