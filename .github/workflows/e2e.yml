@@ -1,0 +1,80 @@
+name: e2e
+
+"on":
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'packages/dev-plugin/**'
+      - 'packages/core/src/**'
+      - 'packages/shared/**'
+      - 'packages/adapter-*/**'
+      - 'packages/adapters-default/**'
+      - 'tests/e2e/**'
+      - '.github/workflows/e2e.yml'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+  schedule:
+    - cron: '41 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scenes:
+    name: e2e / ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: mac
+          - os: windows-2025
+            label: win
+    env:
+      HUSKY: 0
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Build libs
+        shell: bash
+        run: pnpm run build:libs
+      - name: Build dev-plugin
+        shell: bash
+        run: pnpm --filter @dsh-workbench/dev-plugin run build
+      - name: Install dsh
+        shell: bash
+        run: |
+          version=$(node -p "require('./tests/e2e/versions.json').dsh")
+          npm i -g "@deepseek-ai/dsh@${version}"
+      - name: Cache Chrome for Testing
+        uses: actions/cache@v4
+        with:
+          path: tests/e2e/.runtime/cft-cache
+          key: e2e-cft-${{ runner.os }}-${{ hashFiles('scripts/desktop-smoke/fixture.json') }}
+      - name: Prepare Chrome for Testing
+        shell: bash
+        run: node tests/e2e/scripts/prepare-chrome.mjs
+      - name: E2E typecheck
+        shell: bash
+        run: pnpm e2e:typecheck
+      - name: E2E
+        shell: bash
+        run: pnpm e2e
+      - name: Upload E2E artifacts
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.label }}-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            tests/e2e/reports/
+            tests/e2e/.runtime/scenes.json
+            tests/e2e/.runtime/runtime.json

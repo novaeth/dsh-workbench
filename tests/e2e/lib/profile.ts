@@ -1,0 +1,283 @@
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import path from 'node:path';
+import {
+  coreRoot,
+  devPluginRoot,
+  dshHome,
+  ensureRuntimeDir,
+  profileDir,
+  profileName,
+  REPORTS_DIR,
+  ROOT,
+  workbenchLog,
+} from './runtime.js';
+
+interface DshInvocation {
+  readonly file: string;
+  readonly prefix: readonly string[];
+}
+
+interface StartedWorkbench {
+  readonly baseUrl: string;
+  readonly loginUrl: string;
+  readonly pid: number;
+  readonly logFile: string;
+}
+
+function dshInvocation(): DshInvocation {
+  const bin = process.env.WB_DSH_BIN?.trim() || 'dsh';
+  if (process.platform === 'win32' && !bin.toLowerCase().endsWith('.exe')) {
+    return { file: process.env.ComSpec ?? 'cmd.exe', prefix: ['/d', '/c', bin] };
+  }
+  return { file: bin, prefix: [] };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function cleanEnv(extra: Readonly<Record<string, string>>): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+  for (const key of ['DSH_PROFILE', 'DSH_PROFILE_DIR', 'DSH_WEB_URL', 'DSH_SESSION_ID', 'DSH_SHELL']) {
+    delete env[key];
+  }
+  return env;
+}
+
+interface CommandInvocation {
+  readonly file: string;
+  readonly args: readonly string[];
+}
+
+function invocationOf(bin: string, args: readonly string[]): CommandInvocation {
+  if (process.platform === 'win32' && !bin.toLowerCase().endsWith('.exe')) {
+    return { file: process.env.ComSpec ?? 'cmd.exe', args: ['/d', '/c', bin, ...args] };
+  }
+  return { file: bin, args };
+}
+
+function runProcess(command: CommandInvocation, env: NodeJS.ProcessEnv, timeoutMs: number, label: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child: ChildProcess = spawn(command.file, [...command.args], {
+      cwd: ROOT,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout?.on('data', (chunk: Buffer) => {
+      output += chunk.toString('utf8');
+    });
+    child.stderr?.on('data', (chunk: Buffer) => {
+      output += chunk.toString('utf8');
+    });
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM');
+      reject(new Error(`${label} 超时（${String(timeoutMs)}ms）：${output.slice(-2000)}`));
+    }, timeoutMs);
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (code === 0) {
+        resolve(output);
+        return;
+      }
+      reject(new Error(`${label} 失败（exit ${String(code)}）：${output.slice(-4000)}`));
+    });
+  });
+}
+
+function runDsh(args: readonly string[], env: NodeJS.ProcessEnv, timeoutMs: number, label: string): Promise<string> {
+  const bin = process.env.WB_DSH_BIN?.trim() || 'dsh';
+  return runProcess(invocationOf(bin, args), env, timeoutMs, label);
+}
+
+function opencliPin(): string {
+  const text = readFileSync(path.join(ROOT, 'packages', 'shared', 'src', 'config', 'constants.ts'), 'utf8');
+  const match = /OPENCLI_PIN\s*=\s*["']([^"']+)["']/u.exec(text);
+  if (match?.[1] === undefined) throw new Error('读不到 OPENCLI_PIN');
+  return match[1];
+}
+
+async function prepareOpencli(env: NodeJS.ProcessEnv): Promise<void> {
+  const base = path.join(dshHome, 'workbench', 'opencli');
+  const toolchain = path.join(base, 'toolchain');
+  const marker = path.join(toolchain, 'node_modules', '@jackwener', 'opencli', 'package.json');
+  if (existsSync(marker)) return;
+  mkdirSync(toolchain, { recursive: true });
+  mkdirSync(REPORTS_DIR, { recursive: true });
+  const output = await runProcess(
+    invocationOf(process.platform === 'win32' ? 'npm.cmd' : 'npm', [
+      'install',
+      '--prefix',
+      toolchain,
+      '--no-audit',
+      '--no-fund',
+      '--save-exact',
+      `@jackwener/opencli@${opencliPin()}`,
+    ]),
+    env,
+    240_000,
+    '安装 opencli 隔离运行时',
+  );
+  writeFileSync(path.join(REPORTS_DIR, 'opencli-install.log'), output);
+}
+
+function requireBuilds(): void {
+  const required = [
+    path.join(coreRoot, 'dist', 'host', 'index.js'),
+    path.join(coreRoot, 'client.js'),
+    path.join(devPluginRoot, 'dist', 'host', 'index.js'),
+  ];
+  const missing = required.filter((one) => !existsSync(one));
+  if (missing.length > 0) {
+    throw new Error(`E2E 需要先构建产物，缺：${missing.join('、')}。先跑 pnpm run build:libs 和 pnpm --filter @dsh-workbench/dev-plugin run build`);
+  }
+}
+
+function patchProfile(): void {
+  const manifestPath = path.join(profileDir, 'package.json');
+  if (!existsSync(manifestPath)) throw new Error(`profile 清单不存在：${manifestPath}`);
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+    dependencies?: Record<string, string>;
+    dsh?: { profile?: { bundles?: string[] } };
+  };
+  const bundles = new Set(manifest.dsh?.profile?.bundles ?? []);
+  bundles.add('@dsh-workbench/dev-plugin');
+  const dependencies = { ...(manifest.dependencies ?? {}), '@dsh-workbench/dev-plugin': `link:${devPluginRoot}` };
+  const next = {
+    ...manifest,
+    dependencies,
+    dsh: {
+      ...manifest.dsh,
+      profile: {
+        ...manifest.dsh?.profile,
+        bundles: [...bundles],
+      },
+    },
+  };
+  writeFileSync(manifestPath, `${JSON.stringify(next, null, 2)}\n`);
+  const link = path.join(profileDir, 'node_modules', '@dsh-workbench', 'dev-plugin');
+  mkdirSync(path.dirname(link), { recursive: true });
+  rmSync(link, { recursive: true, force: true });
+  const type = process.platform === 'win32' ? 'junction' : 'dir';
+  symlinkSync(devPluginRoot, link, type);
+}
+
+export async function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address !== null ? address.port : 0;
+      server.close((error) => {
+        if (error !== undefined) reject(error);
+        else resolve(port);
+      });
+    });
+  });
+}
+
+async function waitForLoginUrl(timeoutMs: number): Promise<{ loginUrl: string; baseUrl: string }> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const text = readFileSync(workbenchLog, 'utf8');
+      const match = /dsh web:\s*(http\S+)/u.exec(text);
+      if (match?.[1] !== undefined) {
+        const loginUrl = match[1];
+        return { loginUrl, baseUrl: new URL(loginUrl).origin };
+      }
+    } catch {
+      await sleep(250);
+      continue;
+    }
+    await sleep(250);
+  }
+  let tail: string;
+  try {
+    tail = readFileSync(workbenchLog, 'utf8').slice(-4000);
+  } catch {
+    tail = '（没有日志）';
+  }
+  throw new Error(`等工作台登录 URL 超时（${String(timeoutMs)}ms）：${tail}`);
+}
+
+export async function startWorkbench(): Promise<StartedWorkbench> {
+  requireBuilds();
+  ensureRuntimeDir();
+  const reuse = process.env.WB_E2E_REUSE_HOME === '1';
+  if (!reuse) {
+    rmSync(dshHome, { recursive: true, force: true });
+  }
+  mkdirSync(profileDir, { recursive: true });
+  const env = cleanEnv({ DSH_HOME: dshHome });
+  if (!reuse || !existsSync(path.join(profileDir, 'package.json'))) {
+    await runDsh([profileName, '--from-default-profile', 'web', '--dump-config'], env, 180_000, '创建 E2E profile');
+    await runDsh(['plugin', '--profile', profileName, 'add', `link:${coreRoot}`], env, 240_000, '安装工作台到 E2E profile');
+  }
+  patchProfile();
+  await prepareOpencli(env);
+  const port = await freePort();
+  mkdirSync(REPORTS_DIR, { recursive: true });
+  writeFileSync(workbenchLog, '');
+  const fd = openSync(workbenchLog, 'a');
+  const { file, prefix } = dshInvocation();
+  const child = spawn(file, [...prefix, profileName, '--port', String(port), '--no-open'], {
+    cwd: ROOT,
+    env: cleanEnv({
+      DSH_HOME: dshHome,
+      DSH_WORKBENCH_HOME: path.join(dshHome, 'workbench'),
+      DSH_WORKBENCH_ROOT: coreRoot,
+      DSH_WB_SHELL_ROOT: coreRoot,
+      WORKBENCH_PROFILE: profileName,
+    }),
+    detached: true,
+    stdio: ['ignore', fd, fd],
+  });
+  closeSync(fd);
+  child.unref();
+  if (child.pid === undefined) throw new Error('工作台没有 pid');
+  const { loginUrl, baseUrl } = await waitForLoginUrl(180_000);
+  return { baseUrl, loginUrl, pid: child.pid, logFile: workbenchLog };
+}
+
+export async function stopWorkbench(pid: number): Promise<void> {
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
+  }
+  try {
+    process.kill(-pid, 'SIGTERM');
+  } catch {
+    try {
+      process.kill(pid, 'SIGTERM');
+    } catch {
+      return;
+    }
+  }
+  for (let index = 0; index < 50; index += 1) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return;
+    }
+    await sleep(100);
+  }
+  try {
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      return;
+    }
+  }
+}
