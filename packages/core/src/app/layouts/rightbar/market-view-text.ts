@@ -107,6 +107,7 @@ export interface Pending {
   readonly row?: MarketRow | undefined;
   readonly until?: string | undefined;
   readonly readBack?: boolean | undefined;
+  readonly targets?: readonly string[] | undefined;
 }
 
 export function holdOf(pending: Pending | null, application: string | undefined): HeldRow | undefined {

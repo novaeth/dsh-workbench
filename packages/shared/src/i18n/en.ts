@@ -556,6 +556,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.add.install': 'Install',
   'panels.market.add.installing': 'Installing…',
   'panels.market.add.cancel': 'Cancel install',
+  'panels.market.add.cancelling': 'Cancelling…',
+  'panels.market.batchPartial': '{failed} of {total} failed to update; see each row for details.',
   'panels.market.add.close': 'Close',
   'panels.market.add.retry': 'Retry',
   'panels.market.add.changeSource': 'Change source',

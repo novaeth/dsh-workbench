@@ -79,6 +79,7 @@ export interface AddModuleState {
   readonly failure: string | null;
   readonly installFailure: InstallFailure | null;
   readonly removing: boolean;
+  readonly cancelling: boolean;
   readonly builds: readonly string[];
   setSpec(value: string): void;
   setChoice(choice: RegistryChoice): void;
@@ -234,8 +235,13 @@ export function useAddModule(options: {
   }, [preset, spec, check]);
 
 
+  const [cancelling, setCancelling] = useState(false);
+
   const cancelInstall = useCallback((): void => {
-    void cancel.send({ action: 'cancel-install', requestId: requestIdRef.current });
+    setCancelling(true);
+    void cancel
+      .send({ action: 'cancel-install', requestId: requestIdRef.current })
+      .finally(() => setCancelling(false));
   }, [cancel]);
 
   const [removing, setRemoving] = useState(false);
@@ -288,6 +294,7 @@ export function useAddModule(options: {
     failure,
     installFailure,
     removing,
+    cancelling,
     builds: outcome === null ? [] : pendingBuildsOfOutcome(outcome),
     setSpec,
     setChoice: choose,

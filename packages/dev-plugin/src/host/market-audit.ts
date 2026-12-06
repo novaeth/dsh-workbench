@@ -1,0 +1,402 @@
+import type { ActivityKind, LandingKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import {
+  capabilityOf,
+  installedModule,
+  installedPlugin,
+  minimalManifest,
+  panelUnit,
+  transport,
+  workspacePanel,
+  world,
+  type BundleState,
+  type CapabilityRow,
+  type CatalogState,
+  type Faults,
+  type InstalledModule,
+  type InstalledPluginState,
+} from '@dsh-workbench/testkit';
+import type { UnitManifest } from '@dsh-workbench/shared';
+import type { FlowPhase, FlowWorld, LiveFlow } from './live';
+import type { Scene } from './scenes';
+
+const GROUP = '审计复现';
+
+const NEEDS: UnitManifest['needs'] = [
+  {
+    kind: 'bin',
+    name: 'gitops',
+    purpose: '在机器上跑平台命令',
+    install: { kind: 'npm', package: 'opencli-workflow', version: '^1.1.28' },
+  },
+  {
+    kind: 'lib',
+    name: 'opencli-workflow',
+    purpose: '在机器上跑平台命令',
+    version: '^1.1.28',
+    sources: [{ kind: 'npm', package: 'opencli-workflow' }],
+  },
+];
+
+function manifestOf(unit: string, needs = false): UnitManifest {
+  return minimalManifest(unit, { card: { order: 10 }, ...(needs ? { needs: NEEDS } : {}) });
+}
+
+function moduleOf(
+  unit: string,
+  installed: string,
+  latest?: string,
+  over: Partial<InstalledModule> = {},
+): InstalledModule {
+  return installedModule(unit, {
+    pkg: `@acme/${unit}`,
+    title: { zh: unit.replace('fixture-', '') },
+    installed,
+    ...(latest === undefined ? {} : { latest }),
+    manifest: manifestOf(unit),
+    packageModule: true,
+    installable: true,
+    ...over,
+  });
+}
+
+function catalogOf(units: readonly string[]): CatalogState {
+  return { manifests: units.map((unit) => manifestOf(unit)), installable: [...units], refusals: [] };
+}
+
+function flowOf(
+  target: string,
+  kind: ActivityKind,
+  landing: LandingKind,
+  phases: readonly FlowPhase[],
+): LiveFlow {
+  return { target, kind, landing, phases };
+}
+
+function updateFlows(phases: readonly FlowPhase[]): Readonly<Record<string, LiveFlow>> {
+  return {
+    update: flowOf('unit:{unit}', 'updating', 'version', phases),
+    'install-version': flowOf('unit:{unit}', 'updating', 'version', phases),
+  };
+}
+
+function sceneOf(input: {
+  readonly id: string;
+  readonly label: string;
+  readonly note: string;
+  readonly modules?: readonly InstalledModule[];
+  readonly plugins?: readonly InstalledPluginState[];
+  readonly capabilities?: readonly CapabilityRow[];
+  readonly catalog?: CatalogState;
+  readonly flows?: Readonly<Record<string, LiveFlow>>;
+  readonly faults?: Faults;
+  readonly bundle?: Partial<BundleState>;
+}): Scene {
+  const modules = input.modules ?? [];
+  const units = modules.map((module) => module.unit);
+  return {
+    id: input.id,
+    label: input.label,
+    note: input.note,
+    group: GROUP,
+    ...(input.flows === undefined ? {} : { flows: input.flows }),
+    world: world({
+      provenance: transport('市场审计复现（2026-12-05 报告）：用户触发动作，夹具按修复后的真实时间线演到结果'),
+      modules,
+      plugins: input.plugins ?? [],
+      capabilities: input.capabilities ?? modules.map((module) => capabilityOf(module.unit)),
+      catalog: input.catalog ?? catalogOf(units),
+      workspaces: [
+        workspacePanel('demo', units.map((unit) => panelUnit(unit)), {
+          defaults: units,
+          changed: {},
+          own: false,
+        }),
+      ],
+      faults: input.faults ?? {},
+      writes: { provision: { kind: 'live', ms: 0 } },
+      ...(input.bundle === undefined ? {} : { bundle: input.bundle }),
+    }),
+  };
+}
+
+const HELLO_BUNDLE: Partial<BundleState> = {
+  registries: { available: false, registries: null },
+  inspect: {
+    inspection: {
+      status: 'accepted',
+      kind: 'registry',
+      name: '@acme/module-hello',
+      version: '1.0.0',
+      description: '最小样本模块',
+      bundle: false,
+      registry: null,
+      host: 'registry.npmjs.org',
+    },
+  },
+};
+
+const DEPENDENCY_CAPABILITY: CapabilityRow = {
+  unit: 'fixture-cmdb',
+  status: 'outdated',
+  needs: [
+    { id: 'bin:gitops', kind: 'bin', name: 'gitops', status: 'ok', detail: 'gitops 命令在' },
+    {
+      id: 'lib:opencli-workflow',
+      kind: 'lib',
+      name: 'opencli-workflow',
+      status: 'outdated',
+      detail: '装的 1.1.30，源上最新 1.1.31',
+      installed: '1.1.30',
+      latest: '1.1.31',
+      command: 'pnpm add --dir /home/you/.dsh/workbench opencli-workflow@1.1.31',
+    },
+  ],
+};
+const HELLO_WORLD = {
+  kind: 'install' as const,
+  unit: 'fixture-hello',
+  pkg: '@acme/module-hello',
+  version: '1.0.0',
+};
+
+const HELLO_CATALOG: CatalogState = {
+  manifests: [manifestOf('fixture-hello')],
+  installable: ['fixture-hello'],
+  refusals: [],
+};
+
+function helloRespond(application: 'applied' | 'restart-required' | 'cancelled') {
+  return { application, unit: 'fixture-hello', pkg: '@acme/module-hello', version: '1.0.0' };
+}
+
+function landingReadPhase(at: number): FlowPhase {
+  return {
+    at,
+    status: 'awaiting-landing',
+    respond: { application: 'applied' },
+    reads: [{ purpose: 'landing', status: 'running' }],
+  };
+}
+
+function helloAppliedPhase(at: number): FlowPhase {
+  return { at, status: 'awaiting-landing', world: HELLO_WORLD, respond: helloRespond('applied') };
+}
+
+function appliedUpdatePhase(at: number): FlowPhase {
+  return {
+    at,
+    status: 'awaiting-landing',
+    respond: { application: 'applied' },
+    world: { kind: 'update', unit: 'fixture-cmdb', version: '1.1.12' },
+  };
+}
+
+function failedPhase(at: number, failure: string): FlowPhase {
+  return { at, status: 'failed', failure, respond: { application: 'failed', errorDetail: failure } };
+}
+
+const CMDB_SUCCEEDED: FlowPhase = { at: 6000, status: 'succeeded', result: 'installed', version: '1.1.12' };
+
+function appliedWorldPhase(at: number, world: FlowWorld): FlowPhase {
+  return { at, status: 'awaiting-landing', world, respond: { application: 'applied' } };
+}
+
+function succeededPhase(at: number, result: 'installed' | 'removed', version?: string): FlowPhase {
+  return { at, status: 'succeeded', result, ...(version === undefined ? {} : { version }) };
+}
+
+function landingTimeline(
+  world: FlowWorld,
+  at: number,
+  doneAt: number,
+  result: 'installed' | 'removed',
+): readonly FlowPhase[] {
+  return [appliedWorldPhase(at, world), succeededPhase(doneAt, result)];
+}
+
+interface CmdbFlow {
+  readonly action: string;
+  readonly target: string;
+  readonly kind: ActivityKind;
+  readonly landing: LandingKind;
+}
+
+function cmdbScene(input: {
+  readonly id: string;
+  readonly label: string;
+  readonly note: string;
+  readonly phases: readonly FlowPhase[];
+  readonly faults?: Faults;
+  readonly flow?: CmdbFlow;
+}): Scene {
+  const dependency = input.flow !== undefined;
+  return sceneOf({
+    id: input.id,
+    label: input.label,
+    note: input.note,
+    modules: [
+      moduleOf('fixture-cmdb', '1.1.10', dependency ? undefined : '1.1.12', dependency ? { manifest: manifestOf('fixture-cmdb', true) } : {}),
+    ],
+    ...(dependency
+      ? {
+          capabilities: [DEPENDENCY_CAPABILITY],
+          catalog: { manifests: [manifestOf('fixture-cmdb', true)], installable: ['fixture-cmdb'], refusals: [] },
+        }
+      : {}),
+    ...(input.faults === undefined ? {} : { faults: input.faults }),
+    flows:
+      input.flow === undefined
+        ? updateFlows(input.phases)
+        : { [input.flow.action]: flowOf(input.flow.target, input.flow.kind, input.flow.landing, input.phases) },
+  });
+}
+
+function helloScene(input: {
+  readonly id: string;
+  readonly label: string;
+  readonly note: string;
+  readonly phases: readonly FlowPhase[];
+}): Scene {
+  return sceneOf({
+    id: input.id,
+    label: input.label,
+    note: input.note,
+    bundle: HELLO_BUNDLE,
+    catalog: HELLO_CATALOG,
+    flows: { 'install-bundle': flowOf('unit:fixture-hello', 'installing', 'roster', input.phases) },
+  });
+}
+
+export const MARKET_AUDIT_SCENES: readonly Scene[] = [
+  sceneOf({
+    id: 'audit-uninstall-lock',
+    label: '卸载已装模块 · 行消失、整栏解锁',
+    note: '点 jenkins 行的「卸载」并确认。接着看：行上短暂显示「正在卸载…」，约 1 秒后 jenkins 从已装清单消失；argocd 的按钮与开关随之解锁，不再留幽灵行，F5 前后一致。',
+    modules: [moduleOf('fixture-argocd', '1.1.10'), moduleOf('fixture-jenkins', '1.0.0')],
+    flows: {
+      'remove-bundle': flowOf(
+        'unit:fixture-jenkins',
+        'removing',
+        'removal',
+        landingTimeline({ kind: 'remove', unit: 'fixture-jenkins' }, 600, 1400, 'removed'),
+      ),
+    },
+  }),
+  cmdbScene({
+    id: 'audit-dependency-lock',
+    label: '更新依赖 · 进度可见、落地后解锁',
+    note: '点 cmdb 行的「更新依赖」。接着看：行上「正在更新…」，15 秒后会出现慢文案；约 2 秒后依赖变成最新，行与整栏恢复可用。',
+    flow: { action: 'update-dependency', target: 'shared:lib:opencli-workflow', kind: 'updating-deps', landing: 'dependency' },
+    phases: landingTimeline({ kind: 'needs', unit: 'fixture-cmdb' }, 1200, 2400, 'installed'),
+  }),
+  cmdbScene({
+    id: 'audit-failed-success',
+    label: '更新失败 · 失败卡跨刷新保留',
+    note: '点 cmdb 行的「更新」。约 2.5 秒后失败卡出现，行上不再同时「更新中」；F5 后失败卡仍在，行上仍有新版本。',
+    phases: [failedPhase(2500, 'ERR_PNPM_FETCH_404 找不到 opencli-workflow@1.1.13')],
+  }),
+  helloScene({
+    id: 'audit-cancel-install',
+    label: '添加模块 · 取消后显示已取消',
+    note: '点「添加模块」→ 填 @acme/module-hello → 检查 → 安装 → 立刻点「取消安装」。接着看：按钮进入「正在取消…」，结果屏显示「已取消」，模块不会出现在已装清单。',
+    phases: [
+      helloAppliedPhase(8000),
+      succeededPhase(9000, 'installed', '1.0.0'),
+      { onCancel: true, at: 0, status: 'cancelled', respond: helloRespond('cancelled') },
+    ],
+  }),
+  helloScene({
+    id: 'audit-restart-spec',
+    label: '安装要求重启 · 行与徽标都提示待重启',
+    note: '点「添加模块」→ 填 @acme/module-hello → 检查 → 安装。接着看：结果屏说需要重启；关掉浮层后，fixture-hello 行显示「未生效 · 重启后生效」，侧栏徽标也提示重启。',
+    phases: [
+      {
+        at: 1500,
+        status: 'awaiting-landing',
+        world: HELLO_WORLD,
+        respond: helloRespond('restart-required'),
+      },
+      {
+        at: 2500,
+        status: 'succeeded',
+        result: 'installed',
+        version: '1.0.0',
+        restart: { target: 'unit:fixture-hello', kind: 'module', version: '1.0.0' },
+      },
+    ],
+  }),
+  cmdbScene({
+    id: 'audit-landing-timeout',
+    label: '落地读慢 · 不再误报失败',
+    note: '点 cmdb 行的「更新」。快照每次要 2.5 秒：读不再被轮询打断，进度照常推进；约 6 秒后完成，不会出现 transport 失败卡。',
+    phases: [appliedUpdatePhase(1000), CMDB_SUCCEEDED],
+    faults: { 'panels/market/snapshot': { kind: 'latency', ms: 2500 } },
+  }),
+  cmdbScene({
+    id: 'audit-unconfirmed',
+    label: '落地没结论 · 保持已安装、标状态未知',
+    note: '点 cmdb 行的「更新」。约 8 秒后行仍留在「已安装模块」，只标「状态未知」并保留原因；不会跳去「未就绪」，也不会像被卸载。',
+    phases: [landingReadPhase(1000), { at: 8000, status: 'unconfirmed', reason: 'unknown' }],
+  }),
+  cmdbScene({
+    id: 'audit-working-forever',
+    label: '写不返回 · 10 分钟后标中断',
+    note: '点 cmdb 行的「更新」。请求不返回时界面一直「正在更新…」；现在宿主 10 分钟会把这次写标成中断（这条要等 10 分钟，或看单测）。',
+    phases: [],
+  }),
+  cmdbScene({
+    id: 'audit-poll-abort',
+    label: '快照读得慢 · 轮询不再打断读',
+    note: '点 cmdb 行的「更新」。快照每次 2.5 秒；读不再被 1.5 秒轮询打断，15 秒后会出现「仍在进行，可能较慢」，30 秒回包后完成。',
+    phases: [
+      {
+        at: 30000,
+        status: 'succeeded',
+        result: 'installed',
+        version: '1.1.12',
+        respond: { application: 'applied' },
+        world: { kind: 'update', unit: 'fixture-cmdb', version: '1.1.12' },
+      },
+    ],
+    faults: { 'panels/market/snapshot': { kind: 'latency', ms: 2500 } },
+  }),
+  cmdbScene({
+    id: 'audit-restart-update',
+    label: '待重启的行 · 不再给更新按钮',
+    note: '点 cmdb 行的「更新」。约 4 秒后行变「未生效 · 重启后生效」，更新按钮不再出现（避免重复写）。',
+    phases: [
+      { at: 2500, status: 'awaiting-landing', respond: { application: 'restart-required' } },
+      {
+        at: 4000,
+        status: 'succeeded',
+        result: 'installed',
+        restart: { target: 'unit:{unit}', kind: 'module', version: '1.1.12' },
+      },
+    ],
+  }),
+  sceneOf({
+    id: 'audit-update-all',
+    label: '全部更新 · 失败汇总不再被吞',
+    note: '点插件区右上角的「全部更新」。两个插件一个失败一个成功：失败那行留下错误卡（不再被下一次点击吞掉）；第二笔还在确认时「全部更新」不可点，落地后恢复。',
+    plugins: [
+      installedPlugin('@acme/notes', { name: 'notes', installed: '1.0.0', latest: '1.1.0' }),
+      installedPlugin('@acme/search', { name: 'search', installed: '1.0.0', latest: '1.1.0' }),
+    ],
+    flows: {
+      'update-plugin:@acme/notes': flowOf('plugin:@acme/notes', 'updating', 'plugin', [
+        failedPhase(1000, 'ERR_PNPM_FETCH_404 找不到 @acme/notes@1.1.0'),
+      ]),
+      'update-plugin:@acme/search': flowOf('plugin:@acme/search', 'updating', 'plugin', [
+        { at: 2000, status: 'awaiting-landing', respond: { application: 'applied' } },
+        { at: 6000, status: 'succeeded', result: 'installed', version: '1.1.0' },
+      ]),
+    },
+  }),
+  sceneOf({
+    id: 'audit-two-failures',
+    label: '两次失败 · 详情各自保留',
+    note: '依次点 argocd、cmdb 两行的「更新」各失败一次，再点开 argocd 详情：详情里能看到 argocd 自己的失败卡。',
+    modules: [moduleOf('fixture-argocd', '1.1.10', '1.1.12'), moduleOf('fixture-cmdb', '1.1.10', '1.1.12')],
+    flows: updateFlows([failedPhase(2500, 'pnpm 退出码 1')]),
+  }),
+];

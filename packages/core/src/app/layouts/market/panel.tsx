@@ -22,6 +22,7 @@ import { useMarketTab } from './market-tab';
 import { useEnabledUnits } from '../rightbar/use-panels';
 import { moduleVersionsCheckedAt, useModuleVersions } from './use-module-versions';
 import { useMarketReload } from './use-market-reload';
+import { useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
 import { useMarketPanelScroll } from './use-market-panel-scroll';
 import { AddModuleDialog } from './AddModuleDialog';
 import type { AddModulePreset } from './use-add-module';
@@ -138,11 +139,13 @@ function MarketPanel({
   const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
   const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
 
+  const reloadSnapshot = useMarketSnapshotRefresh();
   const { reload, recheck, checkPart } = useMarketReload({
     checkedAt: moduleVersionsCheckedAt(versions),
     forceProbe,
     reloadCapability,
     reloadVersions,
+    reloadSnapshot,
   });
 
   const freshness: MarketFreshness = {

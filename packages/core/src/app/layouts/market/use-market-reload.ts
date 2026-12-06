@@ -32,12 +32,14 @@ export interface MarketReloadInput {
   readonly forceProbe: () => void;
   readonly reloadCapability: () => void;
   readonly reloadVersions: ModuleVersionsView['reload'];
+  readonly reloadSnapshot: () => void;
 }
 
 export function useMarketReload(input: MarketReloadInput): MarketReload {
-  const { checkedAt, forceProbe, reloadCapability, reloadVersions } = input;
+  const { checkedAt, forceProbe, reloadCapability, reloadVersions, reloadSnapshot } = input;
   const reload = useCallback(
     (options?: MarketReloadOptions): void => {
+      reloadSnapshot();
       if (options?.force === true) {
         bumpModuleVersionsEpoch();
         bumpCapabilityEpoch();
@@ -48,7 +50,7 @@ export function useMarketReload(input: MarketReloadInput): MarketReload {
       }
       reloadVersions();
     },
-    [reloadCapability, reloadVersions, forceProbe],
+    [reloadCapability, reloadVersions, forceProbe, reloadSnapshot],
   );
 
   const check = useCallback(

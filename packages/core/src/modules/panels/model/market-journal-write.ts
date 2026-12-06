@@ -28,7 +28,7 @@ function intentOf(name: string, args: readonly unknown[]): JournalIntent {
     return { target: `spec:${value}`, kind: 'installing', landing: name === 'replaceBundle' ? 'version' : 'roster' };
   }
   if (name === 'removeBundle') return { target: `spec:${value}`, kind: 'removing', landing: 'removal' };
-  if (name === 'updateDependency') return { target: `shared:lib:${value}`, kind: 'updating-deps', landing: 'shared' };
+  if (name === 'updateDependency') return { target: `shared:${value}`, kind: 'updating-deps', landing: 'shared' };
   if (name === 'updatePlugin') return { target: `plugin:${value}`, kind: 'updating', landing: 'plugin' };
   if (name === 'uninstallPlugin') return { target: `plugin:${value}`, kind: 'removing', landing: 'removal' };
   if (name === 'updateWorkbench') return { target: 'workbench:self', kind: 'updating', landing: 'workbench' };
@@ -63,6 +63,22 @@ function removedOf(name: string, result: unknown): boolean {
   return outcome?.removed === true;
 }
 
+function applicationOf(result: unknown): {
+  readonly application?: string;
+  readonly errorCode?: string;
+  readonly errorDetail?: string;
+} {
+  if (typeof result !== 'object' || result === null) return {};
+  const change = (result as { readonly change?: unknown }).change;
+  if (typeof change !== 'object' || change === null) return {};
+  const box = change as Readonly<Record<string, unknown>>;
+  return {
+    ...(typeof box['application'] === 'string' ? { application: box['application'] } : {}),
+    ...(typeof box['errorCode'] === 'string' ? { errorCode: box['errorCode'] } : {}),
+    ...(typeof box['errorDetail'] === 'string' ? { errorDetail: box['errorDetail'] } : {}),
+  };
+}
+
 export function withMarketJournal(market: MarketService, journal: MarketJournal): MarketService {
   return new Proxy(market, {
     get(target, prop, receiver) {
@@ -73,25 +89,36 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
       return async (...args: readonly unknown[]) => {
         const intent = intentOf(prop, args);
         const requestId = randomUUID();
+        let journalTarget = intent.target;
         journal.begin({ requestId, ...intent });
         try {
           const result = await (value as (...inner: unknown[]) => Promise<unknown>).apply(target, args as unknown[]);
-          const application = (result as { readonly change?: { readonly application?: string } } | null)?.change?.application;
+          const change = applicationOf(result);
           const installed = result as {
             readonly unit?: unknown;
             readonly entry?: { readonly unit?: unknown };
             readonly module?: { readonly unit?: unknown };
           } | null;
           const unit = installed?.unit ?? installed?.entry?.unit ?? installed?.module?.unit;
-          if (intent.target.startsWith('spec:') && typeof unit === 'string' && unit !== '') {
-            journal.rekey(requestId, `unit:${unit}`);
+          if (journalTarget.startsWith('spec:') && typeof unit === 'string' && unit !== '') {
+            journalTarget = `unit:${unit}`;
+            journal.rekey(requestId, journalTarget);
+          }
+          const failure = change.errorDetail ?? change.errorCode ?? change.application;
+          if (change.application === 'cancelled') {
+            journal.cancel(requestId);
+            return result;
+          }
+          if (change.application === 'failed' || change.application === 'overridden') {
+            journal.fail(requestId, failure);
+            return result;
           }
           const { version, beforeVersion } = versionsOf(result);
           const restart = (): void => {
-            if (intent.target === 'workbench:self' || intent.kind === 'removing') return;
+            if (journalTarget === 'workbench:self' || intent.kind === 'removing') return;
             journal.restartRequired({
-              target: intent.target,
-              kind: restartKindOf(intent.target),
+              target: journalTarget,
+              kind: restartKindOf(journalTarget),
               requestId,
               reason: version === undefined && beforeVersion === undefined ? 'unknown' : 'applied',
               ...(version === undefined ? {} : { version }),
@@ -100,10 +127,10 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           };
           if (landsImmediately(intent.landing)) {
             journal.landed(requestId, removedOf(prop, result) ? 'removed' : 'installed');
-            if (application === 'restart-required') restart();
+            if (change.application === 'restart-required') restart();
             return result;
           }
-          if (application === 'restart-required') {
+          if (change.application === 'restart-required') {
             journal.landed(requestId, removedOf(prop, result) ? 'removed' : 'installed');
             restart();
             return result;

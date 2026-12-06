@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMarketFacts, journalIntentOf, MarketJournal, restartKindOf } from '@/shared/api/host/market-journal';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
+import { journalIntentOf, restartKindOf, WORKING_MAX_AGE_MS } from '@/shared/api/host/market-journal-kit';
 
 const facts = emptyMarketFacts();
 
@@ -10,10 +11,43 @@ describe('宿主市场 journal', () => {
     expect(journalIntentOf({ action: 'update-plugin', name: '@p/hello' })?.target).toBe('plugin:@p/hello');
     expect(journalIntentOf({ action: 'update-workbench' })?.target).toBe('workbench:self');
     expect(journalIntentOf({ action: 'update-dependency', id: 'git' })?.target).toBe('shared:lib:git');
+    expect(journalIntentOf({ action: 'update-dependency', id: 'lib:opencli-workflow' })?.target).toBe(
+      'shared:lib:opencli-workflow',
+    );
     expect(journalIntentOf({ action: 'cancel-install', requestId: 'r1' })).toBeNull();
     expect(restartKindOf('plugin:@p/hello')).toBe('plugin');
     expect(restartKindOf('shared:lib:git')).toBe('shared');
     expect(restartKindOf('unit:a')).toBe('module');
+  });
+
+  it('★★ 落地读超时只是重试，不把 activity 判失败', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 0 });
+    journal.landing('r1');
+    const reads = journal.beginLandingReads(1000);
+    expect(reads).toHaveLength(1);
+    journal.retryLandingReads(reads, 2000);
+    const snapshot = journal.snapshot(facts, 2000);
+    expect(snapshot.activity[0]?.status).toBe('awaiting-landing');
+    expect(snapshot.reads[0]).toMatchObject({ status: 'completed', outcome: 'unchecked' });
+  });
+
+  it('★★ working 也会超时：写通道卡死不会永远转下去', () => {
+    const journal = new MarketJournal();
+    const at = 1_000_000;
+    journal.begin({
+      requestId: 'r-work',
+      target: 'unit:a',
+      kind: 'updating',
+      landing: 'version',
+      status: 'working',
+      startedAt: at - WORKING_MAX_AGE_MS - 1,
+    });
+    journal.exhaust(at);
+    expect(journal.snapshot(facts, at).activity[0]).toMatchObject({
+      status: 'interrupted',
+      reason: 'timeout',
+    });
   });
 
   it('记录开始、等待落地、成功', () => {

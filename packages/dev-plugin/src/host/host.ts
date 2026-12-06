@@ -9,11 +9,27 @@ import {
   type World,
 } from '@dsh-workbench/testkit';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
+import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import { applyFault, reply, sendJson } from './reply';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
 import { MARKET_DISCOVER_TAKEOVER } from './takeover';
 import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
-import { beginLive, createLiveState, finishLive, liveIntentOf, liveSnapshotOf, resetLive, type LiveAction, type LiveState } from './live';
+import {
+  applyFlowWorld,
+  applyRunPhase,
+  beginLive,
+  createLiveState,
+  finishLive,
+  liveIntentOf,
+  liveSnapshotOf,
+  resetLive,
+  startRun,
+  type FlowPhase,
+  type LiveAction,
+  type LiveFlow,
+  type LiveRun,
+  type LiveState,
+} from './live';
 
 const CONTROL_ENDPOINT = '/workbench/api/__fixture/scene';
 const SCENES_ENDPOINT = '/workbench/api/__fixture/scenes';
@@ -21,6 +37,7 @@ const TAKEOVER_ENDPOINT = '/workbench/api/__fixture/takeover';
 const EVENTS_PATH = '/workbench/events';
 
 const FACT_ROUTES = READ_ROUTES.filter((route) => route !== 'changes');
+const BUMP_ROUTES = [...FACT_ROUTES, MARKET_SNAPSHOT_TAKEOVER.route].map(factOfRoute);
 
 interface HeldReply {
   readonly route: string;
@@ -32,6 +49,12 @@ interface HeldWrite {
   readonly route: string;
   readonly req: DshRequest;
   readonly res: DshResponse;
+}
+
+interface FlowSlot {
+  readonly run: LiveRun;
+  readonly respond: (payload: Record<string, unknown>) => void;
+  readonly timers: Set<ReturnType<typeof setTimeout>>;
 }
 
 export interface FixtureHost {
@@ -123,7 +146,7 @@ function snapshotOf(
   };
   const liveSnapshot = liveSnapshotOf(live);
   const activity = [...(Array.isArray(configured?.activity) ? configured.activity : []), ...liveSnapshot.activity];
-  const reads = Array.isArray(configured?.reads) ? configured.reads : [];
+  const reads = [...(Array.isArray(configured?.reads) ? configured.reads : []), ...liveSnapshot.reads];
   const restartRequired = [
     ...(Array.isArray(configured?.restartRequired) ? configured.restartRequired : []),
     ...liveSnapshot.restartRequired,
@@ -138,6 +161,62 @@ function snapshotOf(
     activity,
     reads,
     restartRequired,
+  };
+}
+
+function resolveFlow(flow: LiveFlow, body: Record<string, unknown> | undefined): LiveFlow {
+  if (!flow.target.includes('{')) return flow;
+  const spec = typeof body?.spec === 'string' ? body.spec : undefined;
+  const specPkg = spec === undefined ? undefined : spec.slice(0, spec.lastIndexOf('@'));
+  const unit =
+    typeof body?.unit === 'string' && body.unit !== ''
+      ? body.unit
+      : specPkg === undefined
+        ? ''
+        : (specPkg.split('/').pop() ?? '');
+  const name = typeof body?.name === 'string' ? body.name : '';
+  const resolve = (value: string): string => value.replaceAll('{unit}', unit).replaceAll('{name}', name);
+  return {
+    ...flow,
+    target: resolve(flow.target),
+    phases: flow.phases.map((phase) =>
+      phase.restart === undefined || phase.restart === null
+        ? phase
+        : { ...phase, restart: { ...phase.restart, target: resolve(phase.restart.target) } },
+    ),
+  };
+}
+
+function flowKeyOf(action: string, body: Record<string, unknown> | undefined): readonly string[] {
+  const name = typeof body?.name === 'string' ? body.name : undefined;
+  const unit = typeof body?.unit === 'string' ? body.unit : undefined;
+  const id = typeof body?.id === 'string' ? body.id : undefined;
+  const spec = typeof body?.spec === 'string' ? body.spec : undefined;
+  const extra = name ?? unit ?? id ?? spec;
+  return extra === undefined ? [action] : [`${action}:${extra}`, action];
+}
+
+function responseOf(route: string, phase: FlowPhase): Record<string, unknown> {
+  const response = phase.respond as NonNullable<FlowPhase['respond']>;
+  return {
+    ok: true,
+    route,
+    change: {
+      application: response.application,
+      ...(response.errorCode === undefined ? {} : { errorCode: response.errorCode }),
+      ...(response.errorDetail === undefined ? {} : { errorDetail: response.errorDetail }),
+    },
+    ...(response.unit === undefined
+      ? {}
+      : {
+          module: {
+            kind: 'module',
+            ...(response.pkg === undefined ? {} : { pkg: response.pkg }),
+            unit: response.unit,
+            ...(response.version === undefined ? {} : { version: response.version }),
+          },
+          supply: { state: 'no-needs' },
+        }),
   };
 }
 
@@ -157,9 +236,18 @@ export function createFixtureHost(
   const held = new Set<HeldReply>();
   const heldWrites = new Set<HeldWrite>();
   const streams = new Set<DshResponse>();
+  const slots = new Map<string, FlowSlot>();
   let current: Scene = REAL_SCENE;
   let world = initial;
   const live = createLiveState();
+
+  const clearFlows = (): void => {
+    for (const slot of slots.values()) {
+      for (const timer of slot.timers) clearTimeout(timer);
+      slot.timers.clear();
+    }
+    slots.clear();
+  };
 
   const releaseHeld = async (): Promise<void> => {
     for (const item of [...held]) {
@@ -169,6 +257,48 @@ export function createFixtureHost(
     for (const item of [...heldWrites]) {
       heldWrites.delete(item);
       await writeTo(item.route, item.req, item.res);
+    }
+  };
+
+  const applyPhase = (slot: FlowSlot, phase: FlowPhase): void => {
+    applyRunPhase(slot.run, phase, Date.now());
+    if (phase.world !== undefined) world = applyFlowWorld(world, phase.world);
+    if (phase.respond !== undefined) slot.respond(responseOf('provision', phase));
+    log.bump(BUMP_ROUTES);
+  };
+
+  const startFlow = (flow: LiveFlow, action: string, requestId: string, startedAt: number): Promise<Record<string, unknown>> => {
+    const run = startRun({ requestId, action, flow, startedAt });
+    live.runs.push(run);
+    let settle: (payload: Record<string, unknown>) => void = () => undefined;
+    const response = new Promise<Record<string, unknown>>((resolve) => {
+      settle = resolve;
+    });
+    const slot: FlowSlot = { run, respond: settle, timers: new Set() };
+    slots.set(requestId, slot);
+    for (const phase of flow.phases) {
+      if (phase.onCancel === true) continue;
+      const timer = setTimeout(() => {
+        slot.timers.delete(timer);
+        applyPhase(slot, phase);
+      }, Math.max(0, phase.at));
+      slot.timers.add(timer);
+    }
+    log.bump(BUMP_ROUTES);
+    return response;
+  };
+
+  const cancelFlow = (body: Record<string, unknown> | undefined): void => {
+    const requestId = typeof body?.requestId === 'string' ? body.requestId : undefined;
+    const slot =
+      (requestId === undefined ? undefined : slots.get(requestId)) ??
+      [...slots.values()].find((one) => one.run.status === 'working');
+    if (slot === undefined) return;
+    for (const phase of slot.run.flow.phases) {
+      if (phase.onCancel !== true) continue;
+      for (const timer of slot.timers) clearTimeout(timer);
+      slot.timers.clear();
+      applyPhase(slot, phase);
     }
   };
 
@@ -187,25 +317,45 @@ export function createFixtureHost(
     }
     if (mode.kind === 'live') {
       const body = await jsonBodyOf(req);
+      const action = typeof body?.action === 'string' ? body.action : '';
+      if (action === 'cancel-install') {
+        cancelFlow(body);
+        sendJson(res, 200, { ok: true, route });
+        return;
+      }
+      const flow =
+        current.flows === undefined
+          ? undefined
+          : flowKeyOf(action, body)
+              .map((key) => current.flows?.[key])
+              .find((one) => one !== undefined);
+      if (flow !== undefined) {
+        const requestId =
+          typeof body?.requestId === 'string' && body.requestId !== '' ? body.requestId : randomUUID();
+        const startedAt = Date.now();
+        const payload = await startFlow(resolveFlow(flow, body), action, requestId, startedAt);
+        sendJson(res, 200, payload);
+        return;
+      }
       const intent = liveIntentOf(world, body);
       if (intent === undefined) {
-        log.bump(FACT_ROUTES);
+        log.bump(BUMP_ROUTES);
         sendJson(res, 200, { ok: true, route });
         return;
       }
       const requestId =
         typeof body?.requestId === 'string' && body.requestId !== '' ? body.requestId : randomUUID();
-      const action: LiveAction = { ...intent, requestId, startedAt: Date.now(), ms: mode.ms };
-      live.pending.set(requestId, action);
-      world = beginLive(world, action);
-      log.bump(FACT_ROUTES);
+      const liveAction: LiveAction = { ...intent, requestId, startedAt: Date.now(), ms: mode.ms };
+      live.pending.set(requestId, liveAction);
+      world = beginLive(world, liveAction);
+      log.bump(BUMP_ROUTES);
       await sleep(mode.ms);
-      const finished = finishLive(world, action);
+      const finished = finishLive(world, liveAction);
       world = finished.world;
       live.pending.delete(requestId);
       live.recent.push(finished.done);
       if (live.recent.length > 10) live.recent.splice(0, live.recent.length - 10);
-      log.bump(FACT_ROUTES);
+      log.bump(BUMP_ROUTES);
       const unit = finished.done.unit;
       const pkg = unit === undefined ? undefined : world.machine.modules.find((module) => module.unit === unit)?.pkg;
       sendJson(res, 200, {
@@ -218,7 +368,7 @@ export function createFixtureHost(
       });
       return;
     }
-    log.bump(mode.facts ?? FACT_ROUTES);
+    log.bump((mode.facts ?? FACT_ROUTES).map(factOfRoute));
     sendJson(res, 200, { ok: true, route });
   };
 
@@ -234,8 +384,9 @@ export function createFixtureHost(
   const switchTo = async (scene: Scene): Promise<void> => {
     current = scene;
     world = scene.world;
+    clearFlows();
     resetLive(live);
-    log.bump(FACT_ROUTES);
+    log.bump(BUMP_ROUTES);
     options.onScene?.(scene.id);
     await releaseHeld();
   };
@@ -360,6 +511,7 @@ export function createFixtureHost(
       });
     },
     close() {
+      clearFlows();
       for (const res of [...streams]) {
         streams.delete(res);
         res.end?.();

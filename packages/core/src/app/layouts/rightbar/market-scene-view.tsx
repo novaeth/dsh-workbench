@@ -34,8 +34,10 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     onBuildModule,
   } = props;
   const detailCommon = { t, display, pending, onBack, onRecheck, rechecking };
+  const failureFor = (id: string): typeof failed =>
+    display?.failures.find((failure) => failure.id === id) ?? (failed?.id === id ? failed : null);
   if (detailShared !== undefined) {
-    const sharedFailure = failed?.id === detailShared.id ? failed : null;
+    const sharedFailure = failureFor(detailShared.id);
     return (
       <SharedDetailPage
         key={detailShared.id}
@@ -52,7 +54,7 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     );
   }
   if (detailRow !== undefined) {
-    const moduleFailure = failed?.id === detailRow.id ? failed : null;
+    const moduleFailure = failureFor(detailRow.id);
     return (
       <MarketDetailPage
         key={detailRow.id}

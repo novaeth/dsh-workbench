@@ -146,6 +146,34 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
     expect(sent.map((one) => (one as { name: string }).name)).toEqual(['a', 'b', 'c']);
   });
 
+  it('★★ 批量里有一条失败：收尾留一张「其中 N 个没更新成功」汇总卡', async () => {
+    const rows = [rowOf('a'), rowOf('b')];
+    let last: { id: string; message: string; detail?: string } | null = null;
+    const act = marketActOf({
+      t: ((key: string) => key) as never,
+      rowOf: (id) => rows.find((row) => row.id === id),
+      seats: {
+        ...seatsOf(),
+        setFailed: (next) => {
+          last = next as { id: string; message: string; detail?: string } | null;
+        },
+      },
+      send: async (body) =>
+        ((body as { name?: string }).name === 'a'
+          ? { ok: false, message: 'boom' }
+          : { ok: true, value: undefined }) as never,
+      onChanged: () => undefined,
+    });
+
+    await act.many(['a', 'b'], 'update-plugin');
+
+    expect(last).toMatchObject({
+      id: 'a',
+      message: 'panels.market.batchPartial',
+      detail: 'panels.market.failed',
+    });
+  });
+
   it('★ 单个点还是每次都刷新（批量只是一层包装）', async () => {
     const rows = [rowOf('a'), rowOf('b')];
     const { act, reloads } = actOf(rows);

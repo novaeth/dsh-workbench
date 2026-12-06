@@ -77,8 +77,16 @@ function AddModuleContent({
       ) : null}
 
       {installing ? (
-        <Button type="button" variant="outline" size="md" onClick={state.cancelInstall}>
-          {t('panels.market.add.cancel')}
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          disabled={state.cancelling}
+          aria-busy={state.cancelling}
+          onClick={state.cancelInstall}
+        >
+          {state.cancelling ? <Spinner size={12} /> : null}
+          {t(state.cancelling ? 'panels.market.add.cancelling' : 'panels.market.add.cancel')}
         </Button>
       ) : null}
 
