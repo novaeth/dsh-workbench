@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import type { InstallFailure } from '@dsh-workbench/shared';
-import { failureCardOf, installCardOf, ownerLabel, shellPath, updateStuckCardOf } from '../failure-card-text';
+import {
+  failureCardOf,
+  failureCodeTitleOf,
+  installCardOf,
+  ownerLabel,
+  shellPath,
+  updateStuckCardOf,
+} from '../failure-card-text';
 
 const t: Translate = (key, params) => {
   if (params === undefined) return key;
@@ -24,6 +31,16 @@ function failure(over: Partial<InstallFailure> = {}): InstallFailure {
     ...over,
   };
 }
+
+describe('activity failureCode 的标题', () => {
+  it('每种 code 都有一句 i18n 标题', () => {
+    expect(failureCodeTitleOf('write-failed', t)).toBe('panels.market.failure.code.writeFailed');
+    expect(failureCodeTitleOf('read-failed', t)).toBe('panels.market.failure.code.readFailed');
+    expect(failureCodeTitleOf('restored', t)).toBe('panels.market.failure.code.restored');
+    expect(failureCodeTitleOf('workbench-missing', t)).toBe('panels.market.failure.code.workbenchMissing');
+    expect(failureCodeTitleOf(undefined, t)).toBeUndefined();
+  });
+});
 
 describe('updateStuckCardOf（更新没换上那张卡）', () => {
   it('★ 同一张卡：标题说没换上，修法就是那条 dsh plugin 命令，复制后提示重启', () => {

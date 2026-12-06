@@ -1,4 +1,5 @@
 import type { Need } from '@dsh-workbench/shared';
+import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ProvisionAction, ProvisionInstallRoute } from '@dsh-workbench/shared/host';
 import type { BundleCancellation, BundleChange, BundleInstalledPlugin } from '@/kernel/contract/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
@@ -7,6 +8,18 @@ import type { PluginUninstallOutcome, PluginUpdateOutcome } from './plugin-actio
 import type { SharedDependency } from './market-dependency';
 
 export type MarketAction = ProvisionAction;
+
+export interface MarketWriteMeta {
+  readonly requestId: string;
+  readonly action: ProvisionAction;
+  readonly target: string;
+  readonly verb: MarketActionVerb;
+  readonly pkg?: string | undefined;
+  readonly version?: string | undefined;
+  readonly label?: string | undefined;
+  readonly origin?: string | undefined;
+  readonly selfUpdateAt?: number | undefined;
+}
 
 export interface MarketEntry {
   readonly unit: string;
@@ -28,10 +41,12 @@ export interface BundleInstallOptions {
   readonly signal?: AbortSignal | undefined;
   readonly route?: ProvisionInstallRoute | undefined;
   readonly pkg?: string | undefined;
+  readonly meta?: MarketWriteMeta | undefined;
 }
 
 export interface SupplyInstallOptions {
   readonly approvedBuilds?: readonly string[] | undefined;
+  readonly meta?: MarketWriteMeta | undefined;
 }
 
 export type BundleSupply =
@@ -55,6 +70,10 @@ export interface BundleInstallOutcome {
   readonly remedy?: { readonly command: string };
 }
 
+export type UpdateBundleResult =
+  | { readonly kind: 'bundle'; readonly outcome: BundleInstallOutcome }
+  | { readonly kind: 'module'; readonly entry?: MarketEntry };
+
 export interface BundleRemoveOutcome {
   readonly change: BundleChange;
   readonly keptFor: readonly string[];
@@ -64,16 +83,16 @@ export interface MarketService {
   list(): Promise<{ readonly modules: MarketEntry[]; readonly shared: readonly SharedDependency[] }>;
   install(unit: string, options?: SupplyInstallOptions): Promise<MarketEntry>;
   update(unit: string, options?: SupplyInstallOptions): Promise<MarketEntry>;
-  uninstall(unit: string): Promise<UninstallResult>;
+  uninstall(unit: string, options?: SupplyInstallOptions): Promise<UninstallResult>;
   updateDependency(id: string, options?: SupplyInstallOptions): Promise<readonly SharedDependency[]>;
   installBundle(spec: string, options?: BundleInstallOptions): Promise<BundleInstallOutcome>;
   replaceBundle(spec: string, options?: BundleInstallOptions): Promise<BundleInstallOutcome>;
-  updateBundle(unit: string, options?: SupplyInstallOptions): Promise<BundleInstallOutcome | null>;
+  updateBundle(unit: string, options?: SupplyInstallOptions): Promise<UpdateBundleResult>;
   updateWorkbench(pkg: string, options?: SupplyInstallOptions): Promise<BundleInstallOutcome>;
-  migrateWorkbench(): Promise<{ readonly added: number; readonly files: number }>;
-  dismissFollowUp(id: string): Promise<void>;
-  removeBundle(pkg: string): Promise<BundleRemoveOutcome>;
+  migrateWorkbench(options?: SupplyInstallOptions): Promise<{ readonly added: number; readonly files: number }>;
+  dismissFollowUp(id: string, options?: SupplyInstallOptions): Promise<void>;
+  removeBundle(pkg: string, options?: SupplyInstallOptions): Promise<BundleRemoveOutcome>;
   cancelInstall(requestId: string): Promise<BundleCancellation | null>;
   updatePlugin(pkg: string, options?: SupplyInstallOptions): Promise<PluginUpdateOutcome>;
-  uninstallPlugin(pkg: string): Promise<PluginUninstallOutcome>;
+  uninstallPlugin(pkg: string, options?: SupplyInstallOptions): Promise<PluginUninstallOutcome>;
 }

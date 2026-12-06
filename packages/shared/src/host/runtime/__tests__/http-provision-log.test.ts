@@ -77,6 +77,28 @@ describe('供给通道：handler 抛了要在日志里留痕', () => {
     expect(warnings[0]).toContain('ERR_PNPM_FETCH_401');
   });
 
+  it('带 requestId 的失败回执标 journaled，供客户端区分 display / 本地卡', async () => {
+    const warnings: string[] = [];
+    const { ctx, registered } = fakeCtx(warnings);
+    registerProvision(
+      ctx,
+      {
+        handle: () => {
+          throw new WorkbenchDataError('install-failed', '命令失败');
+        },
+      },
+      { bump: () => {} },
+    );
+
+    const { res, state } = fakeRes();
+    await (registered[0] as DshWebRoute).handler(
+      post(PROVISION_PREFIX, { action: 'install-bundle', spec: '@a/b', requestId: 'req-1' }),
+      res,
+    );
+
+    expect(JSON.parse(state.body)).toMatchObject({ ok: false, journaled: true, requestId: 'req-1' });
+  });
+
   it('成了就不该有这条日志（否则日志里全是噪音）', async () => {
     const warnings: string[] = [];
     const { ctx, registered } = fakeCtx(warnings);

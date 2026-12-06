@@ -224,7 +224,7 @@ export const checks = [
         body.includes('display.progress') &&
         body.includes('display.terminal');
       const badgeReads =
-        panel.includes('buildMarketDisplay(') &&
+        panel.includes('useMarketProjection(') &&
         panel.includes('useMarketSnapshot(') &&
         !panel.includes('marketUpdatesOf(versions.modules)');
       const hostOwnsLanding = !hold.includes('verifyMarketTarget(');

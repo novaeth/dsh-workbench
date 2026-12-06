@@ -1,4 +1,4 @@
-import { createElement as h, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate, UnitManifest } from '@dsh-workbench/shared';
@@ -10,9 +10,10 @@ import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
 import { marketRows, marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
-import { marketSessionStartedAt, useMarketSnapshot } from '../rightbar/use-market-snapshot';
-import { buildMarketDisplay } from '../rightbar/market-display';
+import { useMarketSnapshot } from '../rightbar/use-market-snapshot';
+import { useMarketProjection } from '../rightbar/use-market-display';
 import { MarketView } from '../rightbar/MarketView';
+import { currentToast, dequeueToast, enqueueToast, type ToastItem } from '../rightbar/market-toast';
 import { workbenchRow } from '../rightbar/market-workbench-row';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
@@ -62,18 +63,8 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
     const selfRow =
       facts === undefined ? undefined : workbenchRow(facts.workbenchVersion, facts.selfUpdate, null);
     const rows = [...(selfRow === undefined ? [] : [selfRow]), ...unitRows];
-    const hint =
-      snapshotRead.value === undefined
-        ? null
-        : buildMarketDisplay(
-            snapshotRead.value,
-            {
-              clientSessionStartedAt: marketSessionStartedAt(),
-              rowTargets: new Set(rows.map((row) => `unit:${row.id}`)),
-              ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error }),
-            },
-            rows,
-          ).badge;
+    const display = useMarketProjection({ snapshotRead, rows, shared: [], checking: false });
+    const hint = snapshotRead.value === undefined ? null : display.badge;
 
     useEffect(() => {
       publishPanelHint(MARKET_PANEL_ID, hint);
@@ -90,6 +81,18 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
   };
 }
 
+function MarketToast({
+  toasts,
+  onDone,
+}: {
+  readonly toasts: readonly ToastItem[];
+  readonly onDone: () => void;
+}) {
+  const current = currentToast(toasts);
+  if (current === undefined) return null;
+  return <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />;
+}
+
 function MarketPanel({
   t,
   units,
@@ -101,9 +104,11 @@ function MarketPanel({
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
 }) {
-  const [toast, setToast] = useState<{ readonly text: string; readonly id: number } | null>(null);
+  const [toasts, setToasts] = useState<readonly ToastItem[]>([]);
+  const toastId = useRef(0);
   const notify = useCallback((text: string) => {
-    setToast({ text, id: Date.now() });
+    toastId.current += 1;
+    setToasts((current) => enqueueToast(current, { text, id: toastId.current }));
   }, []);
   const manifests = useUnitsValue(units, (source) => source.manifests());
   const installable = useUnitsValue(units, (source) => source.installable());
@@ -135,7 +140,6 @@ function MarketPanel({
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
   const openAddModule = useCallback((): void => setAdding({ spec: '' }), []);
   const onBuildModule = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
-
   const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
   const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
 
@@ -235,7 +239,7 @@ function MarketPanel({
           onDetailChange={setDiscoverDetailOpen}
         />
       </div>
-      {toast === null ? null : <Toast key={toast.id} text={toast.text} tone="success" onDone={() => setToast(null)} />}
+      <MarketToast toasts={toasts} onDone={() => setToasts((current) => dequeueToast(current))} />
     </div>
   );
 }

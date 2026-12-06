@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import type { DiagReadResult, DiagRecord, DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host';
 import { diagMatches, diagSummary, now, originsOf, UNITS_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host';
+import { definedOf } from '@/shared/api/host/market-journal-kit';
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag-routes';
 import { refusalRowsOf, type UnitRefusalRow } from '@/shared/api/host/unit-refusals';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag-preflight';
@@ -122,9 +123,9 @@ function headlineOf(records: readonly DiagRecord[], at: number): Record<string, 
     at: hit.ts,
     ageMs: Math.max(0, at - hit.ts),
     corrId: hit.corrId,
-    ...(hit.subject?.route === undefined ? {} : { route: hit.subject.route }),
-    ...(hit.cause === undefined ? {} : { cause: hit.cause }),
-    ...(hit.detail === undefined ? {} : { detail: hit.detail }),
+    ...definedOf('route', hit.subject?.route),
+    ...definedOf('cause', hit.cause),
+    ...definedOf('detail', hit.detail),
   };
 }
 

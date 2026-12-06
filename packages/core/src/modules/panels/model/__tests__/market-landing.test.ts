@@ -54,7 +54,44 @@ describe('市场落地判定', () => {
     expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'ok' } }))).toBe(true);
     expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'pending-restart' } }))).toBe(true);
     expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'running' } }))).toBe(false);
+    expect(marketLandedOf(entry, factsOf({ selfUpdate: { state: 'restored' } }))).toBe(false);
     expect(marketLandingFailureOf(entry, factsOf({ selfUpdate: { state: 'failed' } }))).toBe('workbench-update-failed');
+    expect(marketLandingFailureOf(entry, factsOf({ selfUpdate: { state: 'restored' } }))).toBe('workbench-update-failed');
+  });
+
+  it('工作台 ok 只在本次 attempt 后落成功', async () => {
+    vi.useFakeTimers();
+    try {
+      const startedAt = Date.now();
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.landing('w1', undefined, undefined, startedAt);
+      const ok = factsOf({ selfUpdate: { state: 'ok', at: new Date(startedAt + 1).toISOString() } });
+      const stop = createMarketLanding(journal, () => ok).start();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(journal.snapshot(ok).activity[0]).toMatchObject({ status: 'succeeded', outcome: { kind: 'workbench', state: 'ok' } });
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('旧 attempt 的 ok 不算本次，不落成功', async () => {
+    vi.useFakeTimers();
+    try {
+      const startedAt = Date.now();
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.landing('w1', undefined, undefined, startedAt);
+      const oldOk = factsOf({ selfUpdate: { state: 'ok', at: new Date(startedAt - 1000).toISOString() } });
+      const stop = createMarketLanding(journal, () => oldOk).start();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(journal.snapshot(oldOk).activity[0]?.status).toBe('awaiting-landing');
+      expect(journal.snapshot(oldOk).activity[0]?.outcome).toBeUndefined();
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('调度器到点发一条落地读，确认后写成功', async () => {

@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import dayjs from 'dayjs';
 import { isNewerVersion } from '@dsh-workbench/shared/host';
+import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
+  ActivityOutcome,
   LandingKind,
   MarketSnapshotFacts,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
@@ -69,7 +72,7 @@ export function marketLandedOf(entry: ActivityEntry, facts: MarketSnapshotFacts)
   if (entry.landing === 'shared' || entry.landing === 'dependency') return sharedLandedOf(facts, entry.target);
   if (entry.landing === 'workbench') {
     const state = facts.selfUpdate?.state;
-    return state === 'ok' || state === 'restored' || state === 'pending-restart';
+    return state === 'ok' || state === 'pending-restart';
   }
   if (entry.landing === 'removal') {
     if (unit !== undefined) {
@@ -107,8 +110,42 @@ export function marketLandedOf(entry: ActivityEntry, facts: MarketSnapshotFacts)
 }
 
 export function marketLandingFailureOf(entry: ActivityEntry, facts: MarketSnapshotFacts): string | undefined {
-  if (entry.landing === 'workbench' && facts.selfUpdate?.state === 'failed') return 'workbench-update-failed';
+  if (entry.landing === 'workbench' && (facts.selfUpdate?.state === 'failed' || facts.selfUpdate?.state === 'restored')) {
+    return 'workbench-update-failed';
+  }
   return undefined;
+}
+
+interface WorkbenchDecision {
+  readonly kind: 'wait' | 'succeed' | 'fail' | 'missing';
+  readonly outcome?: ActivityOutcome;
+  readonly code?: 'write-failed' | 'restored' | 'workbench-missing';
+  readonly detail?: string;
+}
+
+function workbenchDecisionOf(entry: ActivityEntry, facts: MarketSnapshotFacts, at: number): WorkbenchDecision {
+  const self = facts.selfUpdate;
+  const age = at - entry.startedAt;
+  if (self === null || self === undefined) return age >= SELF_UPDATE_QUEUED_TTL_MS ? { kind: 'missing' } : { kind: 'wait' };
+  if (self.state === 'running' || self.state === 'queued') return { kind: 'wait' };
+  const started = entry.selfUpdateAt;
+  const submittedAt = self.at === undefined ? Number.NaN : dayjs(self.at).valueOf();
+  const current = started !== undefined && Number.isFinite(submittedAt) && submittedAt >= started;
+  if (!current) return age >= SELF_UPDATE_QUEUED_TTL_MS ? { kind: 'missing' } : { kind: 'wait' };
+  if (self.state === 'ok' || self.state === 'pending-restart') {
+    return {
+      kind: 'succeed',
+      outcome: {
+        kind: 'workbench',
+        state: self.state,
+        ...(self.version === undefined ? {} : { version: self.version }),
+      },
+    };
+  }
+  if (self.state === 'restored') {
+    return { kind: 'fail', code: 'restored', detail: self.reason ?? self.failure ?? 'workbench restored' };
+  }
+  return { kind: 'fail', code: 'write-failed', detail: self.reason ?? self.failure ?? 'workbench update failed' };
 }
 
 export interface MarketLanding {
@@ -158,8 +195,34 @@ export function createMarketLanding(
     }
     const failed: LandingRead[] = [];
     const rest: LandingRead[] = [];
+    const at = Date.now();
     for (const read of reads) {
       const entry = journal.activityOf(read.requestId);
+      if (entry !== undefined && entry.landing === 'workbench') {
+        const decision = workbenchDecisionOf(entry, current, at);
+        if (decision.kind === 'wait') {
+          journal.retryLandingReads([read], at);
+          continue;
+        }
+        const finish = (settle: () => void): void => {
+          settle();
+          journal.completeLandingReads([read], () => false, at);
+        };
+        if (decision.kind === 'missing') {
+          finish(() => journal.failActivity(read.requestId, { code: 'workbench-missing' }));
+          continue;
+        }
+        if (decision.kind === 'succeed' && decision.outcome !== undefined) {
+          const outcome = decision.outcome;
+          finish(() => journal.setOutcome(read.requestId, { outcome, terminal: true }));
+          continue;
+        }
+        if (decision.kind === 'fail' && decision.code !== undefined) {
+          const code = decision.code;
+          finish(() => journal.failActivity(read.requestId, { code, detail: decision.detail }));
+          continue;
+        }
+      }
       if (entry !== undefined && marketLandingFailureOf(entry, current) !== undefined) failed.push(read);
       else rest.push(read);
     }

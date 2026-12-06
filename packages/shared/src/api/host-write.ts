@@ -23,4 +23,7 @@ export type WriteOutcome<T> =
       readonly helpUrl?: string;
       readonly failure?: InstallFailure;
       readonly pendingBuilds?: readonly string[];
+      readonly origin?: 'host' | 'transport';
+      readonly journaled?: boolean;
+      readonly requestId?: string;
     };

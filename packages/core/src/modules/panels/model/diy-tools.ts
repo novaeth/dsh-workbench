@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { toolRegistryOf } from './tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { DebugStore, PanelStateStore } from '@dsh-workbench/shared/host';
@@ -299,7 +300,11 @@ export function registerDiyTools(
       installRuns?.start({ workspace: root, target: found.unit, payload: job });
       let outcome: Awaited<ReturnType<MarketService['installBundle']>>;
       try {
-        outcome = await market.installBundle(found.dir);
+        const requestId = randomUUID();
+        outcome = await market.installBundle(found.dir, {
+          requestId,
+          meta: { requestId, action: 'install-bundle', target: `unit:${found.unit}`, verb: 'install' },
+        });
       } catch (error) {
         job.settle?.(error);
         throw error;

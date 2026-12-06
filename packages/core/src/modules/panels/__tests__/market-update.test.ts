@@ -10,7 +10,14 @@ import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import { moduleDeclarationOf, profileModules } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market';
+import { createMarketService, type BundleInstallOutcome, type MarketService } from '../model/market';
+
+async function bundleOutcomeOf(market: MarketService, unit: string): Promise<BundleInstallOutcome> {
+  const result = await market.updateBundle(unit);
+  expect(result.kind).toBe('bundle');
+  if (result.kind !== 'bundle') throw new Error('expected bundle result');
+  return result.outcome;
+}
 
 const plainUnit: UnitManifest = {
   id: 'hello',
@@ -68,7 +75,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       modules: () => roster(),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(asked).toEqual(['@dsh-workbench/module-issues']);
     expect(outcome?.change.stage).toBe('install');
@@ -104,7 +111,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       modules: () => roster(),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(did).toEqual([
       'install @dsh-workbench/module-issues',
@@ -126,7 +133,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       modules: () => roster(),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(outcome?.change.application).toBe('failed');
     expect(outcome?.change.errorCode).toBe('no-change');
@@ -161,7 +168,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       modules: () => roster(),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(asked.at(-1)).toBe('@dsh-workbench/module-issues@0.1.0');
     expect(outcome?.restored).toBe('0.1.0');
@@ -188,7 +195,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       modules: () => roster(),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(did).toEqual(['install', 'remove']);
     expect(outcome?.change).toMatchObject({ stage: 'remove', errorCode: 'not-removable' });
@@ -256,7 +263,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       seam: fakeSeamOf(fake.shell),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(asked).toEqual([
       { spec: '@dsh-workbench/module-issues@0.1.3', registry: 'https://npm.example.test/team/npm' },
@@ -343,7 +350,7 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
       modules: () => roster(),
     });
 
-    const outcome = await market.updateBundle('issues');
+    const outcome = await bundleOutcomeOf(market, 'issues');
 
     expect(outcome?.depRefresh?.state).toBe('failed');
     expect(outcome?.depRefresh?.reason.length ?? 0).toBeGreaterThan(0);
@@ -351,12 +358,12 @@ describe('升模块包（行上的「更新」）：有包就升包，没包就�
 
   it('没出包的老模块 → 交回 null（由分发走老路：升它的 opencli 供给）', async () => {
     const market = createMarketService({ command: 'opencli', manifests: [], bundles: bundlesOf(), modules: () => [] });
-    expect(await market.updateBundle('issues')).toBeNull();
+    expect(await market.updateBundle('issues')).toMatchObject({ kind: 'module' });
   });
 
   it('连模块花名册都没有 → 也是 null（不是抛）', async () => {
     const market = createMarketService({ command: 'opencli', manifests: [], bundles: bundlesOf() });
-    expect(await market.updateBundle('issues')).toBeNull();
+    expect(await market.updateBundle('issues')).toMatchObject({ kind: 'module' });
   });
 });
 

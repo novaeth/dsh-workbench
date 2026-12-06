@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { extensionNeedOf, fakeNpmSource, manifestOf } from '@dsh-workbench/shared/testing';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { marketRows } from '../market-rows';
-import { actionLabelKey, depsOnlyInstall, progressKeyOf } from '../market-view-text';
+import { actionLabelKey, depsOnlyInstall, progressKeyOf, toastTextOf } from '../market-view-text';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 
@@ -33,10 +33,21 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(depsOnlyInstall(installed, 'update')).toBe(false);
   });
 
-  it('更新那一档不受影响：依赖有新版仍然叫「更新依赖」', () => {
+  it('terminal 结算后的 toast 文案按动作分', () => {
+    const t = ((key: string, params?: Record<string, string>) =>
+      params === undefined ? key : `${key}:${params.name ?? ''}`) as never;
+    expect(toastTextOf('uninstall', 'ArgoCD', t)).toBe('panels.market.toastUninstalled:ArgoCD');
+    expect(toastTextOf('install', 'ArgoCD', t)).toBe('panels.market.toastInstalled:ArgoCD');
+    expect(toastTextOf('install-version', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
+    expect(toastTextOf('update', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
+    expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated');
+    expect(toastTextOf('dismiss-followup', 'x', t)).toBeUndefined();
+  });
+
+  it('update 是依赖更新，统一说「更新依赖」', () => {
     const row = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];
 
-    expect(actionLabelKey(row, 'update')).toBe('panels.market.update');
+    expect(actionLabelKey(row, 'update')).toBe('panels.market.updateDeps');
   });
 
   it('★ 缺命令：有命令叫「更新依赖」，没有命令叫「复制给 agent」', () => {

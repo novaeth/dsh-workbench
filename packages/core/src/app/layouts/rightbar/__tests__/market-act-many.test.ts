@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { marketActOf } from '../market-act';
 import type { MarketRow } from '../market-row-types';
+import { toastTextOf } from '../market-view-text';
 
 function seatsOf() {
   return {
@@ -33,7 +34,7 @@ function actOf(rows: readonly MarketRow[]) {
 }
 
 describe('动作成功的 toast', () => {
-  it('卸载成功后给一句已卸载', async () => {
+  it('写成功不在发请求后立刻 toast；toast 由 terminal 结算触发', async () => {
     const toasts: string[] = [];
     const act = marketActOf({
       t: ((key: string) => key) as never,
@@ -43,7 +44,7 @@ describe('动作成功的 toast', () => {
       onChanged: () => undefined,
     });
     await act('a', 'uninstall');
-    expect(toasts).toEqual(['panels.market.toastUninstalled']);
+    expect(toasts).toEqual([]);
   });
 });
 
@@ -84,10 +85,21 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
 
     await act('mod', 'update-dependency');
 
-    expect(sent).toEqual([
-      { action: 'update-dependency', id: 'extension:a' },
-      { action: 'update-dependency', id: 'lib:b' },
-    ]);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toMatchObject({
+      action: 'update-dependency',
+      id: 'extension:a',
+      verb: 'update-deps',
+      origin: 'mod',
+    });
+    expect(sent[1]).toMatchObject({
+      action: 'update-dependency',
+      id: 'lib:b',
+      verb: 'update-deps',
+      origin: 'mod',
+    });
+    expect(typeof (sent[0] as { requestId?: string }).requestId).toBe('string');
+    expect((sent[0] as { requestId?: string }).requestId).toBe((sent[1] as { requestId?: string }).requestId);
   });
 
   it('★ 条目说是工作台模块 → install-version 带上 route=module', async () => {
@@ -172,6 +184,54 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
       message: 'panels.market.batchPartial',
       detail: 'panels.market.failed',
     });
+  });
+
+  it('批量里有一个已 journaled 的失败 → 不设 batch pending，留汇总失败卡', async () => {
+    const rows = [rowOf('a'), rowOf('b')];
+    let pending: import('../market-view-text').Pending | null | undefined;
+    let failed: { message: string; detail?: string } | null = null;
+    const act = marketActOf({
+      t: ((key: string) => key) as never,
+      rowOf: (id) => rows.find((row) => row.id === id),
+      seats: {
+        ...seatsOf(),
+        setPending: (next) => { pending = next; },
+        setFailed: (next) => { failed = next as { message: string; detail?: string } | null; },
+      },
+      send: async (body) =>
+        ((body as { name?: string }).name === 'a'
+          ? { ok: false, journaled: true, message: 'boom', detail: 'host write failed' }
+          : { ok: true, value: undefined }) as never,
+      onChanged: () => undefined,
+    });
+
+    await act.many(['a', 'b'], 'update-plugin');
+
+    expect(pending).toBeNull();
+    expect(failed).toMatchObject({
+      message: 'panels.market.batchPartial',
+      detail: 'panels.market.failed',
+    });
+  });
+
+  it('批量全成功 → 一个 batch pending，结算时只出一条汇总 toast', async () => {
+    const rows = [rowOf('a'), rowOf('b')];
+    let pending: import('../market-view-text').Pending | null = null;
+    const act = marketActOf({
+      t: ((key: string) => key) as never,
+      rowOf: (id) => rows.find((row) => row.id === id),
+      seats: { ...seatsOf(), setPending: (next) => { pending = next; } },
+      send: async () => ({ ok: true, value: undefined }) as never,
+      onChanged: () => undefined,
+    });
+
+    await act.many(['a', 'b'], 'update-plugin');
+
+    expect(pending).toMatchObject({ id: 'a', targets: ['b'], batch: 2, action: 'update-plugin' });
+    expect(toastTextOf('update-plugin', 'a', ((key: string, params?: Record<string, string>) =>
+      params === undefined ? key : `${key}:${params.total ?? ''}`) as never, 2)).toBe(
+      'panels.market.batchUpdated:2',
+    );
   });
 
   it('★ 单个点还是每次都刷新（批量只是一层包装）', async () => {
