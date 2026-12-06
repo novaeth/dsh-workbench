@@ -11,6 +11,7 @@ window.__ModuleLoader__.load({
       ['fixture', '夹具模块'],
       ['fixture-argocd', 'argocd'],
       ['fixture-cmdb', 'cmdb'],
+      ['fixture-jenkins', 'jenkins'],
       ['fixture-demo', '演示看板'],
       ['fixture-board', '看板'],
       ['fixture-plain', '无看板模块'],
