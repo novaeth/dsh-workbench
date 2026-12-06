@@ -197,6 +197,18 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     }
   });
 
+  it('★ CRLF 的锁照样改（行尾差异不影响判定）', () => {
+    const { profile, versions } = fixture();
+    const lockPath = join(profile, 'pnpm-lock.yaml');
+    writeFileSync(lockPath, readFileSync(lockPath, 'utf8').split('\n').join('\r\n'));
+
+    reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    const after = readFileSync(lockPath, 'utf8');
+    expect(after).toContain('specifier: link:.dsh-workbench/current/node_modules/');
+    expect(after).toContain('version: link:.dsh-workbench/current/node_modules/');
+  });
+
   it('★ 两份锁（含 node_modules/.pnpm/lock.yaml）都改', () => {
     const { profile, versions } = fixture();
     mkdirSync(join(profile, 'node_modules', '.pnpm'), { recursive: true });

@@ -24,6 +24,17 @@ jobs:
       - name: Build (except docs)
         shell: bash
         run: pnpm run build:libs
+      - name: 质量门禁（不依赖覆盖率的那几条）
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! pnpm -w run check --only check:deps,typecheck,lint,check:duplication,check:swallow:strict,check:gates:target,check:release-packages,check:release-artifacts > check.log 2>&1; then
+            tail -n 60 check.log
+            body=$(grep -aE '✖|error \[|error TS|没有新增' check.log | tail -n 12 | sed -e 's/%/%25/g' | awk 'NF { printf "%s%%0A", $0 }')
+            echo "::error title=check failed::${body:0:1800}"
+            exit 1
+          fi
+          tail -n 3 check.log
       - name: Unit tests (所有包)
         shell: bash
         run: pnpm -w run test
