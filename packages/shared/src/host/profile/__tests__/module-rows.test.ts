@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { hasModuleRow, moduleRowId, moduleRowsFrom, moduleRowsIn, withModuleRows } from '../module-rows.js';
+import { hasModuleRow, moduleRowId, moduleRowsFrom, moduleRowsIn, setModuleRowsDisabled, withModuleRows } from '../module-rows.js';
 
 const roots: string[] = [];
 
@@ -161,5 +161,40 @@ describe('判断某个包是不是靠 wb- 行装载的', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-has-row-'));
     roots.push(dir);
     expect(hasModuleRow(dir, HELLO.name)).toBe(false);
+  });
+});
+
+describe('停 / 恢复模块行', () => {
+  const argocd = { id: moduleRowId('argocd'), name: '@acme/module-argocd' };
+  const text = withModuleRows(OTHER, [HELLO, argocd]);
+
+  it('★ 停掉：每个 wb- 行加 disabled: true，别人的层原样不动', () => {
+    const next = setModuleRowsDisabled(text, true);
+    expect(next.startsWith(OTHER)).toBe(true);
+    expect(next.match(/disabled: true/g)).toHaveLength(2);
+    expect(moduleRowsIn(next)).toEqual([HELLO, argocd]);
+  });
+
+  it('★ 恢复：去掉 disabled: true，回到停之前', () => {
+    const disabled = setModuleRowsDisabled(text, true);
+    expect(setModuleRowsDisabled(disabled, false)).toBe(text);
+  });
+
+  it('★ 停两次 / 恢复两次都不叠加', () => {
+    const once = setModuleRowsDisabled(text, true);
+    expect(setModuleRowsDisabled(once, true)).toBe(once);
+    expect(setModuleRowsDisabled(setModuleRowsDisabled(once, false), false)).toBe(text);
+  });
+
+  it('CRLF：加的行带 \\r，恢复后逐字节回到 CRLF', () => {
+    const crlf = text.replace(/\n/g, '\r\n');
+    const next = setModuleRowsDisabled(crlf, true);
+    expect(next).toContain('disabled: true\r\n');
+    expect(setModuleRowsDisabled(next, false)).toBe(crlf);
+  });
+
+  it('没有模块行 → 一个字节都不动', () => {
+    expect(setModuleRowsDisabled(OTHER, true)).toBe(OTHER);
+    expect(setModuleRowsDisabled('', true)).toBe('');
   });
 });
