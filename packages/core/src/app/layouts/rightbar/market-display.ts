@@ -354,6 +354,7 @@ export function buildMarketDisplay(
     if (read.status === 'completed' && read.purpose === 'verification') {
       const live = progress.get(target);
       if (live !== undefined && live.phase !== 'interrupted') continue;
+      if (terminal.has(target)) continue;
       progress.delete(target);
       const removing = latest.get(target)?.kind === 'removing';
       if (read.outcome === 'confirmed') terminal.set(target, removing ? 'removed' : 'succeeded');

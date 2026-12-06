@@ -216,6 +216,19 @@ describe('宿主市场 journal', () => {
     expect(snapshot.activity[0]).toMatchObject({ status: 'succeeded' });
   });
 
+  it('★ 目标已不在时不清待重启，也不说确认成功', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.landing('r1');
+    journal.landed('r1');
+    journal.restartRequired({ target: 'unit:a', kind: 'module', requestId: 'r1', reason: 'applied' });
+
+    const confirmed = journal.confirmTarget('unit:a', false);
+
+    expect(confirmed).toBe(false);
+    expect(journal.snapshot(facts, 20).restartRequired).toHaveLength(1);
+  });
+
   it('★ 新写落地成功就清掉同 target 的待重启（不再与成功 toast 并存）', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 0 });
