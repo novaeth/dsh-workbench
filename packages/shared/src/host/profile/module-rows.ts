@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isSeq, parseDocument } from 'yaml';
-import { nestedIdsOf, spannedBlocks } from '../patch/patch-blocks.js';
+import { nestedIdsOf, spannedBlocks, type SpannedBlock } from '../patch/patch-blocks.js';
 
 export interface ModuleRow {
   readonly id: string;
@@ -113,6 +113,49 @@ export function withModuleRows(text: string, rows: readonly ModuleRow[]): string
   const joined = kept.join('\n');
   const text2 = joined === '' ? '' : joined.endsWith('\n') ? joined : `${joined}\n`;
   return hasArrayContent(text2) ? text2 : `${text2}[]\n`;
+}
+
+function ourBlocks(text: string): readonly SpannedBlock[] {
+  return spannedBlocks(text).filter((block) => {
+    const ids = nestedIdsOf(block.body);
+    return ids.length > 0 && ids.every((id) => id.startsWith(ROW_PREFIX));
+  });
+}
+
+export function setModuleRowsDisabled(text: string, disabled: boolean): string {
+  const blocks = ourBlocks(text);
+  if (blocks.length === 0) return text;
+  const eol = text.includes('\r\n') ? '\r' : '';
+  const lines = text.split('\n');
+  const output: string[] = [];
+  let cursor = 0;
+  for (const block of blocks) {
+    output.push(...lines.slice(cursor, block.from));
+    const next: string[] = [];
+    const body = lines.slice(block.from, block.to);
+    for (let index = 0; index < body.length; index += 1) {
+      const line = body[index] ?? '';
+      if (/^\s+disabled:\s*true\s*$/.test(line)) {
+        if (disabled) next.push(line);
+        continue;
+      }
+      next.push(line);
+      if (!disabled || !/^\s+name:/.test(line)) continue;
+      let already = false;
+      for (let ahead = index + 1; ahead < body.length; ahead += 1) {
+        if (/^\s*-\s+id:/.test(body[ahead] ?? '')) break;
+        if (/^\s+disabled:\s*true\s*$/.test(body[ahead] ?? '')) {
+          already = true;
+          break;
+        }
+      }
+      if (!already) next.push(`      disabled: true${eol}`);
+    }
+    output.push(...next);
+    cursor = block.to;
+  }
+  output.push(...lines.slice(cursor));
+  return output.join('\n');
 }
 
 export function hasModuleRow(profileDir: string, pkg: string): boolean {
