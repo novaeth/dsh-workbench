@@ -21,7 +21,7 @@ export function BuildApproval({
       <p className={styles.title}>{t('panels.market.approve.title')}</p>
       <p className={styles.text}>{t('panels.market.approve.hint', { packages: packages.join('、') })}</p>
       <p className={styles.caution}>{t('panels.market.approve.caution')}</p>
-      <Button type="button" size="sm" variant="primary" onClick={onApprove}>
+      <Button type="button" className={styles.action} size="sm" variant="primary" onClick={onApprove}>
         {t(approveKeyOf(action))}
       </Button>
     </div>
