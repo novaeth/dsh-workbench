@@ -203,6 +203,28 @@ describe('宿主市场 journal', () => {
     expect(snapshot.activity[0]?.target).toBe('unit:a');
   });
 
+  it('★ 确认时版本对不上就不清待重启（降级残留的旧版本不算已生效）', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.landing('r1');
+    journal.restartRequired({
+      target: 'unit:a',
+      kind: 'module',
+      requestId: 'r1',
+      reason: 'applied',
+      version: '2.0.0',
+    });
+
+    journal.confirmTarget('unit:a', true, '1.0.0');
+    expect(journal.snapshot(facts, 20).restartRequired[0]).toMatchObject({ state: 'pending' });
+    expect(journal.snapshot(facts, 20).activity[0]).toMatchObject({ status: 'awaiting-landing' });
+
+    journal.confirmTarget('unit:a', true, '2.0.0');
+    const snapshot = journal.snapshot(facts, 30);
+    expect(snapshot.restartRequired).toEqual([]);
+    expect(snapshot.activity[0]).toMatchObject({ status: 'succeeded' });
+  });
+
   it('setOutcome terminal 按 outcome 派生 result，并清 restart', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'plugin:@p/x', kind: 'removing', landing: 'none', startedAt: 10 });
