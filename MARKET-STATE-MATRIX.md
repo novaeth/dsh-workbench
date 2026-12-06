@@ -4,7 +4,7 @@
 
 实现落点：模块“能不能用”仍由 `packages/shared/src/lib/market-status.ts` 判定；但“此刻该显示什么”只由 `packages/core/src/app/layouts/rightbar/market-display.ts` 的 `MarketDisplayState` 产出。它消费宿主 `MarketSnapshot`（facts / activity / reads / restartRequired / revision / epoch），加上客户端事实与上次结论，输出行、徽标、详情、看板、配置、插件、共用依赖与失败卡共同读取的一份结果。行构建器只提供稳态行形状，不再各自判断是否在进度中。
 
-宿主活动与终态只由 `packages/core/src/shared/api/host/market-journal.ts` 记录，持久化在 `<workbenchRoot>/market/journal.json`。浏览器按钮、agent 工具、添加模块、插件、共用依赖、工作台自更新都写同一份 journal；宿主重启把 working / awaiting-landing 活动标为 `interrupted` 并递增 epoch，不标 failed；queued 是保留的兼容状态，当前写路径不产生，调度器只处理 working / awaiting-landing / interrupted。
+宿主活动与终态只由 `packages/core/src/shared/api/host/market-journal.ts` 记录，持久化在 `<workbenchRoot>/market/journal.json`。浏览器按钮、agent 工具、添加模块、插件、共用依赖、工作台自更新都写同一份 journal；宿主重启把 working / awaiting-landing 活动标为 `interrupted` 并递增 epoch，不标 failed（例外：`workbench:self` 置回 `awaiting-landing`，等宿主自更新事实）；queued 是保留的兼容状态，当前写路径不产生，调度器只处理 working / awaiting-landing / interrupted。
 
 ## 判定模型
 
@@ -101,7 +101,7 @@
 - 安装的落地只看宿主 facts：roster 落地按 `facts.versions` 里该 unit 的已装版本判定，客户端名册只供 UI 行集合，不参与落地；宿主重启后由 verification 读确认，不由 UI 计时器推断。落地调度在 `packages/core/src/modules/panels/model/market-landing.ts`。
 - 本会话第一次完成读之前，不把恢复的旧完成读当成新结论；没有可信旧结论时显示「正在检测」，不显示“已安装 / 状态未知”冒充新结论。
 - 宿主重启时未终态活动标 `interrupted`，显示「上次操作中断，正在确认」+ 重试；读取确认已安装则落结论，确认未安装则安装落 `failed`、removal 落 `removed`，只有真实读取失败才出失败卡。
-- 落地读按 800ms → 60s 退避；20 次或 10 分钟仍没等到落地 → `unconfirmed`（「状态未知」+ 重试），不是 UI 计时器。
+- 落地读按 800ms → 60s 退避；20 次或 10 分钟仍没等到落地 → `unconfirmed`（「状态未知」+ 重试），不是 UI 计时器。工作台 landing 固定 60 秒轮询，不参与这条 20 次/10 分钟耗尽。
 - `restart-required` 是终态，不是进度：显示「未生效 · 重启后生效」；有进行中的写时让位，写终态后再判断。
 
 ### 结论优先级

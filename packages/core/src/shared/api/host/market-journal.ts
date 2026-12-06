@@ -320,7 +320,19 @@ export class MarketJournal extends MarketJournalBase {
     this.bump();
   }
 
-  confirmTarget(target: string, installed: boolean): void {
+  confirmTarget(target: string, installed: boolean, currentVersion?: string): void {
+    const record = this.restart.find((one) => one.target === target);
+    if (
+      record?.version !== undefined &&
+      currentVersion !== undefined &&
+      record.version !== currentVersion
+    ) {
+      this.restart = this.restart.map((one) =>
+        one.target === target ? { ...one, state: 'pending' } : one,
+      );
+      this.bump();
+      return;
+    }
     const entry = [...this.activity]
       .reverse()
       .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
