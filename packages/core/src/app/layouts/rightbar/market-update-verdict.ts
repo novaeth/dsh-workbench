@@ -27,7 +27,7 @@ export function updateVerdictOf(input: {
   const gone =
     input.restored !== undefined ||
     input.change?.errorCode === 'module-gone' ||
-    (input.module !== undefined && input.module.kind !== 'module');
+    (input.module?.kind !== undefined && input.module.kind !== 'module');
   if (gone) {
     return { kind: 'gone', ...(input.restored === undefined ? {} : { restored: input.restored }) };
   }
