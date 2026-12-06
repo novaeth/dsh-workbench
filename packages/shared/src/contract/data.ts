@@ -261,6 +261,8 @@ export interface DataReader {
     overrides?: CallOverrides,
     options?: DataCallOptions,
   ): Promise<DataResult<T>>;
+  /** 释放读取器长期持有的资源（空闲回收定时器）；可重复调用。 */
+  dispose?(): void;
 }
 
 export interface BrowserCaptureRow {

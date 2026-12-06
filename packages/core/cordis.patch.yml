@@ -17,6 +17,11 @@
 # 写一行 `- id: ui-sidebar` + `disabled: true`；dsh-hmr 盯着 profile patch，
 # 变了会重组，刷新页面即生效（不用重启进程）。
 #
+# 这一行是**借**的：工作台被禁用/卸载时，宿主那条 dispose 清理会把这一行还原成官方
+# （正常重启/自更新时 bundle 还在，不动）。用户选的档位另存
+# profiles/<name>/.dsh-workbench-sidebar-edition.json；重新启用时宿主按它把行写回来。
+# 进程被强杀/Desktop 直接杀宿主时清理跑不到，只能等 dsh 外壳在 sidebar 槽为空时不占位。
+#
 # 为什么不能运行时遮蔽：sidebar 的子座位（sidebar.panellist / .settings / …）是
 # **独占 claim**，两个 entry 声明同一批座位会抛错；而运行时只给声明了 children 的
 # entry 发 `renderSlot`。所以两套左栏不能同时在场，只能按组合层二选一。
