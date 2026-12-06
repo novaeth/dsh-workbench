@@ -77,17 +77,6 @@ const TOAST_OF_LABEL: Readonly<Record<string, string>> = {
   'panels.market.updateWorkbench': 'panels.market.toastWorkbenchUpdated',
 };
 
-export function workbenchToastKeyOf(
-  action: MarketRowAction,
-  selfUpdateState: string | undefined,
-  fallback: string | undefined,
-): string | undefined {
-  if (action !== 'update-workbench') return fallback;
-  return selfUpdateState === 'pending-restart'
-    ? 'panels.market.toastWorkbenchPendingRestart'
-    : 'panels.market.toastWorkbenchUpdated';
-}
-
 export function toastKeyOfAction(row: MarketRow | undefined, action: MarketRowAction): string | undefined {
   if (action === 'update-workbench') return 'panels.market.toastWorkbenchUpdated';
   return TOAST_OF_LABEL[actionLabelKey(row, action)];

@@ -121,10 +121,6 @@ function badgeOfRows(
       'panels.market.pendingRestart',
     ) ??
     warning(
-      (row) => row.workbench === true && row.state === 'older-on-disk',
-      'panels.market.workbenchNeedsUpdate',
-    ) ??
-    warning(
       (row) =>
         !progress.has(targetIdOfId(row.id)) && (row.state === 'unchecked' || row.state === 'unknown'),
       'panels.market.unchecked',
