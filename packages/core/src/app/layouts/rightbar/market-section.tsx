@@ -31,7 +31,7 @@ import type { MarketSectionIcon } from './market-section-icon';
 import { BuildApproval } from './BuildApproval';
 import { FailureCard } from './FailureCard';
 import { failureCardOf, failureCodeTitleOf } from './failure-card-text';
-import { rowProblemCardOf } from './market-problem-card';
+import { rowProblemCardOf, selfUpdateFailureCardOf } from './market-problem-card';
 import styles from '../market/MarketPage.module.css';
 
 
@@ -57,12 +57,32 @@ export function MarketRowFailure({
       </div>
     );
   }
+  const selfUpdate =
+    failure.id === 'workbench:self' &&
+    (failure.failure === undefined || failure.code === 'write-failed');
+  const selfUpdateCardExtras = {
+    actionLabel: t('panels.market.retry'),
+    outputLabel: t('panels.market.problem.outputShow'),
+    hideOutputLabel: t('panels.market.problem.outputHide'),
+    actionFirst: true,
+  };
   const model =
-    failure.card ?? (failure.failure === undefined ? undefined : failureCardOf(failure.failure, t));
+    failure.card ??
+    (selfUpdate
+      ? selfUpdateFailureCardOf(t, failure.detail ?? failure.message)
+      : failure.failure === undefined
+        ? undefined
+        : failureCardOf(failure.failure, t));
   if (model !== undefined) {
     return (
       <div className={styles.marketFailureSeat}>
-        <FailureCard t={t} model={model} extras={failure.card} onRecheck={onRecheck} rechecking={rechecking} />
+        <FailureCard
+          t={t}
+          model={model}
+          extras={failure.card ?? (selfUpdate ? selfUpdateCardExtras : undefined)}
+          onRecheck={onRecheck}
+          rechecking={rechecking}
+        />
       </div>
     );
   }
