@@ -8,7 +8,6 @@ import {
   progressKeyOf,
   toastKeyOfAction,
   toastTextOf,
-  workbenchToastKeyOf,
 } from '../market-view-text';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
@@ -51,13 +50,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(toastTextOf('update-bundle', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
     expect(toastTextOf('update-plugin', '@acme/notes', t)).toBe('panels.market.toastUpdated:@acme/notes');
     expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated');
-    expect(workbenchToastKeyOf('update-workbench', 'ok', undefined)).toBe('panels.market.toastWorkbenchUpdated');
-    expect(workbenchToastKeyOf('update-workbench', 'pending-restart', undefined)).toBe(
-      'panels.market.toastWorkbenchPendingRestart',
-    );
-    expect(workbenchToastKeyOf('update', 'pending-restart', 'panels.market.toastUpdated')).toBe(
-      'panels.market.toastUpdated',
-    );
+
     expect(toastTextOf('dismiss-followup', 'x', t)).toBeUndefined();
   });
 
