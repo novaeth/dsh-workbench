@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { recordOf } from '@dsh-workbench/shared/host';
 import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketService } from './market';
 import { MarketJournal, restartKindOf, type JournalIntent } from '@/shared/api/host/market-journal';
@@ -25,7 +26,14 @@ function intentOf(name: string, args: readonly unknown[]): JournalIntent {
   if (name === 'install' || name === 'update' || name === 'uninstall' || name === 'updateBundle') {
     return {
       target: `unit:${value}`,
-      kind: name === 'uninstall' ? 'removing' : name === 'update' ? 'updating-deps' : 'installing',
+      kind:
+        name === 'uninstall'
+          ? 'removing'
+          : name === 'update'
+            ? 'updating-deps'
+            : name === 'updateBundle'
+              ? 'updating'
+              : 'installing',
       landing: name === 'uninstall' ? 'removal' : name === 'update' ? 'capability' : 'roster',
     };
   }
@@ -100,13 +108,17 @@ function applicationOf(result: unknown): {
   };
 }
 
+function pkgOf(value: unknown): string | undefined {
+  const pkg = recordOf(value)['pkg'];
+  return typeof pkg === 'string' && pkg !== '' ? pkg : undefined;
+}
+
 function pluginPkgOf(settled: unknown, first: unknown, prop: string): string | undefined {
-  const box = typeof settled === 'object' && settled !== null ? (settled as Readonly<Record<string, unknown>>) : {};
-  const module = box['module'];
-  if (typeof module === 'object' && module !== null) {
-    const row = module as Readonly<Record<string, unknown>>;
-    if (row['kind'] === 'plugin' && typeof row['pkg'] === 'string' && row['pkg'] !== '') return row['pkg'];
-  }
+  const box = recordOf(settled);
+  const plugin = pkgOf(box['plugin']);
+  if (plugin !== undefined) return plugin;
+  const module = recordOf(box['module']);
+  if (module['kind'] === 'plugin') return pkgOf(module);
   if (prop === 'removeBundle' && typeof first === 'string' && first !== '') return first;
   return undefined;
 }
