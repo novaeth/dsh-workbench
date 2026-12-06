@@ -117,7 +117,8 @@ function badgeOfRows(
     warning((row) => row.state === 'unusable' && row.updateFix === true, 'panels.market.needUpdate') ??
     warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
     warning(
-      (row) => progress.size === 0 && (row.state === 'unchecked' || row.state === 'unknown'),
+      (row) =>
+        !progress.has(targetIdOfId(row.id)) && (row.state === 'unchecked' || row.state === 'unknown'),
       'panels.market.unchecked',
     ) ??
     warning(
