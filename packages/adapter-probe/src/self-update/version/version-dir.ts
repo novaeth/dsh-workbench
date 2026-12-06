@@ -227,9 +227,11 @@ function isUpdatableRegistrySpec(spec: string): boolean {
   if (trimmed === '') return true;
   if (trimmed.startsWith('npm:')) {
     const rest = trimmed.slice('npm:'.length);
-    const at = rest.lastIndexOf('@');
-    const target = at < 0 ? '' : rest.slice(at + 1);
-    if (target === '') return true;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(rest)) return false;
+    const match = /^(?:@[^/@]+\/)?[^@/]+(?:@(.+))?$/.exec(rest);
+    if (match === null) return false;
+    const target = match[1];
+    if (target === undefined) return true;
     return !/[\\/]/.test(target) && !/^[a-z][a-z0-9+.-]*:/i.test(target);
   }
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;

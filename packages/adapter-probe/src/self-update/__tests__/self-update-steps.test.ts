@@ -718,6 +718,24 @@ describe('换版事务：失败不留半成品，提交后不再改判失败', (
     expect(existsSync(updateJournalFile(paths.dir))).toBe(false);
   });
 
+  it('★ 有窗口在用 + git spec：先报不是托管形态，不等窗口退出', async () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf(request, paths, { at: AT });
+    const profileDir = oldProfile(plan);
+    const manifestPath = join(profileDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[CORE] = 'git@host:repo.git';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    acquireHostLease({ profileDir, pid: process.pid, token: 'other-window', profile: 'desktop' });
+    const processes = installing(plan.packages, paths.versionsDir, TO);
+
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => AT });
+
+    expect(result.state).toBe('failed');
+    expect(result.detail).toContain('不是托管形态');
+    expect(result.detail).not.toContain('窗口');
+  });
+
   it('★ 提交之后 marker 写不下去：不改判失败，仍留重启后生效', async () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths, { at: AT });

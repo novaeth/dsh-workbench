@@ -37,6 +37,7 @@ describe('升级前判定哪些 spec 不是托管形态', () => {
     '>=1.6.3 <2',
     'v1.6.3 - v1.8.0',
     'npm:@dsh-workbench/core@^1.6.3',
+    'npm:@scope/pkg',
     'link:../../workbench/versions/1.2.0/node_modules/@dsh-workbench/core',
   ];
   const refused = [
@@ -55,6 +56,7 @@ describe('升级前判定哪些 spec 不是托管形态', () => {
     'workspace:*',
     'catalog:default',
     'npm:workbench@file:../local',
+    'npm:file:../local',
     'npm:workbench@git+https://example.com/repo.git',
   ];
 
