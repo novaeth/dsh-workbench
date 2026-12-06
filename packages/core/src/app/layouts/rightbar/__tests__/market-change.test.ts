@@ -38,8 +38,8 @@ describe('changeFailure：没落下就说为什么（别静默当作成功）', 
     ).toBe('panels.market.add.failureNetwork');
   });
 
-  it('cancelled 也算没落下', () => {
-    expect(changeFailure(change({ application: 'cancelled', stage: 'install' }), t)).toBeTruthy();
+  it('★ 取消不算失败：只在行上结束进度，不出失败卡', () => {
+    expect(changeFailure(change({ application: 'cancelled', stage: 'install' }), t)).toBeUndefined();
   });
 
   it('原因码认不出 → 原样给（有字比没字强）', () => {
