@@ -2,7 +2,13 @@ import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { copyDirInto, linkDir, removePath, writeJsonFile, writeTextFile } from '../runtime/fs-write.js';
 import { readJsonObject } from '../runtime/read-json.js';
-import { generationPointerPackagePath, generationPointerSpec, writeGenerationPointer } from './generation-pointer.js';
+import {
+  generationLinkTarget,
+  generationPointerPackagePath,
+  generationPointerSpec,
+  relinkTo,
+  writeGenerationPointer,
+} from './generation-pointer.js';
 import type { UpdateJournalRecord } from './update-journal-types.js';
 
 /** 用 Pick 绑定日志结构，字段增删会变成编译错误而不是静默漂移。 */
@@ -84,7 +90,7 @@ export function rollForward(
     changed.push(item);
     try {
       const target = record.pointer === undefined ? item.target : generationPointerPackagePath(record.profileDir, item.link.pkg);
-      link(target, item.link.path);
+      link(generationLinkTarget(item.link.path, target), item.link.path);
       specs[item.link.pkg] =
         record.pointer === undefined ? linkSpecOf(record.profileDir, item.target) : generationPointerSpec(item.link.pkg);
     } catch (error) {
@@ -116,7 +122,7 @@ function revertPointer(record: ManifestRecord): void {
   if (pointer === undefined) return;
   try {
     if (pointer.kind === 'symlink' && pointer.target !== undefined) {
-      linkDir(resolve(dirname(pointer.path), pointer.target), pointer.path);
+      relinkTo(pointer.path, resolve(dirname(pointer.path), pointer.target));
       return;
     }
     if (pointer.kind === 'missing') removePath(pointer.path);
@@ -126,7 +132,7 @@ function revertPointer(record: ManifestRecord): void {
 function revertLink(record: ManifestRecord, link: UpdateJournalRecord['links'][number], apply: LinkFn): void {
   try {
     if (link.kind === 'symlink' && link.target !== undefined) {
-      apply(resolve(dirname(link.path), link.target), link.path);
+      apply(linkTargetOf(link), link.path);
       return;
     }
     if (link.kind === 'missing') {
@@ -146,6 +152,11 @@ function revertLink(record: ManifestRecord, link: UpdateJournalRecord['links'][n
   } catch {
     // 尽力而为：退不回去就保留日志，下次启动还会再试
   }
+}
+
+function linkTargetOf(link: UpdateJournalRecord['links'][number]): string {
+  if (link.target === undefined) throw new Error('快照里没有原来指向哪');
+  return generationLinkTarget(link.path, resolve(dirname(link.path), link.target));
 }
 
 function linkSpecOf(profileDir: string, target: string): string {

@@ -692,7 +692,7 @@ describe('换版事务：失败不留半成品，提交后不再改判失败', (
     });
 
     expect(result.state).toBe('failed');
-    expect(result.detail).toContain('清单写入失败');
+    expect(result.detail).toContain('清单、锁或链接没写成');
     expect(linkedVersion(profileDir)).toBe(FROM);
     expect(readFileSync(join(profileDir, 'package.json'), 'utf8')).toBe(manifestBefore);
     expect(existsSync(journalPath)).toBe(false);

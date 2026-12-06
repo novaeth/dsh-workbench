@@ -6,8 +6,8 @@ import {
   generationPointerSpec,
   generationPointerTarget,
   isManagedLinkSpec,
-  linkDir,
   moveDir,
+  relinkTo,
   removePath,
   withReleaseAge,
   writeGenerationPointer,
@@ -219,7 +219,7 @@ export function flipProfileLinks(links: readonly VersionLink[]): void {
   const first = links[0];
   if (first === undefined) return;
   writeGenerationPointer(first.profileDir, first.versionDir);
-  for (const link of links) linkDir(generationPointerPackagePath(link.profileDir, link.pkg), link.link);
+  for (const link of links) relinkTo(link.link, generationPointerPackagePath(link.profileDir, link.pkg));
 }
 
 export function writeProfileLinks(input: {
@@ -231,7 +231,13 @@ export function writeProfileLinks(input: {
     dependencies?: Record<string, string> | undefined;
   };
   const dependencies = { ...(manifest.dependencies ?? {}) };
-  for (const link of input.links) dependencies[link.pkg] = link.spec;
+  let changed = false;
+  for (const link of input.links) {
+    if (dependencies[link.pkg] === link.spec) continue;
+    dependencies[link.pkg] = link.spec;
+    changed = true;
+  }
+  if (!changed) return;
   writeJsonFile(manifestPath, { ...manifest, dependencies });
 }
 
@@ -240,4 +246,3 @@ function manifestOf(packages: readonly string[], version: string): Record<string
   for (const name of packages) dependencies[name] = version;
   return { name: `dsh-workbench-versions-${version}`, private: true, dependencies };
 }
-

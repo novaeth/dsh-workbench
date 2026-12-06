@@ -6,6 +6,15 @@ name: pointer-spike
     paths:
       - 'scripts/spikes/**'
       - '.github/workflows/pointer-spike.yml'
+      - 'packages/shared/src/host.ts'
+      - 'packages/shared/src/host/runtime/fs-write.ts'
+      - 'packages/shared/src/host/supply/generation-pointer.ts'
+      - 'packages/shared/src/host/supply/workbench-links.ts'
+      - 'packages/shared/src/host/supply/installed-module.ts'
+      - 'packages/shared/src/host/supply/update-journal*.ts'
+      - 'packages/shared/src/host/supply/self-update-packages.ts'
+      - 'packages/shared/src/host/supply/release-packages.generated.ts'
+      - 'packages/adapter-probe/src/self-update/**'
 
 permissions:
   contents: read
@@ -36,6 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+      - name: Build (except docs)
+        shell: bash
+        run: pnpm run build:libs
       - name: Pointer spike
         shell: bash
         run: node scripts/spikes/pointer-spike.mjs

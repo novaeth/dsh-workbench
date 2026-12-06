@@ -295,6 +295,9 @@
       "packages/adapter-probe/src/self-update/version/__tests__/version-switch.test.ts",
       "packages/adapter-probe/src/self-update/version/__tests__/version-migrate.test.ts",
       "packages/shared/src/host/supply/__tests__/generation-pointer.test.ts",
+      "packages/shared/src/host/supply/__tests__/workbench-links.test.ts",
+      "packages/core/src/shared/api/host/__tests__/setup-generation.test.ts",
+      "packages/adapter-supply/src/__tests__/bundle-manager.test.ts",
       "packages/adapter-probe/src/install/__tests__/isolated-install.test.ts"
     ],
     "capture": [

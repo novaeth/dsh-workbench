@@ -2,9 +2,10 @@ import { existsSync, lstatSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import dayjs from 'dayjs';
 import { readBootRecord } from '../runtime/boot-record.js';
-import { ensureDir, linkDir, moveDir, removePath, writeJsonFile } from '../runtime/fs-write.js';
+import { ensureDir, moveDir, removePath, writeJsonFile } from '../runtime/fs-write.js';
 import { acquireUpdateLease, updateLeaseActive, type UpdateLeaseHandle } from '../runtime/lease.js';
 import { readJsonObject } from '../runtime/read-json.js';
+import { relinkTo } from './generation-pointer.js';
 import { clearReinstallRecord, readReinstallRecord, reinstallRecordFile } from './reinstall-record.js';
 import { restoreManifest, rollForward } from './update-journal-manifest.js';
 import {
@@ -211,7 +212,7 @@ function restoreSnapshot(snapshot: {
 }): void {
   if (snapshot.kind === 'symlink') {
     if (snapshot.target === undefined) throw new Error('快照里没有原来指向哪');
-    linkDir(resolve(dirname(snapshot.path), snapshot.target), snapshot.path);
+    relinkTo(snapshot.path, resolve(dirname(snapshot.path), snapshot.target));
     return;
   }
   if (snapshot.kind === 'missing') removePath(snapshot.path);
@@ -231,7 +232,7 @@ function restoreLink(link: UpdateJournalLink, record: UpdateJournalRecord): void
     removePath(link.path);
     if (record.to === record.from) {
       const target = join(record.versionDir, 'node_modules', link.pkg);
-      if (existsSync(target)) linkDir(target, link.path);
+      if (existsSync(target)) relinkTo(link.path, target);
     }
     return;
   }
@@ -376,6 +377,10 @@ function targetStarted(record: UpdateJournalRecord, input: UpdateJournalRecovery
 }
 
 function snapshotIntact(record: UpdateJournalRecord): boolean {
+  const pointer = record.pointer;
+  if (pointer !== undefined && pointer.kind === 'symlink') {
+    if (pointer.target === undefined || !existsSync(resolve(dirname(pointer.path), pointer.target))) return false;
+  }
   for (const link of record.links) {
     if (link.kind === 'symlink') {
       if (link.target === undefined || !existsSync(resolve(dirname(link.path), link.target))) return false;

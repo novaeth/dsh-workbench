@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
+import {
+  alignWorkbenchLinks,
+  generationPointerTarget,
+  readProfilePackage,
+  writeGenerationPointer,
+} from '@dsh-workbench/shared/host';
 import { readBundleManager } from '../index.js';
 
 function fakeContext(manager: unknown): DshHostContext {
@@ -360,5 +369,74 @@ describe('bundle manager：唯一那条 pluginManager 适配缝', () => {
       target: 'req-1',
     });
     expect(await readBundleManager(fakeContext(MANAGER))?.waitForInstall('req-1')).toBeNull();
+  });
+});
+const roots: string[] = [];
+
+afterEach(() => {
+  for (const dir of roots.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function profileWithGeneration(): { ctx: DshHostContext; profile: string; installed: string; running: string } {
+  const root = mkdtempSync(join(tmpdir(), 'wb-align-'));
+  roots.push(root);
+  const profile = join(root, 'profiles', 'workbench');
+  const versions = join(root, 'workbench', 'versions');
+  const installed = join(versions, '1.5.0');
+  const running = join(versions, '1.6.0');
+  for (const [dir, version] of [
+    [installed, '1.5.0'],
+    [running, '1.6.0'],
+  ] as const) {
+    const pkg = join(dir, 'node_modules', '@dsh-workbench', 'core');
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(join(pkg, 'package.json'), `${JSON.stringify({ name: '@dsh-workbench/core', version })}\n`);
+  }
+  mkdirSync(join(profile, 'node_modules', '@dsh-workbench'), { recursive: true });
+  writeFileSync(
+    join(profile, 'package.json'),
+    `${JSON.stringify({
+      name: 'dsh-profile-workbench',
+      private: true,
+      dependencies: {
+        '@dsh-workbench/core': `link:${relative(profile, join(installed, 'node_modules', '@dsh-workbench', 'core')).split('\\').join('/')}`,
+      },
+    }, undefined, 2)}\n`,
+  );
+  symlinkSync(
+    join(installed, 'node_modules', '@dsh-workbench', 'core'),
+    join(profile, 'node_modules', '@dsh-workbench', 'core'),
+    'junction',
+  );
+  writeGenerationPointer(profile, installed);
+  return {
+    ctx: { get: (name: string) => (name === 'profileContext' ? { dir: profile } : undefined) } as unknown as DshHostContext,
+    profile,
+    installed,
+    running,
+  };
+}
+
+describe('alignWorkbenchLinks：装模块前只在「已装 == 正在跑」时对齐', () => {
+  it('★ 升级后没重启（已装新版、跑着旧版）→ 指针不回退、清单不动', () => {
+    const { ctx, profile, installed, running } = profileWithGeneration();
+    const manifest = readFileSync(join(profile, 'package.json'), 'utf8');
+
+    alignWorkbenchLinks(ctx, running);
+
+    expect(generationPointerTarget(profile)).toBe(installed);
+    expect(readFileSync(join(profile, 'package.json'), 'utf8')).toBe(manifest);
+    expect(readProfilePackage(profile, '@dsh-workbench/core')?.version).toBe('1.5.0');
+  });
+
+  it('已装 == 正在跑 → 就地对齐到指针（清单改成不稳版本号的 spec）', () => {
+    const { ctx, profile, installed } = profileWithGeneration();
+
+    alignWorkbenchLinks(ctx, installed);
+
+    expect(generationPointerTarget(profile)).toBe(installed);
+    const deps = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')).dependencies as Record<string, string>;
+    expect(deps['@dsh-workbench/core']).toBe('link:.dsh-workbench/current/node_modules/@dsh-workbench/core');
+    expect(existsSync(join(profile, '.dsh-workbench', 'current', 'node_modules', '@dsh-workbench', 'core'))).toBe(true);
   });
 });

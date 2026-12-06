@@ -168,6 +168,7 @@ export * from './host/supply/registry-declaration.js';
 export * from './host/supply/reinstall-record.js';
 export * from './host/supply/release-age.js';
 export * from './host/supply/release-packages.generated.js';
+export * from './host/supply/self-update-packages.js';
 export * from './host/supply/release-probe.js';
 export * from './host/supply/store-mismatch.js';
 export * from './host/supply/supply-index.js';

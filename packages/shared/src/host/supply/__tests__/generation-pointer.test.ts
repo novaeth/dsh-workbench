@@ -44,7 +44,7 @@ describe('generation pointer', () => {
     expect(isGenerationPointerSpec(generationPointerSpec('@dsh-workbench/core'))).toBe(true);
     expect(isGenerationPointerSpec('link:./.dsh-workbench/current/node_modules/@dsh-workbench/core')).toBe(true);
     expect(isGenerationPointerSpec('link:../../workbench/versions/1.5.0/node_modules/@dsh-workbench/core')).toBe(false);
-    expect(isGenerationPointerSpec('link:../../项目/个人项目/dsh-workbench/packages/core')).toBe(false);
+    expect(isGenerationPointerSpec('link:../../somewhere/dsh-workbench/packages/core')).toBe(false);
     expect(isGenerationPointerSpec('^1.5.0')).toBe(false);
   });
 
@@ -111,7 +111,7 @@ describe('generation pointer', () => {
       ),
     ).toBe(true);
     expect(
-      isManagedLinkSpec('link:../../项目/个人项目/dsh-workbench/packages/core', versionsDir, profileDir),
+      isManagedLinkSpec('link:../../somewhere/dsh-workbench/packages/core', versionsDir, profileDir),
     ).toBe(false);
   });
 });

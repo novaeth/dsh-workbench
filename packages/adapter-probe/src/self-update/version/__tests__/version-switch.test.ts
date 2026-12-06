@@ -1,6 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   acquireUpdateLease,
@@ -251,7 +251,7 @@ describe('翻链：只换指针，不碰旧版本目录', () => {
     expect(
       isManagedLinkSpec('link:.dsh-workbench/current/node_modules/@dsh-workbench/core', versionsDir, profileDir),
     ).toBe(true);
-    expect(isManagedLinkSpec('link:../../../../项目/个人项目/dsh-workbench/packages/core', versionsDir, profileDir)).toBe(false);
+    expect(isManagedLinkSpec('link:../../../../somewhere/dsh-workbench/packages/core', versionsDir, profileDir)).toBe(false);
     expect(isManagedLinkSpec(`link:${['..', 'elsewhere', 'core'].join('/')}`, versionsDir, profileDir)).toBe(false);
     expect(isManagedLinkSpec(V2, versionsDir, profileDir)).toBe(false);
   });
@@ -336,6 +336,33 @@ function journalFor(profileDir: string, versionsDir: string, from: string, to: s
     at: '2026-11-14T10:00:00.000Z',
   });
 }
+
+describe('换链与前滚写出去的链接目标', () => {
+  it.skipIf(process.platform === 'win32')('★ POSIX：换链与前滚都写相对目标（DSH_HOME 可搬）', () => {
+    const base = caseDir();
+    const versionsDir = join(base, 'versions');
+    fakeVersionDir(versionsDir, V1);
+    fakeVersionDir(versionsDir, V2);
+    const profileDir = linkedProfile(versionsDir, V1);
+
+    flipProfileLinks(versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES }));
+
+    for (const pkg of PACKAGES) {
+      expect(readlinkSync(join(profileDir, 'node_modules', pkg)).startsWith('/')).toBe(false);
+    }
+
+    const record = journalFor(profileDir, versionsDir, V1, V2);
+    const rolled = rollForward(record);
+
+    expect(rolled.ok).toBe(true);
+    for (const pkg of PACKAGES) {
+      const link = join(profileDir, 'node_modules', pkg);
+      expect(resolve(dirname(link), readlinkSync(link))).toBe(
+        resolve(profileDir, '.dsh-workbench/current/node_modules', pkg),
+      );
+    }
+  });
+});
 
 describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
   it('换链换到一半：链接回到旧版、清单原样不动、日志清掉', () => {
@@ -506,7 +533,16 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     expect(result.ok).toBe(false);
     for (const pkg of PACKAGES) expect(linkedVersion(profileDir, pkg)).toBe(V1);
     const failed = record.links[1];
-    expect(calls.slice(2).some((call) => call.path === failed?.path)).toBe(true);
+    expect(
+      calls
+        .slice(2)
+        .some(
+          (call) =>
+            call.path === failed?.path &&
+            resolve(dirname(call.path), call.target) ===
+              resolve(profileDir, '.dsh-workbench/current/node_modules', failed?.pkg ?? ''),
+        ),
+    ).toBe(true);
   });
 
   it('搬迁过的实目录按快照搬回来，版本目录里的副本不再留着', () => {
@@ -673,6 +709,23 @@ describe('强杀后的恢复规则：只有没提交、目标没启动、快照�
   it('快照里的旧目录已经不在了：不猜，保留现场', () => {
     const setup = caseSetup();
     rmSync(join(setup.versionsDir, V1), { recursive: true, force: true });
+
+    const recovered = recoverUpdateJournal({ file: setup.journalPath, markerPath: setup.markerPath });
+
+    expect(recovered.kind).toBe('kept');
+    expect(existsSync(setup.journalPath)).toBe(true);
+  });
+
+  it('★ 指针快照指向的旧目录已经不在了：不猜，保留现场', () => {
+    const setup = caseSetup();
+    writeUpdateJournal(setup.journalPath, {
+      ...setup.record,
+      pointer: {
+        path: join(setup.profileDir, '.dsh-workbench', 'current'),
+        kind: 'symlink',
+        target: join(setup.versionsDir, '1.0.0-gone'),
+      },
+    });
 
     const recovered = recoverUpdateJournal({ file: setup.journalPath, markerPath: setup.markerPath });
 

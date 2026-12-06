@@ -7,7 +7,8 @@
 #   ./bin/dsh-workbench setup --from web --profile wb2
 #                                            #    以 web 为模板建一个独立工作台
 #   ./bin/dsh-workbench setup --allow-downgrade
-#                                            #    允许把 profile 换成更旧的一代
+#                                            #    允许把 profile 换成更旧的一代（≤1.6.3 会把指针当成本地副本，
+#                                            #    降下去会失去市场里的「更新」入口）
 #   ./bin/dsh-workbench --profile wb2         # ② 起指定 profile，默认 :3081
 #   ./bin/dsh-workbench --no-open             #    其余参数透传给 dsh web
 #   ./bin/dsh-workbench migrate               #    把旧实例的会话/项目/附件并到共用数据根（--force 可重跑）
@@ -296,7 +297,7 @@ run_setup() {
         echo "→ 已装到版本目录：${SPEC}"
       else
         status=$?
-        [ "$status" = "3" ] && die "拒绝降级；确实要降级请加 --allow-downgrade"
+        [ "$status" = "3" ] && die "拒绝降级；确实要降级请加 --allow-downgrade（降到 1.6.3 及更早的版本会把工作台当成本地副本，市场里会失去「更新」入口）"
         echo "→ 版本目录没装成，退回 registry 安装（首次升级会再迁到指针）" >&2
         SPEC="$PKG@^$(pkg_version)"
       fi
@@ -314,7 +315,7 @@ run_setup() {
 
   if [ "$GENERATION_ADOPT" = "1" ]; then
     node "$GEN_SCRIPT" adopt --profile-dir "$PROFILE_DIR" --version "$(pkg_version)" || \
-      echo "→ 指针没写成就留到下次启动/升级再迁；profile 现在能用" >&2
+      echo "→ 还没换成指针（原因看上一行），留到下次升级再迁；profile 现在能用" >&2
   fi
 
   # 装包与"被选中"是 dsh 那侧的两件事：`dsh plugin add` 的 pnpm 那半管装，

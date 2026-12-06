@@ -1,7 +1,9 @@
-import { closeSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { execa } from 'execa';
+import { reconcileWorkbenchLinks } from '../../packages/shared/dist/host.js';
+import { pruneVersions } from '../../packages/adapter-probe/dist/self-update/self-update-prune.js';
 
 const IS_WIN = process.platform === 'win32';
 const PNPM = IS_WIN ? 'pnpm.cmd' : 'pnpm';
@@ -104,8 +106,12 @@ function lockSpecCount() {
 }
 
 async function pnpm(args) {
+  return pnpmIn(PROFILE, args);
+}
+
+async function pnpmIn(cwd, args) {
   return execa(PNPM, args, {
-    cwd: PROFILE,
+    cwd,
     reject: false,
     timeout: 120_000,
     windowsHide: true,
@@ -169,9 +175,10 @@ const frozenAfterFlip = await pnpm(['install', '--offline', '--ignore-scripts', 
 failPnpm('换指针后 --frozen-lockfile 仍通过', frozenAfterFlip);
 check('换指针后锁字节仍不变', lockText() === lockBeforeFlip);
 
-const fd = openSync(join(VERSIONS, '1.0.0', 'node_modules', CORE, 'marker.txt'), 'r');
+pointTo('1.1.0');
+const fd = openSync(join(VERSIONS, '1.1.0', 'node_modules', CORE, 'marker.txt'), 'r');
 pointTo('1.0.0');
-check('目标被打开时换指针仍成功', versionHere() === '1.0.0', versionHere());
+check('正在用的那一条被打开时换指针仍成功', versionHere() === '1.0.0', versionHere());
 closeSync(fd);
 
 pointTo('1.1.0');
@@ -209,6 +216,60 @@ check('悬空时 pnpm 不改工作台清单', manifestText() === manifestBeforeD
 check('悬空时 pnpm 不改锁', lockText() === lockBeforeDangle);
 renameSync(join(VERSIONS, '1.1.0.gone'), join(VERSIONS, '1.1.0'));
 check('恢复目标后仍可用', versionHere() === '1.1.0', versionHere());
+
+const LEGACY = join(ROOT, 'profiles', 'legacy');
+const LEGACY_VERSIONS = VERSIONS;
+packageFiles('1.2.0');
+mkdirSync(join(LEGACY, 'node_modules'), { recursive: true });
+const legacySpec = (version) => `link:${relative(LEGACY, join(LEGACY_VERSIONS, version, 'node_modules', CORE)).split('\\').join('/')}`;
+writeFileSync(
+  join(LEGACY, 'package.json'),
+  `${JSON.stringify({ name: 'dsh-profile-legacy', private: true, dependencies: { [CORE]: legacySpec('1.2.0') } }, null, 2)}\n`,
+);
+writeFileSync(join(LEGACY, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\n');
+failPnpm('旧布局 install 成功', await pnpmIn(LEGACY, ['install', '--offline', '--ignore-scripts']));
+const legacyLockBefore = readFileSync(join(LEGACY, 'pnpm-lock.yaml'), 'utf8');
+check('旧布局锁里是版本目录路径', legacyLockBefore.includes('/versions/1.2.0/'));
+
+const migrated = reconcileWorkbenchLinks({ profileDir: LEGACY, versionDir: join(LEGACY_VERSIONS, '1.2.0') });
+check('迁移改到清单、锁、链接', migrated.changed.length === 1 && migrated.unsupported.length === 0, JSON.stringify(migrated));
+const legacyManifest = JSON.parse(readFileSync(join(LEGACY, 'package.json'), 'utf8'));
+check('迁移后清单是字面 spec', legacyManifest.dependencies[CORE] === SPEC, String(legacyManifest.dependencies[CORE]));
+const legacyLockAfter = readFileSync(join(LEGACY, 'pnpm-lock.yaml'), 'utf8');
+check('迁移后锁改成字面 spec（specifier / version 各一次）', legacyLockAfter.split(SPEC).length - 1 === 2);
+check('迁移后锁里没有版本目录路径', !legacyLockAfter.includes('/versions/'));
+failPnpm('迁移后 --frozen-lockfile 通过', await pnpmIn(LEGACY, ['install', '--offline', '--ignore-scripts', '--frozen-lockfile']));
+check('迁移后冻结安装不再改锁字节', readFileSync(join(LEGACY, 'pnpm-lock.yaml'), 'utf8') === legacyLockAfter);
+
+const REG = join(ROOT, 'profiles', 'registry');
+const regTarget = join(REG, '.dsh-workbench', 'current');
+mkdirSync(join(REG, 'node_modules', '@dsh-workbench'), { recursive: true });
+mkdirSync(join(REG, '.dsh-workbench'), { recursive: true });
+symlinkSync(IS_WIN ? join(LEGACY_VERSIONS, '1.2.0') : relative(join(REG, '.dsh-workbench'), join(LEGACY_VERSIONS, '1.2.0')), regTarget, 'junction');
+writeFileSync(
+  join(REG, 'package.json'),
+  `${JSON.stringify({ name: 'dsh-profile-registry', private: true, dependencies: { [CORE]: '^1.6.3' } }, null, 2)}\n`,
+);
+writeFileSync(join(REG, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\n');
+symlinkSync(join(regTarget, 'node_modules', CORE), join(REG, 'node_modules', CORE), 'junction');
+writeFileSync(
+  join(REG, 'pnpm-lock.yaml'),
+  "lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      '@dsh-workbench/core':\n        specifier: ^1.6.3\n        version: 1.6.3\n\npackages:\n\n  '@dsh-workbench/core@1.6.3':\n    resolution: {integrity: sha512-obsolete}\n\nsnapshots:\n\n  '@dsh-workbench/core@1.6.3': {}\n",
+);
+writeFileSync(
+  join(REG, 'package.json'),
+  `${JSON.stringify({ name: 'dsh-profile-registry', private: true, dependencies: { [CORE]: `link:${relative(REG, join(LEGACY_VERSIONS, '1.2.0', 'node_modules', CORE)).split('\\').join('/')}` } }, null, 2)}\n`,
+);
+const regMigrated = reconcileWorkbenchLinks({ profileDir: REG, versionDir: join(LEGACY_VERSIONS, '1.2.0') });
+check('registry 锁条目也改成字面 spec', regMigrated.changed.length === 1 && regMigrated.unsupported.length === 0, JSON.stringify(regMigrated));
+const regLock = readFileSync(join(REG, 'pnpm-lock.yaml'), 'utf8');
+check('registry 锁的 specifier / version 都换了', regLock.split(SPEC).length - 1 === 2);
+check('registry 锁的 packages / snapshots 段原样留着', regLock.includes("'@dsh-workbench/core@1.6.3'") && regLock.includes('snapshots:'));
+failPnpm('registry 迁移后 --frozen-lockfile 通过', await pnpmIn(REG, ['install', '--offline', '--ignore-scripts', '--frozen-lockfile']));
+
+const pruned = pruneVersions({ versionsDir: LEGACY_VERSIONS, profilesDir: join(ROOT, 'profiles'), keep: [] });
+check('prune 保留指针指着的版本', existsSync(join(LEGACY_VERSIONS, '1.2.0')), JSON.stringify(pruned));
+check('prune 清掉没人参考文献的版本', !existsSync(join(LEGACY_VERSIONS, '1.0.0')) || !existsSync(join(LEGACY_VERSIONS, '1.1.0')), JSON.stringify(pruned));
 
 check('全程没碰真实 ~/.dsh', JSON.stringify(stamps(REAL)) === JSON.stringify(REAL_BEFORE), REAL);
 

@@ -294,8 +294,12 @@ function requestOptionsOf(request: {
   };
 }
 
-function alignWorkbenchLinks(ctx: DshHostContext): void {
-  const versionDir = generationDirOf(import.meta.url);
+/**
+ * 装/卸模块之前把工作台链接对到**正在跑的这一代**，但只在「已装 == 正在跑」时动手。
+ * @param ctx 宿主上下文。
+ * @param versionDir 正在跑的那一代目录；不传时按本模块的位置推。
+ */
+export function alignWorkbenchLinks(ctx: DshHostContext, versionDir: string | undefined = generationDirOf(import.meta.url)): void {
   if (versionDir === undefined) return;
   const profileDir = profileDirOf(ctx);
   if (profileDir === null) return;
