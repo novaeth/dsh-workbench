@@ -225,13 +225,19 @@ export function flipProfileLinks(links: readonly VersionLink[]): void {
 function isUpdatableRegistrySpec(spec: string): boolean {
   const trimmed = spec.trim();
   if (trimmed === '') return true;
-  if (trimmed.startsWith('npm:')) return true;
+  if (trimmed.startsWith('npm:')) {
+    const rest = trimmed.slice('npm:'.length);
+    const at = rest.lastIndexOf('@');
+    const target = at < 0 ? '' : rest.slice(at + 1);
+    if (target === '') return true;
+    return !/[\\/]/.test(target) && !/^[a-z][a-z0-9+.-]*:/i.test(target);
+  }
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;
   if (/^[^@/\s]+@[^:/\s]+:/.test(trimmed)) return false;
   if (/[\\/]/.test(trimmed)) return false;
   if (trimmed === '.' || trimmed === '..') return false;
   if (/\.(?:tgz|tar\.gz|tar)$/i.test(trimmed)) return false;
-  return !/\s/.test(trimmed) || /^[<>=^~*\d]/.test(trimmed);
+  return !/\s/.test(trimmed) || /^v?[<>=^~*\d]/.test(trimmed);
 }
 
 export function unmanagedUpdateLinks(input: {

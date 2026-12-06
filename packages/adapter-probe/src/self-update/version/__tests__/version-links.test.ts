@@ -28,7 +28,17 @@ afterEach(() => {
 });
 
 describe('升级前判定哪些 spec 不是托管形态', () => {
-  const allowed = ['^1.6.3', '1.6.3', 'latest', 'next', '*', '>=1.6.3 <2', 'npm:@dsh-workbench/core@^1.6.3'];
+  const allowed = [
+    '^1.6.3',
+    '1.6.3',
+    'latest',
+    'next',
+    '*',
+    '>=1.6.3 <2',
+    'v1.6.3 - v1.8.0',
+    'npm:@dsh-workbench/core@^1.6.3',
+    'link:../../workbench/versions/1.2.0/node_modules/@dsh-workbench/core',
+  ];
   const refused = [
     'github:someone/dsh-workbench#v1.2.3',
     'someone/dsh-workbench#v1.2.3',
@@ -44,6 +54,8 @@ describe('升级前判定哪些 spec 不是托管形态', () => {
     'link:../repo/packages/core',
     'workspace:*',
     'catalog:default',
+    'npm:workbench@file:../local',
+    'npm:workbench@git+https://example.com/repo.git',
   ];
 
   it.each(allowed)('放行 registry 范围 %s', (spec) => {
