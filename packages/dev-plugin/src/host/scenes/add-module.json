@@ -959,7 +959,11 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "hang"
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1028,7 +1032,36 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "failed",
+            "stage": "install",
+            "changed": false,
+            "target": "x",
+            "pendingBuilds": [
+              "esbuild"
+            ]
+          },
+          "module": {
+            "kind": "module",
+            "pkg": "@acme/module-hello",
+            "unit": "hello",
+            "version": "0.1.2"
+          },
+          "supply": {
+            "state": "failed",
+            "pendingBuilds": [
+              "esbuild"
+            ]
+          }
+        }
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1097,7 +1130,14 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "fail",
+        "status": 500,
+        "code": "not-found",
+        "message": "来源里没有这个包"
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1166,7 +1206,15 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "fail",
+        "status": 500,
+        "code": "operation-error",
+        "message": "命令执行出错",
+        "detail": "npm error code EACCES\nnpm error syscall mkdir"
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1311,7 +1359,30 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "applied",
+            "stage": "install",
+            "changed": true,
+            "target": "@acme/module-hello"
+          },
+          "module": {
+            "kind": "module",
+            "pkg": "@acme/module-hello",
+            "unit": "hello",
+            "version": "0.1.2"
+          },
+          "supply": {
+            "state": "no-needs"
+          }
+        }
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1382,7 +1453,29 @@
     "faults": {},
     "writes": {
       "provision": {
-        "kind": "ok"
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "applied",
+            "stage": "install",
+            "changed": true,
+            "target": "@acme/dashboards"
+          },
+          "module": {
+            "kind": "not-module",
+            "pkg": "@acme/module-hello"
+          },
+          "supply": {
+            "state": "not-a-module"
+          },
+          "plugin": {
+            "kind": "runtime-plugin",
+            "pkg": "@acme/dashboards",
+            "name": "dashboards"
+          }
+        }
       }
     },
     "bundle": {
@@ -1450,7 +1543,31 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "restart-required",
+            "stage": "install",
+            "changed": true,
+            "target": "@acme/module-hello",
+            "restartReason": "package-moved"
+          },
+          "module": {
+            "kind": "module",
+            "pkg": "@acme/module-hello",
+            "unit": "hello",
+            "version": "0.1.2"
+          },
+          "supply": {
+            "state": "pending-restart"
+          }
+        }
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1519,7 +1636,28 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "applied",
+            "stage": "install",
+            "changed": true,
+            "target": "@acme/plain"
+          },
+          "module": {
+            "kind": "not-module",
+            "pkg": "@acme/module-hello"
+          },
+          "supply": {
+            "state": "not-a-module"
+          }
+        }
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1588,7 +1726,30 @@
       }
     },
     "faults": {},
-    "writes": {},
+    "writes": {
+      "provision": {
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "cancelled",
+            "stage": "install",
+            "changed": false,
+            "target": "@acme/module-hello"
+          },
+          "module": {
+            "kind": "module",
+            "pkg": "@acme/module-hello",
+            "unit": "hello",
+            "version": "0.1.2"
+          },
+          "supply": {
+            "state": "no-needs"
+          }
+        }
+      }
+    },
     "bundle": {
       "registries": {
         "available": true,
@@ -1659,7 +1820,24 @@
     "faults": {},
     "writes": {
       "provision": {
-        "kind": "ok"
+        "kind": "respond",
+        "body": {
+          "ok": true,
+          "route": "provision",
+          "change": {
+            "application": "applied",
+            "stage": "remove",
+            "changed": true,
+            "target": "@acme/module-hello"
+          },
+          "module": {
+            "kind": "not-module",
+            "pkg": "@acme/module-hello"
+          },
+          "supply": {
+            "state": "not-a-module"
+          }
+        }
       }
     },
     "bundle": {
