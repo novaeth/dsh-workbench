@@ -38,6 +38,12 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+function installedVersionOf(facts: MarketSnapshotFacts, target: string): string | undefined {
+  if (!target.startsWith('unit:')) return undefined;
+  const unit = target.slice('unit:'.length);
+  return facts.versions.find((one) => one.unit === unit)?.installed;
+}
+
 function sharedNameOf(target: string): string | undefined {
   return sharedNameOfTarget(target);
 }
@@ -234,7 +240,8 @@ export function createMarketLanding(
     if (verify === undefined) return;
     let pending: string[] = [];
     try {
-      const snapshot = journal.snapshot(await facts());
+      const current = await facts();
+      const snapshot = journal.snapshot(current);
       pending = [
         ...snapshot.restartRequired.filter((record) => record.state === 'confirming').map((record) => record.target),
         ...snapshot.activity.filter((entry) => entry.status === 'interrupted').map((entry) => entry.target),
@@ -246,7 +253,7 @@ export function createMarketLanding(
         verifyAttempts.delete(one.target);
         const readId = randomUUID();
         journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } });
-        journal.confirmTarget(one.target, one.installed);
+        journal.confirmTarget(one.target, one.installed, installedVersionOf(current, one.target));
         journal.readComplete(readId, one.installed ? 'confirmed' : 'not-installed');
       }
       for (const target of pending) {
