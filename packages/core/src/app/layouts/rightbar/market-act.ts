@@ -20,6 +20,7 @@ const STEADY_ACTIONS: ReadonlySet<MarketRowAction> = new Set<MarketRowAction>([
 function assumedApplied(action: MarketRowAction): boolean {
   return (
     action === 'update' ||
+    action === 'update-bundle' ||
     action === 'update-dependency' ||
     action === 'update-plugin' ||
     REMOVAL_ACTIONS.has(action)
