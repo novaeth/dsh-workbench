@@ -479,6 +479,20 @@ describe('market activity slice', () => {
     expect(display.marketRows[0]?.stateKey).toBe('panels.market.checking');
   });
 
+  it('★ 工作台待重启要在侧栏徽标上说「重启后生效」', () => {
+    const row = {
+      id: 'workbench:self',
+      titleKey: 'a',
+      workbench: true,
+      state: 'pending-restart',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = buildMarketDisplay(run({}), client(0), [row]);
+    expect(display.badge?.labelKey).toBe('panels.market.pendingRestart');
+  });
+
   it('does not turn a row in progress into the unknown badge', () => {
     const row = {
       id: 'a',

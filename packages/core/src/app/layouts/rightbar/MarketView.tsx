@@ -221,6 +221,7 @@ function useMarketViewLive(input: {
     setPending: input.setPending,
     notify: input.notify,
     t: input.t,
+    selfUpdateState: input.selfUpdate?.state,
   });
   const displayNotice =
     display.notice === null || display.notice.kind === 'snapshot-error'
