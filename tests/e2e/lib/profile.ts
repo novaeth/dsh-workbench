@@ -238,6 +238,7 @@ export async function startWorkbench(): Promise<StartedWorkbench> {
       DSH_WORKBENCH_ROOT: coreRoot,
       DSH_WB_SHELL_ROOT: coreRoot,
       WORKBENCH_PROFILE: profileName,
+      WB_FIXTURE_TIME_SCALE: process.env.WB_FIXTURE_TIME_SCALE ?? '0.2',
     }),
     detached: true,
     stdio: ['ignore', fd, fd],

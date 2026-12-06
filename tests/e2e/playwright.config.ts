@@ -25,7 +25,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
   },
   projects: [
-    { name: 'scenes', testMatch: ['**/scenes.spec.ts', '**/groups/**/*.spec.ts'] },
+    { name: 'scenes', testMatch: ['**/scenes.spec.ts', '**/groups/**/*.spec.ts', '**/coverage.spec.ts'] },
     { name: 'flows', testMatch: ['**/flows/**/*.spec.ts'] },
   ],
 });

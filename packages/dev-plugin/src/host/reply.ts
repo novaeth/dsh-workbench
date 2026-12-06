@@ -1,6 +1,7 @@
 import type { DshRequest, DshResponse } from '@dsh-workbench/shared/host';
 import type { FaultMode, World } from '@dsh-workbench/testkit';
 import { faultOf, projectRoute } from '@dsh-workbench/testkit';
+import { scaledMs } from './time';
 
 export function sendJson(res: DshResponse, status: number, payload: unknown): void {
   res.statusCode = status;
@@ -48,7 +49,7 @@ export async function applyFault(world: World, route: string, res: DshResponse):
     return 'responded';
   }
   if (fault?.kind === 'latency') {
-    await new Promise((resolve) => setTimeout(resolve, fault.ms));
+    await new Promise((resolve) => setTimeout(resolve, scaledMs(fault.ms)));
     return 'none';
   }
   if (fault?.kind === 'hang') return 'held';

@@ -1,6 +1,6 @@
 # 工作台调试场景 E2E
 
-用 Playwright 在真实浏览器里跑 `dev-plugin` 的全部调试场景，另加审计复现的交互流程。测试只通过 `dev-plugin` 已有的场景控制面制造状态，断言只看工作台 UI。
+用 Playwright 在真实浏览器里跑 `dev-plugin` 的全部调试场景。每个场景都有独立的 `verify`：打开对应面、执行动作、断言该场景必须出现/不能出现的内容；缺 `verify` 直接失败，新增场景不补验收就进不了 CI。测试只通过 `dev-plugin` 已有的场景控制面制造状态，断言只看工作台 UI。
 
 ## 先决条件
 
@@ -15,7 +15,7 @@ pnpm --filter @dsh-workbench/dev-plugin run build
 ## 命令
 
 ```bash
-pnpm e2e:scenes     # 全量场景冒烟 + 分组断言
+pnpm e2e:scenes     # 163 个场景逐场景验收 + 完整性门禁 + 分组断言
 pnpm e2e:flows      # 审计复现流程
 pnpm e2e            # 两者都跑
 pnpm e2e:report     # 打开 HTML 报告
@@ -79,15 +79,17 @@ WB_CHROME_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chro
 | `WB_DSH_BIN` | 指定 `dsh` 命令 |
 | `WB_E2E_REUSE_HOME` | `1` 时复用已有 profile/home |
 | `WB_E2E_HEADFUL` | `1` 时有头运行；`pnpm e2e --headed` 也行 |
+| `WB_FIXTURE_TIME_SCALE` | dev-plugin 夹具时间缩放，默认 `0.2`；`1` 恢复真实时长 |
 
 ## 结构
 
 - `targets` 决定工作台从哪来（自管 web / attach / Desktop），只改这里，不改 spec。
 - `fixtures` 提供 `appPage`、`workbench`、`setScene`、`consoleErrors`，以及每个测试结束重置回 `real`。
-- `expectations/scenes.ts` 只写例外：跳过原因、console 白名单。
-- `specs/scenes.spec.ts` 从控制面清单生成，一场景一个 test；新场景自动出现。
+- `expectations/scenes.ts` 汇总各组场景的独立验收；`expectations/<group>.ts` 放该组场景的 surface、动作和断言。
+- `specs/scenes.spec.ts` 从控制面清单生成，一场景一个 test；没有 `verify` 的场景会失败。
+- `specs/coverage.spec.ts` 是完整性门禁：163 个可测场景必须一一有验收，验收也不能对应不存在的场景。
 - `specs/groups` 是分组加深断言；`specs/flows` 是手写交互流程。
-- `lib/assertions.ts` 放就绪、入口边界、分组标记和 console 白名单断言。
+- `lib/assertions.ts` 放就绪、入口边界和 surface 打开；`lib/verify.ts` 放正文/角色/动作断言和添加模块动作。
 
 ## 失败产物
 
@@ -98,5 +100,13 @@ WB_CHROME_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chro
 - 页面正文：Playwright attachment
 - 工作台启动日志：`tests/e2e/reports/workbench.log`
 - HTML/JSON 报告：`tests/e2e/reports/html`、`tests/e2e/reports/results.json`
+
+## 时间与超时
+
+`WB_FIXTURE_TIME_SCALE` 只缩放 `dev-plugin` 夹具的 phase / 延迟，不改产品常量。17–45 秒的 slow 场景默认按 `0.2` 快进；`slow-live` 的现场 20 秒动作同样缩放。`audit-working-forever` 不在浏览器里等 10 分钟：10 分钟超时由 [`market-journal.test.ts`](../../packages/core/src/modules/panels/model/__tests__/market-journal.test.ts) 的单测覆盖，E2E 用夹具直接呈现超时后的「上次操作中断」终态。要看真实时长时，单独跑一次 real-time smoke：
+
+```bash
+WB_FIXTURE_TIME_SCALE=1 pnpm e2e:scenes --grep 'slow-live'
+```
 
 场景状态是服务端全局的，所以默认 `workers: 1`、串行执行；要并行按 CI job 分片，每个 job 自己的 `DSH_HOME` 和端口。

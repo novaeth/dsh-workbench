@@ -1,6 +1,20 @@
 import type { SceneExpectation } from '../lib/types.js';
+import { ADD_EXPECTATIONS } from './add.js';
+import { AUDIT_EXPECTATIONS } from './audit.js';
+import { BOOT_EXPECTATIONS } from './boot.js';
+import { LONG_TASK_EXPECTATIONS } from './long-task.js';
+import { MARKET_EXPECTATIONS } from './market.js';
+import { PANEL_EXPECTATIONS } from './panel.js';
+import { SLOW_EXPECTATIONS } from './slow.js';
+import { WORKBENCH_EXPECTATIONS } from './workbench.js';
 
 export const SCENE_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
-  'market-read-http': { allowConsole: [/503/u] },
-  'panel-card-crash': { allowConsole: [/夹具：这张卡片故意渲染失败/u, /fixture-crash/u] },
+  ...ADD_EXPECTATIONS,
+  ...AUDIT_EXPECTATIONS,
+  ...BOOT_EXPECTATIONS,
+  ...LONG_TASK_EXPECTATIONS,
+  ...MARKET_EXPECTATIONS,
+  ...PANEL_EXPECTATIONS,
+  ...SLOW_EXPECTATIONS,
+  ...WORKBENCH_EXPECTATIONS,
 };
