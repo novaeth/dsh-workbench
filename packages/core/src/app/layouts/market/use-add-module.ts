@@ -172,8 +172,14 @@ export function useAddModule(options: {
             return;
           }
           const value = response.value;
+          const change = value.change;
+          if (change === undefined || value.module === undefined || value.supply === undefined) {
+            setFailure(failedText);
+            setPhase('result');
+            return;
+          }
           setOutcome({
-            change: value.change,
+            change,
             module: value.module,
             supply: value.supply,
             ...(value.plugin === undefined ? {} : { plugin: value.plugin }),
@@ -181,12 +187,12 @@ export function useAddModule(options: {
           const applied = appliedUnitsOf(value);
           for (const unit of applied) dropConclusion(unit);
           setPhase('result');
-          if (value.change.application === 'applied' || value.change.application === 'restart-required') {
+          if (change.application === 'applied' || change.application === 'restart-required') {
             onInstalled();
           }
         });
     },
-    [spec, registry, write, onInstalled, preset],
+    [spec, registry, write, onInstalled, preset, failedText],
   );
 
   const check = useCallback((): void => {
