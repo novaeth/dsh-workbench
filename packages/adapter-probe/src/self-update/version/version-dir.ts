@@ -6,7 +6,6 @@ import {
   generationPointerSpec,
   generationPointerTarget,
   isManagedLinkSpec,
-  isRegistryDependencySpec,
   moveDir,
   relinkTo,
   removePath,
@@ -223,6 +222,15 @@ export function flipProfileLinks(links: readonly VersionLink[]): void {
   for (const link of links) relinkTo(link.link, generationPointerPackagePath(link.profileDir, link.pkg));
 }
 
+function isUpdatableRegistrySpec(spec: string): boolean {
+  const trimmed = spec.trim();
+  if (trimmed === '') return true;
+  if (trimmed.startsWith('npm:')) return true;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;
+  if (/[\\/]/.test(trimmed)) return false;
+  return !/\s/.test(trimmed) || /^[<>=^~*\d]/.test(trimmed);
+}
+
 export function unmanagedUpdateLinks(input: {
   readonly profileDir: string;
   readonly versionsDir: string;
@@ -237,7 +245,7 @@ export function unmanagedUpdateLinks(input: {
     .filter((pkg) => {
       const spec = dependencies[pkg];
       if (spec === undefined) return false;
-      return !isRegistryDependencySpec(spec) && !isManagedLinkSpec(spec, input.versionsDir, input.profileDir);
+      return !isUpdatableRegistrySpec(spec) && !isManagedLinkSpec(spec, input.versionsDir, input.profileDir);
     });
 }
 

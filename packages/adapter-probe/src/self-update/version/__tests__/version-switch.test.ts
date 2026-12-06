@@ -862,8 +862,10 @@ describe('恢复的保守动作：按现场判断，不误删也不误覆盖', (
 
     expect(restored.ok).toBe(true);
     for (const pkg of PACKAGES) {
-      expect(lstatSync(join(profileDir, 'node_modules', pkg)).isSymbolicLink()).toBe(true);
+      const link = join(profileDir, 'node_modules', pkg);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
       expect(linkedVersion(profileDir, pkg)).toBe(V1);
+      if (process.platform !== 'win32') expect(readlinkSync(link).startsWith('/')).toBe(false);
     }
   });
 

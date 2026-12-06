@@ -328,6 +328,18 @@ async function applyStep(
       }
       recheck('翻完链之后版本目录不全');
     };
+    const unmanagedBefore = unmanagedUpdateLinks({
+      profileDir: step.profileDir,
+      versionsDir: plan.versionsDir,
+      links: step.links,
+    });
+    if (unmanagedBefore.length > 0) {
+      const restored = restoreUpdateJournal({ record, file: journalPath, log });
+      return {
+        ok: false,
+        detail: `这些依赖不是托管形态，先不切过去：${unmanagedBefore.join('、')}；${restored.detail}`,
+      };
+    }
     const flipped = await waitOutInUse(run, deps, now);
     if (!flipped.ok) {
       const restored = restoreUpdateJournal({ record, file: journalPath, log });

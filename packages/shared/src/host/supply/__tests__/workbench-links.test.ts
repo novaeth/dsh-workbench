@@ -197,6 +197,19 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     }
   });
 
+  it('★ 两份锁（含 node_modules/.pnpm/lock.yaml）都改', () => {
+    const { profile, versions } = fixture();
+    mkdirSync(join(profile, 'node_modules', '.pnpm'), { recursive: true });
+    writeFileSync(join(profile, 'node_modules', '.pnpm', 'lock.yaml'), readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8'));
+
+    reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    const declared = readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8');
+    const virtual = readFileSync(join(profile, 'node_modules', '.pnpm', 'lock.yaml'), 'utf8');
+    expect(virtual).toBe(declared);
+    expect(declared).toContain('.dsh-workbench/current/node_modules/');
+  });
+
   it('★ 回读不一致（锁里缺 specifier）→ 抛错并回滚，三处同代才算成功', () => {
     const { profile, versions } = fixture();
     const lockPath = join(profile, 'pnpm-lock.yaml');
