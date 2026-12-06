@@ -346,6 +346,7 @@ export class MarketJournal extends MarketJournalBase {
       .reverse()
       .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
     if (entry === undefined) {
+      if (!installed) return false;
       this.clearRestart(target);
       return true;
     }
