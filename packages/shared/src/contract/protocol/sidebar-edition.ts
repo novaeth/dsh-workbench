@@ -6,6 +6,7 @@ export type SidebarEdition = 'official' | 'custom';
 
 export interface SidebarEditionSnapshot {
   readonly edition: SidebarEdition;
+  readonly preferred: SidebarEdition;
 }
 
 export interface SidebarEditionApplied {

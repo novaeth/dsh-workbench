@@ -1,22 +1,26 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apply } from '../client';
 import { entryIssues, resetEntryIssues } from '@/shared/hooks/entry-report';
 
 interface Recorder {
   readonly injected: string[];
   readonly registered: string[];
+  readonly cleanups: Map<string, () => void>;
+  readonly closeRightbar: ReturnType<typeof vi.fn>;
 }
 
 function fakeCtx(
   options: { throwOn?: string; withoutTriggerSource?: boolean } = {},
 ): { ctx: Parameters<typeof apply>[0]; seen: Recorder } {
-  const seen: Recorder = { injected: [], registered: [] };
+  const closeRightbar = vi.fn();
+  const seen: Recorder = { injected: [], registered: [], cleanups: new Map(), closeRightbar };
   const noop = (): void => undefined;
   const unsubscribe = (): (() => void) => () => undefined;
   const base = {
     provide: () => () => undefined,
-    effect: (fn: () => unknown) => {
-      fn();
+    effect: (fn: () => unknown, label?: string) => {
+      const cleanup = fn();
+      if (label !== undefined && typeof cleanup === 'function') seen.cleanups.set(label, cleanup as () => void);
       return () => undefined;
     },
     get: () => undefined,
@@ -38,7 +42,7 @@ function fakeCtx(
       entriesOfSlot: () => [],
       subscribe: unsubscribe,
     },
-    layout: { selectPanel: noop, toggleSidebar: noop, openRightbar: noop, closeRightbar: noop },
+    layout: { selectPanel: noop, toggleSidebar: noop, openRightbar: noop, closeRightbar },
     uiWorkspace: { startSession: noop, openWorkspace: noop, openSession: noop, pickDirectory: noop },
     workspaces: {
       list: { getSnapshot: () => ({ items: [] }), subscribe: unsubscribe },
@@ -82,5 +86,15 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     expect(entryIssues().map((item) => item.label)).toContain('context-chips');
     expect(seen.injected).toContain('conversation.approval.detail');
     expect(entryIssues().every((item) => item.message.startsWith('[dsh-workbench]'))).toBe(true);
+  });
+
+  it('★ 卸载时右栏要是我们开着的就收起：别给 dsh 留一条空轨', () => {
+    resetEntryIssues();
+    const { ctx, seen } = fakeCtx();
+    apply(ctx);
+    const cleanup = seen.cleanups.get('dsh-workbench: 卸载时收起我们自己开着的右栏');
+    expect(cleanup).toBeDefined();
+    cleanup?.();
+    expect(seen.closeRightbar).toHaveBeenCalledTimes(1);
   });
 });

@@ -34,7 +34,7 @@ export function SidebarEditionItem({ t }: SidebarEditionItemProps): JSX.Element 
   const busy = useVisibleBusy(write.busy, MIN_BUSY_MS);
   const readFailed = snapshot.phase === 'error';
   const stored =
-    snapshot.phase === 'ready' && snapshot.value !== undefined ? snapshot.value.edition : undefined;
+    snapshot.phase === 'ready' && snapshot.value !== undefined ? snapshot.value.preferred : undefined;
 
   useEffect(() => subscribeSidebarEdition(() => setRuntime(runtimeSidebarEdition())), []);
 

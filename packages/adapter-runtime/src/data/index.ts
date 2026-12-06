@@ -471,5 +471,8 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     ): Promise<DataResult<T>> {
       return (await readRecipe(recipe, overrides, 'submit', callOptions)) as DataResult<T>;
     },
+    dispose() {
+      sessions.dispose();
+    },
   };
 }
