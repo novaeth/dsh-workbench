@@ -225,6 +225,28 @@ describe('宿主市场 journal', () => {
     expect(snapshot.activity[0]).toMatchObject({ status: 'succeeded' });
   });
 
+  it('★ 新写落地成功就清掉同 target 的待重启（不再与成功 toast 并存）', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 0 });
+    journal.landing('r1');
+    journal.restartRequired({
+      target: 'unit:a',
+      kind: 'module',
+      requestId: 'r1',
+      reason: 'applied',
+      version: '2.0.0',
+    });
+    expect(journal.snapshot(facts, 10).restartRequired).toHaveLength(1);
+
+    journal.begin({ requestId: 'r2', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 20 });
+    journal.landing('r2');
+    journal.completeLandingReads(journal.beginLandingReads(820), () => true, 900);
+
+    const snapshot = journal.snapshot(facts, 950);
+    expect(snapshot.activity.find((one) => one.requestId === 'r2')).toMatchObject({ status: 'succeeded' });
+    expect(snapshot.restartRequired).toEqual([]);
+  });
+
   it('setOutcome terminal 按 outcome 派生 result，并清 restart', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'plugin:@p/x', kind: 'removing', landing: 'none', startedAt: 10 });

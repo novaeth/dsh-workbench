@@ -115,7 +115,7 @@ describe('共用依赖详情页：面包屑 · 名称 · 版本 · 依赖信息'
     const shown = texts(tree);
 
     expect(shown).toContain('panels.market.sharedKindLib');
-    expect(shown).toContain('panels.market.updating');
+    expect(shown).toContain('panels.market.updatingDeps');
     expect(shown).not.toContain('panels.market.update');
   });
 });
