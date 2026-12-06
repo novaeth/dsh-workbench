@@ -43,6 +43,24 @@ const landed = (application: string): WriteOutcome<unknown> => ({
   value: { change: { application, stage: 'install', changed: true, target: 'x' } },
 });
 
+describe('update-bundle 回退到模块路径', () => {
+  it('★ 回执只有 action+module 时不算失败，并且照常挂 Pending（落地后才有 toast）', async () => {
+    const { seen, seats } = seatsOf();
+    const act = marketActOf({
+      t,
+      rowOf: () => row('hello'),
+      seats,
+      send: async () => ({ ok: true, value: { action: 'update', module: { unit: 'hello' } } }) as never,
+      onChanged: () => undefined,
+    });
+
+    await act('hello', 'update-bundle');
+
+    expect(seen.failed.filter((one) => one !== null)).toEqual([]);
+    expect(seen.pending.at(-1)).toMatchObject({ id: 'hello', action: 'update-bundle' });
+  });
+});
+
 describe('工作台自己那一行的更新：只走三拍，不额外加话', () => {
   it('★ 更新成功（restart-required）→ 面板不多说一句；那一行**一直挂到真换上**（不许闪回「更新」）', async () => {
     const { seen, seats } = seatsOf();
