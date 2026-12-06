@@ -251,6 +251,19 @@ describe('宿主市场 journal', () => {
     expect(snapshot.restartRequired).toEqual([]);
   });
 
+  it('★ 卸载被中断、重启后目标还在 → 确认失败，不是「已卸载」', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'removing', landing: 'removal', startedAt: 10 });
+    journal.landing('r1');
+    journal.interrupt();
+
+    expect(journal.confirmTarget('unit:a', true, '1.0.0')).toBe(true);
+    expect(journal.snapshot(facts, 20).activity[0]).toMatchObject({
+      status: 'failed',
+      failureCode: 'confirmation-failed',
+    });
+  });
+
   it('★ 只剩 restart-required 记录时，20 次确认失败也要把它收回 pending（不再永久 800ms）', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
