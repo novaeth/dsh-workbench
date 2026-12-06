@@ -90,6 +90,30 @@ describe('市场写入口 journal 代理', () => {
     expect(marketLandedOf(snapshot.activity[0] as never, facts)).toBe(true);
   });
 
+  it('★ 工作台自更新回 restart-required 时进 awaiting-landing，并带上 selfUpdateAt', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({
+        updateWorkbench: async () => ({
+          change: { application: 'restart-required', stage: 'install', changed: false, target: 'x' },
+          module: { kind: 'unknown', pkg: 'x' },
+          supply: { state: 'no-needs' },
+        }),
+      }),
+      journal,
+    );
+    await market.updateWorkbench('', {
+      meta: { requestId: 'w', action: 'update-workbench', target: 'workbench:self', verb: 'update-workbench' },
+    });
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      target: 'workbench:self',
+      status: 'awaiting-landing',
+      landing: 'workbench',
+    });
+    expect(journal.snapshot(facts).activity[0]?.selfUpdateAt).toEqual(expect.any(Number));
+    expect(journal.snapshot(facts).restartRequired).toEqual([]);
+  });
+
   it('失败记 failed 并继续抛错', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(fakeMarket({ update: async () => { throw new Error('boom'); } }), journal);
