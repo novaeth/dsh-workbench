@@ -117,6 +117,14 @@ function badgeOfRows(
     warning((row) => row.state === 'unusable' && row.updateFix === true, 'panels.market.needUpdate') ??
     warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
     warning(
+      (row) => row.workbench === true && row.state === 'pending-restart',
+      'panels.market.pendingRestart',
+    ) ??
+    warning(
+      (row) => row.workbench === true && row.state === 'older-on-disk',
+      'panels.market.workbenchNeedsUpdate',
+    ) ??
+    warning(
       (row) =>
         !progress.has(targetIdOfId(row.id)) && (row.state === 'unchecked' || row.state === 'unknown'),
       'panels.market.unchecked',

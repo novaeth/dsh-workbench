@@ -456,7 +456,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   sceneOf({
     id: 'audit-build-approval',
     label: '安装脚本要批准 · 本地卡不因 journaled 丢掉',
-    note: '点 cmdb 行的「更新」。宿主已经记了这次动作（journaled），但仍把待批准的构建名带回来：行上留一张「批准并继续」的卡，点它才放行；刷新后只剩普通失败行。',
+    note: '点 cmdb 行的「更新」。宿主已经记了这次动作（journaled），但仍把待批准的构建名带回来：行上留一张「允许并更新」的卡，点它才放行；刷新后只剩普通失败行。',
     modules: [moduleOf('fixture-cmdb', '1.1.10', '1.1.12')],
     writes: {
       provision: {
