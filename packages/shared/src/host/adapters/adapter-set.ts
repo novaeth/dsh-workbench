@@ -75,7 +75,9 @@ type Covered<Keys extends string, M extends string> = Exclude<Keys, ListedMethod
   ? true
   : false;
 
-const DATA_METHODS_COVERED: Covered<keyof DataReader, 'data'> = true;
+type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
+
+const DATA_METHODS_COVERED: Covered<RequiredKeys<DataReader>, 'data'> = true;
 const SUPPLY_METHODS_COVERED: Covered<keyof EnvSupplyPort, 'supply'> = true;
 const PROFILE_METHODS_COVERED: Covered<keyof ProfilePort, 'profile'> = true;
 const PROBE_METHODS_COVERED: Covered<keyof ProbePort, 'probe'> = true;
@@ -320,7 +322,9 @@ export async function resolveAdapterSet(
     return { set: load.set, load, usedDefaults: false };
   }
   const defaults = await makeDefaults();
-  return { set: withDefaultAdapterSet(defaults, load), load, usedDefaults: true };
+  const set = withDefaultAdapterSet(defaults, load);
+  if (set.data !== defaults.data) defaults.data.dispose?.();
+  return { set, load, usedDefaults: true };
 }
 
 export type { AdapterSet, CoreAdapterSet };

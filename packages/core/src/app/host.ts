@@ -43,7 +43,8 @@ import { createDraftStore, createWorkspaceStore, withLibRunners } from '@dsh-wor
 import { CONFIG_SYNC_ROUTE } from '@/kernel/contract/config-sync';
 import { PROFILE_CREATE_ROUTE } from '@/kernel/contract/profile-create';
 import { SIDEBAR_EDITION_ROUTE } from '@/kernel/contract/sidebar-edition';
-import { sidebarEditionAction, sidebarEditionHandler } from '@/shared/api/host/sidebar-edition';
+import { mountSidebarEdition, sidebarEditionAction, sidebarEditionHandler } from '@/shared/api/host/sidebar-edition';
+import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench-module-rows';
 import { createPresetScope } from '@/shared/api/host/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/closed-tool-gate';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench-priority';
@@ -84,6 +85,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     ctx.logger?.warn?.(`[dsh-workbench] 适配器集合没生效（${loaded.failure}）：${loaded.detail}；先用默认集合`);
   }
   ctx.provide(WORKBENCH_ADAPTERS, adapters);
+  ctx.effect(() => () => adapters.data.dispose?.(), `${PLUGIN_ID}: 卸载时停掉数据侧的空闲回收`);
   const runtimeCommands = adapters.runtime.commands(ctx);
   const runtimeHealth = adapters.runtime.health(ctx);
   const runtimeReport = adapters.runtime.versionReport?.(ctx);
@@ -130,9 +132,12 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const profileApply = createProfileApply(ctx);
   const applyProfile = profileApply.apply;
   const reconcileProfile = profileApply.reconcile;
-  const sidebarReconcile = async (): Promise<void> => {
-    await reconcileProfile();
-  };
+  const sidebarEdition = mountSidebarEdition(ctx, {
+    profileDir,
+    reconcile: reconcileProfile,
+    warn: (message: string) => warn(ctx, message),
+  });
+  mountWorkbenchModuleRows(ctx, { profileDir, warn: (message: string) => warn(ctx, message) });
   const configSync = {
     home: dshHome(),
     self: profileDir === null ? '' : basename(profileDir),
@@ -142,7 +147,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const profileCreate = { home: dshHome(), self: profileDir === null ? '' : basename(profileDir), packageRoot };
   routes[CONFIG_SYNC_ROUTE] = adapters.actions.configSyncHandler(configSync);
   routes[PROFILE_CREATE_ROUTE] = adapters.actions.profileCreateHandler(profileCreate);
-  routes[SIDEBAR_EDITION_ROUTE] = sidebarEditionHandler({ profileDir });
+  routes[SIDEBAR_EDITION_ROUTE] = sidebarEditionHandler(sidebarEdition);
   const units = createUnitRegistry({
     declarationOf: adapters.plugins.declarationLookup(profileDir),
     workbenchVersion: runningVersionOf(import.meta.url),
@@ -248,7 +253,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     shellActions: [
       adapters.actions.configSyncAction(configSync),
       adapters.actions.profileCreateAction(profileCreate),
-      sidebarEditionAction({ profileDir, reconcile: sidebarReconcile }),
+      sidebarEditionAction(sidebarEdition),
       bootOkAction({ version: () => runningVersionOf(import.meta.url) ?? '' }),
       workbenchSettingsAction(settings),
       diagClientAction(diagRecorder),
