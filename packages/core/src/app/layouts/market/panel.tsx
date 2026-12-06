@@ -217,9 +217,9 @@ function MarketPanel({
           open={adding !== null}
           {...(adding === null || adding.spec === '' ? {} : { preset: adding })}
           onClose={() => setAdding(null)}
-          onInstalled={() => {
+          onInstalled={(kind) => {
             reload({ force: true });
-            notify(t('panels.market.toastModuleInstalled'));
+            notify(t(kind === 'removed' ? 'panels.market.toastModuleRemoved' : 'panels.market.toastModuleInstalled'));
           }}
         />
       </div>

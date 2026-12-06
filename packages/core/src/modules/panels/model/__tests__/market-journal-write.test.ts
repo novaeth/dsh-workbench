@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketService } from '../market';
 import { MarketJournal, emptyMarketFacts } from '@/shared/api/host/market-journal';
 import { withMarketJournal } from '../market-journal-write';
+import { marketLandedOf } from '../market-landing';
 
 const facts = emptyMarketFacts();
 
@@ -58,6 +59,21 @@ describe('市场写入口 journal 代理', () => {
     });
   });
 
+  it('★ 非模块包安装回执即终态，不挂在 spec 上等落地', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({
+        installBundle: async () => ({
+          module: { kind: 'not-module', pkg: 'plain-pkg' },
+          change: { application: 'applied' },
+        }),
+      }),
+      journal,
+    );
+    await market.installBundle('plain-pkg');
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({ target: 'spec:plain-pkg', status: 'succeeded' });
+  });
+
   it('★ 插件包卸载没有 unit 时，target 换成 plugin，removal 才判得掉', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(
@@ -65,11 +81,13 @@ describe('市场写入口 journal 代理', () => {
       journal,
     );
     await market.removeBundle('@a/p');
-    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+    const snapshot = journal.snapshot(facts);
+    expect(snapshot.activity[0]).toMatchObject({
       target: 'plugin:@a/p',
       kind: 'removing',
-      landing: 'plugin',
+      landing: 'removal',
     });
+    expect(marketLandedOf(snapshot.activity[0] as never, facts)).toBe(true);
   });
 
   it('失败记 failed 并继续抛错', async () => {

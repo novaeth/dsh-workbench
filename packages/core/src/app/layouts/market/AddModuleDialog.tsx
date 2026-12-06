@@ -17,7 +17,7 @@ export interface AddModuleDialogProps {
   readonly t: Translate;
   readonly open: boolean;
   readonly onClose: () => void;
-  readonly onInstalled: () => void;
+  readonly onInstalled: (kind?: 'installed' | 'removed') => void;
   readonly preset?: AddModulePreset | undefined;
 }
 

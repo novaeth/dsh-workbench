@@ -325,7 +325,7 @@ export class MarketJournal extends MarketJournalBase {
     this.bump();
   }
 
-  confirmTarget(target: string, installed: boolean, currentVersion?: string): void {
+  confirmTarget(target: string, installed: boolean, currentVersion?: string): boolean {
     const record = this.restart.find((one) => one.target === target);
     if (
       record?.version !== undefined &&
@@ -336,25 +336,26 @@ export class MarketJournal extends MarketJournalBase {
         one.target === target ? { ...one, state: 'pending' } : one,
       );
       this.bump();
-      return;
+      return false;
     }
     const entry = [...this.activity]
       .reverse()
       .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
     if (entry === undefined) {
       this.clearRestart(target);
-      return;
+      return true;
     }
     const removing = entry.kind === 'removing';
     const hit = removing ? !installed : installed;
     if (hit) {
       this.landed(entry.requestId);
-      return;
+      return true;
     }
-    this.fail(entry.requestId, 'not-installed');
+    this.failActivity(entry.requestId, { code: 'confirmation-failed', detail: 'not-installed' });
     this.restart = this.restart.map((record) =>
       record.target === target ? { ...record, state: 'pending' } : record,
     );
+    return true;
   }
 
   unconfirm(target: string): void {

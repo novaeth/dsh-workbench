@@ -434,6 +434,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.dismissed': 'No longer reminded. The old data stays in the old directory; run dsh-workbench migrate when you need it.',
   'panels.market.toastInstalled': '{name} installed',
   'panels.market.toastModuleInstalled': 'Module installed',
+  'panels.market.toastModuleRemoved': 'Module removed',
   'panels.market.toastUpdated': '{name} updated',
   'panels.market.toastDepsUpdated': '{name} dependencies updated',
   'panels.market.toastDepsInstalled': '{name} dependencies installed',
