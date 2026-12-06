@@ -227,7 +227,10 @@ function isUpdatableRegistrySpec(spec: string): boolean {
   if (trimmed === '') return true;
   if (trimmed.startsWith('npm:')) return true;
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;
+  if (/^[^@/\s]+@[^:/\s]+:/.test(trimmed)) return false;
   if (/[\\/]/.test(trimmed)) return false;
+  if (trimmed === '.' || trimmed === '..') return false;
+  if (/\.(?:tgz|tar\.gz|tar)$/i.test(trimmed)) return false;
   return !/\s/.test(trimmed) || /^[<>=^~*\d]/.test(trimmed);
 }
 

@@ -337,7 +337,7 @@ async function applyStep(
       const restored = restoreUpdateJournal({ record, file: journalPath, log });
       return {
         ok: false,
-        detail: `这些依赖不是托管形态，先不切过去：${unmanagedBefore.join('、')}；${restored.detail}`,
+        detail: `这些依赖不是托管形态，先不切过去：${unmanagedBefore.join('、')}；${restored.ok ? '现场没动' : restored.detail}`,
       };
     }
     const flipped = await waitOutInUse(run, deps, now);
