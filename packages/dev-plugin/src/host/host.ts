@@ -11,6 +11,7 @@ import {
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import { applyFault, reply, sendJson } from './reply';
+import { scaledMs } from './time';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
 import { MARKET_DISCOVER_TAKEOVER } from './takeover';
 import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
@@ -282,7 +283,7 @@ export function createFixtureHost(
       const timer = setTimeout(() => {
         slot.timers.delete(timer);
         applyPhase(slot, phase);
-      }, Math.max(0, phase.at));
+      }, scaledMs(phase.at));
       slot.timers.add(timer);
     }
     log.bump(BUMP_ROUTES);
@@ -382,7 +383,7 @@ export function createFixtureHost(
       live.pending.set(requestId, liveAction);
       world = beginLive(world, liveAction);
       log.bump(BUMP_ROUTES);
-      await sleep(mode.ms);
+      await sleep(scaledMs(mode.ms));
       const finished = finishLive(world, liveAction);
       world = finished.world;
       live.pending.delete(requestId);
