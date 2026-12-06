@@ -12,6 +12,7 @@ export function failureForId(
 ): MarketFailure | null {
   const kept = localBuildApproval(failed);
   if (kept !== null && kept.id === id) return kept;
+  if (failed !== null && failed.id === id && failed.card !== undefined) return failed;
   const fromDisplay = display?.failures.find((failure) => failure.id === id);
   if (fromDisplay !== undefined) return fromDisplay;
   return failed?.id === id ? failed : null;
