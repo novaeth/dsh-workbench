@@ -32,6 +32,35 @@ describe('provision 请求体：每类动作各有各的目标字段', () => {
     });
   });
 
+  it('所有写动作都解析 requestId / verb / label，不认识的 verb 丢掉', () => {
+    expect(
+      parseProvisionBody({
+        action: 'update',
+        unit: 'issues',
+        requestId: ' req-1 ',
+        verb: 'update-deps',
+        label: '更新依赖',
+        origin: ' issues ',
+      }),
+    ).toEqual({
+      ok: true,
+      request: {
+        action: 'update',
+        unit: 'issues',
+        requestId: 'req-1',
+        verb: 'update-deps',
+        label: '更新依赖',
+        origin: 'issues',
+      },
+    });
+    expect(
+      parseProvisionBody({ action: 'install-bundle', spec: '@a/b', requestId: 'req-2', verb: 'nope' }),
+    ).toEqual({
+      ok: true,
+      request: { action: 'install-bundle', spec: '@a/b', requestId: 'req-2' },
+    });
+  });
+
   it('install-bundle：spec 必填，registry / approvedBuilds 可选且会清空串', () => {
     expect(parseProvisionBody({ action: 'install-bundle', spec: '@a/b@1.2.3' })).toEqual({
       ok: true,

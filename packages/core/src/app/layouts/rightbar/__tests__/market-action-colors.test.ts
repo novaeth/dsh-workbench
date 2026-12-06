@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { verbOf } from '../market-actions';
 import { marketActions } from '../market-rows';
 import { ACTION_LABEL_KEY, UPDATE_ACTIONS } from '../market-view-text';
 import type { MarketRow } from '../market-row-types';
@@ -15,6 +16,16 @@ describe('「更新」的颜色口径跟着文案走', () => {
         expect(UPDATE_ACTIONS, action).toContain(action);
       }
     }
+  });
+
+  it('动作到写入口 verb 的映射和产品决策一致', () => {
+    expect(verbOf('install')).toBe('install');
+    expect(verbOf('update')).toBe('update-deps');
+    expect(verbOf('update-bundle')).toBe('update');
+    expect(verbOf('install-version')).toBe('update-version');
+    expect(verbOf('uninstall')).toBe('remove');
+    expect(verbOf('update-dependency')).toBe('update-deps');
+    expect(verbOf('migrate-workbench')).toBe('migrate-workbench');
   });
 
   it('依赖行的「更新依赖」也是更新色，和主按钮同一种黄', () => {

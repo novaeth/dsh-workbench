@@ -13,6 +13,7 @@ import { createMarketService } from '../model/market';
 import { dispatchMarket } from '../model/market-dispatch';
 import { createPluginLedger } from '../model/plugin-ledger';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
+import type { MarketService } from '../model/market';
 import { createPackageRouter, createReleaseProbe } from '@dsh-workbench/shared/host';
 import { selfUpdatePathsOf } from './market-tools-harness';
 
@@ -114,6 +115,20 @@ const cases: Record<ProvisionAction, ProvisionRequest> = {
 };
 
 describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作）', () => {
+  it('把 requestId / verb 组装成 MarketWriteMeta 传给服务', async () => {
+    const seen: unknown[] = [];
+    const market = {
+      install: async (_unit: string, options?: unknown) => {
+        seen.push(options);
+        return { unit: 'issues' };
+      },
+    } as unknown as MarketService;
+    await dispatchMarket(market, { action: 'install', unit: 'issues', requestId: 'req-1', verb: 'install' });
+    expect(seen[0]).toMatchObject({
+      meta: { requestId: 'req-1', action: 'install', target: 'unit:issues', verb: 'install' },
+    });
+  });
+
   it('按 action 分发：老的 install 照旧走供给安装', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const market = createMarketService({

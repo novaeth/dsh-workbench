@@ -44,6 +44,8 @@ export function useBlockerActions(onRetry: () => void, onOpenMarket?: () => void
         .send({
           action: action.fix,
           unit: action.unit,
+          requestId: globalThis.crypto.randomUUID(),
+          verb: action.fix === 'install' ? 'install' : 'update-deps',
         })
         .then((outcome) => {
           if (outcome.ok) {

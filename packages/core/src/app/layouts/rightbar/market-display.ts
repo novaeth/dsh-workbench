@@ -131,6 +131,10 @@ function badgeOfRows(
   );
 }
 
+function originTargetOf(entry: ActivityEntry): string | undefined {
+  return entry.origin === undefined ? undefined : targetIdOfId(entry.origin);
+}
+
 function rowIdOfTarget(target: string): string {
   if (target.startsWith('unit:')) return target.slice('unit:'.length);
   if (target.startsWith('shared:lib:')) return `lib:${target.slice('shared:lib:'.length)}`;
@@ -251,14 +255,17 @@ export function buildMarketDisplay(
     }
   }
   for (const [target, entry] of latest) {
+    const origin = originTargetOf(entry);
     if (entry.status === 'working' || entry.status === 'awaiting-landing' || entry.status === 'queued' || entry.status === 'interrupted') {
-      progress.set(target, {
+      const progressEntry: MarketProgress = {
         ...(entry.label === undefined ? {} : { label: entry.label }),
         requestId: entry.requestId,
         kind: entry.kind,
         phase: entry.status,
         slow: snapshot.serverNow - entry.startedAt > 15_000,
-      });
+      };
+      progress.set(target, progressEntry);
+      if (origin !== undefined && origin !== target) progress.set(origin, progressEntry);
       continue;
     }
     if (entry.status === 'failed') terminal.set(target, 'failed');
@@ -266,7 +273,14 @@ export function buildMarketDisplay(
     if (entry.status === 'cancelled') terminal.set(target, 'cancelled');
     if (entry.status === 'overridden') terminal.set(target, 'overridden');
     if (entry.status === 'succeeded') terminal.set(target, entry.result === 'removed' ? 'removed' : 'succeeded');
-    if (terminal.has(target)) terminalAt.set(target, entry.startedAt);
+    const state = terminal.get(target);
+    if (state !== undefined) {
+      terminalAt.set(target, entry.startedAt);
+      if (origin !== undefined && origin !== target) {
+        terminal.set(origin, state);
+        terminalAt.set(origin, entry.startedAt);
+      }
+    }
   }
   for (const record of snapshot.restartRequired) {
     if (progress.has(record.target)) continue;
@@ -365,7 +379,9 @@ export function buildMarketDisplay(
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal);
   const mainRows = displayRows.filter((row) => row.plugin !== true && row.workbench !== true);
   const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));
-  const pluginRows = displayRows.filter((row) => row.plugin === true);
+  const pluginRows = displayRows.filter(
+    (row) => row.plugin === true && terminal.get(targetIdOfRow(row)) !== 'removed',
+  );
   const sections: MarketSection[] = [
     ...marketSections(mainRows),
     ...(pluginRows.length === 0
@@ -415,13 +431,16 @@ export function buildMarketDisplay(
     terminal,
     terminalAt,
     failures: [...latest.values()]
-      .filter((entry) => entry.status === 'failed')
+      .filter((entry) => entry.status === 'failed' || entry.status === 'overridden')
       .sort((left, right) => right.startedAt - left.startedAt)
       .map((entry) => {
         const retry = retryOf(entry);
         return {
-          id: rowIdOfTarget(entry.target),
+          id: rowIdOfTarget(entry.origin ?? entry.target),
           message: entry.failure ?? entry.reason ?? '',
+          requestId: entry.requestId,
+          ...(entry.failureCode === undefined ? {} : { code: entry.failureCode }),
+          ...(entry.restored === undefined ? {} : { restored: entry.restored }),
           ...(entry.failure === undefined ? {} : { detail: entry.failure }),
           ...(retry === undefined ? {} : { retry }),
         };

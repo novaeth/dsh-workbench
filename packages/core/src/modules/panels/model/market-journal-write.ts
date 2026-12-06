@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketService } from './market';
 import { MarketJournal, restartKindOf, type JournalIntent } from '@/shared/api/host/market-journal';
 import { landsImmediately } from './market-landing';
@@ -22,7 +23,11 @@ const WRITERS = new Set([
 function intentOf(name: string, args: readonly unknown[]): JournalIntent {
   const value = typeof args[0] === 'string' ? args[0] : '';
   if (name === 'install' || name === 'update' || name === 'uninstall' || name === 'updateBundle') {
-    return { target: `unit:${value}`, kind: name === 'uninstall' ? 'removing' : name === 'update' ? 'updating' : 'installing', landing: name === 'uninstall' ? 'removal' : name === 'update' ? 'version' : 'roster' };
+    return {
+      target: `unit:${value}`,
+      kind: name === 'uninstall' ? 'removing' : name === 'update' ? 'updating-deps' : 'installing',
+      landing: name === 'uninstall' ? 'removal' : name === 'update' ? 'capability' : 'roster',
+    };
   }
   if (name === 'installBundle' || name === 'replaceBundle') {
     return { target: `spec:${value}`, kind: 'installing', landing: name === 'replaceBundle' ? 'version' : 'roster' };
@@ -34,6 +39,28 @@ function intentOf(name: string, args: readonly unknown[]): JournalIntent {
   if (name === 'updateWorkbench') return { target: 'workbench:self', kind: 'updating', landing: 'workbench' };
   if (name === 'migrateWorkbench') return { target: 'workbench:self', kind: 'migrating', landing: 'migration' };
   return { target: `spec:${value}`, kind: 'dismissing', landing: 'none' };
+}
+
+interface MetaLike {
+  readonly requestId: string;
+  readonly target: string;
+  readonly verb?: string;
+  readonly origin?: string;
+}
+
+function metaOf(args: readonly unknown[]): MetaLike | undefined {
+  const last = args[args.length - 1];
+  if (typeof last !== 'object' || last === null) return undefined;
+  const meta = (last as { readonly meta?: unknown }).meta;
+  if (typeof meta !== 'object' || meta === null) return undefined;
+  const box = meta as Readonly<Record<string, unknown>>;
+  if (typeof box['requestId'] !== 'string' || typeof box['target'] !== 'string') return undefined;
+  return {
+    requestId: box['requestId'],
+    target: box['target'],
+    ...(typeof box['verb'] === 'string' ? { verb: box['verb'] as MetaLike['verb'] } : {}),
+    ...(typeof box['origin'] === 'string' ? { origin: box['origin'] } : {}),
+  };
 }
 
 function textOf(value: unknown): string | undefined {
@@ -55,12 +82,6 @@ function versionsOf(result: unknown): { readonly version?: string; readonly befo
     ...(version === undefined ? {} : { version }),
     ...(beforeVersion === undefined ? {} : { beforeVersion }),
   };
-}
-
-function removedOf(name: string, result: unknown): boolean {
-  if (name === 'removeBundle' || name === 'uninstall' || name === 'uninstallPlugin') return true;
-  const outcome = result as { readonly removed?: unknown } | null;
-  return outcome?.removed === true;
 }
 
 function applicationOf(result: unknown): {
@@ -88,13 +109,29 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
       }
       return async (...args: readonly unknown[]) => {
         const intent = intentOf(prop, args);
-        const requestId = randomUUID();
-        let journalTarget = intent.target;
-        journal.begin({ requestId, ...intent });
+        const meta = metaOf(args);
+        const requestId = meta?.requestId ?? randomUUID();
+        const startedAt = Date.now();
+        let journalTarget = meta?.target ?? intent.target;
+        journal.begin({
+          requestId,
+          ...intent,
+          target: journalTarget,
+          startedAt,
+          ...(meta?.verb === undefined ? {} : { verb: meta.verb as MarketActionVerb }),
+          ...(meta?.origin === undefined ? {} : { origin: meta.origin }),
+        });
         try {
           const result = await (value as (...inner: unknown[]) => Promise<unknown>).apply(target, args as unknown[]);
-          const change = applicationOf(result);
-          const installed = result as {
+          const box = typeof result === 'object' && result !== null ? (result as Readonly<Record<string, unknown>>) : {};
+          const settled =
+            box['kind'] === 'bundle' && typeof box['outcome'] === 'object' && box['outcome'] !== null
+              ? box['outcome']
+              : box['kind'] === 'module' && typeof box['entry'] === 'object' && box['entry'] !== null
+                ? box['entry']
+                : result;
+          const change = applicationOf(settled);
+          const installed = settled as {
             readonly unit?: unknown;
             readonly entry?: { readonly unit?: unknown };
             readonly module?: { readonly unit?: unknown };
@@ -106,14 +143,18 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           }
           const failure = change.errorDetail ?? change.errorCode ?? change.application;
           if (change.application === 'cancelled') {
-            journal.cancel(requestId);
+            journal.cancelActivity(requestId);
             return result;
           }
-          if (change.application === 'failed' || change.application === 'overridden') {
-            journal.fail(requestId, failure);
+          if (change.application === 'overridden') {
+            journal.overriddenActivity(requestId);
             return result;
           }
-          const { version, beforeVersion } = versionsOf(result);
+          if (change.application === 'failed') {
+            journal.failActivity(requestId, { code: 'write-failed', detail: failure });
+            return result;
+          }
+          const { version, beforeVersion } = versionsOf(settled);
           const restart = (): void => {
             if (journalTarget === 'workbench:self' || intent.kind === 'removing') return;
             journal.restartRequired({
@@ -126,19 +167,27 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
             });
           };
           if (landsImmediately(intent.landing)) {
-            journal.landed(requestId, removedOf(prop, result) ? 'removed' : 'installed');
+            journal.landed(requestId);
             if (change.application === 'restart-required') restart();
             return result;
           }
           if (change.application === 'restart-required') {
-            journal.landed(requestId, removedOf(prop, result) ? 'removed' : 'installed');
+            journal.landed(requestId);
             restart();
             return result;
           }
-          journal.landing(requestId, version, beforeVersion);
+          journal.landing(
+            requestId,
+            version,
+            beforeVersion,
+            prop === 'updateWorkbench' ? startedAt : undefined,
+          );
           return result;
         } catch (error) {
-          journal.fail(requestId, error instanceof Error ? error.message : String(error));
+          journal.failActivity(requestId, {
+            code: 'write-failed',
+            detail: error instanceof Error ? error.message : String(error),
+          });
           throw error;
         }
       };

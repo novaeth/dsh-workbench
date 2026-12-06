@@ -1,8 +1,9 @@
+import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/host';
 import type { BundleCancellation, BundleChange } from '@/kernel/contract/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { BundleSupply, MarketEntry, MarketService } from './market';
-import type { BundleInstallOptions, SupplyInstallOptions } from './market-types';
+import type { BundleInstallOptions, MarketWriteMeta, SupplyInstallOptions } from './market-types';
 import type { PluginKept } from './plugin-actions';
 import type { SharedDependency } from './market-dependency';
 
@@ -68,18 +69,71 @@ function isDependency(action: ProvisionAction): action is 'update-dependency' {
   return action === 'update-dependency';
 }
 
+const DEFAULT_VERB: Readonly<Record<ProvisionAction, MarketActionVerb | undefined>> = {
+  install: 'install',
+  update: 'update-deps',
+  uninstall: 'remove',
+  'install-bundle': 'install',
+  'install-version': 'update-version',
+  'update-bundle': 'update',
+  'remove-bundle': 'remove',
+  'cancel-install': undefined,
+  'update-dependency': 'update-deps',
+  'update-plugin': 'update',
+  'uninstall-plugin': 'remove',
+  'update-workbench': 'update-workbench',
+  'migrate-workbench': 'migrate-workbench',
+  'dismiss-followup': 'dismiss-followup',
+};
+
+function targetOfRequest(request: ProvisionRequest): string {
+  if (request.action === 'update-dependency') return `shared:${request.id ?? ''}`;
+  if (request.action === 'install-bundle' || request.action === 'install-version' || request.action === 'remove-bundle') {
+    return `spec:${request.spec ?? request.name ?? ''}`;
+  }
+  if (request.action === 'update-plugin' || request.action === 'uninstall-plugin') return `plugin:${request.name ?? ''}`;
+  if (request.action === 'update-workbench' || request.action === 'migrate-workbench') return 'workbench:self';
+  if (request.action === 'dismiss-followup') return `followup:${request.id ?? ''}`;
+  return `unit:${request.unit ?? ''}`;
+}
+
+function metaOf(request: ProvisionRequest): MarketWriteMeta | undefined {
+  const verb = request.verb ?? DEFAULT_VERB[request.action];
+  if (verb === undefined || request.requestId === undefined) return undefined;
+  return {
+    requestId: request.requestId,
+    action: request.action,
+    target: targetOfRequest(request),
+    verb,
+    ...(request.pkg === undefined ? {} : { pkg: request.pkg }),
+    ...(request.version === undefined ? {} : { version: request.version }),
+    ...(request.label === undefined ? {} : { label: request.label }),
+    ...(request.origin === undefined ? {} : { origin: request.origin }),
+  };
+}
+
+function done<A extends ProvisionAction>(action: A): { readonly ok: true; readonly action: A } {
+  return { ok: true, action };
+}
+
 function installOptionsOf(request: ProvisionRequest): BundleInstallOptions {
+  const meta = metaOf(request);
   return {
     registry: request.registry,
     approvedBuilds: request.approvedBuilds,
     requestId: request.requestId,
     route: request.route,
     pkg: request.pkg,
+    ...(meta === undefined ? {} : { meta }),
   };
 }
 
 function supplyOptionsOf(request: ProvisionRequest): SupplyInstallOptions {
-  return request.approvedBuilds === undefined ? {} : { approvedBuilds: request.approvedBuilds };
+  const meta = metaOf(request);
+  return {
+    ...(request.approvedBuilds === undefined ? {} : { approvedBuilds: request.approvedBuilds }),
+    ...(meta === undefined ? {} : { meta }),
+  };
 }
 
 export async function dispatchMarket(
@@ -100,13 +154,16 @@ export async function dispatchMarket(
     return { ok: true, action: request.action, ...outcome };
   }
   if (request.action === 'update-bundle') {
-    const outcome = await market.updateBundle(request.unit ?? '', supplyOptionsOf(request));
-    return outcome === null
-      ? { ok: true, action: 'update', module: await market.update(request.unit ?? '', supplyOptionsOf(request)) }
-      : { ok: true, action: 'update-bundle', ...outcome };
+    const result = await market.updateBundle(request.unit ?? '', supplyOptionsOf(request));
+    if (result.kind === 'bundle') return { ok: true, action: 'update-bundle', ...result.outcome };
+    return {
+      ok: true,
+      action: 'update',
+      module: result.entry ?? (await market.update(request.unit ?? '', supplyOptionsOf(request))),
+    };
   }
   if (request.action === 'remove-bundle') {
-    const { change, keptFor } = await market.removeBundle(request.name ?? '');
+    const { change, keptFor } = await market.removeBundle(request.name ?? '', supplyOptionsOf(request));
     return { ok: true, action: 'remove-bundle', change, keptFor };
   }
   if (request.action === 'cancel-install') {
@@ -116,23 +173,22 @@ export async function dispatchMarket(
       cancellation: await market.cancelInstall(request.requestId ?? ''),
     };
   }
-  if (request.action === 'migrate-workbench') {
-    return { ok: true, action: 'migrate-workbench', ...(await market.migrateWorkbench()) };
-  }
-  if (request.action === 'dismiss-followup') {
-    await market.dismissFollowUp(request.id ?? '');
-    return { ok: true, action: 'dismiss-followup' };
-  }
-  if (request.action === 'update-workbench') {
-    const outcome = await market.updateWorkbench(request.name ?? '', supplyOptionsOf(request));
-    return { ok: true, action: 'update-workbench', change: outcome.change };
-  }
-  if (request.action === 'update-plugin') {
-    await market.updatePlugin(request.name ?? '', supplyOptionsOf(request));
-    return { ok: true, action: 'update-plugin' };
+  switch (request.action) {
+    case 'migrate-workbench':
+      return { ...done('migrate-workbench'), ...(await market.migrateWorkbench(supplyOptionsOf(request))) };
+    case 'dismiss-followup':
+      await market.dismissFollowUp(request.id ?? '', supplyOptionsOf(request));
+      return done('dismiss-followup');
+    case 'update-workbench': {
+      const outcome = await market.updateWorkbench(request.name ?? '', supplyOptionsOf(request));
+      return { ...done('update-workbench'), change: outcome.change };
+    }
+    case 'update-plugin':
+      await market.updatePlugin(request.name ?? '', supplyOptionsOf(request));
+      return done('update-plugin');
   }
   if (request.action === 'uninstall-plugin') {
-    const outcome = await market.uninstallPlugin(request.name ?? '');
+    const outcome = await market.uninstallPlugin(request.name ?? '', supplyOptionsOf(request));
     return {
       ok: true,
       action: 'uninstall-plugin',
@@ -142,7 +198,7 @@ export async function dispatchMarket(
   }
   const unit = request.unit ?? '';
   if (request.action === 'uninstall') {
-    const { entry, keptFor, change } = await market.uninstall(unit);
+    const { entry, keptFor, change } = await market.uninstall(unit, supplyOptionsOf(request));
     return {
       ok: true,
       action: 'uninstall',
@@ -157,8 +213,6 @@ export async function dispatchMarket(
   return {
     ok: true,
     action: 'install',
-    module: await market.install(unit, {
-      ...(request.approvedBuilds === undefined ? {} : { approvedBuilds: request.approvedBuilds }),
-    }),
+    module: await market.install(unit, supplyOptionsOf(request)),
   };
 }

@@ -53,6 +53,79 @@ const run = (parts: Parameters<typeof snapshot>[0]): MarketViewSnapshot => ({
 });
 
 describe('market activity slice', () => {
+  it('shared:bin 的进度/失败按 origin 挂回发起动作的模块行', () => {
+    const row = { id: 'mod', titleKey: 'mod.mine', state: 'installed' } as unknown as MarketRow;
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'r-bin',
+            target: 'shared:bin:gh',
+            origin: 'mod',
+            kind: 'updating-deps',
+            status: 'awaiting-landing',
+            landing: 'capability',
+            startedAt: 10,
+          },
+        ],
+      }),
+      client(0),
+      [row],
+    );
+    expect(display.progress.get('shared:bin:gh')?.requestId).toBe('r-bin');
+    expect(display.progress.get('unit:mod')?.requestId).toBe('r-bin');
+    expect(display.inProgress.map((one) => one.id)).toContain('mod');
+
+    const failed = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'r-bin',
+            target: 'shared:bin:gh',
+            origin: 'mod',
+            kind: 'updating-deps',
+            status: 'failed',
+            landing: 'capability',
+            failureCode: 'write-failed',
+            startedAt: 10,
+          },
+        ],
+      }),
+      client(0),
+      [row],
+    );
+    expect(failed.failures[0]?.id).toBe('mod');
+    expect(failed.terminal.get('unit:mod')).toBe('failed');
+  });
+
+  it('插件 removal 终态后行消失，文件 kept 也不留行', () => {
+    const row = {
+      id: 'plugin:@p/x',
+      titleKey: '@p/x',
+      plugin: true,
+      pkg: '@p/x',
+      state: 'installed',
+    } as unknown as MarketRow;
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'r1',
+            target: 'plugin:@p/x',
+            kind: 'removing',
+            status: 'succeeded',
+            landing: 'plugin',
+            startedAt: 10,
+            result: 'removed',
+          },
+        ],
+      }),
+      client(0),
+      [row],
+    );
+    expect(display.pluginList).toEqual([]);
+  });
+
   it('shows progress while a landing read is still not landed', () => {
     const display = buildMarketDisplay(
       run({

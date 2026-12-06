@@ -3,7 +3,7 @@ import { readText, writeText, type Translate } from '@dsh-workbench/shared';
 import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 
 import type { MarketFailure } from './market-row-types';
-import { targetIdOfId } from './market-display';
+import { targetIdOfId, type TerminalState } from './market-display';
 import { selfUpdateFailureCardOf } from './market-problem-card';
 import { selfUpdateNote, selfUpdateStop } from './market-settle';
 import type { Pending } from './market-view-text';
@@ -20,26 +20,70 @@ export function useSelfUpdateBusyRefresh(busy: boolean, onChanged: () => void): 
   }, [busy, onChanged]);
 }
 
+export function pendingSettledAt(
+  pending: Pending,
+  terminalAt: ReadonlyMap<string, number>,
+): number | undefined {
+  const since = pending.since;
+  if (since === undefined) return undefined;
+  const targets = [pending.id, ...(pending.targets ?? [])].map(targetIdOfId);
+  if (pending.batch !== undefined) {
+    const times = targets.map((target) => terminalAt.get(target));
+    if (times.some((value) => value === undefined || value < since)) return undefined;
+    return Math.max(...(times as number[]));
+  }
+  const latest = pending.id.startsWith('spec:')
+    ? [...terminalAt.values()].filter((value) => value >= since).sort((a, b) => b - a)[0]
+    : undefined;
+  return (
+    targets
+      .map((target) => terminalAt.get(target))
+      .filter((value): value is number => value !== undefined && value >= since)
+      .sort((a, b) => b - a)[0] ?? latest
+  );
+}
+
+export function pendingSettledSucceeded(
+  pending: Pending,
+  terminal: ReadonlyMap<string, TerminalState>,
+  terminalAt: ReadonlyMap<string, number>,
+  at: number,
+): boolean {
+  const since = pending.since;
+  if (since === undefined) return false;
+  const successOf = (state: TerminalState | undefined): boolean =>
+    state === 'succeeded' || state === 'removed' || state === 'restart-required';
+  const targets = [pending.id, ...(pending.targets ?? [])].map(targetIdOfId);
+  if (pending.batch !== undefined) {
+    return targets.every(
+      (target) => successOf(terminal.get(target)) && (terminalAt.get(target) ?? 0) >= since,
+    );
+  }
+  if (targets.some((target) => successOf(terminal.get(target)) && (terminalAt.get(target) ?? 0) >= since)) {
+    return true;
+  }
+  return pending.id.startsWith('spec:') &&
+    [...terminal.entries()].some(
+      ([target, state]) => successOf(state) && (terminalAt.get(target) ?? 0) >= since && (terminalAt.get(target) ?? 0) <= at,
+    );
+}
+
 export function usePendingSettled(
   pending: Pending | null,
+  terminal: ReadonlyMap<string, TerminalState>,
   terminalAt: ReadonlyMap<string, number>,
   setPending: (next: Pending | null) => void,
+  onSettled?: (pending: Pending) => void,
 ): void {
   useEffect(() => {
     if (pending === null) return;
     const since = pending.since;
     if (since === undefined) return;
-    const latest = pending.id.startsWith('spec:')
-      ? [...terminalAt.values()].filter((value) => value >= since).sort((a, b) => b - a)[0]
-      : undefined;
-    const targets = [pending.id, ...(pending.targets ?? [])].map(targetIdOfId);
-    const at = targets
-      .map((target) => terminalAt.get(target))
-      .filter((value): value is number => value !== undefined && value >= since)
-      .sort((a, b) => b - a)[0] ?? latest;
+    const at = pendingSettledAt(pending, terminalAt);
     if (at === undefined || at < since) return;
+    if (pendingSettledSucceeded(pending, terminal, terminalAt, at)) onSettled?.(pending);
     setPending(null);
-  }, [terminalAt, pending, setPending]);
+  }, [terminal, terminalAt, pending, setPending, onSettled]);
 }
 
 export function useSelfUpdateTold(
