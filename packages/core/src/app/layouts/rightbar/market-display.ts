@@ -144,6 +144,7 @@ function rowIdOfTarget(target: string): string {
 
 function retryOf(entry: ActivityEntry): MarketRowAction | undefined {
   if (entry.kind === 'installing') return 'install';
+  if (entry.target === 'workbench:self') return 'update-workbench';
   if (entry.kind === 'updating') return entry.target.startsWith('plugin:') ? 'update-plugin' : 'update';
   if (entry.kind === 'updating-deps') return 'update-dependency';
   if (entry.kind === 'removing') return entry.target.startsWith('plugin:') ? 'uninstall-plugin' : 'uninstall';

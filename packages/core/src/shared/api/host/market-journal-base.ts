@@ -24,6 +24,12 @@ export abstract class MarketJournalBase {
     this.bump();
   }
 
+  clearUnreadable(): void {
+    if (this.unreadable === undefined) return;
+    this.unreadable = undefined;
+    this.bump();
+  }
+
   prune(at = now()): void {
     const keepTerminal = new Set(
       this.activity
