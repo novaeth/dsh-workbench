@@ -39,7 +39,10 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(toastTextOf('uninstall', 'ArgoCD', t)).toBe('panels.market.toastUninstalled:ArgoCD');
     expect(toastTextOf('install', 'ArgoCD', t)).toBe('panels.market.toastInstalled:ArgoCD');
     expect(toastTextOf('install-version', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
-    expect(toastTextOf('update', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
+    expect(toastTextOf('update', 'ArgoCD', t)).toBe('panels.market.toastDepsUpdated:ArgoCD');
+    expect(toastTextOf('update-dependency', 'ArgoCD', t)).toBe('panels.market.toastDepsUpdated:ArgoCD');
+    expect(toastTextOf('update-bundle', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
+    expect(toastTextOf('update-plugin', '@acme/notes', t)).toBe('panels.market.toastUpdated:@acme/notes');
     expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated');
     expect(toastTextOf('dismiss-followup', 'x', t)).toBeUndefined();
   });
