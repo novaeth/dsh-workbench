@@ -76,6 +76,70 @@ describe('市场落地判定', () => {
     }
   });
 
+  it('★ 12 小时都没有 selfUpdate 事实 → workbench-missing，不是一直等', async () => {
+    vi.useFakeTimers();
+    try {
+      const startedAt = Date.now();
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.landing('w1', undefined, undefined, startedAt);
+      const none = factsOf({ selfUpdate: null });
+      const stop = createMarketLanding(journal, () => none).start();
+      await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1000 + 60_000);
+      expect(journal.snapshot(none).activity[0]).toMatchObject({
+        status: 'failed',
+        failureCode: 'workbench-missing',
+      });
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('★ 有 ok 但缺 at 不算本次成功，12 小时后也落 workbench-missing', async () => {
+    vi.useFakeTimers();
+    try {
+      const startedAt = Date.now();
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+      journal.landing('w1', undefined, undefined, startedAt);
+      const noAt = factsOf({ selfUpdate: { state: 'ok' } });
+      const stop = createMarketLanding(journal, () => noAt).start();
+      await vi.advanceTimersByTimeAsync(12 * 60 * 60 * 1000 + 60_000);
+      expect(journal.snapshot(noAt).activity[0]).toMatchObject({
+        status: 'failed',
+        failureCode: 'workbench-missing',
+      });
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('★ selfUpdate 判 failed / restored 分别落 write-failed / restored', async () => {
+    vi.useFakeTimers();
+    try {
+      const startedAt = Date.now();
+      const run = async (state: 'failed' | 'restored'): Promise<ActivityEntry | undefined> => {
+        const journal = new MarketJournal();
+        journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt });
+        journal.landing('w1', undefined, undefined, startedAt);
+        const facts = factsOf({
+          selfUpdate: { state, at: new Date(startedAt + 1000).toISOString() },
+        });
+        const stop = createMarketLanding(journal, () => facts).start();
+        await vi.advanceTimersByTimeAsync(60_000);
+        stop();
+        return journal.snapshot(facts).activity[0];
+      };
+
+      expect(await run('failed')).toMatchObject({ status: 'failed', failureCode: 'write-failed' });
+      expect(await run('restored')).toMatchObject({ status: 'failed', failureCode: 'restored' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('旧 attempt 的 ok 不算本次，不落成功', async () => {
     vi.useFakeTimers();
     try {
