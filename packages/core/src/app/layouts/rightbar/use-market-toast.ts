@@ -4,7 +4,7 @@ import type { TerminalState } from './market-display';
 import { claimToast, emptyToastState, toastKeyOf } from './market-toast';
 import { usePendingSettled } from './market-settle-hold';
 import type { Pending } from './market-view-text';
-import { toastTextOf, workbenchToastKeyOf } from './market-view-text';
+import { toastTextOf } from './market-view-text';
 
 export function useMarketToast(input: {
   readonly pending: Pending | null;
@@ -13,9 +13,8 @@ export function useMarketToast(input: {
   readonly setPending: (next: Pending | null) => void;
   readonly notify: ((message: string) => void) | undefined;
   readonly t: Translate;
-  readonly selfUpdateState?: string | undefined;
 }): void {
-  const { pending, terminal, terminalAt, setPending, notify, t, selfUpdateState } = input;
+  const { pending, terminal, terminalAt, setPending, notify, t } = input;
   const toastState = useRef(emptyToastState());
   const notifySettled = useCallback(
     (settled: Pending): void => {
@@ -23,18 +22,12 @@ export function useMarketToast(input: {
       const claimed = claimToast(
         toastState.current,
         toastKeyOf(settled.id, settled.action, settled.since),
-        toastTextOf(
-          settled.action,
-          settled.label,
-          t,
-          settled.batch,
-          workbenchToastKeyOf(settled.action, selfUpdateState, settled.toastKey),
-        ),
+        toastTextOf(settled.action, settled.label, t, settled.batch, settled.toastKey),
       );
       toastState.current = claimed.state;
       if (claimed.text !== undefined) notify(claimed.text);
     },
-    [notify, t, selfUpdateState],
+    [notify, t],
   );
   usePendingSettled(pending, terminal, terminalAt, setPending, notifySettled);
 }
