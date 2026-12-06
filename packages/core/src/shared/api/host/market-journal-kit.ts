@@ -1,3 +1,4 @@
+import { sharedTargetOf } from '@dsh-workbench/shared/host';
 import type {
   ActivityEntry,
   ActivityKind,
@@ -34,10 +35,6 @@ export interface JournalIntent {
   readonly kind: ActivityKind;
   readonly landing: LandingKind;
   readonly label?: string;
-}
-
-function sharedTargetOf(id: string): string {
-  return id.startsWith('lib:') ? `shared:${id}` : `shared:lib:${id}`;
 }
 
 function targetOf(request: { readonly unit?: string; readonly id?: string; readonly spec?: string; readonly name?: string }): string {

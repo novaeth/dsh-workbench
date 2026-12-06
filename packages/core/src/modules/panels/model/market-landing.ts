@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
-import { isNewerVersion } from '@dsh-workbench/shared/host';
+import { isNewerVersion, sharedNameOfTarget } from '@dsh-workbench/shared/host';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
@@ -39,7 +39,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 function sharedNameOf(target: string): string | undefined {
-  return target.startsWith('shared:lib:') ? target.slice('shared:lib:'.length) : undefined;
+  return sharedNameOfTarget(target);
 }
 
 function sharedLandedOf(facts: MarketSnapshotFacts, target: string): boolean {

@@ -22,6 +22,7 @@ import {
   finishLive,
   liveIntentOf,
   liveSnapshotOf,
+  recordJournaledFailure,
   resetLive,
   startRun,
   type FlowPhase,
@@ -309,6 +310,22 @@ export function createFixtureHost(
       return;
     }
     if (mode.kind === 'fail') {
+      if (mode.journaled === true) {
+        const body = await jsonBodyOf(req);
+        const intent = liveIntentOf(world, body);
+        if (intent !== undefined) {
+          const startedAt = Date.now();
+          recordJournaledFailure(live, {
+            intent,
+            requestId: mode.requestId ?? (typeof body?.requestId === 'string' && body.requestId !== '' ? body.requestId : randomUUID()),
+            startedAt,
+            failure: mode.message,
+            ...(typeof body?.verb === 'string' ? { verb: body.verb as never } : {}),
+            ...(typeof body?.origin === 'string' ? { origin: body.origin } : {}),
+          });
+          log.bump(BUMP_ROUTES);
+        }
+      }
       sendJson(res, mode.status ?? 500, {
         ok: false,
         error: {

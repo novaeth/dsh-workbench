@@ -1,4 +1,4 @@
-import { marketCapabilityUsable } from '@dsh-workbench/shared';
+import { marketCapabilityUsable, sharedIdOfTarget } from '@dsh-workbench/shared';
 import type { ApiError } from '@dsh-workbench/shared';
 import type {
   ActivityEntry,
@@ -137,7 +137,8 @@ function originTargetOf(entry: ActivityEntry): string | undefined {
 
 function rowIdOfTarget(target: string): string {
   if (target.startsWith('unit:')) return target.slice('unit:'.length);
-  if (target.startsWith('shared:lib:')) return `lib:${target.slice('shared:lib:'.length)}`;
+  const shared = sharedIdOfTarget(target);
+  if (shared !== undefined) return shared;
   return target;
 }
 
