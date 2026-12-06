@@ -260,6 +260,11 @@ export function useAddModule(options: {
         setFailure(result.message);
         return;
       }
+      const change = result.value?.change;
+      if (change?.application !== 'applied') {
+        setFailure(change?.errorDetail ?? change?.errorCode ?? 'panels.market.add.removed');
+        return;
+      }
       onInstalled('removed');
     });
   }, [outcome, remove, onInstalled]);
