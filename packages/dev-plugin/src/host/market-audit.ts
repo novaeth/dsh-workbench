@@ -16,6 +16,8 @@ import {
   type InstalledPluginState,
 } from '@dsh-workbench/testkit';
 import type { UnitManifest } from '@dsh-workbench/shared';
+import type { Writes } from '@dsh-workbench/testkit';
+
 import type { FlowPhase, FlowWorld, LiveFlow } from './live';
 import type { Scene } from './scenes';
 
@@ -91,6 +93,7 @@ function sceneOf(input: {
   readonly flows?: Readonly<Record<string, LiveFlow>>;
   readonly faults?: Faults;
   readonly bundle?: Partial<BundleState>;
+  readonly writes?: Writes;
 }): Scene {
   const modules = input.modules ?? [];
   const units = modules.map((module) => module.unit);
@@ -114,7 +117,7 @@ function sceneOf(input: {
         }),
       ],
       faults: input.faults ?? {},
-      writes: { provision: { kind: 'live', ms: 0 } },
+      writes: input.writes ?? { provision: { kind: 'live', ms: 0 } },
       ...(input.bundle === undefined ? {} : { bundle: input.bundle }),
     }),
   };
@@ -189,6 +192,38 @@ function appliedUpdatePhase(at: number): FlowPhase {
     status: 'awaiting-landing',
     respond: { application: 'applied' },
     world: { kind: 'update', unit: 'fixture-cmdb', version: '1.1.12' },
+  };
+}
+
+function outdatedPluginPair(): readonly InstalledPluginState[] {
+  return [
+    installedPlugin('@acme/notes', { name: 'notes', installed: '1.0.0', latest: '1.1.0' }),
+    installedPlugin('@acme/search', { name: 'search', installed: '1.0.0', latest: '1.1.0' }),
+  ];
+}
+
+function pluginLandedFlow(pkg: string, respondAt: number, succeededAt: number, version = '1.1.0'): LiveFlow {
+  return flowOf(`plugin:${pkg}`, 'updating', 'plugin', [
+    {
+      at: respondAt,
+      status: 'awaiting-landing',
+      respond: { application: 'applied' },
+      world: { kind: 'plugin', pkg, version },
+    },
+    { at: succeededAt, status: 'succeeded', result: 'installed', version },
+  ]);
+}
+
+function sharedDependencyFlow(id: string, unit: string): LiveFlow {
+  return {
+    target: `shared:${id}`,
+    kind: 'updating-deps',
+    landing: 'shared',
+    origin: `unit:${unit}`,
+    phases: [
+      { at: 900, status: 'awaiting-landing', respond: { application: 'applied' }, world: { kind: 'needs', unit } },
+      { at: 2200, status: 'succeeded', result: 'installed' },
+    ],
   };
 }
 
@@ -388,23 +423,69 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
     id: 'audit-update-all',
     label: '全部更新 · 失败汇总不再被吞',
     note: '点插件区右上角的「全部更新」。两个插件一个失败一个成功：失败那行留下错误卡（不再被下一次点击吞掉）；第二笔还在确认时「全部更新」不可点，落地后恢复。',
-    plugins: [
-      installedPlugin('@acme/notes', { name: 'notes', installed: '1.0.0', latest: '1.1.0' }),
-      installedPlugin('@acme/search', { name: 'search', installed: '1.0.0', latest: '1.1.0' }),
-    ],
+    plugins: outdatedPluginPair(),
     flows: {
       'update-plugin:@acme/notes': flowOf('plugin:@acme/notes', 'updating', 'plugin', [
         failedPhase(1000, 'ERR_PNPM_FETCH_404 找不到 @acme/notes@1.1.0'),
       ]),
-      'update-plugin:@acme/search': flowOf('plugin:@acme/search', 'updating', 'plugin', [
-        {
-          at: 2000,
-          status: 'awaiting-landing',
-          respond: { application: 'applied' },
-          world: { kind: 'plugin', pkg: '@acme/search', version: '1.1.0' },
-        },
-        { at: 6000, status: 'succeeded', result: 'installed', version: '1.1.0' },
-      ]),
+      'update-plugin:@acme/search': pluginLandedFlow('@acme/search', 2000, 6000),
+    },
+  }),
+  sceneOf({
+    id: 'audit-build-approval',
+    label: '安装脚本要批准 · 本地卡不因 journaled 丢掉',
+    note: '点 cmdb 行的「更新」。宿主已经记了这次动作（journaled），但仍把待批准的构建名带回来：行上留一张「批准并继续」的卡，点它才放行；刷新后只剩普通失败行。',
+    modules: [moduleOf('fixture-cmdb', '1.1.10', '1.1.12')],
+    writes: {
+      provision: {
+        kind: 'fail',
+        status: 200,
+        code: 'build-blocked',
+        message: '安装脚本等待批准：esbuild',
+        detail: 'esbuild 需要跑安装脚本',
+        journaled: true,
+        requestId: 'req-build-approval',
+        pendingBuilds: ['esbuild'],
+      },
+    },
+  }),
+  sceneOf({
+    id: 'audit-batch-all-ok',
+    label: '全部更新都成功 · 只出一条汇总',
+    note: '点插件区右上角的「全部更新」。两个插件都升到 1.1.0，最后只出一条「已更新 2 个」的汇总提示；中途不弹单条成功。',
+    plugins: outdatedPluginPair(),
+    flows: {
+      'update-plugin:@acme/notes': pluginLandedFlow('@acme/notes', 1200, 2600),
+      'update-plugin:@acme/search': pluginLandedFlow('@acme/search', 1400, 3000),
+    },
+  }),
+  sceneOf({
+    id: 'audit-bin-origin',
+    label: '二进制依赖更新 · 进度挂在模块行',
+    note: '点 cmdb 行的「更新依赖」。更新的是一条 bin 依赖（shared:bin:gitops），它自己没有行：进度与失败按 origin 挂回 cmdb 这一行，别处不用看。',
+    modules: [moduleOf('fixture-cmdb', '1.1.10', undefined, { manifest: manifestOf('fixture-cmdb', true) })],
+    capabilities: [
+      {
+        unit: 'fixture-cmdb',
+        status: 'outdated',
+        needs: [
+          {
+            id: 'bin:gitops',
+            kind: 'bin',
+            name: 'gitops',
+            status: 'outdated',
+            detail: '装的 1.1.30，源上最新 1.1.31',
+            installed: '1.1.30',
+            latest: '1.1.31',
+            command: 'pnpm add --dir /home/you/.dsh/workbench opencli-workflow@1.1.31',
+          },
+        ],
+      },
+    ],
+    catalog: { manifests: [manifestOf('fixture-cmdb', true)], installable: ['fixture-cmdb'], refusals: [] },
+    flows: {
+      'update-dependency:bin:gitops': sharedDependencyFlow('bin:gitops', 'fixture-cmdb'),
+      'update-dependency': sharedDependencyFlow('bin:gitops', 'fixture-cmdb'),
     },
   }),
   sceneOf({

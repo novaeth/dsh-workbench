@@ -311,7 +311,14 @@ export function createFixtureHost(
     if (mode.kind === 'fail') {
       sendJson(res, mode.status ?? 500, {
         ok: false,
-        error: { code: mode.code, message: mode.message, ...(mode.detail === undefined ? {} : { detail: mode.detail }) },
+        error: {
+          code: mode.code,
+          message: mode.message,
+          ...(mode.detail === undefined ? {} : { detail: mode.detail }),
+          ...(mode.pendingBuilds === undefined ? {} : { pendingBuilds: mode.pendingBuilds }),
+        },
+        ...(mode.journaled === true ? { journaled: true } : {}),
+        ...(mode.requestId === undefined ? {} : { requestId: mode.requestId }),
       });
       return;
     }
