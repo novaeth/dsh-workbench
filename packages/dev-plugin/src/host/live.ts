@@ -1,8 +1,11 @@
 import type {
   ActivityEntry,
+  ActivityFailureCode,
   ActivityKind,
+  ActivityOutcome,
   ActivityStatus,
   LandingKind,
+  MarketActionVerb,
   ReadEntry,
   ReadReason,
   RestartRequired,
@@ -17,8 +20,8 @@ export interface FlowRead {
 }
 
 export interface FlowWorld {
-  readonly kind: 'install' | 'update' | 'remove' | 'needs';
-  readonly unit: string;
+  readonly kind: 'install' | 'update' | 'remove' | 'needs' | 'plugin';
+  readonly unit?: string;
   readonly pkg?: string;
   readonly version?: string;
 }
@@ -36,6 +39,9 @@ export interface FlowPhase {
   readonly at: number;
   readonly status?: ActivityStatus;
   readonly failure?: string;
+  readonly failureCode?: ActivityFailureCode;
+  readonly restored?: string;
+  readonly outcome?: ActivityOutcome;
   readonly reason?: ReadReason;
   readonly result?: 'installed' | 'removed';
   readonly version?: string;
@@ -51,6 +57,8 @@ export interface LiveFlow {
   readonly kind: ActivityKind;
   readonly landing: LandingKind;
   readonly label?: string;
+  readonly verb?: MarketActionVerb;
+  readonly origin?: string;
   readonly phases: readonly FlowPhase[];
 }
 
@@ -66,7 +74,12 @@ export interface LiveRun {
   readonly flow: LiveFlow;
   readonly startedAt: number;
   status: ActivityStatus;
+  verb?: MarketActionVerb;
+  origin?: string;
   failure?: string;
+  failureCode?: ActivityFailureCode;
+  restored?: string;
+  outcome?: ActivityOutcome;
   reason?: string;
   result?: 'installed' | 'removed';
   version?: string;
@@ -84,6 +97,8 @@ export interface LiveAction {
   readonly unit?: string;
   readonly name?: string;
   readonly version?: string;
+  readonly verb?: MarketActionVerb;
+  readonly origin?: string;
   readonly startedAt: number;
   readonly ms: number;
 }
@@ -93,6 +108,9 @@ export interface LiveDone extends LiveAction {
   readonly status: 'succeeded' | 'failed' | 'awaiting-landing';
   readonly application: 'applied' | 'restart-required' | 'failed' | 'cancelled';
   readonly failure?: string;
+  readonly failureCode?: ActivityFailureCode;
+  readonly restored?: string;
+  readonly outcome?: ActivityOutcome;
   readonly restart?: { readonly target: string; readonly kind: RestartRequired['kind']; readonly version?: string };
   readonly pkg?: string;
   readonly finishedAt: number;
@@ -111,6 +129,8 @@ export interface LiveIntent {
   readonly landing: LandingKind;
   readonly unit?: string;
   readonly name?: string;
+  readonly verb?: MarketActionVerb;
+  readonly origin?: string;
 }
 
 export interface LiveSnapshot {
@@ -137,14 +157,75 @@ function unitOfPkg(world: World, pkg: string): string {
   return world.catalog?.manifests.find((manifest) => manifest.id === name)?.id ?? name;
 }
 
+const ACTION_VERB: Readonly<Record<string, MarketActionVerb | undefined>> = {
+  install: 'install',
+  'install-bundle': 'install',
+  'install-version': 'update-version',
+  update: 'update-deps',
+  'update-bundle': 'update',
+  'update-dependency': 'update-deps',
+  'update-plugin': 'update',
+  uninstall: 'remove',
+  'remove-bundle': 'remove',
+  'uninstall-plugin': 'remove',
+  'update-workbench': 'update-workbench',
+  'migrate-workbench': 'migrate-workbench',
+  'dismiss-followup': 'dismiss-followup',
+};
+
+function verbOf(action: string): MarketActionVerb | undefined {
+  return ACTION_VERB[action];
+}
+
+function outcomeOf(input: {
+  readonly action: string;
+  readonly target: string;
+  readonly unit?: string;
+  readonly name?: string;
+  readonly result?: 'installed' | 'removed';
+  readonly version?: string;
+}): ActivityOutcome | undefined {
+  const { target, result } = input;
+  if (result === undefined) return undefined;
+  if (target.startsWith('unit:')) {
+    const unit = input.unit ?? target.slice('unit:'.length);
+    const state =
+      result === 'removed'
+        ? 'removed'
+        : input.action === 'install' || input.action === 'install-bundle'
+          ? 'installed'
+          : 'updated';
+    return { kind: 'module', unit, state, ...(input.version === undefined ? {} : { version: input.version }) };
+  }
+  if (target.startsWith('plugin:')) {
+    const pkg = target.slice('plugin:'.length);
+    return { kind: 'plugin', pkg, state: result === 'removed' ? 'removed' : 'updated' };
+  }
+  if (target.startsWith('shared:')) {
+    return { kind: 'dependency', id: target.slice('shared:'.length), state: 'installed' };
+  }
+  if (target === 'workbench:self') {
+    return { kind: 'workbench', state: 'pending-restart', ...(input.version === undefined ? {} : { version: input.version }) };
+  }
+  if (target.startsWith('spec:')) {
+    return { kind: 'package', pkg: target.slice('spec:'.length), state: result };
+  }
+  return undefined;
+}
+
 function intentOf(
   action: string,
   target: string,
   kind: ActivityKind,
   landing: LandingKind,
-  extra: { readonly unit?: string; readonly name?: string; readonly version?: string } = {},
+  extra: {
+    readonly unit?: string;
+    readonly name?: string;
+    readonly version?: string;
+    readonly origin?: string;
+  } = {},
 ): LiveIntent {
-  return { action, target, kind, landing, ...extra };
+  return { action, target, kind, landing, verb: verbOf(action), ...extra };
 }
 
 export function liveIntentOf(world: World, body: Record<string, unknown> | undefined): LiveIntent | undefined {
@@ -160,6 +241,7 @@ export function liveIntentOf(world: World, body: Record<string, unknown> | undef
         : unitOfPkg(world, specPkg);
   const name = typeof body?.name === 'string' && body.name !== '' ? body.name : undefined;
   const id = typeof body?.id === 'string' && body.id !== '' ? body.id : undefined;
+  const origin = typeof body?.origin === 'string' && body.origin !== '' ? body.origin : undefined;
   if (action === 'install-version' && unit !== undefined) {
     const installed = world.machine.modules.some((module) => module.unit === unit);
     return intentOf(installed ? 'update' : action, `unit:${unit}`, installed ? 'updating' : 'installing', 'version', {
@@ -181,7 +263,12 @@ export function liveIntentOf(world: World, body: Record<string, unknown> | undef
     });
   }
   if (action === 'update' || action === 'update-bundle') {
-    return unit === undefined ? undefined : intentOf(action, `unit:${unit}`, 'updating', 'version', { unit });
+    if (unit === undefined) return undefined;
+    const deps = action === 'update';
+    return intentOf(action, `unit:${unit}`, deps ? 'updating-deps' : 'updating', deps ? 'capability' : 'version', {
+      unit,
+      ...(origin === undefined ? {} : { origin }),
+    });
   }
   if (action === 'uninstall') {
     return unit === undefined ? undefined : intentOf(action, `unit:${unit}`, 'removing', 'removal', { unit });
@@ -190,7 +277,12 @@ export function liveIntentOf(world: World, body: Record<string, unknown> | undef
     return name === undefined ? undefined : intentOf(action, `spec:${name}`, 'removing', 'removal', { name });
   }
   if (action === 'update-dependency') {
-    return id === undefined ? undefined : intentOf(action, `shared:lib:${id}`, 'updating-deps', 'dependency', { name: id });
+    return id === undefined
+      ? undefined
+      : intentOf(action, `shared:${id}`, 'updating-deps', 'shared', {
+          name: id,
+          ...(origin === undefined ? {} : { origin }),
+        });
   }
   if (action === 'update-plugin') {
     return name === undefined ? undefined : intentOf(action, `plugin:${name}`, 'updating', 'plugin', { name });
@@ -262,8 +354,20 @@ function moduleOf(world: World, unit: string, pkg: string, version: string): Ins
 }
 
 export function applyFlowWorld(world: World, phase: FlowWorld): World {
+  if (phase.kind === 'plugin') {
+    const pkg = phase.pkg;
+    if (pkg === undefined) return world;
+    const plugins = world.machine.plugins.map((plugin) =>
+      plugin.pkg === pkg
+        ? { ...plugin, installed: phase.version ?? plugin.latest ?? plugin.installed, ...(phase.version === undefined ? {} : { latest: phase.version }) }
+        : plugin,
+    );
+    return machineWorld(world, { plugins });
+  }
   if (phase.kind === 'remove') {
-    return replaceUnit(world, phase.unit, undefined, { unit: phase.unit, status: 'missing', released: true, needs: [] });
+    const unit = phase.unit;
+    if (unit === undefined) return world;
+    return replaceUnit(world, unit, undefined, { unit, status: 'missing', released: true, needs: [] });
   }
   if (phase.kind === 'needs') {
     const capabilities = world.machine.capabilities.map((row) =>
@@ -291,15 +395,16 @@ export function applyFlowWorld(world: World, phase: FlowWorld): World {
     );
     return machineWorld(world, { modules });
   }
-  const manuallyAdded = world.machine.modules.some((module) => module.unit === phase.unit);
+  const unit = phase.unit;
+  if (unit === undefined) return world;
+  const manuallyAdded = world.machine.modules.some((module) => module.unit === unit);
   if (manuallyAdded) return world;
   const version = phase.version ?? '1.0.0';
-  return replaceUnit(
-    world,
-    phase.unit,
-    moduleOf(world, phase.unit, phase.pkg ?? `@acme/${phase.unit}`, version),
-    { unit: phase.unit, status: 'ok', needs: [] },
-  );
+  return replaceUnit(world, unit, moduleOf(world, unit, phase.pkg ?? `@acme/${unit}`, version), {
+    unit,
+    status: 'ok',
+    needs: [],
+  });
 }
 
 export function startRun(input: {
@@ -314,6 +419,8 @@ export function startRun(input: {
     flow: input.flow,
     startedAt: input.startedAt,
     status: 'working',
+    verb: input.flow.verb ?? verbOf(input.action),
+    ...(input.flow.origin === undefined ? {} : { origin: input.flow.origin }),
     reads: [],
   };
 }
@@ -325,10 +432,25 @@ export function applyRunPhase(run: LiveRun, phase: FlowPhase, at: number): void 
       run.finishedAt = at;
     }
   }
-  if (phase.failure !== undefined) run.failure = phase.failure;
-  if (phase.reason !== undefined) run.reason = phase.reason;
-  if (phase.result !== undefined) run.result = phase.result;
-  if (phase.version !== undefined) run.version = phase.version;
+  Object.assign(run, {
+    ...(phase.failure === undefined ? {} : { failure: phase.failure }),
+    ...(phase.failureCode === undefined ? {} : { failureCode: phase.failureCode }),
+    ...(phase.restored === undefined ? {} : { restored: phase.restored }),
+    ...(phase.outcome === undefined ? {} : { outcome: phase.outcome }),
+    ...(phase.reason === undefined ? {} : { reason: phase.reason }),
+    ...(phase.version === undefined ? {} : { version: phase.version }),
+  });
+  if (phase.result !== undefined) {
+    run.result = phase.result;
+    run.outcome ??= outcomeOf({
+      action: run.action,
+      target: run.flow.target,
+      result: phase.result,
+      ...(run.version === undefined ? {} : { version: run.version }),
+    });
+  }
+  if (run.failureCode === undefined && run.status === 'failed') run.failureCode = 'write-failed';
+  if (run.failureCode === undefined && run.status === 'unconfirmed') run.failureCode = 'confirmation-failed';
   if (phase.restart === null) {
     run.restart = undefined;
   } else if (phase.restart !== undefined) {
@@ -372,6 +494,15 @@ export function finishLive(
     result,
     status: 'succeeded',
     application: app,
+    outcome:
+      outcomeOf({
+        action: action.action,
+        target: action.target,
+        ...(action.unit === undefined ? {} : { unit: action.unit }),
+        ...(action.name === undefined ? {} : { name: action.name }),
+        result,
+        ...(version === undefined ? {} : { version }),
+      }) ?? { kind: 'package', pkg: action.target, state: result },
     ...(version === undefined ? {} : { version }),
     finishedAt,
     ...extra,
@@ -466,45 +597,89 @@ function readEntryOf(run: LiveRun, read: FlowReadState): ReadEntry {
   return { ...base, status: 'running' } as ReadEntry;
 }
 
+function compactEntry(input: {
+  readonly requestId: string;
+  readonly target: string;
+  readonly kind: ActivityKind;
+  readonly status: ActivityStatus;
+  readonly landing: LandingKind;
+  readonly startedAt: number;
+  readonly label?: string | undefined;
+  readonly verb?: MarketActionVerb | undefined;
+  readonly origin?: string | undefined;
+  readonly result?: 'installed' | 'removed' | undefined;
+  readonly version?: string | undefined;
+  readonly failure?: string | undefined;
+  readonly failureCode?: ActivityFailureCode | undefined;
+  readonly restored?: string | undefined;
+  readonly outcome?: ActivityOutcome | undefined;
+  readonly reason?: ReadReason | undefined;
+  readonly selfUpdateAt?: number | undefined;
+}): ActivityEntry {
+  return Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined),
+  ) as unknown as ActivityEntry;
+}
+
 export function liveSnapshotOf(state: LiveState): LiveSnapshot {
   const activity: ActivityEntry[] = [];
   for (const action of state.pending.values()) {
-    activity.push({
-      requestId: action.requestId,
-      target: action.target,
-      kind: action.kind,
-      status: 'working',
-      landing: action.landing,
-      startedAt: action.startedAt,
-    });
+    activity.push(
+      compactEntry({
+        requestId: action.requestId,
+        target: action.target,
+        kind: action.kind,
+        status: 'working',
+        landing: action.landing,
+        startedAt: action.startedAt,
+        verb: action.verb,
+        origin: action.origin,
+      }),
+    );
   }
   for (const action of state.recent) {
-    activity.push({
-      requestId: action.requestId,
-      target: action.target,
-      kind: action.kind,
-      status: action.status,
-      landing: action.landing,
-      startedAt: action.startedAt,
-      ...(action.status === 'awaiting-landing' ? {} : { result: action.result }),
-      ...(action.version === undefined ? {} : { version: action.version }),
-      ...(action.failure === undefined ? {} : { failure: action.failure }),
-    });
+    activity.push(
+      compactEntry({
+        requestId: action.requestId,
+        target: action.target,
+        kind: action.kind,
+        status: action.status,
+        landing: action.landing,
+        startedAt: action.startedAt,
+        verb: action.verb,
+        origin: action.origin,
+        result: action.status === 'awaiting-landing' ? undefined : action.result,
+        version: action.version,
+        failure: action.failure,
+        failureCode: action.failureCode,
+        restored: action.restored,
+        outcome: action.outcome,
+        selfUpdateAt: action.target === 'workbench:self' ? action.startedAt : undefined,
+      }),
+    );
   }
   for (const run of state.runs) {
-    activity.push({
-      requestId: run.requestId,
-      target: run.flow.target,
-      kind: run.flow.kind,
-      status: run.status,
-      landing: run.flow.landing,
-      startedAt: run.startedAt,
-      ...(run.flow.label === undefined ? {} : { label: run.flow.label }),
-      ...(run.status === 'succeeded' && run.result !== undefined ? { result: run.result } : {}),
-      ...(run.version === undefined ? {} : { version: run.version }),
-      ...(run.failure === undefined ? {} : { failure: run.failure }),
-      ...(run.reason === undefined ? {} : { reason: run.reason as ReadReason }),
-    });
+    activity.push(
+      compactEntry({
+        requestId: run.requestId,
+        target: run.flow.target,
+        kind: run.flow.kind,
+        status: run.status,
+        landing: run.flow.landing,
+        startedAt: run.startedAt,
+        label: run.flow.label,
+        verb: run.verb,
+        origin: run.origin,
+        result: run.status === 'succeeded' ? run.result : undefined,
+        version: run.version,
+        failure: run.failure,
+        failureCode: run.failureCode,
+        restored: run.restored,
+        outcome: run.outcome,
+        reason: run.reason as ReadReason | undefined,
+        selfUpdateAt: run.flow.target === 'workbench:self' ? run.startedAt : undefined,
+      }),
+    );
   }
   const restartRequired: RestartRequired[] = [
     ...state.recent
