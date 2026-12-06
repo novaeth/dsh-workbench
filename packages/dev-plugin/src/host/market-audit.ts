@@ -398,8 +398,8 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   cmdbScene({
     id: 'audit-working-forever',
     label: '写不返回 · 10 分钟后标中断',
-    note: '点 cmdb 行的「更新」。请求不返回时界面一直「正在更新…」；现在宿主 10 分钟会把这次写标成中断（这条要等 10 分钟，或看单测）。',
-    phases: [],
+    note: '点 cmdb 行的「更新」。真实 10 分钟超时由单测覆盖；这条在夹具里直接呈现超时后的「上次操作中断」终态。',
+    phases: [{ at: 300, status: 'interrupted', reason: 'timeout' }],
   }),
   cmdbScene({
     id: 'audit-poll-abort',

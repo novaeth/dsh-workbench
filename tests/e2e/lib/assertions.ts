@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
-import { SCENE_EXPECTATIONS } from '../expectations/scenes.js';
 import type { ConsoleMessage, SceneInfo } from './types.js';
 
 const CONTINUE_KEYS = ['env.failed.continue', 'env.bridge.continue', 'env.diy.continue'] as const;
@@ -28,8 +27,6 @@ export async function tryDismissBootGate(page: Page): Promise<boolean> {
 }
 
 export async function dismissOnboarding(page: Page): Promise<void> {
-  const addDialog = page.getByRole('dialog').filter({ hasText: copyFirst('panels.market.add.title') }).first();
-  if (await addDialog.isVisible().catch(() => false)) return;
   const dialog = page.getByRole('dialog', { name: /开始使用|Get started/u }).first();
   if (await dialog.isVisible().catch(() => false)) {
     const close = dialog.getByRole('button', { name: /关闭|Close/u }).first();
@@ -43,6 +40,15 @@ export async function dismissOnboarding(page: Page): Promise<void> {
   if (!(await later.isVisible().catch(() => false))) return;
   await later.click();
   await expect(page.getByText(/开始使用|Get started/u).first()).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
+}
+
+export async function openPanelConfig(page: Page): Promise<void> {
+  await dismissOnboarding(page);
+  const trigger = page.getByRole('button', { name: copyFirst('panels.title'), exact: true }).first();
+  if (await trigger.isVisible().catch(() => false)) await trigger.evaluate((node) => (node as HTMLElement).click());
+  const dialog = page.getByRole('dialog', { name: copyFirst('panels.title') }).first();
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByText(copyFirst('panels.tab.modules')).first()).toBeVisible({ timeout: 10_000 });
 }
 
 export async function openMarketPanel(page: Page): Promise<void> {
@@ -189,8 +195,7 @@ export async function expectGroupMarker(page: Page, scene: SceneInfo): Promise<v
   throw new Error(`场景 ${scene.id} 没出现分组标记（group=${scene.group}）`);
 }
 
-export function expectConsole(scene: SceneInfo, messages: readonly ConsoleMessage[]): void {
-  const allowed = SCENE_EXPECTATIONS[scene.id]?.allowConsole ?? [];
+export function expectConsole(scene: SceneInfo, messages: readonly ConsoleMessage[], allowed: readonly RegExp[] = []): void {
   const unexpected = messages.filter((message) => !allowed.some((pattern) => pattern.test(message.text)));
   expect(unexpected, `场景 ${scene.id} 有非白名单 console 错误`).toEqual([]);
 }

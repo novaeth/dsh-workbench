@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 export interface SceneDetail {
   readonly unit: string;
   readonly id: string;
@@ -18,8 +20,10 @@ export interface ConsoleMessage {
 }
 
 export interface SceneExpectation {
+  readonly run?: (page: Page) => Promise<void>;
   readonly skip?: string;
   readonly allowConsole?: readonly RegExp[];
+  readonly timeout?: number;
 }
 
 export interface E2ERuntime {
