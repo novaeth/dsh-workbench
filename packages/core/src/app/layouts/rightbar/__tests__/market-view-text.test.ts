@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { extensionNeedOf, fakeNpmSource, manifestOf } from '@dsh-workbench/shared/testing';
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 import { marketRows } from '../market-rows';
-import { actionLabelKey, depsOnlyInstall, progressKeyOf, toastTextOf } from '../market-view-text';
+import { actionLabelKey, depsOnlyInstall, progressKeyOf, toastKeyOfAction, toastTextOf } from '../market-view-text';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 
@@ -45,6 +45,24 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(toastTextOf('update-plugin', '@acme/notes', t)).toBe('panels.market.toastUpdated:@acme/notes');
     expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated');
     expect(toastTextOf('dismiss-followup', 'x', t)).toBeUndefined();
+  });
+
+  it('★ 按钮说「重新安装」时，成功 toast 也说「已重新安装」', () => {
+    const t = ((key: string, params?: Record<string, string>) =>
+      params === undefined ? key : `${key}:${params.name ?? ''}`) as never;
+    const drift = marketRows([unit], {}, { argocd: { installed: '1.1.9', declared: '1.1.12', pkg: '@a/argocd' } })[0];
+    const depsInstall = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];
+
+    expect(actionLabelKey(drift, 'install-version')).toBe('panels.market.reinstall');
+    expect(toastKeyOfAction(drift, 'install-version')).toBe('panels.market.toastReinstalled');
+    expect(toastTextOf('install-version', 'argocd', t, undefined, toastKeyOfAction(drift, 'install-version'))).toBe(
+      'panels.market.toastReinstalled:argocd',
+    );
+    expect(toastKeyOfAction(depsInstall, 'install')).toBe('panels.market.toastDepsInstalled');
+    expect(toastTextOf('install', 'argocd', t, undefined, toastKeyOfAction(depsInstall, 'install'))).toBe(
+      'panels.market.toastDepsInstalled:argocd',
+    );
+    expect(toastKeyOfAction(drift, 'update-bundle')).toBe('panels.market.toastUpdated');
   });
 
   it('update 是依赖更新，统一说「更新依赖」', () => {

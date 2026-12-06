@@ -67,14 +67,30 @@ export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAct
   return row.local === true || row.version?.installed !== undefined;
 }
 
+const TOAST_OF_LABEL: Readonly<Record<string, string>> = {
+  'panels.market.install': 'panels.market.toastInstalled',
+  'panels.market.installDeps': 'panels.market.toastDepsInstalled',
+  'panels.market.update': 'panels.market.toastUpdated',
+  'panels.market.updateDeps': 'panels.market.toastDepsUpdated',
+  'panels.market.reinstall': 'panels.market.toastReinstalled',
+  'panels.market.uninstall': 'panels.market.toastUninstalled',
+  'panels.market.updateWorkbench': 'panels.market.toastWorkbenchUpdated',
+};
+
+export function toastKeyOfAction(row: MarketRow | undefined, action: MarketRowAction): string | undefined {
+  return TOAST_OF_LABEL[actionLabelKey(row, action)];
+}
+
 export function toastTextOf(
   action: MarketRowAction,
   label: string | undefined,
   t: Translate,
   batch?: number,
+  toastKey?: string,
 ): string | undefined {
   if (batch !== undefined) return t('panels.market.batchUpdated', { total: String(batch) });
   const name = label ?? '';
+  if (toastKey !== undefined) return t(toastKey, { name });
   const verb = verbOf(action);
   if (verb === 'remove') return t('panels.market.toastUninstalled', { name });
   if (verb === 'update-workbench') return t('panels.market.toastWorkbenchUpdated');
@@ -148,6 +164,7 @@ export interface Pending {
   readonly readBack?: boolean | undefined;
   readonly targets?: readonly string[] | undefined;
   readonly batch?: number | undefined;
+  readonly toastKey?: string | undefined;
 }
 
 export function holdOf(pending: Pending | null, application: string | undefined): HeldRow | undefined {

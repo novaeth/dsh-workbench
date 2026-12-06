@@ -436,6 +436,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.toastModuleInstalled': 'Module installed',
   'panels.market.toastUpdated': '{name} updated',
   'panels.market.toastDepsUpdated': '{name} dependencies updated',
+  'panels.market.toastDepsInstalled': '{name} dependencies installed',
+  'panels.market.toastReinstalled': '{name} reinstalled',
   'panels.market.toastUninstalled': '{name} uninstalled',
   'panels.market.toastWorkbenchUpdated': 'Workbench updated. Restart to apply.',
   'panels.market.workbenchName': 'Workbench',

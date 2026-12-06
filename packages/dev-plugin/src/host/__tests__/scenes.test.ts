@@ -418,6 +418,7 @@ describe('夹具场景', () => {
       ['构建待批准 · journaled 仍留本地批准卡', 'audit-build-approval'],
       ['批量全成功 · 只出一条汇总', 'audit-batch-all-ok'],
       ['bin 依赖进度按 origin 挂回模块行', 'audit-bin-origin'],
+      ['重新安装的成功 toast 说「已重新安装」', 'audit-reinstall-toast'],
     ];
     const byId = new Map(SCENES.map((scene) => [scene.id, scene]));
     const missing: string[] = [];

@@ -5,6 +5,7 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { sharedNameOfTarget } from '@dsh-workbench/shared/host';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
@@ -102,8 +103,8 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
           const name = target.slice('plugin:'.length);
           return { target, installed: plugins.some((plugin) => plugin.pkg === name || plugin.name === name), usable: true };
         }
-        if (target.startsWith('shared:lib:')) {
-          const name = target.slice('shared:lib:'.length);
+        const name = sharedNameOfTarget(target);
+        if (name !== undefined) {
           const needsOk = Object.values(current?.capabilities ?? {}).every((capability) =>
             capability.needs.every((need) => need.name !== name || need.status === 'ok'),
           );
