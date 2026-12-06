@@ -174,7 +174,7 @@ but does not fail the chain yet.
 
 ## CI
 
-GitHub Actions runs three workflows:
+GitHub Actions runs four workflows:
 
 - `.github/workflows/docs.yml` (ubuntu, pull requests and pushes to `main`): `pnpm run check:docs:strict`
   — `check:docs` plus every gate tagged `docs` — and `pnpm run lint`.
@@ -198,6 +198,12 @@ GitHub Actions runs three workflows:
   platform-sensitive vitest invocations from the manifest, and the core selfcheck. Windows runs only
   the selfcheck checks tagged `win32`. This is the cross-platform guard for the execution seam: keep
   it green when touching `shell-render`, the seam, or the DIY capture layer.
+
+- `.github/workflows/e2e.yml` (pull requests touching the workbench UI, `dev-plugin`, or the
+  E2E suite; a weekly cron; and manual dispatch; macOS plus Windows Server 2025): builds the workbench
+  and `dev-plugin`, installs a pinned `dsh` and Chrome for Testing, starts an isolated workbench in a
+  temporary profile, and runs the Playwright scene smoke plus the audit flows. It is a separate suite
+  from desktop smoke and is not part of the release gate yet; see `tests/e2e/README.md`.
 
 ### Cross-platform call sites
 

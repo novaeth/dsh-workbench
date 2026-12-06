@@ -54,3 +54,7 @@ packages/core/src.hidden/
 mcp/**/cordis.patch.yml
 .release-state.json
 .tmp-dsh/
+
+# 浏览器 E2E 的运行时、报告与临时 profile
+tests/e2e/.runtime/
+tests/e2e/reports/
