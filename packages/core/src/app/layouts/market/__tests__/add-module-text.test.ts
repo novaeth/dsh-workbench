@@ -351,6 +351,14 @@ describe('添加模块浮层：文案与来源选项（按 dsh 插件页的骨�
       ),
     ).toBe('这个版本要求 dsh 2.0.0 或更高，当前为 1.0.0。 升级 dsh 后重启再试。');
     expect(failureReason('failed', 'failed', t)).toBe('操作失败，但没有给出原因，详情见安装输出的对应行。');
+    expect(
+      failureReason(
+        'failed',
+        'failed',
+        t,
+        change({ application: 'failed', errorDetail: 'ERR_PNPM_FETCH_404 找不到 @acme/notes@1.1.0\n第二行' }),
+      ),
+    ).toBe('ERR_PNPM_FETCH_404 找不到 @acme/notes@1.1.0');
     expect(failureReason('some-new-code', 'failed', t)).toBe('some-new-code');
   });
 

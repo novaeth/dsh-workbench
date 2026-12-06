@@ -44,12 +44,7 @@ export function AddModulePreview({ t, state }: { t: Translate; state: AddModuleS
   const source = preview.source;
   const plugin = preview.kind === 'plugin';
   const pluginName = plugin ? preview.pluginName : undefined;
-  const registry =
-    source.kind === 'registry'
-      ? source.registry === ''
-        ? t('panels.market.add.registryDefault')
-        : source.registry
-      : '';
+  const registry = source.kind === 'registry' ? source.registry : '';
 
   return (
     <div className={styles.body}>
@@ -66,7 +61,7 @@ export function AddModulePreview({ t, state }: { t: Translate; state: AddModuleS
           <p className={styles.subjectMeta}>{t('panels.market.add.pluginAlias', { name: pluginName })}</p>
         )}
         {preview.description === '' ? null : <p className={styles.subjectDesc}>{preview.description}</p>}
-        {source.kind === 'registry' ? <p className={styles.subjectMeta}>{registry}</p> : null}
+        {registry === '' ? null : <p className={styles.subjectMeta}>{registry}</p>}
         {source.kind === 'git' ? (
           <p className={styles.subjectMeta}>{t('panels.market.add.sourceRepo', { repo: source.repo })}</p>
         ) : null}
