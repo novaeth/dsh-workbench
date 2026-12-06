@@ -74,6 +74,7 @@ function flowOf(
 
 function updateFlows(phases: readonly FlowPhase[]): Readonly<Record<string, LiveFlow>> {
   return {
+    'update-bundle': flowOf('unit:{unit}', 'updating', 'version', phases),
     update: flowOf('unit:{unit}', 'updating', 'version', phases),
     'install-version': flowOf('unit:{unit}', 'updating', 'version', phases),
   };
@@ -192,7 +193,13 @@ function appliedUpdatePhase(at: number): FlowPhase {
 }
 
 function failedPhase(at: number, failure: string): FlowPhase {
-  return { at, status: 'failed', failure, respond: { application: 'failed', errorDetail: failure } };
+  return {
+    at,
+    status: 'failed',
+    failure,
+    failureCode: 'write-failed',
+    respond: { application: 'failed', errorDetail: failure },
+  };
 }
 
 const CMDB_SUCCEEDED: FlowPhase = { at: 6000, status: 'succeeded', result: 'installed', version: '1.1.12' };
@@ -286,7 +293,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
     id: 'audit-dependency-lock',
     label: '更新依赖 · 进度可见、落地后解锁',
     note: '点 cmdb 行的「更新依赖」。接着看：行上「正在更新…」，15 秒后会出现慢文案；约 2 秒后依赖变成最新，行与整栏恢复可用。',
-    flow: { action: 'update-dependency', target: 'shared:lib:opencli-workflow', kind: 'updating-deps', landing: 'dependency' },
+    flow: { action: 'update-dependency', target: 'shared:lib:opencli-workflow', kind: 'updating-deps', landing: 'shared' },
     phases: landingTimeline({ kind: 'needs', unit: 'fixture-cmdb' }, 1200, 2400, 'installed'),
   }),
   cmdbScene({
@@ -336,7 +343,10 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
     id: 'audit-unconfirmed',
     label: '落地没结论 · 保持已安装、标状态未知',
     note: '点 cmdb 行的「更新」。约 8 秒后行仍留在「已安装模块」，只标「状态未知」并保留原因；不会跳去「未就绪」，也不会像被卸载。',
-    phases: [landingReadPhase(1000), { at: 8000, status: 'unconfirmed', reason: 'unknown' }],
+    phases: [
+      landingReadPhase(1000),
+      { at: 8000, status: 'unconfirmed', failureCode: 'confirmation-failed', reason: 'unknown' },
+    ],
   }),
   cmdbScene({
     id: 'audit-working-forever',
@@ -387,7 +397,12 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
         failedPhase(1000, 'ERR_PNPM_FETCH_404 找不到 @acme/notes@1.1.0'),
       ]),
       'update-plugin:@acme/search': flowOf('plugin:@acme/search', 'updating', 'plugin', [
-        { at: 2000, status: 'awaiting-landing', respond: { application: 'applied' } },
+        {
+          at: 2000,
+          status: 'awaiting-landing',
+          respond: { application: 'applied' },
+          world: { kind: 'plugin', pkg: '@acme/search', version: '1.1.0' },
+        },
         { at: 6000, status: 'succeeded', result: 'installed', version: '1.1.0' },
       ]),
     },

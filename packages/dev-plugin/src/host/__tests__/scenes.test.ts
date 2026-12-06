@@ -457,7 +457,7 @@ describe('夹具场景', () => {
       dependency?.phases.some((phase) => phase.world?.kind === 'needs'),
       'P0-2：依赖在世界上真的升到最新，落地读才过',
     ).toBe(true);
-    const failed = byId.get('audit-failed-success')?.flows?.['install-version'];
+    const failed = byId.get('audit-failed-success')?.flows?.['update-bundle'];
     expect(failed?.phases.some((phase) => phase.respond?.application === 'failed'), 'P0-3：写回失败').toBe(true);
     expect(
       failed?.phases.some((phase) => phase.status === 'succeeded'),
@@ -473,13 +473,13 @@ describe('夹具场景', () => {
       '结果屏要说「重启后生效」，不能写成已生效',
     ).toBe(true);
     expect(
-      byId.get('audit-restart-update')?.flows?.['install-version']?.phases.some(
+      byId.get('audit-restart-update')?.flows?.['update-bundle']?.phases.some(
         (phase) => phase.restart?.target === 'unit:{unit}',
       ),
       'P2：待重启只留一条更新按钮不再出现的时间线',
     ).toBe(true);
     expect(
-      byId.get('audit-landing-timeout')?.flows?.['install-version']?.phases.some(
+      byId.get('audit-landing-timeout')?.flows?.['update-bundle']?.phases.some(
         (phase) => phase.status === 'failed',
       ),
       'P1：快照慢不再把成功写成 failed',
