@@ -39,7 +39,7 @@ interface ReconcileSnapshot {
  * 把 profile 里的工作台那一族链接对齐到某一代版本：清单、pnpm 锁、node_modules 三处一起改。
  *
  * 只接管托管形态的条目（指针 spec，或指向 `versions/` 的 per-version 链接）：仓库 link、`file:`、
- * git、tarball 与 registry 都是别人的写法，ADR-0129 2.2/2.3 要求不自动改。写完回读三处，任何一处
+ * git、tarball 与 registry 都是别人的写法，ADR-0129 2.2/2.3 要求不自动改。写完回读四处，任何一处
  * 没对上就按快照退回并把错抛出去 —— 不留「清单已换、锁还没换」的半迁移现场。
  * @param input `profileDir` 是工作台配置目录，`versionDir` 是要对齐到的 `versions/<版本>` 目录。
  * @returns 被改动的包名，以及 node_modules 里改不动的包名。
