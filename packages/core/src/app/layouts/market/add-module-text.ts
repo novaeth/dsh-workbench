@@ -127,7 +127,8 @@ export function resultKindOf(input: {
   if (input.plugin) return 'plugin';
   if (input.change.application === 'failed') return 'failed';
   if (input.change.application === 'restart-required') return 'restart';
-  if (input.change.application === 'cancelled' || input.supplyState === 'not-a-module') return 'quiet';
+  if (input.change.application === 'cancelled') return 'cancelled';
+  if (input.supplyState === 'not-a-module') return 'quiet';
   return 'took-effect';
 }
 
@@ -360,10 +361,10 @@ export function supplyKey(state: string): string | undefined {
 }
 
 export function pendingBuildsOfOutcome(outcome: {
-  readonly change: Pick<BundleChange, 'pendingBuilds'>;
-  readonly supply: Pick<BundleSupplyPayload, 'pendingBuilds'>;
+  readonly change?: Pick<BundleChange, 'pendingBuilds'>;
+  readonly supply?: Pick<BundleSupplyPayload, 'pendingBuilds'>;
 }): readonly string[] {
-  return [...new Set([...(outcome.change.pendingBuilds ?? []), ...(outcome.supply.pendingBuilds ?? [])])];
+  return [...new Set([...(outcome.change?.pendingBuilds ?? []), ...(outcome.supply?.pendingBuilds ?? [])])];
 }
 
 export function restartWhyKey(reason: RestartReason | undefined): string | undefined {

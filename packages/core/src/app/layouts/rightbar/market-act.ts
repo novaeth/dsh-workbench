@@ -77,19 +77,20 @@ export interface MarketAct {
 
 export function marketActOf(options: MarketActOptions): MarketAct {
   const { t, rowOf, seats, send, onChanged } = options;
+  const sets = { ...seats };
   const toastOf = (action: MarketRowAction, label: string | undefined): void => {
-    if (seats.notify === undefined) return;
+    if (sets.notify === undefined) return;
     const name = label ?? '';
     if (action === 'uninstall' || action === 'remove-bundle' || action === 'uninstall-plugin') {
-      seats.notify(t('panels.market.toastUninstalled', { name }));
+      sets.notify(t('panels.market.toastUninstalled', { name }));
       return;
     }
     if (action === 'update-workbench') {
-      seats.notify(t('panels.market.toastWorkbenchUpdated'));
+      sets.notify(t('panels.market.toastWorkbenchUpdated'));
       return;
     }
     if (action === 'install' || action === 'install-version') {
-      seats.notify(t('panels.market.toastInstalled', { name }));
+      sets.notify(t('panels.market.toastInstalled', { name }));
       return;
     }
     if (
@@ -98,7 +99,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       action === 'update-plugin' ||
       action === 'update-dependency'
     ) {
-      seats.notify(t('panels.market.toastUpdated', { name }));
+      sets.notify(t('panels.market.toastUpdated', { name }));
     }
   };
   let quiet = false;
@@ -108,6 +109,8 @@ export function marketActOf(options: MarketActOptions): MarketAct {
   const act = async (id: string, action: MarketRowAction, options?: MarketActRunOptions): Promise<void> => {
     const row = rowOf(id);
     const label = row === undefined ? undefined : marketRowTitle(row, t);
+    const dependency = action === 'update-dependency';
+    const dependencyIds = dependency ? (row?.dependencyIds ?? []) : [];
     const next: Pending = {
       id,
       action,
@@ -117,15 +120,15 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       ...(row?.pkg === undefined ? {} : { pkg: row.pkg }),
       ...(row?.version?.installed === undefined ? {} : { version: row.version.installed }),
       ...(row?.version?.latest === undefined ? {} : { latest: row.version.latest }),
+      ...(dependencyIds.length === 0 ? {} : { targets: dependencyIds }),
       ...(row === undefined || !STEADY_ACTIONS.has(action)
         ? {}
         : { row: label === undefined ? row : { ...row, label } }),
     };
-    seats.setPending(next);
-    seats.setConfirming(null);
-    seats.setFailed(null);
-    seats.setNotice(null);
-    const dependency = action === 'update-dependency';
+    sets.setPending(next);
+    sets.setConfirming(null);
+    sets.setFailed(null);
+    sets.setNotice(null);
     const byName =
       action === 'remove-bundle' ||
       action === 'update-plugin' ||
@@ -139,8 +142,8 @@ export function marketActOf(options: MarketActOptions): MarketAct {
         : marketInstallTarget(row.pkg, market.version, market.source).spec;
     const spec = (action === 'install-version' ? row?.reinstall : undefined) ?? marketSpec;
     if (action === 'install-version' && spec === undefined) {
-      seats.setPending(null);
-      seats.setFailed({ id, message: t('panels.market.failed', { reason: t('panels.market.noMarketSource') }) });
+      sets.setPending(null);
+      sets.setFailed({ id, message: t('panels.market.failed', { reason: t('panels.market.noMarketSource') }) });
       return;
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
@@ -164,7 +167,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
                   ...(market?.route === undefined ? {} : { route: market.route }),
                   ...builds,
                 };
-    const targets = dependency && (row?.dependencyIds ?? []).length > 0 ? (row?.dependencyIds ?? []) : [id];
+    const targets = dependencyIds.length > 0 ? dependencyIds : [id];
     let outcome = await send(bodyOf(targets[0] ?? id));
     for (const target of targets.slice(1)) {
       if (!outcome.ok) break;
@@ -172,9 +175,9 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     }
     if (!outcome.ok) {
       changed({ force: true });
-      seats.setPending(null);
-      seats.setHeld(undefined);
-      seats.setFailed({
+      sets.setPending(null);
+      sets.setHeld(undefined);
+      sets.setFailed({
         id,
         action,
         retry: action,
@@ -190,17 +193,17 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     const value = outcome.value;
     if (action === 'dismiss-followup') {
       changed({ force: true });
-      seats.setPending(null);
-      seats.setHeld(undefined);
-      seats.setNotice(t('panels.market.dismissed'));
+      sets.setPending(null);
+      sets.setHeld(undefined);
+      sets.setNotice(t('panels.market.dismissed'));
       return;
     }
     if (action === 'migrate-workbench') {
       const added = recordOf(value)?.['added'];
       changed({ force: true });
-      seats.setPending(null);
-      seats.setHeld(undefined);
-      seats.setNotice(
+      sets.setPending(null);
+      sets.setHeld(undefined);
+      sets.setNotice(
         typeof added === 'number'
           ? t('panels.market.migrateDone', { added: String(added) })
           : t('panels.market.migrateDoneNoCount'),
@@ -238,9 +241,9 @@ export function marketActOf(options: MarketActOptions): MarketAct {
         : undefined;
     changed({ force: true });
     if (depRefresh !== undefined) {
-      seats.setPending(null);
-      seats.setHeld(undefined);
-      seats.setFailed({
+      sets.setPending(null);
+      sets.setHeld(undefined);
+      sets.setFailed({
         id,
         action,
         retry: 'update-dependency',
@@ -250,9 +253,9 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     if (failure !== undefined) {
-      seats.setPending(null);
-      seats.setHeld(undefined);
-      seats.setFailed({
+      sets.setPending(null);
+      sets.setHeld(undefined);
+      sets.setFailed({
         id,
         message: failure,
         ...cardOf(),
@@ -263,7 +266,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     const until = swapUntil(action, change?.application, next.latest);
     const application = change?.application ?? (assumedApplied(action) ? 'applied' : undefined);
     const readBack = awaitsReadBack(action, application, next.version);
-    seats.setPending(
+    sets.setPending(
       until === undefined && !readBack
         ? null
         : {
@@ -272,12 +275,12 @@ export function marketActOf(options: MarketActOptions): MarketAct {
             ...(readBack ? { readBack: true } : {}),
           },
     );
-    seats.setHeld(readBack ? undefined : holdOf(next, change?.application));
+    sets.setHeld(readBack ? undefined : holdOf(next, change?.application));
     const reason = changeFailure(change, t);
     if (reason !== undefined) {
       const stuck = cardOf(reason);
       const install = stuck.card === undefined ? installCardOf(change, t, reason) : undefined;
-      seats.setFailed({
+      sets.setFailed({
         id,
         message: t('panels.market.failed', { reason }),
         ...stuck,
@@ -291,10 +294,30 @@ export function marketActOf(options: MarketActOptions): MarketAct {
 
   const many = async (ids: readonly string[], action: MarketRowAction): Promise<void> => {
     quiet = true;
+    const failures: MarketFailure[] = [];
+    const record = sets.setFailed;
+    sets.setFailed = (next) => {
+      if (next !== null) failures.push(next);
+      record(next);
+    };
     try {
       for (const id of ids) await act(id, action);
     } finally {
+      sets.setFailed = record;
       quiet = false;
+    }
+    if (failures.length > 0) {
+      const first = failures[0];
+      if (first !== undefined) {
+        sets.setFailed({
+          ...first,
+          message: t('panels.market.batchPartial', {
+            failed: String(failures.length),
+            total: String(ids.length),
+          }),
+          detail: failures.map((one) => one.message).join(' / '),
+        });
+      }
     }
     onChanged({ force: true });
   };

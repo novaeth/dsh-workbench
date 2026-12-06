@@ -308,6 +308,139 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     expect(read().body).toMatchObject({ ok: true, route: 'prefs/panels' });
   });
 
+  it('★★ 卸载修复后：按 unit 记、行消失后能落到 succeeded，不留幽灵行', async () => {
+    const host = createFixtureHost();
+    host.setScene('audit-uninstall-lock');
+    const write = fakeResponse();
+    const pending = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'remove-bundle', name: '@acme/fixture-jenkins' }),
+      write.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const during = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), during.res);
+    expect(during.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-jenkins', status: 'working', kind: 'removing' }],
+    });
+
+    await pending;
+    expect(write.read().body).toMatchObject({ ok: true, change: { application: 'applied' } });
+    expect(host.world().machine.modules.map((module) => module.unit)).not.toContain('fixture-jenkins');
+
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const after = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), after.res);
+    expect(after.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-jenkins', status: 'succeeded', result: 'removed' }],
+    });
+  });
+
+  it('★★ 审计复现的流程：点取消会走到 onCancel 那一步，回包写成 cancelled', async () => {
+    const host = createFixtureHost();
+    host.setScene('audit-cancel-install');
+    const install = fakeResponse();
+    const running = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'install-bundle', spec: '@acme/module-hello@1.0.0', requestId: 'r-cancel' }),
+      install.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const cancel = fakeResponse();
+    await host.handleWrite(
+      'provision',
+      writeRequest({ action: 'cancel-install', requestId: 'r-cancel' }),
+      cancel.res,
+    );
+    await running;
+    expect(install.read().body).toMatchObject({
+      ok: true,
+      change: { application: 'cancelled' },
+      module: { unit: 'fixture-hello' },
+    });
+    expect(host.world().machine.modules.map((module) => module.unit)).not.toContain('fixture-hello');
+  });
+
+  it('★★ 审计复现的流程：写不返回就真的不回包，谁也没给它超时', async () => {
+    const host = createFixtureHost();
+    host.setScene('audit-working-forever');
+    let ended = false;
+    const res = {
+      statusCode: 0,
+      setHeader: () => undefined,
+      end: () => {
+        ended = true;
+      },
+    } as unknown as DshResponse;
+    void host.handleWrite(
+      'provision',
+      writeRequest({ action: 'update', unit: 'fixture-cmdb' }),
+      res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(ended).toBe(false);
+    const snapshot = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), snapshot.res);
+    expect(snapshot.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-cmdb', status: 'working' }],
+    });
+  });
+
+  it('★★ bundle-inspect 走 ok 信封：缺 ok 时添加模块会卡在「正在检查」', async () => {
+    const host = createFixtureHost();
+    host.setScene('audit-cancel-install');
+    const { res, read } = fakeResponse();
+    await host.handle('bundle-inspect', request('/workbench/api/bundle-inspect?spec=%40acme%2Fmodule-hello'), res);
+    expect(read().body).toMatchObject({ ok: true, inspection: { status: 'accepted' } });
+  });
+
+  it('★★ 客户端更新的动作是 install-version：{unit} 从 spec 里解出来，失败就记 failed', async () => {
+    const host = createFixtureHost();
+    host.setScene('audit-failed-success');
+    const write = fakeResponse();
+    const pending = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'install-version', spec: '@acme/fixture-cmdb@1.1.12', requestId: 'r-up' }),
+      write.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const during = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), during.res);
+    expect(during.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-cmdb', status: 'working', kind: 'updating' }],
+    });
+    await pending;
+    expect(write.read().body).toMatchObject({ ok: true, change: { application: 'failed' } });
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const after = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), after.res);
+    expect(after.read().body).toMatchObject({
+      activity: [{ target: 'unit:fixture-cmdb', status: 'failed', failure: expect.stringContaining('ERR_PNPM') }],
+    });
+  });
+
+  it('★★ 事实帧用事实名（market）而不是路由名：否则市场快照根本不会重取', () => {
+    const host = createFixtureHost();
+    host.setScene('audit-uninstall-lock');
+    const frames: string[] = [];
+    const res = {
+      statusCode: 0,
+      setHeader: () => undefined,
+      writeHead: () => undefined,
+      write: (chunk: string) => {
+        frames.push(chunk);
+        return true;
+      },
+      end: () => undefined,
+      on: () => undefined,
+    } as unknown as DshResponse;
+    host.events(request('/workbench/events?since=0'), res);
+    const frame = frames.map((one) => one.trim()).find((one) => one.startsWith('data: '));
+    const payload = JSON.parse((frame ?? 'data: {}').slice('data: '.length)) as { facts?: string[] };
+    expect(payload.facts).toContain('market');
+    expect(payload.facts).not.toContain('panels/market/snapshot');
+  });
+
   it('清单外的路由不会在这里被答成 200', async () => {
     const host = createFixtureHost(sample());
     const { res, read } = fakeResponse();

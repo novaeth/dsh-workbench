@@ -189,7 +189,7 @@ export function MarketBody({
           headAction={
             <Fragment>
               {checks.plugins}
-              {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginRows), act })}
+              {h(UpdateAllPlugins, { t, rows: updatablePlugins(pluginRows), act, pending })}
             </Fragment>
           }
         />

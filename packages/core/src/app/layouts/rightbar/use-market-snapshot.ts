@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
 import { MARKET_FACT } from '@dsh-workbench/shared/contract/facts';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
@@ -24,10 +24,21 @@ export function useMarketSnapshotRefresh(): () => void {
 export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSnapshot> {
   const revision = useFactRevision(MARKET_FACT);
   const [state, setState] = useState<ResourceState<MarketSnapshot>>({ phase: 'loading' });
+  const latest = useRef<AbortController | null>(null);
+  const alive = useRef(true);
 
   useEffect(() => {
-    let cancelled = false;
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      latest.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (latest.current !== null) return;
     const controller = new AbortController();
+    latest.current = controller;
     const timer = globalThis.setTimeout(() => controller.abort(), SNAPSHOT_TIMEOUT_MS);
     setState((previous) => ({
       phase: 'loading',
@@ -36,8 +47,13 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
       ...(previous.error === undefined ? {} : { error: previous.error, stale: true }),
     }));
 
+    const finish = (): void => {
+      globalThis.clearTimeout(timer);
+      if (latest.current === controller) latest.current = null;
+    };
+
     const fail = (error: ApiError): void => {
-      if (cancelled) return;
+      if (!alive.current) return;
       setState((previous) => ({
         phase: 'error',
         error,
@@ -51,17 +67,17 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
       try {
         response = await fetchMarketSnapshot(controller.signal);
       } catch (error) {
-        if (cancelled) return;
+        finish();
+        if (!alive.current) return;
         if (controller.signal.aborted) {
           fail({ code: 'timeout', message: error instanceof Error ? error.message : String(error) });
           return;
         }
         fail({ code: 'network', message: error instanceof Error ? error.message : String(error) });
         return;
-      } finally {
-        globalThis.clearTimeout(timer);
       }
-      if (cancelled) return;
+      finish();
+      if (!alive.current) return;
       if (response.ok) {
         const value = response as unknown as MarketSnapshot;
         if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) return;
@@ -79,11 +95,6 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
     };
 
     void read();
-    return () => {
-      cancelled = true;
-      globalThis.clearTimeout(timer);
-      controller.abort();
-    };
   }, [refreshToken, revision]);
 
   return state;
