@@ -18,6 +18,16 @@ describe('失败卡取哪一张', () => {
     expect(shown).toBe(local);
   });
 
+  it('★ 本地自带模型（工作台自更新卡）优先，不被 journal 的通用卡顶掉', () => {
+    const local = failureOf({ id: 'workbench:self', card: { title: '更新失败' } as never });
+    const shown = failureForId(
+      displayWith([failureOf({ id: 'workbench:self', code: 'write-failed', message: 'incompatible' })]),
+      local,
+      'workbench:self',
+    );
+    expect(shown).toBe(local);
+  });
+
   it('其余情况以 display 的结论为准', () => {
     const fromDisplay = failureOf({ message: 'journal 里的失败' });
     const local = failureOf({ message: '本地同一行的失败' });
