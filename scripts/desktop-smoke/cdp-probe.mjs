@@ -827,6 +827,7 @@ async function openMarket(cdp) {
     MARKET_WAIT_MS,
     'market-page',
   );
+  await waitForBody(cdp, /已安装模块|Installed modules/u, MARKET_WAIT_MS, 'market-sections');
   mark('market-open');
 }
 
@@ -1160,11 +1161,12 @@ async function smokeSelfUpdate(cdp) {
   const result = { updated: false, ready: false, live: false, to: '' };
   await openMarket(cdp);
   writeText(`${prefix}-body.txt`, await bodyOf(cdp));
-  const kicked = await click(cdp, checkUpdatesTexts, 1200);
+  const kicked = await clickStep(cdp, checkUpdatesTexts, 60_000, 'document', '点检查更新');
   log(`self-update check: ${JSON.stringify(kicked)} ${await checkStateOf(cdp)}`);
   const rowUntil = Date.now() + remaining('等工作台那一行的「更新」钮', UPDATE_ROW_WAIT_MS);
   let row = await workbenchRowOf(cdp);
   let updateButton = updateButtonOf(row);
+  let nextKick = Date.now() + 20_000;
   while (updateButton === undefined && Date.now() < rowUntil) {
     log(
       `self-update row wait: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))} ${await checkStateOf(cdp)}`,
@@ -1172,6 +1174,11 @@ async function smokeSelfUpdate(cdp) {
     await sleep(POLL_MS);
     row = await workbenchRowOf(cdp);
     updateButton = updateButtonOf(row);
+    if (updateButton === undefined && Date.now() >= nextKick) {
+      const again = await click(cdp, checkUpdatesTexts, 1200);
+      log(`self-update recheck: ${JSON.stringify(again)} ${await checkStateOf(cdp)}`);
+      nextKick = Date.now() + 20_000;
+    }
   }
   log(`STEP workbench row: found=${String(row.found)} buttons=${JSON.stringify(buttonTextsOf(row))}`);
   writeText(`${prefix}-row.json`, `${JSON.stringify(row, null, 2)}\n`);
