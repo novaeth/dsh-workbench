@@ -22,7 +22,7 @@ describe('writeOutcomeOf', () => {
   });
 
   it('★ 请求没到（null）→ 用调用方给的那句网络文案', () => {
-    expect(writeOutcomeOf(null, '网络不通')).toEqual({ ok: false, message: '网络不通' });
+    expect(writeOutcomeOf(null, '网络不通')).toEqual({ ok: false, message: '网络不通', origin: 'transport', journaled: false });
   });
 
   it('★ 宿主说失败 → 原样用宿主的话 + detail（不再包一层"操作失败"）', () => {
@@ -31,7 +31,7 @@ describe('writeOutcomeOf', () => {
       '网络不通',
     );
 
-    expect(outcome).toEqual({ ok: false, message: '生产环境要先审批', detail: 'job 1234' });
+    expect(outcome).toEqual({ ok: false, message: '生产环境要先审批', detail: 'job 1234', origin: 'host', journaled: false });
   });
 
   it('★ 登录态失效那条错误带着 helpUrl → 一路带出去（卡片才能给「去登录 ↗」而不是"还没绑定"）', () => {
@@ -51,6 +51,8 @@ describe('writeOutcomeOf', () => {
       ok: false,
       message: 'Inventory 登录态失效了',
       helpUrl: 'https://inventory.example.test/login',
+      origin: 'host',
+      journaled: false,
     });
   });
 
@@ -68,7 +70,7 @@ describe('writeOutcomeOf', () => {
       '网络不通',
     );
 
-    expect(outcome).toEqual({ ok: false, message: '没有写入权限', failure });
+    expect(outcome).toEqual({ ok: false, message: '没有写入权限', failure, origin: 'host', journaled: false });
   });
 
   it('形状不对的 failure 丢掉，不让界面拿半个对象去渲染', () => {
@@ -77,13 +79,13 @@ describe('writeOutcomeOf', () => {
       '网络不通',
     );
 
-    expect(outcome).toEqual({ ok: false, message: '不行' });
+    expect(outcome).toEqual({ ok: false, message: '不行', origin: 'host', journaled: false });
   });
 
   it('没有 detail 就不给那个字段（别塞一个 undefined 进类型里）', () => {
     const outcome = writeOutcomeOf({ ok: false, error: { code: 'x', message: '不行' } }, '网络不通');
 
-    expect(outcome).toEqual({ ok: false, message: '不行' });
+    expect(outcome).toEqual({ ok: false, message: '不行', origin: 'host', journaled: false });
     expect(Object.keys(outcome)).not.toContain('detail');
   });
 
@@ -93,10 +95,34 @@ describe('writeOutcomeOf', () => {
       '网络不通',
     );
 
-    expect(outcome).toEqual({ ok: false, message: 'innettest 没有发布配置（configs 查不到）' });
+    expect(outcome).toEqual({
+      ok: false,
+      message: 'innettest 没有发布配置（configs 查不到）',
+      origin: 'host',
+      journaled: false,
+    });
+  });
+
+  it('宿主已经 journaled 的失败带 requestId，供 display 去重', () => {
+    const outcome = writeOutcomeOf(
+      { ok: false, error: { code: 'write-failed', message: '写失败' }, journaled: true, requestId: 'req-1' } as never,
+      '网络不通',
+    );
+    expect(outcome).toEqual({
+      ok: false,
+      message: '写失败',
+      origin: 'host',
+      journaled: true,
+      requestId: 'req-1',
+    });
   });
 
   it('★ 连话都没说（`{ok:false}`）→ 用调用方的兜底文案，还是不抛', () => {
-    expect(writeOutcomeOf({ ok: false } as never, '网络不通')).toEqual({ ok: false, message: '网络不通' });
+    expect(writeOutcomeOf({ ok: false } as never, '网络不通')).toEqual({
+      ok: false,
+      message: '网络不通',
+      origin: 'host',
+      journaled: false,
+    });
   });
 });

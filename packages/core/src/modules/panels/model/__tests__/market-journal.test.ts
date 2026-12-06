@@ -54,7 +54,7 @@ describe('宿主市场 journal', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
     journal.landing('r1');
-    journal.landed('r1', 'installed');
+    journal.landed('r1');
     const snapshot = journal.snapshot(facts, 20);
     expect(snapshot.activity[0]?.status).toBe('succeeded');
     expect(snapshot.activity[0]?.result).toBe('installed');
@@ -85,7 +85,7 @@ describe('宿主市场 journal', () => {
     journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
     journal.landing('r1');
     journal.interrupt();
-    journal.landed('r1', 'installed');
+    journal.landed('r1');
     expect(journal.snapshot(facts, 20).restartRequired).toEqual([]);
   });
 
@@ -150,9 +150,9 @@ describe('宿主市场 journal', () => {
   it('保留最近终态，清掉过期记录', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'old', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 0 });
-    journal.landed('old', 'installed');
+    journal.landed('old');
     journal.begin({ requestId: 'new', target: 'unit:b', kind: 'installing', landing: 'roster', startedAt: 8 * 24 * 60 * 60 * 1000 });
-    journal.landed('new', 'installed');
+    journal.landed('new');
     journal.prune(9 * 24 * 60 * 60 * 1000);
     expect(journal.snapshot(facts).activity.map((entry) => entry.requestId)).toEqual(['new']);
   });
@@ -176,5 +176,150 @@ describe('宿主市场 journal', () => {
     const snapshot = next.snapshot(facts, 20);
     expect(snapshot.activity[0]?.requestId).toBe('r1');
     expect(snapshot.revision).toBe(2);
+  });
+
+  it('begin 幂等：同一 requestId 不新建活动', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster', startedAt: 10 });
+    journal.begin({ requestId: 'r1', target: 'unit:b', kind: 'updating', landing: 'version', startedAt: 20 });
+    const snapshot = journal.snapshot(facts, 30);
+    expect(snapshot.activity).toHaveLength(1);
+    expect(snapshot.activity[0]?.target).toBe('unit:a');
+  });
+
+  it('setOutcome terminal 按 outcome 派生 result，并清 restart', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'plugin:@p/x', kind: 'removing', landing: 'none', startedAt: 10 });
+    journal.restartRequired({ target: 'plugin:@p/x', kind: 'plugin', requestId: 'r1', reason: 'applied' });
+    journal.setOutcome('r1', {
+      outcome: { kind: 'plugin', pkg: '@p/x', state: 'kept' },
+      terminal: true,
+    });
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.activity[0]).toMatchObject({ status: 'succeeded', result: 'removed' });
+    expect(snapshot.restartRequired).toEqual([]);
+  });
+
+  it('setOutcome 非 terminal 只写 outcome，不改状态', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.setOutcome('r1', { outcome: { kind: 'dependency', id: 'unit:a', state: 'updated' } });
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.activity[0]?.status).toBe('working');
+    expect(snapshot.activity[0]?.outcome).toMatchObject({ kind: 'dependency', state: 'updated' });
+  });
+
+  it('failActivity 写 failureCode / restored / detail', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 10 });
+    journal.failActivity('r1', { code: 'restored', restored: '1.0.0', detail: 'rollback' });
+    expect(journal.snapshot(facts, 20).activity[0]).toMatchObject({
+      status: 'failed',
+      failureCode: 'restored',
+      restored: '1.0.0',
+      failure: 'rollback',
+    });
+  });
+
+  it('landing 记录 selfUpdateAt', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 10 });
+    journal.landing('r1', undefined, undefined, 1234);
+    expect(journal.snapshot(facts, 20).activity[0]).toMatchObject({ status: 'awaiting-landing', selfUpdateAt: 1234 });
+  });
+
+  it('landed 对 dependency 派生 installed', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating-deps', landing: 'capability', startedAt: 10 });
+    journal.landing('r1');
+    journal.setOutcome('r1', { outcome: { kind: 'dependency', id: 'unit:a', state: 'updated' } });
+    journal.landed('r1');
+    expect(journal.snapshot(facts, 20).activity[0]).toMatchObject({ status: 'succeeded', result: 'installed' });
+  });
+
+  it('工作台 interrupt 不置 interrupted，working 转 awaiting', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 10 });
+    journal.interrupt();
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.activity[0]).toMatchObject({ status: 'awaiting-landing' });
+    expect(snapshot.restartRequired).toEqual([]);
+  });
+
+  it('restore 把旧 interrupted 工作台转 awaiting', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 10 });
+    journal.interrupt();
+    const text = journal.serialize();
+    const next = new MarketJournal();
+    next.restore(text);
+    expect(next.snapshot(facts, 20).activity[0]).toMatchObject({ status: 'awaiting-landing' });
+  });
+
+  it('旧 journal 回填 verb/outcome/failureCode，工作台 interrupted 转 awaiting', () => {
+    const base = Date.now() - 1000;
+    const journal = new MarketJournal();
+    journal.restore(
+      JSON.stringify({
+        revision: 1,
+        epoch: 'e1',
+        activity: [
+          {
+            requestId: 'old-install',
+            target: 'unit:a',
+            kind: 'installing',
+            status: 'succeeded',
+            landing: 'roster',
+            startedAt: base,
+            result: 'installed',
+          },
+          {
+            requestId: 'old-remove',
+            target: 'plugin:@p/x',
+            kind: 'removing',
+            status: 'succeeded',
+            landing: 'plugin',
+            startedAt: base + 10,
+            result: 'removed',
+          },
+          {
+            requestId: 'old-fail',
+            target: 'unit:b',
+            kind: 'updating',
+            status: 'failed',
+            landing: 'version',
+            startedAt: base + 20,
+            failure: 'boom',
+          },
+          {
+            requestId: 'old-workbench',
+            target: 'workbench:self',
+            kind: 'updating',
+            status: 'interrupted',
+            landing: 'workbench',
+            startedAt: base + 30,
+          },
+        ],
+        reads: [],
+        restartRequired: [],
+      }),
+    );
+    const activity = journal.snapshot(facts, base + 100).activity;
+    expect(activity[0]).toMatchObject({ verb: 'install', outcome: { kind: 'module', unit: 'a', state: 'installed' } });
+    expect(activity[1]).toMatchObject({ verb: 'remove', outcome: { kind: 'plugin', pkg: '@p/x', state: 'removed' } });
+    expect(activity[2]).toMatchObject({ verb: 'update', failureCode: 'write-failed' });
+    expect(activity[3]).toMatchObject({ status: 'awaiting-landing' });
+    expect(activity[3]?.outcome).toBeUndefined();
+  });
+
+  it('工作台不被 10 分钟耗尽，轮询 60s', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 0 });
+    journal.landing('w1');
+    expect(journal.landingWaitMs(0)).toBe(60_000);
+    journal.exhaust(600_000);
+    const snapshot = journal.snapshot(facts, 600_000);
+    expect(snapshot.activity[0]?.status).toBe('awaiting-landing');
+    expect(journal.beginLandingReads(60_000)).toHaveLength(1);
   });
 });

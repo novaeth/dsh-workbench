@@ -1,5 +1,9 @@
+import type { MarketActionVerb } from '../../contract/protocol/market-activity.js';
 import type { ProvisionAction } from '../../contract/workbench-contract.js';
 import type { InstallRoute } from '../../contract/protocol/market-index.js';
+function requestFields(fields: Readonly<Record<string, unknown>>): Partial<ProvisionRequest> {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined)) as Partial<ProvisionRequest>;
+}
 
 export type { ProvisionAction };
 
@@ -55,10 +59,13 @@ export interface ProvisionRequest {
   readonly spec?: string;
   readonly name?: string;
   readonly requestId?: string;
+  readonly verb?: MarketActionVerb;
   readonly version?: string;
   readonly registry?: string;
   readonly route?: ProvisionInstallRoute;
   readonly pkg?: string;
+  readonly label?: string;
+  readonly origin?: string;
   readonly approvedBuilds?: readonly string[];
 }
 
@@ -124,24 +131,38 @@ export function parseProvisionBody(body: unknown): ProvisionParsed {
   if (typeof value !== 'string' || value.trim() === '') {
     return { ok: false, code: TARGET_CODE[target], message: `缺少 ${target}` };
   }
-  if (wanted !== 'install-bundle' && wanted !== 'install-version') {
-    return { ok: true, request: requestOf(wanted, value.trim()) };
-  }
 
   const registry = typeof raw.registry === 'string' && raw.registry.trim() !== '' ? raw.registry.trim() : undefined;
   const approvedBuilds = stringsOf(raw.approvedBuilds);
   const requestId = typeof raw.requestId === 'string' && raw.requestId.trim() !== '' ? raw.requestId.trim() : undefined;
   const route = raw.route === 'module' || raw.route === 'bundle' ? raw.route : undefined;
   const pkg = typeof raw.pkg === 'string' && raw.pkg.trim() !== '' ? raw.pkg.trim() : undefined;
+  const version = typeof raw.version === 'string' && raw.version.trim() !== '' ? raw.version.trim() : undefined;
+  const label = typeof raw.label === 'string' && raw.label.trim() !== '' ? raw.label.trim() : undefined;
+  const origin = typeof raw.origin === 'string' && raw.origin.trim() !== '' ? raw.origin.trim() : undefined;
+  const verb = isMarketActionVerb(raw.verb) ? raw.verb : undefined;
   return {
     ok: true,
     request: {
       ...requestOf(wanted, value.trim()),
-      ...(registry === undefined ? {} : { registry }),
-      ...(approvedBuilds === undefined ? {} : { approvedBuilds }),
-      ...(requestId === undefined ? {} : { requestId }),
-      ...(pkg === undefined ? {} : { pkg }),
-      ...(route === undefined ? {} : { route }),
+      ...requestFields({ registry, approvedBuilds, requestId, pkg, version, label, origin, verb, route }),
     },
   };
+}
+
+const MARKET_ACTION_VERBS = [
+  'install',
+  'install-deps',
+  'update',
+  'update-version',
+  'update-deps',
+  'reinstall',
+  'remove',
+  'update-workbench',
+  'migrate-workbench',
+  'dismiss-followup',
+] as const;
+
+function isMarketActionVerb(value: unknown): value is (typeof MARKET_ACTION_VERBS)[number] {
+  return typeof value === 'string' && (MARKET_ACTION_VERBS as readonly string[]).includes(value);
 }

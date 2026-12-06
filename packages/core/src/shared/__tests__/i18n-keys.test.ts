@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { zh } from '@dsh-workbench/shared';
+import { en, zh } from '@dsh-workbench/shared';
 
 const srcRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -79,6 +79,10 @@ describe('文案键', () => {
     }
 
     expect([...new Set(missing)].sort()).toEqual([]);
+  });
+
+  it('中英字典键集合一致（缺一边就是漏 i18n）', () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort());
   });
 
   it('扫到了足够多的文件（防止正则失效后"全绿"）', () => {

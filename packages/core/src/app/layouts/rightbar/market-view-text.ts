@@ -4,22 +4,44 @@ import type { Translate } from '@dsh-workbench/shared';
 import { namesOf, type MarketNameMap, type NameSource, type TitleResolve } from './market-names';
 import { marketRowTitle } from './market-rows';
 import type { MarketRow, MarketRowAction } from './market-rows';
+import { verbOf } from './market-actions';
+import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 
-export const ACTION_LABEL_KEY: Readonly<Record<MarketRowAction, string>> = {
+export const ACTION_COPY: Readonly<Record<MarketActionVerb, string>> = {
   install: 'panels.market.install',
+  'install-deps': 'panels.market.installDeps',
   update: 'panels.market.update',
-  'update-bundle': 'panels.market.update',
-  'install-version': 'panels.market.update',
-  'remove-bundle': 'panels.market.uninstall',
-  uninstall: 'panels.market.uninstall',
-  'update-dependency': 'panels.market.updateDeps',
-  'update-plugin': 'panels.market.update',
-  'uninstall-plugin': 'panels.market.uninstall',
+  'update-version': 'panels.market.update',
+  'update-deps': 'panels.market.updateDeps',
+  reinstall: 'panels.market.reinstall',
+  remove: 'panels.market.uninstall',
   'update-workbench': 'panels.market.update',
   'migrate-workbench': 'panels.market.migrateAction',
   'dismiss-followup': 'panels.market.dismissFollowUp',
-  'ask-agent': 'askAgent.copy',
 };
+
+const MARKET_ROW_ACTIONS = [
+  'install',
+  'update',
+  'update-bundle',
+  'install-version',
+  'remove-bundle',
+  'uninstall',
+  'update-dependency',
+  'update-plugin',
+  'uninstall-plugin',
+  'update-workbench',
+  'migrate-workbench',
+  'dismiss-followup',
+  'ask-agent',
+] as const satisfies readonly MarketRowAction[];
+
+export const ACTION_LABEL_KEY: Readonly<Record<MarketRowAction, string>> = Object.fromEntries(
+  MARKET_ROW_ACTIONS.map((action) => [
+    action,
+    action === 'ask-agent' ? 'askAgent.copy' : ACTION_COPY[verbOf(action)],
+  ]),
+) as Readonly<Record<MarketRowAction, string>>;
 
 const PROGRESS_OF_LABEL: Readonly<Record<string, string>> = {
   'panels.market.install': 'panels.market.installing',
@@ -43,6 +65,31 @@ export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAct
   if (action !== 'install' || row === undefined) return false;
   if (row.stateKey === 'panels.market.removed') return false;
   return row.local === true || row.version?.installed !== undefined;
+}
+
+export function toastTextOf(
+  action: MarketRowAction,
+  label: string | undefined,
+  t: Translate,
+  batch?: number,
+): string | undefined {
+  if (batch !== undefined) return t('panels.market.batchUpdated', { total: String(batch) });
+  const name = label ?? '';
+  if (action === 'uninstall' || action === 'remove-bundle' || action === 'uninstall-plugin') {
+    return t('panels.market.toastUninstalled', { name });
+  }
+  if (action === 'update-workbench') return t('panels.market.toastWorkbenchUpdated');
+  if (action === 'install') return t('panels.market.toastInstalled', { name });
+  if (action === 'install-version') return t('panels.market.toastUpdated', { name });
+  if (
+    action === 'update' ||
+    action === 'update-bundle' ||
+    action === 'update-plugin' ||
+    action === 'update-dependency'
+  ) {
+    return t('panels.market.toastUpdated', { name });
+  }
+  return undefined;
 }
 
 export function actionLabelKey(row: MarketRow | undefined, action: MarketRowAction): string {
@@ -108,6 +155,7 @@ export interface Pending {
   readonly until?: string | undefined;
   readonly readBack?: boolean | undefined;
   readonly targets?: readonly string[] | undefined;
+  readonly batch?: number | undefined;
 }
 
 export function holdOf(pending: Pending | null, application: string | undefined): HeldRow | undefined {

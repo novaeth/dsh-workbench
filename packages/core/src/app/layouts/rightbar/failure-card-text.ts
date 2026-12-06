@@ -1,4 +1,5 @@
 import type { InstallFailure, Translate } from '@dsh-workbench/shared';
+import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import { failureCode } from '../market/add-module-text';
 
@@ -33,6 +34,23 @@ const TITLE_KEY: Readonly<Record<InstallFailure['kind'], string>> = {
 };
 
 const ASK_AGENT_KEY = 'panels.market.failure.askAgent';
+
+const CODE_TITLE_KEY: Readonly<Record<ActivityFailureCode, string>> = {
+  'write-failed': 'panels.market.failure.code.writeFailed',
+  'read-failed': 'panels.market.failure.code.readFailed',
+  'confirmation-failed': 'panels.market.failure.code.confirmationFailed',
+  restored: 'panels.market.failure.code.restored',
+  overridden: 'panels.market.failure.code.overridden',
+  'workbench-missing': 'panels.market.failure.code.workbenchMissing',
+  'workbench-timeout': 'panels.market.failure.code.workbenchTimeout',
+};
+
+export function failureCodeTitleOf(
+  code: ActivityFailureCode | undefined,
+  t: Translate,
+): string | undefined {
+  return code === undefined ? undefined : t(CODE_TITLE_KEY[code]);
+}
 
 export function updateStuckCardOf(
   t: Translate,

@@ -227,7 +227,12 @@ export function registerProvision(
         ctx.logger?.warn?.(
           `[dsh-workbench] provision ${request.action} ${target} 失败：${error instanceof Error ? error.message : String(error)}`,
         );
-        sendJson(res, 200, { ok: false, error: toErrorPayload(error) });
+        sendJson(res, 200, {
+          ok: false,
+          error: toErrorPayload(error),
+          journaled: request.requestId !== undefined,
+          ...(request.requestId === undefined ? {} : { requestId: request.requestId }),
+        });
       }
     },
   });

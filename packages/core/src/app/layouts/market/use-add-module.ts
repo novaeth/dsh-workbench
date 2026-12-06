@@ -158,6 +158,7 @@ export function useAddModule(options: {
           spec: wanted,
           ...(registry === undefined ? {} : { registry }),
           requestId: id,
+          verb: 'install',
           ...(preset?.route === undefined ? {} : { route: preset.route }),
           ...(preset?.pkg === undefined ? {} : { pkg: preset.pkg }),
           ...(approvedBuilds.length === 0 ? {} : { approvedBuilds: [...approvedBuilds] }),
@@ -251,7 +252,9 @@ export function useAddModule(options: {
     if (pkg === undefined) return;
     setRemoving(true);
     setFailure(null);
-    void remove.send({ action: 'remove-bundle', name: pkg }).then((result) => {
+    void remove
+      .send({ action: 'remove-bundle', name: pkg, requestId: newRequestId(), verb: 'remove' })
+      .then((result) => {
       setRemoving(false);
       if (!result.ok) {
         setFailure(result.message);

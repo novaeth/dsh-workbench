@@ -42,7 +42,11 @@ describe('市场写入口 journal 代理', () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(fakeMarket({ update: async () => { throw new Error('boom'); } }), journal);
     await expect(market.update('a')).rejects.toThrow('boom');
-    expect(journal.snapshot(facts).activity[0]).toMatchObject({ status: 'failed', failure: 'boom' });
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      status: 'failed',
+      failure: 'boom',
+      failureCode: 'write-failed',
+    });
   });
 
   it('★★ 更新依赖的 target 是 shared:<need id>，不再重复拼 lib', async () => {
@@ -75,6 +79,7 @@ describe('市场写入口 journal 代理', () => {
     expect(journal.snapshot(facts).activity[0]).toMatchObject({
       status: 'failed',
       failure: 'pnpm 退出码 1',
+      failureCode: 'write-failed',
     });
   });
 
@@ -98,6 +103,47 @@ describe('市场写入口 journal 代理', () => {
     const snapshot = journal.snapshot(facts);
     expect(snapshot.activity[0]?.target).toBe('unit:a');
     expect(snapshot.restartRequired[0]).toMatchObject({ target: 'unit:a', kind: 'module' });
+  });
+
+  it('使用写入口传入的 requestId / target / verb，不再自造 requestId', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal);
+    await market.install('a', {
+      meta: { requestId: 'req-1', action: 'install', target: 'unit:a', verb: 'install', label: '装 A' },
+    });
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      requestId: 'req-1',
+      target: 'unit:a',
+      verb: 'install',
+      status: 'awaiting-landing',
+    });
+  });
+
+  it('spec 安装的 meta target 保持 spec，成功后仍 rekey 到 unit', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({ installBundle: async () => ({ module: { unit: 'a' }, change: {} }) }),
+      journal,
+    );
+    await market.installBundle('@a/b', {
+      requestId: 'req-spec',
+      meta: { requestId: 'req-spec', action: 'install-bundle', target: 'spec:@a/b', verb: 'install' },
+    });
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      requestId: 'req-spec',
+      target: 'unit:a',
+    });
+  });
+
+  it('build 批准只随请求，不写进 journal', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal);
+    await market.install('a', {
+      approvedBuilds: ['esbuild'],
+      meta: { requestId: 'req-build', action: 'install', target: 'unit:a', verb: 'install' },
+    });
+    expect(journal.serialize()).not.toContain('esbuild');
+    expect(journal.serialize()).not.toContain('approvedBuilds');
   });
 
   it('restart-required 写记录并落 succeeded', async () => {

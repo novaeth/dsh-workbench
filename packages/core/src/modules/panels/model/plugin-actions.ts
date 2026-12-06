@@ -1,4 +1,5 @@
 import { pluginRetentionOf, quoteShellArg, type PluginLedgerEntry } from '@dsh-workbench/shared/host';
+import type { ActivityKept } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { requireSupply, type PluginPlanStep, type Seam, type SupplyPort } from '@dsh-workbench/shared/host';
 import { sourceProblemText } from './market-dependency';
 import { runInstallStep } from './market-pending-builds';
@@ -9,11 +10,7 @@ export interface PluginUpdateOptions {
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import type { PluginLedger } from './plugin-ledger';
 
-export type PluginKept =
-  | { readonly kind: 'held' }
-  | { readonly kind: 'claimed'; readonly by: readonly string[] }
-  | { readonly kind: 'unsure'; readonly unreadable: readonly string[] }
-  | { readonly kind: 'unnamed' };
+export type PluginKept = ActivityKept;
 
 export interface PluginUninstallOutcome {
   readonly removed: boolean;

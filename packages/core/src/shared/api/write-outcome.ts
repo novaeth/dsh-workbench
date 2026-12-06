@@ -1,3 +1,4 @@
+import { optionalOf } from '@dsh-workbench/shared';
 import type { ApiResponse, InstallFailure, WriteChannel, WriteOutcome } from '@dsh-workbench/shared';
 
 export function writeRoute(channel: WriteChannel, resource: string): string {
@@ -19,7 +20,7 @@ function installFailureOf(value: unknown): InstallFailure | undefined {
 }
 
 export function writeOutcomeOf<T>(response: ApiResponse<T> | null, networkText: string): WriteOutcome<T> {
-  if (response === null) return { ok: false, message: networkText };
+  if (response === null) return { ok: false, message: networkText, origin: 'transport', journaled: false };
   if (!response.ok) {
     const box = response as {
       readonly error?:
@@ -32,6 +33,8 @@ export function writeOutcomeOf<T>(response: ApiResponse<T> | null, networkText: 
           }
         | undefined;
       readonly text?: unknown;
+      readonly journaled?: unknown;
+      readonly requestId?: unknown;
     };
     const own = typeof box.error?.message === 'string' && box.error.message !== '' ? box.error.message : undefined;
     const fallback = typeof box.text === 'string' && box.text !== '' ? box.text : networkText;
@@ -40,12 +43,17 @@ export function writeOutcomeOf<T>(response: ApiResponse<T> | null, networkText: 
       typeof box.error?.helpUrl === 'string' && box.error.helpUrl !== '' ? box.error.helpUrl : undefined;
     const failure = installFailureOf(box.error?.failure);
     const pendingBuilds = pendingBuildsOf(box.error?.pendingBuilds);
+    const requestId = typeof box.requestId === 'string' && box.requestId !== '' ? box.requestId : undefined;
     return {
       ok: false,
       message: own ?? fallback,
-      ...(detail === undefined ? {} : { detail }),
-      ...(helpUrl === undefined ? {} : { helpUrl }),
-      ...(failure === undefined ? {} : { failure }), ...(pendingBuilds === undefined ? {} : { pendingBuilds }),
+      origin: 'host',
+      journaled: box.journaled === true,
+      ...optionalOf('requestId', requestId),
+      ...optionalOf('detail', detail),
+      ...optionalOf('helpUrl', helpUrl),
+      ...optionalOf('failure', failure),
+      ...optionalOf('pendingBuilds', pendingBuilds),
     };
   }
   return { ok: true, value: response };

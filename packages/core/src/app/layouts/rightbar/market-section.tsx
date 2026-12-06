@@ -30,7 +30,7 @@ import { packageIcon, marketRowKind } from './market-row-icon';
 import type { MarketSectionIcon } from './market-section-icon';
 import { BuildApproval } from './BuildApproval';
 import { FailureCard } from './FailureCard';
-import { failureCardOf } from './failure-card-text';
+import { failureCardOf, failureCodeTitleOf } from './failure-card-text';
 import { rowProblemCardOf } from './market-problem-card';
 import styles from '../market/MarketPage.module.css';
 
@@ -71,7 +71,7 @@ export function MarketRowFailure({
       <FailureCard
         t={t}
         model={{
-          title: t('panels.market.failure.operation'),
+          title: failureCodeTitleOf(failure.code, t) ?? t('panels.market.failure.operation'),
           fact: failure.message,
           command: '',
           output: failure.detail ?? '',

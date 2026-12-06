@@ -1,6 +1,8 @@
 import type { CapabilityPayload } from '../workbench-contract';
 import type {
+  BundleApplication,
   BundleInstalledPlugin,
+  BundleSupplyState,
   ModuleVersion,
   WorkbenchSelfUpdate,
   WorkbenchVersion,
@@ -46,6 +48,79 @@ export type LandingKind =
   | 'none';
 
 export type ReadReason = 'timeout' | 'probe-error' | 'transport' | 'unknown';
+
+export type MarketActionVerb =
+  | 'install'
+  | 'install-deps'
+  | 'update'
+  | 'update-version'
+  | 'update-deps'
+  | 'reinstall'
+  | 'remove'
+  | 'update-workbench'
+  | 'migrate-workbench'
+  | 'dismiss-followup';
+
+export type ActivityApplication = Extract<BundleApplication, 'applied' | 'restart-required'>;
+
+export type ActivityFailureCode =
+  | 'write-failed'
+  | 'read-failed'
+  | 'confirmation-failed'
+  | 'restored'
+  | 'overridden'
+  | 'workbench-missing'
+  | 'workbench-timeout';
+
+export interface ActivitySupply {
+  readonly state: BundleSupplyState;
+  readonly reason?: string;
+}
+
+export type ActivityKept =
+  | { readonly kind: 'held' }
+  | { readonly kind: 'claimed'; readonly by: readonly string[] }
+  | { readonly kind: 'unsure'; readonly unreadable: readonly string[] }
+  | { readonly kind: 'unnamed' };
+
+export type ActivityOutcome =
+  | {
+      readonly kind: 'module';
+      readonly unit: string;
+      readonly pkg?: string;
+      readonly version?: string;
+      readonly state: 'installed' | 'updated' | 'reinstalled' | 'removed';
+      readonly application?: ActivityApplication;
+      readonly supply?: ActivitySupply;
+      readonly keptFor?: readonly string[];
+    }
+  | {
+      readonly kind: 'dependency';
+      readonly id: string;
+      readonly name?: string;
+      readonly state: 'installed' | 'updated';
+      readonly version?: string;
+    }
+  | {
+      readonly kind: 'plugin';
+      readonly pkg: string;
+      readonly name?: string;
+      readonly state: 'installed' | 'updated' | 'removed' | 'kept';
+      readonly application?: ActivityApplication;
+      readonly kept?: ActivityKept;
+    }
+  | {
+      readonly kind: 'package';
+      readonly pkg: string;
+      readonly state: 'installed' | 'removed';
+    }
+  | {
+      readonly kind: 'workbench';
+      readonly state: 'ok' | 'pending-restart';
+      readonly version?: string;
+    }
+  | { readonly kind: 'migrate'; readonly added?: number; readonly files?: number }
+  | { readonly kind: 'dismiss' };
 
 export type ReadScope =
   | { readonly mode: 'all' }
@@ -102,6 +177,7 @@ export interface ActivityEntry {
   readonly status: ActivityStatus;
   readonly landing: LandingKind;
   readonly label?: string;
+  readonly origin?: string;
   readonly startedAt: number;
   readonly landingAttempts?: number;
   readonly lastLandingAt?: number;
@@ -110,7 +186,12 @@ export interface ActivityEntry {
   readonly failure?: string;
   readonly reason?: ReadReason;
   readonly selfUpdate?: boolean;
+  readonly selfUpdateAt?: number;
   readonly result?: 'installed' | 'removed';
+  readonly verb?: MarketActionVerb;
+  readonly outcome?: ActivityOutcome;
+  readonly failureCode?: ActivityFailureCode;
+  readonly restored?: string;
 }
 
 export interface RestartRequired {

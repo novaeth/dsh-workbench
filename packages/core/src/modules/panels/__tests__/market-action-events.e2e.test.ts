@@ -1,0 +1,137 @@
+import { describe, expect, it, vi } from 'vitest';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
+import { createMarketLanding } from '../model/market-landing';
+import { toastTextOf } from '@/app/layouts/rightbar/market-view-text';
+import { withMarketJournal } from '../model/market-journal-write';
+import { dispatchMarket } from '../model/market-dispatch';
+import type { MarketService } from '../model/market';
+
+const facts = emptyMarketFacts();
+const t = ((key: string, params?: Record<string, string>) =>
+  params === undefined ? key : `${key}:${params.name ?? ''}`) as never;
+
+describe('市场动作事件端到端', () => {
+  it('普通 update：requestId/verb 进 journal，落地后 succeeded，toast 说更新', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      { update: async () => ({ unit: 'argos' }) } as unknown as MarketService,
+      journal,
+    );
+
+    await dispatchMarket(market, {
+      action: 'update',
+      unit: 'argos',
+      requestId: 'req-1',
+      verb: 'update-deps',
+    });
+
+    const pending = journal.snapshot(facts).activity[0];
+    expect(pending).toMatchObject({
+      requestId: 'req-1',
+      verb: 'update-deps',
+      target: 'unit:argos',
+      status: 'awaiting-landing',
+    });
+
+    const at = Date.now() + 1000;
+    const reads = journal.beginLandingReads(at);
+    journal.completeLandingReads(reads, () => true, at);
+
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      status: 'succeeded',
+      result: 'installed',
+    });
+    expect(toastTextOf('update', 'argos', t)).toBe('panels.market.toastUpdated:argos');
+  });
+
+  it('update-bundle 回退模块路径：tagged 结果 + 同 requestId 只产生一条 activity', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      {
+        updateBundle: async () => ({ kind: 'module' as const }),
+        update: async () => ({ unit: 'argos' }),
+      } as unknown as MarketService,
+      journal,
+    );
+
+    const result = await dispatchMarket(market, {
+      action: 'update-bundle',
+      unit: 'argos',
+      requestId: 'req-b',
+      verb: 'update',
+    });
+
+    expect(result).toMatchObject({ ok: true, action: 'update', module: { unit: 'argos' } });
+    const activity = journal.snapshot(facts).activity.filter((entry) => entry.requestId === 'req-b');
+    expect(activity).toHaveLength(1);
+    expect(activity[0]).toMatchObject({ target: 'unit:argos', status: 'awaiting-landing' });
+  });
+
+  it('工作台更新：selfUpdateAt 出现在 journal，外部 ok 后落成功', async () => {
+    vi.useFakeTimers();
+    try {
+      const startedAt = Date.now();
+      const journal = new MarketJournal();
+      const market = withMarketJournal(
+        { updateWorkbench: async () => ({ change: { application: 'applied' } }) } as unknown as MarketService,
+        journal,
+      );
+
+      await dispatchMarket(market, {
+        action: 'update-workbench',
+        name: '@dsh-workbench/core',
+        requestId: 'req-w',
+        verb: 'update-workbench',
+      });
+
+      expect(journal.snapshot(facts).activity[0]).toMatchObject({
+        requestId: 'req-w',
+        target: 'workbench:self',
+        selfUpdateAt: startedAt,
+        status: 'awaiting-landing',
+      });
+
+      const ok = {
+        ...facts,
+        selfUpdate: { state: 'ok' as const, at: new Date(startedAt + 1).toISOString() },
+      };
+      const stop = createMarketLanding(journal, () => ok).start();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(journal.snapshot(ok).activity[0]).toMatchObject({
+        status: 'succeeded',
+        outcome: { kind: 'workbench', state: 'ok' },
+      });
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('写失败：journal 记 failed + write-failed，不再弹成功 toast', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      {
+        update: async () => {
+          throw new Error('boom');
+        },
+      } as unknown as MarketService,
+      journal,
+    );
+
+    await expect(
+      dispatchMarket(market, {
+        action: 'update',
+        unit: 'argos',
+        requestId: 'req-2',
+        verb: 'update-deps',
+      }),
+    ).rejects.toThrow('boom');
+
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      requestId: 'req-2',
+      status: 'failed',
+      failureCode: 'write-failed',
+      failure: 'boom',
+    });
+  });
+});

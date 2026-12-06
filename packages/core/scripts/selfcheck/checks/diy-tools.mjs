@@ -50,7 +50,7 @@ export const checks = [
       report(
         '★ DIY 那一跳是窄门工具：只装本工作区里的模块（不接任意路径），装完顺手在会话的工作区上板',
         doorKept &&
-          tools.includes('market.installBundle(found.dir)') &&
+          tools.includes('market.installBundle(found.dir') &&
           tools.includes('showOrReason(panels, found.unit, root)') &&
           unit.includes('DIY_TOOL') &&
           index.includes('registerDiyTools('),

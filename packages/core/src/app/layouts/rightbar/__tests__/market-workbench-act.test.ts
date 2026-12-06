@@ -85,7 +85,8 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
 
     await act('workbench', 'migrate-workbench');
 
-    expect(sent).toEqual([{ action: 'migrate-workbench', name: '@p/workbench' }]);
+    expect(sent[0]).toMatchObject({ action: 'migrate-workbench', name: '@p/workbench', verb: 'migrate-workbench' });
+    expect(typeof sent[0]?.requestId).toBe('string');
     expect(seen.pending.at(-1)).toBeNull();
     expect(seen.notice.at(-1)).toBe('panels.market.migrateDone');
   });
@@ -121,7 +122,8 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
 
     await act('workbench', 'dismiss-followup');
 
-    expect(sent).toEqual([{ action: 'dismiss-followup', id: 'data-root-migration' }]);
+    expect(sent[0]).toMatchObject({ action: 'dismiss-followup', id: 'data-root-migration', verb: 'dismiss-followup' });
+    expect(typeof sent[0]?.requestId).toBe('string');
     expect(seen.pending.at(-1)).toBeNull();
     expect(seen.notice.at(-1)).toBe('panels.market.dismissed');
   });
@@ -310,6 +312,53 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
       action: 'update-workbench',
       retry: 'update-workbench',
       message: 'panels.market.failed',
+    });
+  });
+
+  it('★ 宿主已 journaled 的失败不塞本地卡，交给 display 的失败行', async () => {
+    const { seen, seats } = seatsOf();
+    const act = marketActOf({
+      t,
+      rowOf: () => row('workbench'),
+      seats,
+      send: async () => ({
+        ok: false,
+        message: '炸了',
+        origin: 'host',
+        journaled: true,
+        requestId: 'req-1',
+      }),
+      onChanged: () => undefined,
+    });
+
+    await act('workbench', 'update-workbench');
+
+    expect(seen.failed.at(-1)).toBeNull();
+  });
+
+  it('★ 已 journaled 的 build-blocked 仍保留本地批准卡；批准不写 journal', async () => {
+    const { seen, seats } = seatsOf();
+    const act = marketActOf({
+      t,
+      rowOf: () => row('workbench'),
+      seats,
+      send: async () => ({
+        ok: false,
+        message: '等待批准',
+        origin: 'host',
+        journaled: true,
+        requestId: 'req-build',
+        pendingBuilds: ['esbuild'],
+      }),
+      onChanged: () => undefined,
+    });
+
+    await act('workbench', 'update-workbench');
+
+    expect(seen.failed.at(-1)).toMatchObject({
+      id: 'workbench',
+      requestId: 'req-build',
+      pendingBuilds: ['esbuild'],
     });
   });
 });

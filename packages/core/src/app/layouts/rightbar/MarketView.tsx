@@ -16,7 +16,7 @@ import { snapshotNoticeCardOf } from './market-problem-card';
 import { useMarketSnapshotRefresh } from './use-market-snapshot';
 import { useMarketChecks } from './use-market-checks';
 
-import { usePendingSettled, useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from './market-settle-hold';
+import { useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from './market-settle-hold';
 import { useMarketTransient } from './market-transient-state';
 import { useMarketDetail } from './use-market-detail';
 import { detailDependenciesFor } from './market-detail-deps';
@@ -53,6 +53,7 @@ import {
   type Pending,
 } from './market-view-text';
 import { marketActOf } from './market-act';
+import { useMarketToast } from './use-market-toast';
 import { usePublishMarketBusy } from './market-busy';
 import { useMarketDefault } from './use-market-default';
 import type { VersionsCheck, VersionsPart } from '../market/use-module-versions';
@@ -187,11 +188,57 @@ function workbenchSelfOf(input: {
   return workbenchRow(input.workbench, input.selfUpdate, input.toldAt);
 }
 
-function displayNoticeOf(display: MarketDisplayState, t: MarketViewProps['t']): string | null {
-  if (display.notice === null) return null;
-  if (display.notice.kind === 'journal-error') return t('panels.market.journalError');
-  if (display.notice.kind === 'action') return display.notice.text;
-  return null;
+function useMarketViewLive(input: {
+  readonly t: Translate;
+  readonly rows: readonly MarketRow[];
+  readonly shared: readonly SharedRow[];
+  readonly checking: boolean;
+  readonly pending: Pending | null;
+  readonly setPending: (next: Pending | null) => void;
+  readonly setFailed: (next: MarketFailure | null) => void;
+  readonly selfUpdate: WorkbenchSelfUpdate | null | undefined;
+  readonly notify: ((message: string) => void) | undefined;
+  readonly onChanged: (options?: MarketReloadOptions) => void;
+}): {
+  readonly display: MarketDisplayState;
+  readonly displayNotice: string | null;
+  readonly noticeCard: ReturnType<typeof snapshotNoticeCardOf>;
+  readonly retrySnapshot: () => void;
+} {
+  const retrySnapshot = useMarketSnapshotRefresh();
+  const display = useMarketDisplay(input.rows, input.shared, input.checking);
+  const snapshotInProgress = display.inProgress.length > 0;
+  useEffect(() => {
+    if (input.pending === null && !snapshotInProgress) return;
+    const timer = setInterval(() => retrySnapshot(), 1500);
+    return () => clearInterval(timer);
+  }, [input.pending, snapshotInProgress, retrySnapshot]);
+  useMarketReadRequest(display, input.onChanged);
+  useMarketToast({
+    pending: input.pending,
+    terminal: display.terminal,
+    terminalAt: display.terminalAt,
+    setPending: input.setPending,
+    notify: input.notify,
+    t: input.t,
+  });
+  const displayNotice =
+    display.notice === null || display.notice.kind === 'snapshot-error'
+      ? null
+      : display.notice.kind === 'journal-error'
+        ? input.t('panels.market.journalError')
+        : display.notice.text;
+  const noticeCard = snapshotNoticeCardOf(input.t, display);
+  useSettleHold({
+    pending: input.pending,
+    t: input.t,
+    onChanged: input.onChanged,
+    selfUpdate: input.selfUpdate,
+    setPending: input.setPending,
+    setFailed: input.setFailed,
+  });
+  useSelfUpdateBusyRefresh(input.selfUpdate?.busy === true, input.onChanged);
+  return { display, displayNotice, noticeCard, retrySnapshot };
 }
 
 export function MarketView({
@@ -227,7 +274,6 @@ export function MarketView({
 }: MarketViewProps) {
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
     useMarketTransient({ onPending });
-  const retrySnapshot = useMarketSnapshotRefresh();
   const { rows: pluginList, held: heldPlugins } = marketPluginReadOf(
     plugins ?? null,
     new Set(defaults),
@@ -283,20 +329,18 @@ export function MarketView({
     onChanged,
   });
 
-  const display = useMarketDisplay([...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList], shared, freshness.checking || !capabilityReady);
-  const snapshotInProgress = display.inProgress.length > 0;
-  useEffect(() => {
-    if (pending === null && !snapshotInProgress) return;
-    const timer = setInterval(() => retrySnapshot(), 1500);
-    return () => clearInterval(timer);
-  }, [pending, snapshotInProgress, retrySnapshot]);
-  useMarketReadRequest(display, onChanged);
-  usePendingSettled(pending, display.terminalAt, setPending);
-  const displayNotice = displayNoticeOf(display, t);
-  const noticeCard = snapshotNoticeCardOf(t, display);
-
-  useSettleHold({ pending, t, onChanged, selfUpdate: effectiveSelfUpdate, setPending, setFailed });
-  useSelfUpdateBusyRefresh(effectiveSelfUpdate?.busy === true, onChanged);
+  const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
+    t,
+    rows: [...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList],
+    shared,
+    checking: freshness.checking || !capabilityReady,
+    pending,
+    setPending,
+    setFailed,
+    selfUpdate: effectiveSelfUpdate,
+    notify,
+    onChanged,
+  });
   const nothing = marketNothingOf(shown, self, installedList, pluginList);
   const listUnread = unreadable.length === 0 && readFailure !== null;
   const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking, marketProblem });

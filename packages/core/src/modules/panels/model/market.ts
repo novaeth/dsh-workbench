@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { definedOf } from '@/shared/api/host/market-journal-kit';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host';
 import type { BundleManager, BinNeed, UnitCapability } from '@dsh-workbench/shared/host';
@@ -400,7 +401,7 @@ export function createMarketService(options: {
       const manager = requireBundles();
       const home = dshHome?.();
       const profile = profileName?.() ?? (profileDir === undefined || profileDir === null ? undefined : basename(profileDir));
-      return updateModuleBundle(unit, {
+      const outcome = await updateModuleBundle(unit, {
         supply,
         modules,
         installed,
@@ -423,6 +424,11 @@ export function createMarketService(options: {
         },
         ...(logger === undefined ? {} : { logger }),
       });
+      if (outcome !== null) return { kind: 'bundle' as const, outcome };
+      const known = catalog().some((item) => item.id === unit);
+      return known
+        ? { kind: 'module' as const, entry: await service.update(unit, options) }
+        : { kind: 'module' as const };
     },
     async updateWorkbench(pkg, installOptions) {
       const dirs = [profileDir, ...(supply.buildPolicyDirs?.() ?? [])];
@@ -431,12 +437,12 @@ export function createMarketService(options: {
       return updateWorkbenchOnce({
         supply,
         asked: pkg,
-        ...(workbench === undefined ? {} : { workbench }),
-        ...(seam === undefined ? {} : { seam }),
-        ...(installed === undefined ? {} : { installed }),
-        ...(dshHome === undefined ? {} : { dshHome }),
-        ...(profileName === undefined ? {} : { profileName }),
-        ...(bundles === undefined ? {} : { manager: bundles }),
+        ...definedOf('workbench', workbench),
+        ...definedOf('seam', seam),
+        ...definedOf('installed', installed),
+        ...definedOf('dshHome', dshHome),
+        ...definedOf('profileName', profileName),
+        ...definedOf('manager', bundles),
         profileRegistry: async () => {
           try {
             return (await requireBundles().registries())?.resolved ?? undefined;

@@ -3,6 +3,7 @@ import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { MarketFailure, MarketRow } from './market-row-types';
 import { marketRowTitle, type MarketRowAction } from './market-rows';
+import { verbOf } from './market-actions';
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from './failure-card-text';
 import { updateVerdictOf, updateVerdictText, type UpdatedModule } from './market-update-verdict';
@@ -78,31 +79,8 @@ export interface MarketAct {
 export function marketActOf(options: MarketActOptions): MarketAct {
   const { t, rowOf, seats, send, onChanged } = options;
   const sets = { ...seats };
-  const toastOf = (action: MarketRowAction, label: string | undefined): void => {
-    if (sets.notify === undefined) return;
-    const name = label ?? '';
-    if (action === 'uninstall' || action === 'remove-bundle' || action === 'uninstall-plugin') {
-      sets.notify(t('panels.market.toastUninstalled', { name }));
-      return;
-    }
-    if (action === 'update-workbench') {
-      sets.notify(t('panels.market.toastWorkbenchUpdated'));
-      return;
-    }
-    if (action === 'install' || action === 'install-version') {
-      sets.notify(t('panels.market.toastInstalled', { name }));
-      return;
-    }
-    if (
-      action === 'update' ||
-      action === 'update-bundle' ||
-      action === 'update-plugin' ||
-      action === 'update-dependency'
-    ) {
-      sets.notify(t('panels.market.toastUpdated', { name }));
-    }
-  };
   let quiet = false;
+  let batchFailureSink: ((failure: MarketFailure) => void) | undefined;
   const changed = (reload?: MarketReloadOptions): void => {
     if (!quiet) onChanged(reload);
   };
@@ -147,23 +125,28 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
+    const requestId = globalThis.crypto.randomUUID();
+    const verb = verbOf(action);
     const bodyOf = (target: string): Record<string, unknown> =>
       action === 'dismiss-followup'
-        ? { action, id: row?.followUp?.id ?? '', ...builds }
+        ? { action, id: row?.followUp?.id ?? '', requestId, verb, ...builds }
         : dependency
-          ? { action, id: target, ...builds }
+          ? { action, id: target, requestId, verb, origin: id, ...builds }
           : byName
             ? {
                 action,
                 name: row?.pkg ?? '',
+                requestId,
+                verb,
                 ...builds,
               }
             : spec === undefined
-              ? { action, unit: target, ...builds }
+              ? { action, unit: target, requestId, verb, ...builds }
               : {
                   action,
                   spec,
-                  requestId: globalThis.crypto.randomUUID(),
+                  requestId,
+                  verb,
                   ...(market?.route === undefined ? {} : { route: market.route }),
                   ...builds,
                 };
@@ -177,17 +160,22 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       changed({ force: true });
       sets.setPending(null);
       sets.setHeld(undefined);
-      sets.setFailed({
+      const failure: MarketFailure = {
         id,
         action,
         retry: action,
         message: t('panels.market.failed', { reason: outcome.message }),
+        ...(outcome.requestId === undefined ? {} : { requestId: outcome.requestId }),
         ...(outcome.detail === undefined ? {} : { detail: outcome.detail }),
         ...(outcome.failure === undefined ? {} : { failure: outcome.failure }),
-        ...(outcome.pendingBuilds === undefined
-          ? {}
-          : { pendingBuilds: outcome.pendingBuilds, action }),
-      });
+        ...(outcome.pendingBuilds === undefined ? {} : { pendingBuilds: outcome.pendingBuilds }),
+      };
+      if (outcome.journaled === true) {
+        if (outcome.pendingBuilds === undefined) batchFailureSink?.(failure);
+        sets.setFailed(outcome.pendingBuilds === undefined ? null : failure);
+        return;
+      }
+      sets.setFailed(failure);
       return;
     }
     const value = outcome.value;
@@ -289,10 +277,11 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       });
       return;
     }
-    toastOf(action, label);
   };
 
   const many = async (ids: readonly string[], action: MarketRowAction): Promise<void> => {
+    if (ids.length === 0) return;
+    const since = Date.now();
     quiet = true;
     const failures: MarketFailure[] = [];
     const record = sets.setFailed;
@@ -300,14 +289,17 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       if (next !== null) failures.push(next);
       record(next);
     };
+    batchFailureSink = (failure) => failures.push(failure);
     try {
       for (const id of ids) await act(id, action);
     } finally {
       sets.setFailed = record;
+      batchFailureSink = undefined;
       quiet = false;
     }
     if (failures.length > 0) {
       const first = failures[0];
+      sets.setPending(null);
       if (first !== undefined) {
         sets.setFailed({
           ...first,
@@ -318,6 +310,14 @@ export function marketActOf(options: MarketActOptions): MarketAct {
           detail: failures.map((one) => one.message).join(' / '),
         });
       }
+    } else {
+      sets.setPending({
+        id: ids[0] ?? '',
+        action,
+        since,
+        targets: ids.slice(1),
+        batch: ids.length,
+      });
     }
     onChanged({ force: true });
   };
