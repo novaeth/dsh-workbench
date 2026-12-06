@@ -247,6 +247,17 @@ describe('宿主市场 journal', () => {
     expect(snapshot.restartRequired).toEqual([]);
   });
 
+  it('★ 已到终态的活动不会被迟到的 landing 打回 awaiting', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'shared:lib:a', kind: 'updating-deps', landing: 'shared', startedAt: 0 });
+    journal.landing('r1');
+    journal.completeLandingReads(journal.beginLandingReads(800), () => true, 900);
+    expect(journal.snapshot(facts, 1000).activity[0]).toMatchObject({ status: 'succeeded' });
+
+    journal.landing('r1');
+    expect(journal.snapshot(facts, 1100).activity[0]).toMatchObject({ status: 'succeeded' });
+  });
+
   it('setOutcome terminal 按 outcome 派生 result，并清 restart', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'plugin:@p/x', kind: 'removing', landing: 'none', startedAt: 10 });

@@ -10,6 +10,7 @@ import type {
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
+  TERMINAL_STATUSES,
   WORKBENCH_POLL_MS,
   WORKING_MAX_AGE_MS,
   definedOf,
@@ -67,13 +68,17 @@ export class MarketJournal extends MarketJournalBase {
   }
 
   landing(requestId: string, version?: string, beforeVersion?: string, selfUpdateAt?: number): void {
-    this.patchActivity(requestId, (entry) => ({
-      ...entry,
-      status: 'awaiting-landing',
-      ...definedOf('version', version),
-      ...definedOf('beforeVersion', beforeVersion),
-      ...definedOf('selfUpdateAt', selfUpdateAt),
-    }));
+    this.patchActivity(requestId, (entry) =>
+      TERMINAL_STATUSES.has(entry.status)
+        ? entry
+        : {
+            ...entry,
+            status: 'awaiting-landing',
+            ...definedOf('version', version),
+            ...definedOf('beforeVersion', beforeVersion),
+            ...definedOf('selfUpdateAt', selfUpdateAt),
+          },
+    );
   }
 
   rekey(requestId: string, target: string, landing?: LandingKind): void {

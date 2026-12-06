@@ -250,7 +250,6 @@ export function createMarketLanding(
       const result = await withTimeout(verify(pending), 15_000);
       const returned = new Set(result.map((one) => one.target));
       for (const one of result) {
-        verifyAttempts.delete(one.target);
         const readId = randomUUID();
         journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } });
         const confirmed = journal.confirmTarget(
@@ -259,11 +258,13 @@ export function createMarketLanding(
           installedVersionOf(current, one.target),
         );
         journal.readComplete(readId, confirmed ? (one.installed ? 'confirmed' : 'not-installed') : 'unchecked');
-        if (!confirmed) {
-          const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
-          verifyAttempts.set(one.target, attempts);
-          if (attempts >= 20) journal.unconfirm(one.target);
+        if (confirmed) {
+          verifyAttempts.delete(one.target);
+          continue;
         }
+        const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
+        verifyAttempts.set(one.target, attempts);
+        if (attempts >= 20) journal.unconfirm(one.target);
       }
       for (const target of pending) {
         if (returned.has(target)) continue;
