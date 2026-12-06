@@ -407,6 +407,39 @@ export function applyFlowWorld(world: World, phase: FlowWorld): World {
   });
 }
 
+export function recordJournaledFailure(
+  state: LiveState,
+  input: {
+    readonly intent: LiveIntent;
+    readonly requestId: string;
+    readonly startedAt: number;
+    readonly failure: string;
+    readonly failureCode?: ActivityFailureCode;
+    readonly verb?: MarketActionVerb;
+    readonly origin?: string;
+  },
+): void {
+  state.recent.push({
+    requestId: input.requestId,
+    action: input.intent.action,
+    target: input.intent.target,
+    kind: input.intent.kind,
+    landing: input.intent.landing,
+    ...(input.intent.unit === undefined ? {} : { unit: input.intent.unit }),
+    ...(input.intent.name === undefined ? {} : { name: input.intent.name }),
+    ...(input.verb === undefined ? {} : { verb: input.verb }),
+    ...(input.origin === undefined ? {} : { origin: input.origin }),
+    startedAt: input.startedAt,
+    ms: 0,
+    result: input.intent.kind === 'removing' ? 'removed' : 'installed',
+    status: 'failed',
+    application: 'failed',
+    failure: input.failure,
+    failureCode: input.failureCode ?? 'write-failed',
+    finishedAt: Date.now(),
+  });
+}
+
 export function startRun(input: {
   readonly requestId: string;
   readonly action: string;

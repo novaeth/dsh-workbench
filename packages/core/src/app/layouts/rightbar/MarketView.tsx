@@ -2,6 +2,7 @@ import { createElement as h, useEffect } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
+import { localBuildApproval } from './market-failure-pick';
 
 import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
 
@@ -357,7 +358,7 @@ export function MarketView({
       unreadable={unreadable}
       readStale={readStale}
       pending={pending}
-      failed={display.failures[0] ?? failed}
+      failed={localBuildApproval(failed) ?? display.failures[0] ?? failed}
       notice={displayNotice ?? notice}
       noticeAction={display.notice?.action}
       onNoticeAction={() => onChanged()}

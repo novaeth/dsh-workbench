@@ -15,6 +15,7 @@ import { UpdateAllPlugins } from './UpdateAllPlugins';
 import { marketSectionIcon } from './market-section-icon';
 import { CONFIRM_ACTIONS } from './market-actions';
 import { targetIdOfRow, type MarketDisplayState } from './market-display';
+import { failureForId } from './market-failure-pick';
 import { PanelFoot } from '@/shared/components/PanelFoot';
 import styles from '../market/MarketPage.module.css';
 
@@ -89,8 +90,7 @@ export function MarketBody({
   onOpenDetail,
   onBuildModule,
 }: MarketBodyProps & MarketBodyExtras) {
-  const failureOf = (id: string): MarketFailure | null =>
-    display?.failures.find((failure) => failure.id === id) ?? (failed?.id === id ? failed : null);
+  const failureOf = (id: string): MarketFailure | null => failureForId(display, failed, id);
   const { pluginRows, foot, installedRows, pendingSection, pluginSection, listCard } =
     marketBodyFacts({ t, display, shown, installedList, pluginList, readFailure });
   const selfFailure: MarketFailure | null =

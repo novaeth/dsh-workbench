@@ -430,6 +430,8 @@ export const zh = {
   'panels.market.toastModuleInstalled': '模块已安装',
   'panels.market.toastUpdated': '{name} 已更新',
   'panels.market.toastDepsUpdated': '{name} 的依赖已更新',
+  'panels.market.toastDepsInstalled': '{name} 的依赖已安装',
+  'panels.market.toastReinstalled': '{name} 已重新安装',
   'panels.market.toastUninstalled': '{name} 已卸载',
   'panels.market.toastWorkbenchUpdated': '工作台已更新，重启后生效。',
   'panels.market.workbenchName': '工作台',

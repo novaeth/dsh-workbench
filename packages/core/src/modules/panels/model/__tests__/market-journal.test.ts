@@ -144,7 +144,23 @@ describe('宿主市场 journal', () => {
     journal.completeLandingReads(reads, () => false, 800);
     journal.exhaust(600_000);
     const snapshot = journal.snapshot(facts, 600_000);
-    expect(snapshot.activity[0]).toMatchObject({ status: 'unconfirmed', reason: 'unknown' });
+    expect(snapshot.activity[0]).toMatchObject({
+      status: 'unconfirmed',
+      reason: 'unknown',
+      failureCode: 'confirmation-failed',
+    });
+  });
+
+  it('数据读不到时标 unconfirmed，同样写下 confirmation-failed', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: 0 });
+    journal.landing('r1');
+    journal.unconfirm('unit:a');
+    const snapshot = journal.snapshot(facts, 1000);
+    expect(snapshot.activity[0]).toMatchObject({
+      status: 'unconfirmed',
+      failureCode: 'confirmation-failed',
+    });
   });
 
   it('保留最近终态，清掉过期记录', () => {

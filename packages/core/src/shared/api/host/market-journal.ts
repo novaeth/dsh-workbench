@@ -308,7 +308,13 @@ export class MarketJournal extends MarketJournalBase {
     );
     this.activity = this.activity.map((entry) =>
       requests.has(entry.requestId)
-        ? { ...entry, status: 'unconfirmed', failure: 'confirmation-exhausted', reason: 'unknown' }
+        ? {
+            ...entry,
+            status: 'unconfirmed',
+            failure: 'confirmation-exhausted',
+            failureCode: 'confirmation-failed',
+            reason: 'unknown',
+          }
         : entry,
     );
     this.bump();
@@ -340,7 +346,9 @@ export class MarketJournal extends MarketJournalBase {
       .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
     if (entry === undefined) return;
     this.activity = this.activity.map((one) =>
-      one.requestId === entry.requestId ? { ...one, status: 'unconfirmed', reason: 'unknown' } : one,
+      one.requestId === entry.requestId
+        ? { ...one, status: 'unconfirmed', failureCode: 'confirmation-failed', reason: 'unknown' }
+        : one,
     );
     this.restart = this.restart.map((record) =>
       record.target === target ? { ...record, state: 'pending' } : record,

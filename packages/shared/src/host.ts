@@ -16,6 +16,7 @@ export * from './contract/facts.js';
 export * from './contract/long-task/tree.js';
 export * from './contract/long-task/presentation.js';
 export * from './lib/text.js';
+export * from './lib/market-shared-target.js';
 export * from './lib/ui.js';
 export * from './lib/board-fact.js';
 export * from './lib/concurrency.js';

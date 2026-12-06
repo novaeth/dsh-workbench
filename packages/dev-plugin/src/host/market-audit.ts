@@ -202,6 +202,18 @@ function outdatedPluginPair(): readonly InstalledPluginState[] {
   ];
 }
 
+function reinstallFlow(): LiveFlow {
+  return flowOf('unit:{unit}', 'updating', 'version', [
+    {
+      at: 800,
+      status: 'awaiting-landing',
+      respond: { application: 'applied' },
+      world: { kind: 'update', unit: 'fixture-cmdb', version: '1.1.12' },
+    },
+    { at: 2200, status: 'succeeded', result: 'installed', version: '1.1.12' },
+  ]);
+}
+
 function pluginLandedFlow(pkg: string, respondAt: number, succeededAt: number, version = '1.1.0'): LiveFlow {
   return flowOf(`plugin:${pkg}`, 'updating', 'plugin', [
     {
@@ -429,6 +441,16 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
         failedPhase(1000, 'ERR_PNPM_FETCH_404 找不到 @acme/notes@1.1.0'),
       ]),
       'update-plugin:@acme/search': pluginLandedFlow('@acme/search', 2000, 6000),
+    },
+  }),
+  sceneOf({
+    id: 'audit-reinstall-toast',
+    label: '重新安装 · 成功 toast 说清是重装',
+    note: '点 cmdb 行的「重新安装」（安装的 1.1.10 与声明的 1.1.12 不一致）。装完那条 toast 应该说「已重新安装」，不是「已更新」。',
+    modules: [moduleOf('fixture-cmdb', '1.1.10', undefined, { declared: '1.1.12' })],
+    flows: {
+      'install-version': reinstallFlow(),
+      'update-bundle': reinstallFlow(),
     },
   }),
   sceneOf({

@@ -7,7 +7,7 @@ import { verbOf } from './market-actions';
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from './failure-card-text';
 import { updateVerdictOf, updateVerdictText, type UpdatedModule } from './market-update-verdict';
-import { holdOf, type HeldRow, type Pending } from './market-view-text';
+import { holdOf, toastKeyOfAction, type HeldRow, type Pending } from './market-view-text';
 import { REMOVAL_ACTIONS, awaitsReadBack, swapUntil } from './market-settle';
 import type { MarketReloadOptions } from '../market/use-market-reload';
 
@@ -99,6 +99,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       ...(row?.version?.installed === undefined ? {} : { version: row.version.installed }),
       ...(row?.version?.latest === undefined ? {} : { latest: row.version.latest }),
       ...(dependencyIds.length === 0 ? {} : { targets: dependencyIds }),
+      ...(toastKeyOfAction(row, action) === undefined ? {} : { toastKey: toastKeyOfAction(row, action) }),
       ...(row === undefined || !STEADY_ACTIONS.has(action)
         ? {}
         : { row: label === undefined ? row : { ...row, label } }),
@@ -317,6 +318,9 @@ export function marketActOf(options: MarketActOptions): MarketAct {
         since,
         targets: ids.slice(1),
         batch: ids.length,
+        ...(toastKeyOfAction(rowOf(ids[0] ?? ''), action) === undefined
+          ? {}
+          : { toastKey: toastKeyOfAction(rowOf(ids[0] ?? ''), action) }),
       });
     }
     onChanged({ force: true });

@@ -6,6 +6,7 @@ import { MarketUnreadableBadge } from './market-unreadable-badge';
 import { MarketDetailPage } from './market-detail-page';
 import { SharedDetailPage } from './market-shared-detail';
 import { UninstallConfirm } from './market-uninstall';
+import { failureForId } from './market-failure-pick';
 
 export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
   const {
@@ -34,8 +35,7 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     onBuildModule,
   } = props;
   const detailCommon = { t, display, pending, onBack, onRecheck, rechecking };
-  const failureFor = (id: string): typeof failed =>
-    display?.failures.find((failure) => failure.id === id) ?? (failed?.id === id ? failed : null);
+  const failureFor = (id: string): typeof failed => failureForId(display, failed, id);
   if (detailShared !== undefined) {
     const sharedFailure = failureFor(detailShared.id);
     return (

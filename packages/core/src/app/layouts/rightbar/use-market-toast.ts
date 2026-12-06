@@ -22,7 +22,7 @@ export function useMarketToast(input: {
       const claimed = claimToast(
         toastState.current,
         toastKeyOf(settled.id, settled.action, settled.since),
-        toastTextOf(settled.action, settled.label, t, settled.batch),
+        toastTextOf(settled.action, settled.label, t, settled.batch, settled.toastKey),
       );
       toastState.current = claimed.state;
       if (claimed.text !== undefined) notify(claimed.text);
