@@ -10,6 +10,7 @@ export const DEPENDENCY_ALLOWLIST = [
   '@deepseek-ai/cordis-plugin-loader',
   '@dsh-workbench/adapters-default',
   '@dsh-workbench/shared',
+  '@playwright/test',
   '@puppeteer/browsers',
   'commander',
   'dayjs',
@@ -26,6 +27,11 @@ export const DEPENDENCY_ALLOWLIST = [
 ];
 
 export const STACK_CAPABILITIES = {
+  'e2e-driver': {
+    preferred: '@playwright/test',
+    syntax: ['puppeteer|chrome-remote-interface|webdriver'],
+    hint: '浏览器 E2E 用 Playwright Test 驱动，不要手搓 CDP。',
+  },
   'cli-args': 'commander',
   'unique-id': 'crypto.randomUUID',
   'number-format': 'Intl.NumberFormat',

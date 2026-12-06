@@ -1,0 +1,23 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const devPluginRoot = path.join(root, 'packages', 'dev-plugin');
+const home = process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh');
+const profile = process.env.WB_DESKTOP_PROFILE?.trim() || 'desktop';
+const profileDir = path.join(home, 'profiles', profile);
+const manifestPath = path.join(profileDir, 'package.json');
+if (!existsSync(manifestPath)) throw new Error(`Desktop profile 不存在：${manifestPath}。先在 Desktop 里装好工作台`);
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const bundles = new Set(manifest.dsh?.profile?.bundles ?? []);
+bundles.add('@dsh-workbench/dev-plugin');
+manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles: [...bundles] } };
+manifest.dependencies = { ...(manifest.dependencies ?? {}), '@dsh-workbench/dev-plugin': `link:${devPluginRoot}` };
+writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+const link = path.join(profileDir, 'node_modules', '@dsh-workbench', 'dev-plugin');
+mkdirSync(path.dirname(link), { recursive: true });
+rmSync(link, { recursive: true, force: true });
+symlinkSync(devPluginRoot, link, process.platform === 'win32' ? 'junction' : 'dir');
+console.log(`已把 dev-plugin 写进 ${profile} profile。重启 Desktop 后生效。`);
