@@ -32,6 +32,11 @@ const INSERT_RETRY_DELAY_MS = 80;
  */
 export function installContextChips(ctx: DshClientContext, deps: ContextChipsDeps): void {
   runtime = { ctx, deps };
+  ctx.effect(() => () => {
+    if (runtime?.ctx === ctx) runtime = null;
+    inserted.clear();
+    lexiconListeners.clear();
+  }, 'dsh-workbench: 对话引用源卸载后复位');
 
   const triggers = ctx.inputTriggers;
   if (triggers === undefined) return;

@@ -52,6 +52,7 @@ import {
   subscribeSidebarEdition,
 } from '@/app/layouts/sidebar/edition';
 import { bootSidebarEdition } from '@/app/layouts/sidebar/edition-boot';
+import { mountClientTeardown } from '@/app/layouts/client-teardown';
 import { LongTaskDot } from '@/app/layouts/sidebar/LongTaskDot';
 import { LongTaskSection } from '@/shared/components/long-task/LongTaskSection';
 import { LongTaskHover } from '@/app/layouts/sidebar/LongTaskHover';
@@ -314,6 +315,7 @@ function mount(ctx: DshClientContext): void {
   };
 
   ctx.effect(() => () => borrow.dispose(), 'dsh-workbench: 官方椅面订阅与借道');
+  mountClientTeardown(ctx, store);
 
   const openLongTaskDetail = (unit: string, id: string): void => {
     borrow.back();

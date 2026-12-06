@@ -7,6 +7,7 @@ export interface SessionKeeper {
   begin(session: string): void;
   end(session: string, write: boolean): Promise<void>;
   hold<T>(session: string, work: () => Promise<T>): Promise<T>;
+  dispose(): void;
 }
 
 export function createSessionKeeper(input: {
@@ -57,8 +58,9 @@ export function createSessionKeeper(input: {
     for (const session of registry?.stale() ?? []) await close(session);
   })();
 
+  let timer: ReturnType<typeof setInterval> | undefined;
   if (input.idleMs !== undefined && input.idleMs > 0) {
-    const timer = setInterval(() => {
+    timer = setInterval(() => {
       void (async () => {
         for (const session of pool.expire(input.idleMs ?? 0)) await close(session);
       })();
@@ -83,6 +85,12 @@ export function createSessionKeeper(input: {
         return await work();
       } finally {
         await leave(session, true);
+      }
+    },
+    dispose() {
+      if (timer !== undefined) {
+        clearInterval(timer);
+        timer = undefined;
       }
     },
   };

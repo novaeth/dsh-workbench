@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PostResource, RouteHandler } from '@dsh-workbench/shared/host';
+import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host';
 import type { SidebarEdition, SidebarEditionApplied } from '@/kernel/contract/sidebar-edition';
 import { SIDEBAR_EDITION_RESOURCE } from '@/kernel/contract/sidebar-edition';
-import { patchBlocks, writePatchFile } from '@dsh-workbench/shared/host';
+import { patchBlocks, PLUGIN_ID, readJsonObject, SHELL_PACKAGE, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host';
 
 export interface SidebarEditionDeps {
   readonly profileDir: string | null;
-  readonly reconcile?: (() => Promise<void>) | undefined;
+  readonly reconcile?: (() => Promise<unknown>) | undefined;
+  readonly warn?: ((message: string) => void) | undefined;
 }
 
 const UI_SIDEBAR = 'ui-sidebar';
+const WORKBENCH_ROW = 'workbench';
+const PREFERENCE_FILE = '.dsh-workbench-sidebar-edition.json';
 const BLOCK_START = /^- id:[ \t]*"?ui-sidebar"?[ \t]*(?:#.*)?\r?$/;
 const TOP_LEVEL = /^- /;
 const DISABLED_LINE = /^[ \t]+disabled:[ \t]*true[ \t]*(?:#.*)?\r?$/;
@@ -104,13 +107,100 @@ function readText(deps: SidebarEditionDeps): { readonly path: string; readonly t
   }
 }
 
+export function preferredEditionFile(profileDir: string): string {
+  return join(profileDir, PREFERENCE_FILE);
+}
+
+export function readPreferredEdition(profileDir: string | null): SidebarEdition | undefined {
+  if (profileDir === null) return undefined;
+  const edition = readJsonObject(preferredEditionFile(profileDir))?.['edition'];
+  return edition === 'official' || edition === 'custom' ? edition : undefined;
+}
+
+export function writePreferredEdition(profileDir: string, edition: SidebarEdition): void {
+  if (readPreferredEdition(profileDir) === edition) return;
+  writeJsonFile(preferredEditionFile(profileDir), { version: 1, edition }, { mode: 0o600 });
+}
+
+function selectedBundles(profileDir: string): readonly string[] | undefined {
+  const manifest = readJsonObject(join(profileDir, 'package.json'));
+  if (manifest === undefined) return undefined;
+  const profile = manifest['dsh'];
+  const selection = typeof profile === 'object' && profile !== null ? (profile as { profile?: unknown }).profile : undefined;
+  const bundles =
+    typeof selection === 'object' && selection !== null ? (selection as { bundles?: unknown }).bundles : undefined;
+  return Array.isArray(bundles) ? bundles.filter((one): one is string => typeof one === 'string') : [];
+}
+
+function rowDisabled(text: string, id: string, warn?: (message: string) => void): boolean {
+  let blocks: ReturnType<typeof patchBlocks>;
+  try {
+    blocks = patchBlocks(lf(text));
+  } catch (error) {
+    warn?.(`[dsh-workbench] cordis.patch.yml 读不了，先不动左栏：${String(error)}`);
+    return false;
+  }
+  const block = blocks.find((one) => !one.insert && one.id === id);
+  if (block === undefined) return false;
+  return block.body.split('\n').some((line) => DISABLED_LINE.test(line));
+}
+
+export function workbenchWanted(deps: SidebarEditionDeps): boolean {
+  if (deps.profileDir === null) return true;
+  const bundles = selectedBundles(deps.profileDir);
+  if (bundles === undefined) return true;
+  if (!bundles.includes(SHELL_PACKAGE)) return false;
+  const read = readText(deps);
+  if ('error' in read) return true;
+  return !rowDisabled(read.text, WORKBENCH_ROW, deps.warn);
+}
+
+export function releaseSidebarEdition(deps: SidebarEditionDeps): boolean {
+  if (deps.profileDir === null) return false;
+  if (workbenchWanted(deps)) return false;
+  const read = readText(deps);
+  if ('error' in read) return false;
+  if (editionOfPatch(read.text) !== 'custom') return false;
+  if (readPreferredEdition(deps.profileDir) === undefined) writePreferredEdition(deps.profileDir, 'custom');
+  writePatchFile(read.path, withEdition(read.text, 'official'));
+  return true;
+}
+
+export function reapplySidebarEdition(deps: SidebarEditionDeps): boolean {
+  if (deps.profileDir === null) return false;
+  const preferred = readPreferredEdition(deps.profileDir);
+  if (preferred === undefined) return false;
+  const read = readText(deps);
+  if ('error' in read) return false;
+  if (editionOfPatch(read.text) === preferred) return false;
+  writePatchFile(read.path, withEdition(read.text, preferred));
+  return true;
+}
+
+export function mountSidebarEdition(ctx: DshHostContext, deps: SidebarEditionDeps): SidebarEditionDeps {
+  try {
+    reapplySidebarEdition(deps);
+  } catch (error) {
+    deps.warn?.(`[dsh-workbench] 左栏偏好没能写回 profile：${String(error)}`);
+  }
+  ctx.effect(() => () => {
+    try {
+      releaseSidebarEdition(deps);
+    } catch (error) {
+      deps.warn?.(`[dsh-workbench] 被禁用时没能把左栏还回 dsh：${String(error)}`);
+    }
+  }, `${PLUGIN_ID}: 被禁用时把左栏还给 dsh`);
+  return deps;
+}
+
 export function sidebarEditionHandler(deps: SidebarEditionDeps): RouteHandler {
   return () => {
     const read = readText(deps);
     if ('error' in read) {
       return { ok: false, error: { code: 'workbench/no-profile', message: read.error } };
     }
-    return { ok: true, edition: editionOfPatch(read.text) };
+    const edition = editionOfPatch(read.text);
+    return { ok: true, edition, preferred: readPreferredEdition(deps.profileDir) ?? edition };
   };
 }
 
@@ -137,6 +227,13 @@ export async function sidebarEditionApply(deps: SidebarEditionDeps, payload: unk
   if ('error' in after) return { ok: false, text: after.error };
   const confirmed = editionOfPatch(after.text);
   if (confirmed !== edition) return { ok: false, text: '写进去之后读回来不是目标档位，先别刷新' };
+  if (deps.profileDir !== null) {
+    try {
+      writePreferredEdition(deps.profileDir, edition);
+    } catch (error) {
+      return { ok: false, text: error instanceof Error ? error.message : String(error) };
+    }
+  }
   if (next !== read.text && deps.reconcile !== undefined) {
     try {
       await deps.reconcile();

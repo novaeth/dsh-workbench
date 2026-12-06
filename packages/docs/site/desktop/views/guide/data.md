@@ -7,13 +7,14 @@
 | 会话 / 项目 / 附件 | `~/.dsh/{sessions,storages,attachments}` |
 | dsh 的设置与插件（模型、主题、插件） | `~/.dsh/profiles/<名字>`；Desktop 下就是 Desktop 那份 |
 | 工作台自己的开关（MCP 按需加载、尝鲜版本、模块模型、DIY 模式继承） | `~/.dsh/workbench/settings.json` |
+| 左栏档位偏好（官方 / 自定义） | `~/.dsh/profiles/<名字>/.dsh-workbench-sidebar-edition.json` |
 | 工作台运行时（opencli、工坊、模块市场、自更新日志） | `~/.dsh/workbench` |
 
 ## 设置在哪
 
 在 Settings 里。工作台在里面加了一组 **工作台设置**：会话列表、模块用的模型、MCP 按需加载、DIY 模式继承自、尝鲜版本。配置同步与新建工作台收在「高级」里。
 
-会话列表切换后会自动刷新页面；工作台 DIY 改完在新会话生效。模型、主题、插件仍在 Settings 原来的分组里改，属于 dsh 自己的设置。
+会话列表切换后会自动刷新页面；禁用或移除工作台时左栏会还回 dsh 的官方列表，重新启用后按上次选的档位恢复。工作台 DIY 改完在新会话生效。模型、主题、插件仍在 Settings 原来的分组里改，属于 dsh 自己的设置。
 
 ## 备份与清理
 
