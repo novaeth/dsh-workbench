@@ -24,6 +24,11 @@ describe('失败卡取哪一张', () => {
     expect(failureForId(displayWith([fromDisplay]), local, 'cmdb')).toBe(fromDisplay);
   });
 
+  it('display 里只有别的行的失败时，本行的本地卡照常显示', () => {
+    const local = failureOf({ message: 'network' });
+    expect(failureForId(displayWith([failureOf({ id: 'other' })]), local, 'cmdb')).toBe(local);
+  });
+
   it('display 没有这一行时才退回本地卡', () => {
     const local = failureOf();
     expect(failureForId(displayWith([]), local, 'cmdb')).toBe(local);

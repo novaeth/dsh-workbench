@@ -216,13 +216,14 @@ export const checks = [
       const projection = read(pkg('src/app/layouts/rightbar/market-display.ts'));
       const pageReads =
         view.includes('useMarketDisplay(') &&
-        view.includes('display.failures') &&
+        view.includes('<MarketSceneView') &&
         view.includes('useMarketReadRequest(display') &&
         !view.includes('marketLandedOf(');
       const bodyReads =
         body.includes('display.sections') &&
         body.includes('display.progress') &&
-        body.includes('display.terminal');
+        body.includes('display.terminal') &&
+        body.includes('failureForId(display');
       const badgeReads =
         panel.includes('useMarketProjection(') &&
         panel.includes('useMarketSnapshot(') &&
