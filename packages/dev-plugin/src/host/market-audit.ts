@@ -404,7 +404,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   cmdbScene({
     id: 'audit-poll-abort',
     label: '快照读得慢 · 轮询不再打断读',
-    note: '点 cmdb 行的「更新」。快照每次 2.5 秒；读不再被 1.5 秒轮询打断，15 秒后会出现「仍在进行，可能较慢」，30 秒回包后完成。',
+    note: '点 cmdb 行的「更新」。快照每次 2.5 秒；读不再被 1.5 秒轮询打断，15 秒后会出现「仍在进行，可能较慢」，30 秒回包、加上快照延迟约 35 秒后完成。',
     phases: [
       {
         at: 30000,

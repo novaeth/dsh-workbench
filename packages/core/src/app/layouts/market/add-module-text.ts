@@ -345,7 +345,12 @@ export function failureReason(code: string, application: string, t: Translate, c
   }
   const key = failureReasonKey(code);
   if (key !== undefined) return t(key);
-  if (code === application) return t('panels.market.add.reason.unknown');
+  if (code === application) {
+    const detail = (change?.errorDetail ?? '').trim();
+    const first = detail.split('\n').map((line) => line.trim()).find((line) => line !== '');
+    if (first !== undefined) return first;
+    return t('panels.market.add.reason.unknown');
+  }
   return code;
 }
 
