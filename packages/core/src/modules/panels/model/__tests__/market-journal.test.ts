@@ -1,20 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { journalIntentOf, restartKindOf, WORKING_MAX_AGE_MS } from '@/shared/api/host/market-journal-kit';
+import { restartKindOf, WORKING_MAX_AGE_MS } from '@/shared/api/host/market-journal-kit';
 
 const facts = emptyMarketFacts();
 
 describe('宿主市场 journal', () => {
-  it('把写请求映射到 target / kind / landing', () => {
-    expect(journalIntentOf({ action: 'install', unit: 'a' })).toEqual({ target: 'unit:a', kind: 'installing', landing: 'roster' });
-    expect(journalIntentOf({ action: 'install-bundle', spec: 'pkg@1' })?.target).toBe('spec:pkg@1');
-    expect(journalIntentOf({ action: 'update-plugin', name: '@p/hello' })?.target).toBe('plugin:@p/hello');
-    expect(journalIntentOf({ action: 'update-workbench' })?.target).toBe('workbench:self');
-    expect(journalIntentOf({ action: 'update-dependency', id: 'git' })?.target).toBe('shared:lib:git');
-    expect(journalIntentOf({ action: 'update-dependency', id: 'lib:opencli-workflow' })?.target).toBe(
-      'shared:lib:opencli-workflow',
-    );
-    expect(journalIntentOf({ action: 'cancel-install', requestId: 'r1' })).toBeNull();
+  it('待重启按 target 归类', () => {
     expect(restartKindOf('plugin:@p/hello')).toBe('plugin');
     expect(restartKindOf('shared:lib:git')).toBe('shared');
     expect(restartKindOf('unit:a')).toBe('module');

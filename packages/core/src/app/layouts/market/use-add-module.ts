@@ -261,13 +261,14 @@ export function useAddModule(options: {
         return;
       }
       const change = result.value?.change;
-      if (change?.application !== 'applied') {
-        setFailure(change?.errorDetail ?? change?.errorCode ?? 'panels.market.add.removed');
+      const applied = change?.application === 'applied' || change?.application === 'restart-required';
+      if (!applied) {
+        setFailure(change?.errorDetail ?? change?.errorCode ?? failedText);
         return;
       }
       onInstalled('removed');
     });
-  }, [outcome, remove, onInstalled]);
+  }, [outcome, remove, onInstalled, failedText]);
 
   const edit = useCallback((): void => {
     generationRef.current += 1;

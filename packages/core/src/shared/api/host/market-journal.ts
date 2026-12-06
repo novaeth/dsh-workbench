@@ -32,7 +32,6 @@ export {
   WORKBENCH_POLL_MS,
   WORKING_MAX_AGE_MS,
   isWorkbenchActivity,
-  journalIntentOf,
   restartKindOf,
 } from './market-journal-kit';
 export type {
