@@ -240,7 +240,7 @@ export function createMarketLanding(
     if (verify === undefined) return;
     let pending: string[] = [];
     try {
-      const current = await facts();
+      const current = await withTimeout(Promise.resolve(facts()), 30_000);
       const snapshot = journal.snapshot(current);
       pending = [
         ...snapshot.restartRequired.filter((record) => record.state === 'confirming').map((record) => record.target),

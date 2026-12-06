@@ -99,8 +99,8 @@
 
 - 宿主 journal 持久化 activity、reads 与 restart-required；F5 后快照恢复 awaiting-landing / confirming / interrupted。
 - 安装的落地只看宿主 facts：roster 落地按 `facts.versions` 里该 unit 的已装版本判定，客户端名册只供 UI 行集合，不参与落地；宿主重启后由 verification 读确认，不由 UI 计时器推断。落地调度在 `packages/core/src/modules/panels/model/market-landing.ts`。
-- 本会话第一次完成读之前，不把恢复的旧完成读当成新结论；没有可信旧结论时显示「正在检测」，不显示“已安装 / 状态未知”冒充新结论。
-- 宿主重启时未终态活动标 `interrupted`，显示「上次操作中断，正在确认」+ 重试；读取确认已安装则落结论，确认未安装则安装落 `failed`（出行内失败卡）、removal 落 `removed`。真实读失败（探针超时/错误）走「检测超时」，不出失败卡。
+- 本会话第一次完成读之前，不把恢复的旧完成读当成新结论：没有可信旧结论时落「状态未知」（不是「正在检测」），新的 running 读回来后照常替换。
+- 宿主重启时未终态活动标 `interrupted`，显示「上次操作中断，正在确认」（这一态没有失败卡，也没有独立重试钮）；读取确认已安装则落结论，确认未安装则安装落 `failed`（出行内失败卡）、removal 落 `removed`。真实读失败（探针超时/错误）走「检测超时」，不出失败卡。
 - 落地读按 800ms → 60s 退避；20 次或 10 分钟仍没等到落地 → `unconfirmed`（「状态未知」+ 重试），不是 UI 计时器。工作台 landing 固定 60 秒轮询，不参与这条 20 次/10 分钟耗尽。
 - `restart-required` 是终态，不是进度：显示「未生效 · 重启后生效」；有进行中的写时让位，写终态后再判断。
 
@@ -113,7 +113,7 @@
 | 动作失败 | 失败卡；失败优先于 restart-required |
 | unconfirmed | 状态未知 + 重试（确认耗尽，不是 UI 计时器） |
 | 检测超时 / 读失败 | 检测超时或读失败 + 重试 |
-| interrupted | 上次操作中断，正在确认 + 重试 |
+| interrupted | 上次操作中断，正在确认（无失败卡、无独立重试钮） |
 | working / awaiting-landing / confirming | 对应进度 |
 | restart-required | 未生效 · 重启后生效 |
 | 无进行中事实 | 按模块稳态走下面的主矩阵 |
