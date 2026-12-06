@@ -339,6 +339,15 @@ export function createFixtureHost(
       });
       return;
     }
+    if (mode.kind === 'respond') {
+      const body = await jsonBodyOf(req);
+      if (mode.body === 'echo-request') {
+        sendJson(res, mode.status ?? 200, { ok: true, route, ...body });
+        return;
+      }
+      sendJson(res, mode.status ?? 200, typeof mode.body === 'object' && mode.body !== null ? mode.body : { ok: true, route });
+      return;
+    }
     if (mode.kind === 'live') {
       const body = await jsonBodyOf(req);
       const action = typeof body?.action === 'string' ? body.action : '';

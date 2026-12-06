@@ -143,6 +143,7 @@ export type WriteMode =
       readonly pendingBuilds?: readonly string[];
     }
   | { readonly kind: 'live'; readonly ms: number }
+  | { readonly kind: 'respond'; readonly status?: number; readonly body: unknown }
   | { readonly kind: 'hang' };
 
 export type Writes = Readonly<Record<string, WriteMode>>;
