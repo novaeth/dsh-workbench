@@ -82,7 +82,7 @@
 - 主操作禁用或换成进度，避免并发提交；
 - 徽标不把进行中的目标算成异常或“有新版本”；
 - 看板不撤卡、配置行不亮红标；
-- 只有宿主 journal 的真实结果（succeeded / failed / cancelled / unconfirmed / interrupted）或一次真实读取结果，才能结束进度。
+- 只有宿主 journal 的终态（succeeded / failed / cancelled / unconfirmed / overridden）或一次真实读取结果，才能结束进度；`interrupted` 不算结束，它仍是进度（「上次操作中断，正在确认」）。
 
 慢不等于未知，慢也不等于失败。以下时间只影响文案，不改变状态：
 
