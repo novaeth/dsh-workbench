@@ -11,6 +11,7 @@ import type { ClientFacts, MarketViewSnapshot } from '../market-display';
 import type { MarketRow } from '../market-row-types';
 import { buildMarketDisplay } from '../market-display';
 import { displayOfPending } from './display-fixture';
+import { marketDotOf } from '../market-rows';
 
 const client = (sessionStartedAt: number, rowTargets?: ReadonlySet<string>): ClientFacts => ({
   ...(rowTargets === undefined ? {} : { rowTargets }),
@@ -206,6 +207,33 @@ describe('market activity slice', () => {
       client(0),
     );
     expect(display.terminal.get('unit:a')).toBe('restart-required');
+  });
+
+  it('★ 待重启那一行是黄点（能用但有事要处理），不是绿点', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [write('succeeded', 10)],
+        restartRequired: [
+          { requestId: 'r1', target: 'unit:a', kind: 'module', state: 'pending', since: 20, reason: 'applied' },
+        ],
+      }),
+      client(0),
+      [{ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canInstall: false, canUpdate: false, canUninstall: true }],
+    );
+
+    expect(display.marketRows[0]).toMatchObject({ state: 'inactive' });
+    expect(marketDotOf(display.marketRows[0] as never)).toBe('warning');
+  });
+
+  it('★ 已卸载/状态未知的行不再沿用旧的 green level', () => {
+    const unknown = buildMarketDisplay(
+      run({ activity: [write('unconfirmed', 10)] }),
+      client(0),
+      [{ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canInstall: false, canUpdate: false, canUninstall: true }],
+    );
+    expect(unknown.marketRows[0]).toMatchObject({ state: 'unknown' });
+    expect('level' in (unknown.marketRows[0] as object)).toBe(false);
+    expect(marketDotOf(unknown.marketRows[0] as never)).toBe('idle');
   });
 
   it('turns host restart into interrupted progress, not failed', () => {
