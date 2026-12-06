@@ -44,6 +44,7 @@ import { CONFIG_SYNC_ROUTE } from '@/kernel/contract/config-sync';
 import { PROFILE_CREATE_ROUTE } from '@/kernel/contract/profile-create';
 import { SIDEBAR_EDITION_ROUTE } from '@/kernel/contract/sidebar-edition';
 import { mountSidebarEdition, sidebarEditionAction, sidebarEditionHandler } from '@/shared/api/host/sidebar-edition';
+import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench-module-rows';
 import { createPresetScope } from '@/shared/api/host/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/closed-tool-gate';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench-priority';
@@ -136,6 +137,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     reconcile: reconcileProfile,
     warn: (message: string) => warn(ctx, message),
   });
+  mountWorkbenchModuleRows(ctx, { profileDir, warn: (message: string) => warn(ctx, message) });
   const configSync = {
     home: dshHome(),
     self: profileDir === null ? '' : basename(profileDir),
