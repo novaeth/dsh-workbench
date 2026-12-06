@@ -3,6 +3,7 @@ import { now } from '@dsh-workbench/shared/host';
 import type {
   ActivityEntry,
   ActivityFailureCode,
+  LandingKind,
   MarketSnapshotFacts,
   ReadEntry,
   ReadReason,
@@ -75,8 +76,12 @@ export class MarketJournal extends MarketJournalBase {
     }));
   }
 
-  rekey(requestId: string, target: string): void {
-    this.patchActivity(requestId, (entry) => ({ ...entry, target }));
+  rekey(requestId: string, target: string, landing?: LandingKind): void {
+    this.patchActivity(requestId, (entry) => ({
+      ...entry,
+      target,
+      ...(landing === undefined ? {} : { landing }),
+    }));
   }
 
   setOutcome(requestId: string, settlement: ActivitySettlement): void {
@@ -245,9 +250,9 @@ export class MarketJournal extends MarketJournalBase {
     });
     this.activity = this.activity.map((entry) => {
       const result = results.get(entry.requestId);
-      return result !== undefined && entry.status === 'awaiting-landing'
-        ? { ...entry, status: 'succeeded', result }
-        : entry;
+      if (result === undefined || entry.status !== 'awaiting-landing') return entry;
+      this.clearRestartOf(entry.requestId);
+      return { ...entry, status: 'succeeded', result };
     });
     this.bump();
   }

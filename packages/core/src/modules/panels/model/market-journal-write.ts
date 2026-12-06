@@ -100,6 +100,17 @@ function applicationOf(result: unknown): {
   };
 }
 
+function pluginPkgOf(settled: unknown, first: unknown, prop: string): string | undefined {
+  const box = typeof settled === 'object' && settled !== null ? (settled as Readonly<Record<string, unknown>>) : {};
+  const module = box['module'];
+  if (typeof module === 'object' && module !== null) {
+    const row = module as Readonly<Record<string, unknown>>;
+    if (row['kind'] === 'plugin' && typeof row['pkg'] === 'string' && row['pkg'] !== '') return row['pkg'];
+  }
+  if (prop === 'removeBundle' && typeof first === 'string' && first !== '') return first;
+  return undefined;
+}
+
 export function withMarketJournal(market: MarketService, journal: MarketJournal): MarketService {
   return new Proxy(market, {
     get(target, prop, receiver) {
@@ -140,6 +151,12 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           if (journalTarget.startsWith('spec:') && typeof unit === 'string' && unit !== '') {
             journalTarget = `unit:${unit}`;
             journal.rekey(requestId, journalTarget);
+          } else if (journalTarget.startsWith('spec:')) {
+            const pkg = pluginPkgOf(settled, args[0], prop);
+            if (pkg !== undefined) {
+              journalTarget = `plugin:${pkg}`;
+              journal.rekey(requestId, journalTarget, 'plugin');
+            }
           }
           const failure = change.errorDetail ?? change.errorCode ?? change.application;
           if (change.application === 'cancelled') {

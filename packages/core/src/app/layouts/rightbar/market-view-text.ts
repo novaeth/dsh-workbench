@@ -47,7 +47,7 @@ const PROGRESS_OF_LABEL: Readonly<Record<string, string>> = {
   'panels.market.install': 'panels.market.installing',
   'panels.market.installDeps': 'panels.market.installingDeps',
   'panels.market.update': 'panels.market.updating',
-  'panels.market.updateDeps': 'panels.market.updating',
+  'panels.market.updateDeps': 'panels.market.updatingDeps',
   'panels.market.uninstall': 'panels.market.uninstalling',
   'panels.market.migrateAction': 'panels.market.migrating',
   'panels.market.dismissFollowUp': 'panels.market.dismissing',

@@ -38,6 +38,36 @@ describe('市场写入口 journal 代理', () => {
     expect(journal.snapshot(facts).activity[0]).toMatchObject({ target: 'unit:a', status: 'awaiting-landing' });
   });
 
+  it('★ 插件包按 spec 装成功后，target 与 landing 一起换成 plugin', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({
+        installBundle: async () => ({ module: { kind: 'plugin', pkg: '@a/p' }, change: { application: 'applied' } }),
+      }),
+      journal,
+    );
+    await market.installBundle('@a/p');
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      target: 'plugin:@a/p',
+      landing: 'plugin',
+      status: 'awaiting-landing',
+    });
+  });
+
+  it('★ 插件包卸载没有 unit 时，target 换成 plugin，removal 才判得掉', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({ removeBundle: async () => ({ change: { application: 'applied' }, keptFor: [] }) }),
+      journal,
+    );
+    await market.removeBundle('@a/p');
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      target: 'plugin:@a/p',
+      kind: 'removing',
+      landing: 'plugin',
+    });
+  });
+
   it('失败记 failed 并继续抛错', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(fakeMarket({ update: async () => { throw new Error('boom'); } }), journal);

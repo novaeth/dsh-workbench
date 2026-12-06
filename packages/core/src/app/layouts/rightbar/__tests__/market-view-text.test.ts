@@ -95,7 +95,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(repaired?.noticeKey).toBe('panels.market.notice.missingCommand');
     expect(actionLabelKey(repaired, 'update-dependency')).toBe('panels.market.updateDeps');
     expect(repaired?.dependencyIds).toEqual(['extension:demo']);
-    expect(progressKeyOf(repaired, 'update-dependency')).toBe('panels.market.updating');
+    expect(progressKeyOf(repaired, 'update-dependency')).toBe('panels.market.updatingDeps');
 
     const handoff = marketRows([unit], withoutCommand)[0];
     expect(handoff?.askAgent).toBe(true);
