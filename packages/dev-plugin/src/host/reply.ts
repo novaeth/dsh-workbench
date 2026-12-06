@@ -75,6 +75,10 @@ export async function reply(
     sendJson(res, 404, { ok: false, error: { code: 'not-found', message: `夹具没有这条投影：${route}` } });
     return { held: false };
   }
-  sendJson(res, 200, payload);
+  const enveloped =
+    route === 'bundle-inspect' || route === 'bundle-registries'
+      ? { ...(payload as Record<string, unknown>), ok: true }
+      : payload;
+  sendJson(res, 200, enveloped);
   return { held: false };
 }

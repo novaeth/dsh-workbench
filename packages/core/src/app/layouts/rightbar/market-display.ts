@@ -134,7 +134,6 @@ function badgeOfRows(
 function rowIdOfTarget(target: string): string {
   if (target.startsWith('unit:')) return target.slice('unit:'.length);
   if (target.startsWith('shared:lib:')) return `lib:${target.slice('shared:lib:'.length)}`;
-  if (target.startsWith('plugin:')) return target.slice('plugin:'.length);
   return target;
 }
 
@@ -205,11 +204,18 @@ function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, 
   return rows.map((row): MarketRow => {
     const state = terminal.get(targetIdOfRow(row));
     if (state === 'restart-required') {
+      const { reinstall: _reinstall, moduleUpdate: _moduleUpdate, ...rest } = row;
       return {
-        ...row,
+        ...rest,
         state: 'inactive' as const,
         stateKey: MARKET_STATE_KEY.inactive,
+        canUpdate: false,
+        updateDependency: false,
+        dependencyIds: [],
       };
+    }
+    if (state === 'removed') {
+      return { ...row, state: 'missing' as const, stateKey: 'panels.market.removed' };
     }
     if (state === 'unconfirmed') {
       const { stateKey: _stateKey, note: _note, ...rest } = row;
@@ -404,13 +410,7 @@ export function buildMarketDisplay(
     pluginList: pluginRows,
     inProgress,
     sections,
-    unitUsable: (() => {
-      const usable = new Map(marketUnitUsable(snapshot.facts.capabilities));
-      for (const target of progress.keys()) {
-        if (target.startsWith('unit:')) usable.set(target.slice('unit:'.length), true);
-      }
-      return usable;
-    })(),
+    unitUsable: marketUnitUsable(snapshot.facts.capabilities),
     progress,
     terminal,
     terminalAt,

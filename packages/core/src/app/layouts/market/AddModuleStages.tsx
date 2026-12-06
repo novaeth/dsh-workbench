@@ -185,7 +185,7 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleSt
           <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
           {why === undefined ? null : <p className={styles.resultMeta}>{why}</p>}
         </Fragment>
-      ) : kind === 'quiet' || outcome.supply.state === 'failed' ? null : (
+      ) : kind === 'quiet' || kind === 'cancelled' || outcome.supply.state === 'failed' ? null : (
         <p className={styles.result}>{t('panels.market.add.tookEffect')}</p>
       )}
 

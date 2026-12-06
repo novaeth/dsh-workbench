@@ -3,15 +3,18 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from './market-row-types';
 import type { MarketAct } from './market-act';
+import type { Pending } from './market-view-text';
 
 export function UpdateAllPlugins({
   t,
   rows,
   act,
+  pending,
 }: {
   readonly t: Translate;
   readonly rows: readonly MarketRow[];
   readonly act: MarketAct;
+  readonly pending: Pending | null;
 }) {
   const [busy, setBusy] = useState(false);
   if (rows.length === 0) return null;
@@ -29,7 +32,7 @@ export function UpdateAllPlugins({
     {
       variant: 'ghost',
       size: 'sm',
-      disabled: busy,
+      disabled: busy || pending !== null,
       onClick: () => {
         void run();
       },

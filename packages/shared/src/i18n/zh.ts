@@ -551,6 +551,8 @@ export const zh = {
   'panels.market.add.install': '安装',
   'panels.market.add.installing': '正在安装…',
   'panels.market.add.cancel': '取消安装',
+  'panels.market.add.cancelling': '正在取消…',
+  'panels.market.batchPartial': '其中 {failed} 个没更新成功（共 {total} 个），详情见各行的说明。',
   'panels.market.add.close': '关闭',
   'panels.market.add.retry': '重试',
   'panels.market.add.changeSource': '更换来源',

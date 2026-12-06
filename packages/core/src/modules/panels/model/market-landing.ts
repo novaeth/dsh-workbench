@@ -150,10 +150,10 @@ export function createMarketLanding(
     if (reads.length === 0) return;
     let current: MarketSnapshotFacts;
     try {
-      current = await withTimeout(Promise.resolve(facts()), 5_000);
+      current = await withTimeout(Promise.resolve(facts()), 30_000);
     } catch (error) {
       console.warn('[dsh-workbench] market landing read failed', error);
-      journal.failLandingReads(reads, 'transport');
+      journal.retryLandingReads(reads);
       return;
     }
     const failed: LandingRead[] = [];
@@ -177,7 +177,7 @@ export function createMarketLanding(
         ...snapshot.activity.filter((entry) => entry.status === 'interrupted').map((entry) => entry.target),
       ];
       if (pending.length === 0) return;
-      const result = await withTimeout(verify(pending), 5_000);
+      const result = await withTimeout(verify(pending), 15_000);
       const returned = new Set(result.map((one) => one.target));
       for (const one of result) {
         verifyAttempts.delete(one.target);

@@ -27,6 +27,8 @@ import marketScenes from './scenes/market.json';
 import transportScenes from './scenes/transport.json';
 import panelConfigScenes from './scenes/panel-config.json';
 import panelScenes from './scenes/panel.json';
+import type { LiveFlow } from './live';
+import { MARKET_AUDIT_SCENES } from './market-audit';
 
 interface GeneratedModule {
   readonly unit: string;
@@ -100,6 +102,7 @@ export interface Scene {
   readonly detail?: { readonly unit: string; readonly id: string } | undefined;
   readonly snapshot?: Record<string, unknown> | undefined;
   readonly discover?: DiscoverPayload | undefined;
+  readonly flows?: Readonly<Record<string, LiveFlow>> | undefined;
   readonly world: World;
 }
 
@@ -150,7 +153,7 @@ export const REAL_SCENE: Scene = {
   world: emptyWorld(),
 };
 
-export const SCENES: readonly Scene[] = [...generated, REAL_SCENE];
+export const SCENES: readonly Scene[] = [...generated, ...MARKET_AUDIT_SCENES, REAL_SCENE];
 
 export function sceneById(id: string): Scene | undefined {
   return SCENES.find((scene) => scene.id === id);

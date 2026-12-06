@@ -2,120 +2,39 @@ import { randomUUID } from 'node:crypto';
 import { now } from '@dsh-workbench/shared/host';
 import type {
   ActivityEntry,
-  ActivityKind,
-  LandingKind,
   MarketSnapshot,
   MarketSnapshotFacts,
   ReadEntry,
   ReadReason,
-  ReadScope,
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import {
+  KEEP_MAX,
+  KEEP_MS,
+  TERMINAL_STATUSES,
+  WORKING_MAX_AGE_MS,
+  definedOf,
+  delayOf,
+  exhaustedOf,
+  restartKindOf,
+} from './market-journal-kit';
+import type { JournalReadStart, JournalStart, LandingRead, PersistedJournal } from './market-journal-kit';
 
-export const LANDING_BACKOFF_MS = [800, 2000, 5000, 10000, 30000, 60000] as const;
-export const LANDING_MAX_ATTEMPTS = 20;
-export const LANDING_MAX_AGE_MS = 600_000;
-const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
-const KEEP_MAX = 200;
-
-export interface JournalStart {
-  readonly requestId: string;
-  readonly target: string;
-  readonly kind: ActivityKind;
-  readonly landing: LandingKind;
-  readonly label?: string;
-  readonly startedAt?: number;
-  readonly status?: 'queued' | 'working';
-  readonly version?: string;
-}
-
-export interface JournalIntent {
-  readonly target: string;
-  readonly kind: ActivityKind;
-  readonly landing: LandingKind;
-  readonly label?: string;
-}
-
-function targetOf(request: { readonly unit?: string; readonly id?: string; readonly spec?: string; readonly name?: string }): string {
-  if (request.unit !== undefined && request.unit !== '') return `unit:${request.unit}`;
-  if (request.id !== undefined && request.id !== '') return `shared:lib:${request.id}`;
-  if (request.spec !== undefined && request.spec !== '') return `spec:${request.spec}`;
-  if (request.name !== undefined && request.name !== '') return `plugin:${request.name}`;
-  return 'workbench:self';
-}
-
-export function journalIntentOf(request: {
-  readonly action: string;
-  readonly unit?: string;
-  readonly id?: string;
-  readonly spec?: string;
-  readonly name?: string;
-  readonly requestId?: string;
-}): JournalIntent | null {
-  if (request.action === 'cancel-install') return null;
-  const target = request.action === 'update-workbench' || request.action === 'migrate-workbench'
-    ? 'workbench:self'
-    : request.action === 'update-dependency'
-      ? `shared:lib:${request.id ?? ''}`
-      : targetOf(request);
-  if (request.action === 'install-bundle') return { target, kind: 'installing', landing: 'roster' };
-  if (request.action === 'install-version') return { target, kind: 'installing', landing: 'version' };
-  if (request.action === 'update-bundle' || request.action === 'update' || request.action === 'update-plugin' || request.action === 'update-workbench') {
-    return { target, kind: 'updating', landing: request.action === 'update-plugin' ? 'plugin' : request.action === 'update-workbench' ? 'workbench' : 'version' };
-  }
-  if (request.action === 'update-dependency') return { target, kind: 'updating-deps', landing: 'dependency' };
-  if (request.action === 'uninstall' || request.action === 'remove-bundle' || request.action === 'uninstall-plugin') {
-    return { target, kind: 'removing', landing: request.action === 'uninstall-plugin' ? 'plugin' : 'removal' };
-  }
-  if (request.action === 'migrate-workbench') return { target, kind: 'migrating', landing: 'migration' };
-  if (request.action === 'dismiss-followup') return { target, kind: 'dismissing', landing: 'none' };
-  return { target, kind: 'installing', landing: 'roster' };
-}
-
-export function restartKindOf(target: string): 'module' | 'plugin' | 'shared' {
-  if (target.startsWith('plugin:')) return 'plugin';
-  if (target.startsWith('shared:')) return 'shared';
-  return 'module';
-}
-
-export interface LandingRead {
-  readonly readId: string;
-  readonly target: string;
-  readonly requestId: string;
-}
-
-export interface JournalReadStart {
-  readonly readId: string;
-  readonly requestId?: string;
-  readonly purpose: 'global' | 'landing' | 'verification';
-  readonly scope: ReadScope;
-  readonly startedAt?: number;
-}
-
-interface PersistedJournal {
-  readonly revision: number;
-  readonly epoch: string;
-  readonly activity: readonly ActivityEntry[];
-  readonly reads: readonly ReadEntry[];
-  readonly restartRequired: readonly RestartRequired[];
-}
-
-const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'overridden', 'unconfirmed']);
-
-function definedOf<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
-  return (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
-}
-
-function exhaustedOf(entry: ActivityEntry, at: number): boolean {
-  const attempts = entry.landingAttempts ?? 0;
-  return attempts >= LANDING_MAX_ATTEMPTS || at - entry.startedAt >= LANDING_MAX_AGE_MS;
-}
-
-function delayOf(entry: ActivityEntry, at: number): number {
-  const attempts = entry.landingAttempts ?? 0;
-  const backoff = LANDING_BACKOFF_MS[Math.min(attempts, LANDING_BACKOFF_MS.length - 1)];
-  return Math.max(0, (entry.lastLandingAt ?? entry.startedAt) + backoff - at);
-}
+export {
+  LANDING_BACKOFF_MS,
+  LANDING_MAX_ATTEMPTS,
+  LANDING_MAX_AGE_MS,
+  WORKING_MAX_AGE_MS,
+  journalIntentOf,
+  restartKindOf,
+} from './market-journal-kit';
+export type {
+  JournalIntent,
+  JournalReadStart,
+  JournalStart,
+  LandingRead,
+  PersistedJournal,
+} from './market-journal-kit';
 
 export class MarketJournal {
   private revision = 0;
@@ -204,6 +123,10 @@ export class MarketJournal {
     const running = this.runningLandingTargets();
     let wait = Number.POSITIVE_INFINITY;
     for (const entry of this.activity) {
+      if (entry.status === 'working') {
+        wait = Math.min(wait, Math.max(0, entry.startedAt + WORKING_MAX_AGE_MS - at));
+        continue;
+      }
       if (entry.status !== 'awaiting-landing' || running.has(entry.target)) continue;
       if (exhaustedOf(entry, at)) return 0;
       wait = Math.min(wait, delayOf(entry, at));
@@ -285,7 +208,30 @@ export class MarketJournal {
     this.bump();
   }
 
+  retryLandingReads(reads: readonly LandingRead[], at = now()): void {
+    if (reads.length === 0) return;
+    const wanted = new Set(reads.map((read) => read.readId));
+    this.reads = this.reads.map((read) =>
+      read.status === 'running' && wanted.has(read.readId)
+        ? ({ ...read, status: 'completed', outcome: 'unchecked', concludedAt: at } as ReadEntry)
+        : read,
+    );
+    this.bump();
+  }
+
   exhaust(at = now()): void {
+    const stalled = this.activity.filter(
+      (entry) => entry.status === 'working' && at - entry.startedAt >= WORKING_MAX_AGE_MS,
+    );
+    if (stalled.length > 0) {
+      const ids = new Set(stalled.map((entry) => entry.requestId));
+      this.activity = this.activity.map((entry) =>
+        ids.has(entry.requestId) && entry.status === 'working'
+          ? { ...entry, status: 'interrupted', failure: 'no-response', reason: 'timeout' }
+          : entry,
+      );
+      this.bump();
+    }
     const hits = this.activity.filter((entry) => entry.status === 'awaiting-landing' && exhaustedOf(entry, at));
     if (hits.length === 0) return;
     const requests = new Set(hits.map((entry) => entry.requestId));

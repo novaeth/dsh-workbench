@@ -45,6 +45,61 @@ describe('市场写入口 journal 代理', () => {
     expect(journal.snapshot(facts).activity[0]).toMatchObject({ status: 'failed', failure: 'boom' });
   });
 
+  it('★★ 更新依赖的 target 是 shared:<need id>，不再重复拼 lib', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(fakeMarket({ updateDependency: async () => ({ change: { application: 'applied' } }) }), journal);
+    await market.updateDependency('lib:opencli-workflow');
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      target: 'shared:lib:opencli-workflow',
+      kind: 'updating-deps',
+    });
+  });
+
+  it('★★ 卸载按 spec 写，但结果回传 unit 后 rekey 到 unit：pending 才落得下来', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({ removeBundle: async () => ({ change: { application: 'applied' }, keptFor: [], unit: 'a' }) }),
+      journal,
+    );
+    await market.removeBundle('@acme/a');
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({ target: 'unit:a', kind: 'removing' });
+  });
+
+  it('★★ 返回式失败记 failed（跨刷新还在），不冒充成功', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({ update: async () => ({ change: { application: 'failed', errorDetail: 'pnpm 退出码 1' } }) }),
+      journal,
+    );
+    await market.update('a');
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      status: 'failed',
+      failure: 'pnpm 退出码 1',
+    });
+  });
+
+  it('★★ 返回式取消记 cancelled', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({ installBundle: async () => ({ change: { application: 'cancelled' } }) }),
+      journal,
+    );
+    await market.installBundle('@acme/a');
+    expect(journal.snapshot(facts).activity[0]?.status).toBe('cancelled');
+  });
+
+  it('★★ spec 安装 rekey 后，待重启也记在 unit 上（行与徽标才看得到）', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({ installBundle: async () => ({ change: { application: 'restart-required' }, module: { unit: 'a' } }) }),
+      journal,
+    );
+    await market.installBundle('@acme/a@2');
+    const snapshot = journal.snapshot(facts);
+    expect(snapshot.activity[0]?.target).toBe('unit:a');
+    expect(snapshot.restartRequired[0]).toMatchObject({ target: 'unit:a', kind: 'module' });
+  });
+
   it('restart-required 写记录并落 succeeded', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(

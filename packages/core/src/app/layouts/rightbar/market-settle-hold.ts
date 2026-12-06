@@ -29,11 +29,14 @@ export function usePendingSettled(
     if (pending === null) return;
     const since = pending.since;
     if (since === undefined) return;
-    const target = targetIdOfId(pending.id);
     const latest = pending.id.startsWith('spec:')
       ? [...terminalAt.values()].filter((value) => value >= since).sort((a, b) => b - a)[0]
       : undefined;
-    const at = terminalAt.get(target) ?? latest;
+    const targets = [pending.id, ...(pending.targets ?? [])].map(targetIdOfId);
+    const at = targets
+      .map((target) => terminalAt.get(target))
+      .filter((value): value is number => value !== undefined && value >= since)
+      .sort((a, b) => b - a)[0] ?? latest;
     if (at === undefined || at < since) return;
     setPending(null);
   }, [terminalAt, pending, setPending]);

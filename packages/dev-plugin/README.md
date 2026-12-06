@@ -12,7 +12,7 @@ dev 期 dsh 夹具插件。不发布。
 ## 场景
 
 src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-read-failure / market-slow / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-共 146 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+另有 `market-audit.ts` 一组「审计复现」（见下），共 158 个场景（由旧 dev-fixtures 反建），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
 「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新）。
 「电脑卡 · 网络慢」是慢机 / 慢网的独立一组：工作台自更新（排队 / 进行中 / 待重启）、安装 / 更新 / 卸载（排队 / 进行中 17–45 秒 / 落地确认 / 待重启 / 成功），
 以及交叉（安装 + 更新、更新 + 卸载、自更新 + 安装 + 检测、三个动作同屏、确认中、插件更新、成功 + 进行中）；每条都走成功路径，不摆失败；
@@ -34,6 +34,29 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 卡片把 `workspace` 传 `null`：场景里的工作区是假的（`/repo`、`/repo-two`），浏览器的当前工作区仍是真宿主那一份，
 按工作区过滤会把每一行都筛掉，卡片就只剩一个空壳。
 `面板` 是清单读取中、八张卡、崩卡、卡片内层；`面板配置` 是浮层里的行、开关、徽标、拖动与插件。
+
+## 审计复现
+
+「审计复现」是 2026-12-05 市场中间态审计报告专组，一屏一条，**动作由你来点**：夹具按**修复后**的宿主时间线把「操作 → 进行中 → 落地 → 终态（成功 / 失败 / 取消 / 待重启 / 未确认 / 刷新后）」整段演出来，用来验收修复，没有预置的静态中间态。
+
+- `audit-uninstall-lock`（P0-1）：点 jenkins 的「卸载」并确认 → 行短暂「正在卸载…」，约 1 秒后消失；argocd 的按钮与开关随之解锁，不留幽灵行。
+- `audit-dependency-lock`（P0-2）：点 cmdb 的「更新依赖」→ 「正在更新…」与 15 秒慢文案可见；约 2 秒后依赖到最新、整栏解锁。
+- `audit-failed-success`（P0-3）：点 cmdb 的「更新」→ 约 2.5 秒失败卡出现且不再与进度并存；F5 后失败卡仍在。
+- `audit-cancel-install`（P0-3 / 3.3）：添加模块点安装后立刻点「取消安装」→ 按钮「正在取消…」，结果屏「已取消」，模块不会出现在清单。
+- `audit-restart-spec`（P0-4）：添加模块安装到需要重启 → 行显示「未生效 · 重启后生效」，侧栏徽标也提示。
+- `audit-landing-timeout`（3.1）：点更新、快照每次 2.5 秒 → 读不再被轮询打断，进度照常推进，不出现 `transport` 失败卡。
+- `audit-unconfirmed`（3.1）：点更新 → 约 8 秒后行仍留在已安装，只标「状态未知」。
+- `audit-working-forever`（3.2）：点更新、写请求不返回 → 界面一直进行中；宿主 10 分钟后把它标成中断（这条要等 10 分钟，或看单测）。
+- `audit-poll-abort`（3.2）：点更新、快照每次 2.5 秒 → 1.5 秒轮询不再 abort 读，15 秒慢文案出现，30 秒回包后完成。
+- `audit-restart-update`（P2）：点更新到「待重启」→ 更新按钮不再出现。
+- `audit-two-failures`（3.1）：两行各失败一次 → 打开任一行详情都能看到它自己的失败卡。
+- `audit-update-all`（3.5）：插件区「全部更新」→ 一失败一成功，失败那行留下错误卡（不再被下一次点击吞掉）；第二笔落地前按钮不可点。
+
+场景可以带 `flows`：键是动作名（也可写成 `动作:unit/name/id` 精确到一行），值是 `{ target, kind, landing, phases }`。
+每个 phase 用 `at`（相对触发的毫秒数）定时间点，能改 activity 状态、加落地读、记待重启、改 World、回写包；
+带 `respond` 的那一步发出写请求的 HTTP 回包，没有 `respond` 就一直挂着（`audit-working-forever` 用的就是这条）；
+`onCancel` 的那一步在收到 `cancel-install` 时执行。改完 dev-plugin 要重建并重启工作台才会生效：
+`pnpm --filter @dsh-workbench/dev-plugin run build`。
 
 ## 真慢动作
 

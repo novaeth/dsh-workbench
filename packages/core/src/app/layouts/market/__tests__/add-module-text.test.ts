@@ -274,7 +274,7 @@ describe('添加模块浮层：文案与来源选项（按 dsh 插件页的骨�
     expect(at('applied')).toBe('took-effect');
     expect(at('failed')).toBe('failed');
     expect(at('restart-required')).toBe('restart');
-    expect(at('cancelled')).toBe('quiet');
+    expect(at('cancelled')).toBe('cancelled');
     expect(at('applied', 'not-a-module')).toBe('quiet');
   });
 
@@ -386,6 +386,7 @@ describe('批准清单：装包与装依赖两处的一份合集', () => {
     ).toEqual(['sharp', '@jackwener/opencli']);
     expect(pendingBuildsOfOutcome({ change: {}, supply: { pendingBuilds: ['esbuild'] } })).toEqual(['esbuild']);
     expect(pendingBuildsOfOutcome({ change: { pendingBuilds: ['esbuild'] }, supply: {} })).toEqual(['esbuild']);
+    expect(pendingBuildsOfOutcome({ change: {} })).toEqual([]);
   });
 });
 

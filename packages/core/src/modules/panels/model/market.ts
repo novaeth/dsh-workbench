@@ -378,14 +378,18 @@ export function createMarketService(options: {
             registryFix,
             ...(logger === undefined ? {} : { logger }),
           });
-      if (change.application !== 'applied' || unit === undefined) return { change, keptFor: [] };
+      const unitOf = unit === undefined ? {} : { unit };
+      if (change.application !== 'applied' && change.application !== 'restart-required') {
+        return { change, keptFor: [], ...unitOf };
+      }
+      if (unit === undefined) return { change, keptFor: [] };
       const keptFor =
         manifest === undefined || before === undefined
           ? []
           : await envDropper.drop(unit, needsOfManifest(manifest), before, roster);
       await plugins.sweep((plugin) => envDropper.usersOf(plugin, unit, roster));
       onUninstalled?.(unit);
-      return { change, keptFor };
+      return { change, keptFor, unit };
     },
 
     async cancelInstall(requestId) {

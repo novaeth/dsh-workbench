@@ -14,6 +14,7 @@ import marketScenes from '../scenes/market.json';
 import transportScenes from '../scenes/transport.json';
 import panelConfigScenes from '../scenes/panel-config.json';
 import panelScenes from '../scenes/panel.json';
+import { MARKET_AUDIT_SCENES } from '../market-audit';
 import { SCENES } from '../scenes';
 
 describe('夹具场景', () => {
@@ -31,6 +32,7 @@ describe('夹具场景', () => {
       ['add-module', addModuleScenes],
       ['boot-gate', bootGateScenes],
       ['long-task', longTaskScenes],
+      ['market-audit', MARKET_AUDIT_SCENES],
     ];
     const expected: Readonly<Record<string, string>> = {
       'market-journal': '市场进行中',
@@ -45,6 +47,7 @@ describe('夹具场景', () => {
       'add-module': '添加模块',
       'boot-gate': '启动页',
       'long-task': '长任务',
+      'market-audit': '审计复现',
     };
     let total = 0;
     for (const [name, scenes] of files) {
@@ -394,6 +397,108 @@ describe('夹具场景', () => {
     expect(preflightOf('boot-warn-profile-stale')?.bridgeIssues).toEqual(['profile-stale']);
     expect(bridgeOf('boot-warn-profile-stale')?.command).toContain('profile list');
     expect(preflightOf('boot-warn-bridge-unknown')?.bridgeIssues).toEqual(['unknown']);
+  });
+
+  it('★★ 审计复现：报告里的每条场景都能由用户点出来，且有完整时间线（不是静态态）', () => {
+    const coverage: readonly (readonly [string, string])[] = [
+      ['P0-1 卸载后 pending 永不落地', 'audit-uninstall-lock'],
+      ['P0-2 更新依赖 target 双前缀', 'audit-dependency-lock'],
+      ['P0-3 返回式失败被记成功', 'audit-failed-success'],
+      ['P0-3 取消后仍显示已安装', 'audit-cancel-install'],
+      ['P0-4 待重启记在 spec 上', 'audit-restart-spec'],
+      ['P1 落地读 5 秒超时直接判失败', 'audit-landing-timeout'],
+      ['P1 未确认只剩状态未知', 'audit-unconfirmed'],
+      ['P1 working 没有超时兜底', 'audit-working-forever'],
+      ['P1 1.5 秒轮询 abort 在飞快照', 'audit-poll-abort'],
+      ['P1 失败卡只认最新那一行', 'audit-two-failures'],
+      ['P2 待重启的行仍给更新按钮', 'audit-restart-update'],
+      ['P1 全部更新时部分失败被吞', 'audit-update-all'],
+    ];
+    const byId = new Map(SCENES.map((scene) => [scene.id, scene]));
+    const missing: string[] = [];
+    for (const [item, id] of coverage) {
+      const scene = byId.get(id);
+      if (scene === undefined) {
+        missing.push(`${item}: ${id}`);
+        continue;
+      }
+      expect(scene.group, item).toBe('审计复现');
+      expect(scene.world.writes?.['provision'], item).toMatchObject({ kind: 'live' });
+      expect(Object.keys(scene.flows ?? {}).length, item).toBeGreaterThan(0);
+    }
+    expect(missing).toEqual([]);
+    expect(MARKET_AUDIT_SCENES).toHaveLength(coverage.length);
+    for (const scene of MARKET_AUDIT_SCENES) {
+      for (const [action, flow] of Object.entries(scene.flows ?? {})) {
+        expect(action, scene.id).not.toBe('');
+        if (scene.id !== 'audit-working-forever') {
+          expect(
+            flow.phases.some((phase) => phase.respond !== undefined),
+            `${scene.id}/${action} 没有回包：用户点完会永远挂着`,
+          ).toBe(true);
+        }
+      }
+    }
+    const uninstall = byId.get('audit-uninstall-lock')?.flows?.['remove-bundle'];
+    expect(uninstall?.target, 'P0-1：修复后卸载按 unit 记，pending 才落得下来').toBe('unit:fixture-jenkins');
+    expect(
+      uninstall?.phases.some((phase) => phase.world?.kind === 'remove'),
+      'P0-1：世界里的模块真的消失，并且不再留幽灵行',
+    ).toBe(true);
+    expect(
+      uninstall?.phases.some((phase) => phase.status === 'succeeded'),
+      'P0-1：卸载最终要落到 succeeded',
+    ).toBe(true);
+    const dependency = byId.get('audit-dependency-lock')?.flows?.['update-dependency'];
+    expect(dependency?.target, 'P0-2：依赖 target 是 shared:lib:<name>，不再双前缀').toBe(
+      'shared:lib:opencli-workflow',
+    );
+    expect(
+      dependency?.phases.some((phase) => phase.world?.kind === 'needs'),
+      'P0-2：依赖在世界上真的升到最新，落地读才过',
+    ).toBe(true);
+    const failed = byId.get('audit-failed-success')?.flows?.['install-version'];
+    expect(failed?.phases.some((phase) => phase.respond?.application === 'failed'), 'P0-3：写回失败').toBe(true);
+    expect(
+      failed?.phases.some((phase) => phase.status === 'succeeded'),
+      'P0-3：失败不能再被落地写成成功',
+    ).toBe(false);
+    const restart = byId.get('audit-restart-spec')?.flows?.['install-bundle'];
+    expect(
+      restart?.phases.some((phase) => phase.restart?.target === 'unit:fixture-hello'),
+      'P0-4：待重启记在 unit 上，行与徽标才看得到',
+    ).toBe(true);
+    expect(
+      restart?.phases.some((phase) => phase.respond?.application === 'restart-required'),
+      '结果屏要说「重启后生效」，不能写成已生效',
+    ).toBe(true);
+    expect(
+      byId.get('audit-restart-update')?.flows?.['install-version']?.phases.some(
+        (phase) => phase.restart?.target === 'unit:{unit}',
+      ),
+      'P2：待重启只留一条更新按钮不再出现的时间线',
+    ).toBe(true);
+    expect(
+      byId.get('audit-landing-timeout')?.flows?.['install-version']?.phases.some(
+        (phase) => phase.status === 'failed',
+      ),
+      'P1：快照慢不再把成功写成 failed',
+    ).toBe(false);
+    expect(
+      byId.get('audit-update-all')?.flows?.['update-plugin:@acme/notes']?.phases.some(
+        (phase) => phase.respond?.application === 'failed',
+      ),
+      'P1：全部更新里的失败要能出现在汇总卡里',
+    ).toBe(true);
+    expect(byId.get('audit-poll-abort')?.world.faults['panels/market/snapshot']).toMatchObject({ kind: 'latency' });
+    expect(
+      byId.get('audit-failed-success')?.flows?.['update']?.target,
+      '同一段流程也要挂在 update 上（有些行走的是 update）',
+    ).toBe('unit:{unit}');
+    expect(
+      byId.get('audit-update-all')?.flows?.['update-plugin:@acme/search']?.target,
+      '插件 target 用包名：行的 id 就是 plugin:<pkg>',
+    ).toBe('plugin:@acme/search');
   });
 
   it('场景 id 唯一、标签非空', () => {
