@@ -69,6 +69,8 @@ export default tseslint.config(
       'private-docs/**',
       '.worktrees/**',
       '.agents/worktrees/**',
+      'tests/e2e/.runtime/**',
+      'tests/e2e/reports/**',
     ],
   },
 
