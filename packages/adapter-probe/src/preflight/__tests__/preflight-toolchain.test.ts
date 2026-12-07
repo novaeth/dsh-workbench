@@ -116,11 +116,35 @@ describe('Desktop 工具链步骤', () => {
       const report = await probeDesktopToolchain(seamFor(fake.shell));
 
       expect(report.pnpmProblem).toBe(true);
-      expect(report.detail).toContain('pnpm 缺（装不了 opencli/插件/模块库）');
+      expect(report.pnpmUnchecked).toBe(true);
+      expect(report.detail).toContain('pnpm 没有返回任何输出');
+      expect(report.detail).not.toContain('pnpm 缺');
     } finally {
       vi.unstubAllEnvs();
       restore();
     }
+  });
+
+  it('★ 没回话（空输出 + 非零）→ guidance: retry，不让人去「装 pnpm」', async () => {
+    const fake = createFakeShell(ALL_OK);
+    const preflight = createPreflight({
+      seam: seamFor(fake.shell),
+      probeToolchain: async () => ({
+        ok: true,
+        detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 没回话（命令跑了但没有输出，判断不出能不能用）',
+        nodeMissing: false,
+        npmMissing: true,
+        pnpmProblem: true,
+        pnpmUnchecked: true,
+      }),
+    });
+
+    const snapshot = await preflight.run();
+
+    expect(snapshot.phase).toBe('failed');
+    expect(snapshot.guidance).toBe('retry');
+    expect(snapshot.steps.find((step) => step.id === 'toolchain')?.status).toBe('failed');
+    expect(fake.calls).toHaveLength(0);
   });
 
   it('★ node 好、npm/pnpm 缺 → pnpm 是安装器，直接 failed', async () => {

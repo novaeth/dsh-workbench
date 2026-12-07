@@ -1,7 +1,7 @@
 export type PreflightStepId = 'toolchain' | 'cli' | 'bridge' | 'runtime' | 'host' | 'diy' | 'warm';
 export type PreflightStepStatus = 'pending' | 'running' | 'ok' | 'warn' | 'failed';
 export type PreflightFailure = 'permission' | 'network' | 'missing' | 'host' | 'unknown';
-export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host';
+export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host' | 'retry';
 export type PreflightBridgeIssue = string;
 
 export interface PreflightStep {
