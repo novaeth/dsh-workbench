@@ -2,9 +2,10 @@ import { existsSync, lstatSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import dayjs from 'dayjs';
 import { readBootRecord } from '../runtime/boot-record.js';
-import { ensureDir, linkDir, moveDir, removePath, writeJsonFile } from '../runtime/fs-write.js';
+import { ensureDir, moveDir, removePath, writeJsonFile } from '../runtime/fs-write.js';
 import { acquireUpdateLease, updateLeaseActive, type UpdateLeaseHandle } from '../runtime/lease.js';
 import { readJsonObject } from '../runtime/read-json.js';
+import { relinkTo } from './generation-pointer.js';
 import { clearReinstallRecord, readReinstallRecord, reinstallRecordFile } from './reinstall-record.js';
 import { restoreManifest, rollForward } from './update-journal-manifest.js';
 import {
@@ -13,6 +14,7 @@ import {
   type UpdateJournalCarry,
   type UpdateJournalLink,
   type UpdateJournalLinkKind,
+  type UpdateJournalPointer,
   type UpdateJournalRecord,
   type UpdateJournalState,
 } from './update-journal-types.js';
@@ -47,16 +49,30 @@ function countOf(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
 }
 
-function linkOf(value: unknown): UpdateJournalLink | undefined {
+function snapshotOf(
+  value: unknown,
+): { readonly path: string; readonly kind: UpdateJournalLinkKind; readonly target?: string | undefined } | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
   const record = value as Readonly<Record<string, unknown>>;
-  const pkg = textOf(record['pkg']);
   const path = textOf(record['path']);
   const kind = textOf(record['kind']);
-  if (pkg === undefined || path === undefined) return undefined;
-  if (kind === undefined || !(UPDATE_JOURNAL_LINK_KINDS as readonly string[]).includes(kind)) return undefined;
+  if (path === undefined || kind === undefined) return undefined;
+  if (!(UPDATE_JOURNAL_LINK_KINDS as readonly string[]).includes(kind)) return undefined;
   const target = textOf(record['target']);
-  return { pkg, path, kind: kind as UpdateJournalLinkKind, ...(target === undefined ? {} : { target }) };
+  return { path, kind: kind as UpdateJournalLinkKind, ...(target === undefined ? {} : { target }) };
+}
+
+function pointerOf(value: unknown): UpdateJournalPointer | undefined {
+  if (value === undefined) return undefined;
+  return snapshotOf(value);
+}
+
+function linkOf(value: unknown): UpdateJournalLink | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const pkg = textOf((value as Readonly<Record<string, unknown>>)['pkg']);
+  if (pkg === undefined) return undefined;
+  const snapshot = snapshotOf(value);
+  return snapshot === undefined ? undefined : { pkg, ...snapshot };
 }
 
 function carryOf(value: unknown): UpdateJournalCarry | undefined {
@@ -84,7 +100,8 @@ function manifestDepsOf(value: unknown): Readonly<Record<string, string | null>>
 function recordOf(raw: unknown): UpdateJournalRecord | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const record = raw as Readonly<Record<string, unknown>>;
-  if (record['schema'] !== 1) return undefined;
+  const schema = record['schema'];
+  if (schema !== 1 && schema !== 2) return undefined;
   const state = textOf(record['state']);
   const from = textOf(record['from']);
   const to = textOf(record['to']);
@@ -105,11 +122,13 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
   const links = record['links'].map(linkOf);
   const carry = record['carry'].map(carryOf);
   if (links.some((item) => item === undefined) || carry.some((item) => item === undefined)) return undefined;
+  const pointer = pointerOf(record['pointer']);
+  if (record['pointer'] !== undefined && pointer === undefined) return undefined;
   const manifestDeps = manifestDepsOf(record['manifestDeps']);
   if (record['manifestDeps'] !== undefined && manifestDeps === undefined) return undefined;
   const updatedAt = textOf(record['updatedAt']);
   return {
-    schema: 1,
+    schema,
     state: state as UpdateJournalState,
     from,
     to,
@@ -120,6 +139,7 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
     manifestText: record['manifestText'],
     ...(manifestDeps === undefined ? {} : { manifestDeps }),
     links: links as readonly UpdateJournalLink[],
+    ...(pointer === undefined ? {} : { pointer }),
     carry: carry as readonly UpdateJournalCarry[],
     cursor,
     carried,
@@ -141,6 +161,13 @@ export interface UpdateJournalRestoreResult {
 
 export function restoreUpdateJournal(input: UpdateJournalRestoreInput): UpdateJournalRestoreResult {
   const errors: string[] = [];
+  if (input.record.pointer !== undefined) {
+    try {
+      restorePointer(input.record.pointer);
+    } catch (error) {
+      errors.push(`指针：${messageOf(error)}`);
+    }
+  }
   for (const link of [...input.record.links].reverse()) {
     try {
       restoreLink(link, input.record);
@@ -178,10 +205,26 @@ export function restoreUpdateJournal(input: UpdateJournalRestoreInput): UpdateJo
   return { ok: true, detail };
 }
 
+function restoreSnapshot(snapshot: {
+  readonly path: string;
+  readonly kind: UpdateJournalLinkKind;
+  readonly target?: string | undefined;
+}): void {
+  if (snapshot.kind === 'symlink') {
+    if (snapshot.target === undefined) throw new Error('快照里没有原来指向哪');
+    relinkTo(snapshot.path, resolve(dirname(snapshot.path), snapshot.target));
+    return;
+  }
+  if (snapshot.kind === 'missing') removePath(snapshot.path);
+}
+
+function restorePointer(pointer: UpdateJournalPointer): void {
+  if (pointer.kind === 'symlink' || pointer.kind === 'missing') restoreSnapshot(pointer);
+}
+
 function restoreLink(link: UpdateJournalLink, record: UpdateJournalRecord): void {
-  if (link.kind === 'symlink') {
-    if (link.target === undefined) throw new Error('快照里没有原来指向哪');
-    linkDir(resolve(dirname(link.path), link.target), link.path);
+  if (link.kind === 'symlink' || link.kind === 'missing') {
+    restoreSnapshot(link);
     return;
   }
   if (link.kind === 'dir') {
@@ -189,12 +232,8 @@ function restoreLink(link: UpdateJournalLink, record: UpdateJournalRecord): void
     removePath(link.path);
     if (record.to === record.from) {
       const target = join(record.versionDir, 'node_modules', link.pkg);
-      if (existsSync(target)) linkDir(target, link.path);
+      if (existsSync(target)) relinkTo(link.path, target);
     }
-    return;
-  }
-  if (link.kind === 'missing') {
-    removePath(link.path);
     return;
   }
   throw new Error('现场那条既不是链接也不是目录');
@@ -338,6 +377,10 @@ function targetStarted(record: UpdateJournalRecord, input: UpdateJournalRecovery
 }
 
 function snapshotIntact(record: UpdateJournalRecord): boolean {
+  const pointer = record.pointer;
+  if (pointer !== undefined && pointer.kind === 'symlink') {
+    if (pointer.target === undefined || !existsSync(resolve(dirname(pointer.path), pointer.target))) return false;
+  }
   for (const link of record.links) {
     if (link.kind === 'symlink') {
       if (link.target === undefined || !existsSync(resolve(dirname(link.path), link.target))) return false;

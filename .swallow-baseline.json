@@ -25,7 +25,7 @@
     "packages/adapter-probe/src/self-update/self-update-prune.ts|catch|57959ecfae8c": 1,
     "packages/adapter-probe/src/self-update/self-update-prune.ts|catch|ebe275b11117": 1,
     "packages/adapter-probe/src/self-update/self-update-prune.ts|catch|ec1152a83f6a": 2,
-    "packages/adapter-probe/src/self-update/self-update-prune.ts|catch|f6a9ec893815": 1,
+    "packages/adapter-probe/src/self-update/self-update-prune.ts|catch|f6a9ec893815": 2,
     "packages/adapter-probe/src/self-update/self-update-run.ts|catch|9a18e207af98": 1,
     "packages/adapter-probe/src/self-update/self-update-runner.ts|catch|b2e302a8612d": 1,
     "packages/adapter-probe/src/self-update/self-update-view.ts|catch|f6a9ec893815": 2,
@@ -328,11 +328,12 @@
     "packages/shared/src/host/seam/run.ts|catch|f6a9ec893815": 2,
     "packages/shared/src/host/seam/run.ts|dotcatch|02a1ebdba219": 1,
     "packages/shared/src/host/shell/tokens.ts|catch|0a9843cd882c": 1,
+    "packages/shared/src/host/supply/generation-pointer.ts|catch|f6a9ec893815": 1,
     "packages/shared/src/host/supply/install-failure.ts|catch|05a2061212aa": 1,
     "packages/shared/src/host/supply/install-failure.ts|catch|90f8ab65d89a": 1,
     "packages/shared/src/host/supply/install-failure.ts|catch|f6a9ec893815": 1,
-    "packages/shared/src/host/supply/installed-module.ts|catch|90f8ab65d89a": 1,
-    "packages/shared/src/host/supply/installed-module.ts|catch|f6a9ec893815": 7,
+    "packages/shared/src/host/supply/installed-module.ts|catch|90f8ab65d89a": 2,
+    "packages/shared/src/host/supply/installed-module.ts|catch|f6a9ec893815": 6,
     "packages/shared/src/host/supply/installed-sources.ts|catch|40fb9ab9e31d": 1,
     "packages/shared/src/host/supply/market-index-parse.ts|catch|537035092bf5": 1,
     "packages/shared/src/host/supply/market-index-parse.ts|catch|90f8ab65d89a": 1,
@@ -355,6 +356,7 @@
     "packages/shared/src/host/supply/release-probe.ts|dotcatch|02a1ebdba219": 2,
     "packages/shared/src/host/supply/release-probe.ts|dotcatch|469049f7fe72": 1,
     "packages/shared/src/host/supply/update-journal-manifest.ts|catch|6d5ca758b43b": 1,
+    "packages/shared/src/host/supply/update-journal-manifest.ts|catch|bf21a9e8fbc5": 1,
     "packages/shared/src/host/supply/update-journal-manifest.ts|catch|c3e3f66269c2": 1,
     "packages/shared/src/host/supply/update-journal.ts|catch|12137852836d": 1,
     "packages/shared/src/host/supply/update-journal.ts|catch|3800bc3496cd": 1,
@@ -417,6 +419,8 @@
     "scripts/smoke/platform-shell.mjs|catch|705b7fd2e751": 1,
     "scripts/smoke/platform-shell.mjs|catch|972779b99455": 1,
     "scripts/smoke/platform-shell.mjs|catch|ba425443c4f8": 1,
-    "scripts/smoke/runtime-heal.mjs|catch|cef375f83962": 1
+    "scripts/smoke/runtime-heal.mjs|catch|cef375f83962": 1,
+    "scripts/spikes/pointer-spike.mjs|catch|0ca292eac676": 1,
+    "scripts/spikes/pointer-spike.mjs|catch|75d0050cd6d0": 1
   }
 }

@@ -41,7 +41,9 @@
     "scripts/seed-profile.sh",
     "scripts/seed-workshop.sh",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "scripts/setup-generation.mjs",
+    "scripts/setup-generation-lib.mjs"
   ],
   "meta": {
     "title": "Workbench",

@@ -1,8 +1,13 @@
+import { existsSync } from 'node:fs';
 import type { AdapterSet, DshHostContext } from '@dsh-workbench/shared/host';
 import type { ModulePort } from '@dsh-workbench/shared/host';
 import {
   ensureReleaseAge,
+  generationDirOf,
+  generationMatchesInstalled,
   nowIso,
+  reconcileWorkbenchLinks,
+  readUpdateJournal,
   recoverUpdateJournal,
   runningVersionOf,
   updateJournalFile,
@@ -43,9 +48,10 @@ export function noteBoot(input: BootNoteInput = {}): string | undefined {
       input.log?.(`待重启收尾没做成：${textOf(error)}`);
     }
   }
+  const journal = updateJournalFile(workbenchRoot());
   try {
     recoverUpdateJournal({
-      file: updateJournalFile(workbenchRoot()),
+      file: journal,
       bootFile: workbenchBootFile(),
       upFile: workbenchUpFile(),
       markerPath: workbenchSelfUpdateMarker(),
@@ -54,12 +60,31 @@ export function noteBoot(input: BootNoteInput = {}): string | undefined {
   } catch (error) {
     input.log?.(`换版日志没处理成：${textOf(error)}`);
   }
+  if (existsSync(journal) && readUpdateJournal(journal) === undefined) {
+    input.log?.('换版日志读不出来，这次不动迁移现场；先跑 setup 或看诊断');
+  }
   return version;
 }
 
 export function bootChores(input: BootChoresInput): string | undefined {
   const version = noteBoot(input);
   if (version !== undefined && input.profileDir !== null) {
+    const generationDir = generationDirOf(import.meta.url);
+    if (
+      generationDir !== undefined &&
+      !existsSync(updateJournalFile(workbenchRoot())) &&
+      generationMatchesInstalled(input.profileDir, generationDir)
+    ) {
+      try {
+        const aligned = reconcileWorkbenchLinks({ profileDir: input.profileDir, versionDir: generationDir });
+        if (aligned.changed.length > 0) input.log?.(`工作台已迁到稳定指针（${aligned.changed.join('、')}）`);
+        if (aligned.unsupported.length > 0) {
+          input.log?.(`这几条启动期不迁（不是托管链接，或版本目录里没有）：${aligned.unsupported.join('、')}`);
+        }
+      } catch (error) {
+        input.log?.(`工作台指针没迁成：${textOf(error)}`);
+      }
+    }
     try {
       ensureReleaseAge({ dir: input.profileDir });
     } catch (error) {

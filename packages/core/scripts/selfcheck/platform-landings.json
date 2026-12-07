@@ -20,6 +20,17 @@
         ]
       }
     },
+    "host.supply.generation-pointer": {
+      "path": "packages/shared/src/host/supply/generation-pointer.ts",
+      "platforms": [
+        "win32"
+      ],
+      "tests": {
+        "win32": [
+          "packages/shared/src/host/supply/__tests__/generation-pointer.test.ts"
+        ]
+      }
+    },
     "host.seam.module-command": {
       "path": "packages/shared/src/host/seam/policy.ts",
       "platforms": [
@@ -278,10 +289,16 @@
     "self-update": [
       "packages/adapter-probe/src/self-update/__tests__/self-update.test.ts",
       "packages/adapter-probe/src/self-update/__tests__/self-update-steps.test.ts",
+      "packages/adapter-probe/src/self-update/__tests__/self-update-prune.test.ts",
       "packages/adapter-probe/src/self-update/__tests__/self-update-boot.test.ts",
       "packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts",
       "packages/adapter-probe/src/self-update/version/__tests__/version-switch.test.ts",
       "packages/adapter-probe/src/self-update/version/__tests__/version-migrate.test.ts",
+      "packages/shared/src/host/supply/__tests__/generation-pointer.test.ts",
+      "packages/shared/src/host/supply/__tests__/workbench-links.test.ts",
+      "packages/adapter-probe/src/self-update/version/__tests__/version-links.test.ts",
+      "packages/core/src/shared/api/host/__tests__/setup-generation.test.ts",
+      "packages/adapter-supply/src/__tests__/bundle-manager.test.ts",
       "packages/adapter-probe/src/install/__tests__/isolated-install.test.ts"
     ],
     "capture": [
@@ -297,6 +314,7 @@
       "packages/core/src/shared/api/host/__tests__/data-root.test.ts",
       "packages/core/src/shared/api/host/__tests__/seed-workshop-windows.test.ts",
       "packages/core/src/shared/api/host/__tests__/windows-launcher.test.ts",
+      "packages/shared/src/host/data/__tests__/plan-run.test.ts",
       "packages/shared/src/host/runtime/__tests__/fs-write.test.ts",
       "packages/shared/src/host/seam/__tests__/seam.test.ts",
       "packages/shared/src/host/data/__tests__/plan-run.test.ts",

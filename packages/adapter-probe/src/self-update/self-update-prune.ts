@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { readdirSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-import { removePath } from '@dsh-workbench/shared/host';
+import { generationPointerTarget, removePath } from '@dsh-workbench/shared/host';
 
 export interface PruneVersionsInput {
   readonly versionsDir: string;
@@ -82,14 +82,29 @@ function linkTargetsOf(dir: string): readonly string[] {
   return found;
 }
 
+function versionOf(versionsDir: string, target: string): string | undefined {
+  const direct = versionUnder(versionsDir, target);
+  if (direct !== undefined) return direct;
+  try {
+    return versionUnder(versionsDir, realpathSync(target));
+  } catch {
+    return undefined;
+  }
+}
+
 function linkedVersionsOf(profileDir: string, versionsDir: string): readonly string[] {
   const found: string[] = [];
+  const pointer = generationPointerTarget(profileDir);
+  if (pointer !== undefined) {
+    const version = versionOf(versionsDir, pointer);
+    if (version !== undefined) found.push(version);
+  }
   for (const spec of linkSpecsOf(profileDir)) {
-    const version = versionUnder(versionsDir, resolve(profileDir, spec.slice(LINK_PREFIX.length)));
+    const version = versionOf(versionsDir, resolve(profileDir, spec.slice(LINK_PREFIX.length)));
     if (version !== undefined) found.push(version);
   }
   for (const target of linkTargetsOf(join(profileDir, LINKED_PACKAGES))) {
-    const version = versionUnder(versionsDir, target);
+    const version = versionOf(versionsDir, target);
     if (version !== undefined) found.push(version);
   }
   return found;
