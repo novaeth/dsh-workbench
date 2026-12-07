@@ -29,6 +29,7 @@ import { pruneVersions } from './self-update-prune.js';
 import {
   carryPreviousVersion,
   flipProfileLinks,
+  unmanagedUpdateLinks,
   versionMissingOf,
   versionSelfCheck,
   versionTreeNoteOf,
@@ -327,6 +328,18 @@ async function applyStep(
       }
       recheck('翻完链之后版本目录不全');
     };
+    const unmanagedBefore = unmanagedUpdateLinks({
+      profileDir: step.profileDir,
+      versionsDir: plan.versionsDir,
+      links: step.links,
+    });
+    if (unmanagedBefore.length > 0) {
+      const restored = restoreUpdateJournal({ record, file: journalPath, log });
+      return {
+        ok: false,
+        detail: `这些依赖不是托管形态，先不切过去：${unmanagedBefore.join('、')}；${restored.ok ? '现场没动' : restored.detail}`,
+      };
+    }
     const flipped = await waitOutInUse(run, deps, now);
     if (!flipped.ok) {
       const restored = restoreUpdateJournal({ record, file: journalPath, log });
@@ -334,15 +347,22 @@ async function applyStep(
     }
     const writeManifest = deps.writeManifest ?? writeProfileLinks;
     try {
+      const unmanaged = unmanagedUpdateLinks({
+        profileDir: step.profileDir,
+        versionsDir: plan.versionsDir,
+        links: step.links,
+      });
+      if (unmanaged.length > 0) {
+        throw new Error(`这些依赖不是托管形态，先不切过去：${unmanaged.join('、')}`);
+      }
       persist({ state: 'manifest' });
       writeManifest({ profileDir: step.profileDir, links: step.links });
-      try {
-        const aligned = reconcileWorkbenchLinks({ profileDir: step.profileDir, versionDir: plan.versionDir });
-        if (aligned.changed.length > 0) {
-          log(`工作台链接已对齐到 ${plan.version}（${aligned.changed.join('、')}）`);
-        }
-      } catch (error) {
-        log(`工作台链接没对齐（${messageOf(error)}）：下次在配置里装模块可能按旧版本安装`);
+      const aligned = reconcileWorkbenchLinks({ profileDir: step.profileDir, versionDir: plan.versionDir });
+      if (aligned.unsupported.length > 0) {
+        throw new Error(`这些依赖不是托管形态，先不切过去：${aligned.unsupported.join('、')}`);
+      }
+      if (aligned.changed.length > 0) {
+        log(`工作台链接已对齐到 ${plan.version}（${aligned.changed.join('、')}）`);
       }
       writePendingReinstall(plan, now(), log);
       persist({ state: 'committed' });
@@ -357,7 +377,7 @@ async function applyStep(
           log(`重新安装记录未清除（${messageOf(clearError)}），下次启动可能多执行一次 install`);
         }
       }
-      return { ok: false, detail: `清单写入失败（${messageOf(error)}）；${restored.detail}` };
+      return { ok: false, detail: `清单、锁或链接没写成（${messageOf(error)}）；${restored.detail}` };
     }
     writeCommittedMarker(plan, now, log);
     ensureReleaseAge({ dir: step.profileDir, packages: plan.packages });
