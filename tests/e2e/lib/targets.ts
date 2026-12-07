@@ -76,7 +76,7 @@ async function prepareWeb(): Promise<void> {
   const executable = resolveChromeExecutable();
   const browser = await launchBrowser(executable);
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ locale: 'zh-CN' });
     const page = await context.newPage();
     await page.goto(started.loginUrl, { waitUntil: 'domcontentloaded' });
     await page.waitForURL(
@@ -107,7 +107,10 @@ async function prepareAttach(): Promise<void> {
   const executable = resolveChromeExecutable();
   const browser = await launchBrowser(executable);
   try {
-    const context = await browser.newContext(providedState === undefined || providedState === '' ? {} : { storageState: providedState });
+    const context = await browser.newContext({
+      locale: 'zh-CN',
+      ...(providedState === undefined || providedState === '' ? {} : { storageState: providedState }),
+    });
     if (loginUrl !== undefined && loginUrl !== '') {
       const page = await context.newPage();
       await page.goto(loginUrl, { waitUntil: 'domcontentloaded' });
