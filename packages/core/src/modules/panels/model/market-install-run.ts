@@ -14,6 +14,7 @@ import {
 import type { PluginPlanStep, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
 import { installError } from './market-install-error';
+import { installAuthGap } from '@dsh-workbench/shared/host';
 import type { BundleInstallOptions } from './market-types';
 
 export interface InstallRunDeps {
@@ -94,6 +95,8 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
           if (step.kind !== 'run') return;
           const blocked = installWriteProblem({ command: step.line, fallback: root });
           if (blocked !== undefined) throw installError(blocked);
+          const gap = installAuthGap(step.line);
+          if (gap !== undefined) lastOutput += `这台机器还没有登录 ${gap}，源要求登录时这一步会失败。\n`;
         },
       });
     };
