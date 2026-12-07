@@ -17,11 +17,19 @@ const INSTALL_NEXT = {
   unknown: '请展开下面的输出定位原因，再重试安装。',
 } as const;
 
+function originOf(url: string): string {
+  const match = /^(https?:\/\/[^/?#]+)/iu.exec(url);
+  return match?.[1] ?? url;
+}
+
 export function installError(failure: InstallFailure): WorkbenchDataError {
   const stamp = failure.exitCode === null ? '' : `（退出码 ${failure.exitCode}）`;
-  return new WorkbenchDataError(
-    'install-failed',
-    `${INSTALL_PROBLEM[failure.kind]}${stamp}。${INSTALL_NEXT[failure.kind]}`,
-    { detail: failure.output, failure },
-  );
+  const problem =
+    failure.kind === 'auth' && failure.registry !== undefined
+      ? `源 ${originOf(failure.registry)} 要求登录`
+      : INSTALL_PROBLEM[failure.kind];
+  return new WorkbenchDataError('install-failed', `${problem}${stamp}。${INSTALL_NEXT[failure.kind]}`, {
+    detail: failure.output,
+    failure,
+  });
 }
