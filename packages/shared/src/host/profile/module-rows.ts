@@ -15,6 +15,13 @@ export interface ModuleRowSource {
 }
 
 const ROW_PREFIX = 'wb-';
+const GUARD = `      disabled: !!js "!ctx.get('workbenchSeam')"`;
+const GUARD_LINE = /^\s+disabled:\s*!!js\b/;
+const DISABLED_TRUE = /^\s+disabled:\s*true\s*$/;
+const jsTag = {
+  tag: 'tag:yaml.org,2002:js',
+  resolve: (source: string) => ({ __jsExpr: source }),
+};
 
 export function moduleRowId(unit: string): string {
   return `${ROW_PREFIX}${unit}`;
@@ -33,7 +40,7 @@ function asRecord(value: unknown): Readonly<Record<string, unknown>> | undefined
 }
 
 export function moduleRowsIn(text: string): readonly ModuleRow[] {
-  const document = parseDocument(text, { logLevel: 'silent' });
+  const document = parseDocument(text, { logLevel: 'silent', customTags: [jsTag] });
   if (document.errors.length > 0) {
     throw new Error(`cordis.patch.yml 无法解析：${document.errors[0]?.message ?? '原因不明'}`);
   }
@@ -133,18 +140,31 @@ export function setModuleRowsDisabled(text: string, disabled: boolean): string {
     output.push(...lines.slice(cursor, block.from));
     const next: string[] = [];
     const body = lines.slice(block.from, block.to);
+    let guarded = false;
+    for (const line of body) {
+      if (GUARD_LINE.test(line)) guarded = true;
+    }
     for (let index = 0; index < body.length; index += 1) {
       const line = body[index] ?? '';
-      if (/^\s+disabled:\s*true\s*$/.test(line)) {
-        if (disabled) next.push(line);
+      if (GUARD_LINE.test(line)) {
+        if (guarded) next.push(line);
+        continue;
+      }
+      if (DISABLED_TRUE.test(line)) {
+        if (disabled && !guarded) next.push(line);
         continue;
       }
       next.push(line);
-      if (!disabled || !/^\s+name:/.test(line)) continue;
+      if (!/^\s+name:/.test(line)) continue;
+      if (!disabled) {
+        if (!guarded) next.push(`${GUARD}${eol}`);
+        continue;
+      }
+      if (guarded) continue;
       let already = false;
       for (let ahead = index + 1; ahead < body.length; ahead += 1) {
         if (/^\s*-\s+id:/.test(body[ahead] ?? '')) break;
-        if (/^\s+disabled:\s*true\s*$/.test(body[ahead] ?? '')) {
+        if (DISABLED_TRUE.test(body[ahead] ?? '')) {
           already = true;
           break;
         }
