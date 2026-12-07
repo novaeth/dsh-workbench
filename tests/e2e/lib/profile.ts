@@ -26,6 +26,15 @@ interface StartedWorkbench {
   readonly logFile: string;
 }
 
+export interface StartWorkbenchOptions {
+  readonly home?: string;
+  readonly profile?: string;
+  readonly extraPlugins?: readonly string[];
+  readonly reuse?: boolean;
+  readonly devPlugin?: boolean;
+  readonly opencli?: boolean;
+}
+
 function dshInvocation(): DshInvocation {
   const bin = process.env.WB_DSH_BIN?.trim() || 'dsh';
   if (process.platform === 'win32' && !bin.toLowerCase().endsWith('.exe')) {
@@ -105,8 +114,8 @@ function opencliPin(): string {
   return match[1];
 }
 
-async function prepareOpencli(env: NodeJS.ProcessEnv): Promise<void> {
-  const base = path.join(dshHome, 'workbench', 'opencli');
+async function prepareOpencli(env: NodeJS.ProcessEnv, home: string): Promise<void> {
+  const base = path.join(home, 'workbench', 'opencli');
   const toolchain = path.join(base, 'toolchain');
   const marker = path.join(toolchain, 'node_modules', '@jackwener', 'opencli', 'package.json');
   if (existsSync(marker)) return;
@@ -129,20 +138,21 @@ async function prepareOpencli(env: NodeJS.ProcessEnv): Promise<void> {
   writeFileSync(path.join(REPORTS_DIR, 'opencli-install.log'), output);
 }
 
-function requireBuilds(): void {
+function requireBuilds(withDevPlugin: boolean): void {
   const required = [
     path.join(coreRoot, 'dist', 'host', 'index.js'),
     path.join(coreRoot, 'client.js'),
-    path.join(devPluginRoot, 'dist', 'host', 'index.js'),
+    ...(withDevPlugin ? [path.join(devPluginRoot, 'dist', 'host', 'index.js')] : []),
   ];
   const missing = required.filter((one) => !existsSync(one));
   if (missing.length > 0) {
-    throw new Error(`E2E 需要先构建产物，缺：${missing.join('、')}。先跑 pnpm run build:libs 和 pnpm --filter @dsh-workbench/dev-plugin run build`);
+    const extra = withDevPlugin ? ' 和 pnpm --filter @dsh-workbench/dev-plugin run build' : '';
+    throw new Error(`E2E 需要先构建产物，缺：${missing.join('、')}。先跑 pnpm run build:libs${extra}`);
   }
 }
 
-function patchProfile(): void {
-  const manifestPath = path.join(profileDir, 'package.json');
+function patchProfile(dir: string): void {
+  const manifestPath = path.join(dir, 'package.json');
   if (!existsSync(manifestPath)) throw new Error(`profile 清单不存在：${manifestPath}`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
     dependencies?: Record<string, string>;
@@ -163,7 +173,7 @@ function patchProfile(): void {
     },
   };
   writeFileSync(manifestPath, `${JSON.stringify(next, null, 2)}\n`);
-  const link = path.join(profileDir, 'node_modules', '@dsh-workbench', 'dev-plugin');
+  const link = path.join(dir, 'node_modules', '@dsh-workbench', 'dev-plugin');
   mkdirSync(path.dirname(link), { recursive: true });
   rmSync(link, { recursive: true, force: true });
   const type = process.platform === 'win32' ? 'junction' : 'dir';
@@ -185,11 +195,11 @@ export async function freePort(): Promise<number> {
   });
 }
 
-async function waitForLoginUrl(timeoutMs: number): Promise<{ loginUrl: string; baseUrl: string }> {
+async function waitForLoginUrl(logFile: string, timeoutMs: number): Promise<{ loginUrl: string; baseUrl: string }> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const text = readFileSync(workbenchLog, 'utf8');
+      const text = readFileSync(logFile, 'utf8');
       const match = /dsh web:\s*(http\S+)/u.exec(text);
       if (match?.[1] !== undefined) {
         const loginUrl = match[1];
@@ -203,41 +213,49 @@ async function waitForLoginUrl(timeoutMs: number): Promise<{ loginUrl: string; b
   }
   let tail: string;
   try {
-    tail = readFileSync(workbenchLog, 'utf8').slice(-4000);
+    tail = readFileSync(logFile, 'utf8').slice(-4000);
   } catch {
     tail = '（没有日志）';
   }
   throw new Error(`等工作台登录 URL 超时（${String(timeoutMs)}ms）：${tail}`);
 }
 
-export async function startWorkbench(): Promise<StartedWorkbench> {
-  requireBuilds();
+export async function startWorkbench(options: StartWorkbenchOptions = {}): Promise<StartedWorkbench> {
+  const custom = options.home !== undefined || options.profile !== undefined;
+  const home = options.home ?? dshHome;
+  const profile = options.profile ?? profileName;
+  const dir = custom ? path.join(home, 'profiles', profile) : profileDir;
+  const logFile = custom ? path.join(REPORTS_DIR, `workbench-${profile}.log`) : workbenchLog;
+  const withDevPlugin = options.devPlugin ?? true;
+  requireBuilds(withDevPlugin);
   ensureRuntimeDir();
-  const reuse = process.env.WB_E2E_REUSE_HOME === '1';
+  const reuse = options.reuse ?? process.env.WB_E2E_REUSE_HOME === '1';
   if (!reuse) {
-    rmSync(dshHome, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
   }
-  mkdirSync(profileDir, { recursive: true });
-  const env = cleanEnv({ DSH_HOME: dshHome });
-  if (!reuse || !existsSync(path.join(profileDir, 'package.json'))) {
-    await runDsh([profileName, '--from-default-profile', 'web', '--dump-config'], env, 180_000, '创建 E2E profile');
-    await runDsh(['plugin', '--profile', profileName, 'add', `link:${coreRoot}`], env, 240_000, '安装工作台到 E2E profile');
+  mkdirSync(dir, { recursive: true });
+  const env = cleanEnv({ DSH_HOME: home });
+  if (!reuse || !existsSync(path.join(dir, 'package.json'))) {
+    await runDsh([profile, '--from-default-profile', 'web', '--dump-config'], env, 180_000, '创建 E2E profile');
+    await runDsh(['plugin', '--profile', profile, 'add', `link:${coreRoot}`], env, 240_000, '安装工作台到 E2E profile');
+    for (const spec of options.extraPlugins ?? []) {
+      await runDsh(['plugin', '--profile', profile, 'add', spec], env, 240_000, `安装插件 ${spec}`);
+    }
   }
-  patchProfile();
-  await prepareOpencli(env);
+  if (withDevPlugin) patchProfile(dir);
+  if (options.opencli ?? process.env.WB_E2E_SKIP_OPENCLI !== '1') await prepareOpencli(env, home);
   const port = await freePort();
-  mkdirSync(REPORTS_DIR, { recursive: true });
-  writeFileSync(workbenchLog, '');
-  const fd = openSync(workbenchLog, 'a');
+  writeFileSync(logFile, '');
+  const fd = openSync(logFile, 'a');
   const { file, prefix } = dshInvocation();
-  const child = spawn(file, [...prefix, profileName, '--port', String(port), '--no-open'], {
+  const child = spawn(file, [...prefix, profile, '--port', String(port), '--no-open'], {
     cwd: ROOT,
     env: cleanEnv({
-      DSH_HOME: dshHome,
-      DSH_WORKBENCH_HOME: path.join(dshHome, 'workbench'),
+      DSH_HOME: home,
+      DSH_WORKBENCH_HOME: path.join(home, 'workbench'),
       DSH_WORKBENCH_ROOT: coreRoot,
       DSH_WB_SHELL_ROOT: coreRoot,
-      WORKBENCH_PROFILE: profileName,
+      WORKBENCH_PROFILE: profile,
       WB_FIXTURE_TIME_SCALE: process.env.WB_FIXTURE_TIME_SCALE ?? '0.2',
     }),
     detached: true,
@@ -246,8 +264,8 @@ export async function startWorkbench(): Promise<StartedWorkbench> {
   closeSync(fd);
   child.unref();
   if (child.pid === undefined) throw new Error('工作台没有 pid');
-  const { loginUrl, baseUrl } = await waitForLoginUrl(180_000);
-  return { baseUrl, loginUrl, pid: child.pid, logFile: workbenchLog };
+  const { loginUrl, baseUrl } = await waitForLoginUrl(logFile, 180_000);
+  return { baseUrl, loginUrl, pid: child.pid, logFile };
 }
 
 export async function stopWorkbench(pid: number): Promise<void> {

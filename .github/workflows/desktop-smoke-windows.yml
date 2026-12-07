@@ -92,6 +92,8 @@ jobs:
           $err6 = Join-Path $env:RUNNER_TEMP 'desktop-${{ inputs.label }}-app6.err.log'
           $out7 = Join-Path $env:RUNNER_TEMP 'desktop-${{ inputs.label }}-app7.log'
           $err7 = Join-Path $env:RUNNER_TEMP 'desktop-${{ inputs.label }}-app7.err.log'
+          $out8 = Join-Path $env:RUNNER_TEMP 'desktop-${{ inputs.label }}-app8.log'
+          $err8 = Join-Path $env:RUNNER_TEMP 'desktop-${{ inputs.label }}-app8.err.log'
           "DESKTOP_SMOKE_APP_LOG=$out" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "DESKTOP_SMOKE_APP_ERR=$err" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "DESKTOP_SMOKE_APP_LOG_2=$out2" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -193,6 +195,12 @@ jobs:
             if (-not (Wait-Page 9228)) { throw 'update-after-restart: 重试时起 9228 后没有页面' }
             Invoke-Logged 'update-after-restart-retry' { node scripts/desktop-smoke/cdp-probe.mjs 9228 desktop-${{ inputs.label }}-after-self-update-retry.png --verify-only --expect-workbench }
           }
+          Invoke-Logged 'disable-workbench' { node scripts/desktop-smoke/cdp-probe.mjs 9228 desktop-${{ inputs.label }}-disable-workbench.png --disable-workbench }
+          Stop-App
+          $app9 = Start-App 9229 $out8 $err8
+          "after-disable desktop pid: $($app9.Id)"
+          if (!(Wait-Page 9229)) { throw 'disable-restart: 起 9229 后没有页面' }
+          Invoke-Logged 'boot-after-disable' { node scripts/desktop-smoke/cdp-probe.mjs 9229 desktop-${{ inputs.label }}-after-disable.png --expect-official }
           $global:LASTEXITCODE = 0
       - name: Assert opencli installed
         timeout-minutes: 5
