@@ -1,7 +1,7 @@
 export * from './links.js';
 export * from './runner.js';
 
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LibNeed } from '@dsh-workbench/shared/host';
@@ -42,7 +42,7 @@ export function createLibReader(options: LibReaderOptions = {}): LibReader {
       for (const root of roots) {
         const file = join(root, need.name, entry);
         if (!existsSync(file)) continue;
-        return (await import(pathToFileURL(file).href)) as T;
+        return (await import(pathToFileURL(realpathSync.native(file)).href)) as T;
       }
 
       const source = need.sources?.find((one): one is NpmSource => one.kind === 'npm');
