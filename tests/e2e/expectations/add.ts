@@ -36,7 +36,8 @@ export const ADD_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: (page) => addCheck(page, { check: '版本 0.1.2', done: '最小样本模块' }),
   },
   'add-preview-no-source': {
-    run: (page) => addCheck(page, { check: '版本 0.1.2', done: '默认安装源' }),
+    run: (page) =>
+      addCheck(page, { check: '版本 0.1.2', absent: ['默认安装源'], done: '最小样本模块' }),
   },
   'add-preview-git': {
     run: (page) => addCheck(page, { check: '仓库：', done: '将访问以下站点' }),

@@ -17,6 +17,7 @@ export async function clickButton(page: Page, name: string): Promise<void> {
 export interface AddVerifyOptions {
   readonly spec?: string;
   readonly check: string;
+  readonly absent?: readonly string[];
   readonly install?: boolean;
   readonly installText?: string;
   readonly cancel?: boolean;
@@ -32,6 +33,7 @@ export async function addCheck(page: Page, options: AddVerifyOptions): Promise<v
   const run = page.getByRole('button', { name: copyFirst('panels.market.add.run'), exact: true }).first();
   await run.click();
   await expectBodyText(page, options.check);
+  for (const text of options.absent ?? []) await expectBodyNotText(page, text);
   if (options.install === true) {
     await dismissOnboarding(page);
     await expect(run).toBeVisible();
