@@ -3,11 +3,10 @@ import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { MarketFailure, MarketRow } from './market-row-types';
 import { marketRowTitle, type MarketRowAction } from './market-rows';
-import { verbOf } from './market-actions';
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from './failure-card-text';
 import { updateVerdictOf, updateVerdictText, type UpdatedModule } from './market-update-verdict';
-import { holdOf, toastKeyOfAction, type HeldRow, type Pending } from './market-view-text';
+import { holdOf, toastKeyOfAction, verbOfAction, type HeldRow, type Pending } from './market-view-text';
 import { REMOVAL_ACTIONS, awaitsReadBack, swapUntil } from './market-settle';
 import type { MarketReloadOptions } from '../market/use-market-reload';
 
@@ -128,7 +127,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
     const requestId = globalThis.crypto.randomUUID();
-    const verb = verbOf(action);
+    const verb = verbOfAction(row, action);
     const bodyOf = (target: string): Record<string, unknown> =>
       action === 'dismiss-followup'
         ? { action, id: row?.followUp?.id ?? '', requestId, verb, ...builds }
