@@ -58,7 +58,7 @@ Desktop 必须已经装好工作台；`install-desktop-plugin.mjs` 只负责把 
 
 ## CI
 
-`.github/workflows/e2e.yml` 在 macOS 15 和 Windows Server 2025 上跑 `pnpm e2e`（全量场景 + 审计流程）。它在 workflow 里把 `dsh` 钉到 `tests/e2e/versions.json`，并用 `tests/e2e/scripts/prepare-chrome.mjs` 下载与 desktop-smoke fixture 一致的 Chrome for Testing；本地没装 CFT 时也可以直接指定系统 Chrome：
+`.github/workflows/e2e.yml` 在 macOS 15 和 Windows Server 2025 上跑 `pnpm e2e`（全量场景 + 审计流程）。触发时机是 PR、推送到 `main`、每周一和手动 `workflow_dispatch`；推 `main` 后不需要再手动点。它在 workflow 里把 `dsh` 钉到 `tests/e2e/versions.json`，并用 `tests/e2e/scripts/prepare-chrome.mjs` 下载与 desktop-smoke fixture 一致的 Chrome for Testing；本地没装 CFT 时也可以直接指定系统 Chrome：
 
 ```bash
 WB_CHROME_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pnpm e2e:scenes
