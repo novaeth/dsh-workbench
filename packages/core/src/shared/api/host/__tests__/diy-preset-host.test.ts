@@ -1,7 +1,10 @@
+import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
 import type {
   DshAgentPresetDefinition,
+  DshAgentPresetDocument,
   DshAgentPresetRegistry,
+  DshAgentPresetRow,
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host';
@@ -9,24 +12,30 @@ import type { WorkbenchSettings } from '@/kernel/contract/workbench-settings';
 import { mountDiyPreset } from '../diy-preset-host';
 import type { WorkbenchSettingsStore } from '../workbench-settings';
 
-const STANDARD = {
-  id: 'standard',
-  order: 1,
-  plugins: [
-    { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
-    { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
-  ],
+const STANDARD_PLUGINS = [
+  { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
+  { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
+];
+
+const CUSTOM_PLUGINS = [
+  { id: 'tool-mine', name: '@dsh-workbench/module-mine' },
+  { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
+  { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
+];
+
+function documentOf(agentPreset: string, plugins: unknown[]): DshAgentPresetDocument {
+  return { agentPreset, content: stringify(plugins) };
+}
+
+const DOCUMENTS: Record<string, DshAgentPresetDocument> = {
+  standard: documentOf('standard', STANDARD_PLUGINS),
+  'my-mode': documentOf('my-mode', CUSTOM_PLUGINS),
 };
 
-const CUSTOM = {
-  id: 'my-mode',
-  order: 2,
-  plugins: [
-    { id: 'tool-mine', name: '@dsh-workbench/module-mine' },
-    { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
-    { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
-  ],
-};
+const ROWS: readonly DshAgentPresetRow[] = [
+  { id: 'standard', order: 1 },
+  { id: 'my-mode', order: 2 },
+];
 
 type RegisterFn = (definition: DshAgentPresetDefinition) => Promise<DshAgentPresetUnregister>;
 
@@ -55,18 +64,22 @@ function settingsOf(source: string): WorkbenchSettingsStore & { set(next: string
   };
 }
 
-function ctxOf(options: {
-  readonly register: RegisterFn;
-  readonly loader: unknown;
-}): { ctx: DshHostContext; cleanups: (() => void)[] } {
+function ctxOf(options: { readonly register: RegisterFn }): {
+  ctx: DshHostContext;
+  cleanups: (() => void)[];
+} {
   const cleanups: (() => void)[] = [];
   const registry: DshAgentPresetRegistry = {
-    list: async () => [],
+    list: async () => [...ROWS],
+    readDocument: async (id: string) => {
+      const document = DOCUMENTS[id];
+      if (document === undefined) throw new Error(`Unknown agent preset: ${id}`);
+      return document;
+    },
     register: options.register,
   };
   const ctx = {
-    get: (name: string) =>
-      name === 'agentPresets' ? registry : name === 'loader' ? options.loader : undefined,
+    get: (name: string) => (name === 'agentPresets' ? registry : undefined),
     effect: (effect: () => void | (() => void)) => {
       const off = effect();
       if (typeof off === 'function') cleanups.push(off);
@@ -77,16 +90,8 @@ function ctxOf(options: {
   return { ctx, cleanups };
 }
 
-const loaderOf = (...configs: unknown[]) => ({
-  entries: () =>
-    configs.map((config, index) => ({
-      id: `include:preset-${index}`,
-      options: { name: '@deepseek-ai/dsh-agent-preset', config },
-    })),
-});
-
 const flush = async () => {
-  for (let index = 0; index < 12; index += 1) await Promise.resolve();
+  for (let index = 0; index < 16; index += 1) await Promise.resolve();
 };
 
 const registeredIds = (definition: DshAgentPresetDefinition): readonly unknown[] =>
@@ -96,7 +101,7 @@ describe('mountDiyPreset（设置 → 路由 → 注册的一条线）', () => {
   it('★ 挂上来源列表路由，并按设置里选中的模式注册 DIY', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const settings = settingsOf('my-mode');
-    const { ctx, cleanups } = ctxOf({ register, loader: loaderOf(STANDARD, CUSTOM) });
+    const { ctx, cleanups } = ctxOf({ register });
     const routes: Record<string, () => unknown> = {};
 
     mountDiyPreset({ ctx, routes, settings });
@@ -116,7 +121,7 @@ describe('mountDiyPreset（设置 → 路由 → 注册的一条线）', () => {
     const off = vi.fn(async () => undefined);
     const register = vi.fn<RegisterFn>(async () => off);
     const settings = settingsOf('standard');
-    const { ctx, cleanups } = ctxOf({ register, loader: loaderOf(STANDARD, CUSTOM) });
+    const { ctx, cleanups } = ctxOf({ register });
 
     mountDiyPreset({ ctx, routes: {}, settings });
     await flush();

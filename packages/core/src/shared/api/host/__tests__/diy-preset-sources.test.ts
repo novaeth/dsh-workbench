@@ -1,5 +1,11 @@
+import { stringify } from 'yaml';
 import { describe, expect, it, vi } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type {
+  DshAgentPresetDocument,
+  DshAgentPresetRegistry,
+  DshAgentPresetRow,
+  DshHostContext,
+} from '@dsh-workbench/shared/host';
 import { diyPresetSourcesSnapshotOf } from '../diy-preset-sources';
 
 const PLUGINS = [
@@ -7,33 +13,48 @@ const PLUGINS = [
   { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
 ];
 
-const loaderOf = (...configs: unknown[]) => ({
-  entries: () =>
-    configs.map((config, index) => ({
-      id: `include:preset-${index}`,
-      options: { name: '@deepseek-ai/dsh-agent-preset', config },
-    })),
-});
+function documentOf(agentPreset: string, plugins: unknown[], name?: string): DshAgentPresetDocument {
+  return { agentPreset, content: stringify(plugins), ...(name === undefined ? {} : { name }) };
+}
 
-function ctxOf(
-  parts: { loader?: unknown; presets?: unknown },
-): { ctx: DshHostContext; warn: ReturnType<typeof vi.fn> } {
+function registryOf(
+  rows: readonly DshAgentPresetRow[],
+  documents: Record<string, DshAgentPresetDocument>,
+): DshAgentPresetRegistry {
+  return {
+    list: async () => [...rows],
+    readDocument: async (id: string) => {
+      const document = documents[id];
+      if (document === undefined) throw new Error(`Unknown agent preset: ${id}`);
+      return document;
+    },
+    register: async () => async () => undefined,
+  };
+}
+
+function ctxOf(registry: unknown): { ctx: DshHostContext; warn: ReturnType<typeof vi.fn> } {
   const warn = vi.fn();
   const ctx = {
-    get: (name: string) => (name === 'loader' ? parts.loader : name === 'agentPresets' ? parts.presets : undefined),
+    get: (name: string) => (name === 'agentPresets' ? registry : undefined),
     logger: { warn },
   } as unknown as DshHostContext;
   return { ctx, warn };
 }
 
 describe('diyPresetSourcesSnapshotOf（DIY 设置页的来源列表）', () => {
-  it('★ 列出声明过的模式，显示名与 order 跟着声明走', async () => {
-    const { ctx } = ctxOf({
-      loader: loaderOf(
-        { id: 'standard', order: 1, plugins: PLUGINS },
-        { id: 'mine', order: 3, name: '我的模式', description: '说明', plugins: PLUGINS },
+  it('★ 列出名册上真注册过的模式，显示名与 order 跟着名册走', async () => {
+    const { ctx } = ctxOf(
+      registryOf(
+        [
+          { id: 'standard', order: 1 },
+          { id: 'mine', name: '我的模式', description: '说明', order: 3 },
+        ],
+        {
+          standard: documentOf('standard', PLUGINS),
+          mine: documentOf('mine', PLUGINS),
+        },
       ),
-    });
+    );
     const snapshot = await diyPresetSourcesSnapshotOf(ctx);
     expect(snapshot.ready).toBe(true);
     expect(snapshot.sources).toEqual([
@@ -43,10 +64,15 @@ describe('diyPresetSourcesSnapshotOf（DIY 设置页的来源列表）', () => {
   });
 
   it('★ 名册上标了加载失败的来源不可选（拷过来也是坏的）', async () => {
-    const { ctx } = ctxOf({
-      loader: loaderOf({ id: 'standard', order: 1, plugins: PLUGINS }, { id: 'mine', order: 3, plugins: PLUGINS }),
-      presets: { list: async () => [{ id: 'standard' }, { id: 'mine', broken: '缺依赖' }] },
-    });
+    const { ctx } = ctxOf(
+      registryOf(
+        [{ id: 'standard', order: 1 }, { id: 'mine', order: 3, broken: '缺依赖' }],
+        {
+          standard: documentOf('standard', PLUGINS),
+          mine: documentOf('mine', PLUGINS),
+        },
+      ),
+    );
     const snapshot = await diyPresetSourcesSnapshotOf(ctx);
     expect(snapshot.sources.map((source) => [source.id, source.usable])).toEqual([
       ['standard', true],
@@ -54,39 +80,38 @@ describe('diyPresetSourcesSnapshotOf（DIY 设置页的来源列表）', () => {
     ]);
   });
 
-  it('缺锚点的声明也列出来但不可选', async () => {
-    const { ctx } = ctxOf({ loader: loaderOf({ id: 'bare', plugins: [{ id: 'persona', name: 'x' }] }) });
+  it('缺锚点的声明也列出来但不可选；声明读不出来的只 warn，不挡住别人', async () => {
+    const { ctx, warn } = ctxOf(
+      registryOf([{ id: 'bare', order: 1 }, { id: 'gone', order: 2 }], {
+        bare: documentOf('bare', [{ id: 'persona', name: 'x' }]),
+      }),
+    );
     const snapshot = await diyPresetSourcesSnapshotOf(ctx);
-    expect(snapshot.sources).toEqual([{ id: 'bare', name: null, description: null, usable: false }]);
+    expect(snapshot.sources).toEqual([
+      { id: 'bare', name: null, description: null, usable: false },
+      { id: 'gone', name: null, description: null, usable: false },
+    ]);
+    expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('gone');
   });
 
-  it('loader 还没起来 → ready:false（界面继续显示读取中，不把空名单当结论）', async () => {
-    const { ctx } = ctxOf({});
-    expect(await diyPresetSourcesSnapshotOf(ctx)).toEqual({ ready: false, sources: [] });
+  it('名册还没起来 / 老版本没有 readDocument → ready:false（界面继续显示读取中）', async () => {
+    expect(await diyPresetSourcesSnapshotOf(ctxOf(undefined).ctx)).toEqual({ ready: false, sources: [] });
+    expect(
+      await diyPresetSourcesSnapshotOf(ctxOf({ list: async () => [], register: async () => async () => undefined }).ctx),
+    ).toEqual({ ready: false, sources: [] });
   });
 
-  it('读 loader 抛错 → ready:false，不冒泡', async () => {
-    const { ctx } = ctxOf({
-      loader: {
-        entries: () => {
-          throw new Error('loader not ready');
-        },
-      },
-    });
-    expect(await diyPresetSourcesSnapshotOf(ctx)).toEqual({ ready: false, sources: [] });
-  });
-
-  it('名册读不出来只 warn：来源照列，坏标记当作没有', async () => {
+  it('名册读不出来 → ready:false，不冒泡', async () => {
     const { ctx, warn } = ctxOf({
-      loader: loaderOf({ id: 'standard', plugins: PLUGINS }),
-      presets: {
-        list: async () => {
-          throw new Error('registry down');
-        },
+      list: async () => {
+        throw new Error('registry down');
       },
+      readDocument: async () => {
+        throw new Error('unused');
+      },
+      register: async () => async () => undefined,
     });
-    const snapshot = await diyPresetSourcesSnapshotOf(ctx);
-    expect(snapshot.sources[0]?.usable).toBe(true);
+    expect(await diyPresetSourcesSnapshotOf(ctx)).toEqual({ ready: false, sources: [] });
     expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('registry down');
   });
 });
