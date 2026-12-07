@@ -13,6 +13,7 @@ export * from './probe/probe-units.js';
 export * from './probe/probe-verdict.js';
 export * from './toolchain/runtime-seed.js';
 export * from './toolchain/managed-bins.js';
+export * from './self-update/version/version-dir.js';
 export * from './self-update/version/version-migrate.js';
 export * from './runtime/desktop-runtime.js';
 export * from './toolchain/toolchain.js';

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -119,7 +119,8 @@ describe('启动器脚本：exec dsh 之前按换版日志收尾', () => {
 
     runScript(input);
 
-    expect(readlinkSync(join(input.profileDir, 'node_modules', PKG))).toBe(old);
+    const link = join(input.profileDir, 'node_modules', PKG);
+    expect(resolve(dirname(link), readlinkSync(link))).toBe(old);
     expect(readFileSync(join(input.profileDir, 'package.json'), 'utf8')).toBe(record.manifestText);
     expect(() => readFileSync(input.journalPath)).toThrow();
     expect(JSON.parse(readFileSync(input.markerPath, 'utf8'))).toMatchObject({ state: 'failed', version: FROM });

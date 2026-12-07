@@ -128,6 +128,8 @@ export const checks = [
             'scripts/patch-blocks.mjs',
             'scripts/profile-dsh-layer.mjs',
             'scripts/share-data-root.mjs',
+            'scripts/setup-generation.mjs',
+            'scripts/setup-generation-lib.mjs',
           ];
           const missing = wanted.filter((entry) => !(manifest.files ?? []).includes(entry));
           return missing.length === 0;

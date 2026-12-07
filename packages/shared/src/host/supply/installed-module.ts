@@ -4,6 +4,7 @@ import type { DshHostContext } from '../../api/dsh.js';
 import { asRecord } from '../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../contract/unit-declaration.js';
 import { corePeerOfManifest } from '../runtime/core-peer.js';
+import { isGenerationPointerSpec } from './generation-pointer.js';
 import { packageSourceOf } from './installed-sources.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
 import { npmrcEntries } from './npmrc.js';
@@ -301,8 +302,18 @@ const LINK_SPEC_PREFIX = 'link:';
 export function isManagedLinkSpec(spec: string, versionsDir: string, baseDir: string): boolean {
   const trimmed = spec.trim();
   if (!trimmed.startsWith(LINK_SPEC_PREFIX)) return false;
+  if (isGenerationPointerSpec(trimmed)) return true;
   const target = path.resolve(baseDir, trimmed.slice(LINK_SPEC_PREFIX.length));
   const root = path.resolve(versionsDir);
+  if (isUnder(root, target)) return true;
+  try {
+    return isUnder(fs.realpathSync(root), fs.realpathSync(target));
+  } catch {
+    return false;
+  }
+}
+
+function isUnder(root: string, target: string): boolean {
   return target === root || target.startsWith(`${root}${path.sep}`);
 }
 
@@ -342,6 +353,11 @@ export function readProfilePackage(profileDir: string | null, pkg: string): Prof
     ...(registry === undefined ? {} : { registry }),
     ...(local ? { local: true } : {}),
   };
+}
+
+export function generationMatchesInstalled(profileDir: string | null, versionDir: string): boolean {
+  const version = readProfilePackage(profileDir, '@dsh-workbench/core')?.version;
+  return version !== undefined && version === path.basename(versionDir);
 }
 
 export function packageVersionAt(packageRoot: string): string | undefined {

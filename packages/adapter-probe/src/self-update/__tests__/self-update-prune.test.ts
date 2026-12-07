@@ -71,6 +71,34 @@ describe('自更新收尾：旧版本目录按引用与保留名单回收', () =
     expect(referencedVersionsOf({ profilesDir, versionsDir })).toEqual(new Set(['1.0.0', '1.1.0']));
   });
 
+  it('★ 指针指着的版本、经指针的 node_modules 链接都不动', () => {
+    const { versionsDir, profilesDir, profileDir } = caseDirs(['1.0.0', '1.1.0', '1.2.0']);
+    const pointer = join(profileDir, '.dsh-workbench', 'current');
+    mkdirSync(join(profileDir, '.dsh-workbench'), { recursive: true });
+    symlinkSync(join(versionsDir, '1.1.0'), pointer, process.platform === 'win32' ? 'junction' : 'dir');
+    const scope = join(profileDir, 'node_modules', '@dsh-workbench');
+    mkdirSync(scope, { recursive: true });
+    symlinkSync(
+      join(pointer, 'node_modules', '@dsh-workbench', 'core'),
+      join(scope, 'core'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    writeFileSync(
+      join(profileDir, 'package.json'),
+      `${JSON.stringify({
+        name: 'desktop',
+        private: true,
+        dependencies: { '@dsh-workbench/core': 'link:.dsh-workbench/current/node_modules/@dsh-workbench/core' },
+      })}\n`,
+      'utf8',
+    );
+
+    const result = pruneVersions({ versionsDir, profilesDir, keep: ['1.2.0'] });
+
+    expect(result.removed).toEqual(['1.0.0']);
+    expect(existsSync(join(versionsDir, '1.1.0'))).toBe(true);
+  });
+
   it('别的 profile 指着的版本也不动', () => {
     const { versionsDir, profilesDir } = caseDirs(['1.0.0', '1.2.0']);
     const other = join(profilesDir, 'laptop');

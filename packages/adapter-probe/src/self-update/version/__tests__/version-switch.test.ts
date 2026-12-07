@@ -1,6 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   acquireUpdateLease,
@@ -248,7 +248,10 @@ describe('翻链：只换指针，不碰旧版本目录', () => {
     const versionsDir = join(caseDir(), 'versions');
     const managed = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES })[0];
     expect(isManagedLinkSpec(managed?.spec ?? '', versionsDir, profileDir)).toBe(true);
-    expect(isManagedLinkSpec('link:../../../../项目/个人项目/dsh-workbench/packages/core', versionsDir, profileDir)).toBe(false);
+    expect(
+      isManagedLinkSpec('link:.dsh-workbench/current/node_modules/@dsh-workbench/core', versionsDir, profileDir),
+    ).toBe(true);
+    expect(isManagedLinkSpec('link:../../../../somewhere/dsh-workbench/packages/core', versionsDir, profileDir)).toBe(false);
     expect(isManagedLinkSpec(`link:${['..', 'elsewhere', 'core'].join('/')}`, versionsDir, profileDir)).toBe(false);
     expect(isManagedLinkSpec(V2, versionsDir, profileDir)).toBe(false);
   });
@@ -274,6 +277,22 @@ describe('迁移现场：真目录先搬进版本目录，回退才翻得回去'
     expect(existsSync(join(profileDir, 'node_modules', PACKAGES[0] as string))).toBe(false);
     expect(lstatSync(join(profileDir, 'node_modules', PACKAGES[1] as string)).isSymbolicLink()).toBe(true);
     expect(existsSync(join(versionsDir, V0, 'package.json'))).toBe(true);
+  });
+
+  it('★ 真目录 carry 可重入：再跑一次不会把已搬走的又搬回来', () => {
+    const profileDir = fakeProfile();
+    const versionsDir = join(caseDir(), 'versions');
+    for (const pkg of PACKAGES) writePackage(profileDir, pkg, V1);
+
+    const first = carryPreviousVersion({ profileDir, versionsDir, version: V1, packages: PACKAGES });
+    const second = carryPreviousVersion({ profileDir, versionsDir, version: V1, packages: PACKAGES });
+
+    expect(first).toEqual(PACKAGES);
+    expect(second).toEqual([]);
+    for (const pkg of PACKAGES) {
+      expect(existsSync(join(profileDir, 'node_modules', pkg))).toBe(false);
+      expect(existsSync(join(versionsDir, V1, 'node_modules', pkg, 'package.json'))).toBe(true);
+    }
   });
 
   it('回退那七条按现场算：真目录落进版本目录，已有的链接回自己那条', () => {
@@ -318,6 +337,34 @@ function journalFor(profileDir: string, versionsDir: string, from: string, to: s
   });
 }
 
+describe('换链与前滚写出去的链接目标', () => {
+  it.skipIf(process.platform === 'win32')('★ POSIX：换链与前滚都写相对目标（DSH_HOME 可搬）', () => {
+    const base = caseDir();
+    const versionsDir = join(base, 'versions');
+    fakeVersionDir(versionsDir, V1);
+    fakeVersionDir(versionsDir, V2);
+    const profileDir = linkedProfile(versionsDir, V1);
+
+    flipProfileLinks(versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES }));
+
+    for (const pkg of PACKAGES) {
+      expect(readlinkSync(join(profileDir, 'node_modules', pkg)).startsWith('/')).toBe(false);
+    }
+
+    const record = journalFor(profileDir, versionsDir, V1, V2);
+    const rolled = rollForward(record);
+
+    expect(rolled.ok).toBe(true);
+    for (const pkg of PACKAGES) {
+      const link = join(profileDir, 'node_modules', pkg);
+      expect(readlinkSync(link).startsWith('/')).toBe(false);
+      expect(resolve(dirname(link), readlinkSync(link))).toBe(
+        resolve(profileDir, '.dsh-workbench/current/node_modules', pkg),
+      );
+    }
+  });
+});
+
 describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
   it('换链换到一半：链接回到旧版、清单原样不动、日志清掉', () => {
     const base = caseDir();
@@ -339,6 +386,46 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     expect(restored.ok).toBe(true);
     for (const pkg of PACKAGES) expect(linkedVersion(profileDir, pkg)).toBe(V1);
     expect(readFileSync(join(profileDir, 'package.json'), 'utf8')).toBe(manifestBefore);
+    expect(existsSync(journalPath)).toBe(false);
+  });
+
+  it('★ schema 1 旧日志（没有指针快照）仍按老快照恢复', () => {
+    const base = caseDir();
+    const versionsDir = join(base, 'versions');
+    fakeVersionDir(versionsDir, V1);
+    fakeVersionDir(versionsDir, V2);
+    const profileDir = fakeProfile();
+    const links = PACKAGES.map((pkg) => {
+      const link = join(profileDir, 'node_modules', pkg);
+      const target = join(versionsDir, V1, 'node_modules', pkg);
+      mkdirSync(dirname(link), { recursive: true });
+      linkDir(target, link);
+      return { pkg, path: link, kind: 'symlink' as const, target };
+    });
+    const record: UpdateJournalRecord = {
+      schema: 1,
+      state: 'flipping',
+      from: V1,
+      to: V2,
+      profileDir,
+      versionsDir,
+      versionDir: join(versionsDir, V2),
+      manifestPath: join(profileDir, 'package.json'),
+      manifestText: readFileSync(join(profileDir, 'package.json'), 'utf8'),
+      links,
+      carry: [],
+      cursor: 1,
+      carried: 0,
+      at: '2026-11-14T10:00:00.000Z',
+    };
+    const journalPath = updateJournalFile(base);
+    writeUpdateJournal(journalPath, record);
+    linkDir(join(versionsDir, V2, 'node_modules', PACKAGES[0] as string), links[0]?.path ?? '');
+
+    const restored = restoreUpdateJournal({ record, file: journalPath });
+
+    expect(restored.ok).toBe(true);
+    expect(linkedVersion(profileDir, PACKAGES[0] as string)).toBe(V1);
     expect(existsSync(journalPath)).toBe(false);
   });
 
@@ -448,7 +535,14 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     for (const pkg of PACKAGES) expect(linkedVersion(profileDir, pkg)).toBe(V1);
     const failed = record.links[1];
     expect(
-      calls.slice(2).some((call) => call.path === failed?.path && call.target.includes(V1)),
+      calls
+        .slice(2)
+        .some(
+          (call) =>
+            call.path === failed?.path &&
+            resolve(dirname(call.path), call.target) ===
+              resolve(profileDir, '.dsh-workbench/current/node_modules', failed?.pkg ?? ''),
+        ),
     ).toBe(true);
   });
 
@@ -623,6 +717,23 @@ describe('强杀后的恢复规则：只有没提交、目标没启动、快照�
     expect(existsSync(setup.journalPath)).toBe(true);
   });
 
+  it('★ 指针快照指向的旧目录已经不在了：不猜，保留现场', () => {
+    const setup = caseSetup();
+    writeUpdateJournal(setup.journalPath, {
+      ...setup.record,
+      pointer: {
+        path: join(setup.profileDir, '.dsh-workbench', 'current'),
+        kind: 'symlink',
+        target: join(setup.versionsDir, '1.0.0-gone'),
+      },
+    });
+
+    const recovered = recoverUpdateJournal({ file: setup.journalPath, markerPath: setup.markerPath });
+
+    expect(recovered.kind).toBe('kept');
+    expect(existsSync(setup.journalPath)).toBe(true);
+  });
+
   it('日志损坏或缺字段：当没有日志，一个字节都不动', () => {
     const setup = caseSetup();
     writeFileSync(setup.journalPath, 'not json', 'utf8');
@@ -751,8 +862,10 @@ describe('恢复的保守动作：按现场判断，不误删也不误覆盖', (
 
     expect(restored.ok).toBe(true);
     for (const pkg of PACKAGES) {
-      expect(lstatSync(join(profileDir, 'node_modules', pkg)).isSymbolicLink()).toBe(true);
+      const link = join(profileDir, 'node_modules', pkg);
+      expect(lstatSync(link).isSymbolicLink()).toBe(true);
       expect(linkedVersion(profileDir, pkg)).toBe(V1);
+      if (process.platform !== 'win32') expect(readlinkSync(link).startsWith('/')).toBe(false);
     }
   });
 

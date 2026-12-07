@@ -13,6 +13,12 @@ export interface UpdateJournalLink {
   readonly target?: string | undefined;
 }
 
+export interface UpdateJournalPointer {
+  readonly path: string;
+  readonly kind: UpdateJournalLinkKind;
+  readonly target?: string | undefined;
+}
+
 export interface UpdateJournalCarry {
   readonly pkg: string;
   readonly from: string;
@@ -20,7 +26,7 @@ export interface UpdateJournalCarry {
 }
 
 export interface UpdateJournalRecord {
-  readonly schema: 1;
+  readonly schema: 1 | 2;
   readonly state: UpdateJournalState;
   readonly from: string;
   readonly to: string;
@@ -31,6 +37,7 @@ export interface UpdateJournalRecord {
   readonly manifestText: string;
   readonly manifestDeps?: Readonly<Record<string, string | null>> | undefined;
   readonly links: readonly UpdateJournalLink[];
+  readonly pointer?: UpdateJournalPointer | undefined;
   readonly carry: readonly UpdateJournalCarry[];
   readonly cursor: number;
   readonly carried: number;
