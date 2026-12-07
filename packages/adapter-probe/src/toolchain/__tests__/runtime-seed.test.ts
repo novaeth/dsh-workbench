@@ -345,6 +345,60 @@ describePosix('seedRuntimeFiles', () => {
   });
 });
 
+describePosix('Desktop 自带的 pnpm 要真能回话才用它', () => {
+  function desktopResources(root: string): { readonly resources: string; readonly node: string; readonly pnpm: string } {
+    const resources = join(root, 'resources');
+    const pnpm = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'pnpm');
+    mkdirSync(join(pnpm, 'bin'), { recursive: true });
+    writeFileSync(join(pnpm, 'package.json'), JSON.stringify({ version: '11.28.5' }), 'utf8');
+    writeFileSync(join(pnpm, 'bin', 'pnpm.cjs'), '', 'utf8');
+    const node = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin', 'node');
+    mkdirSync(join(resources, 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin'), { recursive: true });
+    writeFileSync(node, '', 'utf8');
+    return { resources, node, pnpm: join(pnpm, 'bin', 'pnpm.cjs') };
+  }
+
+  async function seedWith(resources: string, answers: () => Promise<boolean>, root: string): Promise<ReturnType<typeof vi.fn>> {
+    const log = vi.fn();
+    Object.defineProperty(process.versions, 'electron', { value: '44.7.0', configurable: true, writable: true });
+    const before = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
+    Object.defineProperty(process, 'resourcesPath', { value: resources, configurable: true, writable: true });
+    vi.stubEnv('DSH_WB_PNPM', '');
+    try {
+      await seedWorkbenchToolchain(root, log, undefined, 'linux', answers);
+    } finally {
+      delete (process.versions as { electron?: string }).electron;
+      if (before === undefined) delete (process as { resourcesPath?: string }).resourcesPath;
+      else Object.defineProperty(process, 'resourcesPath', before);
+    }
+    return log;
+  }
+
+  it('★ 版本查询没回话（真机：exit=1、输出全空）→ 不钉在它上面，改用本地那份', async () => {
+    const root = tempRoot();
+    const desktop = desktopResources(root);
+    mkdirSync(localPnpmBin(root), { recursive: true });
+    writeFileSync(join(localPnpmBin(root), 'pnpm'), '', 'utf8');
+
+    const log = await seedWith(desktop.resources, async () => false, root);
+
+    expect(process.env.DSH_WB_PNPM).toBe(quoteShellArgFor(localPnpmCommand(root, 'linux'), 'linux'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('没回话'));
+  });
+
+  it('★ 能回话就用 Desktop 自带的，整段带引号', async () => {
+    const root = tempRoot();
+    const desktop = desktopResources(root);
+
+    const log = await seedWith(desktop.resources, async () => true, root);
+
+    expect(process.env.DSH_WB_PNPM).toBe(
+      `${quoteShellArgFor(desktop.node, 'linux')} ${quoteShellArgFor(desktop.pnpm, 'linux')}`,
+    );
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('pnpm 用 Desktop 自带的'));
+  });
+});
+
 describePosix('DSH_WB_PNPM 是命令前缀，路径不许被 shell 拆词', () => {
   it('★ Desktop 里装好的本地 pnpm 路径整段带引号（工作台根带空格也不拆词）', async () => {
     const root = join(tempRoot(), 'work bench');

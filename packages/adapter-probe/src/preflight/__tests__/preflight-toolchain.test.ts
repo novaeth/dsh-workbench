@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { DshShell, DshShellExecution } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
@@ -9,6 +12,30 @@ function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
 }
 
+
+function fakeDesktop(): string {
+  const resources = mkdtempSync(join(tmpdir(), 'wb-desktop-'));
+  const pnpm = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'pnpm');
+  mkdirSync(join(pnpm, 'bin'), { recursive: true });
+  writeFileSync(join(pnpm, 'package.json'), JSON.stringify({ version: '11.28.5' }), 'utf8');
+  writeFileSync(join(pnpm, 'bin', 'pnpm.cjs'), '', 'utf8');
+  const node = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin');
+  mkdirSync(node, { recursive: true });
+  writeFileSync(join(node, 'node'), '', 'utf8');
+  return resources;
+}
+
+function useDesktop(resources: string): () => void {
+  Object.defineProperty(process.versions, 'electron', { value: '44.7.0', configurable: true, writable: true });
+  const before = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
+  Object.defineProperty(process, 'resourcesPath', { value: resources, configurable: true, writable: true });
+  return () => {
+    delete (process.versions as { electron?: string }).electron;
+    if (before === undefined) delete (process as { resourcesPath?: string }).resourcesPath;
+    else Object.defineProperty(process, 'resourcesPath', before);
+    rmSync(resources, { recursive: true, force: true });
+  };
+}
 
 function hangingShell(): DshShell {
   return {
@@ -50,6 +77,50 @@ describe('Desktop 工具链步骤', () => {
     expect(report.detail).toContain('node v24.21.0');
     expect(report.detail).toContain('npm 缺');
     expect(report.detail).toContain('pnpm 11.28.5');
+  });
+
+  it('★ Desktop 自带的 pnpm 回了空话（真机：exit=1、stdout/stderr 全空）→ 落到本地那份，不判「缺」', async () => {
+    vi.stubEnv('DSH_WB_PNPM', '/opt/wb/pnpm-10/node_modules/.bin/pnpm');
+    const restore = useDesktop(fakeDesktop());
+    try {
+      const fake = createFakeShell((call) => {
+        const command = String(call.command ?? '');
+        if (command.includes('pnpm.cjs')) return { exitCode: 1, stdout: '', stderr: '' };
+        if (command.includes('pnpm-10')) return { stdout: '10.32.1\n' };
+        if (command.includes('npm')) return { exitCode: 127, stderr: 'npm: command not found' };
+        return { stdout: 'v24.21.0\n' };
+      });
+
+      const report = await probeDesktopToolchain(seamFor(fake.shell));
+
+      expect(report.pnpmProblem).toBe(false);
+      expect(report.detail).toContain('10.32.1（本地）');
+      expect(report.diagnostics?.some((line) => line.includes('pnpm 候选 Desktop 自带: exit=1 out=（空）'))).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      restore();
+    }
+  });
+
+  it('★ 每一份 pnpm 都起不来 → 才判「缺」', async () => {
+    vi.stubEnv('DSH_WB_PNPM', '/opt/wb/pnpm-10/node_modules/.bin/pnpm');
+    const restore = useDesktop(fakeDesktop());
+    try {
+      const fake = createFakeShell((call) => {
+        const command = String(call.command ?? '');
+        if (command.includes('pnpm')) return { exitCode: 1, stdout: '', stderr: '' };
+        if (command.includes('npm')) return { exitCode: 127, stderr: 'npm: command not found' };
+        return { stdout: 'v24.21.0\n' };
+      });
+
+      const report = await probeDesktopToolchain(seamFor(fake.shell));
+
+      expect(report.pnpmProblem).toBe(true);
+      expect(report.detail).toContain('pnpm 缺（装不了 opencli/插件/模块库）');
+    } finally {
+      vi.unstubAllEnvs();
+      restore();
+    }
   });
 
   it('★ node 好、npm/pnpm 缺 → pnpm 是安装器，直接 failed', async () => {
