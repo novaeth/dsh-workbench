@@ -189,7 +189,7 @@ export function failureCardOf(failure: InstallFailure, t: Translate): FailureCar
     const registry = failure.registry ?? t('panels.market.failure.thisSource');
     return agentCardOf(failure, t, {
       title: t(TITLE_KEY[failure.kind]),
-      fact: t('panels.market.failure.factAuth', { registry }),
+      fact: `${t('panels.market.failure.factAuth', { registry })} ${t('panels.market.failure.factAuthNext', { registry })}`,
       fix: t('panels.market.failure.askAgentAuth', {
         command: failure.command,
         registry,

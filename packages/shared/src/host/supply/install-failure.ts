@@ -2,6 +2,7 @@ import { accessSync, constants, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { InstallFailure, InstallFailureKind } from '../../contract/command.js';
 import { failureSummaryOf } from '../platform/ops/shell-text.js';
+import { authHeaderOf } from './npm-auth.js';
 
 const TARGET_FLAGS = ['--prefix', '--cache', '--dir', '--store-dir'];
 
@@ -58,11 +59,13 @@ export function installTargets(command: string): string[] {
 const FETCH_TARGET = /(?:^|\s)(?:GET|PUT|POST)\s+(https?:\/\/\S+)/gimu;
 
 export function authSourceOf(output: string, command: string): string | undefined {
+  const declared = registryIn(command);
+  if (declared !== undefined) return declared;
   for (const match of output.matchAll(FETCH_TARGET)) {
     const url = (match[1] ?? '').replace(/[),;:.]+$/u, '');
     if (url !== '') return url;
   }
-  return registryIn(command);
+  return undefined;
 }
 
 export function registryIn(command: string): string | undefined {
@@ -220,6 +223,22 @@ export function diagnoseInstallFailure(input: {
     ...(registry === undefined ? {} : { registry }),
     current,
   });
+}
+
+const PUBLIC_REGISTRY_HOSTS: ReadonlySet<string> = new Set([
+  'registry.npmjs.org',
+  'registry.npmmirror.com',
+  'npm.jsr.io',
+  'registry.yarnpkg.com',
+]);
+
+export function installAuthGap(command: string): string | undefined {
+  const registry = registryIn(command);
+  if (registry === undefined) return undefined;
+  const host = /^https?:\/\/([^/?#]+)/iu.exec(registry)?.[1]?.toLowerCase();
+  if (host === undefined || PUBLIC_REGISTRY_HOSTS.has(host)) return undefined;
+  if (authHeaderOf(registry) !== undefined) return undefined;
+  return host;
 }
 
 export function installWriteProblem(input: {

@@ -189,7 +189,9 @@ describe('failureCardOf（卡片上那三行 + 能照抄的那条）', () => {
     );
 
     expect(card.title).toBe('panels.market.failure.auth');
-    expect(card.fact).toBe('panels.market.failure.factAuth {"registry":"https://r.invalid/x/"}');
+    expect(card.fact).toBe(
+      'panels.market.failure.factAuth {"registry":"https://r.invalid/x/"} panels.market.failure.factAuthNext {"registry":"https://r.invalid/x/"}',
+    );
     expect(card.fixLabel).toBe('panels.market.failure.askAgent');
     expect(card.fix).toContain('panels.market.failure.askAgentAuth');
     expect(card.fix).toContain('https://r.invalid/x/');
