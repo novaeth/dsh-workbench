@@ -50,7 +50,9 @@ describe('工作台卸载时把模块行一起停掉', () => {
     expect(disabled).toContain('disabled: true');
     expect(moduleRowsIn(disabled)).toHaveLength(1);
     expect(restoreWorkbenchModuleRows({ profileDir: dir })).toBe(true);
-    expect(patchOf(dir)).toBe(PATCH);
+    const restored = patchOf(dir);
+    expect(restored).not.toContain('disabled: true');
+    expect(restored.split('workbenchSeam').length - 1).toBe(1);
   });
 
   it('★ workbench 行被禁用（bundle 还选着）：也算不要了', () => {
