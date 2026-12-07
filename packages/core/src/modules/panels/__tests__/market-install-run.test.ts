@@ -53,14 +53,15 @@ describe('createInstallRunner', () => {
     await expect(runner.run(`pnpm add --dir ${TARGET} x`)).rejects.toThrow(/没有 shell 服务/);
   });
 
-  it('★ 非零退出转成安装诊断：退出码与输出都带出来', async () => {
+  it('★ 非零退出转成安装诊断：退出码在界面上，原文进 detail', async () => {
     const { runner } = runnerWith([{ exitCode: 3, stderr: 'EACCES: permission denied' }]);
     const failure = await runner.run(`pnpm add --dir ${TARGET} x`).then(
       () => undefined,
-      (error: unknown) => error as Error,
+      (error: unknown) => error as Error & { detail?: string },
     );
     expect(failure?.message).toContain('退出码 3');
-    expect(failure?.message).toContain('EACCES');
+    expect(failure?.message).not.toContain('EACCES');
+    expect(failure?.detail).toContain('EACCES');
   });
 
   it('★ optional 的命令非零退出不算失败，计划照旧往下走', async () => {

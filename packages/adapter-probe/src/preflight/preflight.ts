@@ -20,7 +20,7 @@ export { classifyFailure, type PreflightFailure } from './preflight-failure.js';
 
 const WARM_ENV: Readonly<Record<string, string>> = { ...OPENCLI_WINDOW_ENV, ...OPENCLI_SITE_SESSION_ENV };
 
-export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host';
+export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host' | 'retry';
 
 export type PreflightStepId = 'toolchain' | 'runtime' | 'host' | 'cli' | 'bridge' | 'diy' | 'warm';
 
@@ -342,9 +342,9 @@ export function createPreflight(options: {
         action: undefined,
       });
       if (!toolchain.ok || toolchain.pnpmProblem) {
-        return toolchain.stalled === true || toolchain.hostBroken === true
-          ? hostFailure(toolchain.detail)
-          : set({ phase: 'failed', error: toolchain.detail, failure: 'missing', guidance: 'install' });
+        if (toolchain.stalled === true || toolchain.hostBroken === true) return hostFailure(toolchain.detail);
+        const guidance = toolchain.pnpmUnchecked === true ? 'retry' : 'install';
+        return set({ phase: 'failed', error: toolchain.detail, failure: 'missing', guidance });
       }
     }
 
