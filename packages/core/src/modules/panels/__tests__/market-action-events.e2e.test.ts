@@ -44,6 +44,29 @@ describe('市场动作事件端到端', () => {
     expect(toastTextOf('update', 'argos', t)).toBe('panels.market.toastDepsUpdated:argos');
   });
 
+  it('★ 装依赖：install-deps 一路带到 journal，kind 落成 installing-deps', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      { install: async () => ({ unit: 'argos' }) } as unknown as MarketService,
+      journal,
+    );
+
+    await dispatchMarket(market, {
+      action: 'install',
+      unit: 'argos',
+      requestId: 'req-deps',
+      verb: 'install-deps',
+    });
+
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      requestId: 'req-deps',
+      target: 'unit:argos',
+      kind: 'installing-deps',
+      verb: 'install-deps',
+      status: 'awaiting-landing',
+    });
+  });
+
   it('update-bundle 回退模块路径：tagged 结果 + 同 requestId 只产生一条 activity', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(

@@ -118,6 +118,10 @@ export function actionLabelKey(row: MarketRow | undefined, action: MarketRowActi
   return ACTION_LABEL_KEY[action];
 }
 
+export function verbOfAction(row: MarketRow | undefined, action: MarketRowAction): MarketActionVerb {
+  return actionLabelKey(row, action) === 'panels.market.installDeps' ? 'install-deps' : verbOf(action);
+}
+
 export function copyAgentPromptOf(t: Translate, row: MarketRow): string {
   const commands = row.missingCommands ?? [];
   const why =
