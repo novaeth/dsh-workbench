@@ -1,37 +1,31 @@
+import { stringify } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   DshAgentPresetDefinition,
+  DshAgentPresetDocument,
   DshAgentPresetRegistry,
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host';
 import { registerDiyPreset } from '../diy-preset';
 
-const STANDARD = {
-  id: 'standard',
-  order: 1,
-  plugins: [
-    { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: 'standard' } },
-    { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
-    { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
-    {
-      id: 'tool-plugin-manager',
-      name: '@deepseek-ai/dsh-plugin-manager/tools',
-      disabled: { __jsExpr: "!ctx.get('profileContext')" },
-    },
-  ],
-};
+const STANDARD_PLUGINS = [
+  { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: 'standard' } },
+  { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
+  { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
+  {
+    id: 'tool-plugin-manager',
+    name: '@deepseek-ai/dsh-plugin-manager/tools',
+    disabled: true,
+  },
+];
 
-const CUSTOM = {
-  id: 'my-mode',
-  order: 2,
-  plugins: [
-    { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: 'custom' } },
-    { id: 'tool-mine', name: '@dsh-workbench/module-mine' },
-    { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
-    { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
-  ],
-};
+const CUSTOM_PLUGINS = [
+  { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: 'custom' } },
+  { id: 'tool-mine', name: '@dsh-workbench/module-mine' },
+  { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },
+  { id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' },
+];
 
 type RegisterFn = (definition: DshAgentPresetDefinition) => Promise<DshAgentPresetUnregister>;
 
@@ -44,13 +38,37 @@ interface Harness {
 
 const noopRegister: RegisterFn = async () => async () => undefined;
 
-function harness(services: Record<string, unknown>, register: RegisterFn = noopRegister): Harness {
+function documentOf(agentPreset: string, plugins: unknown[], name?: string): DshAgentPresetDocument {
+  return {
+    agentPreset,
+    content: stringify(plugins),
+    ...(name === undefined ? {} : { name }),
+  };
+}
+
+function registryOf(
+  documents: Record<string, DshAgentPresetDocument>,
+  register: RegisterFn = noopRegister,
+  extra: Partial<DshAgentPresetRegistry> = {},
+): DshAgentPresetRegistry {
+  return {
+    list: async () => Object.keys(documents).map((id) => ({ id })),
+    readDocument: async (id: string) => {
+      const document = documents[id];
+      if (document === undefined) throw new Error(`Unknown agent preset: ${id}`);
+      return document;
+    },
+    register,
+    ...extra,
+  };
+}
+
+function harness(registry: DshAgentPresetRegistry | undefined): Harness {
   const warn = vi.fn();
   const info = vi.fn();
   const cleanups: (() => void)[] = [];
-  const registry: DshAgentPresetRegistry = { list: async () => [], register };
   const ctx = {
-    get: (name: string) => (name === 'agentPresets' ? registry : services[name]),
+    get: (name: string) => (name === 'agentPresets' ? registry : undefined),
     effect: (effect: () => void | (() => void)) => {
       const off = effect();
       if (typeof off === 'function') cleanups.push(off);
@@ -63,14 +81,6 @@ function harness(services: Record<string, unknown>, register: RegisterFn = noopR
   } as unknown as DshHostContext;
   return { ctx, warn, info, cleanups };
 }
-
-const loaderOf = (...configs: unknown[]) => ({
-  entries: () =>
-    configs.map((config, index) => ({
-      id: `include:preset-${index}`,
-      options: { name: '@deepseek-ai/dsh-agent-preset', config },
-    })),
-});
 
 interface Port {
   readonly current: () => string;
@@ -112,7 +122,9 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   it('★ 从用户选中的模式派生并注册：skill 目录指向本包，tool-cordis 补上', async () => {
     const off = vi.fn(async () => undefined);
     const register = vi.fn<RegisterFn>(async () => off);
-    const { ctx, info } = harness({ loader: loaderOf(STANDARD) }, register);
+    const { ctx, info } = harness(
+      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+    );
     registerDiyPreset(ctx, portOf());
     await flush();
     expect(register).toHaveBeenCalledTimes(1);
@@ -129,7 +141,12 @@ describe('registerDiyPreset（启动时现场注册）', () => {
 
   it('★ 来源换成别的模式：派生结果带上那个模式的独有行', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
-    const { ctx } = harness({ loader: loaderOf(STANDARD, CUSTOM) }, register);
+    const { ctx } = harness(
+      registryOf({
+        standard: documentOf('standard', STANDARD_PLUGINS, '标准模式'),
+        'my-mode': documentOf('my-mode', CUSTOM_PLUGINS),
+      }, register),
+    );
     registerDiyPreset(ctx, portOf('my-mode'));
     await flush();
     const definition = register.mock.calls[0]?.[0] as DshAgentPresetDefinition;
@@ -150,7 +167,12 @@ describe('registerDiyPreset（启动时现场注册）', () => {
       return off;
     });
     const port = portOf();
-    const { ctx } = harness({ loader: loaderOf(STANDARD, CUSTOM) }, register);
+    const { ctx } = harness(
+      registryOf({
+        standard: documentOf('standard', STANDARD_PLUGINS, '标准模式'),
+        'my-mode': documentOf('my-mode', CUSTOM_PLUGINS),
+      }, register),
+    );
     registerDiyPreset(ctx, port);
     await flush();
     port.notify();
@@ -163,9 +185,11 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     expect(order).toEqual(['register:false', 'off', 'register:true']);
   });
 
-  it('★ 选中的模式不在 dsh 里：改用 standard 派生并说清楚', async () => {
+  it('★ 选中的模式不在名册里：改用 standard 派生并说清楚', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
-    const { ctx, warn } = harness({ loader: loaderOf(STANDARD) }, register);
+    const { ctx, warn } = harness(
+      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+    );
     registerDiyPreset(ctx, portOf('gone'));
     await flush();
     const definition = register.mock.calls[0]?.[0] as DshAgentPresetDefinition;
@@ -177,12 +201,13 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   });
 
   it('★ 选中的模式派生不了（缺锚点）：也退回 standard，不把半份预设交出去', async () => {
-    const broken = {
-      id: 'broken',
-      plugins: [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }],
-    };
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
-    const { ctx, warn } = harness({ loader: loaderOf(STANDARD, broken) }, register);
+    const { ctx, warn } = harness(
+      registryOf({
+        standard: documentOf('standard', STANDARD_PLUGINS, '标准模式'),
+        broken: documentOf('broken', [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }]),
+      }, register),
+    );
     registerDiyPreset(ctx, portOf('broken'));
     await flush();
     expect(register).toHaveBeenCalledTimes(1);
@@ -194,7 +219,9 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   it('★ 卸载时把注册撤掉（不把 preset 留在名册里）', async () => {
     const off = vi.fn(async () => undefined);
     const register = vi.fn<RegisterFn>(async () => off);
-    const { ctx, cleanups } = harness({ loader: loaderOf(STANDARD) }, register);
+    const { ctx, cleanups } = harness(
+      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+    );
     registerDiyPreset(ctx, portOf());
     await flush();
     expect(cleanups).toHaveLength(1);
@@ -206,7 +233,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   it('standard 还没出现就先等（250ms 一轮），不急着注册', async () => {
     vi.useFakeTimers();
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
-    const { ctx, cleanups } = harness({ loader: loaderOf() }, register);
+    const { ctx, cleanups } = harness(registryOf({}, register));
     registerDiyPreset(ctx, portOf());
     await flush();
     expect(register).not.toHaveBeenCalled();
@@ -217,13 +244,7 @@ describe('registerDiyPreset（启动时现场注册）', () => {
   it('★ 锚点变了又退不回去：warn 并放弃注册', async () => {
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
     const { ctx, warn } = harness(
-      {
-        loader: loaderOf({
-          id: 'standard',
-          plugins: [{ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' }],
-        }),
-      },
-      register,
+      registryOf({ standard: documentOf('standard', [{ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' }]) }, register),
     );
     registerDiyPreset(ctx, portOf());
     await flush();
@@ -235,19 +256,40 @@ describe('registerDiyPreset（启动时现场注册）', () => {
     const register = vi.fn<RegisterFn>(async () => {
       throw new Error('Duplicate agent preset: workbench-diy');
     });
-    const { ctx, warn } = harness({ loader: loaderOf(STANDARD) }, register);
+    const { ctx, warn } = harness(
+      registryOf({ standard: documentOf('standard', STANDARD_PLUGINS, '标准模式') }, register),
+    );
     registerDiyPreset(ctx, portOf());
     await flush();
     expect(String(warn.mock.calls[0]?.[0] ?? '')).toContain('注册');
   });
 
-  it('没有 loader / agentPresets 的服务也不炸（先等，卸载时收干净）', async () => {
+  it('名册一直读不出来：等够 15s 就 warn 一次并放弃', async () => {
     vi.useFakeTimers();
     const register = vi.fn<RegisterFn>(async () => async () => undefined);
-    const { ctx, cleanups } = harness({}, register);
+    const { ctx, warn } = harness(registryOf({}, register));
+    registerDiyPreset(ctx, portOf());
+    await flush();
+    await vi.advanceTimersByTimeAsync(16_000);
+    await flush();
+    expect(register).not.toHaveBeenCalled();
+    expect(warn.mock.calls.map((call) => String(call[0])).join('\n')).toContain('15000ms');
+  });
+
+  it('没有 agentPresets 服务 / 老版本没有 readDocument：先等，卸载时收干净', async () => {
+    vi.useFakeTimers();
+    const register = vi.fn<RegisterFn>(async () => async () => undefined);
+    const oldRegistry = registryOf({ standard: documentOf('standard', STANDARD_PLUGINS) }, register);
+    delete (oldRegistry as { readDocument?: unknown }).readDocument;
+    const { ctx, cleanups } = harness(oldRegistry);
     expect(() => registerDiyPreset(ctx, portOf())).not.toThrow();
     await flush();
     expect(register).not.toHaveBeenCalled();
     cleanups[0]?.();
+    const missing = harness(undefined);
+    expect(() => registerDiyPreset(missing.ctx, portOf())).not.toThrow();
+    await flush();
+    expect(register).not.toHaveBeenCalled();
+    missing.cleanups[0]?.();
   });
 });

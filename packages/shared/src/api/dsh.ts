@@ -90,6 +90,9 @@ export type DshWorkspaceRegistry = Pick<WorkspaceRegistry, 'create' | 'list' | '
 /** agent preset 名册里的一行：id、显示名与 dsh 自己给的挂起原因。 */
 export type { AgentPreset as DshAgentPresetRow } from '@deepseek-ai/dsh-agent-preset-registry';
 
+/** 一个模式注册进名册的那份声明：id、显示信息与插件行（entry-list YAML）。 */
+export type { AgentPresetDocument as DshAgentPresetDocument } from '@deepseek-ai/dsh-agent-preset-registry/types';
+
 /** 一条 agent preset 的定义（`@deepseek-ai/dsh-agent-preset` 收的那份配置）。 */
 export type { PresetDefinition as DshAgentPresetDefinition };
 
@@ -97,7 +100,7 @@ export type { PresetDefinition as DshAgentPresetDefinition };
 export type DshAgentPresetUnregister = Awaited<ReturnType<AgentPresetRegistry['register']>>;
 
 /** 宿主侧的 agent preset 名册（服务名 `agentPresets`）。 */
-export type DshAgentPresetRegistry = Pick<AgentPresetRegistry, 'list' | 'register'>;
+export type DshAgentPresetRegistry = Pick<AgentPresetRegistry, 'list' | 'readDocument' | 'register'>;
 
 /** dsh loader 里的一行：插件名与它收到的原始 config。 */
 export type DshLoaderEntry = Entry;

@@ -68,16 +68,14 @@ export const checks = [
       const noArtifact = !patchList.includes('./preset/diy.patch.yml') && !existsSync(pkg('preset/diy.patch.yml'));
       const wired = hostEntry.includes('mountDiyPreset(') && orchestration.includes('registerDiyPreset(');
       const sourceChoice = orchestration.includes('diyPresetSource') && orchestration.includes('settings.watch');
-      const hostReads = hostSide.includes("'agentPresets'") && hostSide.includes("'loader'") && hostSide.includes('.register(');
-      const deriveAnchors =
-        derive.includes('DIY_PRESET_ID') &&
-        derive.includes('skill-filesystem') &&
-        derive.includes('tool-cordis') &&
-        derive.includes('tool-plugin-manager');
+      const hostReads = ["'agentPresets'", 'readDocument', '.register('].every((needle) => hostSide.includes(needle));
+      const deriveAnchors = ['DIY_PRESET_ID', 'skill-filesystem', 'tool-cordis', 'tool-plugin-manager'].every(
+        (needle) => derive.includes(needle),
+      );
       report(
         title,
         wired && sourceChoice && hostReads && deriveAnchors && noArtifact,
-        `宿主接线 ${wired} · 按设置选来源 ${sourceChoice} · 读 loader/agentPresets ${hostReads} · 三处差分锚点 ${deriveAnchors} · 生成物已删 ${noArtifact}`,
+        `宿主接线 ${wired} · 按设置选来源 ${sourceChoice} · 读名册里的声明 ${hostReads} · 三处差分锚点 ${deriveAnchors} · 生成物已删 ${noArtifact}`,
       );
     },
   },
