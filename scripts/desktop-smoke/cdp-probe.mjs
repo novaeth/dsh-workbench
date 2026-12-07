@@ -641,7 +641,13 @@ async function disableWorkbenchViaPluginPage(cdp) {
   if (opened === 'missing') await fail(cdp, '侧栏找不到「插件」入口', await bodyOf(cdp));
   await waitForBody(cdp, /Add plugin|添加插件|Loading plugins/u, 60_000, 'plugins-page');
 
-  const before = await workbenchSwitchStateOf(cdp);
+  let before = 'missing';
+  const switchUntil = Date.now() + remaining('等工作台开关', 60_000);
+  while (Date.now() < switchUntil) {
+    before = await workbenchSwitchStateOf(cdp);
+    if (before !== 'missing') break;
+    await sleep(1000);
+  }
   log(`workbench switch before: ${before}`);
   if (before !== 'true') {
     await fail(cdp, `插件页上工作台的开关不是启用状态（读到 ${before}）`, await bodyOf(cdp));
