@@ -2,12 +2,12 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type {
   DshAgentPresetDefinition,
+  DshAgentPresetDocument,
   DshAgentPresetRegistry,
   DshAgentPresetUnregister,
   DshHostContext,
-  DshLoader,
 } from '@dsh-workbench/shared/host';
-import { now, presetConfigOf, diyPresetFrom } from '@dsh-workbench/shared/host';
+import { now, presetPluginsOf, diyPresetFrom } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@/kernel/contract/diy';
 
 const RETRY_MS = 250;
@@ -29,6 +29,12 @@ function skillsDirOf(): string | null {
   } catch (error) {
     return null;
   }
+}
+
+function sourceNameOf(name: string | undefined, source: string): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (trimmed !== '') return trimmed;
+  return source === DIY_PRESET_SOURCE_DEFAULT ? '标准模式' : source;
 }
 
 export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort): void {
@@ -65,23 +71,28 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     }, RETRY_MS);
   }
 
-  function derive(loader: DshLoader, source: string): Derived {
-    let config: unknown;
+  async function derive(registry: DshAgentPresetRegistry, source: string): Promise<Derived> {
+    let document: DshAgentPresetDocument;
     try {
-      config = presetConfigOf(loader.entries(), source);
+      document = await registry.readDocument(source);
     } catch (error) {
-      ctx.logger?.warn?.(`[dsh-workbench] 读 dsh 的 loader 行失败：${String(error)}`);
+      ctx.logger?.warn?.(`[dsh-workbench] 读 dsh 的「${source}」声明失败：${String(error)}`);
       return { ok: false, retry: true };
     }
-    if (config === undefined) return { ok: false, retry: true };
     try {
-      const name =
-        typeof config === 'object' && config !== null && typeof (config as { name?: unknown }).name === 'string'
-          ? (config as { name: string }).name.trim()
-          : '';
       return {
         ok: true,
-        definition: diyPresetFrom(config, dir, source, name === '' ? (source === 'standard' ? '标准模式' : source) : name),
+        definition: diyPresetFrom(
+          {
+            id: document.agentPreset,
+            name: document.name,
+            description: document.description,
+            plugins: presetPluginsOf(document),
+          },
+          dir,
+          source,
+          sourceNameOf(document.name, source),
+        ),
         source,
       };
     } catch (error) {
@@ -90,10 +101,10 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     }
   }
 
-  function definitionFor(loader: DshLoader, source: string): Derived {
-    const wanted = derive(loader, source);
+  async function definitionFor(registry: DshAgentPresetRegistry, source: string): Promise<Derived> {
+    const wanted = await derive(registry, source);
     if (wanted.ok || source === DIY_PRESET_SOURCE_DEFAULT) return wanted;
-    const fallback = derive(loader, DIY_PRESET_SOURCE_DEFAULT);
+    const fallback = await derive(registry, DIY_PRESET_SOURCE_DEFAULT);
     if (fallback.ok) {
       const reason = wanted.retry ? '原来源不可用' : '原来源无法派生';
       ctx.logger?.warn?.(
@@ -117,15 +128,12 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
     return fallback;
   }
 
-  async function reconcile(
-    mine: number,
-    registry: DshAgentPresetRegistry,
-    loader: DshLoader,
-  ): Promise<void> {
+  async function reconcile(mine: number, registry: DshAgentPresetRegistry): Promise<void> {
     if (stopped || mine !== generation) return;
     const source = port.current() || DIY_PRESET_SOURCE_DEFAULT;
     if (active?.source === source) return;
-    const derived = definitionFor(loader, source);
+    const derived = await definitionFor(registry, source);
+    if (stopped || mine !== generation) return;
     if (!derived.ok) {
       if (derived.retry) schedule();
       return;
@@ -150,13 +158,12 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
   function request(): void {
     if (stopped || gaveUp) return;
     const registry = ctx.get('agentPresets');
-    const loader = ctx.get('loader');
-    if (typeof registry?.register !== 'function' || loader === undefined) {
+    if (typeof registry?.register !== 'function' || typeof registry?.readDocument !== 'function') {
       schedule();
       return;
     }
     const mine = ++generation;
-    chain = chain.then(() => reconcile(mine, registry, loader)).catch((error: unknown) => {
+    chain = chain.then(() => reconcile(mine, registry)).catch((error: unknown) => {
       ctx.logger?.warn?.(`[dsh-workbench] 注册「工作台 DIY 模式」失败：${String(error)}`);
     });
   }

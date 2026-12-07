@@ -10,6 +10,7 @@ packages/shared/src/contract/git.ts|GitReader=all
 packages/shared/src/contract/lib.ts|LibReader=all
 packages/shared/src/host/unit/value-handoff.ts|ValueHandoff=all
 packages/shared/src/host/drafts/draft-store.ts|DraftStore=all
+packages/shared/src/host/diy/diy-preset.ts|DiyPresetDeclaration=all
 packages/shared/src/host/runtime/workspace-store.ts|WorkspaceStore=for
 packages/shared/src/host/unit/long-task-host.ts|LongTaskHost=define,treeSnapshots,runs
 packages/shared/src/host/ai/port.ts|AiPort=ask,askJson,askRich,agent

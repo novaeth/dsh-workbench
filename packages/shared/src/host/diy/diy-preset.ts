@@ -1,7 +1,6 @@
-import type { DshAgentPresetDefinition, DshLoaderEntry } from '../../api/dsh.js';
+import { parse } from 'yaml';
+import type { DshAgentPresetDefinition, DshAgentPresetDocument } from '../../api/dsh.js';
 import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT } from '../../contract/protocol/diy.js';
-
-const AGENT_PRESET_PLUGIN = '@deepseek-ai/dsh-agent-preset';
 
 /** DIY preset 在模式菜单里的名字。 */
 export const DIY_PRESET_NAME = '工作台 DIY 模式';
@@ -13,6 +12,8 @@ export const DIY_PRESET_DESCRIPTION =
 /** DIY preset 在模式菜单里的排序（排在 dsh 出厂的几个模式之后）。 */
 export const DIY_PRESET_ORDER = 9;
 
+const JS_EXPRESSION_TAG = 'tag:yaml.org,2002:js';
+
 /** 可以作为 DIY 来源的一个模式：它的声明、显示信息，以及这一份能不能派生。 */
 export interface DiyPresetSourceRow {
   readonly id: string;
@@ -20,6 +21,20 @@ export interface DiyPresetSourceRow {
   readonly description: string | null;
   readonly order: number | null;
   readonly usable: boolean;
+}
+
+/** 一个模式派生 DIY 时要用到的声明：名册上的显示信息，加上它注册的那份插件行。 */
+export interface DiyPresetDeclaration {
+  /** 模式 id，同时也是它在名册里的注册名。 */
+  readonly id: string;
+  /** 显示名，取自名册。 */
+  readonly name?: string | undefined;
+  /** 一句说明，取自名册。 */
+  readonly description?: string | undefined;
+  /** 菜单里的排序，取自名册。 */
+  readonly order?: number | undefined;
+  /** 这个模式注册的插件行；读不出来（模式坏了 / 没有声明）时不给。 */
+  readonly plugins?: readonly unknown[] | undefined;
 }
 
 /** 这一轮 dsh 的模式无法派生时抛的错：带上哪一段锚点变了。 */
@@ -55,40 +70,52 @@ function rowAt(value: unknown, at: string): Row {
   return value;
 }
 
-function configRowsOf(entries: Iterable<DshLoaderEntry>): Row[] {
-  const rows: Row[] = [];
-  for (const entry of entries) {
-    if (entry.disabled === true) continue;
-    if (entry.options?.name !== AGENT_PRESET_PLUGIN) continue;
-    const config = entry.options.config;
-    if (isRow(config) && typeof config.id === 'string' && config.id !== '') rows.push(config);
-  }
-  return rows;
+function jsExpressionOf(text: string): { __jsExpr: string } {
+  return { __jsExpr: text };
 }
 
-function sourceConfigOf(value: unknown, sourceId: string): Row {
-  const source = rowAt(value, nameOf(sourceId));
-  if (!Array.isArray(source.plugins)) {
-    throw new DiyPresetSourceError(`${nameOf(sourceId)}没有 plugins 表，无法派生 DIY 模式`);
+/**
+ * 把一个模式注册进名册的那份声明读成插件行。
+ *
+ * 声明是 entry-list YAML，`!!js` 表达式（例如 plugin-manager 的 `disabled`）按 dsh 的形状还原成
+ * `{ __jsExpr }`，再原样交回给 `register()`。
+ * @param document `readDocument()` 交回的那份声明。
+ */
+export function presetPluginsOf(document: DshAgentPresetDocument): readonly unknown[] {
+  let parsed: unknown;
+  try {
+    parsed = parse(document.content, {
+      customTags: [{ tag: JS_EXPRESSION_TAG, resolve: (text: string) => jsExpressionOf(text) }],
+    });
+  } catch (error) {
+    throw new DiyPresetSourceError(`${nameOf(document.agentPreset)}的声明读不出来：${String(error)}`);
   }
-  return source;
+  if (!Array.isArray(parsed)) {
+    throw new DiyPresetSourceError(`${nameOf(document.agentPreset)}的声明不是插件行列表`);
+  }
+  return parsed;
 }
 
-function clonedPluginsOf(source: Row, sourceId: string): Row[] {
+function sourcePluginsOf(source: DiyPresetDeclaration): readonly unknown[] {
+  const plugins = source.plugins;
+  if (!Array.isArray(plugins)) {
+    throw new DiyPresetSourceError(`${nameOf(source.id)}没有 plugins 表，无法派生 DIY 模式`);
+  }
+  return plugins;
+}
+
+function clonedPluginsOf(source: DiyPresetDeclaration): Row[] {
   let cloned: unknown;
   try {
-    cloned = structuredClone(source);
+    cloned = structuredClone(sourcePluginsOf(source));
   } catch (error) {
-    throw new DiyPresetSourceError(`无法复制${nameOf(sourceId)}的配置：${String(error)}`);
+    throw new DiyPresetSourceError(`无法复制${nameOf(source.id)}的配置：${String(error)}`);
   }
-  const rows = rowAt(cloned, nameOf(sourceId)).plugins;
-  if (!Array.isArray(rows)) {
-    throw new DiyPresetSourceError(`${nameOf(sourceId)}没有 plugins 表，无法派生 DIY 模式`);
-  }
+  const rows = Array.isArray(cloned) ? cloned : [];
   return rows.map((row, index) => {
-    const parsed = rowAt(row, `${nameOf(sourceId)}第 ${index + 1} 行`);
+    const parsed = rowAt(row, `${nameOf(source.id)}第 ${index + 1} 行`);
     if (typeof parsed.name !== 'string' || parsed.name === '') {
-      throw new DiyPresetSourceError(`${nameOf(sourceId)}第 ${index + 1} 行缺少插件名`);
+      throw new DiyPresetSourceError(`${nameOf(source.id)}第 ${index + 1} 行缺少插件名`);
     }
     return parsed;
   });
@@ -124,61 +151,47 @@ function sourceOrder(left: DiyPresetSourceRow, right: DiyPresetSourceRow): numbe
 }
 
 /**
- * 在 loader 的行里找某个显式声明过的模式；没有（或该行被关掉）就算不知道。
- * @param entries loader 的 `entries()`（递归给全部行）。
- * @param id 模式 id（dsh 声明的 `config.id`）。
+ * 列出可以从哪些模式派生 DIY：只认名册上真注册了的那些，且带齐 `skill-filesystem` / `tool-skill` 两行的。
+ * @param declarations 名册里的模式声明。
  */
-export function presetConfigOf(entries: Iterable<DshLoaderEntry>, id: string): unknown {
-  return configRowsOf(entries).find((row) => row.id === id);
-}
-
-/**
- * 在 loader 的行里找 dsh 的 `standard` 模式；没有（或该行被关掉）就算不知道。
- * @param entries loader 的 `entries()`（递归给全部行）。
- */
-export function standardPresetConfigOf(entries: Iterable<DshLoaderEntry>): unknown {
-  return presetConfigOf(entries, DIY_PRESET_SOURCE_DEFAULT);
-}
-
-/**
- * 列出可以从哪些模式派生 DIY：只认显式声明、且带齐 `skill-filesystem` / `tool-skill` 两行的。
- * @param entries loader 的 `entries()`（递归给全部行）。
- */
-export function diyPresetSourcesOf(entries: Iterable<DshLoaderEntry>): readonly DiyPresetSourceRow[] {
+export function diyPresetSourcesOf(
+  declarations: Iterable<DiyPresetDeclaration>,
+): readonly DiyPresetSourceRow[] {
   const seen = new Set<string>();
   const rows: DiyPresetSourceRow[] = [];
-  for (const config of configRowsOf(entries)) {
-    const id = config.id as string;
-    if (id === DIY_PRESET_ID || id === 'cordis' || seen.has(id)) continue;
+  for (const declaration of declarations) {
+    const id = declaration.id;
+    if (id === '' || id === DIY_PRESET_ID || id === 'cordis' || seen.has(id)) continue;
     seen.add(id);
     rows.push({
       id,
-      name: textOf(config.name),
-      description: textOf(config.description),
-      order: orderOf(config.order),
-      usable: usableOf(config.plugins),
+      name: textOf(declaration.name),
+      description: textOf(declaration.description),
+      order: orderOf(declaration.order),
+      usable: usableOf(declaration.plugins),
     });
   }
   return rows.sort(sourceOrder);
 }
 
 /**
- * 从用户选中的模式声明派生 `workbench-diy`。
+ * 从用户选中模式的声明派生 `workbench-diy`。
  *
  * 差分只有三处：`skill-filesystem` 与 `tool-skill` 一起搬到末尾（前者加 `customSkillDirs` 指向工作台的
  * `skills/`）、末尾补 `tool-cordis`、`tool-plugin-manager` 打开（工作台只活在 profile 里）。
  * 其余行原样跟着来源模式走，所以 dsh 加工具 / 改 config 时不需要重新生成任何文件。
- * @param source 来源模式的声明（loader 中该行收到的 config）。
+ * @param source 来源模式的声明（名册里它注册的那份插件行）。
  * @param skillsDir 工作台的 `skills/` 绝对路径。
- * @param sourceId 来源模式的 id，报错时点名用。
+ * @param sourceId 来源模式的 id，报错与说明里点名用。
+ * @param sourceName 来源模式在菜单里的名字，写进 DIY 的说明。
  */
 export function diyPresetFrom(
-  source: unknown,
+  source: DiyPresetDeclaration,
   skillsDir: string,
   sourceId: string = DIY_PRESET_SOURCE_DEFAULT,
   sourceName: string = sourceId,
 ): DshAgentPresetDefinition {
-  const plugins = clonedPluginsOf(sourceConfigOf(source, sourceId), sourceId);
+  const plugins = clonedPluginsOf(source);
 
   const skillFilesystem = takeRow(plugins, 'skill-filesystem', sourceId);
   const toolSkill = takeRow(plugins, 'tool-skill', sourceId);

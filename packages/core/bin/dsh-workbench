@@ -162,9 +162,10 @@ DSH_BIN="$(command -v dsh)"
 
 # ── 硬门禁：dsh 太旧就别起（DIY 模式会整个不见，而且一句错都不报）────────────
 #
-# DIY 模式是**启动时现场派生**的（`shared/host/diy/diy-preset` + 宿主的 `diy-preset.ts`）：从这一轮
-# dsh 的 `standard` preset 克隆插件表、叠加三处差分，再走 `agentPresets.register()`。所以要两样
-# 东西都在：dsh 的 `loader` 能交出 `preset-standard` 那一行，`agentPresets` 有程序化注册口。
+# DIY 模式是**启动时现场派生**的（`shared/host/diy/diy-preset` + 宿主的 `diy-preset.ts`）：从名册上
+# `standard` 那一条的**实际注册声明**（`agentPresets.readDocument()`）克隆插件表、叠加三处差分，再走
+# `agentPresets.register()`。所以要两样东西都在：`agentPresets` 有程序化注册口与声明读取口。
+# 读名册而不是读 loader 的启用行：第三方插件可以禁掉出厂行、再注册一份过滤过的副本（goal bundle 就这么干）。
 # 少一样，preset 根本不在名册里；而 dsh 的模式选择器**只列挂得起来的**（healthy presets only），
 # 「工作台 DIY 模式」就在用户面前整个消失，界面与终端都不吭声。
 # 更旧的一代（0.2.0-rc.2）连 `uiWorkspace.startSession()` 都**不收** `agentPreset`（0.2.1-alpha.3 才收），
@@ -210,7 +211,7 @@ process.exit(0);
 ' || DSH_FLOOR_GUARD=$?
   if [ "${DSH_FLOOR_GUARD:-0}" -eq 1 ]; then
     echo "dsh-workbench: 这台机器上的 dsh 是 ${DSH_VERSION}，这份工作台要 ${DSH_FLOOR}。" >&2
-    echo "  低于它时工作台要的那几个注册口（loader / agentPresets / startSession 的 agentPreset）不一定有，" >&2
+    echo "  低于它时工作台要的那几个注册口（agentPresets 的注册 / 声明读取、startSession 的 agentPreset）不一定有，" >&2
     echo "  DIY 模式会**整个不出现**且不报错。所以这里直接拒绝启动。" >&2
     echo "  升级 dsh（再重启一次工作台）: npm i -g @deepseek-ai/dsh@latest" >&2
     exit 1
