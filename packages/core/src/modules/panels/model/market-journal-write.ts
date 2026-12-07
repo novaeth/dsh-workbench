@@ -21,7 +21,11 @@ const WRITERS = new Set([
   'dismissFollowUp',
 ]);
 
-function intentOf(name: string, args: readonly unknown[]): JournalIntent {
+function installKindOf(verb: string | undefined): 'installing' | 'installing-deps' {
+  return verb === 'install-deps' ? 'installing-deps' : 'installing';
+}
+
+function intentOf(name: string, args: readonly unknown[], verb: string | undefined): JournalIntent {
   const value = typeof args[0] === 'string' ? args[0] : '';
   if (name === 'install' || name === 'update' || name === 'uninstall' || name === 'updateBundle') {
     return {
@@ -33,7 +37,7 @@ function intentOf(name: string, args: readonly unknown[]): JournalIntent {
             ? 'updating-deps'
             : name === 'updateBundle'
               ? 'updating'
-              : 'installing',
+              : installKindOf(verb),
       landing: name === 'uninstall' ? 'removal' : name === 'update' ? 'capability' : 'roster',
     };
   }
@@ -135,8 +139,8 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
         return typeof value === 'function' ? value.bind(target) : value;
       }
       return async (...args: readonly unknown[]) => {
-        const intent = intentOf(prop, args);
         const meta = metaOf(args);
+        const intent = intentOf(prop, args, meta?.verb);
         const requestId = meta?.requestId ?? randomUUID();
         const startedAt = Date.now();
         let journalTarget = meta?.target ?? intent.target;

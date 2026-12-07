@@ -102,6 +102,28 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
     expect((sent[0] as { requestId?: string }).requestId).toBe((sent[1] as { requestId?: string }).requestId);
   });
 
+  it('★ 本机已有：装依赖那一发的 verb 是 install-deps，和「安装」分开', async () => {
+    const local = {
+      id: 'mod',
+      titleKey: 'panels.market.sectionModules',
+      pkg: '@t/mod',
+      local: true,
+    } as unknown as MarketRow;
+    const fresh = {
+      id: 'mod',
+      titleKey: 'panels.market.sectionModules',
+      pkg: '@t/mod',
+    } as unknown as MarketRow;
+
+    const deps = actOf([local]);
+    await deps.act('mod', 'install');
+    const first = actOf([fresh]);
+    await first.act('mod', 'install');
+
+    expect(deps.sent[0]).toMatchObject({ action: 'install', verb: 'install-deps' });
+    expect(first.sent[0]).toMatchObject({ action: 'install', verb: 'install' });
+  });
+
   it('★ 条目说是工作台模块 → install-version 带上 route=module', async () => {
     const { act, sent } = actOf([moduleRowOf({ route: 'module' })]);
 

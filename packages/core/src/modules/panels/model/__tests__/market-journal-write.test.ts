@@ -195,6 +195,20 @@ describe('市场写入口 journal 代理', () => {
     });
   });
 
+  it('★★ 装依赖写 installing-deps：行内进度才说「正在安装依赖」', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'a' }) }), journal);
+    await market.install('a', {
+      meta: { requestId: 'req-deps', action: 'install', target: 'unit:a', verb: 'install-deps' },
+    });
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      target: 'unit:a',
+      kind: 'installing-deps',
+      verb: 'install-deps',
+      status: 'awaiting-landing',
+    });
+  });
+
   it('spec 安装的 meta target 保持 spec，成功后仍 rekey 到 unit', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(

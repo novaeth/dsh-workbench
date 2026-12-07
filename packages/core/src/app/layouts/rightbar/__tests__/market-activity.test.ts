@@ -251,6 +251,20 @@ describe('market activity slice', () => {
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
+  it('★ 装依赖进行中与失败都认在 installing-deps 上，失败后还能点「安装」重试', () => {
+    const working = buildMarketDisplay(
+      run({ activity: [{ ...write('working', 10), kind: 'installing-deps' }] }),
+      client(0),
+    );
+    const failed = buildMarketDisplay(
+      run({ activity: [{ ...write('failed', 10), kind: 'installing-deps' }] }),
+      client(0),
+    );
+
+    expect(working.progress.get('unit:a')?.kind).toBe('installing-deps');
+    expect(failed.failures[0]?.retry).toBe('install');
+  });
+
   it('lets failed win over restart-required', () => {
     const display = buildMarketDisplay(
       run({

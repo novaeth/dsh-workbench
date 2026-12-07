@@ -226,6 +226,60 @@ describe('市场页上的进行中分组（渲染）', () => {
     expect(html).toContain('data-terminal="failed"');
     expect(html).toContain('操作失败');
   });
+
+  it('★ 装依赖进行中写「正在安装依赖」，不退回「正在安装」', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'installed',
+      local: true,
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: true,
+    } as MarketRow;
+    const display = buildMarketDisplay(
+      {
+        ...emptyMarketSnapshot(),
+        serverNow: 100,
+        activity: [
+          {
+            requestId: 'r1',
+            target: 'unit:a',
+            kind: 'installing-deps' as const,
+            status: 'working' as const,
+            landing: 'roster' as const,
+            startedAt: 10,
+          },
+        ],
+      },
+      { clientSessionStartedAt: 0 },
+      [row],
+    );
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [row],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).toContain('正在安装依赖');
+    expect(html).not.toContain('正在安装…');
+  });
 });
 
 describe('市场页上的失败卡（渲染）', () => {

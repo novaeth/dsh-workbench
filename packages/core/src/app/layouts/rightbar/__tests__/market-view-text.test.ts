@@ -8,7 +8,9 @@ import {
   progressKeyOf,
   toastKeyOfAction,
   toastTextOf,
+  verbOfAction,
 } from '../market-view-text';
+import { MARKET_PROGRESS_KEY } from '../market-actions';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 
@@ -22,6 +24,13 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(actionLabelKey(local, 'install')).toBe('panels.market.installDeps');
     expect(actionLabelKey(installed, 'install')).toBe('panels.market.installDeps');
     expect(progressKeyOf(local, 'install')).toBe('panels.market.installingDeps');
+    expect(verbOfAction(local, 'install')).toBe('install-deps');
+    expect(verbOfAction(installed, 'install')).toBe('install-deps');
+  });
+
+  it('★ 同一个「安装」动作，装模块与装依赖在 journal 里是两个 kind，进度文案才对得上', () => {
+    expect(MARKET_PROGRESS_KEY['installing-deps']).toBe('panels.market.installingDeps');
+    expect(MARKET_PROGRESS_KEY.installing).toBe('panels.market.installing');
   });
 
   it('本机还没有这个模块 → 照旧说「安装」', () => {
@@ -29,6 +38,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
 
     expect(actionLabelKey(row, 'install')).toBe('panels.market.install');
     expect(progressKeyOf(row, 'install')).toBe('panels.market.installing');
+    expect(verbOfAction(row, 'install')).toBe('install');
   });
 
   it('★ 「安装依赖」钮跟「更新依赖」同一套黄色：靠动作语义判，不靠动作名', () => {
