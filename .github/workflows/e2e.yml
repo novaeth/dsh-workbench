@@ -2,6 +2,18 @@ name: e2e
 
 "on":
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/dev-plugin/**'
+      - 'packages/core/src/**'
+      - 'packages/shared/**'
+      - 'packages/adapter-*/**'
+      - 'packages/adapters-default/**'
+      - 'tests/e2e/**'
+      - '.github/workflows/e2e.yml'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
   pull_request:
     paths:
       - 'packages/dev-plugin/**'
