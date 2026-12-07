@@ -335,6 +335,10 @@
       "packages/adapter-runtime/src/cli/__tests__/opencli-runtime.test.ts",
       "packages/adapter-runtime/src/cli/__tests__/opencli.test.ts",
       "packages/core/src/modules/panels/model/__tests__/diag-tool.test.ts"
+    ],
+    "lib-links": [
+      "packages/adapter-runtime/src/libs/__tests__/index.test.ts",
+      "packages/adapter-runtime/src/libs/__tests__/links.test.ts"
     ]
   },
   "exempt": {
