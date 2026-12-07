@@ -175,23 +175,40 @@ describe('停 / 恢复模块行', () => {
     expect(moduleRowsIn(next)).toEqual([HELLO, argocd]);
   });
 
-  it('★ 恢复：去掉 disabled: true，回到停之前', () => {
+  it('★ 恢复：去掉 disabled: true，并且每一行都带上「没有执行缝就停掉」的守卫', () => {
     const disabled = setModuleRowsDisabled(text, true);
-    expect(setModuleRowsDisabled(disabled, false)).toBe(text);
+    const restored = setModuleRowsDisabled(disabled, false);
+    expect(restored).not.toContain('disabled: true');
+    expect(restored.split('workbenchSeam').length - 1).toBe(2);
+    expect(moduleRowsIn(restored)).toEqual([HELLO, argocd]);
+    expect(restored.startsWith(OTHER)).toBe(true);
+  });
+
+  it('★ 有守卫就不再写 disabled: true（一行里两个 disabled 键会让 dsh 拒收）', () => {
+    const guarded = setModuleRowsDisabled(text, false);
+    const stopped = setModuleRowsDisabled(guarded, true);
+    expect(stopped).toBe(guarded);
+    expect(stopped).not.toContain('disabled: true');
+    expect(stopped.split('disabled:').length - 1).toBe(2);
   });
 
   it('★ 停两次 / 恢复两次都不叠加', () => {
     const once = setModuleRowsDisabled(text, true);
     expect(setModuleRowsDisabled(once, true)).toBe(once);
-    expect(setModuleRowsDisabled(setModuleRowsDisabled(once, false), false)).toBe(text);
+    const guarded = setModuleRowsDisabled(once, false);
+    expect(setModuleRowsDisabled(guarded, false)).toBe(guarded);
   });
 
-  it('CRLF：加的行带 \\r，恢复后逐字节回到 CRLF', () => {
+  it('CRLF：停掉的行带 \r，恢复后守卫也带 \r', () => {
     const crlf = text.replace(/\n/g, '\r\n');
     const next = setModuleRowsDisabled(crlf, true);
     expect(next).toContain('disabled: true\r\n');
-    expect(setModuleRowsDisabled(next, false)).toBe(crlf);
+    const restored = setModuleRowsDisabled(next, false);
+    expect(restored).not.toContain('disabled: true');
+    expect(restored.split('!ctx.get(').length - 1).toBe(2);
+    expect(restored.split('\r\n').length - 1).toBe(restored.split('\n').length - 1);
   });
+
 
   it('没有模块行 → 一个字节都不动', () => {
     expect(setModuleRowsDisabled(OTHER, true)).toBe(OTHER);
