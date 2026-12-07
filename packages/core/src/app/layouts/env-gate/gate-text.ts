@@ -2,11 +2,16 @@ import type { Translate } from '@dsh-workbench/shared';
 import type { PreflightGuidance, PreflightHostGap, PreflightSnapshot, PreflightStep } from '@dsh-workbench/shared/host';
 import { hostLabel } from '@/app/layouts/host-requirement';
 
+const FAILED_STEP_KEY = {
+  install: 'env.stepFailed.install',
+  path: 'env.stepFailed.path',
+  shell: 'env.stepFailed.shell',
+  host: 'env.stepFailed.host',
+  retry: 'env.stepFailed.retry',
+} as const;
+
 export function failedStepText(guidance: PreflightGuidance | undefined, t: Translate): string {
-  if (guidance === 'path') return t('env.stepFailed.path');
-  if (guidance === 'shell') return t('env.stepFailed.shell');
-  if (guidance === 'host') return t('env.stepFailed.host');
-  return t('env.stepFailed.install');
+  return t(FAILED_STEP_KEY[guidance ?? 'install']);
 }
 
 export interface GuidanceText {
@@ -22,6 +27,7 @@ export function guidanceTextOf(
   if (guidance === 'path') return { why: t('env.fix.whyPath'), step: t('env.fix.stepPath') };
   if (guidance === 'shell') return { why: t('env.fix.whyShell'), step: t('env.fix.stepShell') };
   if (guidance === 'host') return { why: t('env.fix.whyHost'), step: t('env.fix.stepHost') };
+  if (guidance === 'retry') return { why: t('env.fix.whyRetry'), step: t('env.fix.stepTryAgain') };
   return { why: t('env.fix.why'), step: hasCommand ? t('env.fix.step') : t('env.fix.stepRetry') };
 }
 

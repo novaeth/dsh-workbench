@@ -68,6 +68,7 @@ export interface ToolchainReport {
   readonly stalled?: boolean | undefined;
   readonly diagnostics?: readonly string[] | undefined;
   readonly hostBroken?: boolean | undefined;
+  readonly pnpmUnchecked?: boolean | undefined;
 }
 
 async function toolVersion(
@@ -147,6 +148,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   let firstOk: typeof pnpm | undefined;
   let firstOkLabel = '';
   let firstOkLine = pnpmLine;
+  let silent = false;
   for (const [index, candidate] of candidates.entries()) {
     const result = index === 0 ? firstPnpm : await toolVersion(seam, candidate.line);
     attempts.push(
@@ -156,7 +158,10 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
     pnpmLabel = candidate.label;
     pnpmLine = candidate.line;
     if (result.stalled) break;
-    if (!result.ok) continue;
+    if (!result.ok) {
+      if (result.code !== null && result.raw.trim() === '') silent = true;
+      continue;
+    }
     if (firstOk === undefined) {
       firstOk = result;
       firstOkLabel = candidate.label;
@@ -188,6 +193,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const npmMissing = !npm.ok;
   const pnpmMajor = majorOf(pnpm.text);
   const pnpmProblem = !pnpm.ok || pnpmMajor < 10;
+  const pnpmUnchecked = pnpmProblem && firstOk === undefined && silent;
   const parts = [
     nodeMissing
       ? `node 跑不起来（exit=${node.code === null ? '没返回' : String(node.code)}${node.raw === '' ? '' : `：${node.raw}`}）`
@@ -198,7 +204,9 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
     pnpmProblem
       ? pnpm.ok
         ? `pnpm ${pnpm.text}（工坊按 10 方言）`
-        : 'pnpm 缺（装不了 opencli/插件/模块库）'
+        : pnpmUnchecked
+          ? 'pnpm 没有返回任何输出（命令已执行，判断不出能不能用）'
+          : 'pnpm 缺（装不了 opencli/插件/模块库）'
       : pnpmLabel === ''
         ? `pnpm ${pnpm.text}`
         : `pnpm ${pnpm.text}（${pnpmLabel}）`,
@@ -248,5 +256,5 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const detail = hostBroken
     ? `宿主执行通道起不了子进程（0xC0000142 · DLL 初始化失败）——不是没装 node：${base}`
     : base;
-  return { ok: !nodeMissing, detail, nodeMissing, npmMissing, pnpmProblem, diagnostics, hostBroken };
+  return { ok: !nodeMissing, detail, nodeMissing, npmMissing, pnpmProblem, diagnostics, hostBroken, pnpmUnchecked };
 }

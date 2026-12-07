@@ -18,12 +18,13 @@ function failure(over: Partial<InstallFailure> = {}): InstallFailure {
 }
 
 describe('installError（失败往上抛时带什么）', () => {
-  it('人话 + 退出码 + 原文尾巴，结构化现场原样带上', () => {
+  it('人话 + 退出码 + 下一步；原文进 detail，不混进界面句', () => {
     const error = installError(failure());
 
     expect(error.message).toContain('没有写入权限');
     expect(error.message).toContain('退出码 255');
-    expect(error.message).toContain('EACCES');
+    expect(error.message).not.toContain('EACCES');
+    expect(error.message).toContain('重试安装');
     expect(error.detail).toContain('npm error path');
     expect(error.failure).toMatchObject({ kind: 'permission', path: '/x' });
   });
@@ -32,7 +33,7 @@ describe('installError（失败往上抛时带什么）', () => {
     const error = installError(failure({ exitCode: null, output: '' }));
 
     expect(error.message).not.toContain('退出码');
-    expect(error.message).toBe('没有写入权限');
+    expect(error.message.startsWith('没有写入权限')).toBe(true);
   });
 
   it('盘满说有盘满，不说没权限', () => {

@@ -347,7 +347,7 @@ describe('createMarketService：install', () => {
     expect(fake.commands()).toEqual([]);
   });
 
-  it('★ 命令非零退出 → 还是那条带退出码与输出的诊断（不是裸错）', async () => {
+  it('★ 命令非零退出 → 界面句带退出码，原文进 detail（不是裸错）', async () => {
     const fake = createFakeShell([{ exitCode: 1, stderr: 'npm ERR! EACCES: permission denied' }]);
     const market = createMarketService({
 
@@ -356,7 +356,13 @@ describe('createMarketService：install', () => {
       seam: fakeSeamOf(fake.shell),
     });
 
-    await expect(market.install('issues')).rejects.toThrow(/（退出码 1）.*EACCES: permission denied/);
+    const failure = await market.install('issues').then(
+      () => undefined,
+      (error: unknown) => error as Error & { detail?: string },
+    );
+    expect(failure?.message).toContain('退出码 1');
+    expect(failure?.message).not.toContain('EACCES');
+    expect(failure?.detail).toContain('EACCES: permission denied');
   });
 });
 
