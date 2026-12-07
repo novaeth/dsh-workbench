@@ -16,7 +16,6 @@ export async function reconcileProfileRows(
   const hmr = ctx.get(HMR_SERVICE) as DshHmr | undefined;
   if (hmr === undefined) return { applied: false, reason: 'no-hmr' };
   const result = await hmr.runExclusive(() => hmr.reconcileProfile(rows));
-  return result.restartReason === undefined
-    ? { applied: true }
-    : { applied: false, reason: result.restartReason };
+  const reason = result.restartReason ?? result.pending[0]?.reason;
+  return reason === undefined ? { applied: true } : { applied: false, reason };
 }

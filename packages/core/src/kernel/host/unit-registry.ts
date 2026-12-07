@@ -1,4 +1,5 @@
-import type { UnitManifest } from '@dsh-workbench/shared';
+import { isDeepStrictEqual } from 'node:util';
+import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import { corePeerVerdictOf, effectiveNeedsOf, readDeclaration } from '@dsh-workbench/shared/host';
 import type { UnitModuleFace, UnitOwnedFace } from '@dsh-workbench/shared/host';
 
@@ -15,7 +16,7 @@ export type UnitSource =
 
 export interface HostUnit {
   readonly unit: string;
-  readonly manifest: UnitManifest;
+  manifest: UnitManifest;
   readonly face: UnitModuleFace;
   readonly source: UnitSource;
 }
@@ -52,6 +53,7 @@ export interface UnitRegistry {
   owned(): readonly string[];
   refusals(): readonly UnitRefusal[];
   manifests(): readonly UnitManifest[];
+  refreshNeeds(): void;
   subscribe(listener: () => void): () => void;
   fail(unit: string, reason: string): void;
   recovered(unit: string): void;
@@ -104,6 +106,26 @@ export function createUnitRegistry(options: {
     const needs = effectiveNeedsOf(input.manifest);
     if (needs.length === (input.manifest.needs?.length ?? 0)) return input;
     return { ...input, manifest: { ...input.manifest, needs } };
+  }
+
+  function declaredNeeds(unit: string): readonly Need[] | undefined {
+    const source = options.declarationOf(unit);
+    if (source === undefined) return undefined;
+    const read = readDeclaration(source.pkg, source.declaration);
+    return read.manifest === undefined ? undefined : effectiveNeedsOf(read.manifest);
+  }
+
+  function refreshNeeds(): void {
+    let changed = false;
+    for (const host of hosts) {
+      if (host.source.kind !== 'package') continue;
+      const next = declaredNeeds(host.unit);
+      if (next === undefined) continue;
+      if (isDeepStrictEqual(host.manifest.needs ?? [], next)) continue;
+      host.manifest = { ...host.manifest, needs: next };
+      changed = true;
+    }
+    if (changed) notify();
   }
 
   function add(input: HostUnit): () => void {
@@ -182,6 +204,8 @@ export function createUnitRegistry(options: {
     refusals: () => refusals,
 
     manifests: () => hosts.map((host) => host.manifest),
+
+    refreshNeeds,
 
     subscribe(listener) {
       listeners.add(listener);

@@ -257,7 +257,7 @@ export function createMarketService(options: {
 
   const routeDeps = (manager: BundleManager): ReplaceBundleDeps =>
     routeDepsOf({
-      manager, command, supply, runAll, outputOf, registryFix, supplyAfter, profileDir,
+      manager, command, supply, runAll, outputOf, registryFix, supplyAfter, profileDir, reconcile,
       ...(seam === undefined ? {} : { seam }),
       ...(installed === undefined ? {} : { installed }),
       ...(ledger === undefined ? {} : { ledger }),
@@ -413,7 +413,6 @@ export function createMarketService(options: {
         ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
         ...(options?.approvedBuilds === undefined ? {} : { approvedBuilds: options.approvedBuilds }),
         buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
-      ...(reconcile === undefined ? {} : { reconcile }),
         routeDeps: routeDeps(manager),
         declaredOnDisk,
         sweep: async () => {

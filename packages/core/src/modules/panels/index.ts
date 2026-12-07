@@ -1,10 +1,9 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshHostContext, LongTaskTreeRegistry, ProfileReload, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, reconcileProfileRows, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import type { McpToolsPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workspace-root';
-import { hostSurface } from '@dsh-workbench/shared/host';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { panelsApprovalFor } from './model/approval-policy';
@@ -23,6 +22,7 @@ import { registerRecordTools, type RecordFlowPort } from './model/diy-record-too
 import type { DiyFlowRuns } from './model/flow/runs';
 import { releaseQuietly } from './model/diy-record';
 import { createMarketService } from './model/market';
+import { createProfileReconcile } from './model/market-reconcile';
 import { createMarketDiscover } from './model/market-discover';
 import { marketDiscoverRoutes } from './model/market-discover-routes';
 import { marketInstalledRoutes, transportOfSpec } from './model/market-installed';
@@ -209,7 +209,7 @@ export const panelsHost: UnitOwnedFace = {
     });
     const prereleaseChannels = (): readonly string[] =>
       (ctx.get(WORKBENCH_SETTINGS_SERVICE) as WorkbenchSettingsStore | undefined)?.read().prereleaseChannels ?? [];
-    const reconcile = (rows: readonly string[]): Promise<ProfileReload> => reconcileProfileRows(ctx, rows);
+    const reconcile = createProfileReconcile(ctx);
     const seam = seamOf(ctx);
     const moduleManifests = (): readonly UnitManifest[] => {
       const list = manifests();
