@@ -217,6 +217,14 @@ jobs:
             fi
             run_logged update-after-restart-retry node "$GITHUB_WORKSPACE/scripts/desktop-smoke/cdp-probe.mjs" 9228 desktop-mac-after-self-update-retry.png --verify-only --expect-workbench
           fi
+          run_logged disable-workbench node "$GITHUB_WORKSPACE/scripts/desktop-smoke/cdp-probe.mjs" 9228 desktop-mac-disable-workbench.png --disable-workbench
+          stop_app
+          start_app 9229
+          if ! wait_page 9229; then
+            echo "::error title=disable-restart::起 9229 后没有页面"
+            exit 1
+          fi
+          run_logged boot-after-disable node "$GITHUB_WORKSPACE/scripts/desktop-smoke/cdp-probe.mjs" 9229 desktop-mac-after-disable.png --expect-official
       - name: Assert opencli installed
         timeout-minutes: 5
         shell: bash

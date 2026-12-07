@@ -49,6 +49,7 @@
     "e2e:scenes": "node tests/e2e/scripts/run.mjs --project=scenes",
     "e2e:flows": "node tests/e2e/scripts/run.mjs --project=flows",
     "e2e:attach": "node tests/e2e/scripts/run.mjs --target=attach --project=scenes",
+    "e2e:lifecycle": "node tests/e2e/scripts/run.mjs --project=lifecycle",
     "e2e:desktop": "node tests/e2e/scripts/run.mjs --target=desktop --project=scenes",
     "e2e:report": "playwright show-report tests/e2e/reports/html",
     "e2e:typecheck": "tsc -p tests/e2e/tsconfig.json",
