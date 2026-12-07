@@ -2,7 +2,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync,
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { reconcileWorkbenchLinks } from '../workbench-links.js';
+import { generationPointerPath, generationPointerTarget } from '../generation-pointer.js';
+import { generationAlignedProblems, reconcileWorkbenchLinks } from '../workbench-links.js';
+
+const POINTER_SPEC = (pkg: string): string => `link:.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`;
 
 const PKGS = ['core', 'shared'] as const;
 
@@ -86,14 +89,15 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(result.unsupported).toEqual([]);
     const specs = manifestSpecs(profile);
     const lock = readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8');
+    expect(generationPointerTarget(profile)).toBe(versions.new);
     for (const pkg of PKGS) {
-      const wanted = `link:../../workbench/versions/1.3.1/node_modules/@dsh-workbench/${pkg}`;
+      const wanted = `link:.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`;
       expect(specs[`@dsh-workbench/${pkg}`]).toBe(wanted);
       expect(lock).toContain(`specifier: ${wanted}`);
       expect(lock).toContain(`version: ${wanted}`);
       const link = join(profile, 'node_modules', '@dsh-workbench', pkg);
       expect(resolve(dirname(link), readlinkSync(link))).toBe(
-        resolve(profile, `../../workbench/versions/1.3.1/node_modules/@dsh-workbench/${pkg}`),
+        resolve(profile, `.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`),
       );
     }
   });
@@ -115,7 +119,7 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
 
     expect(result.changed).toEqual(['@dsh-workbench/core', '@dsh-workbench/shared']);
     expect(existsSync(join(profile, 'pnpm-lock.yaml'))).toBe(false);
-    expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('versions/1.3.1/');
+    expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('.dsh-workbench/current/');
   });
 
   it('node_modules 里是真目录、不是软链 → 记进 unsupported，不动它', () => {
@@ -126,6 +130,152 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(result.unsupported).toEqual(['@dsh-workbench/core', '@dsh-workbench/shared']);
     expect(result.changed).toEqual([]);
     expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('versions/1.3.0/');
+  });
+
+  it('★ 清单里是 registry spec → 不是托管形态，一个字节都不动', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['@dsh-workbench/core'] = '^1.3.0';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    expect(result.changed).toEqual([]);
+    expect(result.unsupported).toEqual(['@dsh-workbench/core']);
+    expect(JSON.parse(readFileSync(manifestPath, 'utf8')).dependencies['@dsh-workbench/core']).toBe('^1.3.0');
+    expect(generationPointerTarget(profile)).toBeUndefined();
+  });
+
+  it('★ 清单里有、锁里没有的那一条 → 补进锁；三处回读同代', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['@dsh-workbench/module-tools'] =
+      'link:../../workbench/versions/1.3.0/node_modules/@dsh-workbench/module-tools';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    writePackage(join(versions.new, 'node_modules', '@dsh-workbench', 'module-tools'), '1.3.1');
+    writePackage(join(versions.old, 'node_modules', '@dsh-workbench', 'module-tools'), '1.3.0');
+    symlinkSync('../../../../workbench/versions/1.3.0/node_modules/@dsh-workbench/module-tools', join(profile, 'node_modules', '@dsh-workbench', 'module-tools'));
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    expect(result.changed).toContain('@dsh-workbench/module-tools');
+    const lock = readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8');
+    expect(lock).toContain(`'@dsh-workbench/module-tools':`);
+    expect(lock).toContain(`specifier: ${POINTER_SPEC('module-tools')}`);
+    expect(
+      generationAlignedProblems({
+        profileDir: profile,
+        versionDir: versions.new,
+        packages: ['@dsh-workbench/core', '@dsh-workbench/module-tools'],
+      }),
+    ).toEqual([]);
+  });
+
+  it('★ 锁写到一半抛错 → 抛错，清单与指针退回原样', () => {
+    const { profile, versions } = fixture();
+    const manifest = readFileSync(join(profile, 'package.json'), 'utf8');
+
+    expect(() =>
+      reconcileWorkbenchLinks({
+        profileDir: profile,
+        versionDir: versions.new,
+        write: (file, text) => {
+          if (file.endsWith('pnpm-lock.yaml')) throw new Error('EACCES: 锁写不下去');
+          writeFileSync(file, text);
+        },
+      }),
+    ).toThrow(/EACCES/u);
+    expect(readFileSync(join(profile, 'package.json'), 'utf8')).toBe(manifest);
+    expect(generationPointerTarget(profile)).toBeUndefined();
+    for (const pkg of PKGS) {
+      const link = join(profile, 'node_modules', '@dsh-workbench', pkg);
+      expect(resolve(dirname(link), readlinkSync(link))).toBe(
+        resolve(versions.old, 'node_modules', '@dsh-workbench', pkg),
+      );
+    }
+  });
+
+  it('★ CRLF 的锁照样改（行尾差异不影响判定）', () => {
+    const { profile, versions } = fixture();
+    const lockPath = join(profile, 'pnpm-lock.yaml');
+    writeFileSync(lockPath, readFileSync(lockPath, 'utf8').split('\n').join('\r\n'));
+
+    reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    const after = readFileSync(lockPath, 'utf8');
+    expect(after).toContain('specifier: link:.dsh-workbench/current/node_modules/');
+    expect(after).toContain('version: link:.dsh-workbench/current/node_modules/');
+  });
+
+  it('★ 两份锁（含 node_modules/.pnpm/lock.yaml）都改', () => {
+    const { profile, versions } = fixture();
+    mkdirSync(join(profile, 'node_modules', '.pnpm'), { recursive: true });
+    writeFileSync(join(profile, 'node_modules', '.pnpm', 'lock.yaml'), readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8'));
+
+    reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    const declared = readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8');
+    const virtual = readFileSync(join(profile, 'node_modules', '.pnpm', 'lock.yaml'), 'utf8');
+    expect(virtual).toBe(declared);
+    expect(declared).toContain('.dsh-workbench/current/node_modules/');
+  });
+
+  it('★ 回读不一致（锁里缺 specifier）→ 抛错并回滚，三处同代才算成功', () => {
+    const { profile, versions } = fixture();
+    const lockPath = join(profile, 'pnpm-lock.yaml');
+    const broken = readFileSync(lockPath, 'utf8')
+      .split('\n')
+      .filter((line) => !line.includes('specifier: link:'))
+      .join('\n');
+    writeFileSync(lockPath, broken);
+    const manifest = readFileSync(join(profile, 'package.json'), 'utf8');
+
+    expect(() => reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new })).toThrow(/对齐没完成/u);
+    expect(readFileSync(join(profile, 'package.json'), 'utf8')).toBe(manifest);
+    expect(readFileSync(lockPath, 'utf8')).toBe(broken);
+    expect(generationPointerTarget(profile)).toBeUndefined();
+  });
+
+  it('★ 锁格式不认识（v6）→ 抛错，清单、锁、指针一起退回原样', () => {
+    const { profile, versions } = fixture();
+    const lockPath = join(profile, 'pnpm-lock.yaml');
+    const before = readFileSync(lockPath, 'utf8').replace("lockfileVersion: '9.0'", "lockfileVersion: '6.0'");
+    writeFileSync(lockPath, before);
+
+    expect(() => reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new })).toThrow(/lockfileVersion/u);
+    expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('versions/1.3.0/');
+    expect(generationPointerTarget(profile)).toBeUndefined();
+    expect(readFileSync(lockPath, 'utf8')).toBe(before);
+  });
+
+  it.skipIf(process.platform === 'win32')('★ POSIX 上指针与 node_modules 链接都写相对目标（DSH_HOME 可搬）', () => {
+    const { profile, versions } = fixture();
+
+    reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    expect(readlinkSync(generationPointerPath(profile)).startsWith('/')).toBe(false);
+    for (const pkg of PKGS) {
+      expect(readlinkSync(join(profile, 'node_modules', '@dsh-workbench', pkg)).startsWith('/')).toBe(false);
+    }
+  });
+
+  it('清单声明了托管链接、版本目录里却没有这个包 → 不动，记 unsupported', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['@dsh-workbench/module-tools'] =
+      'link:../../workbench/versions/1.3.0/node_modules/@dsh-workbench/module-tools';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const before = readFileSync(manifestPath, 'utf8');
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    expect(result.changed).toEqual([]);
+    expect(result.unsupported).toEqual(['@dsh-workbench/module-tools']);
+    expect(readFileSync(manifestPath, 'utf8')).toBe(before);
+    expect(generationPointerTarget(profile)).toBeUndefined();
   });
 
   it('要切换过去的那一代里没有这族包 → 一个字节都不动', () => {
