@@ -46,16 +46,18 @@ async function scenesViaContext(context: BrowserContext, baseUrl: string): Promi
 async function waitForStartup(page: Page): Promise<void> {
   const gate = page.locator(`[aria-modal="true"][aria-label="${copyFirst('env.title')}"]`);
   const panel = page.locator(`nav[aria-label="${copyFirst('panels.label')}"]`);
+  await panel.waitFor({ state: 'visible', timeout: 20_000 });
   const until = Date.now() + 180_000;
   while (Date.now() < until) {
-    if (await panel.isVisible().catch(() => false)) {
+    if (!(await gate.isVisible().catch(() => false))) {
       await dismissWelcomeNotice(page);
       await dismissOnboarding(page);
       return;
     }
-    if (await gate.isVisible().catch(() => false) && await tryDismissBootGate(page)) {
-      await page.waitForTimeout(300);
-      continue;
+    if (await tryDismissBootGate(page)) {
+      await dismissWelcomeNotice(page);
+      await dismissOnboarding(page);
+      return;
     }
     await page.waitForTimeout(500);
   }
