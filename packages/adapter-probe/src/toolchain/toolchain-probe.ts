@@ -1,4 +1,4 @@
-import { productWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
+import { productWrite, quoteShellArg, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { homedir } from 'node:os';
@@ -11,8 +11,41 @@ import {
   desktopRuntimeEnv,
 } from '../runtime/desktop-runtime.js';
 import { hostSurface } from '../runtime/platform.js';
+import { localPnpmCommand } from './toolchain.js';
 
 const LOCAL_PROBE_TIMEOUT_MS = 10_000;
+
+const VERSION_FLAGS = '--config.manage-package-manager-versions=false';
+
+interface ProbeLine {
+  readonly label: string;
+  readonly line: string;
+}
+
+function pnpmCandidates(input: {
+  readonly node: string;
+  readonly bundled: string | undefined;
+  readonly override: string | undefined;
+  readonly local: string | undefined;
+}): readonly ProbeLine[] {
+  const out: ProbeLine[] = [];
+  const add = (label: string, line: string): void => {
+    if (out.some((one) => one.line === line)) return;
+    out.push({ label, line });
+  };
+  if (input.bundled !== undefined) {
+    add('Desktop 自带', `${input.node} ${quoteShellArg(input.bundled)} ${VERSION_FLAGS} --version`);
+  }
+  const override = input.override?.trim() ?? '';
+  if (override !== '') add('本地', `${override} ${VERSION_FLAGS} --version`);
+  if (input.local !== undefined) add('本地', `${quoteShellArg(input.local)} ${VERSION_FLAGS} --version`);
+  add('', `pnpm ${VERSION_FLAGS} --version`);
+  return out;
+}
+
+function majorOf(text: string): number {
+  return Number(/^v?(\d+)/.exec(text)?.[1] ?? '0');
+}
 
 export function skippableNpmProbe(input: {
   readonly desktop: boolean;
@@ -82,19 +115,65 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const bundledMajor = desktopPnpmVersion()?.split('.')[0];
   const preferBundled = bundledPnpm !== undefined && Number(bundledMajor ?? '0') >= 10;
   const nodeCommand = bundledNode === undefined ? 'node' : quoteShellArg(bundledNode);
-  const pnpmLine = preferBundled
-    ? `${nodeCommand} ${quoteShellArg(bundledPnpm ?? '')} --config.manage-package-manager-versions=false --version`
-    : 'pnpm --config.manage-package-manager-versions=false --version';
+  const localPnpm = localPnpmCommand(workbenchRoot());
+  const candidates = pnpmCandidates({
+    node: nodeCommand,
+    bundled: preferBundled ? bundledPnpm : undefined,
+    override: process.env.DSH_WB_PNPM,
+    local: existsSync(localPnpm) ? localPnpm : undefined,
+  });
   const path = desktopRuntimeEnv().PATH;
   const desktop = hostSurface({ proc: process }).deployment === 'desktop';
   const skipNpmProbe = skippableNpmProbe({ desktop, bundledNode });
-  const [node, npm, pnpm] = await Promise.all([
+  const empty = {
+    ok: false,
+    text: '',
+    stalled: false,
+    code: null as number | null,
+    raw: '（没有可探测的 pnpm）',
+    sandbox: '（跳过探测）',
+  };
+  const [node, npm, firstPnpm] = await Promise.all([
     toolVersion(seam, `${nodeCommand} --version`),
     skipNpmProbe
       ? Promise.resolve({ ok: false, text: '', stalled: false, code: 127, raw: 'Desktop 自带的 node 不带 npm', sandbox: '（跳过探测）' })
       : toolVersion(seam, 'npm --version'),
-    toolVersion(seam, pnpmLine),
+    candidates[0] === undefined ? Promise.resolve(empty) : toolVersion(seam, candidates[0].line),
   ]);
+  const attempts: string[] = [];
+  let pnpm = firstPnpm;
+  let pnpmLabel = '';
+  let pnpmLine = candidates[0]?.line ?? `pnpm ${VERSION_FLAGS} --version`;
+  let firstOk: typeof pnpm | undefined;
+  let firstOkLabel = '';
+  let firstOkLine = pnpmLine;
+  for (const [index, candidate] of candidates.entries()) {
+    const result = index === 0 ? firstPnpm : await toolVersion(seam, candidate.line);
+    attempts.push(
+      `${candidate.label === '' ? 'PATH' : candidate.label}: exit=${String(result.code)} out=${result.raw.slice(0, 120) || '（空）'}`,
+    );
+    pnpm = result;
+    pnpmLabel = candidate.label;
+    pnpmLine = candidate.line;
+    if (result.stalled) break;
+    if (!result.ok) continue;
+    if (firstOk === undefined) {
+      firstOk = result;
+      firstOkLabel = candidate.label;
+      firstOkLine = candidate.line;
+    }
+    if (majorOf(result.text) >= 10) {
+      firstOk = result;
+      firstOkLabel = candidate.label;
+      firstOkLine = candidate.line;
+      break;
+    }
+  }
+  if (firstOk !== undefined) {
+    pnpm = firstOk;
+    pnpmLabel = firstOkLabel;
+    pnpmLine = firstOkLine;
+  }
   if (node.stalled || npm.stalled || pnpm.stalled) {
     return {
       ok: false,
@@ -107,7 +186,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   }
   const nodeMissing = !node.ok;
   const npmMissing = !npm.ok;
-  const pnpmMajor = Number(/^v?(\d+)/.exec(pnpm.text)?.[1] ?? '0');
+  const pnpmMajor = majorOf(pnpm.text);
   const pnpmProblem = !pnpm.ok || pnpmMajor < 10;
   const parts = [
     nodeMissing
@@ -120,9 +199,9 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
       ? pnpm.ok
         ? `pnpm ${pnpm.text}（工坊按 10 方言）`
         : 'pnpm 缺（装不了 opencli/插件/模块库）'
-      : preferBundled
-        ? `pnpm ${pnpm.text}（Desktop 自带）`
-        : `pnpm ${pnpm.text}`,
+      : pnpmLabel === ''
+        ? `pnpm ${pnpm.text}`
+        : `pnpm ${pnpm.text}（${pnpmLabel}）`,
   ];
   const control: string[] = [];
   if (nodeMissing) {
@@ -161,6 +240,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
     `PATH 前两段=${(path ?? '').split(delimiter).slice(0, 2).join('|') || '（空）'}`,
     `node: exit=${String(node.code)} sandbox=${node.sandbox} out=${node.raw.slice(0, 160) || '（空）'} cmd=${nodeCommand}`,
     `pnpm: exit=${String(pnpm.code)} sandbox=${pnpm.sandbox} out=${pnpm.raw.slice(0, 160) || '（空）'} cmd=${pnpmLine}`,
+    ...attempts.map((line) => `pnpm 候选 ${line}`),
     `npm: exit=${String(npm.code)} sandbox=${npm.sandbox} out=${npm.raw.slice(0, 120) || '（空）'}`,
     ...control,
   ];
