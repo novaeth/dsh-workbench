@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execa } from 'execa';
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { distModule, newestReleaseReady, plantCopiedVersion } from './self-update-version-tree.mjs';
 import { FIXTURE } from './fixture.mjs';
@@ -71,7 +71,7 @@ async function main() {
   } catch (error) {
     fail(String(error?.message ?? error));
   }
-  const { versions, paths, versionDir } = planted;
+  const { paths, versionDir } = planted;
 
   const launcher = join(
     process.env.DSH_WORKBENCH_HOME,
@@ -84,9 +84,16 @@ async function main() {
     out(`daemon stop：exit=${String(stopped.exitCode)}（铺旧版本之前先把新版本的守护停掉，否则下一程会判 stale）`);
   }
 
-  const links = versions.versionLinksOf({ profileDir, versionDir, packages });
-  versions.flipProfileLinks(links);
-  versions.writeProfileLinks({ profileDir, links });
+  for (const pkg of packages) {
+    files.linkDir(join(versionDir, 'node_modules', pkg), join(profileDir, 'node_modules', pkg));
+  }
+  const manifestPath = join(profileDir, 'package.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const dependencies = { ...(manifest.dependencies ?? {}) };
+  for (const pkg of packages) {
+    dependencies[pkg] = `link:${relative(profileDir, join(versionDir, 'node_modules', pkg)).split('\\').join('/')}`;
+  }
+  writeFileSync(manifestPath, `${JSON.stringify({ ...manifest, dependencies }, null, 2)}\n`);
   const bundleCheck = bundles.ensureProfileBundle(profileDir, CORE);
   if (!bundleCheck.selected) {
     fail(`dsh.profile.bundles 里没法确认 ${CORE}（${bundleCheck.refusal ?? 'unknown'}）`);
@@ -110,7 +117,7 @@ async function main() {
   out(`profile=${profile}`);
   out(`version=${from}`);
   out(`versionDir=${versionDir}`);
-  out(`links=${String(links.length)}`);
+  out(`links=${String(packages.length)}`);
   out(`settings=${settingsFile}`);
   out(`marker=${paths.marker}`);
   out(`目标=${newest}`);

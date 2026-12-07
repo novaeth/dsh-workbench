@@ -4,7 +4,13 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { createFakeProcesses } from '@dsh-workbench/shared/testing';
 import type { ProcessSpawnOptions } from '@dsh-workbench/shared/host';
-import { acquireHostLease, readReinstallRecord, reinstallRecordFile, updateJournalFile } from '@dsh-workbench/shared/host';
+import {
+  acquireHostLease,
+  generationPointerTarget,
+  readReinstallRecord,
+  reinstallRecordFile,
+  updateJournalFile,
+} from '@dsh-workbench/shared/host';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import type { SelfUpdatePaths } from '@dsh-workbench/shared/host';
 import { selfUpdateStepsOf } from '../self-update-steps.js';
@@ -109,6 +115,26 @@ describe('自更新：编排是一份有序步骤（不是脚本）', () => {
     expect(plan.versionDir).toBe(join(paths.versionsDir, TO));
   });
 
+  it('prune 的保留集合带上来源版本与当前运行版本', () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf({ ...request, running: '1.2.2' }, paths);
+    const prune = plan.steps.find((step) => step.kind === 'prune') as { keep: readonly string[] } | undefined;
+    expect(prune?.keep).toEqual(expect.arrayContaining([FROM, TO, '1.2.2']));
+  });
+
+  it('prune 也保留活租约对应的版本', () => {
+    const { request, paths } = caseDirs();
+    const profileDir = join(request.dshHome, 'profiles', request.profile);
+    const lease = acquireHostLease({ profileDir, profile: request.profile, version: '1.2.1' });
+    try {
+      const plan = planOf(request, paths);
+      const prune = plan.steps.find((step) => step.kind === 'prune') as { keep: readonly string[] } | undefined;
+      expect(prune?.keep).toContain('1.2.1');
+    } finally {
+      lease.release();
+    }
+  });
+
   it('切换那一步：七个包都是自己管的 link:，包名与版本目录对得上', () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths);
@@ -167,9 +193,8 @@ describe('自更新：runner 按步骤跑，失败只落在 marker 上', () => {
       dependencies: Record<string, string>;
       dsh: { profile: { bundles: readonly string[] } };
     };
-    expect(manifest.dependencies[CORE]?.replaceAll('\\', '/')).toBe(
-      `link:../../workbench/versions/${TO}/node_modules/${CORE}`,
-    );
+    expect(manifest.dependencies[CORE]).toBe(`link:.dsh-workbench/current/node_modules/${CORE}`);
+    expect(generationPointerTarget(plan.profileDir)).toBe(join(plan.versionsDir, TO));
     expect(manifest.dsh.profile.bundles).toContain(CORE);
     expect(JSON.parse(readFileSync(plan.markerPath, 'utf8'))).toMatchObject({ state: 'pending-restart', version: TO });
     expect(readReinstallRecord(reinstallRecordFile(dirname(plan.markerPath)))).toMatchObject({
@@ -195,8 +220,8 @@ describe('自更新：runner 按步骤跑，失败只落在 marker 上', () => {
 
     expect(result.ok).toBe(true);
     const text = readFileSync(lock, 'utf8');
-    expect(text).toContain(`link:../../workbench/versions/${TO}/node_modules/${CORE}`);
-    expect(text).not.toContain(`versions/${FROM}/`);
+    expect(text).toContain(`link:.dsh-workbench/current/node_modules/${CORE}`);
+    expect(text).not.toContain('versions/');
   });
 
   it('装失败：marker 落 failed，后面的步一步都不跑（没换链接）', async () => {
@@ -667,10 +692,48 @@ describe('换版事务：失败不留半成品，提交后不再改判失败', (
     });
 
     expect(result.state).toBe('failed');
-    expect(result.detail).toContain('清单写入失败');
+    expect(result.detail).toContain('清单、锁或链接没写成');
     expect(linkedVersion(profileDir)).toBe(FROM);
     expect(readFileSync(join(profileDir, 'package.json'), 'utf8')).toBe(manifestBefore);
     expect(existsSync(journalPath)).toBe(false);
+  });
+
+  it('★ 清单里是 git spec：不静默改成指针，整次失败并退回旧版', async () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf(request, paths, { at: AT });
+    const profileDir = oldProfile(plan);
+    const manifestPath = join(profileDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[CORE] = 'github:someone/dsh-workbench#v1.2.3';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const manifestBefore = readFileSync(manifestPath, 'utf8');
+    const processes = installing(plan.packages, paths.versionsDir, TO);
+
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => AT });
+
+    expect(result.state).toBe('failed');
+    expect(result.detail).toContain('不是托管形态');
+    expect(readFileSync(manifestPath, 'utf8')).toBe(manifestBefore);
+    expect(linkedVersion(profileDir)).toBe(FROM);
+    expect(existsSync(updateJournalFile(paths.dir))).toBe(false);
+  });
+
+  it('★ 有窗口在用 + git spec：先报不是托管形态，不等窗口退出', async () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf(request, paths, { at: AT });
+    const profileDir = oldProfile(plan);
+    const manifestPath = join(profileDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[CORE] = 'git@host:repo.git';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    acquireHostLease({ profileDir, pid: process.pid, token: 'other-window', profile: 'desktop' });
+    const processes = installing(plan.packages, paths.versionsDir, TO);
+
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => AT });
+
+    expect(result.state).toBe('failed');
+    expect(result.detail).toContain('不是托管形态');
+    expect(result.detail).not.toContain('窗口');
   });
 
   it('★ 提交之后 marker 写不下去：不改判失败，仍留重启后生效', async () => {

@@ -41,7 +41,7 @@ Desktop 里页面调试不可用：站点只读探索、录制、面板与状态
 | `profile/` | 出厂 profile 模板：可写根那一行（启动器 `--patch` 用，seed 也抄进 profile） |
 | `skills/` | 模块 DIY 指引，安装完成后提供给 agent；漏掉也不会报错，只是 agent 不知道如何创建模块 |
 | `bin/` | `dsh-workbench` 启动器、隔离 opencli 的入口 |
-| `scripts/` | 随包出货的脚本：`seed-profile.sh` / `seed-workshop.sh` / `create-workbench.mjs` / `clone-profile.mjs` / `share-data-root.mjs` / `patch-blocks.mjs` / `profile-dsh-layer.mjs` |
+| `scripts/` | 随包出货的脚本：`seed-profile.sh` / `seed-workshop.sh` / `create-workbench.mjs` / `clone-profile.mjs` / `share-data-root.mjs` / `patch-blocks.mjs` / `profile-dsh-layer.mjs` / `setup-generation.mjs`（版本目录与指针） |
 | `icon.svg` | 插件图标（dsh 插件页用） |
 
 「工作台 DIY 模式」不在这个表里：**启动时按 dsh 当前的模式声明派生**，没有生成物。`src/shared/api/host/diy-preset.ts` 从用户选中的模式（默认标准模式 `standard`，在「工作台设置 → DIY 模式继承自」里改）克隆插件表、叠加三处差分并注册；纯规则在 `../shared/src/host/diy/diy-preset.ts`。dsh 增加工具或调整 preset 行时，派生结果随之更新；改完这项设置后，新会话开始生效。
@@ -65,13 +65,19 @@ Desktop 里页面调试不可用：站点只读探索、录制、面板与状态
 
 | 想做什么 | 怎么做 |
 |---|---|
-| 更新工作台 | 在模块市场的「工作台」那一行选择「更新」，完成后退出并重新打开。新版本会按依赖重新安装，旧版安装的 dsh 包会被清掉；版本目录（`~/.dsh/workbench/versions/`）只留当前和上一版 |
+| 更新工作台 | 在模块市场的「工作台」那一行选择「更新」，完成后退出并重新打开。新版本会先装进 `~/.dsh/workbench/versions/`，再切换 profile 里的 `.dsh-workbench/current` 指针；`package.json` 与 `pnpm-lock.yaml` 在迁移那一次写一遍，之后不再随版本改写。旧版安装的 dsh 包会被清掉，版本目录只留当前和上一版 |
 | 升级 dsh 之后 | 先更新工作台，再升级 Desktop；启动失败就重新安装一次工作台并重启 |
 | 换左栏 | 设置 → 工作台设置 → 会话列表：默认官方；切换后会自动刷新页面生效（从旧版本更新上来的，第一次需要重启）。禁用工作台时左栏会还回官方；重新启用后按上次选的那一档恢复 |
 | 安装模块 | 打开模块市场，或让 agent 安装 |
 | 用某个模块做件事 | 在 `/` 菜单里选 `/workbench-` 加模块的 unit id（例如 `/workbench-gitops`），可以带任务；agent 会自己打开这个模块的工具集 |
 | 用工作台自己的工具 | 在 `/` 菜单里选 `/workbench`，可以带任务；agent 会自己打开 `manage`（DIY 会话是 `diy-flow` 及其子包） |
 | 不再使用 | 在插件页移除；浏览器里的 OpenCLI 扩展不会随之移除，到扩展页移除 |
+
+按指针安装的这份工作台**不支持降级到 1.6.3 及更早**：旧版本不认这个指针，会把工作台当成"本地副本"，
+市场里不再出现「更新」入口，启动器重跑 `setup` 还会把 profile 改回 registry 版本。确实要降级时用
+`setup --allow-downgrade`；降级之后要重新运行一次 setup 或更新，才会回到托管形态。同机还有不认指针的旧
+profile 时，先把它也升级：旧版本的清理逻辑不认识这个指针，会把新版本正在用的版本目录当成没人用删掉。
+git / tarball 装的 profile 仍会看到「更新」，点下去会失败并保持原样（不改成本地副本、不搬版本目录）。
 
 工作台本身**不带业务模块**：右侧面板的内容来自已安装的模块，可在插件页或模块市场安装。
 
