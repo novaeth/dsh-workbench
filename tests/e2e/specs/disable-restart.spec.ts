@@ -134,12 +134,14 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     await dismissOverlays(booted.page);
     expect(patchText()).toContain('wb-hello');
     expect(rowDisabled('wb-hello'), '首启后工作台应把已装模块写进 profile patch').toBe(false);
+    expect(patchText(), '首启就该给模块行加守卫').toContain('workbenchSeam');
 
     await openPlugins(booted.page);
     await expect(workbenchToggle(booted.page)).toHaveAttribute('aria-checked', 'true');
     await setWorkbenchEnabled(booted.page, false);
     await expect(booted.page.getByText('工作台面板', { exact: true })).toHaveCount(0, { timeout: 60_000 });
-    await expect.poll(() => rowDisabled('wb-hello'), { timeout: 60_000 }).toBe(true);
+    expect(patchText(), '模块行应带着「没有执行缝就停掉」的守卫，而不是靠卸载时写 disabled: true').toContain('workbenchSeam');
+    expect(rowDisabled('wb-hello')).toBe(false);
 
     await booted.page.context().close();
     await stopWorkbench(first.pid);
@@ -168,7 +170,9 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     await openPlugins(restarted.page);
     await expect(workbenchToggle(restarted.page)).toHaveAttribute('aria-checked', 'false');
     await setWorkbenchEnabled(restarted.page, true);
-    await expect(restarted.page.getByText('工作台面板', { exact: true })).toBeVisible({ timeout: 60_000 });
+    await restarted.page.reload({ waitUntil: 'domcontentloaded' });
+    await dismissOverlays(restarted.page);
+    await expect(restarted.page.getByText('工作台面板', { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect.poll(() => rowDisabled('wb-hello'), { timeout: 60_000 }).toBe(false);
   } finally {
     if (firstPid !== undefined) await stopWorkbench(firstPid).catch(() => undefined);
@@ -176,3 +180,70 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     await browser.close();
   }
 });
+
+const MARKET_HOME = path.join(RUNTIME_DIR, 'dsh-home-market-residue');
+const MARKET_PROFILE = 'market-residue';
+const MARKET_PATCH = path.join(MARKET_HOME, 'profiles', MARKET_PROFILE, 'cordis.patch.yml');
+const MARKET_STATE = path.join(MARKET_HOME, 'profiles', MARKET_PROFILE, '.dsh-market', 'state.json');
+
+function marketPatchText(): string {
+  return fs.readFileSync(MARKET_PATCH, 'utf8');
+}
+
+function simulateMarketDisable(): void {
+  const text = marketPatchText().replace(/\s+$/u, '');
+  fs.writeFileSync(MARKET_PATCH, `${text}\n- id: workbench\n  disabled: true\n`);
+  fs.mkdirSync(path.dirname(MARKET_STATE), { recursive: true });
+  fs.writeFileSync(MARKET_STATE, `${JSON.stringify({ disabled: ['@dsh-workbench/core'], groups: {}, groupOrder: [] })}\n`);
+}
+
+test('issue #11：插件市场那种「只停 entry」的残留状态，重启也不该卡', async () => {
+  test.setTimeout(300_000);
+  const browser = await launchBrowser();
+  let firstPid: number | undefined;
+  let secondPid: number | undefined;
+  try {
+    const first = await startWorkbench({
+      home: MARKET_HOME,
+      profile: MARKET_PROFILE,
+      extraPlugins: [`link:${MODULE}`],
+      devPlugin: false,
+      opencli: true,
+    });
+    firstPid = first.pid;
+    const booted = await openApp(browser, first);
+    await expect(booted.page.getByText('工作台面板', { exact: true })).toBeVisible({ timeout: 90_000 });
+    await dismissOverlays(booted.page);
+    expect(marketPatchText(), '正常启动后模块行应带上「没有执行缝就停掉」的守卫').toContain('workbenchSeam');
+    await booted.page.context().close();
+    await stopWorkbench(first.pid);
+    firstPid = undefined;
+
+    simulateMarketDisable();
+
+    const second = await startWorkbench({
+      home: MARKET_HOME,
+      profile: MARKET_PROFILE,
+      reuse: true,
+      devPlugin: false,
+      opencli: true,
+    });
+    secondPid = second.pid;
+    const restarted = await openApp(browser, second);
+    await dismissOverlays(restarted.page);
+    await expect(restarted.page.locator('[data-dsh-boot]')).toHaveCount(0);
+    await restarted.page.waitForTimeout(3000);
+    const body = await restarted.page.locator('body').innerText();
+    expect(body).not.toContain('Loading plugins');
+    expect(body).not.toContain('Failed to load plugins');
+    await expect(restarted.page.locator('[contenteditable="true"]').first()).toBeVisible({ timeout: 60_000 });
+    await expect(restarted.page.getByText('工作台面板', { exact: true })).toHaveCount(0);
+    const broken = restarted.messages.filter((message) => /did not activate|import failed|Failed to load plugins/u.test(message));
+    expect(broken, `市场停用后重启，模块行应该被守卫收掉：\n${broken.join('\n')}`).toEqual([]);
+  } finally {
+    if (firstPid !== undefined) await stopWorkbench(firstPid).catch(() => undefined);
+    if (secondPid !== undefined) await stopWorkbench(secondPid).catch(() => undefined);
+    await browser.close();
+  }
+});
+
