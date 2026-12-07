@@ -55,6 +55,16 @@ export function installTargets(command: string): string[] {
   return targets.filter((target) => target !== '');
 }
 
+const FETCH_TARGET = /(?:^|\s)(?:GET|PUT|POST)\s+(https?:\/\/\S+)/gimu;
+
+export function authSourceOf(output: string, command: string): string | undefined {
+  for (const match of output.matchAll(FETCH_TARGET)) {
+    const url = (match[1] ?? '').replace(/[),;:.]+$/u, '');
+    if (url !== '') return url;
+  }
+  return registryIn(command);
+}
+
 export function registryIn(command: string): string | undefined {
   const tokens = commandTokens(command);
   for (let index = 0; index < tokens.length - 1; index += 1) {
@@ -180,7 +190,7 @@ export function diagnoseInstallFailure(input: {
   readonly fallback?: string | undefined;
 }): InstallFailure {
   const current = currentUser();
-  const registry = registryIn(input.command);
+  const registry = authSourceOf(input.output, input.command);
   const candidates = [
     failurePathIn(input.output),
     ...installTargets(input.command),
