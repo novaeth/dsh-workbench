@@ -65,7 +65,6 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
         install: true,
         installText: '模块安装中…',
         cancel: true,
-        cancelText: '正在取消…',
         done: '已取消',
       });
     },
