@@ -27,5 +27,6 @@ export default defineConfig({
   projects: [
     { name: 'scenes', testMatch: ['**/scenes.spec.ts', '**/groups/**/*.spec.ts', '**/coverage.spec.ts'] },
     { name: 'flows', testMatch: ['**/flows/**/*.spec.ts'] },
+    { name: 'lifecycle', testMatch: ['**/disable-restart.spec.ts'] },
   ],
 });

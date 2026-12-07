@@ -26,6 +26,9 @@ const addPluginSpec = (
   flagValue('--add-plugin') || (addPluginFlagged ? (process.env.DESKTOP_SMOKE_PLUGIN ?? FIXTURE.plugin) : '')
 ).trim();
 const expectDiyDefault = process.argv.includes('--expect-diy-default');
+const disableWorkbenchFlow = process.argv.includes('--disable-workbench');
+const expectOfficialBoot = process.argv.includes('--expect-official');
+const allowHttpPage = process.env.DESKTOP_SMOKE_ALLOW_HTTP === '1';
 const workbenchSpec = process.env.DESKTOP_WORKBENCH_SPEC ?? '@dsh-workbench/core';
 const marketSource = process.env.DESKTOP_SMOKE_MARKET ?? FIXTURE.market;
 const moduleName = process.env.DESKTOP_SMOKE_MODULE ?? FIXTURE.module;
@@ -194,7 +197,9 @@ async function pagesOf() {
 }
 
 function isAppPage(page) {
-  return page.type === 'page' && page.url.startsWith('dsh-app://');
+  if (page.type !== 'page') return false;
+  if (page.url.startsWith('dsh-app://')) return true;
+  return allowHttpPage && /^https?:/u.test(page.url);
 }
 
 function isWelcomePage(page) {
@@ -581,6 +586,161 @@ async function installFromPluginPage(cdp) {
   if (/Enable now/u.test(installBody)) await click(cdp, ['Enable now']);
   await pressEscape(cdp);
   await sleep(3000);
+}
+
+
+async function workbenchSwitchStateOf(cdp) {
+  const result = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      const toggle = [...document.querySelectorAll('[role="switch"]')].find((node) =>
+        (node.getAttribute('aria-label') ?? '').includes('@dsh-workbench/core'));
+      return toggle === undefined ? 'missing' : (toggle.getAttribute('aria-checked') ?? '');
+    })()`,
+    returnByValue: true,
+  });
+  return String(result.result?.value ?? '');
+}
+
+async function useDesktopViewport(cdp) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+}
+
+async function enterWorkbenchIfGated(cdp) {
+  const until = Date.now() + remaining('等体检或工作台', 60_000);
+  while (Date.now() < until) {
+    const body = await bodyOf(cdp);
+    const continueText = ['Enter the workbench anyway', 'Enter the workbench first', '仍然进入工作台', '先进入工作台'].find((text) => body.includes(text));
+    if (continueText !== undefined) {
+      await click(cdp, [continueText], 3000);
+      await sleep(1500);
+      continue;
+    }
+    if (/Plugins|插件/u.test(body) || !/Preparing the workbench|准备工作台|Check the environment|检查运行环境/u.test(body)) {
+      return;
+    }
+    await sleep(1000);
+  }
+}
+
+async function disableWorkbenchViaPluginPage(cdp) {
+  await useDesktopViewport(cdp);
+  await enterWorkbenchIfGated(cdp);
+  await click(cdp, ['展开侧边栏', 'Expand sidebar'], 800);
+  const entryUntil = Date.now() + remaining('等插件入口', PAGE_WAIT_MS);
+  let opened = 'missing';
+  while (Date.now() < entryUntil) {
+    opened = await click(cdp, ['插件', 'Plugins'], 1200);
+    if (opened !== 'missing') break;
+    await sleep(1000);
+  }
+  if (opened === 'missing') await fail(cdp, '侧栏找不到「插件」入口', await bodyOf(cdp));
+  await waitForBody(cdp, /Add plugin|添加插件|Loading plugins/u, 60_000, 'plugins-page');
+
+  let before = 'missing';
+  const switchUntil = Date.now() + remaining('等工作台开关', 60_000);
+  while (Date.now() < switchUntil) {
+    before = await workbenchSwitchStateOf(cdp);
+    if (before !== 'missing') break;
+    await sleep(1000);
+  }
+  log(`workbench switch before: ${before}`);
+  if (before !== 'true') {
+    await fail(cdp, `插件页上工作台的开关不是启用状态（读到 ${before}）`, await bodyOf(cdp));
+  }
+  const clicked = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      const toggle = [...document.querySelectorAll('[role="switch"]')].find((node) =>
+        (node.getAttribute('aria-label') ?? '').includes('@dsh-workbench/core'));
+      if (toggle === undefined) return 'missing';
+      toggle.click();
+      return 'clicked';
+    })()`,
+    returnByValue: true,
+  });
+  if (String(clicked.result?.value ?? '') !== 'clicked') {
+    await fail(cdp, '工作台开关点不到（插件页上没有 aria-label 含 @dsh-workbench/core 的 switch）', await bodyOf(cdp));
+  }
+  mark('workbench-disable-clicked');
+
+  const until = Date.now() + remaining('等停用生效', 90_000);
+  let state = '';
+  while (Date.now() < until) {
+    await sleep(1000);
+    state = await workbenchSwitchStateOf(cdp);
+    log(`workbench switch after: ${state}`);
+    if (state === 'false') break;
+  }
+  if (state !== 'false') {
+    await fail(cdp, `点了停用之后开关仍是 ${state}`, await bodyOf(cdp));
+  }
+
+  const panelUntil = Date.now() + remaining('等工作台面板消失', 60_000);
+  let panel = '';
+  while (Date.now() < panelUntil) {
+    panel = await bodyOf(cdp);
+    if (!/Workbench panel|工作台面板/u.test(panel)) break;
+    await sleep(POLL_MS);
+  }
+  writeText(`${prefix}-disable.json`, `${JSON.stringify({ before, after: state, panelGone: !/Workbench panel|工作台面板/u.test(panel) }, null, 2)}\n`);
+  if (/Workbench panel|工作台面板/u.test(panel)) {
+    await fail(cdp, '停用后工作台面板还在', panel);
+  }
+  await sleep(3000);
+  mark('workbench-disabled');
+}
+
+async function finishProbeMode(cdp, run, extra) {
+  await run(cdp);
+  summary('passed', extra);
+  cdp.close();
+  setTimeout(() => process.exit(0), 300);
+}
+
+async function verifyOfficialBoot(cdp) {
+  await useDesktopViewport(cdp);
+  const until = Date.now() + remaining('等官方界面', 120_000);
+  let state = {};
+  while (Date.now() < until) {
+    const result = await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        const body = document.body.innerText || '';
+        return JSON.stringify({
+          boot: document.querySelector('[data-dsh-boot]') !== null,
+          loading: /Loading plugins|Failed to load plugins/u.test(body),
+          workbench: /Workbench panel|工作台面板/u.test(body),
+          composer: document.querySelectorAll('[contenteditable="true"], textarea').length,
+          plugins: [...document.querySelectorAll('button')].some((node) => (node.innerText ?? '').trim() === '插件' || (node.getAttribute('aria-label') ?? '').trim() === 'Plugins'),
+          body: body.slice(0, 300),
+        });
+      })()`,
+      returnByValue: true,
+    });
+    try {
+      state = JSON.parse(result.result?.value ?? '{}');
+    } catch (error) {
+      state = {};
+      log(`official boot 状态读不出来：${String(error?.message ?? error)}`);
+    }
+    log(`official boot: boot=${String(state.boot)} loading=${String(state.loading)} composer=${String(state.composer)} plugins=${String(state.plugins)} workbench=${String(state.workbench)}`);
+    if (state.boot !== true && state.loading !== true && Number(state.composer) > 0 && state.plugins === true) break;
+    await sleep(1500);
+  }
+  writeText(`${prefix}-official-boot.json`, `${JSON.stringify(state, null, 2)}\n`);
+  if (state.boot === true || state.loading === true) {
+    await fail(cdp, '停用后重启，页面仍停在 loading plugins', await bodyOf(cdp));
+  }
+  if (state.workbench === true) {
+    await fail(cdp, '停用后重启，工作台面板还在', await bodyOf(cdp));
+  }
+  if (Number(state.composer) === 0 || state.plugins !== true) {
+    await fail(cdp, '停用后重启，官方界面没有起来', await bodyOf(cdp));
+  }
+  mark('official-boot');
 }
 
 function stepStatusOf(snapshot, id) {
@@ -1670,6 +1830,14 @@ async function main() {
   await cdp.send('Log.enable');
   mark('cdp-connected');
 
+  if (disableWorkbenchFlow) {
+    await finishProbeMode(cdp, disableWorkbenchViaPluginPage, { disabled: true });
+    return;
+  }
+  if (expectOfficialBoot) {
+    await finishProbeMode(cdp, verifyOfficialBoot, { official: true });
+    return;
+  }
   if (installViaUi) await installFromPluginPage(cdp);
   const snapshot = await waitForGateAndReady(cdp);
   if (expectDiyDefault) await verifyDiyDefault(cdp, snapshot);
