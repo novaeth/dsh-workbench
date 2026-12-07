@@ -36,6 +36,22 @@ describe('installError（失败往上抛时带什么）', () => {
     expect(error.message.startsWith('没有写入权限')).toBe(true);
   });
 
+  it('★ 源要求登录时把源的名字报出来，而不是只说「没有凭据」', () => {
+    const error = installError(
+      failure({
+        kind: 'auth',
+        exitCode: 1,
+        registry: 'https://npm.example.com/team/opencli-workflow',
+        output: 'ERR_PNPM_FETCH_401 GET https://npm.example.com/team/opencli-workflow: Unauthorized - 401',
+      }),
+    );
+
+    expect(error.message).toContain('https://npm.example.com');
+    expect(error.message).toContain('要求登录');
+    expect(error.message).not.toContain('opencli-workflow');
+    expect(error.message).toContain('重试安装');
+  });
+
   it('盘满说有盘满，不说没权限', () => {
     const error = installError(failure({ kind: 'disk-full', fix: { kind: 'space', path: '/x' } }));
 

@@ -167,9 +167,23 @@ describe('diagnoseInstallFailure（源拒绝时别指错地方）', () => {
     });
 
     expect(failure.kind).toBe('auth');
-    expect(failure.registry).toBe('https://r.invalid/x/');
+    expect(failure.registry).toBe('https://r.invalid/x/opencli-plugin-cmdb');
     expect(failure.summary).toContain('Unauthorized');
     expect(failure.path).toBe(dir);
+  });
+
+  it('★ 命令行里没有 --registry：从 pnpm 的输出里把真正被拒的源挖出来', () => {
+    const failure = diagnoseInstallFailure({
+      command: "'pnpm' add --dir '/x/libs' 'opencli-workflow@^1.1.28'",
+      exitCode: 1,
+      output:
+        'ERR_PNPM_FETCH_401 GET https://npm.example.com/team/opencli-workflow: Unauthorized - 401\n' +
+        'No authorization header was set for the request.\n' +
+        'These authorization settings were found: @jsr:registry=https://npm.jsr.io/',
+    });
+
+    expect(failure.kind).toBe('auth');
+    expect(failure.registry).toBe('https://npm.example.com/team/opencli-workflow');
   });
 });
 
