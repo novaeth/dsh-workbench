@@ -344,3 +344,116 @@ describe('npm 装出来的命令：清单里连那份 lib 一起摊出来', () =
     expect(registry.manifests()[0]?.needs).toHaveLength(2);
   });
 });
+
+describe('更新落盘后重读声明：只换 needs，别的都留在运行中那份上', () => {
+  function argocdRegistryOf(current: () => readonly unknown[]) {
+    return createUnitRegistry({
+      declarationOf: () => ({
+        pkg: '@t/module-argocd',
+        declaration: {
+          apiVersion: 3,
+          unit: 'argocd',
+          title: { zh: 'ArgoCD', en: 'ArgoCD' },
+          card: { order: 21 },
+          tools: [{ name: 'workbench_argocd_apps', writes: false }],
+          host: { inject: [] },
+          needs: current(),
+        },
+      }),
+    });
+  }
+
+  it('★ 盘上多了 cnci 与环境变量 → refreshNeeds 当场换上，工具与卡片不跟着动', () => {
+    let needs: readonly unknown[] = [{ kind: 'bin', name: 'opencli', purpose: '跑平台命令' }];
+    const registry = argocdRegistryOf(() => needs);
+    registry.register(face('argocd'));
+    const before = registry.manifests()[0];
+
+    needs = [
+      ...needs,
+      {
+        kind: 'extension',
+        runtime: 'opencli',
+        name: 'cnci',
+        purpose: '读云原生构建的状态与日志',
+        required: false,
+      },
+      {
+        kind: 'env',
+        name: 'DSH_WORKBENCH_CNCI_API_KEY',
+        purpose: 'cnci 的 API Key',
+        required: false,
+        secret: true,
+      },
+    ];
+    registry.refreshNeeds();
+
+    const after = registry.manifests()[0];
+    expect(after?.needs?.map((need) => `${need.kind}:${need.name}`)).toEqual([
+      'bin:opencli',
+      'extension:cnci',
+      'env:DSH_WORKBENCH_CNCI_API_KEY',
+    ]);
+    expect(after?.tools).toBe(before?.tools);
+    expect(after?.card).toEqual({ order: 21 });
+  });
+
+  it('盘上那份坏了（声明读不出来）→ 保留运行中那份，不把清单清空', () => {
+    let broken = false;
+    const registry = createUnitRegistry({
+      declarationOf: () => ({
+        pkg: '@t/module-argocd',
+        declaration: broken
+          ? { unit: 'argocd', needs: [] }
+          : {
+              apiVersion: 3,
+              unit: 'argocd',
+              title: { zh: 'ArgoCD', en: 'ArgoCD' },
+              card: { order: 21 },
+              tools: [],
+              host: { inject: [] },
+              needs: [{ kind: 'bin', name: 'opencli', purpose: '跑平台命令' }],
+            },
+      }),
+    });
+    registry.register(face('argocd'));
+
+    broken = true;
+    registry.refreshNeeds();
+
+    expect(registry.manifests()[0]?.needs?.map((need) => need.name)).toEqual(['opencli']);
+  });
+
+  it('盘上那份没变就不通知（对账每跑一次不该白刷一轮）', () => {
+    const registry = argocdRegistryOf(() => [{ kind: 'bin', name: 'opencli', purpose: '跑平台命令' }]);
+    registry.register(face('argocd'));
+    let count = 0;
+    registry.subscribe(() => {
+      count += 1;
+    });
+
+    registry.refreshNeeds();
+
+    expect(count).toBe(0);
+  });
+
+  it('外壳自己的与按插件合成的单元不动：只重读已装包里那份声明', () => {
+    const registry = registryOf();
+    registry.registerOwned({
+      unit: 'panels',
+      manifest: {
+        id: 'panels',
+        titleKey: unitTitleKey('panels'),
+        card: null,
+        tools: [],
+        host: { inject: [] },
+        needs: [{ kind: 'env', name: 'PANELS_KEY', purpose: '外壳自己的' }],
+      },
+      mount: () => ({ routes: {}, registerTools: () => [] }),
+    });
+
+    registry.refreshNeeds();
+
+    expect(registry.manifests()[0]?.needs?.map((need) => need.name)).toEqual(['PANELS_KEY']);
+  });
+});
