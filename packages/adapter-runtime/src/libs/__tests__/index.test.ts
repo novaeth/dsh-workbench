@@ -24,6 +24,17 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+function writePackage(
+  dir: string,
+  manifest: Record<string, unknown>,
+  entry: string | undefined,
+  main = 'index.js',
+): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...manifest, main }));
+  if (entry !== undefined) writeFileSync(join(dir, main), entry);
+}
+
 describe('createLibReader', () => {
   it('从 root/<name>/<entry> 加载 ESM', async () => {
     const root = tempRoot();
@@ -42,22 +53,22 @@ describe('createLibReader', () => {
     });
   });
 
-  it('★ 库是 pnpm 的链接（junction / 软链）→ 按真实目录加载，依赖从真实目录那一层找', async () => {
+  it('★ 库是 pnpm 的链接 → 按真实目录加载：链接那一层放个同名假货，读到的必须是真实目录里那份', async () => {
     const base = tempRoot();
-    const variant = join(base, 'libs', 'node_modules', '.pnpm', 'opencli-workflow@1.1.31', 'node_modules');
-    mkdirSync(join(variant, 'opencli-workflow', 'src'), { recursive: true });
-    mkdirSync(join(variant, 'ora'), { recursive: true });
-    writeFileSync(join(variant, 'ora', 'package.json'), JSON.stringify({ name: 'ora', version: '5.4.1', main: 'index.js' }));
-    writeFileSync(join(variant, 'ora', 'index.js'), 'export default function ora() { return "real"; }\n');
-    writeFileSync(
-      join(variant, 'opencli-workflow', 'package.json'),
-      JSON.stringify({ name: 'opencli-workflow', version: '1.1.31', type: 'module', dependencies: { ora: '^5.4.0' } }),
+    const root = join(base, 'libs', 'node_modules');
+    const variant = join(root, '.pnpm', 'opencli-workflow@1.1.31', 'node_modules');
+    writePackage(join(variant, 'ora'), { name: 'ora', version: '5.4.1' }, 'export default function ora() { return "real"; }\n');
+    writePackage(join(root, 'ora'), { name: 'ora', version: '5.4.1' }, 'export default function ora() { return "link"; }\n');
+    writePackage(
+      join(variant, 'opencli-workflow'),
+      { name: 'opencli-workflow', version: '1.1.31', type: 'module', dependencies: { ora: '^5.4.0' } },
+      undefined,
     );
+    mkdirSync(join(variant, 'opencli-workflow', 'src'), { recursive: true });
     writeFileSync(
       join(variant, 'opencli-workflow', 'src', 'hello.js'),
       "import ora from 'ora';\nexport const hello = ora();\n",
     );
-    const root = join(base, 'libs', 'node_modules');
     symlinkSync(join(variant, 'opencli-workflow'), join(root, 'opencli-workflow'), 'junction');
     const reader = createLibReader({ roots: [root], env: {} });
     const need: LibNeed = { ...NEED, name: 'opencli-workflow', sources: [{ kind: 'npm', package: 'opencli-workflow' }] };
