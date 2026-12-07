@@ -509,6 +509,84 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
   });
 });
 
+describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', () => {
+  function profileWithModule(): string {
+    const dir = dirOf('profile');
+    put(dir, 'package.json', {
+      name: 'p',
+      dsh: { profile: { bundles: [] } },
+      dependencies: { '@t/module-a': '1.0.0' },
+    });
+    return dir;
+  }
+
+  function declarationOfModule(): unknown {
+    return {
+      apiVersion: 3,
+      unit: 'a',
+      title: { zh: '模块 A', en: 'Module A' },
+      card: { order: 10 },
+      tools: [],
+      host: { inject: [] },
+      needs: [],
+    };
+  }
+
+  it('★ replaceBundle：reconcile 收到模块行 id，成功才报 applied', async () => {
+    const dir = profileWithModule();
+    const fake = createFakeShell([{ stdout: '' }]);
+    const reconcile = vi.fn(async () => ({ applied: true }));
+    const { manager } = bundlesOf();
+    const market = createMarketService({
+      command: 'opencli',
+      manifests: [
+        { id: 'a', titleKey: 'dsh-workbench.unit.a.title', card: { order: 10 }, tools: [], host: { inject: [] } },
+      ],
+      seam: fakeSeamOf(fake.shell, { allowHost: true }),
+      bundles: manager,
+      supply: {
+        ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })),
+        moduleDeclarationOf: () => declarationOfModule(),
+        profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+      } as unknown as SupplyPort,
+      profileDir: dir,
+      modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+      installed: () => ({ kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.2.0' }),
+      reconcile,
+    });
+
+    const outcome = await market.replaceBundle('@t/module-a@1.2.0');
+
+    expect(reconcile).toHaveBeenCalledWith(['wb-a']);
+    expect(outcome.change.application).toBe('applied');
+  });
+
+  it('★ dsh 说要重启 → 照实报 restart-required，不装作已经换上', async () => {
+    const dir = profileWithModule();
+    const fake = createFakeShell([{ stdout: '' }]);
+    const { manager } = bundlesOf();
+    const market = createMarketService({
+      command: 'opencli',
+      manifests: [],
+      seam: fakeSeamOf(fake.shell, { allowHost: true }),
+      bundles: manager,
+      supply: {
+        ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })),
+        moduleDeclarationOf: () => declarationOfModule(),
+        profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+      } as unknown as SupplyPort,
+      profileDir: dir,
+      modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+      installed: () => ({ kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.2.0' }),
+      reconcile: async () => ({ applied: false, reason: 'no-hmr' }),
+    });
+
+    const outcome = await market.replaceBundle('@t/module-a@1.2.0');
+
+    expect(outcome.change).toMatchObject({ application: 'restart-required', restartReason: 'no-hmr' });
+  });
+});
+
 describe('工作台模块（没有 dsh.bundle）：装进 profile + 写一行，不叫 dsh 的安装器', () => {
   function moduleSupply(route: unknown): SupplyPort {
     return pluginSupply(() => route);
