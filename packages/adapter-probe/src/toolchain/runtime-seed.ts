@@ -166,23 +166,43 @@ export function prependPath(entryDir: string, env: NodeJS.ProcessEnv = process.e
   return true;
 }
 
+async function answersThrough(seam: Seam | undefined, line: string, log: SeedLog): Promise<boolean> {
+  if (seam === undefined) return true;
+  try {
+    const result = await seam.run({ command: line, intent: { kind: 'host' }, timeoutMs: 10_000 });
+    return result.exitCode === 0 && /\d+\.\d+\.\d+/.test(`${result.stdout ?? ''}${result.stderr ?? ''}`);
+  } catch (error) {
+    log(`Desktop 自带的 pnpm 探测出错：${String(error)}`);
+    return false;
+  }
+}
+
 export async function seedWorkbenchToolchain(
   root: string,
   log: SeedLog,
   seam?: Seam | undefined,
   platform?: NodeJS.Platform,
+  answers?: ((line: string) => Promise<boolean>) | undefined,
 ): Promise<void> {
   for (const dir of desktopBundledBins()) {
     if (prependPath(dir)) log(`PATH 前插 Desktop 自带 ${dir}`);
   }
   const bundledPnpm = desktopPnpmPath();
+  const bundledNode = desktopNodeExecutable();
+  const nodePrefix = bundledNode === undefined ? 'node' : quoteShellArgFor(bundledNode, platform);
   const bundledMajor = Number(desktopPnpmVersion()?.split('.')[0] ?? '0');
-  const bundledUsable = bundledPnpm !== undefined && bundledMajor >= 10;
+  const bundledLine =
+    bundledPnpm === undefined ? '' : `${nodePrefix} ${quoteShellArgFor(bundledPnpm, platform)}`;
+  const bundledAnswers =
+    bundledPnpm !== undefined && bundledMajor >= 10
+      ? await (answers ?? ((line: string) => answersThrough(seam, line, log)))(`${bundledLine} --version`)
+      : false;
+  const bundledUsable = bundledPnpm !== undefined && bundledMajor >= 10 && bundledAnswers;
   if (bundledPnpm !== undefined && bundledUsable) {
-    const bundledNode = desktopNodeExecutable();
-    const nodePrefix = bundledNode === undefined ? 'node' : quoteShellArgFor(bundledNode, platform);
-    process.env.DSH_WB_PNPM = `${nodePrefix} ${quoteShellArgFor(bundledPnpm, platform)}`;
+    process.env.DSH_WB_PNPM = bundledLine;
     log(`pnpm 用 Desktop 自带的：${bundledPnpm}（node: ${nodePrefix}）`);
+  } else if (bundledPnpm !== undefined && bundledMajor >= 10) {
+    log('Desktop 自带的 pnpm 版本查询没回话，改成本地那份');
   } else if (bundledPnpm !== undefined) {
     log(`Desktop 自带 pnpm 版本低于 10，优先用 PATH 上的 pnpm`);
   }
