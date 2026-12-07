@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { mkdtempSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   classifyInstallFailure,
   diagnoseInstallFailure,
+  installAuthGap,
   installFailureOf,
   installTargets,
   installVerbAt,
@@ -14,6 +15,10 @@ import {
 } from '../install-failure.js';
 
 const CURRENT = { uid: 502, gid: 20 };
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('installTargets（从我们自己的安装命令里挑出写点）', () => {
   it('挑出 --prefix 与原样带空格的路径', () => {
@@ -167,7 +172,7 @@ describe('diagnoseInstallFailure（源拒绝时别指错地方）', () => {
     });
 
     expect(failure.kind).toBe('auth');
-    expect(failure.registry).toBe('https://r.invalid/x/opencli-plugin-cmdb');
+    expect(failure.registry).toBe('https://r.invalid/x/');
     expect(failure.summary).toContain('Unauthorized');
     expect(failure.path).toBe(dir);
   });
@@ -184,6 +189,35 @@ describe('diagnoseInstallFailure（源拒绝时别指错地方）', () => {
 
     expect(failure.kind).toBe('auth');
     expect(failure.registry).toBe('https://npm.example.com/team/opencli-workflow');
+  });
+});
+
+describe('installAuthGap（装之前先看一眼，没登录就记一笔）', () => {
+  function withNpmrc(text: string): void {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-npmrc-'));
+    const file = join(dir, '.npmrc');
+    writeFileSync(file, text, 'utf8');
+    vi.stubEnv('NPM_CONFIG_USERCONFIG', file);
+  }
+
+  it('★ 私有源没登录 → 报出主机名（装之前就知道这一步会 401）', () => {
+    withNpmrc('');
+    expect(installAuthGap("pnpm add --dir /x foo --registry 'https://npm.example.com/team/'")).toBe('npm.example.com');
+  });
+
+  it('★ 登录过这个源 → 不报', () => {
+    withNpmrc('//npm.example.com/team/:_authToken=secret\n');
+    expect(installAuthGap("pnpm add --dir /x foo --registry 'https://npm.example.com/team/'")).toBeUndefined();
+  });
+
+  it('公共源不查登录态（它本来就不需要）', () => {
+    withNpmrc('');
+    expect(installAuthGap("pnpm add --dir /x foo --registry 'https://registry.npmjs.org/'")).toBeUndefined();
+  });
+
+  it('没有 --registry 就不知道问谁 → 不报', () => {
+    withNpmrc('');
+    expect(installAuthGap("pnpm add --dir /x foo")).toBeUndefined();
   });
 });
 
