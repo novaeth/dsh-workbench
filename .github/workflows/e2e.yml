@@ -73,11 +73,24 @@ jobs:
       - name: Build dev-plugin
         shell: bash
         run: pnpm --filter @dsh-workbench/dev-plugin run build
+      - name: Cache dsh
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/AppData/Roaming/npm
+            ~/AppData/Roaming/npm-cache
+          key: dsh-${{ runner.os }}-${{ hashFiles('tests/e2e/versions.json') }}
       - name: Install dsh
         shell: bash
         run: |
           version=$(node -p "require('./tests/e2e/versions.json').dsh")
-          npm i -g "@deepseek-ai/dsh@${version}"
+          if command -v dsh >/dev/null && dsh --version 2>/dev/null | grep -q "${version}"; then
+            echo "dsh ${version} 已在缓存里，跳过安装"
+            dsh --version
+            exit 0
+          fi
+          npm i -g "@deepseek-ai/dsh@${version}" --no-audit --no-fund --prefer-offline --loglevel=http
       - name: Cache Chrome for Testing
         uses: actions/cache@v4
         with:
