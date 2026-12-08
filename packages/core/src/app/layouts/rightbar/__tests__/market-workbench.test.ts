@@ -167,6 +167,57 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
 
+  it('★ 更新还在跑（running / queued）时，盘上已经换了新版也不许先说「重启后生效」：这一拍只有「正在更新…」', () => {
+    const version = { pkg: CORE, installed: '0.1.19', running: '0.1.18' };
+    const running = workbenchRow(version, { state: 'running', at: AT, from: '0.1.18', to: '0.1.19' });
+
+    expect(running?.state).toBe('installed');
+    expect(MARKET_STATE_KEY[running!.state]).not.toBe('panels.market.pendingRestart');
+    expect(running?.note).toBeUndefined();
+    expect(running?.hint).toBeUndefined();
+    expect(marketActions(running as MarketRow)).toEqual([]);
+
+    const queued = workbenchRow(version, { state: 'queued', at: new Date().toISOString() }, undefined);
+
+    expect(queued?.state).toBe('installed');
+    expect(queued?.note).toEqual({ key: 'panels.market.selfUpdateQueued', params: {}, tone: 'plain' });
+    expect(marketActions(queued as MarketRow)).toEqual([]);
+  });
+
+  it('★ 更新收在「已就绪」之后才说重启：同一份版本事实，等 marker 落 pending-restart 再挂那句', () => {
+    const version = { pkg: CORE, installed: '0.1.19', running: '0.1.18' };
+    const ready = workbenchRow(version, { state: 'pending-restart', at: AT, from: '0.1.18', to: '0.1.19' });
+
+    expect(ready?.state).toBe('pending-restart');
+    expect(ready?.note).toEqual({
+      key: 'panels.market.selfUpdatePendingRestart',
+      params: {},
+      tone: 'plain',
+    });
+  });
+
+  it('★ 更新还在跑时，待迁移那句也先不抢戏；跑完了再按老规矩先说重启', () => {
+    const version = {
+      pkg: CORE,
+      installed: '0.1.19',
+      running: '0.1.18',
+      followUp: { id: 'data-root-migration', kind: 'data-migration' as const, hard: false },
+    };
+    const running = workbenchRow(version, { state: 'running', at: AT, from: '0.1.18', to: '0.1.19' });
+
+    expect(running?.state).toBe('installed');
+    expect(running?.hint).toBeUndefined();
+    expect(marketActions(running as MarketRow)).toEqual([]);
+
+    const done = workbenchRow(
+      { pkg: CORE, installed: '0.1.18', running: '0.1.18', followUp: version.followUp },
+      { state: 'ok', at: AT, from: '0.1.18', to: '0.1.18' },
+    );
+
+    expect(done?.state).toBe('pending-followup');
+    expect(marketActions(done as MarketRow)).toEqual(['migrate-workbench', 'dismiss-followup']);
+  });
+
   it('⑤ 盘上是旧版、正在运行的是新版 → 单独一档「需要更新」，不叫「重启后生效」', () => {
     const row = workbenchRow({
       pkg: CORE,

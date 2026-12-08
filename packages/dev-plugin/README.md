@@ -12,7 +12,7 @@ dev 期 dsh 夹具插件。不发布。
 ## 场景
 
 src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-read-failure / market-slow / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-另有 `market-audit.ts` 一组「审计复现」（见下），共 163 个场景（由旧 dev-fixtures 反建 + 审计验收补充），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+另有 `market-audit.ts` 一组「审计复现」（见下），共 164 个场景（由旧 dev-fixtures 反建 + 审计验收补充），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
 「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新），另有一条 `market-legacy-journal`：快照里那条记录只有 kind/status/result（没有 verb/outcome），用来盯旧 journal 读取与「不补弹历史 toast」。
 「电脑卡 · 网络慢」是慢机 / 慢网的独立一组：工作台自更新（排队 / 进行中 / 待重启）、安装 / 更新 / 卸载（排队 / 进行中 17–45 秒 / 落地确认 / 待重启 / 成功），
 以及交叉（安装 + 更新、更新 + 卸载、自更新 + 安装 + 检测、三个动作同屏、确认中、插件更新、成功 + 进行中）；每条都走成功路径，不摆失败；
@@ -55,6 +55,7 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 - `audit-batch-all-ok`（3.5 / 批量）：两个插件都成功 → 只出一条「已更新 2 个」，中途不弹单条。
 - `audit-bin-origin`（3.3 / 依赖）：更新 bin 依赖（`shared:bin:gitops`）→ 进度与失败按 origin 挂回 cmdb 行，不落到不存在的依赖行。
 - `audit-reinstall-toast`（3.5 / 词表）：版本不一致的行点「重新安装」→ 成功 toast 说「已重新安装」，不是「已更新」。
+- `audit-self-update-swap`（工作台自更新）：点工作台行的「更新」→ 约 1 秒时 profile 已经指到新版（盘上 1.6.6、跑的还是 1.6.5），这一拍行上只许说「正在更新…」；约 4 秒 marker 落「待重启」，进度当场收掉，只剩「重启后生效」。两句话永远不同时出现。
 
 场景可以带 `flows`：键是动作名（也可写成 `动作:unit/name/id` 精确到一行），值是 `{ target, kind, landing, phases }`。
 每个 phase 用 `at`（相对触发的毫秒数）定时间点，能改 activity 状态、加落地读、记待重启、改 World、回写包；

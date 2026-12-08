@@ -12,6 +12,7 @@ import type {
 import type { MarketSection } from './market-sections';
 import type { PanelHint } from '../panel-hint';
 import { MARKET_STATE_KEY } from './market-rows';
+import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketFailure, MarketRow, MarketRowAction } from './market-row-types';
 import type { SharedRow } from './market-shared-rows';
 import { marketSections } from './market-sections';
@@ -202,6 +203,11 @@ export function targetIdOfRow(row: MarketRow): string {
   return targetIdOfId(row.id);
 }
 
+function workbenchUpdateLanded(facts: MarketSnapshotFacts): boolean {
+  const state = facts.selfUpdate?.state;
+  return state === 'ok' || state === 'pending-restart';
+}
+
 function withChecking(rows: readonly MarketRow[], checking: boolean): MarketRow[] {
   if (!checking) return [...rows];
   return rows.map((row): MarketRow =>
@@ -290,6 +296,9 @@ export function buildMarketDisplay(
         terminalAt.set(origin, entry.startedAt);
       }
     }
+  }
+  if (workbenchUpdateLanded(snapshot.facts) && latest.get(WORKBENCH_ROW_ID)?.kind === 'updating') {
+    progress.delete(WORKBENCH_ROW_ID);
   }
   for (const record of snapshot.restartRequired) {
     if (progress.has(record.target)) continue;

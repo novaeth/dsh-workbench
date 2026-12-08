@@ -16,7 +16,8 @@ import {
   type InstalledPluginState,
 } from '@dsh-workbench/testkit';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { Writes } from '@dsh-workbench/testkit';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { WorkbenchState, Writes } from '@dsh-workbench/testkit';
 
 import type { FlowPhase, FlowWorld, LiveFlow } from './live';
 import type { Scene } from './scenes';
@@ -91,6 +92,8 @@ function sceneOf(input: {
   readonly capabilities?: readonly CapabilityRow[];
   readonly catalog?: CatalogState;
   readonly flows?: Readonly<Record<string, LiveFlow>>;
+  readonly workbench?: Partial<WorkbenchState>;
+  readonly selfUpdate?: WorkbenchSelfUpdate;
   readonly faults?: Faults;
   readonly bundle?: Partial<BundleState>;
   readonly writes?: Writes;
@@ -118,6 +121,8 @@ function sceneOf(input: {
       ],
       faults: input.faults ?? {},
       writes: input.writes ?? { provision: { kind: 'live', ms: 0 } },
+      ...(input.workbench === undefined ? {} : { workbench: input.workbench }),
+      ...(input.selfUpdate === undefined ? {} : { selfUpdate: input.selfUpdate }),
       ...(input.bundle === undefined ? {} : { bundle: input.bundle }),
     }),
   };
@@ -508,6 +513,44 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
     flows: {
       'update-dependency:bin:gitops': sharedDependencyFlow('bin:gitops', 'fixture-cmdb'),
       'update-dependency': sharedDependencyFlow('bin:gitops', 'fixture-cmdb'),
+    },
+  }),
+  sceneOf({
+    id: 'audit-self-update-swap',
+    label: '自更新换版 · 进度与「重启后生效」不同时出现',
+    note: '点工作台行的「更新」。约 1 秒时命令回包、profile 已经指到新版（盘上 1.6.6、跑的还是 1.6.5），落地读还没确认：这一拍只许说「重启后生效 · 新版本已就绪」，不许再并排挂「正在更新…」；约 6 秒落地读落实，行上不再变。',
+    workbench: { pkg: '@dsh-workbench/core', installed: '1.6.5', latest: '1.6.6' },
+    flows: {
+      'update-workbench': flowOf('workbench:self', 'updating', 'workbench', [
+        {
+          at: 0,
+          selfUpdate: {
+            state: 'running',
+            busy: true,
+            from: '1.6.5',
+            to: '1.6.6',
+            version: '1.6.6',
+            at: '2026-12-08T06:27:00.000Z',
+          },
+        },
+        {
+          at: 1200,
+          status: 'awaiting-landing',
+          respond: { application: 'restart-required' },
+          workbench: { installed: '1.6.6', running: '1.6.5', latest: '1.6.6' },
+          selfUpdate: {
+            state: 'pending-restart',
+            version: '1.6.6',
+            at: '2026-12-08T06:27:56.675Z',
+          },
+        },
+        {
+          at: 6000,
+          status: 'succeeded',
+          result: 'installed',
+          version: '1.6.6',
+        },
+      ]),
     },
   }),
   sceneOf({
