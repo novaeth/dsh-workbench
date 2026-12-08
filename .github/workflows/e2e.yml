@@ -82,6 +82,17 @@ jobs:
             ~/AppData/Roaming/npm
             ~/AppData/Roaming/npm-cache
           key: dsh-${{ runner.os }}-${{ hashFiles('tests/e2e/versions.json') }}
+      - name: Probe registry
+        shell: bash
+        run: |
+          probe() {
+            curl -sS -o /dev/null -w "  dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s first=%{time_starttransfer}s total=%{time_total}s\n" --max-time 120 "$1" || echo "  failed $1"
+          }
+          echo "npmjs meta"; probe "https://registry.npmjs.org/@deepseek-ai%2fdsh"
+          echo "npmjs tarball"; probe "https://registry.npmjs.org/jsb/-/jsbi-4.3.2.tgz"
+          echo "npmmirror meta"; probe "https://registry.npmmirror.com/@deepseek-ai%2fdsh"
+          echo "npmmirror tarball"; probe "https://registry.npmmirror.com/jsb/-/jsbi-4.3.2.tgz"
+          echo "ipv4 only npmjs"; curl -4 -sS -o /dev/null -w "  total=%{time_total}s\n" --max-time 120 "https://registry.npmjs.org/jsb/-/jsbi-4.3.2.tgz" || true
       - name: Install dsh
         shell: bash
         env:
