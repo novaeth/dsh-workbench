@@ -73,8 +73,9 @@ jobs:
       - name: Build dev-plugin
         shell: bash
         run: pnpm --filter @dsh-workbench/dev-plugin run build
-      - name: Cache dsh
-        uses: actions/cache@v4
+      - name: Restore dsh cache
+        id: dsh-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.npm
@@ -83,6 +84,8 @@ jobs:
           key: dsh-${{ runner.os }}-${{ hashFiles('tests/e2e/versions.json') }}
       - name: Install dsh
         shell: bash
+        env:
+          NODE_OPTIONS: --dns-result-order=ipv4first
         run: |
           version=$(node -p "require('./tests/e2e/versions.json').dsh")
           if command -v dsh >/dev/null && dsh --version 2>/dev/null | grep -q "${version}"; then
@@ -91,6 +94,15 @@ jobs:
             exit 0
           fi
           npm i -g "@deepseek-ai/dsh@${version}" --no-audit --no-fund --prefer-offline --loglevel=http
+      - name: Save dsh cache
+        if: always() && steps.dsh-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.npm
+            ~/AppData/Roaming/npm
+            ~/AppData/Roaming/npm-cache
+          key: ${{ steps.dsh-cache.outputs.cache-primary-key }}
       - name: Cache Chrome for Testing
         uses: actions/cache@v4
         with:
@@ -102,9 +114,11 @@ jobs:
       - name: Probe dsh
         shell: bash
         run: |
+          set -x
           which dsh || where dsh || true
           dsh --version || true
-          node -e "const {spawn}=require('node:child_process');const {createWriteStream}=require('node:fs');const out='tests/e2e/.runtime/probe.log';require('node:fs').mkdirSync('tests/e2e/.runtime',{recursive:true});const c=spawn('dsh',['--version'],{detached:true,stdio:['ignore','pipe','pipe']});const s=createWriteStream(out);c.stdout.pipe(s);c.stderr.pipe(s);c.on('exit',(code)=>{console.log('probe exit',code);});c.unref();setTimeout(()=>{console.log(require('node:fs').readFileSync(out,'utf8'));},8000);"
+          npm config get prefix || true
+          du -sh ~/.npm 2>/dev/null || true
       - name: E2E typecheck
         shell: bash
         run: pnpm e2e:typecheck
