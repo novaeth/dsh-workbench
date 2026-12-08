@@ -9,7 +9,7 @@ name: e2e
         default: both
       only:
         type: choice
-        options: [all, desktop, desktop-win, desktop-mac]
+        options: [all, desktop, desktop-win, desktop-mac, web, web-win, web-mac]
         default: all
       smoke:
         type: boolean
@@ -50,7 +50,7 @@ concurrency:
 jobs:
   scenes:
     name: e2e / ${{ matrix.label }}
-    if: inputs.only == 'all' || inputs.only == '' || inputs.only == 'desktop'
+    if: inputs.only == 'all' || inputs.only == '' || inputs.only == 'desktop' || startsWith(inputs.only, 'web')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -86,6 +86,12 @@ jobs:
       - name: Prepare Chrome for Testing
         shell: bash
         run: node tests/e2e/scripts/prepare-chrome.mjs
+      - name: Probe dsh
+        shell: bash
+        run: |
+          which dsh || where dsh || true
+          dsh --version || true
+          node -e "const {spawn}=require('node:child_process');const {createWriteStream}=require('node:fs');const out='tests/e2e/.runtime/probe.log';require('node:fs').mkdirSync('tests/e2e/.runtime',{recursive:true});const c=spawn('dsh',['--version'],{detached:true,stdio:['ignore','pipe','pipe']});const s=createWriteStream(out);c.stdout.pipe(s);c.stderr.pipe(s);c.on('exit',(code)=>{console.log('probe exit',code);});c.unref();setTimeout(()=>{console.log(require('node:fs').readFileSync(out,'utf8'));},8000);"
       - name: E2E typecheck
         shell: bash
         run: pnpm e2e:typecheck

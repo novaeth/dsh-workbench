@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import {
@@ -248,7 +248,6 @@ export async function startWorkbench(options: StartWorkbenchOptions = {}): Promi
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const port = await freePort();
     writeFileSync(logFile, '');
-    const fd = openSync(logFile, 'a');
     const { file, prefix } = dshInvocation();
     const child = spawn(file, [...prefix, profile, '--port', String(port), '--no-open'], {
       cwd: ROOT,
@@ -261,9 +260,11 @@ export async function startWorkbench(options: StartWorkbenchOptions = {}): Promi
         WB_FIXTURE_TIME_SCALE: process.env.WB_FIXTURE_TIME_SCALE ?? '0.2',
       }),
       detached: true,
-      stdio: ['ignore', fd, fd],
+      stdio: ['ignore', 'pipe', 'pipe'],
     });
-    closeSync(fd);
+    const sink = createWriteStream(logFile, { flags: 'a' });
+    child.stdout?.pipe(sink);
+    child.stderr?.pipe(sink);
     child.on('exit', (code) => {
       appendFileSync(logFile, `\n[e2e] 工作台退出 code=${String(code)}\n`);
     });
