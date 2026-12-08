@@ -12,6 +12,12 @@ function panelNav(page: Page) {
   return page.locator(`nav[aria-label="${copyFirst('panels.label')}"]`);
 }
 
+export async function reloadApp(page: Page): Promise<void> {
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await panelNav(page).waitFor({ state: 'visible', timeout: 180_000 });
+  await dismissOnboarding(page);
+}
+
 export async function tryDismissBootGate(page: Page): Promise<boolean> {
   const gate = gateLocator(page);
   if (!(await gate.isVisible().catch(() => false))) return false;

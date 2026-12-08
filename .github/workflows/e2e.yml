@@ -2,6 +2,18 @@ name: e2e
 
 "on":
   workflow_dispatch:
+    inputs:
+      pluginMode:
+        type: choice
+        options: [both, host, client]
+        default: both
+      only:
+        type: choice
+        options: [all, desktop, desktop-win, desktop-mac]
+        default: all
+      smoke:
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -33,11 +45,12 @@ permissions:
 
 concurrency:
   group: e2e-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   scenes:
     name: e2e / ${{ matrix.label }}
+    if: inputs.only == 'all' || inputs.only == '' || inputs.only == 'desktop'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -84,6 +97,81 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-${{ matrix.label }}-${{ github.run_id }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            tests/e2e/reports/
+            tests/e2e/.runtime/scenes.json
+            tests/e2e/.runtime/runtime.json
+
+  desktop:
+    name: e2e / desktop-${{ matrix.label }}
+    if: inputs.only == 'all' || inputs.only == '' || startsWith(inputs.only, 'desktop')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: mac
+            desktopOs: mac
+          - os: windows-2025
+            label: win
+            desktopOs: win
+    env:
+      HUSKY: 0
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      DESKTOP_SMOKE_OS: ${{ matrix.desktopOs }}
+      WB_DESKTOP_PLUGIN_MODE: ${{ inputs.pluginMode || 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Load desktop smoke fixture
+        shell: bash
+        run: node scripts/desktop-smoke/fixture-env.mjs >> "$GITHUB_ENV"
+      - name: Build libs
+        shell: bash
+        run: pnpm run build:libs
+      - name: Build dev-plugin
+        shell: bash
+        run: pnpm --filter @dsh-workbench/dev-plugin run build
+      - name: Install Desktop (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          curl -fL --retry 2 -o "$RUNNER_TEMP/dsh-desktop-mac.dmg" "$DESKTOP_SMOKE_DESKTOP_MAC_URL"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dsh-mnt" "$RUNNER_TEMP/dsh-desktop-mac.dmg"
+          cp -R "$RUNNER_TEMP/dsh-mnt/DeepSeek Harness.app" /Applications/
+          hdiutil detach "$RUNNER_TEMP/dsh-mnt"
+          xattr -dr com.apple.quarantine '/Applications/DeepSeek Harness.app'
+      - name: Install Desktop (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'dsh-desktop-win.exe'
+          Invoke-WebRequest -Uri $env:DESKTOP_SMOKE_DESKTOP_WIN_URL -OutFile $installer
+          $install = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "installer failed: $($install.ExitCode)" }
+          $deadline = (Get-Date).AddSeconds(120)
+          $exe = $null
+          while ($null -eq $exe -and (Get-Date) -lt $deadline) {
+            $exe = Get-ChildItem -Path @("$env:LOCALAPPDATA\Programs", "$env:ProgramFiles", "${env:ProgramFiles(x86)}") -Filter 'DeepSeek Harness.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $exe) { Start-Sleep -Seconds 2 }
+          }
+          if ($null -eq $exe) { throw 'DeepSeek Harness.exe not found' }
+          "DESKTOP_EXE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Prepare opencli browser extension
+        run: node scripts/desktop-smoke/prepare-browser.mjs
+      - name: Run Desktop E2E
+        env:
+          WB_E2E_SMOKE: ${{ inputs.smoke && '1' || '0' }}
+        run: node tests/e2e/scripts/desktop-ci.mjs
+      - name: Upload Desktop E2E artifacts
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-desktop-${{ matrix.label }}-${{ github.run_id }}
           if-no-files-found: ignore
           retention-days: 14
           path: |
