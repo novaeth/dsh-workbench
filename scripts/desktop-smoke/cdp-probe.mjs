@@ -544,6 +544,11 @@ async function installFromPluginPage(cdp) {
   await clickWaiting(cdp, ['Plugins'], 60_000);
   await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page');
   writeText(`${prefix}-plugins-body.txt`, await bodyOf(cdp));
+  const extra = (process.env.DESKTOP_SMOKE_EXTRA_PLUGIN ?? '').trim();
+  if (extra !== '') {
+    await installExtraFromPluginPage(cdp, extra);
+    await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-again');
+  }
   await addPluginDialog(cdp);
 
   const fields = await cdp.send('Runtime.evaluate', {
@@ -587,7 +592,6 @@ async function installFromPluginPage(cdp) {
   await pressEscape(cdp);
   await sleep(3000);
 }
-
 
 async function workbenchSwitchStateOf(cdp) {
   const result = await cdp.send('Runtime.evaluate', {
@@ -741,6 +745,73 @@ async function verifyOfficialBoot(cdp) {
     await fail(cdp, '停用后重启，官方界面没有起来', await bodyOf(cdp));
   }
   mark('official-boot');
+}
+
+async function installExtraFromPluginPage(cdp, spec) {
+  log(`额外插件：${spec}`);
+  await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-extra');
+  await addPluginDialog(cdp);
+  await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      const field = document.querySelector('input[aria-label="Package name or address"]');
+      if (field === null) return 'no-field';
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(field, ${JSON.stringify(spec)});
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      return field.value;
+    })()`,
+    returnByValue: true,
+  });
+  await sleep(500);
+  let filledValue = '';
+  for (let attempt = 0; attempt < 20 && filledValue !== spec; attempt += 1) {
+    await sleep(300);
+    const probe = await cdp.send('Runtime.evaluate', {
+      expression: `JSON.stringify([...document.querySelectorAll('input')].map((node) => ({ aria: node.getAttribute('aria-label'), value: node.value })))`,
+      returnByValue: true,
+    });
+    let values = [];
+    try {
+      const parsed = JSON.parse(String(probe.result?.value ?? '[]'));
+      if (Array.isArray(parsed)) values = parsed;
+    } catch {
+      values = [];
+    }
+    const match = values.find((one) => one.value === spec);
+    filledValue = match === undefined ? '' : String(match.value);
+  }
+  const filled = { result: { value: filledValue } };
+  if ((filled.result?.value ?? '') !== spec) {
+    const dump = await cdp.send('Runtime.evaluate', {
+      expression: `JSON.stringify({ inputs: [...document.querySelectorAll('input')].map((node) => ({ aria: node.getAttribute('aria-label'), placeholder: node.placeholder, value: node.value, visible: node.offsetParent !== null })), dialogs: document.querySelectorAll('[role="dialog"], [aria-modal="true"]').length })`,
+      returnByValue: true,
+    });
+    log(`额外插件字段诊断：${dump.result?.value ?? ''}`);
+    writeText(`${prefix}-extra-plugin-field.txt`, await bodyOf(cdp));
+    await capture(cdp, `${prefix}-extra-plugin-field.png`);
+    await fail(cdp, `额外插件规格没填进去：${JSON.stringify(filled.result?.value ?? '')}`, await bodyOf(cdp), await preflightOf(cdp));
+  }
+  await clickWaiting(cdp, ['Install'], 60_000);
+  let body = '';
+  const until = Date.now() + remaining('等额外插件安装', INSTALL_WAIT_MS);
+  while (Date.now() < until) {
+    await sleep(POLL_MS);
+    body = await bodyOf(cdp);
+    if (/Installed|Enable now|重启 DSH|restart DSH/u.test(body)) {
+      log('额外插件：已安装');
+      if (/Enable now|启用/u.test(body)) {
+        await click(cdp, ['Enable now', '启用']);
+        log('额外插件：已点启用');
+        await sleep(3000);
+      }
+      await pressEscape(cdp);
+      await sleep(3000);
+      return;
+    }
+    if (/failed|Failed|错误|失败|not found|refused/u.test(body)) break;
+  }
+  writeText(`${prefix}-extra-plugin-body.txt`, body);
+  await fail(cdp, '额外插件没装上', body, await preflightOf(cdp));
 }
 
 function stepStatusOf(snapshot, id) {
