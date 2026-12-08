@@ -299,7 +299,7 @@ export async function startWorkbench(options: StartWorkbenchOptions = {}): Promi
       appendFileSync(logFile, `\n[e2e] 工作台退出 code=${String(code)}\n`);
     });
     child.on('error', (error) => {
-      appendFileSync(logFile, `\n[e2e] 工作台起不来 ${String(error)}\n`);
+      appendFileSync(logFile, `\n[e2e] 工作台启动失败 ${String(error)}\n`);
     });
     child.unref();
     if (child.pid === undefined) throw new Error('工作台没有 pid');
