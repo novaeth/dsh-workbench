@@ -419,6 +419,7 @@ describe('夹具场景', () => {
       ['批量全成功 · 只出一条汇总', 'audit-batch-all-ok'],
       ['bin 依赖进度按 origin 挂回模块行', 'audit-bin-origin'],
       ['重新安装的成功 toast 说「已重新安装」', 'audit-reinstall-toast'],
+      ['自更新换版 · 进度与「重启后生效」不同时出现', 'audit-self-update-swap'],
     ];
     const byId = new Map(SCENES.map((scene) => [scene.id, scene]));
     const missing: string[] = [];

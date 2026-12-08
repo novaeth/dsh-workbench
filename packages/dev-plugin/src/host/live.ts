@@ -10,7 +10,8 @@ import type {
   ReadReason,
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { CapabilityRow, InstalledModule, World } from '@dsh-workbench/testkit';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { CapabilityRow, InstalledModule, WorkbenchState, World } from '@dsh-workbench/testkit';
 
 export interface FlowRead {
   readonly purpose: 'landing' | 'global' | 'verification';
@@ -48,6 +49,8 @@ export interface FlowPhase {
   readonly reads?: readonly FlowRead[];
   readonly restart?: { readonly target: string; readonly kind: RestartRequired['kind']; readonly version?: string } | null;
   readonly world?: FlowWorld;
+  readonly workbench?: Partial<WorkbenchState>;
+  readonly selfUpdate?: WorkbenchSelfUpdate;
   readonly respond?: FlowResponse;
   readonly onCancel?: boolean;
 }
@@ -456,6 +459,17 @@ export function startRun(input: {
     ...(input.flow.origin === undefined ? {} : { origin: input.flow.origin }),
     reads: [],
   };
+}
+
+export function applyPhaseMachine(world: World, phase: FlowPhase): World {
+  const workbench =
+    phase.workbench === undefined ? undefined : { ...world.machine.workbench, ...phase.workbench };
+  const selfUpdate = phase.selfUpdate;
+  if (workbench === undefined && selfUpdate === undefined) return world;
+  return machineWorld(world, {
+    ...(workbench === undefined ? {} : { workbench }),
+    ...(selfUpdate === undefined ? {} : { selfUpdate }),
+  });
 }
 
 export function applyRunPhase(run: LiveRun, phase: FlowPhase, at: number): void {

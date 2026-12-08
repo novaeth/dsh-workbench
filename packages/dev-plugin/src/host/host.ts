@@ -16,6 +16,7 @@ import { MARKET_DISCOVER_TAKEOVER } from './takeover';
 import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
 import {
   applyFlowWorld,
+  applyPhaseMachine,
   applyRunPhase,
   beginLive,
   createLiveState,
@@ -291,6 +292,7 @@ export function createFixtureHost(
   const applyPhase = (slot: FlowSlot, phase: FlowPhase): void => {
     applyRunPhase(slot.run, phase, Date.now());
     if (phase.world !== undefined) world = applyFlowWorld(world, phase.world);
+    world = applyPhaseMachine(world, phase);
     if (phase.respond !== undefined) slot.respond(responseOf('provision', phase));
     log.bump(BUMP_ROUTES);
   };

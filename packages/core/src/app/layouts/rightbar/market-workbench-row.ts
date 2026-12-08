@@ -98,13 +98,14 @@ export function workbenchRow(
   const blockedHint: MarketHint | undefined =
     blocked === undefined ? undefined : updateBlockHintOf(blocked);
   const stale =
+    !swapping &&
     !older &&
     !local &&
     update === undefined &&
     running !== undefined &&
     running !== version.installed;
   const followUp = version.followUp;
-  const followUpState = !older && !stale && followUp !== undefined;
+  const followUpState = !swapping && !older && !stale && followUp !== undefined;
   const rowState = older
     ? 'older-on-disk'
     : stale

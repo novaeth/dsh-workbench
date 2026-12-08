@@ -32,6 +32,7 @@ const snapshot = (parts: {
   readonly reads?: readonly ReadEntry[];
   readonly restartRequired?: readonly RestartRequired[];
   readonly serverNow?: number;
+  readonly selfUpdate?: MarketSnapshot['facts']['selfUpdate'];
 }): MarketSnapshot => ({
   revision: 1,
   epoch: 'e1',
@@ -41,7 +42,7 @@ const snapshot = (parts: {
     versions: [],
     plugins: [],
     workbenchVersion: null,
-    selfUpdate: null,
+    selfUpdate: parts.selfUpdate ?? null,
     capabilities: null,
   },
   activity: parts.activity ?? [],
@@ -491,6 +492,54 @@ describe('market activity slice', () => {
     const display = buildMarketDisplay(run({ activity: [write('succeeded', 0)] }), client(0), [row]);
     expect(display.marketRows[0]?.state).toBe('checking');
     expect(display.marketRows[0]?.stateKey).toBe('panels.market.checking');
+  });
+
+  it('★ 自更新已经落地（待重启 / 已确认）→ 那条「正在更新…」当场收掉，别和「重启后生效」并排挂着', () => {
+    const row = {
+      id: 'workbench:self',
+      titleKey: 'a',
+      workbench: true,
+      state: 'pending-restart',
+      canInstall: false,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const activity: readonly ActivityEntry[] = [
+      {
+        requestId: 'r-wb',
+        target: 'workbench:self',
+        kind: 'updating',
+        status: 'awaiting-landing',
+        landing: 'workbench',
+        startedAt: 10,
+      },
+    ];
+
+    for (const state of ['pending-restart', 'ok'] as const) {
+      const landed = buildMarketDisplay(
+        run({ activity, selfUpdate: { state, at: '2026-12-08T06:00:00.000Z' } }),
+        client(0),
+        [row],
+      );
+      expect(landed.progress.has('workbench:self'), state).toBe(false);
+    }
+
+    const running = buildMarketDisplay(
+      run({ activity, selfUpdate: { state: 'running', at: '2026-12-08T06:00:00.000Z' } }),
+      client(0),
+      [row],
+    );
+    expect(running.progress.get('workbench:self')?.phase).toBe('awaiting-landing');
+
+    const migrating = buildMarketDisplay(
+      run({
+        activity: [{ ...activity[0], requestId: 'r-mig', kind: 'migrating' }],
+        selfUpdate: { state: 'pending-restart', at: '2026-12-08T06:00:00.000Z' },
+      }),
+      client(0),
+      [row],
+    );
+    expect(migrating.progress.get('workbench:self')?.requestId).toBe('r-mig');
   });
 
   it('★ 工作台待重启要在侧栏徽标上说「重启后生效」', () => {
