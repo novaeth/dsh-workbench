@@ -130,6 +130,11 @@ jobs:
       - name: E2E typecheck
         shell: bash
         run: pnpm e2e:typecheck
+      - name: Probe dsh web
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: bash
+        run: node tests/e2e/scripts/probe-dsh-web.mjs
       - name: E2E
         shell: bash
         run: pnpm e2e
