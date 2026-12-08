@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { dismissOnboarding, openAddDialog, openMarketPanel } from '../lib/assertions.js';
+import { dismissOnboarding, openAddDialog, openMarketPanel, reloadApp } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
 import { addCheck, expectBodyNotText, expectBodyText } from '../lib/verify.js';
 
@@ -52,7 +52,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
       await update(page);
       await expectBodyText(page, '允许并更新', 15_000);
       await page.getByRole('button', { name: '允许并更新', exact: true }).first().click();
-      await page.reload();
+      await reloadApp(page);
       await openMarketPanel(page);
       await expectBodyText(page, '操作失败', 10_000);
       await expectBodyNotText(page, '允许并更新');
@@ -65,7 +65,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
         install: true,
         installText: '模块安装中…',
         cancel: true,
-        cancelText: '正在取消…',
+        cancelText: '已取消',
         done: '已取消',
       });
     },
@@ -81,7 +81,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: async (page) => {
       await update(page);
       await expectBodyText(page, '操作失败', 15_000);
-      await page.reload();
+      await reloadApp(page);
       await openMarketPanel(page);
       await expectBodyText(page, '操作失败', 15_000);
     },

@@ -29,6 +29,7 @@ export interface SceneExpectation {
 export interface E2ERuntime {
   readonly target: 'web' | 'attach' | 'desktop';
   readonly baseUrl: string;
+  readonly token?: string;
   readonly storageState?: string;
   readonly cdpUrl?: string;
   readonly chromeExecutable?: string;

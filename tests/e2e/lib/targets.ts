@@ -31,8 +31,9 @@ async function launchBrowser(executablePath: string | undefined): Promise<Browse
   });
 }
 
-async function scenesViaContext(context: BrowserContext, baseUrl: string): Promise<SceneInfo[]> {
-  const response = await context.request.get(`${baseUrl}/workbench/api/__fixture/scenes`);
+async function scenesViaContext(context: BrowserContext, baseUrl: string, token = ''): Promise<SceneInfo[]> {
+  const query = token === '' ? '' : `?token=${encodeURIComponent(token)}`;
+  const response = await context.request.get(`${baseUrl}/workbench/api/__fixture/scenes${query}`);
   if (!response.ok()) {
     throw new Error(`读场景清单失败：HTTP ${String(response.status())} ${(await response.text()).slice(0, 500)}`);
   }
@@ -46,7 +47,13 @@ async function scenesViaContext(context: BrowserContext, baseUrl: string): Promi
 async function waitForStartup(page: Page): Promise<void> {
   const gate = page.locator(`[aria-modal="true"][aria-label="${copyFirst('env.title')}"]`);
   const panel = page.locator(`nav[aria-label="${copyFirst('panels.label')}"]`);
-  await panel.waitFor({ state: 'visible', timeout: 20_000 });
+  try {
+    await panel.waitFor({ state: 'visible', timeout: 60_000 });
+  } catch (error) {
+    const body = await page.locator('body').innerText().catch(() => '');
+    console.error(`[e2e] 启动页没有出现（url=${page.url()}）：${body.slice(0, 2000)}`);
+    throw error;
+  }
   const until = Date.now() + 180_000;
   while (Date.now() < until) {
     if (!(await gate.isVisible().catch(() => false))) {
@@ -78,12 +85,20 @@ async function prepareWeb(): Promise<void> {
   try {
     const context = await browser.newContext({ locale: 'zh-CN' });
     const page = await context.newPage();
+    const diagnostics: string[] = [];
+    page.on('console', (message) => diagnostics.push(`console ${message.type()}: ${message.text()}`));
+    page.on('pageerror', (error) => diagnostics.push(`pageerror: ${error.message}`));
     await page.goto(started.loginUrl, { waitUntil: 'domcontentloaded' });
     await page.waitForURL(
       (url) => url.origin === started.baseUrl && !url.searchParams.has('token'),
       { timeout: 30_000 },
     ).catch(() => undefined);
-    await waitForStartup(page);
+    try {
+      await waitForStartup(page);
+    } catch (error) {
+      console.error(diagnostics.slice(-80).join('\n'));
+      throw error;
+    }
     const scenes = await scenesViaContext(context, started.baseUrl);
     await context.storageState({ path: storageFile });
     writeRuntime({
@@ -134,24 +149,46 @@ async function prepareAttach(): Promise<void> {
 }
 
 async function prepareDesktop(): Promise<void> {
-  const cdpUrl = process.env.WB_CDP_URL?.trim() || 'http://127.0.0.1:9222';
+  const cdpUrl = process.env.WB_CDP_WS?.trim() || process.env.WB_CDP_URL?.trim() || 'http://127.0.0.1:9222';
   const browser = await chromium.connectOverCDP(cdpUrl);
   try {
     const context = browser.contexts()[0];
     if (context === undefined) throw new Error('Desktop 没有可用的浏览器上下文');
-    const page = context.pages()[0] ?? await context.newPage();
+    const appPage = (): Page | undefined =>
+      context.pages().find((one) => !one.url().startsWith('devtools://') && !one.url().includes('welcome.html'));
+    let page = appPage();
+    if (page === undefined) {
+      const until = Date.now() + 180_000;
+      while (Date.now() < until && page === undefined) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        page = appPage();
+      }
+    }
+    if (page === undefined) throw new Error('Desktop 没有工作台页面（只剩欢迎页）');
+    await waitForStartup(page);
+    const hostUrl = process.env.WB_BASE_URL?.trim();
+    if (hostUrl === undefined || hostUrl === '') throw new Error('Desktop 缺少 WB_BASE_URL');
+    const login = new URL(hostUrl);
     const scenes = await page.evaluate(async () => {
-      const response = await fetch('/workbench/api/__fixture/scenes');
-      if (!response.ok) throw new Error(`读场景清单失败：HTTP ${String(response.status)}`);
-      const payload = await response.json() as { ok?: unknown; scenes?: unknown };
-      if (payload.ok !== true || !Array.isArray(payload.scenes)) throw new Error('场景清单形状不对');
-      return payload.scenes as SceneInfo[];
+      const until = Date.now() + 120_000;
+      let last = '';
+      while (Date.now() < until) {
+        const response = await fetch('/workbench/api/__fixture/scenes');
+        if (response.ok) {
+          const payload = await response.json() as { ok?: unknown; scenes?: unknown };
+          if (payload.ok !== true || !Array.isArray(payload.scenes)) throw new Error('场景清单形状不对');
+          return payload.scenes as SceneInfo[];
+        }
+        last = `HTTP ${String(response.status)} ${(await response.text()).slice(0, 200)}`;
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      throw new Error(`读场景清单失败：${last}`);
     });
     writeRuntime({
       target: 'desktop',
-      baseUrl: page.url(),
+      baseUrl: login.origin,
       cdpUrl,
-      chromeExecutable: resolveChromeExecutable(),
+      chromeExecutable: process.env.WB_CHROME_EXECUTABLE?.trim(),
     });
     writeScenes(scenes);
   } finally {

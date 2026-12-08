@@ -139,16 +139,25 @@ export const test = base.extend<E2EFixtures>({
   workbench: async ({ appContext, appPage, runtime }, provide) => {
     const setScene = async (id: string): Promise<void> => {
       if (runtime.target === 'desktop') {
-        const result = await appPage.evaluate(async (scene) => {
-          const response = await fetch('/workbench/api/__fixture/scene', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ scene }),
-          });
-          return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
-        }, id);
-        if (result.ok !== true) throw new Error(`切场景失败 ${id}：${JSON.stringify(result).slice(0, 500)}`);
-        return;
+        let last = '';
+        for (let attempt = 0; attempt < 10; attempt += 1) {
+          try {
+            const result = await appPage.evaluate(async (scene) => {
+              const response = await fetch('/workbench/api/__fixture/scene', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ scene }),
+              });
+              return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
+            }, id);
+            if (result.ok === true) return;
+            last = JSON.stringify(result).slice(0, 300);
+          } catch (error) {
+            last = String(error).slice(0, 300);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 300));
+        }
+        throw new Error(`切场景失败 ${id}：${last}`);
       }
       const response = await appContext.request.post('/workbench/api/__fixture/scene', { data: { scene: id } });
       if (!response.ok()) {

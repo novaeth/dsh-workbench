@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import {
@@ -244,28 +244,43 @@ export async function startWorkbench(options: StartWorkbenchOptions = {}): Promi
   }
   if (withDevPlugin) patchProfile(dir);
   if (options.opencli ?? process.env.WB_E2E_SKIP_OPENCLI !== '1') await prepareOpencli(env, home);
-  const port = await freePort();
-  writeFileSync(logFile, '');
-  const fd = openSync(logFile, 'a');
-  const { file, prefix } = dshInvocation();
-  const child = spawn(file, [...prefix, profile, '--port', String(port), '--no-open'], {
-    cwd: ROOT,
-    env: cleanEnv({
-      DSH_HOME: home,
-      DSH_WORKBENCH_HOME: path.join(home, 'workbench'),
-      DSH_WORKBENCH_ROOT: coreRoot,
-      DSH_WB_SHELL_ROOT: coreRoot,
-      WORKBENCH_PROFILE: profile,
-      WB_FIXTURE_TIME_SCALE: process.env.WB_FIXTURE_TIME_SCALE ?? '0.2',
-    }),
-    detached: true,
-    stdio: ['ignore', fd, fd],
-  });
-  closeSync(fd);
-  child.unref();
-  if (child.pid === undefined) throw new Error('工作台没有 pid');
-  const { loginUrl, baseUrl } = await waitForLoginUrl(logFile, 180_000);
-  return { baseUrl, loginUrl, pid: child.pid, logFile };
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const port = await freePort();
+    writeFileSync(logFile, '');
+    const fd = openSync(logFile, 'a');
+    const { file, prefix } = dshInvocation();
+    const child = spawn(file, [...prefix, profile, '--port', String(port), '--no-open'], {
+      cwd: ROOT,
+      env: cleanEnv({
+        DSH_HOME: home,
+        DSH_WORKBENCH_HOME: path.join(home, 'workbench'),
+        DSH_WORKBENCH_ROOT: coreRoot,
+        DSH_WB_SHELL_ROOT: coreRoot,
+        WORKBENCH_PROFILE: profile,
+        WB_FIXTURE_TIME_SCALE: process.env.WB_FIXTURE_TIME_SCALE ?? '0.2',
+      }),
+      detached: true,
+      stdio: ['ignore', fd, fd],
+    });
+    closeSync(fd);
+    child.on('exit', (code) => {
+      appendFileSync(logFile, `\n[e2e] 工作台退出 code=${String(code)}\n`);
+    });
+    child.on('error', (error) => {
+      appendFileSync(logFile, `\n[e2e] 工作台起不来 ${String(error)}\n`);
+    });
+    child.unref();
+    if (child.pid === undefined) throw new Error('工作台没有 pid');
+    try {
+      const { loginUrl, baseUrl } = await waitForLoginUrl(logFile, 120_000);
+      return { baseUrl, loginUrl, pid: child.pid, logFile };
+    } catch (error) {
+      lastError = error;
+      await stopWorkbench(child.pid);
+    }
+  }
+  throw lastError;
 }
 
 export async function stopWorkbench(pid: number): Promise<void> {

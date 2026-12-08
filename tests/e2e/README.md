@@ -69,11 +69,11 @@ node tests/e2e/scripts/install-desktop-plugin.mjs
 WB_CDP_URL=http://127.0.0.1:9222 pnpm e2e:desktop
 ```
 
-Desktop 必须已经装好工作台；`install-desktop-plugin.mjs` 只负责把 `dev-plugin` 写进 `desktop` profile，重启后生效。
+Desktop 必须已经装好工作台和 `dev-plugin`（都由插件页安装）；`patch-desktop-locale.mjs` 只把中文写进 `desktop` profile 的 `cordis.patch.yml`，不碰 `package.json` —— 那个文件由 Electron 独占管理。
 
 ## CI
 
-`.github/workflows/e2e.yml` 在 macOS 15 和 Windows Server 2025 上跑 `pnpm e2e`（全量场景 + 审计流程 + 停用重启）。触发时机是 PR、推送到 `main`、每周一和手动 `workflow_dispatch`；推 `main` 后不需要再手动点。它在 workflow 里把 `dsh` 钉到 `tests/e2e/versions.json`，并用 `tests/e2e/scripts/prepare-chrome.mjs` 下载与 desktop-smoke fixture 一致的 Chrome for Testing；本地没装 CFT 时也可以直接指定系统 Chrome：
+`.github/workflows/e2e.yml` 在 macOS 15 和 Windows Server 2025 上跑 web 和真实 Desktop 两条腿。触发时机是 PR、推送到 `main`、每周一和手动 `workflow_dispatch`；推 `main` 后不需要再手动点。web 腿把 `dsh` 钉到 `tests/e2e/versions.json`，并用 `tests/e2e/scripts/prepare-chrome.mjs` 下载与 desktop-smoke fixture 一致的 Chrome for Testing。Desktop 腿复用 `desktop-smoke` 的钉版安装包和 CDP 探针：安装 Desktop、装本地工作台和 `dev-plugin`、带远程调试端口启动，再跑 `WB_E2E_TARGET=desktop pnpm e2e`。本地没装 CFT 时也可以直接指定系统 Chrome：
 
 ```bash
 WB_CHROME_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pnpm e2e:scenes
