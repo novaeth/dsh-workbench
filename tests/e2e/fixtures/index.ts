@@ -161,10 +161,7 @@ export const test = base.extend<E2EFixtures>({
   workbench: async ({ appContext, appPage, runtime }, provide) => {
     const setScene = async (id: string): Promise<void> => {
       if (runtime.target === 'desktop') {
-        let last = await switchOnPage(appPage, id, 12);
-        if (last === '') return;
-        await appPage.reload({ waitUntil: 'domcontentloaded' });
-        last = await switchOnPage(appPage, id, 20);
+        const last = await switchOnPage(appPage, id, 30);
         if (last === '') return;
         throw new Error(`切场景失败 ${id}：${last}`);
       }
