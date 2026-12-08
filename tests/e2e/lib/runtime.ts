@@ -5,8 +5,14 @@ import type { E2ERuntime, SceneInfo } from './types.js';
 
 export const ROOT = path.resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 export const E2E_DIR = path.join(ROOT, 'tests', 'e2e');
-export const RUNTIME_DIR = path.join(E2E_DIR, '.runtime');
-export const REPORTS_DIR = path.join(E2E_DIR, 'reports');
+
+function dirOf(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? path.join(E2E_DIR, fallback) : path.resolve(ROOT, trimmed);
+}
+
+export const RUNTIME_DIR = dirOf(process.env.WB_E2E_RUNTIME_DIR, '.runtime');
+export const REPORTS_DIR = dirOf(process.env.WB_E2E_REPORTS_DIR, 'reports');
 export const runtimeFile = path.join(RUNTIME_DIR, 'runtime.json');
 export const scenesFile = path.join(RUNTIME_DIR, 'scenes.json');
 export const storageFile = path.join(RUNTIME_DIR, 'storage.json');

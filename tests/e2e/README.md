@@ -21,7 +21,18 @@ pnpm e2e:lifecycle  # 停用 / 重新启用工作台（issue #11 场景）
 pnpm e2e            # 三个项目都跑
 pnpm e2e:report     # 打开 HTML 报告
 pnpm e2e:typecheck  # 只做 TypeScript 检查
+pnpm e2e:failed     # 只重跑上一次失败的用例
+WB_E2E_SHARDS=3 pnpm e2e:parallel  # 3 个分片并行（各自一套 dsh + Chrome）
 ```
+
+`e2e:parallel` 按**分类**（场景分组 `Group / id` 的前半段）把用例切成 N 份，每份一套独立的
+`tests/e2e/.runtime/shard-<n>` 与 `tests/e2e/reports/shard-<n>`（`WB_E2E_RUNTIME_DIR` /
+`WB_E2E_REPORTS_DIR` 可覆盖），各自起一个 `dsh` + 一个 Chrome，场景状态与端口互不干扰；
+分片的 HTML 报告在 `tests/e2e/reports/shard-<n>/html`。
+
+分片按“分类总条数”贪心分配（大分类先落位），不会把同一个分类拆到两个分片里；先跑过一次
+`pnpm e2e:scenes`（`.runtime/scenes.json` 在）之后才能列出用例。代价是每个分片首跑都要准备
+自己的临时 `DSH_HOME`，之后用 `WB_E2E_REUSE_HOME=1` 复用。
 
 ## 三种目标
 

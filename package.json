@@ -51,6 +51,8 @@
     "e2e:attach": "node tests/e2e/scripts/run.mjs --target=attach --project=scenes",
     "e2e:lifecycle": "node tests/e2e/scripts/run.mjs --project=lifecycle",
     "e2e:desktop": "node tests/e2e/scripts/run.mjs --target=desktop --project=scenes",
+    "e2e:failed": "node tests/e2e/scripts/run.mjs --project=scenes --last-failed",
+    "e2e:parallel": "node tests/e2e/scripts/parallel.mjs --project=scenes",
     "e2e:report": "playwright show-report tests/e2e/reports/html",
     "e2e:typecheck": "tsc -p tests/e2e/tsconfig.json",
     "check:bundles": "node packages/module-tools/bin/dsh-wb-module.mjs check --only bundles",

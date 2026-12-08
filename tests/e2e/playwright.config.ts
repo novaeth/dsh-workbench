@@ -3,7 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const reports = path.join(here, 'reports');
+
+function reportsDir(): string {
+  const value = process.env.WB_E2E_REPORTS_DIR?.trim() ?? '';
+  return value === '' ? path.join(here, 'reports') : path.resolve(value);
+}
+
+const reports = reportsDir();
 
 export default defineConfig({
   testDir: './specs',
