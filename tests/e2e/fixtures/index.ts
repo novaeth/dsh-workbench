@@ -33,6 +33,28 @@ interface E2EFixtures {
   readonly sceneReset: void;
 }
 
+async function switchOnPage(page: Page, id: string, attempts: number): Promise<string> {
+  let last = '';
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const result = await page.evaluate(async (scene) => {
+        const response = await fetch('/workbench/api/__fixture/scene', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ scene }),
+        });
+        return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
+      }, id);
+      if (result.ok === true) return '';
+      last = JSON.stringify(result).slice(0, 300);
+    } catch (error) {
+      last = String(error).slice(0, 300);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return last;
+}
+
 function slugOf(testInfoTitlePath: readonly string[]): string {
   return testInfoTitlePath.join('-').replace(/[^a-zA-Z0-9_-]+/gu, '_').slice(0, 120) || 'e2e';
 }
@@ -139,24 +161,11 @@ export const test = base.extend<E2EFixtures>({
   workbench: async ({ appContext, appPage, runtime }, provide) => {
     const setScene = async (id: string): Promise<void> => {
       if (runtime.target === 'desktop') {
-        let last = '';
-        for (let attempt = 0; attempt < 10; attempt += 1) {
-          try {
-            const result = await appPage.evaluate(async (scene) => {
-              const response = await fetch('/workbench/api/__fixture/scene', {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ scene }),
-              });
-              return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
-            }, id);
-            if (result.ok === true) return;
-            last = JSON.stringify(result).slice(0, 300);
-          } catch (error) {
-            last = String(error).slice(0, 300);
-          }
-          await new Promise((resolve) => setTimeout(resolve, 300));
-        }
+        let last = await switchOnPage(appPage, id, 12);
+        if (last === '') return;
+        await appPage.reload({ waitUntil: 'domcontentloaded' });
+        last = await switchOnPage(appPage, id, 20);
+        if (last === '') return;
         throw new Error(`切场景失败 ${id}：${last}`);
       }
       const response = await appContext.request.post('/workbench/api/__fixture/scene', { data: { scene: id } });
