@@ -134,10 +134,13 @@ function withPreviousLatest(
   return modules.map((module) => {
     const old = byPkg.get(module.pkg);
     if (old === undefined) return module;
+    const sameInstalled = old.installed === module.installed;
     return {
       ...module,
-      ...(module.latest === undefined && old.latest !== undefined ? { latest: old.latest } : {}),
-      ...(module.latestBlocked === undefined && old.latestBlocked !== undefined
+      ...(module.latest === undefined && sameInstalled && old.latest !== undefined
+        ? { latest: old.latest }
+        : {}),
+      ...(module.latestBlocked === undefined && sameInstalled && old.latestBlocked !== undefined
         ? { latestBlocked: old.latestBlocked }
         : {}),
       ...(module.latestUnavailable === undefined && old.latestUnavailable !== undefined
@@ -156,6 +159,8 @@ function withPreviousPluginLatest(
   return plugins.map((plugin) => {
     const old = byPkg.get(plugin.pkg);
     if (old === undefined || plugin.latest !== undefined || old.latest === undefined) return plugin;
+    if (plugin.installed === undefined || old.installed === undefined) return plugin;
+    if (plugin.installed !== old.installed) return plugin;
     return { ...plugin, latest: old.latest };
   });
 }

@@ -187,6 +187,42 @@ describe('本地账本与「有没有这一版」', () => {
   });
 });
 
+describe('「最新」只装得下真的更新的那一个', () => {
+  it('★ 源上最新与已装同版 → 不挂 latest（界面不许把同版说成「有新版本」）', async () => {
+    const { probe, seam } = harness([
+      { stdout: JSON.stringify({ dependencies: { '@a/mod': { version: '1.2.0' } } }) },
+      { stdout: '1.2.0\n' },
+    ]);
+
+    await expect(probe.probeRelease({ seam, package: '@a/mod', registry: REGISTRY })).resolves.toEqual({
+      installed: '1.2.0',
+    });
+  });
+
+  it('★ 源上最新比已装还旧（源退回过）→ 也不挂 latest，降级不是新版', async () => {
+    const { probe, seam } = harness([
+      { stdout: JSON.stringify({ dependencies: { '@a/mod': { version: '1.2.0' } } }) },
+      { stdout: '1.1.9\n' },
+    ]);
+
+    await expect(probe.probeRelease({ seam, package: '@a/mod', registry: REGISTRY })).resolves.toEqual({
+      installed: '1.2.0',
+    });
+  });
+
+  it('★ 源上确实更新 → 带上 latest', async () => {
+    const { probe, seam } = harness([
+      { stdout: JSON.stringify({ dependencies: { '@a/mod': { version: '1.2.0' } } }) },
+      { stdout: '1.3.0\n' },
+    ]);
+
+    await expect(probe.probeRelease({ seam, package: '@a/mod', registry: REGISTRY })).resolves.toEqual({
+      installed: '1.2.0',
+      latest: '1.3.0',
+    });
+  });
+});
+
 describe('检测结果以 tarball 为准，不只信 npm view', () => {
   it('★ 元数据说有这一版，但 tarball 拉不到 → 不算有新版本', async () => {
     const { probe, seam } = harness([{ stdout: '1.2.0\n' }], { headOk: false });
