@@ -407,6 +407,40 @@ describe('首屏那一趟（已安装）与「检测更新」那一趟是两趟'
   });
 });
 
+describe('换过版本之后，上一趟记住的「最新」不许继续挂在新版本上', () => {
+  it('★ 插件从 1.0.15 装到 1.0.17：上一趟的 latest 1.0.16 不许搬过来（那会亮一颗假的「有新版本」）', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readInstalledPlugins).mockResolvedValueOnce({
+      ok: true,
+      plugins: [{ pkg: 'opencli-plugin-grafana', installed: '1.0.15', latest: '1.0.16' }],
+    });
+    await runModuleVersionsRead(true, true);
+    expect(moduleVersionsValue().plugins?.[0]?.latest).toBe('1.0.16');
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readInstalledPlugins).mockResolvedValueOnce({
+      ok: true,
+      plugins: [{ pkg: 'opencli-plugin-grafana', installed: '1.0.17' }],
+    });
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().plugins?.[0]?.installed).toBe('1.0.17');
+    expect(moduleVersionsValue().plugins?.[0]).not.toHaveProperty('latest');
+  });
+
+  it('★ 模块装到 0.1.3：上一趟的 latest 0.1.2 不许搬过来', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versionsWithLatest('0.1.1', '0.1.2'));
+    await runModuleVersionsRead(true, true);
+    expect(moduleVersionsValue().modules?.[0]?.latest).toBe('0.1.2');
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.3'));
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().modules?.[0]?.installed).toBe('0.1.3');
+    expect(moduleVersionsValue().modules?.[0]).not.toHaveProperty('latest');
+  });
+});
+
 describe('更新挂起期间每 800ms 一趟的落地轮询（只读已安装）', () => {
   it('★ 它照样把新版本换上，但不点亮「正在检查…」，也不把「最近检查」推成「刚刚」', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.1'));

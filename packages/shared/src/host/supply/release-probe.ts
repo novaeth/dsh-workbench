@@ -10,7 +10,7 @@ import {
   VERSION_CHECK_TIMEOUT_MS,
   VERSION_CHECK_TTL_MS,
 } from '../../config/constants.js';
-import { compareVersions, isValidVersion, prereleaseChannelOf } from '../runtime/version.js';
+import { compareVersions, isNewerVersion, isValidVersion, prereleaseChannelOf } from '../runtime/version.js';
 import { parseJsonLoose } from '../../lib/text.js';
 import { quoteShellArg } from '../shell/shell-text.js';
 import { authHeaderOf } from './npm-auth.js';
@@ -373,9 +373,11 @@ async function probeOf(
           cacheDir,
         });
 
+  const newer = latest !== undefined && isNewerVersion(latest, installed) ? latest : undefined;
+
   return {
     installed,
-    ...(latest === undefined ? {} : { latest }),
+    ...(newer === undefined ? {} : { latest: newer }),
   };
 }
 
