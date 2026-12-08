@@ -356,7 +356,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
     phases: [
       helloAppliedPhase(8000),
       succeededPhase(9000, 'installed', '1.0.0'),
-      { onCancel: true, at: 0, status: 'cancelled', respond: helloRespond('cancelled') },
+      { onCancel: true, at: 800, status: 'cancelled', respond: helloRespond('cancelled') },
     ],
   }),
   helloScene({
