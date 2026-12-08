@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,8 +66,26 @@ section('profile dir');
 console.log(`exists=${String(existsSync(profileDir))}`);
 if (existsSync(profileDir)) console.log(readdirSync(profileDir).join('\n'));
 
+function resolveDshBin() {
+  const dirs = (process.env.PATH ?? '').split(path.delimiter);
+  for (const dir of dirs) {
+    const pkg = path.join(path.dirname(dir), '@deepseek-ai', 'dsh', 'package.json');
+    if (!existsSync(pkg)) continue;
+    const parsed = JSON.parse(readFileSync(pkg, 'utf8'));
+    const bin = typeof parsed.bin === 'string' ? parsed.bin : parsed.bin?.dsh;
+    if (typeof bin !== 'string') continue;
+    return path.resolve(path.dirname(pkg), bin);
+  }
+  return '';
+}
+
 const port = 42000 + Math.floor(Math.random() * 2000);
-const launch = invoke('dsh', ['e2e', '--port', String(port), '--no-open']);
+const direct = resolveDshBin();
+section('dsh 入口');
+console.log(`bin=${direct === '' ? '（没找到）' : direct}`);
+const launch = direct === ''
+  ? invoke('dsh', ['e2e', '--port', String(port), '--no-open'])
+  : { file: process.execPath, args: [direct, 'e2e', '--port', String(port), '--no-open'] };
 const child = spawn(launch.file, launch.args, {
   cwd: root,
   env: cleanEnv({
@@ -95,7 +113,24 @@ while (Date.now() < deadline) {
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
 console.log(`loginUrl=${matched === '' ? '（没等到）' : matched}`);
+console.log(`exited=${String(child.exitCode)} signaled=${String(child.signalCode)}`);
 console.log(live.slice(-6000));
 writeFileSync(path.join(out, 'workbench.log'), live);
+for (const dir of [path.join(home, 'logs'), path.join(process.env.USERPROFILE ?? '', '.dsh', 'logs')]) {
+  section(`日志 ${dir}`);
+  if (!existsSync(dir)) {
+    console.log('（没有这个目录）');
+    continue;
+  }
+  for (const name of readdirSync(dir).slice(-5)) {
+    const file = path.join(dir, name);
+    console.log(`--- ${name}`);
+    try {
+      console.log(readFileSync(file, 'utf8').slice(-3000));
+    } catch (error) {
+      console.log(String(error));
+    }
+  }
+}
 if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
 else child.kill('SIGKILL');
