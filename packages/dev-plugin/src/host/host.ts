@@ -4,7 +4,6 @@ import {
   capabilityPayloadOf,
   emptyWorld,
   installedPluginsOf,
-  moduleVersionsOf,
   READ_ROUTES,
   type World,
 } from '@dsh-workbench/testkit';
@@ -111,7 +110,22 @@ function modulesOf(world: World) {
 }
 
 function versionsOf(world: World) {
-  return moduleVersionsOf(world).modules ?? [];
+  return modulesOf(world).map((module) => ({
+    unit: module.unit,
+    pkg: module.pkg ?? '',
+    installed: module.installed,
+    ...(module.local === true ? { local: true } : {}),
+  }));
+}
+
+function workbenchOf(world: World) {
+  const workbench = world.machine.workbench;
+  if (workbench.broken === true) return null;
+  return {
+    pkg: workbench.pkg,
+    installed: workbench.installed,
+    ...(workbench.local === true ? { local: true } : {}),
+  };
 }
 
 function installedOf(world: World): readonly Record<string, unknown>[] {
@@ -138,7 +152,7 @@ function snapshotOf(
       installed: installedOf(world),
       versions: versionsOf(world),
       plugins: installedPluginsOf(world).plugins,
-      workbenchVersion: world.machine.workbench,
+      workbenchVersion: workbenchOf(world),
       selfUpdate: world.machine.selfUpdate ?? null,
       capabilities: Object.fromEntries(capabilityPayloadOf(world).units.map((unit) => [unit.unit, unit])),
     },

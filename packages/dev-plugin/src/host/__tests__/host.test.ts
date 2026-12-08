@@ -460,6 +460,23 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     expect(payload.facts).not.toContain('panels/market/snapshot');
   });
 
+  it('★ 夹具的快照事实与真实宿主同形：只有装了什么，没有源上最新', async () => {
+    const host = createFixtureHost(
+      world({
+        modules: [installedModule('fixture-jenkins', { installed: '1.0.0', latest: '1.1.0' })],
+        workbench: { pkg: '@dsh-workbench/core', installed: '1.5.6', latest: '1.5.7' },
+      }),
+    );
+    const { res, read } = fakeResponse();
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), res);
+    const facts = (read().body as { facts: { versions?: readonly unknown[]; workbenchVersion?: unknown } }).facts;
+
+    expect(facts.workbenchVersion).toEqual({ pkg: '@dsh-workbench/core', installed: '1.5.6' });
+    expect(facts.versions).toEqual([
+      { unit: 'fixture-jenkins', pkg: '@fixture/fixture-jenkins', installed: '1.0.0' },
+    ]);
+  });
+
   it('清单外的路由不会在这里被答成 200', async () => {
     const host = createFixtureHost(sample());
     const { res, read } = fakeResponse();
