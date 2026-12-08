@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/module-fixture",
-  "version": "1.6.6",
+  "version": "1.6.7",
   "private": true,
   "description": "Private fixture module: a real workbench module package used by host parity checks; never shipped.",
   "type": "module",
