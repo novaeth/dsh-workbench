@@ -239,6 +239,18 @@ export function createFixtureHost(
   const heldWrites = new Set<HeldWrite>();
   const streams = new Set<DshResponse>();
   const slots = new Map<string, FlowSlot>();
+  const cancelledEarly = new Set<string>();
+  const cancelPhaseOf = (slot: FlowSlot): FlowPhase | undefined =>
+    slot.run.flow.phases.find((phase) => phase.onCancel === true);
+  const scheduleCancel = (slot: FlowSlot, phase: FlowPhase): void => {
+    for (const timer of slot.timers) clearTimeout(timer);
+    slot.timers.clear();
+    const timer = setTimeout(() => {
+      slot.timers.delete(timer);
+      applyPhase(slot, phase);
+    }, scaledMs(phase.at));
+    slot.timers.add(timer);
+  };
   let current: Scene = REAL_SCENE;
   let world = initial;
   const live = createLiveState();
@@ -286,6 +298,8 @@ export function createFixtureHost(
       }, scaledMs(phase.at));
       slot.timers.add(timer);
     }
+    const cancelPhase = cancelPhaseOf(slot);
+    if (cancelledEarly.delete(requestId) && cancelPhase !== undefined) scheduleCancel(slot, cancelPhase);
     log.bump(BUMP_ROUTES);
     return response;
   };
@@ -295,13 +309,12 @@ export function createFixtureHost(
     const slot =
       (requestId === undefined ? undefined : slots.get(requestId)) ??
       [...slots.values()].find((one) => one.run.status === 'working');
-    if (slot === undefined) return;
-    for (const phase of slot.run.flow.phases) {
-      if (phase.onCancel !== true) continue;
-      for (const timer of slot.timers) clearTimeout(timer);
-      slot.timers.clear();
-      applyPhase(slot, phase);
+    if (slot === undefined) {
+      if (requestId !== undefined) cancelledEarly.add(requestId);
+      return;
     }
+    const cancelPhase = cancelPhaseOf(slot);
+    if (cancelPhase !== undefined) scheduleCancel(slot, cancelPhase);
   };
 
   const writeTo = async (route: string, req: DshRequest, res: DshResponse): Promise<void> => {

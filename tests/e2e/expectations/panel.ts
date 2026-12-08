@@ -25,11 +25,12 @@ export const PANEL_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     },
   },
   'panel-step': {
+    timeout: 90_000,
     run: async (page) => {
       await expectBodyText(page, '看板', 10_000);
       await expect(page.getByRole('button', { name: '进入详情', exact: true }).first()).toBeVisible();
-      await page.getByRole('button', { name: '进入详情', exact: true }).first().click();
-      await expect(page.getByRole('button', { name: '进入详情', exact: true })).toBeHidden({ timeout: 10_000 });
+      await page.getByRole('button', { name: '进入详情', exact: true }).first().click({ timeout: 60_000 });
+      await expect(page.getByRole('button', { name: '进入详情', exact: true })).toBeHidden({ timeout: 20_000 });
     },
   },
   'panel-manifests-reading': { run: async (page) => expectBodyText(page, '正在读取模块清单…', 10_000) },

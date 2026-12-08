@@ -361,6 +361,25 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     expect(host.world().machine.modules.map((module) => module.unit)).not.toContain('fixture-hello');
   });
 
+  it('★★ 取消比安装先到：不丢，等 run 登记上再应用', async () => {
+    const host = createFixtureHost();
+    host.setScene('audit-cancel-install');
+    const cancel = fakeResponse();
+    await host.handleWrite(
+      'provision',
+      writeRequest({ action: 'cancel-install', requestId: 'r-early' }),
+      cancel.res,
+    );
+    const install = fakeResponse();
+    const running = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'install-bundle', spec: '@acme/module-hello@1.0.0', requestId: 'r-early' }),
+      install.res,
+    );
+    await running;
+    expect(install.read().body).toMatchObject({ ok: true, change: { application: 'cancelled' } });
+  });
+
   it('★★ 审计复现的流程：写不返回就真的不回包，谁也没给它超时', async () => {
     const host = createFixtureHost();
     host.setScene('audit-working-forever');
