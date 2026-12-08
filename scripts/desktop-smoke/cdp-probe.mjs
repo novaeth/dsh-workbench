@@ -747,6 +747,18 @@ async function verifyOfficialBoot(cdp) {
   mark('official-boot');
 }
 
+function parseInputValues(raw) {
+  const text = String(raw ?? '[]');
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    log(`额外插件字段读取失败：${String(error)}`);
+    return [];
+  }
+  return Array.isArray(parsed) ? parsed : [];
+}
+
 async function installExtraFromPluginPage(cdp, spec) {
   log(`额外插件：${spec}`);
   await waitForBody(cdp, /Add plugin|Loading plugins|添加插件/u, 60_000, 'plugins-page-extra');
@@ -770,13 +782,7 @@ async function installExtraFromPluginPage(cdp, spec) {
       expression: `JSON.stringify([...document.querySelectorAll('input')].map((node) => ({ aria: node.getAttribute('aria-label'), value: node.value })))`,
       returnByValue: true,
     });
-    let values = [];
-    try {
-      const parsed = JSON.parse(String(probe.result?.value ?? '[]'));
-      if (Array.isArray(parsed)) values = parsed;
-    } catch {
-      values = [];
-    }
+    const values = parseInputValues(probe.result?.value);
     const match = values.find((one) => one.value === spec);
     filledValue = match === undefined ? '' : String(match.value);
   }
