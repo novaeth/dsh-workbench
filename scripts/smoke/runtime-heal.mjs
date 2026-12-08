@@ -293,9 +293,30 @@ async function bundleRowRound(sharedHost) {
   );
 }
 
+async function installPreflight() {
+  const dir = join(WORK, 'preflight');
+  const store = join(WORK, 'preflight-store');
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    const result = await pnpm(['add', '--dir', dir, FIXTURE_TGZ, '--store-dir', store], { cwd: WORK });
+    const installed = existsSync(join(dir, 'node_modules', ...FIXTURE.split('/'), 'package.json'));
+    if (result.exitCode === 0 && installed) {
+      const note = attempt === 1 ? '第 1 次就成' : `第 2 次才成（首遍是环境抖动）`;
+      process.stdout.write(`pnpm 前置安装：${note}\n`);
+      return { ok: true, note };
+    }
+    process.stdout.write(`pnpm 前置安装第 ${String(attempt)} 次没成：${String(result.stderr).slice(-400)}\n`);
+  }
+  return { ok: false, note: '两次都没装成，这台机器的 pnpm 起不来' };
+}
+
 async function packAndHeal(runtime, probe, sharedHost) {
   if (!(await packFixture())) return;
   if (!(await reachabilityRound())) return;
+  const preflight = await installPreflight();
+  check('pnpm 能把本地包装进新 store（自愈场景的前置条件，连试两次）', preflight.ok, preflight.note);
+  if (!preflight.ok) return;
   await productHealRound(runtime, probe, sharedHost);
 }
 
