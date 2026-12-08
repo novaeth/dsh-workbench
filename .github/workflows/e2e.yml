@@ -107,7 +107,7 @@ jobs:
           printf '{"name":"dsh-cli","private":true}\n' > package.json
           pnpm add "@deepseek-ai/dsh@${version}" --reporter=append-only
           echo "$bin" >> "$GITHUB_PATH"
-          ls "$bin" | head -20
+          find "$bin" -maxdepth 1 -name 'dsh*' | head -20
       - name: Save dsh cache
         if: always() && steps.dsh-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
