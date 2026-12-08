@@ -82,7 +82,7 @@ function resolveDshBin() {
 const port = 42000 + Math.floor(Math.random() * 2000);
 const direct = resolveDshBin();
 section('dsh 入口');
-console.log(`bin=${direct === '' ? '（没找到）' : direct}`);
+console.log(`bin=${direct === '' ? '（未找到）' : direct}`);
 const launch = direct === ''
   ? invoke('dsh', ['e2e', '--port', String(port), '--no-open'])
   : { file: process.execPath, args: [direct, 'e2e', '--port', String(port), '--no-open'] };
@@ -112,7 +112,7 @@ while (Date.now() < deadline) {
   if (match?.[1] !== undefined) { matched = match[1]; break; }
   await new Promise((resolve) => setTimeout(resolve, 500));
 }
-console.log(`loginUrl=${matched === '' ? '（没等到）' : matched}`);
+console.log(`loginUrl=${matched === '' ? '（未收到）' : matched}`);
 console.log(`exited=${String(child.exitCode)} signaled=${String(child.signalCode)}`);
 console.log(live.slice(-6000));
 writeFileSync(path.join(out, 'workbench.log'), live);
