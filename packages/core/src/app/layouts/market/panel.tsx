@@ -1,7 +1,7 @@
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
-import type { Translate, UnitManifest } from '@dsh-workbench/shared';
+import type { Translate } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
@@ -9,21 +9,26 @@ import { LOCALE_NS } from '@dsh-workbench/shared';
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
-import { marketRows, marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
+import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
 import { useMarketSnapshot } from '../rightbar/use-market-snapshot';
 import { useMarketProjection } from '../rightbar/use-market-display';
 import { MarketView } from '../rightbar/MarketView';
 import { currentToast, dequeueToast, enqueueToast, type ToastItem } from '../rightbar/market-toast';
-import { workbenchRow } from '../rightbar/market-workbench-row';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
 import { DiscoverPanel } from './DiscoverPanel';
 import { MarketHeader } from './market-header';
 import { useMarketTab } from './market-tab';
 import { useEnabledUnits } from '../rightbar/use-panels';
-import { moduleVersionsCheckedAt, useModuleVersions } from './use-module-versions';
+import {
+  moduleVersionsCheckedAt,
+  moduleVersionsValue,
+  subscribeModuleVersions,
+  useModuleVersions,
+} from './use-module-versions';
 import { useMarketReload } from './use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
+import { entryRowsOf, type EntryVersionFeed } from './entry-rows';
 import { useMarketPanelScroll } from './use-market-panel-scroll';
 import { AddModuleDialog } from './AddModuleDialog';
 import type { AddModulePreset } from './use-add-module';
@@ -41,28 +46,14 @@ function useUnitsValue<T>(units: ClientUnitRegistry, read: (source: ClientUnitRe
 function makeMarketEntryIcon(units: ClientUnitRegistry) {
   return function MarketEntryIcon({ size = 16 }: { size?: number }) {
     const snapshotRead = useMarketSnapshot(0);
+    const versions = useSyncExternalStore(subscribeModuleVersions, moduleVersionsValue);
     const manifests = useUnitsValue(units, (source) => source.manifests());
     const facts = snapshotRead.value?.facts;
-    const known = new Set(manifests.map((manifest) => manifest.id));
-    const extra: UnitManifest[] =
-      facts === undefined
-        ? []
-        : facts.versions
-            .filter((version) => !known.has(version.unit))
-            .map((version) => ({
-              id: version.unit,
-              titleKey: version.unit,
-              card: { order: 0 },
-              tools: [],
-              host: { inject: [] },
-            }));
-    const unitRows =
-      facts === undefined
-        ? []
-        : marketRows([...manifests, ...extra], facts.capabilities, marketUpdatesOf(facts.versions));
-    const selfRow =
-      facts === undefined ? undefined : workbenchRow(facts.workbenchVersion, facts.selfUpdate, null);
-    const rows = [...(selfRow === undefined ? [] : [selfRow]), ...unitRows];
+    const feed: EntryVersionFeed = useMemo(
+      () => ({ modules: versions.modules, workbench: versions.workbench, selfUpdate: versions.selfUpdate }),
+      [versions.modules, versions.workbench, versions.selfUpdate],
+    );
+    const rows = useMemo(() => entryRowsOf(manifests, facts, feed), [manifests, facts, feed]);
     const display = useMarketProjection({ snapshotRead, rows, shared: [], checking: false });
     const hint = snapshotRead.value === undefined ? null : display.badge;
 
