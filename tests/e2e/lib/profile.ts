@@ -35,12 +35,38 @@ export interface StartWorkbenchOptions {
   readonly opencli?: boolean;
 }
 
+function resolveDshEntry(): string {
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    if (dir === '') continue;
+    const pkg = path.join(path.dirname(dir), '@deepseek-ai', 'dsh', 'package.json');
+    if (!existsSync(pkg)) continue;
+    const parsed = JSON.parse(readFileSync(pkg, 'utf8')) as { bin?: unknown };
+    const field = parsed.bin;
+    const relative = typeof field === 'string'
+      ? field
+      : typeof field === 'object' && field !== null && typeof (field as Record<string, unknown>).dsh === 'string'
+        ? String((field as Record<string, unknown>).dsh)
+        : '';
+    if (relative === '') continue;
+    const entry = path.resolve(path.dirname(pkg), relative);
+    if (existsSync(entry)) return entry;
+  }
+  return '';
+}
+
+function shimFreeDsh(bin: string): DshInvocation | undefined {
+  if (!bin.toLowerCase().endsWith('.js') && !bin.toLowerCase().endsWith('.mjs')) return undefined;
+  return { file: process.execPath, prefix: [bin] };
+}
+
 function dshInvocation(): DshInvocation {
   const bin = process.env.WB_DSH_BIN?.trim() || 'dsh';
-  if (process.platform === 'win32' && !bin.toLowerCase().endsWith('.exe')) {
-    return { file: process.env.ComSpec ?? 'cmd.exe', prefix: ['/d', '/c', bin] };
-  }
-  return { file: bin, prefix: [] };
+  const direct = shimFreeDsh(bin);
+  if (direct !== undefined) return direct;
+  if (process.platform !== 'win32' || bin.toLowerCase().endsWith('.exe')) return { file: bin, prefix: [] };
+  const entry = resolveDshEntry();
+  if (entry !== '') return { file: process.execPath, prefix: [entry] };
+  return { file: process.env.ComSpec ?? 'cmd.exe', prefix: ['/d', '/c', bin] };
 }
 
 function sleep(ms: number): Promise<void> {
@@ -63,6 +89,10 @@ interface CommandInvocation {
 }
 
 function invocationOf(bin: string, args: readonly string[]): CommandInvocation {
+  const resolved = bin === 'dsh' ? dshInvocation() : undefined;
+  if (resolved !== undefined) return { file: resolved.file, args: [...resolved.prefix, ...args] };
+  const direct = shimFreeDsh(bin);
+  if (direct !== undefined) return { file: direct.file, args: [...direct.prefix, ...args] };
   if (process.platform === 'win32' && !bin.toLowerCase().endsWith('.exe')) {
     return { file: process.env.ComSpec ?? 'cmd.exe', args: ['/d', '/c', bin, ...args] };
   }
