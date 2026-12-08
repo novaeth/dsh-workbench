@@ -30,6 +30,9 @@ WB_E2E_SHARDS=3 pnpm e2e:parallel  # 3 个分片并行（各自一套 dsh + Chro
 `WB_E2E_REPORTS_DIR` 可覆盖），各自起一个 `dsh` + 一个 Chrome，场景状态与端口互不干扰；
 分片的 HTML 报告在 `tests/e2e/reports/shard-<n>/html`。
 
+CI 上每台机器跑一片：`WB_E2E_SHARD=2/3 pnpm e2e:shard` 只跑第 2 片（清单不在时先用一条用例
+把 `.runtime` 准备出来）。
+
 分片按“分类总条数”贪心分配（大分类先落位），不会把同一个分类拆到两个分片里；先跑过一次
 `pnpm e2e:scenes`（`.runtime/scenes.json` 在）之后才能列出用例。代价是每个分片首跑都要准备
 自己的临时 `DSH_HOME`，之后用 `WB_E2E_REUSE_HOME=1` 复用。
