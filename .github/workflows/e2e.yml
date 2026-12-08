@@ -77,42 +77,42 @@ jobs:
         id: dsh-cache
         uses: actions/cache/restore@v4
         with:
-          path: |
-            ~/.npm
-            ~/AppData/Roaming/npm
-            ~/AppData/Roaming/npm-cache
-          key: dsh-${{ runner.os }}-${{ hashFiles('tests/e2e/versions.json') }}
+          path: ${{ runner.temp }}/dsh-cli
+          key: dsh-cli-${{ runner.os }}-${{ hashFiles('tests/e2e/versions.json') }}
       - name: Probe registry
         shell: bash
         run: |
           probe() {
-            curl -sS -o /dev/null -w "  dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s first=%{time_starttransfer}s total=%{time_total}s\n" --max-time 120 "$1" || echo "  failed $1"
+            curl -sS -o /dev/null -w "  dns=%{time_namelookup}s connect=%{time_connect}s tls=%{time_appconnect}s first=%{time_starttransfer}s total=%{time_total}s\n" --max-time 30 "$1" || echo "  failed $1"
           }
-          echo "npmjs meta"; probe "https://registry.npmjs.org/@deepseek-ai%2fdsh"
-          echo "npmjs tarball"; probe "https://registry.npmjs.org/jsb/-/jsbi-4.3.2.tgz"
-          echo "npmmirror meta"; probe "https://registry.npmmirror.com/@deepseek-ai%2fdsh"
-          echo "npmmirror tarball"; probe "https://registry.npmmirror.com/jsb/-/jsbi-4.3.2.tgz"
-          echo "ipv4 only npmjs"; curl -4 -sS -o /dev/null -w "  total=%{time_total}s\n" --max-time 120 "https://registry.npmjs.org/jsb/-/jsbi-4.3.2.tgz" || true
+          echo "npmjs"; probe "https://registry.npmjs.org/jsb/-/jsbi-4.3.2.tgz"
+          echo "npmmirror"; probe "https://registry.npmmirror.com/jsb/-/jsbi-4.3.2.tgz"
       - name: Install dsh
         shell: bash
         env:
           NODE_OPTIONS: --dns-result-order=ipv4first
         run: |
+          set -euo pipefail
           version=$(node -p "require('./tests/e2e/versions.json').dsh")
-          if command -v dsh >/dev/null && dsh --version 2>/dev/null | grep -q "${version}"; then
+          dir="$RUNNER_TEMP/dsh-cli"
+          bin="$dir/node_modules/.bin"
+          if [ -e "$bin/dsh" ] || [ -e "$bin/dsh.cmd" ]; then
             echo "dsh ${version} 已在缓存里，跳过安装"
-            dsh --version
+            echo "$bin" >> "$GITHUB_PATH"
             exit 0
           fi
-          npm i -g "@deepseek-ai/dsh@${version}" --no-audit --no-fund --prefer-offline --loglevel=http
+          rm -rf "$dir"
+          mkdir -p "$dir"
+          cd "$dir"
+          printf '{"name":"dsh-cli","private":true}\n' > package.json
+          pnpm add "@deepseek-ai/dsh@${version}" --reporter=append-only
+          echo "$bin" >> "$GITHUB_PATH"
+          ls "$bin" | head -20
       - name: Save dsh cache
         if: always() && steps.dsh-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: |
-            ~/.npm
-            ~/AppData/Roaming/npm
-            ~/AppData/Roaming/npm-cache
+          path: ${{ runner.temp }}/dsh-cli
           key: ${{ steps.dsh-cache.outputs.cache-primary-key }}
       - name: Cache Chrome for Testing
         uses: actions/cache@v4
@@ -125,11 +125,8 @@ jobs:
       - name: Probe dsh
         shell: bash
         run: |
-          set -x
           which dsh || where dsh || true
           dsh --version || true
-          npm config get prefix || true
-          du -sh ~/.npm 2>/dev/null || true
       - name: E2E typecheck
         shell: bash
         run: pnpm e2e:typecheck
