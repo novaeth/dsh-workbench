@@ -15,7 +15,8 @@ function versionsOf(
   facts: MarketSnapshotFacts | undefined,
   feed: EntryVersionFeed,
 ): readonly ModuleVersion[] | null {
-  return feed.modules ?? facts?.versions ?? null;
+  if (feed.modules !== null && feed.modules.length > 0) return feed.modules;
+  return facts?.versions ?? null;
 }
 
 function extraManifestsOf(
