@@ -22,6 +22,7 @@ import { useEnabledUnits } from '../rightbar/use-panels';
 import {
   moduleVersionsCheckedAt,
   moduleVersionsValue,
+  runInstalledRead,
   subscribeModuleVersions,
   useModuleVersions,
 } from './use-module-versions';
@@ -69,6 +70,11 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
       },
       [],
     );
+
+    useEffect(() => {
+      if (versions.modules !== null) return;
+      void runInstalledRead();
+    }, [versions.modules]);
 
     const debug = `${String(rows.length)}/${feed.modules === null ? 'null' : String(feed.modules.length)}/${snapshotRead.phase}`;
 
