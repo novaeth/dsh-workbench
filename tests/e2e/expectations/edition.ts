@@ -17,6 +17,20 @@ async function rowHtml(page: Page): Promise<string> {
   return (await marketRow(page).evaluate((el) => el.outerHTML)).slice(0, 320);
 }
 
+async function snapshotProbe(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    try {
+      const response = await fetch('/workbench/api/panels/market/snapshot', {
+        headers: { accept: 'application/json' },
+      });
+      const text = await response.text();
+      return `快照 HTTP ${String(response.status)}：${text.slice(0, 160)}`;
+    } catch (error) {
+      return `快照读不到：${String(error).slice(0, 120)}`;
+    }
+  });
+}
+
 async function expectBadge(page: Page): Promise<void> {
   const row = marketRow(page);
   await expect(row).toBeVisible();
@@ -24,7 +38,10 @@ async function expectBadge(page: Page): Promise<void> {
     await expect(row, '自定义档宽栏应该在行尾显示「有新版本」').toContainText('有新版本');
     return;
   }
-  await expect(row.locator('[data-market-badge]'), `官方档入口图标上应该有「有新版本」点；入口 HTML：${await rowHtml(page)}`).toHaveCount(1, {
+  await expect(
+    row.locator('[data-market-badge]'),
+    `官方档入口图标上应该有「有新版本」点；入口 HTML：${await rowHtml(page)}；${await snapshotProbe(page)}`,
+  ).toHaveCount(1, {
     timeout: 30_000,
   });
 }
