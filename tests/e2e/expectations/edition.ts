@@ -29,9 +29,11 @@ async function snapshotProbe(page: Page): Promise<string> {
       }
     };
     return [
-      await read('/workbench/api/panels/market/snapshot', 400),
+      await read('/workbench/api/panels/market/snapshot', 1_500),
       await read('/workbench/api/capability', 200),
       await read('/workbench/api/unit-manifests', 200),
+      await read('/workbench/api/module-versions', 800),
+      await read('/workbench/api/panels/market-installed', 800),
     ].join(' | ');
   });
 }
