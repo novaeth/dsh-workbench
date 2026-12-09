@@ -1,0 +1,62 @@
+import { expect, type Page } from '@playwright/test';
+import type { SceneExpectation } from '../lib/types.js';
+
+function marketRow(page: Page) {
+  return page.locator('button[aria-label^="工作台模块市场"]').first();
+}
+
+function footerEntry(page: Page) {
+  return page.getByRole('button', { name: /工作台任务/u });
+}
+
+async function onCustom(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.querySelector('.wb-root') !== null);
+}
+
+async function expectBadge(page: Page): Promise<void> {
+  const row = marketRow(page);
+  await expect(row).toBeVisible();
+  if (await onCustom(page)) {
+    await expect(row).toContainText('有新版本');
+    return;
+  }
+  await expect(row.locator('[data-state]')).toHaveCount(1);
+}
+
+async function expectNoBadge(page: Page): Promise<void> {
+  const row = marketRow(page);
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('有新版本');
+  await expect(row.locator('[data-state]')).toHaveCount(0);
+}
+
+export const EDITION_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
+  'edition-footer-and-badge': {
+    timeout: 40_000,
+    run: async (page) => {
+      await expect(footerEntry(page).first()).toBeVisible();
+      await expectBadge(page);
+    },
+  },
+  'edition-footer-only': {
+    timeout: 40_000,
+    run: async (page) => {
+      await expect(footerEntry(page).first()).toBeVisible();
+      await expectNoBadge(page);
+    },
+  },
+  'edition-badge-only': {
+    timeout: 40_000,
+    run: async (page) => {
+      await expectBadge(page);
+      await expect(footerEntry(page)).toHaveCount(0);
+    },
+  },
+  'edition-quiet': {
+    timeout: 40_000,
+    run: async (page) => {
+      await expectNoBadge(page);
+      await expect(footerEntry(page)).toHaveCount(0);
+    },
+  },
+};
