@@ -2,7 +2,6 @@ import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, 
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
-import { IconModules } from '@/shared/components/IconModules';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
 import { LOCALE_NS } from '@dsh-workbench/shared';
@@ -29,9 +28,11 @@ import {
 import { useMarketReload } from './use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
 import { entryRowsOf, type EntryVersionFeed } from './entry-rows';
+import { MarketEntryGlyph } from './MarketEntryGlyph';
 import { useMarketPanelScroll } from './use-market-panel-scroll';
 import { AddModuleDialog } from './AddModuleDialog';
 import type { AddModulePreset } from './use-add-module';
+import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
 import styles from './MarketPage.module.css';
 
 export const MARKET_PANEL_ID = 'workbench-market';
@@ -44,7 +45,7 @@ function useUnitsValue<T>(units: ClientUnitRegistry, read: (source: ClientUnitRe
 }
 
 function makeMarketEntryIcon(units: ClientUnitRegistry) {
-  return function MarketEntryIcon({ size = 16 }: { size?: number }) {
+  return function MarketEntry({ size = 16 }: { size?: number }) {
     const snapshotRead = useMarketSnapshot(0);
     const versions = useSyncExternalStore(subscribeModuleVersions, moduleVersionsValue);
     const manifests = useUnitsValue(units, (source) => source.manifests());
@@ -56,6 +57,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
     const rows = useMemo(() => entryRowsOf(manifests, facts, feed), [manifests, facts, feed]);
     const display = useMarketProjection({ snapshotRead, rows, shared: [], checking: false });
     const hint = snapshotRead.value === undefined ? null : display.badge;
+    const edition = useRuntimeSidebarEdition();
 
     useEffect(() => {
       publishPanelHint(MARKET_PANEL_ID, hint);
@@ -68,7 +70,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
       [],
     );
 
-    return <IconModules size={size} />;
+    return <MarketEntryGlyph size={size} hint={edition === 'official' ? hint : null} />;
   };
 }
 
