@@ -3,6 +3,15 @@ import type { SceneExpectation } from '../lib/types.js';
 import { openPanelConfig } from '../lib/assertions.js';
 import { expectBodyText } from '../lib/verify.js';
 
+async function dismissOverlays(page: Page): Promise<void> {
+  const mask = page.locator('[role="presentation"] [class*="_mask_"]');
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if ((await mask.count()) === 0) return;
+    await page.keyboard.press('Escape');
+    await mask.first().waitFor({ state: 'detached', timeout: 3_000 }).catch(() => undefined);
+  }
+}
+
 function panelConfig(...texts: readonly string[]) {
   return async (page: Page): Promise<void> => {
     await openPanelConfig(page);
@@ -29,6 +38,7 @@ export const PANEL_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: async (page) => {
       await expectBodyText(page, '看板', 10_000);
       await expect(page.getByRole('button', { name: '进入详情', exact: true }).first()).toBeVisible();
+      await dismissOverlays(page);
       await page.getByRole('button', { name: '进入详情', exact: true }).first().click({ timeout: 60_000 });
       await expect(page.getByRole('button', { name: '进入详情', exact: true })).toBeHidden({ timeout: 20_000 });
     },
