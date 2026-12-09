@@ -70,7 +70,9 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
       [],
     );
 
-    return <MarketEntryGlyph size={size} hint={edition === 'official' ? hint : null} />;
+    const debug = `${String(rows.length)}/${feed.modules === null ? 'null' : String(feed.modules.length)}/${snapshotRead.phase}`;
+
+    return <MarketEntryGlyph size={size} hint={edition === 'official' ? hint : null} debug={debug} />;
   };
 }
 

@@ -12,13 +12,15 @@ export function marketEntryDotOf(hint: PanelHint | null): 'warning' | 'error' | 
 export function MarketEntryGlyph({
   size = 16,
   hint,
+  debug,
 }: {
   readonly size?: number | undefined;
   readonly hint: PanelHint | null;
+  readonly debug?: string | undefined;
 }) {
   const dot = marketEntryDotOf(hint);
   return (
-    <span className={styles.icon} data-market-badge={dot ?? undefined}>
+    <span className={styles.icon} data-market-badge={dot ?? undefined} data-market-debug={debug}>
       <IconModules size={size} />
       {dot === null ? null : (
         <span className={styles.dot}>
