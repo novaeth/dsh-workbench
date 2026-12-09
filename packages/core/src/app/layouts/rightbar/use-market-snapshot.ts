@@ -15,6 +15,8 @@ export function marketSessionStartedAt(): number {
 }
 
 const SNAPSHOT_TIMEOUT_MS = 120_000;
+const SNAPSHOT_MAX_ATTEMPTS = 3;
+const SNAPSHOT_RETRY_MS = 2_000;
 
 export function useMarketSnapshotRefresh(): () => void {
   const invalidate = useFactInvalidate();
@@ -24,6 +26,7 @@ export function useMarketSnapshotRefresh(): () => void {
 export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSnapshot> {
   const revision = useFactRevision(MARKET_FACT);
   const [state, setState] = useState<ResourceState<MarketSnapshot>>({ phase: 'loading' });
+  const [attempt, setAttempt] = useState(0);
   const latest = useRef<AbortController | null>(null);
   const alive = useRef(true);
 
@@ -60,6 +63,11 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
         ...(previous.value === undefined ? {} : { value: previous.value, stale: true }),
         ...(previous.at === undefined ? {} : { at: previous.at }),
       }));
+      if (attempt + 1 < SNAPSHOT_MAX_ATTEMPTS) {
+        globalThis.setTimeout(() => {
+          if (alive.current) setAttempt((value) => value + 1);
+        }, SNAPSHOT_RETRY_MS);
+      }
     };
 
     const read = async (): Promise<void> => {
@@ -95,7 +103,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
     };
 
     void read();
-  }, [refreshToken, revision]);
+  }, [refreshToken, revision, attempt]);
 
   return state;
 }
