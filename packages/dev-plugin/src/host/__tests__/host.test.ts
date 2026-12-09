@@ -39,6 +39,25 @@ function writeRequest(body: unknown): DshRequest {
   } as unknown as DshRequest;
 }
 
+function brokenRequest(): DshRequest {
+  return {
+    method: 'POST',
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from('{"action":"install",');
+      throw new Error('aborted');
+    },
+  } as unknown as DshRequest;
+}
+
+function controlRequest(body: unknown): DshRequest {
+  return {
+    method: 'POST',
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from(JSON.stringify(body));
+    },
+  } as unknown as DshRequest;
+}
+
 function sample() {
   return world({
     modules: [installedModule('issues')],
@@ -112,6 +131,39 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), res);
 
     expect(read().status).toBe(503);
+  });
+
+  it('★ 写请求体读到一半断了：不抛，回到 ok 响应', async () => {
+    const host = createFixtureHost(world({ writes: { provision: { kind: 'live', ms: 5 } } }));
+    const { res, read } = fakeResponse();
+
+    await host.handleWrite('provision', brokenRequest(), res);
+
+    expect(read()).toEqual({ status: 200, body: { ok: true, route: 'provision' } });
+  });
+
+  it('★ 挂起的写请求在页面断开后释放：不抛，场景照常切过去', async () => {
+    const host = createFixtureHost(world({ writes: { provision: { kind: 'hang' } } }));
+    const held = fakeResponse();
+    await host.handleWrite('provision', brokenRequest(), held.res);
+    const control = fakeResponse();
+
+    await host.control(controlRequest({ scene: 'real' }), control.res);
+
+    expect(control.read().body).toMatchObject({ ok: true, scene: 'real' });
+    expect(host.scene().id).toBe('real');
+  });
+
+  it('★ 挂起时页面断开：切场景不往死响应里写，也不抛', async () => {
+    const host = createFixtureHost(world({ faults: { 'panels/market/snapshot': { kind: 'hang' } } }));
+    const { res, read } = fakeResponse();
+    (res as unknown as { destroyed: boolean }).destroyed = true;
+    await host.handle('panels/market/snapshot', request('/workbench/api/panels/market/snapshot'), res);
+    const control = fakeResponse();
+
+    await host.control(controlRequest({ scene: 'real' }), control.res);
+
+    expect(read().body).toBeNull();
   });
 
   it('★ 快照回一段非 JSON 文本：客户端按连不上处理', async () => {

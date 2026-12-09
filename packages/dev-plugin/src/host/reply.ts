@@ -3,13 +3,19 @@ import type { FaultMode, World } from '@dsh-workbench/testkit';
 import { faultOf, projectRoute } from '@dsh-workbench/testkit';
 import { scaledMs } from './time';
 
+function writable(res: DshResponse): boolean {
+  return res.writableEnded !== true && res.destroyed !== true;
+}
+
 export function sendJson(res: DshResponse, status: number, payload: unknown): void {
+  if (!writable(res)) return;
   res.statusCode = status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(payload));
 }
 
 function sendText(res: DshResponse, status: number, body: string): void {
+  if (!writable(res)) return;
   res.statusCode = status;
   res.setHeader('content-type', 'text/plain; charset=utf-8');
   res.end(body);
