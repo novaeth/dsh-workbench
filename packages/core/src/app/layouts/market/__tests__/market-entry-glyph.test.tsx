@@ -17,6 +17,7 @@ describe('左栏「工作台模块市场」入口上的「有新版本」状态�
     expect(PANEL).toContain("publishPanelHint(MARKET_PANEL_ID, hint)");
     expect(GLYPH).toContain('<StateDot');
     expect(GLYPH).toContain('styles.dot');
+    expect(GLYPH).toContain('data-market-badge={dot ?? undefined}');
   });
 
   it('★ 两档映射：warning → warning、danger → error；没有提示就不画点', () => {
@@ -32,5 +33,7 @@ describe('左栏「工作台模块市场」入口上的「有新版本」状态�
     );
     expect(bare).not.toContain('_dot_');
     expect(dotted).toContain('_dot_');
+    expect(bare).not.toContain('data-market-badge');
+    expect(dotted).toContain('data-market-badge="warning"');
   });
 });
