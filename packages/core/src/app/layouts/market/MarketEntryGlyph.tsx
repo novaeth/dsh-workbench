@@ -18,7 +18,7 @@ export function MarketEntryGlyph({
 }) {
   const dot = marketEntryDotOf(hint);
   return (
-    <span className={styles.icon}>
+    <span className={styles.icon} data-market-badge={dot ?? undefined}>
       <IconModules size={size} />
       {dot === null ? null : (
         <span className={styles.dot}>
