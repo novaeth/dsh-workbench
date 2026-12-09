@@ -109,8 +109,8 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(CSS).toMatch(/\.badge\s*\{[^}]*position:\s*absolute/);
     expect(CSS).toMatch(/\.entry\s*\{[^}]*width:\s*var\(--wb-len-36\)/);
     expect(CSS).toMatch(/\.badge\s*\{[^}]*transform:\s*translate\(50%,\s*-50%\)/);
-    expect(CSS).toMatch(/\.badge\s*\{[^}]*top:\s*0/);
-    expect(CSS).toMatch(/\.badge\s*\{[^}]*right:\s*0/);
+    expect(CSS).toMatch(/\.badge\s*\{[^}]*top:\s*var\(--wb-len-3\)/);
+    expect(CSS).toMatch(/\.badge\s*\{[^}]*right:\s*var\(--wb-len-2\)/);
     expect(ACTION).toMatch(/wide === true\s*\?\s*dotState === 'idle'\s*\?\s*null/);
   });
 
