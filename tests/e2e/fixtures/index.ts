@@ -89,6 +89,23 @@ function slugOf(testInfoTitlePath: readonly string[]): string {
   return testInfoTitlePath.join('-').replace(/[^a-zA-Z0-9_-]+/gu, '_').slice(0, 120) || 'e2e';
 }
 
+function isWorkbenchPage(page: Page): boolean {
+  const url = page.url();
+  return !url.startsWith('devtools://') && !url.includes('welcome.html');
+}
+
+async function workbenchPage(context: BrowserContext): Promise<Page> {
+  const until = Date.now() + 15_000;
+  for (;;) {
+    const found = context.pages().find(isWorkbenchPage);
+    if (found !== undefined) return found;
+    if (Date.now() > until) {
+      throw new Error(`Desktop 没有工作台页面（只有 ${context.pages().map((one) => one.url()).join('、') || '空'}）`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
 async function reloadWorkbench(page: Page, runtime: E2ERuntime): Promise<void> {
   if (runtime.target === 'desktop') {
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -149,9 +166,7 @@ export const test = base.extend<E2EFixtures>({
   },
 
   appPage: async ({ appContext, runtime }, provide, testInfo) => {
-    const page = runtime.target === 'desktop'
-      ? appContext.pages()[0] ?? await appContext.newPage()
-      : await appContext.newPage();
+    const page = runtime.target === 'desktop' ? await workbenchPage(appContext) : await appContext.newPage();
     await provide(page);
     const failed = testInfo.status === 'failed' || testInfo.status === 'timedOut' || testInfo.status === 'interrupted';
     if (failed) {
