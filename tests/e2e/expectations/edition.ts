@@ -30,7 +30,7 @@ async function snapshotProbe(page: Page): Promise<string> {
     };
     return [
       await read('/workbench/api/panels/market/snapshot', 400),
-      await read('/workbench/api/capabilities', 200),
+      await read('/workbench/api/capability', 200),
       await read('/workbench/api/unit-manifests', 200),
     ].join(' | ');
   });
