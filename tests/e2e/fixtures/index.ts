@@ -33,18 +33,38 @@ interface E2EFixtures {
   readonly sceneReset: void;
 }
 
+const SWITCH_TIMEOUT_MS = 12_000;
+
+async function withDeadline<T>(run: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      run,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(`切场景超时（${String(ms)}ms）`)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 async function switchOnPage(page: Page, id: string, attempts: number): Promise<string> {
   let last = '';
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
-      const result = await page.evaluate(async (scene) => {
-        const response = await fetch('/workbench/api/__fixture/scene', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ scene }),
-        });
-        return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
-      }, id);
+      const result = await withDeadline(
+        page.evaluate(async (scene) => {
+          const response = await fetch('/workbench/api/__fixture/scene', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ scene }),
+            signal: AbortSignal.timeout(SWITCH_TIMEOUT_MS),
+          });
+          return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
+        }, id),
+        SWITCH_TIMEOUT_MS + 3_000,
+      );
       if (result.ok === true) return '';
       last = JSON.stringify(result).slice(0, 300);
     } catch (error) {
