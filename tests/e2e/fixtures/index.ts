@@ -51,6 +51,7 @@ async function withDeadline<T>(run: Promise<T>, ms: number): Promise<T> {
 
 async function switchOnPage(page: Page, id: string, attempts: number): Promise<string> {
   let last = '';
+  let reloaded = false;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await withDeadline(
@@ -71,7 +72,13 @@ async function switchOnPage(page: Page, id: string, attempts: number): Promise<s
       if (result.ok === true) return '';
       last = JSON.stringify(result).slice(0, 300);
     } catch (error) {
-      last = String(error).slice(0, 300);
+      last = `${String(error).slice(0, 300)}（页面 ${page.url()}）`;
+      if (!reloaded) {
+        reloaded = true;
+        await page.reload({ waitUntil: 'domcontentloaded' }).catch((reloadError: unknown) => {
+          last = `${last}；重载也失败：${String(reloadError).slice(0, 200)}`;
+        });
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
