@@ -12,7 +12,7 @@ dev 期 dsh 夹具插件。不发布。
 ## 场景
 
 src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-read-failure / market-slow / market-workbench / market / panel / panel-config / add-module / boot-gate / long-task，
-另有 `market-audit.ts` 一组「审计复现」（见下），共 164 个场景（由旧 dev-fixtures 反建 + 审计验收补充），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
+另有 `market-audit.ts` 一组「审计复现」（见下），共 168 个场景（由旧 dev-fixtures 反建 + 审计验收补充），每条显式带 `group`。scenes.ts 只负责拼起来变成 World；每屏都过 validateWorld。
 「市场进行中」补 journal 进度与终态（待重启 / 未确认 / 中断 / 确认中 / 插件更新），另有一条 `market-legacy-journal`：快照里那条记录只有 kind/status/result（没有 verb/outcome），用来盯旧 journal 读取与「不补弹历史 toast」。
 「电脑卡 · 网络慢」是慢机 / 慢网的独立一组：工作台自更新（排队 / 进行中 / 待重启）、安装 / 更新 / 卸载（排队 / 进行中 17–45 秒 / 落地确认 / 待重启 / 成功），
 以及交叉（安装 + 更新、更新 + 卸载、自更新 + 安装 + 检测、三个动作同屏、确认中、插件更新、成功 + 进行中）；每条都走成功路径，不摆失败；
@@ -24,6 +24,7 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 分别对应市场页顶部那张失败卡与那行提示；路由故障走 World 的 `faults`，已装清单与快照路由同样认。
 客户端快照读 2 分钟 abort；超时态用静态信封演，不真挂 2 分钟。
 「长任务」把六态（运行中 / 等人 / 等待登录 / 完成 / 失败 / 停止）与进度、干预回执、链接、看过/没看过、分组计数穷举成一组场景；
+「官方与自定义」是左栏档位的对照：同一份数据在「官方」和「自定义」各看一遍——底栏「工作台任务」行的位置与换行（「调试」那行只在调试进行中出现）、市场入口的「有新版本」是行尾标签（自定义、宽栏）还是图标上的点（官方）。档位在工作台设置里改「会话列表」，保存后整页刷新；两个档位都能打开「调试场景」。切档位会让夹具插件随 profile 一起重载、回到「真宿主」，切完重新选一次场景。
 另有几屏专攻结构：嵌套两层与「4 个子阶段自动折叠」（`long-task-tree`）、重试次数 / 跳过 / 失败落在子阶段（`long-task-retry-skip`）、
 产出与链接超 5 条的上限（`long-task-overflow`）、只有标题或只有一个动作的裸干预（`long-task-bare-need`）、
 同 target 跨两个工作区（`long-task-multi-workspace`）。看板上那张「夹具模块」卡片里画的是同一单元的长任务区
