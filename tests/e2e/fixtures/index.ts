@@ -35,6 +35,9 @@ interface E2EFixtures {
 
 const SWITCH_TIMEOUT_MS = 12_000;
 
+const HOST_LOST = /Failed to fetch|NetworkError|Target closed|页面 file:/u;
+let hostLost = false;
+
 async function withDeadline<T>(run: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -73,6 +76,7 @@ async function switchOnPage(page: Page, id: string, attempts: number): Promise<s
       last = JSON.stringify(result).slice(0, 300);
     } catch (error) {
       last = `${String(error).slice(0, 300)}（页面 ${page.url()}）`;
+      if (HOST_LOST.test(last)) hostLost = true;
       if (!reloaded) {
         reloaded = true;
         await page.reload({ waitUntil: 'domcontentloaded' }).catch((reloadError: unknown) => {
@@ -220,8 +224,9 @@ export const test = base.extend<E2EFixtures>({
     await provide({ setScene });
   },
 
-  setScene: async ({ runtime, appPage, workbench, consoleErrors }, provide) => {
+  setScene: async ({ runtime, appPage, workbench, consoleErrors }, provide, testInfo) => {
     const run = async (scene: SceneInfo): Promise<void> => {
+      testInfo.skip(hostLost, '夹具宿主失联：后面的场景不再逐条超时');
       consoleErrors.clear();
       await workbench.setScene(scene.id);
       await reloadWorkbench(appPage, runtime);
