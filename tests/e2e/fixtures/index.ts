@@ -171,6 +171,9 @@ export const test = base.extend<E2EFixtures>({
 
   appPage: async ({ appContext, runtime }, provide, testInfo) => {
     const page = runtime.target === 'desktop' ? await workbenchPage(appContext) : await appContext.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' }).catch((error: unknown) => {
+      console.warn('[e2e] 关动画没设上', error);
+    });
     await provide(page);
     const failed = testInfo.status === 'failed' || testInfo.status === 'timedOut' || testInfo.status === 'interrupted';
     if (failed) {
