@@ -4,6 +4,31 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { read, pkg, SRC } from '../lib.mjs';
 
+function installedDshBundle(packageName) {
+  const home = process.env.DSH_HOME ?? join(homedir(), '.dsh');
+  const roots = [
+    join(dirname(dirname(process.execPath)), 'lib', 'node_modules'),
+    join(dirname(dirname(process.execPath)), 'node_modules'),
+  ];
+  for (const base of [join(home, 'profiles'), join(home, 'workbench')]) {
+    if (!existsSync(base)) continue;
+    for (const entry of readdirSync(base, { withFileTypes: true })) {
+      if (entry.isDirectory()) roots.push(join(base, entry.name, 'node_modules'));
+    }
+  }
+  const tails = [
+    join('@deepseek-ai', 'dsh', 'node_modules', '@deepseek-ai', packageName, 'lib', 'client.js'),
+    join('@deepseek-ai', packageName, 'lib', 'client.js'),
+  ];
+  for (const root of roots) {
+    for (const tail of tails) {
+      const candidate = join(root, tail);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
 const sources = {
   panelCss: (injectedStyles) => injectedStyles[0]?.textContent ?? '',
   rightbar: () => read(pkg('src/app/layouts/rightbar/Rightbar.tsx')),
@@ -221,12 +246,12 @@ export const checks = [
     },
   },
   {
-    title: '一共就注册这十二个槽名，十二条注册（多一条都要想清楚为什么）',
+    title: '一共就注册这十二个槽名，十三条注册（多一条都要想清楚为什么）',
     run(ctx, report) {
       const { registrations } = ctx;
 
       report(
-        '一共就注册这十二个槽名，十二条注册（多一条都要想清楚为什么）',
+        '一共就注册这十二个槽名，十三条注册（多一条都要想清楚为什么）',
         [...new Set(registrations.map((r) => r.options.name))].sort().join(',') ===
           [
             'conversation.input.dock',
@@ -244,10 +269,23 @@ export const checks = [
           ]
             .sort()
             .join(',') &&
-          registrations.length === 12,
+          registrations.length === 13,
         registrations
           .map((r) => `${r.options.name}${r.options.id === undefined ? '' : `#${r.options.id}`}`)
           .join('、'),
+      );
+    },
+  },
+  {
+    title: '★ 工作台任务入口跟调试那条共用 dsh 的底栏槽位（会话列表档位只切会话，不带走工作台状态行）',
+    run(ctx, report) {
+      const { registrations } = ctx;
+      const footer = registrations.filter((entry) => entry.options.name === 'sidebar.footer.action');
+      report(
+        '★ 工作台任务入口跟调试那条共用 dsh 的底栏槽位（会话列表档位只切会话，不带走工作台状态行）',
+        footer.some((entry) => entry.options.id === 'workbench-long-task') &&
+          footer.some((entry) => entry.options.id === 'workbench-debug'),
+        footer.map((entry) => String(entry.options.id)).join('、'),
       );
     },
   },
@@ -274,61 +312,38 @@ export const checks = [
     },
   },
   {
-    title: '★ hero 的「选择工作区」只在自定义左栏（.wb-root 在场）时藏，官方档还给 dsh',
+    title: '★ 两条贴 dsh 的样式规则都在：工作区钮只在自定义档藏、官方底栏能换行',
     run(ctx, report) {
-      const { injectedStyles } = ctx;
+      const text = ctx.injectedStyles[0]?.textContent;
+      const rules = ['html:has(.wb-root) button[class$=_workspace]', '[class$=_footerActions]'];
+      const missing = typeof text === 'string' ? rules.filter((rule) => !text.includes(rule)) : rules;
       report(
-        '★ hero 的「选择工作区」只在自定义左栏（.wb-root 在场）时藏，官方档还给 dsh',
-        typeof injectedStyles[0]?.textContent === 'string' &&
-          injectedStyles[0].textContent.includes('html:has(.wb-root) button[class$=_workspace]'),
+        '★ 两条贴 dsh 的样式规则都在：工作区钮只在自定义档藏、官方底栏能换行',
+        missing.length === 0,
+        missing.join('、') || '两条都在',
       );
     },
   },
   {
-    title: '★ 那个类名在**已装的 dsh** 里还在（dsh 一改类名当场红，别等用户看见按钮）',
+    title: '★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）',
     run(ctx, report) {
-
-      ctx.dshConversationBundle = (() => {
-        const home = process.env.DSH_HOME ?? join(homedir(), '.dsh');
-        const roots = [
-          join(dirname(dirname(process.execPath)), 'lib', 'node_modules'),
-          join(dirname(dirname(process.execPath)), 'node_modules'),
-        ];
-        for (const base of [join(home, 'profiles'), join(home, 'workbench')]) {
-          if (!existsSync(base)) continue;
-          for (const entry of readdirSync(base, { withFileTypes: true })) {
-            if (entry.isDirectory()) roots.push(join(base, entry.name, 'node_modules'));
-          }
+      const probes = [
+        ['dsh-client-ui-conversation', '工作区钮', /\.[-A-Za-z0-9_]+_workspace\{/],
+        ['dsh-client-ui-sidebar', '底栏', /\.[-A-Za-z0-9_]+_footerActions\{/],
+      ];
+      const lines = [];
+      let ok = true;
+      for (const [packageName, label, pattern] of probes) {
+        const bundle = installedDshBundle(packageName);
+        if (bundle === undefined) {
+          lines.push(`${label}：不适用`);
+          continue;
         }
-        const tails = [
-          join(
-            '@deepseek-ai',
-            'dsh',
-            'node_modules',
-            '@deepseek-ai',
-            'dsh-client-ui-conversation',
-            'lib',
-            'client.js',
-          ),
-          join('@deepseek-ai', 'dsh-client-ui-conversation', 'lib', 'client.js'),
-        ];
-        for (const root of roots) {
-          for (const tail of tails) {
-            const candidate = join(root, tail);
-            if (existsSync(candidate)) return candidate;
-          }
-        }
-        return undefined;
-      })();
-      const { dshConversationBundle } = ctx;
-      report(
-        '★ 那个类名在**已装的 dsh** 里还在（dsh 一改类名当场红，别等用户看见按钮）',
-        dshConversationBundle === undefined ||
-          /\.[A-Za-z0-9_]+_workspace\{/.test(readFileSync(dshConversationBundle, 'utf8')),
-        dshConversationBundle === undefined
-          ? '不适用：没找到已装的 dsh（只保住了上面那条"我们的 CSS 里有规则"）'
-          : '对过已装 dsh 的 @deepseek-ai/dsh-client-ui-conversation/lib/client.js',
-      );
+        const hit = pattern.test(readFileSync(bundle, 'utf8'));
+        if (!hit) ok = false;
+        lines.push(`${label} ${hit ? '在' : '不在'}`);
+      }
+      report('★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）', ok, lines.join(' · '));
     },
   },
   {

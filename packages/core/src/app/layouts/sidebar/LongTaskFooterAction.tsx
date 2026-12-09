@@ -16,15 +16,15 @@ import { IconChecklistOutlineRegular, Menu, StateDot, Tag } from '@deepseek-ai/d
 import { postWrite } from '@/shared/hooks/use-host-write';
 import { useExternalActions } from '@/shared/hooks/use-external-actions';
 import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
+import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
 import { SchemaLongTaskView } from '@/shared/components/long-task/SchemaLongTaskView';
 import type { SchemaLongTaskViewProps } from '@/shared/components/long-task/SchemaLongTaskView';
+import { openLongTaskWorkspace } from './long-task-workspace';
 import styles from './LongTaskFooterAction.module.css';
 
 export interface LongTaskFooterActionProps {
   readonly wide?: boolean | undefined;
   readonly t: Translate;
-  readonly pickWorkspacePath?: ((path: string) => void) | undefined;
-  readonly openDetail?: ((unit: string, id: string) => void) | undefined;
 }
 
 type DoneKind = 'stop' | 'recheck' | 'answer';
@@ -69,19 +69,11 @@ export function ackableLongTaskRows(rows: readonly ShellLongTaskRow[]): ShellLon
   return rows.filter((row) => !longTaskIsLive(row.status) && row.seen !== true);
 }
 
-export function LongTaskFooterAction({
-  wide,
-  t,
-  pickWorkspacePath,
-  openDetail,
-}: LongTaskFooterActionProps) {
+export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
   const rows = useShellLongTasks();
-  const openOf = (path: string): (() => void) | undefined => {
-    if (pickWorkspacePath === undefined) return undefined;
-    return () => {
-      setOpen(false);
-      pickWorkspacePath(path);
-    };
+  const openOf = (path: string): (() => void) => () => {
+    setOpen(false);
+    openLongTaskWorkspace(path);
   };
   const external = useExternalActions(() => undefined);
   const [filter, setFilter] = useState<LongTaskGroup | null>(null);
@@ -116,11 +108,11 @@ export function LongTaskFooterAction({
   const openRowDetail = useCallback(
     (row: ShellLongTaskRow): void => {
       ackOne(row);
-      openDetail?.(row.unit, row.id);
+      openLongTaskDetailOf(row.unit, row.id);
       setVisible(new Set());
       setOpen(false);
     },
-    [ackOne, openDetail],
+    [ackOne],
   );
 
   useEffect(() => {
@@ -298,15 +290,11 @@ export function LongTaskFooterAction({
       h(SchemaLongTaskView, {
         rows: [row],
         context: contextOf(row),
-        ...(openDetail === undefined ? {} : { onOpenDetail: openRowDetail }),
-      ...(pickWorkspacePath === undefined
-        ? {}
-        : {
-            contextActionLabel: t('longTask.list.openWorkspace', {
-              name: pathBase(row.workspace) || row.workspace,
-            }),
-            onContextPress: openOf(row.workspace),
-          }),
+        onOpenDetail: openRowDetail,
+        contextActionLabel: t('longTask.list.openWorkspace', {
+          name: pathBase(row.workspace) || row.workspace,
+        }),
+        onContextPress: openOf(row.workspace),
       ...wiringOf(row),
       t,
       onStop: (one: ShellLongTaskRow) => {

@@ -1,0 +1,13 @@
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}.dot {
+  position: absolute;
+  top: 0;
+  right: var(--wb-len-neg-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -5,7 +5,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
 
 import { debugFooterView } from '../DebugFooterAction';
-import { DEBUG_FOOTER_ID, DEBUG_FOOTER_ORDER } from '../debug-footer';
+import { DEBUG_FOOTER_ID, DEBUG_FOOTER_ORDER } from '../footer-actions';
 import { DIY_DEBUG_FACT, DIY_DEBUG_ROUTE } from '@/shared/hooks/use-diy-debug';
 
 const HERE = new URL('../', import.meta.url);
@@ -15,7 +15,7 @@ const FOOTER = read('DebugFooterAction.tsx');
 const FOOTER_CSS = read('DebugFooterAction.module.css');
 const SHELL = read('FooterAction.tsx');
 const SHELL_CSS = read('FooterAction.module.css');
-const REGISTER = read('debug-footer.tsx');
+const REGISTER = read('footer-actions.tsx');
 const RIGHTBAR = read('../rightbar/Rightbar.tsx');
 const BOARD_FACT = read('../rightbar/board-fact.ts');
 const PAGE = read('../../../modules/panels/model/diy-page.ts');
@@ -210,8 +210,9 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(DEBUG_FOOTER_ID).toBe('workbench-debug');
     expect(DEBUG_FOOTER_ID).not.toBe('cordis-panel');
     expect(DEBUG_FOOTER_ORDER).toBeGreaterThan(0);
-    expect(REGISTER).toContain('registerDebugFooter');
+    expect(REGISTER).toContain('registerFooterActions');
     expect(REGISTER).toContain("ctx.slots.inject('sidebar.footer.action'");
+    expect(REGISTER).toContain('id: DEBUG_FOOTER_ID');
     expect(REGISTER).toContain('order: DEBUG_FOOTER_ORDER');
     expect(REGISTER).toContain('locale: LOCALE_NS');
     expect(REGISTER).not.toContain('inject:');

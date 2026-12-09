@@ -13,7 +13,8 @@ import { LOCALE_NS, UNITS_SERVICE } from '@dsh-workbench/shared';
 import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market-auto-check';
-import { registerDebugFooter } from '@/app/layouts/sidebar/debug-footer';
+import { registerFooterActions } from '@/app/layouts/sidebar/footer-actions';
+import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/long-task-workspace';
 import { clientSurface } from '@/shared/api/platform/client';
 import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/register';
 import { selectProject, selectedProjectId } from '@/app/layouts/project-selection';
@@ -325,6 +326,7 @@ function mount(ctx: DshClientContext): void {
     ctx.layout.openRightbar(true, false);
   };
   setLongTaskDetailOpener(openLongTaskDetail);
+  connectLongTaskWorkspace(ctx);
   openBootLongTaskDetail();
 
   attemptEntry('rightbar-column', () => borrow.start());
@@ -376,7 +378,6 @@ function mount(ctx: DshClientContext): void {
             startSession: startSessionIn,
             toggleSidebar: () => ctx.layout.toggleSidebar(),
             selectPanel: (panelId: string | null) => ctx.layout.selectPanel(panelId as MainPanelId | null),
-            openLongTaskDetail,
             searchSessions,
           }),
         },
@@ -434,7 +435,9 @@ function mount(ctx: DshClientContext): void {
   attemptEntry('market-auto-check', () => {
     ctx.effect(() => startMarketAutoCheck(), 'dsh-workbench: market auto check');
   });
-  if (clientSurface().capabilities.debugFooter) attemptEntry('debug-footer', () => registerDebugFooter(ctx));
+  attemptEntry('footer-actions', () =>
+    registerFooterActions(ctx, clientSurface().capabilities.debugFooter),
+  );
   attemptEntry('workbench-settings', () => registerWorkbenchSettings(ctx));
   ctx.effect(() => {
     const workshop = workshopWorkspace();

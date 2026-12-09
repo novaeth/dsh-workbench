@@ -1,5 +1,6 @@
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { setLongTaskDetailOpener } from '@/shared/hooks/long-task-detail';
+import { setLongTaskWorkspaceOpener } from './sidebar/long-task-workspace';
 import { setRuntimeTextResolver } from '@/shared/hooks/locale-text';
 import { setWriteSessionSource } from '@/shared/hooks/write-session';
 import { setRuntimeSidebarEdition } from './sidebar/edition';
@@ -16,6 +17,7 @@ export function mountClientTeardown(ctx: DshClientContext, store: RightbarStore)
   ctx.effect(() => () => {
     setRuntimeTextResolver();
     setLongTaskDetailOpener(null);
+    setLongTaskWorkspaceOpener(null);
     setWriteSessionSource(() => undefined);
     setRuntimeSidebarEdition('official');
   }, 'dsh-workbench: 卸载时把模块级入口复位');

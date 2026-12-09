@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { DEBUG_FOOTER_ORDER, LONG_TASK_FOOTER_ID, LONG_TASK_FOOTER_ORDER } from '../footer-actions';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
@@ -7,7 +8,10 @@ const read = (name: string): string =>
 
 const ACTION = read('LongTaskFooterAction.tsx');
 const SHELL = read('Sidebar.tsx');
+const REGISTER = read('footer-actions.tsx');
+const WORKSPACE = read('long-task-workspace.ts');
 const CLIENT = read('../../client.tsx');
+const APP_CSS = read('../../../shared/styles/sidebar-app.css');
 const CSS = read('LongTaskFooterAction.module.css');
 
 describe('左栏底部的长任务入口：一条入口 + 一张全局长任务表', () => {
@@ -32,20 +36,24 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
 
   it('★★ 点一行进详情：先把浮层收掉（详情在右列，浮层不该还压在上面）', () => {
     expect(ACTION).toContain('const openRowDetail = useCallback(');
-    expect(ACTION).toContain('openDetail?.(row.unit, row.id);');
-    expect(ACTION.indexOf('openDetail?.(row.unit, row.id);')).toBeLessThan(
+    expect(ACTION).toContain('openLongTaskDetailOf(row.unit, row.id);');
+    expect(ACTION.indexOf('openLongTaskDetailOf(row.unit, row.id);')).toBeLessThan(
       ACTION.indexOf('setOpen(false);', ACTION.indexOf('const openRowDetail = useCallback(')),
     );
     expect(ACTION).toContain('setVisible(new Set());');
   });
 
-  it('★★ 入口挂在左栏底部、排在调试那条之前；不新增槽位注册', () => {
-    expect(SHELL).toContain('h(LongTaskFooterAction, {');
-    expect(SHELL).toContain('pickWorkspacePath: (path) => openWorkspaceByPath(');
-    expect(SHELL.indexOf('h(LongTaskFooterAction')).toBeLessThan(
-      SHELL.indexOf("renderSlot('sidebar.footer.action'"),
-    );
-    expect(CLIENT).not.toContain('registerLongTaskFooter');
+  it('★★ 跟调试那条一样挂进 sidebar.footer.action：会话列表档位只切会话，不带走工作台状态行', () => {
+    expect(LONG_TASK_FOOTER_ID).toBe('workbench-long-task');
+    expect(LONG_TASK_FOOTER_ORDER).toBeLessThan(DEBUG_FOOTER_ORDER);
+    expect(REGISTER).toContain("ctx.slots.inject('sidebar.footer.action'");
+    expect(REGISTER).toContain('id: LONG_TASK_FOOTER_ID');
+    expect(REGISTER).toContain('order: LONG_TASK_FOOTER_ORDER');
+    expect(REGISTER).toContain('locale: LOCALE_NS');
+    expect(CLIENT).toContain("attemptEntry('footer-actions', () =>");
+    expect(CLIENT).toContain('registerFooterActions(ctx, clientSurface().capabilities.debugFooter),');
+    expect(SHELL).not.toContain('LongTaskFooterAction');
+    expect(APP_CSS).toContain('[class$=_footerActions]');
   });
 
   it('★★ 等待人工处理时点升级成 warning；其余按六态取档（在跑 > 失败 > 完成 > 空闲）', () => {
@@ -78,12 +86,15 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
   });
 
 
-  it('★★ 工作区收进行内上下文：多工作区才显示并点着切过去，不新增会话逻辑', () => {
+  it('★★ 工作区收进行内上下文：多工作区才显示并点着切过去，跳转由 client 统一接线（两种档位都在）', () => {
     expect(ACTION).toContain('onContextPress: openOf(row.workspace)');
     expect(ACTION).toContain("t('longTask.list.openWorkspace', {");
     expect(ACTION).toContain('const contextOf = (row: ShellLongTaskRow): string =>');
     expect(ACTION).toContain('pathBase(row.workspace) || row.workspace} · ${row.unit}');
-    expect(SHELL).toContain('pickWorkspacePath: (path) => openWorkspaceByPath(items, path, pickProject),');
+    expect(ACTION).toContain('openLongTaskWorkspace(path)');
+    expect(CLIENT).toContain('connectLongTaskWorkspace(ctx);');
+    expect(WORKSPACE).toContain('openWorkspaceByPath(ctx.workspaces.list.getSnapshot().items, path, (workspaceId) => {');
+    expect(WORKSPACE).toContain('void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);');
     const pick = read('session-pick.ts');
     expect(pick).toContain('const target = items.find((one) => one.path === path);');
     expect(pick).toContain('pick(target.workspaceId);');
