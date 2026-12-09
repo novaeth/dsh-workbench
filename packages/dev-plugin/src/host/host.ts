@@ -83,7 +83,12 @@ function queryOf(req: DshRequest): URLSearchParams {
 async function bodyOf(req: DshRequest): Promise<string> {
   if (typeof req[Symbol.asyncIterator] !== 'function') return '';
   const chunks: Uint8Array[] = [];
-  for await (const chunk of req as AsyncIterable<Uint8Array>) chunks.push(chunk);
+  try {
+    for await (const chunk of req as AsyncIterable<Uint8Array>) chunks.push(chunk);
+  } catch (error) {
+    console.warn('[fixture] 请求体读到一半断了', error);
+    return '';
+  }
   return Buffer.concat(chunks).toString('utf8');
 }
 
@@ -281,11 +286,19 @@ export function createFixtureHost(
   const releaseHeld = async (): Promise<void> => {
     for (const item of [...held]) {
       held.delete(item);
-      await reply(world, item.route, item.req, item.res);
+      try {
+        await reply(world, item.route, item.req, item.res);
+      } catch (error) {
+        console.warn('[fixture] 释放挂起的读回复失败', error);
+      }
     }
     for (const item of [...heldWrites]) {
       heldWrites.delete(item);
-      await writeTo(item.route, item.req, item.res);
+      try {
+        await writeTo(item.route, item.req, item.res);
+      } catch (error) {
+        console.warn('[fixture] 释放挂起的写回复失败', error);
+      }
     }
   };
 
@@ -463,7 +476,9 @@ export function createFixtureHost(
     setScene(id) {
       const scene = sceneById(id);
       if (scene === undefined) return undefined;
-      void switchTo(scene);
+      void switchTo(scene).catch((error: unknown) => {
+        console.warn('[fixture] 切场景失败', error);
+      });
       return scene;
     },
     async handle(route, req, res) {
@@ -567,7 +582,10 @@ export function createFixtureHost(
       res.write(': connected\n\n');
       res.write(frame({ type: 'sync', ...opening }));
       streams.add(res);
-      const off = log.subscribe((change) => res.write?.(frame({ type: 'bump', ...change })));
+      const off = log.subscribe((change) => {
+        if (res.writableEnded === true || res.destroyed === true) return;
+        res.write?.(frame({ type: 'bump', ...change }));
+      });
       res.on?.('close', () => {
         off();
         streams.delete(res);
