@@ -18,6 +18,8 @@ describe('左栏「工作台模块市场」入口上的「有新版本」状态�
     expect(GLYPH).toContain('<StateDot');
     expect(GLYPH).toContain('styles.dot');
     expect(GLYPH).toContain('data-market-badge={dot ?? undefined}');
+    expect(PANEL).toContain('runInstalledRead');
+    expect(PANEL).toContain('if (versions.modules !== null) return;');
   });
 
   it('★ 两档映射：warning → warning、danger → error；没有提示就不画点', () => {
