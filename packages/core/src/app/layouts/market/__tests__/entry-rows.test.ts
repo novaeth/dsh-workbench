@@ -50,6 +50,18 @@ describe('入口徽标读的行', () => {
     expect(display.badge?.labelKey).toBe('panels.market.hasNew');
   });
 
+  it('★ 共享版本读成空数组：同样退回市场事实（桌面档读空了也要亮）', () => {
+    const withVersions = {
+      ...facts(),
+      versions: [{ unit: 'zd', pkg: '@p/zd', installed: '0.1.3', latest: '0.1.4' }],
+      capabilities: { zd: { unit: 'zd', status: 'ok' as const, needs: [] } },
+    };
+    const rows = entryRowsOf([], withVersions, { modules: [], workbench: null, selfUpdate: null });
+    const display = buildMarketDisplay(emptyMarketSnapshot(), client, rows);
+    expect(rows.map((row) => row.id)).toContain('zd');
+    expect(display.badge?.labelKey).toBe('panels.market.hasNew');
+  });
+
   it('共享的版本还没读到：退回市场事实，别把已装当成新版', () => {
     const rows = entryRowsOf([], facts(), { modules: null, workbench: null, selfUpdate: null });
     const display = buildMarketDisplay(emptyMarketSnapshot(), client, rows);

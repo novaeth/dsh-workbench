@@ -19,15 +19,20 @@ async function rowHtml(page: Page): Promise<string> {
 
 async function snapshotProbe(page: Page): Promise<string> {
   return page.evaluate(async () => {
-    try {
-      const response = await fetch('/workbench/api/panels/market/snapshot', {
-        headers: { accept: 'application/json' },
-      });
-      const text = await response.text();
-      return `快照 HTTP ${String(response.status)}：${text.slice(0, 160)}`;
-    } catch (error) {
-      return `快照读不到：${String(error).slice(0, 120)}`;
-    }
+    const read = async (path: string, limit: number): Promise<string> => {
+      try {
+        const response = await fetch(path, { headers: { accept: 'application/json' } });
+        const text = await response.text();
+        return `${path} → ${String(response.status)}：${text.slice(0, limit)}`;
+      } catch (error) {
+        return `${path} → 读不到：${String(error).slice(0, 80)}`;
+      }
+    };
+    return [
+      await read('/workbench/api/panels/market/snapshot', 400),
+      await read('/workbench/api/capabilities', 200),
+      await read('/workbench/api/unit-manifests', 200),
+    ].join(' | ');
   });
 }
 
