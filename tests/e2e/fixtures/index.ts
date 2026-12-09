@@ -54,15 +54,18 @@ async function switchOnPage(page: Page, id: string, attempts: number): Promise<s
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await withDeadline(
-        page.evaluate(async (scene) => {
-          const response = await fetch('/workbench/api/__fixture/scene', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ scene }),
-            signal: AbortSignal.timeout(SWITCH_TIMEOUT_MS),
-          });
-          return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
-        }, id),
+        page.evaluate(
+          async ({ scene, timeoutMs }: { readonly scene: string; readonly timeoutMs: number }) => {
+            const response = await fetch('/workbench/api/__fixture/scene', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ scene }),
+              signal: AbortSignal.timeout(timeoutMs),
+            });
+            return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
+          },
+          { scene: id, timeoutMs: SWITCH_TIMEOUT_MS },
+        ),
         SWITCH_TIMEOUT_MS + 3_000,
       );
       if (result.ok === true) return '';
