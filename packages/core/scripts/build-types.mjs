@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { execaSync } from 'execa';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,9 +37,10 @@ const rewriteAliases = (text, file, emitRoot) =>
 
 const EMIT = mkdtempSync(join(tmpdir(), 'dsh-wb-types-'));
 try {
+  const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
   execaSync(
-    'npx',
-    ['tsc', '-p', 'tsconfig.json', '--noEmit', 'false', '--emitDeclarationOnly', '--declaration', '--outDir', EMIT],
+    process.execPath,
+    [tsc, '-p', 'tsconfig.json', '--noEmit', 'false', '--emitDeclarationOnly', '--declaration', '--outDir', EMIT],
     { cwd: ROOT, stdio: 'inherit' },
   );
 
