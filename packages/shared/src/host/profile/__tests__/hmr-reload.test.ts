@@ -53,7 +53,7 @@ describe('reconcileProfileRows（让 dsh 热加载，并把「要重启」照实
 
   it('★ 只有 pending（文件换了、旧代码还在跑）→ 也算要重启，不许报 applied', async () => {
     const hmr = hmrWith({
-      pending: [{ url: 'file:///profile/node_modules/@dsh-workbench/module-argocd/dist/host.js', reason: 'host-module' }],
+      pending: [{ url: 'file:///profile/node_modules/@dsh-workbench/module-hello/dist/host.js', reason: 'host-module' }],
     });
 
     await expect(reconcileProfileRows(ctxWith(hmr), ['wb-a'])).resolves.toEqual({
