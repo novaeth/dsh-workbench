@@ -14,7 +14,7 @@ export const LONG_TASK_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> 
   'long-task-detail-gone': { run: long('发布 1.5.7', '2 分') },
   'long-task-empty': {
     run: async (page) => {
-      await long('工作台面板')(page);
+      await long('工作台看板')(page);
       await expectBodyNotText(page, '发布 1.5.7');
     },
   },
