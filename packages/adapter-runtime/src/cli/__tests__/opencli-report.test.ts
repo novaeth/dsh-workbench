@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const roots: string[] = [];
@@ -33,7 +34,7 @@ describe('opencli 版本握手', () => {
     const root = join(home, 'workbench', 'opencli');
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       name: '@jackwener/opencli',
-      version: '2.0.3',
+      version: OPENCLI_PIN,
     });
     writeJson(join(root, 'plugins-npm', 'node_modules', 'opencli-plugin-workbench', 'opencli-plugin.json'), {
       name: 'workbench',
@@ -43,12 +44,12 @@ describe('opencli 版本握手', () => {
     const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
     const report = opencliVersionReport();
 
-    expect(report.pin).toBe('2.0.3');
-    expect(report.cli).toBe('2.0.3');
+    expect(report.pin).toBe(OPENCLI_PIN);
+    expect(report.cli).toBe(OPENCLI_PIN);
     expect(report.channel).toBe('0.2.0');
     expect(report.compatible).toBe(true);
     expect(opencliHandshakeOk(report)).toBe(true);
-    expect(opencliHandshakeText(report)).toContain('2.0.3');
+    expect(opencliHandshakeText(report)).toContain(OPENCLI_PIN);
   });
 
   it('★★ 盘上是范围内的别的版本（1.8.8）：握手照样通过', async () => {
@@ -118,7 +119,7 @@ describe('插件的 peer 范围也要进握手', () => {
     const root = join(home, 'workbench', 'opencli');
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       name: '@jackwener/opencli',
-      version: '2.0.3',
+      version: OPENCLI_PIN,
     });
     writeJson(join(root, 'plugins-npm', 'node_modules', 'opencli-plugin-demo', 'package.json'), {
       name: 'opencli-plugin-demo',
