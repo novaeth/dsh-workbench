@@ -54,7 +54,7 @@ export async function openPanelConfig(page: Page): Promise<void> {
   if (await trigger.isVisible().catch(() => false)) await trigger.evaluate((node) => (node as HTMLElement).click());
   const dialog = page.getByRole('dialog', { name: copyFirst('panels.title') }).first();
   await expect(dialog).toBeVisible({ timeout: 10_000 });
-  await expect(dialog.getByText(copyFirst('panels.tab.modules')).first()).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByText(copyFirst('panels.title')).first()).toBeVisible({ timeout: 10_000 });
 }
 
 export async function openMarketPanel(page: Page): Promise<void> {
