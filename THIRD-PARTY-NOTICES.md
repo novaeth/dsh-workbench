@@ -3,8 +3,8 @@
 ## Browser extension vendored from `jackwener/opencli`
 
 `packages/adapter-runtime/vendor/browser-extension/` is an unmodified copy of
-`opencli-extension-v1.0.28.zip` from
-<https://github.com/jackwener/opencli/releases/tag/v2.1.0>. It ships with the
+`opencli-extension-v1.0.27.zip` from
+<https://github.com/jackwener/opencli/releases/tag/v2.0.3>. It ships with the
 workbench so the extension can be loaded from disk when the Chrome Web Store
 and GitHub releases are unreachable. `scripts/opencli-extension.lock.json`
 records the upstream URL and the zip's SHA-256; refresh it with

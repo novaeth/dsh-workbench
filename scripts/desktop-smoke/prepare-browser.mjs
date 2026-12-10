@@ -79,12 +79,10 @@ function writeEnv(entries) {
 
 const browserPlatform = detectBrowserPlatform();
 if (browserPlatform === undefined) throw new Error(`认不出平台：${process.platform}/${process.arch}`);
-const buildId = await resolveBuildId(Browser.CHROME, browserPlatform, 'stable');
-const pinnedChrome = FIXTURE.chromeForTesting.version;
-if (!latestMode && buildId !== pinnedChrome) {
-  throw new Error(`Chrome for Testing stable 漂了：fixture ${pinnedChrome}，上游 ${buildId}`);
-}
-log(`cft: chrome@${buildId} · ${browserPlatform}`);
+const buildId = latestMode
+  ? await resolveBuildId(Browser.CHROME, browserPlatform, 'stable')
+  : FIXTURE.chromeForTesting.version;
+log(`cft: chrome@${buildId} · ${browserPlatform}${latestMode ? '（上游最新）' : '（fixture 钉住）'}`);
 let chrome = '';
 await withRetries('准备 Chrome', async () => {
   const installed = await install({
@@ -115,17 +113,17 @@ const pin = /OPENCLI_PIN\s*=\s*"([^"]+)"/u.exec(constants)?.[1];
 if (pin === undefined) throw new Error('OPENCLI_PIN 读不到');
 log(`opencli pin: ${pin}`);
 
-const latest = await fetch('https://github.com/jackwener/opencli/releases/latest', { redirect: 'follow' });
-const tag = latest.url.split('/').pop();
-if (tag === undefined || tag === '') throw new Error(`latest release 解析失败：${latest.url}`);
-const pinnedTag = FIXTURE.opencliExtension.tag;
-if (!latestMode && tag !== pinnedTag) throw new Error(`opencli latest 漂了：fixture ${pinnedTag}，上游 ${tag}`);
-log(`latest release: ${tag}`);
-const assets = await fetch(`https://github.com/jackwener/opencli/releases/expanded_assets/${tag}`).then((response) => response.text());
-const asset = /opencli-extension-v[0-9.]+\.zip/u.exec(assets)?.[0];
-if (asset === undefined) throw new Error(`latest release 里没有扩展包：${assets.slice(0, 200)}`);
-const pinnedAsset = FIXTURE.opencliExtension.asset;
-if (!latestMode && asset !== pinnedAsset) throw new Error(`opencli 扩展包漂了：fixture ${pinnedAsset}，上游 ${asset}`);
+let tag = FIXTURE.opencliExtension.tag;
+let asset = FIXTURE.opencliExtension.asset;
+if (latestMode) {
+  const latest = await fetch('https://github.com/jackwener/opencli/releases/latest', { redirect: 'follow' });
+  tag = latest.url.split('/').pop() ?? '';
+  if (tag === '') throw new Error(`latest release 解析失败：${latest.url}`);
+  const assets = await fetch(`https://github.com/jackwener/opencli/releases/expanded_assets/${tag}`).then((response) => response.text());
+  asset = /opencli-extension-v[0-9.]+\.zip/u.exec(assets)?.[0] ?? '';
+  if (asset === '') throw new Error(`latest release 里没有扩展包：${assets.slice(0, 200)}`);
+}
+log(`opencli 扩展：${tag} / ${asset}${latestMode ? '（上游最新）' : '（fixture 钉住，不跟上游）'}`);
 const extensionUrl = `https://github.com/jackwener/opencli/releases/download/${tag}/${asset}`;
 log(`extension: ${extensionUrl}`);
 await withRetries('下载扩展', async () => {

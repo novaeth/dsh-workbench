@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { readJsonObject } from '@dsh-workbench/shared/host';
+import { checkVersionRange, readJsonObject } from '@dsh-workbench/shared/host';
 import { readBridgeReport, type PreflightBridgeIssue } from '../runtime/bridge-report.js';
 import { rememberBridgeFacts } from '../runtime/bridge-facts.js';
 
@@ -26,6 +26,7 @@ export function bundledExtensionVersion(dir: string | undefined): string | undef
 
 export function extensionDriftOf(installed: string | undefined, bundled: string | undefined): string | undefined {
   if (installed === undefined || bundled === undefined || installed === bundled) return undefined;
+  if (checkVersionRange(`>${bundled}`, installed) === 'satisfied') return undefined;
   return `浏览器扩展是 v${installed}，工作台需要 v${bundled}`;
 }
 export type BridgeExec =
