@@ -950,6 +950,17 @@ async function bridgeGate(cdp, snapshot, body, state) {
   return false;
 }
 
+async function waitOrContinue(cdp, snapshot, body, state, continueTexts) {
+  if (!(await bridgeGate(cdp, snapshot, body, state))) {
+    await sleep(POLL_MS);
+    return true;
+  }
+  const text = continueTexts.find((one) => body.includes(one));
+  if (text === undefined) return false;
+  await click(cdp, [text], 3000);
+  return true;
+}
+
 async function hostProbe(cdp) {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `(async () => {
@@ -1015,15 +1026,7 @@ async function waitForGateAndReady(cdp) {
       writeText(`${prefix}-gate-body.txt`, gateBody);
       writeText(`${prefix}-gate-preflight.json`, `${JSON.stringify(snapshot, null, 2)}\n`);
     }
-    if (!(await bridgeGate(cdp, snapshot, gateBody, bridgeState))) {
-      await sleep(POLL_MS);
-      continue;
-    }
-    const continueText = continueTexts.find((text) => gateBody.includes(text));
-    if (continueText !== undefined) {
-      await click(cdp, [continueText], 3000);
-      continue;
-    }
+    if (await waitOrContinue(cdp, snapshot, gateBody, bridgeState, continueTexts)) continue;
     if (!/Preparing the workbench|准备工作台/u.test(gateBody)) break;
     await sleep(POLL_MS);
   }
@@ -1035,15 +1038,7 @@ async function waitForGateAndReady(cdp) {
     const phase = snapshot?.phase ?? '';
     log(`ready wait [${phase}] ${stepStates(snapshot)} :: ${tailBody(readyBody, 220)}`);
     if (phase === 'failed') await fail(cdp, 'preflight failed', readyBody, snapshot);
-    if (!(await bridgeGate(cdp, snapshot, readyBody, bridgeState))) {
-      await sleep(POLL_MS);
-      continue;
-    }
-    const continueText = continueTexts.find((text) => readyBody.includes(text));
-    if (continueText !== undefined) {
-      await click(cdp, [continueText], 3000);
-      continue;
-    }
+    if (await waitOrContinue(cdp, snapshot, readyBody, bridgeState, continueTexts)) continue;
     if (phase === 'ready' && !/Preparing the workbench|准备工作台/u.test(readyBody) && /Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(readyBody)) {
       mark('ready');
       return snapshot;
