@@ -56,7 +56,7 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 - `audit-batch-all-ok`（3.5 / 批量）：两个插件都成功 → 只出一条「已更新 2 个」，中途不弹单条。
 - `audit-bin-origin`（3.3 / 依赖）：更新 bin 依赖（`shared:bin:gitops`）→ 进度与失败按 origin 挂回 cmdb 行，不落到不存在的依赖行。
 - `audit-reinstall-toast`（3.5 / 词表）：版本不一致的行点「重新安装」→ 成功 toast 说「已重新安装」，不是「已更新」。
-- `audit-self-update-swap`（工作台自更新）：点工作台行的「更新」→ 约 1 秒时 profile 已经指到新版（盘上 1.6.6、跑的还是 1.6.5），这一拍行上只许说「正在更新…」；约 4 秒 marker 落「待重启」，进度当场收掉，只剩「重启后生效」。两句话永远不同时出现。
+- `audit-self-update-swap`（工作台自更新）：点工作台行的「更新」→ 约 1 秒 profile 已经指到新版、marker 落「待重启」，可命令还在等 app 重启：行上只许说「重启后生效 · 新版本已就绪」，右边不许再转「正在更新…」；约 3.5 秒命令回包、落地读还没确认，仍旧只留那句；约 6 秒落地读落实。「进度」与「重启后生效」永远不同时出现。
 
 场景可以带 `flows`：键是动作名（也可写成 `动作:unit/name/id` 精确到一行），值是 `{ target, kind, landing, phases }`。
 每个 phase 用 `at`（相对触发的毫秒数）定时间点，能改 activity 状态、加落地读、记待重启、改 World、回写包；

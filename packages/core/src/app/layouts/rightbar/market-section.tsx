@@ -142,6 +142,7 @@ export function MarketRowControls({
   readonly onDefault?: ((next: boolean) => void) | undefined;
   readonly compact?: boolean | undefined;
 }) {
+  const awaitingRestart = row.workbench === true && row.state === 'pending-restart';
   const running = pending !== null && pending.id === row.id ? pending : null;
   const locked = pending !== null || progress !== undefined;
   const allActions = marketActions(row);
@@ -169,7 +170,7 @@ export function MarketRowControls({
           )}
           {progress.slow ? <span className={styles.marketReason}>{t('panels.market.stillWorking')}</span> : null}
         </span>
-      ) : running !== null ? (
+      ) : running !== null && !(awaitingRestart && running.action === 'update-workbench') ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {t(progressKeyOf(row, running.action))}
