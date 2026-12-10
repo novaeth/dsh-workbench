@@ -518,7 +518,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   sceneOf({
     id: 'audit-self-update-swap',
     label: '自更新换版 · 进度与「重启后生效」不同时出现',
-    note: '点工作台行的「更新」。约 1 秒时命令回包、profile 已经指到新版（盘上 1.6.6、跑的还是 1.6.5），落地读还没确认：这一拍只许说「重启后生效 · 新版本已就绪」，不许再并排挂「正在更新…」；约 6 秒落地读落实，行上不再变。',
+    note: '点工作台行的「更新」。约 1 秒时 profile 已经指到新版、marker 落「待重启」，可命令还在等重启：行上只许说「重启后生效 · 新版本已就绪」，右边不许再转「正在更新…」；约 3.5 秒命令回包、落地读还没确认，仍旧只留那句；约 6 秒落地读落实。',
     workbench: { pkg: '@dsh-workbench/core', installed: '1.6.5', latest: '1.6.6' },
     flows: {
       'update-workbench': flowOf('workbench:self', 'updating', 'workbench', [
@@ -535,14 +535,17 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
         },
         {
           at: 1200,
-          status: 'awaiting-landing',
-          respond: { application: 'restart-required' },
           workbench: { installed: '1.6.6', running: '1.6.5', latest: '1.6.6' },
           selfUpdate: {
             state: 'pending-restart',
             version: '1.6.6',
             at: '2026-12-08T06:27:56.675Z',
           },
+        },
+        {
+          at: 3500,
+          status: 'awaiting-landing',
+          respond: { application: 'restart-required' },
         },
         {
           at: 6000,
