@@ -1,0 +1,140 @@
+
+=== meta ===
+collected-at: 2026-12-10T04:29:39.971Z
+platform: win32 x64 · node v24.22.3
+cwd: D:\a\dsh-workbench\dsh-workbench
+home: C:\Users\runneradmin
+dsh-home: C:\Users\runneradmin\.dsh
+workbench-home: C:\Users\runneradmin\.dsh\workbench
+GITHUB_RUN_ID: 48471900501
+GITHUB_RUN_ATTEMPT: 1
+GITHUB_SHA: 0beac7221252d8a255ef67e2e343c84c34db84b3
+GITHUB_JOB: smoke
+DESKTOP_SMOKE_STATUS: cancelled
+probe-log: D:\a\dsh-workbench\dsh-workbench\desktop-win10-probe.log
+git: 0beac72 ci: 已知上游缺口同时引用 #9083 与 #11722
+git-status: M packages/shared/src/host/release-packages.generated.ts
+
+=== triage ===
+探针总结: （没有）
+第一处错误: （没有）
+
+里程碑:
+（没有）
+
+现场文件:
+（没有）
+
+体检失败快照:
+（没有）
+
+=== smoke results ===
+desktop-win10-smoke.json:
+（读不出 JSON）: ENOENT: no such file or directory, open 'D:\a\dsh-workbench\dsh-workbench\desktop-win10-smoke.json'
+desktop-win10-after-restart-smoke.json:
+（读不出 JSON）: ENOENT: no such file or directory, open 'D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-smoke.json'
+
+=== checklist ===
+profile 里有 @dsh-workbench/core: 否
+profile 里有 @dsh-workbench/module-hello: 否
+opencli 装上了: 否（C:\Users\runneradmin\.dsh\workbench\opencli\toolchain\node_modules\@jackwener\opencli\package.json）
+市场索引列出模块: 否: ENOENT: no such file or directory, open 'D:\a\dsh-workbench\dsh-workbench\desktop-win10-market-body.txt'
+市场装上了模块: 否: ENOENT: no such file or directory, open 'D:\a\dsh-workbench\dsh-workbench\desktop-win10-market-installed.txt'
+重启后看到了模块卡片: 否: ENOENT: no such file or directory, open 'D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-verify-body.txt'
+截图: （没有）
+
+=== probe log ===
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-probe.log（不存在）
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-probe.log（不存在）
+
+=== app stdout/stderr ===
+DESKTOP_SMOKE_APP_LOG: D:\a\_temp\desktop-win10-app.log
+D:\a\_temp\desktop-win10-app.log（不存在）
+DESKTOP_SMOKE_APP_ERR: D:\a\_temp\desktop-win10-app.err.log
+D:\a\_temp\desktop-win10-app.err.log（不存在）
+DESKTOP_SMOKE_APP_LOG_2: D:\a\_temp\desktop-win10-app2.log
+D:\a\_temp\desktop-win10-app2.log（不存在）
+DESKTOP_SMOKE_APP_ERR_2: D:\a\_temp\desktop-win10-app2.err.log
+D:\a\_temp\desktop-win10-app2.err.log（不存在）
+
+=== market artifacts ===
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-market-body.txt（不存在）
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-market-installed.txt（不存在）
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-verify-body.txt（不存在）
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-verify-body.txt（不存在）
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-final-body.txt（不存在）
+
+=== desktop install tree ===
+resources: C:\Users\runneradmin\AppData\Local\Programs\DeepSeek Harness\resources（不在）
+
+=== opencli doctor ===
+bin: C:\Users\runneradmin\.dsh\workbench\opencli\bin\opencli.cmd（不在）
+
+=== runner os ===
+platform: win32 · release: 10.0.20348 · version: Windows Server 2022 Datacenter
+OS env: Windows_NT
+Microsoft Windows [Version 10.0.20348.5870]
+
+=== extension prep ===
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-prep.log（不存在）
+
+=== smoke browser ===
+chrome: （未设置）
+extension: （未设置）
+opencli bin: （未设置）
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-chrome.log（不存在）
+
+=== units and client injection ===
+desktop-win10-units.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-units.json（不存在）
+desktop-win10-after-restart-units.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-units.json（不存在）
+desktop-win10-client-bundles.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-client-bundles.json（不存在）
+desktop-win10-after-restart-client-bundles.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-client-bundles.json（不存在）
+desktop-win10-page-internals.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-page-internals.json（不存在）
+desktop-win10-after-restart-page-internals.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-page-internals.json（不存在）
+desktop-win10-scripts.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-scripts.json（不存在）
+desktop-win10-after-restart-scripts.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-scripts.json（不存在）
+desktop-win10-console-events.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-console-events.json（不存在）
+desktop-win10-after-restart-console-events.json:
+D:\a\dsh-workbench\dsh-workbench\desktop-win10-after-restart-console-events.json（不存在）
+
+=== dsh startup logs ===
+C:\Users\runneradmin\.dsh\logs（不存在）
+
+=== desktop app logs ===
+（没找到 Desktop 自己的日志文件）
+
+=== workbench home tree（C:\Users\runneradmin\.dsh\workbench） ===
+C:\Users\runneradmin\.dsh\workbench（不存在）
+
+=== seed.log ===
+C:\Users\runneradmin\.dsh\workbench\seed.log（不存在）
+
+=== diy/.sync.json ===
+C:\Users\runneradmin\.dsh\workbench\diy\.sync.json（不存在）
+
+=== profile package.json ===
+C:\Users\runneradmin\.dsh\profiles\desktop\package.json（不存在）
+
+=== profile cordis.patch.yml ===
+C:\Users\runneradmin\.dsh\profiles\desktop\cordis.patch.yml（不存在）
+
+=== profile cordis.yml ===
+C:\Users\runneradmin\.dsh\profiles\desktop\cordis.yml（不存在）
+
+=== workbench browser.json ===
+C:\Users\runneradmin\.dsh\workbench\browser.json（不存在）
+
+=== dsh home tree（C:\Users\runneradmin\.dsh） ===
+C:\Users\runneradmin\.dsh（不存在）
+
+=== processes ===
+
