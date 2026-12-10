@@ -21,6 +21,7 @@ jobs:
     outputs:
       desktopChanged: ${{ steps.watch.outputs.desktopChanged }}
       browserChanged: ${{ steps.watch.outputs.browserChanged }}
+      chromeChanged: ${{ steps.watch.outputs.chromeChanged }}
       cliChanged: ${{ steps.watch.outputs.cliChanged }}
       cliLatest: ${{ steps.watch.outputs.cliLatest }}
     env:
@@ -35,7 +36,7 @@ jobs:
         shell: bash
         run: |
           node scripts/ci/compat-watch.mjs --json > compat.json
-          node -e "const j=require('./compat.json'); console.log('changed='+j.changed); console.log('desktopChanged='+j.desktopChanged); console.log('browserChanged='+j.browserChanged); console.log('cliChanged='+j.cliChanged); console.log('cliLatest='+j.cli.latestVersion)" >> "$GITHUB_OUTPUT"
+          node -e "const j=require('./compat.json'); console.log('changed='+j.changed); console.log('desktopChanged='+j.desktopChanged); console.log('browserChanged='+j.browserChanged); console.log('chromeChanged='+j.chromeChanged); console.log('cliChanged='+j.cliChanged); console.log('cliLatest='+j.cli.latestVersion)" >> "$GITHUB_OUTPUT"
           node scripts/ci/compat-watch.mjs
       - name: Open compat issue
         if: steps.watch.outputs.changed == 'true'
@@ -68,7 +69,7 @@ jobs:
 
   browser-latest:
     needs: watch
-    if: needs.watch.outputs.browserChanged == 'true'
+    if: needs.watch.outputs.chromeChanged == 'true'
     uses: ./.github/workflows/desktop-smoke.yml
     with:
       desktopMode: pinned
