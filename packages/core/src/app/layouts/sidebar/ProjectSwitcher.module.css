@@ -34,8 +34,23 @@
   border-radius: var(--dsw-radius-md);
 }
 
-.triggerArea .triggerAction .rowAction:hover {
-  background: none;
+.rowAction {
+  width: var(--wb-len-16);
+  height: var(--wb-len-16);
+  min-width: var(--wb-len-16);
+  min-height: var(--wb-len-16);
+  padding: 0;
+  border: none;
+  appearance: none;
+  border-radius: var(--dsw-radius-xs);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
 }
 
 .glyphBox {
@@ -111,15 +126,7 @@
   margin-inline-start: auto;
 }
 
-.trailing .rowAction,
-.triggerAction .rowAction {
-  width: var(--wb-len-20);
-  min-width: var(--wb-len-20);
-  height: var(--wb-len-20);
-  min-height: var(--wb-len-20);
-  padding: 0;
-  border-radius: var(--dsw-radius-sm);
-}
+
 
 .row .name {
   color: var(--dsw-alias-label-tertiary);

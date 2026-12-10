@@ -102,7 +102,7 @@ describe('选择工作区那颗开关：hover 换成三点、点它开菜单、�
 
     const css = read('ProjectSwitcher.module.css');
     expect(css).toContain('.triggerAreaActive .triggerAction');
-    expect(css).toContain('.triggerAction .rowAction');
+    expect(css).toContain('.rowAction {');
   });
 
   it('★ 列表开着或收窄成图标时不出这颗钮（那时开关被搜索框顶掉 / 本来只有一个图标）', () => {
