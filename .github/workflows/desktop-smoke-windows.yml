@@ -17,6 +17,10 @@ name: desktop-smoke-windows
         type: string
         required: false
         default: pinned
+      opencliPin:
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -30,6 +34,7 @@ jobs:
       DESKTOP_SMOKE_OS: ${{ inputs.label }}
       DESKTOP_SMOKE_DESKTOP_MODE: ${{ inputs.desktopMode }}
       DESKTOP_SMOKE_BROWSER_MODE: ${{ inputs.browserMode }}
+      DSH_WB_OPENCLI_PIN: ${{ inputs.opencliPin || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup

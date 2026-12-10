@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, createSeam } from '@dsh-workbench/shared/host';
 import { brokenRowsOf, createDiyPresetProbe, diyPresetVerdictOf } from '../../index.js';
 import { createPreflight } from '../preflight.js';
 
@@ -19,7 +19,7 @@ const GOOD_BRIDGE_REPORT = [
   'Everything looks good!',
 ].join('\n');
 
-const ALL_OK = [{ stdout: '2.0.3\n' }, { stdout: GOOD_BRIDGE_REPORT }];
+const ALL_OK = [{ stdout: `${OPENCLI_PIN}\n` }, { stdout: GOOD_BRIDGE_REPORT }];
 
 const HEALTHY = [
   { id: 'standard', name: '标准' },

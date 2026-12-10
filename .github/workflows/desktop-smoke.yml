@@ -11,6 +11,10 @@ name: desktop-smoke
         type: choice
         options: [pinned, latest]
         default: pinned
+      opencliPin:
+        type: string
+        required: false
+        default: ''
   workflow_call:
     inputs:
       desktopMode:
@@ -21,6 +25,10 @@ name: desktop-smoke
         type: string
         required: false
         default: pinned
+      opencliPin:
+        type: string
+        required: false
+        default: ''
   push:
     branches: [main]
   pull_request:
@@ -39,7 +47,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-smoke-${{ github.ref }}-${{ inputs.desktopMode || 'pinned' }}-${{ inputs.browserMode || 'pinned' }}
+  group: desktop-smoke-${{ github.ref }}-${{ inputs.desktopMode || 'pinned' }}-${{ inputs.browserMode || 'pinned' }}-${{ inputs.opencliPin || 'pin' }}
   cancel-in-progress: true
 
 jobs:
@@ -51,6 +59,7 @@ jobs:
       label: win11
       desktopMode: ${{ inputs.desktopMode || 'pinned' }}
       browserMode: ${{ inputs.browserMode || 'pinned' }}
+      opencliPin: ${{ inputs.opencliPin || '' }}
 
   windows-10:
     name: desktop / windows 10-class (server 2022)
@@ -60,6 +69,7 @@ jobs:
       label: win10
       desktopMode: ${{ inputs.desktopMode || 'pinned' }}
       browserMode: ${{ inputs.browserMode || 'pinned' }}
+      opencliPin: ${{ inputs.opencliPin || '' }}
 
   macos:
     name: desktop / macos arm64
@@ -69,6 +79,7 @@ jobs:
       DESKTOP_SMOKE_OS: mac
       DESKTOP_SMOKE_DESKTOP_MODE: ${{ inputs.desktopMode || 'pinned' }}
       DESKTOP_SMOKE_BROWSER_MODE: ${{ inputs.browserMode || 'pinned' }}
+      DSH_WB_OPENCLI_PIN: ${{ inputs.opencliPin || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
