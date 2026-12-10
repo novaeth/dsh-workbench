@@ -1,0 +1,13 @@
+
+DevTools listening on ws://127.0.0.1:9333/devtools/browser/f70ff310-b358-41fd-8830-278372425af2
+Error: unrecognized flag --scavenger_direct_old_allocation
+Try --help for options
+[4382:17373:1210/043944.841669:ERROR:chrome/browser/ui/webui/ntp/new_tab_ui.cc:54] Requested load of chrome://newtab/ for incorrect profile type.
+Error: unrecognized flag --scavenger_direct_old_allocation
+Try --help for options
+Error: unrecognized flag --scavenger_direct_old_allocation
+Try --help for options
+Error: unrecognized flag --scavenger_direct_old_allocation
+Try --help for options
+Error: unrecognized flag --scavenger_direct_old_allocation
+Try --help for options

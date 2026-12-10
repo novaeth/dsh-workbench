@@ -1,0 +1,100 @@
+{
+  "ok": true,
+  "phase": "ready",
+  "steps": [
+    {
+      "id": "toolchain",
+      "status": "ok",
+      "log": [
+        "node v24.21.0（Desktop 自带） · npm 11.19.1 · pnpm 11.28.5（Desktop 自带）",
+        "deployment=desktop · resources=/Applications/DeepSeek Harness.app/Contents/Resources · execPath=/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+        "bundled node=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node · bundled pnpm=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.cjs · bins=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin|/Applications/DeepSeek Harness.app/Contents/Resourc…",
+        "PATH 前两段=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin|/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin",
+        "node: exit=0 sandbox=mode=workspace-write denied=false runnerFailed=undefined out=v24.21.0 cmd='/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node'",
+        "pnpm: exit=0 sandbox=mode=workspace-write denied=false runnerFailed=undefined out=11.28.5 cmd='/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node' '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.cjs' --version",
+        "npm: exit=0 sandbox=mode=workspace-write denied=false runnerFailed=undefined out=11.19.1"
+      ],
+      "detail": "node v24.21.0（Desktop 自带） · npm 11.19.1 · pnpm 11.28.5（Desktop 自带）"
+    },
+    {
+      "id": "cli",
+      "status": "ok",
+      "log": [
+        "> /Users/runner/.dsh/workbench/opencli/bin/opencli --version",
+        "dsh-workbench: opencli 的隔离运行时还没装好（/Users/runner/.dsh/workbench/opencli/toolchain）。",
+        "  打开工作台：启动体检会给出一条能直接照做的安装命令。",
+        "> 安装 opencli",
+        "Done in 1.5s using pnpm v11.28.5",
+        "> /Users/runner/.dsh/workbench/opencli/bin/opencli --version",
+        "1.8.8"
+      ],
+      "command": "'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node' '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.cjs' add --dir '/Users/runner/.dsh/workbench/opencli/toolchain' @jackwener/opencli@1.8.8 --store-dir '/Users/runner/.dsh/workbench/opencli/npm-cache' --config.cache-dir='/Users/runner/.dsh/workbench/opencli/pnpm-cache' --config.state-dir='/Users/runner/.dsh/workbench/opencli/pnpm-state' --allow-build=@jackwener/opencli",
+      "detail": "1.8.8"
+    },
+    {
+      "id": "bridge",
+      "status": "warn",
+      "log": [
+        "> /Users/runner/.dsh/workbench/opencli/bin/opencli doctor",
+        "Error: EPERM: operation not permitted, mkdir '/Users/runner/.dsh/workbench/opencli/home/.opencli'",
+        "    at async Object.mkdir (node:internal/fs/promises:1564:10)",
+        "    at async ensureUserCliCompatShims (file:///Users/runner/.dsh/workbench/opencli/toolchain/node_modules/.pnpm/@jackwener+opencli@1.8.8/node_modules/@jackwener/opencli/dist/src/discovery.js:46:5)",
+        "    at async Promise.all (index 0)",
+        "    at async file:///Users/runner/.dsh/workbench/opencli/toolchain/node_modules/.pnpm/@jackwener+opencli@1.8.8/node_modules/@jackwener/opencli/dist/src/main.js:116:19 {",
+        "  errno: -1,",
+        "  code: 'EPERM',",
+        "  syscall: 'mkdir',",
+        "  path: '/Users/runner/.dsh/workbench/opencli/home/.opencli'",
+        "}",
+        "Node.js v24.21.0"
+      ],
+      "detail": "  path: '/Users/runner/.dsh/workbench/opencli/home/.opencli'\n}\n\nNode.js v24.21.0"
+    },
+    {
+      "id": "diy",
+      "status": "warn",
+      "detail": "tool-subagent-list-agents (@deepseek-ai/dsh-tool-subagent-control/list-agents): never started",
+      "command": "npm i -g @deepseek-ai/dsh@latest"
+    }
+  ],
+  "at": 1796877581244,
+  "log": [
+    "node v24.21.0（Desktop 自带） · npm 11.19.1 · pnpm 11.28.5（Desktop 自带）",
+    "deployment=desktop · resources=/Applications/DeepSeek Harness.app/Contents/Resources · execPath=/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness",
+    "bundled node=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node · bundled pnpm=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.cjs · bins=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin|/Applications/DeepSeek Harness.app/Contents/Resourc…",
+    "PATH 前两段=/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin|/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin",
+    "node: exit=0 sandbox=mode=workspace-write denied=false runnerFailed=undefined out=v24.21.0 cmd='/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node'",
+    "pnpm: exit=0 sandbox=mode=workspace-write denied=false runnerFailed=undefined out=11.28.5 cmd='/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/node/bin/node' '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/primary-runtime/dependencies/pnpm/bin/pnpm.cjs' --version",
+    "npm: exit=0 sandbox=mode=workspace-write denied=false runnerFailed=undefined out=11.19.1",
+    "> /Users/runner/.dsh/workbench/opencli/bin/opencli --version",
+    "dsh-workbench: opencli 的隔离运行时还没装好（/Users/runner/.dsh/workbench/opencli/toolchain）。",
+    "  打开工作台：启动体检会给出一条能直接照做的安装命令。",
+    "> 安装 opencli",
+    "Done in 1.5s using pnpm v11.28.5",
+    "> /Users/runner/.dsh/workbench/opencli/bin/opencli --version",
+    "1.8.8",
+    "> /Users/runner/.dsh/workbench/opencli/bin/opencli doctor",
+    "Error: EPERM: operation not permitted, mkdir '/Users/runner/.dsh/workbench/opencli/home/.opencli'",
+    "    at async Object.mkdir (node:internal/fs/promises:1564:10)",
+    "    at async ensureUserCliCompatShims (file:///Users/runner/.dsh/workbench/opencli/toolchain/node_modules/.pnpm/@jackwener+opencli@1.8.8/node_modules/@jackwener/opencli/dist/src/discovery.js:46:5)",
+    "    at async Promise.all (index 0)",
+    "    at async file:///Users/runner/.dsh/workbench/opencli/toolchain/node_modules/.pnpm/@jackwener+opencli@1.8.8/node_modules/@jackwener/opencli/dist/src/main.js:116:19 {",
+    "  errno: -1,",
+    "  code: 'EPERM',",
+    "  syscall: 'mkdir',",
+    "  path: '/Users/runner/.dsh/workbench/opencli/home/.opencli'",
+    "}",
+    "Node.js v24.21.0"
+  ],
+  "canWakeBrowser": true,
+  "bridgeIssues": [
+    "unknown"
+  ],
+  "diyGap": {
+    "rows": [
+      "tool-subagent-list-agents"
+    ],
+    "detail": "tool-subagent-list-agents (@deepseek-ai/dsh-tool-subagent-control/list-agents): never started",
+    "command": "npm i -g @deepseek-ai/dsh@latest"
+  }
+}

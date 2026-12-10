@@ -1,0 +1,60 @@
+[0.0s] MILESTONE cdp-ready @ 0.0s
+[0.0s] 桌面端点就绪：Chrome/152.0.7977.130
+[0.0s] pages: dsh-app://app/
+[0.0s] MILESTONE app-page @ 0.0s
+[0.0s] target: dsh-app://app/
+[0.7s] MILESTONE cdp-connected @ 0.7s
+[0.7s] app-shell: HARNESS | Loading plugins…
+[2.8s] app-shell: HARNESS | Loading plugins…
+[4.8s] app-shell: ault workspace | New Session | More | Into the Unknown | Preview | Default workspace | Standard mode | Describe what you want to build, / commands, @ files or sessions | Workspace Write | Select model
+[4.8s] STEP click ["Plugins"]: "Plugins"
+[6.0s] plugins-page: d reviews, inspect diffs, and send feedback to the agent. Review local changes and use a separate worktree to isolate each task. GitHub features require the gh CLI installed and signed in on the host.
+[6.0s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-plugins-body.txt (1241 bytes)
+[6.0s] STEP click ["Add plugin"]: "Add plugin"
+[6.8s] add-plugin wait: {"ok":true}
+[6.8s] FIELDS: [{"index":0,"tag":"INPUT","type":"text","placeholder":"Search session names","aria":null,"visible":true},{"index":1,"tag":"INPUT","type":"text","placeholder":"for example dsh-plugin-whale-pet","aria":"Package name or address","visible":true}]
+[7.4s] filled: "/Users/runner/work/dsh-workbench/dsh-workbench/packages/core"
+[7.4s] STEP click ["Install"]: "Install"
+[8.6s] MILESTONE install-clicked @ 8.6s
+[10.6s] install wait: rkbench/core | 个人工作台：Agent 工作台（左栏 + 常驻对话 + 自研右侧数据面板）。 | Installed |  | @dsh-workbench/core |  | 个人工作台：Agent 工作台（左栏 + 常驻对话 + 自研右侧数据面板）。 |  | Version 1.1.14-beta.2 |  | Show install details | Enable now
+[10.6s] MILESTONE installed @ 10.6s
+[10.6s] STEP click ["Enable now"]: "Enable now"
+[15.6s] health wait [ready] toolchain:ok cli:ok bridge:warn diy:warn :: naffected. Upgrade dsh and restart. |  | This dsh is missing these items: tool-subagent-list-agents |  | Upgrade dsh, then restart the workbench: |  | npm i -g @deepseek-ai/dsh@latest | Retry | Enter the workbench anyway
+[15.7s] SHOT /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-gate.png (70212 bytes)
+[15.7s] MILESTONE gate-seen @ 15.7s
+[15.7s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-gate-body.txt (2339 bytes)
+[15.7s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-gate-preflight.json (7066 bytes)
+[15.7s] 模拟用户装扩展：起浏览器 /Users/runner/work/_temp/cft/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing（--load-extension=/Users/runner/work/_temp/opencli-ext，日志 /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-chrome.log）
+[15.7s] MILESTONE browser-launched @ 15.7s
+[18.9s] extension wait: connected :: [OK] Extension: connected (v1.0.28)
+[18.9s] chrome targets: page:chrome://newtab/ | iframe:chrome-untrusted://new-tab-page/one-google-bar?paramsencoded= | service_worker:chrome-extension://admccjkmockfdflocgggjfgdacdodkdf/background.js | service_worker:chrome-extension://glbjnfimcajjenihimblfaponejbkoph/background.js | service_worker:chrome-extension://kmogdbfhcachbdcbjajeghpiogegbbnh/dist/background.js
+[18.9s] STEP click ["Retry","重试"]: "Retry"
+[22.1s] health wait [ready] toolchain:ok cli:ok bridge:ok diy:warn :: naffected. Upgrade dsh and restart. |  | This dsh is missing these items: tool-subagent-list-agents |  | Upgrade dsh, then restart the workbench: |  | npm i -g @deepseek-ai/dsh@latest | Retry | Enter the workbench anyway
+[22.1s] STEP click ["Enter the workbench anyway"]: "Enter the workbench anyway"
+[25.1s] health wait [ready] toolchain:ok cli:ok bridge:ok diy:warn :: /core | 个人工作台：Agent 工作台（左栏 + 常驻对话 + 自研右侧数据面板）。 | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[25.1s] ready wait [ready] toolchain:ok cli:ok bridge:ok diy:warn :: /core | 个人工作台：Agent 工作台（左栏 + 常驻对话 + 自研右侧数据面板）。 | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[25.1s] MILESTONE ready @ 25.1s
+[25.2s] STEP click ["Browse the module market","Choose modules"]: "Browse the module market"
+[28.2s] market-page: al | Installed modules | 0 | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[28.2s] MILESTONE market-open @ 28.2s
+[28.2s] STEP click ["Discover"]: "Discover"
+[30.2s] STEP click ["Add index source","Manage index sources…"]: "Add index source"
+[31.7s] source field: ""
+[32.0s] STEP click ["Add"]: "Add"
+[35.0s] MILESTONE market-source-added @ 35.0s
+[37.0s] market-listing: .2 · Nov 1, 2026 | Install | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[37.0s] MILESTONE market-listed @ 37.0s
+[37.0s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-market-body.txt (592 bytes)
+[37.1s] STEP row install: "Install Sample module"
+[38.6s] STEP confirm install: 1
+[38.6s] MILESTONE market-install-clicked @ 38.6s
+[38.6s] market-install: .2 · Nov 1, 2026 | Install | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[40.6s] market-install: .2 · Nov 1, 2026 | Install | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[42.6s] market-install:  · Nov 1, 2026 | Installed | Workbench panel | No modules on the panel yet | You can also just tell the agent: “add a module to the panel”. | Build a module | Choose modules | Browse the module market
+[42.6s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-market-installed.txt (621 bytes)
+[42.6s] MILESTONE market-installed @ 42.6s
+[42.6s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-smoke.json (214 bytes)
+[42.6s] WROTE /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac-final-body.txt (621 bytes)
+[42.6s] TITLE: DeepSeek Harness
+[42.9s] SHOT /Users/runner/work/dsh-workbench/dsh-workbench/desktop-mac.png (84427 bytes)
+[42.9s] SMOKE_SUMMARY {"outcome":"passed","elapsed":"42.9s","milestones":{"cdp-ready":"0.0s","app-page":"0.0s","cdp-connected":"0.7s","install-clicked":"8.6s","installed":"10.6s","gate-seen":"15.7s","browser-launched":"15.7s","ready":"25.1s","market-open":"28.2s","market-source-added":"35.0s","market-listed":"37.0s","market-install-clicked":"38.6s","market-installed":"42.6s"},"market":"https://github.com/novaeth/dsh-workbench-market.git","module":"@dsh-workbench/module-hello","listed":true,"installed":true,"restartHint":false}
