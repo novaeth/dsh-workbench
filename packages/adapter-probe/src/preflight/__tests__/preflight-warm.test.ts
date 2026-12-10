@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canWarm, createPreflight } from '../../index.js';
 import type { Preflight } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, createSeam } from '@dsh-workbench/shared/host';
 import { ALL_OK, BROKEN_BRIDGE, DOWN_DAEMON_BRIDGE, GOOD_BRIDGE_REPORT, build } from './preflight-fixtures';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
@@ -13,7 +13,7 @@ function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
 describe('daemon 与 CLI 版本不一致：先停再起，不必等人动手', () => {
   it('★★ stale → 自己跑 stop + restart 再复检一次，桥接翻成 ok', async () => {
     const { fake, preflight } = build([
-      { stdout: '2.0.3\n' },
+      { stdout: `${OPENCLI_PIN}\n` },
       { stdout: DOWN_DAEMON_BRIDGE.replace('[MISSING] Daemon: not running', '[WARN] Daemon: running on port 19825 (v2.0.3, stale; CLI v1.8.8)') },
       {},
       {},
@@ -38,7 +38,7 @@ describe('daemon 与 CLI 版本不一致：先停再起，不必等人动手', (
       '[WARN] Daemon: running on port 19825 (v2.0.3, stale; CLI v1.8.8)',
     );
     const { fake, preflight } = build([
-      { stdout: '2.0.3\n' },
+      { stdout: `${OPENCLI_PIN}\n` },
       { stdout: stale },
       {},
       {},
@@ -137,7 +137,7 @@ describe('启动预热站点登录态（ADR-0024）', () => {
   });
 
   it('★ 扩展没连上 / profile 没选（用户得先动手）→ 不预热（不白等这一跳），只记一笔', async () => {
-    const { fake, preflight } = build([{ stdout: '2.0.3\n' }, { stdout: BROKEN_BRIDGE }], undefined, TWO_READS);
+    const { fake, preflight } = build([{ stdout: `${OPENCLI_PIN}\n` }, { stdout: BROKEN_BRIDGE }], undefined, TWO_READS);
 
     const snapshot = await preflight.run();
 
@@ -148,7 +148,7 @@ describe('启动预热站点登录态（ADR-0024）', () => {
 
   it('★ doctor 说 daemon 没起来、可预热那条命令自己把通道跑通了 → 结论留到自愈之后再给：中途不闪「没连上」，复检后桥接翻成 ok', async () => {
     const replies = [
-      { stdout: '2.0.3\n' },
+      { stdout: `${OPENCLI_PIN}\n` },
       { stdout: DOWN_DAEMON_BRIDGE },
       { stdout: '{}' },
       { stdout: GOOD_BRIDGE_REPORT },
@@ -184,7 +184,7 @@ describe('启动预热站点登录态（ADR-0024）', () => {
   it('★ 同一形状但预热也没跑通、复检还是没连上 → 桥接 warn + 给那条命令（这时候真需要人动手）', async () => {
     const { fake, preflight } = build(
       [
-        { stdout: '2.0.3\n' },
+        { stdout: `${OPENCLI_PIN}\n` },
         { stdout: DOWN_DAEMON_BRIDGE },
         { exitCode: 1, stderr: 'nope' },
         { stdout: DOWN_DAEMON_BRIDGE },
@@ -211,7 +211,7 @@ describe('启动预热站点登录态（ADR-0024）', () => {
   it('★ 预热没跑通但复检说通道是好的 → 分开说：桥接 ok，预热只 warn（这次没热上，不影响用）', async () => {
     const { preflight } = build(
       [
-        { stdout: '2.0.3\n' },
+        { stdout: `${OPENCLI_PIN}\n` },
         { stdout: DOWN_DAEMON_BRIDGE },
         { exitCode: 1, stderr: 'nope' },
         { stdout: GOOD_BRIDGE_REPORT },

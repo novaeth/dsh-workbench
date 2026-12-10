@@ -1,8 +1,33 @@
 import { readFileSync } from 'node:fs';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('../desktop-smoke/fixture.json', import.meta.url), 'utf8'));
+const CONSTANTS = readFileSync(new URL('../../packages/shared/src/config/constants.ts', import.meta.url), 'utf8');
+const EXTENSION_BACKGROUND = readFileSync(
+  new URL('../../packages/adapter-runtime/vendor/browser-extension/dist/background.js', import.meta.url),
+  'utf8',
+);
+const CLI_PIN = /OPENCLI_PIN\s*=\s*"([^"]+)"/u.exec(CONSTANTS)?.[1] ?? '';
+const EXTENSION_COMPAT_RANGE = /compatRange:\s*"([^"]+)"/u.exec(EXTENSION_BACKGROUND)?.[1] ?? '';
 const json = process.argv.includes('--json');
 const heartbeat = process.argv.includes('--heartbeat');
+
+function orderKeyOf(text) {
+  const found = /(\d+)\.(\d+)\.(\d+)/u.exec(text ?? '');
+  return found === null ? undefined : [found[1], found[2], found[3]].map((one) => one.padStart(8, '0')).join('.');
+}
+
+function rangeAcceptsOf(range) {
+  const found = /^(>=|>|\^)?\s*(\d+)\.(\d+)\.(\d+)$/u.exec(range.trim());
+  if (found === null) return undefined;
+  const operator = found[1] ?? '';
+  const floor = orderKeyOf(`${found[2]}.${found[3]}.${found[4]}`);
+  return (key) => {
+    if (operator === '>') return key > floor;
+    if (operator === '>=') return key >= floor;
+    if (operator === '^') return key >= floor && key.slice(0, 8) === floor.slice(0, 8);
+    return key === floor;
+  };
+}
 
 async function headDesktop(url) {
   const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
@@ -25,6 +50,19 @@ const opencliAssets = await fetch(`https://github.com/jackwener/opencli/releases
   (response) => response.text(),
 );
 const opencliAsset = /opencli-extension-v[0-9.]+\.zip/u.exec(opencliAssets)?.[0] ?? '';
+const opencliCliResponse = await fetch('https://registry.npmjs.org/@jackwener%2Fopencli/latest');
+const opencliCli = opencliCliResponse.ok ? await opencliCliResponse.json() : {};
+const opencliCliVersion = typeof opencliCli.version === 'string' ? opencliCli.version : '';
+const cliChanged = opencliCliVersion !== '' && CLI_PIN !== '' && opencliCliVersion !== CLI_PIN;
+
+function extensionCompatOf() {
+  const key = orderKeyOf(opencliCliVersion);
+  const accepts = rangeAcceptsOf(EXTENSION_COMPAT_RANGE);
+  if (key === undefined || accepts === undefined) return 'unknown';
+  return accepts(key) ? 'ok' : 'unsatisfied';
+}
+const extensionCompat = extensionCompatOf();
+const extensionIncompatible = extensionCompat === 'unsatisfied';
 
 const desktopMac = await headDesktop(FIXTURE.desktop.macosArm64.url);
 const desktopWin = await headDesktop(FIXTURE.desktop.windowsX64.url);
@@ -47,11 +85,21 @@ if (desktopVersionChanged) {
 if (desktopMac.etag !== FIXTURE.desktop.macosArm64.etag) changes.push(`desktop macos: ${desktopMac.etag}`);
 if (desktopWin.etag !== FIXTURE.desktop.windowsX64.etag) changes.push(`desktop windows: ${desktopWin.etag}`);
 if (chromeChanged) changes.push(`chrome: ${cftMeta.channels.Stable.version}`);
+if (cliChanged) {
+  changes.push(
+    `opencli CLI: ${CLI_PIN} -> ${opencliCliVersion}（跑 opencli-latest canary；扩展钉在 ${FIXTURE.opencliExtension.tag}）`,
+  );
+}
+if (extensionIncompatible) {
+  changes.push(`opencli 扩展不认 CLI ${opencliCliVersion}：随包扩展要求 ${EXTENSION_COMPAT_RANGE}，该抬扩展 pin 了`);
+}
 
 const result = {
-  changed: desktopChanged || chromeChanged,
+  changed: desktopChanged || chromeChanged || cliChanged || extensionIncompatible,
   desktopChanged,
   chromeChanged,
+  cliChanged,
+  extensionIncompatible,
   opencliChanged,
   browserChanged,
   heartbeat,
@@ -71,6 +119,13 @@ const result = {
     pinnedAsset: FIXTURE.opencliExtension.asset,
     latestAsset: opencliAsset,
   },
+  cli: {
+    pinnedVersion: CLI_PIN,
+    latestVersion: opencliCliVersion,
+    extensionPinnedTag: FIXTURE.opencliExtension.tag,
+    extensionCompatRange: EXTENSION_COMPAT_RANGE,
+    extensionCompat,
+  },
 };
 
 if (json) {
@@ -81,6 +136,7 @@ if (json) {
       `changed: ${String(result.changed)}`,
       `desktop: ${result.desktop.pinnedVersion} -> ${result.desktop.latestVersion} (${desktopMac.etag} / ${desktopWin.etag})`,
       `chrome: ${result.chrome.pinnedVersion} -> ${result.chrome.latestVersion}`,
+      `opencli CLI: ${result.cli.pinnedVersion} -> ${result.cli.latestVersion}（扩展 ${result.cli.extensionPinnedTag} 要求 ${result.cli.extensionCompatRange || '?'}：${result.cli.extensionCompat}）`,
       `opencli（不跟上游）: ${result.opencli.pinnedTag} -> ${result.opencli.latestTag} (${result.opencli.latestAsset})`,
       ...changes.map((one) => `  - ${one}`),
     ].join('\n'),
