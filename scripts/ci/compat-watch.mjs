@@ -11,29 +11,21 @@ const EXTENSION_COMPAT_RANGE = /compatRange:\s*"([^"]+)"/u.exec(EXTENSION_BACKGR
 const json = process.argv.includes('--json');
 const heartbeat = process.argv.includes('--heartbeat');
 
-function versionPartsOf(text) {
+function orderKeyOf(text) {
   const found = /(\d+)\.(\d+)\.(\d+)/u.exec(text ?? '');
-  return found === null ? undefined : [Number(found[1]), Number(found[2]), Number(found[3])];
+  return found === null ? undefined : [found[1], found[2], found[3]].map((one) => one.padStart(8, '0')).join('.');
 }
 
-function compareVersions(left, right) {
-  for (let index = 0; index < 3; index += 1) {
-    if (left[index] !== right[index]) return left[index] < right[index] ? -1 : 1;
-  }
-  return 0;
-}
-
-function rangeTestOf(range) {
+function rangeAcceptsOf(range) {
   const found = /^(>=|>|\^)?\s*(\d+)\.(\d+)\.(\d+)$/u.exec(range.trim());
   if (found === null) return undefined;
   const operator = found[1] ?? '';
-  const target = [Number(found[2]), Number(found[3]), Number(found[4])];
-  return (version) => {
-    const order = compareVersions(version, target);
-    if (operator === '>') return order > 0;
-    if (operator === '>=') return order >= 0;
-    if (operator === '^') return order >= 0 && version[0] === target[0];
-    return order === 0;
+  const floor = orderKeyOf(`${found[2]}.${found[3]}.${found[4]}`);
+  return (key) => {
+    if (operator === '>') return key > floor;
+    if (operator === '>=') return key >= floor;
+    if (operator === '^') return key >= floor && key.slice(0, 8) === floor.slice(0, 8);
+    return key === floor;
   };
 }
 
@@ -64,10 +56,10 @@ const opencliCliVersion = typeof opencliCli.version === 'string' ? opencliCli.ve
 const cliChanged = opencliCliVersion !== '' && CLI_PIN !== '' && opencliCliVersion !== CLI_PIN;
 
 function extensionCompatOf() {
-  const parts = versionPartsOf(opencliCliVersion);
-  const test = rangeTestOf(EXTENSION_COMPAT_RANGE);
-  if (parts === undefined || test === undefined) return 'unknown';
-  return test(parts) ? 'ok' : 'unsatisfied';
+  const key = orderKeyOf(opencliCliVersion);
+  const accepts = rangeAcceptsOf(EXTENSION_COMPAT_RANGE);
+  if (key === undefined || accepts === undefined) return 'unknown';
+  return accepts(key) ? 'ok' : 'unsatisfied';
 }
 const extensionCompat = extensionCompatOf();
 const extensionIncompatible = extensionCompat === 'unsatisfied';
