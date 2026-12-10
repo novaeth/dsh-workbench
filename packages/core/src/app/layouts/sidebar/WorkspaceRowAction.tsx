@@ -1,10 +1,10 @@
 import { createElement as h } from 'react';
 import type { Translate, WorkspaceView } from '@dsh-workbench/shared';
-import styles from './ProjectSwitcher.module.css';
 
-import { Button, IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayNameOf } from './workspace-name';
+import { IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { WorkspaceMenuOpen } from './WorkspaceRowMenu';
+import { displayNameOf } from './workspace-name';
+import styles from './ProjectSwitcher.module.css';
 
 export interface WorkspaceRowActionProps {
   readonly workspace: WorkspaceView;
@@ -15,21 +15,21 @@ export interface WorkspaceRowActionProps {
 
 export function WorkspaceRowAction({ workspace, t, menuOpen, onMenu }: WorkspaceRowActionProps) {
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="sm"
       className={styles.rowAction}
-      icon={<IconEllipsisOutlineRegular size={14} />}
       aria-label={t('project.menu.row', { name: displayNameOf(workspace).dir })}
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       data-workspace-menu-trigger=""
       onClick={(event) => {
         event.stopPropagation();
+        event.currentTarget.focus({ preventScroll: true });
         const rect = event.currentTarget.getBoundingClientRect();
         onMenu({ point: { x: rect.right, y: rect.bottom }, align: 'end', mode: 'toggle' });
       }}
-    />
+    >
+      <IconEllipsisOutlineRegular size={16} />
+    </button>
   );
 }
