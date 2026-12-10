@@ -2,7 +2,7 @@ import { createElement as h, useEffect, useRef } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { Translate } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Button, MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives';
 import { markNextProbeSilent } from '@/shared/hooks/use-capabilities';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
@@ -67,21 +67,28 @@ export function PanelModules({
       </Tip>
 
       {open ? (
-        <div className={styles.pop} role="dialog" aria-label={t('panels.title')}>
-          <header className={styles.head}>
-            <span className={styles.title}>{t('panels.title')}</span>
-          </header>
+        <div className={styles.pop}>
+          <MenuSurface
+            compact
+            className={styles.surface}
+            role="dialog"
+            aria-label={t('panels.title')}
+          >
+            <header className={styles.head}>
+              <span className={styles.title}>{t('panels.title')}</span>
+            </header>
 
-          <ModulesPage
-            t={t}
-            units={units}
-            plugins={enabledUnits?.plugins ?? []}
-            usable={unitUsable}
-            loading={enabledUnits === null}
-            own={enabledUnits?.own === true}
-            onOpenMarket={onOpenMarket}
-            workspace={workspace}
-          />
+            <ModulesPage
+              t={t}
+              units={units}
+              plugins={enabledUnits?.plugins ?? []}
+              usable={unitUsable}
+              loading={enabledUnits === null}
+              own={enabledUnits?.own === true}
+              onOpenMarket={onOpenMarket}
+              workspace={workspace}
+            />
+          </MenuSurface>
         </div>
       ) : null}
     </div>

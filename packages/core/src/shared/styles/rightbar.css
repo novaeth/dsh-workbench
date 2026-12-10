@@ -10,7 +10,9 @@
 
 .wb-panelHeader {
   flex: none;
+  box-sizing: border-box;
   height: var(--wb-len-38);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
 
 .wb-tabStrip {
@@ -19,7 +21,7 @@
   align-items: center;
   gap: var(--wb-len-4);
   height: var(--wb-len-38);
-  padding: var(--wb-len-10) var(--wb-len-6) 0 var(--wb-len-10);
+  padding: var(--wb-len-5) var(--wb-len-6) var(--wb-len-5) var(--wb-len-10);
 }
 
 .wb-stripFill {
