@@ -10,11 +10,12 @@
   z-index: var(--wb-z-30);
   width: min(var(--wb-len-360), calc(100% - var(--wb-len-12)));
   max-width: calc(100vw - var(--wb-len-48));
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--wb-radius-14);
-  background: var(--dsw-alias-bg-layer-2);
-  box-shadow: var(--dsw-shadow-lv3);
+}
+
+.surface {
   overflow: hidden;
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  box-shadow: var(--dsw-elevation-prominent);
 }
 
 .head {
