@@ -33,10 +33,10 @@ const desktopVersionChanged = desktopVersion !== '' && desktopVersion !== FIXTUR
 const desktopEtagChanged =
   desktopMac.etag !== FIXTURE.desktop.macosArm64.etag || desktopWin.etag !== FIXTURE.desktop.windowsX64.etag;
 const desktopChanged = desktopEtagChanged || desktopVersionChanged;
-const browserChanged =
-  cftMeta.channels.Stable.version !== FIXTURE.chromeForTesting.version ||
-  opencliTag !== FIXTURE.opencliExtension.tag ||
-  opencliAsset !== FIXTURE.opencliExtension.asset;
+const chromeChanged = cftMeta.channels.Stable.version !== FIXTURE.chromeForTesting.version;
+const opencliChanged =
+  opencliTag !== FIXTURE.opencliExtension.tag || opencliAsset !== FIXTURE.opencliExtension.asset;
+const browserChanged = chromeChanged || opencliChanged;
 const changes = [];
 
 if (desktopVersionChanged) {
@@ -46,15 +46,13 @@ if (desktopVersionChanged) {
 }
 if (desktopMac.etag !== FIXTURE.desktop.macosArm64.etag) changes.push(`desktop macos: ${desktopMac.etag}`);
 if (desktopWin.etag !== FIXTURE.desktop.windowsX64.etag) changes.push(`desktop windows: ${desktopWin.etag}`);
-if (cftMeta.channels.Stable.version !== FIXTURE.chromeForTesting.version) {
-  changes.push(`chrome: ${cftMeta.channels.Stable.version}`);
-}
-if (opencliTag !== FIXTURE.opencliExtension.tag) changes.push(`opencli tag: ${opencliTag}`);
-if (opencliAsset !== FIXTURE.opencliExtension.asset) changes.push(`opencli asset: ${opencliAsset}`);
+if (chromeChanged) changes.push(`chrome: ${cftMeta.channels.Stable.version}`);
 
 const result = {
-  changed: desktopChanged || browserChanged,
+  changed: desktopChanged || chromeChanged,
   desktopChanged,
+  chromeChanged,
+  opencliChanged,
   browserChanged,
   heartbeat,
   changes,
@@ -83,7 +81,7 @@ if (json) {
       `changed: ${String(result.changed)}`,
       `desktop: ${result.desktop.pinnedVersion} -> ${result.desktop.latestVersion} (${desktopMac.etag} / ${desktopWin.etag})`,
       `chrome: ${result.chrome.pinnedVersion} -> ${result.chrome.latestVersion}`,
-      `opencli: ${result.opencli.pinnedTag} -> ${result.opencli.latestTag} (${result.opencli.latestAsset})`,
+      `opencli（不跟上游）: ${result.opencli.pinnedTag} -> ${result.opencli.latestTag} (${result.opencli.latestAsset})`,
       ...changes.map((one) => `  - ${one}`),
     ].join('\n'),
   );

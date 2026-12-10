@@ -111,11 +111,13 @@ after the release build, `packages/core/CHANGELOG.md` (shipped with
 `GH_TOKEN` / `GITHUB_TOKEN`，都没有就回落 `gh auth token`；再取不到时终端能交互就当场跑 `gh auth login`，
 非交互环境直接 fail-closed，不会静默放行。确需豁免时先跑 `pnpm run check:compat -- --waiver "原因"`，把理由记进发布记录。
 
-`compat-watch` 每 6 小时把 Desktop / Chrome for Testing / opencli 的 latest 与
+`compat-watch` 每 6 小时把 Desktop / Chrome for Testing 的 latest 与
 `scripts/desktop-smoke/fixture.json` 里的固定版本比较；漂了会开 `compat` issue。需要跑桌面 smoke 的
-required 路径用 fixture 里的固定版本（Desktop 比两样：下载地址的 ETag，和 `content-disposition` 里的
-版本号——上游可能只改文件名、产物字节不变；Chrome / opencli 用版本号校验）；升级 fixture 只走独立
-bump PR，不和产品改动混在一起。
+required 路径按 fixture 下载，不和上游 latest 比（Desktop 比两样：下载地址的 ETag，和
+`content-disposition` 里的版本号——上游可能只改文件名、产物字节不变；Chrome 用版本号）。opencli 的
+扩展是另一条规矩：随包副本停在 fixture 那一版，**不跟上游**，只要 opencli 判兼容就不动——浏览器里装的
+比随包新也不提示，比随包旧才提示更新。要看最新扩展 / CLI 能不能跑，手动触发 `desktop-smoke` 并把
+`browserMode` 选 `latest`。升级 fixture（扩展或 Chrome）只走独立 bump PR，不和产品改动混在一起。
 
 ## Documentation facts
 
