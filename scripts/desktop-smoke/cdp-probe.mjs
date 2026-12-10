@@ -999,14 +999,13 @@ async function waitForGateAndReady(cdp) {
   const gateOpenShot = `${prefix}-gate-open.png`;
   const continueTexts = ['Enter the workbench anyway', '仍然进入工作台'];
   let gateCaptured = false;
-  let gateBody = '';
   let readyBody = '';
   let snapshot;
   const bridgeState = { retriedAt: 0, deadline: 0 };
 
   const gateUntil = Date.now() + remaining('等体检画面', GATE_WAIT_MS);
   while (Date.now() < gateUntil) {
-    gateBody = await bodyOf(cdp);
+    const gateBody = await bodyOf(cdp);
     snapshot = await preflightOf(cdp);
     const phase = snapshot?.phase ?? '';
     log(`health wait [${phase}] ${stepStates(snapshot)} :: ${tailBody(gateBody, 220)}`);
