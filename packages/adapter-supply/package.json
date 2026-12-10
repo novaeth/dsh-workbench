@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/adapter-supply",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "description": "Workbench supply adapter package.",
   "type": "module",
   "exports": {
