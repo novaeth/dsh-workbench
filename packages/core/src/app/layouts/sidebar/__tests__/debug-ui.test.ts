@@ -71,7 +71,7 @@ describe('底部那一格：一行状态 + 一句指引', () => {
 
     expect(view.trouble).toBe('panel');
     expect(view.label).toBe('调试需要你确认（工坊）');
-    expect(view.note).toBe('请切换回工作台面板');
+    expect(view.note).toBe('请切换回工作台看板');
   });
 
   it('★★ 暂停时：屏在哪都不喊异常（切工作区 / 面板收起来都随你），只说"已暂停"', () => {
@@ -87,7 +87,7 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     }
     const running = debugFooterView(state({ phase: 'debugging' }), t, 'panel');
     expect(running.label).toBe('调试需要你确认（工坊）');
-    expect(running.note).toBe('请切换回工作台面板');
+    expect(running.note).toBe('请切换回工作台看板');
     expect(running.trouble).toBe('panel');
   });
 

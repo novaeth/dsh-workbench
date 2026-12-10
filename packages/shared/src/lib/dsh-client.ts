@@ -29,6 +29,10 @@ import type { SubagentCatalogEntry as OfficialSubagentCatalogEntry } from '@deep
 
 export type { Context as DshClientContext } from '@deepseek-ai/cordis';
 export type { ChildrenDecl } from '@deepseek-ai/dsh-client-ui-slots';
+export type {
+  FactoryComponentPropsOf,
+  RenderFactorySlot,
+} from '@deepseek-ai/dsh-client-ui-slots';
 export type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 export type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client';
 export type { SessionTarget } from '@deepseek-ai/dsh-api-session-controller/client';
@@ -75,6 +79,14 @@ export type DshLayoutPanels = {
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     workbench: string;
+  }
+
+  interface SlotFactoryMap {
+    'sidebar.panel.icon': {
+      scope: 'root';
+      props: { readonly size: number; readonly active: boolean; readonly id: string };
+      children: { 'sidebar.panellist': { kind: 'list'; scope: 'root' } };
+    };
   }
 
   interface SlotMap {

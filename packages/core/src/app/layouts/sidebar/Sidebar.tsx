@@ -6,6 +6,7 @@ import type {
   DshUseContextMenu,
   PanelEntry,
   PanelInfo,
+  RenderFactorySlot,
   RenderSlot,
   SessionStatusSnapshot,
   SessionsSnapshot,
@@ -50,6 +51,7 @@ export interface SidebarActions {
 export type SidebarProps = SidebarActions & {
   collapsed: boolean;
   renderSlot: RenderSlot;
+  renderFactorySlot: RenderFactorySlot;
   t: Translate;
   useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
   usePanelInfo: SnapshotSelectorHook<PanelInfo>;
@@ -89,7 +91,7 @@ function addWorkspace(input: {
 }
 
 export function Sidebar(props: SidebarProps) {
-  const { collapsed, renderSlot, t, useWorkspaces, usePanelInfo } = props;
+  const { collapsed, renderSlot, renderFactorySlot, t, useWorkspaces, usePanelInfo } = props;
   const platform = usePlatform();
 
   const items = useWorkspaces((state) => state.items);
@@ -163,6 +165,7 @@ export function Sidebar(props: SidebarProps) {
         wide={wide}
         onSelect={props.selectPanel}
         renderSlot={renderSlot}
+        renderFactorySlot={renderFactorySlot}
         t={t}
       />
 

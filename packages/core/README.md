@@ -1,7 +1,7 @@
 # @dsh-workbench/core
 
 工作台本体是一个 **DeepSeek Harness 插件**，为 dsh 换一层工作台：左栏项目与会话、
-中间常驻对话、右侧一列实时数据面板。dsh 本体一行不改，安装与否都只影响你自己的环境。
+中间常驻对话、右侧一列自定义看板。dsh 本体一行不改，安装与否都只影响你自己的环境。
 同仓的其他包（`shared` / `module-tools` / `module-hello` / `adapter-*` / `adapters-default`）是给**作者与实现者**的库、样本与适配器，
 终端用户只需要安装这一个。
 

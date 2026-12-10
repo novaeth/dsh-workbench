@@ -60,13 +60,13 @@ export function debugOffBoardText(held: DebugState, situation: BoardSituation = 
     situation === 'off-workspace'
       ? `用户当前不在${where}（工作台选中的是其他工作区）`
       : situation === 'panel-closed'
-        ? '工作台面板未显示在页面上（右栏已收起，或该列已让给其他面板）'
+        ? '工作台看板未显示在页面上（右栏已收起，或该列已让给其他面板）'
         : `当前页面显示的不是${where}的面板`;
   const next =
     situation === 'off-workspace'
       ? `请让用户在左栏切回${where}`
       : situation === 'panel-closed'
-        ? '请让用户把「工作台面板」切回，或展开右栏'
+        ? '请让用户把「工作台看板」切回，或展开右栏'
         : `请让用户把该页面切回${where}`;
   return (
     `${what}。查看、操作、网络类工具当前不可用，我不会以其他面板为目标。` +
@@ -106,8 +106,8 @@ export function boardGateText(
   }
   if (situation === 'panel-closed') {
     return (
-      '工作台面板未显示在页面上（右栏处于收起状态，或该页面已让给其他面板：文件预览、模块市场等）。' +
-      `请让用户把「工作台面板」切回或展开右栏，我再继续查看 ${unit}。`
+      '工作台看板未显示在页面上（右栏处于收起状态，或该页面已让给其他面板：文件预览、模块市场等）。' +
+      `请让用户把「工作台看板」切回或展开右栏，我再继续查看 ${unit}。`
     );
   }
   return (

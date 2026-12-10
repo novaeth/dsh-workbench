@@ -18,42 +18,52 @@ export function ColumnSwitch({ useRightbar, selectColumn, dshColumn, t }: Column
   const state = useRightbar((snapshot) => snapshot);
   const dshOpen = useSyncExternalStore(dshColumn.subscribe, dshColumn.getSnapshot);
   const pressed = pressedColumns(state, dshOpen);
-  const workbenchLabel = pressed.workbench ? t('rightbar.collapse') : t('rightbar.column.workbench');
+  const workbenchLabel = pressed.workbench
+    ? t('rightbar.column.workbenchCollapse')
+    : t('rightbar.column.workbenchExpand');
+  const dshLabel = pressed.dsh ? t('rightbar.column.dshCollapse') : t('rightbar.column.dshExpand');
+  const dshAria = pressed.dsh ? t('rightbar.column.dshCollapseAria') : t('rightbar.column.dshExpandAria');
+  const columns = [
+    {
+      column: 'workbench' as const,
+      label: workbenchLabel,
+      aria: workbenchLabel,
+      active: pressed.workbench,
+      icon: (
+        <span className={styles.icon}>
+          <IconBrandMark size={15} />
+        </span>
+      ),
+    },
+    {
+      column: 'dsh' as const,
+      label: dshLabel,
+      aria: dshAria,
+      active: pressed.dsh,
+      icon: (
+        <span className={`${styles.icon} ${styles.mirror}`}>
+          <IconPanelLeftOutlineRegular size={15} />
+        </span>
+      ),
+    },
+  ];
 
   return (
     <span className={styles.group} role="group" aria-label={t('rightbar.column.label')}>
-      <Tip label={workbenchLabel}>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={pressed.workbench ? `${styles.button} ${styles.active}` : styles.button}
-          aria-pressed={pressed.workbench}
-          aria-label={workbenchLabel}
-          icon={
-            <span className={styles.icon}>
-              <IconBrandMark size={15} />
-            </span>
-          }
-          onClick={() => selectColumn('workbench')}
-        />
-      </Tip>
-      <Tip label={t('rightbar.column.dsh')}>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={pressed.dsh ? `${styles.button} ${styles.active}` : styles.button}
-          aria-pressed={pressed.dsh}
-          aria-label={t('rightbar.column.dsh')}
-          icon={
-            <span className={`${styles.icon} ${styles.mirror}`}>
-              <IconPanelLeftOutlineRegular size={15} />
-            </span>
-          }
-          onClick={() => selectColumn('dsh')}
-        />
-      </Tip>
+      {columns.map(({ column, label, aria, active, icon }) => (
+        <Tip key={column} label={label}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className={active ? `${styles.button} ${styles.active}` : styles.button}
+            aria-pressed={active}
+            aria-label={aria}
+            icon={icon}
+            onClick={() => selectColumn(column)}
+          />
+        </Tip>
+      ))}
     </span>
   );
 }

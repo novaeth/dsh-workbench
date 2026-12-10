@@ -7,6 +7,8 @@ type FakeOfficial = DshSidebarRight & {
   toggles: number;
   refuses: boolean;
   opened: unknown[][];
+  openTabIn: (sessionId: string, kind: string, options?: unknown) => void;
+  openResourceIn: (sessionId: string, address: string, options?: unknown) => void;
   mounted: {
     value: string | undefined;
     listeners: Set<() => void>;
@@ -31,6 +33,12 @@ function fakeOfficial(): FakeOfficial {
     },
     openTab(kind: string) {
       shape.opened.push(['tab', kind]);
+    },
+    openTabIn(sessionId: string, kind: string) {
+      shape.opened.push(['tabIn', sessionId, kind]);
+    },
+    openResourceIn(sessionId: string, address: string) {
+      shape.opened.push(['resourceIn', sessionId, address]);
     },
     opened: [] as unknown[][],
     mounted: {
@@ -130,6 +138,35 @@ describe('createDshBorrow', () => {
     expect(official.opened).toHaveLength(1);
   });
 
+  it('时间线用 openTabIn、页签用 openResourceIn：都走借道，原样带 session', () => {
+    const official = fakeOfficial();
+    let yields = 0;
+    const borrow = createDshBorrow({
+      official: () => official,
+      yieldColumn: () => {
+        yields += 1;
+      },
+      reclaimColumn: () => {},
+    });
+
+    borrow.start();
+    official.openTabIn('s1', 'timeline');
+    expect([yields, official.opened.length]).toEqual([1, 0]);
+    seatHost(true);
+    vi.advanceTimersByTime(60);
+    expect(official.opened).toEqual([['tabIn', 's1', 'timeline']]);
+
+    seatHost(false);
+    official.openResourceIn('s1', 'dsh-resource://file/s1/a.md');
+    expect(yields).toBe(2);
+    seatHost(true);
+    vi.advanceTimersByTime(60);
+    expect(official.opened).toEqual([
+      ['tabIn', 's1', 'timeline'],
+      ['resourceIn', 's1', 'dsh-resource://file/s1/a.md'],
+    ]);
+  });
+
   it('回到工作台那列：让位候着的那次打开作废（用户已经走开了）', () => {
     const official = fakeOfficial();
     let reclaims = 0;
@@ -221,8 +258,10 @@ describe('createDshBorrow', () => {
 
     borrow.start();
     const shimmed = official.openResource;
+    const shimmedIn = official.openTabIn;
     borrow.dispose();
     expect(official.openResource).not.toBe(shimmed);
+    expect(official.openTabIn).not.toBe(shimmedIn);
 
     official.openResource('dsh-resource://file/s1/a.md');
     expect(official.opened).toEqual([['resource', 'dsh-resource://file/s1/a.md']]);

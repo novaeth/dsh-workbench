@@ -6,7 +6,7 @@
 
 ```
 dsh（本体：会话、工具、审批、插件表）
-└── 外壳 packages/core   左栏 + 常驻对话 + 右侧数据面板
+└── 外壳 packages/core   左栏 + 常驻对话 + 右侧看板
     ├── 域 packages/core/src/modules/*   一个域一个视角
     └── 模块（他人发布 / agent 现场创建）    一张卡一份能力
 ```

@@ -9,6 +9,7 @@ import {
   PREFLIGHT_DOCTOR_TIMEOUT_MS,
   PREFLIGHT_INSTALL_TIMEOUT_MS,
   PLUGIN_ID,
+  STORAGE_KEY_PANEL_PINS,
   STORAGE_KEY_PROJECT,
   STORAGE_KEY_RIGHTBAR,
 } from '../constants.js';
@@ -33,7 +34,7 @@ describe('constants', () => {
   });
 
   it('存储键互不相同且非空', () => {
-    const keys = [STORAGE_KEY_PROJECT, STORAGE_KEY_RIGHTBAR];
+    const keys = [STORAGE_KEY_PROJECT, STORAGE_KEY_RIGHTBAR, STORAGE_KEY_PANEL_PINS];
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of keys) expect(key.trim()).not.toBe('');
   });
