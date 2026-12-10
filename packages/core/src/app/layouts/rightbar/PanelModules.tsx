@@ -69,7 +69,7 @@ export function PanelModules({
       {open ? (
         <div className={styles.pop} role="dialog" aria-label={t('panels.title')}>
           <header className={styles.head}>
-            <span className={styles.title}>{t('panels.tab.modules')}</span>
+            <span className={styles.title}>{t('panels.title')}</span>
           </header>
 
           <ModulesPage

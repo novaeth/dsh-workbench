@@ -1,7 +1,6 @@
 import '@/shared/styles/index.css';
 import { createElement } from 'react';
 import type {
-  ChildrenDecl,
   DshClientContext,
   DshLayoutPanels,
   MainPanelId,
@@ -10,6 +9,7 @@ import type {
   WorkspaceId,
 } from '@dsh-workbench/shared';
 import { LOCALE_NS, UNITS_SERVICE } from '@dsh-workbench/shared';
+import { sidebarChildren } from '@/app/layouts/sidebar/children';
 import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market-auto-check';
@@ -47,6 +47,7 @@ import {
   restoreRightbarWidth,
   seedRightbarWidth,
 } from '@/app/layouts/rightbar/rightbar-width';
+import { PanelIcon } from '@/app/layouts/sidebar/PanelIcon';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
 import {
   runtimeSidebarEdition,
@@ -349,8 +350,16 @@ function mount(ctx: DshClientContext): void {
   const registerOwnSidebar = (): void => {
     if (ownSidebarRegistered) return;
     ownSidebarRegistered = true;
-    ctx.slots.inject('sidebar', () =>
-      ctx.slots.register(
+    ctx.slots.inject('sidebar', function* () {
+      yield ctx.slots.registerFactory(
+        {
+          name: 'sidebar.panel.icon',
+          scope: 'root',
+          children: { 'sidebar.panellist': { kind: 'list', scope: 'root' } },
+        },
+        boundaryOf('sidebar.panel.icon', PanelIcon),
+      );
+      yield ctx.slots.register(
         {
           name: 'sidebar',
           priority: -1,
@@ -382,8 +391,8 @@ function mount(ctx: DshClientContext): void {
           }),
         },
         boundaryOf('sidebar', Sidebar),
-      ),
-    );
+      );
+    });
   };
   attemptEntry('sidebar', () => bootSidebarEdition(ctx, registerOwnSidebar));
   attemptEntry('sidebar.session.row.leading', () => ctx.slots.inject('sidebar.session.row.leading', () =>
@@ -515,20 +524,6 @@ function mount(ctx: DshClientContext): void {
   ));
 }
 
-function sidebarChildren(): ChildrenDecl {
-  return {
-    'sidebar.brand.mark': { kind: 'single', scope: 'root' },
-    'sidebar.brand.name': { kind: 'single', scope: 'root' },
-    'sidebar.toggle.badge': { kind: 'single', scope: 'root' },
-    'sidebar.panellist': { kind: 'list', scope: 'root' },
-    'sidebar.panellist.actions': { kind: 'list', scope: 'root' },
-    'sidebar.settings': { kind: 'single', scope: 'root' },
-    'sidebar.footer.action': { kind: 'list', scope: 'root' },
-    'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
-    'sidebar.session.row.leading': { kind: 'list', scope: 'root' },
-    'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
-  };
-}
 
 export type Kit = typeof kit;
 export type { ResourceState } from '@/shared/hooks/use-api-resource';

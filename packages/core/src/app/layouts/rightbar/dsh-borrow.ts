@@ -16,6 +16,11 @@ export interface DshBorrow {
   dispose(): void;
 }
 
+interface DshSidebarRightIn {
+  openResourceIn?: (sessionId: string, address: string, options?: unknown) => void;
+  openTabIn?: (sessionId: string, kind: string, options?: unknown) => void;
+}
+
 export function createDshBorrow(host: DshBorrowHost): DshBorrow {
   let pendingOpen = false;
   let pendingCall: (() => void) | undefined;
@@ -86,17 +91,24 @@ export function createDshBorrow(host: DshBorrowHost): DshBorrow {
   };
 
   const shim = (): void => {
-    const official = host.official();
+    const official = host.official() as (DshSidebarRight & DshSidebarRightIn) | undefined;
     if (official === undefined || shimmed) return;
-    const { openResource, openTab } = official;
+    const { openResource, openTab, openResourceIn, openTabIn } = official;
     if (typeof openResource !== 'function' || typeof openTab !== 'function') return;
     shimmed = true;
-    official.openResource = (address, options) =>
-      takeSeat(() => openResource.call(official, address, options));
-    official.openTab = (kind, options) => takeSeat(() => openTab.call(official, kind, options));
+    const pass = <F extends (...args: never[]) => void>(original: F): F =>
+      ((...args: unknown[]) => {
+        takeSeat(() => (original as unknown as (...inner: unknown[]) => void).apply(official, args));
+      }) as unknown as F;
+    official.openResource = pass(openResource);
+    official.openTab = pass(openTab);
+    if (typeof openTabIn === 'function') official.openTabIn = pass(openTabIn);
+    if (typeof openResourceIn === 'function') official.openResourceIn = pass(openResourceIn);
     restore = () => {
       official.openResource = openResource;
       official.openTab = openTab;
+      if (openTabIn !== undefined) official.openTabIn = openTabIn;
+      if (openResourceIn !== undefined) official.openResourceIn = openResourceIn;
       shimmed = false;
     };
   };

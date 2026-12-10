@@ -263,7 +263,7 @@ window.__ModuleLoader__.load({
       var style = document.createElement('style');
       style.setAttribute('data-fixture-hint-style', '');
       style.textContent =
-        'button[data-fixture-hint]::after{content:attr(data-fixture-hint);flex:none;margin-left:auto;padding-left:8px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.55;font-size:11px}';
+        'button[data-fixture-hint]::after{content:attr(data-fixture-hint);flex:none;padding-left:8px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.55;font-size:11px}';
       document.head.appendChild(style);
     }
 

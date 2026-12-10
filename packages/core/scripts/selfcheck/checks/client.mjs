@@ -144,6 +144,14 @@ export const checks = [
               .filter((one) => one !== ''),
       );
       if (injectedServices.size === 0) throw new Error('client.tsx 里读不到 inject');
+      const recordEntry = (options, component) => {
+        const entry = { options, component };
+        ctx.registrations.push(entry);
+        return () => {
+          const at = ctx.registrations.indexOf(entry);
+          if (at >= 0) ctx.registrations.splice(at, 1);
+        };
+      };
       ctx.clientCtx = {
         provide: (name, value) => {
           ctx.provided.set(name, value);
@@ -164,23 +172,25 @@ export const checks = [
         },
         slots: {
           inject: (_slot, callback) => {
-            const dispose = callback();
+            const result = callback();
+            const disposers =
+              typeof result === 'function'
+                ? [result]
+                : result !== null && typeof result === 'object' && Symbol.iterator in result
+                  ? [...result]
+                  : [];
             return () => {
-              if (typeof dispose === 'function') dispose();
+              for (const dispose of disposers) {
+                if (typeof dispose === 'function') dispose();
+              }
             };
           },
           entriesOfSlot: (name) =>
             ctx.registrations
               .filter((entry) => entry.options.name === name)
               .map((entry) => ({ options: entry.options })),
-          register: (options, component) => {
-            const entry = { options, component };
-            ctx.registrations.push(entry);
-            return () => {
-              const at = ctx.registrations.indexOf(entry);
-              if (at >= 0) ctx.registrations.splice(at, 1);
-            };
-          },
+          register: recordEntry,
+          registerFactory: recordEntry,
         },
 
         shortcuts: { catalog: {} },

@@ -209,13 +209,11 @@ export const checks = [
         sessionList.includes('const menuTrigger = useContextMenu()');
       const threaded = sidebar.includes('useContextMenu: DshUseContextMenu');
       const inert = /\bonContextMenu=/.test(sessionList);
-      const why = inert
-        ? '行上自己写了 onContextMenu —— 右键那一条该归 dsh 的手势绑定'
-        : !threaded
-          ? 'SidebarProps 没声明 useContextMenu（标准道具传不下去）'
-          : !bound
-            ? '行没铺 getTriggerProps'
-            : '行 → getTriggerProps(kind: session)';
+      const why = [
+        inert && '行上自己写了 onContextMenu —— 右键那一条该归 dsh 的手势绑定',
+        !threaded && 'SidebarProps 没声明 useContextMenu（标准道具传不下去）',
+        !bound && '行没铺 getTriggerProps',
+      ].filter(Boolean)[0] ?? '行 → getTriggerProps(kind: session)';
       report(
         '★ 会话行的右键 / Shift+F10 走同一把共享菜单（行上铺 dsh 标准道具 useContextMenu 的 getTriggerProps）',
         bound && threaded && !inert,
@@ -226,7 +224,7 @@ export const checks = [
   {
     title: '★ 自定义左栏不碰 dsh 自己声明的 session 菜单槽（0.2.2 起 ui-workspace 的 context menu adapter owns it：既不声明，也不 renderSlot）',
     run(_ctx, report) {
-      const clientEntry = read(pkg('src/app/client.tsx'));
+      const clientEntry = read(pkg('src/app/layouts/sidebar/children.ts'));
       const start = clientEntry.indexOf('function sidebarChildren(');
       const end = start < 0 ? -1 : clientEntry.indexOf('\n}', start);
       const children = start < 0 || end < 0 ? '' : clientEntry.slice(start, end);
@@ -246,12 +244,12 @@ export const checks = [
     },
   },
   {
-    title: '一共就注册这十二个槽名，十三条注册（多一条都要想清楚为什么）',
+    title: '一共就注册这十三个槽名，十四条注册（多一条都要想清楚为什么）',
     run(ctx, report) {
       const { registrations } = ctx;
 
       report(
-        '一共就注册这十二个槽名，十三条注册（多一条都要想清楚为什么）',
+        '一共就注册这十三个槽名，十四条注册（多一条都要想清楚为什么）',
         [...new Set(registrations.map((r) => r.options.name))].sort().join(',') ===
           [
             'conversation.input.dock',
@@ -259,6 +257,7 @@ export const checks = [
             'rightbar',
             'sidebar',
             'sidebar.footer.action',
+            'sidebar.panel.icon',
             'sidebar.panellist',
             'sidebar.session.row.hover',
             'sidebar.session.row.leading',
@@ -269,7 +268,7 @@ export const checks = [
           ]
             .sort()
             .join(',') &&
-          registrations.length === 13,
+          registrations.length === 14,
         registrations
           .map((r) => `${r.options.name}${r.options.id === undefined ? '' : `#${r.options.id}`}`)
           .join('、'),
@@ -347,7 +346,7 @@ export const checks = [
     },
   },
   {
-    title: '重新声明了这十个座位（session.menu.item 归 dsh 的 workspace 声明）',
+    title: '重新声明了这九个座位（session.menu.item 归 dsh 的 workspace 声明）',
     run(ctx, report) {
       const { sidebar } = ctx;
       const children = Object.keys(sidebar?.options.children ?? {});
@@ -357,7 +356,6 @@ export const checks = [
         'sidebar.brand.mark',
         'sidebar.brand.name',
         'sidebar.toggle.badge',
-        'sidebar.panellist',
         'sidebar.panellist.actions',
         'sidebar.settings',
         'sidebar.footer.action',
@@ -366,9 +364,25 @@ export const checks = [
         'sidebar.session.row.hover',
       ];
       report(
-        '重新声明了这十个座位（session.menu.item 归 dsh 的 workspace 声明）',
+        '重新声明了这九个座位（session.menu.item 归 dsh 的 workspace 声明）',
         SEATS.every((seat) => children.includes(seat)),
         SEATS.filter((seat) => !children.includes(seat)).join('、') || children.join(','),
+      );
+    },
+  },
+  {
+    title: '★ 面板图标工厂挂在左栏里并拥有 sidebar.panellist（「更多」菜单靠它取未固定入口的图标）',
+    run(ctx, report) {
+      const factory = ctx.registrations.find((r) => r.options.name === 'sidebar.panel.icon');
+      const factoryChildren = Object.keys(factory?.options.children ?? {});
+      const panelListSource = read(pkg('src/app/layouts/sidebar/PanelNav.tsx'));
+      const rendered = panelListSource.includes("renderFactorySlot('sidebar.panel.icon'");
+      report(
+        '★ 面板图标工厂挂在左栏里并拥有 sidebar.panellist（「更多」菜单靠它取未固定入口的图标）',
+        factory !== undefined && factoryChildren.includes('sidebar.panellist') && rendered,
+        factory === undefined
+          ? '没注册 sidebar.panel.icon'
+          : `children=${factoryChildren.join(',')} · 行里渲染=${rendered}`,
       );
     },
   },

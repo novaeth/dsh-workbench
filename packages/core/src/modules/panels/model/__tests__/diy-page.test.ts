@@ -126,8 +126,8 @@ describe('板事实：那一屏画着哪块板', () => {
 
     expect(debugOffBoardText(held, 'off-workspace')).toContain('不在「工坊」');
     expect(debugOffBoardText(held, 'off-workspace')).toContain('切回「工坊」');
-    expect(debugOffBoardText(held, 'panel-closed')).toContain('工作台面板未显示在页面上');
-    expect(debugOffBoardText(held, 'panel-closed')).toContain('把「工作台面板」切回');
+    expect(debugOffBoardText(held, 'panel-closed')).toContain('工作台看板未显示在页面上');
+    expect(debugOffBoardText(held, 'panel-closed')).toContain('把「工作台看板」切回');
     expect(debugOffBoardText(held, 'other-board')).toContain('显示的不是「工坊」的面板');
 
     for (const one of ['off-workspace', 'panel-closed', 'other-board'] as const) {
