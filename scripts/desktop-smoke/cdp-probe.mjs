@@ -687,11 +687,11 @@ async function disableWorkbenchViaPluginPage(cdp) {
   let panel = '';
   while (Date.now() < panelUntil) {
     panel = await bodyOf(cdp);
-    if (!/Workbench panel|工作台面板/u.test(panel)) break;
+    if (!/Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(panel)) break;
     await sleep(POLL_MS);
   }
-  writeText(`${prefix}-disable.json`, `${JSON.stringify({ before, after: state, panelGone: !/Workbench panel|工作台面板/u.test(panel) }, null, 2)}\n`);
-  if (/Workbench panel|工作台面板/u.test(panel)) {
+  writeText(`${prefix}-disable.json`, `${JSON.stringify({ before, after: state, panelGone: !/Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(panel) }, null, 2)}\n`);
+  if (/Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(panel)) {
     await fail(cdp, '停用后工作台面板还在', panel);
   }
   await sleep(3000);
@@ -716,7 +716,7 @@ async function verifyOfficialBoot(cdp) {
         return JSON.stringify({
           boot: document.querySelector('[data-dsh-boot]') !== null,
           loading: /Loading plugins|Failed to load plugins/u.test(body),
-          workbench: /Workbench panel|工作台面板/u.test(body),
+          workbench: /Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(body),
           composer: document.querySelectorAll('[contenteditable="true"], textarea').length,
           plugins: [...document.querySelectorAll('button')].some((node) => (node.innerText ?? '').trim() === '插件' || (node.getAttribute('aria-label') ?? '').trim() === 'Plugins'),
           body: body.slice(0, 300),
@@ -1044,7 +1044,7 @@ async function waitForGateAndReady(cdp) {
       await click(cdp, [continueText], 3000);
       continue;
     }
-    if (phase === 'ready' && !/Preparing the workbench|准备工作台/u.test(readyBody) && /Workbench panel|工作台面板/u.test(readyBody)) {
+    if (phase === 'ready' && !/Preparing the workbench|准备工作台/u.test(readyBody) && /Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(readyBody)) {
       mark('ready');
       return snapshot;
     }
@@ -1458,7 +1458,7 @@ async function smokeSelfUpdate(cdp) {
       return JSON.stringify({
         visibility: document.visibilityState,
         row: titles.some((title) => body.includes(title)),
-        panel: /Workbench panel|工作台面板/u.test(body),
+        panel: /Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(body),
         status,
       });
     })()`;
@@ -1962,7 +1962,7 @@ async function main() {
   const title = await cdp.send('Runtime.evaluate', { expression: 'document.title', returnByValue: true });
   log(`TITLE: ${title.result?.value ?? ''}`);
   await capture(cdp, shot);
-  if (expectWorkbench && !/Workbench panel|工作台面板/u.test(finalBody)) {
+  if (expectWorkbench && !/Workbench (?:panel|board)|工作台(?:面板|看板)/u.test(finalBody)) {
     await fail(cdp, 'workbench panel not found in Desktop renderer', finalBody, snapshot);
   }
   summary('passed', result);

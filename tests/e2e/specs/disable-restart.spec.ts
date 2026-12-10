@@ -130,7 +130,7 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     });
     firstPid = first.pid;
     const booted = await openApp(browser, first);
-    await expect(booted.page.getByText('工作台面板', { exact: true })).toBeVisible({ timeout: 90_000 });
+    await expect(booted.page.getByText('工作台看板', { exact: true })).toBeVisible({ timeout: 90_000 });
     await dismissOverlays(booted.page);
     expect(patchText()).toContain('wb-hello');
     expect(rowDisabled('wb-hello'), '首启后工作台应把已装模块写进 profile patch').toBe(false);
@@ -139,7 +139,7 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     await openPlugins(booted.page);
     await expect(workbenchToggle(booted.page)).toHaveAttribute('aria-checked', 'true');
     await setWorkbenchEnabled(booted.page, false);
-    await expect(booted.page.getByText('工作台面板', { exact: true })).toHaveCount(0, { timeout: 60_000 });
+    await expect(booted.page.getByText('工作台看板', { exact: true })).toHaveCount(0, { timeout: 60_000 });
     expect(patchText(), '模块行应带着「没有执行缝就停掉」的守卫，而不是靠卸载时写 disabled: true').toContain('workbenchSeam');
     expect(rowDisabled('wb-hello')).toBe(false);
 
@@ -163,7 +163,7 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     expect(body).not.toContain('Loading plugins');
     expect(body).not.toContain('Failed to load plugins');
     await expect(restarted.page.locator('[contenteditable="true"]').first()).toBeVisible({ timeout: 60_000 });
-    await expect(restarted.page.getByText('工作台面板', { exact: true })).toHaveCount(0);
+    await expect(restarted.page.getByText('工作台看板', { exact: true })).toHaveCount(0);
     const broken = restarted.messages.filter((message) => /did not activate|import failed|Failed to load plugins/u.test(message));
     expect(broken, `重启后仍有插件没激活：\n${broken.join('\n')}`).toEqual([]);
 
@@ -172,7 +172,7 @@ test('issue #11：插件页停用工作台后重启，dsh 仍然能启动', asyn
     await setWorkbenchEnabled(restarted.page, true);
     await restarted.page.reload({ waitUntil: 'domcontentloaded' });
     await dismissOverlays(restarted.page);
-    await expect(restarted.page.getByText('工作台面板', { exact: true })).toBeVisible({ timeout: 90_000 });
+    await expect(restarted.page.getByText('工作台看板', { exact: true })).toBeVisible({ timeout: 90_000 });
     await expect.poll(() => rowDisabled('wb-hello'), { timeout: 60_000 }).toBe(false);
   } finally {
     if (firstPid !== undefined) await stopWorkbench(firstPid).catch(() => undefined);
@@ -212,7 +212,7 @@ test('issue #11：插件市场那种「只停 entry」的残留状态，重启�
     });
     firstPid = first.pid;
     const booted = await openApp(browser, first);
-    await expect(booted.page.getByText('工作台面板', { exact: true })).toBeVisible({ timeout: 90_000 });
+    await expect(booted.page.getByText('工作台看板', { exact: true })).toBeVisible({ timeout: 90_000 });
     await dismissOverlays(booted.page);
     expect(marketPatchText(), '正常启动后模块行应带上「没有执行缝就停掉」的守卫').toContain('workbenchSeam');
     await booted.page.context().close();
@@ -237,7 +237,7 @@ test('issue #11：插件市场那种「只停 entry」的残留状态，重启�
     expect(body).not.toContain('Loading plugins');
     expect(body).not.toContain('Failed to load plugins');
     await expect(restarted.page.locator('[contenteditable="true"]').first()).toBeVisible({ timeout: 60_000 });
-    await expect(restarted.page.getByText('工作台面板', { exact: true })).toHaveCount(0);
+    await expect(restarted.page.getByText('工作台看板', { exact: true })).toHaveCount(0);
     const broken = restarted.messages.filter((message) => /did not activate|import failed|Failed to load plugins/u.test(message));
     expect(broken, `市场停用后重启，模块行应该被守卫收掉：\n${broken.join('\n')}`).toEqual([]);
   } finally {
