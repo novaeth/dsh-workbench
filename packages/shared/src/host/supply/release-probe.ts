@@ -9,6 +9,7 @@ import {
   VERSION_CHECK_FAILURE_TTL_MS,
   VERSION_CHECK_TIMEOUT_MS,
   VERSION_CHECK_TTL_MS,
+  VERSION_CHECK_UNCONFIRMED_TTL_MS,
 } from '../../config/constants.js';
 import { compareVersions, isNewerVersion, isValidVersion, prereleaseChannelOf } from '../runtime/version.js';
 import { parseJsonLoose } from '../../lib/text.js';
@@ -59,12 +60,21 @@ export function candidatesOf(stdout: string, channels: readonly string[]): reado
 interface CacheEntry {
   readonly at: number;
   readonly value: string | undefined;
+  readonly ttl: number;
 }
 
-async function viewOnce(
-  seam: Seam,
-  commands: readonly string[],
-): Promise<{ readonly ok: boolean; readonly stdout: string }> {
+type ViewRead =
+  | { readonly ok: true; readonly stdout: string }
+  | { readonly ok: false; readonly reason: 'absent' | 'unknown' };
+
+const ABSENT_MARKERS = ['E404', 'ERR_PNPM_FETCH_404', 'ETARGET', 'No match found', 'is not in this registry'] as const;
+
+function absentIn(text: string): boolean {
+  return ABSENT_MARKERS.some((marker) => text.includes(marker));
+}
+
+async function viewOnce(seam: Seam, commands: readonly string[]): Promise<ViewRead> {
+  let absent = false;
   for (const command of commands) {
     const result = await seam
       .run({
@@ -75,20 +85,27 @@ async function viewOnce(
         bestEffort: true,
       })
       .catch(() => undefined);
-    const stdout = result?.exitCode === 0 ? result.stdout.trim() : '';
+    if (result === undefined) continue;
+    const stdout = result.exitCode === 0 ? result.stdout.trim() : '';
     if (stdout !== '') return { ok: true, stdout };
+    if (!result.timedOut && absentIn(`${result.stderr}\n${result.stdout}`)) absent = true;
   }
-  return { ok: false, stdout: '' };
+  return { ok: false, reason: absent ? 'absent' : 'unknown' };
 }
 
-function versionCacheTtl(value: string | undefined): number {
-  return value === undefined ? VERSION_CHECK_FAILURE_TTL_MS : VERSION_CHECK_TTL_MS;
+function cacheTtlOf(read: string | undefined, unconfirmed: boolean): number {
+  if (read !== undefined) return VERSION_CHECK_TTL_MS;
+  return unconfirmed ? VERSION_CHECK_UNCONFIRMED_TTL_MS : VERSION_CHECK_FAILURE_TTL_MS;
+}
+
+function checkTtlOf(check: Exclude<ReleaseProbeVerdict, 'ready'>): number {
+  return check === 'unknown' ? VERSION_CHECK_UNCONFIRMED_TTL_MS : VERSION_CHECK_FAILURE_TTL_MS;
 }
 
 
 export interface ReleaseProbe {
   latestVersion(options: LatestVersionOptions): Promise<string | undefined>;
-  missingReleaseParts(options: MissingPartsOptions): Promise<readonly string[]>;
+  missingReleaseParts(options: MissingPartsOptions): Promise<ReleasePartsCheck>;
   probeRelease(options: ProbeReleaseOptions): Promise<PluginRelease | undefined>;
   versionManifestOf(options: VersionManifestOptions): Promise<Readonly<Record<string, unknown>> | undefined>;
   reset(): void;
@@ -192,55 +209,91 @@ async function latestVersionOf(latestCache: Map<string, CacheEntry>, ready: Read
   const { seam, name, registry, force = false, prereleaseChannels = [], cacheDir } = options;
   const key = `${registry}|${name}|${prereleaseChannels.join(',') || 'stable'}`;
   const hit = latestCache.get(key);
-  if (!force && hit !== undefined && now() - hit.at < versionCacheTtl(hit.value)) return hit.value;
+  if (!force && hit !== undefined && now() - hit.at < hit.ttl) return hit.value;
 
   let read: string | undefined;
+  let unconfirmed = false;
   for (const command of viewCommandOf({ name, registry, channels: prereleaseChannels, cacheDir })) {
     const result = await viewOnce(seam, [command]);
     const found = result.ok ? candidatesOf(result.stdout, prereleaseChannels) : [];
     for (const version of found.slice(0, MAX_TARBALL_PROBES)) {
       const entry = await ready({ seam, name, version, registry, force, cacheDir });
-      if (entry.ready) {
+      if (entry.check === 'ready') {
         read = version;
         break;
       }
+      if (entry.check === 'unknown') {
+        unconfirmed = true;
+        break;
+      }
     }
-    if (read !== undefined) break;
+    if (read !== undefined || unconfirmed) break;
   }
-  latestCache.set(key, { at: now(), value: read });
+  latestCache.set(key, { at: now(), value: read, ttl: cacheTtlOf(read, unconfirmed) });
   return read;
 }
 
 interface ExistsEntry {
   readonly at: number;
-  readonly value: boolean;
-  readonly ready: boolean;
+  readonly check: ReleaseProbeVerdict;
 }
 
-export type TarballHead = (url: string) => Promise<boolean>;
+export type ReleaseProbeVerdict = 'ready' | 'missing' | 'unknown';
 
-const HEAD_TIMEOUT_MS = 8000;
+export type TarballHead = (url: string) => Promise<ReleaseProbeVerdict>;
+
+export interface ReleasePartsCheck {
+  readonly missing: readonly string[];
+  readonly unconfirmed: readonly string[];
+}
+
+const HEAD_ATTEMPT_TIMEOUT_MS = 8000;
+
+const HEAD_ATTEMPTS = 2;
+
+const HEAD_RETRY_WAIT_MS = 300;
 
 const MAX_TARBALL_PROBES = 3;
 
-function defaultHead(url: string): Promise<boolean> {
+function verdictOf(response: Response): ReleaseProbeVerdict {
+  if (response.ok || response.status === 401 || response.status === 403) return 'ready';
+  if (response.status === 404 || response.status === 410) return 'missing';
+  return 'unknown';
+}
+
+function headOnce(url: string): Promise<ReleaseProbeVerdict> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), HEAD_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), HEAD_ATTEMPT_TIMEOUT_MS);
   const authorization = authHeaderOf(url);
   return fetch(url, {
     method: 'HEAD',
     signal: controller.signal,
     ...(authorization === undefined ? {} : { headers: { authorization } }),
   })
-    .then((response) => response.ok || response.status === 401 || response.status === 403)
-    .catch(() => false)
+    .then(verdictOf)
+    .catch((): ReleaseProbeVerdict => 'unknown')
     .finally(() => {
       clearTimeout(timer);
     });
 }
 
-async function tarballOk(head: TarballHead, url: string): Promise<boolean> {
-  if (url === '') return false;
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function defaultHead(url: string): Promise<ReleaseProbeVerdict> {
+  let verdict = await headOnce(url);
+  for (let attempt = 1; attempt < HEAD_ATTEMPTS && verdict === 'unknown'; attempt += 1) {
+    await wait(HEAD_RETRY_WAIT_MS);
+    verdict = await headOnce(url);
+  }
+  return verdict;
+}
+
+async function tarballOk(head: TarballHead, url: string): Promise<ReleaseProbeVerdict> {
+  if (url === '') return 'missing';
   return head(url);
 }
 
@@ -259,8 +312,8 @@ async function entryOf(input: {
     return [`npm view ${spec}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${spec}`];
   };
   const tarball = await viewOnce(seam, commandsOf('dist.tarball'));
-  if (!tarball.ok) return { at: now(), value: false, ready: false };
-  return { at: now(), value: true, ready: await tarballOk(head, tarball.stdout) };
+  if (!tarball.ok) return { at: now(), check: tarball.reason === 'absent' ? 'missing' : 'unknown' };
+  return { at: now(), check: await tarballOk(head, tarball.stdout) };
 }
 
 async function versionExists(
@@ -278,7 +331,7 @@ async function versionExists(
   const { force = false } = options;
   const key = `${options.registry}|${options.name}@${options.version}`;
   const hit = existsCache.get(key);
-  if (!force && hit !== undefined && (hit.ready || now() - hit.at < VERSION_CHECK_FAILURE_TTL_MS)) return hit;
+  if (!force && hit !== undefined && (hit.check === 'ready' || now() - hit.at < checkTtlOf(hit.check))) return hit;
 
   const entry = await entryOf(options);
   existsCache.set(key, entry);
@@ -316,7 +369,7 @@ async function missingPartsOf(
     force?: boolean;
     cacheDir?: string | undefined;
   },
-): Promise<readonly string[]> {
+): Promise<ReleasePartsCheck> {
   const { seam, name, registry, version, force = false, cacheDir } = options;
   const checked = await Promise.all(
     RELEASE_PACKAGES.filter((part) => part !== name).map(async (part) => ({
@@ -324,7 +377,13 @@ async function missingPartsOf(
       entry: await ready({ seam, name: part, version, registry, force, cacheDir }),
     })),
   );
-  return checked.filter((one) => !one.entry.ready).map((one) => one.part);
+  const missing: string[] = [];
+  const unconfirmed: string[] = [];
+  for (const one of checked) {
+    if (one.entry.check === 'ready') continue;
+    (one.entry.check === 'missing' ? missing : unconfirmed).push(one.part);
+  }
+  return { missing, unconfirmed };
 }
 
 

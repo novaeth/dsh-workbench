@@ -22,6 +22,7 @@ import type {
 } from './adapter-types.js';
 import type { PostResource, RouteHandler, RouteTable } from '../runtime/http.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../../contract/plugin-source.js';
+import type { ReleasePartsCheck } from '../supply/release-probe.js';
 
 export interface LoggerLike {
   info?(message: string): void;
@@ -108,7 +109,7 @@ export interface EnvSupplyPort {
   pluginInstallPlan(options: SupplyPluginInstallOptions): ResolvedPluginSource;
   recoveryCommand(options: { readonly profile: string; readonly version: string }): string;
   latestVersion(options: SupplyLatestOptions): Promise<string | undefined>;
-  missingReleaseParts(options: SupplyMissingPartsOptions): Promise<readonly string[]>;
+  missingReleaseParts(options: SupplyMissingPartsOptions): Promise<ReleasePartsCheck>;
   probeRelease(options: SupplyProbeReleaseOptions): Promise<SupplyRelease | undefined>;
   versionManifestOf(options: SupplyVersionManifestOptions): Promise<Readonly<Record<string, unknown>> | undefined>;
   splitNpmSpec(spec: string): SupplyNpmRef | undefined;

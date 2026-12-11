@@ -62,17 +62,30 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       );
     }
   }
+  if (seam !== undefined && registry !== undefined && askedLatest === undefined) {
+    throw new Error('这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。');
+  }
+  if (askedLatest !== undefined && supply.isNewerVersion(read.version, askedLatest)) {
+    throw new Error(
+      `这次探到的源上版本是 ${askedLatest}，比已装的 ${read.version} 还旧 —— 可能是探测没探全，先不更新；稍后重试或点「重新检查」。`,
+    );
+  }
   if (seam !== undefined && registry !== undefined && askedLatest !== undefined) {
-    const missing = await supply.missingReleaseParts({
+    const check = await supply.missingReleaseParts({
       seam,
       name: read.pkg,
       registry,
       version: askedLatest,
       force: true,
     });
-    if (missing.length > 0) {
+    if (check.missing.length > 0) {
       throw new Error(
-        `源上已有 ${read.pkg}@${askedLatest}，但这次发布尚未铺齐：${missing.join('、')} 在这一版上仍然拉不到。安装后会缺少依赖，稍后重试；模块市场页的「重新检查」会重新探测。`,
+        `源上已有 ${read.pkg}@${askedLatest}，但这次发布尚未铺齐：${check.missing.join('、')} 在这一版上仍然拉不到。安装后会缺少依赖，稍后重试；模块市场页的「重新检查」会重新探测。`,
+      );
+    }
+    if (check.unconfirmed.length > 0) {
+      throw new Error(
+        `源上已有 ${read.pkg}@${askedLatest}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表没铺开）。先不更新，稍后再试；模块市场页的「重新检查」会重新探测。`,
       );
     }
   }

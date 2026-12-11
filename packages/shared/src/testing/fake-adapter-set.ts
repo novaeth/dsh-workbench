@@ -57,17 +57,22 @@ const data: DataReader = {
   },
 };
 
-const supply: EnvSupplyPort = {
+export const EMPTY_ENV_SUPPLY: EnvSupplyPort = {
   resolvePluginSource: () => ({ ok: false, problem: 'not-declared' }),
   libInstallCommand: () => '',
   libUninstallCommand: () => '',
   pluginInstallPlan: () => ({ ok: false, problem: 'not-declared' }),
-  recoveryCommand: ({ profile, version }) => `dsh plugin --profile ${profile} add ${PLUGIN_ID}@${version}`,
+  recoveryCommand: () => '',
   latestVersion: async () => undefined,
-  missingReleaseParts: async () => [],
+  missingReleaseParts: async () => ({ missing: [], unconfirmed: [] }),
   probeRelease: async () => undefined,
   versionManifestOf: async () => undefined,
   splitNpmSpec: () => undefined,
+};
+
+const supply: EnvSupplyPort = {
+  ...EMPTY_ENV_SUPPLY,
+  recoveryCommand: ({ profile, version }) => `dsh plugin --profile ${profile} add ${PLUGIN_ID}@${version}`,
 };
 
 const modules: ModulePort = {
@@ -97,17 +102,21 @@ const modules: ModulePort = {
   startSelfUpdate: () => ({}) as never,
 };
 
-const profile: ProfilePort = {
+export const EMPTY_PROFILE_PORT: ProfilePort = {
   dirOf: () => null,
   dshPlugins: () => () => ({ ok: true, plugins: [] }),
   selfUpdateView: () => undefined,
 };
 
-const probe: ProbePort = {
+export const EMPTY_PROBE_PORT: ProbePort = {
   probeUnits: async () => [],
   registerPreflight: () => undefined,
   declaredPluginCommands: () => new Map(),
 };
+
+const profile = EMPTY_PROFILE_PORT;
+
+const probe = EMPTY_PROBE_PORT;
 
 const runtimePreset = (capabilities: RuntimePort['capabilities'] extends never ? never : ReturnType<RuntimePort['capabilities']>): RuntimePort => ({
   packageRoot: () => '/tmp/dsh-workbench-fake',

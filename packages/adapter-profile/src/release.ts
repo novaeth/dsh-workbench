@@ -1,5 +1,5 @@
 import type { PluginRelease } from '@dsh-workbench/shared';
-import type { Seam, TarballHead } from '@dsh-workbench/shared/host';
+import type { ReleasePartsCheck, Seam, TarballHead } from '@dsh-workbench/shared/host';
 import { createReleaseProbe, parseLedgerVersion } from '@dsh-workbench/shared/host';
 
 export { parseLedgerVersion };
@@ -19,7 +19,7 @@ export interface ReleasePort {
     readonly registry: string;
     readonly version: string;
     readonly force?: boolean;
-  }): Promise<readonly string[]>;
+  }): Promise<ReleasePartsCheck>;
   probeRelease(options: {
     readonly seam: Seam;
     readonly package: string;

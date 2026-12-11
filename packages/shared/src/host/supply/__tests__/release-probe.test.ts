@@ -7,9 +7,11 @@ import {
   VERSION_CHECK_FAILURE_TTL_MS,
   VERSION_CHECK_TIMEOUT_MS,
   VERSION_CHECK_TTL_MS,
+  VERSION_CHECK_UNCONFIRMED_TTL_MS,
 } from '../../../config/constants.js';
 import { createFakeShell } from '../../../testing/host-fakes.js';
-import { candidatesOf, createReleaseProbe } from '../release-probe.js';
+import { candidatesOf, createReleaseProbe, type ReleaseProbeVerdict } from '../release-probe.js';
+import { RELEASE_PACKAGES } from '../release-packages.generated.js';
 import { createSeam } from '../../seam/run.js';
 
 const ROOT = join(tmpdir(), 'dsh-wb-release-probe');
@@ -27,8 +29,8 @@ function viewsOf(fake: { calls: readonly { command?: string | undefined }[] }) {
   });
 }
 
-function harness(replies: Replies, input: { headOk?: boolean; tarballReadable?: boolean } = {}) {
-  const headOk = input.headOk ?? true;
+function harness(replies: Replies, input: { head?: ReleaseProbeVerdict; tarballReadable?: boolean } = {}) {
+  const verdict = input.head ?? 'ready';
   const tarballReadable = input.tarballReadable ?? true;
   let plain = 0;
   const fake = createFakeShell((call) => {
@@ -42,7 +44,7 @@ function harness(replies: Replies, input: { headOk?: boolean; tarballReadable?: 
     plain += 1;
     return typeof replies === 'function' ? replies(call, at) : (((replies ?? [])[at] ?? {}) as never);
   });
-  const head = async (): Promise<boolean> => headOk;
+  const head = async (): Promise<ReleaseProbeVerdict> => verdict;
   return {
     fake,
     probe: createReleaseProbe({ head }),
@@ -170,11 +172,14 @@ describe('本地账本与「有没有这一版」', () => {
     expect(fake.calls[0]?.timeoutMs).toBe(LEDGER_READ_TIMEOUT_MS);
   });
 
-  it('「这一版没有」也是失败：只锁一分钟，不按成功那档锁十分钟', async () => {
-    const { fake, probe, seam } = harness(() => ({ exitCode: 1 }), { headOk: false });
+  it('「这一版没有」= 确认缺（E404）：锁一分钟，不按成功那档锁十分钟', async () => {
+    const { fake, probe, seam } = harness(() => ({ exitCode: 1, stderr: 'npm error code E404' }), { head: 'missing' });
     const options = { seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY } as const;
 
-    await probe.missingReleaseParts(options);
+    await expect(probe.missingReleaseParts(options)).resolves.toEqual({
+      missing: [...RELEASE_PACKAGES],
+      unconfirmed: [],
+    });
     const first = fake.calls.length;
     expect(first).toBeGreaterThan(0);
 
@@ -184,6 +189,34 @@ describe('本地账本与「有没有这一版」', () => {
     vi.setSystemTime(clock + VERSION_CHECK_FAILURE_TTL_MS);
     await probe.missingReleaseParts(options);
     expect(fake.calls.length).toBeGreaterThan(first);
+  });
+
+  it('★ 没探通不是「缺」：记成未探通，5 秒就放行复探', async () => {
+    const { fake, probe, seam } = harness([], { head: 'unknown' });
+    const options = { seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY } as const;
+
+    await expect(probe.missingReleaseParts(options)).resolves.toEqual({
+      missing: [],
+      unconfirmed: [...RELEASE_PACKAGES],
+    });
+    const first = fake.calls.length;
+    expect(first).toBeGreaterThan(0);
+
+    await probe.missingReleaseParts(options);
+    expect(fake.calls).toHaveLength(first);
+
+    vi.setSystemTime(clock + VERSION_CHECK_UNCONFIRMED_TTL_MS);
+    await probe.missingReleaseParts(options);
+    expect(fake.calls.length).toBeGreaterThan(first);
+  });
+
+  it('★ npm view 超时 → 未探通（不写成缺）', async () => {
+    const fake = createFakeShell(() => ({ exitCode: null, timedOut: true, stdout: '' }));
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT });
+
+    await expect(
+      createReleaseProbe().missingReleaseParts({ seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY }),
+    ).resolves.toEqual({ missing: [], unconfirmed: [...RELEASE_PACKAGES] });
   });
 });
 
@@ -225,9 +258,20 @@ describe('「最新」只装得下真的更新的那一个', () => {
 
 describe('检测结果以 tarball 为准，不只信 npm view', () => {
   it('★ 元数据说有这一版，但 tarball 拉不到 → 不算有新版本', async () => {
-    const { probe, seam } = harness([{ stdout: '1.2.0\n' }], { headOk: false });
+    const { probe, seam } = harness([{ stdout: '1.2.0\n' }], { head: 'missing' });
 
     await expect(probe.latestVersion({ seam, name: '@a/mod', registry: REGISTRY })).resolves.toBeUndefined();
+  });
+
+  it('★ 没探通（超时 / 网络错）→ 同样不算有新版本，但也不许拿旧候选冒充最新', async () => {
+    const { seam } = harness([{ stdout: JSON.stringify(['1.3.0', '1.2.0']) }]);
+    const flaky = createReleaseProbe({
+      head: async (url) => (url.includes('1.3.0') ? 'unknown' : 'ready'),
+    });
+
+    await expect(
+      flaky.latestVersion({ seam, name: '@a/mod', registry: REGISTRY, prereleaseChannels: ['rc'] }),
+    ).resolves.toBeUndefined();
   });
 
   it('★ tarball 拉得到 → 才算有新版本', async () => {
@@ -242,7 +286,7 @@ describe('检测结果以 tarball 为准，不只信 npm view', () => {
     const withHoles = createReleaseProbe({
       head: async (url) => {
         seen.push(url);
-        return !url.includes('1.3.0');
+        return url.includes('1.3.0') ? 'missing' : 'ready';
       },
     });
 
@@ -257,7 +301,7 @@ describe('检测结果以 tarball 为准，不只信 npm view', () => {
 
     await expect(
       probe.missingReleaseParts({ seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY }),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ missing: [], unconfirmed: [] });
   });
 });
 
@@ -398,7 +442,82 @@ describe('鉴权拿不到时的兜底', () => {
     }
   });
 
-  it('★ 明确 404 → 还是不算有新版本', async () => {
+  it('★ 5xx 不是「缺包」：记成未探通，版本不给、更新先不提示', async () => {
+    vi.stubEnv('NPM_CONFIG_USERCONFIG', join(tmpdir(), 'dsh-wb-missing-npmrc'));
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number }>>(
+      async () => ({ ok: false, status: 503 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const fake = createFakeShell((call) => {
+      const line = String(call.command ?? '');
+      return line.includes('dist.tarball')
+        ? { stdout: 'https://r.example/pkg-1.1.0.tgz\n' }
+        : { stdout: '1.1.0\n' };
+    });
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT });
+    const probe = createReleaseProbe();
+
+    try {
+      await expect(
+        probe.missingReleaseParts({ seam, name: '@a/mod', version: '1.1.0', registry: REGISTRY }),
+      ).resolves.toEqual({ missing: [], unconfirmed: [...RELEASE_PACKAGES] });
+      await expect(probe.latestVersion({ seam, name: '@a/mod', registry: REGISTRY })).resolves.toBeUndefined();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('★ HEAD 直接抛网络错 → 也是未探通，不写成「没这一版」', async () => {
+    vi.stubEnv('NPM_CONFIG_USERCONFIG', join(tmpdir(), 'dsh-wb-missing-npmrc'));
+    const fetchMock = vi.fn(() => Promise.reject(new Error('ECONNRESET')));
+    vi.stubGlobal('fetch', fetchMock);
+    const fake = createFakeShell((call) => {
+      const line = String(call.command ?? '');
+      return line.includes('dist.tarball')
+        ? { stdout: 'https://r.example/pkg-1.1.0.tgz\n' }
+        : { stdout: '1.1.0\n' };
+    });
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT });
+
+    try {
+      await expect(
+        createReleaseProbe().missingReleaseParts({ seam, name: '@a/mod', version: '1.1.0', registry: REGISTRY }),
+      ).resolves.toEqual({ missing: [], unconfirmed: [...RELEASE_PACKAGES] });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('★ 第一次 HEAD 5xx / 超时，第二次成功 → 仍然算拉得到（抖动不误报）', async () => {
+    vi.stubEnv('NPM_CONFIG_USERCONFIG', join(tmpdir(), 'dsh-wb-missing-npmrc'));
+    let calls = 0;
+    const fetchMock = vi.fn(async () => {
+      calls += 1;
+      return calls === 1 ? { ok: false, status: 503 } : { ok: true, status: 200 };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const fake = createFakeShell((call) => {
+      const line = String(call.command ?? '');
+      return line.includes('dist.tarball')
+        ? { stdout: 'https://r.example/pkg-1.1.0.tgz\n' }
+        : { stdout: '1.1.0\n' };
+    });
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: ROOT });
+
+    try {
+      await expect(
+        createReleaseProbe().latestVersion({ seam, name: '@a/mod', registry: REGISTRY }),
+      ).resolves.toBe('1.1.0');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('★ 明确 404 → 不算有新版本，而且只探一次（缺就是缺，不拖时间）', async () => {
     vi.stubEnv('NPM_CONFIG_USERCONFIG', join(tmpdir(), 'dsh-wb-missing-npmrc'));
     const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean; status: number }>>(
       async () => ({ ok: false, status: 404 }),
@@ -416,6 +535,7 @@ describe('鉴权拿不到时的兜底', () => {
       await expect(
         createReleaseProbe().latestVersion({ seam, name: '@a/mod', registry: REGISTRY }),
       ).resolves.toBeUndefined();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();

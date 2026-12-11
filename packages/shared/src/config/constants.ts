@@ -121,6 +121,9 @@ export const VERSION_CHECK_TTL_MS = 600_000;
 /** 「没查到」的缓存有效期（毫秒）：比成功那档短得多，一次超时不许把后面十分钟都锁成查不到。 */
 export const VERSION_CHECK_FAILURE_TTL_MS = 60_000;
 
+/** 「没探通」的缓存有效期（毫秒）：超时 / 网络错 / 5xx 既不是有也不是没有，很快放行复探，不按「没查到」锁一分钟。 */
+export const VERSION_CHECK_UNCONFIRMED_TTL_MS = 5_000;
+
 /** 单元探测结果的缓存有效期（毫秒）。 */
 export const PROBE_TTL_MS = 30_000;
 

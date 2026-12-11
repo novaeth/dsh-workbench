@@ -51,7 +51,11 @@ function shellWith(
     }
     const known = source[name] ?? [];
     const hit = asked === '' ? known.at(-1) : known.includes(asked) ? asked : undefined;
-    return hit === undefined ? { exitCode: 1, stdout: '' } : { stdout: `${hit}\n` };
+    if (hit === undefined) return { exitCode: 1, stdout: '', stderr: 'npm error code E404' };
+    if (call.command.includes('dist.tarball')) {
+      return { stdout: `https://registry.invalid/${name.replace('/', '-')}-${hit}.tgz\n` };
+    }
+    return { stdout: `${hit}\n` };
   });
   return { seam: fakeSeamOf(fake.shell), commands: fake.commands };
 }
@@ -256,6 +260,33 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
     expect(warned).toHaveLength(1);
     expect(warned.join(' ')).toContain(SHARED);
     expect(warned.join(' ')).toContain(TOOLS);
+    cleanup();
+  });
+
+  it('★ 这次没探通（5xx / 超时）→ 不写「还没铺齐」，也不给「更新」', async () => {
+    resetHoldLog();
+    const { dir, cleanup } = coreProfile({});
+    const { seam } = shellWith(released('0.1.19'));
+    const warned: string[] = [];
+    const ctx = fakeContext({ ...MANAGER }, dir, { warn: (message) => warned.push(message) });
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.includes('-shared-') || url.includes('module-tools')
+        ? { ok: false, status: 503 }
+        : { ok: true, status: 200 },
+    );
+
+    const result = (await moduleVersionsHandler(ctx, seam)(new URLSearchParams())) as {
+      workbench?: Record<string, unknown>;
+    };
+
+    expect(result.workbench).toEqual({
+      pkg: CORE,
+      installed: '0.1.18',
+      spec: '^0.1.18',
+      registry: 'https://self.example/',
+    });
+    expect(warned.join(' ')).toContain('没探通');
+    expect(warned.join(' ')).not.toContain('还没铺齐');
     cleanup();
   });
 

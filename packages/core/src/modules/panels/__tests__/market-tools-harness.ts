@@ -10,7 +10,7 @@ import type { InstalledModule, ProfileModule, ProfilePackage } from '@dsh-workbe
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
-import { createReleaseProbe } from '@dsh-workbench/shared/host';
+import { createReleaseProbe, isNewerVersion } from '@dsh-workbench/shared/host';
 import { createMarketService } from '../model/market';
 
 import { quoteShellArg } from '@dsh-workbench/shared/host';
@@ -126,6 +126,7 @@ export function harness(options: {
   npmLatest?: string;
   npmVersions?: readonly string[];
   npmMissing?: readonly string[];
+  npmUnconfirmed?: readonly string[];
   prereleaseChannels?: readonly string[];
   profileName?: string | null;
   marketSources?: MarketSourceGateway;
@@ -146,7 +147,14 @@ export function harness(options: {
   };
   const fake = createFakeShell((call) => {
     if ((options.npmMissing ?? []).some((name) => call.command.includes(name))) {
-      return { exitCode: 1, stdout: '' };
+      return { exitCode: 1, stdout: '', stderr: 'npm error code E404' };
+    }
+    if ((options.npmUnconfirmed ?? []).some((name) => call.command.includes(name))) {
+      return { exitCode: 1, stdout: '', stderr: 'ETIMEDOUT' };
+    }
+    if (call.command.includes('dist.tarball')) {
+      const spec = /'([^']*@[^']*)'/.exec(call.command)?.[1] ?? 'x';
+      return { stdout: `https://registry.invalid/${spec.replace('/', '-')}.tgz\n` };
     }
     if (options.npmVersions !== undefined && call.command.includes('versions --json')) {
       return { stdout: JSON.stringify(options.npmVersions) };
@@ -168,6 +176,7 @@ export function harness(options: {
     isolatedHome: () => '/tmp/wb-harness-home',
     modules: { isolatedRoot: () => '/tmp/wb-harness-runtime', isolatedHome: () => '/tmp/wb-harness-home' },
     packageRouteOf: async () => undefined,
+    isNewerVersion,
     pluginInstallPlan: (plan: { spec: string; command: string }) => ({
       ok: true,
       steps: [

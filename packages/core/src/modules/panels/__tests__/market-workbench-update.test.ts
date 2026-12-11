@@ -230,6 +230,51 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
     expect(String(failed)).toContain('重新检查');
   });
 
+  it('★ 源上没探通（超时 / 网络错）→ 不说是缺包，给「没探通」的人话', async () => {
+    const h = harness({
+      manifests: [],
+      bundles: fakeBundles(),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      npmLatest: '0.1.19',
+      npmUnconfirmed: ['@dsh-workbench/module-tools'],
+    });
+
+    const failed = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {}).catch((error: Error) => error.message);
+
+    expect(String(failed)).toContain('没探通');
+    expect(String(failed)).toContain('@dsh-workbench/module-tools');
+    expect(String(failed)).not.toContain('尚未铺齐');
+    expect(h.selfUpdates).toEqual([]);
+  });
+
+  it('★ 这次没探到源上的版本 → 不拿 @latest 硬装，给一句能照做的人话', async () => {
+    const h = harness({
+      manifests: [],
+      bundles: fakeBundles(),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      npmMissing: ['@dsh-workbench/core'],
+    });
+
+    const failed = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {}).catch((error: Error) => error.message);
+
+    expect(String(failed)).toContain('没探到');
+    expect(h.selfUpdates).toEqual([]);
+  });
+
+  it('★ 探到的最新版比已装的还旧（探测没探全）→ 先不更新，不静默降级', async () => {
+    const h = harness({
+      manifests: [],
+      bundles: fakeBundles(),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      npmLatest: '0.1.17',
+    });
+
+    const failed = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {}).catch((error: Error) => error.message);
+
+    expect(String(failed)).toContain('比已装的 0.1.18 还旧');
+    expect(h.selfUpdates).toEqual([]);
+  });
+
   it('★ 源码目录那份不给升：工具里也要说清"不从源上更新"，而不是装一个源上的版本盖掉它', async () => {
     const h = harness({
       manifests: [],
