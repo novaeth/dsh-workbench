@@ -28,7 +28,7 @@
     "test": "vitest run --testTimeout=20000"
   },
   "dependencies": {
-    "@arch-guard/core": "^0.13.2",
+    "@arch-guard/core": "^0.14.0",
     "@dsh-workbench/shared": "workspace:*",
     "@eslint/js": "^10.0.1",
     "commander": "^15.0.0",

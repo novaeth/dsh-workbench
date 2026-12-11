@@ -338,6 +338,7 @@ packages/core/src/
 <!-- doc-facts:end arch-rules -->
 
 模块包不在 core 层表里；它们由模块工具链的十五条判据与各自 `check` 守。
+模块包方言使用独立号段 **S81–S84**（model / components / protocol / tests），不与上表 core 的 S71–S74 重号；`ARCH-IDs` 目标判据会检查跨方言的 ID 唯一。
 
 ### 3.4 脚本与 bin 也进 arch
 
@@ -1241,7 +1242,7 @@ Type-3（结构相似）与 Type-4（语义）没开门禁。
 pnpm run check:gates:target
 ```
 
-当前目标报告是 **34 绿 / 0 红**。重点判据：
+当前目标报告是 **35 绿 / 0 红**。重点判据：
 
 | 判据 | 判什么 |
 |---|---|
@@ -1250,7 +1251,8 @@ pnpm run check:gates:target
 | `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算） |
 | `SK-2 / SK-3` | skill 链接与 SKILL.md 索引 |
 | `CHAIN-1/2` | 目标报告入口与并入时机 |
-| `COV-1` | 关键文件覆盖率 |
+| `COV-1` | 关键文件覆盖率与棘轮（低于基线即红） |
+| `ARCH-IDs` | 自定义规则 ID 跨方言唯一 |
 | `DOC-1..3` | ARCHITECTURE roles、CHECKS 元数据、文档链接 |
 
 同一棵树不许有别的进程同时读 `packages/core/src`：`check:standalone` 会把它改名成 `src.hidden`，`pnpm run dev` 的 watcher 会同时写产物；`coverage` 会重写 `packages/core/coverage/`。发版前先停 dev。

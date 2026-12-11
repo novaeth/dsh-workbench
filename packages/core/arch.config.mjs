@@ -127,7 +127,7 @@ export default {
         ],
 
         ratchet: true,
-        baselineFile: 'coverage/baseline.json',
+        baselineFile: 'arch.coverage.json',
 
         zeroAllow: [],
       },

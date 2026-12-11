@@ -4,7 +4,10 @@ import MarkdownIt from 'markdown-it';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 
-import { misplacedTests } from '../arch/rules/tests-in-folders.mjs';
+import { misplacedTests, testsLiveInFolders } from '../arch/rules/tests-in-folders.mjs';
+import { kernelRules } from '../../packages/core/arch/rules/kernel.mjs';
+import { unitRules } from '../../packages/core/arch/rules/units.mjs';
+import { MODULE_RULES } from '../../packages/module-tools/src/arch.mjs';
 import { GATE_STEPS } from '../gate/steps.mjs';
 import { ADAPTER_ALLOWED_IMPORTS, adapterPackageDirs } from '../arch/adapter-packages.mjs';
 import {
@@ -36,6 +39,7 @@ import {
 } from './lib.mjs';
 
 const CORE_PKG = join(ROOT, 'packages/core/package.json');
+const COVERAGE_BASELINE = join(ROOT, 'packages/core/arch.coverage.json');
 const CORE_CONTRACT = join(WORKBENCH_SRC, 'kernel/contract/index.ts');
 const MODULE_TOOLS_SRC = join(ROOT, 'packages/module-tools/src');
 const ARCHITECTURE = join(ROOT, 'ARCHITECTURE.md');
@@ -130,6 +134,30 @@ function adapterPackageFindings() {
 }
 
 const GATES = [
+  {
+    id: 'ARCH-IDs',
+    title: '自定义规则 ID 跨方言唯一',
+    run() {
+      const findings = ruleIdFindings({
+        'core/kernel': kernelRules,
+        'core/units': unitRules,
+        'shared/tests-in-folders': [testsLiveInFolders],
+        'module-tools': MODULE_RULES,
+      });
+      return findings.length === 0 ? pass('core / shared / module-tools 的规则 ID 没有重号') : fail(findings);
+    },
+    selfTest() {
+      const clean = ruleIdFindings({
+        a: [{ id: 'S1', title: 'A' }],
+        b: [{ id: 'S2', title: 'B' }],
+      });
+      const duplicate = ruleIdFindings({
+        a: [{ id: 'S1', title: 'A' }],
+        b: [{ id: 'S1', title: 'B' }],
+      });
+      return clean.length === 0 && duplicate.length === 1;
+    },
+  },
   {
     id: 'WB-L1',
     title: 'workbench 目标层序',
@@ -712,11 +740,27 @@ const GATES = [
     run() {
       const file = join(ROOT, 'packages/core/coverage/coverage-summary.json');
       if (!existsSync(file)) return fail([finding('packages/core/coverage/coverage-summary.json', 1, '缺覆盖率报告', '先跑 coverage 再评')]);
-      const findings = coverageFindings(JSON.parse(read(file)));
-      return findings.length === 0 ? pass('覆盖报告包含 kernel / model') : fail(findings);
+      let baseline = null;
+      if (existsSync(COVERAGE_BASELINE)) {
+        try {
+          baseline = JSON.parse(read(COVERAGE_BASELINE));
+        } catch {
+          return fail([finding('packages/core/arch.coverage.json', 1, '覆盖率棘轮基线无法解析', '删掉它并用 arch-guard --update-coverage 重新生成')]);
+        }
+      }
+      const findings = coverageFindings(JSON.parse(read(file)), baseline);
+      return findings.length === 0 ? pass('关键文件覆盖率与棘轮都通过') : fail(findings);
     },
     selfTest() {
-      return coverageFindings({}).length === 1 && coverageFindings({ '/x/src/kernel/a.ts': {} }).length === 0;
+      const summary = {
+        '/x/src/kernel/a.ts': { lines: { pct: 90 }, branches: { pct: 80 }, functions: { pct: 70 } },
+      };
+      const baseline = { lines: 80, branches: 70, functions: 60 };
+      return (
+        coverageFindings({}, null).length === 1 &&
+        coverageFindings(summary, baseline).length === 0 &&
+        coverageFindings(summary, { lines: 95, branches: 70, functions: 60 }).length === 1
+      );
     },
   },
 ];
@@ -892,13 +936,75 @@ function moduleManifestFindings(pkg, dir) {
   return findings;
 }
 
-function coverageFindings(summary) {
+function coverageAggregate(summary) {
+  const entries = Object.entries(summary)
+    .filter(([key]) => key !== 'total')
+    .map(([, entry]) => entry)
+    .filter((entry) => typeof entry === 'object' && entry !== null);
+  if (entries.length === 0) return null;
+  const mean = (pick) =>
+    entries.reduce((sum, entry) => sum + (typeof pick(entry) === 'number' ? pick(entry) : 0), 0) / entries.length;
+  return {
+    files: entries.length,
+    lines: mean((entry) => entry.lines?.pct),
+    branches: mean((entry) => entry.branches?.pct),
+    functions: mean((entry) => entry.functions?.pct),
+  };
+}
+
+function coverageFindings(summary, baseline) {
   const keys = Object.keys(summary).filter(
     (key) => key.includes('/src/kernel/') || /\/src\/modules\/[^/]+\/model\//.test(key),
   );
-  return keys.length === 0
-    ? [finding('packages/core/coverage/coverage-summary.json', 1, '覆盖报告没有 kernel / model 文件', '先跑 coverage 再评')]
-    : [];
+  if (keys.length === 0) {
+    return [finding('packages/core/coverage/coverage-summary.json', 1, '覆盖报告没有 kernel / model 文件', '先跑 coverage 再评')];
+  }
+  if (baseline === null || baseline === undefined) {
+    return [finding('packages/core/arch.coverage.json', 1, '缺少覆盖率棘轮基线', '先跑 coverage，再跑 arch-guard --update-coverage，并把 arch.coverage.json 提交')];
+  }
+  const current = coverageAggregate(summary);
+  if (current === null) {
+    return [finding('packages/core/coverage/coverage-summary.json', 1, '覆盖率报告没有可比对的条目', '先跑 coverage 再评')];
+  }
+  const out = [];
+  for (const metric of ['lines', 'branches', 'functions']) {
+    const previous = baseline[metric];
+    if (typeof previous !== 'number') continue;
+    if (current[metric] + 1e-9 < previous) {
+      out.push(
+        finding(
+          'packages/core/arch.coverage.json',
+          1,
+          `${metric} 覆盖率从 ${previous.toFixed(2)}% 掉到 ${current[metric].toFixed(2)}%`,
+          '把丢掉的测试补回来；确要下调就显式改基线并提交',
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+function ruleIdFindings(groups) {
+  const seen = new Map();
+  const out = [];
+  for (const [group, rules] of Object.entries(groups)) {
+    for (const rule of rules) {
+      const previous = seen.get(rule.id);
+      if (previous !== undefined) {
+        out.push(
+          finding(
+            'scripts/gates/target.mjs',
+            1,
+            `规则 ID ${rule.id} 同时用于 ${previous.group}「${previous.title}」与 ${group}「${rule.title}」`,
+            '给其中一套方言换号段；ID 是全局命名空间',
+          ),
+        );
+        continue;
+      }
+      seen.set(rule.id, { group, title: rule.title });
+    }
+  }
+  return out;
 }
 
 function tempImportTest(rel, source, pattern) {
