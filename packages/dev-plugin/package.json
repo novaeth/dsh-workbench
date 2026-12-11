@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/dev-plugin",
-  "version": "1.6.8",
+  "version": "1.6.9",
   "private": true,
   "description": "Dev-only dsh plugin that takes over selected workbench API routes with a fixture world; never shipped.",
   "type": "module",
