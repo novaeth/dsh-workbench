@@ -23,18 +23,8 @@ import { detailDependenciesFor } from './market-detail-deps';
 import { marketNothingOf, marketPluginReadOf } from './market-plugins-held';
 import type { MarketFreshness } from './market-freshness';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
-import {
-  installedIdSet,
-  installedRows,
-  liveManifests,
-  marketCatalog,
-  marketRows,
-  sharedRows,
-  type InstalledWorkbenchModule,
-  type MarketRow,
-  type SharedRow,
-  refusalRows,
-} from './market-rows';
+import type { InstalledWorkbenchModule, MarketRow, SharedRow } from './market-rows';
+import { marketSceneRowsOf, type MarketRefusal } from '../market/market-scene-rows';
 import { MarketSceneView } from './market-scene-view';
 import type { MarketNameMap, TitleResolve } from './market-names';
 import { workbenchRow } from './market-workbench-row';
@@ -77,14 +67,7 @@ export interface MarketViewProps {
   readonly marketProblem?: boolean | undefined;
   readonly onCheck?: ((part: VersionsPart) => void) | undefined;
   readonly installed?: readonly InstalledWorkbenchModule[] | undefined;
-  readonly refusals?:
-    | readonly {
-        readonly unit: string;
-        readonly pkg?: string | undefined;
-        readonly kind?: string | undefined;
-        readonly reasons: readonly string[];
-      }[]
-    | undefined;
+  readonly refusals?: readonly MarketRefusal[] | undefined;
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;
   readonly readFailure?: string | null | undefined;
   readonly readStale?: boolean | undefined;
@@ -107,14 +90,7 @@ function useMarketScene(input: {
   readonly capabilities: CapabilityMap | null;
   readonly updates: ModuleUpdateMap | undefined;
   readonly installed: readonly InstalledWorkbenchModule[] | undefined;
-  readonly refusals:
-    | readonly {
-        readonly unit: string;
-        readonly pkg?: string | undefined;
-        readonly kind?: string | undefined;
-        readonly reasons: readonly string[];
-      }[]
-    | undefined;
+  readonly refusals: readonly MarketRefusal[] | undefined;
   readonly defaults: readonly string[];
   readonly changed: Readonly<Record<string, number>>;
   readonly pending: Pending | null;
@@ -125,10 +101,10 @@ function useMarketScene(input: {
   readonly catalog: readonly UnitManifest[];
   readonly effective: CapabilityMap | null;
   readonly updateMap: ModuleUpdateMap;
-  readonly rows: MarketRow[];
+  readonly rows: readonly MarketRow[];
   readonly listedIds: ReadonlySet<string>;
-  readonly shared: SharedRow[];
-  readonly installedList: MarketRow[];
+  readonly shared: readonly SharedRow[];
+  readonly installedList: readonly MarketRow[];
   readonly byDefault: ReadonlySet<string>;
   readonly steady: ReturnType<typeof useHeldRow>;
   readonly pinned: MarketRow | undefined;
@@ -137,42 +113,34 @@ function useMarketScene(input: {
 } {
   const { t, titleOf, manifests, installable, capabilities, updates, installed, refusals, defaults, changed, pending, failed, heldPlugins } = input;
   const names = marketNamesOf(t, installed ?? [], titleOf);
-  const catalog = manifests;
-  const marketable = marketCatalog(manifests, installable);
-  const effective = capabilities;
-  const installedIds = installedIdSet(installed);
-  const source = liveManifests(marketable, effective, installedIds);
-  const byDefault = new Set(defaults);
-  const updateMap = updates ?? {};
-  const rows = marketRows(source, effective, updateMap, byDefault, changed, heldPlugins);
-  const shared = sharedRows(source, effective);
   const removing = removingIdOf(pending, failed);
-  const steady = useHeldRow(pending, (id) => catalog.some((manifest) => manifest.id === id));
+  const steady = useHeldRow(pending, (id) => manifests.some((manifest) => manifest.id === id));
   const pinned = pinnedRowOf(pending, steady.held);
   const busyId = heldIdOf(pending, steady.held);
-  const listedIds = new Set(rows.map((row) => row.id));
-  const installedList = installedRows(
-    (installed ?? []).filter(
-      (module) => module.unit !== pinned?.id && (removing === null || module.unit !== removing),
-    ),
-    catalog,
-    listedIds,
-    names,
-    byDefault,
-    changed,
+  const scene = marketSceneRowsOf({
+    manifests,
+    installable,
     capabilities,
-  );
-  const refusedRows = refusalRows(refusals ?? [], new Set([...rows.map((row) => row.id), ...installedList.map((row) => row.id)]));
+    updates,
+    installed,
+    refusals,
+    names,
+    defaults,
+    changed,
+    held: heldPlugins,
+    pinnedId: pinned?.id ?? null,
+    removingId: removing,
+  });
   return {
     names,
-    catalog,
-    effective,
-    updateMap,
-    rows,
-    listedIds,
-    shared,
-    installedList: [...installedList, ...refusedRows],
-    byDefault,
+    catalog: scene.catalog,
+    effective: scene.effective,
+    updateMap: updates ?? {},
+    rows: scene.rows,
+    listedIds: scene.listedIds,
+    shared: scene.shared,
+    installedList: scene.installedList,
+    byDefault: new Set(defaults),
     steady,
     pinned,
     removing,

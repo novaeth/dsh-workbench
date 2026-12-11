@@ -1,4 +1,4 @@
-import { createElement as h, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
@@ -19,16 +19,10 @@ import { DiscoverPanel } from './DiscoverPanel';
 import { MarketHeader } from './market-header';
 import { useMarketTab } from './market-tab';
 import { useEnabledUnits } from '../rightbar/use-panels';
-import {
-  moduleVersionsCheckedAt,
-  moduleVersionsValue,
-  runInstalledRead,
-  subscribeModuleVersions,
-  useModuleVersions,
-} from './use-module-versions';
+import { moduleVersionsCheckedAt, runInstalledRead, useModuleVersions } from './use-module-versions';
 import { useMarketReload } from './use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
-import { entryRowsOf, type EntryVersionFeed } from './entry-rows';
+import { useMarketEntryScene, useUnitsValue } from './use-market-entry-scene';
 import { MarketEntryGlyph } from './MarketEntryGlyph';
 import { useMarketPanelScroll } from './use-market-panel-scroll';
 import { AddModuleDialog } from './AddModuleDialog';
@@ -38,26 +32,12 @@ import styles from './MarketPage.module.css';
 
 export const MARKET_PANEL_ID = 'workbench-market';
 
-function useUnitsValue<T>(units: ClientUnitRegistry, read: (source: ClientUnitRegistry) => T): T {
-  const subscribe = useCallback((listener: () => void) => units.subscribe(listener), [units]);
-  const revision = useCallback(() => units.version(), [units]);
-  useSyncExternalStore(subscribe, revision);
-  return read(units);
-}
-
-function makeMarketEntryIcon(units: ClientUnitRegistry) {
+function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve) {
   return function MarketEntry({ size = 16 }: { size?: number }) {
     const snapshotRead = useMarketSnapshot(0);
-    const versions = useSyncExternalStore(subscribeModuleVersions, moduleVersionsValue);
-    const manifests = useUnitsValue(units, (source) => source.manifests());
-    const facts = snapshotRead.value?.facts;
-    const feed: EntryVersionFeed = useMemo(
-      () => ({ modules: versions.modules, workbench: versions.workbench, selfUpdate: versions.selfUpdate }),
-      [versions.modules, versions.workbench, versions.selfUpdate],
-    );
-    const rows = useMemo(() => entryRowsOf(manifests, facts, feed), [manifests, facts, feed]);
-    const display = useMarketProjection({ snapshotRead, rows, shared: [], checking: false });
-    const hint = snapshotRead.value === undefined ? null : display.badge;
+    const { versions, displayRows, shared, checking } = useMarketEntryScene(units, t, titleOf);
+    const display = useMarketProjection({ snapshotRead, rows: displayRows, shared, checking });
+    const hint = display.badge;
     const edition = useRuntimeSidebarEdition();
 
     useEffect(() => {
@@ -76,7 +56,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry) {
       void runInstalledRead();
     }, [versions.modules]);
 
-    const debug = `${String(rows.length)}/${feed.modules === null ? 'null' : String(feed.modules.length)}/${snapshotRead.phase}`;
+    const debug = `${String(displayRows.length)}/${versions.modules === null ? 'null' : String(versions.modules.length)}/${snapshotRead.phase}`;
 
     return <MarketEntryGlyph size={size} hint={edition === 'official' ? hint : null} debug={debug} />;
   };
@@ -259,7 +239,7 @@ export function registerMarketPanel(ctx: DshClientContext, units: ClientUnitRegi
         locale: LOCALE_NS,
         label: () => t('panels.tab.market'),
       },
-      makeMarketEntryIcon(units),
+      makeMarketEntryIcon(units, t, titleOf),
     ),
   );
 

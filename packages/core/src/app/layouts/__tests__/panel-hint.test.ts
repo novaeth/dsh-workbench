@@ -87,6 +87,28 @@ describe('panel-hint', () => {
     publishPanelHint(id, null);
   });
 
+  it('★ 同一句话、数量变了 → 要通知（「模块异常 · 2」得能变成 · 3）', () => {
+    const id = 'unit-test/params';
+    let hits = 0;
+    const off = subscribePanelHints(() => (hits += 1));
+
+    publishPanelHint(id, {
+      labelKey: 'panels.market.hasProblemCount',
+      tone: 'danger',
+      params: { count: 2 },
+    });
+    publishPanelHint(id, {
+      labelKey: 'panels.market.hasProblemCount',
+      tone: 'danger',
+      params: { count: 3 },
+    });
+
+    expect(hits).toBe(2);
+    expect(t('panels.market.hasProblemCount', { count: 3 })).toBe('模块异常 · 3');
+    off();
+    publishPanelHint(id, null);
+  });
+
   it('撤销之后读回 null，订阅者也收到一次（标签得能灭）', () => {
     const id = 'unit-test/clear';
     let hits = 0;

@@ -85,22 +85,36 @@ export interface ClientFacts {
   readonly checking?: boolean;
 }
 
+function unusableRow(row: MarketRow): boolean {
+  return (
+    row.level === 'unusable' ||
+    row.state === 'unusable' ||
+    row.state === 'unsupported' ||
+    row.state === 'broken' ||
+    row.broken === true ||
+    row.problem !== undefined
+  );
+}
+
 function badgeOfRows(
   rows: readonly MarketRow[],
   terminal: ReadonlyMap<string, TerminalState>,
   progress: ReadonlyMap<string, MarketProgress>,
 ): PanelHint | null {
   const idle = rows.filter((row) => !progress.has(targetIdOfId(row.id)));
-  const hard = idle.some(
-    (row) =>
-      row.broken === true ||
-      row.problem !== undefined ||
-      (row.state === 'unusable' && row.updateFix !== true) ||
-      (row.state === 'missing' && row.version?.installed !== undefined && row.stateKey !== 'panels.market.removed') ||
-      row.state === 'unsupported' ||
-      row.state === 'broken',
-  );
-  if (hard) return { labelKey: 'panels.market.hasProblem', tone: 'danger' };
+  const unfixable = idle.filter((row) => unusableRow(row) && row.updateFix !== true);
+  if (unfixable.some((row) => row.workbench === true)) {
+    return { labelKey: 'panels.market.workbenchProblem', tone: 'danger' };
+  }
+  if (unfixable.length > 0) {
+    return unfixable.length > 1
+      ? {
+          labelKey: 'panels.market.hasProblemCount',
+          tone: 'danger',
+          params: { count: unfixable.length },
+        }
+      : { labelKey: 'panels.market.hasProblem', tone: 'danger' };
+  }
   const warning = (
     test: (row: MarketRow) => boolean,
     labelKey: string,
@@ -111,25 +125,23 @@ function badgeOfRows(
     warning(
       (row) =>
         row.state === 'older-on-disk' ||
-        row.noticeKey === 'panels.market.workbenchNeedsUpdate' ||
-        row.noticeKey === 'panels.market.versionNeedsWorkbenchVersion',
+        row.noticeKey === 'panels.market.notice.needsWorkbench' ||
+        row.noticeKey === 'panels.market.notice.needsWorkbenchVersion',
       'panels.market.workbenchNeedsUpdate',
     ) ??
-    warning((row) => row.state === 'unusable' && row.updateFix === true, 'panels.market.needUpdate') ??
+    warning((row) => unusableRow(row) && row.updateFix === true, 'panels.market.needUpdate') ??
     warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
     warning(
       (row) => row.workbench === true && row.state === 'pending-restart',
       'panels.market.pendingRestart',
     ) ??
     warning(
-      (row) =>
-        !progress.has(targetIdOfId(row.id)) && (row.state === 'unchecked' || row.state === 'unknown'),
+      (row) => row.state === 'unchecked' || row.state === 'unknown',
       'panels.market.unchecked',
     ) ??
     warning(
       (row) =>
         row.state === 'outdated' ||
-        row.state === 'needs-update' ||
         row.stateKey === 'panels.market.moduleOutdated' ||
         (row.state === 'installed' && row.updateFix === true),
       'panels.market.hasNew',

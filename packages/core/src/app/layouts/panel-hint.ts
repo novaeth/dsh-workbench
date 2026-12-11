@@ -13,10 +13,23 @@ export interface PanelHint {
 const hints = new Map<string, PanelHint>();
 const listeners = new Set<() => void>();
 
+function sameParams(
+  left: Readonly<Record<string, string | number>> | undefined,
+  right: Readonly<Record<string, string | number>> | undefined,
+): boolean {
+  const leftKeys = Object.keys(left ?? {});
+  const rightKeys = Object.keys(right ?? {});
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every((key) => left?.[key] === right?.[key])
+  );
+}
+
 function sameHint(left: PanelHint | null, right: PanelHint | null): boolean {
   if (left === null || right === null) return left === right;
   const rightHint = right;
   if (left.labelKey !== rightHint.labelKey || left.tone !== rightHint.tone) return false;
+  if (!sameParams(left.params, rightHint.params)) return false;
   const leftMore = left.moreKeys ?? [];
   const rightMore = rightHint.moreKeys ?? [];
   return (
