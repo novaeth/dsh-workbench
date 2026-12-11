@@ -1177,6 +1177,28 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
   按 World 回宿主信封；产品源码与构建配置零引用，发布产物不含它。侧栏面板列表里的「调试场景」浮层面板按落点分组选场景，也可用 `?wbScene=…` 直接进某屏（应用后地址栏清掉，状态在服务端），默认仍是真宿主；
   选「真实」把接管全部摘掉。
 
+### 9.1 随包出货清单
+
+`packages/core/package.json` 的 `files` 是白名单：漏一项时，仓库内的检查全部通过，安装后的包却不生效。
+新增随包文件时对照下表，并跑 `pnpm -w run check:release-packages` 与
+`pnpm --filter @dsh-workbench/core run check:release-artifacts`。
+
+| 路径 | 是什么 |
+|---|---|
+| `dist/host/**` | 宿主侧入口（`exports["."]`）；构建产物，不进 git |
+| `dist/types/**` | 类型声明（`exports` 的 `types` 指向这里）；构建产物，不进 git |
+| `client.js` | 浏览器侧 bundle，dsh 客户端按 `dsh.client` 加载 |
+| `cordis.patch.yml` | 把 core 插进 profile 组合图的补丁（装载） |
+| `skills/` | 模块 DIY 指引，安装完成后提供给 agent；漏掉也不会报错，只是 agent 不知道如何创建模块 |
+| `bin/` | `dsh-workbench` 启动器、隔离 opencli 的入口 |
+| `scripts/` 里逐个列出的脚本 | 随包出货的 setup / seed / 版本目录与配置同步脚本。白名单逐项列出，不是整个目录，以 `files` 为准 |
+| `icon.svg` | 插件图标（dsh 插件页用） |
+| `README.md` / `CHANGELOG.md` | npm 包页与更新日志 |
+
+「工作台 DIY 模式」没有生成物：启动时按 dsh 当前的模式声明派生。`packages/core/src/shared/api/host/diy-preset.ts`
+从用户选中的模式（默认标准模式 `standard`，在「工作台设置 → DIY 模式继承自」里改）克隆插件表、叠加三处差分并注册；
+纯规则在 `packages/shared/src/host/diy/diy-preset.ts`。dsh 增加工具或调整 preset 行时，派生结果随之更新。
+
 ## 10. 门禁
 
 根命令：

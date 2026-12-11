@@ -54,7 +54,7 @@ install; running one package's tests before any build does not, so run
 Internal maintainers: the design docs and ADRs live in the private `private-docs/`
 repo, cloned into the repo root as `private-docs/` (gitignored; ask a maintainer
 for access). Public builds and the gate do not need it. The full command list is in
-[`AGENTS.md`](AGENTS.md) and [`packages/core/README.md`](packages/core/README.md).
+[`AGENTS.md`](AGENTS.md).
 
 ## Writing tests
 
@@ -96,7 +96,9 @@ they cover — never scattered next to it (S73).
 ## Releasing
 
 `pnpm release` runs the full gate plus a mandatory changelog check that `--skip-gate`
-cannot bypass. It applies to stable versions only: prereleases (`-beta`, `-rc`, …) skip
+cannot bypass. What ships is the `files` whitelist in `packages/core/package.json`;
+the list and the checks around it are in [`ARCHITECTURE.md`](ARCHITECTURE.md) §9.1.
+It applies to stable versions only: prereleases (`-beta`, `-rc`, …) skip
 it. Before you start, `packages/docs/site/desktop/views/changelog.md` must
 already contain a `## v<version>` section with content for the version being released;
 after the release build, `packages/core/CHANGELOG.md` (shipped with
