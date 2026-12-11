@@ -29,6 +29,14 @@ function rangeAcceptsOf(range) {
   };
 }
 
+function driftOf(pinned, latest) {
+  const pinnedKey = orderKeyOf(pinned);
+  const latestKey = orderKeyOf(latest);
+  if (pinnedKey === undefined || latestKey === undefined) return 'unknown';
+  if (pinnedKey === latestKey) return 'none';
+  return pinnedKey > latestKey ? 'ahead' : 'behind';
+}
+
 async function headDesktop(url) {
   const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
   if (!response.ok) throw new Error(`${url} -> ${response.status}`);
@@ -75,24 +83,51 @@ const chromeChanged = cftMeta.channels.Stable.version !== FIXTURE.chromeForTesti
 const opencliChanged =
   opencliTag !== FIXTURE.opencliExtension.tag || opencliAsset !== FIXTURE.opencliExtension.asset;
 const browserChanged = chromeChanged || opencliChanged;
+const desktopDrift = desktopVersionChanged
+  ? driftOf(FIXTURE.desktop.version, desktopVersion)
+  : desktopEtagChanged
+    ? 'etag'
+    : 'none';
+const chromeDrift = driftOf(FIXTURE.chromeForTesting.version, cftMeta.channels.Stable.version);
+const cliDrift = driftOf(CLI_PIN, opencliCliVersion);
+const driftWords = {
+  none: '一致',
+  behind: '上游前进',
+  ahead: '上游回退',
+  etag: '产物变了、版本没变',
+  unknown: '认不出方向',
+};
 const changes = [];
 
 if (desktopVersionChanged) {
   changes.push(
-    `desktop version: ${FIXTURE.desktop.version} -> ${desktopVersion}（产物 ETag ${desktopEtagChanged ? '也变了' : '没变'}）`,
+    desktopDrift === 'ahead'
+      ? `desktop version: 上游从 ${FIXTURE.desktop.version} 回退到 ${desktopVersion}（fixture 在前，不要升级；回退 fixture 到 ${desktopVersion}）`
+      : `desktop version: ${FIXTURE.desktop.version} -> ${desktopVersion}（上游前进，升级 fixture；产物 ETag ${desktopEtagChanged ? '也变了' : '没变'}）`,
   );
 }
 if (desktopMac.etag !== FIXTURE.desktop.macosArm64.etag) changes.push(`desktop macos: ${desktopMac.etag}`);
 if (desktopWin.etag !== FIXTURE.desktop.windowsX64.etag) changes.push(`desktop windows: ${desktopWin.etag}`);
-if (chromeChanged) changes.push(`chrome: ${cftMeta.channels.Stable.version}`);
+if (chromeChanged) {
+  changes.push(
+    chromeDrift === 'ahead'
+      ? `chrome: 上游从 ${FIXTURE.chromeForTesting.version} 回退到 ${cftMeta.channels.Stable.version}（fixture 在前，不要升级；回退 fixture 到 ${cftMeta.channels.Stable.version}）`
+      : `chrome: ${FIXTURE.chromeForTesting.version} -> ${cftMeta.channels.Stable.version}（上游前进，升级 fixture）`,
+  );
+}
 if (cliChanged) {
   changes.push(
-    `opencli CLI: ${CLI_PIN} -> ${opencliCliVersion}（跑 opencli-latest canary；扩展钉在 ${FIXTURE.opencliExtension.tag}）`,
+    cliDrift === 'ahead'
+      ? `opencli CLI: 上游从 ${CLI_PIN} 撤回到 ${opencliCliVersion}（fixture 在前，不要抬 OPENCLI_PIN）`
+      : `opencli CLI: ${CLI_PIN} -> ${opencliCliVersion}（跑 opencli-latest canary；扩展钉在 ${FIXTURE.opencliExtension.tag}）`,
   );
 }
 if (extensionIncompatible) {
   changes.push(`opencli 扩展不认 CLI ${opencliCliVersion}：随包扩展要求 ${EXTENSION_COMPAT_RANGE}，该抬扩展 pin 了`);
 }
+
+const drifts = [desktopDrift, chromeDrift, cliDrift];
+const title = drifts.includes('ahead') && !drifts.includes('behind') ? 'compat: 上游版本漂移（回退）' : 'compat: 上游版本漂移';
 
 const result = {
   changed: desktopChanged || chromeChanged || cliChanged || extensionIncompatible,
@@ -104,6 +139,8 @@ const result = {
   browserChanged,
   heartbeat,
   changes,
+  drift: { desktop: desktopDrift, chrome: chromeDrift, cli: cliDrift },
+  title,
   desktop: {
     pinnedVersion: FIXTURE.desktop.version,
     latestVersion: desktopVersion,
@@ -134,8 +171,8 @@ if (json) {
   process.stdout.write(
     [
       `changed: ${String(result.changed)}`,
-      `desktop: ${result.desktop.pinnedVersion} -> ${result.desktop.latestVersion} (${desktopMac.etag} / ${desktopWin.etag})`,
-      `chrome: ${result.chrome.pinnedVersion} -> ${result.chrome.latestVersion}`,
+      `desktop: ${result.desktop.pinnedVersion} -> ${result.desktop.latestVersion}（${driftWords[desktopDrift]}）`,
+      `chrome: ${result.chrome.pinnedVersion} -> ${result.chrome.latestVersion}（${driftWords[chromeDrift]}）`,
       `opencli CLI: ${result.cli.pinnedVersion} -> ${result.cli.latestVersion}（扩展 ${result.cli.extensionPinnedTag} 要求 ${result.cli.extensionCompatRange || '?'}：${result.cli.extensionCompat}）`,
       `opencli（不跟上游）: ${result.opencli.pinnedTag} -> ${result.opencli.latestTag} (${result.opencli.latestAsset})`,
       ...changes.map((one) => `  - ${one}`),

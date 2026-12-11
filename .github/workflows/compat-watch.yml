@@ -24,6 +24,9 @@ jobs:
       chromeChanged: ${{ steps.watch.outputs.chromeChanged }}
       cliChanged: ${{ steps.watch.outputs.cliChanged }}
       cliLatest: ${{ steps.watch.outputs.cliLatest }}
+      desktopDrift: ${{ steps.watch.outputs.desktopDrift }}
+      chromeDrift: ${{ steps.watch.outputs.chromeDrift }}
+      title: ${{ steps.watch.outputs.title }}
     env:
       HUSKY: 0
     steps:
@@ -36,7 +39,7 @@ jobs:
         shell: bash
         run: |
           node scripts/ci/compat-watch.mjs --json > compat.json
-          node -e "const j=require('./compat.json'); console.log('changed='+j.changed); console.log('desktopChanged='+j.desktopChanged); console.log('browserChanged='+j.browserChanged); console.log('chromeChanged='+j.chromeChanged); console.log('cliChanged='+j.cliChanged); console.log('cliLatest='+j.cli.latestVersion)" >> "$GITHUB_OUTPUT"
+          node -e "const j=require('./compat.json'); console.log('changed='+j.changed); console.log('desktopChanged='+j.desktopChanged); console.log('browserChanged='+j.browserChanged); console.log('chromeChanged='+j.chromeChanged); console.log('cliChanged='+j.cliChanged); console.log('cliLatest='+j.cli.latestVersion); console.log('desktopDrift='+j.drift.desktop); console.log('chromeDrift='+j.drift.chrome); console.log('title='+j.title)" >> "$GITHUB_OUTPUT"
           node scripts/ci/compat-watch.mjs
       - name: Open compat issue
         if: steps.watch.outputs.changed == 'true'
@@ -51,17 +54,19 @@ jobs:
             exit 0
           fi
           {
-            echo "上游版本和 fixture / pin 不一致：opencli CLI 有新版本就先跑 opencli-latest canary（最新 CLI + 钉住的扩展），绿了抬 OPENCLI_PIN；Desktop / Chrome 漂移先跑 latest canary 再决定 bump。扩展只在 compatRange 不认新 CLI 时抬。"
+            echo '上游版本和 fixture / pin 不一致：opencli CLI 有新版本就先跑 opencli-latest canary（最新 CLI + 钉住的扩展），绿了抬 OPENCLI_PIN；Desktop / Chrome 漂移先看 `changes` 里的方向——上游前进才跑 latest canary 决定升级，上游回退就回退 fixture。扩展只在 compatRange 不认新 CLI 时抬。'
             echo
             echo '```json'
             cat compat.json
             echo '```'
+            echo
+            echo '`opencliChanged` / `browserChanged` 仅记录：扩展不跟上游，只判 compatRange；要不要动看 `drift` 和 `changes`。'
           } > compat.md
-          gh issue create --title "compat: 上游版本漂移" --label compat --body-file compat.md
+          gh issue create --title "${{ steps.watch.outputs.title }}" --label compat --body-file compat.md
 
   desktop-latest:
     needs: watch
-    if: needs.watch.outputs.desktopChanged == 'true'
+    if: needs.watch.outputs.desktopChanged == 'true' && needs.watch.outputs.desktopDrift != 'ahead'
     uses: ./.github/workflows/desktop-smoke.yml
     with:
       desktopMode: latest
@@ -69,7 +74,7 @@ jobs:
 
   browser-latest:
     needs: watch
-    if: needs.watch.outputs.chromeChanged == 'true'
+    if: needs.watch.outputs.chromeChanged == 'true' && needs.watch.outputs.chromeDrift != 'ahead'
     uses: ./.github/workflows/desktop-smoke.yml
     with:
       desktopMode: pinned
