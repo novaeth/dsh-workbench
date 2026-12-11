@@ -1251,7 +1251,7 @@ pnpm run check:gates:target
 | `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算） |
 | `SK-2 / SK-3` | skill 链接与 SKILL.md 索引 |
 | `CHAIN-1/2` | 目标报告入口与并入时机 |
-| `COV-1` | 关键文件覆盖率与棘轮（低于基线即红） |
+| `COV-1` | 关键文件覆盖率与棘轮（低于 `packages/core/arch.coverage.json` 即红；基线取 macOS / Linux 的公共下界，向下取整到 0.1，避免 v8 平台差异假红） |
 | `ARCH-IDs` | 自定义规则 ID 跨方言唯一 |
 | `DOC-1..3` | ARCHITECTURE roles、CHECKS 元数据、文档链接 |
 
