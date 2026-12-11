@@ -32,6 +32,7 @@ export function browserBridgeOn(ctx: DshHostContext): boolean {
 }
 
 import { registerSpecTool } from './diy-spec';
+import { registerBuildTool } from './diy-build';
 import { registerPublishTool } from './diy-publish';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon';
@@ -237,7 +238,7 @@ export function registerDiyTools(
     if (found === undefined) {
       throw new Error(
         `当前工作区没有模块标识为「${unit}」的模块` +
-          `（可用：${modules.map((one) => one.unit).join(', ') || '（空）'}）；安装的前提是该模块已在当前工作区创建。`,
+          `（可用：${modules.map((one) => one.unit).join(', ') || '（空）'}）；它在别的仓库时，先把那个仓库选成工作区；还没有就先用 workbench_diy_plan 建。`,
       );
     }
     if (!insideRoot(root, found.dir)) {
@@ -271,7 +272,7 @@ export function registerDiyTools(
     name: DIY_INSTALL_TOOL,
     description:
       '把当前工作区中创建的模块安装并显示到面板。这是持久变更，每个模块只安装一次；' +
-      '之后改源码只需 dsh-wb-module build（宿主侧秒级热换）。',
+      '之后改源码只需 workbench_diy_build（宿主侧秒级热换）。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
@@ -281,7 +282,7 @@ export function registerDiyTools(
       if (found.installed) {
         const panel = showOrReason(panels, found.unit, root);
         const text = [
-          '这个模块已经安装过（当前工作区中的这一份）。不要再安装：修改源码后执行 dsh-wb-module build，宿主侧与 client.js 都会热换（dsh-client-hmr 监听每个 bundle 的 lib/client.js，重建后替换进已打开的页面）。',
+          '这个模块已经安装过（当前工作区中的这一份）。不要再安装：修改源码后调用 workbench_diy_build，宿主侧与 client.js 都会热换（dsh-client-hmr 监听每个 bundle 的 lib/client.js，重建后替换进已打开的页面）。',
           panel.ok
             ? `已在面板上打开（${root}）。验收使用这张模块界面，由 agent 亲自操作一遍。`
             : `面板尚未打开：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）。`,
@@ -329,7 +330,7 @@ export function registerDiyTools(
       const text = [
         `${verdict}：${found.unit}（${found.name}）`,
         panelText,
-        '此后只需修改源码并执行 dsh-wb-module build，宿主侧与 client.js 都会热换（dsh-client-hmr 监听每个 bundle 的 lib/client.js，重建后替换进已打开的页面）：不要再安装一遍。',
+        '此后只需修改源码并调用 workbench_diy_build，宿主侧与 client.js 都会热换（dsh-client-hmr 监听每个 bundle 的 lib/client.js，重建后替换进已打开的页面）：不要再安装一遍。',
       ].join('\n');
 
       return plainJson({
@@ -356,6 +357,9 @@ export function registerDiyTools(
     ...registerDebugTools(ctx, tools, debug),
     tools.register(showTool),
     tools.register(installTool),
+    registerBuildTool(ctx, tools, {
+      resolve: (root, raw) => unitOf(root, raw, 'workbench_diy_build'),
+    }),
     registerPublishTool(ctx, tools, {
       resolve: (root, raw) => unitOf(root, raw, 'workbench_diy_publish'),
       previewOf,

@@ -2,6 +2,7 @@ import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/h
 import type { LongTaskRunsLookup } from '../model/long-task-tools';
 import { stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';
 import {
+  DIY_BUILD_TOOL,
   DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,
   DIY_DEBUG_START_TOOL,
@@ -51,6 +52,7 @@ export const WRITE_CALLS: Readonly<Record<string, unknown>> = {
   [MARKET_ENABLE_TOOL]: {},
   [MARKET_DISABLE_TOOL]: {},
   [DIY_RECORD_PREPARE_TOOL]: { unit: 'demo', url: 'https://inventory.example.com/env', doing: '发布' },
+  [DIY_BUILD_TOOL]: { unit: 'demo' },
   [DIY_INSTALL_TOOL]: { unit: 'demo' },
   [DIY_PUBLISH_TOOL]: { unit: 'demo', target: 'team', version: 'patch' },
   [DIY_SHOW_TOOL]: { unit: 'demo' },

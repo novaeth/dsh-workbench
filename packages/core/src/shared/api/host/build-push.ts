@@ -1,38 +1,16 @@
 import { readFileSync, readdirSync, statSync, watch } from 'node:fs';
 import { join } from 'node:path';
-import { PLUGIN_ID, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, buildPushOf, buildPushDirOf, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
+import type { BuildPush, DshHostContext } from '@dsh-workbench/shared/host';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { createBuildApplier, installedBuildTargets, type BuildApplyOutcome } from './unit-builds';
 
-export const BUILD_PUSH_DIR = 'outbox';
-
 const KEEP_FILE = '.keep';
-
-export interface BuildPush {
-  readonly unit: string;
-  readonly dir?: string | undefined;
-  readonly pkg?: string | undefined;
-  readonly at?: string | undefined;
-}
 
 export interface BuildPushWatchOptions {
   readonly onPush: (push: BuildPush) => void;
   readonly logger?: { warn?(message: string): void } | undefined;
   readonly settleMs?: number | undefined;
-}
-
-function asPush(value: unknown): BuildPush | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const record = value as Record<string, unknown>;
-  const unit = typeof record['unit'] === 'string' ? record['unit'].trim() : '';
-  if (unit === '') return undefined;
-  return {
-    unit,
-    ...(typeof record['dir'] === 'string' ? { dir: record['dir'] } : {}),
-    ...(typeof record['pkg'] === 'string' ? { pkg: record['pkg'] } : {}),
-    ...(typeof record['at'] === 'string' ? { at: record['at'] } : {}),
-  };
 }
 
 function stampsOf(dir: string, logger: BuildPushWatchOptions['logger']): Map<string, number> {
@@ -81,7 +59,7 @@ export function watchBuildPush(dir: string, options: BuildPushWatchOptions): () 
         options.logger?.warn?.('无法读取构建推送 ' + name + '：' + String(error));
         continue;
       }
-      const push = asPush(parsed);
+      const push = buildPushOf(parsed);
       if (push === undefined) {
         options.logger?.warn?.('构建推送缺少 unit（' + name + '）：跳过');
         continue;
@@ -141,7 +119,7 @@ export function mountBuildPush(options: BuildPushMountOptions): void {
     record: (unit, record) => options.units.noteApply(unit, record),
     ...(logger === undefined ? {} : { logger }),
   });
-  const close = watchBuildPush(options.outbox ?? join(workbenchRoot(), 'diy', BUILD_PUSH_DIR), {
+  const close = watchBuildPush(options.outbox ?? buildPushDirOf(workbenchRoot()), {
     onPush: (push) => applier.push(push.unit),
     ...(logger === undefined ? {} : { logger }),
   });

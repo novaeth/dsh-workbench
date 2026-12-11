@@ -112,7 +112,7 @@ function artifactStampsOf(root) {
     .map((one) => ({ path: one, mtimeMs: statSync(join(root, one)).mtimeMs }));
 }
 
-export async function buildOnce({ root }) {
+export async function buildOnce({ root, push = true }) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const id = manifest.name;
   if (typeof id !== 'string' || id === '') throw new Error('package.json 中没有 name，无法识别模块标识');
@@ -178,7 +178,7 @@ export async function buildOnce({ root }) {
   console.log(`${id}：client.js 已更新（${Buffer.byteLength(wrapped, 'utf8')} 字节）`);
 
   const files = artifactStampsOf(root);
-  if (unit !== undefined) {
+  if (unit !== undefined && push) {
     const pushed = pushBuild({ unit, root, files });
     if (!pushed.ok && pushed.skipped !== true) {
       console.log(`  没有推送：${pushed.reason}（构建已成功）`);
@@ -239,5 +239,5 @@ export async function watchBuild({ root }) {
 
 export async function build({ root, args = [] }) {
   if (args.includes('--watch')) return watchBuild({ root });
-  return buildOnce({ root });
+  return buildOnce({ root, push: !args.includes('--no-push') });
 }

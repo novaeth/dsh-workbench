@@ -21,11 +21,11 @@ import {
 
 const TOOLBOX_CHAR_BUDGET = 394;
 const MANAGE_CHAR_BUDGET = 1687;
-const DIY_CHAR_BUDGET = 4960;
+const DIY_CHAR_BUDGET = 5025;
 const DIY_PACK_BUDGETS = {
   'diy-flow': 450,
   'diy-probe': 270,
-  'diy-build': 780,
+  'diy-build': 849,
   'diy-page': 2570,
   'diy-debug': 190,
   'diy-record': 770,
@@ -152,11 +152,11 @@ describe('工具面是常驻上下文：话要一句顶一句', () => {
     );
   });
 
-  it('★ 拆包前的 DIY 族（可注册子集）：33 把；现在默认只付 diy-flow 这份', () => {
+  it('★ 拆包前的 DIY 族（可注册子集）：34 把；现在默认只付 diy-flow 这份', () => {
     const tools = registered('diy');
     const total = tools.reduce((sum, tool) => sum + promptTextOf(tool).length, 0);
 
-    expect(tools).toHaveLength(33);
+    expect(tools).toHaveLength(34);
     expect(total, `${TOTAL_OF('diy')} / 预算 ${String(DIY_CHAR_BUDGET)}`).toBeLessThanOrEqual(
       DIY_CHAR_BUDGET,
     );

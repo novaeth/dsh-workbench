@@ -228,7 +228,7 @@ export function statusOf(options: {
 
   const next =
     health.state === 'failed'
-      ? `它启动失败：${health.reason ?? '(未提供原因)'}。先修复该问题（修改模块源码后执行 build；` +
+      ? `它启动失败：${health.reason ?? '(未提供原因)'}。先修复该问题（修改模块源码后调用 workbench_diy_build；` +
       '若修改了 package.json / cordis.patch.yml，需要重启工作台）。不要重新安装'
       : !installed
         ? '安装：workbench_diy_install（首次）'
@@ -239,16 +239,16 @@ export function statusOf(options: {
             : facts.outside
               ? '这个模块不在当前工作区，无法比较源码与产物；请在它自己的仓库中执行 build，构建完成后会自动生效'
               : !facts.builtAll
-              ? '尚未构建：pnpm exec dsh-wb-module build'
+              ? '尚未构建：workbench_diy_build'
               : facts.stale
-                ? '源码比产物新：pnpm exec dsh-wb-module build（宿主侧秒级热换；修改 client.js 后刷新页面）'
+                ? '源码比产物新：workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面）'
                 : applied?.state === 'pending'
                   ? `这次构建没有生效：${applyReasonText(applied.reason ?? '原因不明')}。需要重启工作台；构建成功不等于已经生效`
                   : applied?.state === 'unavailable'
                     ? `这台 dsh 无法热换模块（${applied.reason ?? '原因不明'}）：修改后需要重启工作台`
                     : newerThanRun
                       ? '产物比正在运行的模块新，但工作台没有收到这次构建的推送：请确认 build 用的是工作台自带的那份 dsh-wb-module（旧版不推送）'
-                      : '均已生效：修改源码后执行 build（宿主侧秒级热换；修改 client.js 后刷新页面），无需再次安装';
+                      : '均已生效：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面），无需再次安装';
 
   return {
     unit,
@@ -354,7 +354,7 @@ export function renderList(root: string, modules: readonly DiyModule[], shape: W
   const pending = modules.filter((one) => !one.installed);
   const footer =
     pending.length === 0
-        ? '均已安装过，**不要再次安装**：修改源码后执行 dsh-wb-module build（宿主侧秒级热换；修改 client.js 后刷新页面）。'
+        ? '均已安装过，**不要再次安装**：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面）。'
         : '安装：workbench_diy_install（unit=<上述 unit>）';
   return `工作区：${root}\n${lines.join('\n')}\n\n${footer}`;
 }

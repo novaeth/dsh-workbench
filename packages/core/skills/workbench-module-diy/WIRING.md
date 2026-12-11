@@ -44,7 +44,7 @@
 
 `workbench_diy_install`（`unit=<id>`）：只识别当前工作区创建的模块；安装后会在当前工作区面板中打开，不弹审批。
 
-- 只需安装一次。包名已在工作台配置中时，再次调用会提示已经安装过；迭代开发请用 `dsh-wb-module build`。
+- 只需安装一次。包名已在工作台配置中时，再次调用会提示已经安装过；迭代开发请用 `workbench_diy_build`。
 - 安装不等于添加到看板。如果返回提示尚未打开，等它生效后再调用 `workbench_diy_show`（它只做添加到看板这一步）。
 - 状态不明确时询问 `workbench_diy_status`（`unit=…`）：是否已安装 / 面板是否已识别 / 项目内是否已打开 / 产物是否齐全 /
   源码是否新于产物 / 下一步。不要自行拼合面板、工作台配置、目录三处信息；故障处理见 [LIFECYCLE.md](LIFECYCLE.md)。
@@ -54,12 +54,16 @@ DIY 族仅在选了 DIY 模式的会话出现（按模式，不按工作区）�
 
 ## 4 热换
 
-安装后不再重复安装。修改源码后执行 `dsh-wb-module build`（或 `--watch` 常驻，改完自动重建）：
+安装后不再重复安装。修改源码后调用 `workbench_diy_build`（`unit=…`）：
 
+- 它在宿主侧跑 `dsh-wb-module build --no-push`：产物写进模块目录，投放记录由宿主写进
+  `$DSH_WORKBENCH_HOME/diy/outbox/<unit>.json`，宿主读到后重新对账。全程不弹审批。
+- 不要让 agent 在 shell 里手跑 `dsh-wb-module build`：那个投放目录在工作台自己的数据树下、会话工作区之外，
+  会被沙箱拦成 EPERM，再回头问用户要权限。独立开发或 CI 里跑 CLI 就带 `--no-push`，自己决定产物怎么落地。
 - 宿主侧 → `dist/host.js`：秒级热换，不重启、不刷新。
 - 客户端侧 → `client.js`：构建后刷新页面；`*.module.css` 同样经构建与刷新生效。
 - 改 `package.json` 的 `dsh.client` / `exports["./client"]`：需重启（安装声明变更）。
-- 模块放在自己的工作区（不在工坊）也生效：`build` 写完产物会往 `$DSH_WORKBENCH_HOME/diy/outbox/<unit>.json` 推一条，宿主收到后重新对账。
+- 模块放在自己的工作区（不在工坊）也生效：工具会把写入域收窄到模块目录，同样不弹审批。
 
 未生效、缺推送与必须重启的处理见 [LIFECYCLE.md](LIFECYCLE.md)。
 
