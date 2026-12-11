@@ -192,7 +192,7 @@ export const face: UnitModuleFace = {
 
 ## 6 验收
 
-- `deps.flow.check` 无问题；`dsh-wb-module build` / `check` 绿。
+- `deps.flow.check` 无问题；`workbench_diy_build`（或 CLI 的 `dsh-wb-module build --no-push`）与 `check` 绿。
 - 真实运行一次：长任务行出现、进度准确、可以停止、失败时给出原因；需要人工处理时，该行要说明做什么、去哪里做（`ctx.need` 的 `intervention` 或旧的 `ctx.login`）。
 - 写平台前审批屏能看到对象 / 环境 / 影响；拒绝后不运行。
 - 用户只说过需求；没被问实现。

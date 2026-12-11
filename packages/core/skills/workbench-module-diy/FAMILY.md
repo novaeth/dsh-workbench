@@ -11,6 +11,7 @@
 | 卡片空白 / 崩溃 / 读不到 | `_panel` |
 | 找 opencli 命令、看命令形状 | `_recon` → `_spec`（`--help -f json` 原样） |
 | kit 有什么 / 令牌叫什么 | `_surface`；读不到就读声明与令牌表 |
+| 改完源码重建并热换 | `_build`（宿主侧跑，不弹审批；不要在 shell 里手跑 `dsh-wb-module build`） |
 | 安装一次 / 只添加到看板 | `_install` / `_show` |
 | 发布 | `_publish`，只在用户说「帮我发布」之后；材料与流程见 [WIRING.md](WIRING.md) §5 |
 | 查看 / 操作当前页 | `_state` · `_html` · `_find` · `_screenshot` · `_click` · `_hover` · `_type` · `_fill` · `_keys` · `_scroll` · `_wait` · `_network` · `_dialog` |
@@ -29,7 +30,7 @@
 - 只在 DIY 模式的会话出现；面板必须显示在屏幕上。
 - 看屏 / 操作 / 网络 / 日志族要先调用 `_debug_start`（审批一次），否则整族工具都会被拒绝，一条命令也无法执行；结束时调用 `_debug_stop`。
   `_debug_pause` 只暂停看屏。不碰屏的：`_status` / `_panel` / `_recon` / `_spec` /
-  `_install` / `_show` / `_publish`；`_find` / `_eval` 带 `read=` 时也不碰。
+  `_build` / `_install` / `_show` / `_publish`；`_find` / `_eval` 带 `read=` 时也不碰。
 - 录制独立：`_record_prepare` 审批一次，其余不问；同一时间只能有一场录制。补录时直接再次调用 `_record_prepare`，它会收起上一个窗口并开始下一段，不要先调用 `_record_stop`；结束整场才在 `finish` 节点调用 `_record_stop`。
 - Desktop 上调试与日志那两族（`_debug_start` / `_debug_pause` / `_debug_resume` / `_debug_stop`、
   `_logs_watch` / `_logs_read` / `_logs_stop`）不提供 —— 没有可绑定的 Chrome 标签；页面族还在，

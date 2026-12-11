@@ -1,17 +1,15 @@
-import { join } from 'node:path';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
   productWrite,
   quoteShellArg,
-  seamOf,
   workspaceWrite,
   type ShellResult,
   type WriteIntent,
 } from '@dsh-workbench/shared/host';
 import type { DiyModule } from '@/shared/api/host/diy-modules';
-import { toolchainBinOf } from '@/shared/api/host/diy-surface';
+import { toolchainRun, unitToolchainOf } from './diy-toolchain';
 import { jsonOf } from './diy-browser';
 import {
   adoptTarballFile,
@@ -19,7 +17,7 @@ import {
   mirrorJournal,
   prepareStaging,
 } from '@/shared/api/host/diy-release-staging';
-import { asRecord, asText, OUTPUT, plainJson, workspaceOf } from './diy-context';
+import { asRecord, asText, OUTPUT, plainJson } from './diy-context';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from './publish-request';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { DIY_PUBLISH_TOOL } from '../unit';
@@ -264,28 +262,22 @@ export function registerPublishTool(
     },
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
-      const { root } = await workspaceOf(ctx, exec);
-      const found = deps.resolve(root, raw);
-      const seam = seamOf(ctx);
-      if (seam === undefined) throw new Error('本机没有 shell 服务，无法发布');
-      const bin = toolchainBinOf(root) ?? toolchainBinOf(found.dir);
-      if (bin === null) {
-        throw new Error(
-          `当前工作区没有 dsh-wb-module（${join(root, 'node_modules')} 下不存在）。先执行 pnpm install。`,
-        );
-      }
+      const { root, found, seam, bin } = await unitToolchainOf(ctx, exec, deps.resolve, raw, '发布');
       const request = publishRequestOf(raw);
       const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, found.unit);
       const argv = releaseArgvOf(bin, found.dir, request, author, 'publish');
       const run = async (extra: readonly string[], release: ReleaseRun): Promise<ShellResult> =>
-        seam.run({
-          command: [...argv, ...extra].map((one) => quoteShellArg(one)).join(' '),
-          intent: release.intent,
-          ...(release.session === undefined ? {} : { session: release.session }),
-          ...(release.env === undefined ? {} : { env: release.env }),
-          workdir: root,
-          timeoutMs: PUBLISH_TIMEOUT_MS,
-        });
+        toolchainRun(
+          seam,
+          {
+            command: [...argv, ...extra].map((one) => quoteShellArg(one)).join(' '),
+            intent: release.intent,
+            ...(release.session === undefined ? {} : { session: release.session }),
+            ...(release.env === undefined ? {} : { env: release.env }),
+            cwd: root,
+            timeoutMs: PUBLISH_TIMEOUT_MS,
+          },
+        );
       if (request.verify || request.refresh) {
         const outcome = outcomeOf(await run([], { intent: productWrite() }), found.unit);
         if (outcome.kind === 'failed') throw outcome.error;

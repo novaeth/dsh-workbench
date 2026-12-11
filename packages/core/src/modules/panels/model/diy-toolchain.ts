@@ -1,0 +1,55 @@
+import { join } from 'node:path';
+import type { DshHostContext, DshToolRunContext, Seam, ShellResult, WriteIntent } from '@dsh-workbench/shared/host';
+import { seamOf } from '@dsh-workbench/shared/host';
+import type { DiyModule } from '@/shared/api/host/diy-modules';
+import { toolchainBinOf } from '@/shared/api/host/diy-surface';
+import { workspaceOf } from './diy-context';
+
+export interface ToolchainRun {
+  readonly argv?: readonly string[] | undefined;
+  readonly command?: string | undefined;
+  readonly intent: WriteIntent;
+  readonly session?: unknown;
+  readonly env?: Readonly<Record<string, string>> | undefined;
+  readonly cwd: string;
+  readonly timeoutMs: number;
+}
+
+export interface UnitToolchain {
+  readonly root: string;
+  readonly found: DiyModule;
+  readonly seam: Seam;
+  readonly bin: string;
+}
+
+export async function unitToolchainOf(
+  ctx: DshHostContext,
+  exec: DshToolRunContext,
+  resolve: (root: string, raw: unknown) => DiyModule,
+  raw: unknown,
+  doing: string,
+): Promise<UnitToolchain> {
+  const { root } = await workspaceOf(ctx, exec);
+  const found = resolve(root, raw);
+  const seam = seamOf(ctx);
+  if (seam === undefined) throw new Error(`本机没有 shell 服务，无法${doing}`);
+  const bin = toolchainBinOf(root) ?? toolchainBinOf(found.dir);
+  if (bin === null) {
+    throw new Error(
+      `找不到 dsh-wb-module（${join(root, 'node_modules')} 下不存在）。先执行 pnpm install。`,
+    );
+  }
+  return { root, found, seam, bin };
+}
+
+export function toolchainRun(seam: Seam, request: ToolchainRun): Promise<ShellResult> {
+  return seam.run({
+    ...(request.argv === undefined ? {} : { argv: request.argv }),
+    ...(request.command === undefined ? {} : { command: request.command }),
+    intent: request.intent,
+    ...(request.session === undefined ? {} : { session: request.session }),
+    ...(request.env === undefined ? {} : { env: request.env }),
+    workdir: request.cwd,
+    timeoutMs: request.timeoutMs,
+  });
+}

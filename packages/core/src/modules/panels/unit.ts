@@ -30,6 +30,7 @@ export const DIY_PANEL_TOOL = 'workbench_diy_panel';
 export const DIY_SURFACE_TOOL = 'workbench_diy_surface';
 export const DIY_RECON_TOOL = 'workbench_diy_recon';
 export const DIY_SPEC_TOOL = 'workbench_diy_spec';
+export const DIY_BUILD_TOOL = 'workbench_diy_build';
 export const DIY_INSTALL_TOOL = 'workbench_diy_install';
 export const DIY_PUBLISH_TOOL = 'workbench_diy_publish';
 export const DIY_SHOW_TOOL = 'workbench_diy_show';
@@ -96,7 +97,7 @@ const PAGE_TOOLS = [
 
 const DIY_FLOW_FAMILY = [DIY_STATUS_TOOL, DIY_PLAN_TOOL, DIY_STEP_TOOL, DIY_PANEL_TOOL, DIY_SURFACE_TOOL] as const;
 const DIY_PROBE_FAMILY = [DIY_RECON_TOOL, DIY_SPEC_TOOL] as const;
-const DIY_BUILD_FAMILY = [DIY_INSTALL_TOOL, DIY_PUBLISH_TOOL, DIY_SHOW_TOOL] as const;
+const DIY_BUILD_FAMILY = [DIY_BUILD_TOOL, DIY_INSTALL_TOOL, DIY_PUBLISH_TOOL, DIY_SHOW_TOOL] as const;
 const DIY_LOGS_FAMILY = [DIY_LOGS_WATCH_TOOL, DIY_LOGS_READ_TOOL, DIY_LOGS_STOP_TOOL] as const;
 
 export const DIY_TOOLS = [
@@ -209,6 +210,7 @@ export const WRITE_TOOLS = [
   ...PANEL_WRITE_FAMILY,
   ...MODULE_WRITE_FAMILY,
   ...MARKET_WRITE_FAMILY,
+  DIY_BUILD_TOOL,
   DIY_INSTALL_TOOL,
   DIY_PUBLISH_TOOL,
   DIY_SHOW_TOOL,
