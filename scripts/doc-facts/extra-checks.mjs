@@ -46,7 +46,7 @@ export function gateCount() {
   const start = text.indexOf('const GATES = [');
   const end = text.indexOf('\n];', start);
   if (start === -1 || end === -1) return 0;
-  return [...text.slice(start, end).matchAll(/\bid: '[A-Z][A-Z0-9-]*'/g)].length;
+  return [...text.slice(start, end).matchAll(/\n {4}id: '[A-Za-z][A-Za-z0-9-]*'/g)].length;
 }
 
 function documentedMembersOf(text, label) {

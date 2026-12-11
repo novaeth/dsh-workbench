@@ -99,7 +99,7 @@ function findingOf(rule, file, line, column, text, hint) {
 
 
 const modelStaysPure = createRule({
-  id: 'S71',
+  id: 'S81',
   domain: 'structure',
   level: 'L2',
   severity: 'error',
@@ -114,7 +114,7 @@ const modelStaysPure = createRule({
       for (const fact of ctx.facts.get(record.rel)?.imports ?? []) {
         if (fact.typeOnly) continue;
         if (!MODEL_BANNED.some((pattern) => pattern.test(fact.spec))) continue;
-        findings.push(findingOf('S71', record.rel, fact.line, fact.column, `模块核心 import 了 ${fact.spec}`, '把宿主 / UI / 运行时的依赖推到 components 或两个面；核心只依赖纯类型与纯函数'));
+        findings.push(findingOf('S81', record.rel, fact.line, fact.column, `模块核心 import 了 ${fact.spec}`, '把宿主 / UI / 运行时的依赖推到 components 或两个面；核心只依赖纯类型与纯函数'));
       }
     }
     return findings;
@@ -122,7 +122,7 @@ const modelStaysPure = createRule({
 });
 
 const componentsStayBrowser = createRule({
-  id: 'S72',
+  id: 'S82',
   domain: 'structure',
   level: 'L2',
   severity: 'error',
@@ -137,7 +137,7 @@ const componentsStayBrowser = createRule({
       for (const fact of ctx.facts.get(record.rel)?.imports ?? []) {
         if (fact.typeOnly) continue;
         if (!COMPONENT_BANNED.some((pattern) => pattern.test(fact.spec))) continue;
-        findings.push(findingOf('S72', record.rel, fact.line, fact.column, `模块视图 import 了 ${fact.spec}`, '组件只接收数据与回调；宿主侧能力放 src/host.ts，浏览器侧取数放面的 hooks'));
+        findings.push(findingOf('S82', record.rel, fact.line, fact.column, `模块视图 import 了 ${fact.spec}`, '组件只接收数据与回调；宿主侧能力放 src/host.ts，浏览器侧取数放面的 hooks'));
       }
     }
     return findings;
@@ -150,7 +150,7 @@ const LOCAL_PROTOCOL =
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
 const protocolsStayCanonical = createRule({
-  id: 'S73',
+  id: 'S83',
   domain: 'structure',
   level: 'L2',
   severity: 'error',
@@ -163,7 +163,7 @@ const protocolsStayCanonical = createRule({
     for (const record of ctx.records) {
       const text = readFileSync(record.abs, 'utf8');
       for (const match of text.matchAll(LOCAL_PROTOCOL)) {
-        findings.push(findingOf('S73', record.rel, lineOf(text, match.index), undefined, `本地声明 ${match[1]}`, '删掉，改 import type from @dsh-workbench/core/contract'));
+        findings.push(findingOf('S83', record.rel, lineOf(text, match.index), undefined, `本地声明 ${match[1]}`, '删掉，改 import type from @dsh-workbench/core/contract'));
       }
     }
     return findings;
@@ -174,7 +174,7 @@ const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?(?:\.tpl)?$/;
 const TESTS_HOME = /(?:^|\/)__tests__\//;
 
 const testsLiveInFolders = createRule({
-  id: 'S74',
+  id: 'S84',
   domain: 'structure',
   level: 'L2',
   severity: 'error',
@@ -185,13 +185,13 @@ const testsLiveInFolders = createRule({
     for (const record of ctx.records) {
       if (!TEST_FILE.test(record.rel)) continue;
       if (TESTS_HOME.test(record.rel)) continue;
-      findings.push(findingOf('S74', record.rel, 1, undefined, `测试文件不在 __tests__ 目录里：${record.rel}`, '挪进同目录的 __tests__/，相对路径的 import 各退一级。'));
+      findings.push(findingOf('S84', record.rel, 1, undefined, `测试文件不在 __tests__ 目录里：${record.rel}`, '挪进同目录的 __tests__/，相对路径的 import 各退一级。'));
     }
     return findings;
   },
 });
 
-const MODULE_RULES = [modelStaysPure, componentsStayBrowser, protocolsStayCanonical, testsLiveInFolders];
+export const MODULE_RULES = [modelStaysPure, componentsStayBrowser, protocolsStayCanonical, testsLiveInFolders];
 
 export function moduleArch(options = {}) {
   const {

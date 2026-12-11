@@ -145,13 +145,13 @@ export default moduleArch();
 | `src/components/**` | 2 | 浏览器侧视图件；样式与它同目录（`X.module.css`） |
 | `src/host.ts` · `src/client.tsx` | 10 | 两个面 |
 | `src/host/**` | 10 | 宿主侧内部实现（按需出现）：`moduleArch()` 默认识别这一层；对外仍只有 `src/host.ts` 一个面 |
-| `src/**/__tests__/**` | 99 | 测试：位于**被测代码同目录**的 `__tests__/`；位于 `src/` 其他位置的 `.test.ts(x)` 会触发 S74 |
+| `src/**/__tests__/**` | 99 | 测试：位于**被测代码同目录**的 `__tests__/`；位于 `src/` 其他位置的 `.test.ts(x)` 会触发 S84 |
 
 两个运行时靠另一条规则隔离：`src/components/**` 整片算浏览器面，宿主侧 import 一个组件会直接判定失败
 （层号拦不住它：components 第 2 层、host 第 10 层）。`src/host/**` 与两个面同层（10），
 所以浏览器面从它 import 时层号不会报告失败 —— 运行时边界需要自行维护。内置阈值比 arch-guard 默认更严：
 文件与视图各 200 行、函数 80 行；`src/model/**` 有文件就必须有测试（`__tests__/` 下 —— M08），
-测试文件不在 `__tests__/` 中会触发 S74。
+测试文件不在 `__tests__/` 中会触发 S84。
 
 需要例外时**通过参数配置**（不要修改判据；每个例外都有名称，评审可追溯）：
 
