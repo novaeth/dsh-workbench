@@ -115,6 +115,8 @@ after the release build, `packages/core/CHANGELOG.md` (shipped with
 
 `compat-watch` 每 6 小时看三样，漂了会开 `compat` issue：Desktop / Chrome for Testing 的 latest
 与 `scripts/desktop-smoke/fixture.json` 的固定版本；opencli CLI 的 latest（npm）与 `OPENCLI_PIN`。
+方向也判：fixture / pin 比上游新就是上游回退，issue 标题带「回退」，这一档不跑 latest canary，
+处理方式是把 fixture 退回去。
 CLI 是**跟最新**的——漂了先跑 `opencli-latest` canary（最新 CLI + 钉住的扩展），绿了就抬
 `OPENCLI_PIN`。扩展是另一条规矩：随包副本停在 fixture 那一版，**不跟上游**，只要扩展的
 `compatRange` 认新 CLI 就不动——浏览器里装的比随包新也不提示，比随包旧才提示更新；只有
