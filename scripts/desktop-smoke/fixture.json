@@ -15,7 +15,7 @@
     }
   },
   "chromeForTesting": {
-    "version": "160.0.8195.19"
+    "version": "159.0.8154.59"
   },
   "opencliExtension": {
     "tag": "v2.0.3",
