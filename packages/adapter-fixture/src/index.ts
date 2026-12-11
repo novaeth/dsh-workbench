@@ -1,6 +1,7 @@
 import type { DataReader, DataRequest, DataResult, PlanResults, RecipeCalls, RecipeResults, RequestRecipe } from '@dsh-workbench/shared';
-import type { CoreAdapterSet, EnvSupplyPort, ProbePort, ProfilePort } from '@dsh-workbench/shared/host';
+import type { CoreAdapterSet, EnvSupplyPort } from '@dsh-workbench/shared/host';
 import { ADAPTER_SET_API_VERSION } from '@dsh-workbench/shared/host';
+import { EMPTY_ENV_SUPPLY, EMPTY_PROBE_PORT, EMPTY_PROFILE_PORT } from '@dsh-workbench/shared/testing';
 
 export const FIXTURE_MARKER = { adapterSet: 'fixture' } as const;
 
@@ -31,30 +32,11 @@ const data: DataReader = {
   },
 };
 
-const supply: EnvSupplyPort = {
-  resolvePluginSource: () => ({ ok: false, problem: 'not-declared' }),
-  libInstallCommand: (): string => '',
-  libUninstallCommand: () => '',
-  pluginInstallPlan: () => ({ ok: false, problem: 'not-declared' }),
-  recoveryCommand: () => '',
-  latestVersion: async () => undefined,
-  missingReleaseParts: async () => [],
-  probeRelease: async () => undefined,
-  versionManifestOf: async () => undefined,
-  splitNpmSpec: () => undefined,
-};
+const supply: EnvSupplyPort = EMPTY_ENV_SUPPLY;
 
-const profile: ProfilePort = {
-  dirOf: () => null,
-  dshPlugins: () => () => ({ ok: true, plugins: [] }),
-  selfUpdateView: () => undefined,
-};
+const profile = EMPTY_PROFILE_PORT;
 
-const probe: ProbePort = {
-  probeUnits: async () => [],
-  registerPreflight: () => {},
-  declaredPluginCommands: () => new Map(),
-};
+const probe = EMPTY_PROBE_PORT;
 
 export function createAdapterSet(): CoreAdapterSet {
   return {

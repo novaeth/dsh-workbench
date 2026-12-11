@@ -89,22 +89,27 @@ export async function latestIfReleaseReady(
     readonly logger?: { warn?(message: string): void } | undefined;
   },
 ): Promise<string | undefined> {
-  const missing = await supply.missingReleaseParts({
+  const check = await supply.missingReleaseParts({
     seam: input.seam,
     name: input.pkg,
     registry: input.registry,
     version: input.version,
     force: input.force,
   });
-  if (missing.length === 0) {
+  if (check.missing.length === 0 && check.unconfirmed.length === 0) {
     holdLog.delete(input.pkg);
     return input.version;
   }
-  const line = `${input.version}|${missing.join('、')}`;
+  const line =
+    check.missing.length > 0
+      ? `missing|${input.version}|${check.missing.join('、')}`
+      : `unconfirmed|${input.version}|${check.unconfirmed.join('、')}`;
   if (holdLog.get(input.pkg) !== line) {
     holdLog.set(input.pkg, line);
     input.logger?.warn?.(
-      `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这一份发布还没铺齐（${missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；等铺齐或点「重新检查」。`,
+      check.missing.length > 0
+        ? `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这一份发布还没铺齐（${check.missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；等铺齐或点「重新检查」。`
+        : `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表没铺开）—— 先不提示更新；稍后或点「重新检查」再探。`,
     );
   }
   return undefined;

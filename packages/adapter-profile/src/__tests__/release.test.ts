@@ -6,7 +6,7 @@ import { createReleasePort, isNewerVersion, parseLedgerVersion } from '../index.
 
 const release = createReleasePort({
   prefix: '/tmp/wb-release-prefix',
-  head: async (url) => url !== '',
+  head: async (url) => (url === '' ? 'missing' : 'ready'),
 });
 const { latestVersion, missingReleaseParts, probeRelease } = release;
 const resetReleaseCache = release.reset;
@@ -219,7 +219,7 @@ describe('missingReleaseParts（这一份发布在源上铺齐了没）', () => 
       const asked = cut <= 0 ? '' : spec.slice(cut + 1);
       const known = published[name] ?? [];
       const hit = asked === '' ? known.at(-1) : known.includes(asked) ? asked : undefined;
-      if (hit === undefined) return { exitCode: 1, stdout: '' };
+      if (hit === undefined) return { exitCode: 1, stdout: '', stderr: 'npm error code E404' };
       if (call.command.includes('dist.tarball')) return { stdout: `https://npm.example.com/${name}-${hit}.tgz\n` };
       return { stdout: `${hit}\n` };
     });
@@ -230,14 +230,14 @@ describe('missingReleaseParts（这一份发布在源上铺齐了没）', () => 
     const fake = sourceShell(Object.fromEntries(RELEASE_PACKAGES.map((name) => [name, [VERSION]])));
 
     expect(await missingReleaseParts({ seam: fake.seam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual(
-      [],
+      { missing: [], unconfirmed: [] },
     );
     const asked = fake.calls.length;
     expect(asked).toBe(PARTS.length);
     expect(fake.commands().some((line) => line.includes(`${SHARED}@${VERSION}`))).toBe(true);
 
     expect(await missingReleaseParts({ seam: fake.seam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual(
-      [],
+      { missing: [], unconfirmed: [] },
     );
     expect(fake.calls).toHaveLength(asked);
   });
@@ -245,9 +245,10 @@ describe('missingReleaseParts（这一份发布在源上铺齐了没）', () => 
   it('兄弟包这一版还没铺到 → 报出名字（调用方据此先不给「更新」）', async () => {
     const fake = sourceShell({ ...Object.fromEntries(PARTS.map((name) => [name, [VERSION]])), [TOOLS]: ['0.2.0'] });
 
-    expect(await missingReleaseParts({ seam: fake.seam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual([
-      TOOLS,
-    ]);
+    expect(await missingReleaseParts({ seam: fake.seam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual({
+      missing: [TOOLS],
+      unconfirmed: [],
+    });
   });
 
   it('缺的也记住（10 分钟内不重问），force 才再问一遍', async () => {
@@ -262,17 +263,19 @@ describe('missingReleaseParts（这一份发布在源上铺齐了没）', () => 
     expect(fake.calls.length).toBeGreaterThan(first);
   });
 
-  it('问炸了 / 回的不是版本号 → 算"还没铺开"（宁可晚一次提示，也不给人装半份）', async () => {
-    const dead = createFakeShell(() => ({ exitCode: 1, stdout: '' }));
+  it('问炸了（超时 / 网络错）→ 算"没探通"，不是缺包：宁可晚一次提示，也不给人装半份', async () => {
+    const dead = createFakeShell(() => ({ exitCode: 1, stdout: '', stderr: 'ETIMEDOUT' }));
     const deadSeam = createSeam({ shell: dead.shell, runtimeRoot: '/tmp/wb-seam-test' });
-    expect(await missingReleaseParts({ seam: deadSeam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual(
-      PARTS,
-    );
+    expect(await missingReleaseParts({ seam: deadSeam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual({
+      missing: [],
+      unconfirmed: PARTS,
+    });
 
     const noisy = createFakeShell(() => ({ stdout: 'not-a-version\n' }));
     const noisySeam = createSeam({ shell: noisy.shell, runtimeRoot: '/tmp/wb-seam-test' });
-    expect(await missingReleaseParts({ seam: noisySeam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual(
-      PARTS,
-    );
+    expect(await missingReleaseParts({ seam: noisySeam, name: ROOT, registry: REGISTRY, version: VERSION })).toEqual({
+      missing: [],
+      unconfirmed: PARTS,
+    });
   });
 });
