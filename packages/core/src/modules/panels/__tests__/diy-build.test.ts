@@ -42,7 +42,7 @@ describe('workbench_diy_build · 构建与投放', () => {
     expect(out.files.map((one) => one.path)).toEqual(['dist/host.js', 'client.js']);
     const pushed = JSON.parse(fs.readFileSync(outboxFile(), 'utf8')) as Record<string, unknown>;
     expect(pushed['unit']).toBe('demo');
-    expect(pushed['dir']).toBe(dir);
+    expect(String(pushed['dir']).replaceAll('\\', '/')).toBe(dir.replaceAll('\\', '/'));
     expect((pushed['files'] as Array<{ path: string }>).map((one) => one.path)).toEqual(['dist/host.js', 'client.js']);
     expect(out.text).toContain('已构建');
   });
