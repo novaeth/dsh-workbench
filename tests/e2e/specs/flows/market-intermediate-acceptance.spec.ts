@@ -15,8 +15,16 @@ test('市场中间态验收 / 发现页刷新失败要显示 stale 提示', asyn
   test.setTimeout(150_000);
   await setScene(sceneOf('state-market-discover-ready'));
   await openMarketPanel(appPage);
-  await stripOverlays(appPage);
-  await appPage.getByRole('tab', { name: '发现', exact: true }).click();
+  const discoverTab = appPage.getByRole('tab', { name: '发现', exact: true });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await stripOverlays(appPage);
+    try {
+      await discoverTab.click({ timeout: 5_000 });
+      break;
+    } catch {
+      await appPage.waitForTimeout(300);
+    }
+  }
   await expect(appPage.getByText('argocd（发现页）').first()).toBeVisible({ timeout: 15_000 });
   await workbench.setScene('state-market-discover-ready', {
     quiet: true,

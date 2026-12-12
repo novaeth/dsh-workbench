@@ -1,7 +1,7 @@
 import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { faultPromptOf, firstLineOf } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
-import type { MarketDisplayState, MarketNoticeReason } from './market-display';
+import type { MarketDisplayState, MarketNoticeReason, MarketReadProblem } from './market-display';
 import type { MarketRow } from './market-row-types';
 
 type ProblemCard = FailureCardModel & FailureCardExtras;
@@ -131,6 +131,21 @@ export const manifestsTimeoutCardOf = readCardOf('panels.market.problem.manifest
 export const versionsReadCardOf = readCardOf('panels.market.problem.versionsTitle', 'panels.market.problem.versionsFact');
 export const pluginsReadCardOf = readCardOf('panels.market.problem.pluginsTitle', 'panels.market.problem.pluginsFact');
 export const listReadCardOf = readCardOf('panels.market.problem.listTitle', 'panels.market.problem.listFact');
+
+export function problemCardOf(t: Translate, problem: MarketReadProblem): ProblemCard {
+  switch (problem.kind) {
+    case 'capability':
+      return capabilityReadCardOf(t, problem.detail);
+    case 'manifests-timeout':
+      return manifestsTimeoutCardOf(t, problem.detail);
+    case 'manifests':
+      return listReadCardOf(t, problem.detail ?? '');
+    case 'versions':
+      return versionsReadCardOf(t, problem.detail);
+    case 'plugins':
+      return pluginsReadCardOf(t, problem.detail);
+  }
+}
 
 const SNAPSHOT_REASON_KEYS: Readonly<Record<MarketNoticeReason, string>> = {
   timeout: 'panels.market.snapshotTimeout',

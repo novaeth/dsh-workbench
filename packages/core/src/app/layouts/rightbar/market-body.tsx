@@ -11,7 +11,7 @@ import { marketRowTitle, updatablePlugins } from './market-rows';
 import { marketOrder, marketSections } from './market-sections';
 import { MarketSection } from './market-section';
 import { MarketUnreadableBadge } from './market-unreadable-badge';
-import { listReadCardOf, manifestsTimeoutCardOf, pluginsReadCardOf, versionsReadCardOf } from './market-problem-card';
+import { problemCardOf } from './market-problem-card';
 import { UpdateAllPlugins } from './UpdateAllPlugins';
 import { marketSectionIcon } from './market-section-icon';
 import { CONFIRM_ACTIONS } from './market-actions';
@@ -42,11 +42,9 @@ function marketBodyFacts(input: {
   readonly installedList: readonly MarketRow[];
   readonly pluginList: readonly MarketRow[];
   readonly readFailure: string | null;
-  readonly readFailureSource: 'versions' | 'market' | null;
-  readonly manifestProblem: { readonly kind: 'timeout' | 'error'; readonly message: string } | null;
-  readonly pluginsFailure: string | null;
+  readonly problems: MarketDisplayState['problems'] | null;
 }) {
-  const { t, display, readFailure, readFailureSource, manifestProblem, pluginsFailure } = input;
+  const { t, display, readFailure, problems } = input;
   const pluginRows = display === undefined ? input.pluginList : display.pluginList;
   const shownInstalled = display === undefined ? input.installedList : display.installedList;
   const shownRows = display === undefined ? input.shown : display.marketRows;
@@ -64,26 +62,16 @@ function marketBodyFacts(input: {
           rows: marketOrder(section.rows, (row) => marketRowTitle(row, t)),
         }));
   const installedRows = sections.find((section) => section.id === 'installed')?.rows ?? NO_ROWS;
-  const readFailureText =
-    readFailure === null
-      ? null
-      : t(readFailure === 'timeout' ? 'panels.market.terminalTimeout' : 'panels.market.terminalUnknown');
-  const listCard =
-    manifestProblem?.kind === 'timeout'
-      ? manifestsTimeoutCardOf(t, manifestProblem.message)
-      : readFailure !== null && readFailureSource === 'versions'
-        ? versionsReadCardOf(t, readFailure)
-        : readFailure === null && manifestProblem === null
-          ? undefined
-          : listReadCardOf(t, readFailureText ?? manifestProblem?.message ?? '');
+  const listProblem = problems?.list ?? null;
+  const pluginsProblem = problems?.plugins ?? null;
   return {
     pluginRows,
     foot,
     installedRows,
     pendingSection: sections.find((section) => section.id === 'not-installed'),
     pluginSection: sections.find((section) => section.id === 'plugin'),
-    listCard,
-    pluginsCard: pluginsFailure === null ? undefined : pluginsReadCardOf(t, pluginsFailure),
+    listCard: listProblem === null ? undefined : problemCardOf(t, listProblem),
+    pluginsCard: pluginsProblem === null ? undefined : problemCardOf(t, pluginsProblem),
   };
 }
 
@@ -104,10 +92,6 @@ export function MarketBody({
   noticeCard,
   onSnapshotRetry,
   snapshotRetrying = false,
-  readFailure = null,
-  readFailureSource = null,
-  manifestProblem = null,
-  pluginsFailure = null,
   act,
   onConfirming,
   setDefault,
@@ -120,8 +104,9 @@ export function MarketBody({
   onBuildModule,
 }: MarketBodyProps & MarketBodyExtras) {
   const failureOf = (id: string): MarketFailure | null => failureForId(display, failed, id);
+  const readFailure = display?.readFailure ?? null;
   const { pluginRows, foot, installedRows, pendingSection, pluginSection, listCard, pluginsCard } =
-    marketBodyFacts({ t, display, shown, installedList, pluginList, readFailure, readFailureSource, manifestProblem, pluginsFailure });
+    marketBodyFacts({ t, display, shown, installedList, pluginList, readFailure, problems: display?.problems ?? null });
   const selfFailure: MarketFailure | null =
     noticeCard === undefined || onSnapshotRetry === undefined || self === undefined
       ? null
