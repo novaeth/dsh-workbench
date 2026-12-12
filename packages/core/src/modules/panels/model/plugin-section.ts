@@ -35,6 +35,13 @@ interface PluginCheckRead {
   fail(): void;
 }
 
+function pluginProbeable(
+  entry: { readonly local?: boolean | undefined; readonly registry?: string | undefined },
+  seam: Seam | undefined,
+): boolean {
+  return seam !== undefined && entry.local !== true && entry.registry !== undefined;
+}
+
 function beginPluginCheck(journal: MarketJournal, total: number): PluginCheckRead {
   const readId = randomUUID();
   journal.readStart({
@@ -89,7 +96,8 @@ export async function installedPlugins(options: {
       : undefined;
   };
   const entries = ledger.list();
-  const total = entries.length;
+  const probeable = entries.filter((entry) => pluginProbeable(entry, seam));
+  const total = probeable.length;
   let done = 0;
   const complete = (): void => {
     done += 1;
@@ -97,18 +105,18 @@ export async function installedPlugins(options: {
   };
   const rows = await mapWithLimit(entries, PLUGIN_PROBE_CONCURRENCY, async (entry) => {
     const runtimeProblem = runtimeProblemOf(entry);
-    const release =
-      seam === undefined || entry.local === true || entry.registry === undefined
-        ? undefined
-        : await supply.probeRelease({
-            seam,
-            package: entry.package,
-            registry: entry.registry,
-            force,
-            check,
-            prereleaseChannels,
-          });
-    complete();
+    const probe = pluginProbeable(entry, seam);
+    const release = probe
+      ? await supply.probeRelease({
+          seam: seam as Seam,
+          package: entry.package,
+          registry: entry.registry,
+          force,
+          check,
+          prereleaseChannels,
+        })
+      : undefined;
+    if (probe) complete();
     return {
       pkg: entry.package,
       ...(entry.name === undefined ? {} : { name: entry.name }),
@@ -166,7 +174,12 @@ export function pluginRoutes(options: PluginRoutesOptions): RouteTable {
       const check = param(search, 'check') !== '0';
       const journal = options.journal;
       const tracked =
-        check && journal !== undefined ? beginPluginCheck(journal, options.ledger.list().length) : undefined;
+        check && journal !== undefined
+          ? beginPluginCheck(
+              journal,
+              options.ledger.list().filter((entry) => pluginProbeable(entry, options.seam)).length,
+            )
+          : undefined;
       const onProgress =
         tracked === undefined
           ? undefined

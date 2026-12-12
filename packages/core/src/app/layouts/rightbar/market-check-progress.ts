@@ -9,7 +9,7 @@ export interface CheckProgress {
 export function checkProgressOf(reads: readonly ReadEntry[], serverNow: number): CheckProgress {
   const parts = new Map<'modules' | 'plugins', { report: ProgressReport; startedAt: number }>();
   for (const read of reads) {
-    if (read.purpose !== 'check' || read.status !== 'running' || read.progress === undefined) continue;
+    if (read.purpose !== 'check' || read.progress === undefined) continue;
     const part = read.progress.part;
     if (part === undefined) continue;
     const current = parts.get(part);
@@ -19,13 +19,16 @@ export function checkProgressOf(reads: readonly ReadEntry[], serverNow: number):
   }
   const modules = parts.get('modules')?.report;
   const plugins = parts.get('plugins')?.report;
+  const partsOf = [modules, plugins].filter((one): one is ProgressReport => one !== undefined);
+  const partsDone = partsOf.reduce((sum, one) => sum + one.done, 0);
+  const allDone = partsOf.every((one) => one.done >= one.total) ? 1 : 0;
   const all =
-    modules === undefined && plugins === undefined
+    partsOf.length === 0
       ? undefined
       : {
           kind: 'targets' as const,
-          done: (modules?.done ?? 0) + (plugins?.done ?? 0),
-          total: (modules?.total ?? 0) + (plugins?.total ?? 0),
+          done: partsDone + allDone,
+          total: partsOf.reduce((sum, one) => sum + one.total, 0) + 1,
           stage: 'check' as const,
           at: serverNow,
         };

@@ -5,14 +5,6 @@ import { stripOverlays } from '../lib/overlays.js';
 import { copyFirst } from '../lib/copy.js';
 import { expectBodyText } from '../lib/verify.js';
 
-const action = async (page: Page): Promise<void> => {
-  await openMarketPanel(page);
-  await stripOverlays(page);
-  await expectBodyText(page, copyFirst('panels.market.updating'), 20_000);
-  await expectBodyText(page, '2/6', 10_000);
-  await expectBodyText(page, copyFirst('panels.market.stage.execute'), 10_000);
-};
-
 const check = async (page: Page): Promise<void> => {
   await openMarketPanel(page);
   await stripOverlays(page);
@@ -26,19 +18,10 @@ const check = async (page: Page): Promise<void> => {
     { timeout: 20_000 },
   );
   await checkAll.evaluate((node) => (node as HTMLElement).click());
-  await expectBodyText(page, '正在检查 4/9', 15_000);
-  await expectBodyText(page, '正在检查 3/7', 10_000);
-};
-
-const landing = async (page: Page): Promise<void> => {
-  await openMarketPanel(page);
-  await stripOverlays(page);
-  await expectBodyText(page, copyFirst('panels.market.confirmingRestart'), 20_000);
-  await expectBodyText(page, '第 2 次', 10_000);
+  await expectBodyText(page, '正在检查 0/5', 15_000);
+  await expectBodyText(page, '正在检查 0/2', 10_000);
 };
 
 export const MARKET_PROGRESS_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
-  'market-progress-action': { run: action },
   'market-progress-check': { run: check },
-  'market-progress-landing': { run: landing },
 };

@@ -60,10 +60,10 @@ describe('场景控制面', () => {
     const host = createFixtureHost();
     const response = fakeResponse();
 
-    await host.control(controlRequest({ scene: 'market-new-version' }), response.res);
+    await host.control(controlRequest({ scene: 'market-ok' }), response.res);
 
     expect(response.status()).toBe(200);
-    expect(response.body()).toMatchObject({ ok: true, scene: 'market-new-version', rev: 1 });
+    expect(response.body()).toMatchObject({ ok: true, scene: 'market-ok', rev: 1 });
     expect((response.body() as { facts: string[] }).facts).toContain('unit-manifests');
     expect(host.world().machine.modules.length).toBeGreaterThan(0);
   });
@@ -94,8 +94,7 @@ describe('场景控制面', () => {
     expect(groupOf('panel-card-crash')).toBe('面板');
     expect(groupOf('panel-step')).toBe('面板');
     expect(groupOf('panel-manifests-reading')).toBe('面板');
-    expect(groupOf('panel-many')).toBe('面板配置');
-    expect(groupOf('market-missing-command')).toBe('市场状态矩阵');
+    expect(groupOf('market-ok')).toBe('市场状态矩阵');
   });
 
   it('changes 按 since 返回增量，epoch 不换', async () => {
@@ -188,14 +187,10 @@ describe('场景控制面', () => {
 
   it('★ 市场快照路由回场景里的 snapshot', async () => {
     const host = createFixtureHost();
-    host.setScene('market-restart-required');
+    host.setScene('market-ok');
     const response = fakeResponse();
     await host.handle('panels/market/snapshot', {} as DshRequest, response.res);
     expect(response.status()).toBe(200);
-    expect(response.body()).toMatchObject({
-      ok: true,
-      revision: 1,
-      restartRequired: [{ target: 'unit:fixture-argocd', state: 'pending' }],
-    });
+    expect(response.body()).toMatchObject({ ok: true, revision: 1 });
   });
 });

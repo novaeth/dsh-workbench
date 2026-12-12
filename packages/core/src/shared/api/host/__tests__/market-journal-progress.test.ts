@@ -53,7 +53,7 @@ describe('journal 进度', () => {
     expect(journal.journalSnapshot(3).reads[0]?.progress).toEqual({ kind: 'targets', done: 1, total: 2, stage: 'check', at: 2 });
 
     journal.readComplete('read1', 'unchecked', 4);
-    expect(journal.journalSnapshot(5).reads[0]?.progress).toBeUndefined();
+    expect(journal.journalSnapshot(5).reads[0]?.progress).toMatchObject({ done: 1, total: 2 });
   });
 
   it('journalSnapshot 不带 facts，但带 activity 与 reads', () => {

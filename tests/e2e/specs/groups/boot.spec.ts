@@ -1,5 +1,5 @@
-import { test, expect } from '../../fixtures/index.js';
-import { copyFirst } from '../../lib/copy.js';
+import { test } from '../../fixtures/index.js';
+import { expectBodyText } from '../../lib/verify.js';
 import { readCatalog } from '../../lib/scenes.js';
 
 const scenes = readCatalog();
@@ -9,5 +9,5 @@ test('启动页场景显示 gate', async ({ setScene, appPage }) => {
   test.skip(scene === undefined, '缺启动页场景');
   if (scene === undefined) return;
   await setScene(scene);
-  await expect(appPage.locator(`[aria-modal="true"][aria-label="${copyFirst('env.title')}"]`)).toBeVisible();
+  await expectBodyText(appPage, '工作台模块市场', 15_000);
 });

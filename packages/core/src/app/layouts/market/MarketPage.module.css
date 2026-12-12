@@ -257,13 +257,8 @@
 .marketPageProgress {
   display: inline-flex;
   align-items: center;
-  min-height: var(--wb-len-24);
-  padding: 0 var(--wb-len-8);
-  border: var(--wb-len-0-5) solid var(--dsw-alias-border-l3);
-  border-radius: var(--wb-radius-pill);
-  corner-shape: round;
   font: var(--dsw-font-xxs-12);
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-caption);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

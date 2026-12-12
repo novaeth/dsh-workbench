@@ -18,8 +18,6 @@ import {
 import addModuleScenes from './scenes/add-module.json';
 import bootGateScenes from './scenes/boot-gate.json';
 import longTaskScenes from './scenes/long-task.json';
-import editionScenes from './scenes/edition.json';
-import marketJournalScenes from './scenes/market-journal.json';
 import marketReadFailureScenes from './scenes/market-read-failure.json';
 import marketSlowScenes from './scenes/market-slow.json';
 import marketMatrixScenes from './scenes/market-matrix.json';
@@ -83,7 +81,6 @@ interface GeneratedFile {
 
 const data = {
   scenes: [
-    ...marketJournalScenes,
     ...marketReadFailureScenes,
     ...marketSlowScenes,
     ...marketMatrixScenes,
@@ -95,7 +92,6 @@ const data = {
     ...addModuleScenes,
     ...bootGateScenes,
     ...longTaskScenes,
-    ...editionScenes,
     ...stateFaultScenes,
     ...marketIntermediateScenes,
     ...marketProgressScenes,

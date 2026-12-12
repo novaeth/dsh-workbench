@@ -56,7 +56,7 @@ const ROWS: readonly ProfileModule[] = [
 ];
 
 describe('检查更新的逐模块进度', () => {
-  it('★ 本地 / 非 registry 的行开始时即计入，探源每完成一条 done+1，直到 N/N', async () => {
+  it('★ 本地 / 非 registry 的行不算进总数，只报可探源的 N/N', async () => {
     const journal = new MarketJournal();
     const gates = new Map<string, Deferred<string | undefined>>();
     const seen: { done: number; total: number }[] = [];
@@ -85,23 +85,24 @@ describe('检查更新的逐模块进度', () => {
 
     await flush();
     expect([...gates.keys()].sort()).toEqual(['@a/one', '@a/two']);
-    expect(seen[seen.length - 1]).toEqual({ done: 2, total: 4 });
+    expect(seen[seen.length - 1]).toEqual({ done: 0, total: 2 });
 
     gates.get('@a/one')?.resolve('1.1.0');
     await flush();
-    expect(seen[seen.length - 1]).toEqual({ done: 3, total: 4 });
+    expect(seen[seen.length - 1]).toEqual({ done: 1, total: 2 });
 
     gates.get('@a/two')?.resolve(undefined);
     await answer;
 
     expect(seen).toEqual([
-      { done: 2, total: 4 },
-      { done: 3, total: 4 },
-      { done: 4, total: 4 },
+      { done: 0, total: 2 },
+      { done: 1, total: 2 },
+      { done: 2, total: 2 },
+      { done: 2, total: 2 },
     ]);
     const read = journal.journalSnapshot(1).reads[0];
     expect(read).toMatchObject({ purpose: 'check', scope: { mode: 'all' }, status: 'completed', outcome: 'unchecked' });
-    expect(read?.progress).toBeUndefined();
+    expect(read?.progress).toMatchObject({ done: 2, total: 2 });
   });
 
   it('★ 全部要探源的行：从 0/N 起报，一路到 N/N', async () => {
@@ -140,6 +141,7 @@ describe('检查更新的逐模块进度', () => {
     expect(seen).toEqual([
       { done: 0, total: 2 },
       { done: 1, total: 2 },
+      { done: 2, total: 2 },
       { done: 2, total: 2 },
     ]);
   });
