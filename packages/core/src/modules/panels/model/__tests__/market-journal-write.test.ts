@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketService } from '../market';
 import { MarketJournal, emptyMarketFacts } from '@/shared/api/host/market-journal';
 import { withMarketJournal } from '../market-journal-write';
+import type { ActionProgressReport } from '../market-types';
 import { marketLandedOf } from '../market-landing';
 
 const facts = emptyMarketFacts();
@@ -246,5 +247,55 @@ describe('市场写入口 journal 代理', () => {
     const snapshot = journal.snapshot(facts);
     expect(snapshot.activity[0]?.status).toBe('succeeded');
     expect(snapshot.restartRequired[0]).toMatchObject({ target: 'unit:a', kind: 'module' });
+  });
+});
+
+describe('市场动作的真实进度', () => {
+  it('★ 包给动作的 report 会写进 journal 条目：kind=steps、done/total/stage、带 at', async () => {
+    const journal = new MarketJournal();
+    let live: unknown;
+    const market = withMarketJournal(
+      fakeMarket({
+        install: async (_unit: string, options?: { readonly report?: ActionProgressReport }) => {
+          options?.report?.({ done: 0, total: 4, stage: 'prepare' });
+          live = journal.snapshot(facts).activity[0]?.progress;
+          options?.report?.({ done: 2, total: 4, stage: 'execute' });
+          return { unit: 'a' };
+        },
+      }),
+      journal,
+    );
+
+    await market.install('a', {
+      meta: { requestId: 'req-progress', action: 'install', target: 'unit:a', verb: 'install' },
+    });
+
+    expect(live).toMatchObject({ kind: 'steps', done: 0, total: 4, stage: 'prepare' });
+    const progress = journal.snapshot(facts).activity[0]?.progress;
+    expect(progress).toMatchObject({ kind: 'steps', done: 2, total: 4, stage: 'execute' });
+    expect(progress?.at).toEqual(expect.any(Number));
+  });
+
+  it('★ 动作到终态后进度消失：快照与落盘都不再带 progress', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      fakeMarket({
+        installBundle: async (_spec: string, options?: { readonly report?: ActionProgressReport }) => {
+          options?.report?.({ done: 0, total: 2, stage: 'download' });
+          options?.report?.({ done: 1, total: 2, stage: 'register' });
+          return { module: { kind: 'not-module', pkg: 'plain-pkg' }, change: { application: 'applied' } };
+        },
+      }),
+      journal,
+    );
+
+    await market.installBundle('plain-pkg', {
+      meta: { requestId: 'req-terminal', action: 'install-bundle', target: 'spec:plain-pkg', verb: 'install' },
+    });
+
+    const snapshot = journal.snapshot(facts);
+    expect(snapshot.activity[0]?.status).toBe('succeeded');
+    expect(snapshot.activity[0]?.progress).toBeUndefined();
+    expect(journal.serialize()).not.toContain('"progress"');
   });
 });

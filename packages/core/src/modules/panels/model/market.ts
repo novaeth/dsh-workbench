@@ -313,13 +313,13 @@ export function createMarketService(options: {
       return needsRun.update(unit, declaredNeeds(unit), options);
     },
 
-    async uninstall(unit) {
+    async uninstall(unit, options) {
       requireKnown(unit);
       const manifest = manifestOf(unit);
       const pkg = (modules?.() ?? []).find((item) => item.unit === unit)?.pkg;
       if (pkg !== undefined) {
         const entry = await looseEntry(unit);
-        const { change, keptFor } = await service.removeBundle(pkg);
+        const { change, keptFor } = await service.removeBundle(pkg, options);
         const released = change.application === 'applied';
         return {
           entry: released ? { ...entry, capability: { ...entry.capability, released: true } } : entry,
@@ -354,7 +354,7 @@ export function createMarketService(options: {
       return outcome;
     },
 
-    async removeBundle(pkg) {
+    async removeBundle(pkg, options) {
       const manager = requireBundles();
       const module = installed?.(pkg) ?? { kind: 'unknown', pkg };
       const unit = module.kind === 'module' ? module.unit : undefined;
@@ -369,6 +369,7 @@ export function createMarketService(options: {
             pkg,
             runAll,
             syncRows: syncModuleRowsOf(profileDir, supply),
+            ...(options?.report === undefined ? {} : { report: options.report }),
             ...(reconcile === undefined ? {} : { reconcile }),
             ...(logger === undefined ? {} : { logger }),
           })
@@ -414,6 +415,7 @@ export function createMarketService(options: {
         ...(options?.approvedBuilds === undefined ? {} : { approvedBuilds: options.approvedBuilds }),
         buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
         routeDeps: routeDeps(manager),
+        ...(options?.report === undefined ? {} : { report: options.report }),
         declaredOnDisk,
         sweep: async () => {
           await plugins.sweep((plugin) => envDropper.usersOf(plugin, undefined, catalog()));
@@ -463,8 +465,8 @@ export function createMarketService(options: {
       return outcome;
     },
 
-    async uninstallPlugin(pkg) {
-      const outcome = await plugins.uninstall(pkg);
+    async uninstallPlugin(pkg, options) {
+      const outcome = await plugins.uninstall(pkg, options);
       await reprobePlugin(pkg, outcome.name);
       return outcome;
     },

@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import type { ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { checkProgressOf } from '../market-check-progress';
+
+const read = (over: Partial<ReadEntry>): ReadEntry =>
+  ({
+    readId: 'r',
+    purpose: 'check',
+    scope: { mode: 'all' },
+    status: 'running',
+    startedAt: 1,
+    ...over,
+  }) as ReadEntry;
+
+describe('检查进度聚合', () => {
+  it('模块/插件各取最新一条，合计是两段之和', () => {
+    const progress = checkProgressOf(
+      [
+        read({ readId: 'old', startedAt: 1, progress: { kind: 'targets', done: 0, total: 2, stage: 'check', part: 'modules', at: 1 } }),
+        read({ readId: 'new', startedAt: 5, progress: { kind: 'targets', done: 3, total: 7, stage: 'check', part: 'modules', at: 5 } }),
+        read({ readId: 'plugin', startedAt: 3, progress: { kind: 'targets', done: 1, total: 2, stage: 'check', part: 'plugins', at: 3 } }),
+      ],
+      10,
+    );
+
+    expect(progress.modules).toMatchObject({ done: 3, total: 7 });
+    expect(progress.plugins).toMatchObject({ done: 1, total: 2 });
+    expect(progress.all).toMatchObject({ done: 4, total: 9, stage: 'check' });
+  });
+
+  it('只认正在跑、带分段的检查读', () => {
+    expect(
+      checkProgressOf(
+        [
+          read({ status: 'completed' }),
+          read({ purpose: 'global' }),
+          read({ progress: undefined }),
+          read({ progress: { kind: 'targets', done: 1, total: 2, stage: 'check', at: 1 } }),
+        ],
+        10,
+      ),
+    ).toEqual({});
+  });
+});

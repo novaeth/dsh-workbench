@@ -15,7 +15,7 @@ import { applyFault, reply, sendJson } from './reply';
 import { scaledMs } from './time';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
 import { MARKET_DISCOVER_TAKEOVER } from './takeover';
-import { MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
+import { MARKET_JOURNAL_TAKEOVER, MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
 import {
   applyFlowWorld,
   applyPhaseMachine,
@@ -41,7 +41,7 @@ const TAKEOVER_ENDPOINT = '/workbench/api/__fixture/takeover';
 const EVENTS_PATH = '/workbench/events';
 
 const FACT_ROUTES = READ_ROUTES.filter((route) => route !== 'changes');
-const BUMP_ROUTES = [...FACT_ROUTES, MARKET_SNAPSHOT_TAKEOVER.route].map(factOfRoute);
+const BUMP_ROUTES = [...FACT_ROUTES, MARKET_SNAPSHOT_TAKEOVER.route, MARKET_JOURNAL_TAKEOVER.route].map(factOfRoute);
 
 const FAULT_KINDS: readonly string[] = ['http', 'text', 'adapter-error', 'hang', 'latency', 'envelope'];
 
@@ -200,6 +200,18 @@ function snapshotOf(
     activity,
     reads,
     restartRequired,
+  };
+}
+
+function journalOfSnapshot(snapshot: Record<string, unknown>): Record<string, unknown> {
+  return {
+    revision: snapshot.revision,
+    epoch: snapshot.epoch,
+    serverNow: snapshot.serverNow,
+    activity: snapshot.activity,
+    reads: snapshot.reads,
+    restartRequired: snapshot.restartRequired,
+    ...(typeof snapshot.journalError === 'string' ? { journalError: snapshot.journalError } : {}),
   };
 }
 
@@ -531,9 +543,13 @@ export function createFixtureHost(
         sendJson(res, 200, { ok: true, modules: installedOf(world) });
         return;
       }
-      if (route === MARKET_SNAPSHOT_TAKEOVER.route) {
+      if (route === MARKET_SNAPSHOT_TAKEOVER.route || route === MARKET_JOURNAL_TAKEOVER.route) {
         if (await answered(route, req, res)) return;
-        sendJson(res, 200, { ok: true, ...snapshotOf(world, current.snapshot, live) });
+        const snapshot = snapshotOf(world, current.snapshot, live);
+        sendJson(res, 200, {
+          ok: true,
+          ...(route === MARKET_JOURNAL_TAKEOVER.route ? journalOfSnapshot(snapshot) : snapshot),
+        });
         return;
       }
       if (route === MARKET_DISCOVER_TAKEOVER.route) {

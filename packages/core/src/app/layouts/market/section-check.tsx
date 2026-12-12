@@ -13,6 +13,7 @@ export interface SectionCheckProps {
   readonly latest: LatestCheckSummary;
   readonly disabled: boolean;
   readonly sourceFailed: boolean;
+  readonly progress?: { readonly done: number; readonly total: number } | undefined;
   readonly onCheck?: ((part: VersionsPart) => void) | undefined;
 }
 
@@ -23,6 +24,7 @@ export function SectionCheck({
   latest,
   disabled,
   sourceFailed,
+  progress,
   onCheck,
 }: SectionCheckProps) {
   const { busy } = useVisibleBusy(seat.checking, MIN_BUSY_MS);
@@ -32,6 +34,7 @@ export function SectionCheck({
       checkedAt={seat.checkedAt}
       latestCheck={latest}
       checking={busy}
+      {...(progress === undefined ? {} : { progress })}
       failed={seat.failed}
       sourceFailed={sourceFailed}
       disabled={disabled}

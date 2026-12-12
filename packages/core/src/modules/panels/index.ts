@@ -38,7 +38,7 @@ import { createMarketSourcesStore } from '@/shared/api/host/market-sources-store
 import { createMarketSourceInitializer } from '@/shared/api/host/market-source-init';
 import { affectedUnitsOf } from './model/market-dependency';
 import { dispatchMarket } from './model/market-dispatch';
-import { createMarketJournalStore } from '@/shared/api/host/market-journal-store';
+import { wireMarketJournal } from './model/market-journal-wire';
 import { withMarketJournal } from './model/market-journal-write';
 import { marketSnapshotRoutes } from './model/market-snapshot-routes';
 import { createMarketSnapshotSource } from './model/market-snapshot-source';
@@ -255,8 +255,7 @@ export const panelsHost: UnitOwnedFace = {
     });
 
     const marketRoot = workbenchRoot();
-    const marketJournal = createMarketJournalStore(marketRoot).journal;
-    ctx.effect?.(() => marketJournal.subscribe(() => bumpFacts?.(['market'])), 'panels: 市场 journal 变了就记市场事实');
+    const marketJournal = wireMarketJournal({ ctx, bumpFacts });
     const marketWithJournal = withMarketJournal(market, marketJournal);
     const snapshotSource = createMarketSnapshotSource({
       profileDir,
@@ -359,6 +358,7 @@ export const panelsHost: UnitOwnedFace = {
           ...(runtimeLabel === '' ? {} : { runtimeLabel }),
           ...(runtimeField === '' ? {} : { runtimeField }),
           supply,
+          journal: marketJournal,
           ...(seam === undefined ? {} : { seam }),
           prereleaseChannels,
         }),

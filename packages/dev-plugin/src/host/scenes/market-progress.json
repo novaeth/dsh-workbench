@@ -1,0 +1,459 @@
+[
+ {
+  "id": "market-progress-action",
+  "label": "动作进度 · 步骤",
+  "note": "安装/更新计划正在跑：行内显示真实步骤 done/total 与阶段。",
+  "group": "市场进度截图",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 10000,
+   "facts": {
+    "installed": [
+     {
+      "pkg": "@acme/fixture-argocd",
+      "unit": "fixture-argocd",
+      "version": "1.1.10",
+      "sourceId": "registry",
+      "sourceLabel": "registry",
+      "source": {}
+     }
+    ],
+    "versions": [],
+    "plugins": [],
+    "workbenchVersion": null,
+    "selfUpdate": null,
+    "capabilities": {
+     "fixture-argocd": {
+      "unit": "fixture-argocd",
+      "status": "ok",
+      "needs": []
+     }
+    }
+   },
+   "activity": [
+    {
+     "requestId": "r1",
+     "target": "unit:fixture-argocd",
+     "kind": "updating",
+     "status": "working",
+     "landing": "version",
+     "startedAt": 100,
+     "verb": "update",
+     "progress": {
+      "kind": "steps",
+      "done": 2,
+      "total": 6,
+      "stage": "execute",
+      "at": 120
+     }
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "market-progress-check",
+  "label": "检查进度 · 分段计数",
+  "note": "检查读在跑：分区显示 done/total；模块探测请求被挂住。",
+  "group": "市场进度截图",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {
+   "module-versions": {
+    "kind": "latency",
+    "ms": 8000
+   },
+   "panels/plugins": {
+    "kind": "latency",
+    "ms": 8000
+   }
+  },
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 10000,
+   "facts": {
+    "installed": [
+     {
+      "pkg": "@acme/fixture-argocd",
+      "unit": "fixture-argocd",
+      "version": "1.1.10",
+      "sourceId": "registry",
+      "sourceLabel": "registry",
+      "source": {}
+     }
+    ],
+    "versions": [],
+    "plugins": [],
+    "workbenchVersion": null,
+    "selfUpdate": null,
+    "capabilities": {
+     "fixture-argocd": {
+      "unit": "fixture-argocd",
+      "status": "ok",
+      "needs": []
+     }
+    }
+   },
+   "activity": [],
+   "reads": [
+    {
+     "readId": "read-mod",
+     "purpose": "check",
+     "scope": {
+      "mode": "all"
+     },
+     "status": "running",
+     "startedAt": 100,
+     "progress": {
+      "kind": "targets",
+      "done": 3,
+      "total": 7,
+      "stage": "check",
+      "part": "modules",
+      "at": 120
+     }
+    },
+    {
+     "readId": "read-plugin",
+     "purpose": "check",
+     "scope": {
+      "mode": "all"
+     },
+     "status": "running",
+     "startedAt": 100,
+     "progress": {
+      "kind": "targets",
+      "done": 1,
+      "total": 2,
+      "stage": "check",
+      "part": "plugins",
+      "at": 120
+     }
+    }
+   ],
+   "restartRequired": []
+  }
+ },
+ {
+  "id": "market-progress-landing",
+  "label": "落地确认 · 尝试次数",
+  "note": "写成功后在等落地：显示第 N 次确认。",
+  "group": "市场进度截图",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {},
+  "snapshot": {
+   "revision": 1,
+   "epoch": "e1",
+   "serverNow": 10000,
+   "facts": {
+    "installed": [
+     {
+      "pkg": "@acme/fixture-argocd",
+      "unit": "fixture-argocd",
+      "version": "1.1.10",
+      "sourceId": "registry",
+      "sourceLabel": "registry",
+      "source": {}
+     }
+    ],
+    "versions": [],
+    "plugins": [],
+    "workbenchVersion": null,
+    "selfUpdate": null,
+    "capabilities": {
+     "fixture-argocd": {
+      "unit": "fixture-argocd",
+      "status": "ok",
+      "needs": []
+     }
+    }
+   },
+   "activity": [
+    {
+     "requestId": "r2",
+     "target": "unit:fixture-argocd",
+     "kind": "updating",
+     "status": "awaiting-landing",
+     "landing": "version",
+     "startedAt": 100,
+     "verb": "update",
+     "landingAttempts": 2,
+     "lastLandingAt": 150
+    }
+   ],
+   "reads": [],
+   "restartRequired": []
+  }
+ }
+]

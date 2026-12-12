@@ -54,6 +54,63 @@ export function installedDetailTop({
   );
 }
 
+export function marketDetailShell({
+  rowId,
+  t,
+  onBack,
+  icon,
+  idPrefix,
+  activeTab,
+  onTab,
+  labelKey,
+  end,
+  title,
+  name,
+  children,
+}: {
+  readonly rowId: string;
+  readonly t: Translate;
+  readonly onBack: () => void;
+  readonly icon: ReactNode;
+  readonly idPrefix: string;
+  readonly activeTab: DetailTab;
+  readonly onTab?: ((tab: DetailTab) => void) | undefined;
+  readonly labelKey?: string | undefined;
+  readonly end: ReactNode;
+  readonly title: ReactNode;
+  readonly name?: string | undefined;
+  readonly children: ReactNode;
+}): JSX.Element {
+  return (
+    <div className={styles.discoverDetail} data-market-detail={rowId}>
+      {installedDetailTop({
+        t,
+        onBack,
+        icon,
+        tabs: installedDetailTabs({
+          t,
+          idPrefix,
+          value: activeTab,
+          onChange: (next) => onTab?.(next),
+          ...(labelKey === undefined ? {} : { labelKey }),
+        }),
+        end: <div className={styles.marketDetailEnd}>{end}</div>,
+        children: (
+          <div className={styles.discoverMain}>
+            {title}
+            {name === undefined ? null : (
+              <p className={styles.marketDetailName}>
+                <code>{name}</code>
+              </p>
+            )}
+          </div>
+        ),
+      })}
+      {children}
+    </div>
+  );
+}
+
 export function installedDetailPanel({
   t,
   idPrefix,

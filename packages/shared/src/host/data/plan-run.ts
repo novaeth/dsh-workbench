@@ -1,10 +1,17 @@
 import type { PluginPlanStep } from '../../contract/plugin-source.js';
+import type { ProgressStage } from '../../contract/protocol/market-activity.js';
 import { copyDirInto, ensureDir, linkDir, removePath } from '../runtime/fs-write.js';
 import { workbenchRoot } from './data-root.js';
 import { seamProductEnv } from '../seam/env.js';
 import type { ExecIntent } from '../seam/exec.js';
 import type { Seam } from '../seam/run.js';
 import { planStepText } from '../shell/shell-render.js';
+
+export interface PlanStepProgress {
+  readonly done: number;
+  readonly total: number;
+  readonly stage: ProgressStage;
+}
 
 export interface PlanRunDeps {
   readonly seam: Seam;
@@ -13,6 +20,7 @@ export interface PlanRunDeps {
   readonly timeoutMs?: number | undefined;
   readonly check?: ((step: PluginPlanStep) => void) | undefined;
   readonly collect?: ((output: string) => void) | undefined;
+  readonly onStep?: ((progress: PlanStepProgress) => void) | undefined;
   readonly signal?: AbortSignal | undefined;
 }
 
@@ -123,23 +131,42 @@ async function runCommandStep(step: Extract<PluginPlanStep, { readonly kind: 'ru
   return output;
 }
 
+function stageOf(step: PluginPlanStep): ProgressStage {
+  switch (step.kind) {
+    case 'run':
+      return 'execute';
+    case 'remove':
+      return 'remove';
+    case 'mkdir':
+      return 'prepare';
+    case 'link':
+      return 'link';
+    default:
+      return 'execute';
+  }
+}
+
 /**
  * 按顺序跑完一个安装计划：命令走执行缝，文件操作走宿主文件入口（`node:fs`，不经过 shell）。
  * 带 `host` 标记的命令步改走宿主通道（免沙箱），其余按 `deps.intent` 走沙箱。
  * `optional` 只豁免「命令非零退出」，执行缝自己抛的错（沙箱拒绝一类）照旧冒出去。
  * @param steps - 计划步骤。
- * @param deps - 执行缝、写入域、超时，以及每一步的前置检查。
+ * @param deps - 执行缝、写入域、超时、每一步的前置检查与进度回调。
  * @returns 全部步骤跑完后，命令步的输出按顺序拼在一起。
  */
 export async function runPlan(steps: readonly PluginPlanStep[], deps: PlanRunDeps): Promise<string> {
   const parts: string[] = [];
-  for (const step of steps) {
+  const total = steps.length;
+  for (const [index, step] of steps.entries()) {
     if (deps.signal?.aborted === true) throw new PlanCancelledError(step);
+    const stage = stageOf(step);
+    deps.onStep?.({ done: index, total, stage });
     deps.check?.(step);
     if (step.kind === 'run') {
       const output = await runCommandStep(step, deps);
       deps.collect?.(output);
       parts.push(output);
+      deps.onStep?.({ done: index + 1, total, stage });
       continue;
     }
     try {
@@ -147,6 +174,7 @@ export async function runPlan(steps: readonly PluginPlanStep[], deps: PlanRunDep
     } catch (error) {
       throw new PlanStepError(step, null, error instanceof Error ? error.message : String(error));
     }
+    deps.onStep?.({ done: index + 1, total, stage });
   }
   return parts.join('\n');
 }

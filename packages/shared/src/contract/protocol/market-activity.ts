@@ -11,6 +11,8 @@ import type { MarketInstalledModule } from './market-index';
 
 export const MARKET_SNAPSHOT_ROUTE = 'panels/market/snapshot';
 
+export const MARKET_JOURNAL_ROUTE = 'panels/market/journal';
+
 
 
 export type MarketTargetId = string;
@@ -126,11 +128,34 @@ export type ReadScope =
   | { readonly mode: 'all' }
   | { readonly mode: 'targets'; readonly targets: readonly MarketTargetId[] };
 
+export type ProgressStage =
+  | 'prepare'
+  | 'download'
+  | 'verify'
+  | 'extract'
+  | 'link'
+  | 'register'
+  | 'execute'
+  | 'check'
+  | 'landing'
+  | 'settle'
+  | 'remove';
+
+export interface ProgressReport {
+  readonly kind: 'steps' | 'targets';
+  readonly done: number;
+  readonly total: number;
+  readonly stage?: ProgressStage;
+  readonly part?: 'modules' | 'plugins';
+  readonly at: number;
+}
+
 interface ReadBase {
   readonly readId: string;
   readonly requestId?: string;
   readonly startedAt: number;
   readonly concludedAt?: number;
+  readonly progress?: ProgressReport;
 }
 
 type ReadRunning<P extends string> = ReadBase & {
@@ -147,14 +172,14 @@ type ReadCompleted<P extends string, O extends string> = ReadBase & {
 };
 
 type ReadFailed = ReadBase & {
-  readonly purpose: 'global' | 'landing' | 'verification';
+  readonly purpose: 'global' | 'landing' | 'verification' | 'check';
   readonly scope: ReadScope;
   readonly status: 'failed';
   readonly reason: ReadReason;
 };
 
 type ReadInterrupted = ReadBase & {
-  readonly purpose: 'global' | 'landing' | 'verification';
+  readonly purpose: 'global' | 'landing' | 'verification' | 'check';
   readonly scope: ReadScope;
   readonly status: 'interrupted';
 };
@@ -166,6 +191,8 @@ export type ReadEntry =
   | ReadCompleted<'landing', 'landed' | 'not-landed' | 'unchecked'>
   | ReadRunning<'verification'>
   | ReadCompleted<'verification', 'confirmed' | 'not-installed' | 'unchecked'>
+  | ReadRunning<'check'>
+  | ReadCompleted<'check', 'concluded' | 'unchecked'>
   | ReadFailed
   | ReadInterrupted;
 
@@ -193,6 +220,7 @@ export interface ActivityEntry {
   readonly outcome?: ActivityOutcome;
   readonly failureCode?: ActivityFailureCode;
   readonly restored?: string;
+  readonly progress?: ProgressReport;
 }
 
 export interface RestartRequired {
@@ -237,6 +265,8 @@ export interface MarketSnapshot {
   readonly restartRequired: readonly RestartRequired[];
   readonly journalError?: string;
 }
+
+export type MarketJournalSnapshot = Omit<MarketSnapshot, 'facts'>;
 
 export type MarketViewSnapshot = MarketSnapshot;
 

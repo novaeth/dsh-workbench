@@ -22,8 +22,7 @@ import { detailFacts } from '../market/detail-facts';
 import {
   installedDescription,
   installedDetailPanel,
-  installedDetailTabs,
-  installedDetailTop,
+  marketDetailShell,
 } from './installed-detail-parts';
 import type { InstalledDetailRecheckProps, InstalledDetailTabProps } from './installed-detail-types';
 import styles from '../market/MarketPage.module.css';
@@ -105,48 +104,38 @@ export function MarketDetail({
         ? () => onRequest('update-workbench')
         : onRecheck;
   const idPrefix = `installed-detail-${row.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  return (
-    <div className={styles.discoverDetail} data-market-detail={row.id}>
-      {installedDetailTop({
-        t,
-        onBack,
-        icon: packageIcon(marketRowKind(row)),
-        tabs: installedDetailTabs({ t, idPrefix, value: activeTab, onChange: (next) => onTab?.(next) }),
-        end: (
-          <div className={styles.marketDetailEnd}>
-            <MarketRowControls
-              t={t}
-              row={row}
-              pending={pending}
-              {...(progress === undefined ? {} : { progress })}
-              boardBusy={boardBusy}
-              onRequest={onRequest}
-              onDefault={onDefault}
-            />
-          </div>
+  return marketDetailShell({
+    rowId: row.id,
+    t,
+    onBack,
+    icon: packageIcon(marketRowKind(row)),
+    idPrefix,
+    activeTab,
+    onTab,
+    end: (
+      <MarketRowControls
+        t={t}
+        row={row}
+        pending={pending}
+        {...(progress === undefined ? {} : { progress })}
+        boardBusy={boardBusy}
+        onRequest={onRequest}
+        onDefault={onDefault}
+      />
+    ),
+    title: marketDetailTitle({
+      t,
+      title,
+      ...(version === undefined ? {} : { version }),
+      state:
+        row.state === 'installed' ? undefined : (
+          <Tag tone={toneOfState(row.state)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
         ),
-        children: (
-          <div className={styles.discoverMain}>
-            {marketDetailTitle({
-              t,
-              title,
-              ...(version === undefined ? {} : { version }),
-              state:
-                row.state === 'installed' ? undefined : (
-                  <Tag tone={toneOfState(row.state)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
-                ),
-              ...(terminal === undefined ? {} : { terminal }),
-              mark: row['local'],
-            })}
-            {row.pkg === undefined ? null : (
-              <p className={styles.marketDetailName}>
-                <code>{row.pkg}</code>
-              </p>
-            )}
-          </div>
-        ),
-      })}
-      {installedDetailPanel({
+      ...(terminal === undefined ? {} : { terminal }),
+      mark: row['local'],
+    }),
+    name: row.pkg,
+    children: installedDetailPanel({
         t,
         idPrefix,
         tab: activeTab,
@@ -183,9 +172,8 @@ export function MarketDetail({
               : dependenciesSectionOf(t, row, dependencies, pending, onRequest, depsUnknown)}
           </Fragment>
         ),
-      })}
-    </div>
-  );
+    }),
+  });
 }
 
 function depCopyPromptOf(t: Translate, row: MarketRow, need: DetailDependency): string {

@@ -3,9 +3,11 @@ import type { ActivityKept } from '@dsh-workbench/shared/contract/protocol/marke
 import { requireSupply, type PluginPlanStep, type Seam, type SupplyPort } from '@dsh-workbench/shared/host';
 import { sourceProblemText } from './market-dependency';
 import { runInstallStep } from './market-pending-builds';
+import type { ActionProgressReport, InstallRunOptions } from './market-run-types';
 
 export interface PluginUpdateOptions {
   readonly approvedBuilds?: readonly string[] | undefined;
+  readonly report?: ActionProgressReport | undefined;
 }
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import type { PluginLedger } from './plugin-ledger';
@@ -57,7 +59,7 @@ export function pluginSweptText(pkg: string): string {
 
 export interface PluginActions {
   update(pkg: string, options?: PluginUpdateOptions): Promise<PluginUpdateOutcome>;
-  uninstall(pkg: string): Promise<PluginUninstallOutcome>;
+  uninstall(pkg: string, options?: PluginUpdateOptions): Promise<PluginUninstallOutcome>;
   sweep(claimedBy?: (plugin: string) => readonly string[]): Promise<readonly string[]>;
 }
 
@@ -65,7 +67,7 @@ export function createPluginActions(options: {
   readonly ledger?: PluginLedger | undefined;
   readonly seam?: Seam | undefined;
   readonly command: string;
-  readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
+  readonly runAll: (steps: readonly PluginPlanStep[], options?: InstallRunOptions) => Promise<void>;
   readonly claimedBy?: ((plugin: string) => readonly string[]) | undefined;
   readonly references?: (() => PluginReferences) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
@@ -119,9 +121,13 @@ export function createPluginActions(options: {
     return { act: 'keep', kept: pluginKeptOf(retention, { by, unreadable: refs.unreadable }), plugin };
   }
 
-  async function removeFiles(plugin: string): Promise<void> {
+  async function removeFiles(plugin: string, report?: ActionProgressReport): Promise<void> {
     if (seam === undefined) throw new Error('本机没有 shell 服务，无法删除插件文件。');
-    await runAll([{ kind: 'run', line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(plugin)}` }]);
+    const options: InstallRunOptions | undefined = report === undefined ? undefined : { report };
+    await runAll(
+      [{ kind: 'run', line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(plugin)}` }],
+      options,
+    );
   }
 
   return {
@@ -146,15 +152,17 @@ export function createPluginActions(options: {
         ...(entry.name === undefined ? {} : { pluginName: entry.name }),
       });
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
+      const runOptions: InstallRunOptions | undefined =
+        updateOptions?.report === undefined ? undefined : { report: updateOptions.report };
       await runInstallStep({ command: plan.line, steps: plan.steps }, updateOptions?.approvedBuilds, supply.buildPolicyDirs?.() ?? [], {
-        run: (line) => runAll([{ kind: 'run', line }]),
-        runAll,
+        run: (line) => runAll([{ kind: 'run', line }], runOptions),
+        runAll: (steps) => runAll(steps, runOptions),
       });
       logger?.info?.(`[dsh-workbench] 把 ${entry.package} 更新到 ${latest}`);
       return { name: pluginNameOf(entry, pluginFilesOf()) ?? entry.name ?? entry.package };
     },
 
-    async uninstall(pkg) {
+    async uninstall(pkg, uninstallOptions) {
       const ledger = requireLedger();
       const { entry, key } = requireHeld(pkg);
       ledger.release(key);
@@ -167,7 +175,7 @@ export function createPluginActions(options: {
           kept: decision.kept,
         };
       }
-      await removeFiles(decision.plugin);
+      await removeFiles(decision.plugin, uninstallOptions?.report);
       ledger.drop(key);
       logger?.info?.(`[dsh-workbench] ${pluginRemovedText(key)}`);
       return { removed: true, name: decision.plugin };

@@ -15,7 +15,8 @@ import {
   marketSwitchLocked,
 } from './market-rows';
 import { MarketLineStatus } from './market-line-status';
-import { CONFIRM_ACTIONS, MARKET_PROGRESS_KEY } from './market-actions';
+import { CONFIRM_ACTIONS } from './market-actions';
+import { progressAttemptText, progressLabelOf, progressStepText } from './market-progress-text';
 import { MarketRiskConfirm } from './market-risk-confirm';
 import {
   UPDATE_ACTIONS,
@@ -158,18 +159,16 @@ export function MarketRowControls({
   }, [row.defaultShown]);
   const shownDefault =
     row.defaultShown ?? (progress !== undefined || running !== null ? lastDefault : undefined);
+  const stepText = progress === undefined ? null : progressStepText(t, progress.step);
+  const attemptText = progress === undefined ? null : progressAttemptText(t, progress);
   return (
     <>
       {progress !== undefined ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
-          {t(
-            progress.phase === 'confirming'
-              ? 'panels.market.confirmingRestart'
-              : progress.phase === 'interrupted'
-                ? 'panels.market.interrupted'
-                : MARKET_PROGRESS_KEY[progress.kind],
-          )}
+          {progressLabelOf(t, progress)}
+          {stepText === null ? null : <span className={styles.marketStep}>{stepText}</span>}
+          {attemptText === null ? null : <span className={styles.marketStep}>{attemptText}</span>}
           {progress.slow ? <span className={styles.marketReason}>{t('panels.market.stillWorking')}</span> : null}
         </span>
       ) : running !== null && !(awaitingRestart && running.action === 'update-workbench') ? (

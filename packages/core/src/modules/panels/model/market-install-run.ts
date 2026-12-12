@@ -16,20 +16,13 @@ import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
 import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host';
 import type { BundleInstallOptions } from './market-types';
+import type { InstallRunOptions, InstallRunner } from './market-run-types';
+
+export type { InstallRunOptions, InstallRunner } from './market-run-types';
 
 export interface InstallRunDeps {
   readonly seam?: Seam | undefined;
   readonly supply: SupplyPort;
-}
-
-export interface InstallRunOptions {
-  readonly signal?: AbortSignal | undefined;
-}
-
-export interface InstallRunner {
-  run(line: string, optional?: boolean): Promise<void>;
-  runAll(steps: readonly PluginPlanStep[], options?: InstallRunOptions): Promise<void>;
-  outputOf(): string;
 }
 
 function dropTargetOf(line: string, root: string): string | undefined {
@@ -91,6 +84,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
           lastOutput = `${lastOutput}${output}`;
         },
         ...(options?.signal === undefined ? {} : { signal: options.signal }),
+        ...(options?.report === undefined ? {} : { onStep: options.report }),
         check: (step) => {
           if (step.kind !== 'run') return;
           const blocked = installWriteProblem({ command: step.line, fallback: root });

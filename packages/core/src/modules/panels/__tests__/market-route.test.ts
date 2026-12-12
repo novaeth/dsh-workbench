@@ -1341,3 +1341,28 @@ describe('模块安装可以被取消', () => {
     expect(outcome.change).toMatchObject({ application: 'cancelled', stage: 'install', changed: false });
   });
 });
+
+describe('动作进度：report 从动作 options 透传到计划执行', () => {
+  it('★ 走插件安装计划时，runAll 收到带 report 的 options', async () => {
+    const at = pluginFixture();
+    const { deps } = rig({
+      spec: at,
+      supply: pluginSupply(() => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' })),
+    });
+    const seen: string[] = [];
+    const report = (progress: { done: number; total: number; stage: string }): void => {
+      seen.push(`${progress.done}/${progress.total}:${progress.stage}`);
+    };
+
+    const outcome = await installRouted({
+      ...deps,
+      options: { report },
+      runAll: async (steps, options) => {
+        options?.report?.({ done: 0, total: steps.length, stage: 'execute' });
+      },
+    });
+
+    expect(outcome.change).toMatchObject({ application: 'applied' });
+    expect(seen).toEqual(['0/1:execute']);
+  });
+});

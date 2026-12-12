@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { recordOf } from '@dsh-workbench/shared/host';
+import { now, recordOf } from '@dsh-workbench/shared/host';
 import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { MarketService } from './market';
+import type { ActionProgressReport, MarketService } from './market-types';
 import { MarketJournal, restartKindOf, type JournalIntent } from '@/shared/api/host/market-journal';
 import { landsImmediately } from './market-landing';
 
@@ -79,6 +79,13 @@ function metaOf(args: readonly unknown[]): MetaLike | undefined {
   };
 }
 
+function withReport(args: readonly unknown[], report: ActionProgressReport): readonly unknown[] {
+  if (args.length === 0) return args;
+  const last = args[args.length - 1];
+  if (typeof last !== 'object' || last === null || Array.isArray(last)) return args;
+  return [...args.slice(0, -1), { ...last, report }];
+}
+
 function textOf(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
 }
@@ -143,6 +150,16 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
         const intent = intentOf(prop, args, meta?.verb);
         const requestId = meta?.requestId ?? randomUUID();
         const startedAt = Date.now();
+        const report: ActionProgressReport = (progress) => {
+          journal.activityProgress(requestId, {
+            kind: 'steps',
+            done: progress.done,
+            total: progress.total,
+            stage: progress.stage,
+            at: now(),
+          });
+        };
+        const callArgs = withReport(args, report);
         let journalTarget = meta?.target ?? intent.target;
         journal.begin({
           requestId,
@@ -153,7 +170,7 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           ...(meta?.origin === undefined ? {} : { origin: meta.origin }),
         });
         try {
-          const result = await (value as (...inner: unknown[]) => Promise<unknown>).apply(target, args as unknown[]);
+          const result = await (value as (...inner: unknown[]) => Promise<unknown>).apply(target, callArgs as unknown[]);
           const box = typeof result === 'object' && result !== null ? (result as Readonly<Record<string, unknown>>) : {};
           const settled =
             box['kind'] === 'bundle' && typeof box['outcome'] === 'object' && box['outcome'] !== null

@@ -7,7 +7,7 @@ import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host
 import { declarationProblemsOf, isNewerVersion } from '@dsh-workbench/shared/host';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
 import type { ReplaceBundleDeps } from '../model/market-route';
-import type { MarketEntry } from '../model/market-types';
+import type { ActionProgressReport, MarketEntry } from '../model/market-types';
 import { updateModuleBundle } from '../model/market-update-bundle';
 
 const PKG = '@a/mod';
@@ -36,6 +36,7 @@ function depsOf(input: {
   readonly swapPollMs?: number;
   readonly runningVersion?: string;
   readonly route?: Partial<ReplaceBundleDeps>;
+  readonly report?: ActionProgressReport;
 }) {
   const manager: BundleManager = {
     registries: async () => null,
@@ -67,6 +68,7 @@ function depsOf(input: {
     ...(input.swapWaitMs === undefined ? {} : { swapWaitMs: input.swapWaitMs }),
     ...(input.swapPollMs === undefined ? {} : { swapPollMs: input.swapPollMs }),
     ...(input.runningVersion === undefined ? {} : { runningVersion: input.runningVersion }),
+    ...(input.report === undefined ? {} : { report: input.report }),
     manager,
     routeDeps,
     sweep: async () => undefined,
@@ -580,5 +582,32 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
     expect(outcome).toBeNull();
     expect(updated).toEqual([]);
     expect(installs).toEqual([]);
+  });
+
+  it('★ 更新传下来的 report 随 routeDeps 透传到计划执行', async () => {
+    const dir = profileOf([CORE], [PKG]);
+    let received: unknown;
+    const report: ActionProgressReport = () => {};
+    const deps = depsOf({
+      installed: () => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '1.2.0', registry: 'https://r.example.com/' }),
+      install: async () => change(),
+      updateBundle: async () => null,
+      profileDir: dir,
+      seam: {} as unknown as Seam,
+      supply: supplyWith('1.3.0'),
+      report,
+      route: {
+        supply: supplyWith('1.3.0'),
+        profileDir: dir,
+        runAll: async (_steps, options) => {
+          received = options;
+        },
+        syncRows: () => ({ added: [], removed: [], rows: [] }),
+      },
+    });
+
+    await updateModuleBundle('mod', deps);
+
+    expect(received).toEqual({ report });
   });
 });

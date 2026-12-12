@@ -1,4 +1,4 @@
-import { MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { RouteTable } from '@dsh-workbench/shared/host';
 import type { MarketJournal } from '@/shared/api/host/market-journal';
@@ -9,5 +9,6 @@ export function marketSnapshotRoutes(
 ): RouteTable {
   return {
     [MARKET_SNAPSHOT_ROUTE]: async () => ({ ok: true, ...journal.snapshot(await facts()) }),
+    [MARKET_JOURNAL_ROUTE]: async () => ({ ok: true, ...journal.journalSnapshot() }),
   };
 }

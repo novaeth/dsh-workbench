@@ -50,7 +50,8 @@ import { createClosedReasonOf } from '@/shared/api/host/closed-tool-gate';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench-priority';
 import { registerDiyFlowPrompt } from '@/shared/api/host/diy-flow-prompt';
 import { createValueHandoff } from '@dsh-workbench/shared/host';
-import { PANELS_SERVICE, PLUGIN_ID, UNITS_SERVICE } from '@dsh-workbench/shared/host';
+import { MARKET_JOURNAL_SERVICE, PANELS_SERVICE, PLUGIN_ID, UNITS_SERVICE } from '@dsh-workbench/shared/host';
+import type { MarketJournal } from '@/shared/api/host/market-journal';
 import { asArgs, warn } from '../shared/api/host/host-args';
 import { createApprovalGate } from '@/shared/api/host/approval-gate';
 import { registerBootThemeGuard } from '@/shared/api/host/boot-theme-guard';
@@ -99,6 +100,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     runtimes: runtimeHealth,
     running: runningVersionOf(import.meta.url),
     profile: adapters.profile,
+    journal: () => ctx.get(MARKET_JOURNAL_SERVICE) as MarketJournal | undefined,
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
   });
   const diagRecorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;

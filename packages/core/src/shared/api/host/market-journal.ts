@@ -184,6 +184,7 @@ export class MarketJournal extends MarketJournalBase {
         scope: input.scope,
         status: 'running',
         startedAt: input.startedAt ?? now(),
+        ...(input.progress === undefined ? {} : { progress: input.progress }),
       } as ReadEntry,
     ];
     this.bump();

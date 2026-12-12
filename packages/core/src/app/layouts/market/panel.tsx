@@ -13,6 +13,7 @@ import { useMarketSnapshot } from '../rightbar/use-market-snapshot';
 import { useMarketProjection } from '../rightbar/use-market-display';
 import { MarketView } from '../rightbar/MarketView';
 import type { MarketReadProblems } from '../rightbar/market-display';
+import { checkProgressOf } from '../rightbar/market-check-progress';
 import { currentToast, dequeueToast, enqueueToast, type ToastItem } from '../rightbar/market-toast';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
@@ -22,7 +23,7 @@ import { useMarketTab } from './market-tab';
 import { useEnabledUnits } from '../rightbar/use-panels';
 import { moduleVersionsCheckedAt, runInstalledRead, useModuleVersions, type ModuleVersionsView } from './use-module-versions';
 import { useMarketReload } from './use-market-reload';
-import { useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
+import { useMarketJournal, useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
 import { useMarketEntryScene, useUnitsValue } from './use-market-entry-scene';
 import { MarketEntryGlyph } from './MarketEntryGlyph';
 import { useMarketPanelScroll } from './use-market-panel-scroll';
@@ -193,6 +194,8 @@ function MarketPanel({
     pluginsFailure,
   });
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
+  const journalRead = useMarketJournal(0);
+  const checkProgress = journalRead.value === undefined ? undefined : checkProgressOf(journalRead.value.reads, journalRead.value.serverNow);
   return (
     <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'}>
       {detailOpen ? null : (
@@ -202,6 +205,7 @@ function MarketPanel({
           tab={tab}
           busy={headerBusy}
           checking={checking || versionsAllChecking}
+          {...(checkProgress?.all === undefined ? {} : { checkProgress: checkProgress.all })}
           onTab={setTab}
           onReload={recheck}
           onAdd={openAddModule}

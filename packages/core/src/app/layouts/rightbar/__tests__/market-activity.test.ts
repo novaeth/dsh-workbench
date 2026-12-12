@@ -678,4 +678,50 @@ describe('market activity slice', () => {
     expect(display.progress.size).toBe(1);
     expect(display.badge).toBeNull();
   });
+
+  it('★ 行内动作带真实步骤，落地确认带尝试次数', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          { ...write('working', 10), progress: { kind: 'steps', done: 2, total: 6, stage: 'execute', at: 11 } },
+          { ...write('awaiting-landing', 20, 'r2'), target: 'unit:b', landingAttempts: 2 },
+        ],
+      }),
+      client(0),
+      [rowOf('a', 'installed'), rowOf('b', 'installed')],
+    );
+
+    expect(display.progress.get('unit:a')?.step).toMatchObject({ done: 2, total: 6, stage: 'execute' });
+    expect(display.progress.get('unit:b')?.attempts).toBe(2);
+  });
+
+  it('★ 检查读聚成模块/插件/合计三段进度', () => {
+    const display = buildMarketDisplay(
+      run({
+        reads: [
+          {
+            readId: 'r-mod',
+            purpose: 'check',
+            scope: { mode: 'all' },
+            status: 'running',
+            startedAt: 10,
+            progress: { kind: 'targets', done: 3, total: 7, stage: 'check', part: 'modules', at: 11 },
+          },
+          {
+            readId: 'r-plugin',
+            purpose: 'check',
+            scope: { mode: 'all' },
+            status: 'running',
+            startedAt: 12,
+            progress: { kind: 'targets', done: 1, total: 2, stage: 'check', part: 'plugins', at: 13 },
+          },
+        ],
+      }),
+      client(0),
+    );
+
+    expect(display.checkProgress.modules).toMatchObject({ done: 3, total: 7 });
+    expect(display.checkProgress.plugins).toMatchObject({ done: 1, total: 2 });
+    expect(display.checkProgress.all).toMatchObject({ done: 4, total: 9 });
+  });
 });

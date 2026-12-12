@@ -2,6 +2,8 @@ export const PANELS_FACT = 'panels';
 
 export const MARKET_FACT = 'market';
 
+export const MARKET_JOURNAL_FACT = 'market-journal';
+
 export const CAPABILITY_FACT = 'capability';
 
 export const DIY_DEBUG_FACT = 'diy-debug';
@@ -235,5 +237,7 @@ export function parseFactFrame(data: unknown): FactFrame | null {
  * @returns 该路由对应的事实名（就是路由本身）。
  */
 export function factOfRoute(route: string): string {
-  return route === 'panels/market/snapshot' ? MARKET_FACT : route;
+  if (route === 'panels/market/snapshot') return MARKET_FACT;
+  if (route === 'panels/market/journal') return MARKET_JOURNAL_FACT;
+  return route;
 }

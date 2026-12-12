@@ -16,8 +16,7 @@ import { detailFacts } from '../market/detail-facts';
 import {
   installedDescription,
   installedDetailPanel,
-  installedDetailTabs,
-  installedDetailTop,
+  marketDetailShell,
 } from './installed-detail-parts';
 import type { InstalledDetailRecheckProps, InstalledDetailTabProps } from './installed-detail-types';
 import type { DetailTab } from '../market/detail-tabs';
@@ -67,40 +66,36 @@ export function SharedDetail({
   const pkg = sharedPackageOf(row);
   const facts = sharedDetailFacts(row, t, info);
   const idPrefix = `shared-detail-${row.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
-  return (
-    <div className={styles.discoverDetail} data-market-detail={row.id}>
-      {installedDetailTop({
-        t,
-        onBack,
-        icon: packageIcon(sharedRowKind(row)),
-        tabs: installedDetailTabs({
-          t,
-          idPrefix,
-          value: activeTab,
-          onChange: (next) => onTab?.(next),
-          labelKey: 'panels.market.detailSharedTabs',
-        }),
-        end: (
-          <div className={styles.marketDetailEnd}>
-            <SharedActions t={t} actions={actions} running={running} locked={locked} onAct={onAct} />
-          </div>
+  return marketDetailShell({
+    rowId: row.id,
+    t,
+    onBack,
+    icon: packageIcon(sharedRowKind(row)),
+    idPrefix,
+    activeTab,
+    onTab,
+    labelKey: 'panels.market.detailSharedTabs',
+    end: (
+      <SharedActions
+        t={t}
+        actions={actions}
+        running={running}
+        {...(progress === undefined ? {} : { progress })}
+        locked={locked}
+        onAct={onAct}
+      />
+    ),
+    title: marketDetailTitle({
+      t,
+      title: row.label,
+      ...(version === undefined ? {} : { version }),
+      state:
+        row.state === 'installed' ? undefined : (
+          <Tag tone={toneOfShared(row.state)}>{t(SHARED_STATE_KEY[row.state])}</Tag>
         ),
-        children: (
-          <div className={styles.discoverMain}>
-            {marketDetailTitle({
-              t,
-              title: row.label,
-              ...(version === undefined ? {} : { version }),
-              state:
-                row.state === 'installed' ? undefined : (
-                  <Tag tone={toneOfShared(row.state)}>{t(SHARED_STATE_KEY[row.state])}</Tag>
-                ),
-              ...(terminal === undefined ? {} : { terminal }),
-            })}
-          </div>
-        ),
-      })}
-      {installedDetailPanel({
+      ...(terminal === undefined ? {} : { terminal }),
+    }),
+    children: installedDetailPanel({
         t,
         idPrefix,
         tab: activeTab,
@@ -122,9 +117,8 @@ export function SharedDetail({
             </section>
           </Fragment>
         ),
-      })}
-    </div>
-  );
+    }),
+  });
 }
 
 export type SharedDetailPageProps = Omit<SharedDetailProps, 'tab' | 'onTab' | 'info'>;

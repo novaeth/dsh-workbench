@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { removeWorkbenchModule } from '../model/market-remove';
+import type { ActionProgressReport } from '../model/market-types';
 
 const PROFILE = '/tmp/wb-profile';
 const LINKED = join(PROFILE, 'node_modules', '@t/module-a');
@@ -44,6 +45,29 @@ describe('卸载工作台模块：pnpm remove + 删行', () => {
     expect(syncRows).not.toHaveBeenCalled();
     expect(change).toMatchObject({ application: 'failed', stage: 'remove', changed: false });
     expect(change.errorDetail).toContain('EPERM');
+  });
+
+  it('★ 动作进度回调透传到计划执行：runAll 收到 { report }，每步都能报', async () => {
+    const seen: string[] = [];
+    const report: ActionProgressReport = (progress) =>
+      seen.push(`${progress.done}/${progress.total}:${progress.stage}`);
+    let received: unknown;
+
+    const change = await removeWorkbenchModule({
+      profileDir: PROFILE,
+      pkg: '@t/module-a',
+      report,
+      runAll: async (steps, options) => {
+        received = options;
+        options?.report?.({ done: 0, total: steps.length, stage: 'remove' });
+        options?.report?.({ done: steps.length, total: steps.length, stage: 'remove' });
+      },
+      syncRows: () => ({ added: [], removed: ['a'], rows: [] }),
+    });
+
+    expect(received).toEqual({ report });
+    expect(seen).toEqual(['0/2:remove', '2/2:remove']);
+    expect(change).toMatchObject({ application: 'applied', stage: 'remove' });
   });
 
   it('删行失败 → 包已卸掉，但留一条警告', async () => {

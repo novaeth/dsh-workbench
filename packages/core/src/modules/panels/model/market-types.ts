@@ -5,6 +5,9 @@ import type { BundleCancellation, BundleChange, BundleInstalledPlugin } from '@/
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
 import type { PluginUninstallOutcome, PluginUpdateOutcome } from './plugin-actions';
+import type { ActionProgressReport } from './market-run-types';
+
+export type { ActionProgress, ActionProgressReport } from './market-run-types';
 import type { SharedDependency } from './market-dependency';
 
 export type MarketAction = ProvisionAction;
@@ -42,11 +45,13 @@ export interface BundleInstallOptions {
   readonly route?: ProvisionInstallRoute | undefined;
   readonly pkg?: string | undefined;
   readonly meta?: MarketWriteMeta | undefined;
+  readonly report?: ActionProgressReport | undefined;
 }
 
 export interface SupplyInstallOptions {
   readonly approvedBuilds?: readonly string[] | undefined;
   readonly meta?: MarketWriteMeta | undefined;
+  readonly report?: ActionProgressReport | undefined;
 }
 
 export type BundleSupply =

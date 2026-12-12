@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { MarketJournal } from '@/shared/api/host/market-journal';
+import { checkReadProgressOf, probeableModuleOf } from '@/shared/api/host/module-version-progress';
+
+describe('模块检查进度', () => {
+  it('本地与不走 registry 的模块不算可探测', () => {
+    const seam = {} as never;
+    expect(probeableModuleOf({ local: true }, seam, 'https://r.example')).toBe(false);
+    expect(probeableModuleOf({ fromRegistry: false }, seam, 'https://r.example')).toBe(false);
+    expect(probeableModuleOf({}, undefined, 'https://r.example')).toBe(false);
+    expect(probeableModuleOf({}, seam, 'https://r.example')).toBe(true);
+  });
+
+  it('进度从已完成的跳过项开始递增，结束时读收官', () => {
+    const journal = new MarketJournal();
+    const tracked = checkReadProgressOf(journal, 4, 2);
+    expect(journal.journalSnapshot().reads[0]?.progress).toMatchObject({ done: 2, total: 4 });
+
+    tracked.advance();
+    tracked.advance();
+    expect(journal.journalSnapshot().reads[0]?.progress).toMatchObject({ done: 4, total: 4 });
+
+    tracked.finish();
+    expect(journal.journalSnapshot().reads[0]?.status).toBe('completed');
+  });
+});

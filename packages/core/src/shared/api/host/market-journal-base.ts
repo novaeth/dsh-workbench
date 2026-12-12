@@ -1,14 +1,32 @@
 import { now } from '@dsh-workbench/shared/host';
 import type {
   ActivityEntry,
+  MarketJournalSnapshot,
   MarketSnapshot,
   MarketSnapshotFacts,
+  ProgressReport,
   ReadEntry,
   RestartRequired,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { KEEP_MAX, KEEP_MS, TERMINAL_STATUSES, isWorkbenchActivity } from './market-journal-kit';
 import type { PersistedJournal } from './market-journal-kit';
 import { backfillEntry } from './market-journal-backfill';
+
+export type JournalBumpReason = 'structural' | 'progress';
+
+function stripProgress<T extends { readonly progress?: ProgressReport }>(entry: T): T {
+  if (entry.progress === undefined) return entry;
+  const { progress: _progress, ...rest } = entry;
+  return rest as T;
+}
+
+function shownActivity(activity: readonly ActivityEntry[]): readonly ActivityEntry[] {
+  return activity.map((entry) => (TERMINAL_STATUSES.has(entry.status) ? stripProgress(entry) : entry));
+}
+
+function shownReads(reads: readonly ReadEntry[]): readonly ReadEntry[] {
+  return reads.map((read) => (read.status === 'running' ? read : stripProgress(read)));
+}
 
 export abstract class MarketJournalBase {
   protected revision = 0;
@@ -17,7 +35,7 @@ export abstract class MarketJournalBase {
   protected reads: ReadEntry[] = [];
   protected restart: RestartRequired[] = [];
   protected unreadable: string | undefined;
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<(reason: JournalBumpReason) => void>();
 
   markUnreadable(reason: string): void {
     this.unreadable = reason;
@@ -49,19 +67,36 @@ export abstract class MarketJournalBase {
   }
 
   snapshot(facts: MarketSnapshotFacts, serverNow = now()): MarketSnapshot {
+    return { ...this.journalSnapshot(serverNow), facts };
+  }
+
+  journalSnapshot(serverNow = now()): MarketJournalSnapshot {
     return {
       revision: this.revision,
       epoch: this.epoch,
       serverNow,
-      facts,
-      activity: this.activity,
-      reads: this.reads,
+      activity: shownActivity(this.activity),
+      reads: shownReads(this.reads),
       restartRequired: this.restart,
       ...(this.unreadable === undefined ? {} : { journalError: this.unreadable }),
     };
   }
 
-  subscribe(listener: () => void): () => void {
+  activityProgress(requestId: string, progress: ProgressReport): void {
+    const entry = this.activity.find((one) => one.requestId === requestId);
+    if (entry === undefined || TERMINAL_STATUSES.has(entry.status)) return;
+    this.activity = this.activity.map((one) => (one.requestId === requestId ? { ...one, progress } : one));
+    this.bump('progress');
+  }
+
+  readProgress(readId: string, progress: ProgressReport): void {
+    const read = this.reads.find((one) => one.readId === readId);
+    if (read === undefined || read.status !== 'running') return;
+    this.reads = this.reads.map((one) => (one.readId === readId ? { ...one, progress } : one));
+    this.bump('progress');
+  }
+
+  subscribe(listener: (reason: JournalBumpReason) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -70,8 +105,8 @@ export abstract class MarketJournalBase {
     const value: PersistedJournal = {
       revision: this.revision,
       epoch: this.epoch,
-      activity: this.activity,
-      reads: this.reads,
+      activity: shownActivity(this.activity),
+      reads: shownReads(this.reads),
       restartRequired: this.restart,
     };
     return JSON.stringify(value);
@@ -101,8 +136,8 @@ export abstract class MarketJournalBase {
     this.bump();
   }
 
-  protected bump(): void {
+  protected bump(reason: JournalBumpReason = 'structural'): void {
     this.revision += 1;
-    for (const listener of [...this.listeners]) listener();
+    for (const listener of [...this.listeners]) listener(reason);
   }
 }
