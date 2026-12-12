@@ -348,6 +348,9 @@ export function buildMarketDisplay(
       terminal.set(target, 'failed');
     }
   }
+  const unknownTargets = new Set(
+    rows.filter((row) => row.state === 'unknown' || row.state === 'unchecked').map(targetIdOfRow),
+  );
   const latestReads = new Map<string, ReadEntry>();
   for (const read of snapshot.reads) {
     if (read.purpose !== 'global' && read.purpose !== 'verification') continue;
@@ -391,7 +394,7 @@ export function buildMarketDisplay(
       continue;
     }
     if (progress.has(target) || terminal.has(target)) continue;
-    if (read.status === 'running' && clientFacts.lastConclusions?.has(target) !== true) {
+    if (read.status === 'running' && unknownTargets.has(target)) {
       progress.set(target, {
         requestId: read.requestId ?? read.readId,
         kind: 'checking',

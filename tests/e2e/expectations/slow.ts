@@ -24,7 +24,7 @@ export const SLOW_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'slow-uninstall-succeeded': { run: slow('jenkins', '已卸载', '安装') },
   'slow-cross-install-update': { run: slow('正在更新…', '正在安装…', '仍在进行，可能较慢') },
   'slow-cross-update-uninstall': { run: slow('正在更新…', '正在卸载…', '仍在进行，可能较慢') },
-  'slow-cross-self-update-install': { run: slow('正在检测', '正在安装…', '仍在进行，可能较慢') },
+  'slow-cross-self-update-install': { run: slow('正在安装…', '仍在进行，可能较慢') },
   'slow-cross-three': { run: slow('正在更新…', '正在卸载…', '安装') },
   'slow-cross-confirming': { run: slow('正在确认是否已生效', '正在安装…', '已卸载') },
   'slow-cross-plugin': { run: slow('正在更新…', '正在安装…', 'inventory') },
