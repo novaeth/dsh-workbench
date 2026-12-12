@@ -27,6 +27,15 @@ const write = (
 
 const read = (entry: ReadEntry): ReadEntry => entry;
 
+const rowOf = (id: string, state: MarketRow['state']): MarketRow => ({
+  id,
+  titleKey: id,
+  state,
+  canInstall: false,
+  canUpdate: false,
+  canUninstall: false,
+});
+
 const snapshot = (parts: {
   readonly activity?: readonly ActivityEntry[];
   readonly reads?: readonly ReadEntry[];
@@ -366,9 +375,48 @@ describe('market activity slice', () => {
         ],
       }),
       client(0),
+      [rowOf('a', 'unknown')],
     );
     expect(display.progress.get('unit:a')?.kind).toBe('checking');
     expect(display.terminal.has('unit:a')).toBe(false);
+  });
+
+  it('★ 点「检查全部更新」时，已有结论的行不逐行闪「正在检测」（进度在页头）', () => {
+    const display = buildMarketDisplay(
+      run({
+        reads: [
+          read({
+            readId: 'read1',
+            purpose: 'global',
+            scope: { mode: 'all' },
+            status: 'running',
+            startedAt: 10,
+          }),
+        ],
+      }),
+      client(0, new Set(['unit:a'])),
+      [rowOf('a', 'installed')],
+    );
+    expect(display.progress.has('unit:a')).toBe(false);
+  });
+
+  it('★ 动作落地后的确认读（verification）：有结论的行不闪回「正在检测」', () => {
+    const display = buildMarketDisplay(
+      run({
+        reads: [
+          read({
+            readId: 'read1',
+            purpose: 'verification',
+            scope: { mode: 'all' },
+            status: 'running',
+            startedAt: 10,
+          }),
+        ],
+      }),
+      client(0, new Set(['unit:a'])),
+      [rowOf('a', 'installed')],
+    );
+    expect(display.progress.has('unit:a')).toBe(false);
   });
 
   it('keeps a trusted old conclusion on unchecked', () => {
@@ -445,6 +493,7 @@ describe('market activity slice', () => {
         ],
       }),
       client(0, new Set(['unit:a'])),
+      [rowOf('a', 'unknown')],
     );
     expect(display.progress.get('unit:a')?.kind).toBe('checking');
   });
