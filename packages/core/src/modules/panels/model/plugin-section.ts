@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
   OPENCLI_PIN,
   OPENCLI_PIN_ENV,
@@ -7,16 +9,55 @@ import {
   runtimePinOf,
   param,
   mapWithLimit,
+  now,
   type RouteTable,
   type Seam,
   type SupplyPort,
 } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
+import type { MarketJournal } from '@/shared/api/host/market-journal';
 import type { PluginLedger } from './plugin-ledger';
 import { pluginDirOf, pluginOnDisk } from './plugin-name';
 
 const PLUGIN_PROBE_CONCURRENCY = 4;
+
+export interface PluginCheckProgress {
+  readonly done: number;
+  readonly total: number;
+  readonly stage: ProgressStage;
+  readonly part: 'plugins';
+}
+
+interface PluginCheckRead {
+  running(done: number, total: number): void;
+  finish(): void;
+  fail(): void;
+}
+
+function beginPluginCheck(journal: MarketJournal, total: number): PluginCheckRead {
+  const readId = randomUUID();
+  journal.readStart({
+    readId,
+    purpose: 'check',
+    scope: { mode: 'all' },
+    progress: { kind: 'targets', done: 0, total, stage: 'check', part: 'plugins', at: now() },
+  });
+  return {
+    running: (done, counted) => {
+      journal.readProgress(readId, {
+        kind: 'targets',
+        done,
+        total: counted,
+        stage: 'check',
+        part: 'plugins',
+        at: now(),
+      });
+    },
+    finish: () => journal.readComplete(readId, 'unchecked'),
+    fail: () => journal.readFailed(readId, 'probe-error'),
+  };
+}
 
 export async function installedPlugins(options: {
   readonly ledger: PluginLedger;
@@ -27,6 +68,7 @@ export async function installedPlugins(options: {
   readonly check?: boolean;
   readonly prereleaseChannels?: readonly string[];
   readonly supply?: SupplyPort | undefined;
+  readonly onProgress?: ((progress: PluginCheckProgress) => void) | undefined;
 }): Promise<readonly InstalledPlugin[]> {
   const { ledger, seam, force = false, check = true, prereleaseChannels = [] } = options;
   const supply = options.supply ?? requireSupply();
@@ -47,6 +89,12 @@ export async function installedPlugins(options: {
       : undefined;
   };
   const entries = ledger.list();
+  const total = entries.length;
+  let done = 0;
+  const complete = (): void => {
+    done += 1;
+    options.onProgress?.({ done, total, stage: 'check', part: 'plugins' });
+  };
   const rows = await mapWithLimit(entries, PLUGIN_PROBE_CONCURRENCY, async (entry) => {
     const runtimeProblem = runtimeProblemOf(entry);
     const release =
@@ -60,6 +108,7 @@ export async function installedPlugins(options: {
             check,
             prereleaseChannels,
           });
+    complete();
     return {
       pkg: entry.package,
       ...(entry.name === undefined ? {} : { name: entry.name }),
@@ -79,28 +128,60 @@ export async function installedPlugins(options: {
   return rows;
 }
 
-export function pluginRoutes(options: {
+type PluginRoutesOptions = {
   readonly ledger: PluginLedger;
   readonly runtimeLabel?: string | undefined;
   readonly runtimeField?: string | undefined;
   readonly seam?: Seam | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
   readonly supply?: SupplyPort | undefined;
-}): RouteTable {
+  readonly journal?: MarketJournal | undefined;
+};
+
+function pluginsReadOptions(
+  options: PluginRoutesOptions,
+  search: URLSearchParams,
+  check: boolean,
+  onProgress: ((progress: PluginCheckProgress) => void) | undefined,
+): Parameters<typeof installedPlugins>[0] {
+  const base = {
+    ledger: options.ledger,
+    force: param(search, 'force') === '1',
+    check,
+    prereleaseChannels: options.prereleaseChannels?.() ?? [],
+  };
+  const labels = {
+    ...(options.runtimeLabel === undefined ? {} : { runtimeLabel: options.runtimeLabel }),
+    ...(options.runtimeField === undefined ? {} : { runtimeField: options.runtimeField }),
+    ...(options.seam === undefined ? {} : { seam: options.seam }),
+    ...(options.supply === undefined ? {} : { supply: options.supply }),
+    ...(onProgress === undefined ? {} : { onProgress }),
+  };
+  return { ...base, ...labels };
+}
+
+export function pluginRoutes(options: PluginRoutesOptions): RouteTable {
   return {
     [INSTALLED_PLUGINS_ROUTE]: async (search) => {
-      const plugins = await installedPlugins({
-        ledger: options.ledger,
-        ...(options.runtimeLabel === undefined ? {} : { runtimeLabel: options.runtimeLabel }),
-        ...(options.runtimeField === undefined ? {} : { runtimeField: options.runtimeField }),
-        ...(options.seam === undefined ? {} : { seam: options.seam }),
-        ...(options.supply === undefined ? {} : { supply: options.supply }),
-        force: param(search, 'force') === '1',
-        check: param(search, 'check') !== '0',
-        prereleaseChannels: options.prereleaseChannels?.() ?? [],
-      });
-      const payload: InstalledPluginsPayload = { plugins };
-      return { ok: true, ...payload };
+      const check = param(search, 'check') !== '0';
+      const journal = options.journal;
+      const tracked =
+        check && journal !== undefined ? beginPluginCheck(journal, options.ledger.list().length) : undefined;
+      const onProgress =
+        tracked === undefined
+          ? undefined
+          : (progress: PluginCheckProgress): void => {
+              tracked.running(progress.done, progress.total);
+            };
+      try {
+        const plugins = await installedPlugins(pluginsReadOptions(options, search, check, onProgress));
+        tracked?.finish();
+        const payload: InstalledPluginsPayload = { plugins };
+        return { ok: true, ...payload };
+      } catch (error) {
+        tracked?.fail();
+        throw error;
+      }
     },
   };
 }

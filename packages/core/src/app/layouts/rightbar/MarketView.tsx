@@ -13,7 +13,7 @@ import { useMarketDisplay } from './use-market-display';
 import type { MarketDisplayState, MarketReadProblems, MarketReadState } from './market-display';
 import { useMarketReadRequest } from './use-market-read-request';
 import { snapshotNoticeCardOf } from './market-problem-card';
-import { useMarketSnapshotRefresh } from './use-market-snapshot';
+import { useMarketJournal, useMarketSnapshotRefresh } from './use-market-snapshot';
 import { useMarketChecks } from './use-market-checks';
 
 import { useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from './market-settle-hold';
@@ -180,7 +180,8 @@ function useMarketViewLive(input: {
     () => ({ problems: input.readProblems, capabilities: input.capabilities }),
     [input.readProblems, input.capabilities],
   );
-  const display = useMarketDisplay(input.rows, input.shared, input.checking, readState);
+  const journalRead = useMarketJournal(0);
+  const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead);
   const snapshotInProgress = display.inProgress.length > 0;
   useEffect(() => {
     if (input.pending === null && !snapshotInProgress) return;

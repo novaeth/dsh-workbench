@@ -80,6 +80,7 @@ export interface AddModuleState {
   readonly outcome: AddModuleOutcome | null;
   readonly failure: string | null;
   readonly installFailure: InstallFailure | null;
+  readonly requestId: string | null;
   readonly removing: boolean;
   readonly cancelling: boolean;
   readonly builds: readonly string[];
@@ -175,6 +176,7 @@ export function useAddModule(options: {
   const [outcome, setOutcome] = useState<AddModuleOutcome | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [installFailure, setInstallFailure] = useState<InstallFailure | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
   const generationRef = useRef(0);
   const requestIdRef = useRef('');
   const { busy: classifying } = useVisibleBusy(phase === 'inspecting', MIN_BUSY_MS);
@@ -206,6 +208,7 @@ export function useAddModule(options: {
       generationRef.current = mine;
       const id = newRequestId();
       requestIdRef.current = id;
+      setRequestId(id);
       setFailure(null);
       setInstallFailure(null);
       setPhase('installing');
@@ -262,6 +265,7 @@ export function useAddModule(options: {
     setInstallFailure(null);
     setPreview(null);
     setOutcome(null);
+    setRequestId(null);
     setRegistryOpen(false);
     setPhase('inspecting');
     void inspectBundle(wanted, registry).then((outcome) => {
@@ -365,6 +369,7 @@ export function useAddModule(options: {
     outcome,
     failure,
     installFailure,
+    requestId,
     removing,
     cancelling,
     builds: outcome === null ? [] : pendingBuildsOfOutcome(outcome),

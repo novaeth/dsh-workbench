@@ -232,6 +232,15 @@ export function registerMarketTools(
 
   const noParams = { type: 'object', properties: {}, additionalProperties: false };
 
+  function idParameters(description: string): DshToolDefinition['parameters'] {
+    return {
+      type: 'object',
+      properties: { id: { type: 'string', description } },
+      required: ['id'],
+      additionalProperties: false,
+    };
+  }
+
   async function idOrList(raw: unknown, label: string): Promise<string> {
     const id = textArg(raw, 'id');
     if (id !== '') return id;
@@ -260,7 +269,7 @@ export function registerMarketTools(
       output: OUTPUT,
       async execute(raw: unknown) {
         const id = await idOrList(raw, spec.name);
-        const entry = spec.install ? await market.install(id) : await market.update(id);
+        const entry = spec.install ? await market.install(id, {}) : await market.update(id, {});
         const verb = spec.install ? '已安装' : '已更新';
         return { module: entry, text: `${verb} ${id}：${stateOf(entry)}` };
       },
@@ -314,7 +323,7 @@ export function registerMarketTools(
     output: OUTPUT,
     async execute(raw: unknown) {
       const id = await idOrList(raw, MODULES_UNINSTALL_TOOL);
-      const outcome = await market.uninstall(id);
+      const outcome = await market.uninstall(id, {});
       const change = outcome.change;
       if (change !== undefined && change.application !== 'applied') {
         const code = change.errorCode ?? change.application;
@@ -368,18 +377,11 @@ export function registerMarketTools(
   const updateDependencyTool: DshToolDefinition = {
     name: MODULES_UPDATE_DEPENDENCY_TOOL,
     description: '更新共用依赖（工作台自用的那份，如 plugin:demo）；只支持更新，按依赖 id 指定。',
-    parameters: {
-      type: 'object',
-      properties: {
-        id: { type: 'string', description: '共用依赖 id（如 plugin:demo）。' },
-      },
-      required: ['id'],
-      additionalProperties: false,
-    },
+    parameters: idParameters('共用依赖 id（如 plugin:demo）。'),
     output: OUTPUT,
     async execute(raw: unknown) {
       const id = await idOrList(raw, MODULES_UPDATE_DEPENDENCY_TOOL);
-      const shared = await market.updateDependency(id);
+      const shared = await market.updateDependency(id, {});
       const dep = shared.find((item) => item.id === id);
       return {
         shared,
@@ -409,11 +411,11 @@ export function registerMarketTools(
           );
         }
         if (spec.update) {
-          const updated = await market.updatePlugin(plugin);
+          const updated = await market.updatePlugin(plugin, {});
           const users = usersOf((await market.list()).shared, [updated.name, plugin]);
           return { text: `已更新${pluginTermOf(ctx)} ${plugin}${users === '' ? '。' : `；${users}。`}` };
         }
-        const outcome = await market.uninstallPlugin(plugin);
+        const outcome = await market.uninstallPlugin(plugin, {});
         const users = usersOf((await market.list()).shared, [outcome.name, plugin]);
         return {
           removed: outcome.removed,
@@ -443,7 +445,7 @@ export function registerMarketTools(
     parameters: noParams,
     output: OUTPUT,
     async execute() {
-      const outcome = await market.updateWorkbench('');
+      const outcome = await market.updateWorkbench('', {});
       return { change: outcome.change, text: describeWorkbenchUpdate(outcome.change) };
     },
   };

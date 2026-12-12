@@ -37,6 +37,7 @@ export async function updateDependency(
   return updateDependencyRow(release === undefined ? input.requireDependency(input.id) : undefined, {
     capabilityOf: input.capabilityOf,
     runAll: input.runAll,
+    ...(input.options?.report === undefined ? {} : { report: input.options.report }),
     snapshot: input.snapshot,
     buildPolicyDirs: input.buildPolicyDirs,
     ...(release === undefined ? {} : { release: release.need }),

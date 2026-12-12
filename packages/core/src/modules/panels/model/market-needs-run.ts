@@ -1,12 +1,29 @@
 import type { Need } from '@dsh-workbench/shared';
-import { quoteShellArg, type BinNeed, type UnitCapability } from '@dsh-workbench/shared/host';
-import type { InstallRunner } from './market-install-run';
+import { quoteShellArg, type BinNeed, type PluginPlanStep, type UnitCapability } from '@dsh-workbench/shared/host';
+import type { InstallRunOptions, InstallRunner } from './market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from './market-entry';
 import { installMissingNeed } from './market-needs-install';
 import { mergeInstallCommands } from './market-batch';
 import { runInstallStep } from './market-pending-builds';
 import { supplyUpdateStillBehind } from './market-verify';
-import type { MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
+import type { ActionProgressReport, MarketAction, MarketEntry, SupplyInstallOptions } from './market-types';
+
+function stepRunnerOf(
+  deps: NeedsRunDeps,
+  report: ActionProgressReport | undefined,
+): { run(steps: readonly PluginPlanStep[]): Promise<void>; runLine(line: string): Promise<void> } {
+  if (report === undefined) {
+    return {
+      run: (steps) => deps.runAll(steps),
+      runLine: (line) => deps.run(line).then(() => undefined),
+    };
+  }
+  const options: InstallRunOptions = { report };
+  return {
+    run: (steps) => deps.runAll(steps, options),
+    runLine: (line) => deps.runAll([{ kind: 'run', line }], options).then(() => undefined),
+  };
+}
 
 export function createNeedsRun(deps: NeedsRunDeps) {
   const { capabilityOf, looseEntry, logger } = deps;
@@ -30,14 +47,15 @@ export function createNeedsRun(deps: NeedsRunDeps) {
       deps.onInstalled?.(unit);
       return looseEntry(unit, undefined, declared);
     }
+    const steps = stepRunnerOf(deps, options?.report);
     for (const state of absent) {
       await installMissingNeed(state, {
         declared,
         installRelease: deps.installRelease,
         approvedBuilds: options?.approvedBuilds,
         buildPolicyDirs: deps.buildPolicyDirs(),
-        run: deps.run,
-        runAll: deps.runAll,
+        run: steps.runLine,
+        runAll: steps.run,
         beforeLib: deps.beforeLib,
         afterLib: deps.afterLib,
         ...(logger === undefined ? {} : { logger }),
@@ -58,13 +76,9 @@ export function createNeedsRun(deps: NeedsRunDeps) {
     deps.requireKnown(unit);
     const approved = options?.approvedBuilds;
     const buildDirs = deps.buildPolicyDirs();
+    const steps = stepRunnerOf(deps, options?.report);
     const runLine = (line: string): Promise<void> =>
-      runInstallStep(
-        { command: line },
-        approved,
-        buildDirs,
-        { run: (one) => deps.run(one).then(() => undefined), runAll: deps.runAll },
-      );
+      runInstallStep({ command: line }, approved, buildDirs, { run: steps.runLine, runAll: steps.run });
     const before = await capabilityOf(unit, true, declared);
     const stale = before.needs.filter(
       (state) =>

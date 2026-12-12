@@ -6,10 +6,13 @@ import {
 } from './market-dependency';
 import { dependencyStillBehind } from './market-verify';
 import { runInstallStep } from './market-pending-builds';
+import type { InstallRunOptions } from './market-install-run';
+import type { ActionProgressReport } from './market-types';
 
 export interface DependencyUpdateDeps {
   readonly capabilityOf: (unit: string, force?: boolean) => Promise<UnitCapability>;
-  readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
+  readonly runAll: (steps: readonly PluginPlanStep[], options?: InstallRunOptions) => Promise<void>;
+  readonly report?: ActionProgressReport | undefined;
   readonly approvedBuilds?: readonly string[] | undefined;
   readonly buildPolicyDirs?: readonly string[] | undefined;
   readonly snapshot: () => Promise<readonly SharedDependency[]>;
@@ -55,9 +58,10 @@ export async function updateDependencyRow(
   }
   const head = commands[0];
   const line = head === undefined || head.kind !== 'run' ? '' : head.line;
+  const runOptions: InstallRunOptions | undefined = deps.report === undefined ? undefined : { report: deps.report };
   await runInstallStep({ command: line, steps: commands }, deps.approvedBuilds, deps.buildPolicyDirs ?? [], {
-    run: (one) => deps.runAll([{ kind: 'run', line: one }]),
-    runAll: deps.runAll,
+    run: (one) => deps.runAll([{ kind: 'run', line: one }], runOptions),
+    runAll: (steps) => deps.runAll(steps, runOptions),
   });
   const after = new Map<string, UnitCapability>();
   for (const manifest of target.declarers) {

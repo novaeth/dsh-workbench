@@ -58,6 +58,9 @@ export const PANELS_SERVICE = "workbenchPanels";
 /** 单元花名册服务的 dsh 服务名（`workbenchUnits`）：模块经它认领自己的单元。 */
 export const UNITS_SERVICE = "workbenchUnits";
 
+/** 市场 journal 服务的 dsh 服务名（`workbenchMarketJournal`）：宿主经它取同一份市场动作台账。 */
+export const MARKET_JOURNAL_SERVICE = "workbenchMarketJournal";
+
 /** 面板运行态服务的 dsh 服务名（`workbenchPanelState`）：宿主注册，读口按它取。 */
 export const PANEL_STATE_SERVICE = "workbenchPanelState";
 

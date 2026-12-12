@@ -260,6 +260,59 @@ describe('runPlan', () => {
   });
 });
 
+describe('安装计划按步上报真实进度', () => {
+  it('★ 每步开始报 done=index、完成后报 done=index+1，stage 按步骤类型映射', async () => {
+    const { seam } = seamWith([{}, {}]);
+    const seen: { done: number; total: number; stage: string }[] = [];
+    const dir = join(SCRATCH, 'progress');
+    const copy = join(SCRATCH, 'progress-copy');
+    const link = join(SCRATCH, 'progress-link');
+    mkdirSync(dir, { recursive: true });
+
+    await runPlan(
+      [
+        { kind: 'mkdir', path: dir },
+        { kind: 'copy', from: dir, to: copy },
+        { kind: 'run', line: 'one' },
+        { kind: 'link', target: dir, path: link },
+        { kind: 'remove', path: link },
+      ],
+      { seam, intent: { kind: 'product' }, onStep: (progress) => seen.push({ ...progress }) },
+    );
+
+    expect(seen).toEqual([
+      { done: 0, total: 5, stage: 'prepare' },
+      { done: 1, total: 5, stage: 'prepare' },
+      { done: 1, total: 5, stage: 'execute' },
+      { done: 2, total: 5, stage: 'execute' },
+      { done: 2, total: 5, stage: 'execute' },
+      { done: 3, total: 5, stage: 'execute' },
+      { done: 3, total: 5, stage: 'link' },
+      { done: 4, total: 5, stage: 'link' },
+      { done: 4, total: 5, stage: 'remove' },
+      { done: 5, total: 5, stage: 'remove' },
+    ]);
+  });
+
+  it('★ 失败那一步不报完成：onStep 停在它的 done=index，后面不再报', async () => {
+    const required = seamWith([{}, { exitCode: 3, stderr: 'boom' }]);
+    const seen: number[] = [];
+
+    await expect(
+      runPlan(
+        [
+          { kind: 'run', line: 'one' },
+          { kind: 'run', line: 'two' },
+          { kind: 'run', line: 'three' },
+        ],
+        { seam: required.seam, intent: { kind: 'product' }, onStep: (progress) => seen.push(progress.done) },
+      ),
+    ).rejects.toBeInstanceOf(PlanStepError);
+
+    expect(seen).toEqual([0, 1, 1]);
+  });
+});
+
 describe('计划跑完把命令输出交回调用点', () => {
   it('★ collect 按顺序收到每个命令步的输出（成功也算，不只是失败时）', async () => {
     const seen: string[] = [];

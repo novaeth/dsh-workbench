@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
-import { MARKET_FACT } from '@dsh-workbench/shared/contract/facts';
-import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { fetchMarketSnapshot } from '@/shared/hooks/market-queries';
+import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
+import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { fetchMarketJournal, fetchMarketSnapshot } from '@/shared/hooks/market-queries';
 import { useFactInvalidate, useFactRevision } from '@/shared/hooks/use-facts';
 import type { ResourceState } from '@/shared/hooks/use-api-resource';
 
@@ -18,6 +18,15 @@ export function marketSessionStartedAt(): number {
 const SNAPSHOT_TIMEOUT_MS = 120_000;
 const SNAPSHOT_MAX_ATTEMPTS = 3;
 const SNAPSHOT_RETRY_MS = 2_000;
+
+function errorStateOf<T>(previous: ResourceState<T>, error: ApiError): ResourceState<T> {
+  return {
+    phase: 'error',
+    error,
+    ...(previous.value === undefined ? {} : { value: previous.value, stale: true }),
+    ...(previous.at === undefined ? {} : { at: previous.at }),
+  };
+}
 
 export function useMarketSnapshotRefresh(): () => void {
   const invalidate = useFactInvalidate();
@@ -88,12 +97,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
 
     const fail = (error: ApiError): void => {
       if (!alive.current) return;
-      setState((previous) => ({
-        phase: 'error',
-        error,
-        ...(previous.value === undefined ? {} : { value: previous.value, stale: true }),
-        ...(previous.at === undefined ? {} : { at: previous.at }),
-      }));
+      setState((previous) => errorStateOf(previous, error));
       if (attempts.current + 1 < SNAPSHOT_MAX_ATTEMPTS) scheduleRetry();
     };
 
@@ -138,6 +142,41 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
 
     void read();
   }, [refreshToken, revision, run]);
+
+  return state;
+}
+
+export function useMarketJournal(refreshToken: number): ResourceState<MarketJournalSnapshot> {
+  const revision = useFactRevision(MARKET_JOURNAL_FACT);
+  const [state, setState] = useState<ResourceState<MarketJournalSnapshot>>({ phase: 'loading' });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let alive = true;
+    const fail = (error: ApiError): void => {
+      if (!alive) return;
+      setState((previous) => errorStateOf(previous, error));
+    };
+    const read = async (): Promise<void> => {
+      try {
+        const response = await fetchMarketJournal(controller.signal);
+        if (!alive) return;
+        if (response.ok) {
+          setState({ phase: 'ready', value: response as unknown as MarketJournalSnapshot, at: Date.now() });
+          return;
+        }
+        fail(response.error);
+      } catch (error) {
+        if (!alive || controller.signal.aborted) return;
+        fail({ code: 'network', message: error instanceof Error ? error.message : String(error) });
+      }
+    };
+    void read();
+    return () => {
+      alive = false;
+      controller.abort();
+    };
+  }, [refreshToken, revision]);
 
   return state;
 }

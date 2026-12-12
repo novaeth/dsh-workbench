@@ -19,12 +19,14 @@ import {
   MODULE_VERSIONS_ROUTE,
 } from '@/kernel/contract/bundle-install';
 import { MARKET_GIT_PROBE_ROUTE } from '@/kernel/contract/market-index';
+import type { MarketJournal } from '@/shared/api/host/market-journal';
 export function createHostRoutes(input: {
   readonly ctx: DshHostContext;
   readonly facts: FactLog;
   readonly runtimes: Readonly<Record<string, RuntimeStatus>>;
   readonly running: string | undefined;
   readonly profile: ProfilePort;
+  readonly journal?: (() => MarketJournal | undefined) | undefined;
   readonly diag?: DiagRoutesDeps | undefined;
 }): RouteTable {
   const { ctx, facts, runtimes, running, profile, diag } = input;
@@ -50,6 +52,7 @@ export function createHostRoutes(input: {
       () => profile.selfUpdateView(basename(profile.dirOf(ctx) ?? '')),
       prereleaseChannels,
       diag?.recorder,
+      input.journal?.(),
     ),
   };
 }

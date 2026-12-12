@@ -3,6 +3,7 @@ import type {
   ActivityKind,
   LandingKind,
   MarketActionVerb,
+  ProgressReport,
   ReadEntry,
   ReadScope,
   RestartRequired,
@@ -52,9 +53,10 @@ export interface LandingRead {
 export interface JournalReadStart {
   readonly readId: string;
   readonly requestId?: string;
-  readonly purpose: 'global' | 'landing' | 'verification';
+  readonly purpose: 'global' | 'landing' | 'verification' | 'check';
   readonly scope: ReadScope;
   readonly startedAt?: number;
+  readonly progress?: ProgressReport;
 }
 
 export interface PersistedJournal {

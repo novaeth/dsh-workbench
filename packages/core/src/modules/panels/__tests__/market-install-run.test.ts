@@ -111,6 +111,30 @@ describe('createInstallRunner', () => {
     expect(fake.commands()).toHaveLength(1);
   });
 
+  it('★ 计划步进进度按步报告：done 从 0 递增到 total', async () => {
+    const { runner } = runnerWith([{}, {}]);
+    const seen: { done: number; total: number; stage: string }[] = [];
+    const dir = join(SCRATCH, 'progress', 'a');
+
+    await runner.runAll(
+      [
+        { kind: 'mkdir', path: dir },
+        { kind: 'run', line: `pnpm add --dir ${TARGET} x` },
+        { kind: 'link', target: dir, path: join(SCRATCH, 'progress', 'b') },
+      ],
+      { report: (progress) => seen.push({ ...progress }) },
+    );
+
+    expect(seen).toEqual([
+      { done: 0, total: 3, stage: 'prepare' },
+      { done: 1, total: 3, stage: 'prepare' },
+      { done: 1, total: 3, stage: 'execute' },
+      { done: 2, total: 3, stage: 'execute' },
+      { done: 2, total: 3, stage: 'link' },
+      { done: 3, total: 3, stage: 'link' },
+    ]);
+  });
+
   it('★ 执行缝自己抛的错不被 optional 吞掉（沙箱拒绝要冒出去）', async () => {
     const { runner } = runnerWith([{ failWith: new Error('sandbox-denied') }]);
     await expect(runner.runAll([{ kind: 'run', line: `pnpm add --dir ${TARGET} x`, optional: true }])).rejects.toThrow(

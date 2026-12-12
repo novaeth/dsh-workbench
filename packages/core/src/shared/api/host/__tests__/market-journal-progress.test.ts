@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { MarketJournal } from '@/shared/api/host/market-journal';
+
+const facts: MarketSnapshotFacts = {
+  installed: [],
+  versions: [],
+  plugins: [],
+  workbenchVersion: null,
+  selfUpdate: null,
+  capabilities: null,
+};
+
+function started(): MarketJournal {
+  const journal = new MarketJournal();
+  journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+  return journal;
+}
+
+describe('journal 进度', () => {
+  it('activityProgress 更新条目，且只按进度事实记一次', () => {
+    const journal = started();
+    const reasons: string[] = [];
+    journal.subscribe((reason) => reasons.push(reason));
+    const before = journal.snapshot(facts).revision;
+
+    journal.activityProgress('r1', { kind: 'steps', done: 1, total: 6, stage: 'download', at: 10 });
+
+    const snapshot = journal.snapshot(facts, 20);
+    expect(snapshot.revision).toBe(before + 1);
+    expect(snapshot.activity[0]?.progress).toEqual({ kind: 'steps', done: 1, total: 6, stage: 'download', at: 10 });
+    expect(reasons).toEqual(['progress']);
+  });
+
+  it('终态条目不再带进度，快照与持久化都清掉', () => {
+    const journal = started();
+    journal.activityProgress('r1', { kind: 'steps', done: 3, total: 6, stage: 'link', at: 10 });
+    journal.setOutcome('r1', { outcome: { kind: 'module', unit: 'a', state: 'installed' }, terminal: true });
+
+    expect(journal.snapshot(facts, 20).activity[0]?.progress).toBeUndefined();
+    expect(JSON.parse(journal.serialize()).activity[0]?.progress).toBeUndefined();
+  });
+
+  it('readProgress 只对进行中的读生效，读结束后清掉', () => {
+    const journal = new MarketJournal();
+    journal.readStart({
+      readId: 'read1',
+      purpose: 'check',
+      scope: { mode: 'all' },
+      progress: { kind: 'targets', done: 0, total: 2, at: 1 },
+    });
+    journal.readProgress('read1', { kind: 'targets', done: 1, total: 2, stage: 'check', at: 2 });
+    expect(journal.journalSnapshot(3).reads[0]?.progress).toEqual({ kind: 'targets', done: 1, total: 2, stage: 'check', at: 2 });
+
+    journal.readComplete('read1', 'unchecked', 4);
+    expect(journal.journalSnapshot(5).reads[0]?.progress).toBeUndefined();
+  });
+
+  it('journalSnapshot 不带 facts，但带 activity 与 reads', () => {
+    const journal = started();
+    journal.readStart({ readId: 'read1', purpose: 'global', scope: { mode: 'all' } });
+    const view = journal.journalSnapshot(9);
+
+    expect('facts' in view).toBe(false);
+    expect(view.activity).toHaveLength(1);
+    expect(view.reads).toHaveLength(1);
+    expect(view.serverNow).toBe(9);
+  });
+});

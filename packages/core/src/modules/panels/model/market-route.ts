@@ -10,7 +10,7 @@ import type { BundleChange, BundleInstalledPlugin } from '@/kernel/contract/bund
 import {
   declaresDshBundle, hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
   profileBundlesOf,
-  profilePnpmCommand, quoteShellArg, recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
+  recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
 } from '@dsh-workbench/shared/host';
 import { requireSupply, localDirOf, type SupplyPort } from '@dsh-workbench/shared/host';
 import { approveBuildsOrProblem } from './market-pending-builds';
@@ -18,7 +18,14 @@ import { sourceProblemText } from './market-dependency';
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import { installedNameOf } from './market-installed-name';
 import type { PluginLedger } from './plugin-ledger';
-import type { BundleInstallOptions, BundleInstallOutcome, BundleSupply, SupplyInstallOptions } from './market-types';
+import type {
+  ActionProgressReport,
+  BundleInstallOptions,
+  BundleInstallOutcome,
+  BundleSupply,
+  SupplyInstallOptions,
+} from './market-types';
+import { moduleInstallLine, profileInstallLine } from './market-install-lines';
 
 export interface SyncRowsSnapshot {
   readonly added: readonly string[];
@@ -39,7 +46,10 @@ export interface BundleInstallDeps {
   readonly installed?: ((pkg: string) => InstalledModule) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   readonly ledger?: PluginLedger | undefined;
-  readonly runAll: (steps: readonly PluginPlanStep[], options?: { readonly signal?: AbortSignal | undefined }) => Promise<void>;
+  readonly runAll: (
+    steps: readonly PluginPlanStep[],
+    options?: { readonly signal?: AbortSignal | undefined; readonly report?: ActionProgressReport | undefined },
+  ) => Promise<void>;
   readonly supplyAfter: (module: InstalledModule, change: BundleChange, options?: SupplyInstallOptions) => Promise<BundleSupply>;
   readonly rememberSource: (
     manager: BundleManager,
@@ -52,18 +62,6 @@ export interface BundleInstallDeps {
   readonly syncRows?: (() => SyncRowsSnapshot | undefined) | undefined;
   readonly reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
   readonly outputOf?: (() => string) | undefined;
-}
-
-function moduleInstallLine(options: {
-  readonly spec: string;
-  readonly profileDir: string;
-  readonly registry?: string | undefined;
-}): string {
-  const pnpm = profilePnpmCommand(options.profileDir);
-  const prefix = [pnpm.command, ...pnpm.args].map(quoteShellArg).join(' ');
-  const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
-  const registry = options.registry === undefined ? '' : ` --registry ${quoteShellArg(options.registry)}`;
-  return `${prefix} add --dir ${quoteShellArg(options.profileDir)} ${quoteShellArg(options.spec)} --save-exact${store}${registry}`;
 }
 
 export function bundleNameOf(change: BundleChange, spec: string): string {
@@ -338,13 +336,6 @@ async function reloadRows(
   }
 }
 
-function profileInstallLine(profileDir: string): string {
-  const pnpm = profilePnpmCommand(profileDir);
-  const prefix = [pnpm.command, ...pnpm.args].map(quoteShellArg).join(' ');
-  const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
-  return `${prefix} install --frozen-lockfile --dir ${quoteShellArg(profileDir)}${store}`;
-}
-
 async function realignProfile(
   deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
   pkg: string,
@@ -399,7 +390,14 @@ async function installModuleRow(
       return routedFailure(deps, pkg, error instanceof Error ? error.message : String(error));
     }
   }
-  const options = signal === undefined ? undefined : { signal };
+  const report = deps.options?.report;
+  const options =
+    signal === undefined && report === undefined
+      ? undefined
+      : {
+          ...(signal === undefined ? {} : { signal }),
+          ...(report === undefined ? {} : { report }),
+        };
   const run = (): Promise<void> => deps.runAll([hostCommandStep({ kind: 'run', line })], options);
   try {
     await run();
@@ -512,8 +510,9 @@ export async function installRouted(deps: BundleInstallDeps): Promise<BundleInst
     ...(registry === undefined ? {} : { registry }),
     ...(localDirOf(spec) === undefined ? {} : { local: true }),
   });
+  const report = deps.options?.report;
   try {
-    await deps.runAll(plan.steps);
+    await deps.runAll(plan.steps, report === undefined ? undefined : { report });
   } catch (error) {
     deps.ledger?.drop(pkg);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 插件安装没跑成：${failureDetailOf(error)}`);

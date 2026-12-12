@@ -39,6 +39,7 @@ export interface MarketCheckProps {
   readonly checkedAt: number | null;
   readonly latestCheck?: LatestCheckSummary | undefined;
   readonly checking: boolean;
+  readonly progress?: { readonly done: number; readonly total: number } | undefined;
   readonly failed: boolean;
   readonly sourceFailed?: boolean | undefined;
   readonly disabled: boolean;
@@ -50,6 +51,7 @@ export function MarketCheck({
   checkedAt,
   latestCheck = { unknown: 0 },
   checking,
+  progress,
   failed,
   sourceFailed = false,
   disabled,
@@ -57,7 +59,14 @@ export function MarketCheck({
 }: MarketCheckProps) {
   const parts: string[] = [];
   if (checking) {
-    parts.push(t('panels.market.checkingNow'));
+    parts.push(
+      progress !== undefined && progress.total > 0
+        ? t('panels.market.checkingCount', {
+            done: String(progress.done),
+            total: String(progress.total),
+          })
+        : t('panels.market.checkingNow'),
+    );
   } else if (failed) {
     if (checkedAt !== null) {
       parts.push(t('panels.market.checkedAt', { time: checkedAgo(checkedAt, t) }));

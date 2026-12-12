@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ResourceState } from '@/shared/hooks/use-api-resource';
 import type { MarketDisplayState, MarketReadState } from './market-display';
 import { buildMarketDisplay } from './market-display';
@@ -8,9 +8,11 @@ import type { MarketRow } from './market-row-types';
 import type { SharedRow } from './market-shared-rows';
 import { marketSessionStartedAt, useMarketSnapshot } from './use-market-snapshot';
 import { marketTargetsOf, useMarketConclusions } from './use-market-conclusions';
+import { mergeMarketSnapshot } from './market-snapshot-merge';
 
 export interface MarketProjectionInput {
   readonly snapshotRead: ResourceState<MarketSnapshot>;
+  readonly journalRead?: ResourceState<MarketJournalSnapshot> | undefined;
   readonly rows: readonly MarketRow[];
   readonly shared: readonly SharedRow[];
   readonly checking: boolean;
@@ -18,11 +20,11 @@ export interface MarketProjectionInput {
 }
 
 export function useMarketProjection(input: MarketProjectionInput): MarketDisplayState {
-  const { snapshotRead, rows, shared, checking, readState } = input;
+  const { snapshotRead, journalRead, rows, shared, checking, readState } = input;
   const targets = useMemo(() => marketTargetsOf(rows, shared), [rows, shared]);
   const conclusions = useMarketConclusions(snapshotRead.value, targets, marketSessionStartedAt());
   return useMemo(() => {
-    const snapshot = snapshotRead.value ?? emptyMarketSnapshot();
+    const snapshot = mergeMarketSnapshot(snapshotRead.value ?? emptyMarketSnapshot(), journalRead?.value);
     return buildMarketDisplay(
       snapshot,
       {
@@ -43,6 +45,7 @@ export function useMarketProjection(input: MarketProjectionInput): MarketDisplay
     snapshotRead.value,
     snapshotRead.error,
     snapshotRead.phase,
+    journalRead?.value,
     targets,
     conclusions,
     checking,
@@ -55,7 +58,8 @@ export function useMarketDisplay(
   shared: readonly SharedRow[],
   checking = false,
   readState?: MarketReadState | undefined,
+  journalRead?: ResourceState<MarketJournalSnapshot> | undefined,
 ): MarketDisplayState {
   const snapshotRead = useMarketSnapshot(0);
-  return useMarketProjection({ snapshotRead, rows, shared, checking, readState });
+  return useMarketProjection({ snapshotRead, journalRead, rows, shared, checking, readState });
 }

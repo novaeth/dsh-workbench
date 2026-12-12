@@ -18,7 +18,7 @@ import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from './market-route';
 import { verifyBundleUpdate } from './market-verify';
 import { swapExternally } from './market-swap-stuck';
-import type { BundleInstallOutcome } from './market-types';
+import type { ActionProgressReport, BundleInstallOutcome } from './market-types';
 
 export interface BundleUpdateDeps {
   readonly modules: (() => readonly ProfileModule[]) | undefined;
@@ -38,6 +38,7 @@ export interface BundleUpdateDeps {
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
   readonly approvedBuilds?: readonly string[] | undefined;
   readonly buildPolicyDirs?: readonly string[] | undefined;
+  readonly report?: ActionProgressReport | undefined;
   readonly swapWaitMs?: number | undefined;
   readonly swapPollMs?: number | undefined;
   readonly runningVersion?: string | undefined;
@@ -199,6 +200,7 @@ export async function updateModuleBundle(
       ? await replaceRouted(deps.routeDeps, spec, {
           ...(registry === undefined ? {} : { registry }),
           ...(deps.approvedBuilds === undefined ? {} : { approvedBuilds: deps.approvedBuilds }),
+          ...(deps.report === undefined ? {} : { report: deps.report }),
         })
       : {
           change: forwarded.change,

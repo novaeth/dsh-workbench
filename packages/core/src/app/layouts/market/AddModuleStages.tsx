@@ -1,6 +1,8 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
+import { useMarketJournal } from '../rightbar/use-market-snapshot';
+import { progressStepText } from '../rightbar/market-progress-text';
 import { runtimeTermsOf } from '@/shared/hooks/runtime-terms';
 import styles from './AddModule.module.css';
 
@@ -23,7 +25,23 @@ function supplyTone(state: string): string {
   return SUPPLY_TONES[state] ?? styles.note;
 }
 
-export function AddModulePending({ t, kind }: { t: Translate; kind: 'inspecting' | 'installing' }) {
+export function AddModulePendingLive({ t, requestId }: { t: Translate; requestId: string | null }) {
+  const journal = useMarketJournal(0);
+  const activity =
+    requestId === null ? undefined : journal.value?.activity.find((entry) => entry.requestId === requestId);
+  const step = activity?.progress === undefined ? null : progressStepText(t, activity.progress);
+  return <AddModulePending t={t} kind="installing" {...(step === null ? {} : { step })} />;
+}
+
+export function AddModulePending({
+  t,
+  kind,
+  step,
+}: {
+  t: Translate;
+  kind: 'inspecting' | 'installing';
+  step?: string | undefined;
+}) {
   return (
     <div className={styles.body}>
       <div className={styles.hero}>
@@ -33,6 +51,11 @@ export function AddModulePending({ t, kind }: { t: Translate; kind: 'inspecting'
         <h2 className={styles.pendingTitle} role="status">
           {kind === 'inspecting' ? t('panels.market.add.classifying') : t('panels.market.add.installingTitle')}
         </h2>
+        {step === undefined ? null : (
+          <p className={styles.pendingStep} role="status">
+            {step}
+          </p>
+        )}
       </div>
     </div>
   );

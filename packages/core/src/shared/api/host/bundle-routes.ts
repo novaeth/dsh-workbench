@@ -7,13 +7,10 @@ import {
   corePeerOfManifest,
   corePeerVerdictOf,
   declarationProblemsOf,
-  declaresPackage,
-  dshVersionIn,
   moduleCorePeerOf,
   readDeclaration,
   isValidVersion,
   param,
-  PLUGIN_ID,
   supplyPortOf,
   UNITS_SERVICE,
   type BundleManager,
@@ -31,20 +28,15 @@ import {
   type ModuleVersion,
   type ModuleVersionsPayload,
   type BundleInspection,
-  type WorkbenchVersion,
   type WorkbenchSelfUpdate,
 } from '@/kernel/contract/bundle-install';
-import { migrationFollowUp, type WorkbenchMigrationFollowUp } from './migration-follow-up.js';
+import type { MarketJournal } from './market-journal.js';
+import { checkReadProgressOf, probeableModuleOf } from './module-version-progress.js';
+import { workbenchVersion } from './bundle-workbench-version.js';
+import { migrationFollowUp } from './migration-follow-up.js';
 import { noteUnreadableModules } from './module-unreadable-note.js';
 import { dependencyReader } from './profile-dependencies.js';
-import {
-  dshBlockOf,
-  judgedBlockOf,
-  latestIfReleaseReady,
-  resetHoldLog,
-  updateBlockOf,
-  visibleVersions,
-} from './bundle-version-blocks.js';
+import { dshBlockOf, resetHoldLog, updateBlockOf, visibleVersions } from './bundle-version-blocks.js';
 
 export { resetHoldLog };
 
@@ -83,116 +75,6 @@ function titleOf(raw: unknown): UnitTitle | undefined {
   return { zh, en };
 }
 
-function brokenWorkbench(
-  supply: ReturnType<typeof supplyPortOf>,
-  dir: string,
-  spec: string | undefined,
-): WorkbenchVersion {
-  return {
-    pkg: PLUGIN_ID,
-    installed: '',
-    broken: true,
-    rescue: supply.recoveryCommand({ profile: basename(dir), version: 'latest' }),
-    ...(spec === undefined ? {} : { spec }),
-  };
-}
-
-async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, input: {
-  readonly dir: string | null;
-  readonly seam: Seam | undefined;
-  readonly fallback: string | undefined;
-  readonly force: boolean;
-  readonly check: boolean;
-  readonly prereleaseChannels: readonly string[];
-  readonly manager?: BundleManager | undefined;
-  readonly running?: string | undefined;
-  readonly followUp?: WorkbenchMigrationFollowUp | undefined;
-  readonly logger?: { warn?(message: string): void } | undefined;
-}): Promise<WorkbenchVersion | undefined> {
-  const read = supply.readProfilePackage(input.dir, PLUGIN_ID);
-  if (read === undefined) {
-    if (input.dir === null || !declaresPackage(input.dir, PLUGIN_ID)) return undefined;
-    return brokenWorkbench(supply, input.dir, dependencyReader(input.dir)(PLUGIN_ID));
-  }
-  const spec = dependencyReader(input.dir)(PLUGIN_ID);
-  const registry = read.registry ?? input.fallback;
-  const seam = input.seam;
-  const queried =
-    read.local === true || !input.check || seam === undefined || registry === undefined
-      ? undefined
-      : await supply.latestVersion({
-          seam,
-          name: read.pkg,
-          registry,
-          force: input.force,
-          prereleaseChannels: input.prereleaseChannels,
-        });
-  const listed =
-    read.local === true ||
-    !input.check ||
-    queried === undefined ||
-    seam === undefined ||
-    registry === undefined ||
-    !supply.isNewerVersion(queried, read.version) ||
-    input.manager?.listVersions === undefined
-      ? null
-      : await input.manager.listVersions(read.pkg, registry).catch(() => null);
-  const versions = listed?.status === 'listed' ? listed.versions : [];
-  const visible = visibleVersions(versions, input.prereleaseChannels);
-  const newest = visible[0]?.version;
-  const chosen =
-    newest !== undefined && (queried === undefined || supply.isNewerVersion(newest, queried))
-      ? newest
-      : queried;
-  const latest =
-    chosen === undefined ||
-    seam === undefined ||
-    registry === undefined ||
-    !supply.isNewerVersion(chosen, read.version)
-      ? undefined
-      : await latestIfReleaseReady(supply, {
-          pkg: read.pkg,
-          version: chosen,
-          registry,
-          seam,
-          force: input.force,
-          logger: input.logger,
-        });
-  const dshVersion = input.dir === null ? undefined : dshVersionIn(input.dir);
-  const listedEntry = latest === undefined ? undefined : visible.find((entry) => entry.version === latest);
-  const blocked =
-    latest === undefined
-      ? undefined
-      : listedEntry !== undefined
-        ? dshBlockOf(listedEntry.incompatible)
-        : await judgedBlockOf(supply, {
-            seam,
-            name: read.pkg,
-            version: latest,
-            registry,
-            force: input.force,
-            dshVersion,
-          });
-  const diskOlder =
-    read.local !== true &&
-    input.running !== undefined &&
-    input.running !== read.version &&
-    supply.isNewerVersion(input.running, read.version);
-  return {
-    pkg: read.pkg,
-    installed: read.version,
-    ...(latest === undefined ? {} : { latest }),
-    ...(blocked === undefined ? {} : { latestBlocked: blocked }),
-    ...(input.running === undefined ? {} : { running: input.running }),
-    ...(diskOlder ? { diskOlder: true } : {}),
-    ...(read.local === true ? { local: true } : {}),
-    ...(input.followUp === undefined ? {} : { followUp: input.followUp }),
-    ...(spec === undefined ? {} : { spec }),
-    ...(registry === undefined || read.local === true ? {} : { registry }),
-    ...(dshVersion === undefined ? {} : { dshVersion }),
-  };
-}
-
 export function moduleVersionsHandler(
   ctx: DshHostContext,
   seam: Seam | undefined,
@@ -200,6 +82,7 @@ export function moduleVersionsHandler(
   selfUpdate?: (() => WorkbenchSelfUpdate | undefined) | undefined,
   prereleaseChannels?: (() => readonly string[]) | undefined,
   diag?: DiagRecorder | undefined,
+  journal?: MarketJournal | undefined,
 ): RouteHandler {
   return async (search) => {
     const supply = supplyPortOf(ctx);
@@ -225,146 +108,162 @@ export function moduleVersionsHandler(
     const check = param(search, 'check') !== '0';
     const fallback = (await manager.registries())?.resolved ?? undefined;
     const dependencyOf = dependencyReader(dir);
-    const modules: ModuleVersion[] = await Promise.all(
-      found.map(async (module) => {
-        const local = module.local === true;
-        const fromRegistry = module.fromRegistry !== false;
-        const registry = fromRegistry ? (module.registry ?? fallback) : undefined;
-        const spec = dependencyOf(module.pkg);
-        const probed =
-          local || !fromRegistry || !check || seam === undefined || registry === undefined
-            ? undefined
-            : await supply.latestVersion({
-                seam,
-                name: module.pkg,
-                registry,
-                force,
-                prereleaseChannels: channelsNow,
-              });
-        const list =
-          !local &&
-          fromRegistry &&
-          check &&
-          seam !== undefined &&
-          registry !== undefined &&
-          probed !== undefined &&
-          supply.isNewerVersion(probed, module.version) &&
-          manager.listVersions !== undefined
-            ? await manager.listVersions(module.pkg, registry).catch(() => null)
-            : null;
-        const listed = list?.status === 'listed' ? list.versions : [];
-        const visible = visibleVersions(listed, channelsNow);
-        const newest = visible[0]?.version;
-        const candidate =
-          newest === undefined
-            ? probed
-            : probed === undefined || supply.isNewerVersion(newest, probed)
-              ? newest
-              : probed;
-        const latest =
-          candidate !== undefined && !supply.isNewerVersion(module.version, candidate) ? candidate : undefined;
-        const raw = supply.moduleDeclarationOf(dir, module.pkg);
-        const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
-        const title = titleOf(raw);
-        const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
-        const latestRaw =
-          latest === undefined || latest === module.version || seam === undefined || registry === undefined
-            ? undefined
-            : await supply.registryDeclarationOf({ seam, name: module.pkg, registry, force });
-        const latestManifest =
-          latest === undefined || latest === module.version || seam === undefined || registry === undefined
-            ? undefined
-            : await supply.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
-        const peerBlocked =
-          latestRaw === undefined
-            ? undefined
-            : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
-        const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
-        const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
-        const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
-        const installedPeer = moduleCorePeerOf(dir, module.pkg);
-        const installedBlocked =
-          corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
-          installedPeer !== undefined &&
-          running !== undefined
-            ? {
-                kind: 'needs-workbench' as const,
-                requirements: { '@dsh-workbench/core': installedPeer },
-                runtimeVersion: running,
-              }
-            : undefined;
-        if (refused === undefined) {
-          refusalLog.delete(module.pkg);
-        } else {
-          const line = refused.join('；');
-          if (refusalLog.get(module.pkg) !== line) {
-            refusalLog.set(module.pkg, line);
-            ctx.logger?.warn?.(`[dsh-workbench] ${module.pkg} 已安装但不可用：${line}`);
+    const tracked =
+      check && journal !== undefined
+        ? checkReadProgressOf(
+            journal,
+            found.length,
+            found.filter((module) => !probeableModuleOf(module, seam, fallback)).length,
+          )
+        : undefined;
+    try {
+      const modules: ModuleVersion[] = await Promise.all(
+        found.map(async (module) => {
+          const local = module.local === true;
+          const fromRegistry = module.fromRegistry !== false;
+          const registry = fromRegistry ? (module.registry ?? fallback) : undefined;
+          const spec = dependencyOf(module.pkg);
+          const probeable = check && probeableModuleOf(module, seam, fallback);
+          const probed =
+            !probeable || seam === undefined || registry === undefined
+              ? undefined
+              : await supply.latestVersion({
+                  seam,
+                  name: module.pkg,
+                  registry,
+                  force,
+                  prereleaseChannels: channelsNow,
+                });
+          if (probeable) tracked?.advance();
+          const list =
+            !local &&
+            fromRegistry &&
+            check &&
+            seam !== undefined &&
+            registry !== undefined &&
+            probed !== undefined &&
+            supply.isNewerVersion(probed, module.version) &&
+            manager.listVersions !== undefined
+              ? await manager.listVersions(module.pkg, registry).catch(() => null)
+              : null;
+          const listed = list?.status === 'listed' ? list.versions : [];
+          const visible = visibleVersions(listed, channelsNow);
+          const newest = visible[0]?.version;
+          const candidate =
+            newest === undefined
+              ? probed
+              : probed === undefined || supply.isNewerVersion(newest, probed)
+                ? newest
+                : probed;
+          const latest =
+            candidate !== undefined && !supply.isNewerVersion(module.version, candidate) ? candidate : undefined;
+          const raw = supply.moduleDeclarationOf(dir, module.pkg);
+          const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
+          const title = titleOf(raw);
+          const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
+          const latestRaw =
+            latest === undefined || latest === module.version || seam === undefined || registry === undefined
+              ? undefined
+              : await supply.registryDeclarationOf({ seam, name: module.pkg, registry, force });
+          const latestManifest =
+            latest === undefined || latest === module.version || seam === undefined || registry === undefined
+              ? undefined
+              : await supply.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
+          const peerBlocked =
+            latestRaw === undefined
+              ? undefined
+              : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
+          const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
+          const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
+          const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
+          const installedPeer = moduleCorePeerOf(dir, module.pkg);
+          const installedBlocked =
+            corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
+            installedPeer !== undefined &&
+            running !== undefined
+              ? {
+                  kind: 'needs-workbench' as const,
+                  requirements: { '@dsh-workbench/core': installedPeer },
+                  runtimeVersion: running,
+                }
+              : undefined;
+          if (refused === undefined) {
+            refusalLog.delete(module.pkg);
+          } else {
+            const line = refused.join('；');
+            if (refusalLog.get(module.pkg) !== line) {
+              refusalLog.set(module.pkg, line);
+              ctx.logger?.warn?.(`[dsh-workbench] ${module.pkg} 已安装但不可用：${line}`);
+            }
           }
-        }
-        return {
-          unit: module.unit,
-          pkg: module.pkg,
-          installed: module.version,
-          ...(title === undefined ? {} : { title }),
-          ...(latest === undefined ? {} : { latest }),
-          ...(latestBlocked === undefined && installedBlocked === undefined
-            ? {}
-            : {
-                ...(latestBlocked === undefined ? {} : { latestBlocked }),
-                ...(installedBlocked === undefined ? {} : { installedBlocked }),
-              }),
-          ...(local
-            ? { local: true, latestUnavailable: 'local' as const }
-            : latest !== undefined
+          return {
+            unit: module.unit,
+            pkg: module.pkg,
+            installed: module.version,
+            ...(title === undefined ? {} : { title }),
+            ...(latest === undefined ? {} : { latest }),
+            ...(latestBlocked === undefined && installedBlocked === undefined
               ? {}
-              : !fromRegistry
-                ? { latestUnavailable: 'not-registry' as const }
-                : registry === undefined
-                  ? { latestUnavailable: 'no-registry' as const }
-                  : check
-                    ? { latestUnavailable: 'probe-failed' as const }
-                    : {}),
-          ...(refused === undefined ? {} : { refused }),
-          ...(list === null ? {} : { versions: list }),
-          ...(spec === undefined ? {} : { spec }),
-          ...(spec !== undefined && isValidVersion(spec) ? { declared: spec.trim() } : {}),
-          ...(registry === undefined ? {} : { registry }),
-        };
-      }),
-    );
-    const selfUpdateNow = selfUpdate?.();
-    const profile = dir === null ? '' : basename(dir);
-    const home = dir === null ? undefined : dirname(dirname(dir));
-    const followUp =
-      profile === '' || home === undefined
-        ? undefined
-        : migrationFollowUp({
-            home,
-            profile,
-            ...(process.env.DSH_WORKBENCH_HOME === undefined || process.env.DSH_WORKBENCH_HOME === ''
-              ? {}
-              : { runtimeRoot: process.env.DSH_WORKBENCH_HOME }),
-          });
-    const workbench = await workbenchVersion(supply, {
-      dir,
-      seam,
-      fallback,
-      force,
-      check,
-      prereleaseChannels: channelsNow,
-      manager,
-      ...(running === undefined ? {} : { running }),
-      ...(followUp === undefined ? {} : { followUp }),
-      logger: ctx.logger,
-    });
-    const payload: ModuleVersionsPayload = {
-      modules,
-      ...(unreadable.length === 0 ? {} : { unreadable }),
-      ...(workbench === undefined ? {} : { workbench }),
-      ...(selfUpdateNow === undefined ? {} : { selfUpdate: selfUpdateNow }),
-    };
-    return { ok: true, ...payload };
+              : {
+                  ...(latestBlocked === undefined ? {} : { latestBlocked }),
+                  ...(installedBlocked === undefined ? {} : { installedBlocked }),
+                }),
+            ...(local
+              ? { local: true, latestUnavailable: 'local' as const }
+              : latest !== undefined
+                ? {}
+                : !fromRegistry
+                  ? { latestUnavailable: 'not-registry' as const }
+                  : registry === undefined
+                    ? { latestUnavailable: 'no-registry' as const }
+                    : check
+                      ? { latestUnavailable: 'probe-failed' as const }
+                      : {}),
+            ...(refused === undefined ? {} : { refused }),
+            ...(list === null ? {} : { versions: list }),
+            ...(spec === undefined ? {} : { spec }),
+            ...(spec !== undefined && isValidVersion(spec) ? { declared: spec.trim() } : {}),
+            ...(registry === undefined ? {} : { registry }),
+          };
+        }),
+      );
+      const selfUpdateNow = selfUpdate?.();
+      const profile = dir === null ? '' : basename(dir);
+      const home = dir === null ? undefined : dirname(dirname(dir));
+      const followUp =
+        profile === '' || home === undefined
+          ? undefined
+          : migrationFollowUp({
+              home,
+              profile,
+              ...(process.env.DSH_WORKBENCH_HOME === undefined || process.env.DSH_WORKBENCH_HOME === ''
+                ? {}
+                : { runtimeRoot: process.env.DSH_WORKBENCH_HOME }),
+            });
+      const workbench = await workbenchVersion(supply, {
+        dir,
+        seam,
+        fallback,
+        force,
+        check,
+        prereleaseChannels: channelsNow,
+        manager,
+        ...(running === undefined ? {} : { running }),
+        ...(followUp === undefined ? {} : { followUp }),
+        logger: ctx.logger,
+      });
+      const payload: ModuleVersionsPayload = {
+        modules,
+        ...(unreadable.length === 0 ? {} : { unreadable }),
+        ...(workbench === undefined ? {} : { workbench }),
+        ...(selfUpdateNow === undefined ? {} : { selfUpdate: selfUpdateNow }),
+      };
+      tracked?.finish();
+      return { ok: true, ...payload };
+    } catch (error) {
+      tracked?.fail();
+      throw error;
+    }
   };
 }
 

@@ -4,6 +4,8 @@ import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbenc
 import { forgetPackageSource, hostCommandStep, packageSourceOf, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
 import { retryAfterRegistryFix, type RegistryFixDeps } from './market-registry';
 import type { SyncRowsSnapshot } from './market-route';
+import type { InstallRunOptions } from './market-install-run';
+import type { ActionProgressReport } from './market-types';
 
 export interface RemoveBundleOptions {
   readonly manager: BundleManager;
@@ -85,7 +87,8 @@ export function removeDshBundle(options: RemoveBundleOptions): Promise<BundleCha
 export interface RemoveModuleRowOptions {
   readonly profileDir: string;
   readonly pkg: string;
-  readonly runAll: (steps: readonly PluginPlanStep[]) => Promise<void>;
+  readonly runAll: (steps: readonly PluginPlanStep[], options?: InstallRunOptions) => Promise<void>;
+  readonly report?: ActionProgressReport | undefined;
   readonly syncRows: (() => SyncRowsSnapshot | undefined) | undefined;
   readonly reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
@@ -98,10 +101,10 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
   const line = `${prefix} remove --dir ${quoteShellArg(options.profileDir)}${store} ${quoteShellArg(options.pkg)}`;
   const linked = join(options.profileDir, 'node_modules', options.pkg);
   try {
-    await options.runAll([
-      hostCommandStep({ kind: 'run', line }),
-      { kind: 'remove', path: linked },
-    ]);
+    await options.runAll(
+      [hostCommandStep({ kind: 'run', line }), { kind: 'remove', path: linked }],
+      options.report === undefined ? undefined : { report: options.report },
+    );
   } catch (error) {
     return {
       application: 'failed',

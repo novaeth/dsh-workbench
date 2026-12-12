@@ -17,6 +17,7 @@ import panelScenes from '../scenes/panel.json';
 import editionScenes from '../scenes/edition.json';
 import stateFaultScenes from '../scenes/state-faults.json';
 import marketIntermediateScenes from '../scenes/market-intermediate.json';
+import marketProgressScenes from '../scenes/market-progress.json';
 import { MARKET_AUDIT_SCENES } from '../market-audit';
 import { SCENES } from '../scenes';
 
@@ -38,6 +39,7 @@ describe('夹具场景', () => {
       ['edition', editionScenes],
       ['state-faults', stateFaultScenes],
       ['market-intermediate', marketIntermediateScenes],
+      ['market-progress', marketProgressScenes],
       ['market-audit', MARKET_AUDIT_SCENES],
     ];
     const expected: Readonly<Record<string, string>> = {
@@ -56,6 +58,7 @@ describe('夹具场景', () => {
       edition: '官方与自定义',
       'state-faults': '中间态复现',
       'market-intermediate': '市场中间态复现',
+      'market-progress': '市场进度截图',
       'market-audit': '审计复现',
     };
     let total = 0;

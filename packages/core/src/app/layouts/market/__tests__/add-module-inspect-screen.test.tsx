@@ -92,6 +92,7 @@ function stateOf(over: Partial<AddModuleState>): AddModuleState {
     outcome: null,
     failure: null,
     installFailure: null,
+    requestId: null,
     removing: false,
     cancelling: false,
     builds: [],

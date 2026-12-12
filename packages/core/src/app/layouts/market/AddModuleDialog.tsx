@@ -10,7 +10,13 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { AddModuleForm } from './AddModuleForm';
 import { SafetyNote } from './SafetyNote';
-import { AddModulePending, AddModulePreview, AddModuleFailure, AddModuleResult } from './AddModuleStages';
+import {
+  AddModulePending,
+  AddModulePendingLive,
+  AddModulePreview,
+  AddModuleFailure,
+  AddModuleResult,
+} from './AddModuleStages';
 import { useAddModule, type AddModulePreset } from './use-add-module';
 
 export interface AddModuleDialogProps {
@@ -153,7 +159,7 @@ function AddModuleContent({
         {state.phase === 'idle' ? <AddModuleForm t={t} state={state} /> : null}
         {state.phase === 'inspecting' ? <AddModulePending t={t} kind="inspecting" /> : null}
         {state.phase === 'preview' ? <AddModulePreview t={t} state={state} /> : null}
-        {state.phase === 'installing' ? <AddModulePending t={t} kind="installing" /> : null}
+        {state.phase === 'installing' ? <AddModulePendingLive t={t} requestId={state.requestId} /> : null}
         {state.phase === 'result' ? (
           state.outcome === null ? <AddModuleFailure t={t} state={state} /> : <AddModuleResult t={t} state={state} />
         ) : null}
