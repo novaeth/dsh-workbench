@@ -103,7 +103,7 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
   try {
     await options.runAll(
       [hostCommandStep({ kind: 'run', line }), { kind: 'remove', path: linked }],
-      options.report === undefined ? undefined : { report: options.report },
+      options.report === undefined ? undefined : { report: options.report, source: 'bundle-remove' },
     );
   } catch (error) {
     return {

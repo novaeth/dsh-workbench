@@ -102,6 +102,30 @@ describe('Desktop 工具链步骤', () => {
     }
   });
 
+  it('★ Desktop 自带 pnpm 能回话 → 必须选它，不能落到本地/兜底', async () => {
+    const resources = fakeDesktop();
+    const restore = useDesktop(resources);
+    vi.stubEnv('DSH_WB_PNPM', "'/opt/wb/pnpm-10/node_modules/.bin/pnpm'");
+    try {
+      const fake = createFakeShell((call) => {
+        const command = String(call.command ?? '');
+        if (command.includes('pnpm.cjs')) return { stdout: '11.28.5\n' };
+        if (command.includes('pnpm-10')) return { exitCode: 127, stderr: 'not found' };
+        if (command.includes('npm')) return { exitCode: 127, stderr: 'npm: command not found\n' };
+        return { stdout: 'v24.21.0\n' };
+      });
+
+      const report = await probeDesktopToolchain(seamFor(fake.shell));
+
+      expect(report.pnpmProblem).toBe(false);
+      expect(report.detail).toContain('11.28.5（Desktop 自带）');
+      expect(report.detail).not.toContain('pnpm-10');
+    } finally {
+      vi.unstubAllEnvs();
+      restore();
+    }
+  });
+
   it('★ 每一份 pnpm 都起不来 → 才判「缺」', async () => {
     vi.stubEnv('DSH_WB_PNPM', '/opt/wb/pnpm-10/node_modules/.bin/pnpm');
     const restore = useDesktop(fakeDesktop());

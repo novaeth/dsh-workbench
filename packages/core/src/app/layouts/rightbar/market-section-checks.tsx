@@ -13,6 +13,9 @@ export interface SectionChecksInput {
   readonly latestPlugins: LatestCheckSummary;
   readonly disabled: boolean;
   readonly moduleSourceFailed: boolean;
+  readonly globalChecking: boolean;
+  readonly moduleTotal: number;
+  readonly pluginTotal: number;
   readonly progress?: CheckProgress | undefined;
   readonly onCheck?: ((part: VersionsPart) => void) | undefined;
 }
@@ -22,30 +25,28 @@ export function sectionChecksOf(
   seats: { readonly modules?: VersionsCheck | undefined; readonly plugins?: VersionsCheck | undefined },
   input: SectionChecksInput,
 ): Readonly<Record<VersionsPart, ReactNode>> {
+  const checkOf = (
+    part: VersionsPart,
+    seat: VersionsCheck,
+    latest: LatestCheckSummary,
+    sourceFailed: boolean,
+    fallbackTotal: number,
+  ): ReactNode => (
+    <SectionCheck
+      t={t}
+      part={part}
+      seat={seat}
+      latest={latest}
+      disabled={input.disabled}
+      sourceFailed={sourceFailed}
+      globalChecking={input.globalChecking}
+      fallbackTotal={fallbackTotal}
+      {...(input.progress?.[part] === undefined ? {} : { progress: input.progress[part] })}
+      onCheck={input.onCheck}
+    />
+  );
   return {
-    modules: (
-      <SectionCheck
-        t={t}
-        part="modules"
-        seat={seats.modules ?? NO_CHECK}
-        latest={input.latestModules}
-        disabled={input.disabled}
-        sourceFailed={input.moduleSourceFailed}
-        {...(input.progress?.modules === undefined ? {} : { progress: input.progress.modules })}
-        onCheck={input.onCheck}
-      />
-    ),
-    plugins: (
-      <SectionCheck
-        t={t}
-        part="plugins"
-        seat={seats.plugins ?? NO_CHECK}
-        latest={input.latestPlugins}
-        disabled={input.disabled}
-        sourceFailed={false}
-        {...(input.progress?.plugins === undefined ? {} : { progress: input.progress.plugins })}
-        onCheck={input.onCheck}
-      />
-    ),
+    modules: checkOf('modules', seats.modules ?? NO_CHECK, input.latestModules, input.moduleSourceFailed, input.moduleTotal),
+    plugins: checkOf('plugins', seats.plugins ?? NO_CHECK, input.latestPlugins, false, input.pluginTotal),
   };
 }

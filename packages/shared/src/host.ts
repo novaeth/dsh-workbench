@@ -98,6 +98,7 @@ export * from './host/profile/dsh-plugins.js';
 export * from './host/profile/hmr-reload.js';
 export * from './host/profile/module-rows.js';
 export * from './host/profile/pnpm-command.js';
+export * from './host/profile/pnpm-on-path.js';
 export * from './host/profile/profile-bundles.js';
 export * from './host/profile/profile-create.js';
 export * from './host/profile/profile-port.js';

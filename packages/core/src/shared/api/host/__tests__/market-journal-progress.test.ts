@@ -32,6 +32,35 @@ describe('journal 进度', () => {
     expect(reasons).toEqual(['progress']);
   });
 
+  it('★ 进度轨迹保留计划号，回退标 reset，能区分换阶段和重试', () => {
+    const journal = started();
+    journal.activityProgress('r1', {
+      kind: 'steps',
+      done: 6,
+      total: 7,
+      stage: 'execute',
+      action: 'install-deps',
+      planId: 'plan-a',
+      at: 10,
+    });
+    journal.activityProgress('r1', {
+      kind: 'steps',
+      done: 0,
+      total: 2,
+      stage: 'execute',
+      action: 'install-plugin',
+      planId: 'plan-b',
+      at: 11,
+    });
+
+    const all = journal.journalSnapshot(12, true).progressTrace ?? [];
+    expect(all[0]).toMatchObject({ type: 'begin', requestId: 'r1', target: 'unit:a' });
+    const trace = all.filter((one) => one.type === 'progress');
+    expect(trace).toHaveLength(2);
+    expect(trace[0]).toMatchObject({ planId: 'plan-a', done: 6, total: 7, reset: false });
+    expect(trace[1]).toMatchObject({ planId: 'plan-b', done: 0, total: 2, reset: true });
+  });
+
   it('终态条目不再带进度，快照与持久化都清掉', () => {
     const journal = started();
     journal.activityProgress('r1', { kind: 'steps', done: 3, total: 6, stage: 'link', at: 10 });

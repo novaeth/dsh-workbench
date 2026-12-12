@@ -869,7 +869,7 @@ describe('接线跟着装出来的那一版走：带 bundle 的放回名单，�
 
     expect(calls).toBe(3);
     expect(commands[0]).toContain(' add ');
-    expect(commands[1]).toContain(' install --frozen-lockfile ');
+    expect(commands[1]).toContain(' install --force ');
     expect(commands[2]).toContain(' add ');
     expect(outcome.change.application).toBe('applied');
   });

@@ -13,6 +13,8 @@ export interface SectionCheckProps {
   readonly latest: LatestCheckSummary;
   readonly disabled: boolean;
   readonly sourceFailed: boolean;
+  readonly globalChecking: boolean;
+  readonly fallbackTotal?: number | undefined;
   readonly progress?: { readonly done: number; readonly total: number } | undefined;
   readonly onCheck?: ((part: VersionsPart) => void) | undefined;
 }
@@ -24,10 +26,12 @@ export function SectionCheck({
   latest,
   disabled,
   sourceFailed,
+  globalChecking,
+  fallbackTotal,
   progress,
   onCheck,
 }: SectionCheckProps) {
-  const { busy } = useVisibleBusy(seat.checking, MIN_BUSY_MS);
+  const { busy } = useVisibleBusy(seat.checking || globalChecking, MIN_BUSY_MS);
   return (
     <MarketCheck
       t={t}
@@ -35,6 +39,7 @@ export function SectionCheck({
       latestCheck={latest}
       checking={busy}
       {...(progress === undefined ? {} : { progress })}
+      {...(fallbackTotal === undefined ? {} : { fallbackTotal })}
       failed={seat.failed}
       sourceFailed={sourceFailed}
       disabled={disabled}

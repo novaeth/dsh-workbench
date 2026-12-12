@@ -25,7 +25,7 @@ import type {
   BundleSupply,
   SupplyInstallOptions,
 } from './market-types';
-import { moduleInstallLine, profileInstallLine } from './market-install-lines';
+import { moduleInstallLine, profileRepairLine, realignProfile } from './market-install-lines';
 
 export interface SyncRowsSnapshot {
   readonly added: readonly string[];
@@ -262,6 +262,14 @@ async function settle(
   return { change, module, supply: await deps.supplyAfter(module, change) };
 }
 
+function withSource(
+  report: ActionProgressReport | undefined,
+  source: string,
+): ActionProgressReport | undefined {
+  if (report === undefined) return undefined;
+  return (progress) => report({ ...progress, source });
+}
+
 function pkgNameOf(spec: string): string {
   return marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? spec.trim();
 }
@@ -336,20 +344,6 @@ async function reloadRows(
   }
 }
 
-async function realignProfile(
-  deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
-  pkg: string,
-): Promise<void> {
-  const dir = deps.profileDir;
-  if (dir === undefined || dir === null) return;
-  try {
-    await deps.runAll([hostCommandStep({ kind: 'run', line: profileInstallLine(dir) })]);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，已按 lockfile 重装工作台配置`);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，按 lockfile 重装工作台配置也失败：${detail}`);
-  }
-}
 
 async function retryAsModule(
   deps: Omit<BundleInstallDeps, 'spec' | 'options'>,
@@ -364,6 +358,7 @@ async function retryAsModule(
     { ...deps, spec, ...(options === undefined ? {} : { options }) },
     spec,
     pkg,
+    'retry-module',
   );
   if (retried.change.application === 'failed') await realignProfile(deps, pkg);
   return retried;
@@ -373,6 +368,7 @@ async function installModuleRow(
   deps: BundleInstallDeps,
   spec: string,
   candidate: string,
+  source = 'module-install',
 ): Promise<BundleInstallOutcome> {
   let pkg = installedNameOf(deps.modules?.() ?? [], candidate);
   const profileDir = deps.profileDir;
@@ -396,7 +392,7 @@ async function installModuleRow(
       ? undefined
       : {
           ...(signal === undefined ? {} : { signal }),
-          ...(report === undefined ? {} : { report }),
+          ...(report === undefined ? {} : { report, source }),
         };
   const run = (): Promise<void> => deps.runAll([hostCommandStep({ kind: 'run', line })], options);
   try {
@@ -410,7 +406,7 @@ async function installModuleRow(
     }
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 的 pnpm store 对不上，先按 lockfile 重装工作台配置再试一次`);
     try {
-      await deps.runAll([hostCommandStep({ kind: 'run', line: profileInstallLine(profileDir) })], options);
+      await deps.runAll([hostCommandStep({ kind: 'run', line: profileRepairLine(profileDir) })], options);
       await run();
     } catch (retry) {
       if (retry instanceof PlanCancelledError) return routedCancelled(deps, pkg);
@@ -512,7 +508,7 @@ export async function installRouted(deps: BundleInstallDeps): Promise<BundleInst
   });
   const report = deps.options?.report;
   try {
-    await deps.runAll(plan.steps, report === undefined ? undefined : { report });
+    await deps.runAll(plan.steps, report === undefined ? undefined : { report: withSource(report, 'plugin-install') });
   } catch (error) {
     deps.ledger?.drop(pkg);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 插件安装没跑成：${failureDetailOf(error)}`);

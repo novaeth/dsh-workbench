@@ -69,6 +69,13 @@ export class MarketJournal extends MarketJournalBase {
         ...definedOf('verb', input.verb),
       },
     ];
+    this.recordTrace({
+      type: 'begin',
+      requestId: input.requestId,
+      target: input.target,
+      kind: input.kind,
+      at,
+    });
     this.bump();
   }
 
@@ -94,6 +101,13 @@ export class MarketJournal extends MarketJournalBase {
         ...definedOf('selfUpdateAt', selfUpdateAt),
       };
     });
+    this.recordTrace({
+      type: 'landing',
+      requestId,
+      target: this.activityOf(requestId)?.target,
+      at,
+      ...(version === undefined ? {} : { result: version }),
+    });
   }
 
   rekey(requestId: string, target: string, landing?: LandingKind): void {
@@ -117,7 +131,16 @@ export class MarketJournal extends MarketJournalBase {
       status: settlement.terminal === true ? 'succeeded' : one.status,
       ...(settlement.terminal === true ? definedOf('result', resultOf(outcome)) : {}),
     }));
-    if (settlement.terminal === true) this.clearRestartOf(requestId);
+    if (settlement.terminal === true) {
+      this.recordTrace({
+        type: 'terminal',
+        requestId,
+        target: entry.target,
+        status: 'succeeded',
+        at: now(),
+      });
+      this.clearRestartOf(requestId);
+    }
   }
 
   landed(requestId: string): void {
@@ -127,6 +150,7 @@ export class MarketJournal extends MarketJournalBase {
       status: 'succeeded',
       ...definedOf('result', resultOf(one.outcome) ?? (one.kind === 'removing' ? 'removed' : 'installed')),
     }));
+    this.recordTrace({ type: 'terminal', requestId, target: entry?.target, status: 'succeeded', at: now() });
     if (entry !== undefined) this.clearRestartOf(requestId);
   }
 
@@ -145,15 +169,26 @@ export class MarketJournal extends MarketJournalBase {
           }
         : entry,
     );
+    this.recordTrace({
+      type: 'terminal',
+      requestId,
+      target: this.activityOf(requestId)?.target,
+      status: 'failed',
+      code: input.code,
+      ...(input.detail === undefined ? {} : { detail: input.detail }),
+      at: now(),
+    });
     this.bump();
   }
 
   cancelActivity(requestId: string): void {
     this.patchActivity(requestId, (entry) => ({ ...entry, status: 'cancelled' }));
+    this.recordTrace({ type: 'terminal', requestId, target: this.activityOf(requestId)?.target, status: 'cancelled', at: now() });
   }
 
   overriddenActivity(requestId: string): void {
     this.patchActivity(requestId, (entry) => ({ ...entry, status: 'overridden', failureCode: 'overridden' }));
+    this.recordTrace({ type: 'terminal', requestId, target: this.activityOf(requestId)?.target, status: 'overridden', at: now() });
   }
 
   fail(requestId: string, failure?: string, reason?: ReadReason): void {

@@ -17,7 +17,7 @@ describe('市场进度文案', () => {
   it('多步计划写 done/total 和阶段词', () => {
     expect(
       progressStepText(t, { kind: 'steps', done: 2, total: 6, stage: 'execute', at: 1 }),
-    ).toBe('2/6 · panels.market.stage.execute');
+    ).toBe('panels.market.stepCount:3,6 · panels.market.stage.execute');
   });
 
   it('单步计划不显示 0/1，只显示阶段', () => {
@@ -27,8 +27,33 @@ describe('市场进度文案', () => {
   });
 
   it('没有阶段词就只显示数字；没有进度返回 null', () => {
-    expect(progressStepText(t, { kind: 'steps', done: 1, total: 3, at: 1 })).toBe('1/3');
+    expect(progressStepText(t, { kind: 'steps', done: 1, total: 3, at: 1 })).toBe(
+      'panels.market.stepCount:2,3',
+    );
     expect(progressStepText(t, undefined)).toBeNull();
+  });
+
+  it('★ 当前动作优先于粗阶段', () => {
+    expect(
+      progressStepText(t, {
+        kind: 'steps',
+        done: 2,
+        total: 6,
+        stage: 'execute',
+        action: 'install-deps',
+        at: 1,
+      }),
+    ).toBe('panels.market.stepCount:3,6 · panels.market.action.installDeps');
+    expect(
+      progressStepText(t, {
+        kind: 'steps',
+        done: 2,
+        total: 6,
+        stage: 'execute',
+        action: 'remove-deps',
+        at: 1,
+      }),
+    ).toBe('panels.market.stepCount:3,6 · panels.market.action.removeDeps');
   });
 
   it('落地确认显示尝试次数，其它阶段不显示', () => {

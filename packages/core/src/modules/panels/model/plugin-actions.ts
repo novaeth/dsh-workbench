@@ -123,7 +123,7 @@ export function createPluginActions(options: {
 
   async function removeFiles(plugin: string, report?: ActionProgressReport): Promise<void> {
     if (seam === undefined) throw new Error('本机没有 shell 服务，无法删除插件文件。');
-    const options: InstallRunOptions | undefined = report === undefined ? undefined : { report };
+    const options: InstallRunOptions | undefined = report === undefined ? undefined : { report, source: 'plugin-remove' };
     await runAll(
       [{ kind: 'run', line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(plugin)}` }],
       options,
@@ -153,7 +153,7 @@ export function createPluginActions(options: {
       });
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
       const runOptions: InstallRunOptions | undefined =
-        updateOptions?.report === undefined ? undefined : { report: updateOptions.report };
+        updateOptions?.report === undefined ? undefined : { report: updateOptions.report, source: 'plugin-update' };
       await runInstallStep({ command: plan.line, steps: plan.steps }, updateOptions?.approvedBuilds, supply.buildPolicyDirs?.() ?? [], {
         run: (line) => runAll([{ kind: 'run', line }], runOptions),
         runAll: (steps) => runAll(steps, runOptions),

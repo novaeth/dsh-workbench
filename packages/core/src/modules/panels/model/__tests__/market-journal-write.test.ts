@@ -276,6 +276,34 @@ describe('市场动作的真实进度', () => {
     expect(progress?.at).toEqual(expect.any(Number));
   });
 
+  it('★ 当前动作带进 journal，不改写回退', async () => {
+    const journal = new MarketJournal();
+    let live: unknown;
+    const market = withMarketJournal(
+      fakeMarket({
+        install: async (_unit: string, options?: { readonly report?: ActionProgressReport }) => {
+          options?.report?.({ done: 6, total: 7, stage: 'execute', action: 'install-deps' });
+          options?.report?.({ done: 0, total: 7, stage: 'execute', action: 'remove-deps' });
+          live = journal.snapshot(facts).activity[0]?.progress;
+          return { unit: 'a' };
+        },
+      }),
+      journal,
+    );
+
+    await market.install('a', {
+      meta: { requestId: 'req-retry', action: 'install', target: 'unit:a', verb: 'install' },
+    });
+
+    expect(live).toMatchObject({
+      kind: 'steps',
+      done: 0,
+      total: 7,
+      stage: 'execute',
+      action: 'remove-deps',
+    });
+  });
+
   it('★ 动作到终态后进度消失：快照与落盘都不再带 progress', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(

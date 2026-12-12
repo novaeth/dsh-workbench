@@ -141,12 +141,30 @@ export type ProgressStage =
   | 'settle'
   | 'remove';
 
+export type ProgressAction =
+  | 'install-deps'
+  | 'remove-deps'
+  | 'sync-deps'
+  | 'install-plugin'
+  | 'remove-plugin'
+  | 'prepare-dir'
+  | 'link'
+  | 'copy'
+  | 'remove-file';
+
 export interface ProgressReport {
   readonly kind: 'steps' | 'targets';
   readonly done: number;
   readonly total: number;
   readonly stage?: ProgressStage;
   readonly part?: 'modules' | 'plugins';
+  readonly action?: ProgressAction;
+  readonly planId?: string;
+  readonly source?: string;
+  readonly site?: string;
+  readonly retryReason?: string;
+  readonly retryDetail?: string;
+  readonly retryCommand?: string;
   readonly at: number;
 }
 
@@ -255,6 +273,31 @@ export interface MarketSnapshotFacts {
   readonly capabilities: Readonly<Record<string, CapabilityPayload>> | null;
 }
 
+export type JournalTraceType = 'begin' | 'progress' | 'landing' | 'terminal';
+
+export interface JournalTrace {
+  readonly type: JournalTraceType;
+  readonly requestId: string;
+  readonly at: number;
+  readonly target?: string;
+  readonly kind?: ActivityKind;
+  readonly planId?: string;
+  readonly done?: number;
+  readonly total?: number;
+  readonly stage?: ProgressStage;
+  readonly action?: ProgressAction;
+  readonly source?: string;
+  readonly site?: string;
+  readonly retryReason?: string;
+  readonly retryDetail?: string;
+  readonly retryCommand?: string;
+  readonly reset?: boolean;
+  readonly status?: string;
+  readonly result?: string;
+  readonly code?: string;
+  readonly detail?: string;
+}
+
 export interface MarketSnapshot {
   readonly revision: number;
   readonly epoch: string;
@@ -263,6 +306,7 @@ export interface MarketSnapshot {
   readonly activity: readonly ActivityEntry[];
   readonly reads: readonly ReadEntry[];
   readonly restartRequired: readonly RestartRequired[];
+  readonly progressTrace?: readonly JournalTrace[];
   readonly journalError?: string;
 }
 

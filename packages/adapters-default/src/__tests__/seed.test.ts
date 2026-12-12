@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,9 @@ describe('运行时自举走执行缝', () => {
     const home = tempRoot();
     const path = process.env['PATH'];
     vi.stubEnv('DSH_HOME', home);
+    const hostBin = tempRoot();
+    writeFileSync(join(hostBin, 'pnpm'), '', 'utf8');
+    vi.stubEnv('PATH', hostBin);
     const processes = createFakeProcesses([{}]);
     const seam = createSeam({
       shell: createFakeShell([{}]).shell,

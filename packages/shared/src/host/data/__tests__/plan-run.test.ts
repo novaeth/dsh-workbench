@@ -263,7 +263,7 @@ describe('runPlan', () => {
 describe('安装计划按步上报真实进度', () => {
   it('★ 每步开始报 done=index、完成后报 done=index+1，stage 按步骤类型映射', async () => {
     const { seam } = seamWith([{}, {}]);
-    const seen: { done: number; total: number; stage: string }[] = [];
+    const seen: { done: number; total: number; stage: string; action?: string }[] = [];
     const dir = join(SCRATCH, 'progress');
     const copy = join(SCRATCH, 'progress-copy');
     const link = join(SCRATCH, 'progress-link');
@@ -277,20 +277,30 @@ describe('安装计划按步上报真实进度', () => {
         { kind: 'link', target: dir, path: link },
         { kind: 'remove', path: link },
       ],
-      { seam, intent: { kind: 'product' }, onStep: (progress) => seen.push({ ...progress }) },
+      {
+        seam,
+        intent: { kind: 'product' },
+        onStep: (progress) =>
+          seen.push({
+            done: progress.done,
+            total: progress.total,
+            stage: progress.stage,
+            ...(progress.action === undefined ? {} : { action: progress.action }),
+          }),
+      },
     );
 
     expect(seen).toEqual([
-      { done: 0, total: 5, stage: 'prepare' },
-      { done: 1, total: 5, stage: 'prepare' },
-      { done: 1, total: 5, stage: 'execute' },
-      { done: 2, total: 5, stage: 'execute' },
+      { done: 0, total: 5, stage: 'prepare', action: 'prepare-dir' },
+      { done: 1, total: 5, stage: 'prepare', action: 'prepare-dir' },
+      { done: 1, total: 5, stage: 'execute', action: 'copy' },
+      { done: 2, total: 5, stage: 'execute', action: 'copy' },
       { done: 2, total: 5, stage: 'execute' },
       { done: 3, total: 5, stage: 'execute' },
-      { done: 3, total: 5, stage: 'link' },
-      { done: 4, total: 5, stage: 'link' },
-      { done: 4, total: 5, stage: 'remove' },
-      { done: 5, total: 5, stage: 'remove' },
+      { done: 3, total: 5, stage: 'link', action: 'link' },
+      { done: 4, total: 5, stage: 'link', action: 'link' },
+      { done: 4, total: 5, stage: 'remove', action: 'remove-file' },
+      { done: 5, total: 5, stage: 'remove', action: 'remove-file' },
     ]);
   });
 

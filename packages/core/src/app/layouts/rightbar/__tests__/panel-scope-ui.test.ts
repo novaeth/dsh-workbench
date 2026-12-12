@@ -251,8 +251,9 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     expect(reload).toContain('check({ force: true });');
     expect(reload).toContain('check({ force: true, scope: part })');
     const seats = read('market-section-checks.tsx');
-    expect(seats).toContain('part="modules"');
-    expect(seats).toContain('part="plugins"');
+    expect(seats).toContain("checkOf('modules'");
+    expect(seats).toContain("checkOf('plugins'");
+    expect(seats).toContain('part={part}');
     expect(section).toContain('latestCheck={latest}');
     expect(versions).toContain("export type VersionsScope = 'all' | 'modules' | 'plugins';");
   });

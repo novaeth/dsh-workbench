@@ -45,6 +45,28 @@
     },
     "packageModule": true,
     "installable": true
+   },
+   {
+    "unit": "fixture-cmdb",
+    "pkg": "@acme/fixture-cmdb",
+    "title": {
+     "zh": "cmdb",
+     "en": "cmdb"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
    }
   ],
   "workbench": {
@@ -60,12 +82,34 @@
      "hasCard": true
     }
    ],
-   "plugins": [],
+   "plugins": [
+    {
+     "pkg": "opencli-plugin-alpha",
+     "title": "alpha",
+     "shown": true,
+     "source": "user"
+    },
+    {
+     "pkg": "opencli-plugin-beta",
+     "title": "beta",
+     "shown": true,
+     "source": "user"
+    }
+   ],
    "defaults": [],
    "own": false,
    "changed": {}
   },
-  "plugins": [],
+  "plugins": [
+   {
+    "pkg": "opencli-plugin-alpha",
+    "name": "alpha"
+   },
+   {
+    "pkg": "opencli-plugin-beta",
+    "name": "beta"
+   }
+  ],
   "capabilities": [
    {
     "unit": "fixture-argocd",

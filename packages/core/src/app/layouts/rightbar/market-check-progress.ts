@@ -20,15 +20,13 @@ export function checkProgressOf(reads: readonly ReadEntry[], serverNow: number):
   const modules = parts.get('modules')?.report;
   const plugins = parts.get('plugins')?.report;
   const partsOf = [modules, plugins].filter((one): one is ProgressReport => one !== undefined);
-  const partsDone = partsOf.reduce((sum, one) => sum + one.done, 0);
-  const allDone = partsOf.every((one) => one.done >= one.total) ? 1 : 0;
   const all =
     partsOf.length === 0
       ? undefined
       : {
           kind: 'targets' as const,
-          done: partsDone + allDone,
-          total: partsOf.reduce((sum, one) => sum + one.total, 0) + 1,
+          done: partsOf.reduce((sum, one) => sum + one.done, 0),
+          total: partsOf.reduce((sum, one) => sum + one.total, 0),
           stage: 'check' as const,
           at: serverNow,
         };

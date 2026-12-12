@@ -65,7 +65,7 @@ describe('卸载工作台模块：pnpm remove + 删行', () => {
       syncRows: () => ({ added: [], removed: ['a'], rows: [] }),
     });
 
-    expect(received).toEqual({ report });
+    expect(received).toEqual({ report, source: 'bundle-remove' });
     expect(seen).toEqual(['0/2:remove', '2/2:remove']);
     expect(change).toMatchObject({ application: 'applied', stage: 'remove' });
   });
