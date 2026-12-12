@@ -5,6 +5,8 @@ import {
   emptyWorld,
   installedPluginsOf,
   READ_ROUTES,
+  type FaultMode,
+  type Faults,
   type World,
 } from '@dsh-workbench/testkit';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
@@ -41,6 +43,21 @@ const EVENTS_PATH = '/workbench/events';
 const FACT_ROUTES = READ_ROUTES.filter((route) => route !== 'changes');
 const BUMP_ROUTES = [...FACT_ROUTES, MARKET_SNAPSHOT_TAKEOVER.route].map(factOfRoute);
 
+const FAULT_KINDS: readonly string[] = ['http', 'text', 'adapter-error', 'hang', 'latency', 'envelope'];
+
+function faultsOf(parsed: unknown): Faults | undefined {
+  if (parsed === null || typeof parsed !== 'object') return undefined;
+  const raw = (parsed as { faults?: unknown }).faults;
+  if (raw === null || typeof raw !== 'object') return undefined;
+  const faults: Record<string, FaultMode> = {};
+  for (const [route, mode] of Object.entries(raw as Record<string, unknown>)) {
+    if (mode === null || typeof mode !== 'object') continue;
+    const kind = (mode as { kind?: unknown }).kind;
+    if (typeof kind !== 'string' || !FAULT_KINDS.includes(kind)) continue;
+    faults[route] = mode as FaultMode;
+  }
+  return Object.keys(faults).length === 0 ? undefined : faults;
+}
 interface HeldReply {
   readonly route: string;
   readonly req: DshRequest;
@@ -273,6 +290,7 @@ export function createFixtureHost(
   };
   let current: Scene = REAL_SCENE;
   let world = initial;
+  let faultUses = new Map<string, number>();
   const live = createLiveState();
 
   const clearFlows = (): void => {
@@ -448,8 +466,22 @@ export function createFixtureHost(
     sendJson(res, 200, { ok: true, route });
   };
 
+  const withoutFault = (target: World, route: string): World => ({
+    ...target,
+    faults: Object.fromEntries(Object.entries(target.faults).filter(([key]) => key !== route)),
+  });
+
+  const faultWorld = (route: string): World => {
+    const fault = world.faults[route];
+    if (fault === undefined || fault.times === undefined) return world;
+    const used = faultUses.get(route) ?? 0;
+    if (used >= fault.times) return withoutFault(world, route);
+    faultUses.set(route, used + 1);
+    return world;
+  };
+
   const answered = async (route: string, req: DshRequest, res: DshResponse): Promise<boolean> => {
-    const outcome = await applyFault(world, route, res);
+    const outcome = await applyFault(faultWorld(route), route, res);
     if (outcome === 'held') {
       held.add({ route, req, res });
       return true;
@@ -457,12 +489,19 @@ export function createFixtureHost(
     return outcome === 'responded';
   };
 
-  const switchTo = async (scene: Scene): Promise<void> => {
+  const switchTo = async (
+    scene: Scene,
+    switchOptions: { readonly quiet?: boolean; readonly faults?: Faults } = {},
+  ): Promise<void> => {
     current = scene;
-    world = scene.world;
+    world =
+      switchOptions.faults === undefined
+        ? scene.world
+        : { ...scene.world, faults: { ...scene.world.faults, ...switchOptions.faults } };
+    faultUses = new Map();
     clearFlows();
     resetLive(live);
-    log.bump(BUMP_ROUTES);
+    if (switchOptions.quiet !== true) log.bump(BUMP_ROUTES);
     options.onScene?.(scene.id);
     await releaseHeld();
   };
@@ -504,7 +543,7 @@ export function createFixtureHost(
           return;
         }
       }
-      const result = await reply(world, route, req, res);
+      const result = await reply(faultWorld(route), route, req, res);
       if (result.held) held.add({ route, req, res });
     },
     async handleWrite(route, req, res) {
@@ -524,6 +563,8 @@ export function createFixtureHost(
         return;
       }
       const id = parsed !== null && typeof parsed === 'object' ? (parsed as { scene?: unknown }).scene : undefined;
+      const quiet = parsed !== null && typeof parsed === 'object' && (parsed as { quiet?: unknown }).quiet === true;
+      const faults = faultsOf(parsed);
       if (typeof id !== 'string') {
         sendJson(res, 400, { ok: false, error: { code: 'invalid-scene', message: '缺 scene' } });
         return;
@@ -533,10 +574,12 @@ export function createFixtureHost(
         sendJson(res, 404, { ok: false, error: { code: 'unknown-scene', message: `没有这个场景：${id}` } });
         return;
       }
-      await switchTo(scene);
+      await switchTo(scene, { quiet, ...(faults === undefined ? {} : { faults }) });
       sendJson(res, 200, {
         ok: true,
         scene: scene.id,
+        quiet,
+        faults: faults === undefined ? [] : Object.keys(faults),
         epoch: log.epoch(),
         rev: log.revision(),
         facts: log.since(0).facts,

@@ -7,6 +7,7 @@ import { LONG_TASK_EXPECTATIONS } from './long-task.js';
 import { MARKET_EXPECTATIONS } from './market.js';
 import { PANEL_EXPECTATIONS } from './panel.js';
 import { SLOW_EXPECTATIONS } from './slow.js';
+import { STATE_EXPECTATIONS } from './state-faults.js';
 import { WORKBENCH_EXPECTATIONS } from './workbench.js';
 
 export const SCENE_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
@@ -18,5 +19,6 @@ export const SCENE_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   ...MARKET_EXPECTATIONS,
   ...PANEL_EXPECTATIONS,
   ...SLOW_EXPECTATIONS,
+  ...STATE_EXPECTATIONS,
   ...WORKBENCH_EXPECTATIONS,
 };

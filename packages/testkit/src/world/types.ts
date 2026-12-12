@@ -120,13 +120,19 @@ export interface MarketState {
   readonly sources: readonly MarketSourceState[];
 }
 
-export type FaultMode =
-  | { readonly kind: 'http'; readonly status: number; readonly body?: unknown }
-  | { readonly kind: 'text'; readonly status: number; readonly body: string }
-  | { readonly kind: 'adapter-error'; readonly error: string }
-  | { readonly kind: 'hang' }
-  | { readonly kind: 'latency'; readonly ms: number }
-  | { readonly kind: 'envelope'; readonly body: unknown };
+interface FaultBudget {
+  readonly times?: number;
+}
+
+export type FaultMode = FaultBudget &
+  (
+    | { readonly kind: 'http'; readonly status: number; readonly body?: unknown }
+    | { readonly kind: 'text'; readonly status: number; readonly body: string }
+    | { readonly kind: 'adapter-error'; readonly error: string }
+    | { readonly kind: 'hang' }
+    | { readonly kind: 'latency'; readonly ms: number }
+    | { readonly kind: 'envelope'; readonly body: unknown }
+  );
 
 export type Faults = Readonly<Record<string, FaultMode>>;
 

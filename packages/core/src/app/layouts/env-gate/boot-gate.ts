@@ -8,6 +8,7 @@ import { hostSurfaceValue, runtimeProfileValue } from '@/shared/hooks/use-runtim
 import { stepDetailText } from './gate-text';
 import type { RuntimeProfile } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '@/shared/hooks/runtime-queries';
+import { clientSurface } from '@/shared/api/platform/client';
 import { brandMarkIcon, el, spinnerIcon } from './gate-dom';
 import { createForcePlan, retryTargetOf } from './force-plan';
 import { logAtBottom } from './log-follow';
@@ -54,7 +55,7 @@ export function gateActionOf(snapshot: PreflightSnapshot): 'close' | 'hold' | 'w
 
 export function createBootGate(
   ctx: { locale: { bind(namespace: string): Translate } },
-  options: { request?: typeof apiGet } = {},
+  options: { request?: typeof apiGet; onReleased?: () => void } = {},
 ): BootGate {
   const t = ctx.locale.bind(LOCALE_NS);
   const request = options.request ?? apiGet;
@@ -78,7 +79,10 @@ export function createBootGate(
 
   const wiring = {
     retry: () => retryNow(),
-    skip: () => close(),
+    skip: () => {
+      close();
+      options.onReleased?.();
+    },
     wake: () => void wakeBrowserNow(),
     openExtensions: () => void openExtensionsNow(),
     canOpenExtensions: () => openExtensionsAllowed,
@@ -98,14 +102,26 @@ export function createBootGate(
 
   let bootHintShown = true;
   let closed = false;
+  let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancelled = false;
   const forcePlan = createForcePlan();
   let lastSnapshot: PreflightSnapshot | null = null;
   let runtimeProfile: RuntimeProfile | undefined;
   let retried = 0;
-  const deploymentOf = (): GateDeployment =>
-    hostSurfaceValue()?.deployment === 'desktop' ? 'desktop' : 'web';
+  const deploymentOf = (): GateDeployment => {
+    const host = hostSurfaceValue();
+    const deployment = host === undefined ? clientSurface().deployment : host.deployment;
+    return deployment === 'desktop' ? 'desktop' : 'web';
+  };
+
+  const unreachable = (message: string | undefined): PreflightSnapshot => ({
+    phase: 'failed',
+    at: Date.now(),
+    steps: [{ id: 'bridge', status: 'failed', ...(message === undefined ? {} : { detail: message }) }],
+    ...(message === undefined ? {} : { error: message }),
+    guidance: 'retry',
+  });
 
   function close(): void {
     if (closed) return;
@@ -269,14 +285,32 @@ export function createBootGate(
     if (cancelled) return;
 
     if (response === null || !response.ok) {
-      close();
+      failures += 1;
+      if (failures === 1) {
+        try {
+          render(unreachable(response === null ? undefined : response.error?.message));
+        } catch (error) {
+          console.warn('[workbench] 启动页降级卡没画出来', error);
+        }
+      }
+      timer = setTimeout(() => void poll(), POLL_MS);
       return;
     }
 
-    render(response);
-    const action = gateActionOf(response);
+    let action: 'close' | 'hold' | 'wait';
+    try {
+      render(response);
+      action = gateActionOf(response);
+    } catch (error) {
+      failures += 1;
+      console.warn('[workbench] 启动页快照没画出来，继续轮询', error);
+      timer = setTimeout(() => void poll(), POLL_MS);
+      return;
+    }
+    failures = 0;
     if (action === 'close') {
       close();
+      options.onReleased?.();
       return;
     }
     if (action === 'hold') return;

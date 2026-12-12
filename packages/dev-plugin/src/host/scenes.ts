@@ -28,6 +28,7 @@ import marketScenes from './scenes/market.json';
 import transportScenes from './scenes/transport.json';
 import panelConfigScenes from './scenes/panel-config.json';
 import panelScenes from './scenes/panel.json';
+import stateFaultScenes from './scenes/state-faults.json';
 import type { LiveFlow } from './live';
 import { MARKET_AUDIT_SCENES } from './market-audit';
 
@@ -93,6 +94,7 @@ const data = {
     ...bootGateScenes,
     ...longTaskScenes,
     ...editionScenes,
+    ...stateFaultScenes,
   ],
 } as unknown as GeneratedFile;
 
