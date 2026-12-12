@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
+import { stripOverlays } from './overlays.js';
 import type { ConsoleMessage, SceneInfo } from './types.js';
 
 const CONTINUE_KEYS = ['env.failed.continue', 'env.bridge.continue', 'env.diy.continue'] as const;
@@ -69,6 +70,7 @@ export async function openMarketPanel(page: Page): Promise<void> {
     await installed.evaluate((node) => (node as HTMLElement).click());
     await page.waitForTimeout(200);
   }
+  await stripOverlays(page);
 }
 
 export async function openAddDialog(page: Page): Promise<void> {

@@ -358,15 +358,18 @@ describe('市场页上的失败卡（渲染）', () => {
   });
 
   it('★ 清单读不出来：顶部换成卡，带重试与复制详情', () => {
+    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0 }, [], [], {
+      problems: { manifests: { kind: 'manifests', detail: 'EACCES: /x/installed.json' } },
+    });
     const html = renderToStaticMarkup(
       h(MarketBody, {
         t,
+        display,
         self: undefined,
         shown: [],
         pluginList: [],
         installedList: [],
         unreadable: [],
-        readFailure: 'EACCES: /x/installed.json',
         pending: null,
         failed: null,
         notice: null,

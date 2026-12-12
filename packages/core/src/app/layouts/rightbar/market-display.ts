@@ -9,6 +9,8 @@ import type {
   ReadEntry,
   ReadScope,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { depsUnknownOf as capabilityUnknownOf, problemsOf } from './market-read-problems';
+import type { MarketProblems, MarketReadState } from './market-read-problems';
 import type { MarketSection } from './market-sections';
 import type { PanelHint } from '../panel-hint';
 import { MARKET_STATE_KEY } from './market-rows';
@@ -70,6 +72,8 @@ export interface MarketDisplayState {
   readonly notice: MarketNoticeView | null;
   readonly snapshotRetrying: boolean;
   readonly readFailure: string | null;
+  readonly problems: MarketProblems;
+  readonly depsUnknownOf: (id: string) => boolean;
   readonly badge: PanelHint | null;
   readonly readRequest: { readonly reason: 'f5'; readonly scope: ReadScope } | null;
   readonly revision: number;
@@ -84,6 +88,14 @@ export interface ClientFacts {
   readonly snapshotRetrying?: boolean;
   readonly checking?: boolean;
 }
+
+export type {
+  MarketProblems,
+  MarketReadProblem,
+  MarketReadProblemKind,
+  MarketReadProblems,
+  MarketReadState,
+} from './market-read-problems';
 
 function unusableRow(row: MarketRow): boolean {
   return (
@@ -188,24 +200,7 @@ function marketUnitUsable(
   );
 }
 
-export function emptyMarketSnapshot(): MarketSnapshot {
-  return {
-    revision: 0,
-    epoch: 'e0',
-    serverNow: 0,
-    facts: {
-      installed: [],
-      versions: [],
-      plugins: [],
-      workbenchVersion: null,
-      selfUpdate: null,
-      capabilities: null,
-    },
-    activity: [],
-    reads: [],
-    restartRequired: [],
-  };
-}
+export { emptyMarketSnapshot } from './market-empty-snapshot';
 
 export function targetIdOfId(id: string): string {
   if (id.startsWith('unit:') || id.startsWith('plugin:') || id.startsWith('workbench:') || id.startsWith('spec:')) return id;
@@ -273,7 +268,10 @@ export function buildMarketDisplay(
   clientFacts: ClientFacts,
   rows: readonly MarketRow[] = [],
   _shared: readonly SharedRow[] = [],
+  readState?: MarketReadState,
 ): MarketDisplayState {
+  const problems = problemsOf(readState?.problems);
+  const depsUnknownOf = (id: string): boolean => capabilityUnknownOf(readState?.capabilities, id);
   const progress = new Map<string, MarketProgress>();
   const terminal = new Map<string, TerminalState>();
   const terminalAt = new Map<string, number>();
@@ -454,6 +452,20 @@ export function buildMarketDisplay(
           }
       : { kind: 'journal-error' as const, text: snapshot.journalError, action: 'retry' as const };
   const badge: PanelHint | null = badgeOfRows(displayRows, terminal, progress);
+  const baseReadFailure = (() => {
+    for (let index = snapshot.reads.length - 1; index >= 0; index -= 1) {
+      const read = snapshot.reads[index];
+      if (
+        read !== undefined &&
+        read.status === 'failed' &&
+        read.purpose === 'global' &&
+        (read.concludedAt === undefined || read.concludedAt >= clientFacts.clientSessionStartedAt)
+      ) {
+        return read.reason;
+      }
+    }
+    return null;
+  })();
   return {
     marketRows: displayRows,
     self: displayRows.find((row) => row.workbench === true),
@@ -484,20 +496,9 @@ export function buildMarketDisplay(
       }),
     notice,
     snapshotRetrying: clientFacts.snapshotRetrying === true,
-    readFailure: (() => {
-      for (let index = snapshot.reads.length - 1; index >= 0; index -= 1) {
-        const read = snapshot.reads[index];
-        if (
-          read !== undefined &&
-          read.status === 'failed' &&
-          read.purpose === 'global' &&
-          (read.concludedAt === undefined || read.concludedAt >= clientFacts.clientSessionStartedAt)
-        ) {
-          return read.reason;
-        }
-      }
-      return null;
-    })(),
+    readFailure: baseReadFailure ?? (problems.list === null ? null : (problems.list.detail ?? '')),
+    problems,
+    depsUnknownOf,
     badge,
     readRequest:
       staleTargets.size > 0

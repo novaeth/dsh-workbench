@@ -12,6 +12,7 @@ import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
 import { useMarketSnapshot } from '../rightbar/use-market-snapshot';
 import { useMarketProjection } from '../rightbar/use-market-display';
 import { MarketView } from '../rightbar/MarketView';
+import type { MarketReadProblems } from '../rightbar/market-display';
 import { currentToast, dequeueToast, enqueueToast, type ToastItem } from '../rightbar/market-toast';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
@@ -101,6 +102,34 @@ function useMarketPanelReload(input: {
   });
 }
 
+function useMarketReadProblems(input: {
+  readonly capabilityFailed: boolean;
+  readonly manifestProblem: { readonly kind: 'timeout' | 'error'; readonly message: string } | null;
+  readonly readFailure: string | null;
+  readonly readFailureSource: 'versions' | 'market' | null;
+  readonly pluginsFailure: string | null;
+}): MarketReadProblems {
+  const { capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure } = input;
+  return useMemo(
+    () => ({
+      ...(capabilityFailed ? { capability: { kind: 'capability' as const } } : {}),
+      ...(manifestProblem === null
+        ? {}
+        : {
+            manifests: {
+              kind: manifestProblem.kind === 'timeout' ? ('manifests-timeout' as const) : ('manifests' as const),
+              detail: manifestProblem.message,
+            },
+          }),
+      ...(readFailure !== null && readFailureSource === 'versions'
+        ? { versions: { kind: 'versions' as const, detail: readFailure } }
+        : {}),
+      ...(pluginsFailure === null ? {} : { plugins: { kind: 'plugins' as const, detail: pluginsFailure } }),
+    }),
+    [capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure],
+  );
+}
+
 function MarketPanel({
   t,
   units,
@@ -115,7 +144,6 @@ function MarketPanel({
   const { toasts, notify, done } = useMarketToasts();
   const manifests = useUnitsValue(units, (source) => source.manifests());
   const installable = useUnitsValue(units, (source) => source.installable());
-  const manifestFailure = useUnitsValue(units, (source) => source.manifestReadFailure());
   const manifestProblem = useUnitsValue(units, (source) => source.manifestReadProblem());
   const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = useCapabilityMap(0);
   const versions = useModuleVersions();
@@ -157,6 +185,13 @@ function MarketPanel({
   };
   const busy = !marketSettled(freshness, installedRead) || acting;
   const headerBusy = busy && !capabilityFailed;
+  const readProblems = useMarketReadProblems({
+    capabilityFailed,
+    manifestProblem,
+    readFailure,
+    readFailureSource,
+    pluginsFailure,
+  });
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
   return (
     <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'}>
@@ -200,11 +235,7 @@ function MarketPanel({
           installed={installed}
           refusals={units.refusals()}
           unreadable={unreadable}
-          readFailure={readFailure ?? manifestFailure}
-          readFailureSource={readFailureSource}
-          manifestProblem={manifestProblem}
-          pluginsFailure={pluginsFailure}
-          capabilityFailed={capabilityFailed}
+          readProblems={readProblems}
           readStale={versionsStale}
           installedRead={installedRead}
           workbench={workbench}

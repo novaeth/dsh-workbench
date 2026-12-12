@@ -1,4 +1,4 @@
-import { createElement as h, useEffect } from 'react';
+import { createElement as h, useEffect, useMemo } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
@@ -10,7 +10,7 @@ import { useVisibleBusy } from '@/shared/hooks/use-visible-busy';
 
 import { marketSettled } from './market-freshness';
 import { useMarketDisplay } from './use-market-display';
-import type { MarketDisplayState } from './market-display';
+import type { MarketDisplayState, MarketReadProblems, MarketReadState } from './market-display';
 import { useMarketReadRequest } from './use-market-read-request';
 import { snapshotNoticeCardOf } from './market-problem-card';
 import { useMarketSnapshotRefresh } from './use-market-snapshot';
@@ -69,12 +69,7 @@ export interface MarketViewProps {
   readonly installed?: readonly InstalledWorkbenchModule[] | undefined;
   readonly refusals?: readonly MarketRefusal[] | undefined;
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;
-  readonly readFailure?: string | null | undefined;
-  readonly readFailureSource?: 'versions' | 'market' | null | undefined;
-  readonly manifestProblem?: { readonly kind: 'timeout' | 'error'; readonly message: string } | null | undefined;
-  readonly pluginsFailure?: string | null | undefined;
-  readonly capabilityFailed?: boolean | undefined;
-  readonly capabilityDetail?: string | undefined;
+  readonly readProblems?: MarketReadProblems | undefined;
   readonly readStale?: boolean | undefined;
   readonly installedRead?: boolean | undefined;
   readonly workbench?: WorkbenchVersion | null | undefined;
@@ -169,6 +164,8 @@ function useMarketViewLive(input: {
   readonly pending: Pending | null;
   readonly setPending: (next: Pending | null) => void;
   readonly setFailed: (next: MarketFailure | null) => void;
+  readonly readProblems?: MarketReadProblems | undefined;
+  readonly capabilities: CapabilityMap | null;
   readonly selfUpdate: WorkbenchSelfUpdate | null | undefined;
   readonly notify: ((message: string) => void) | undefined;
   readonly onChanged: (options?: MarketReloadOptions) => void;
@@ -179,7 +176,11 @@ function useMarketViewLive(input: {
   readonly retrySnapshot: () => void;
 } {
   const retrySnapshot = useMarketSnapshotRefresh();
-  const display = useMarketDisplay(input.rows, input.shared, input.checking);
+  const readState = useMemo<MarketReadState>(
+    () => ({ problems: input.readProblems, capabilities: input.capabilities }),
+    [input.readProblems, input.capabilities],
+  );
+  const display = useMarketDisplay(input.rows, input.shared, input.checking, readState);
   const snapshotInProgress = display.inProgress.length > 0;
   useEffect(() => {
     if (input.pending === null && !snapshotInProgress) return;
@@ -217,8 +218,8 @@ function useMarketViewLive(input: {
 function useMarketSceneViewState(props: MarketViewProps) {
   const { t, titleOf, manifests, installable, capabilities, freshness } = props;
   const { capabilityReady = true, notify, onChanged, onPending, updates, modulesCheck } = props;
-  const { pluginsCheck, marketProblem = false, onCheck, installed, refusals, unreadable = [] } = props;
-  const { readFailure = null, selfUpdate, workbench, plugins, defaults = [], changed = {}, onDetailChange } = props;
+  const { pluginsCheck, marketProblem = false, onCheck, installed, refusals } = props;
+  const { readProblems, selfUpdate, workbench, plugins, defaults = [], changed = {}, onDetailChange } = props;
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
     useMarketTransient({ onPending });
   const { rows: pluginList, held: heldPlugins } = marketPluginReadOf(
@@ -274,12 +275,13 @@ function useMarketSceneViewState(props: MarketViewProps) {
     pending,
     setPending,
     setFailed,
+    readProblems,
+    capabilities: effective,
     selfUpdate,
     notify,
     onChanged,
   });
   const nothing = marketNothingOf(shown, self, installedList, pluginList);
-  const listUnread = unreadable.length === 0 && readFailure !== null;
   const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking, marketProblem });
   return {
     self,
@@ -307,7 +309,6 @@ function useMarketSceneViewState(props: MarketViewProps) {
     confirmingRow,
     rowById,
     nothing,
-    listUnread,
     effective,
     manifests,
     freshness,
@@ -321,12 +322,6 @@ export function MarketView(props: MarketViewProps) {
     runtimePluginMarket,
     unreadable = [],
     readStale,
-    readFailure = null,
-    readFailureSource,
-    manifestProblem,
-    pluginsFailure,
-    capabilityFailed,
-    capabilityDetail,
     onBuildModule,
     installedRead,
     onChanged,
@@ -336,7 +331,7 @@ export function MarketView(props: MarketViewProps) {
   const { act, setConfirming, setDefault, boardBusy, checks } = scene;
   const { recheck, checkingShown, setDetailId, detailRow, detailShared } = scene;
   const { confirming, confirmingRow, rowById, nothing } = scene;
-  const { listUnread, effective, manifests, freshness } = scene;
+  const { effective, manifests, freshness } = scene;
   return (
     <MarketSceneView
       t={t}
@@ -356,10 +351,6 @@ export function MarketView(props: MarketViewProps) {
       noticeCard={noticeCard}
       onSnapshotRetry={retrySnapshot}
       snapshotRetrying={display.snapshotRetrying}
-      readFailure={display.readFailure ?? (listUnread ? readFailure : null)}
-      readFailureSource={readFailureSource}
-      manifestProblem={manifestProblem}
-      pluginsFailure={pluginsFailure}
       act={act}
       onConfirming={setConfirming}
       setDefault={setDefault}
@@ -377,12 +368,6 @@ export function MarketView(props: MarketViewProps) {
       confirmingRow={confirmingRow}
       rowById={rowById}
       settled={marketSettled(freshness, installedRead)}
-      detailDepsUnknown={
-        detailRow !== undefined &&
-        (effective === null || effective[detailRow.id] === undefined || effective[detailRow.id]?.status === 'unchecked')
-      }
-      capabilityFailed={capabilityFailed}
-      capabilityDetail={capabilityDetail}
       nothing={nothing}
       onBuildModule={onBuildModule}
       onBack={() => setDetailId(null)}
