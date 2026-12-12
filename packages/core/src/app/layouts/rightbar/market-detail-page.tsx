@@ -33,6 +33,7 @@ export function MarketDetailPage({
   onRecheck,
   rechecking,
   dependencies,
+  depsUnknown,
 }: {
   readonly t: Translate;
   readonly row: MarketRow;
@@ -55,6 +56,7 @@ export function MarketDetailPage({
   readonly onRecheck: () => void;
   readonly rechecking: boolean;
   readonly dependencies?: readonly DetailDependency[] | undefined;
+  readonly depsUnknown?: boolean | undefined;
 }) {
   const [tab, setTab] = useState<DetailTab>('overview');
   const retryAction = failure?.action;
@@ -95,6 +97,7 @@ export function MarketDetailPage({
         onTab={setTab}
         info={info}
         dependencies={dependencies}
+        {...(depsUnknown === undefined ? {} : { depsUnknown })}
         runtime={runtime}
       />
       <UninstallConfirm

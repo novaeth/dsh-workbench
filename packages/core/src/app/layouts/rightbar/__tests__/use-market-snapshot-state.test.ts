@@ -415,6 +415,45 @@ describe('快照读在飞时的事实变化', () => {
   });
 });
 
+describe('快照失败自动重试预算', () => {
+  it('★ 一次成功把预算归零：失败 → 成功 → 再失败，第三次失败仍会自动重试', async () => {
+    vi.useFakeTimers();
+    const one = mountSnapshot();
+    await harness.settle();
+    expect(fetches.calls).toHaveLength(1);
+
+    fetches.calls[0]?.resolve(failure());
+    await harness.settle();
+    expect(one.last().phase).toBe('error');
+    await vi.advanceTimersByTimeAsync(2_000);
+    await harness.settle();
+    expect(fetches.calls).toHaveLength(2);
+
+    fetches.calls[1]?.resolve(failure());
+    await harness.settle();
+    await vi.advanceTimersByTimeAsync(2_000);
+    await harness.settle();
+    expect(fetches.calls).toHaveLength(3);
+
+    fetches.calls[2]?.resolve(ok(snapshotOf(60, 'budget-reset')));
+    await harness.settle();
+    expect(one.last().phase).toBe('ready');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await harness.settle();
+    expect(fetches.calls).toHaveLength(3);
+
+    factChannel.refresh(MARKET_FACT);
+    await harness.settle();
+    expect(fetches.calls).toHaveLength(4);
+    fetches.calls[3]?.resolve(failure());
+    await harness.settle();
+    expect(one.last().phase).toBe('error');
+    await vi.advanceTimersByTimeAsync(2_000);
+    await harness.settle();
+    expect(fetches.calls).toHaveLength(5);
+  });
+});
+
 describe('多入口共享语义不回归', () => {
   it('★ 三个入口各至多一条在飞；在飞期间的刷新落地后各补一次', async () => {
     const epoch = 'shared';

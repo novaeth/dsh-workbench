@@ -9,7 +9,7 @@ import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 import styles from './ModulesPage.module.css';
 import { MARKET_STALE_MS, shouldProbeOnEnter } from './market-freshness';
 import { ModulesPage } from './ModulesPage';
-import type { PanelBoardView } from './use-panels';
+import type { PanelBoardRead } from './use-panels';
 import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives';
 import { dismissPanelByPointer } from './panel-dismiss';
 
@@ -17,10 +17,11 @@ export interface PanelModulesProps {
   readonly t: Translate;
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly enabledUnits: PanelBoardView | null;
+  readonly boardRead: PanelBoardRead;
   readonly unitUsable: ReadonlyMap<string, boolean>;
   readonly workspace: string | null;
   readonly refreshToken: number;
+  readonly onRetryRead: () => void;
   readonly onOpenMarket: () => void;
 }
 
@@ -28,10 +29,11 @@ export function PanelModules({
   t,
   open,
   onOpenChange,
-  enabledUnits,
+  boardRead,
   unitUsable,
   workspace,
   refreshToken,
+  onRetryRead,
   onOpenMarket,
 }: PanelModulesProps) {
   const { checkedAt, forceProbe } = useCapabilityMap(refreshToken);
@@ -49,7 +51,8 @@ export function PanelModules({
     dismissPanelByPointer(next, document, onOpenChange),
   );
 
-  const units = enabledUnits?.units ?? [];
+  const board = boardRead.board;
+  const units = board?.units ?? [];
 
   return (
     <div className={styles.trigger} ref={root}>
@@ -81,10 +84,15 @@ export function PanelModules({
             <ModulesPage
               t={t}
               units={units}
-              plugins={enabledUnits?.plugins ?? []}
+              plugins={board?.plugins ?? []}
               usable={unitUsable}
-              loading={enabledUnits === null}
-              own={enabledUnits?.own === true}
+              loading={board === null && !boardRead.failed}
+              failed={boardRead.failed}
+              detail={boardRead.detail}
+              code={boardRead.code}
+              stale={boardRead.stale}
+              onRetry={onRetryRead}
+              own={board?.own === true}
               onOpenMarket={onOpenMarket}
               workspace={workspace}
             />

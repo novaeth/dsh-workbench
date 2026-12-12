@@ -181,6 +181,7 @@ export interface ActivityEntry {
   readonly startedAt: number;
   readonly landingAttempts?: number;
   readonly lastLandingAt?: number;
+  readonly landingStartedAt?: number;
   readonly version?: string;
   readonly beforeVersion?: string;
   readonly failure?: string;

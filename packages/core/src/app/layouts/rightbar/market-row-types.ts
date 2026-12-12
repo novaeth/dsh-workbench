@@ -172,4 +172,5 @@ export interface MarketRow {
     | { readonly label: string; readonly need: string; readonly have: string }
     | undefined;
   readonly removeViaBundle?: boolean;
+  readonly confirmRetry?: boolean;
 }

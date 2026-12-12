@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
+import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type {
@@ -80,7 +80,7 @@ function ReadingState({
 }
 
 interface PanelHeaderProps
-  extends Pick<PanelModulesProps, 'enabledUnits' | 'unitUsable' | 'workspace' | 'refreshToken' | 'onOpenMarket'> {
+  extends Pick<PanelModulesProps, 'boardRead' | 'unitUsable' | 'workspace' | 'refreshToken' | 'onRetryRead' | 'onOpenMarket'> {
   readonly t: Translate;
   readonly trail: readonly PanelStep[];
   readonly onGoTo: (index: number) => void;
@@ -106,10 +106,11 @@ function PanelHeader({
   onRefresh,
   modulesOpen,
   onModulesOpenChange,
-  enabledUnits,
+  boardRead,
   unitUsable,
   workspace,
   refreshToken,
+  onRetryRead,
   onOpenMarket,
   onCollapse,
   detail,
@@ -146,10 +147,11 @@ function PanelHeader({
               t={t}
               open={modulesOpen}
               onOpenChange={onModulesOpenChange}
-              enabledUnits={enabledUnits}
+              boardRead={boardRead}
               unitUsable={unitUsable}
               workspace={workspace}
               refreshToken={refreshToken}
+              onRetryRead={onRetryRead}
               onOpenMarket={onOpenMarket}
             />
             <Tip label={t('rightbar.collapse')}>
@@ -344,32 +346,7 @@ export function Rightbar(props: RightbarProps) {
   const feedEnabled = shownModules.length > 0 || view.kind === 'reading-config';
 
   const shown = state.expanded;
-  useLayoutEffect(() => {
-    const el = asideRef.current;
-    const drawnNow = (): boolean => {
-      if (el === null) return false;
-      const style = getComputedStyle(el);
-      const box = el.getBoundingClientRect();
-      return style.visibility !== 'hidden' && style.display !== 'none' && box.width > 0 && box.height > 0;
-    };
-    const publish = (): void => {
-      publishBoardProbe({
-        workbench: true,
-        where: boardWorkspace ?? '',
-        bar: true,
-        board: boardWorkspace ?? '',
-        open: shown,
-        drawn: drawnNow(),
-      });
-    };
-    publish();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
-    if (observer !== null && el !== null) observer.observe(el);
-    return () => {
-      observer?.disconnect();
-      publishBoardProbe(BOARD_PROBE_UNKNOWN);
-    };
-  }, [boardWorkspace, shown]);
+  useBoardProbePublish({ asideRef, boardWorkspace, shown });
   const presentation = rightbarPresentation({
     shown,
     viewportWidth: props.viewportWidth,
@@ -407,10 +384,11 @@ export function Rightbar(props: RightbarProps) {
         onRefresh={refreshPanel}
         modulesOpen={modulesOpen}
         onModulesOpenChange={setModulesOpen}
-        enabledUnits={panelBoard}
+        boardRead={panelRead}
         unitUsable={unitUsable}
         workspace={boardWorkspace}
         refreshToken={panelToken}
+        onRetryRead={retryBoardRead}
         onOpenMarket={() => props.openMarket()}
         onCollapse={props.toggleRightbar}
         {...(detail === null
@@ -477,6 +455,40 @@ function PanelBody({
       )}
     </div>
   );
+}
+
+function useBoardProbePublish(input: {
+  readonly asideRef: RefObject<HTMLElement | null>;
+  readonly boardWorkspace: string | null;
+  readonly shown: boolean;
+}) {
+  const { asideRef, boardWorkspace, shown } = input;
+  useLayoutEffect(() => {
+    const el = asideRef.current;
+    const drawnNow = (): boolean => {
+      if (el === null) return false;
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      return style.visibility !== 'hidden' && style.display !== 'none' && box.width > 0 && box.height > 0;
+    };
+    const publish = (): void => {
+      publishBoardProbe({
+        workbench: true,
+        where: boardWorkspace ?? '',
+        bar: true,
+        board: boardWorkspace ?? '',
+        open: shown,
+        drawn: drawnNow(),
+      });
+    };
+    publish();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+    if (observer !== null && el !== null) observer.observe(el);
+    return () => {
+      observer?.disconnect();
+      publishBoardProbe(BOARD_PROBE_UNKNOWN);
+    };
+  }, [asideRef, boardWorkspace, shown]);
 }
 
 function useRightbarWiring(props: RightbarProps) {

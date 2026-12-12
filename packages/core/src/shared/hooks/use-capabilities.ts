@@ -14,9 +14,10 @@ export type CapabilityMap = Record<string, CapabilityPayload>;
 export interface CapabilityProbeState {
   readonly checkedAt: number | null;
   readonly checking: boolean;
+  readonly failed: boolean;
 }
 
-const NO_PROBE: CapabilityProbeState = { checkedAt: null, checking: false };
+const NO_PROBE: CapabilityProbeState = { checkedAt: null, checking: false, failed: false };
 
 let silentNextProbe = false;
 
@@ -250,6 +251,7 @@ export function runCapabilityRead(options: {
       if (!force && seq <= lastForceDone) return;
       if (force) lastForceDone = readSeq;
       publishCapability(result, force);
+      setProbe({ ...probe, failed: result === null });
       if (result === null) scheduleFailureRetry();
       else clearFailureRetry();
       if (anyUnchecked(capabilityValue())) scheduleUncheckedRetry();

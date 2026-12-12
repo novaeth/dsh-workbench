@@ -27,8 +27,9 @@ export function useMarketSnapshotRefresh(): () => void {
 export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSnapshot> {
   const revision = useFactRevision(MARKET_FACT);
   const [state, setState] = useState<ResourceState<MarketSnapshot>>({ phase: 'loading' });
-  const [attempt, setAttempt] = useState(0);
   const [run, setRun] = useState(0);
+  const attempts = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const latest = useRef<AbortController | null>(null);
   const queued = useRef(false);
   const alive = useRef(true);
@@ -37,11 +38,30 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
     alive.current = true;
     return () => {
       alive.current = false;
+      if (retryTimer.current !== null) globalThis.clearTimeout(retryTimer.current);
+      retryTimer.current = null;
       latest.current?.abort();
     };
   }, []);
 
   useEffect(() => {
+    const clearRetry = (): void => {
+      if (retryTimer.current === null) return;
+      globalThis.clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    };
+
+    const scheduleRetry = (): void => {
+      clearRetry();
+      retryTimer.current = globalThis.setTimeout(() => {
+        retryTimer.current = null;
+        if (!alive.current) return;
+        attempts.current += 1;
+        setRun((current) => current + 1);
+      }, SNAPSHOT_RETRY_MS);
+    };
+
+    clearRetry();
     if (latest.current !== null) {
       queued.current = true;
       return;
@@ -74,11 +94,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
         ...(previous.value === undefined ? {} : { value: previous.value, stale: true }),
         ...(previous.at === undefined ? {} : { at: previous.at }),
       }));
-      if (attempt + 1 < SNAPSHOT_MAX_ATTEMPTS) {
-        globalThis.setTimeout(() => {
-          if (alive.current) setAttempt((value) => value + 1);
-        }, SNAPSHOT_RETRY_MS);
-      }
+      if (attempts.current + 1 < SNAPSHOT_MAX_ATTEMPTS) scheduleRetry();
     };
 
     const read = async (): Promise<void> => {
@@ -98,6 +114,8 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
       finish();
       if (!alive.current) return;
       if (response.ok) {
+        attempts.current = 0;
+        clearRetry();
         const value = response as unknown as MarketSnapshot;
         if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) {
           const known = lastAccepted;
@@ -119,7 +137,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
     };
 
     void read();
-  }, [refreshToken, revision, attempt, run]);
+  }, [refreshToken, revision, run]);
 
   return state;
 }

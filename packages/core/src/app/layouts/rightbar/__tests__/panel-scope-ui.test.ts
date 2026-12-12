@@ -216,7 +216,7 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     const view = read('MarketView.tsx');
 
     expect(page).toMatch(/marketSettled\(freshness, installedRead\) \|\| acting/);
-    expect(page).toContain('busy={busy}');
+    expect(page).toContain('busy={headerBusy}');
     expect(header.match(/disabled=\{busy\}/g)).toHaveLength(2);
     expect(page).toContain('modulesCheck={modulesCheck}');
     expect(page).toContain('pluginsCheck={pluginsCheck}');

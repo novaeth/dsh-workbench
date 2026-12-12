@@ -2,6 +2,8 @@ import { Fragment, createElement as h } from 'react';
 import type { MarketBodyProps, MarketSceneExtras } from './market-body-props';
 import { MarketBody } from './market-body';
 import { MarketChecking, MarketEmpty } from './MarketStates';
+import { FailureCard } from './FailureCard';
+import { capabilityReadCardOf } from './market-problem-card';
 import { MarketUnreadableBadge } from './market-unreadable-badge';
 import { MarketDetailPage } from './market-detail-page';
 import { SharedDetailPage } from './market-shared-detail';
@@ -31,6 +33,9 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     rowById,
     settled,
     nothing,
+    detailDepsUnknown,
+    capabilityFailed,
+    capabilityDetail,
     onBack,
     onBuildModule,
   } = props;
@@ -61,6 +66,7 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
         row={detailRow}
         {...detailCommon}
         dependencies={detailDependencies}
+        depsUnknown={detailDepsUnknown}
         failure={moduleFailure}
         notice={notice}
         boardBusy={boardBusy}
@@ -73,7 +79,21 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
       />
     );
   }
-  if (!settled) return <MarketChecking t={t} />;
+  if (!settled) {
+    if (capabilityFailed === true) {
+      const card = capabilityReadCardOf(t, capabilityDetail);
+      return (
+        <FailureCard
+          t={t}
+          model={card}
+          extras={card}
+          onRecheck={onRecheck}
+          rechecking={rechecking}
+        />
+      );
+    }
+    return <MarketChecking t={t} />;
+  }
   if (nothing && readFailure === null) {
     return (
       <>

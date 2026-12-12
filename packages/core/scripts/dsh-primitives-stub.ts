@@ -16,6 +16,7 @@ export const PluginArtworkDefault = element;
 export const IconInfoOutlineRegular = icon('IconInfoOutlineRegular');
 export const IconFlatListOutlineRegular = icon('IconFlatListOutlineRegular');
 export const IconCodeOutlineRegular = icon('IconCodeOutlineRegular');
+export const IconWarningOutlineRegular = icon('IconWarningOutlineRegular');
 export const DisclosureRow = element;
 export const HoverCard = element;
 export const Tag = element;

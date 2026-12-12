@@ -181,4 +181,99 @@ describe('市场落地判定', () => {
     expect(marketLandedOf(entry, emptyMarketFacts())).toBe(false);
     expect(marketLandedOf(entry, factsOf({ capabilities: { a: { unit: 'a', status: 'ok', needs: [] } } }))).toBe(true);
   });
+
+  it('★ 没有待确认目标时不去读 facts', async () => {
+    vi.useFakeTimers();
+    try {
+      const journal = new MarketJournal();
+      const readFacts = vi.fn(() => emptyMarketFacts());
+      const verify = vi.fn(async () => []);
+      const stop = createMarketLanding(journal, readFacts, verify).start();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(readFacts).not.toHaveBeenCalled();
+      expect(verify).not.toHaveBeenCalled();
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('★★ facts 读超时后不再重复开读：同一份读只发一次', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
+      journal.landing('r1', '2.0.0');
+      journal.interrupt();
+      const resolved = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '2.0.0' }] });
+      let calls = 0;
+      let resolveFacts: ((value: MarketSnapshotFacts) => void) | undefined;
+      const readFacts = vi.fn(() => {
+        calls += 1;
+        if (calls > 1) return Promise.resolve(resolved);
+        return new Promise<MarketSnapshotFacts>((resolve) => {
+          resolveFacts = resolve;
+        });
+      });
+      const verify = vi.fn(async () => [{ target: 'unit:a', installed: true }]);
+      const stop = createMarketLanding(journal, readFacts, verify).start();
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(readFacts).toHaveBeenCalledTimes(1);
+
+      resolveFacts?.(resolved);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(journal.snapshot(emptyMarketFacts()).activity[0]).toMatchObject({ status: 'succeeded' });
+      stop();
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('★★ verify 的预算要覆盖它内部再读一次 facts 的时间', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
+      journal.landing('r1', '2.0.0');
+      journal.interrupt();
+      const current = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '2.0.0' }] });
+      const verify = vi.fn(async () => {
+        await new Promise((resolve) => globalThis.setTimeout(resolve, 20_000));
+        return [{ target: 'unit:a', installed: true }];
+      });
+      const stop = createMarketLanding(journal, () => current, verify).start();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(journal.snapshot(current).activity[0]).toMatchObject({ status: 'succeeded' });
+      stop();
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('★★ 确认读一直失败不累计成 unconfirmed（超时/失败不记成一次确认不到）', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const journal = new MarketJournal();
+      journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'updating', landing: 'version', startedAt: Date.now() });
+      journal.landing('r1', '2.0.0');
+      journal.interrupt();
+      const current = factsOf({ versions: [{ unit: 'a', pkg: 'pkg-a', installed: '1.0.0' }] });
+      const verify = vi.fn(async () => {
+        throw new Error('probe down');
+      });
+      const stop = createMarketLanding(journal, () => current, verify).start();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(journal.snapshot(current).activity[0]).toMatchObject({ status: 'interrupted' });
+      expect(journal.snapshot(current).restartRequired[0]).toMatchObject({ state: 'confirming' });
+      stop();
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });

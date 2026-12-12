@@ -1,11 +1,12 @@
 import { Fragment, createElement as h, useRef, useState } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { Translate } from '@dsh-workbench/shared';
-import { CenteredState, EmptyIllustration } from '@dsh-workbench/shared';
+import { CenteredState, EmptyIllustration, SkeletonRows } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
 
 import { PanelFoot } from '@/shared/components/PanelFoot';
+import { BoardReadFailed } from './BoardReadFailed';
 import styles from './ModulesPage.module.css';
 import { Button, RiskConfirmation } from '@deepseek-ai/dsh-client-ui-primitives';
 import { panelDropTarget, rowAtPoint, selectPanelRows, type PanelRow, type SelectableUsable } from './board-selection';
@@ -177,6 +178,49 @@ function ResetConfirmation({
   );
 }
 
+function useBoardDrag(input: {
+  readonly t: Translate;
+  readonly carded: readonly PanelRow[];
+  readonly write: (body: Record<string, unknown>) => void;
+}) {
+  const { t, carded, write } = input;
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [tipEpoch, setTipEpoch] = useState(0);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const dropTargetAt = (y: number): number | null =>
+    panelDropTarget(carded, rowAtPoint(rowBoxes(listRef.current), y));
+  const beginDrag = (index: number, x: number, y: number): void => {
+    if (carded[index]?.shown !== true) return;
+    setDrag({ from: index, over: index, at: { x, y } });
+  };
+  const trackDrag = (x: number, y: number): void => {
+    if (drag === null) return;
+    setDrag({ from: drag.from, over: dropTargetAt(y), at: { x, y } });
+  };
+  const settleDrag = (y: number): void => {
+    const from = drag?.from;
+    setDrag(null);
+    setTipEpoch((epoch) => epoch + 1);
+    if (from === undefined) return;
+    const moved = carded[from];
+    const over = dropTargetAt(y);
+    if (moved === undefined || over === null || over === from) return;
+    void write({ action: 'move', id: moved.id, index: over });
+  };
+  const cancelDrag = (): void => {
+    setDrag(null);
+    setTipEpoch((epoch) => epoch + 1);
+  };
+  const handlers: DragHandlers = { begin: beginDrag, move: trackDrag, drop: settleDrag, cancel: cancelDrag };
+  useDragListeners(drag !== null, handlers);
+  const dragged = drag === null ? undefined : carded[drag.from];
+  const ghost =
+    drag?.at === undefined || dragged === undefined ? null : (
+      <DragGhost label={t(dragged.titleKey ?? dragged.id)} at={drag.at} />
+    );
+  return { drag, handlers, tipEpoch, listRef, ghost };
+}
+
 export interface ModulesPageProps {
   readonly t: Translate;
   readonly units: readonly PanelUnit[];
@@ -184,6 +228,11 @@ export interface ModulesPageProps {
   readonly workspace: string | null;
   readonly usable: SelectableUsable;
   readonly loading?: boolean;
+  readonly failed?: boolean;
+  readonly detail?: string | null;
+  readonly code?: string | null;
+  readonly stale?: boolean;
+  readonly onRetry: () => void;
   readonly onOpenMarket: () => void;
   readonly own?: boolean;
 }
@@ -195,15 +244,17 @@ export function ModulesPage({
   workspace,
   usable,
   loading = false,
+  failed = false,
+  detail = null,
+  code = null,
+  stale = false,
+  onRetry,
   onOpenMarket,
   own = false,
 }: ModulesPageProps) {
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const [tipEpoch, setTipEpoch] = useState(0);
   const [writing, setWriting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [writeFailed, setWriteFailed] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const listRef = useRef<HTMLUListElement | null>(null);
   const rows = selectPanelRows(units, plugins, usable);
   const modules: PanelRow[] = rows.filter((row) => !row.plugin);
   const carded: PanelRow[] = modules.filter((row) => row.hasCard !== false);
@@ -220,59 +271,36 @@ export function ModulesPage({
 
   const write = async (body: Record<string, unknown>): Promise<void> => {
     setWriting(true);
-    setFailed(false);
+    setWriteFailed(false);
     settle.begin();
     const outcome = await prefWrite.send({ ...body, ...(workspace === null ? {} : { path: workspace }) });
     setWriting(false);
     if (!outcome.ok) {
       settle.clear();
-      setFailed(true);
+      setWriteFailed(true);
     }
   };
 
   const writeRow = (body: Record<string, unknown>): void => void write(body);
 
-  const dropTargetAt = (y: number): number | null =>
-    panelDropTarget(carded, rowAtPoint(rowBoxes(listRef.current), y));
+  const { drag, handlers, tipEpoch, listRef, ghost } = useBoardDrag({ t, carded, write });
 
-  const beginDrag = (index: number, x: number, y: number): void => {
-    if (carded[index]?.shown !== true) return;
-    setDrag({ from: index, over: index, at: { x, y } });
-  };
+  if (failed) {
+    return <BoardReadFailed t={t} detail={detail} code={code} onRetry={onRetry} />;
+  }
 
-  const trackDrag = (x: number, y: number): void => {
-    if (drag === null) return;
-    setDrag({ from: drag.from, over: dropTargetAt(y), at: { x, y } });
-  };
-
-  const settleDrag = (y: number): void => {
-    const from = drag?.from;
-    setDrag(null);
-    setTipEpoch((epoch) => epoch + 1);
-    if (from === undefined) return;
-    const moved = carded[from];
-    const over = dropTargetAt(y);
-    if (moved === undefined || over === null || over === from) return;
-    void write({ action: 'move', id: moved.id, index: over });
-  };
-
-  const cancelDrag = (): void => {
-    setDrag(null);
-    setTipEpoch((epoch) => epoch + 1);
-  };
-
-  const handlers: DragHandlers = { begin: beginDrag, move: trackDrag, drop: settleDrag, cancel: cancelDrag };
-  useDragListeners(drag !== null, handlers);
-
-  const dragged = drag === null ? undefined : carded[drag.from];
-  const ghost =
-    drag?.at === undefined || dragged === undefined ? null : (
-      <DragGhost label={t(dragged.titleKey ?? dragged.id)} at={drag.at} />
-    );
+  if (loading) {
+    return <SkeletonRows rows={4} />;
+  }
 
   return (
     <>
       {ghost}
+      {stale ? (
+        <p className="wb-panelStale" role="note">
+          {t('panels.staleNote')}
+        </p>
+      ) : null}
       {empty ? <PanelEmpty t={t} onOpenMarket={onOpenMarket} /> : null}
 
       {carded.length === 0 ? null : (
@@ -328,7 +356,7 @@ export function ModulesPage({
         }}
       />
 
-      {failed ? <p className={styles.error}>{t('panels.failed')}</p> : null}
+      {writeFailed ? <p className={styles.error}>{t('panels.failed')}</p> : null}
     </>
   );
 }

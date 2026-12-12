@@ -120,7 +120,12 @@ function badgeOfRows(
     labelKey: string,
   ): PanelHint | null => (idle.some(test) ? { labelKey, tone: 'warning' } : null);
   return (
-    warning((row) => terminal.get(targetIdOfId(row.id)) === 'restart-required', 'panels.market.pendingRestart') ??
+    warning(
+      (row) =>
+        terminal.get(targetIdOfId(row.id)) === 'restart-required' ||
+        (row.workbench === true && row.state === 'pending-restart'),
+      'panels.market.pendingRestart',
+    ) ??
     warning((row) => row.stateKey === 'panels.market.pluginVersionMismatch', 'panels.market.needsReinstall') ??
     warning(
       (row) =>
@@ -132,11 +137,9 @@ function badgeOfRows(
     warning((row) => unusableRow(row) && row.updateFix === true, 'panels.market.needUpdate') ??
     warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
     warning(
-      (row) => row.workbench === true && row.state === 'pending-restart',
-      'panels.market.pendingRestart',
-    ) ??
-    warning(
-      (row) => row.state === 'unchecked' || row.state === 'unknown',
+      (row) =>
+        (row.state === 'unchecked' || row.state === 'unknown') &&
+        terminal.get(targetIdOfId(row.id)) === 'unconfirmed',
       'panels.market.unchecked',
     ) ??
     warning(
@@ -250,7 +253,7 @@ function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, 
     }
     if (state === 'unconfirmed') {
       const { stateKey: _stateKey, note: _note, level: _level, ...rest } = row;
-      return { ...rest, state: 'unknown' as const };
+      return { ...rest, state: 'unknown' as const, confirmRetry: true };
     }
     if (state === 'succeeded' && row.state === 'unknown') {
       return {
@@ -434,7 +437,10 @@ export function buildMarketDisplay(
     if (read.scope.mode === 'all') staleAll = true;
     else for (const target of read.scope.targets) staleTargets.add(target);
   }
-  if (freshAll) staleAll = false;
+  if (freshAll) {
+    staleAll = false;
+    staleTargets.clear();
+  }
   for (const target of freshTargets) staleTargets.delete(target);
   const notice =
     snapshot.journalError === undefined

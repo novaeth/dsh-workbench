@@ -197,6 +197,66 @@ describe('market activity slice', () => {
     expect(display.readRequest).toEqual({ reason: 'f5', scope: { mode: 'all' } });
   });
 
+  it('★ 一笔 scope=all 的成功读覆盖全量：旧的按目标 stale 不再单独补读', () => {
+    const display = buildMarketDisplay(
+      run({
+        reads: [
+          read({
+            readId: 'stale',
+            purpose: 'global',
+            scope: { mode: 'targets', targets: ['unit:a'] },
+            status: 'completed',
+            outcome: 'concluded',
+            startedAt: 10,
+            concludedAt: 20,
+          }),
+          read({
+            readId: 'fresh',
+            purpose: 'global',
+            scope: { mode: 'all' },
+            status: 'completed',
+            outcome: 'concluded',
+            startedAt: 30,
+            concludedAt: 40,
+          }),
+        ],
+      }),
+      client(30),
+    );
+
+    expect(display.readRequest).toBeNull();
+  });
+
+  it('目标级的新读只清它覆盖的那几个目标，别的旧目标照旧补读', () => {
+    const display = buildMarketDisplay(
+      run({
+        reads: [
+          read({
+            readId: 'stale',
+            purpose: 'global',
+            scope: { mode: 'targets', targets: ['unit:a', 'unit:b'] },
+            status: 'completed',
+            outcome: 'concluded',
+            startedAt: 10,
+            concludedAt: 20,
+          }),
+          read({
+            readId: 'fresh',
+            purpose: 'global',
+            scope: { mode: 'targets', targets: ['unit:a'] },
+            status: 'completed',
+            outcome: 'concluded',
+            startedAt: 30,
+            concludedAt: 40,
+          }),
+        ],
+      }),
+      client(30),
+    );
+
+    expect(display.readRequest).toEqual({ reason: 'f5', scope: { mode: 'targets', targets: ['unit:b'] } });
+  });
+
   it('exposes restart-required as a terminal state', () => {
     const display = buildMarketDisplay(
       run({

@@ -15,6 +15,7 @@ export const WORKING_MAX_AGE_MS = 600_000;
 export const WORKBENCH_POLL_MS = 60_000;
 export const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 export const KEEP_MAX = 200;
+export const WORKING_STALL_FAILURE = 'no-response';
 
 export interface JournalStart {
   readonly requestId: string;
@@ -74,10 +75,14 @@ export function isWorkbenchActivity(entry: ActivityEntry): boolean {
   return entry.target === 'workbench:self';
 }
 
+function landingBaseOf(entry: ActivityEntry): number {
+  return entry.landingStartedAt ?? entry.startedAt;
+}
+
 export function exhaustedOf(entry: ActivityEntry, at: number): boolean {
   if (isWorkbenchActivity(entry)) return false;
   const attempts = entry.landingAttempts ?? 0;
-  return attempts >= LANDING_MAX_ATTEMPTS || at - entry.startedAt >= LANDING_MAX_AGE_MS;
+  return attempts >= LANDING_MAX_ATTEMPTS || at - landingBaseOf(entry) >= LANDING_MAX_AGE_MS;
 }
 
 export function delayOf(entry: ActivityEntry, at: number): number {
@@ -86,5 +91,5 @@ export function delayOf(entry: ActivityEntry, at: number): number {
   }
   const attempts = entry.landingAttempts ?? 0;
   const backoff = LANDING_BACKOFF_MS[Math.min(attempts, LANDING_BACKOFF_MS.length - 1)];
-  return Math.max(0, (entry.lastLandingAt ?? entry.startedAt) + backoff - at);
+  return Math.max(0, (entry.lastLandingAt ?? landingBaseOf(entry)) + backoff - at);
 }

@@ -11,6 +11,11 @@ export interface ClientUnitRefusal {
 
 export type ClientRefusalKind = 'no-manifest' | 'withdrawn' | 'old-shape';
 
+export interface ManifestReadProblem {
+  readonly kind: 'timeout' | 'error';
+  readonly message: string;
+}
+
 export interface ClientUnitRegistry {
   register(face: UnitClientFace): () => void;
   all(): readonly UnitClientFace[];
@@ -21,6 +26,8 @@ export interface ClientUnitRegistry {
   setManifests(manifests: readonly UnitManifest[], installable?: readonly string[]): void;
   setManifestReadFailure(reason: string | null): void;
   manifestReadFailure(): string | null;
+  setManifestReadProblem(problem: ManifestReadProblem | null): void;
+  manifestReadProblem(): ManifestReadProblem | null;
   manifestsSettled(): boolean;
   readonly board: BoardRegistry;
   subscribe(listener: () => void): () => void;
@@ -79,6 +86,7 @@ export function createClientUnitRegistry(
   let manifestsCache: readonly UnitManifest[] | undefined;
   let titleSignature = '';
   let manifestReadFailure: string | null = null;
+  let manifestReadProblem: ManifestReadProblem | null = null;
   let manifestsSettled = false;
 
   function titlesOf(manifests: readonly UnitManifest[]): string {
@@ -111,6 +119,21 @@ export function createClientUnitRegistry(
     for (let at = refusals.length - 1; at >= 0; at -= 1) {
       if (refusals[at]?.unit === unit) refusals.splice(at, 1);
     }
+  }
+
+  function publishManifestReadProblem(problem: ManifestReadProblem | null): void {
+    const settledNow = manifestsSettled;
+    manifestsSettled = true;
+    const sameProblem =
+      manifestReadProblem === null
+        ? problem === null
+        : problem !== null &&
+          manifestReadProblem.kind === problem.kind &&
+          manifestReadProblem.message === problem.message;
+    if (sameProblem && settledNow) return;
+    manifestReadProblem = problem;
+    manifestReadFailure = problem === null ? null : problem.message;
+    notify();
   }
 
   function attach(entry: Registration): boolean {
@@ -184,13 +207,13 @@ export function createClientUnitRegistry(
     installable: () => installableIds,
 
     setManifestReadFailure(reason) {
-      const settledNow = manifestsSettled;
-      manifestsSettled = true;
-      if (manifestReadFailure === reason && settledNow) return;
-      manifestReadFailure = reason;
-      notify();
+      publishManifestReadProblem(reason === null ? null : { kind: 'error', message: reason });
     },
     manifestReadFailure: () => manifestReadFailure,
+    setManifestReadProblem(problem) {
+      publishManifestReadProblem(problem);
+    },
+    manifestReadProblem: () => manifestReadProblem,
     manifestsSettled: () => manifestsSettled,
     setManifests(manifests, installable) {
       const settledBefore = manifestsSettled;

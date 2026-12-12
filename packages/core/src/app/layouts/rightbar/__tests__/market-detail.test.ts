@@ -140,6 +140,46 @@ describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · �
     expect(stateTextsOf(tree)).not.toContain('panels.market.depCannotUpdate');
   });
 
+  it('★ 能力里还没有这个 unit：依赖区说「暂时读不到」，不写「没有其他依赖」', () => {
+    const tree = MarketDetail({
+      t,
+      row: ROW,
+      pending: null,
+      failure: null,
+      notice: null,
+      onBack: () => undefined,
+      onRequest: () => undefined,
+      onRecheck: () => undefined,
+      rechecking: false,
+      dependencies: [],
+      depsUnknown: true,
+    });
+    const shown = texts(tree);
+
+    expect(shown).toContain('panels.market.detailDepsUnknown');
+    expect(shown).not.toContain('panels.market.detailDepsEmpty');
+  });
+
+  it('能力有结论、确实没有依赖：才说「没有其他依赖」', () => {
+    const tree = MarketDetail({
+      t,
+      row: ROW,
+      pending: null,
+      failure: null,
+      notice: null,
+      onBack: () => undefined,
+      onRequest: () => undefined,
+      onRecheck: () => undefined,
+      rechecking: false,
+      dependencies: [],
+      depsUnknown: false,
+    });
+    const shown = texts(tree);
+
+    expect(shown).toContain('panels.market.detailDepsEmpty');
+    expect(shown).not.toContain('panels.market.detailDepsUnknown');
+  });
+
   it('★ 本地那份拿不到目录时，安装源退回「本机目录」', () => {
     const tree = MarketDetail({
       t,

@@ -4,6 +4,8 @@ import { copyFirst } from './copy.js';
 export async function stripOverlays(page: Page): Promise<void> {
   await page.evaluate(() => {
     for (const node of document.querySelectorAll('[aria-modal="true"]')) node.remove();
+    for (const node of document.querySelectorAll('[role="presentation"]')) node.remove();
+    for (const node of document.querySelectorAll('[class*="_mask"]')) node.remove();
     const root = document.getElementById('root');
     if (root !== null) root.inert = false;
   });

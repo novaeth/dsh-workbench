@@ -7,6 +7,8 @@ import type {
   BundleChange,
   BundleInspectProblem,
   BundleInstallPayload,
+  BundleInspectionAccepted,
+  BundleInspectionPlugin,
   BundleInstalledPlugin,
   BundleModulePayload,
   BundleRemovePayload,
@@ -98,12 +100,67 @@ function newRequestId(): string {
   return crypto.randomUUID();
 }
 
+export const INSPECT_TIMEOUT_MS = 20_000;
+
+export type InspectOutcome =
+  | { readonly kind: 'accepted'; readonly inspection: BundleInspectionAccepted | BundleInspectionPlugin }
+  | { readonly kind: 'refused'; readonly problem: BundleInspectProblem; readonly reason: string }
+  | { readonly kind: 'failed'; readonly message: string }
+  | { readonly kind: 'timeout' };
+
+export type InspectionSettle =
+  | { readonly kind: 'failure'; readonly message: string }
+  | { readonly kind: 'problem'; readonly problem: AddModuleProblem }
+  | { readonly kind: 'inspection'; readonly inspection: BundleInspectionAccepted | BundleInspectionPlugin };
+
+export function inspectionSettleOf(outcome: InspectOutcome, timeoutText: string): InspectionSettle {
+  if (outcome.kind === 'timeout') return { kind: 'failure', message: timeoutText };
+  if (outcome.kind === 'failed') return { kind: 'failure', message: outcome.message };
+  if (outcome.kind === 'refused') {
+    return { kind: 'problem', problem: { problem: outcome.problem, reason: outcome.reason } };
+  }
+  return { kind: 'inspection', inspection: outcome.inspection };
+}
+
+export function inspectBundle(spec: string, registry: string | undefined): Promise<InspectOutcome> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ kind: 'timeout' });
+    }, INSPECT_TIMEOUT_MS);
+    const settle = (outcome: InspectOutcome): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(outcome);
+    };
+    readBundleInspection(spec, registry).then(
+      (response) => {
+        if (!response.ok) {
+          settle({ kind: 'failed', message: response.error.message });
+          return;
+        }
+        const inspection = response.inspection;
+        if (inspection.status === 'refused') {
+          settle({ kind: 'refused', problem: inspection.problem, reason: inspection.reason });
+          return;
+        }
+        settle({ kind: 'accepted', inspection });
+      },
+      () => settle({ kind: 'timeout' }),
+    );
+  });
+}
+
 export function useAddModule(options: {
   readonly onInstalled: (kind?: 'installed' | 'removed') => void;
   readonly failedText: string;
+  readonly inspectTimeoutText: string;
   readonly preset?: AddModulePreset | undefined;
 }): AddModuleState {
-  const { onInstalled, failedText, preset } = options;
+  const { onInstalled, failedText, inspectTimeoutText, preset } = options;
   const [prefs] = useState(readRegistryPrefs);
   const presetChoice = registryChoiceFrom(preset?.registry);
   const [spec, setSpec] = useState(preset?.spec ?? '');
@@ -207,27 +264,27 @@ export function useAddModule(options: {
     setOutcome(null);
     setRegistryOpen(false);
     setPhase('inspecting');
-    void readBundleInspection(wanted, registry).then((response) => {
+    void inspectBundle(wanted, registry).then((outcome) => {
       if (generationRef.current !== mine) return;
-      if (!response.ok) {
-        setFailure(response.error.message);
+      const settle = inspectionSettleOf(outcome, inspectTimeoutText);
+      if (settle.kind === 'failure') {
+        setFailure(settle.message);
         setPhase('idle');
         return;
       }
-      const inspection = response.inspection;
-      if (inspection.status === 'refused') {
-        setProblem({ problem: inspection.problem, reason: inspection.reason });
+      if (settle.kind === 'problem') {
+        setProblem(settle.problem);
         setPhase('idle');
         return;
       }
-      setPreview(previewOf(inspection, wanted, preset));
+      setPreview(previewOf(settle.inspection, wanted, preset));
       if (preset?.autoInstall === true) {
         install();
         return;
       }
       setPhase('preview');
     });
-  }, [spec, registry, preset, install]);
+  }, [spec, registry, preset, install, inspectTimeoutText]);
 
   const autoChecked = useRef(false);
 

@@ -1,6 +1,7 @@
 import { Fragment, createElement as h, useLayoutEffect } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Button, IconWarningOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import type { DiscoverPayload } from '@/kernel/contract/market-index';
 import { DiscoverDetail } from './discover-detail';
 import { DiscoverDialogs } from './discover-dialogs';
 import { DiscoverRows } from './discover-rows';
@@ -24,6 +25,29 @@ function readFailureOf(d: DiscoverController, t: Translate, failed: boolean): st
   if (d.loading || !failed) return null;
   if (d.problem?.kind === 'sandbox') return d.problem.detail.trim() === '' ? t('panels.discover.sandbox') : d.problem.detail;
   return d.payload?.state === 'invalid' ? t('panels.discover.invalid') : t('panels.discover.unreadable');
+}
+
+export function staleHintOf(input: {
+  readonly payload: DiscoverPayload | null;
+  readonly loading: boolean;
+  readonly failure: string | null;
+  readonly readFailed: string | null;
+}): boolean {
+  if (input.payload === null || input.loading) return false;
+  if (input.payload.stale === true) return true;
+  return input.failure !== null && input.readFailed === null;
+}
+
+export function DiscoverStaleNotice({ t, detail }: { readonly t: Translate; readonly detail: string }) {
+  return (
+    <Fragment>
+      <p className={styles.discoverNotice} role="note">
+        <IconWarningOutlineRegular size={14} aria-hidden="true" />
+        <span>{t('panels.discover.stale')}</span>
+      </p>
+      {detail === '' ? null : <p className={styles.discoverMuted}>{detail}</p>}
+    </Fragment>
+  );
 }
 
 export interface DiscoverPanelProps {
@@ -96,6 +120,7 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
     const readFailed = readFailureOf(d, t, failed);
     const staleDetail =
       d.payload.stale === true && !failed ? (d.problem?.detail.trim() ?? '') : '';
+    const stale = staleHintOf({ payload: d.payload, loading: d.loading, failure: d.failure, readFailed });
     const uninitialized = d.loading ? null : d.uninitialized;
     const retrying = d.loading && failed;
     const emptyText = unfiltered({ query: d.query, category: d.category, labels: d.selectedLabels })
@@ -106,15 +131,7 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
         {d.detailEntry === null ? toolbar : null}
         {d.loading && !d.manageOpen ? <DiscoverLoading label={t('panels.discover.loading')} /> : null}
         {slowHint}
-        {!d.loading && d.payload.stale === true ? (
-          <Fragment>
-            <p className={styles.discoverNotice} role="note">
-              <IconWarningOutlineRegular size={14} aria-hidden="true" />
-              <span>{t('panels.discover.stale')}</span>
-            </p>
-            {staleDetail === '' ? null : <p className={styles.discoverMuted}>{staleDetail}</p>}
-          </Fragment>
-        ) : null}
+        {stale ? <DiscoverStaleNotice t={t} detail={staleDetail} /> : null}
         {uninitialized === null ? (
           readFailed === null ? null : (
             <DiscoverReadFailure
