@@ -22,9 +22,9 @@ export function probeableModuleOf(
   return (module.registry ?? fallback) !== undefined;
 }
 
-export function checkReadProgressOf(journal: MarketJournal, total: number, skipped: number): CheckReadProgress {
+export function checkReadProgressOf(journal: MarketJournal, total: number): CheckReadProgress {
   const readId = randomUUID();
-  let done = skipped;
+  let done = 0;
   const report = (): void => {
     journal.readProgress(readId, {
       kind: 'targets',

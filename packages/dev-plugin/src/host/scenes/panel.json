@@ -1,486 +1,486 @@
 [
-  {
-    "id": "panel-manifests-reading",
-    "label": "读取模块清单不返回",
-    "note": "看板显示「正在读取模块清单…」。",
-    "group": "面板",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [
-        {
-          "id": "fixture-argocd",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        }
-      ],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {
-      "unit-manifests": {
-        "kind": "hang"
-      }
-    },
-    "writes": {}
+ {
+  "id": "panel-step",
+  "label": "卡片内层 · 点「进入详情」",
+  "note": "面包屑变为「看板 › 详情」，返回后回到看板。",
+  "group": "面板",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-board",
+     "titleKey": "fixture-board.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-board"
+   ],
+   "refusals": []
   },
-  {
-    "id": "panel-many-cards",
-    "label": "八张卡 · 需要滚动",
-    "note": "列满，内容区可滚动。",
-    "group": "面板",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-cmdb",
-          "titleKey": "fixture-cmdb.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-demo",
-          "titleKey": "fixture-demo.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-board",
-          "titleKey": "fixture-board.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-plain",
-          "titleKey": "fixture-plain.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-long",
-          "titleKey": "fixture-long.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-kit",
-          "titleKey": "fixture-kit.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-eight",
-          "titleKey": "fixture-eight.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-argocd",
-        "fixture-cmdb",
-        "fixture-demo",
-        "fixture-board",
-        "fixture-plain",
-        "fixture-long",
-        "fixture-kit",
-        "fixture-eight"
-      ],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [
-        {
-          "id": "fixture-argocd",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-cmdb",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-demo",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-board",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-plain",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-long",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-kit",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-eight",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        }
-      ],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-cmdb",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-demo",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-board",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-plain",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-long",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-kit",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-eight",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
   },
-  {
-    "id": "panel-card-crash",
-    "label": "一张卡渲染失败",
-    "note": "失败只影响这一张卡，旁边的卡仍显示。",
-    "group": "面板",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-crash",
-          "titleKey": "fixture-crash.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-argocd",
-        "fixture-crash"
-      ],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [
-        {
-          "id": "fixture-argocd",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        },
-        {
-          "id": "fixture-crash",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        }
-      ],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-crash",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-board",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
   },
-  {
-    "id": "panel-step",
-    "label": "卡片内层 · 点「进入详情」",
-    "note": "面包屑变为「看板 › 详情」，返回后回到看板。",
-    "group": "面板",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-board",
-          "titleKey": "fixture-board.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-board"
-      ],
-      "refusals": []
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-board",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
     },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {}
+ },
+ {
+  "id": "panel-card-crash",
+  "label": "一张卡渲染失败",
+  "note": "失败只影响这一张卡，旁边的卡仍显示。",
+  "group": "面板",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
     },
-    "panels": {
-      "units": [
-        {
-          "id": "fixture-board",
-          "shown": true,
-          "source": "user",
-          "hasCard": true
-        }
-      ],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
+    {
+     "id": "fixture-crash",
+     "titleKey": "fixture-crash.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd",
+    "fixture-crash"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
     },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-board",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
+    {
+     "id": "fixture-crash",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-crash",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
     },
-    "faults": {},
-    "writes": {}
-  }
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {}
+ },
+ {
+  "id": "panel-many-cards",
+  "label": "八张卡 · 需要滚动",
+  "note": "列满，内容区可滚动。",
+  "group": "面板",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-cmdb",
+     "titleKey": "fixture-cmdb.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-demo",
+     "titleKey": "fixture-demo.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-board",
+     "titleKey": "fixture-board.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-plain",
+     "titleKey": "fixture-plain.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-long",
+     "titleKey": "fixture-long.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-kit",
+     "titleKey": "fixture-kit.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    {
+     "id": "fixture-eight",
+     "titleKey": "fixture-eight.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd",
+    "fixture-cmdb",
+    "fixture-demo",
+    "fixture-board",
+    "fixture-plain",
+    "fixture-long",
+    "fixture-kit",
+    "fixture-eight"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-cmdb",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-demo",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-board",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-plain",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-long",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-kit",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    },
+    {
+     "id": "fixture-eight",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-cmdb",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-demo",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-board",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-plain",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-long",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-kit",
+    "status": "ok",
+    "needs": []
+   },
+   {
+    "unit": "fixture-eight",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {}
+ },
+ {
+  "id": "panel-manifests-reading",
+  "label": "读取模块清单不返回",
+  "note": "看板显示「正在读取模块清单…」。",
+  "group": "面板",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [
+    {
+     "id": "fixture-argocd",
+     "shown": true,
+     "source": "user",
+     "hasCard": true
+    }
+   ],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": []
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {
+   "unit-manifests": {
+    "kind": "hang"
+   }
+  },
+  "writes": {}
+ }
 ]

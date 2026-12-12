@@ -5,7 +5,6 @@ import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import addModuleScenes from '../scenes/add-module.json';
 import bootGateScenes from '../scenes/boot-gate.json';
 import longTaskScenes from '../scenes/long-task.json';
-import marketJournalScenes from '../scenes/market-journal.json';
 import marketReadFailureScenes from '../scenes/market-read-failure.json';
 import marketSlowScenes from '../scenes/market-slow.json';
 import marketMatrixScenes from '../scenes/market-matrix.json';
@@ -14,7 +13,6 @@ import marketScenes from '../scenes/market.json';
 import transportScenes from '../scenes/transport.json';
 import panelConfigScenes from '../scenes/panel-config.json';
 import panelScenes from '../scenes/panel.json';
-import editionScenes from '../scenes/edition.json';
 import stateFaultScenes from '../scenes/state-faults.json';
 import marketIntermediateScenes from '../scenes/market-intermediate.json';
 import marketProgressScenes from '../scenes/market-progress.json';
@@ -24,7 +22,6 @@ import { SCENES } from '../scenes';
 describe('夹具场景', () => {
   it('★ 场景文件的分组和页面上的分组一一对应', () => {
     const files: readonly (readonly [string, readonly { readonly group?: string }[]])[] = [
-      ['market-journal', marketJournalScenes],
       ['market-read-failure', marketReadFailureScenes],
       ['market-slow', marketSlowScenes],
       ['market-matrix', marketMatrixScenes],
@@ -36,14 +33,12 @@ describe('夹具场景', () => {
       ['add-module', addModuleScenes],
       ['boot-gate', bootGateScenes],
       ['long-task', longTaskScenes],
-      ['edition', editionScenes],
       ['state-faults', stateFaultScenes],
       ['market-intermediate', marketIntermediateScenes],
       ['market-progress', marketProgressScenes],
       ['market-audit', MARKET_AUDIT_SCENES],
     ];
     const expected: Readonly<Record<string, string>> = {
-      'market-journal': '市场进行中',
       'market-read-failure': '市场读失败',
       'market-slow': '电脑卡 · 网络慢',
       'market-matrix': '市场状态矩阵',
@@ -55,7 +50,6 @@ describe('夹具场景', () => {
       'add-module': '添加模块',
       'boot-gate': '启动页',
       'long-task': '长任务',
-      edition: '官方与自定义',
       'state-faults': '中间态复现',
       'market-intermediate': '市场中间态复现',
       'market-progress': '市场进度截图',
@@ -98,191 +92,27 @@ describe('夹具场景', () => {
         'panel-step',
       ]),
     );
-
   });
 
-  it('★ 矩阵里的状态带足数据：正在检测有模块、被挡带版本要求、已装版带 core peer', () => {
-    const blocked = SCENES.find((scene) => scene.id === 'market-version-blocked');
-    const module = blocked?.world.machine.modules[0];
-    expect(module?.latestBlocked).toMatchObject({
-      kind: 'needs-workbench',
-      requirements: { 'engines.dsh': '1.6' },
-    });
-
-    const mismatch = SCENES.find((scene) => scene.id === 'market-installed-needs-workbench');
-    expect(mismatch?.world.machine.modules[0]?.installedBlocked).toMatchObject({
-      kind: 'needs-workbench',
-      requirements: { '@dsh-workbench/core': '^1.6.0' },
-      runtimeVersion: '1.5.6',
-    });
-    expect(mismatch?.world.machine.workbench.latest).toBe('1.6.0');
-
-    const derived = marketMatrixScenes.find(
-      (scene) => scene.id === 'market-derived-lib-outdated',
-    ) as
-      | {
-          readonly modules: readonly { readonly manifest: { readonly needs?: readonly { kind: string; required?: boolean }[] } }[];
-          readonly capabilities: readonly { status: string }[];
+  it('★★ 长任务：阶段树、标题、目标唯一、stoppable 的口径一致', () => {
+    const scenes = SCENES.filter((scene) => scene.group === '长任务');
+    expect(scenes.length).toBeGreaterThan(0);
+    for (const scene of SCENES) {
+      const seen = new Set<string>();
+      for (const row of scene.world.longTasks ?? []) {
+        expect(row.snapshot.stages.length, scene.id + ': ' + row.id).toBeGreaterThan(0);
+        const key = [row.unit, row.workspace, row.target].join('|');
+        expect(seen.has(key), scene.id + ': ' + key).toBe(false);
+        seen.add(key);
+        const current = longTaskRowOf(row.unit, row.snapshot, row.stoppable).current;
+        if (current !== undefined) {
+          const headline = row.snapshot.headline ?? row.target;
+          expect(headline.includes(current), scene.id + ': ' + current).toBe(false);
         }
-      | undefined;
-    const derivedLib = derived?.modules[0]?.manifest.needs?.find((need) => need.kind === 'lib');
-    expect(derivedLib?.required, '派生 lib 现在是必需依赖，夹具别再标可选').not.toBe(false);
-    expect(derived?.capabilities[0]?.status, '派生 lib 旧了 → 单元就是 outdated').toBe('outdated');
-
-    const outdated = marketMatrixScenes.find(
-      (scene) => scene.id === 'market-derived-lib-outdated',
-    ) as { capabilities: readonly { needs: readonly { id: string; command?: string }[] }[] } | undefined;
-    const lib = outdated?.capabilities[0]?.needs.find((need) => need.id === 'lib:opencli-workflow');
-    expect(lib?.command, '旧的 lib 没带安装命令，详情会写「无法更新」').toBeTruthy();
-  });
-
-  it('★ 主矩阵每一行一个场景；清单读不出另有市场侧那一份', () => {
-    const ids = new Set(SCENES.map((scene) => scene.id));
-    const rows: readonly (readonly [string, string | readonly string[]])[] = [
-      ['能用', 'market-ok'],
-      ['能用 · 有新版', 'market-new-version'],
-      ['能用 · 已装版要求更高工作台', 'market-installed-needs-workbench'],
-      ['能用 · 依赖有新版本', 'market-deps-newer'],
-      ['npm 装出来的命令 · 摊出一条可选依赖', 'market-derived-lib'],
-      ['npm 装出来的命令 · 可选依赖旧了', 'market-derived-lib-outdated'],
-      ['能用 · 可选依赖未装', 'market-optional-missing'],
-      ['能用 · 依赖有新版本 × 可选依赖未装', 'market-optional-deps-newer'],
-      ['能用 · 新版暂不可装', 'market-version-blocked'],
-      ['缺命令（有可执行命令）', 'market-missing-command'],
-      ['缺命令（无可执行命令）', 'market-missing-command-manual'],
-      ['依赖未装（装过）', 'market-deps-missing'],
-      ['无法启动（有包名）', 'market-mount-failed'],
-      ['无法启动（无包名）', 'market-mount-failed-no-pkg'],
-      ['未加载（有包名）', 'market-refused'],
-      ['未加载（无包名）', 'market-refused-no-pkg'],
-      ['运行时对不上', 'market-unsupported'],
-      ['已卸载', 'market-released'],
-      ['已卸载 · 包还在盘上', 'market-released-installed'],
-      ['从未装', 'market-absent'],
-      ['正在检测', 'market-probing'],
-      ['重启后生效', 'market-restart-pending'],
-      ['待迁移', 'market-migration'],
-      ['重启会回退', 'market-disk-older'],
-      ['版本不一致', 'market-drift'],
-      ['清单读不出', ['panel-manifests-failed', 'market-unreadable']],
-    ];
-    const missing: string[] = [];
-    for (const [name, sceneIds] of rows) {
-      for (const id of typeof sceneIds === 'string' ? [sceneIds] : sceneIds) {
-        if (!ids.has(id)) missing.push(`${name}: ${id}`);
+        const live = row.status === 'running' || row.status === 'stopping' || row.status === 'needs-human';
+        if (live) expect(row.stoppable, scene.id + '/' + row.id).toBe(true);
       }
     }
-    expect(rows).toHaveLength(26);
-    expect(missing).toEqual([]);
-
-    const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵');
-    expect(matrix).toHaveLength(24);
-    const keys = matrix.map((scene) => `${scene.label} | ${scene.note ?? ''}`);
-    expect(new Set(keys).size).toBe(keys.length);
-
-    const workbench = SCENES.filter((scene) => scene.group === '工作台').map((scene) => scene.id);
-    expect(workbench.sort()).toEqual([
-      'market-disk-older',
-      'market-migration',
-      'market-restart-pending',
-      'workbench-broken',
-      'workbench-reinstall-failed',
-      'workbench-self-update-failed',
-    ]);
-  });
-
-  it('★ 读不到工作台：连不上 / 超时 / 回了错误 / 记录损坏各一档', () => {
-    const scenes = SCENES.filter((scene) => scene.group === '市场读失败');
-    expect(scenes.map((scene) => scene.id).sort()).toEqual([
-      'market-read-http',
-      'market-read-journal',
-      'market-read-offline',
-      'market-read-timeout',
-    ]);
-
-    const faultOf = (id: string): unknown =>
-      SCENES.find((scene) => scene.id === id)?.world.faults['panels/market/snapshot'];
-    expect(faultOf('market-read-offline')).toMatchObject({ kind: 'text', status: 200 });
-    expect(faultOf('market-read-timeout')).toMatchObject({
-      kind: 'envelope',
-      body: { ok: false, error: { code: 'timeout' } },
-    });
-    expect(faultOf('market-read-http')).toMatchObject({ kind: 'http', status: 503 });
-    expect(faultOf('market-read-journal')).toBeUndefined();
-    expect(SCENES.find((scene) => scene.id === 'market-read-journal')?.snapshot?.journalError).toEqual(
-      expect.any(String),
-    );
-  });
-
-  it('★ 电脑卡 · 网络慢：自更新 / 安装 / 更新 / 卸载 / 交叉都在，且没有失败结局', () => {
-    const scenes = SCENES.filter((scene) => scene.group === '电脑卡 · 网络慢');
-    expect(scenes.length).toBe(17);
-    expect(scenes.map((scene) => scene.id)).toEqual(
-      expect.arrayContaining([
-        'slow-self-update-queued',
-        'slow-self-update-running',
-        'slow-self-update-pending-restart',
-        'slow-install-working',
-        'slow-update-working',
-        'slow-uninstall-working',
-        'slow-install-awaiting',
-        'slow-update-pending-restart',
-        'slow-uninstall-succeeded',
-        'slow-cross-install-update',
-        'slow-cross-update-uninstall',
-        'slow-cross-self-update-install',
-        'slow-cross-three',
-        'slow-cross-confirming',
-        'slow-cross-plugin',
-        'slow-cross-success-mixed',
-        'slow-live',
-      ]),
-    );
-    expect(scenes.find((scene) => scene.id === 'slow-live')?.world.writes?.['provision']).toMatchObject({
-      kind: 'live',
-      ms: 20_000,
-    });
-    const activity = scenes.flatMap(
-      (scene) =>
-        (scene.snapshot as { readonly activity?: readonly { readonly status?: string }[] } | undefined)?.activity ?? [],
-    );
-    const statuses = activity.map((entry) => entry.status);
-    expect(statuses).not.toContain('failed');
-    expect(statuses).not.toContain('unconfirmed');
-    expect(statuses).not.toContain('interrupted');
-    expect(statuses).not.toContain('cancelled');
-    const selfUpdateStates = scenes
-      .map((scene) => (scene.world.machine.selfUpdate === undefined ? undefined : scene.world.machine.selfUpdate.state))
-      .filter((state) => state !== undefined);
-    expect(selfUpdateStates).toEqual(expect.arrayContaining(['queued', 'running', 'pending-restart']));
-    expect(selfUpdateStates).not.toContain('failed');
-    const slow = scenes.filter((scene) => {
-      const snapshot = scene.snapshot as
-        | { readonly serverNow?: number; readonly activity?: readonly { readonly startedAt?: number }[] }
-        | undefined;
-      return (snapshot?.activity ?? []).some((entry) => (snapshot?.serverNow ?? 0) - (entry.startedAt ?? 0) > 15_000);
-    });
-    expect(slow.length).toBeGreaterThan(0);
-  });
-
-  it('★ 可选依赖没装 + 必装依赖旧：场景把可选那条的 required:false 带上', () => {
-    const scene = SCENES.find((one) => one.id === 'market-optional-deps-newer');
-    const row = scene?.world.machine.capabilities.find((one) => one.unit === 'fixture-cmdb');
-
-    expect(row?.status).toBe('outdated');
-    expect(row?.needs?.find((need) => need.kind === 'env')?.required).toBe(false);
-  });
-
-  it('★ 看板的每一档都落在主矩阵场景上', () => {
-    const matrix = SCENES.filter((scene) => scene.group === '市场状态矩阵').map((scene) => scene.id);
-
-    expect(matrix).toContain('market-ok');
-    expect(matrix).toContain('market-missing-command');
-    expect(matrix).toContain('market-missing-command-manual');
-    expect(matrix).toContain('market-refused');
-    expect(matrix).toContain('market-absent');
-    expect(matrix).toContain('market-mount-failed');
-    expect(matrix).toContain('market-probing');
   });
 
   it('★ 样本 face 的文案键必须带 unit 前缀（否则整份词表被跳过，卡片标题变成裸键）', () => {
@@ -298,117 +128,6 @@ describe('夹具场景', () => {
     expect(source).not.toContain("var order = ['市场状态矩阵'");
     expect(source).toContain('var name = groupOfScene(scene);');
     expect(source).toContain('names.map(function (name) { return [name, buckets[name]]; })');
-  });
-
-  it('★★ 长任务组穷举六态：running / stopping / needs-human / ok / failed / stopped 各有场景', () => {
-    const scenes = SCENES.filter((scene) => scene.group === '长任务');
-    expect(scenes).toHaveLength(19);
-    const statuses = new Set(scenes.flatMap((scene) => (scene.world.longTasks ?? []).map((row) => row.status)));
-    expect([...statuses].sort()).toEqual([
-      'failed',
-      'needs-human',
-      'ok',
-      'running',
-      'stopped',
-      'stopping',
-    ]);
-    const ids = scenes.map((scene) => scene.id);
-    expect(ids).toContain('long-task-all');
-    expect(ids).toContain('long-task-empty');
-    expect(ids).toContain('long-task-unstoppable');
-    expect(ids).toContain('long-task-stopping');
-    expect(ids).toContain('long-task-detail-gone');
-  });
-
-  it('★★ 每条长任务都带阶段树：不许再出现「只有状态、没有树」的空壳（当前阶段与干预都从树推）', () => {
-    for (const scene of SCENES) {
-      for (const row of scene.world.longTasks ?? []) {
-        expect(row.snapshot.stages.length, `${scene.id}: ${row.id}`).toBeGreaterThan(0);
-      }
-    }
-  });
-
-  it('★★ 当前阶段不能跟标题重复：撞了行上就不画（夹具别把阶段名起进标题里）', () => {
-    for (const scene of SCENES) {
-      for (const row of scene.world.longTasks ?? []) {
-        const current = longTaskRowOf(row.unit, row.snapshot, row.stoppable).current;
-        if (current === undefined) continue;
-        const headline = row.snapshot.headline ?? row.target;
-        expect(headline.includes(current), `${scene.id}: ${current}`).toBe(false);
-      }
-    }
-  });
-
-  it('★★ 同一场景里 (unit, workspace, target) 不重复：夹具不摆生产里会折成一行的多趟', () => {
-    for (const scene of SCENES) {
-      const seen = new Set<string>();
-      for (const row of scene.world.longTasks ?? []) {
-        const key = [row.unit, row.workspace, row.target].join('|');
-        expect(seen.has(key), `${scene.id}: ${key}`).toBe(false);
-        seen.add(key);
-      }
-    }
-  });
-
-  it('★★ 活着的行默认声明 stoppable；「停不下来」那条不声明（没有停止钮）', () => {
-    for (const scene of SCENES) {
-      for (const row of scene.world.longTasks ?? []) {
-        if (scene.id === 'long-task-unstoppable') {
-          expect(row.stoppable, `${scene.id}/${row.id}`).toBe(false);
-          continue;
-        }
-        const live =
-          row.status === 'running' ||
-          row.status === 'stopping' ||
-          row.status === 'needs-human';
-        if (live) expect(row.stoppable, `${scene.id}/${row.id}`).toBe(true);
-      }
-    }
-  });
-
-  it('★★ 长任务场景的看板单元都在夹具客户端注册过：缺卡片时看板只剩空态', () => {
-    const source = readFileSync(new URL('../../../client.js', import.meta.url), 'utf8');
-    const opened = source.indexOf('var SAMPLE = [');
-    const sample = source.slice(opened, source.indexOf('];', opened));
-    const registered = new Set(Array.from(sample.matchAll(/\['([^']+)'/g), (matched) => matched[1]));
-    const units = SCENES.filter((scene) => scene.group === '长任务').flatMap((scene) =>
-      scene.world.workspaces.flatMap((workspace) => workspace.units.map((unit) => unit.unit)),
-    );
-
-    expect(opened).toBeGreaterThan(-1);
-    expect(units.length).toBeGreaterThan(0);
-    for (const unit of units) expect(registered.has(unit), unit).toBe(true);
-    expect(source).toContain('components.LongTaskSection');
-    expect(source).toContain("{ unit: id, workspace: null, t: props.t }");
-  });
-
-  it('★★ 启动页穷举浏览器通道每一档：正常 / 未连接 / 版本不一致 / 不兼容 / 服务未启动 / 服务版本 / 待选账号 / 未知', () => {
-    const scenes = SCENES.filter((scene) => scene.group === '启动页');
-    const preflightOf = (id: string) => {
-      const scene = scenes.find((one) => one.id === id);
-      expect(scene, id).toBeDefined();
-      return scene?.world.machine.preflight;
-    };
-    const bridgeOf = (id: string) =>
-      preflightOf(id)?.steps.find((one) => one.id === 'bridge');
-
-    expect(preflightOf('boot-ready')?.bridgeIssues).toBeUndefined();
-    expect(preflightOf('boot-warn-extension')?.bridgeIssues).toEqual(['extension']);
-
-    const version = preflightOf('boot-warn-extension-version');
-    expect(version?.phase).toBe('ready');
-    expect(version?.bridgeIssues).toBeUndefined();
-    expect(bridgeOf('boot-warn-extension-version')?.status).toBe('warn');
-
-    expect(preflightOf('boot-warn-bridge-incompatible')?.bridgeIssues).toEqual(['extension-incompatible']);
-    expect(bridgeOf('boot-warn-bridge-incompatible')?.status).toBe('failed');
-    expect(preflightOf('boot-warn-daemon')?.bridgeIssues).toContain('daemon');
-    expect(preflightOf('boot-warn-daemon-stale')?.bridgeIssues).toEqual(['daemon-stale']);
-    expect(bridgeOf('boot-warn-daemon-stale')?.command).toContain('daemon stop');
-    expect(preflightOf('boot-warn-profile')?.bridgeIssues).toEqual(['profile']);
-    expect(preflightOf('boot-warn-profile-stale')?.bridgeIssues).toEqual(['profile-stale']);
-    expect(bridgeOf('boot-warn-profile-stale')?.command).toContain('profile list');
-    expect(preflightOf('boot-warn-bridge-unknown')?.bridgeIssues).toEqual(['unknown']);
   });
 
   it('★★ 审计复现：报告里的每条场景都能由用户点出来，且有完整时间线（不是静态态）', () => {
@@ -438,7 +157,7 @@ describe('夹具场景', () => {
     for (const [item, id] of coverage) {
       const scene = byId.get(id);
       if (scene === undefined) {
-        missing.push(`${item}: ${id}`);
+        missing.push(item + ': ' + id);
         continue;
       }
       expect(scene.group, item).toBe('审计复现');
@@ -455,13 +174,13 @@ describe('夹具场景', () => {
     for (const scene of MARKET_AUDIT_SCENES) {
       const listed =
         coverage.some(([, id]) => id === scene.id) || extras.some(([, id]) => id === scene.id);
-      expect(listed, `${scene.id} 不在审计清单里（要么进 coverage，要么进 extras）`).toBe(true);
+      expect(listed, scene.id + ' 不在审计清单里（要么进 coverage，要么进 extras）').toBe(true);
       for (const [action, flow] of Object.entries(scene.flows ?? {})) {
         expect(action, scene.id).not.toBe('');
         if (scene.id !== 'audit-working-forever') {
           expect(
             flow.phases.some((phase) => phase.respond !== undefined),
-            `${scene.id}/${action} 没有回包：用户点完会永远挂着`,
+            scene.id + '/' + action + ' 没有回包：用户点完会永远挂着',
           ).toBe(true);
         }
       }

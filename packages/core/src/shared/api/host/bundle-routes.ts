@@ -112,8 +112,7 @@ export function moduleVersionsHandler(
       check && journal !== undefined
         ? checkReadProgressOf(
             journal,
-            found.length,
-            found.filter((module) => !probeableModuleOf(module, seam, fallback)).length,
+            found.filter((module) => probeableModuleOf(module, seam, fallback)).length,
           )
         : undefined;
     try {

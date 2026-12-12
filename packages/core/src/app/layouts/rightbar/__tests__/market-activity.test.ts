@@ -722,6 +722,6 @@ describe('market activity slice', () => {
 
     expect(display.checkProgress.modules).toMatchObject({ done: 3, total: 7 });
     expect(display.checkProgress.plugins).toMatchObject({ done: 1, total: 2 });
-    expect(display.checkProgress.all).toMatchObject({ done: 4, total: 9 });
+    expect(display.checkProgress.all).toMatchObject({ done: 4, total: 10 });
   });
 });

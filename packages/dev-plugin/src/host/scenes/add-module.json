@@ -1,1866 +1,951 @@
 [
-  {
-    "id": "add-refused-invalid-spec",
-    "label": "填包名 · 预检拒绝（invalid-spec）",
-    "note": "预检拒绝原因：包名不是有效的包标识。界面停在输入步骤，不进入安装。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "invalid-spec",
-          "reason": "假宿主：invalid-spec"
-        }
-      }
-    }
+ {
+  "id": "add-installing",
+  "label": "填包名 · 点安装 · 安装中（可取消）",
+  "note": "写请求不返回：显示安装中与取消；点取消后回到「已取消」。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
   },
-  {
-    "id": "add-refused-already-installed",
-    "label": "填包名 · 预检拒绝（already-installed）",
-    "note": "预检拒绝原因：这个包已经安装。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "already-installed",
-          "reason": "假宿主：already-installed"
-        }
-      }
-    }
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
   },
-  {
-    "id": "add-refused-not-found",
-    "label": "填包名 · 预检拒绝（not-found）",
-    "note": "预检拒绝原因：来源中没有这个包。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "not-found",
-          "reason": "假宿主：not-found"
-        }
-      }
-    }
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
   },
-  {
-    "id": "add-refused-not-a-package",
-    "label": "填包名 · 预检拒绝（not-a-package）",
-    "note": "预检拒绝原因：目标不是 npm 包。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
     },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "not-a-package",
-          "reason": "假宿主：not-a-package"
-        }
-      }
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
     }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
   },
-  {
-    "id": "add-refused-not-a-bundle",
-    "label": "填包名 · 预检拒绝（not-a-bundle）",
-    "note": "预检拒绝原因：目标不是可安装包。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "not-a-bundle",
-          "reason": "假宿主：not-a-bundle"
-        }
-      }
-    }
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "hang"
+   }
   },
-  {
-    "id": "add-refused-not-a-module-or-plugin",
-    "label": "填包名 · 预检拒绝（not-a-module-or-plugin）",
-    "note": "预检拒绝原因：目标既不是工作台模块，也不是插件。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "not-a-module-or-plugin",
-          "reason": "假宿主：not-a-module-or-plugin"
-        }
-      }
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
     }
-  },
-  {
-    "id": "add-refused-not-a-workbench-module",
-    "label": "填包名 · 预检拒绝（not-a-workbench-module）",
-    "note": "预检拒绝原因：目标不是工作台模块。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "not-a-workbench-module",
-          "reason": "假宿主：not-a-workbench-module"
-        }
-      }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
     }
-  },
-  {
-    "id": "add-refused-module-builtin-missing",
-    "label": "填包名 · 预检拒绝（module-builtin-missing）",
-    "note": "预检拒绝原因：模块声明的内置依赖缺失。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "module-builtin-missing",
-          "reason": "假宿主：module-builtin-missing"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-refused-network",
-    "label": "填包名 · 预检拒绝（network）",
-    "note": "预检拒绝原因：网络请求失败。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "network",
-          "reason": "假宿主：network"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-refused-unknown",
-    "label": "填包名 · 预检拒绝（unknown）",
-    "note": "预检拒绝原因：无法归类的预检错误。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "refused",
-          "problem": "unknown",
-          "reason": "假宿主：unknown"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-preview",
-    "label": "填包名 · 预检通过",
-    "note": "预检通过：显示安装预览，点「安装」继续。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-preview-no-source",
-    "label": "填包名 · 预检通过 · 来源为空",
-    "note": "来源一栏为空：安装预览无法说明从哪里安装。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null
-        }
-      }
-    }
-  },
-  {
-    "id": "add-preview-git",
-    "label": "填包名 · 预检通过 · Git 来源",
-    "note": "预览写出 repo、ref 与目录。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "git",
-          "name": "@acme/module-wallet-details",
-          "version": "1.4.0",
-          "description": "钱包明细看板：按日汇总，点开看流水",
-          "bundle": false,
-          "registry": null,
-          "host": "git.example.com",
-          "origins": [
-            "git+ssh://git@git.example.com/acme/dsh-workbench-market.git#e87c7a16fa5&path:/artifacts/@acme/module-wallet-details"
-          ]
-        }
-      }
-    }
-  },
-  {
-    "id": "add-preview-plugin",
-    "label": "填包名 · 预检通过 · 插件",
-    "note": "安装的是运行时插件，不是工作台模块。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {},
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "plugin",
-          "pkg": "acme-plugin-dashboards",
-          "registry": null,
-          "pluginName": "dashboards",
-          "version": "1.0.16"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-installing",
-    "label": "填包名 · 点安装 · 安装中（可取消）",
-    "note": "写请求不返回：显示安装中与取消；点取消后回到「已取消」。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "hang"
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-needs-approval",
-    "label": "填包名 · 点安装 · 安装脚本等待批准",
-    "note": "安装已下载但被脚本审批拦截：列出等待批准的脚本。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "failed",
-            "stage": "install",
-            "changed": false,
-            "target": "x",
-            "pendingBuilds": [
-              "esbuild"
-            ]
-          },
-          "module": {
-            "kind": "module",
-            "pkg": "@acme/module-hello",
-            "unit": "hello",
-            "version": "0.1.2"
-          },
-          "supply": {
-            "state": "failed",
-            "pendingBuilds": [
-              "esbuild"
-            ]
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-failed-registry",
-    "label": "填包名 · 点安装 · 安装失败：来源没有这个包",
-    "note": "失败卡说明来源中没有这个包。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "fail",
-        "status": 500,
-        "code": "not-found",
-        "message": "来源里没有这个包"
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-failed-pnpm",
-    "label": "填包名 · 点安装 · 安装失败：命令执行出错",
-    "note": "失败卡包含一段命令原始输出。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "fail",
-        "status": 500,
-        "code": "operation-error",
-        "message": "命令执行出错",
-        "detail": "npm error code EACCES\nnpm error syscall mkdir"
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-failed-host",
-    "label": "填包名 · 点安装 · 安装失败：返回内容不完整",
-    "note": "返回内容不完整：界面仍需给出一句可读说明。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "fail",
-        "status": 500,
-        "code": "fixture",
-        "message": "夹具失败"
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-done-applied",
-    "label": "填包名 · 点安装 · 安装完成（立即生效）",
-    "note": "结果页显示安装完成并立即生效。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "applied",
-            "stage": "install",
-            "changed": true,
-            "target": "@acme/module-hello"
-          },
-          "module": {
-            "kind": "module",
-            "pkg": "@acme/module-hello",
-            "unit": "hello",
-            "version": "0.1.2"
-          },
-          "supply": {
-            "state": "no-needs"
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-done-plugin",
-    "label": "填包名 · 点安装 · 安装完成（插件）",
-    "note": "结果页显示插件行。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "applied",
-            "stage": "install",
-            "changed": true,
-            "target": "@acme/dashboards"
-          },
-          "module": {
-            "kind": "not-module",
-            "pkg": "@acme/module-hello"
-          },
-          "supply": {
-            "state": "not-a-module"
-          },
-          "plugin": {
-            "kind": "runtime-plugin",
-            "pkg": "@acme/dashboards",
-            "name": "dashboards"
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "plugin",
-          "pkg": "acme-plugin-inventory",
-          "registry": null,
-          "pluginName": "inventory",
-          "version": "1.0.16"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-done-restart",
-    "label": "填包名 · 点安装 · 安装完成（需要重启）",
-    "note": "说明需要重启的原因：某个已安装包更换了目录。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "restart-required",
-            "stage": "install",
-            "changed": true,
-            "target": "@acme/module-hello",
-            "restartReason": "package-moved"
-          },
-          "module": {
-            "kind": "module",
-            "pkg": "@acme/module-hello",
-            "unit": "hello",
-            "version": "0.1.2"
-          },
-          "supply": {
-            "state": "pending-restart"
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-not-a-module",
-    "label": "填包名 · 点安装 · 安装结果不是模块",
-    "note": "结果页提供「移除」与后续指引。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "applied",
-            "stage": "install",
-            "changed": true,
-            "target": "@acme/plain"
-          },
-          "module": {
-            "kind": "not-module",
-            "pkg": "@acme/module-hello"
-          },
-          "supply": {
-            "state": "not-a-module"
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-cancelled",
-    "label": "填包名 · 点安装 · 点取消 · 已取消",
-    "note": "结果页显示本次安装已取消。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "cancelled",
-            "stage": "install",
-            "changed": false,
-            "target": "@acme/module-hello"
-          },
-          "module": {
-            "kind": "module",
-            "pkg": "@acme/module-hello",
-            "unit": "hello",
-            "version": "0.1.2"
-          },
-          "supply": {
-            "state": "no-needs"
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
-  },
-  {
-    "id": "add-removed",
-    "label": "填包名 · 点安装 · 点移除 · 已移除",
-    "note": "结果页显示不是模块的那一份已移除。",
-    "group": "添加模块",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "respond",
-        "body": {
-          "ok": true,
-          "route": "provision",
-          "change": {
-            "application": "applied",
-            "stage": "remove",
-            "changed": true,
-            "target": "@acme/module-hello"
-          },
-          "module": {
-            "kind": "not-module",
-            "pkg": "@acme/module-hello"
-          },
-          "supply": {
-            "state": "not-a-module"
-          }
-        }
-      }
-    },
-    "bundle": {
-      "registries": {
-        "available": true,
-        "registries": {
-          "registry": null,
-          "fallbackRegistries": [],
-          "resolved": null
-        }
-      },
-      "inspect": {
-        "inspection": {
-          "status": "accepted",
-          "kind": "registry",
-          "name": "@acme/module-hello",
-          "version": "0.1.2",
-          "description": "最小样本模块：一枚「你好」卡片",
-          "bundle": false,
-          "registry": null,
-          "host": "registry.npmjs.org"
-        }
-      }
-    }
+   }
   }
+ },
+ {
+  "id": "add-needs-approval",
+  "label": "填包名 · 点安装 · 安装脚本等待批准",
+  "note": "安装已下载但被脚本审批拦截：列出等待批准的脚本。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "failed",
+      "stage": "install",
+      "changed": false,
+      "target": "x",
+      "pendingBuilds": [
+       "esbuild"
+      ]
+     },
+     "module": {
+      "kind": "module",
+      "pkg": "@acme/module-hello",
+      "unit": "hello",
+      "version": "0.1.2"
+     },
+     "supply": {
+      "state": "failed",
+      "pendingBuilds": [
+       "esbuild"
+      ]
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-failed-registry",
+  "label": "填包名 · 点安装 · 安装失败：来源没有这个包",
+  "note": "失败卡说明来源中没有这个包。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "fail",
+    "status": 500,
+    "code": "not-found",
+    "message": "来源里没有这个包"
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-failed-pnpm",
+  "label": "填包名 · 点安装 · 安装失败：命令执行出错",
+  "note": "失败卡包含一段命令原始输出。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "fail",
+    "status": 500,
+    "code": "operation-error",
+    "message": "命令执行出错",
+    "detail": "npm error code EACCES\nnpm error syscall mkdir"
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-failed-host",
+  "label": "填包名 · 点安装 · 安装失败：返回内容不完整",
+  "note": "返回内容不完整：界面仍需给出一句可读说明。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "fail",
+    "status": 500,
+    "code": "fixture",
+    "message": "夹具失败"
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-done-applied",
+  "label": "填包名 · 点安装 · 安装完成（立即生效）",
+  "note": "结果页显示安装完成并立即生效。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "applied",
+      "stage": "install",
+      "changed": true,
+      "target": "@acme/module-hello"
+     },
+     "module": {
+      "kind": "module",
+      "pkg": "@acme/module-hello",
+      "unit": "hello",
+      "version": "0.1.2"
+     },
+     "supply": {
+      "state": "no-needs"
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-done-plugin",
+  "label": "填包名 · 点安装 · 安装完成（插件）",
+  "note": "结果页显示插件行。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "applied",
+      "stage": "install",
+      "changed": true,
+      "target": "@acme/dashboards"
+     },
+     "module": {
+      "kind": "not-module",
+      "pkg": "@acme/module-hello"
+     },
+     "supply": {
+      "state": "not-a-module"
+     },
+     "plugin": {
+      "kind": "runtime-plugin",
+      "pkg": "@acme/dashboards",
+      "name": "dashboards"
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "plugin",
+     "pkg": "acme-plugin-inventory",
+     "registry": null,
+     "pluginName": "inventory",
+     "version": "1.0.16"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-done-restart",
+  "label": "填包名 · 点安装 · 安装完成（需要重启）",
+  "note": "说明需要重启的原因：某个已安装包更换了目录。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "restart-required",
+      "stage": "install",
+      "changed": true,
+      "target": "@acme/module-hello",
+      "restartReason": "package-moved"
+     },
+     "module": {
+      "kind": "module",
+      "pkg": "@acme/module-hello",
+      "unit": "hello",
+      "version": "0.1.2"
+     },
+     "supply": {
+      "state": "pending-restart"
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-not-a-module",
+  "label": "填包名 · 点安装 · 安装结果不是模块",
+  "note": "结果页提供「移除」与后续指引。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "applied",
+      "stage": "install",
+      "changed": true,
+      "target": "@acme/plain"
+     },
+     "module": {
+      "kind": "not-module",
+      "pkg": "@acme/module-hello"
+     },
+     "supply": {
+      "state": "not-a-module"
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-cancelled",
+  "label": "填包名 · 点安装 · 点取消 · 已取消",
+  "note": "结果页显示本次安装已取消。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "cancelled",
+      "stage": "install",
+      "changed": false,
+      "target": "@acme/module-hello"
+     },
+     "module": {
+      "kind": "module",
+      "pkg": "@acme/module-hello",
+      "unit": "hello",
+      "version": "0.1.2"
+     },
+     "supply": {
+      "state": "no-needs"
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ },
+ {
+  "id": "add-removed",
+  "label": "填包名 · 点安装 · 点移除 · 已移除",
+  "note": "结果页显示不是模块的那一份已移除。",
+  "group": "添加模块",
+  "catalog": {
+   "manifests": [],
+   "installable": [],
+   "refusals": []
+  },
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "respond",
+    "body": {
+     "ok": true,
+     "route": "provision",
+     "change": {
+      "application": "applied",
+      "stage": "remove",
+      "changed": true,
+      "target": "@acme/module-hello"
+     },
+     "module": {
+      "kind": "not-module",
+      "pkg": "@acme/module-hello"
+     },
+     "supply": {
+      "state": "not-a-module"
+     }
+    }
+   }
+  },
+  "bundle": {
+   "registries": {
+    "available": true,
+    "registries": {
+     "registry": null,
+     "fallbackRegistries": [],
+     "resolved": null
+    }
+   },
+   "inspect": {
+    "inspection": {
+     "status": "accepted",
+     "kind": "registry",
+     "name": "@acme/module-hello",
+     "version": "0.1.2",
+     "description": "最小样本模块：一枚「你好」卡片",
+     "bundle": false,
+     "registry": null,
+     "host": "registry.npmjs.org"
+    }
+   }
+  }
+ }
 ]

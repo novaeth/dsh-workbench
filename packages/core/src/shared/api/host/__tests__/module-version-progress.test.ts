@@ -11,14 +11,14 @@ describe('模块检查进度', () => {
     expect(probeableModuleOf({}, seam, 'https://r.example')).toBe(true);
   });
 
-  it('进度从已完成的跳过项开始递增，结束时读收官', () => {
+  it('进度从 0 开始递增，结束时读收官', () => {
     const journal = new MarketJournal();
-    const tracked = checkReadProgressOf(journal, 4, 2);
-    expect(journal.journalSnapshot().reads[0]?.progress).toMatchObject({ done: 2, total: 4 });
+    const tracked = checkReadProgressOf(journal, 4);
+    expect(journal.journalSnapshot().reads[0]?.progress).toMatchObject({ done: 0, total: 4 });
 
     tracked.advance();
     tracked.advance();
-    expect(journal.journalSnapshot().reads[0]?.progress).toMatchObject({ done: 4, total: 4 });
+    expect(journal.journalSnapshot().reads[0]?.progress).toMatchObject({ done: 2, total: 4 });
 
     tracked.finish();
     expect(journal.journalSnapshot().reads[0]?.status).toBe('completed');

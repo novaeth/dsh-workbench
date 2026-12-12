@@ -91,18 +91,18 @@ describe('检查更新的逐插件进度', () => {
     });
 
     await flush();
-    expect(steps).toEqual([{ done: 1, total: 3, stage: 'check', part: 'plugins' }]);
+    expect(steps).toEqual([]);
     expect([...gates.keys()].sort()).toEqual([ONE, TWO]);
 
     gates.get(ONE)?.resolve(undefined);
     await flush();
-    expect(steps[steps.length - 1]?.done).toBe(2);
+    expect(steps).toEqual([{ done: 1, total: 2, stage: 'check', part: 'plugins' }]);
 
     gates.get(TWO)?.resolve(undefined);
     await running;
 
-    expect(steps.map((one) => one.done)).toEqual([1, 2, 3]);
-    expect(steps.every((one) => one.total === 3 && one.stage === 'check' && one.part === 'plugins')).toBe(true);
+    expect(steps.map((one) => one.done)).toEqual([1, 2]);
+    expect(steps.every((one) => one.total === 2 && one.stage === 'check' && one.part === 'plugins')).toBe(true);
   });
 
   it('★ 路由包一层读：0/N → N/N，本地立即计入，收尾 completed/unchecked', async () => {
@@ -124,20 +124,20 @@ describe('检查更新的逐插件进度', () => {
       purpose: 'check',
       scope: { mode: 'all' },
       status: 'running',
-      progress: { kind: 'targets', done: 1, total: 3, stage: 'check', part: 'plugins' },
+      progress: { kind: 'targets', done: 0, total: 2, stage: 'check', part: 'plugins' },
     });
 
     gates.get(ONE)?.resolve(undefined);
     await flush();
-    expect(journal.journalSnapshot(1).reads[0]?.progress?.done).toBe(2);
+    expect(journal.journalSnapshot(1).reads[0]?.progress?.done).toBe(1);
 
     gates.get(TWO)?.resolve(undefined);
     await answer;
 
-    expect(seen).toEqual([0, 1, 2, 3]);
+    expect(seen).toEqual([0, 1, 2, 2]);
     const read = journal.journalSnapshot(1).reads[0];
     expect(read).toMatchObject({ status: 'completed', outcome: 'unchecked' });
-    expect(read?.progress).toBeUndefined();
+    expect(read?.progress).toMatchObject({ done: 2, total: 2 });
   });
 
   it('★ 探源抛错 → 这次读标 failed/probe-error，错原样抛出去', async () => {

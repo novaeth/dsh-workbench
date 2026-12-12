@@ -2,7 +2,6 @@ import type { SceneExpectation } from '../lib/types.js';
 import { ADD_EXPECTATIONS } from './add.js';
 import { AUDIT_EXPECTATIONS } from './audit.js';
 import { BOOT_EXPECTATIONS } from './boot.js';
-import { EDITION_EXPECTATIONS } from './edition.js';
 import { LONG_TASK_EXPECTATIONS } from './long-task.js';
 import { MARKET_EXPECTATIONS } from './market.js';
 import { MARKET_INTERMEDIATE_EXPECTATIONS } from './market-intermediate.js';
@@ -16,7 +15,6 @@ export const SCENE_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   ...ADD_EXPECTATIONS,
   ...AUDIT_EXPECTATIONS,
   ...BOOT_EXPECTATIONS,
-  ...EDITION_EXPECTATIONS,
   ...LONG_TASK_EXPECTATIONS,
   ...MARKET_EXPECTATIONS,
   ...MARKET_INTERMEDIATE_EXPECTATIONS,

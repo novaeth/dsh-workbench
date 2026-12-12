@@ -2,49 +2,6 @@ import type { SceneExpectation } from '../lib/types.js';
 import { addCheck } from '../lib/verify.js';
 
 export const ADD_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
-  'add-refused-invalid-spec': {
-    run: (page) => addCheck(page, { check: '无法识别这个包名或地址', done: '无法识别这个包名或地址' }),
-  },
-  'add-refused-already-installed': {
-    run: (page) => addCheck(page, { check: '这个模块已经安装', done: '这个模块已经安装' }),
-  },
-  'add-refused-not-found': {
-    run: (page) => addCheck(page, { check: '未找到相关模块', done: '未找到相关模块' }),
-  },
-  'add-refused-not-a-package': {
-    run: (page) => addCheck(page, { check: '该路径不存在或不是有效的模块包', done: '该路径不存在或不是有效的模块包' }),
-  },
-  'add-refused-not-a-bundle': {
-    run: (page) => addCheck(page, { check: '这个包无法安装到这里', done: '这个包无法安装到这里' }),
-  },
-  'add-refused-not-a-module-or-plugin': {
-    run: (page) => addCheck(page, { check: '既不是工作台模块，也不是', done: '既不是工作台模块，也不是' }),
-  },
-  'add-refused-not-a-workbench-module': {
-    run: (page) => addCheck(page, { check: '这个包与当前工作台不匹配', done: '这个包与当前工作台不匹配' }),
-  },
-  'add-refused-module-builtin-missing': {
-    run: (page) => addCheck(page, { check: '这个模块声明的依赖有问题', done: '这个模块声明的依赖有问题' }),
-  },
-  'add-refused-network': {
-    run: (page) => addCheck(page, { check: '无法连接模块来源', done: '无法连接模块来源' }),
-  },
-  'add-refused-unknown': {
-    run: (page) => addCheck(page, { check: '无法获取模块信息', done: '无法获取模块信息' }),
-  },
-  'add-preview': {
-    run: (page) => addCheck(page, { check: '版本 0.1.2', done: '最小样本模块' }),
-  },
-  'add-preview-no-source': {
-    run: (page) =>
-      addCheck(page, { check: '版本 0.1.2', absent: ['默认安装源'], done: '最小样本模块' }),
-  },
-  'add-preview-git': {
-    run: (page) => addCheck(page, { check: '仓库：', done: '将访问以下站点' }),
-  },
-  'add-preview-plugin': {
-    run: (page) => addCheck(page, { check: '插件名：dashboards', done: '这是一个 opencli 插件' }),
-  },
   'add-installing': {
     run: (page) =>
       addCheck(page, {

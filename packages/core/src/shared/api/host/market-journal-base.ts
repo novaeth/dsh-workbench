@@ -25,7 +25,7 @@ function shownActivity(activity: readonly ActivityEntry[]): readonly ActivityEnt
 }
 
 function shownReads(reads: readonly ReadEntry[]): readonly ReadEntry[] {
-  return reads.map((read) => (read.status === 'running' ? read : stripProgress(read)));
+  return reads.map((read) => (read.status === 'running' || read.purpose === 'check' ? read : stripProgress(read)));
 }
 
 export abstract class MarketJournalBase {

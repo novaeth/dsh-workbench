@@ -1,1206 +1,315 @@
 [
-  {
-    "id": "market-empty",
-    "label": "市场空态",
-    "note": "没有安装任何模块：工作台一行常驻，下面显示空态与「创建模块」。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
-  },
-  {
-    "id": "market-busy",
-    "label": "点安装 · 安装中",
-    "note": "行上显示安装中，动作按钮全部锁住（取消安装只在「添加模块」对话框里）。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          },
-          "needs": [
-            {
-              "kind": "extension",
-              "runtime": "opencli",
-              "name": "fixture",
-              "commands": [
-                "x"
-              ],
-              "purpose": "夹具",
-              "sources": [
-                {
-                  "kind": "npm",
-                  "package": "acme-plugin-fixture",
-                  "registryEnv": "WB_FIXTURE_REGISTRY",
-                  "registryDefault": "https://registry.invalid/"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
+ {
+  "id": "market-busy",
+  "label": "点安装 · 安装中",
+  "note": "行上显示安装中，动作按钮全部锁住（取消安装只在「添加模块」对话框里）。",
+  "group": "模块市场",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     },
+     "needs": [
       {
-        "unit": "fixture-argocd",
-        "status": "missing",
-        "needs": [
-          {
-            "id": "extension:fixture",
-            "kind": "extension",
-            "name": "fixture",
-            "status": "missing",
-            "detail": "夹具",
-            "missing": [
-              "x"
-            ],
-            "provision": "ready"
-          }
-        ]
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
+       "kind": "extension",
+       "runtime": "opencli",
+       "name": "fixture",
+       "commands": [
+        "x"
+       ],
+       "purpose": "夹具",
+       "sources": [
         {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
+         "kind": "npm",
+         "package": "acme-plugin-fixture",
+         "registryEnv": "WB_FIXTURE_REGISTRY",
+         "registryDefault": "https://registry.invalid/"
         }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
+       ]
       }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "hang"
-      }
+     ]
     }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
   },
-  {
-    "id": "market-confirm",
-    "label": "点卸载 · 确认",
-    "note": "二次确认后才删除。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
-    },
-    "modules": [
-      {
-        "unit": "fixture-argocd",
-        "pkg": "@acme/fixture-argocd",
-        "title": {
-          "zh": "argocd",
-          "en": "argocd"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      }
-    ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": [
-          {
-            "id": "extension:fixture",
-            "kind": "extension",
-            "name": "fixture",
-            "status": "ok",
-            "detail": "夹具"
-          }
-        ]
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
+  "modules": [],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
   },
-  {
-    "id": "market-failed",
-    "label": "点卸载 · 卸载失败",
-    "note": "错误显示在行上。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "missing",
+    "needs": [
+     {
+      "id": "extension:fixture",
+      "kind": "extension",
+      "name": "fixture",
+      "status": "missing",
+      "detail": "夹具",
+      "missing": [
+       "x"
       ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
+      "provision": "ready"
+     }
+    ]
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
     },
-    "modules": [
-      {
-        "unit": "fixture-argocd",
-        "pkg": "@acme/fixture-argocd",
-        "title": {
-          "zh": "argocd",
-          "en": "argocd"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      }
-    ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": [
-          {
-            "id": "extension:fixture",
-            "kind": "extension",
-            "name": "fixture",
-            "status": "ok",
-            "detail": "夹具"
-          }
-        ]
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "fail",
-        "status": 500,
-        "code": "fixture",
-        "message": "没成功：命令失败（退出码 1）：夹具里的一条失败原因",
-        "detail": "命令：pnpm remove @acme/fixture-argocd\n退出码：1\n输出：\nERR_PNPM_FIXTURE  夹具：卸载脚本失败\n宿主返回 HTTP 500"
-      }
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
     }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
   },
-  {
-    "id": "market-long-title",
-    "label": "超长模块名",
-    "note": "检查省略号是否影响按钮位置。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-long",
-          "titleKey": "fixture-long.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-long"
-      ],
-      "refusals": []
-    },
-    "modules": [
-      {
-        "unit": "fixture-long",
-        "pkg": "@acme/fixture-long",
-        "title": {
-          "zh": "一个名字特别特别长的模块用来验证省略号",
-          "en": "一个名字特别特别长的模块用来验证省略号"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-long",
-          "titleKey": "fixture-long.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      }
-    ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-long",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
-  },
-  {
-    "id": "market-long-env",
-    "label": "超长环境变量名",
-    "note": "检查换行与按钮位置。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          },
-          "needs": [
-            {
-              "kind": "extension",
-              "runtime": "opencli",
-              "name": "fixture",
-              "commands": [
-                "x"
-              ],
-              "purpose": "夹具",
-              "sources": [
-                {
-                  "kind": "local",
-                  "env": "DSH_WORKBENCH_SOMETHING_VERY_LONG_ENV_NAME_FOR_THE_MODULE"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "missing",
-        "needs": [
-          {
-            "id": "extension:fixture",
-            "kind": "extension",
-            "name": "fixture",
-            "status": "missing",
-            "detail": "夹具",
-            "provision": "env-missing"
-          }
-        ]
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
-  },
-  {
-    "id": "market-long-error",
-    "label": "点卸载 · 超长错误",
-    "note": "检查失败卡里的长路径是否溢出。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-argocd"
-      ],
-      "refusals": []
-    },
-    "modules": [
-      {
-        "unit": "fixture-argocd",
-        "pkg": "@acme/fixture-argocd",
-        "title": {
-          "zh": "argocd",
-          "en": "argocd"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      }
-    ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": [
-          {
-            "id": "extension:fixture",
-            "kind": "extension",
-            "name": "fixture",
-            "status": "ok",
-            "detail": "夹具"
-          }
-        ]
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {
-      "provision": {
-        "kind": "fail",
-        "status": 500,
-        "code": "fixture",
-        "message": "没成功：命令失败（退出码 1）：Error: EPERM: operation not permitted, unlink '/Users/someone/.dsh/workbench/opencli/home/.opencli/plugins/acme-permission-copy-with-a-very-long-directory-name'"
-      }
-    }
-  },
-  {
-    "id": "market-many",
-    "label": "八行已安装 · 需要滚动",
-    "note": "检查滚动与底部留白。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-cmdb",
-          "titleKey": "fixture-cmdb.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-demo",
-          "titleKey": "fixture-demo.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-board",
-          "titleKey": "fixture-board.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-plain",
-          "titleKey": "fixture-plain.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-long",
-          "titleKey": "fixture-long.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-crash",
-          "titleKey": "fixture-crash.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        {
-          "id": "fixture-kit",
-          "titleKey": "fixture-kit.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-argocd",
-        "fixture-cmdb",
-        "fixture-demo",
-        "fixture-board",
-        "fixture-plain",
-        "fixture-long",
-        "fixture-crash",
-        "fixture-kit"
-      ],
-      "refusals": []
-    },
-    "modules": [
-      {
-        "unit": "fixture-argocd",
-        "pkg": "@acme/fixture-argocd",
-        "title": {
-          "zh": "argocd",
-          "en": "argocd"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-argocd",
-          "titleKey": "fixture-argocd.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-cmdb",
-        "pkg": "@acme/fixture-cmdb",
-        "title": {
-          "zh": "cmdb",
-          "en": "cmdb"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-cmdb",
-          "titleKey": "fixture-cmdb.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-demo",
-        "pkg": "@acme/fixture-demo",
-        "title": {
-          "zh": "演示看板",
-          "en": "演示看板"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-demo",
-          "titleKey": "fixture-demo.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-board",
-        "pkg": "@acme/fixture-board",
-        "title": {
-          "zh": "看板",
-          "en": "看板"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-board",
-          "titleKey": "fixture-board.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-plain",
-        "pkg": "@acme/fixture-plain",
-        "title": {
-          "zh": "无看板模块",
-          "en": "无看板模块"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-plain",
-          "titleKey": "fixture-plain.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-long",
-        "pkg": "@acme/fixture-long",
-        "title": {
-          "zh": "一个名字特别特别长的模块用来验证省略号",
-          "en": "一个名字特别特别长的模块用来验证省略号"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-long",
-          "titleKey": "fixture-long.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-crash",
-        "pkg": "@acme/fixture-crash",
-        "title": {
-          "zh": "崩溃的卡片",
-          "en": "崩溃的卡片"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-crash",
-          "titleKey": "fixture-crash.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      },
-      {
-        "unit": "fixture-kit",
-        "pkg": "@acme/fixture-kit",
-        "title": {
-          "zh": "示例模块",
-          "en": "示例模块"
-        },
-        "installed": "1.1.10",
-        "manifest": {
-          "id": "fixture-kit",
-          "titleKey": "fixture-kit.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      }
-    ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-argocd",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-cmdb",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-demo",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-board",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-plain",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-long",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-crash",
-        "status": "ok",
-        "needs": []
-      },
-      {
-        "unit": "fixture-kit",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
-  },
-  {
-    "id": "market-no-supply",
-    "label": "没有环境依赖的模块",
-    "note": "依赖是基础命令的模块：市场中仍有一行。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [
-        {
-          "id": "fixture-plain",
-          "titleKey": "fixture-plain.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        }
-      ],
-      "installable": [
-        "fixture-plain"
-      ],
-      "refusals": []
-    },
-    "modules": [
-      {
-        "unit": "fixture-plain",
-        "pkg": "@acme/fixture-plain",
-        "title": {
-          "zh": "无看板模块",
-          "en": "无看板模块"
-        },
-        "installed": "0.1.2",
-        "manifest": {
-          "id": "fixture-plain",
-          "titleKey": "fixture-plain.title",
-          "card": {
-            "order": 10
-          },
-          "tools": [],
-          "host": {
-            "inject": []
-          }
-        },
-        "packageModule": true,
-        "installable": true
-      }
-    ],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [],
-    "capabilities": [
-      {
-        "unit": "fixture-plain",
-        "status": "ok",
-        "needs": []
-      }
-    ],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
-  },
-  {
-    "id": "market-plugin-local",
-    "label": "插件从本地目录安装",
-    "note": "没有版本来源，只提供卸载。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [
-      {
-        "pkg": "/Users/me/my-local-plugin",
-        "name": "my-local-plugin",
-        "local": true,
-        "installedAt": "2026-09-30T08:00:00.000Z"
-      }
-    ],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
-  },
-  {
-    "id": "market-plugin-alias",
-    "label": "插件名与包名不同",
-    "note": "行上同时写出两个名字；按包名更新与卸载。",
-    "group": "模块市场",
-    "catalog": {
-      "manifests": [],
-      "installable": [],
-      "refusals": []
-    },
-    "modules": [],
-    "workbench": {
-      "pkg": "@dsh-workbench/core",
-      "installed": "1.5.6"
-    },
-    "panels": {
-      "units": [],
-      "plugins": [],
-      "defaults": [],
-      "own": false,
-      "changed": {}
-    },
-    "plugins": [
-      {
-        "pkg": "acme-plugin-inventory",
-        "name": "inventory",
-        "installed": "1.0.24",
-        "latest": "1.0.25",
-        "registry": "https://r.example/team/",
-        "installedAt": "2026-09-30T08:00:00.000Z"
-      }
-    ],
-    "capabilities": [],
-    "preflight": {
-      "phase": "ready",
-      "at": 1790574156506,
-      "steps": [
-        {
-          "id": "cli",
-          "status": "ok",
-          "detail": "2.0.3"
-        },
-        {
-          "id": "bridge",
-          "status": "ok",
-          "detail": "Everything looks good!"
-        }
-      ],
-      "paths": {
-        "workbenchRoot": "/Users/you/.dsh/workbench",
-        "dshHome": "/Users/you/.dsh"
-      }
-    },
-    "faults": {},
-    "writes": {}
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "hang"
+   }
   }
+ },
+ {
+  "id": "market-failed",
+  "label": "点卸载 · 卸载失败",
+  "note": "错误显示在行上。",
+  "group": "模块市场",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": [
+     {
+      "id": "extension:fixture",
+      "kind": "extension",
+      "name": "fixture",
+      "status": "ok",
+      "detail": "夹具"
+     }
+    ]
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "fail",
+    "status": 500,
+    "code": "fixture",
+    "message": "没成功：命令失败（退出码 1）：夹具里的一条失败原因",
+    "detail": "命令：pnpm remove @acme/fixture-argocd\n退出码：1\n输出：\nERR_PNPM_FIXTURE  夹具：卸载脚本失败\n宿主返回 HTTP 500"
+   }
+  }
+ },
+ {
+  "id": "market-long-error",
+  "label": "点卸载 · 超长错误",
+  "note": "检查失败卡里的长路径是否溢出。",
+  "group": "模块市场",
+  "catalog": {
+   "manifests": [
+    {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    }
+   ],
+   "installable": [
+    "fixture-argocd"
+   ],
+   "refusals": []
+  },
+  "modules": [
+   {
+    "unit": "fixture-argocd",
+    "pkg": "@acme/fixture-argocd",
+    "title": {
+     "zh": "argocd",
+     "en": "argocd"
+    },
+    "installed": "1.1.10",
+    "manifest": {
+     "id": "fixture-argocd",
+     "titleKey": "fixture-argocd.title",
+     "card": {
+      "order": 10
+     },
+     "tools": [],
+     "host": {
+      "inject": []
+     }
+    },
+    "packageModule": true,
+    "installable": true
+   }
+  ],
+  "workbench": {
+   "pkg": "@dsh-workbench/core",
+   "installed": "1.5.6"
+  },
+  "panels": {
+   "units": [],
+   "plugins": [],
+   "defaults": [],
+   "own": false,
+   "changed": {}
+  },
+  "plugins": [],
+  "capabilities": [
+   {
+    "unit": "fixture-argocd",
+    "status": "ok",
+    "needs": [
+     {
+      "id": "extension:fixture",
+      "kind": "extension",
+      "name": "fixture",
+      "status": "ok",
+      "detail": "夹具"
+     }
+    ]
+   }
+  ],
+  "preflight": {
+   "phase": "ready",
+   "at": 1790574156506,
+   "steps": [
+    {
+     "id": "cli",
+     "status": "ok",
+     "detail": "2.0.3"
+    },
+    {
+     "id": "bridge",
+     "status": "ok",
+     "detail": "Everything looks good!"
+    }
+   ],
+   "paths": {
+    "workbenchRoot": "/Users/you/.dsh/workbench",
+    "dshHome": "/Users/you/.dsh"
+   }
+  },
+  "faults": {},
+  "writes": {
+   "provision": {
+    "kind": "fail",
+    "status": 500,
+    "code": "fixture",
+    "message": "没成功：命令失败（退出码 1）：Error: EPERM: operation not permitted, unlink '/Users/someone/.dsh/workbench/opencli/home/.opencli/plugins/acme-permission-copy-with-a-very-long-directory-name'"
+   }
+  }
+ }
 ]
