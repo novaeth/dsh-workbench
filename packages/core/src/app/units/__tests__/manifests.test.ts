@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { ClientUnitRegistry } from '@/kernel/client/registry';
+import type { ClientUnitRegistry, ManifestReadProblem } from '@/kernel/client/registry';
 import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
 
 const sources: FakeEventSource[] = [];
@@ -61,10 +61,13 @@ function registrySpy(): {
   registry: ClientUnitRegistry;
   written: UnitManifest[][];
   failures: (string | null)[];
+  problems: (ManifestReadProblem | null)[];
 } {
   const written: UnitManifest[][] = [];
   const failures: (string | null)[] = [];
+  const problems: (ManifestReadProblem | null)[] = [];
   let failure: string | null = null;
+  let problem: ManifestReadProblem | null = null;
   const registry = {
     setManifests: (manifests: readonly UnitManifest[]) => {
       written.push([...manifests]);
@@ -72,11 +75,19 @@ function registrySpy(): {
     refusals: () => [],
     setManifestReadFailure: (reason: string | null) => {
       failure = reason;
+      problem = reason === null ? null : { kind: 'error', message: reason };
       failures.push(reason);
+      problems.push(problem);
+    },
+    setManifestReadProblem: (next: ManifestReadProblem | null) => {
+      problem = next;
+      failure = next === null ? null : next.message;
+      problems.push(next);
     },
     manifestReadFailure: () => failure,
+    manifestReadProblem: () => problem,
   } as unknown as ClientUnitRegistry;
-  return { registry, written, failures };
+  return { registry, written, failures, problems };
 }
 
 function sourceOf(): FakeEventSource {
@@ -213,6 +224,10 @@ describe('createUnitManifestLoader', () => {
     expect(calls).toBe(1);
     expect(written).toEqual([]);
     expect(registry.manifestReadFailure()).toContain('503');
+    expect(registry.manifestReadProblem()).toEqual({
+      kind: 'error',
+      message: expect.stringContaining('503'),
+    });
   });
 
   it('★ 清单里还缺刚注册的 unit（读者先到）也会再读一次，卡片才挂得上', async () => {
@@ -304,6 +319,69 @@ describe('createUnitManifestLoader', () => {
     for (let round = 0; round < 8; round += 1) await flush();
 
     expect(registry.manifestReadFailure()).toBeNull();
+    expect(registry.manifestReadProblem()).toBeNull();
+  });
+
+  it('★ 清单一直不返回：有界超时到点就登记成「超时」，不无限「正在读取模块清单…」', async () => {
+    const { createUnitManifestLoader, UNIT_MANIFEST_READ_TIMEOUT_MS } = await import('../manifests');
+    expect(UNIT_MANIFEST_READ_TIMEOUT_MS).toBe(15_000);
+    let calls = 0;
+    vi.stubGlobal('fetch', (url: string) => {
+      if (!String(url).includes(UNIT_MANIFESTS_ROUTE)) {
+        return Promise.resolve({ ok: false, status: 404, json: async () => ({ ok: false }) });
+      }
+      calls += 1;
+      return new Promise(() => {});
+    });
+    const { registry, written, problems } = registrySpy();
+    const load = createUnitManifestLoader({ timeoutMs: 15 });
+
+    load(registry);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(calls).toBe(1);
+    expect(written).toEqual([]);
+    expect(problems[problems.length - 1]).toEqual({
+      kind: 'timeout',
+      message: expect.any(String),
+    });
+    expect(registry.manifestReadFailure()).not.toBeNull();
+
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(calls).toBe(1);
+    expect(registry.manifestReadProblem()?.kind).toBe('timeout');
+  });
+
+  it('★ 超时之后点「重试」：再读成功就是正常清单，超时问题清干净', async () => {
+    const { createUnitManifestLoader } = await import('../manifests');
+    let calls = 0;
+    vi.stubGlobal('fetch', (url: string) => {
+      if (!String(url).includes(UNIT_MANIFESTS_ROUTE)) {
+        return Promise.resolve({ ok: false, status: 404, json: async () => ({ ok: false }) });
+      }
+      calls += 1;
+      if (calls === 1) return new Promise(() => {});
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, manifests: [manifest('argocd')] }),
+      });
+    });
+    const { registry, written } = registrySpy();
+    const load = createUnitManifestLoader({ timeoutMs: 10 });
+
+    load(registry);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(registry.manifestReadProblem()?.kind).toBe('timeout');
+
+    load(registry);
+    for (let round = 0; round < 8; round += 1) await flush();
+
+    expect(calls).toBe(2);
+    expect(registry.manifestReadProblem()).toBeNull();
+    expect(registry.manifestReadFailure()).toBeNull();
+    expect(written.map((items) => items.map((item) => item.id))).toEqual([['argocd']]);
   });
 
   it('★ 注册到宿主没担保的 unit 时那次重读还在（onUnknownUnit 那条路）', async () => {

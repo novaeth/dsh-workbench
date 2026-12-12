@@ -22,12 +22,16 @@ export interface VersionsCheck {
   readonly checkedAt: number | null;
 }
 
+export type VersionsReadFailureSource = 'versions' | 'market';
+
 export interface ModuleVersionsState {
   readonly modules: readonly ModuleVersion[] | null;
   readonly unreadable: readonly { readonly pkg: string; readonly reason: string }[];
   readonly readFailure: string | null;
+  readonly readFailureSource: VersionsReadFailureSource | null;
   readonly stale: boolean;
   readonly plugins: readonly InstalledPlugin[] | null;
+  readonly pluginsFailure: string | null;
   readonly workbench: WorkbenchVersion | null;
   readonly selfUpdate: WorkbenchSelfUpdate | null;
   readonly read: boolean;
@@ -59,8 +63,10 @@ const NOT_READ: ModuleVersionsState = {
   modules: null,
   unreadable: [],
   readFailure: null,
+  readFailureSource: null,
   stale: false,
   plugins: null,
+  pluginsFailure: null,
   workbench: null,
   selfUpdate: null,
   read: false,
@@ -230,8 +236,6 @@ function released(seat: VersionsCheck, ticket: number, latest: number): Versions
   return ticket === latest && seat.checking ? { ...seat, checking: false } : seat;
 }
 
-type ModulesResponse = readonly [ApiResponse<ModuleVersionsPayload>, ApiResponse<MarketInstalledPayload>];
-
 function readMarketInstalledShared(force: boolean, check: boolean): Promise<ApiResponse<MarketInstalledPayload>> {
   const key = `${check ? 'check' : 'data'}:${force ? 'force' : 'ttl'}`;
   const running = marketInstalledInFlight.get(key);
@@ -243,21 +247,46 @@ function readMarketInstalledShared(force: boolean, check: boolean): Promise<ApiR
   return promise;
 }
 
-let lastModulesFailure: string | null = null;
+type ModulesReadResult =
+  | {
+      readonly ok: true;
+      readonly versions: ApiResponse<ModuleVersionsPayload>;
+      readonly market: ApiResponse<MarketInstalledPayload>;
+    }
+  | { readonly ok: false; readonly source: VersionsReadFailureSource; readonly message: string };
+
+type PluginsReadResult =
+  | { readonly ok: true; readonly response: ApiResponse<InstalledPluginsPayload> }
+  | { readonly ok: false; readonly message: string };
 
 function failureTextOf(reason: unknown): string {
   return reason instanceof Error ? reason.message : String(reason);
 }
 
-function readModulesOnce(force: boolean, check: boolean): Promise<ModulesResponse | null> {
-  return Promise.all([readModuleVersions(force, check), readMarketInstalledShared(force, check)]).catch((reason) => {
-    lastModulesFailure = failureTextOf(reason);
-    return null;
-  });
+function settledOf<T>(
+  promise: Promise<T>,
+): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: unknown }> {
+  return promise.then(
+    (value) => ({ ok: true as const, value }),
+    (reason: unknown) => ({ ok: false as const, reason }),
+  );
 }
 
-function readPluginsOnce(force: boolean, check: boolean): Promise<ApiResponse<InstalledPluginsPayload> | null> {
-  return readInstalledPlugins(force, check).catch(() => null);
+async function readModulesOnce(force: boolean, check: boolean): Promise<ModulesReadResult> {
+  const [versions, market] = await Promise.all([
+    settledOf(readModuleVersions(force, check)),
+    settledOf(readMarketInstalledShared(force, check)),
+  ]);
+  if (!versions.ok) return { ok: false, source: 'versions', message: failureTextOf(versions.reason) };
+  if (!market.ok) return { ok: false, source: 'market', message: failureTextOf(market.reason) };
+  return { ok: true, versions: versions.value, market: market.value };
+}
+
+function readPluginsOnce(force: boolean, check: boolean): Promise<PluginsReadResult> {
+  return readInstalledPlugins(force, check).then(
+    (response) => ({ ok: true as const, response }),
+    (reason: unknown) => ({ ok: false as const, message: failureTextOf(reason) }),
+  );
 }
 
 interface ReadRun {
@@ -310,11 +339,12 @@ function runRead(run: ReadRun): Promise<void> {
   const pluginsTicket = tickets.get('plugins');
   const modulesCheckTicket = checkTickets.get('modules') ?? 0;
   const pluginsCheckTicket = checkTickets.get('plugins') ?? 0;
-  const publishReadFailure = (message: string): void => {
+  const publishReadFailure = (failure: { readonly source: VersionsReadFailureSource; readonly message: string }): void => {
     publish({
       ...state,
       read: true,
-      readFailure: message,
+      readFailure: failure.message,
+      readFailureSource: failure.source,
       stale: moduleVersionsValue().modules !== null,
       ...(check
         ? {
@@ -334,14 +364,15 @@ function runRead(run: ReadRun): Promise<void> {
       ? null
       : readModulesOnce(run.force, check).then((response) => {
           if (dropped('modules', modulesTicket, modulesCheckTicket)) return;
-          if (response === null) {
-            publishReadFailure(lastModulesFailure ?? '安装清单没读出来');
+          if (!response.ok) {
+            publishReadFailure(response);
             return;
           }
-          const [modules, market] = response;
+          const modules = response.versions;
+          const market = response.market;
           const marketFailure = market.ok === true ? null : market.error.message;
           if (modules.ok !== true) {
-            publishReadFailure(modules.error.message);
+            publishReadFailure({ source: 'versions', message: modules.error.message });
             return;
           }
           const payload = modules;
@@ -353,6 +384,7 @@ function runRead(run: ReadRun): Promise<void> {
           publish({
             ...state,
             readFailure: marketFailure,
+            readFailureSource: marketFailure === null ? null : 'market',
             stale: payload === null && moduleVersionsValue().modules !== null,
             ...(check && market.ok === true ? { marketProblem: market.problem ?? null } : {}),
             unreadable: check ? (payload?.unreadable ?? []) : state.unreadable,
@@ -383,29 +415,33 @@ function runRead(run: ReadRun): Promise<void> {
       ? null
       : readPluginsOnce(run.force, check).then((response) => {
           if (dropped('plugins', pluginsTicket, pluginsCheckTicket)) return;
-          if (response === null) {
-            if (check) {
-              publish({
-                ...state,
-                pluginsCheck: landed(
-                  state.pluginsCheck,
-                  pluginsCheckTicket,
-                  checkSeq.plugins,
-                  false,
-                  Date.now(),
-                ),
-              });
-            }
+          if (!response.ok) {
+            publish({
+              ...state,
+              ...(check
+                ? {
+                    pluginsCheck: landed(
+                      state.pluginsCheck,
+                      pluginsCheckTicket,
+                      checkSeq.plugins,
+                      false,
+                      Date.now(),
+                    ),
+                  }
+                : { pluginsFailure: response.message }),
+            });
             return;
           }
-          const ok = response.ok === true;
+          const payload = response.response;
+          const ok = payload.ok === true;
           publish({
             ...state,
             plugins: ok
               ? check
-                ? response.plugins
-                : withPreviousPluginLatest(response.plugins, state.plugins ?? [])
+                ? payload.plugins
+                : withPreviousPluginLatest(payload.plugins, state.plugins ?? [])
               : state.plugins,
+            pluginsFailure: ok ? null : check ? state.pluginsFailure : payload.error.message,
             ...(check
               ? {
                   pluginsCheck: landed(

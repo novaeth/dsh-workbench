@@ -1,5 +1,6 @@
 import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import {
+  now,
   readBootRecord,
   readReinstallRecord,
   reinstallRecordFile,
@@ -10,6 +11,7 @@ import { pidAlive } from './self-update-alive.js';
 import {
   SELF_UPDATE_FAILURES,
   SELF_UPDATE_REASONS,
+  SELF_UPDATE_RUNNING_TTL_MS,
   SELF_UPDATE_STATES,
   type SelfUpdateFailure,
   type SelfUpdateReason,
@@ -79,7 +81,11 @@ export function readSelfUpdateView(profile?: string): WorkbenchSelfUpdate | unde
     state === 'pending-restart' &&
     version !== undefined &&
     readBootRecord(selfUpdateUpFile())?.version === version;
-  const runnerGone = state === 'running' && typeof record.pid === 'number' && !pidAlive(record.pid);
+  const pid = typeof record.pid === 'number' ? record.pid : undefined;
+  const startedAt = typeof record.at === 'string' ? Date.parse(record.at) : Number.NaN;
+  const runnerGone =
+    state === 'running' &&
+    (pid !== undefined ? !pidAlive(pid) : Number.isFinite(startedAt) && now() - startedAt >= SELF_UPDATE_RUNNING_TTL_MS);
   const reinstall = reinstallOf(paths.dir, profile ?? owner);
   return {
     state: (runnerGone ? 'failed' : confirmed ? 'ok' : state) as SelfUpdateState,

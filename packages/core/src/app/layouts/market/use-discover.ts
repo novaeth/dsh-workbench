@@ -30,10 +30,24 @@ interface InstallTarget {
   readonly version: DiscoverVersionRow;
 }
 
-interface KnownSources {
+export interface KnownSources {
   readonly sources: readonly DiscoverSourceRow[];
   readonly selected: string | null;
   readonly transports: Readonly<Record<string, GitTransportKind>>;
+}
+
+export interface KnownSourcesNext {
+  readonly sources: readonly DiscoverSourceRow[];
+  readonly selected: string | null;
+  readonly transports?: Readonly<Record<string, GitTransportKind>> | undefined;
+}
+
+export function mergeKnownSources(previous: KnownSources | null, next: KnownSourcesNext): KnownSources {
+  return {
+    sources: next.sources,
+    selected: next.selected,
+    transports: { ...(previous?.transports ?? {}), ...(next.transports ?? {}) },
+  };
 }
 
 function sourceRowsOf(sources: readonly MarketSourceConfig[]): readonly DiscoverSourceRow[] {
@@ -145,11 +159,13 @@ export function useDiscover(
       return;
     }
 
-    setKnownSources({
-      sources: sourceRowsOf(response.sources),
-      selected: response.selected,
-      transports: response.transports ?? {},
-    });
+    setKnownSources((current) =>
+      mergeKnownSources(current, {
+        sources: sourceRowsOf(response.sources),
+        selected: response.selected,
+        transports: response.transports,
+      }),
+    );
   }, [t]);
 
   const load = useCallback(
@@ -168,7 +184,9 @@ export function useDiscover(
         return;
       }
       setPayload(response);
-      setKnownSources({ sources: response.sources, selected: response.selected, transports: {} });
+      setKnownSources((current) =>
+        mergeKnownSources(current, { sources: response.sources, selected: response.selected }),
+      );
       setLimit(DISCOVER_PAGE_SIZE);
     },
     [t],

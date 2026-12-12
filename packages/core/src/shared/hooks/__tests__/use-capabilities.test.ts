@@ -353,7 +353,7 @@ describe('探测的新鲜度（最近检查 / 正在探）', () => {
       expect(publishCapability(null, true)).toBe(false);
 
       expect(capabilityValue()).toBeNull();
-      expect(probeValue()).toEqual({ checkedAt: null, checking: false });
+      expect(probeValue()).toEqual({ checkedAt: null, checking: false, failed: false });
     } finally {
       vi.useRealTimers();
     }
@@ -367,10 +367,10 @@ describe('探测的新鲜度（最近检查 / 正在探）', () => {
 
       vi.setSystemTime(9_000);
       beginProbe();
-      expect(probeValue()).toEqual({ checkedAt: 1_000, checking: true });
+      expect(probeValue()).toEqual({ checkedAt: 1_000, checking: true, failed: false });
 
       endProbe();
-      expect(probeValue()).toEqual({ checkedAt: 1_000, checking: false });
+      expect(probeValue()).toEqual({ checkedAt: 1_000, checking: false, failed: false });
     } finally {
       vi.useRealTimers();
     }
@@ -382,7 +382,7 @@ describe('探测的新鲜度（最近检查 / 正在探）', () => {
 
     setCapabilities(null);
 
-    expect(probeValue()).toEqual({ checkedAt: null, checking: false });
+    expect(probeValue()).toEqual({ checkedAt: null, checking: false, failed: false });
   });
 });
 
@@ -645,7 +645,7 @@ describe('读失败不是"读完了的空表"（保留 null + 有上限重试）
 
     expect(calls).toBe(1);
     expect(capabilityValue()).toBeNull();
-    expect(probeValue()).toEqual({ checkedAt: null, checking: false });
+    expect(probeValue()).toEqual({ checkedAt: null, checking: false, failed: true });
   });
 
   it('★ 失败后 2s 静默强探一次（带 force 绕过宿主缓存）；成功即正常落地，落地后不再补', async () => {

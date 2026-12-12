@@ -504,6 +504,158 @@ describe('读失败时的陈旧标记', () => {
   });
 });
 
+describe('读失败要分清是版本那一趟还是市场源那一趟', () => {
+  it('★ 版本读回 ok:false：来源记成版本，不背「安装清单读失败」的锅', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'read', message: '版本没读出来' },
+    });
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBe('版本没读出来');
+    expect(moduleVersionsValue().readFailureSource).toBe('versions');
+  });
+
+  it('★ 版本读整个抛了：来源也记成版本', async () => {
+    vi.mocked(readModuleVersions).mockRejectedValueOnce(new Error('offline'));
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBe('offline');
+    expect(moduleVersionsValue().readFailureSource).toBe('versions');
+  });
+
+  it('★ 市场源读回 ok:false：来源记成市场源', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'net', message: '市场源没读出来' },
+    });
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBe('市场源没读出来');
+    expect(moduleVersionsValue().readFailureSource).toBe('market');
+  });
+
+  it('★ 市场源整个抛了：来源记成市场源', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readMarketInstalled).mockRejectedValueOnce(new Error('市场源连不上'));
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBe('市场源连不上');
+    expect(moduleVersionsValue().readFailureSource).toBe('market');
+  });
+
+  it('★ 检查那一趟的版本失败也带来源', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'net', message: '没连上' },
+    });
+
+    await runModuleVersionsRead(true, true, 'modules');
+
+    expect(moduleVersionsValue().readFailure).toBe('没连上');
+    expect(moduleVersionsValue().readFailureSource).toBe('versions');
+  });
+
+  it('★ 重试成功就把来源清干净', async () => {
+    vi.mocked(readModuleVersions).mockRejectedValueOnce(new Error('offline'));
+    await runInstalledRead();
+    expect(moduleVersionsValue().readFailureSource).toBe('versions');
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBeNull();
+    expect(moduleVersionsValue().readFailureSource).toBeNull();
+  });
+
+  it('★ 市场源恢复之后来源也清干净', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'net', message: '市场源没读出来' },
+    });
+    await runInstalledRead();
+    expect(moduleVersionsValue().readFailureSource).toBe('market');
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBeNull();
+    expect(moduleVersionsValue().readFailureSource).toBeNull();
+  });
+
+  it('★ 一开始就没失败：来源是 null，不冒充任何一路', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().readFailure).toBeNull();
+    expect(moduleVersionsValue().readFailureSource).toBeNull();
+  });
+});
+
+describe('已装插件读失败不许静默消失', () => {
+  it('★ 插件读整个抛了：plugins 保持 null、记 pluginsFailure，不冒充清单失败', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readInstalledPlugins).mockRejectedValueOnce(new Error('插件读挂了'));
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().plugins).toBeNull();
+    expect(moduleVersionsValue().pluginsFailure).toBe('插件读挂了');
+    expect(moduleVersionsValue().readFailure).toBeNull();
+    expect(moduleVersionsValue().readFailureSource).toBeNull();
+  });
+
+  it('★ 插件读回 ok:false：同样记 pluginsFailure，不当成没装插件', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readInstalledPlugins).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'http', message: '宿主返回 HTTP 503' },
+    });
+
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().plugins).toBeNull();
+    expect(moduleVersionsValue().pluginsFailure).toBe('宿主返回 HTTP 503');
+  });
+
+  it('★ 失败后再读成功就把 pluginsFailure 清掉并换上插件', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readInstalledPlugins).mockRejectedValueOnce(new Error('插件读挂了'));
+    await runInstalledRead();
+    expect(moduleVersionsValue().pluginsFailure).toBe('插件读挂了');
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readInstalledPlugins).mockResolvedValueOnce({
+      ok: true,
+      plugins: [{ pkg: '@a/p' }],
+    });
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().pluginsFailure).toBeNull();
+    expect(moduleVersionsValue().plugins?.[0]?.pkg).toBe('@a/p');
+  });
+
+  it('★ check 路径插件失败：照旧只落 pluginsCheck，不动 pluginsFailure', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));
+    vi.mocked(readInstalledPlugins).mockRejectedValueOnce(new Error('插件读挂了'));
+    await runInstalledRead();
+    expect(moduleVersionsValue().pluginsFailure).toBe('插件读挂了');
+
+    vi.mocked(readInstalledPlugins).mockRejectedValueOnce(new Error('还是挂'));
+    await runModuleVersionsRead(true, true, 'plugins');
+
+    expect(moduleVersionsValue().pluginsCheck.failed).toBe(true);
+    expect(moduleVersionsValue().pluginsFailure).toBe('插件读挂了');
+  });
+});
+
 describe('市场源拉不下来', () => {
   it('★ 检查时把市场源的问题带进状态，下一次干净的检查再清掉', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('1.0.0'));

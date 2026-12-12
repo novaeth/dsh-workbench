@@ -12,6 +12,7 @@ import {
   readSelfUpdateView,
   recoveryCommand,
   runningVersionOf,
+  SELF_UPDATE_RUNNING_TTL_MS,
   selfUpdateBusy,
   selfUpdateCliFor,
   selfUpdatePaths,
@@ -358,6 +359,39 @@ describe('自更新现场：界面要知道外面那个进程跑成什么样', (
     writeFileSync(marker, JSON.stringify({ state: 'running', pid: process.pid, from: '1.2.3-beta.2' }));
     expect(readSelfUpdateView()).toMatchObject({ state: 'running' });
     writeFileSync(marker, JSON.stringify({ state: 'running', from: '1.2.3-beta.2' }));
+    expect(readSelfUpdateView()).toMatchObject({ state: 'running' });
+  });
+
+  it('★ runner 死在写 pid 之前（无 pid 的 running 超过 10 分钟）→ failed，不永远挂着「正在换」', () => {
+    const dshHome = home();
+    pathsOf(dshHome);
+    mkdirSync(join(dshHome, 'workbench'), { recursive: true });
+    const marker = join(dshHome, 'workbench', 'self-update.json');
+    writeFileSync(
+      marker,
+      JSON.stringify({
+        state: 'running',
+        from: '1.2.3-beta.2',
+        at: new Date(Date.now() - SELF_UPDATE_RUNNING_TTL_MS - 1_000).toISOString(),
+      }),
+    );
+    expect(readSelfUpdateView()).toMatchObject({ state: 'failed', reason: 'incomplete' });
+
+    writeFileSync(
+      marker,
+      JSON.stringify({ state: 'running', from: '1.2.3-beta.2', at: new Date(Date.now() - 1_000).toISOString() }),
+    );
+    expect(readSelfUpdateView()).toMatchObject({ state: 'running' });
+  });
+
+  it('★ 无 pid 且没有 at 时间（老 marker）→ 仍然按 running 读，不误判', () => {
+    const dshHome = home();
+    pathsOf(dshHome);
+    mkdirSync(join(dshHome, 'workbench'), { recursive: true });
+    writeFileSync(
+      join(dshHome, 'workbench', 'self-update.json'),
+      JSON.stringify({ state: 'running', from: '1.2.3-beta.2' }),
+    );
     expect(readSelfUpdateView()).toMatchObject({ state: 'running' });
   });
 

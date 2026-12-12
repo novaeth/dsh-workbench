@@ -1,15 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { openPanelConfig } from '../lib/assertions.js';
+import { dismissOnboarding, openPanelConfig } from '../lib/assertions.js';
+import { stripOverlays } from '../lib/overlays.js';
 import { expectBodyText } from '../lib/verify.js';
 
 async function dismissOverlays(page: Page): Promise<void> {
-  const mask = page.locator('[role="presentation"] [class*="_mask_"]');
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if ((await mask.count()) === 0) return;
-    await page.keyboard.press('Escape');
-    await mask.first().waitFor({ state: 'detached', timeout: 3_000 }).catch(() => undefined);
-  }
+  await dismissOnboarding(page).catch(() => undefined);
+  await stripOverlays(page);
 }
 
 function panelConfig(...texts: readonly string[]) {

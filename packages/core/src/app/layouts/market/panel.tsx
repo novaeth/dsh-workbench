@@ -19,7 +19,7 @@ import { DiscoverPanel } from './DiscoverPanel';
 import { MarketHeader } from './market-header';
 import { useMarketTab } from './market-tab';
 import { useEnabledUnits } from '../rightbar/use-panels';
-import { moduleVersionsCheckedAt, runInstalledRead, useModuleVersions } from './use-module-versions';
+import { moduleVersionsCheckedAt, runInstalledRead, useModuleVersions, type ModuleVersionsView } from './use-module-versions';
 import { useMarketReload } from './use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/use-market-snapshot';
 import { useMarketEntryScene, useUnitsValue } from './use-market-entry-scene';
@@ -74,6 +74,33 @@ function MarketToast({
   return <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />;
 }
 
+function useMarketToasts() {
+  const [toasts, setToasts] = useState<readonly ToastItem[]>([]);
+  const toastId = useRef(0);
+  const notify = useCallback((text: string) => {
+    toastId.current += 1;
+    setToasts((current) => enqueueToast(current, { text, id: toastId.current }));
+  }, []);
+  const done = useCallback(() => setToasts((current) => dequeueToast(current)), []);
+  return { toasts, notify, done };
+}
+
+function useMarketPanelReload(input: {
+  readonly versions: ModuleVersionsView;
+  readonly forceProbe: () => void;
+  readonly reloadCapability: () => void;
+}) {
+  const { versions, forceProbe, reloadCapability } = input;
+  const reloadSnapshot = useMarketSnapshotRefresh();
+  return useMarketReload({
+    checkedAt: moduleVersionsCheckedAt(versions),
+    forceProbe,
+    reloadCapability,
+    reloadVersions: versions.reload,
+    reloadSnapshot,
+  });
+}
+
 function MarketPanel({
   t,
   units,
@@ -85,21 +112,19 @@ function MarketPanel({
   titleOf: TitleResolve;
   buildModule: (prompt?: string) => void;
 }) {
-  const [toasts, setToasts] = useState<readonly ToastItem[]>([]);
-  const toastId = useRef(0);
-  const notify = useCallback((text: string) => {
-    toastId.current += 1;
-    setToasts((current) => enqueueToast(current, { text, id: toastId.current }));
-  }, []);
+  const { toasts, notify, done } = useMarketToasts();
   const manifests = useUnitsValue(units, (source) => source.manifests());
   const installable = useUnitsValue(units, (source) => source.installable());
   const manifestFailure = useUnitsValue(units, (source) => source.manifestReadFailure());
-  const { capabilities, checkedAt, checking, forceProbe, reload: reloadCapability } = useCapabilityMap(0);
+  const manifestProblem = useUnitsValue(units, (source) => source.manifestReadProblem());
+  const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = useCapabilityMap(0);
   const versions = useModuleVersions();
   const {
     modules,
     unreadable,
     readFailure,
+    readFailureSource,
+    pluginsFailure,
     stale: versionsStale,
     plugins,
     workbench,
@@ -110,7 +135,6 @@ function MarketPanel({
     pluginsCheck,
     marketProblem,
     read: installedRead,
-    reload: reloadVersions,
   } = versions;
   const machineBoard = useEnabledUnits(0, null);
   const runtimeCapabilities = useRuntimeCapabilities();
@@ -124,14 +148,7 @@ function MarketPanel({
   const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
   const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
 
-  const reloadSnapshot = useMarketSnapshotRefresh();
-  const { reload, recheck, checkPart } = useMarketReload({
-    checkedAt: moduleVersionsCheckedAt(versions),
-    forceProbe,
-    reloadCapability,
-    reloadVersions,
-    reloadSnapshot,
-  });
+  const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
 
   const freshness: MarketFreshness = {
     loaded: capabilities !== null,
@@ -139,6 +156,7 @@ function MarketPanel({
     checkedAt,
   };
   const busy = !marketSettled(freshness, installedRead) || acting;
+  const headerBusy = busy && !capabilityFailed;
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
   return (
     <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'}>
@@ -147,7 +165,7 @@ function MarketPanel({
           t={t}
           idPrefix={MARKET_PANEL_ID}
           tab={tab}
-          busy={busy}
+          busy={headerBusy}
           checking={checking || versionsAllChecking}
           onTab={setTab}
           onReload={recheck}
@@ -183,6 +201,10 @@ function MarketPanel({
           refusals={units.refusals()}
           unreadable={unreadable}
           readFailure={readFailure ?? manifestFailure}
+          readFailureSource={readFailureSource}
+          manifestProblem={manifestProblem}
+          pluginsFailure={pluginsFailure}
+          capabilityFailed={capabilityFailed}
           readStale={versionsStale}
           installedRead={installedRead}
           workbench={workbench}
@@ -220,7 +242,7 @@ function MarketPanel({
           onDetailChange={setDiscoverDetailOpen}
         />
       </div>
-      <MarketToast toasts={toasts} onDone={() => setToasts((current) => dequeueToast(current))} />
+      <MarketToast toasts={toasts} onDone={done} />
     </div>
   );
 }

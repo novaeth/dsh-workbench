@@ -65,6 +65,7 @@ export interface MarketDetailProps extends InstalledDetailTabProps, InstalledDet
   readonly onDefault?: ((next: boolean) => void) | undefined;
   readonly onApproveBuilds?: (() => void) | undefined;
   readonly dependencies?: readonly DetailDependency[] | undefined;
+  readonly depsUnknown?: boolean | undefined;
   readonly runtime?: MarketRuntimeFact | undefined;
 }
 
@@ -87,6 +88,7 @@ export function MarketDetail({
   onTab,
   info,
   dependencies = [],
+  depsUnknown = false,
   runtime,
 }: MarketDetailProps) {
   const activeTab = tab ?? 'overview';
@@ -178,7 +180,7 @@ export function MarketDetail({
             )}
             {row.plugin === true || row.workbench === true
               ? null
-              : dependenciesSectionOf(t, row, dependencies, pending, onRequest)}
+              : dependenciesSectionOf(t, row, dependencies, pending, onRequest, depsUnknown)}
           </Fragment>
         ),
       })}
@@ -199,12 +201,14 @@ function dependenciesSectionOf(
   dependencies: readonly DetailDependency[],
   pending: Pending | null,
   onRequest: (action: MarketRowAction) => void,
+  depsUnknown: boolean,
 ) {
+  const emptyKey = depsUnknown ? 'panels.market.detailDepsUnknown' : 'panels.market.detailDepsEmpty';
   return (
     <section className={styles.discoverSection}>
       <h4 className={styles.discoverSectionTitle}>{t('panels.market.detailDepsTitle')}</h4>
       {dependencies.length === 0 ? (
-        <p className={styles.discoverMuted}>{t('panels.market.detailDepsEmpty')}</p>
+        <p className={styles.discoverMuted}>{t(emptyKey)}</p>
       ) : (
         <ul className={styles.marketListFlat}>
           {dependencies.map((need) => (

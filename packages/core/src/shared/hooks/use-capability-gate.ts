@@ -47,6 +47,8 @@ export interface CapabilityMapView {
   readonly checkedAt: number | null;
   /** 探测正在运行。 */
   readonly checking: boolean;
+  /** 最近一次探测失败（读数仍是 null）。 */
+  readonly failed: boolean;
   /** 立刻探一次。 */
   forceProbe(): void;
   /** 重取整张表。 */

@@ -1,0 +1,681 @@
+[
+  {
+    "id": "state-market-capability-down",
+    "label": "市场页读能力失败",
+    "note": "capability 连续失败：市场页只给骨架，检查更新/添加双禁用，没有失败卡也没有重试——中间态变死路。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "capability": {
+        "kind": "http",
+        "status": 503,
+        "times": 200
+      }
+    },
+    "writes": {}
+  },
+  {
+    "id": "state-market-manifests-hang",
+    "label": "市场页清单读挂住",
+    "note": "清单首读挂住：右栏一直「正在读取模块清单…」，市场页没有任何读取中/失败提示；清单读本身没有超时，中间态永远不结束。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "unit-manifests": {
+        "kind": "hang"
+      }
+    },
+    "writes": {}
+  },
+  {
+    "id": "state-market-versions-fail",
+    "label": "市场页版本检查失败",
+    "note": "版本检查读失败：失败卡写成「无法读取安装清单」（清单其实是好的），错误归属，且没有自动重试。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "module-versions": {
+        "kind": "http",
+        "status": 503,
+        "times": 4
+      }
+    },
+    "writes": {}
+  },
+  {
+    "id": "state-market-plugins-fail",
+    "label": "市场页插件读失败",
+    "note": "已装插件读失败：插件分区整段消失（连「检查失败」和重试一起消失），用户以为没装插件。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [],
+      "installable": [],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [
+      {
+        "pkg": "/Users/me/my-local-plugin",
+        "name": "my-local-plugin",
+        "local": true,
+        "installedAt": "2026-09-30T08:00:00.000Z"
+      }
+    ],
+    "capabilities": [],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "panels/plugins": {
+        "kind": "http",
+        "status": 503,
+        "times": 200
+      }
+    },
+    "writes": {}
+  },
+  {
+    "id": "state-market-detail-deps-unknown",
+    "label": "市场详情依赖口径矛盾",
+    "note": "能力读数未知时：市场行说「状态未知」，详情页依赖区却说「这个模块没有其他依赖」——不知道被写成没有。",
+    "group": "市场中间态复现",
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "unchecked",
+        "detail": "还没有探测结论",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {},
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true,
+        "latest": "1.1.12"
+      }
+    ],
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    }
+  },
+  {
+    "id": "state-market-discover-ready",
+    "label": "市场发现页可读",
+    "note": "发现页正常读到索引（用于复现「刷新失败被静默吞掉」的前半段）。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {},
+    "writes": {},
+    "discover": {
+      "state": "ready",
+      "sources": [
+        {
+          "id": "fixture-market",
+          "label": "夹具市场",
+          "kind": "http",
+          "url": "https://fixture.invalid/market.json",
+          "writable": false
+        }
+      ],
+      "selected": "fixture-market",
+      "entries": [
+        {
+          "name": "@acme/fixture-argocd",
+          "title": {
+            "zh": "argocd（发现页）",
+            "en": "argocd (discover)"
+          },
+          "description": {
+            "zh": "夹具模块，用来验证发现页刷新失败。",
+            "en": "Fixture module for discover refresh failure."
+          },
+          "labels": [],
+          "versions": [
+            {
+              "version": "1.1.10",
+              "source": {
+                "type": "npm",
+                "registry": "https://registry.npmjs.org"
+              },
+              "compat": "ok",
+              "install": "not-installed"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "state-market-add-inspect-hang",
+    "label": "添加模块识别挂住",
+    "note": "添加模块点检查后宿主不返回：对话框停在「正在识别」，没有错误、没有重试、没有取消——中间态没有出口。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [
+      {
+        "unit": "fixture-argocd",
+        "pkg": "@acme/fixture-argocd",
+        "title": {
+          "zh": "argocd",
+          "en": "argocd"
+        },
+        "installed": "1.1.10",
+        "manifest": {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        },
+        "packageModule": true,
+        "installable": true
+      }
+    ],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "bundle-inspect": {
+        "kind": "hang"
+      }
+    },
+    "writes": {}
+  }
+]

@@ -130,6 +130,7 @@ export function MarketRowControls({
   progress,
   boardBusy,
   onRequest,
+  onRetry,
   onDefault,
   compact = false,
 }: {
@@ -139,6 +140,7 @@ export function MarketRowControls({
   readonly progress?: MarketProgress | undefined;
   readonly boardBusy?: boolean | undefined;
   readonly onRequest: (action: MarketRowAction) => void;
+  readonly onRetry?: (() => void) | undefined;
   readonly onDefault?: ((next: boolean) => void) | undefined;
   readonly compact?: boolean | undefined;
 }) {
@@ -175,6 +177,10 @@ export function MarketRowControls({
           <Spinner size={14} />
           {t(progressKeyOf(row, running.action))}
         </span>
+      ) : row.confirmRetry === true && onRetry !== undefined ? (
+        <Button type="button" size="sm" variant="outline" disabled={locked} onClick={onRetry}>
+          {t('panels.market.retry')}
+        </Button>
       ) : actions.length === 0 ? null : (
         <span className={styles.marketActions}>
           {actions.map((action) => {
@@ -342,6 +348,7 @@ function MarketLine({
           boardBusy={boardBusy}
           onDefault={(next) => onDefault?.(next)}
           onRequest={(action) => onAct(action)}
+          onRetry={onRecheck}
           compact
         />
       </div>

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
-import { isNewerVersion, sharedNameOfTarget } from '@dsh-workbench/shared/host';
+import { isNewerVersion, now, sharedNameOfTarget } from '@dsh-workbench/shared/host';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
@@ -22,10 +22,23 @@ function versionCaughtUp(installed: string, latest: string): boolean {
   return !isNewerVersion(latest, installed);
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+const FACTS_TIMEOUT_MS = 30_000;
+const VERIFY_TIMEOUT_MS = FACTS_TIMEOUT_MS + 15_000;
+
+type VerifyResult = readonly { readonly target: string; readonly installed: boolean }[];
+
+interface PendingRead<T> {
+  readonly promise: Promise<T>;
+  readonly controller: AbortController;
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number, controller: AbortController): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = globalThis.setTimeout(() => reject(new Error('verification timeout')), ms);
-    promise.then(
+    const timer = globalThis.setTimeout(() => {
+      controller.abort();
+      reject(new Error('market read timeout'));
+    }, ms);
+    work.then(
       (value) => {
         globalThis.clearTimeout(timer);
         resolve(value);
@@ -36,6 +49,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
       },
     );
   });
+}
+
+function completePending<T>(created: PendingRead<T>, release: () => void): void {
+  created.promise.then(release, release);
 }
 
 function installedVersionOf(facts: MarketSnapshotFacts, target: string): string | undefined {
@@ -160,20 +177,67 @@ export interface MarketLanding {
 
 export function createMarketLanding(
   journal: MarketJournal,
-  facts: () => Promise<MarketSnapshotFacts> | MarketSnapshotFacts,
-  verify?: (targets: readonly string[]) => Promise<readonly { readonly target: string; readonly installed: boolean }[]>,
+  facts: (signal?: AbortSignal) => Promise<MarketSnapshotFacts> | MarketSnapshotFacts,
+  verify?: (targets: readonly string[], signal?: AbortSignal) => Promise<VerifyResult>,
 ): MarketLanding {
   let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
   let stopped = false;
   let working = false;
   const verifyAttempts = new Map<string, number>();
+  let factsRead: PendingRead<MarketSnapshotFacts> | null = null;
+  let verifyRead: (PendingRead<VerifyResult> & { readonly targets: readonly string[] }) | null = null;
+
+  const readFacts = async (): Promise<MarketSnapshotFacts> => {
+    const pending = factsRead;
+    if (pending !== null) return withTimeout(pending.promise, FACTS_TIMEOUT_MS, pending.controller);
+    const controller = new AbortController();
+    const created: PendingRead<MarketSnapshotFacts> = {
+      promise: Promise.resolve().then(() => facts(controller.signal)),
+      controller,
+    };
+    factsRead = created;
+    completePending(created, () => {
+      if (factsRead === created) factsRead = null;
+    });
+    return withTimeout(created.promise, FACTS_TIMEOUT_MS, controller);
+  };
+
+  const readVerify = async (
+    run: (targets: readonly string[], signal: AbortSignal) => Promise<VerifyResult>,
+    targets: readonly string[],
+  ): Promise<VerifyResult> => {
+    const pending = verifyRead;
+    if (pending !== null) {
+      if (
+        pending.targets.length === targets.length &&
+        pending.targets.every((target, index) => target === targets[index])
+      ) {
+        return withTimeout(pending.promise, VERIFY_TIMEOUT_MS, pending.controller);
+      }
+      await pending.promise.then(
+        () => undefined,
+        () => undefined,
+      );
+    }
+    const controller = new AbortController();
+    const created = {
+      promise: Promise.resolve().then(() => run(targets, controller.signal)),
+      controller,
+      targets,
+    };
+    verifyRead = created;
+    completePending(created, () => {
+      if (verifyRead === created) verifyRead = null;
+    });
+    return withTimeout(created.promise, VERIFY_TIMEOUT_MS, controller);
+  };
 
   let deadline = 0;
   const later = (): void => {
     if (stopped) return;
     const wait = journal.landingWaitMs(undefined, verify !== undefined);
     if (!Number.isFinite(wait)) return;
-    const next = Date.now() + Math.max(0, wait);
+    const next = now() + Math.max(0, wait);
     if (timer !== null && deadline <= next) return;
     if (timer !== null) globalThis.clearTimeout(timer);
     deadline = next;
@@ -183,7 +247,7 @@ export function createMarketLanding(
         deadline = 0;
         void tick();
       },
-      Math.max(0, next - Date.now()),
+      Math.max(0, next - now()),
     );
   };
 
@@ -193,7 +257,7 @@ export function createMarketLanding(
     if (reads.length === 0) return;
     let current: MarketSnapshotFacts;
     try {
-      current = await withTimeout(Promise.resolve(facts()), 30_000);
+      current = await readFacts();
     } catch (error) {
       console.warn('[dsh-workbench] market landing read failed', error);
       journal.retryLandingReads(reads);
@@ -201,7 +265,7 @@ export function createMarketLanding(
     }
     const failed: LandingRead[] = [];
     const rest: LandingRead[] = [];
-    const at = Date.now();
+    const at = now();
     for (const read of reads) {
       const entry = journal.activityOf(read.requestId);
       if (entry !== undefined && entry.landing === 'workbench') {
@@ -238,57 +302,49 @@ export function createMarketLanding(
 
   const verifyConfirming = async (): Promise<void> => {
     if (verify === undefined) return;
-    let pending: string[] = [];
+    const pending = journal.confirmationTargets();
+    if (pending.length === 0) {
+      verifyAttempts.clear();
+      return;
+    }
+    for (const target of [...verifyAttempts.keys()]) {
+      if (!pending.includes(target)) verifyAttempts.delete(target);
+    }
+    let current: MarketSnapshotFacts;
+    let result: VerifyResult;
     try {
-      const current = await withTimeout(Promise.resolve(facts()), 30_000);
-      const snapshot = journal.snapshot(current);
-      pending = [
-        ...snapshot.restartRequired.filter((record) => record.state === 'confirming').map((record) => record.target),
-        ...snapshot.activity.filter((entry) => entry.status === 'interrupted').map((entry) => entry.target),
-      ];
-      if (pending.length === 0) {
-        verifyAttempts.clear();
-        return;
-      }
-      for (const target of [...verifyAttempts.keys()]) {
-        if (!pending.includes(target)) verifyAttempts.delete(target);
-      }
-      const result = await withTimeout(verify(pending), 15_000);
-      const returned = new Set(result.map((one) => one.target));
-      for (const one of result) {
-        const readId = randomUUID();
-        journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } });
-        const confirmed = journal.confirmTarget(
-          one.target,
-          one.installed,
-          installedVersionOf(current, one.target),
-        );
-        journal.readComplete(readId, confirmed ? (one.installed ? 'confirmed' : 'not-installed') : 'unchecked');
-        if (confirmed) {
-          verifyAttempts.delete(one.target);
-          continue;
-        }
-        const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
-        verifyAttempts.set(one.target, attempts);
-        if (attempts >= 20) journal.unconfirm(one.target);
-      }
-      for (const target of pending) {
-        if (returned.has(target)) continue;
-        const attempts = (verifyAttempts.get(target) ?? 0) + 1;
-        verifyAttempts.set(target, attempts);
-        if (attempts >= 20) journal.unconfirm(target);
-      }
+      current = await readFacts();
+      result = await readVerify(verify, pending);
     } catch (error) {
       console.warn('[dsh-workbench] market verification failed', error);
-      if (pending.length === 0) return;
-      for (const target of pending) {
-        const attempts = (verifyAttempts.get(target) ?? 0) + 1;
-        verifyAttempts.set(target, attempts);
-        if (attempts >= 20) journal.unconfirm(target);
-      }
       const readId = randomUUID();
       journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: pending } });
       journal.readFailed(readId, 'unknown');
+      return;
+    }
+    const returned = new Set(result.map((one) => one.target));
+    for (const one of result) {
+      const readId = randomUUID();
+      journal.readStart({ readId, purpose: 'verification', scope: { mode: 'targets', targets: [one.target] } });
+      const confirmed = journal.confirmTarget(
+        one.target,
+        one.installed,
+        installedVersionOf(current, one.target),
+      );
+      journal.readComplete(readId, confirmed ? (one.installed ? 'confirmed' : 'not-installed') : 'unchecked');
+      if (confirmed) {
+        verifyAttempts.delete(one.target);
+        continue;
+      }
+      const attempts = (verifyAttempts.get(one.target) ?? 0) + 1;
+      verifyAttempts.set(one.target, attempts);
+      if (attempts >= 20) journal.unconfirm(one.target);
+    }
+    for (const target of pending) {
+      if (returned.has(target)) continue;
+      const attempts = (verifyAttempts.get(target) ?? 0) + 1;
+      verifyAttempts.set(target, attempts);
+      if (attempts >= 20) journal.unconfirm(target);
     }
   };
 

@@ -70,6 +70,11 @@ export interface MarketViewProps {
   readonly refusals?: readonly MarketRefusal[] | undefined;
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;
   readonly readFailure?: string | null | undefined;
+  readonly readFailureSource?: 'versions' | 'market' | null | undefined;
+  readonly manifestProblem?: { readonly kind: 'timeout' | 'error'; readonly message: string } | null | undefined;
+  readonly pluginsFailure?: string | null | undefined;
+  readonly capabilityFailed?: boolean | undefined;
+  readonly capabilityDetail?: string | undefined;
   readonly readStale?: boolean | undefined;
   readonly installedRead?: boolean | undefined;
   readonly workbench?: WorkbenchVersion | null | undefined;
@@ -209,37 +214,11 @@ function useMarketViewLive(input: {
   return { display, displayNotice, noticeCard, retrySnapshot };
 }
 
-export function MarketView({
-  t,
-  titleOf,
-  manifests,
-  installable,
-  capabilities,
-  runtimePluginMarket,
-  freshness,
-  capabilityReady = true,
-  notify,
-  onChanged,
-  onPending,
-  updates,
-  modulesCheck,
-  pluginsCheck,
-  marketProblem = false,
-  onCheck,
-  installed,
-  refusals,
-  unreadable = [],
-  readFailure = null,
-  readStale = false,
-  installedRead,
-  workbench,
-  selfUpdate,
-  plugins,
-  defaults = [],
-  changed = {},
-  onDetailChange,
-  onBuildModule,
-}: MarketViewProps) {
+function useMarketSceneViewState(props: MarketViewProps) {
+  const { t, titleOf, manifests, installable, capabilities, freshness } = props;
+  const { capabilityReady = true, notify, onChanged, onPending, updates, modulesCheck } = props;
+  const { pluginsCheck, marketProblem = false, onCheck, installed, refusals, unreadable = [] } = props;
+  const { readFailure = null, selfUpdate, workbench, plugins, defaults = [], changed = {}, onDetailChange } = props;
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
     useMarketTransient({ onPending });
   const { rows: pluginList, held: heldPlugins } = marketPluginReadOf(
@@ -272,22 +251,13 @@ export function MarketView({
     setNotice,
   });
   const { busy: boardBusy } = useVisibleBusy(defaultPending, MIN_BUSY_MS);
-  const effectiveSelfUpdate = selfUpdate;
-  const selfUpdateTold = useSelfUpdateTold(effectiveSelfUpdate, true);
+  const selfUpdateTold = useSelfUpdateTold(selfUpdate, true);
   const pendingRow = pendingRowOf({ pending, removing, rows, names });
-  const self = workbenchSelfOf({
-    workbench,
-    selfUpdate: effectiveSelfUpdate,
-    toldAt: selfUpdateTold,
-  });
+  const self = workbenchSelfOf({ workbench, selfUpdate, toldAt: selfUpdateTold });
   const shown = withPinnedRow(pendingRow === undefined ? rows : [...rows, pendingRow], pinned);
   const rowById = marketRowMap(shown, self, installedList, pluginList);
   const confirmingRow = confirming === null ? undefined : rowById.get(confirming);
-  const { setDetailId, detailRow, detailShared } = useMarketDetail(
-    rowById,
-    shared,
-    onDetailChange,
-  );
+  const { setDetailId, detailRow, detailShared } = useMarketDetail(rowById, shared, onDetailChange);
   const seats = { setPending, setHeld: steady.hold, setConfirming, setFailed, setNotice, notify };
   const act = marketActOf({
     t,
@@ -296,7 +266,6 @@ export function MarketView({
     send: (body) => provision.send(body),
     onChanged,
   });
-
   const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
     t,
     rows: [...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList],
@@ -305,14 +274,69 @@ export function MarketView({
     pending,
     setPending,
     setFailed,
-    selfUpdate: effectiveSelfUpdate,
+    selfUpdate,
     notify,
     onChanged,
   });
   const nothing = marketNothingOf(shown, self, installedList, pluginList);
   const listUnread = unreadable.length === 0 && readFailure !== null;
   const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking, marketProblem });
+  return {
+    self,
+    shown,
+    display,
+    displayNotice,
+    notice,
+    noticeCard,
+    retrySnapshot,
+    pluginList,
+    installedList,
+    pending,
+    failed,
+    act,
+    setConfirming,
+    setDefault,
+    boardBusy,
+    checks,
+    recheck,
+    checkingShown,
+    setDetailId,
+    detailRow,
+    detailShared,
+    confirming,
+    confirmingRow,
+    rowById,
+    nothing,
+    listUnread,
+    effective,
+    manifests,
+    freshness,
+  };
+}
 
+export function MarketView(props: MarketViewProps) {
+  const scene = useMarketSceneViewState(props);
+  const {
+    t,
+    runtimePluginMarket,
+    unreadable = [],
+    readStale,
+    readFailure = null,
+    readFailureSource,
+    manifestProblem,
+    pluginsFailure,
+    capabilityFailed,
+    capabilityDetail,
+    onBuildModule,
+    installedRead,
+    onChanged,
+  } = props;
+  const { self, shown, display, pluginList, installedList, pending, failed } = scene;
+  const { displayNotice, notice, noticeCard, retrySnapshot } = scene;
+  const { act, setConfirming, setDefault, boardBusy, checks } = scene;
+  const { recheck, checkingShown, setDetailId, detailRow, detailShared } = scene;
+  const { confirming, confirmingRow, rowById, nothing } = scene;
+  const { listUnread, effective, manifests, freshness } = scene;
   return (
     <MarketSceneView
       t={t}
@@ -333,6 +357,9 @@ export function MarketView({
       onSnapshotRetry={retrySnapshot}
       snapshotRetrying={display.snapshotRetrying}
       readFailure={display.readFailure ?? (listUnread ? readFailure : null)}
+      readFailureSource={readFailureSource}
+      manifestProblem={manifestProblem}
+      pluginsFailure={pluginsFailure}
       act={act}
       onConfirming={setConfirming}
       setDefault={setDefault}
@@ -350,6 +377,12 @@ export function MarketView({
       confirmingRow={confirmingRow}
       rowById={rowById}
       settled={marketSettled(freshness, installedRead)}
+      detailDepsUnknown={
+        detailRow !== undefined &&
+        (effective === null || effective[detailRow.id] === undefined || effective[detailRow.id]?.status === 'unchecked')
+      }
+      capabilityFailed={capabilityFailed}
+      capabilityDetail={capabilityDetail}
       nothing={nothing}
       onBuildModule={onBuildModule}
       onBack={() => setDetailId(null)}

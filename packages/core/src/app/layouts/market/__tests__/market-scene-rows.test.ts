@@ -95,6 +95,6 @@ describe('市场行只有一份来源', () => {
     expect(scene.rows[0]).toMatchObject({ state: 'unchecked' });
     expect(
       buildMarketDisplay(emptyMarketSnapshot(), client, [...scene.rows, ...scene.installedList]).badge,
-    ).toMatchObject({ labelKey: 'panels.market.unchecked', tone: 'warning' });
+    ).toBeNull();
   });
 });

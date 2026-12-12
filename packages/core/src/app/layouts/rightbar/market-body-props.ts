@@ -30,6 +30,9 @@ export interface MarketBodyProps {
   readonly onSnapshotRetry?: (() => void) | undefined;
   readonly snapshotRetrying?: boolean | undefined;
   readonly readFailure?: string | null | undefined;
+  readonly readFailureSource?: 'versions' | 'market' | null | undefined;
+  readonly manifestProblem?: { readonly kind: 'timeout' | 'error'; readonly message: string } | null | undefined;
+  readonly pluginsFailure?: string | null | undefined;
   readonly act: MarketAct;
   readonly onConfirming: (id: string | null) => void;
   readonly setDefault: (id: string, next: boolean) => Promise<void>;
@@ -49,11 +52,14 @@ export interface MarketSceneExtras {
   readonly detailRow: MarketRow | undefined;
   readonly detailShared: SharedRow | undefined;
   readonly detailDependencies: readonly DetailDependency[];
+  readonly detailDepsUnknown?: boolean | undefined;
   readonly confirming: string | null;
   readonly confirmingRow: MarketRow | undefined;
   readonly rowById: ReadonlyMap<string, MarketRow>;
   readonly settled: boolean;
   readonly nothing: boolean;
+  readonly capabilityFailed?: boolean | undefined;
+  readonly capabilityDetail?: string | undefined;
   readonly onBack: () => void;
   readonly onBuildModule?: (() => void) | undefined;
 }

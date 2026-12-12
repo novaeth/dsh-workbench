@@ -4,13 +4,14 @@ import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { FailureCard } from './FailureCard';
 import { MarketEmpty } from './MarketStates';
 import type { MarketFailure, MarketRow } from './market-row-types';
+import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 import type { MarketBodyExtras, MarketBodyProps } from './market-body-props';
 import { marketFootVisible } from './market-view-text';
 import { marketRowTitle, updatablePlugins } from './market-rows';
 import { marketOrder, marketSections } from './market-sections';
 import { MarketSection } from './market-section';
 import { MarketUnreadableBadge } from './market-unreadable-badge';
-import { listReadCardOf } from './market-problem-card';
+import { listReadCardOf, manifestsTimeoutCardOf, pluginsReadCardOf, versionsReadCardOf } from './market-problem-card';
 import { UpdateAllPlugins } from './UpdateAllPlugins';
 import { marketSectionIcon } from './market-section-icon';
 import { CONFIRM_ACTIONS } from './market-actions';
@@ -21,6 +22,19 @@ import styles from '../market/MarketPage.module.css';
 
 const NO_ROWS: readonly MarketRow[] = [];
 
+function failureSeat(
+  t: Translate,
+  model: FailureCardModel & FailureCardExtras,
+  onRecheck: () => void,
+  rechecking: boolean,
+) {
+  return (
+    <div className={styles.marketFailureSeat}>
+      <FailureCard t={t} model={model} extras={model} onRecheck={onRecheck} rechecking={rechecking} />
+    </div>
+  );
+}
+
 function marketBodyFacts(input: {
   readonly t: Translate;
   readonly display: MarketDisplayState | undefined;
@@ -28,8 +42,11 @@ function marketBodyFacts(input: {
   readonly installedList: readonly MarketRow[];
   readonly pluginList: readonly MarketRow[];
   readonly readFailure: string | null;
+  readonly readFailureSource: 'versions' | 'market' | null;
+  readonly manifestProblem: { readonly kind: 'timeout' | 'error'; readonly message: string } | null;
+  readonly pluginsFailure: string | null;
 }) {
-  const { t, display, readFailure } = input;
+  const { t, display, readFailure, readFailureSource, manifestProblem, pluginsFailure } = input;
   const pluginRows = display === undefined ? input.pluginList : display.pluginList;
   const shownInstalled = display === undefined ? input.installedList : display.installedList;
   const shownRows = display === undefined ? input.shown : display.marketRows;
@@ -51,13 +68,22 @@ function marketBodyFacts(input: {
     readFailure === null
       ? null
       : t(readFailure === 'timeout' ? 'panels.market.terminalTimeout' : 'panels.market.terminalUnknown');
+  const listCard =
+    manifestProblem?.kind === 'timeout'
+      ? manifestsTimeoutCardOf(t, manifestProblem.message)
+      : readFailure !== null && readFailureSource === 'versions'
+        ? versionsReadCardOf(t, readFailure)
+        : readFailure === null && manifestProblem === null
+          ? undefined
+          : listReadCardOf(t, readFailureText ?? manifestProblem?.message ?? '');
   return {
     pluginRows,
     foot,
     installedRows,
     pendingSection: sections.find((section) => section.id === 'not-installed'),
     pluginSection: sections.find((section) => section.id === 'plugin'),
-    listCard: readFailureText === null ? undefined : listReadCardOf(t, readFailureText),
+    listCard,
+    pluginsCard: pluginsFailure === null ? undefined : pluginsReadCardOf(t, pluginsFailure),
   };
 }
 
@@ -79,6 +105,9 @@ export function MarketBody({
   onSnapshotRetry,
   snapshotRetrying = false,
   readFailure = null,
+  readFailureSource = null,
+  manifestProblem = null,
+  pluginsFailure = null,
   act,
   onConfirming,
   setDefault,
@@ -91,8 +120,8 @@ export function MarketBody({
   onBuildModule,
 }: MarketBodyProps & MarketBodyExtras) {
   const failureOf = (id: string): MarketFailure | null => failureForId(display, failed, id);
-  const { pluginRows, foot, installedRows, pendingSection, pluginSection, listCard } =
-    marketBodyFacts({ t, display, shown, installedList, pluginList, readFailure });
+  const { pluginRows, foot, installedRows, pendingSection, pluginSection, listCard, pluginsCard } =
+    marketBodyFacts({ t, display, shown, installedList, pluginList, readFailure, readFailureSource, manifestProblem, pluginsFailure });
   const selfFailure: MarketFailure | null =
     noticeCard === undefined || onSnapshotRetry === undefined || self === undefined
       ? null
@@ -137,25 +166,13 @@ export function MarketBody({
         }}
         rechecking={selfRowFailure === null ? rechecking : snapshotRetrying}
       />
-      {self === undefined && noticeCard !== undefined && onSnapshotRetry !== undefined ? (
-        <div className={styles.marketFailureSeat}>
-          <FailureCard
-            t={t}
-            model={noticeCard}
-            extras={noticeCard}
-            onRecheck={onSnapshotRetry}
-            rechecking={snapshotRetrying}
-          />
-        </div>
-      ) : null}
+      {self === undefined && noticeCard !== undefined && onSnapshotRetry !== undefined
+        ? failureSeat(t, noticeCard, onSnapshotRetry, snapshotRetrying)
+        : null}
       {self === undefined ? null : (
         <div className={styles.marketSelfDivider} aria-hidden="true" />
       )}
-      {listCard === undefined ? null : (
-        <div className={styles.marketFailureSeat}>
-          <FailureCard t={t} model={listCard} extras={listCard} onRecheck={onRecheck} rechecking={rechecking} />
-        </div>
-      )}
+      {listCard === undefined ? null : failureSeat(t, listCard, onRecheck, rechecking)}
       {readFailure !== null && installedRows.length === 0 ? null : (
         <MarketSection
           {...common}
@@ -186,6 +203,7 @@ export function MarketBody({
           titleKey="panels.market.sectionPlugins"
           icon={marketSectionIcon('plugins')}
           rows={pluginSection?.rows ?? pluginRows}
+          keepHead={pluginsCard !== undefined}
           headAction={
             <Fragment>
               {checks.plugins}
@@ -194,6 +212,7 @@ export function MarketBody({
           }
         />
       )}
+      {pluginsCard === undefined ? null : failureSeat(t, pluginsCard, onRecheck, rechecking)}
 
       {foot ? <PanelFoot size="md" text={t('panels.market.foot')} /> : null}
     </>

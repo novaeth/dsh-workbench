@@ -26,12 +26,30 @@ export function markdownLabelsOf(t: Translate): {
   };
 }
 
+export async function loadDiscoverDoc(
+  name: string,
+  version: string,
+  kind: DiscoverDocKind,
+): Promise<DiscoverDoc> {
+  const unavailable = (detail: string | undefined): DiscoverDoc => ({
+    ok: false,
+    kind,
+    version,
+    reason: 'unavailable',
+    ...(detail === undefined || detail.trim() === '' ? {} : { detail }),
+  });
+  return readMarketDoc(name, version, kind).then(
+    (response) => (response.ok ? response.doc : unavailable(response.error.message)),
+    (error: unknown) => unavailable(error instanceof Error ? error.message : ''),
+  );
+}
+
 export function DiscoverDocPanel({ t, name, version, kind }: DiscoverDocPanelProps) {
   const [doc, setDoc] = useState<DiscoverDoc | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    void readMarketDoc(name, version, kind).then((response) => {
-      if (live) setDoc(response.ok ? response.doc : { ok: false, kind, version, reason: 'unavailable' });
+    void loadDiscoverDoc(name, version, kind).then((next) => {
+      if (live) setDoc(next);
     });
     return () => {
       live = false;

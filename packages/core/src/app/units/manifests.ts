@@ -3,8 +3,11 @@ import { UNIT_MANIFESTS_ROUTE, type UnitManifestsPayload } from '@/kernel/contra
 import { subscribeFactRevision } from '@/shared/hooks/use-facts';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 
+export const UNIT_MANIFEST_READ_TIMEOUT_MS = 15_000;
+
 export interface UnitManifestLoaderOptions {
   readonly subscribeFacts?: (fact: string, listener: () => void) => () => void;
+  readonly timeoutMs?: number;
 }
 
 function failureTextOf(response: unknown): string {
@@ -15,6 +18,11 @@ function failureTextOf(response: unknown): string {
     : '模块清单没读出来（宿主没有返回清单）';
 }
 
+function timeoutTextOf(timeoutMs: number): string {
+  const span = timeoutMs >= 1000 ? `${Math.round(timeoutMs / 1000)} 秒` : `${timeoutMs} 毫秒`;
+  return `读取模块清单超时：宿主在 ${span} 内没有返回清单`;
+}
+
 export function createUnitManifestLoader(
   options: UnitManifestLoaderOptions = {},
 ): (registry: ClientUnitRegistry) => void {
@@ -22,6 +30,7 @@ export function createUnitManifestLoader(
   let queued = false;
   let watching = false;
   const subscribeFacts = options.subscribeFacts ?? subscribeFactRevision;
+  const timeoutMs = options.timeoutMs ?? UNIT_MANIFEST_READ_TIMEOUT_MS;
 
   const load = async (registry: ClientUnitRegistry): Promise<void> => {
     if (inFlight) {
@@ -29,20 +38,37 @@ export function createUnitManifestLoader(
       return;
     }
     inFlight = true;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const response = await apiGet<UnitManifestsPayload>(UNIT_MANIFESTS_ROUTE);
-      if (response?.ok === true && Array.isArray(response.manifests)) {
+      const timedOut = new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), timeoutMs);
+      });
+      const outcome = await Promise.race([
+        apiGet<UnitManifestsPayload>(UNIT_MANIFESTS_ROUTE, {}, { signal: controller.signal }),
+        timedOut,
+      ]);
+      if (outcome === 'timeout') {
+        controller.abort();
+        registry.setManifestReadProblem({ kind: 'timeout', message: timeoutTextOf(timeoutMs) });
+        return;
+      }
+      if (outcome?.ok === true && Array.isArray(outcome.manifests)) {
         registry.setManifests(
-          response.manifests,
-          Array.isArray(response.installable) ? response.installable : undefined,
+          outcome.manifests,
+          Array.isArray(outcome.installable) ? outcome.installable : undefined,
         );
-        registry.setManifestReadFailure(null);
+        registry.setManifestReadProblem(null);
       } else {
-        registry.setManifestReadFailure(failureTextOf(response));
+        registry.setManifestReadProblem({ kind: 'error', message: failureTextOf(outcome) });
       }
     } catch (error) {
-      registry.setManifestReadFailure(error instanceof Error ? error.message : String(error));
+      registry.setManifestReadProblem({
+        kind: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
     } finally {
+      if (timer !== undefined) clearTimeout(timer);
       inFlight = false;
       if (queued) {
         queued = false;

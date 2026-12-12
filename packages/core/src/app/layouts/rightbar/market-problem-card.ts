@@ -113,16 +113,24 @@ export function rowProblemCardOf(t: Translate, row: MarketRow): ProblemCard | un
   };
 }
 
-export function listReadCardOf(t: Translate, detail: string): ProblemCard {
-  const why = t('panels.market.problem.listTitle');
-  return promptCard(t, {
-    step: why,
-    why,
-    fact: t('panels.market.problem.listFact'),
-    detail,
-    detailLabels: true,
-  });
+function readCardOf(titleKey: string, factKey: string) {
+  return (t: Translate, detail: string | undefined): ProblemCard => {
+    const why = t(titleKey);
+    return promptCard(t, {
+      step: why,
+      why,
+      fact: t(factKey),
+      detail,
+      detailLabels: true,
+    });
+  };
 }
+
+export const capabilityReadCardOf = readCardOf('panels.market.problem.capabilityTitle', 'panels.market.problem.capabilityFact');
+export const manifestsTimeoutCardOf = readCardOf('panels.market.problem.manifestsTimeoutTitle', 'panels.market.problem.manifestsTimeoutFact');
+export const versionsReadCardOf = readCardOf('panels.market.problem.versionsTitle', 'panels.market.problem.versionsFact');
+export const pluginsReadCardOf = readCardOf('panels.market.problem.pluginsTitle', 'panels.market.problem.pluginsFact');
+export const listReadCardOf = readCardOf('panels.market.problem.listTitle', 'panels.market.problem.listFact');
 
 const SNAPSHOT_REASON_KEYS: Readonly<Record<MarketNoticeReason, string>> = {
   timeout: 'panels.market.snapshotTimeout',

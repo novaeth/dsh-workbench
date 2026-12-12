@@ -35,6 +35,7 @@ function AddModuleContent({
   const state = useAddModule({
     onInstalled,
     failedText: t('panels.failed'),
+    inspectTimeoutText: t('panels.market.add.inspectTimeout'),
     ...(preset === undefined ? {} : { preset }),
   });
 
@@ -60,7 +61,13 @@ function AddModuleContent({
             onClick={state.check}
           >
             {checking ? <Spinner size={12} /> : null}
-            {t(checking ? 'panels.market.add.checking' : 'panels.market.add.run')}
+            {t(
+              checking
+                ? 'panels.market.add.checking'
+                : state.failure === null
+                  ? 'panels.market.add.run'
+                  : 'panels.market.add.retry',
+            )}
           </Button>
         </div>
       ) : null}

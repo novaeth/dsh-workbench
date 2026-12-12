@@ -112,11 +112,23 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
     ).toMatchObject({ labelKey: 'panels.market.hasProblem' });
   });
 
-  it('还没结论 → 黄「状态未知」', () => {
-    expect(badgeOf([row('a', { state: 'unchecked' })])).toMatchObject({
-      labelKey: 'panels.market.unchecked',
-      tone: 'warning',
-    });
+  it('还没结论（读没回来 / 读失败）→ 不亮徽标', () => {
+    expect(badgeOf([row('a', { state: 'unchecked' })])).toBeNull();
+    expect(badgeOf([row('a', { state: 'unknown' })])).toBeNull();
+  });
+
+  it('★ 动作确认耗尽（unconfirmed）→ 黄「状态未知」，行上带确认重试', () => {
+    const unconfirmed: ActivityEntry = {
+      requestId: 'r1',
+      target: 'unit:a',
+      kind: 'installing',
+      status: 'unconfirmed',
+      landing: 'roster',
+      startedAt: 10,
+    };
+    const display = buildMarketDisplay(snapshot([unconfirmed]), client, [row('a', { state: 'unknown' })]);
+    expect(display.badge).toMatchObject({ labelKey: 'panels.market.unchecked', tone: 'warning' });
+    expect(display.marketRows[0]?.confirmRetry).toBe(true);
   });
 
   it('进行中的行不算异常，也不落「状态未知」', () => {
@@ -129,6 +141,28 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
       labelKey: 'panels.market.hasNew',
     });
     expect(badgeOf([row('a', { state: 'missing', stateKey: 'panels.market.removed' })])).toBeNull();
+  });
+
+  it('★ 待重启 + 旧数据待迁移并存 → 「重启后生效」优先（重启后生效压过旧数据待迁移）', () => {
+    const workbench = row('workbench:self', {
+      workbench: true,
+      state: 'pending-restart',
+      followUp: { id: 'data-root-migration', kind: 'data-migration', hard: false },
+    });
+
+    expect(badgeOf([workbench])).toMatchObject({
+      labelKey: 'panels.market.pendingRestart',
+      tone: 'warning',
+    });
+  });
+
+  it('★ 待重启压过需重装：只显示第一个命中的提醒', () => {
+    const workbench = row('workbench:self', { workbench: true, state: 'pending-restart' });
+    const mismatch = row('a', { stateKey: 'panels.market.pluginVersionMismatch' });
+
+    expect(badgeOf([mismatch, workbench])).toMatchObject({
+      labelKey: 'panels.market.pendingRestart',
+    });
   });
 
   it('★ 已装版要求更高工作台 → 黄「需更新工作台」', () => {

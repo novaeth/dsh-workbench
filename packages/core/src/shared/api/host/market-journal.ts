@@ -13,6 +13,7 @@ import {
   TERMINAL_STATUSES,
   WORKBENCH_POLL_MS,
   WORKING_MAX_AGE_MS,
+  WORKING_STALL_FAILURE,
   definedOf,
   delayOf,
   exhaustedOf,
@@ -22,6 +23,7 @@ import {
 import type { JournalReadStart, JournalStart, LandingRead } from './market-journal-kit';
 import { MarketJournalBase } from './market-journal-base';
 import { resultOf, type ActivitySettlement } from './market-journal-backfill';
+import { confirmationTargetsOf, latestTargetEntryOf, runningLandingTargetsOf } from '@/shared/api/market-journal-inspect';
 
 export type { ActivitySettlement } from './market-journal-backfill';
 
@@ -42,6 +44,10 @@ export type {
   PersistedJournal,
 } from './market-journal-kit';
 
+
+function revivableOf(entry: ActivityEntry): boolean {
+  return entry.status === 'unconfirmed' && entry.failureCode === 'confirmation-failed';
+}
 
 export class MarketJournal extends MarketJournalBase {
 
@@ -66,18 +72,28 @@ export class MarketJournal extends MarketJournalBase {
     this.bump();
   }
 
-  landing(requestId: string, version?: string, beforeVersion?: string, selfUpdateAt?: number): void {
-    this.patchActivity(requestId, (entry) =>
-      TERMINAL_STATUSES.has(entry.status)
-        ? entry
-        : {
-            ...entry,
-            status: 'awaiting-landing',
-            ...definedOf('version', version),
-            ...definedOf('beforeVersion', beforeVersion),
-            ...definedOf('selfUpdateAt', selfUpdateAt),
-          },
-    );
+  landing(
+    requestId: string,
+    version?: string,
+    beforeVersion?: string,
+    selfUpdateAt?: number,
+    at = now(),
+  ): void {
+    this.patchActivity(requestId, (entry) => {
+      const revivable = revivableOf(entry);
+      if (TERMINAL_STATUSES.has(entry.status) && !revivable) return entry;
+      const base = revivable
+        ? { ...entry, failure: undefined, failureCode: undefined, reason: undefined }
+        : entry;
+      return {
+        ...base,
+        status: 'awaiting-landing',
+        ...(isWorkbenchActivity(entry) ? {} : { landingStartedAt: at }),
+        ...definedOf('version', version),
+        ...definedOf('beforeVersion', beforeVersion),
+        ...definedOf('selfUpdateAt', selfUpdateAt),
+      };
+    });
   }
 
   rekey(requestId: string, target: string, landing?: LandingKind): void {
@@ -178,7 +194,7 @@ export class MarketJournal extends MarketJournalBase {
   }
 
   landingWaitMs(at = now(), canVerify = true): number {
-    const running = this.runningLandingTargets();
+    const running = runningLandingTargetsOf(this.reads);
     let wait = Number.POSITIVE_INFINITY;
     for (const entry of this.activity) {
       if (entry.status === 'working') {
@@ -204,7 +220,7 @@ export class MarketJournal extends MarketJournalBase {
   }
 
   beginLandingReads(at = now()): readonly LandingRead[] {
-    const running = this.runningLandingTargets();
+    const running = runningLandingTargetsOf(this.reads);
     const opened: LandingRead[] = [];
     const touched = new Map<string, ActivityEntry>();
     for (const activity of this.activity) {
@@ -300,7 +316,7 @@ export class MarketJournal extends MarketJournalBase {
       const ids = new Set(stalled.map((entry) => entry.requestId));
       this.activity = this.activity.map((entry) =>
         ids.has(entry.requestId) && entry.status === 'working'
-          ? { ...entry, status: 'interrupted', failure: 'no-response', reason: 'timeout' }
+          ? { ...entry, status: 'interrupted', failure: WORKING_STALL_FAILURE, reason: 'timeout' }
           : entry,
       );
       this.bump();
@@ -342,15 +358,17 @@ export class MarketJournal extends MarketJournalBase {
       this.bump();
       return false;
     }
-    const entry = [...this.activity]
-      .reverse()
-      .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
+    const entry = latestTargetEntryOf(this.activity, target);
     if (entry === undefined) {
       if (!installed) return false;
       this.clearRestart(target);
       return true;
     }
+    if (entry.status === 'interrupted' && entry.failure === WORKING_STALL_FAILURE) return false;
     const removing = entry.kind === 'removing';
+    if (!removing && entry.version !== undefined && currentVersion !== undefined && entry.version !== currentVersion) {
+      return false;
+    }
     const hit = removing ? !installed : installed;
     if (hit) {
       this.landed(entry.requestId);
@@ -363,10 +381,12 @@ export class MarketJournal extends MarketJournalBase {
     return true;
   }
 
+  confirmationTargets(): readonly string[] {
+    return confirmationTargetsOf(this.activity, this.restart);
+  }
+
   unconfirm(target: string): void {
-    const entry = [...this.activity]
-      .reverse()
-      .find((one) => one.target === target && (one.status === 'awaiting-landing' || one.status === 'interrupted'));
+    const entry = latestTargetEntryOf(this.activity, target);
     if (entry === undefined) {
       const stuck = this.restart.some((record) => record.target === target && record.state === 'confirming');
       if (!stuck) return;
@@ -491,14 +511,6 @@ export class MarketJournal extends MarketJournalBase {
   private clearRestartOf(requestId: string): void {
     const entry = this.activity.find((one) => one.requestId === requestId);
     if (entry !== undefined) this.restart = this.restart.filter((record) => record.target !== entry.target);
-  }
-
-  private runningLandingTargets(): ReadonlySet<string> {
-    return new Set(
-      this.reads
-        .filter((read) => read.purpose === 'landing' && read.status === 'running')
-        .flatMap((read) => (read.scope.mode === 'targets' ? read.scope.targets : [])),
-    );
   }
 }
 
