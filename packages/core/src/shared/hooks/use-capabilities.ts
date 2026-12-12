@@ -70,6 +70,60 @@ export function scheduleCapabilityReprobe(delayMs: number = REPROBE_MS): void {
   }, delayMs);
 }
 
+const UNCHECKED_RETRY_MS: readonly number[] = [3000, 10000, 30000];
+
+const FAILURE_RETRY_MS = 2000;
+
+const FAILURE_MAX_RETRIES = 3;
+
+let uncheckedTimer: ReturnType<typeof setTimeout> | undefined;
+
+let uncheckedAttempts = 0;
+
+let failureTimer: ReturnType<typeof setTimeout> | undefined;
+
+let failureAttempts = 0;
+
+function clearUncheckedRetry(): void {
+  if (uncheckedTimer !== undefined) clearTimeout(uncheckedTimer);
+  uncheckedTimer = undefined;
+  uncheckedAttempts = 0;
+}
+
+function clearFailureRetry(): void {
+  if (failureTimer !== undefined) clearTimeout(failureTimer);
+  failureTimer = undefined;
+  failureAttempts = 0;
+}
+
+function scheduleFailureRetry(): void {
+  if (failureTimer !== undefined) return;
+  if (failureAttempts >= FAILURE_MAX_RETRIES) return;
+  failureTimer = setTimeout(() => {
+    failureTimer = undefined;
+    failureAttempts += 1;
+    bumpCapabilityEpoch();
+    void runCapabilityRead({ force: true, silent: true });
+  }, FAILURE_RETRY_MS);
+}
+
+function anyUnchecked(map: CapabilityMap | null): boolean {
+  if (map === null) return false;
+  return Object.values(map).some((payload) => payload.status === 'unchecked');
+}
+
+function scheduleUncheckedRetry(): void {
+  if (uncheckedTimer !== undefined) return;
+  const delay = UNCHECKED_RETRY_MS[uncheckedAttempts];
+  if (delay === undefined) return;
+  uncheckedTimer = setTimeout(() => {
+    uncheckedTimer = undefined;
+    uncheckedAttempts += 1;
+    bumpCapabilityEpoch();
+    void runCapabilityRead({ force: true, silent: true });
+  }, delay);
+}
+
 let current: CapabilityMap | null = null;
 
 const listeners = new Set<() => void>();
@@ -89,6 +143,8 @@ export function setCapabilities(next: CapabilityMap | null, rechecked = false): 
   if (next === null) {
     probing = 0;
     setProbe(NO_PROBE);
+    clearUncheckedRetry();
+    clearFailureRetry();
   } else if (rechecked) setProbe({ ...probe, checkedAt: Date.now() });
   if (next === current) return;
   current = next;
@@ -151,9 +207,7 @@ export function publishCapability(result: CapabilityMap | null, rechecked = fals
     setCapabilities(keepConclusion(capabilityValue(), result), rechecked);
     return true;
   }
-  if (capabilityValue() !== null) return false;
-  setCapabilities({});
-  return true;
+  return false;
 }
 
 export function shareCapabilityFetch(
@@ -173,6 +227,8 @@ let readSeq = 0;
 
 let newestForceSeq = -1;
 
+let lastForceDone = 0;
+
 export function runCapabilityRead(options: {
   readonly force: boolean;
   readonly silent?: boolean;
@@ -184,12 +240,20 @@ export function runCapabilityRead(options: {
   if (force) newestForceSeq = seq;
   const shown = force && !silent;
   if (shown) beginProbe();
+  if (shown) clearUncheckedRetry();
+  if (shown) clearFailureRetry();
 
   return shareCapabilityFetch(force, load)
     .then((result) => {
       if (at !== epoch) return;
       if (!force && seq < newestForceSeq) return;
+      if (!force && seq <= lastForceDone) return;
+      if (force) lastForceDone = readSeq;
       publishCapability(result, force);
+      if (result === null) scheduleFailureRetry();
+      else clearFailureRetry();
+      if (anyUnchecked(capabilityValue())) scheduleUncheckedRetry();
+      else clearUncheckedRetry();
     })
     .finally(() => {
       if (shown) endProbe();

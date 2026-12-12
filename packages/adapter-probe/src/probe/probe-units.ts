@@ -453,9 +453,9 @@ async function loadCapabilities(options: {
       statesOfUnit(unit),
       runtimeMismatchIn(unit.needs, runtimeProblems),
     );
-    const cacheable = !capability.needs.some(
-      (need) => need.kind === 'bin' && need.status === 'unchecked',
-    );
+    const cacheable =
+      capability.status !== 'unchecked' &&
+      !capability.needs.some((need) => need.kind === 'bin' && need.status === 'unchecked');
     if (cacheable) {
       unitCache.set(cacheKeyOf(commandKeyOf(runtimeCommands, platform), units, unit.unit), capability);
     }

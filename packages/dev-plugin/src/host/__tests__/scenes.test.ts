@@ -15,6 +15,7 @@ import transportScenes from '../scenes/transport.json';
 import panelConfigScenes from '../scenes/panel-config.json';
 import panelScenes from '../scenes/panel.json';
 import editionScenes from '../scenes/edition.json';
+import stateFaultScenes from '../scenes/state-faults.json';
 import { MARKET_AUDIT_SCENES } from '../market-audit';
 import { SCENES } from '../scenes';
 
@@ -34,6 +35,7 @@ describe('夹具场景', () => {
       ['boot-gate', bootGateScenes],
       ['long-task', longTaskScenes],
       ['edition', editionScenes],
+      ['state-faults', stateFaultScenes],
       ['market-audit', MARKET_AUDIT_SCENES],
     ];
     const expected: Readonly<Record<string, string>> = {
@@ -50,6 +52,7 @@ describe('夹具场景', () => {
       'boot-gate': '启动页',
       'long-task': '长任务',
       edition: '官方与自定义',
+      'state-faults': '中间态复现',
       'market-audit': '审计复现',
     };
     let total = 0;

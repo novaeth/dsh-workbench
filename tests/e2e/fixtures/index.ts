@@ -18,8 +18,13 @@ interface ConsoleErrors {
   readonly clear: () => void;
 }
 
+export interface SceneOptions {
+  readonly faults?: Readonly<Record<string, unknown>>;
+  readonly quiet?: boolean;
+}
+
 interface WorkbenchControl {
-  readonly setScene: (id: string) => Promise<void>;
+  readonly setScene: (id: string, options?: SceneOptions) => Promise<void>;
 }
 
 interface E2EFixtures {
@@ -29,7 +34,7 @@ interface E2EFixtures {
   readonly appPage: Page;
   readonly consoleErrors: ConsoleErrors;
   readonly workbench: WorkbenchControl;
-  readonly setScene: (scene: SceneInfo) => Promise<void>;
+  readonly setScene: (scene: SceneInfo, options?: SceneOptions) => Promise<void>;
   readonly sceneReset: void;
 }
 
@@ -52,23 +57,23 @@ async function withDeadline<T>(run: Promise<T>, ms: number): Promise<T> {
   }
 }
 
-async function switchOnPage(page: Page, id: string, attempts: number): Promise<string> {
+async function switchOnPage(page: Page, id: string, attempts: number, options?: SceneOptions): Promise<string> {
   let last = '';
   let reloaded = false;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const result = await withDeadline(
         page.evaluate(
-          async ({ scene, timeoutMs }: { readonly scene: string; readonly timeoutMs: number }) => {
+          async ({ scene, timeoutMs, extra }: { readonly scene: string; readonly timeoutMs: number; readonly extra?: SceneOptions }) => {
             const response = await fetch('/workbench/api/__fixture/scene', {
               method: 'POST',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ scene }),
+              body: JSON.stringify({ scene, ...(extra ?? {}) }),
               signal: AbortSignal.timeout(timeoutMs),
             });
             return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
           },
-          { scene: id, timeoutMs: SWITCH_TIMEOUT_MS },
+          { scene: id, timeoutMs: SWITCH_TIMEOUT_MS, extra: options },
         ),
         SWITCH_TIMEOUT_MS + 3_000,
       );
@@ -211,13 +216,15 @@ export const test = base.extend<E2EFixtures>({
   },
 
   workbench: async ({ appContext, appPage, runtime }, provide) => {
-    const setScene = async (id: string): Promise<void> => {
+    const setScene = async (id: string, options?: SceneOptions): Promise<void> => {
       if (runtime.target === 'desktop') {
-        const last = await switchOnPage(appPage, id, 30);
+        const last = await switchOnPage(appPage, id, 30, options);
         if (last === '') return;
         throw new Error(`切场景失败 ${id}：${last}`);
       }
-      const response = await appContext.request.post('/workbench/api/__fixture/scene', { data: { scene: id } });
+      const response = await appContext.request.post('/workbench/api/__fixture/scene', {
+        data: { scene: id, ...(options ?? {}) },
+      });
       if (!response.ok()) {
         throw new Error(`切场景失败 ${id}：HTTP ${String(response.status())} ${(await response.text()).slice(0, 500)}`);
       }
@@ -228,10 +235,10 @@ export const test = base.extend<E2EFixtures>({
   },
 
   setScene: async ({ runtime, appPage, workbench, consoleErrors }, provide, testInfo) => {
-    const run = async (scene: SceneInfo): Promise<void> => {
+    const run = async (scene: SceneInfo, options?: SceneOptions): Promise<void> => {
       testInfo.skip(hostLost, '夹具宿主失联：后面的场景不再逐条超时');
       consoleErrors.clear();
-      await workbench.setScene(scene.id);
+      await workbench.setScene(scene.id, options);
       await reloadWorkbench(appPage, runtime);
       await waitForShell(appPage, scene);
       if (scene.group === '添加模块') await openAddDialog(appPage);

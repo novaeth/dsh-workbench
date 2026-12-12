@@ -28,6 +28,7 @@ import { SchemaCard } from '@/shared/components/SchemaCard';
 import { createUnitManifestLoader } from '@/app/units/manifests';
 import type { UnitClientApi, UnitClientFace } from '@dsh-workbench/shared';
 import { createBootGate } from '@/app/layouts/env-gate/boot-gate';
+import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
 import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
 import { ColumnSwitch } from '@/app/layouts/rightbar/ColumnSwitch';
 import { createDshColumnSource, DSH_COLUMN_POLL_MS } from '@/app/layouts/rightbar/dsh-column-source';
@@ -468,7 +469,7 @@ function mount(ctx: DshClientContext): void {
   );
 
   attemptEntry('env-gate', () => {
-    const gate = createBootGate(ctx);
+    const gate = createBootGate(ctx, { onReleased: releaseCapability });
     ctx.effect(() => () => gate.close(), 'dsh-workbench: env gate');
   });
 

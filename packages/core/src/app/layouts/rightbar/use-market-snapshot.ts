@@ -9,6 +9,7 @@ import type { ResourceState } from '@/shared/hooks/use-api-resource';
 let sessionStartedAt: number | null = null;
 let lastEpoch: string | null = null;
 let lastRevision = -1;
+let lastAccepted: MarketSnapshot | null = null;
 
 export function marketSessionStartedAt(): number {
   return sessionStartedAt ?? Date.now();
@@ -27,7 +28,9 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
   const revision = useFactRevision(MARKET_FACT);
   const [state, setState] = useState<ResourceState<MarketSnapshot>>({ phase: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [run, setRun] = useState(0);
   const latest = useRef<AbortController | null>(null);
+  const queued = useRef(false);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -39,9 +42,13 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
   }, []);
 
   useEffect(() => {
-    if (latest.current !== null) return;
+    if (latest.current !== null) {
+      queued.current = true;
+      return;
+    }
     const controller = new AbortController();
     latest.current = controller;
+    queued.current = false;
     const timer = globalThis.setTimeout(() => controller.abort(), SNAPSHOT_TIMEOUT_MS);
     setState((previous) => ({
       phase: 'loading',
@@ -53,6 +60,10 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
     const finish = (): void => {
       globalThis.clearTimeout(timer);
       if (latest.current === controller) latest.current = null;
+      if (queued.current) {
+        queued.current = false;
+        if (alive.current) setRun((current) => current + 1);
+      }
     };
 
     const fail = (error: ApiError): void => {
@@ -88,13 +99,18 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
       if (!alive.current) return;
       if (response.ok) {
         const value = response as unknown as MarketSnapshot;
-        if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) return;
+        if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) {
+          const known = lastAccepted;
+          if (known !== null) setState({ phase: 'ready', value: known, at: Date.now() });
+          return;
+        }
         if (lastEpoch !== value.epoch) {
           lastEpoch = value.epoch;
           lastRevision = value.revision;
         } else {
           lastRevision = Math.max(lastRevision, value.revision);
         }
+        lastAccepted = value;
         sessionStartedAt ??= value.serverNow;
         setState({ phase: 'ready', value, at: Date.now() });
         return;
@@ -103,7 +119,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
     };
 
     void read();
-  }, [refreshToken, revision, attempt]);
+  }, [refreshToken, revision, attempt, run]);
 
   return state;
 }

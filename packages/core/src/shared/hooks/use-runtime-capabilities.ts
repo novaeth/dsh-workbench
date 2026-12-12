@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { HostSurface, RuntimeCapabilities, RuntimeProfile, RuntimeStatus } from '@dsh-workbench/shared';
+import type {
+  HostSurface,
+  RuntimeCapabilities,
+  RuntimeProfile,
+  RuntimeStatus,
+} from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from './runtime-queries';
 
 let value: RuntimeCapabilities | undefined;
@@ -7,6 +12,12 @@ let profile: RuntimeProfile | undefined;
 let surface: HostSurface | undefined;
 let runtimes: Readonly<Record<string, RuntimeStatus>> | undefined;
 let started = false;
+
+const HEALTH_MAX_ATTEMPTS = 3;
+const HEALTH_RETRY_MS = 2_000;
+
+let attempts = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 const listeners = new Set<() => void>();
 
@@ -43,7 +54,14 @@ export function runtimeStatusesValue(): Readonly<Record<string, RuntimeStatus>> 
   return runtimes;
 }
 
+function clearRetry(): void {
+  if (retryTimer !== undefined) clearTimeout(retryTimer);
+  retryTimer = undefined;
+}
+
 export function resetRuntimeCapabilities(): void {
+  clearRetry();
+  attempts = 0;
   value = undefined;
   profile = undefined;
   surface = undefined;
@@ -52,16 +70,43 @@ export function resetRuntimeCapabilities(): void {
   listeners.clear();
 }
 
-async function load(): Promise<void> {
-  const answer = await readRuntimeCapabilities();
-  if (answer.ok) {
-    publish(
-      answer.capabilities,
-      answer.runtimeProfile ?? undefined,
-      answer.surface ?? undefined,
-      answer.runtimes ?? undefined,
-    );
-  } else publish(undefined);
+function retryLater(): void {
+  if (retryTimer !== undefined) return;
+  if (attempts >= HEALTH_MAX_ATTEMPTS) return;
+  if (listeners.size === 0) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined;
+    if (started || value !== undefined) return;
+    load();
+  }, HEALTH_RETRY_MS);
+}
+
+function failed(): void {
+  started = false;
+  publish(undefined);
+  retryLater();
+}
+
+function load(): void {
+  started = true;
+  attempts += 1;
+  void readRuntimeCapabilities().then(
+    (answer) => {
+      if (!answer.ok) {
+        failed();
+        return;
+      }
+      attempts = 0;
+      clearRetry();
+      publish(
+        answer.capabilities,
+        answer.runtimeProfile ?? undefined,
+        answer.surface ?? undefined,
+        answer.runtimes ?? undefined,
+      );
+    },
+    () => failed(),
+  );
 }
 
 function useRuntimeValue<T>(read: () => T): T {
@@ -73,13 +118,7 @@ function useRuntimeValue<T>(read: () => T): T {
       if (alive) setCurrent(read());
     };
     listeners.add(listener);
-    if (value === undefined && !started) {
-      started = true;
-      void load().catch(() => {
-        started = false;
-        publish(undefined);
-      });
-    }
+    if (value === undefined && !started) load();
     return () => {
       alive = false;
       listeners.delete(listener);

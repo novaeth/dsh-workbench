@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
@@ -392,5 +393,93 @@ describe('createUnitManifestLoader', () => {
     expect(units.manifestReadFailure()).toBeNull();
     expect(calls).toBe(2);
     warn.mockRestore();
+  });
+});
+
+describe('市场失败卡上的「重试」：清单重读是真动作', () => {
+  it('★ 清单读失败后点「重试」：再发一次清单 GET，读成功就恢复清单与失败态', async () => {
+    const { createUnitManifestLoader } = await import('../manifests');
+    const { reloadUnitManifests } = await import('@/app/layouts/market/use-market-reload');
+    let calls = 0;
+    vi.stubGlobal('fetch', (url: string) => {
+      if (!String(url).includes(UNIT_MANIFESTS_ROUTE)) {
+        return Promise.resolve({ ok: false, status: 404, json: async () => ({ ok: false }) });
+      }
+      calls += 1;
+      if (calls === 1) {
+        return Promise.resolve({ ok: false, status: 503, json: async () => ({ ok: false }) });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, manifests: [manifest('argocd')] }),
+      });
+    });
+    const { registry, written } = registrySpy();
+    const load = createUnitManifestLoader();
+
+    load(registry);
+    for (let round = 0; round < 8; round += 1) await flush();
+    expect(calls).toBe(1);
+    expect(registry.manifestReadFailure()).not.toBeNull();
+    expect(written).toEqual([]);
+
+    reloadUnitManifests();
+    for (let round = 0; round < 8; round += 1) await flush();
+
+    expect(calls).toBe(2);
+    expect(registry.manifestReadFailure()).toBeNull();
+    expect(written.map((items) => items.map((item) => item.id))).toEqual([['argocd']]);
+  });
+
+  it('★ 重试入口不动原有自动重读：清单事实一动照样再读一次并恢复', async () => {
+    const { createUnitManifestLoader } = await import('../manifests');
+    let calls = 0;
+    vi.stubGlobal('fetch', (url: string) => {
+      if (!String(url).includes(UNIT_MANIFESTS_ROUTE)) {
+        return Promise.resolve({ ok: false, status: 404, json: async () => ({ ok: false }) });
+      }
+      calls += 1;
+      if (calls === 1) {
+        return Promise.resolve({ ok: false, status: 503, json: async () => ({ ok: false }) });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, manifests: [manifest('argocd')] }),
+      });
+    });
+    const { registry, written } = registrySpy();
+    const load = createUnitManifestLoader();
+
+    load(registry);
+    for (let round = 0; round < 8; round += 1) await flush();
+    expect(registry.manifestReadFailure()).not.toBeNull();
+
+    sync(1);
+    frame(['unit-manifests'], 2);
+    for (let round = 0; round < 8; round += 1) await flush();
+
+    expect(calls).toBe(2);
+    expect(registry.manifestReadFailure()).toBeNull();
+    expect(written.map((items) => items.map((item) => item.id))).toEqual([['argocd']]);
+  });
+
+  it('★ 两条用户重试路径都接上清单重读：失败卡「重试」（reload force）与「检查全部更新」（recheck）', async () => {
+    const source = readFileSync(
+      new URL('../../layouts/market/use-market-reload.ts', import.meta.url),
+      'utf8',
+    );
+    const reloadBody = source.slice(
+      source.indexOf('const reload = useCallback'),
+      source.indexOf('const check = useCallback'),
+    );
+    const recheckBody = source.slice(
+      source.indexOf('const recheck = useCallback'),
+      source.indexOf('const checkPart = useCallback'),
+    );
+
+    expect(reloadBody).toContain('reloadUnitManifests();');
+    expect(recheckBody).toContain('reloadUnitManifests();');
   });
 });

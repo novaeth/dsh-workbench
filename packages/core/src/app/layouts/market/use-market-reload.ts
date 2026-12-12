@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { factOfRoute } from '@dsh-workbench/shared';
+import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
 import {
   bumpCapabilityEpoch,
   markNextProbeSilent,
   scheduleCapabilityReprobe,
 } from '@/shared/hooks/use-capabilities';
+import { factChannel } from '@/shared/hooks/fact-transport';
 import { MARKET_STALE_MS, shouldProbeOnEnter } from '../rightbar/market-freshness';
 import {
   bumpModuleVersionsEpoch,
@@ -35,6 +38,10 @@ export interface MarketReloadInput {
   readonly reloadSnapshot: () => void;
 }
 
+export function reloadUnitManifests(): void {
+  factChannel.refresh(factOfRoute(UNIT_MANIFESTS_ROUTE));
+}
+
 export function useMarketReload(input: MarketReloadInput): MarketReload {
   const { checkedAt, forceProbe, reloadCapability, reloadVersions, reloadSnapshot } = input;
   const reload = useCallback(
@@ -45,6 +52,7 @@ export function useMarketReload(input: MarketReloadInput): MarketReload {
         bumpCapabilityEpoch();
         forceProbe();
         scheduleCapabilityReprobe();
+        reloadUnitManifests();
       } else {
         reloadCapability();
       }
@@ -66,6 +74,7 @@ export function useMarketReload(input: MarketReloadInput): MarketReload {
   );
 
   const recheck = useCallback((): void => {
+    reloadUnitManifests();
     bumpCapabilityEpoch();
     forceProbe();
     check({ force: true });

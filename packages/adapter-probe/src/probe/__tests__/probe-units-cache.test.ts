@@ -66,6 +66,41 @@ describe('probeUnits 的保鲜期', () => {
     expect(fake.calls).toHaveLength(2);
   });
 
+  it('★ 扩展没探通（unchecked）也不缓存：下一轮马上重探', async () => {
+    const fake = createFakeShell([
+      { timedOut: true, exitCode: 1 },
+      listOf(['issues']),
+    ]);
+    const units = unitsOf('ext-retry');
+
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('unchecked');
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('ok');
+    expect(fake.calls).toHaveLength(2);
+  });
+  it('可选的 need 未探通不拖累 unit 缓存（有意：不放大冷启动探针开销）', async () => {
+    const fake = createFakeShell([{ timedOut: true, exitCode: 1 }, listOf(['issues'])]);
+    const units = [
+      {
+        unit: 'optional-probe',
+        needs: [
+          {
+            kind: 'extension' as const,
+            runtime: 'opencli',
+            name: 'demo',
+            commands: ['issues'],
+            purpose: '测试',
+            required: false,
+          },
+        ],
+      },
+    ];
+
+    const first = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    const second = await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+
+    expect(fake.calls).toHaveLength(1);
+    expect(second).toEqual(first);
+  });
   it('`force`（用户按的 ⟳ / 刚动过机器）不吃保鲜期，一律重探', async () => {
     const fake = createFakeShell([
       { stdout: JSON.stringify([{ name: 'deploy', commands: [] }]) },
