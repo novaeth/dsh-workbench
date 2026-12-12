@@ -48,7 +48,8 @@ export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = 
     storeDir === '' ? command : { ...command, storeDir };
   const manager = typeof modules['packageManager'] === 'string' ? modules['packageManager'].trim() : '';
   const configured = configuredCommand(env);
-  const fallback = configured ?? { command: 'pnpm', args: [] };
+  if (configured !== undefined) return withStore(configured);
+  const fallback = { command: 'pnpm', args: [] };
   if (manager === '') return withStore(fallback);
   const version = manager.startsWith('pnpm@') ? manager.slice('pnpm@'.length) : '';
   const corepackHome = env.COREPACK_HOME?.trim() || join(homedir(), '.cache', 'node', 'corepack');

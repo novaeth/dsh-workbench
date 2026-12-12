@@ -18,7 +18,7 @@ const check = async (page: Page): Promise<void> => {
     { timeout: 20_000 },
   );
   await checkAll.evaluate((node) => (node as HTMLElement).click());
-  await expectBodyText(page, '正在检查 0/5', 15_000);
+  await expectBodyText(page, '正在检查 0/4', 15_000);
   await expectBodyText(page, '正在检查 0/2', 10_000);
 };
 

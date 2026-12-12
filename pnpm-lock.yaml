@@ -471,6 +471,9 @@ importers:
       tinyglobby:
         specifier: ^0.2.17
         version: 0.2.17
+      which:
+        specifier: ^7.0.0
+        version: 7.0.0
       write-file-atomic:
         specifier: ^8.0.0
         version: 8.0.0
@@ -622,6 +625,9 @@ importers:
       '@types/semver':
         specifier: ^7.8.0
         version: 7.8.0
+      '@types/which':
+        specifier: ^3.0.4
+        version: 3.0.4
       '@types/write-file-atomic':
         specifier: ^4.0.3
         version: 4.0.3

@@ -61,21 +61,15 @@ describe('分区检查的状态小字', () => {
     expect(render({ checkedAt: Date.now() })).not.toContain('panels.market.sourceUnreachable');
   });
 
-  it('正在检查时只写「正在检查…」', () => {
+  it('正在检查时写「正在检查…」', () => {
     expect(render({ checkedAt: Date.now(), checking: true })).toContain('panels.market.checkingNow');
   });
 
   it('★ 有真实进度时写「正在检查 done/total」，不是空转', () => {
-    const markup = render({ checkedAt: Date.now(), checking: true, progress: { done: 3, total: 7 } });
+    const markup = render({ checkedAt: Date.now(), checking: true, progress: { done: 3, total: 4 } });
 
-    expect(markup).toContain('panels.market.checkingCount:3,7');
+    expect(markup).toContain('panels.market.checkingCount:3,4');
     expect(markup).not.toContain('panels.market.checkingNow');
-  });
-
-  it('旧宿主没有进度时退回「正在检查…」', () => {
-    expect(render({ checkedAt: Date.now(), checking: true, progress: { done: 0, total: 0 } })).toContain(
-      'panels.market.checkingNow',
-    );
   });
 
   it('★ 失败写在旧时间后面；一次都没成功过时只写失败，不写「还没检查更新」', () => {

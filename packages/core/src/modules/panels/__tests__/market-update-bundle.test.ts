@@ -608,6 +608,6 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
 
     await updateModuleBundle('mod', deps);
 
-    expect(received).toEqual({ report });
+    expect(received).toEqual({ report, source: 'module-install' });
   });
 });

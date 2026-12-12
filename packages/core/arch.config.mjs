@@ -188,6 +188,14 @@ export default {
           '包内的跨包消费者（packages/shared 的组件样式）已由 designSystem.externalConsumers 计入，' +
           '不再需要按整份文件静音；这条只兜「定义在本仓、消费者在仓外」的公开令牌面。',
       },
+
+      {
+        rule: 'S16',
+        glob: 'src/shared/api/host/market-journal.ts',
+        reason:
+          'journal 的 begin / landing / terminal 三段状态迁移共享同一组 patch 与 trace 逻辑，' +
+          '按阶段拆文件会把状态机切碎；先保留单文件，等 trace 契约稳定后再拆。',
+      },
     ],
   },
 };

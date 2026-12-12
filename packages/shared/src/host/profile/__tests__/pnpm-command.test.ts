@@ -47,6 +47,21 @@ describe('模块安装用哪个 pnpm：跟 profile 当初装它的是同一个�
     });
   });
 
+  it('★ 宿主 pnpm 可用时，profile 记录的旧版本不能抢走', () => {
+    const dir = profileWith('packageManager: pnpm@11.21.0\nstoreDir: /store\n');
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-corepack-'));
+    roots.push(home);
+    const cached = path.join(home, 'v1', 'pnpm', '11.21.0', 'bin', 'pnpm.cjs');
+    fs.mkdirSync(path.dirname(cached), { recursive: true });
+    fs.writeFileSync(cached, '', 'utf8');
+
+    expect(profilePnpmCommand(dir, { DSH_WB_PNPM: '/host/pnpm', COREPACK_HOME: home })).toEqual({
+      command: '/host/pnpm',
+      args: [],
+      storeDir: '/store',
+    });
+  });
+
   it('★ profile 记着 pnpm 版本时优先用它（树是那个 pnpm 装的），DSH_WB_PNPM 只兜底', () => {
     const dir = profileWith('packageManager: pnpm@11.21.0\n');
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-corepack-empty-'));

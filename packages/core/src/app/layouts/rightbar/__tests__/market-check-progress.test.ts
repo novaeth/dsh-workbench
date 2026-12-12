@@ -25,10 +25,10 @@ describe('检查进度聚合', () => {
 
     expect(progress.modules).toMatchObject({ done: 3, total: 7 });
     expect(progress.plugins).toMatchObject({ done: 1, total: 2 });
-    expect(progress.all).toMatchObject({ done: 4, total: 10, stage: 'check' });
+    expect(progress.all).toMatchObject({ done: 4, total: 9, stage: 'check' });
   });
 
-  it('完成的分段也保留，头部的分母不缩水；工作台自己算一项', () => {
+  it('完成的分段也保留，头部的分母不缩水', () => {
     const progress = checkProgressOf(
       [
         read({ status: 'completed', progress: { kind: 'targets', done: 2, total: 2, stage: 'check', part: 'modules', at: 1 } }),
@@ -39,7 +39,7 @@ describe('检查进度聚合', () => {
 
     expect(progress.modules).toMatchObject({ done: 2, total: 2 });
     expect(progress.plugins).toMatchObject({ done: 2, total: 2 });
-    expect(progress.all).toMatchObject({ done: 5, total: 5 });
+    expect(progress.all).toMatchObject({ done: 4, total: 4 });
   });
 
   it('只认带分段的检查读', () => {

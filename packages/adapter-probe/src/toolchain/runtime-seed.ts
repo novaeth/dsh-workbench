@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
+import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
 import {
   desktopBundledBins,
@@ -177,6 +177,7 @@ async function answersThrough(seam: Seam | undefined, line: string, log: SeedLog
   }
 }
 
+
 export async function seedWorkbenchToolchain(
   root: string,
   log: SeedLog,
@@ -193,18 +194,26 @@ export async function seedWorkbenchToolchain(
   const bundledMajor = Number(desktopPnpmVersion()?.split('.')[0] ?? '0');
   const bundledLine =
     bundledPnpm === undefined ? '' : `${nodePrefix} ${quoteShellArgFor(bundledPnpm, platform)}`;
+  const probe =
+    answers ??
+    (seam === undefined ? undefined : (line: string) => answersThrough(seam, line, log));
   const bundledAnswers =
-    bundledPnpm !== undefined && bundledMajor >= 10
-      ? await (answers ?? ((line: string) => answersThrough(seam, line, log)))(`${bundledLine} --version`)
+    bundledPnpm !== undefined && bundledMajor >= 10 && probe !== undefined
+      ? await probe(`${bundledLine} --version`)
       : false;
   const bundledUsable = bundledPnpm !== undefined && bundledMajor >= 10 && bundledAnswers;
+  let hostLine = '';
   if (bundledPnpm !== undefined && bundledUsable) {
-    process.env.DSH_WB_PNPM = bundledLine;
+    hostLine = bundledLine;
     log(`pnpm 用 Desktop 自带的：${bundledPnpm}（node: ${nodePrefix}）`);
   } else if (bundledPnpm !== undefined && bundledMajor >= 10) {
-    log('Desktop 自带的 pnpm 版本查询没回话，改成本地那份');
+    log('Desktop 自带的 pnpm 版本查询没回话，改看 PATH');
   } else if (bundledPnpm !== undefined) {
     log(`Desktop 自带 pnpm 版本低于 10，优先用 PATH 上的 pnpm`);
+  }
+  if (hostLine === '' && pnpmOnPath()) {
+    hostLine = 'pnpm';
+    log('pnpm 用 PATH 上的');
   }
   const toolchain = ensureToolchain({ root, log, platform });
   for (const file of toolchain.files) log(`工具链写下 ${file}`);
@@ -217,10 +226,12 @@ export async function seedWorkbenchToolchain(
       process.env.npm_config_cache = localNpmCache(root);
     }
   }
-  if (toolchain.pnpmDir !== undefined) {
+  if (hostLine !== '') {
+    process.env.DSH_WB_PNPM = hostLine;
+  } else if (toolchain.pnpmDir !== undefined) {
     if (prependPath(toolchain.pnpmDir)) log(`PATH 前插 ${toolchain.pnpmDir}`);
-    if (!bundledUsable) process.env.DSH_WB_PNPM = quoteShellArgFor(localPnpmCommand(root, platform), platform);
-  } else if (!bundledUsable && toolchain.pathDir !== undefined) {
+    process.env.DSH_WB_PNPM = quoteShellArgFor(localPnpmCommand(root, platform), platform);
+  } else if (toolchain.pathDir !== undefined) {
     const installed = await provisionLocalPnpm({ root, seam, platform });
     if (installed.ok && installed.binDir !== undefined) {
       if (prependPath(installed.binDir)) log(`PATH 前插 ${installed.binDir}`);

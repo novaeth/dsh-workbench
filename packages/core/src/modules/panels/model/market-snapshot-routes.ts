@@ -9,6 +9,9 @@ export function marketSnapshotRoutes(
 ): RouteTable {
   return {
     [MARKET_SNAPSHOT_ROUTE]: async () => ({ ok: true, ...journal.snapshot(await facts()) }),
-    [MARKET_JOURNAL_ROUTE]: async () => ({ ok: true, ...journal.journalSnapshot() }),
+    [MARKET_JOURNAL_ROUTE]: async (search?: URLSearchParams) => ({
+      ok: true,
+      ...journal.journalSnapshot(undefined, search?.get('trace') === '1'),
+    }),
   };
 }

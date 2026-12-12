@@ -4,6 +4,7 @@ import type {
   MarketJournalSnapshot,
   MarketSnapshot,
   MarketSnapshotFacts,
+  JournalTrace,
   ProgressReport,
   ReadEntry,
   RestartRequired,
@@ -28,11 +29,16 @@ function shownReads(reads: readonly ReadEntry[]): readonly ReadEntry[] {
   return reads.map((read) => (read.status === 'running' || read.purpose === 'check' ? read : stripProgress(read)));
 }
 
+function maybeOf<T>(key: string, value: T | undefined): Record<string, T> {
+  return value === undefined ? {} : { [key]: value };
+}
+
 export abstract class MarketJournalBase {
   protected revision = 0;
   protected epoch = 'e0';
   protected activity: ActivityEntry[] = [];
   protected reads: ReadEntry[] = [];
+  private progressTraces: JournalTrace[] = [];
   protected restart: RestartRequired[] = [];
   protected unreadable: string | undefined;
   private readonly listeners = new Set<(reason: JournalBumpReason) => void>();
@@ -70,7 +76,7 @@ export abstract class MarketJournalBase {
     return { ...this.journalSnapshot(serverNow), facts };
   }
 
-  journalSnapshot(serverNow = now()): MarketJournalSnapshot {
+  journalSnapshot(serverNow = now(), includeTrace = false): MarketJournalSnapshot {
     return {
       revision: this.revision,
       epoch: this.epoch,
@@ -78,13 +84,41 @@ export abstract class MarketJournalBase {
       activity: shownActivity(this.activity),
       reads: shownReads(this.reads),
       restartRequired: this.restart,
+      ...(includeTrace && this.progressTraces.length > 0
+        ? { progressTrace: this.progressTraces.slice(-50) }
+        : {}),
       ...(this.unreadable === undefined ? {} : { journalError: this.unreadable }),
     };
+  }
+
+  protected recordTrace(trace: JournalTrace): void {
+    this.progressTraces = [...this.progressTraces, trace].slice(-200);
   }
 
   activityProgress(requestId: string, progress: ProgressReport): void {
     const entry = this.activity.find((one) => one.requestId === requestId);
     if (entry === undefined || TERMINAL_STATUSES.has(entry.status)) return;
+    const previous = [...this.progressTraces].reverse().find((one) => one.requestId === requestId);
+    const reset =
+      previous !== undefined && previous.done !== undefined && progress.done < previous.done;
+    this.recordTrace({
+      type: 'progress',
+      requestId,
+      target: entry.target,
+      kind: entry.kind,
+      ...maybeOf('planId', progress.planId),
+      done: progress.done,
+      total: progress.total,
+      ...maybeOf('stage', progress.stage),
+      ...maybeOf('action', progress.action),
+      ...maybeOf('source', progress.source),
+      ...maybeOf('site', progress.site),
+      ...(progress.retryReason === undefined ? {} : { retryReason: progress.retryReason }),
+      ...(progress.retryDetail === undefined ? {} : { retryDetail: progress.retryDetail }),
+      ...(progress.retryCommand === undefined ? {} : { retryCommand: progress.retryCommand }),
+      at: progress.at,
+      reset,
+    });
     this.activity = this.activity.map((one) => (one.requestId === requestId ? { ...one, progress } : one));
     this.bump('progress');
   }

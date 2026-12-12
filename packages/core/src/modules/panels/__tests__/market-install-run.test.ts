@@ -113,7 +113,7 @@ describe('createInstallRunner', () => {
 
   it('★ 计划步进进度按步报告：done 从 0 递增到 total', async () => {
     const { runner } = runnerWith([{}, {}]);
-    const seen: { done: number; total: number; stage: string }[] = [];
+    const seen: { done: number; total: number; stage: string; action?: string }[] = [];
     const dir = join(SCRATCH, 'progress', 'a');
 
     await runner.runAll(
@@ -122,16 +122,25 @@ describe('createInstallRunner', () => {
         { kind: 'run', line: `pnpm add --dir ${TARGET} x` },
         { kind: 'link', target: dir, path: join(SCRATCH, 'progress', 'b') },
       ],
-      { report: (progress) => seen.push({ ...progress }) },
+      {
+        report: (progress) => {
+          seen.push({
+            done: progress.done,
+            total: progress.total,
+            stage: progress.stage,
+            ...(progress.action === undefined ? {} : { action: progress.action }),
+          });
+        },
+      },
     );
 
     expect(seen).toEqual([
-      { done: 0, total: 3, stage: 'prepare' },
-      { done: 1, total: 3, stage: 'prepare' },
-      { done: 1, total: 3, stage: 'execute' },
-      { done: 2, total: 3, stage: 'execute' },
-      { done: 2, total: 3, stage: 'link' },
-      { done: 3, total: 3, stage: 'link' },
+      { done: 0, total: 3, stage: 'prepare', action: 'prepare-dir' },
+      { done: 1, total: 3, stage: 'prepare', action: 'prepare-dir' },
+      { done: 1, total: 3, stage: 'execute', action: 'install-deps' },
+      { done: 2, total: 3, stage: 'execute', action: 'install-deps' },
+      { done: 2, total: 3, stage: 'link', action: 'link' },
+      { done: 3, total: 3, stage: 'link', action: 'link' },
     ]);
   });
 

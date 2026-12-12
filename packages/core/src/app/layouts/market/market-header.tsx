@@ -67,7 +67,7 @@ export function MarketHeader({
               {checking && checkProgress !== undefined && checkProgress.total > 0 ? (
                 <span className={styles.marketPageProgress} aria-live="polite">
                   {t('panels.market.checkingCount', {
-                    done: String(checkProgress.done),
+                    done: String(Math.min(checkProgress.done, checkProgress.total)),
                     total: String(checkProgress.total),
                   })}
                 </span>

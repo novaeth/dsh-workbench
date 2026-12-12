@@ -58,7 +58,8 @@ export async function updateDependencyRow(
   }
   const head = commands[0];
   const line = head === undefined || head.kind !== 'run' ? '' : head.line;
-  const runOptions: InstallRunOptions | undefined = deps.report === undefined ? undefined : { report: deps.report };
+  const runOptions: InstallRunOptions | undefined =
+    deps.report === undefined ? undefined : { report: deps.report, source: 'dependency-update' };
   await runInstallStep({ command: line, steps: commands }, deps.approvedBuilds, deps.buildPolicyDirs ?? [], {
     run: (one) => deps.runAll([{ kind: 'run', line: one }], runOptions),
     runAll: (steps) => deps.runAll(steps, runOptions),

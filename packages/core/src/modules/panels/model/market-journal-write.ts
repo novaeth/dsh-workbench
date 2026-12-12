@@ -79,6 +79,29 @@ function metaOf(args: readonly unknown[]): MetaLike | undefined {
   };
 }
 
+function maybeOf<T>(key: string, value: T | undefined): Record<string, T> {
+  return value === undefined ? {} : { [key]: value };
+}
+
+function progressPayload(
+  progress: Parameters<ActionProgressReport>[0],
+  source: string,
+  site: string | undefined,
+) {
+  return {
+    kind: 'steps' as const,
+    done: progress.done,
+    total: progress.total,
+    stage: progress.stage,
+    ...maybeOf('action', progress.action),
+    ...maybeOf('planId', progress.planId),
+    source: progress.source ?? source,
+    ...maybeOf('site', site),
+    ...maybeOf('retryReason', progress.retryReason),
+    ...maybeOf('retryDetail', progress.retryDetail),
+    ...maybeOf('retryCommand', progress.retryCommand),
+  };
+}
 function withReport(args: readonly unknown[], report: ActionProgressReport): readonly unknown[] {
   if (args.length === 0) return args;
   const last = args[args.length - 1];
@@ -151,13 +174,8 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
         const requestId = meta?.requestId ?? randomUUID();
         const startedAt = Date.now();
         const report: ActionProgressReport = (progress) => {
-          journal.activityProgress(requestId, {
-            kind: 'steps',
-            done: progress.done,
-            total: progress.total,
-            stage: progress.stage,
-            at: now(),
-          });
+          const site = new Error().stack?.split('\n').slice(2, 5).join(' | ');
+          journal.activityProgress(requestId, { ...progressPayload(progress, prop, site), at: now() });
         };
         const callArgs = withReport(args, report);
         let journalTarget = meta?.target ?? intent.target;

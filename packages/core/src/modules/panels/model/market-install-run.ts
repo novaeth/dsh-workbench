@@ -16,7 +16,7 @@ import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
 import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host';
 import type { BundleInstallOptions } from './market-types';
-import type { InstallRunOptions, InstallRunner } from './market-run-types';
+import type { ActionProgress, InstallRunOptions, InstallRunner } from './market-run-types';
 
 export type { InstallRunOptions, InstallRunner } from './market-run-types';
 
@@ -73,6 +73,14 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
     }
     const root = supply.modules.isolatedRoot();
     const slow = slowCommandMs();
+    let last: ActionProgress | undefined;
+    const onStep =
+      options?.report === undefined
+        ? undefined
+        : (progress: ActionProgress): void => {
+            last = progress;
+            options.report?.(progress);
+          };
     const attempt = async (): Promise<string> => {
       if (slow > 0) await sleep(slow);
       return runPlan(steps, {
@@ -84,7 +92,8 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
           lastOutput = `${lastOutput}${output}`;
         },
         ...(options?.signal === undefined ? {} : { signal: options.signal }),
-        ...(options?.report === undefined ? {} : { onStep: options.report }),
+        ...(onStep === undefined ? {} : { onStep }),
+        ...(options?.source === undefined ? {} : { source: options.source }),
         check: (step) => {
           if (step.kind !== 'run') return;
           const blocked = installWriteProblem({ command: step.line, fallback: root });
@@ -101,6 +110,13 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
       if (error instanceof PlanCancelledError) throw error;
       if (!(error instanceof PlanStepError)) throw error;
       if (!storeMismatchIn(error.output)) throw installFailureOf(error, root);
+      options?.report?.({
+        ...(last ?? { done: 0, total: steps.length, stage: 'prepare' as const }),
+        retryReason: 'store-mismatch',
+        retryDetail: error.output,
+        retryCommand: planStepText(error.step),
+        ...(options?.source === undefined ? {} : { source: options.source }),
+      });
       const drop = dropTargetOf(planStepText(error.step), root);
       if (drop === undefined) throw installFailureOf(error, root);
       try {
