@@ -54,7 +54,7 @@ export function progressStepText(t: Translate, step: ProgressReport | undefined)
 }
 
 export function progressAttemptText(t: Translate, progress: MarketProgress): string | null {
-  if (progress.attempts === undefined || progress.attempts <= 0) return null;
+  if (progress.attempts === undefined || progress.attempts <= 1) return null;
   if (progress.phase !== 'awaiting-landing' && progress.phase !== 'confirming') return null;
   return t('panels.market.confirmAttempt', { n: String(progress.attempts) });
 }
