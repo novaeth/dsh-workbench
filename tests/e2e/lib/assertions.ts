@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
 import { stripOverlays } from './overlays.js';
 import type { ConsoleMessage, SceneInfo } from './types.js';
@@ -15,9 +15,18 @@ function panelNav(page: Page) {
 
 export async function reloadApp(page: Page): Promise<void> {
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await tryDismissBootGate(page);
+  await waitEntry(page, panelNav(page));
   await panelNav(page).waitFor({ state: 'visible', timeout: 180_000 });
   await dismissOnboarding(page);
+}
+
+async function waitEntry(page: Page, target: Locator): Promise<boolean> {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (await tryDismissBootGate(page)) continue;
+    if (await target.isVisible().catch(() => false)) return true;
+    await page.waitForTimeout(250);
+  }
+  return false;
 }
 
 export async function tryDismissBootGate(page: Page): Promise<boolean> {
@@ -63,6 +72,7 @@ export async function openMarketPanel(page: Page): Promise<void> {
   await tryDismissBootGate(page);
   await dismissOnboarding(page);
   const nav = page.getByRole('button', { name: /工作台模块市场|模块市场/u }).first();
+  await waitEntry(page, nav);
   if (!(await nav.isVisible().catch(() => false))) return;
   await nav.evaluate((node) => (node as HTMLElement).click());
   await expect(page.getByText('添加模块').first()).toBeVisible({ timeout: 10_000 }).catch(() => undefined);
@@ -81,6 +91,7 @@ export async function openAddDialog(page: Page): Promise<void> {
   if (await dialog.isVisible().catch(() => false)) return;
   await dismissOnboarding(page);
   const nav = page.getByRole('button', { name: /工作台模块市场|模块市场/u }).first();
+  await waitEntry(page, nav);
   if (await nav.isVisible().catch(() => false)) await nav.evaluate((node) => (node as HTMLElement).click());
   await dismissOnboarding(page);
   const add = page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).first();
