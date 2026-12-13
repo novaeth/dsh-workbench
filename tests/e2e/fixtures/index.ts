@@ -10,7 +10,7 @@ import path from 'node:path';
 import { copyFirst } from '../lib/copy.js';
 import { resolveChromeExecutable } from '../lib/chrome.js';
 import { readRuntime, REPORTS_DIR } from '../lib/runtime.js';
-import { openAddDialog, waitForShell } from '../lib/assertions.js';
+import { openAddDialog, waitEntry, waitForShell } from '../lib/assertions.js';
 import type { ConsoleMessage, E2ERuntime, SceneInfo } from '../lib/types.js';
 
 interface ConsoleErrors {
@@ -256,6 +256,7 @@ export const test = base.extend<E2EFixtures>({
       try {
         await workbench.setScene('real');
         await reloadWorkbench(appPage, runtime);
+        await waitEntry(appPage, appPage.locator(`nav[aria-label="${copyFirst('panels.label')}"]`));
         await appPage.locator(`nav[aria-label="${copyFirst('panels.label')}"]`).waitFor({ state: 'visible', timeout: 15_000 });
       } catch (error) {
         console.warn('[e2e] 重置到 real 失败', error);
