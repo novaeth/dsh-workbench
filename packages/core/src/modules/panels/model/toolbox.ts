@@ -2,6 +2,7 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { McpServerPacks, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {
+  DIAGNOSE_TOOLS,
   DIY_BUILD_TOOLS,
   DIY_DEBUG_TOOLS,
   DIY_FLOW_TOOLS,
@@ -16,6 +17,7 @@ export { PACK_TARGET_LIMIT } from '../unit';
 
 export type ShellPackId =
   | 'manage'
+  | 'diagnose'
   | 'diy-flow'
   | 'diy-probe'
   | 'diy-build'
@@ -57,6 +59,17 @@ function unitHint(description: string | undefined, tools: readonly { readonly na
 
 const SHELL_PACK_ROWS: readonly [ShellPackId, string, string, string, readonly string[]][] = [
   ['manage', '工作台管理', 'workbench admin', '面板 · 安装 / 卸载 / 更新模块 · 模块市场 · 长任务', MANAGE_TOOLS],
+];
+
+const DIAGNOSE_PACK_ROW: [ShellPackId, string, string, string, readonly string[]] = [
+  'diagnose',
+  '工作台诊断',
+  'workbench diagnose',
+  '诊断 · 故障记录 / 安装输出 / 启动日志',
+  DIAGNOSE_TOOLS,
+];
+
+const SHELL_PACK_ROWS_REST: readonly [ShellPackId, string, string, string, readonly string[]][] = [
   ['diy-flow', 'DIY 流程', 'DIY flow', '工坊流程 · 状态 / 计划 / 步骤 / 面板 / 查询面 / 查看已安装模块', DIY_FLOW_TOOLS],
   ['diy-probe', 'DIY 数据源', 'DIY probe', '数据源 · 站点表 / 接口 / 请求配方', DIY_PROBE_TOOLS],
 ];
@@ -68,7 +81,12 @@ const SHELL_PACK_ROWS_TAIL: readonly [ShellPackId, string, string, string, reado
   ['diy-record', 'DIY 录制', 'DIY record', '录制 · 录制一次真实写入（准备 / 读取 / 详情 / 结束）', DIY_RECORD_TOOLS],
 ];
 
-const SHELL_PACKS: readonly PackEntry[] = [...SHELL_PACK_ROWS, ...SHELL_PACK_ROWS_TAIL].map(([id, zh, en, hint, tools]) => ({
+const SHELL_PACKS: readonly PackEntry[] = [
+  ...SHELL_PACK_ROWS,
+  DIAGNOSE_PACK_ROW,
+  ...SHELL_PACK_ROWS_REST,
+  ...SHELL_PACK_ROWS_TAIL,
+].map(([id, zh, en, hint, tools]) => ({
   id,
   label: { zh, en },
   hint,

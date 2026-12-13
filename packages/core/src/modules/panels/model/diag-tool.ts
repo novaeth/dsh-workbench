@@ -8,6 +8,8 @@ import { refusalRowsOf, type UnitRefusalRow } from '@/shared/api/host/unit-refus
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag-preflight';
 import { OUTPUT } from './diy-context';
 import { toolRegistryOf } from './tool-registry-guard';
+import { registerLogTools } from './log-tool';
+import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../unit';
 
 dayjs.extend(utc);
@@ -20,16 +22,6 @@ const DIAG_RECENT_LIMIT = 10;
 
 const DIAG_DESCRIPTION =
   '读取最近的故障记录、按故障码的计数与启动检查快照（只读）。启动页停住时先调它；history 是跨会话的磁盘记录。默认只读当前工作台；host 可指定另一份工作台，* 为全部。corrId 精确取一条；code / since / windowMs 缩小范围；headline 是最近一条失败。';
-
-const textParamOf = (description: string): { readonly type: 'string'; readonly description: string } => ({
-  type: 'string',
-  description,
-});
-
-const numberParamOf = (description: string): { readonly type: 'number'; readonly description: string } => ({
-  type: 'number',
-  description,
-});
 
 const DIAG_INPUT = {
   type: 'object',
@@ -81,16 +73,8 @@ export function diagHistoryOf(
   };
 }
 
-function textOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
-}
-
-function numberOr(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
 function queryOf(raw: unknown): DiagQuery {
-  const box = typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {};
+  const box = boxOf(raw);
   const host = textOf(box['host']);
   const corrId = textOf(box['corrId']);
   const code = textOf(box['code']);
@@ -137,10 +121,6 @@ function recentOf(records: readonly DiagRecord[], windowMs: number, at: number):
 function mergedOf(ring: readonly DiagRecord[], history: DiagHistory | undefined, withRing: boolean): DiagRecord[] {
   const base = withRing ? [...ring, ...(history?.records ?? [])] : [...(history?.records ?? [])];
   return base.sort((left, right) => left.ts - right.ts);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export function registerDiagTools(ctx: DshHostContext): Array<() => void> {
@@ -254,4 +234,8 @@ export function registerDiagTools(ctx: DshHostContext): Array<() => void> {
     },
   };
   return [tools.register(tool)];
+}
+
+export function registerDiagnoseTools(ctx: DshHostContext): Array<() => void> {
+  return [...registerDiagTools(ctx), ...registerLogTools(ctx)];
 }

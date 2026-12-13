@@ -61,7 +61,7 @@ const WORKBENCH_ROOT_LOCATOR = { kind: 'workbench-root' } as const;
 const WORKBENCH_ROOT_DESCRIPTION = '用工作台自己的工具：面板 / 安装 / 模块市场 / DIY';
 
 const WORKBENCH_ROOT_CONTENT =
-  '用户指定了工作台自己的工具（工具包 manage；DIY 会话是 diy-flow 及其子包）。';
+  '用户指定了工作台自己的工具（工具包 manage；诊断用 diagnose；DIY 会话是 diy-flow 及其子包）。';
 
 function workbenchRootCandidate(): SkillCandidate {
   return {

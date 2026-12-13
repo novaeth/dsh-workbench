@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
+import { createRunLogStore } from '@/shared/api/host/run-log';
 import { createInstallRunner } from '../model/market-install-run';
 import { fakeSeamOf } from './seam-fake';
 
@@ -149,5 +150,27 @@ describe('createInstallRunner', () => {
     await expect(runner.runAll([{ kind: 'run', line: `pnpm add --dir ${TARGET} x`, optional: true }])).rejects.toThrow(
       'sandbox-denied',
     );
+  });
+
+  it('★ 运行日志：命令、输出与退出码落在同一份；失败那一步的原文也在', async () => {
+    const dir = join(SCRATCH, 'runs');
+    const store = createRunLogStore({ dir });
+    const fake = createFakeShell([
+      { stdout: 'added 1 package\n' },
+      { exitCode: 2, stderr: 'EACCES: permission denied\n' },
+    ]);
+    const runner = createInstallRunner({ seam: fakeSeamOf(fake.shell), supply: SUPPLY, runLog: store });
+
+    await runner.run(`pnpm add --dir '${TARGET}' a`);
+    await expect(runner.run(`pnpm add --dir '${TARGET}' b`)).rejects.toThrow();
+
+    const files = store.list();
+    expect(files).toHaveLength(2);
+    const failed = store.read(files[0]?.name ?? '');
+    expect(failed.ok).toBe(true);
+    if (!failed.ok) return;
+    expect(failed.lines.join('\n')).toContain(`# > pnpm add --dir '${TARGET}' b`);
+    expect(failed.lines.join('\n')).toContain('EACCES: permission denied');
+    expect(failed.lines.join('\n')).toContain('# 失败');
   });
 });

@@ -10,6 +10,7 @@ import { createHostKit, createWorkspaceStore, hostSurface } from '@dsh-workbench
 import { PANELS_FILE, PANELS_MODULE_ID, RELEASED_FILE } from '../model/service';
 import {
   ALL_TOOLS,
+  DIAGNOSE_TOOLS,
   DIY_FLOW_TOOLS,
   DIY_PACK_TOOLS,
   MANAGE_TOOLS,
@@ -120,14 +121,14 @@ describe('panelsHost', () => {
     const denied = result.gate?.deniedTools({ workspace: '/w/a', preset: null, session: 's-1' }) ?? [];
 
     expect(denied).toHaveLength(ALL_TOOLS.length - RESIDENT_TOOLS.length);
-    expect(new Set(denied)).toEqual(new Set([...MANAGE_TOOLS, ...DIY_PACK_TOOLS]));
+    expect(new Set(denied)).toEqual(new Set([...MANAGE_TOOLS, ...DIAGNOSE_TOOLS, ...DIY_PACK_TOOLS]));
     for (const control of TOOLBOX_TOOLS) expect(denied).not.toContain(control);
   });
 
   it('★★ 工具包是会话级开关：DIY 模式只开 diy-flow（与工作区无关）', () => {
     const workshop = path.join(dir, 'workbench', 'diy');
     const result = mount({ ctx: fakeCtx().ctx, manifests: [panelsUnit] });
-    const all = new Set([...MANAGE_TOOLS, ...DIY_PACK_TOOLS]);
+    const all = new Set([...MANAGE_TOOLS, ...DIAGNOSE_TOOLS, ...DIY_PACK_TOOLS]);
     const flow = new Set<string>(DIY_FLOW_TOOLS);
     const diyDenied = new Set<string>([...all].filter((name) => !flow.has(name)));
     diyDenied.add('write');

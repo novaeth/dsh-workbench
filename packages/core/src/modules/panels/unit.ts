@@ -66,6 +66,10 @@ export const TOOLBOX_CLOSE_TOOL = 'workbench_toolbox_close';
 
 export const DIAG_TOOL = 'workbench_diag';
 
+export const LOGS_TOOL = 'workbench_logs';
+
+export const DIAGNOSE_TOOLS = [DIAG_TOOL, LOGS_TOOL] as const;
+
 export const TOOLBOX_TOOLS = [TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, TOOLBOX_CLOSE_TOOL] as const;
 
 export const PACK_TARGET_LIMIT = 8;
@@ -123,10 +127,11 @@ export const DIY_BUILD_TOOLS = [
   LONG_TASKS_STOP_TOOL,
 ] as const;
 
-export const RESIDENT_TOOLS = [...TOOLBOX_TOOLS, DIAG_TOOL] as const;
+export const RESIDENT_TOOLS = [...TOOLBOX_TOOLS] as const;
 
 export const ALL_TOOLS = [
   DIAG_TOOL,
+  LOGS_TOOL,
   TOOLBOX_LIST_TOOL,
   TOOLBOX_OPEN_TOOL,
   TOOLBOX_CLOSE_TOOL,
@@ -166,6 +171,7 @@ export type PanelsToolName = (typeof ALL_TOOLS)[number];
 
 export const READ_TOOLS = [
   DIAG_TOOL,
+  LOGS_TOOL,
   DIY_STEP_TOOL,
   TOOLBOX_LIST_TOOL,
   TOOLBOX_OPEN_TOOL,
@@ -280,6 +286,7 @@ export const DIY_PACK_TOOLS = [
 type PackAssigned =
   | (typeof RESIDENT_TOOLS)[number]
   | (typeof MANAGE_TOOLS)[number]
+  | (typeof DIAGNOSE_TOOLS)[number]
   | (typeof DIY_PACK_TOOLS)[number];
 type Unassigned = Exclude<PanelsToolName, PackAssigned>;
 type BorrowedOutsideDiy = Exclude<(typeof DIY_BORROWED_TOOLS)[number], (typeof DIY_PACK_TOOLS)[number]>;
