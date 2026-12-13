@@ -725,3 +725,98 @@ describe('market activity slice', () => {
     expect(display.checkProgress.all).toMatchObject({ done: 4, total: 9 });
   });
 });
+
+describe('spec 上的安装挂回模块行', () => {
+  const PKG = '@p/module-argocd';
+  const SPEC = `spec:git+ssh://git@host/market.git#abc&path:/artifacts/${PKG}`;
+  const row = (): MarketRow => ({
+    id: 'argocd',
+    titleKey: 'argocd',
+    state: 'installed',
+    canInstall: false,
+    canUpdate: true,
+    canUninstall: true,
+    pkg: PKG,
+  });
+  const removal = (startedAt: number): ActivityEntry => ({
+    requestId: 'r-remove',
+    target: 'unit:argocd',
+    kind: 'removing',
+    status: 'succeeded',
+    landing: 'removal',
+    startedAt,
+    result: 'removed',
+  });
+
+  it('★ 卸载之后又按 spec 装回来：旧的「已卸载」不再压着这一行', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          removal(10),
+          {
+            requestId: 'r-install',
+            target: SPEC,
+            kind: 'installing',
+            status: 'succeeded',
+            landing: 'roster',
+            startedAt: 20,
+            result: 'installed',
+          },
+        ],
+      }),
+      client(0),
+      [row()],
+    );
+
+    expect(display.terminal.get('unit:argocd')).toBe('succeeded');
+    expect(display.marketRows[0]?.state).toBe('installed');
+  });
+
+  it('★ 卸载比那次安装更晚：还是「已卸载」', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'r-install',
+            target: SPEC,
+            kind: 'installing',
+            status: 'succeeded',
+            landing: 'roster',
+            startedAt: 10,
+            result: 'installed',
+          },
+          removal(20),
+        ],
+      }),
+      client(0),
+      [row()],
+    );
+
+    expect(display.terminal.get('unit:argocd')).toBe('removed');
+    expect(display.marketRows[0]?.state).toBe('missing');
+    expect(display.marketRows[0]?.stateKey).toBe('panels.market.removed');
+  });
+
+  it('★ 重装还在跑：先别报「已卸载」，跟着进度走', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          removal(10),
+          {
+            requestId: 'r-install',
+            target: SPEC,
+            kind: 'installing',
+            status: 'working',
+            landing: 'roster',
+            startedAt: 20,
+          },
+        ],
+      }),
+      client(0),
+      [row()],
+    );
+
+    expect(display.terminal.has('unit:argocd')).toBe(false);
+    expect(display.progress.has('unit:argocd')).toBe(true);
+  });
+});

@@ -210,7 +210,14 @@ export function installedRows(
       ...(decision?.fix.action === 'ask-agent' && decision.status !== 'mount-failed' ? { askAgent: true } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(unresolved && !outdated
-        ? { hint: { key: 'panels.market.uncheckedHint' } as const }
+        ? {
+            hint: {
+              key:
+                capability === undefined
+                  ? ('panels.market.notMountedHint' as const)
+                  : ('panels.market.uncheckedHint' as const),
+            },
+          }
         : blocked !== undefined
           ? { hint: updateBlockHintOf(blocked) }
           : {}),

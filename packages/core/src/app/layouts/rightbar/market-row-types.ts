@@ -98,6 +98,7 @@ export interface MarketNote {
 export type MarketHintKey =
   | 'panels.market.moduleRestartHint'
   | 'panels.market.uncheckedHint'
+  | 'panels.market.notMountedHint'
   | 'panels.market.migrationHint'
   | 'panels.market.updateNeedsWorkbench'
   | 'panels.market.needsHostVersion'

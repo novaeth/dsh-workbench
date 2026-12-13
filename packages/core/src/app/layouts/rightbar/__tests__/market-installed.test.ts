@@ -141,6 +141,20 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       new Set(),
     );
     expect(rows[0]?.state).toBe('unknown');
+    expect(rows[0]?.hint).toEqual({ key: 'panels.market.notMountedHint' });
+  });
+
+  it('★ 探测没给结论（声明在、模块没挂上）：仍是「暂时读不到状态」那句', () => {
+    const rows = installedRows(
+      [{ unit: 'fresh', pkg: '@dsh-workbench/module-fresh', installed: '0.1.0' }],
+      [],
+      new Set(),
+      undefined,
+      new Set(),
+      {},
+      { fresh: { unit: 'fresh', status: 'unchecked', detail: '', needs: [] } },
+    );
+    expect(rows[0]?.state).toBe('unknown');
     expect(rows[0]?.hint).toEqual({ key: 'panels.market.uncheckedHint' });
   });
 

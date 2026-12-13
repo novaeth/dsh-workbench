@@ -157,6 +157,7 @@ export const zh = {
   'panels.market.noSourceNeed': '模块没有声明 {need} 的安装来源。',
   'panels.market.unchecked': '状态未知',
   'panels.market.uncheckedHint': '暂时读不到状态；请点右上角「检查更新」重试，仍然不行再重启工作台。',
+  'panels.market.notMountedHint': '工作台里没有这个模块的声明，所以不知道它能不能用；重启工作台后仍然这样，就重新安装一次。',
   'panels.market.checking': '正在检测',
   'panels.market.cannotTell': '无法判断',
   'panels.market.mountFailed': '无法启动',
