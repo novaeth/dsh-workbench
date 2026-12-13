@@ -3,6 +3,7 @@ import type {} from '@deepseek-ai/dsh-api-gateway/client';
 import type {} from '@deepseek-ai/dsh-api-remote-access/client';
 import type {} from '@deepseek-ai/dsh-api-session-controller/client';
 import type {} from '@deepseek-ai/dsh-api-session-controller/remote';
+import type {} from '@deepseek-ai/dsh-api-workspace-files/remote';
 import type {} from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type {} from '@deepseek-ai/dsh-client-locale/client';
 import type {} from '@deepseek-ai/dsh-client-shortcuts/client';
@@ -19,7 +20,7 @@ import type {} from '@deepseek-ai/dsh-subagent';
 import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type { PropsRenderSlots, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots';
 import type { SessionInput as OfficialSessionInput } from '@deepseek-ai/dsh-client-ui-conversation/client';
-import type { SessionStatus as OfficialSessionStatus } from '@deepseek-ai/dsh-client-ui-session/client';
+import type { SessionStatus as OfficialSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type { SessionSummary as OfficialSessionSummary } from '@deepseek-ai/dsh-api-session-controller/client';
 import type {
   WorkspaceSnapshot as OfficialWorkspaceSnapshot,
@@ -202,11 +203,19 @@ export type DshSessionStartOptions = Pick<
 export type DshWorkspaceWritten = Pick<OfficialWorkspaceView, 'workspaceId' | 'title'>;
 
 /**
- * dsh 远端会话写口（`remote.session`）：建会话，以及把宿主上的路径交给桌面打开。
+ * dsh 远端会话写口（`remote.session`）：建会话。
  */
-export type DshSessionsRemote = Pick<DshClientRemoteSession, 'create' | 'openWorkspacePath'>;
+export type DshSessionsRemote = Pick<DshClientRemoteSession, 'create'>;
 
 type DshClientRemoteSession = import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['session'];
+
+/**
+ * dsh 远端桌面写口（`remote.desktopFiles`）：把宿主上的路径交给桌面（打开或定位）。
+ */
+export type DshDesktopFilesRemote = Pick<
+  import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['desktopFiles'],
+  'open'
+>;
 
 /**
  * remote.agentPresets 写口：给还没开跑的会话挑模式，读名册里的默认模式。
