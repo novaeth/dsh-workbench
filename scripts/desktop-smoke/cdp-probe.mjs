@@ -997,7 +997,7 @@ async function hostProbe(cdp) {
 async function waitForGateAndReady(cdp) {
   const gateShot = `${prefix}-gate.png`;
   const gateOpenShot = `${prefix}-gate-open.png`;
-  const continueTexts = ['Enter the workbench anyway', '仍然进入工作台'];
+  const continueTexts = ['Enter workbench anyway', 'Enter the workbench anyway', '仍然进入工作台'];
   let gateCaptured = false;
   let readyBody = '';
   let snapshot;
