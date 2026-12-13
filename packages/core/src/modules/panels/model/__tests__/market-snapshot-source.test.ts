@@ -33,4 +33,16 @@ describe('市场 snapshot 事实源', () => {
       { target: 'plugin:@p/hello', installed: true, usable: true },
     ]);
   });
+
+  it('★ verify 认 spec：装过的包算装上了，没装的不算', async () => {
+    const source = createMarketSnapshotSource(deps);
+    const artifact = 'spec:git+ssh://git@host/org/repo.git#abc&path:/artifacts/pkg-a';
+    const versioned = 'spec:pkg-a@1.0.0';
+    const missing = 'spec:pkg-b@1.0.0';
+    await expect(source.verify([artifact, versioned, missing])).resolves.toEqual([
+      { target: artifact, installed: true, usable: true },
+      { target: versioned, installed: true, usable: true },
+      { target: missing, installed: false, usable: true },
+    ]);
+  });
 });

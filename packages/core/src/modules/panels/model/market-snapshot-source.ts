@@ -35,6 +35,29 @@ export interface MarketSnapshotSource {
   verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean; readonly usable?: boolean }[]>;
 }
 
+const SPEC_PREFIX = 'spec:';
+const SPEC_PATH = 'path:/';
+const ARTIFACT_DIR = 'artifacts/';
+
+function specPackageOf(target: string): string | undefined {
+  if (!target.startsWith(SPEC_PREFIX)) return undefined;
+  const spec = target.slice(SPEC_PREFIX.length);
+  const at = spec.indexOf(SPEC_PATH);
+  if (at !== -1) {
+    const artifact = spec.slice(at + SPEC_PATH.length).replace(/\/+$/u, '');
+    const dir = artifact.startsWith(ARTIFACT_DIR) ? artifact.slice(ARTIFACT_DIR.length) : artifact;
+    return dir === '' ? undefined : dir;
+  }
+  const version = spec.lastIndexOf('@');
+  const name = version > 0 ? spec.slice(0, version) : spec;
+  return name === '' ? undefined : name;
+}
+
+function specInstalled(target: string, modules: readonly ProfileModule[]): boolean {
+  const pkg = specPackageOf(target);
+  return pkg !== undefined && modules.some((module) => module.pkg === pkg);
+}
+
 export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): MarketSnapshotSource {
   const installedOptions = () => {
     const read = deps.readSources();
@@ -102,6 +125,9 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
         if (target.startsWith('plugin:')) {
           const name = target.slice('plugin:'.length);
           return { target, installed: plugins.some((plugin) => plugin.pkg === name || plugin.name === name), usable: true };
+        }
+        if (target.startsWith(SPEC_PREFIX)) {
+          return { target, installed: specInstalled(target, modules), usable: true };
         }
         const name = sharedNameOfTarget(target);
         if (name !== undefined) {

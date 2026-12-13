@@ -33,6 +33,7 @@ import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketRow, MarketRowAction } from './market-row-types';
 import type { SharedRow } from './market-shared-rows';
 import { marketSections } from './market-sections';
+import { newestSpecEntryOf, terminalOfEntry } from './market-terminal';
 
 export type { MarketViewSnapshot };
 
@@ -266,19 +267,31 @@ export function buildMarketDisplay(
       if (origin !== undefined && origin !== target) progress.set(origin, progressEntry);
       continue;
     }
-    if (entry.status === 'failed') terminal.set(target, 'failed');
-    if (entry.status === 'unconfirmed') terminal.set(target, 'unconfirmed');
-    if (entry.status === 'cancelled') terminal.set(target, 'cancelled');
-    if (entry.status === 'overridden') terminal.set(target, 'overridden');
-    if (entry.status === 'succeeded') terminal.set(target, entry.result === 'removed' ? 'removed' : 'succeeded');
-    const state = terminal.get(target);
-    if (state !== undefined) {
-      terminalAt.set(target, entry.startedAt);
-      if (origin !== undefined && origin !== target) {
-        terminal.set(origin, state);
-        terminalAt.set(origin, entry.startedAt);
-      }
+    const state = terminalOfEntry(entry);
+    if (state === undefined) continue;
+    terminal.set(target, state);
+    terminalAt.set(target, entry.startedAt);
+    if (origin !== undefined && origin !== target) {
+      terminal.set(origin, state);
+      terminalAt.set(origin, entry.startedAt);
     }
+  }
+  for (const row of rows) {
+    if (row.plugin === true || row.workbench === true) continue;
+    const unitTarget = targetIdOfRow(row);
+    if (!unitTarget.startsWith('unit:')) continue;
+    const spec = newestSpecEntryOf(row, latest);
+    if (spec === undefined) continue;
+    const direct = latest.get(unitTarget);
+    if (direct !== undefined && direct.startedAt > spec.startedAt) continue;
+    const state = terminalOfEntry(spec);
+    if (state === undefined) {
+      terminal.delete(unitTarget);
+      terminalAt.delete(unitTarget);
+      continue;
+    }
+    terminal.set(unitTarget, state);
+    terminalAt.set(unitTarget, spec.startedAt);
   }
   if (workbenchUpdateLanded(snapshot.facts) && latest.get(WORKBENCH_ROW_ID)?.kind === 'updating') {
     progress.delete(WORKBENCH_ROW_ID);

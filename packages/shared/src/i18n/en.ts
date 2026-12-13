@@ -158,6 +158,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.noSourceNeed': 'The module does not declare an install source for {need}.',
   'panels.market.unchecked': 'unknown',
   'panels.market.uncheckedHint': 'Status is unavailable. Use “Check for updates” in the top-right to retry; restart the workbench only if it persists.',
+  'panels.market.notMountedHint': 'The workbench has no declaration for this module, so it cannot tell whether the module works. Restart the workbench; if it still shows up like this, reinstall it.',
   'panels.market.checking': 'Checking',
   'panels.market.cannotTell': 'Cannot tell',
   'panels.market.mountFailed': 'Failed to start',
