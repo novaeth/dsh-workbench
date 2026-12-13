@@ -19,6 +19,7 @@ import { createToolbox, flowPacksOf } from '../model/toolbox';
 import type { PanelsService } from '../model/service';
 import type { SkillProvider } from '../model/unit-skills';
 import {
+  DIAGNOSE_TOOLS,
   DIY_FLOW_TOOLS,
   DIY_PACK_TOOLS,
   DIY_PLAN_TOOL,
@@ -226,9 +227,15 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     expect(openTool?.writes).toBe(false);
   });
 
-  it('★ 默认会话：manage / 六个 DIY 子包 / 单元包全收着；开一个单元包只放它自己', async () => {
+  it('★ 默认会话：manage / diagnose / 六个 DIY 子包 / 单元包全收着；开一个单元包只放它自己', async () => {
     const { mounted, registered } = mount();
-    const all = new Set([...MANAGE_TOOLS, ...DIY_PACK_TOOLS, 'workbench_board_x_list', 'workbench_board_x_do']);
+    const all = new Set([
+      ...MANAGE_TOOLS,
+      ...DIAGNOSE_TOOLS,
+      ...DIY_PACK_TOOLS,
+      'workbench_board_x_list',
+      'workbench_board_x_do',
+    ]);
 
     expect(new Set(deniedOf(mounted, 's-1'))).toEqual(all);
     expect(deniedOf(mounted, 's-1')).not.toContain('workbench_board_x_always');
@@ -289,11 +296,27 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     const closedDiy = DIY_PACK_TOOLS.filter((one) => !flow.has(one));
 
     expect(new Set(deniedOf(mounted, 's-1', 'workbench-diy'))).toEqual(
-      new Set([...notBorrowed, ...closedDiy, 'write', 'edit', 'workbench_board_x_list', 'workbench_board_x_do']),
+      new Set([
+        ...notBorrowed,
+        ...DIAGNOSE_TOOLS,
+        ...closedDiy,
+        'write',
+        'edit',
+        'workbench_board_x_list',
+        'workbench_board_x_do',
+      ]),
     );
     await call(registered, TOOLBOX_CLOSE_TOOL, { targets: ['diy-flow'] }, 's-1');
     expect(new Set(deniedOf(mounted, 's-1', 'workbench-diy'))).toEqual(
-      new Set([...MANAGE_TOOLS, ...DIY_PACK_TOOLS, 'write', 'edit', 'workbench_board_x_list', 'workbench_board_x_do']),
+      new Set([
+        ...MANAGE_TOOLS,
+        ...DIAGNOSE_TOOLS,
+        ...DIY_PACK_TOOLS,
+        'write',
+        'edit',
+        'workbench_board_x_list',
+        'workbench_board_x_do',
+      ]),
     );
   });
 
@@ -371,7 +394,15 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     const notBorrowed = MANAGE_TOOLS.filter((one) => one !== MODULES_LIST_TOOL);
     const closedDiy = DIY_PACK_TOOLS.filter((one) => !flow.has(one));
     expect(new Set(deniedOf(mounted, 's-1', 'workbench-diy'))).toEqual(
-      new Set([...notBorrowed, ...closedDiy, 'write', 'edit', 'workbench_board_x_list', 'workbench_board_x_do']),
+      new Set([
+        ...notBorrowed,
+        ...DIAGNOSE_TOOLS,
+        ...closedDiy,
+        'write',
+        'edit',
+        'workbench_board_x_list',
+        'workbench_board_x_do',
+      ]),
     );
 
     const again = await call(registered, TOOLBOX_OPEN_TOOL, { targets: ['manage'] }, 's-1');
@@ -417,13 +448,14 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     expect(deniedOf(mounted, 's-1')).toContain(MANAGE_TOOLS[0]);
   });
 
-  it('list 目录：manage + 六个 DIY 子包 + 板子上的单元包，每个一行 id 与一句简介', async () => {
+  it('list 目录：manage + diagnose + 六个 DIY 子包 + 板子上的单元包，每个一行 id 与一句简介', async () => {
     const { registered } = mount();
 
     const listed = await call(registered, TOOLBOX_LIST_TOOL, {}, 's-1');
     const text = String(listed['text']);
 
     expect(text).toContain('manage');
+    expect(text).toContain('diagnose');
     for (const id of ['diy-flow', 'diy-probe', 'diy-build', 'diy-page', 'diy-debug', 'diy-record']) {
       expect(text).toContain(id);
     }
