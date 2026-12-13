@@ -4,6 +4,8 @@ import type { DshHostContext } from '../../api/dsh.js';
 import { asRecord } from '../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../contract/unit-declaration.js';
 import { corePeerOfManifest } from '../runtime/core-peer.js';
+import { dshRequirementsOf, dshUnsatisfiedOf } from '../runtime/dsh-compat.js';
+import { readJsonObject } from '../runtime/read-json.js';
 import { isGenerationPointerSpec } from './generation-pointer.js';
 import { packageSourceOf } from './installed-sources.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
@@ -64,6 +66,64 @@ export function declaresDshBundle(profileDir: string, pkg: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * 读这份 profile 的精确版本豁免（`compatibility.json`）：键是 `包名@版本`，值是允许的 dsh 版本。
+ * @param profileDir profile 根目录。
+ * @returns 能读出来的豁免；文件缺失或读坏时为空。
+ */
+export function profileCompatibilityOf(
+  profileDir: string | null,
+): Readonly<Record<string, readonly string[]>> {
+  const record = profileDir === null ? undefined : readJsonObject(path.join(profileDir, 'compatibility.json'));
+  if (record === undefined) return {};
+  const out: Record<string, readonly string[]> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (!Array.isArray(value)) continue;
+    const versions = value.filter((item): item is string => typeof item === 'string');
+    if (versions.length > 0) out[key] = versions;
+  }
+  return out;
+}
+
+export function modulePackageJsonOf(
+  profileDir: string | null,
+  pkg: string,
+): Readonly<Record<string, unknown>> | undefined {
+  if (profileDir === null) return undefined;
+  return readJsonObject(path.join(profileDir, 'node_modules', pkg, 'package.json'));
+}
+
+/**
+ * 判一个已装模块在运行中的 dsh 上会不会被加载：按 dsh 的判据（`engines.dsh` 优先，否则每个 dsh peer），
+ * 精确版本豁免（`compatibility.json`）算通过。
+ * @param input profile 根目录、包名与运行中 dsh 的版本。
+ * @returns 不兼容时给出没满足的要求与 dsh 版本；兼容、判不了或已被豁免时为 undefined。
+ */
+export function moduleRuntimeIncompatibleOf(input: {
+  readonly profileDir: string | null;
+  readonly pkg: string;
+  readonly dshVersion?: string | undefined;
+}): { readonly requirements: Readonly<Record<string, string>>; readonly runtimeVersion: string } | undefined {
+  const manifest = modulePackageJsonOf(input.profileDir, input.pkg);
+  if (manifest === undefined) return undefined;
+  const requirements = dshRequirementsOf({
+    name: typeof manifest.name === 'string' ? manifest.name : input.pkg,
+    engines: asRecord(manifest.engines),
+    peerDependencies: asRecord(manifest.peerDependencies),
+  });
+  const unmet = dshUnsatisfiedOf({ requirements, dshVersion: input.dshVersion });
+  if (unmet === undefined || unmet.length === 0) return undefined;
+  const version = typeof manifest.version === 'string' ? manifest.version : '';
+  const exempt =
+    version === '' ? undefined : profileCompatibilityOf(input.profileDir)[`${input.pkg}@${version}`];
+  if (exempt !== undefined && input.dshVersion !== undefined && exempt.includes(input.dshVersion)) {
+    return undefined;
+  }
+  const byName: Record<string, string> = {};
+  for (const item of unmet) byName[item.source === 'engines' ? 'engines.dsh' : (item.peer ?? item.pkg)] = item.range;
+  return { requirements: byName, runtimeVersion: input.dshVersion ?? '' };
 }
 
 function declaredNamesOf(record: Readonly<Record<string, unknown>>): string[] {

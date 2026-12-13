@@ -52,6 +52,7 @@ function unusableRow(row: MarketRow): boolean {
     row.state === 'unusable' ||
     row.state === 'unsupported' ||
     row.state === 'broken' ||
+    row.state === 'blocked' ||
     row.broken === true ||
     row.problem !== undefined
   );

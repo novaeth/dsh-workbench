@@ -63,7 +63,8 @@ export type MarketState =
   | 'pending-followup'
   | 'missing'
   | 'unchecked'
-  | 'unknown';
+  | 'unknown'
+  | 'blocked';
 
 export interface MarketNote {
   readonly key:
@@ -90,7 +91,8 @@ export interface MarketNote {
     | 'panels.market.selfUpdateReinstallFailed'
     | 'panels.market.selfUpdateReinstallStopped'
     | 'panels.market.configDriftedNote'
-    | 'panels.market.olderOnDiskNote';
+    | 'panels.market.olderOnDiskNote'
+    | 'panels.market.dshIncompatibleNote';
   readonly params: Readonly<Record<string, string>>;
   readonly tone?: 'plain' | 'alert';
 }
@@ -105,7 +107,9 @@ export type MarketHintKey =
   | 'panels.market.updateIncompatible'
   | 'panels.market.updateUnverified'
   | 'panels.market.selfUpdateMigration'
-  | 'panels.market.noExecutableCommand';
+  | 'panels.market.noExecutableCommand'
+  | 'panels.market.dshIncompatibleHint'
+  | 'panels.market.dshIncompatibleWaiting';
 
 export interface MarketHint {
   readonly key: MarketHintKey;

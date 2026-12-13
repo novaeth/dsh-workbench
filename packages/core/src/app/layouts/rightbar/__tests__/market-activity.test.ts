@@ -109,6 +109,16 @@ describe('market activity slice', () => {
     expect(failed.terminal.get('unit:mod')).toBe('failed');
   });
 
+  it('★ dsh 判了「不兼容」的行不被「刚装完」的过渡态盖成「正在检测」', () => {
+    const display = buildMarketDisplay(
+      run({ activity: [write('succeeded', 10)] }),
+      client(0),
+      [rowOf('a', 'blocked')],
+    );
+    const row = display.marketRows.find((one) => one.id === 'a');
+    expect(row?.state).toBe('blocked');
+  });
+
   it('插件 removal 终态后行消失，文件 kept 也不留行', () => {
     const row = {
       id: 'plugin:@p/x',

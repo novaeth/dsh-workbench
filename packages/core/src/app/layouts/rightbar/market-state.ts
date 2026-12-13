@@ -11,6 +11,7 @@ export function isOnMachine(state: MarketState): boolean {
     state === 'unusable' ||
     state === 'broken' ||
     state === 'unsupported' ||
-    state === 'pending-followup'
+    state === 'pending-followup' ||
+    state === 'blocked'
   );
 }

@@ -9,6 +9,7 @@ export interface DshRequirement {
   readonly pkg: string;
   readonly range: string;
   readonly source: DshRequirementSource;
+  readonly peer?: string | undefined;
 }
 
 export interface DshManifestFields {
@@ -38,7 +39,7 @@ export function dshRequirementsOf(manifest: DshManifestFields): readonly DshRequ
   for (const [name, range] of Object.entries(peers)) {
     if (name !== '@deepseek-ai/dsh' && !name.startsWith('@deepseek-ai/dsh-')) continue;
     if (typeof range !== 'string' || range.trim() === '') continue;
-    found.push({ pkg, range: range.trim(), source: 'peer' });
+    found.push({ pkg, range: range.trim(), source: 'peer', peer: name });
   }
   return found;
 }
@@ -75,6 +76,30 @@ export function dshCompatibilityOf(input: {
  * @param ctx 宿主上下文。
  * @returns 绝对路径；上下文里没有这一项时为 null。
  */
+/**
+ * 按 dsh 自己的加载判据算「哪些要求没满足」：声明了 `engines.dsh` 就只认它，否则每个 dsh peer 都得满足
+ * ——和 `dshCompatibilityOf` 的保守口径不同，这里 peer 参与判定，因为 dsh 就是这么拦的。
+ * @param input 要求列表与运行中 dsh 的版本。
+ * @returns 没满足的要求；空数组表示都满足；undefined 表示读不到 dsh 版本、判不了。
+ */
+export function dshUnsatisfiedOf(input: {
+  readonly requirements: readonly DshRequirement[];
+  readonly dshVersion?: string | undefined;
+}): readonly DshRequirement[] | undefined {
+  const version = input.dshVersion?.trim() ?? '';
+  if (version === '' || semver.valid(version) === null) return undefined;
+  const engines = input.requirements.filter((item) => item.source === 'engines');
+  const judged = engines.length > 0 ? engines : input.requirements;
+  const unsatisfied: DshRequirement[] = [];
+  for (const requirement of judged) {
+    const range = semver.validRange(requirement.range);
+    if (range === null || !semver.satisfies(version, range)) {
+      unsatisfied.push(requirement);
+    }
+  }
+  return unsatisfied;
+}
+
 export function dshInstallAnchorOf(ctx: DshHostContext): string | null {
   const anchor = text(ctx.get('profileContext')?.installAnchor);
   return anchor === '' ? null : anchor;

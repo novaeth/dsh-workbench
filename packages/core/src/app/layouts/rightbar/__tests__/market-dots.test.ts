@@ -18,6 +18,7 @@ const ALL_STATES: Readonly<Record<MarketState, true>> = {
   missing: true,
   unchecked: true,
   unknown: true,
+  blocked: true,
 };
 
 describe('marketRows：状态点', () => {

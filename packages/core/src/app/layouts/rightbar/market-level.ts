@@ -12,6 +12,7 @@ const UNUSABLE: ReadonlySet<MarketState> = new Set<MarketState>([
   'broken',
   'unsupported',
   'needs-update',
+  'blocked',
 ]);
 
 const ATTENTION: ReadonlySet<MarketState> = new Set<MarketState>([
