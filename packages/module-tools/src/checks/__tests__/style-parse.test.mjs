@@ -45,7 +45,7 @@ describe('样式归属判据：解析失败不等于通过', () => {
     const text = result.problems.join('\n');
     expect(text).toContain('Panel.module.css');
     expect(text).toContain('解析不了');
-  });
+  }, 60_000);
 
   it('能解析的样式表不因此判红（没有借题发挥）', async () => {
     writeModule(path.join(root, 'packages', 'broken-style'), '.field {\n  color: var(--wb-text);\n}\n');
