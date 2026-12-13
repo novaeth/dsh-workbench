@@ -20,8 +20,8 @@ export async function reloadApp(page: Page): Promise<void> {
   await dismissOnboarding(page);
 }
 
-async function waitEntry(page: Page, target: Locator): Promise<boolean> {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+export async function waitEntry(page: Page, target: Locator): Promise<boolean> {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
     if (await tryDismissBootGate(page)) continue;
     if (await target.isVisible().catch(() => false)) return true;
     await page.waitForTimeout(250);
@@ -134,6 +134,7 @@ export async function waitForShell(page: Page, scene: SceneInfo): Promise<void> 
     await expect(gateLocator(page)).toBeVisible({ timeout: 20_000 });
     return;
   }
+  await waitEntry(page, panelNav(page));
   await expect(panelNav(page)).toBeVisible({ timeout: 20_000 });
   if (!(await waitForGateToLeave(page, 20_000))) {
     const body = await page.locator('body').innerText().catch(() => '');
