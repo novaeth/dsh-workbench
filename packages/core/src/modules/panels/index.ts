@@ -66,11 +66,10 @@ import { diyFlowRoutes } from './model/flow/routes';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from './model/closed-tool';
 import { registerToolboxTools } from './model/toolbox-tools';
-import { registerDiagTools } from './model/diag-tool';
-import { createReleaseBinInstaller } from '@/shared/api/host/bin-release-install';
-import { createReleaseBinRemover } from '@/shared/api/host/bin-release-install';
-import { registerUnitSkills } from './model/unit-skills';
-import type { UnitSkillDeps } from './model/unit-skills';
+import { registerDiagnoseTools } from './model/diag-tool';
+import { installRunLogStore } from '@/shared/api/host/run-log';
+import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api/host/bin-release-install';
+import { registerUnitSkills, type UnitSkillDeps } from './model/unit-skills';
 import { unitCatalogWiring } from './model/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
 
@@ -252,6 +251,7 @@ export const panelsHost: UnitOwnedFace = {
       dshHome: () => dshHome(),
       profileName: () => (profileDir === null ? null : basename(profileDir)),
       logger,
+      runLog: installRunLogStore(profileDir),
     });
 
     const marketRoot = workbenchRoot();
@@ -393,7 +393,7 @@ export const panelsHost: UnitOwnedFace = {
       },
       registerTools: () => [
         ...registerToolboxTools(ctx, toolbox),
-        ...registerDiagTools(ctx),
+        ...registerDiagnoseTools(ctx),
         ...registerPanelTools(ctx, panels, values),
         ...registerMarketTools(
           ctx,

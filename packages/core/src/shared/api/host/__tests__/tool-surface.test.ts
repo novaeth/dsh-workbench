@@ -7,6 +7,8 @@ import { registerDiyTools } from '@/modules/panels/model/diy-tools';
 import { registerRecordTools } from '@/modules/panels/model/diy-record-tools';
 import { registerLongTaskTools } from '@/modules/panels/model/long-task-tools';
 import { registerToolboxTools } from '@/modules/panels/model/toolbox-tools';
+import { registerDiagTools } from '@/modules/panels/model/diag-tool';
+import { registerLogTools } from '@/modules/panels/model/log-tool';
 import { createToolbox } from '@/modules/panels/model/toolbox';
 import {
   DIY_BUILD_TOOLS,
@@ -20,6 +22,7 @@ import {
 } from '@/modules/panels/unit';
 
 const TOOLBOX_CHAR_BUDGET = 394;
+const DIAGNOSE_CHAR_BUDGET = 491;
 const MANAGE_CHAR_BUDGET = 1687;
 const DIY_CHAR_BUDGET = 5025;
 const DIY_PACK_BUDGETS = {
@@ -39,7 +42,7 @@ const DIY_PACK_TOOLS = {
   'diy-record': DIY_RECORD_TOOLS,
 } as const;
 
-type Surface = 'toolbox' | 'manage' | 'diy';
+type Surface = 'toolbox' | 'manage' | 'diagnose' | 'diy';
 
 function registered(surface: Surface): DshToolDefinition[] {
   const seen: DshToolDefinition[] = [];
@@ -63,6 +66,11 @@ function registered(surface: Surface): DshToolDefinition[] {
     registerPanelTools(ctx, none);
     registerMarketTools(ctx, none, none);
     registerLongTaskTools(ctx, undefined);
+    return seen;
+  }
+  if (surface === 'diagnose') {
+    registerDiagTools(ctx);
+    registerLogTools(ctx);
     return seen;
   }
   registerDiyTools(ctx, none, none, none);
@@ -140,6 +148,16 @@ describe('工具面是常驻上下文：话要一句顶一句', () => {
     expect(description).toContain('列出工作台工具包');
     expect(description).toContain('不确定开哪个包');
     expect(description).not.toContain('优先用工作台工具');
+  });
+
+  it('★ diagnose 包：诊断记录 + 运行日志两把；开包才付这份钱', () => {
+    const tools = registered('diagnose');
+    const total = tools.reduce((sum, tool) => sum + promptTextOf(tool).length, 0);
+
+    expect(tools).toHaveLength(2);
+    expect(total, `${TOTAL_OF('diagnose')} / 预算 ${String(DIAGNOSE_CHAR_BUDGET)}`).toBeLessThanOrEqual(
+      DIAGNOSE_CHAR_BUDGET,
+    );
   });
 
   it('★ manage 包：面板 6 + 模块 9 + 市场 3 + 长任务 2，共 21 把；开包才付这份钱（2026-11-08 实测 1687）', () => {

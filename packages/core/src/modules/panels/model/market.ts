@@ -15,6 +15,7 @@ import { hasModuleRow, requireSupply, type SupplyPort, type UnitMountDeps } from
 import type { Seam } from '@dsh-workbench/shared/host';
 import { runningVersionOf } from '@dsh-workbench/shared/host';
 import { dshVersionIn } from '@dsh-workbench/shared/host';
+import type { RunLogStore } from '@/shared/api/host/run-log';
 import { createInstallControl, createInstallRunner } from './market-install-run';
 import { updateDependency } from './market-bin-update';
 import {
@@ -87,6 +88,7 @@ export function createMarketService(options: {
   supply?: SupplyPort | undefined;
   installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
   removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
+  runLog?: RunLogStore | undefined;
 }): MarketService {
   const {
     manifests,
@@ -112,6 +114,7 @@ export function createMarketService(options: {
     reconcile,
     installRelease,
     removeReleaseBin,
+    runLog,
   } = options;
   const supply = supplyOption ?? requireSupply();
   const command = options.command;
@@ -122,7 +125,7 @@ export function createMarketService(options: {
     ...(probe === undefined ? {} : { probe }),
   });
 
-  const { run, runAll, outputOf } = createInstallRunner({ seam, supply });
+  const { run, runAll, outputOf } = createInstallRunner({ seam, supply, runLog });
 
   const manifestOf = (unit: string): UnitManifest | undefined =>
     catalog().find((item) => item.id === unit);
