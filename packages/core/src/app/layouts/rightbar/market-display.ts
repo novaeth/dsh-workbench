@@ -157,6 +157,19 @@ export function targetIdOfId(id: string): string {
   return `unit:${id}`;
 }
 
+export function aliasSpecProgress(
+  progress: Map<string, MarketProgress>,
+  rows: readonly MarketRow[],
+): void {
+  for (const [target, entry] of progress) {
+    if (!target.startsWith('spec:')) continue;
+    for (const row of rows) {
+      const id = targetIdOfRow(row);
+      if (row.pkg !== undefined && target.includes(row.pkg) && !progress.has(id)) progress.set(id, entry);
+    }
+  }
+}
+
 export function targetIdOfRow(row: MarketRow): string {
   return targetIdOfId(row.id);
 }
@@ -364,6 +377,7 @@ export function buildMarketDisplay(
   const checkProgress = checkProgressOf(snapshot.reads, snapshot.serverNow);
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal);
   const mainRows = displayRows.filter((row) => row.plugin !== true && row.workbench !== true);
+  aliasSpecProgress(progress, mainRows);
   const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));
   const pluginRows = displayRows.filter(
     (row) => row.plugin === true && terminal.get(targetIdOfRow(row)) !== 'removed',
