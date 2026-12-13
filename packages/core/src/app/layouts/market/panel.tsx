@@ -256,6 +256,7 @@ function MarketPanel({
           onClose={() => setAdding(null)}
           onInstalled={(kind) => {
             reload({ force: true });
+            window.setTimeout(() => reload({ force: true }), 3_000);
             notify(t(kind === 'removed' ? 'panels.market.toastModuleRemoved' : 'panels.market.toastModuleInstalled'));
           }}
         />
