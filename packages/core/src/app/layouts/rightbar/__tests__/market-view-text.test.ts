@@ -51,7 +51,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
 
   it('terminal 结算后的 toast 文案按动作分', () => {
     const t = ((key: string, params?: Record<string, string>) =>
-      params === undefined ? key : `${key}:${params.name ?? ''}`) as never;
+      params === undefined ? key : `${key}:${params.name ?? params.host ?? ''}`) as never;
     expect(toastTextOf('uninstall', 'ArgoCD', t)).toBe('panels.market.toastUninstalled:ArgoCD');
     expect(toastTextOf('install', 'ArgoCD', t)).toBe('panels.market.toastInstalled:ArgoCD');
     expect(toastTextOf('install-version', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
@@ -59,7 +59,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(toastTextOf('update-dependency', 'ArgoCD', t)).toBe('panels.market.toastDepsUpdated:ArgoCD');
     expect(toastTextOf('update-bundle', 'ArgoCD', t)).toBe('panels.market.toastUpdated:ArgoCD');
     expect(toastTextOf('update-plugin', '@acme/notes', t)).toBe('panels.market.toastUpdated:@acme/notes');
-    expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated');
+    expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated:dsh');
 
     expect(toastTextOf('dismiss-followup', 'x', t)).toBeUndefined();
   });

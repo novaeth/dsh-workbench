@@ -28,7 +28,7 @@ const WORKBENCH: MarketRow = {
   canUpdate: false,
   canUninstall: false,
   version: { installed: '1.6.8' },
-  note: { key: 'panels.market.selfUpdatePendingRestart', params: {}, tone: 'plain' },
+  note: { key: 'panels.market.selfUpdatePendingRestart', params: { host: 'dsh' }, tone: 'plain' },
 };
 
 function section(row: MarketRow, pending: Pending | null): string {
@@ -51,7 +51,7 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
   it('★ 已经待重启，更新那一笔还在途 → 只留「重启后生效」，不再并排挂「正在更新…」', () => {
     const html = section(WORKBENCH, { id: 'workbench:self', action: 'update-workbench' });
 
-    expect(html).toContain('重启后生效');
+    expect(html).toContain('重启 dsh 后生效');
     expect(html).not.toContain('正在更新…');
   });
 
@@ -62,14 +62,14 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
     );
 
     expect(html).toContain('正在更新…');
-    expect(html).not.toContain('重启后生效');
+    expect(html).not.toContain('重启 dsh 后生效');
   });
 
   it('★ 待重启时在途的是迁移 → 迁移的进度照旧留着，不跟着被收掉', () => {
     const html = section(WORKBENCH, { id: 'workbench:self', action: 'migrate-workbench' });
 
     expect(html).toContain('正在迁移…');
-    expect(html).toContain('重启后生效');
+    expect(html).toContain('重启 dsh 后生效');
   });
 
   it('★ 别的模块行的在途进度不受这条规则牵连', () => {

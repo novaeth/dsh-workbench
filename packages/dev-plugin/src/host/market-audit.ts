@@ -518,7 +518,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   sceneOf({
     id: 'audit-self-update-swap',
     label: '自更新换版 · 进度与「重启后生效」不同时出现',
-    note: '点工作台行的「更新」。约 1 秒时 profile 已经指到新版、marker 落「待重启」，可命令还在等重启：行上只许说「重启后生效 · 新版本已就绪」，右边不许再转「正在更新…」；约 3.5 秒命令回包、落地读还没确认，仍旧只留那句；约 6 秒落地读落实。',
+    note: '点工作台行的「更新」。约 1 秒时 profile 已经指到新版、marker 落「待重启」，可命令还在等重启：行上只许留「新版本已就绪，重启 {host} 后生效」那一句，右边不许再转「正在更新…」；约 3.5 秒命令回包、落地读还没确认，仍旧只留那句；约 6 秒落地读落实。',
     workbench: { pkg: '@dsh-workbench/core', installed: '1.6.5', latest: '1.6.6' },
     flows: {
       'update-workbench': flowOf('workbench:self', 'updating', 'workbench', [

@@ -5,6 +5,7 @@ import { namesOf, type MarketNameMap, type NameSource, type TitleResolve } from 
 import { marketRowTitle } from './market-rows';
 import type { MarketRow, MarketRowAction } from './market-rows';
 import { verbOf } from './market-actions';
+import { hostLabel } from '../host-requirement';
 import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 
 export const ACTION_COPY: Readonly<Record<MarketActionVerb, string>> = {
@@ -91,10 +92,10 @@ export function toastTextOf(
 ): string | undefined {
   if (batch !== undefined) return t('panels.market.batchUpdated', { total: String(batch) });
   const name = label ?? '';
-  if (toastKey !== undefined) return t(toastKey, { name });
+  if (toastKey !== undefined) return t(toastKey, { name, host: hostLabel() });
   const verb = verbOf(action);
   if (verb === 'remove') return t('panels.market.toastUninstalled', { name });
-  if (verb === 'update-workbench') return t('panels.market.toastWorkbenchUpdated');
+  if (verb === 'update-workbench') return t('panels.market.toastWorkbenchUpdated', { host: hostLabel() });
   if (verb === 'install') return t('panels.market.toastInstalled', { name });
   if (verb === 'update-deps') return t('panels.market.toastDepsUpdated', { name });
   if (verb === 'update' || verb === 'update-version') return t('panels.market.toastUpdated', { name });

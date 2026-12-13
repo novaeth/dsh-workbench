@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { hostRequirementParams } from '../host-requirement';
+import { hostLabel, hostRequirementParams } from '../host-requirement';
 import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 import type { MarketNote, MarketRowAction } from './market-row-types';
 
@@ -136,10 +136,10 @@ export function selfUpdateNote(
 ): MarketNote | undefined {
   if (mark.kind === 'ok') return undefined;
   if (mark.kind === 'pending-restart') {
-    return { key: 'panels.market.selfUpdatePendingRestart', params: {}, tone: 'plain' };
+    return { key: 'panels.market.selfUpdatePendingRestart', params: { host: hostLabel() }, tone: 'plain' };
   }
   if (mark.kind === 'queued') {
-    return { key: 'panels.market.selfUpdateQueued', params: {}, tone: 'plain' };
+    return { key: 'panels.market.selfUpdateQueued', params: { host: hostLabel() }, tone: 'plain' };
   }
   const params =
     mark.kind === 'failed' && update?.failure === 'incompatible'
