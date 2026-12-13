@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketRow } from '../market-row-types';
 import type { MarketProgress } from '../market-display-types';
-import { aliasSpecProgress } from '../market-display';
+import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { aliasSpecProgress, progressStepOf } from '../market-display';
 
 const STEP = {
   kind: 'steps',
@@ -37,5 +38,10 @@ describe('更新进度：spec activity 映射回模块行', () => {
     aliasSpecProgress(progress, [row]);
 
     expect(progress.get('unit:argocd')?.step).toEqual(STEP);
+  });
+
+  it('★ 落地确认算最后一步，不另起检查文案', () => {
+    const entry = { status: 'awaiting-landing', progress: { ...STEP, total: 2 } } as ActivityEntry;
+    expect(progressStepOf(entry)).toMatchObject({ done: 2, total: 3, stage: 'landing' });
   });
 });

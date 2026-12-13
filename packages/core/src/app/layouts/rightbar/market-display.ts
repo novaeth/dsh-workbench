@@ -170,6 +170,13 @@ export function aliasSpecProgress(
   }
 }
 
+export function progressStepOf(entry: ActivityEntry): MarketProgress['step'] {
+  const step = entry.progress;
+  if (step === undefined) return undefined;
+  if (entry.status !== 'awaiting-landing') return step;
+  return { ...step, done: step.total, total: step.total + 1, stage: 'landing' };
+}
+
 export function targetIdOfRow(row: MarketRow): string {
   return targetIdOfId(row.id);
 }
@@ -252,7 +259,7 @@ export function buildMarketDisplay(
         kind: entry.kind,
         phase: entry.status,
         slow: snapshot.serverNow - entry.startedAt > 15_000,
-        ...(entry.progress === undefined ? {} : { step: entry.progress }),
+        ...(entry.progress === undefined ? {} : { step: progressStepOf(entry) }),
         ...(entry.landingAttempts === undefined ? {} : { attempts: entry.landingAttempts }),
       };
       progress.set(target, progressEntry);

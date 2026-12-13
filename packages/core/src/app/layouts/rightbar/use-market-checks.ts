@@ -51,10 +51,10 @@ export function useMarketChecks(input: MarketChecksInput): MarketChecks {
       latestPlugins: { unknown: 0 },
       disabled: input.pending !== null,
       moduleSourceFailed: input.marketProblem,
-      globalChecking: input.checking,
+      globalChecking: input.checking && input.pending === null,
       moduleTotal: (input.installed ?? []).filter((one) => one.local !== true).length,
       pluginTotal: (input.plugins ?? []).filter((one) => one.local !== true).length,
-      ...(progress === undefined ? {} : { progress }),
+      ...(progress === undefined || input.pending !== null ? {} : { progress }),
       onCheck: input.onCheck,
     },
   );
