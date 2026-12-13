@@ -65,10 +65,11 @@ describe('市场进度文案', () => {
     );
   });
 
-  it('落地确认显示尝试次数，其它阶段不显示', () => {
+  it('落地确认只在真的重试时显示尝试次数，第 1 次不显示', () => {
     expect(progressAttemptText(t, progress({ phase: 'awaiting-landing', attempts: 2 }))).toBe(
       'panels.market.confirmAttempt:2',
     );
+    expect(progressAttemptText(t, progress({ phase: 'awaiting-landing', attempts: 1 }))).toBeNull();
     expect(progressAttemptText(t, progress({ phase: 'working', attempts: 2 }))).toBeNull();
     expect(progressAttemptText(t, progress({}))).toBeNull();
   });
