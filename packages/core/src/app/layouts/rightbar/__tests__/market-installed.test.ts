@@ -41,6 +41,65 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
 
+  it('★ dsh 不加载这一版：行上是「不兼容」，副注写明要求与 dsh 版本，不引导卸载', () => {
+    const rows = installedRows(
+      [
+        {
+          unit: 'coding-missions',
+          pkg: '@dsh-workbench/module-coding-missions',
+          installed: '0.3.2',
+          incompatible: {
+            kind: 'incompatible',
+            requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+            runtimeVersion: '0.3.0-rc.1',
+          },
+        },
+      ],
+      [unit('coding-missions')],
+      new Set(),
+    );
+    expect(rows[0]).toMatchObject({
+      id: 'coding-missions',
+      state: 'blocked',
+      level: 'unusable',
+      note: {
+        key: 'panels.market.dshIncompatibleNote',
+        params: {
+          pkg: '@dsh-workbench/module-coding-missions',
+          runtime: '0.3.0-rc.1',
+          requirements: '@deepseek-ai/dsh-client-ui-primitives ^0.2.1-rc.2',
+        },
+        tone: 'alert',
+      },
+      hint: { key: 'panels.market.dshIncompatibleWaiting' },
+    });
+    expect(MARKET_STATE_KEY.blocked).toBe('panels.market.dshIncompatible');
+    expect(MARKET_DOT.blocked).toBe('error');
+    expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
+  });
+
+  it('★ dsh 不兼容 + 有新版：给「更新」，不给卸载之外的引导', () => {
+    const rows = installedRows(
+      [
+        {
+          unit: 'coding-missions',
+          pkg: '@dsh-workbench/module-coding-missions',
+          installed: '0.3.2',
+          latest: '0.3.3',
+          incompatible: {
+            kind: 'incompatible',
+            requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+            runtimeVersion: '0.3.0-rc.1',
+          },
+        },
+      ],
+      [unit('coding-missions')],
+      new Set(),
+    );
+    expect(rows[0]).toMatchObject({ state: 'blocked' });
+    expect(marketActions(rows[0]!)).toContain('update-bundle');
+  });
+
   it('★ 已装版要求更高工作台：仍是已安装，副注写清要求与当前，不给新按钮', () => {
     const rows = installedRows(
       [

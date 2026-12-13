@@ -2,7 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { profileModules, readInstalledModule, unreadableModules } from '../installed-module.js';
+import {
+  moduleRuntimeIncompatibleOf,
+  profileCompatibilityOf,
+  profileModules,
+  readInstalledModule,
+  unreadableModules,
+} from '../installed-module.js';
 
 let dir = '';
 
@@ -61,6 +67,84 @@ describe('已安装模块的读取', () => {
     expect(read.kind).toBe('unknown');
     expect(read.kind === 'unknown' ? read.reason : '').toBe('找不到这个模块的文件');
     expect(unreadableModules(dir)).toHaveLength(1);
+  });
+});
+
+describe('运行中的 dsh 会不会加载这个模块', () => {
+  it('★ peer 钉着旧的 primitives：报出没满足的要求与 dsh 版本', () => {
+    writeManifest(dir, 'mod-a', {
+      name: 'mod-a',
+      version: '0.3.2',
+      peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+    });
+    expect(
+      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-a', dshVersion: '0.3.0-rc.1' }),
+    ).toEqual({
+      requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+      runtimeVersion: '0.3.0-rc.1',
+    });
+  });
+
+  it('兼容、没写要求、读不到 dsh 版本 → 都不报不兼容', () => {
+    writeManifest(dir, 'mod-b', {
+      name: 'mod-b',
+      version: '1.0.0',
+      peerDependencies: { '@deepseek-ai/dsh': '>=0.3.0-rc.1' },
+    });
+    expect(
+      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-b', dshVersion: '0.3.0-rc.1' }),
+    ).toBeUndefined();
+    writeManifest(dir, 'mod-c', { name: 'mod-c', version: '1.0.0' });
+    expect(
+      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-c', dshVersion: '0.3.0-rc.1' }),
+    ).toBeUndefined();
+    expect(moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-b' })).toBeUndefined();
+  });
+
+  it('★ 精确版本豁免：compatibility.json 里写了这一对，就不算 dsh 拦它', () => {
+    writeManifest(dir, 'mod-d', {
+      name: 'mod-d',
+      version: '0.3.2',
+      peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+    });
+    fs.writeFileSync(
+      path.join(dir, 'compatibility.json'),
+      JSON.stringify({ 'mod-d@0.3.2': ['0.3.0-rc.1'] }),
+      'utf8',
+    );
+    expect(
+      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-d', dshVersion: '0.3.0-rc.1' }),
+    ).toBeUndefined();
+    expect(profileCompatibilityOf(dir)).toEqual({ 'mod-d@0.3.2': ['0.3.0-rc.1'] });
+  });
+
+  it('豁免的是另一个 dsh 版本就不算数', () => {
+    writeManifest(dir, 'mod-e', {
+      name: 'mod-e',
+      version: '0.3.2',
+      peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+    });
+    fs.writeFileSync(
+      path.join(dir, 'compatibility.json'),
+      JSON.stringify({ 'mod-e@0.3.2': ['0.2.2'] }),
+      'utf8',
+    );
+    expect(
+      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-e', dshVersion: '0.3.0-rc.1' }),
+    ).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
+  });
+
+  it('compatibility.json 读坏 → 当成没有豁免，不抛', () => {
+    writeManifest(dir, 'mod-f', {
+      name: 'mod-f',
+      version: '0.3.2',
+      peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+    });
+    fs.writeFileSync(path.join(dir, 'compatibility.json'), '{ 这不是 JSON', 'utf8');
+    expect(profileCompatibilityOf(dir)).toEqual({});
+    expect(
+      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-f', dshVersion: '0.3.0-rc.1' }),
+    ).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
   });
 });
 

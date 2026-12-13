@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { DshHostContext } from '../../../api/dsh.js';
-import { dshCompatibilityOf, dshInstallAnchorOf, dshRequirementsOf, dshVersionFrom, dshVersionIn } from '../dsh-compat.js';
+import {
+  dshCompatibilityOf,
+  dshInstallAnchorOf,
+  dshRequirementsOf,
+  dshUnsatisfiedOf,
+  dshVersionFrom,
+  dshVersionIn,
+} from '../dsh-compat.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-dsh-compat-'));
 
@@ -68,6 +75,61 @@ describe('dsh 兼容判定：engines 优先，再看 dsh peers', () => {
       reason: 'malformed',
     });
     expect(verdictOf({ name: 'x' }, '0.2.2')).toMatchObject({ verdict: 'unknown', reason: 'no-requirement' });
+  });
+});
+
+describe('dsh 自己的加载判据：peer 也参与', () => {
+  it('没有 engines 时每个 dsh peer 都得满足，不满足的逐条报出来', () => {
+    const requirements = dshRequirementsOf({
+      name: 'x',
+      peerDependencies: {
+        '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2',
+        '@deepseek-ai/dsh-settings': '>=0.3.0-rc.1',
+        '@deepseek-ai/other': '^9.0.0',
+      },
+    });
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.3.0-rc.1' })).toMatchObject([
+      { range: '^0.2.1-rc.2' },
+    ]);
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.2.1-rc.2' })).toMatchObject([
+      { range: '>=0.3.0-rc.1' },
+    ]);
+  });
+
+  it('有 engines 就只认它，peer 不参与', () => {
+    const requirements = dshRequirementsOf({
+      name: 'x',
+      engines: { dsh: '>=0.3.0-rc.1' },
+      peerDependencies: { '@deepseek-ai/dsh': '^0.1.0' },
+    });
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.3.0-rc.1' })).toEqual([]);
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.2.2' })).toMatchObject([
+      { range: '>=0.3.0-rc.1' },
+    ]);
+  });
+
+  it('预发布不吃宽松区间：^0.3.0 不收 0.3.0-rc.1', () => {
+    const requirements = dshRequirementsOf({
+      name: 'x',
+      peerDependencies: { '@deepseek-ai/dsh': '^0.3.0' },
+    });
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.3.0-rc.1' })).toMatchObject([
+      { range: '^0.3.0' },
+    ]);
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.3.1' })).toEqual([]);
+  });
+
+  it('读不到 dsh 版本 → undefined（判不了，别说不兼容）', () => {
+    const requirements = dshRequirementsOf({ name: 'x', peerDependencies: { '@deepseek-ai/dsh': '^0.2.0' } });
+    expect(dshUnsatisfiedOf({ requirements })).toBeUndefined();
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: 'not-a-version' })).toBeUndefined();
+  });
+
+  it('区间非法按不满足算——dsh 就是拿它拦的', () => {
+    const requirements = dshRequirementsOf({ name: 'x', engines: { dsh: 'nonsense range' } });
+    expect(dshUnsatisfiedOf({ requirements, dshVersion: '0.3.0' })).toMatchObject([
+      { range: 'nonsense range' },
+    ]);
   });
 });
 

@@ -56,6 +56,7 @@ const MARKET_STATE_TABLE: Readonly<Record<MarketState, { readonly key: string }>
   missing: { key: 'panels.market.missing' },
   unchecked: { key: 'panels.market.unchecked' },
   unknown: { key: 'panels.market.unchecked' },
+  blocked: { key: 'panels.market.dshIncompatible' },
 };
 
 function columnOf<K extends string, T, R>(
@@ -80,7 +81,7 @@ export function marketRowTitle(row: MarketRow, t: Translate): string {
   return row.label ?? t(row.titleKey);
 }
 
-const SWITCH_LOCKED: ReadonlySet<MarketState> = new Set(['unusable', 'broken']);
+const SWITCH_LOCKED: ReadonlySet<MarketState> = new Set(['unusable', 'broken', 'blocked']);
 
 export function marketDotOf(row: MarketRow): MarketDot {
   if (row.level !== undefined && row.state !== 'checking') return dotOfLevel(row.level);

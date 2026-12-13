@@ -18,6 +18,7 @@ export interface InstalledWorkbenchModule {
   readonly latest?: string | undefined;
   readonly latestBlocked?: ModuleUpdateBlock | undefined;
   readonly installedBlocked?: ModuleUpdateBlock | undefined;
+  readonly incompatible?: ModuleUpdateBlock | undefined;
   readonly latestUnavailable?: LatestUnavailable | undefined;
   readonly local?: boolean | undefined;
   readonly refused?: readonly string[] | undefined;
@@ -94,6 +95,12 @@ export function installedIdSet(
   return new Set(installed.map((item) => item.unit));
 }
 
+function requirementsText(requirements: Readonly<Record<string, string>> | undefined): string {
+  return Object.entries(requirements ?? {})
+    .map(([name, range]) => `${name} ${range}`)
+    .join('；');
+}
+
 function latestUnavailableNote(
   unavailable: InstalledWorkbenchModule['latestUnavailable'],
 ): MarketNote | undefined {
@@ -146,8 +153,20 @@ export function installedRows(
     const unresolved = capability === undefined ? missingRoster : capability.status === 'unchecked';
     const titleKey = titles.get(module.unit);
     const remembered = titleKey === undefined ? names?.get(module.unit) : undefined;
+    const incompatible = module.incompatible;
     const note =
-      refused.length > 0
+      incompatible !== undefined
+        ? ({
+            key: 'panels.market.dshIncompatibleNote',
+            params: {
+              pkg: module.pkg,
+              host: hostLabel(),
+              runtime: incompatible.runtimeVersion ?? '',
+              requirements: requirementsText(incompatible.requirements),
+            },
+            tone: 'alert',
+          } as const)
+        : refused.length > 0
         ? ({ key: 'panels.market.moduleRefused', params: {} } as const)
         : drifted && declared !== undefined
           ? ({
@@ -181,7 +200,9 @@ export function installedRows(
           ? 'panels.market.depsHaveUpdate'
           : undefined;
     const updateFix =
-      decision !== undefined && (decision.fix.action === 'update' || decision.fix.action === 'update-dep');
+      incompatible === undefined &&
+      decision !== undefined &&
+      (decision.fix.action === 'update' || decision.fix.action === 'update-dep');
     const noticeParams =
       decision?.noticeParams === undefined
         ? undefined
@@ -192,10 +213,23 @@ export function installedRows(
       id: module.unit,
       titleKey: titleKey ?? module.unit,
       ...(remembered === undefined ? {} : { label: remembered }),
-      state: refused.length > 0 ? 'unusable' : outdated ? 'installed' : unresolved ? 'unknown' : 'installed',
+      state:
+        incompatible !== undefined
+          ? 'blocked'
+          : refused.length > 0
+            ? 'unusable'
+            : outdated
+              ? 'installed'
+              : unresolved
+                ? 'unknown'
+                : 'installed',
       ...(refused.length > 0 ? { stateKey: 'panels.market.notLoaded' } : {}),
-      ...(displayKey === undefined ? {} : { stateKey: displayKey }),
-      ...(decision === undefined ? {} : { level: decision.level }),
+      ...(displayKey === undefined || incompatible !== undefined ? {} : { stateKey: displayKey }),
+      ...(incompatible !== undefined
+        ? { level: 'unusable' as const }
+        : decision === undefined
+          ? {}
+          : { level: decision.level }),
       ...(noticeParams === undefined ? {} : { noticeParams }),
       ...(updateFix ? { updateFix } : {}),
       ...(decision?.fix.action === 'update-dep' ? { updateDependency: true } : {}),
@@ -209,18 +243,27 @@ export function installedRows(
       ...(decision?.fix.action === 'install-dep' ? { installDeps: true } : {}),
       ...(decision?.fix.action === 'ask-agent' && decision.status !== 'mount-failed' ? { askAgent: true } : {}),
       ...(noticeKey === undefined ? {} : { noticeKey }),
-      ...(unresolved && !outdated
+      ...(incompatible !== undefined
         ? {
             hint: {
-              key:
-                capability === undefined
-                  ? ('panels.market.notMountedHint' as const)
-                  : ('panels.market.uncheckedHint' as const),
+              key: outdated
+                ? ('panels.market.dshIncompatibleHint' as const)
+                : ('panels.market.dshIncompatibleWaiting' as const),
+              params: { host: hostLabel() },
             },
           }
-        : blocked !== undefined
-          ? { hint: updateBlockHintOf(blocked) }
-          : {}),
+        : unresolved && !outdated
+          ? {
+              hint: {
+                key:
+                  capability === undefined
+                    ? ('panels.market.notMountedHint' as const)
+                    : ('panels.market.uncheckedHint' as const),
+              },
+            }
+          : blocked !== undefined
+            ? { hint: updateBlockHintOf(blocked) }
+            : {}),
       ...(note === undefined ? {} : { note }),
       ...(module.local === true ? { local: true } : {}),
       ...(drifted && declared !== undefined

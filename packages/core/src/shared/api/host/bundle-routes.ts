@@ -8,8 +8,10 @@ import {
   corePeerVerdictOf,
   declarationProblemsOf,
   moduleCorePeerOf,
+  moduleRuntimeIncompatibleOf,
   readDeclaration,
   dshInstallAnchorOf,
+  dshVersionIn,
   isValidVersion,
   param,
   supplyPortOf,
@@ -91,6 +93,7 @@ export function moduleVersionsHandler(
     const manager = supply.readBundleManager(ctx);
     const dir = supply.profileDirOf(ctx);
     const installAnchor = dshInstallAnchorOf(ctx);
+    const dshVersion = dshVersionIn(installAnchor);
     const unreadable = supply.unreadableModules?.(dir) ?? [];
     noteUnreadableModules(diag, unreadable);
     if (manager === undefined) {
@@ -176,6 +179,11 @@ export function moduleVersionsHandler(
               : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
           const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
           const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
+          const installedIncompatible = moduleRuntimeIncompatibleOf({
+            profileDir: dir,
+            pkg: module.pkg,
+            ...(dshVersion === undefined ? {} : { dshVersion }),
+          });
           const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
           const installedPeer = moduleCorePeerOf(dir, module.pkg);
           const installedBlocked =
@@ -221,6 +229,9 @@ export function moduleVersionsHandler(
                       ? { latestUnavailable: 'probe-failed' as const }
                       : {}),
             ...(refused === undefined ? {} : { refused }),
+            ...(installedIncompatible === undefined
+              ? {}
+              : { incompatible: { kind: 'incompatible' as const, ...installedIncompatible } }),
             ...(list === null ? {} : { versions: list }),
             ...(spec === undefined ? {} : { spec }),
             ...(spec !== undefined && isValidVersion(spec) ? { declared: spec.trim() } : {}),
