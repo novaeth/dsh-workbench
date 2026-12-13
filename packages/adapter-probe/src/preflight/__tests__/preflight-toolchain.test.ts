@@ -76,10 +76,10 @@ describe('Desktop 工具链步骤', () => {
     expect(report.pnpmProblem).toBe(false);
     expect(report.detail).toContain('node v24.21.0');
     expect(report.detail).toContain('npm 缺');
-    expect(report.detail).toContain('pnpm 11.28.5');
+    expect(report.detail).toContain('pnpm 11.28.5（PATH）');
   });
 
-  it('★ Desktop 自带的 pnpm 回了空话（真机：exit=1、stdout/stderr 全空）→ 落到本地那份，不判「缺」', async () => {
+  it('★ Desktop 自带的 pnpm 回了空话（真机：exit=1、stdout/stderr 全空）→ 落到显式指定，不判「缺」', async () => {
     vi.stubEnv('DSH_WB_PNPM', '/opt/wb/pnpm-10/node_modules/.bin/pnpm');
     const restore = useDesktop(fakeDesktop());
     try {
@@ -94,7 +94,7 @@ describe('Desktop 工具链步骤', () => {
       const report = await probeDesktopToolchain(seamFor(fake.shell));
 
       expect(report.pnpmProblem).toBe(false);
-      expect(report.detail).toContain('10.32.1（本地）');
+      expect(report.detail).toContain('10.32.1（显式指定）');
       expect(report.diagnostics?.some((line) => line.includes('pnpm 候选 Desktop 自带: exit=1 out=（空）'))).toBe(true);
     } finally {
       vi.unstubAllEnvs();
@@ -140,44 +140,40 @@ describe('Desktop 工具链步骤', () => {
       const report = await probeDesktopToolchain(seamFor(fake.shell));
 
       expect(report.pnpmProblem).toBe(true);
-      expect(report.pnpmUnchecked).toBe(true);
-      expect(report.detail).toContain('pnpm 没有返回任何输出');
-      expect(report.detail).not.toContain('pnpm 缺');
+      expect(report.detail).toContain('pnpm 缺');
     } finally {
       vi.unstubAllEnvs();
       restore();
     }
   });
 
-  it('★ 没回话（空输出 + 非零）→ guidance: retry，不让人去「装 pnpm」', async () => {
+  it('★ pnpm 缺失 → 不阻塞，只写一条警告', async () => {
     const fake = createFakeShell(ALL_OK);
     const preflight = createPreflight({
       seam: seamFor(fake.shell),
       probeToolchain: async () => ({
         ok: true,
-        detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 没回话（命令跑了但没有输出，判断不出能不能用）',
+        detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 缺（dsh 的前置依赖；装不了 opencli/插件/模块库）',
         nodeMissing: false,
         npmMissing: true,
         pnpmProblem: true,
-        pnpmUnchecked: true,
       }),
     });
 
     const snapshot = await preflight.run();
 
-    expect(snapshot.phase).toBe('failed');
-    expect(snapshot.guidance).toBe('retry');
-    expect(snapshot.steps.find((step) => step.id === 'toolchain')?.status).toBe('failed');
-    expect(fake.calls).toHaveLength(0);
+    expect(snapshot.phase).toBe('ready');
+    expect(snapshot.steps.find((step) => step.id === 'toolchain')?.status).toBe('ok');
+    expect(snapshot.log?.some((line) => line.includes('警告：没有找到可用的 pnpm'))).toBe(true);
   });
 
-  it('★ node 好、npm/pnpm 缺 → pnpm 是安装器，直接 failed', async () => {
+  it('★ pnpm 没回话（空输出 + 非零）→ 同样不阻塞', async () => {
     const fake = createFakeShell(ALL_OK);
     const preflight = createPreflight({
       seam: seamFor(fake.shell),
       probeToolchain: async () => ({
         ok: true,
-        detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 缺（装不了 opencli/插件/模块库）',
+        detail: 'node v24.21.0（Desktop 自带）· npm 缺（已改用 pnpm）· pnpm 没回话',
         nodeMissing: false,
         npmMissing: true,
         pnpmProblem: true,
@@ -186,9 +182,8 @@ describe('Desktop 工具链步骤', () => {
 
     const snapshot = await preflight.run();
 
-    expect(snapshot.phase).toBe('failed');
-    expect(snapshot.steps.find((step) => step.id === 'toolchain')?.status).toBe('failed');
-    expect(fake.calls).toHaveLength(0);
+    expect(snapshot.phase).toBe('ready');
+    expect(snapshot.steps.find((step) => step.id === 'toolchain')?.status).toBe('ok');
   });
 
   it('★ node 缺 → toolchain=failed，一条 opencli 命令都不发', async () => {
@@ -254,91 +249,6 @@ describe('Desktop 工具链步骤', () => {
     expect(provision).not.toHaveBeenCalled();
     expect(snapshot.phase).toBe('ready');
     expect(snapshot.steps[0]?.status).toBe('ok');
-  });
-
-  it('★ pnpm 10 已存在 → 一次 provision 都不跑', async () => {
-    const fake = createFakeShell(ALL_OK);
-    const provision = vi.fn(async () => ({ ok: true, detail: 'should not run' }));
-    const preflight = createPreflight({
-      seam: seamFor(fake.shell),
-      probeToolchain: async () => ({
-        ok: true,
-        detail: 'node v24 · pnpm 10.32.1',
-        nodeMissing: false,
-        npmMissing: false,
-        pnpmProblem: false,
-      }),
-      provisionPnpm: provision,
-    });
-
-    await preflight.run();
-
-    expect(provision).not.toHaveBeenCalled();
-  });
-
-  it('★ pnpm 11 → 先 provision 本地 pnpm 10，再复探一次', async () => {
-    const fake = createFakeShell(ALL_OK);
-    let probes = 0;
-    const provision = vi.fn(async () => ({ ok: true, binDir: '/tmp/pnpm-bin', detail: 'pnpm@10.32.1' }));
-    const preflight = createPreflight({
-      seam: seamFor(fake.shell),
-      probeToolchain: async () => {
-        probes += 1;
-        return probes === 1
-          ? { ok: true, detail: 'node v24 · pnpm 11', nodeMissing: false, npmMissing: false, pnpmProblem: true }
-          : { ok: true, detail: 'node v24 · pnpm 10.32.1', nodeMissing: false, npmMissing: false, pnpmProblem: false };
-      },
-      provisionPnpm: provision,
-    });
-
-    const snapshot = await preflight.run();
-
-    expect(provision).toHaveBeenCalledTimes(1);
-    expect(probes).toBe(2);
-    expect(snapshot.phase).toBe('ready');
-    expect(snapshot.steps[0]?.status).toBe('ok');
-    expect(snapshot.steps[0]?.detail).toContain('pnpm 10.32.1');
-  });
-
-  it('★ pnpm provision 失败 → 仍放行 opencli，原因留在 toolchain 里', async () => {
-    const fake = createFakeShell(ALL_OK);
-    const preflight = createPreflight({
-      seam: seamFor(fake.shell),
-      probeToolchain: async () => ({
-        ok: true,
-        detail: 'node v24 · pnpm 11',
-        nodeMissing: false,
-        npmMissing: false,
-        pnpmProblem: true,
-      }),
-      provisionPnpm: async () => ({ ok: false, detail: '网络不可用' }),
-    });
-
-    const snapshot = await preflight.run();
-
-    expect(snapshot.phase).toBe('failed');
-    expect(snapshot.steps[0]?.status).toBe('failed');
-    expect(snapshot.steps[0]?.detail).toContain('本地 pnpm 10 没装成：网络不可用');
-  });
-
-  it('★ pnpm 10 已存在 → 不 provision', async () => {
-    const fake = createFakeShell(ALL_OK);
-    const provision = vi.fn(async () => ({ ok: true, detail: 'should not run' }));
-    const preflight = createPreflight({
-      seam: seamFor(fake.shell),
-      probeToolchain: async () => ({
-        ok: true,
-        detail: 'node v24 · pnpm 10.32.1',
-        nodeMissing: false,
-        npmMissing: false,
-        pnpmProblem: false,
-      }),
-      provisionPnpm: provision,
-    });
-
-    await preflight.run();
-
-    expect(provision).not.toHaveBeenCalled();
   });
 });
 

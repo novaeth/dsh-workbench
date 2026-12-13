@@ -13,8 +13,6 @@ import {
   desktopPnpmVersion,
   ensureToolchain,
   localNpmCache,
-  localPnpmCommand,
-  provisionLocalPnpm,
 } from './toolchain.js';
 
 export type SeedLog = (message: string) => void;
@@ -228,18 +226,8 @@ export async function seedWorkbenchToolchain(
   }
   if (hostLine !== '') {
     process.env.DSH_WB_PNPM = hostLine;
-  } else if (toolchain.pnpmDir !== undefined) {
-    if (prependPath(toolchain.pnpmDir)) log(`PATH 前插 ${toolchain.pnpmDir}`);
-    process.env.DSH_WB_PNPM = quoteShellArgFor(localPnpmCommand(root, platform), platform);
-  } else if (toolchain.pathDir !== undefined) {
-    const installed = await provisionLocalPnpm({ root, seam, platform });
-    if (installed.ok && installed.binDir !== undefined) {
-      if (prependPath(installed.binDir)) log(`PATH 前插 ${installed.binDir}`);
-      process.env.DSH_WB_PNPM = quoteShellArgFor(localPnpmCommand(root, platform), platform);
-      log(`工具链 provision ${installed.detail}`);
-    } else {
-      log(`本地 pnpm 10 没装成：${installed.detail}`);
-    }
+  } else {
+    log('警告：没有找到可用的 pnpm。pnpm 是 dsh 的前置依赖；安装或更新模块时会失败。');
   }
 }
 

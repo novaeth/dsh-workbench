@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { createSeam, quoteShellArgFor } from '@dsh-workbench/shared/host';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
-import { isInstalledCopy, localPnpmBin, localPnpmCommand, opencliWrapperScript, packageRootOf, prependPath, runDetached, runtimeSeedPaths, runtimeSeedRootOf, seedRuntimeFiles, seedWorkbenchToolchain, workshopSeedPlan } from '../../index.js';
+import { isInstalledCopy, opencliWrapperScript, packageRootOf, prependPath, runDetached, runtimeSeedPaths, runtimeSeedRootOf, seedRuntimeFiles, seedWorkbenchToolchain, workshopSeedPlan } from '../../index.js';
 
 
 const describePosix = process.platform === 'win32' ? describe.skip : describe;
@@ -375,31 +375,14 @@ describePosix('Desktop 自带的 pnpm 要真能回话才用它', () => {
     return log;
   }
 
-  it('★ 版本查询没回话（真机：exit=1、输出全空）→ 不钉在它上面，改用本地那份', async () => {
+  it('★ 版本查询没回话（真机：exit=1、输出全空）→ 不钉在它上面，改看 PATH', async () => {
     const root = tempRoot();
     const desktop = desktopResources(root);
-    mkdirSync(localPnpmBin(root), { recursive: true });
-    writeFileSync(join(localPnpmBin(root), 'pnpm'), '', 'utf8');
 
     const log = await seedWith(desktop.resources, async () => false, root);
 
-    expect(process.env.DSH_WB_PNPM).toBe(quoteShellArgFor(localPnpmCommand(root, 'linux'), 'linux'));
+    expect(process.env.DSH_WB_PNPM).toBe('');
     expect(log).toHaveBeenCalledWith(expect.stringContaining('没回话'));
-  });
-
-  it('★ Desktop 自带能回话 + 本地 pnpm 也在 → 仍用 Desktop 自带的', async () => {
-    const root = tempRoot();
-    const desktop = desktopResources(root);
-    mkdirSync(localPnpmBin(root), { recursive: true });
-    writeFileSync(join(localPnpmBin(root), 'pnpm'), '', 'utf8');
-
-    const log = await seedWith(desktop.resources, async () => true, root);
-
-    expect(process.env.DSH_WB_PNPM).toBe(
-      `${quoteShellArgFor(desktop.node, 'linux')} ${quoteShellArgFor(desktop.pnpm, 'linux')}`,
-    );
-    expect(process.env.DSH_WB_PNPM).not.toContain(quoteShellArgFor(localPnpmCommand(root, 'linux'), 'linux'));
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('pnpm 用 Desktop 自带的'));
   });
 
   it('★ 能回话就用 Desktop 自带的，整段带引号', async () => {
@@ -416,13 +399,11 @@ describePosix('Desktop 自带的 pnpm 要真能回话才用它', () => {
 });
 
 describePosix('宿主 pnpm 优先', () => {
-  it('★ 没有 Desktop 自带、PATH pnpm 能回话 → 用 PATH，不选本地兜底', async () => {
+  it('★ 没有 Desktop 自带、PATH pnpm 能回话 → 用 PATH', async () => {
     const root = tempRoot();
     const hostBin = join(root, 'host-bin');
     mkdirSync(hostBin, { recursive: true });
     writeFileSync(join(hostBin, 'pnpm'), '', { encoding: 'utf8', mode: 0o755 });
-    mkdirSync(localPnpmBin(root), { recursive: true });
-    writeFileSync(join(localPnpmBin(root), 'pnpm'), '', 'utf8');
     vi.stubEnv('DSH_WB_PNPM', '');
     vi.stubEnv('PATH', hostBin);
     const log = vi.fn();
@@ -430,30 +411,6 @@ describePosix('宿主 pnpm 优先', () => {
     await seedWorkbenchToolchain(root, log, undefined, 'linux');
 
     expect(process.env.DSH_WB_PNPM).toBe('pnpm');
-    expect(process.env.DSH_WB_PNPM).not.toContain(root);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('PATH 上的'));
-  });
-});
-
-describePosix('DSH_WB_PNPM 是命令前缀，路径不许被 shell 拆词', () => {
-  it('★ Desktop 里装好的本地 pnpm 路径整段带引号（工作台根带空格也不拆词）', async () => {
-    const root = join(tempRoot(), 'work bench');
-    vi.stubEnv('PATH', '');
-    vi.stubEnv('DSH_WB_PNPM', '');
-    const bin = localPnpmBin(root);
-    mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, 'pnpm'), '', 'utf8');
-    Object.defineProperty(process.versions, 'electron', { value: '44.7.0', configurable: true, writable: true });
-    try {
-      await seedWorkbenchToolchain(root, () => undefined, undefined, 'linux');
-    } finally {
-      delete (process.versions as { electron?: string }).electron;
-    }
-
-    const command = quoteShellArgFor(localPnpmCommand(root, 'linux'), 'linux');
-    expect(process.env.DSH_WB_PNPM).toBe(command);
-    expect(command.startsWith("'")).toBe(true);
-    expect(command.endsWith("'")).toBe(true);
-    expect(command).toContain(root);
   });
 });
