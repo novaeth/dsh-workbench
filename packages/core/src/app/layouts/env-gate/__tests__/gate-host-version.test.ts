@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
 import { en, zh } from '@dsh-workbench/shared';
+import { hostLabel } from '@/app/layouts/host-requirement';
 import { gateActionOf } from '../boot-gate';
+import { hostFixOf } from '../fix-card';
 import { hostVersionWhyText, stepDetailText } from '../gate-text';
 
 function translatorOf(dict: Readonly<Record<string, string>>): Translate {
@@ -45,6 +47,15 @@ describe('启动检查的 dsh 版本一档', () => {
     expect(text).toContain('0.2.3-alpha.2 或更高');
     expect(text).toContain('0.2.2-rc.5');
     expect(text).not.toContain('>=');
+  });
+
+  it('★ 卡上的「升级 {host}」真带上了宿主名，不是把占位符原样打出来', () => {
+    const card = hostFixOf(snapshotOf({ hostGap: OLDER }), t);
+    const step = card?.methods?.[0]?.steps?.[0];
+
+    expect(step?.text).toBe(`升级 ${hostLabel()}，然后重启：`);
+    expect(step?.text).not.toContain('{');
+    expect(step?.command).toBe('npm i -g @deepseek-ai/dsh@latest');
   });
 
   it('★ 有缺口就停在门这一屏（不是进去才发现），没缺口照旧撤', () => {
