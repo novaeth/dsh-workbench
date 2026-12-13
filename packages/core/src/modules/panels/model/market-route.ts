@@ -386,7 +386,7 @@ async function installModuleRow(
       return routedFailure(deps, pkg, error instanceof Error ? error.message : String(error));
     }
   }
-  const report = deps.options?.report;
+  const report = deps.options?.quiet === true ? undefined : deps.options?.report;
   const options =
     signal === undefined && report === undefined
       ? undefined

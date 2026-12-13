@@ -104,6 +104,25 @@ export interface SelfUpdateReinstall {
   readonly at?: string;
 }
 
+export const SELF_UPDATE_STEP_KINDS = [
+  'version',
+  'install',
+  'verify',
+  'switch',
+  'bundles',
+  'prune',
+  'marker',
+  'expect-boot',
+] as const;
+
+export type SelfUpdateStepKind = (typeof SELF_UPDATE_STEP_KINDS)[number];
+
+export interface SelfUpdateProgress {
+  readonly done: number;
+  readonly total: number;
+  readonly step: SelfUpdateStepKind;
+}
+
 export interface WorkbenchSelfUpdate {
   readonly state: SelfUpdateState;
   readonly busy?: boolean;
@@ -119,6 +138,7 @@ export interface WorkbenchSelfUpdate {
   readonly runtimeVersion?: string;
   readonly tail?: string;
   readonly reinstall?: SelfUpdateReinstall;
+  readonly progress?: SelfUpdateProgress;
 }
 
 export const RESTART_REASONS = [

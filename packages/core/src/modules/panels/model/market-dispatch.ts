@@ -146,7 +146,8 @@ export async function dispatchMarket(
     return { ok: true, action: request.action, shared };
   }
   if (request.action === 'install-bundle' || request.action === 'install-version') {
-    const options = installOptionsOf(request);
+    const base = installOptionsOf(request);
+    const options = request.action === 'install-bundle' ? { ...base, quiet: true } : base;
     const outcome =
       request.action === 'install-bundle'
         ? await market.installBundle(request.spec ?? '', options)

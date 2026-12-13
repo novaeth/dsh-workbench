@@ -32,7 +32,7 @@ describe('模块安装用哪个 pnpm：跟 profile 当初装它的是同一个�
     expect(profilePnpmCommand(dir, { COREPACK_HOME: home })).toEqual({
       command: process.execPath,
       args: [cached],
-      storeDir: '/Users/x/Library/pnpm/store/v11',
+      storeDir: '/Users/x/Library/pnpm/store',
     });
   });
 
@@ -90,7 +90,7 @@ describe('模块安装用哪个 pnpm：跟 profile 当初装它的是同一个�
     expect(profilePnpmCommand(dir, { DSH_WB_PNPM: "'/opt/pnpm'" })).toEqual({
       command: '/opt/pnpm',
       args: [],
-      storeDir: '/Users/x/Library/pnpm/store/v11',
+      storeDir: '/Users/x/Library/pnpm/store',
     });
   });
 

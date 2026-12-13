@@ -53,6 +53,15 @@ export function MarketLineStatus({
       (terminal === 'unconfirmed' && row.state === 'unknown') ? null : (
         <Reason>{t(TERMINAL_KEY[terminal] ?? '')}</Reason>
       )}
+      {row.selfUpdateProgress === undefined ? null : (
+        <Reason>
+          {t('panels.market.selfUpdateProgress', {
+            done: String(row.selfUpdateProgress.done),
+            total: String(row.selfUpdateProgress.total),
+            step: t(`panels.market.selfUpdateStep.${row.selfUpdateProgress.step}`),
+          })}
+        </Reason>
+      )}
       {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
       {row.hint === undefined ? null : <Reason>{t(row.hint.key, row.hint.params)}</Reason>}
       {noteText === null ? null : <Reason>{noteText}</Reason>}

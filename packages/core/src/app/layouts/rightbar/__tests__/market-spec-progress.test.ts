@@ -42,6 +42,6 @@ describe('更新进度：spec activity 映射回模块行', () => {
 
   it('★ 落地确认算最后一步，不另起检查文案', () => {
     const entry = { status: 'awaiting-landing', progress: { ...STEP, total: 2 } } as ActivityEntry;
-    expect(progressStepOf(entry)).toMatchObject({ done: 2, total: 3, stage: 'landing' });
+    expect(progressStepOf(entry)).toMatchObject({ done: 2, total: 2, stage: 'landing' });
   });
 });

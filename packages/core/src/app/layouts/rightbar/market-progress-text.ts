@@ -4,9 +4,6 @@ import type { MarketProgress } from './market-display';
 import { MARKET_PROGRESS_KEY } from './market-actions';
 
 export function progressLabelOf(t: Translate, progress: MarketProgress): string {
-  if (progress.phase === 'confirming' || progress.phase === 'awaiting-landing') {
-    return t(MARKET_PROGRESS_KEY[progress.kind]);
-  }
   if (progress.phase === 'interrupted') return t('panels.market.interrupted');
   return t(MARKET_PROGRESS_KEY[progress.kind]);
 }
@@ -46,8 +43,14 @@ export function progressStepText(t: Translate, step: ProgressReport | undefined)
   if (step === undefined) return null;
   const actionKey = step.action === undefined ? null : ACTION_KEYS[step.action];
   const stageKey = step.stage === undefined ? null : STAGE_KEYS[step.stage];
-  const label = actionKey === null ? (stageKey === null ? null : t(stageKey)) : t(actionKey);
-  if (step.total <= 1) return joined([label]);
+  const label =
+    step.stage === 'landing'
+      ? t('panels.market.step.landing')
+      : actionKey === null
+        ? stageKey === null
+          ? null
+          : t(stageKey)
+        : t(actionKey);
   const current = Math.min(step.done + 1, step.total);
   const count = t('panels.market.stepCount', { done: String(current), total: String(step.total) });
   return joined([count, label]);

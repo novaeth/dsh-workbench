@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { type SelfUpdateCli, cliCommand, isPathDsh } from './self-update-cli.js';
 import type {
   SelfUpdateFailure,
+  SelfUpdateProgress,
   SelfUpdateReason,
   SelfUpdateState,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -25,6 +26,7 @@ export interface SelfUpdateMarker extends SelfUpdateRequest {
   readonly runtimeVersion?: string | undefined;
   readonly phase?: UpdateJournalState | undefined;
   readonly committed?: boolean | undefined;
+  readonly progress?: SelfUpdateProgress | undefined;
   readonly at: string;
 }
 

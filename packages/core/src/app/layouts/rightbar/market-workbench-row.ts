@@ -79,8 +79,11 @@ export function workbenchRow(
   const staleNote = mark !== undefined && mark.kind === 'pending-restart' && update !== undefined;
   const reinstallNote = reinstallNoteOf(selfUpdate);
   const updateNote = mark === undefined || staleNote ? undefined : selfUpdateNote(mark, selfUpdate);
+  const progress = selfUpdate?.progress;
   const busyNote: MarketNote | undefined =
-    busy && !swapping ? { key: 'panels.market.selfUpdateBusy', params: {}, tone: 'plain' } : undefined;
+    busy && !swapping && progress === undefined
+      ? { key: 'panels.market.selfUpdateBusy', params: {}, tone: 'plain' }
+      : undefined;
   const olderNote: MarketNote | undefined = older
     ? {
         key: 'panels.market.olderOnDiskNote',
@@ -175,6 +178,7 @@ export function workbenchRow(
     pkg: version.pkg,
     ...(version.spec === undefined ? {} : { spec: version.spec }),
     ...(version.registry === undefined ? {} : { registry: version.registry }),
+    ...(progress === undefined ? {} : { selfUpdateProgress: progress }),
   };
 }
 

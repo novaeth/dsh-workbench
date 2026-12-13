@@ -20,10 +20,26 @@ describe('市场进度文案', () => {
     ).toBe('panels.market.stepCount:3,6 · panels.market.stage.execute');
   });
 
-  it('单步计划不显示 0/1，只显示阶段', () => {
+  it('单步计划也写 1/1，不把步骤藏掉', () => {
     expect(progressStepText(t, { kind: 'steps', done: 0, total: 1, stage: 'execute', at: 1 })).toBe(
-      'panels.market.stage.execute',
+      'panels.market.stepCount:1,1 · panels.market.stage.execute',
     );
+  });
+
+  it('★ 跨计划累加步数时只写步数和当前动作', () => {
+    expect(
+      progressStepText(t, {
+        kind: 'steps',
+        done: 7,
+        total: 14,
+        stage: 'execute',
+        action: 'install-deps',
+        source: 'plugin-install',
+        at: 1,
+      }),
+    ).toBe('panels.market.stepCount:8,14 · panels.market.action.installDeps');
+    const step = { kind: 'steps' as const, done: 7, total: 14, source: 'plugin-install', at: 1 };
+    expect(progressLabelOf(t, progress({ kind: 'installing', step }))).toBe('panels.market.installing');
   });
 
   it('没有阶段词就只显示数字；没有进度返回 null', () => {

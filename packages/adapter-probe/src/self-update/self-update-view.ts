@@ -13,7 +13,9 @@ import {
   SELF_UPDATE_REASONS,
   SELF_UPDATE_RUNNING_TTL_MS,
   SELF_UPDATE_STATES,
+  SELF_UPDATE_STEP_KINDS,
   type SelfUpdateFailure,
+  type SelfUpdateProgress,
   type SelfUpdateReason,
   type SelfUpdateReinstall,
   type SelfUpdateState,
@@ -77,6 +79,7 @@ export function readSelfUpdateView(profile?: string): WorkbenchSelfUpdate | unde
   const requirements = requirementsOf(record.requirements);
   const runtimeVersion = asText(record.runtimeVersion);
   const tail = readTail(paths.log);
+  const progress = progressOf(record.progress);
   const confirmed =
     state === 'pending-restart' &&
     version !== undefined &&
@@ -87,33 +90,51 @@ export function readSelfUpdateView(profile?: string): WorkbenchSelfUpdate | unde
     state === 'running' &&
     (pid !== undefined ? !pidAlive(pid) : Number.isFinite(startedAt) && now() - startedAt >= SELF_UPDATE_RUNNING_TTL_MS);
   const reinstall = reinstallOf(paths.dir, profile ?? owner);
-  return {
+  const result: { -readonly [K in keyof WorkbenchSelfUpdate]: WorkbenchSelfUpdate[K] } = {
     state: (runnerGone ? 'failed' : confirmed ? 'ok' : state) as SelfUpdateState,
     busy,
-    ...(record.migration === true ? { migration: true } : {}),
-    ...(owner === undefined ? {} : { profile: owner }),
-    ...(from === undefined ? {} : { from }),
-    ...(to === undefined ? {} : { to }),
-    ...(version === undefined ? {} : { version }),
-    ...(at === undefined ? {} : { at }),
-    ...(reinstall === undefined ? {} : { reinstall }),
-    ...(runnerGone
-      ? { reason: 'incomplete' as const }
-      : reason === undefined || !(SELF_UPDATE_REASONS as readonly string[]).includes(reason)
-        ? {}
-        : { reason: reason as SelfUpdateReason }),
-    ...(failure === undefined || !(SELF_UPDATE_FAILURES as readonly string[]).includes(failure)
-      ? {}
-      : { failure: failure as SelfUpdateFailure }),
-    ...(requirements === undefined ? {} : { requirements }),
-    ...(runtimeVersion === undefined ? {} : { runtimeVersion }),
-    ...(tail === undefined ? {} : { tail }),
   };
+  if (record.migration === true) result.migration = true;
+  if (owner !== undefined) result.profile = owner;
+  if (from !== undefined) result.from = from;
+  if (to !== undefined) result.to = to;
+  if (version !== undefined) result.version = version;
+  if (at !== undefined) result.at = at;
+  if (reinstall !== undefined) result.reinstall = reinstall;
+  if (runnerGone) result.reason = 'incomplete';
+  else if (reason !== undefined && (SELF_UPDATE_REASONS as readonly string[]).includes(reason)) {
+    result.reason = reason as SelfUpdateReason;
+  }
+  if (failure !== undefined && (SELF_UPDATE_FAILURES as readonly string[]).includes(failure)) {
+    result.failure = failure as SelfUpdateFailure;
+  }
+  if (requirements !== undefined) result.requirements = requirements;
+  if (runtimeVersion !== undefined) result.runtimeVersion = runtimeVersion;
+  if (tail !== undefined) result.tail = tail;
+  if (progress !== undefined) result.progress = progress;
+  return result;
+}
+
+function progressOf(raw: unknown): SelfUpdateProgress | undefined {
+  const record = recordOf(raw);
+  if (record === undefined) return undefined;
+  const done = typeof record.done === 'number' ? record.done : Number.NaN;
+  const total = typeof record.total === 'number' ? record.total : Number.NaN;
+  const step = asText(record.step);
+  if (!Number.isInteger(done) || !Number.isInteger(total) || done < 0 || total <= 0 || done > total) return undefined;
+  if (step === undefined || !(SELF_UPDATE_STEP_KINDS as readonly string[]).includes(step)) return undefined;
+  return { done, total, step: step as SelfUpdateProgress['step'] };
+}
+
+function recordOf(raw: unknown): Readonly<Record<string, unknown>> | undefined {
+  if (Array.isArray(raw) || typeof raw !== 'object') return undefined;
+  return raw === null ? undefined : (raw as Readonly<Record<string, unknown>>);
 }
 
 function requirementsOf(raw: unknown): Readonly<Record<string, string>> | undefined {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
-  const found = Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
+  const record = recordOf(raw);
+  if (record === undefined) return undefined;
+  const found = Object.entries(record).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
   return found.length === 0 ? undefined : Object.fromEntries(found);
 }
 
