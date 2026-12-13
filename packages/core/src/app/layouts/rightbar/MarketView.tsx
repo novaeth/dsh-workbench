@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useEffect, useMemo, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
@@ -183,32 +183,15 @@ function useMarketViewLive(input: {
   const [journalTick, setJournalTick] = useState(0);
   const journalRead = useMarketJournal(journalTick);
   const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead);
-  const retryRef = useRef(retrySnapshot);
+  const snapshotInProgress = display.inProgress.length > 0;
   useEffect(() => {
-    retryRef.current = retrySnapshot;
-  }, [retrySnapshot]);
-  const wasPending = useRef(false);
-  useEffect(() => {
-    if (input.pending !== null) {
-      wasPending.current = true;
-      const journalTimer = setInterval(() => {
-        setJournalTick((value) => value + 1);
-      }, 300);
-      const snapshotTimer = setInterval(() => {
-        retryRef.current();
-      }, 1500);
-      return () => {
-        clearInterval(journalTimer);
-        clearInterval(snapshotTimer);
-      };
-    }
-    if (!wasPending.current) return undefined;
-    wasPending.current = false;
-    const timers = [500, 1_500, 3_000, 5_000].map((delay) => setTimeout(() => retryRef.current(), delay));
-    return () => {
-      for (const timer of timers) clearTimeout(timer);
-    };
-  }, [input.pending]);
+    if (input.pending === null && !snapshotInProgress) return;
+    const timer = setInterval(() => {
+      setJournalTick((value) => value + 1);
+      retrySnapshot();
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [input.pending, snapshotInProgress, retrySnapshot]);
   useMarketReadRequest(display, input.onChanged);
   useMarketToast({
     pending: input.pending,
