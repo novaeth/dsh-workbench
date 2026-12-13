@@ -15,6 +15,7 @@ function panelNav(page: Page) {
 
 export async function reloadApp(page: Page): Promise<void> {
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await tryDismissBootGate(page);
   await panelNav(page).waitFor({ state: 'visible', timeout: 180_000 });
   await dismissOnboarding(page);
 }
@@ -59,6 +60,7 @@ export async function openPanelConfig(page: Page): Promise<void> {
 }
 
 export async function openMarketPanel(page: Page): Promise<void> {
+  await tryDismissBootGate(page);
   await dismissOnboarding(page);
   const nav = page.getByRole('button', { name: /工作台模块市场|模块市场/u }).first();
   if (!(await nav.isVisible().catch(() => false))) return;
@@ -74,6 +76,7 @@ export async function openMarketPanel(page: Page): Promise<void> {
 }
 
 export async function openAddDialog(page: Page): Promise<void> {
+  await tryDismissBootGate(page);
   const dialog = page.getByRole('dialog').filter({ hasText: copyFirst('panels.market.add.title') }).first();
   if (await dialog.isVisible().catch(() => false)) return;
   await dismissOnboarding(page);

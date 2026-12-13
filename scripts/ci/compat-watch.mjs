@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { desktopUrlOf } from '../desktop-smoke/fixture.mjs';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('../desktop-smoke/fixture.json', import.meta.url), 'utf8'));
 const CONSTANTS = readFileSync(new URL('../../packages/shared/src/config/constants.ts', import.meta.url), 'utf8');
@@ -72,8 +73,8 @@ function extensionCompatOf() {
 const extensionCompat = extensionCompatOf();
 const extensionIncompatible = extensionCompat === 'unsatisfied';
 
-const desktopMac = await headDesktop(FIXTURE.desktop.macosArm64.url);
-const desktopWin = await headDesktop(FIXTURE.desktop.windowsX64.url);
+const desktopMac = await headDesktop(desktopUrlOf(FIXTURE.desktop.macosArm64.url));
+const desktopWin = await headDesktop(desktopUrlOf(FIXTURE.desktop.windowsX64.url));
 const desktopVersion = desktopMac.version || desktopWin.version;
 const desktopVersionChanged = desktopVersion !== '' && desktopVersion !== FIXTURE.desktop.version;
 const desktopEtagChanged =
