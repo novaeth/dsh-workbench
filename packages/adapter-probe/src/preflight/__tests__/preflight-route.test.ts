@@ -100,7 +100,7 @@ describe('registerPreflight（把启动体检接上 preflight 路由）', () => 
 
   it('★ 快照带运行时事实：dsh 版本、来源与工作台配置目录（提示词与落盘都用它）', async () => {
     vi.stubEnv('DSH_CLIENT_VERSION', '');
-    vi.stubEnv('DSH_VERSION', '0.2.3-alpha.2');
+    vi.stubEnv('DSH_VERSION', '0.3.0-rc.1');
     const { handler } = wire(BROKEN, '/Users/who/.dsh/profiles/workbench');
     const answer = await settled(handler);
     vi.stubEnv('DSH_CLIENT_VERSION', '');
@@ -108,7 +108,7 @@ describe('registerPreflight（把启动体检接上 preflight 路由）', () => 
 
     expect(answer.hostGap).toBeUndefined();
     expect(answer.hostFacts).toMatchObject({
-      version: '0.2.3-alpha.2',
+      version: '0.3.0-rc.1',
       from: 'DSH_VERSION',
       profileDir: '/Users/who/.dsh/profiles/workbench',
     });

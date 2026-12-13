@@ -124,14 +124,15 @@ function faceOf(modulePackages) {
     return { notes, payload: { installed: null, pinned: pinned ?? null, modules, snippet: devDependencySnippet(want) } };
   }
 
+  const typesDir = installed.typesDir;
   let surface;
   try {
-    surface = surfaceOf(join(installed.dir, 'lib', 'types'));
+    surface = surfaceOf(typesDir);
   } catch (error) {
     return {
       notes: [
         `已安装 ${PRIMITIVES_SPECIFIER}@${installed.version}，但无法读取类型面：${error instanceof Error ? error.message : String(error)}`,
-        `  上游可能更改了 emit 形状 —— 请先打开 ${join(installed.dir, 'lib', 'types', 'index.d.ts')} 查看，再修改 ../primitives-surface.mjs`,
+        `  上游可能更改了 emit 形状 —— 请先打开 ${join(typesDir, 'index.d.ts')} 查看，再修改 ../primitives-surface.mjs`,
       ],
       payload: { installed: { version: installed.version, dir: installed.dir }, pinned: pinned ?? null, modules, error: String(error) },
     };
@@ -150,7 +151,7 @@ function faceOf(modulePackages) {
 
   const notes = ['这份已安装包的 dsh 原语面（仅使用 kit 中没有的项）：'];
   notes.push(`  已安装：${installed.version}`);
-  notes.push(`  类型面（绝对路径）：${join(installed.dir, 'lib', 'types')} （按名称查找文件：--files | grep <名字>）`);
+  notes.push(`  类型面（绝对路径）：${typesDir} （按名称查找文件：--files | grep <名字>）`);
   notes.push(
     pinned === undefined
       ? `  工作台钉的：无法读取（${shellManifest ?? '找不到 @dsh-workbench/core 的 manifest'}）`
@@ -203,7 +204,7 @@ function faceOf(modulePackages) {
     notes,
     payload: {
       installed: { version: installed.version, dir: installed.dir },
-      roots: { primitives: join(installed.dir, 'lib', 'types') },
+      roots: { primitives: typesDir },
       files: surface.files,
       pinned: pinned ?? null,
       shellVersion: shellVersion ?? null,

@@ -143,7 +143,7 @@ type RightbarObservable = {
   subscribe(listener: () => void): () => void;
 };
 
-export const inject = ['slots', 'locale', 'layout', 'uiWorkspace', 'workspaces', 'remote', 'remote.session', 'remote.agentPresets', 'inputTriggers', 'conversation', 'contextMenus', 'sessions'];
+export const inject = ['slots', 'locale', 'layout', 'uiWorkspace', 'workspaces', 'remote', 'remote.session', 'remote.desktopFiles', 'remote.agentPresets', 'inputTriggers', 'conversation', 'contextMenus', 'sessions'];
 
 export function apply(ctx: DshClientContext): void {
   try {
