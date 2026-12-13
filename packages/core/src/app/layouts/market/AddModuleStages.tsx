@@ -1,8 +1,9 @@
-import { Fragment, createElement as h } from 'react';
+import { Fragment, createElement as h, useEffect, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { useMarketJournal } from '../rightbar/use-market-snapshot';
-import { progressStepText } from '../rightbar/market-progress-text';
+import { PROGRESS_CATEGORY_ORDER, progressCategoryOf } from '../rightbar/market-progress-text';
+import type { ProgressCategory } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { runtimeTermsOf } from '@/shared/hooks/runtime-terms';
 import styles from './AddModule.module.css';
 
@@ -25,38 +26,86 @@ function supplyTone(state: string): string {
   return SUPPLY_TONES[state] ?? styles.note;
 }
 
+interface PendingCategory {
+  readonly key: string;
+  readonly label: string;
+}
+
+interface PendingView {
+  readonly categories: readonly PendingCategory[];
+  readonly current: number;
+}
+
+function categoryLabelOf(t: Translate, key: ProgressCategory): string {
+  return t(`panels.market.category.installing.${key}`);
+}
+
+function PendingStages({ view }: { view: PendingView }) {
+  return (
+    <ol className={styles.steps}>
+      {view.categories.map((category, index) => (
+        <li
+          key={`${String(index)}:${category.key}`}
+          className={styles.step}
+          data-state={index < view.current ? 'done' : index === view.current ? 'current' : 'pending'}
+        >
+          <span className={styles.stepMark} aria-hidden="true" />
+          <span className={styles.stepLabel}>{category.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function pendingViewOf(t: Translate): PendingView {
+  return {
+    categories: PROGRESS_CATEGORY_ORDER.map((key) => ({ key, label: categoryLabelOf(t, key) })),
+    current: 0,
+  };
+}
+
 export function AddModulePendingLive({ t, requestId }: { t: Translate; requestId: string | null }) {
   const journal = useMarketJournal(0);
   const activity =
     requestId === null ? undefined : journal.value?.activity.find((entry) => entry.requestId === requestId);
-  const step = activity?.progress === undefined ? null : progressStepText(t, activity.progress);
-  return <AddModulePending t={t} kind="installing" {...(step === null ? {} : { step })} />;
+  const progress = activity?.progress;
+  const [view, setView] = useState<PendingView>(() => pendingViewOf(t));
+  useEffect(() => {
+    setView(pendingViewOf(t));
+  }, [requestId, t]);
+  useEffect(() => {
+    if (progress === undefined) return;
+    const key = progressCategoryOf(progress);
+    if (key === undefined) return;
+    const index = PROGRESS_CATEGORY_ORDER.indexOf(key);
+    if (index < 0) return;
+    setView((previous) =>
+      index <= previous.current ? previous : { categories: previous.categories, current: index },
+    );
+  }, [progress, t]);
+  return <AddModulePending t={t} kind="installing" view={view} />;
 }
 
 export function AddModulePending({
   t,
   kind,
-  step,
+  view,
 }: {
   t: Translate;
   kind: 'inspecting' | 'installing';
-  step?: string | undefined;
+  view?: PendingView | undefined;
 }) {
   return (
     <div className={styles.body}>
-      <div className={styles.hero}>
-        <span className={styles.heroIcon} data-state="ongoing" aria-hidden="true">
-          <Spinner size={28} />
+      <div className={styles.progressHead}>
+        <span className={styles.progressIcon} aria-hidden="true">
+          <Spinner size={20} />
         </span>
         <h2 className={styles.pendingTitle} role="status">
           {kind === 'inspecting' ? t('panels.market.add.classifying') : t('panels.market.add.installingTitle')}
         </h2>
-        {step === undefined ? null : (
-          <p className={styles.pendingStep} role="status">
-            {step}
-          </p>
-        )}
       </div>
+      {view === undefined ? null : <PendingStages view={view} />}
     </div>
   );
 }

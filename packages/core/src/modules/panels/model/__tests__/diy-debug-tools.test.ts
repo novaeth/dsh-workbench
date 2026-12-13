@@ -137,7 +137,7 @@ describe('调试约定：说出口的四把动词', () => {
     const stopped = (await built.tool(DIY_DEBUG_STOP_TOOL).execute({}, rig.diyExec())) as { text: string };
     await settled();
 
-    expect(stopped.text).toContain('同时收尾该场调试的观察');
+    expect(stopped.text).toContain('同时结束该场调试的观察');
     expect(built.commands.some((one) => one.includes('net-workbench.jsonl.pid'))).toBe(false);
     expect(built.commands.some((one) => one.includes("'eval'") && one.includes('unhooked'))).toBe(true);
   });

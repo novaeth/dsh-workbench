@@ -88,7 +88,7 @@ describe("resolvePluginSource：git / local（一条 `plugin install`）", () =>
       resolvePluginSource({ kind: "git", url: "git@x:demo.git" }, {}),
     ).toEqual({
       ok: true,
-      steps: [{ kind: 'run', line: "'opencli' plugin install 'git@x:demo.git'", host: true }],
+      steps: [{ kind: 'run', line: "'opencli' plugin install 'git@x:demo.git'", host: true, category: 'finish' }],
       line: "'opencli' plugin install 'git@x:demo.git'",
     });
   });
@@ -101,7 +101,7 @@ describe("resolvePluginSource：git / local（一条 `plugin install`）", () =>
       ),
     ).toEqual({
       ok: true,
-      steps: [{ kind: 'run', line: "'opencli' plugin install '/opt/plugin'", host: true }],
+      steps: [{ kind: 'run', line: "'opencli' plugin install '/opt/plugin'", host: true, category: 'finish' }],
       line: "'opencli' plugin install '/opt/plugin'",
     });
   });
@@ -175,31 +175,35 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
       'run',
       'run',
     ]);
-    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX });
-    expect(resolved.steps[1]).toEqual({ kind: 'remove', path: PEER_DIR });
+    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
+    expect(resolved.steps[1]).toEqual({ kind: 'remove', path: PEER_DIR, category: 'prepare' });
     expect(resolved.steps[2]).toEqual({
       kind: 'run',
       line:
         `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@latest' ` +
         `--registry '${REGISTRY}' --store-dir '${at('pnpm-store')}' --config.cache-dir='${at('pnpm-cache')}' --config.state-dir='${at('pnpm-state')}' --allow-build='opencli-plugin-demo'`,
+      category: 'install',
     });
-    expect(resolved.steps[3]).toEqual({ kind: 'mkdir', path: PEER_PARENT });
+    expect(resolved.steps[3]).toEqual({ kind: 'mkdir', path: PEER_PARENT, category: 'wire' });
     expect(resolved.steps[4]).toEqual({
       kind: 'link',
       target: PEER_TARGET,
       path: PEER_DIR,
+      category: 'wire',
     });
     expect(resolved.steps[5]).toEqual({
       kind: 'run',
       line: "'opencli' plugin uninstall 'demo'",
       optional: true,
       host: true,
+      category: 'finish',
     });
     expect(resolved.steps[6]).toEqual({
       kind: 'run',
       line: `'opencli' plugin install '${INSTALLED_DIR}'`,
       env: { NPM_CONFIG_REGISTRY: REGISTRY },
       host: true,
+      category: 'finish',
     });
   });
 
@@ -243,7 +247,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
     const kinds = resolved.steps.map((step) => step.kind);
 
     expect(kinds[0]).toBe('mkdir');
-    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX });
+    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(kinds.indexOf('mkdir')).toBeLessThan(kinds.indexOf('run'));
     expect(runLineOf(resolved.steps[2])).toContain(`--dir '${PREFIX}'`);
     expect(runLineOf(resolved.steps[2])).toContain(`--store-dir '${at('pnpm-store')}'`);
@@ -272,6 +276,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
       line: `'opencli' plugin install '${INSTALLED_DIR}'`,
       env: { NPM_CONFIG_REGISTRY: REGISTRY },
       host: true,
+      category: 'finish',
     });
     expect(JSON.stringify(resolved.steps.filter((step) => step.kind === 'run'))).not.toContain('NPM_CONFIG_REGISTRY=');
     expect(resolved.line).toContain(`NPM_CONFIG_REGISTRY='${REGISTRY}'`);
@@ -341,7 +346,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
       'mkdir',
       'link',
     ]);
-    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX });
+    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(runLineOf(resolved.steps[2])).toContain(
       "'opencli-plugin-demo@1.0.40'",
     );
@@ -438,7 +443,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
 
     if (!resolved.ok) throw new Error("应该解析得出");
     expect(resolved.steps).toHaveLength(6);
-    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX });
+    expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(resolved.line).not.toContain("plugin uninstall");
   });
 });

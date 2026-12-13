@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PluginPlanStep } from '../../contract/plugin-source.js';
-import type { ProgressAction, ProgressStage } from '../../contract/protocol/market-activity.js';
+import type { ProgressAction, ProgressCategory, ProgressStage } from '../../contract/protocol/market-activity.js';
 import { copyDirInto, ensureDir, linkDir, removePath } from '../runtime/fs-write.js';
 import { workbenchRoot } from './data-root.js';
 import { seamProductEnv } from '../seam/env.js';
@@ -13,6 +13,7 @@ export interface PlanStepProgress {
   readonly done: number;
   readonly total: number;
   readonly stage: ProgressStage;
+  readonly category?: ProgressCategory;
   readonly action?: ProgressAction;
   readonly source?: string;
 }
@@ -150,6 +151,15 @@ function actionOf(step: PluginPlanStep): ProgressAction | undefined {
   return undefined;
 }
 
+function categoryOf(step: PluginPlanStep, stage: ProgressStage, action: ProgressAction | undefined): ProgressCategory {
+  if (step.category !== undefined) return step.category;
+  if (action === 'install-deps' || action === 'sync-deps') return 'install';
+  if (action === 'install-plugin' || action === 'remove-plugin') return 'finish';
+  if (stage === 'link' || action === 'link' || action === 'copy') return 'wire';
+  if (stage === 'landing' || stage === 'settle' || stage === 'remove') return 'finish';
+  return 'prepare';
+}
+
 function stageOf(step: PluginPlanStep): ProgressStage {
   switch (step.kind) {
     case 'run':
@@ -177,12 +187,13 @@ export async function runPlan(steps: readonly PluginPlanStep[], deps: PlanRunDep
   const parts: string[] = [];
   const total = steps.length;
   const planId = randomUUID();
-  const reportStep = (done: number, stage: ProgressStage, action: ProgressAction | undefined): void => {
+  const reportStep = (done: number, stage: ProgressStage, action: ProgressAction | undefined, category: ProgressCategory): void => {
     deps.onStep?.({
       planId,
       done,
       total,
       stage,
+      category,
       ...(action === undefined ? {} : { action }),
       ...(deps.source === undefined ? {} : { source: deps.source }),
     });
@@ -191,13 +202,14 @@ export async function runPlan(steps: readonly PluginPlanStep[], deps: PlanRunDep
     if (deps.signal?.aborted === true) throw new PlanCancelledError(step);
     const stage = stageOf(step);
     const action = actionOf(step);
-    reportStep(index, stage, action);
+    const category = categoryOf(step, stage, action);
+    reportStep(index, stage, action, category);
     deps.check?.(step);
     if (step.kind === 'run') {
       const output = await runCommandStep(step, deps);
       deps.collect?.(output);
       parts.push(output);
-      reportStep(index + 1, stage, action);
+      reportStep(index + 1, stage, action, category);
       continue;
     }
     try {
@@ -205,7 +217,7 @@ export async function runPlan(steps: readonly PluginPlanStep[], deps: PlanRunDep
     } catch (error) {
       throw new PlanStepError(step, null, error instanceof Error ? error.message : String(error));
     }
-    reportStep(index + 1, stage, action);
+    reportStep(index + 1, stage, action, category);
   }
   return parts.join('\n');
 }

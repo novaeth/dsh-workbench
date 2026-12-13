@@ -188,7 +188,7 @@ export function registerDebugTools(
         workspace: root,
         unit: state.unit,
         phase: 'idle',
-        text: `${renderDebugStop(state)}同时收尾该场调试的观察项（网络捕获 / 日志钩子；未启用的无需处理）。`,
+        text: `${renderDebugStop(state)}同时结束该场调试的观察项（网络捕获 / 日志钩子；未启用的无需处理）。`,
       });
     },
   };

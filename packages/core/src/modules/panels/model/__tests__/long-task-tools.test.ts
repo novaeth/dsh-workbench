@@ -287,7 +287,7 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
     expect(result['text']).toBe(
-      '已请求停止：inventory · env-prod（run-1）。模块收尾之后才会变成已停止。',
+      '已请求停止：inventory · env-prod（run-1）。模块完成之后才会变成已停止。',
     );
     expect(result['stopped']).toBe(true);
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('stopping');
@@ -334,7 +334,7 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     const runs = inventory('stopping');
     const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
-    expect(result['text']).toBe('这条长任务已经在停（inventory · env-prod），等模块收尾。');
+    expect(result['text']).toBe('这条长任务已经在停（inventory · env-prod），等模块完成。');
     expect(result['stopped']).toBe(false);
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('stopping');
   });

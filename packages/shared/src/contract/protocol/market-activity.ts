@@ -152,12 +152,17 @@ export type ProgressAction =
   | 'copy'
   | 'remove-file';
 
+import type { ProgressCategory } from './progress-category.js';
+
+export type { ProgressCategory } from './progress-category.js';
+
 export interface ProgressReport {
   readonly kind: 'steps' | 'targets';
   readonly done: number;
   readonly total: number;
   readonly stage?: ProgressStage;
   readonly part?: 'modules' | 'plugins';
+  readonly category?: ProgressCategory;
   readonly action?: ProgressAction;
   readonly planId?: string;
   readonly source?: string;

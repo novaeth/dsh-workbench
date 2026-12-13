@@ -184,7 +184,7 @@ function headlineFloorProblemsOf(name, toolName, verdict) {
     }
     if (/(?:允许吗|Allow\?)\s*$/i.test(value)) {
       problems.push(
-        `${name}: 写工具 ${toolName} 的 headline（${label}）以「允许吗 / Allow?」收尾 —— ` +
+        `${name}: 写工具 ${toolName} 的 headline（${label}）以「允许吗 / Allow?」结束 —— ` +
           '标题应是一句具体陈述，问题交给「拒绝 / 允许一次」两个按钮',
       );
     }

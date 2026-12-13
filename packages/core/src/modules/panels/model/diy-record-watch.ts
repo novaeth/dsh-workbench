@@ -177,7 +177,7 @@ export async function watchFinishStepOf(
       input.sessionId,
       noticeMessage(
         `用户按「结束录制」（页面钩子记录 ${String(caught)} 条）。调用 ${DIY_RECORD_READ_TOOL} 读取本段清单；需要某一条原文时调用 ${DIY_RECORD_DETAIL_TOOL}。` +
-          '录制窗口暂时保留（结束只停止采集，不关闭窗口），收尾时才关闭。' +
+          '录制窗口暂时保留（结束只停止采集，不关闭窗口），结束时才关闭。' +
           (back ? '' : '（结束时未能把工作台切回前台，用户可能仍停在其他窗口。）'),
         summary,
       ),

@@ -1,3 +1,5 @@
+import type { ProgressCategory } from './protocol/progress-category.js';
+
 export type ProvisionProblem = 'not-declared' | 'env-missing' | 'malformed';
 
 /**
@@ -10,11 +12,22 @@ export type PluginPlanStep =
       readonly line: string;
       readonly env?: Readonly<Record<string, string>> | undefined;
       readonly optional?: true | undefined;
+      readonly category?: ProgressCategory | undefined;
     }
-  | { readonly kind: 'remove'; readonly path: string }
-  | { readonly kind: 'mkdir'; readonly path: string }
-  | { readonly kind: 'link'; readonly target: string; readonly path: string }
-  | { readonly kind: 'copy'; readonly from: string; readonly to: string };
+  | { readonly kind: 'remove'; readonly path: string; readonly category?: ProgressCategory | undefined }
+  | { readonly kind: 'mkdir'; readonly path: string; readonly category?: ProgressCategory | undefined }
+  | {
+      readonly kind: 'link';
+      readonly target: string;
+      readonly path: string;
+      readonly category?: ProgressCategory | undefined;
+    }
+  | {
+      readonly kind: 'copy';
+      readonly from: string;
+      readonly to: string;
+      readonly category?: ProgressCategory | undefined;
+    };
 
 export type ResolvedPluginSource =
   | {

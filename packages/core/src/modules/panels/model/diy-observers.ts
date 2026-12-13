@@ -54,7 +54,7 @@ export function withObserverCleanup(
       const out = await cleanup(workspace);
       if (!out.net || !out.logs) {
         logger?.warn?.(
-          `结束阶段未完成观察收尾（网络 ${String(out.net)} / 日志 ${String(out.logs)}）—— ` +
+          `结束阶段未能完成观察（网络 ${String(out.net)} / 日志 ${String(out.logs)}）—— ` +
             '网络观察最多 15 分钟后自动结束，日志钩子随页面刷新消失',
         );
       }

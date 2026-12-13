@@ -326,7 +326,7 @@ export function registerRecordTools(
         shots: state.shotsSeen,
       });
       const note = over
-        ? ['用户按「结束录制」后已停止采集，录制窗口暂时保留（收尾时关闭）。下面是捕获文件中该段的清单。']
+        ? ['用户按「结束录制」后已停止采集，录制窗口暂时保留（结束时关闭）。下面是捕获文件中该段的清单。']
         : [];
       let atStep = writeFlowOf(sessionId);
       if (flow !== undefined && over && materials.missing.length === 0 && atStep !== null) {
