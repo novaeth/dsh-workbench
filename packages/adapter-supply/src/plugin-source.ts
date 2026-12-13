@@ -30,7 +30,7 @@ function envValue(
 
 function installOne(command: string, spec: string): ResolvedPluginSource {
   const line = `${quoteShellArg(command)} plugin install ${quoteShellArg(spec)}`;
-  return { ok: true, steps: [hostCommandStep({ kind: 'run', line })], line };
+  return { ok: true, steps: [hostCommandStep({ kind: 'run', line, category: 'finish' })], line };
 }
 
 function pluginPackageOf(source: SupplySource, plugin: string): string {
@@ -61,8 +61,8 @@ function npmSource(
   const peer = vendorPeerLink();
 
   const steps: PluginPlanStep[] = [
-    { kind: 'mkdir', path: prefix },
-    { kind: 'remove', path: peer.dir },
+    { kind: 'mkdir', path: prefix, category: 'prepare' },
+    { kind: 'remove', path: peer.dir, category: 'prepare' },
     {
       kind: 'run',
       line: [
@@ -74,9 +74,10 @@ function npmSource(
         pnpmIsolationFlags(),
         `--allow-build=${quoteShellArg(name)}`,
       ].join(' '),
+      category: 'install',
     },
-    { kind: 'mkdir', path: peer.parent },
-    { kind: 'link', target: toolchainOpencliDir(), path: peer.dir },
+    { kind: 'mkdir', path: peer.parent, category: 'wire' },
+    { kind: 'link', target: toolchainOpencliDir(), path: peer.dir, category: 'wire' },
   ];
 
   if (mode === 'install') {
@@ -86,6 +87,7 @@ function npmSource(
           kind: 'run',
           line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(plugin)}`,
           optional: true,
+          category: 'finish',
         }),
       );
     }
@@ -94,6 +96,7 @@ function npmSource(
         kind: 'run',
         line: `${quoteShellArg(command)} plugin install ${quoteShellArg(dirInPrefix)}`,
         env: { NPM_CONFIG_REGISTRY: registry.value },
+        category: 'finish',
       }),
     );
   }

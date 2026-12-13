@@ -9,7 +9,7 @@ import { MarketRowFailure } from './market-section';
 import { marketSectionIcon } from './market-section-icon';
 import { sharedRowKind } from './market-row-icon';
 import { ACTION_LABEL_KEY, PROGRESS_KEY, UPDATE_ACTIONS, type Pending } from './market-view-text';
-import { progressAttemptText, progressLabelOf, progressStepText } from './market-progress-text';
+import { progressAttemptText, progressLabelOf, progressRowStepText } from './market-progress-text';
 import type { MarketProgress } from './market-display';
 import styles from '../market/MarketPage.module.css';
 import type { MarketRowAction } from './market-rows';
@@ -29,7 +29,7 @@ export function SharedActions({
   readonly locked: boolean;
   readonly onAct: (action: MarketRowAction) => void;
 }) {
-  const stepText = progress === undefined ? null : progressStepText(t, progress.step);
+  const stepText = progressRowStepText(t, progress);
   const attemptText = progress === undefined ? null : progressAttemptText(t, progress);
   return progress !== undefined ? (
     <span className={styles.marketProgress}>

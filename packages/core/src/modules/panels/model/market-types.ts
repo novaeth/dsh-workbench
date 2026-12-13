@@ -46,7 +46,7 @@ export interface BundleInstallOptions {
   readonly pkg?: string | undefined;
   readonly meta?: MarketWriteMeta | undefined;
   readonly report?: ActionProgressReport | undefined;
-
+  readonly quiet?: boolean | undefined;
 }
 
 export interface SupplyInstallOptions {

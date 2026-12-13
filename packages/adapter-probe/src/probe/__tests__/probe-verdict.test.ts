@@ -103,7 +103,7 @@ describe('extensionStateOf：装的时候按计划步骤跑', () => {
 
     expect(state.status).toBe('missing');
     expect(state.steps).toEqual([
-      { kind: 'run', line: "'opencli' plugin install 'git@x:demo.git'", host: true },
+      { kind: 'run', line: "'opencli' plugin install 'git@x:demo.git'", host: true, category: 'finish' },
     ]);
     expect(state.command).toBe("'opencli' plugin install 'git@x:demo.git'");
   });

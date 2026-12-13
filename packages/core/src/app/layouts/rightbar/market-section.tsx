@@ -16,7 +16,7 @@ import {
 } from './market-rows';
 import { MarketLineStatus } from './market-line-status';
 import { CONFIRM_ACTIONS } from './market-actions';
-import { progressAttemptText, progressLabelOf, progressStepText } from './market-progress-text';
+import { progressAttemptText, progressLabelOf, progressRowStepText } from './market-progress-text';
 import { MarketRiskConfirm } from './market-risk-confirm';
 import {
   UPDATE_ACTIONS,
@@ -159,7 +159,7 @@ export function MarketRowControls({
   }, [row.defaultShown]);
   const shownDefault =
     row.defaultShown ?? (progress !== undefined || running !== null ? lastDefault : undefined);
-  const stepText = progress === undefined ? null : progressStepText(t, progress.step);
+  const stepText = progressRowStepText(t, progress);
   const attemptText = progress === undefined ? null : progressAttemptText(t, progress);
   return (
     <>

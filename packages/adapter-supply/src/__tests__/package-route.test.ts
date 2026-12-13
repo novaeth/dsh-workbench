@@ -197,7 +197,7 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
 
     expect(plan).toEqual({
       ok: true,
-      steps: [{ kind: 'run', line: "'opencli' plugin install '/opt/plugin'", host: true }],
+      steps: [{ kind: 'run', line: "'opencli' plugin install '/opt/plugin'", host: true, category: 'finish' }],
       line: "'opencli' plugin install '/opt/plugin'",
     });
     expect(LOCAL_PLUGIN_ENV).toBe('DSH_WB_OPENCLI_PLUGIN_PATH');
@@ -213,7 +213,7 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     });
 
     if (!plan.ok) throw new Error('这条该装得上');
-    expect(plan.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX });
+    expect(plan.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(runLineOf(plan.steps[2])).toBe(
       `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@1.2.3' --registry '${REGISTRY}' --store-dir '${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-store')}' --config.cache-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-cache')}' --config.state-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-state')}' --allow-build='opencli-plugin-demo'`,
     );
@@ -232,7 +232,7 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     const plan = pluginInstallPlan({ spec: 'opencli-plugin-demo', command: 'opencli', registry: REGISTRY });
 
     if (!plan.ok) throw new Error('这条该装得上');
-    expect(plan.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX });
+    expect(plan.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(plan.line.startsWith(process.platform === 'win32' ? 'New-Item -ItemType Directory' : `mkdir -p '${PREFIX}' && rm -rf `)).toBe(true);
     expect(plan.line).toContain(`${process.platform === 'win32' ? ';' : '&&'} pnpm add --dir '${PREFIX}'`);
   });
@@ -274,7 +274,11 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     const plan = pluginInstallPlan({ spec: 'opencli-plugin-demo', command: 'opencli', registry: REGISTRY });
 
     if (!plan.ok) throw new Error('这条该装得上');
-    expect(plan.steps[0]).toEqual({ kind: 'mkdir', path: path.join(home, 'workbench', 'opencli', 'plugins-npm') });
+    expect(plan.steps[0]).toEqual({
+      kind: 'mkdir',
+      path: path.join(home, 'workbench', 'opencli', 'plugins-npm'),
+      category: 'prepare',
+    });
     expect(runLineOf(plan.steps[2])).toContain(`--store-dir '${store}'`);
   });
 

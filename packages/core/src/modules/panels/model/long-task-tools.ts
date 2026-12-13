@@ -170,7 +170,7 @@ export function registerLongTaskTools(
     name: LONG_TASKS_STOP_TOOL,
     description:
       '停止长任务（unit 与 id 从 workbench_long_tasks_list 获取）。只对声明可停止的模块发中断信号：' +
-      '请求后进停止中，收尾后才算已停止；没接信号的直接拒绝。',
+      '请求后进停止中，完成后才算已停止；没接信号的直接拒绝。',
     parameters: {
       type: 'object',
       properties: {
@@ -192,7 +192,7 @@ export function registerLongTaskTools(
         return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
       }
       if (run.status === 'stopping') {
-        return { text: '这条长任务已经在停（' + unit + ' · ' + run.target + '），等模块收尾。', stopped: false };
+        return { text: '这条长任务已经在停（' + unit + ' · ' + run.target + '），等模块完成。', stopped: false };
       }
       if (!facade.stoppableOf(id)) {
         return { text: '这条长任务停不了：模块没有接中断信号。', stopped: false };
@@ -201,7 +201,7 @@ export function registerLongTaskTools(
         return { text: '这条长任务已不在运行（' + statusWord(run.status) + '），未重复执行。', stopped: false };
       }
       return {
-        text: '已请求停止：' + unit + ' · ' + run.target + '（' + id + '）。模块收尾之后才会变成已停止。',
+        text: '已请求停止：' + unit + ' · ' + run.target + '（' + id + '）。模块完成之后才会变成已停止。',
         stopped: true,
       };
     },

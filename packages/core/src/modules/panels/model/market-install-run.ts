@@ -95,9 +95,9 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
             last = progress;
             options.report?.(progress);
           };
-    const attempt = async (): Promise<string> => {
+    const attempt = async (list: readonly PluginPlanStep[] = steps): Promise<string> => {
       if (slow > 0) await sleep(slow);
-      return runPlan(steps, {
+      return runPlan(list, {
         seam,
         intent: productWrite(),
         env: gitCredentialEnvOf(),
@@ -139,8 +139,10 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
       } catch {
         throw installFailureOf(error, root);
       }
+      const failedAt = steps.indexOf(error.step);
+      if (failedAt < 0) throw installFailureOf(error, root);
       try {
-        await attempt();
+        await attempt(steps.slice(failedAt));
         return;
       } catch (retry) {
         if (!(retry instanceof PlanStepError)) throw retry;

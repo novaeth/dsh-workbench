@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketProgress } from '../market-display';
-import { progressAttemptText, progressLabelOf, progressStepText } from '../market-progress-text';
+import {
+  progressAttemptText,
+  progressCategoryLabel,
+  progressCategoryOf,
+  progressCategoryOrderOf,
+  progressCategoryStepText,
+  progressCategoryText,
+  progressLabelOf,
+  progressRowStepText,
+  progressStepText,
+} from '../market-progress-text';
 
 const t = ((key: string, options?: Record<string, string>) =>
   options === undefined ? key : `${key}:${Object.values(options).join(',')}`) as never;
@@ -40,6 +50,51 @@ describe('市场进度文案', () => {
     ).toBe('panels.market.stepCount:8,14 · panels.market.action.installDeps');
     const step = { kind: 'steps' as const, done: 7, total: 14, source: 'plugin-install', at: 1 };
     expect(progressLabelOf(t, progress({ kind: 'installing', step }))).toBe('panels.market.installing');
+  });
+
+  it('★ 大类：插件安装按 4 个大类走，标签分开', () => {
+    const step = { kind: 'steps' as const, done: 2, total: 7, source: 'plugin-install', at: 1 };
+    expect(progressCategoryOf({ ...step, category: 'prepare' })).toBe('prepare');
+    expect(progressCategoryText(t, { ...step, category: 'install' })).toBe(
+      'panels.market.category.installing.install',
+    );
+    expect(progressCategoryStepText(t, { ...step, category: 'wire' })).toBe(
+      'panels.market.stepCount:3,4 · panels.market.category.installing.wire',
+    );
+    expect(progressCategoryLabel(t, 'finish', 'installing')).toBe(
+      'panels.market.category.installing.finish',
+    );
+    expect(progressCategoryOrderOf('removing')).toEqual(['prepare', 'finish']);
+    expect(
+      progressCategoryStepText(t, { ...step, category: 'prepare' }, 'removing'),
+    ).toBe('panels.market.stepCount:1,2 · panels.market.category.removing.prepare');
+    expect(
+      progressCategoryStepText(t, { ...step, category: 'finish' }, 'removing'),
+    ).toBe('panels.market.stepCount:2,2 · panels.market.category.removing.finish');
+  });
+
+  it('★ 模块行：按操作类型取大类，没有进度返回 null', () => {
+    const step = { kind: 'steps' as const, done: 2, total: 7, category: 'wire' as const, at: 1 };
+    expect(progressRowStepText(t, progress({ kind: 'installing', step }))).toBe(
+      'panels.market.stepCount:3,4 · panels.market.category.installing.wire',
+    );
+    expect(
+      progressRowStepText(
+        t,
+        progress({ kind: 'removing', step: { ...step, category: 'finish' as const } }),
+      ),
+    ).toBe('panels.market.stepCount:2,2 · panels.market.category.removing.finish');
+    expect(progressRowStepText(t, undefined)).toBeNull();
+  });
+
+  it('大类：没有显式分类时按 stage/action 兜底', () => {
+    expect(
+      progressCategoryOf({ kind: 'steps', done: 0, total: 2, stage: 'execute', action: 'install-deps', at: 1 }),
+    ).toBe('install');
+    expect(
+      progressCategoryOf({ kind: 'steps', done: 0, total: 2, stage: 'link', action: 'link', at: 1 }),
+    ).toBe('wire');
+    expect(progressCategoryText(t, { kind: 'steps', done: 0, total: 2, stage: 'execute', at: 1 })).toBeNull();
   });
 
   it('没有阶段词就只显示数字；没有进度返回 null', () => {
