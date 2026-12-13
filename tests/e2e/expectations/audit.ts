@@ -131,12 +131,13 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   },
   'audit-self-update-swap': {
     run: async (page) => {
+      const pendingRestart = copyFirst('panels.market.selfUpdatePendingRestart').replace('{host}', 'dsh');
       await openAudit(page);
       await page.getByRole('button', { name: copyFirst('panels.market.update'), exact: true }).first().click();
-      await expectBodyText(page, copyFirst('panels.market.selfUpdatePendingRestart'), 10_000);
+      await expectBodyText(page, pendingRestart, 10_000);
       await expectBodyNotText(page, copyFirst('panels.market.updating'));
       await page.waitForTimeout(4_000);
-      await expectBodyText(page, copyFirst('panels.market.selfUpdatePendingRestart'), 5_000);
+      await expectBodyText(page, pendingRestart, 5_000);
       await expectBodyNotText(page, copyFirst('panels.market.updating'));
     },
   },
