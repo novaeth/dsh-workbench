@@ -1,4 +1,4 @@
-import { productWrite, quoteShellArg, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
+import { productWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { homedir } from 'node:os';
@@ -11,7 +11,6 @@ import {
   desktopRuntimeEnv,
 } from '../runtime/desktop-runtime.js';
 import { hostSurface } from '../runtime/platform.js';
-import { localPnpmCommand } from './toolchain.js';
 
 const LOCAL_PROBE_TIMEOUT_MS = 10_000;
 
@@ -26,7 +25,6 @@ function pnpmCandidates(input: {
   readonly node: string;
   readonly bundled: string | undefined;
   readonly override: string | undefined;
-  readonly local: string | undefined;
 }): readonly ProbeLine[] {
   const out: ProbeLine[] = [];
   const add = (label: string, line: string): void => {
@@ -37,9 +35,8 @@ function pnpmCandidates(input: {
     add('Desktop 自带', `${input.node} ${quoteShellArg(input.bundled)} ${VERSION_FLAGS} --version`);
   }
   const override = input.override?.trim() ?? '';
-  if (override !== '') add('本地', `${override} ${VERSION_FLAGS} --version`);
-  if (input.local !== undefined) add('本地', `${quoteShellArg(input.local)} ${VERSION_FLAGS} --version`);
-  add('', `pnpm ${VERSION_FLAGS} --version`);
+  if (override !== '') add('显式指定', `${override} ${VERSION_FLAGS} --version`);
+  add('PATH', `pnpm ${VERSION_FLAGS} --version`);
   return out;
 }
 
@@ -68,7 +65,6 @@ export interface ToolchainReport {
   readonly stalled?: boolean | undefined;
   readonly diagnostics?: readonly string[] | undefined;
   readonly hostBroken?: boolean | undefined;
-  readonly pnpmUnchecked?: boolean | undefined;
 }
 
 async function toolVersion(
@@ -116,12 +112,10 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const bundledMajor = desktopPnpmVersion()?.split('.')[0];
   const preferBundled = bundledPnpm !== undefined && Number(bundledMajor ?? '0') >= 10;
   const nodeCommand = bundledNode === undefined ? 'node' : quoteShellArg(bundledNode);
-  const localPnpm = localPnpmCommand(workbenchRoot());
   const candidates = pnpmCandidates({
     node: nodeCommand,
     bundled: preferBundled ? bundledPnpm : undefined,
     override: process.env.DSH_WB_PNPM,
-    local: existsSync(localPnpm) ? localPnpm : undefined,
   });
   const path = desktopRuntimeEnv().PATH;
   const desktop = hostSurface({ proc: process }).deployment === 'desktop';
@@ -148,7 +142,6 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   let firstOk: typeof pnpm | undefined;
   let firstOkLabel = '';
   let firstOkLine = pnpmLine;
-  let silent = false;
   for (const [index, candidate] of candidates.entries()) {
     const result = index === 0 ? firstPnpm : await toolVersion(seam, candidate.line);
     attempts.push(
@@ -159,7 +152,6 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
     pnpmLine = candidate.line;
     if (result.stalled) break;
     if (!result.ok) {
-      if (result.code !== null && result.raw.trim() === '') silent = true;
       continue;
     }
     if (firstOk === undefined) {
@@ -193,7 +185,6 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const npmMissing = !npm.ok;
   const pnpmMajor = majorOf(pnpm.text);
   const pnpmProblem = !pnpm.ok || pnpmMajor < 10;
-  const pnpmUnchecked = pnpmProblem && firstOk === undefined && silent;
   const parts = [
     nodeMissing
       ? `node 跑不起来（exit=${node.code === null ? '没返回' : String(node.code)}${node.raw === '' ? '' : `：${node.raw}`}）`
@@ -204,9 +195,7 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
     pnpmProblem
       ? pnpm.ok
         ? `pnpm ${pnpm.text}（工坊按 10 方言）`
-        : pnpmUnchecked
-          ? 'pnpm 没有返回任何输出（命令已执行，判断不出能不能用）'
-          : 'pnpm 缺（装不了 opencli/插件/模块库）'
+        : 'pnpm 缺（dsh 的前置依赖；装不了 opencli/插件/模块库）'
       : pnpmLabel === ''
         ? `pnpm ${pnpm.text}`
         : `pnpm ${pnpm.text}（${pnpmLabel}）`,
@@ -256,5 +245,5 @@ export async function probeDesktopToolchain(seam: Seam): Promise<ToolchainReport
   const detail = hostBroken
     ? `宿主执行通道起不了子进程（0xC0000142 · DLL 初始化失败）——不是没装 node：${base}`
     : base;
-  return { ok: !nodeMissing, detail, nodeMissing, npmMissing, pnpmProblem, diagnostics, hostBroken, pnpmUnchecked };
+  return { ok: !nodeMissing, detail, nodeMissing, npmMissing, pnpmProblem, diagnostics, hostBroken };
 }

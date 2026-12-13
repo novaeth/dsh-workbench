@@ -49,9 +49,7 @@ function recoverJournal() {
 }
 
 function pnpmCommand() {
-  const local = join(ROOT, 'pnpm-10', 'node_modules', '.bin', PNPM);
-  if (existsSync(local)) return local;
-  return PNPM;
+  return process.env.DSH_WB_PNPM?.trim() || PNPM;
 }
 
 function reinstallPending() {

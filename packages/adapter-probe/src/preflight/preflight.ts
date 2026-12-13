@@ -10,7 +10,7 @@ import { persistPreflightSnapshot } from './preflight-snapshot.js';
 import type { DiyPresetVerdict } from './diy-preset-health.js';
 import { pendingStep, settleDiyStep, settleHostStep } from './preflight-steps.js';
 import { opencliInstallCommand } from '../install/install.js';
-import { LOCAL_PNPM_VERSION, type LocalNpmProvision, type LocalPnpmProvision } from '../toolchain/toolchain.js';
+import type { LocalNpmProvision } from '../toolchain/toolchain.js';
 import type { ToolchainReport } from '../toolchain/toolchain-probe.js';
 import type { DesktopBrowser } from '../runtime/browser-wake.js';
 import { bridgeFixCommand } from '../runtime/browser-wake.js';
@@ -63,7 +63,6 @@ export function createPreflight(options: {
   probeHost?: (() => PreflightHostStanding | undefined) | undefined;
   probeToolchain?: (() => Promise<ToolchainReport>) | undefined;
   provisionNpm?: (() => Promise<LocalNpmProvision>) | undefined;
-  provisionPnpm?: (() => Promise<LocalPnpmProvision>) | undefined;
   desktopBrowser?: DesktopBrowser | undefined;
   extension?: (() => BrowserExtension | undefined) | undefined;
   extensionDir?: string | undefined;
@@ -303,7 +302,7 @@ export function createPreflight(options: {
     if (toolchainStarted !== undefined) {
       patchStep('toolchain', { status: 'running', action: 'node --version · npm --version · pnpm --version' });
     }
-    let toolchain =
+    const toolchain =
       toolchainStarted === undefined
         ? undefined
         : await toolchainStarted.catch(
@@ -318,33 +317,19 @@ export function createPreflight(options: {
           );
     if (toolchain !== undefined && toolchain.detail.trim() !== '') appendLog('toolchain', toolchain.detail);
     for (const line of toolchain?.diagnostics ?? []) appendLog('toolchain', line);
-    if (toolchain !== undefined && toolchain.ok && toolchain.pnpmProblem && options.provisionPnpm !== undefined) {
-      set({ phase: 'installing' });
-      patchStep('toolchain', { status: 'running', action: `装本地 pnpm@${LOCAL_PNPM_VERSION}` });
-      appendLog('toolchain', '> 安装本地 pnpm');
-      const provisioned = await options.provisionPnpm().catch((error: unknown) => ({
-        ok: false,
-        detail: String(error),
-      }));
-      if (provisioned.detail.trim() !== '') appendLog('toolchain', provisioned.detail);
-      if (provisioned.ok) {
-        const reprobed = await options.probeToolchain?.();
-        if (reprobed !== undefined) toolchain = reprobed;
-      } else {
-        toolchain = { ...toolchain, detail: `${toolchain.detail}；本地 pnpm 10 没装成：${provisioned.detail}` };
-      }
-    }
     if (toolchain !== undefined) {
       set({ phase: 'checking' });
       patchStep('toolchain', {
-        status: toolchain.ok && !toolchain.pnpmProblem ? 'ok' : 'failed',
+        status: toolchain.ok ? 'ok' : 'failed',
         detail: toolchain.detail,
         action: undefined,
       });
-      if (!toolchain.ok || toolchain.pnpmProblem) {
+      if (!toolchain.ok) {
         if (toolchain.stalled === true || toolchain.hostBroken === true) return hostFailure(toolchain.detail);
-        const guidance = toolchain.pnpmUnchecked === true ? 'retry' : 'install';
-        return set({ phase: 'failed', error: toolchain.detail, failure: 'missing', guidance });
+        return set({ phase: 'failed', error: toolchain.detail, failure: 'missing', guidance: 'install' });
+      }
+      if (toolchain.pnpmProblem) {
+        appendLog('toolchain', '警告：没有找到可用的 pnpm。pnpm 是 dsh 的前置依赖；安装或更新模块时会失败。');
       }
     }
 

@@ -3,8 +3,6 @@ import lockfile from 'proper-lockfile';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { quoteShellArg, quoteShellArgFor, removePath, writeTextFile } from '@dsh-workbench/shared/host';
-import type { Seam } from '@dsh-workbench/shared/host';
-import { bootstrapEnv, runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { storeMismatchIn } from '@dsh-workbench/shared/host';
 import { hostSurface } from '../runtime/platform.js';
 import { desktopNodeExecutable, desktopPnpmPath } from '../runtime/desktop-runtime.js';
@@ -29,12 +27,10 @@ export interface ToolchainOptions {
 export interface ToolchainResult {
   readonly pathDir?: string | undefined;
   readonly npmDir?: string | undefined;
-  readonly pnpmDir?: string | undefined;
   readonly files: readonly string[];
 }
 
 export const LOCAL_NPM_VERSION = [10, 9, 4].join('.');
-export const LOCAL_PNPM_VERSION = [10, 32, 1].join('.');
 
 export function localNpmRoot(root: string): string {
   return join(root, 'npm');
@@ -155,99 +151,6 @@ export async function provisionLocalNpm(options: {
   };
 }
 
-export function localPnpmRoot(root: string): string {
-  return join(root, 'pnpm-10');
-}
-
-export function localPnpmBin(root: string): string {
-  return join(localPnpmRoot(root), 'node_modules', '.bin');
-}
-
-export function localPnpmCommand(root: string, platform: NodeJS.Platform = process.platform): string {
-  return join(localPnpmBin(root), platform === 'win32' ? 'pnpm.cmd' : 'pnpm');
-}
-
-export const localPnpmInstallCommand = localInstallCommandOf({
-  dir: 'pnpm-10',
-  packageName: 'pnpm',
-  version: LOCAL_PNPM_VERSION,
-  storeDir: 'pnpm-store',
-});
-
-export type LocalPnpmProvision = LocalNpmProvision;
-
-const LOCAL_PNPM_PROVISION_TIMEOUT_MS = 180_000;
-
-function hostProvisionRun(
-  root: string,
-  seam: Seam | undefined,
-): (command: string) => Promise<{ ok: boolean; detail: string }> {
-  return async (command) => {
-    const result = await runBootstrapCommand(command, {
-      timeoutMs: LOCAL_PNPM_PROVISION_TIMEOUT_MS,
-      seam,
-      env: bootstrapEnv({ opencliRoot: join(root, 'opencli') }),
-    });
-    return { ok: result.ok, detail: result.detail };
-  };
-}
-
-export async function provisionLocalPnpm(options: {
-  readonly root: string;
-  readonly seam?: Seam | undefined;
-  readonly run?: ((command: string) => Promise<{ ok: boolean; detail: string }>) | undefined;
-  readonly installed?: (() => boolean) | undefined;
-  readonly platform?: NodeJS.Platform | undefined;
-  readonly proc?: PnpmProcess | undefined;
-  readonly exists?: ((path: string) => boolean) | undefined;
-  readonly pnpm?: string | undefined;
-  readonly npm?: string | undefined;
-  readonly remove?: ((path: string) => void) | undefined;
-}): Promise<LocalPnpmProvision> {
-  const platform = options.platform ?? process.platform;
-  const bootstrap = options.pnpm?.trim();
-  const pnpmCommand =
-    bootstrap === undefined || bootstrap === ''
-      ? localPnpmInstallCommand(options.root, options.proc ?? process, options.exists ?? existsSync, platform)
-      : `${bootstrap} add --dir ${quoteShellArgFor(localPnpmRoot(options.root), platform)} pnpm@${LOCAL_PNPM_VERSION} --store-dir ${quoteShellArgFor(join(options.root, 'pnpm-store'), platform)}`;
-  const npm = options.npm?.trim();
-  const npmCommand =
-    npm === undefined || npm === ''
-      ? undefined
-      : `${npm} install --prefix ${quoteShellArgFor(localPnpmRoot(options.root), platform)} pnpm@${LOCAL_PNPM_VERSION} --cache ${quoteShellArgFor(join(options.root, 'npm-cache'), platform)} --no-audit --no-fund`;
-  const commands = [pnpmCommand, npmCommand].filter((item): item is string => item !== undefined);
-  if (commands.length === 0) return { ok: false, detail: '找不到可用的 pnpm 或 npm，装不了本地 pnpm 10' };
-  try {
-    mkdirSync(localPnpmRoot(options.root), { recursive: true });
-  } catch (error) {
-    return { ok: false, detail: `建不了 ${localPnpmRoot(options.root)}：${String(error)}` };
-  }
-  let detail = '';
-  const run = options.run ?? hostProvisionRun(options.root, options.seam);
-  for (const command of commands) {
-    const result = await runWithStoreHeal(
-      run,
-      command,
-      join(localPnpmRoot(options.root), 'node_modules'),
-      options.remove ?? removePath,
-    );
-    if (result.ok) {
-      const installed = options.installed?.() ?? existsSync(localPnpmCommand(options.root, platform));
-      if (installed) {
-        return {
-          ok: true,
-          binDir: localPnpmBin(options.root),
-          detail: `pnpm@${LOCAL_PNPM_VERSION} 装到 ${localPnpmRoot(options.root)}`,
-        };
-      }
-      detail = 'pnpm 运行完成，但本地 pnpm 10 不存在';
-    } else {
-      detail = result.detail;
-    }
-  }
-  return { ok: false, detail };
-}
-
 function readText(file: string): string | null {
   try {
     return readFileSync(file, 'utf8');
@@ -339,11 +242,9 @@ export function ensureToolchain(options: ToolchainOptions): ToolchainResult {
     release?.();
   }
   const npmDir = existsSync(localNpmCommand(options.root, platform)) ? localNpmBin(options.root) : undefined;
-  const pnpmDir = existsSync(localPnpmCommand(options.root, platform)) ? localPnpmBin(options.root) : undefined;
   return {
     pathDir,
     ...(npmDir === undefined ? {} : { npmDir }),
-    ...(pnpmDir === undefined ? {} : { pnpmDir }),
     files,
   };
 }

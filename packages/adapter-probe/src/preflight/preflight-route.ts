@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import type { RouteTable } from '@dsh-workbench/shared/host';
-import { OPENCLI_PIN, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, hostOsOf, param, preflightHandler, quoteShellArgFor, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
 import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, storeDirFor, toolchainDir } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
@@ -17,8 +17,6 @@ import { createPreflight } from './preflight.js';
 import { probeDesktopToolchain } from '../toolchain/toolchain-probe.js';
 import { createDesktopBrowser, type DesktopBrowser } from '../runtime/browser-wake.js';
 import { profileDirOf } from '@dsh-workbench/adapter-supply';
-import { prependPath, runtimeSeedRootOf } from '../toolchain/runtime-seed.js';
-import { localPnpmCommand, provisionLocalPnpm, type LocalPnpmProvision } from '../toolchain/toolchain.js';
 import { holdToolchainLock } from '../toolchain/toolchain-lock.js';
 
 function desktopBrowserOf(input: {
@@ -35,30 +33,6 @@ function desktopBrowserOf(input: {
     stateFile: join(workbenchRoot(), 'browser.json'),
     ...(input.ctx.logger === undefined ? {} : { logger: input.ctx.logger }),
   });
-}
-
-export async function provisionWorkbenchPnpm(input: {
-  readonly root: string;
-  readonly seam: Seam;
-  readonly run?: ((command: string) => Promise<{ ok: boolean; detail: string }>) | undefined;
-}): Promise<LocalPnpmProvision> {
-  const result = await provisionLocalPnpm({
-    root: input.root,
-    pnpm: process.env.DSH_WB_PNPM?.trim() || 'pnpm',
-    npm: 'npm',
-    run:
-      input.run ??
-      ((command) =>
-        runBootstrapCommand(command, {
-          timeoutMs: PREFLIGHT_INSTALL_TIMEOUT_MS,
-          seam: input.seam,
-        })),
-  });
-  if (result.ok && result.binDir !== undefined) {
-    prependPath(result.binDir);
-    process.env.DSH_WB_PNPM = quoteShellArgFor(localPnpmCommand(input.root), hostOsOf());
-  }
-  return result;
 }
 
 function describeToolchain(toolchain: string, pkgDir: string): string {
@@ -194,11 +168,6 @@ export function registerPreflight(input: {
       return { ...gap, ...command, ...carried, log: runtime.log };
     },
     probeToolchain: () => probeDesktopToolchain(input.seam),
-    provisionPnpm: async () => {
-      const root = runtimeSeedRootOf(input.ctx);
-      if (root === null) return { ok: false, detail: '找不到工作台根' };
-      return provisionWorkbenchPnpm({ root, seam: input.seam });
-    },
     ...(desktopBrowser === undefined ? {} : { desktopBrowser }),
     diag: input.diag,
   });

@@ -205,7 +205,7 @@ describe('启动器脚本：exec dsh 之前消费待重装记录', () => {
     }
   });
 
-  it('★ 优先用运行时根里的本地 pnpm', () => {
+  it('★ 优先用 DSH_WB_PNPM 指定的 pnpm', () => {
     const input = caseDirs();
     const recordFile = reinstallRecordFile(input.root);
     writeReinstallRecord(recordFile, {
@@ -216,16 +216,17 @@ describe('启动器脚本：exec dsh 之前消费待重装记录', () => {
       version: TO,
       at: '2026-11-14T10:00:00.000Z',
     });
-    const binDir = join(input.root, 'pnpm-10', 'node_modules', '.bin');
+    const binDir = join(input.root, 'stub-bin');
     mkdirSync(binDir, { recursive: true });
     const stamp = join(binDir, 'ran.txt');
+    const pnpm = join(binDir, process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm');
     if (process.platform === 'win32') {
-      writeFileSync(join(binDir, 'pnpm.cmd'), `@echo %* > "${stamp}"\r\n@exit /b 0\r\n`);
+      writeFileSync(pnpm, `@echo %* > "${stamp}"\r\n@exit /b 0\r\n`);
     } else {
-      writeFileSync(join(binDir, 'pnpm'), `#!/bin/sh\necho "$@" > "${stamp}"\nexit 0\n`, { mode: 0o755 });
+      writeFileSync(pnpm, `#!/bin/sh\necho "$@" > "${stamp}"\nexit 0\n`, { mode: 0o755 });
     }
 
-    runScript(input);
+    runScript(input, { DSH_WB_PNPM: pnpm });
 
     expect(existsSync(stamp)).toBe(true);
     expect(existsSync(recordFile)).toBe(false);

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { desktopBundledBins } from '../runtime/desktop-runtime.js';
 import { runtimeSeedPaths } from './runtime-seed.js';
-import { localNpmBin, localNpmCommand, localPnpmBin, localPnpmCommand, toolchainBinDir } from './toolchain.js';
+import { localNpmBin, localNpmCommand, toolchainBinDir } from './toolchain.js';
 
 export function managedBinDirsOf(
   root: string,
@@ -11,14 +11,12 @@ export function managedBinDirsOf(
 ): readonly string[] {
   const paths = runtimeSeedPaths(root, platform);
   const npmDir = exists(localNpmCommand(root, platform)) ? localNpmBin(root) : undefined;
-  const pnpmDir = exists(localPnpmCommand(root, platform)) ? localPnpmBin(root) : undefined;
   return [
     paths.entryDir,
     paths.opencliBinDir,
     join(paths.opencliLibs, 'node_modules', '.bin'),
     toolchainBinDir(root),
     ...(npmDir === undefined ? [] : [npmDir]),
-    ...(pnpmDir === undefined ? [] : [pnpmDir]),
     ...desktopBundledBins(),
   ];
 }
