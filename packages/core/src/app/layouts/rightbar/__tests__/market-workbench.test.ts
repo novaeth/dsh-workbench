@@ -180,7 +180,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     const queued = workbenchRow(version, { state: 'queued', at: new Date().toISOString() }, undefined);
 
     expect(queued?.state).toBe('installed');
-    expect(queued?.note).toEqual({ key: 'panels.market.selfUpdateQueued', params: {}, tone: 'plain' });
+    expect(queued?.note).toEqual({ key: 'panels.market.selfUpdateQueued', params: { host: 'dsh' }, tone: 'plain' });
     expect(marketActions(queued as MarketRow)).toEqual([]);
   });
 
@@ -191,7 +191,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(ready?.state).toBe('pending-restart');
     expect(ready?.note).toEqual({
       key: 'panels.market.selfUpdatePendingRestart',
-      params: {},
+      params: { host: 'dsh' },
       tone: 'plain',
     });
   });
@@ -423,7 +423,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(queued).toMatchObject({
       state: 'outdated',
       canUpdate: false,
-      note: { key: 'panels.market.selfUpdateQueued', params: {}, tone: 'plain' },
+      note: { key: 'panels.market.selfUpdateQueued', params: { host: 'dsh' }, tone: 'plain' },
     });
     expect(queued?.hint).toBeUndefined();
   });
@@ -544,12 +544,12 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(ready?.state).toBe('pending-restart');
     expect(ready?.note).toEqual({
       key: 'panels.market.selfUpdatePendingRestart',
-      params: {},
+      params: { host: 'dsh' },
       tone: 'plain',
     });
     const readyText = dictionaries.zh['panels.market.selfUpdatePendingRestart'] ?? '';
     expect(readyText).toContain('已就绪');
-    expect(readyText).toContain('重启后生效');
+    expect(readyText).toContain('重启 {host} 后生效');
     expect(readyText).not.toContain('已更新');
     expect(dictionaries.en['panels.market.selfUpdatePendingRestart'] ?? '').not.toBe('');
     const installing = { pkg: CORE, installed: '0.1.18', latest: '0.1.19', running: '0.1.18' };
@@ -679,7 +679,7 @@ describe('工作台那一行上的人话', () => {
         for (const word of internal) expect(sentence, `${language}:${key}:${word}`).not.toContain(word);
       }
     }
-    expect(dictionaries.zh['panels.market.selfUpdateQueued']).toContain('Desktop');
+    expect(dictionaries.zh['panels.market.selfUpdateQueued']).toContain('{host}');
     expect(dictionaries.zh['panels.market.selfUpdateRetry']).toContain('再次点击');
   });
 });
@@ -691,7 +691,7 @@ describe('迁移现场那一次：行上要说清"这次得先退出"', () => {
       { state: 'running', to: '0.1.19', migration: true },
     );
 
-    expect(row?.hint).toEqual({ key: 'panels.market.selfUpdateMigration' });
+    expect(row?.hint).toEqual({ key: 'panels.market.selfUpdateMigration', params: { host: 'dsh' } });
   });
 
   it('★ 不是迁移现场（已经迁过）→ 一句提示都不给', () => {

@@ -7,6 +7,7 @@ import {
 } from './market-settle';
 import type { MarketHint, MarketNote, MarketRow, MarketRowAction } from './market-row-types';
 import { updateBlockHintOf } from './market-update-block';
+import { hostLabel } from '../host-requirement';
 
 export const WORKBENCH_ROW_ID = 'workbench:self';
 
@@ -155,7 +156,7 @@ export function workbenchRow(
     ...(local ? { local: true } : {}),
     ...(stale || followUpState || blockedHint === undefined ? {} : { hint: blockedHint }),
     ...(selfUpdate?.migration === true && selfUpdate.state === 'running'
-      ? { hint: { key: 'panels.market.selfUpdateMigration' } }
+      ? { hint: { key: 'panels.market.selfUpdateMigration', params: { host: hostLabel() } } }
       : {}),
     ...(note === undefined ? {} : { note }),
     version: {

@@ -2,6 +2,7 @@ import type { InstallFailure, Translate } from '@dsh-workbench/shared';
 import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import { failureCode } from '../market/add-module-text';
+import { hostLabel } from '../host-requirement';
 
 export interface FailureCardModel {
   readonly command: string;
@@ -72,7 +73,7 @@ export function updateStuckCardOf(
       }),
     fixLabel: t('panels.market.failure.copyFix'),
     fix: input.command,
-    copiedHint: t('panels.market.updateStuck.copiedHint'),
+    copiedHint: t('panels.market.updateStuck.copiedHint', { host: hostLabel() }),
     command: '',
     output: '',
     exitCode: null,
