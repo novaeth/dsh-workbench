@@ -5,7 +5,7 @@ import { MARKET_PROGRESS_KEY } from './market-actions';
 
 export function progressLabelOf(t: Translate, progress: MarketProgress): string {
   if (progress.phase === 'confirming' || progress.phase === 'awaiting-landing') {
-    return t('panels.market.confirmingRestart');
+    return t(MARKET_PROGRESS_KEY[progress.kind]);
   }
   if (progress.phase === 'interrupted') return t('panels.market.interrupted');
   return t(MARKET_PROGRESS_KEY[progress.kind]);

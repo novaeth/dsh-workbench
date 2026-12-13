@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketProgress } from '../market-display';
-import { progressAttemptText, progressStepText } from '../market-progress-text';
+import { progressAttemptText, progressLabelOf, progressStepText } from '../market-progress-text';
 
 const t = ((key: string, options?: Record<string, string>) =>
   options === undefined ? key : `${key}:${Object.values(options).join(',')}`) as never;
@@ -54,6 +54,15 @@ describe('市场进度文案', () => {
         at: 1,
       }),
     ).toBe('panels.market.stepCount:3,6 · panels.market.action.removeDeps');
+  });
+
+  it('★ 落地确认阶段继续显示动作本身，不切成确认文案', () => {
+    expect(progressLabelOf(t, progress({ kind: 'removing', phase: 'awaiting-landing' }))).toBe(
+      'panels.market.uninstalling',
+    );
+    expect(progressLabelOf(t, progress({ kind: 'updating', phase: 'confirming' }))).toBe(
+      'panels.market.updating',
+    );
   });
 
   it('落地确认显示尝试次数，其它阶段不显示', () => {
