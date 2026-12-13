@@ -36,7 +36,15 @@ function start(port) {
   const err = openSync(appErr, 'a');
   const child = spawn(app, ['--remote-debugging-port', String(port), '--remote-allow-origins=*', '--lang=zh-CN'], {
     cwd: process.platform === 'win32' ? path.dirname(app) : '/',
-    env: { ...process.env, LANG: 'zh_CN.UTF-8', LC_ALL: 'zh_CN.UTF-8' },
+    env: {
+      ...process.env,
+      LANG: 'zh_CN.UTF-8',
+      LC_ALL: 'zh_CN.UTF-8',
+      DSH_DESKTOP_UPDATE_CHECK_INTERVAL_MS: '86400000',
+      DSH_DESKTOP_UPDATE_CHECK_MAX_BACKOFF_MS: '86400000',
+      DSH_DESKTOP_UPDATE_CHECK_JITTER: '0',
+      DSH_DESKTOP_UPDATE_HTTP_IDLE_TIMEOUT_MS: '1500',
+    },
     detached: true,
     stdio: ['ignore', out, err],
   });
