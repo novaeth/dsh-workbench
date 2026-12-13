@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo } from 'react';
+import { createElement as h, useEffect, useMemo, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/use-host-write';
@@ -180,12 +180,16 @@ function useMarketViewLive(input: {
     () => ({ problems: input.readProblems, capabilities: input.capabilities }),
     [input.readProblems, input.capabilities],
   );
-  const journalRead = useMarketJournal(0);
+  const [journalTick, setJournalTick] = useState(0);
+  const journalRead = useMarketJournal(journalTick);
   const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead);
   const snapshotInProgress = display.inProgress.length > 0;
   useEffect(() => {
     if (input.pending === null && !snapshotInProgress) return;
-    const timer = setInterval(() => retrySnapshot(), 1500);
+    const timer = setInterval(() => {
+      setJournalTick((value) => value + 1);
+      retrySnapshot();
+    }, 1500);
     return () => clearInterval(timer);
   }, [input.pending, snapshotInProgress, retrySnapshot]);
   useMarketReadRequest(display, input.onChanged);
