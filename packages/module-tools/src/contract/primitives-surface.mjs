@@ -13,7 +13,9 @@ export function installedPrimitives(from) {
 
     const viaNodeModules = join(from, 'node_modules', ...PRIMITIVES_SPECIFIER.split('/'));
     const dir = existsSync(join(viaNodeModules, 'package.json')) ? viaNodeModules : dirname(manifest);
-    return { manifest, dir, version };
+    const declared = parsed.exports?.['.']?.types ?? parsed.types;
+    const typesDir = typeof declared === 'string' && declared !== '' ? dirname(join(dir, declared)) : join(dir, 'lib', 'types');
+    return { manifest, dir, version, typesDir };
   } catch {
     return undefined;
   }
