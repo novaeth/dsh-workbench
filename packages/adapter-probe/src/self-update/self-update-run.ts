@@ -42,6 +42,7 @@ import { noteSelfUpdateFailed } from './self-update-note.js';
 import { versionGateOf, type VersionEntryProbe } from './version/version-gate.js';
 import { isRealDir } from './version/version-migrate.js';
 import { runSelfUpdateCommand } from './self-update-command.js';
+import { writeCommittedMarker, writeSelfUpdateProgress } from './self-update-progress.js';
 
 export { runSelfUpdateCommand, profileInstallArgs } from './self-update-command.js';
 
@@ -97,7 +98,8 @@ export async function runSelfUpdateSteps(
   const ran: string[] = [];
   let flippedAt = now();
   let committed = false;
-  for (const step of plan.steps) {
+  for (const [index, step] of plan.steps.entries()) {
+    writeSelfUpdateProgress(plan, { done: index + 1, total: plan.steps.length, step: step.kind }, now, log);
     const outcome = await stepOutcome(plan, step, deps, now, log, flippedAt);
     if (outcome.marks === 'flip') flippedAt = now();
     if (outcome.committed === true) committed = true;
@@ -137,21 +139,6 @@ export async function runSelfUpdateSteps(
     }
   }
   return { ok: true, state: 'ok', detail: `${plan.version} 已就绪，重启后生效`, ran };
-}
-
-function writeCommittedMarker(plan: SelfUpdateSteps, now: () => string, log: (message: string) => void): void {
-  try {
-    writeJsonFile(plan.markerPath, {
-      ...plan.marker,
-      state: 'pending-restart',
-      version: plan.version,
-      at: now(),
-      phase: 'committed',
-      committed: true,
-    });
-  } catch (error) {
-    log(`状态文件没写成（${messageOf(error)}），换版本身已经生效`);
-  }
 }
 
 function writePendingReinstall(plan: SelfUpdateSteps, at: string, log: (message: string) => void): void {

@@ -25,6 +25,10 @@ function majorOf(version: string): string {
   return version.split('.')[0] ?? '';
 }
 
+function storeRootOf(storeDir: string): string {
+  return storeDir.replace(/\/v\d+$/u, '');
+}
+
 export function bundledPnpmOf(execPath: string, wanted: string): string | undefined {
   if (wanted === '') return undefined;
   const candidate = join(dirname(execPath), '..', '..', 'pnpm', 'bin', 'pnpm.cjs');
@@ -45,7 +49,7 @@ export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = 
   const modules = modulesOf(profileDir);
   const storeDir = typeof modules['storeDir'] === 'string' ? modules['storeDir'].trim() : '';
   const withStore = (command: PnpmCommand): PnpmCommand =>
-    storeDir === '' ? command : { ...command, storeDir };
+    storeDir === '' ? command : { ...command, storeDir: storeRootOf(storeDir) };
   const manager = typeof modules['packageManager'] === 'string' ? modules['packageManager'].trim() : '';
   const configured = configuredCommand(env);
   if (configured !== undefined) return withStore(configured);

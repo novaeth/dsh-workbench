@@ -1,6 +1,7 @@
 import type { BundleVersionList } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
 import type { InstallFailure, MarketBlockedSource, MarketLevel } from '@dsh-workbench/shared';
+import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 
@@ -173,4 +174,5 @@ export interface MarketRow {
     | undefined;
   readonly removeViaBundle?: boolean;
   readonly confirmRetry?: boolean;
+  readonly selfUpdateProgress?: SelfUpdateProgress | undefined;
 }

@@ -183,15 +183,18 @@ function useMarketViewLive(input: {
   const [journalTick, setJournalTick] = useState(0);
   const journalRead = useMarketJournal(journalTick);
   const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead);
-  const snapshotInProgress = display.inProgress.length > 0;
   useEffect(() => {
-    if (input.pending === null && !snapshotInProgress) return;
-    const timer = setInterval(() => {
+    const journalTimer = setInterval(() => {
       setJournalTick((value) => value + 1);
+    }, 300);
+    const snapshotTimer = setInterval(() => {
       retrySnapshot();
     }, 1500);
-    return () => clearInterval(timer);
-  }, [input.pending, snapshotInProgress, retrySnapshot]);
+    return () => {
+      clearInterval(journalTimer);
+      clearInterval(snapshotTimer);
+    };
+  }, [retrySnapshot]);
   useMarketReadRequest(display, input.onChanged);
   useMarketToast({
     pending: input.pending,

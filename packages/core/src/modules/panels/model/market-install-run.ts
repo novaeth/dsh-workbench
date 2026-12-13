@@ -64,6 +64,25 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
   }
 
   let lastOutput = '';
+  let phaseBase = 0;
+  let phaseDone = 0;
+  let phaseReport: NonNullable<InstallRunOptions['report']> | undefined;
+  let phaseLast: ActionProgress | undefined;
+
+  function observe(report: NonNullable<InstallRunOptions['report']>): (progress: ActionProgress) => void {
+    if (report !== phaseReport) {
+      phaseBase = 0;
+      phaseDone = 0;
+      phaseReport = report;
+      phaseLast = undefined;
+    }
+    return (progress: ActionProgress): void => {
+      if (progress.planId !== phaseLast?.planId) phaseBase += phaseDone;
+      phaseDone = progress.done;
+      phaseLast = { ...progress, done: phaseBase + progress.done, total: phaseBase + progress.total };
+      report(phaseLast);
+    };
+  }
 
   async function runAll(steps: readonly PluginPlanStep[], options?: InstallRunOptions): Promise<void> {
     lastOutput = '';
@@ -73,17 +92,10 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
     }
     const root = supply.modules.isolatedRoot();
     const slow = slowCommandMs();
-    let last: ActionProgress | undefined;
-    const onStep =
-      options?.report === undefined
-        ? undefined
-        : (progress: ActionProgress): void => {
-            last = progress;
-            options.report?.(progress);
-          };
-    const attempt = async (): Promise<string> => {
+    const onStep = options?.report === undefined ? undefined : observe(options.report);
+    const attempt = async (list: readonly PluginPlanStep[] = steps): Promise<string> => {
       if (slow > 0) await sleep(slow);
-      return runPlan(steps, {
+      return runPlan(list, {
         seam,
         intent: productWrite(),
         env: gitCredentialEnvOf(),
@@ -111,7 +123,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
       if (!(error instanceof PlanStepError)) throw error;
       if (!storeMismatchIn(error.output)) throw installFailureOf(error, root);
       options?.report?.({
-        ...(last ?? { done: 0, total: steps.length, stage: 'prepare' as const }),
+        ...(phaseLast ?? { done: 0, total: steps.length, stage: 'prepare' as const }),
         retryReason: 'store-mismatch',
         retryDetail: error.output,
         retryCommand: planStepText(error.step),
@@ -124,8 +136,10 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
       } catch {
         throw installFailureOf(error, root);
       }
+      const failedAt = steps.indexOf(error.step);
+      if (failedAt < 0) throw installFailureOf(error, root);
       try {
-        await attempt();
+        await attempt(steps.slice(failedAt));
         return;
       } catch (retry) {
         if (!(retry instanceof PlanStepError)) throw retry;
