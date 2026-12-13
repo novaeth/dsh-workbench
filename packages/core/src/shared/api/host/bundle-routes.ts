@@ -9,6 +9,7 @@ import {
   declarationProblemsOf,
   moduleCorePeerOf,
   readDeclaration,
+  dshInstallAnchorOf,
   isValidVersion,
   param,
   supplyPortOf,
@@ -89,6 +90,7 @@ export function moduleVersionsHandler(
     const channelsNow = prereleaseChannels?.() ?? [];
     const manager = supply.readBundleManager(ctx);
     const dir = supply.profileDirOf(ctx);
+    const installAnchor = dshInstallAnchorOf(ctx);
     const unreadable = supply.unreadableModules?.(dir) ?? [];
     noteUnreadableModules(diag, unreadable);
     if (manager === undefined) {
@@ -241,6 +243,7 @@ export function moduleVersionsHandler(
             });
       const workbench = await workbenchVersion(supply, {
         dir,
+        ...(installAnchor === null ? {} : { installAnchor }),
         seam,
         fallback,
         force,

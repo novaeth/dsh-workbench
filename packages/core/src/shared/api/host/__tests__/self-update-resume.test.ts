@@ -6,7 +6,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { resumeQueuedSelfUpdate } from '../self-update-resume';
 
-const ctx = {} as DshHostContext;
+const ctx = { get: () => undefined } as unknown as DshHostContext;
 
 describe('宿主起来时把上次排队那条接着排', () => {
   const roots: string[] = [];

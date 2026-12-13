@@ -1,5 +1,6 @@
-import { dirname, join } from 'node:path';
 import semver from 'semver';
+import type { DshHostContext } from '../../api/dsh.js';
+import { text } from '../../contract/guards.js';
 import { readJsonObject } from './read-json.js';
 
 export type DshRequirementSource = 'engines' | 'peer';
@@ -69,68 +70,30 @@ export function dshCompatibilityOf(input: {
   return { verdict: 'compatible' };
 }
 
-export function dshVersionIn(profileDir: string): string | undefined {
-  return dshVersionFrom(profileDir)?.version;
+/**
+ * 读宿主现场里「运行中 dsh 的安装锚点」：`profileContext.installAnchor` 就是那份 `package.json`。
+ * @param ctx 宿主上下文。
+ * @returns 绝对路径；上下文里没有这一项时为 null。
+ */
+export function dshInstallAnchorOf(ctx: DshHostContext): string | null {
+  const anchor = text(ctx.get('profileContext')?.installAnchor);
+  return anchor === '' ? null : anchor;
 }
 
+/**
+ * 读宿主正在跑的那份 dsh 的版本：只有安装锚点一个来源，读不到就是 undefined。
+ * @param installAnchor 运行中 dsh 的 `package.json` 绝对路径（`dshInstallAnchorOf(ctx)`）。
+ * @returns 版本与它的出处；没有锚点或清单里的版本不合法时为 undefined。
+ */
 export function dshVersionFrom(
-  profileDir: string,
+  installAnchor: string | null | undefined,
 ): { readonly version: string; readonly from: string } | undefined {
-  const fromClient = envVersionOf('DSH_CLIENT_VERSION');
-  if (fromClient !== undefined) return { version: fromClient, from: 'DSH_CLIENT_VERSION' };
-
-  const dirs = searchDirsOf(profileDir);
-  const installed = firstOver(dirs, (dir) => {
-    const file = join(dir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json');
-    const own = readManifest(file)?.['version'];
-    return typeof own === 'string' && semver.valid(own) !== null ? { version: own, from: file } : undefined;
-  });
-  if (installed !== undefined) return installed;
-
-  const fromEnv = envVersionOf('DSH_VERSION');
-  if (fromEnv !== undefined) return { version: fromEnv, from: 'DSH_VERSION' };
-
-  return firstOver(dirs, (dir) => {
-    const file = join(dir, 'node_modules', '@deepseek-ai', 'dsh-app-boot', 'package.json');
-    const version = dependencyVersionOf(readManifest(file), '@deepseek-ai/dsh');
-    return version === undefined ? undefined : { version, from: `${file} → @deepseek-ai/dsh` };
-  });
+  const file = text(installAnchor);
+  if (file === '') return undefined;
+  const version = readJsonObject(file)?.['version'];
+  return typeof version === 'string' && semver.valid(version) !== null ? { version, from: file } : undefined;
 }
 
-function envVersionOf(name: string): string | undefined {
-  const raw = process.env[name];
-  return typeof raw === 'string' && semver.valid(raw.trim()) !== null ? raw.trim() : undefined;
-}
-
-function firstOver<T>(dirs: readonly string[], read: (dir: string) => T | undefined): T | undefined {
-  for (const dir of dirs) {
-    const got = read(dir);
-    if (got !== undefined) return got;
-  }
-  return undefined;
-}
-
-function searchDirsOf(profileDir: string): readonly string[] {
-  const parent = dirname(profileDir);
-  return parent === profileDir ? [profileDir] : [profileDir, parent];
-}
-
-function dependencyVersionOf(
-  manifest: Readonly<Record<string, unknown>> | undefined,
-  name: string,
-): string | undefined {
-  if (manifest === undefined) return undefined;
-  for (const key of ['dependencies', 'peerDependencies']) {
-    const table = manifest[key];
-    if (typeof table !== 'object' || table === null) continue;
-    const range = (table as Readonly<Record<string, unknown>>)[name];
-    if (typeof range !== 'string' || range.trim() === '') continue;
-    const exact = semver.valid(range.trim());
-    if (exact !== null) return exact;
-  }
-  return undefined;
-}
-
-function readManifest(file: string): Readonly<Record<string, unknown>> | undefined {
-  return readJsonObject(file);
+export function dshVersionIn(installAnchor: string | null | undefined): string | undefined {
+  return dshVersionFrom(installAnchor)?.version;
 }
