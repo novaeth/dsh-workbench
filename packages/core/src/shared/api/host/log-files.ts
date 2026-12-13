@@ -54,7 +54,7 @@ export function listLogFiles(dir: string, pattern: RegExp, limit = 50): readonly
     if (!stat.isFile()) continue;
     out.push({ name, bytes: stat.size, at: stat.mtimeMs });
   }
-  out.sort((left, right) => right.at - left.at || left.name.localeCompare(right.name));
+  out.sort((left, right) => right.at - left.at || right.name.localeCompare(left.name));
   return out.slice(0, limit);
 }
 
