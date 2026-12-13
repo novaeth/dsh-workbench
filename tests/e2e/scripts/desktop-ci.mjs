@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,6 +16,14 @@ const appLog = path.join(reports, 'desktop-app.log');
 const appErr = path.join(reports, 'desktop-app.err.log');
 
 if (app === undefined || !existsSync(app)) throw new Error(`找不到 Desktop 可执行文件：${String(app)}`);
+
+function disableUpdater() {
+  const resources = process.platform === 'win32'
+    ? path.join(path.dirname(app), 'resources')
+    : path.join(path.dirname(app), '..', 'Resources');
+  const config = path.join(resources, 'app-update.yml');
+  if (existsSync(config)) renameSync(config, `${config}.e2e-disabled`);
+}
 
 function writeLocale() {
   const roots = process.platform === 'win32'
@@ -127,6 +135,7 @@ async function installViaPluginPage(port, shot, spec, extra) {
 }
 
 async function main() {
+  disableUpdater();
   writeLocale();
   await stop();
   await sleep(1500);
