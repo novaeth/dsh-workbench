@@ -18,13 +18,23 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+function runtimeAnchor(dir: string, version: string): string {
+  const at = path.join(dir, 'dsh-runtime', 'package.json');
+  fs.mkdirSync(path.dirname(at), { recursive: true });
+  fs.writeFileSync(at, JSON.stringify({ name: '@deepseek-ai/dsh', version }), 'utf8');
+  return at;
+}
+
 function fakeContext(
   manager: unknown,
   dir?: string,
   logger?: { warn?(message: string): void },
+  installAnchor?: string,
 ): DshHostContext {
   const known: Record<string, unknown> = { pluginManager: manager };
-  if (dir !== undefined) known.profileContext = { dir };
+  if (dir !== undefined) {
+    known.profileContext = { dir, ...(installAnchor === undefined ? {} : { installAnchor }) };
+  }
   return {
     get: (name: string) => known[name],
     ...(logger === undefined ? {} : { logger }),
@@ -140,15 +150,15 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
   });
 
   it('★ 版本表拒答（link 装法）时自己问这一版的 engines：不兼容就拦住，不用等更新失败', async () => {
-    vi.stubEnv('DSH_CLIENT_VERSION', '0.2.2-rc.5');
     const { dir, cleanup } = coreProfile({});
     const { seam } = shellWith(released('0.1.19'), {
       [`${CORE}@0.1.19`]: { name: CORE, version: '0.1.19', engines: { dsh: '>=0.2.3-alpha.2' } },
     });
 
-    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam)(
-      new URLSearchParams(),
-    )) as { workbench?: Record<string, unknown> };
+    const result = (await moduleVersionsHandler(
+      fakeContext({ ...MANAGER }, dir, undefined, runtimeAnchor(dir, '0.2.2-rc.5')),
+      seam,
+    )(new URLSearchParams())) as { workbench?: Record<string, unknown> };
 
     expect(result.workbench).toMatchObject({
       pkg: CORE,
@@ -164,15 +174,15 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
   });
 
   it('★ 自己问出来兼容 → 不带 latestBlocked（不再一律「未验证」）', async () => {
-    vi.stubEnv('DSH_CLIENT_VERSION', '0.2.2-rc.5');
     const { dir, cleanup } = coreProfile({});
     const { seam } = shellWith(released('0.1.19'), {
       [`${CORE}@0.1.19`]: { name: CORE, version: '0.1.19', engines: { dsh: '>=0.2.0' } },
     });
 
-    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam)(
-      new URLSearchParams(),
-    )) as { workbench?: Record<string, unknown> };
+    const result = (await moduleVersionsHandler(
+      fakeContext({ ...MANAGER }, dir, undefined, runtimeAnchor(dir, '0.2.2-rc.5')),
+      seam,
+    )(new URLSearchParams())) as { workbench?: Record<string, unknown> };
 
     expect(result.workbench).toMatchObject({ installed: '0.1.18', latest: '0.1.19' });
     expect(result.workbench).not.toHaveProperty('latestBlocked');

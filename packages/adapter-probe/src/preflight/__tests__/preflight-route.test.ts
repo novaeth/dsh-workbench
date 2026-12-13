@@ -40,6 +40,7 @@ function wire(
   presets: readonly DshAgentPresetRow[],
   profileDir?: string,
   desktopBrowser?: DesktopBrowser,
+  installAnchor?: string,
 ) {
   const fake = createFakeShell([
     { stdout: 'v24.21.0\n' },
@@ -51,7 +52,9 @@ function wire(
   const ctx = {
     get: (name: string) => {
       if (name === 'agentPresets') return { list: async () => presets };
-      if (name === 'profileContext' && profileDir !== undefined) return { dir: profileDir };
+      if (name === 'profileContext' && profileDir !== undefined) {
+        return { dir: profileDir, ...(installAnchor === undefined ? {} : { installAnchor }) };
+      }
       return undefined;
     },
   };
@@ -98,20 +101,25 @@ describe('registerPreflight（把启动体检接上 preflight 路由）', () => 
     expect(answer.diyGap?.command).toBeUndefined();
   });
 
-  it('★ 快照带运行时事实：dsh 版本、来源与工作台配置目录（提示词与落盘都用它）', async () => {
-    vi.stubEnv('DSH_CLIENT_VERSION', '');
-    vi.stubEnv('DSH_VERSION', '0.3.0-rc.1');
-    const { handler } = wire(BROKEN, '/Users/who/.dsh/profiles/workbench');
+  it('★ 快照带运行时事实：版本与来源都取自宿主给的 dsh 安装锚点', async () => {
+    const profileDir = join(HOME, 'profiles', 'workbench');
+    const staleDir = join(HOME, 'profiles', 'node_modules', '@deepseek-ai', 'dsh');
+    mkdirSync(staleDir, { recursive: true });
+    writeFileSync(
+      join(staleDir, 'package.json'),
+      JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.2.3-alpha.4' }),
+      'utf8',
+    );
+    const runningDir = join(HOME, 'runtime', 'dsh');
+    mkdirSync(runningDir, { recursive: true });
+    const running = join(runningDir, 'package.json');
+    writeFileSync(running, JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.3.0-rc.1' }), 'utf8');
+
+    const { handler } = wire(BROKEN, profileDir, undefined, running);
     const answer = await settled(handler);
-    vi.stubEnv('DSH_CLIENT_VERSION', '');
-    vi.stubEnv('DSH_VERSION', '');
 
     expect(answer.hostGap).toBeUndefined();
-    expect(answer.hostFacts).toMatchObject({
-      version: '0.3.0-rc.1',
-      from: 'DSH_VERSION',
-      profileDir: '/Users/who/.dsh/profiles/workbench',
-    });
+    expect(answer.hostFacts).toMatchObject({ version: '0.3.0-rc.1', from: running, profileDir });
   });
 
   it('挂得起来 → 不带 gap（门照常放行）', async () => {

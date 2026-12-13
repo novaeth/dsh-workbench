@@ -76,6 +76,7 @@ export function createMarketService(options: {
   workbench?: ((pkg: string) => ProfilePackage | undefined) | undefined;
   registries?: RegistryNotebook | undefined;
   profileDir?: string | null | undefined;
+  installAnchor?: string | null | undefined;
   ledger?: PluginLedger | undefined;
   references?: (() => PluginReferences) | undefined;
   dshHome?: (() => string) | undefined;
@@ -106,6 +107,7 @@ export function createMarketService(options: {
     workbench,
     registries,
     profileDir,
+    installAnchor,
     ledger,
     references,
     dshHome,
@@ -457,7 +459,7 @@ export function createMarketService(options: {
         ...(options.selfUpdate === undefined ? {} : { selfUpdate: options.selfUpdate }),
         ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
         running: runningVersionOf(import.meta.url),
-        dshVersion: () => (profileDir === undefined || profileDir === null ? undefined : dshVersionIn(profileDir)),
+        dshVersion: () => dshVersionIn(installAnchor),
         ...(logger === undefined ? {} : { logger }),
       });
     },

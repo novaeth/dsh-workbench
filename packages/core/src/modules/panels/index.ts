@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import type { McpToolsPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workspace-root';
@@ -233,7 +233,7 @@ export const panelsHost: UnitOwnedFace = {
       prereleaseChannels,
       reconcile,
       registries: supply.createRegistryNotebook(profileDir),
-      profileDir,
+      profileDir, installAnchor: dshInstallAnchorOf(ctx),
       ledger,
       references: () => {
         const gaps = supply.declarationGaps(profileDir);

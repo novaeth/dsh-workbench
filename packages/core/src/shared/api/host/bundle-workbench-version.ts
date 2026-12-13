@@ -28,6 +28,7 @@ export function brokenWorkbench(
 
 export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, input: {
   readonly dir: string | null;
+  readonly installAnchor?: string | null | undefined;
   readonly seam: Seam | undefined;
   readonly fallback: string | undefined;
   readonly force: boolean;
@@ -87,7 +88,7 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
           force: input.force,
           logger: input.logger,
         });
-  const dshVersion = input.dir === null ? undefined : dshVersionIn(input.dir);
+  const dshVersion = dshVersionIn(input.installAnchor);
   const listedEntry = latest === undefined ? undefined : visible.find((entry) => entry.version === latest);
   const blocked =
     latest === undefined
