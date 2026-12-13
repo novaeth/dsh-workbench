@@ -67,8 +67,8 @@ export function workspaceWrites(ctx: DshClientContext) {
       const failed = (): void => {
         contextMenusOf(ctx)?.notify(t('project.reveal.failed'), false);
       };
-      void ctx.remote.session
-        .openWorkspacePath({ path, action: 'reveal' })
+      void ctx.remote.desktopFiles
+        .open({ path, action: 'reveal' })
         .then((outcome) => {
           if (!outcome.ok) failed();
         })
