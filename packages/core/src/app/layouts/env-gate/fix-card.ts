@@ -204,7 +204,7 @@ export function hostFixOf(snapshot: PreflightSnapshot, t: Translate): FixCardDat
   const steps: FixStep[] = [];
   if (gap.tier === 'older') {
     steps.push({
-      text: t('env.hostVersion.older.step'),
+      text: t('env.hostVersion.older.step', { host: hostLabel() }),
       ...(gap.command === undefined ? {} : { command: gap.command }),
     });
   }
