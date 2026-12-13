@@ -163,6 +163,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.dshIncompatibleNote': '{pkg} is incompatible with {host} {runtime}: it requires {requirements}, so {host} will not load it.',
   'panels.market.dshIncompatibleHint': 'Update to a version {host} accepts.',
   'panels.market.dshIncompatibleWaiting': 'This module will load once a version compatible with {host} is published.',
+  'panels.market.dshUpdateAlsoIncompatible': 'Version {latest} is also incompatible with {host} {runtime}: it requires {requirements}.',
   'panels.market.checking': 'Checking',
   'panels.market.cannotTell': 'Cannot tell',
   'panels.market.mountFailed': 'Failed to start',

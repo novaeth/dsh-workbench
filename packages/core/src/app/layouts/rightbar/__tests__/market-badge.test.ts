@@ -74,6 +74,18 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
     ).toMatchObject({ labelKey: 'panels.market.needUpdate', tone: 'warning' });
   });
 
+  it('★ dsh 不兼容、但新版兼容：更新能修 → 黄「需要更新」', () => {
+    expect(
+      badgeOf([row('coding-missions', { ...state('unusable', 'blocked'), updateFix: true })]),
+    ).toMatchObject({ labelKey: 'panels.market.needUpdate', tone: 'warning' });
+  });
+
+  it('★ dsh 不兼容、没有兼容新版：更新救不了 → 红「模块异常」', () => {
+    expect(
+      badgeOf([row('coding-missions', { ...state('unusable', 'blocked') })]),
+    ).toMatchObject({ labelKey: 'panels.market.hasProblem', tone: 'danger' });
+  });
+
   it('★ 被拒绝加载（未加载）也在行里 → 红「模块异常」', () => {
     expect(
       badgeOf([row('zd', { state: 'unusable', stateKey: 'panels.market.notLoaded', askAgent: true })]),

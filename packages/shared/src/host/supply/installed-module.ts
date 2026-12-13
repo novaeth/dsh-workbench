@@ -14,15 +14,15 @@ import { scopeOf } from '../adapters/adapter-types.js';
 import { workbenchRoot } from '../data/data-root.js';
 import { isPackageName } from '../data/spec.js';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '../adapters/adapter-types.js';
+function asText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
 export interface UnitDeclarationSource {
   readonly pkg: string;
   readonly declaration: unknown;
   readonly description?: string;
   readonly corePeer?: string;
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value : '';
 }
 
 export function profileDirOf(ctx: DshHostContext): string | null {

@@ -109,7 +109,8 @@ export type MarketHintKey =
   | 'panels.market.selfUpdateMigration'
   | 'panels.market.noExecutableCommand'
   | 'panels.market.dshIncompatibleHint'
-  | 'panels.market.dshIncompatibleWaiting';
+  | 'panels.market.dshIncompatibleWaiting'
+  | 'panels.market.dshUpdateAlsoIncompatible';
 
 export interface MarketHint {
   readonly key: MarketHintKey;
