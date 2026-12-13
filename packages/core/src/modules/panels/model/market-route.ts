@@ -25,7 +25,7 @@ import type {
   BundleSupply,
   SupplyInstallOptions,
 } from './market-types';
-import { moduleInstallLine, profileRepairLine, realignProfile } from './market-install-lines';
+import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from './market-install-lines';
 
 export interface SyncRowsSnapshot {
   readonly added: readonly string[];
@@ -399,20 +399,25 @@ async function installModuleRow(
     await run();
   } catch (error) {
     if (error instanceof PlanCancelledError) return routedCancelled(deps, pkg);
-    if (!storeMismatchIn(outputOfError(error))) {
+    const local = await retryLocalSubdep({ profileDir, output: outputOfError(error), run, ...(deps.logger === undefined ? {} : { logger: deps.logger }) });
+    if (local.handled) {
+      if (local.error instanceof PlanCancelledError) return routedCancelled(deps, pkg);
+      if (local.error !== undefined) return routedFailureOf(deps, pkg, local.error, pendingFrom(deps, outputOfError(local.error)));
+    } else if (!storeMismatchIn(outputOfError(error))) {
       const pending = pendingFrom(deps, outputOfError(error));
       deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装命令没跑成：${failureDetailOf(error)}`);
       return routedFailureOf(deps, pkg, error, pending);
-    }
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 的 pnpm store 对不上，先按 lockfile 重装工作台配置再试一次`);
-    try {
-      await deps.runAll([hostCommandStep({ kind: 'run', line: profileRepairLine(profileDir) })], options);
-      await run();
-    } catch (retry) {
-      if (retry instanceof PlanCancelledError) return routedCancelled(deps, pkg);
-      const pending = pendingFrom(deps, outputOfError(retry));
-      deps.logger?.warn?.(`[dsh-workbench] ${pkg} 重装工作台配置后仍然装不上：${failureDetailOf(retry)}`);
-      return routedFailureOf(deps, pkg, retry, pending);
+    } else {
+      deps.logger?.warn?.(`[dsh-workbench] ${pkg} 的 pnpm store 对不上，先按 lockfile 重装工作台配置再试一次`);
+      try {
+        await deps.runAll([hostCommandStep({ kind: 'run', line: profileRepairLine(profileDir) })], options);
+        await run();
+      } catch (retry) {
+        if (retry instanceof PlanCancelledError) return routedCancelled(deps, pkg);
+        const pending = pendingFrom(deps, outputOfError(retry));
+        deps.logger?.warn?.(`[dsh-workbench] ${pkg} 重装工作台配置后仍然装不上：${failureDetailOf(retry)}`);
+        return routedFailureOf(deps, pkg, retry, pending);
+      }
     }
   }
   const output = deps.outputOf?.() ?? '';

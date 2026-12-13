@@ -1,4 +1,4 @@
-import { hostCommandStep, profilePnpmCommand, quoteShellArg } from '@dsh-workbench/shared/host';
+import { allowLocalSubdep, hostCommandStep, localSubdepIn, profilePnpmCommand, quoteShellArg } from '@dsh-workbench/shared/host';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host';
 
 export function moduleInstallLine(options: {
@@ -28,6 +28,25 @@ export async function realignProfile(deps: RealignDeps, pkg: string): Promise<vo
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     deps.logger?.warn?.(`[dsh-workbench] ${pkg} 安装失败，按 lockfile 重装工作台配置也失败：${detail}`);
+  }
+}
+
+export async function retryLocalSubdep(input: {
+  readonly profileDir: string;
+  readonly output: string;
+  readonly run: () => Promise<void>;
+  readonly logger?: { readonly warn?: ((message: string) => void) | undefined } | undefined;
+}): Promise<{ readonly handled: boolean; readonly error?: unknown }> {
+  const dep = localSubdepIn(input.output);
+  if (dep === undefined) return { handled: false };
+  try {
+    await allowLocalSubdep(input.profileDir, dep);
+    input.logger?.warn?.(`[dsh-workbench] 配置里有本地依赖被 pnpm 拒绝（${dep.parent} -> ${dep.child}），已授权后重试`);
+    await input.run();
+    return { handled: true };
+  } catch (error) {
+    input.logger?.warn?.(`[dsh-workbench] 授权本地依赖后仍然失败：${error instanceof Error ? error.message : String(error)}`);
+    return { handled: true, error };
   }
 }
 

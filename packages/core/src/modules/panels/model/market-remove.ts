@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host';
-import { forgetPackageSource, hostCommandStep, packageSourceOf, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
+import { forgetPackageSource, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
+import { retryLocalSubdep } from './market-install-lines';
 import { retryAfterRegistryFix, type RegistryFixDeps } from './market-registry';
 import type { SyncRowsSnapshot } from './market-route';
 import type { InstallRunOptions } from './market-install-run';
@@ -100,20 +101,38 @@ export async function removeWorkbenchModule(options: RemoveModuleRowOptions): Pr
   const store = pnpm.storeDir === undefined ? '' : ` --store-dir ${quoteShellArg(pnpm.storeDir)}`;
   const line = `${prefix} remove --dir ${quoteShellArg(options.profileDir)}${store} ${quoteShellArg(options.pkg)}`;
   const linked = join(options.profileDir, 'node_modules', options.pkg);
+  const reportOptions =
+    options.report === undefined ? undefined : { report: options.report, source: 'bundle-remove' };
+  const run = (): Promise<void> =>
+    options.runAll([hostCommandStep({ kind: 'run', line }), { kind: 'remove', path: linked }], reportOptions);
   try {
-    await options.runAll(
-      [hostCommandStep({ kind: 'run', line }), { kind: 'remove', path: linked }],
-      options.report === undefined ? undefined : { report: options.report, source: 'bundle-remove' },
-    );
+    await run();
   } catch (error) {
-    return {
-      application: 'failed',
-      stage: 'remove',
-      changed: false,
-      target: options.pkg,
-      errorCode: 'operation-error',
-      errorDetail: error instanceof Error ? error.message : String(error),
-    };
+    options.logger?.warn?.(`[dsh-workbench] ${options.pkg} 卸载命令没跑成，检查本地依赖授权后重试`);
+    const failure = error instanceof Error ? (error as { failure?: { output?: unknown } }).failure : undefined;
+    const detail = typeof failure?.output === 'string' ? failure.output : '';
+    const output = [
+      error instanceof Error ? error.message : String(error),
+      error instanceof PlanStepError ? error.output : '',
+      detail,
+    ].join('\n');
+    const local = await retryLocalSubdep({
+      profileDir: options.profileDir,
+      output,
+      run,
+      ...(options.logger === undefined ? {} : { logger: options.logger }),
+    });
+    const failed = local.error ?? error;
+    if (local.error !== undefined || !local.handled) {
+      return {
+        application: 'failed',
+        stage: 'remove',
+        changed: false,
+        target: options.pkg,
+        errorCode: 'operation-error',
+        errorDetail: failed instanceof Error ? failed.message : String(failed),
+      };
+    }
   }
   let removed: readonly string[];
   try {
