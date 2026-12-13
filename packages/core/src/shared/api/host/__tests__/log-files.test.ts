@@ -41,6 +41,16 @@ describe('日志读取：尾部、截断、grep', () => {
     expect(listLogFiles(SCRATCH, /^run-/u).map((one) => one.name)).toEqual(['run-2.log', 'run-1.log']);
   });
 
+  it('★ 同一毫秒落盘时按名字里的时间倒排，不靠目录顺序', () => {
+    fileOf('run-20261213T023433691Z-1-1.log', 'a', 1_000);
+    fileOf('run-20261213T030000000Z-2-2.log', 'b', 1_000);
+
+    expect(listLogFiles(SCRATCH, /^run-/u).map((one) => one.name)).toEqual([
+      'run-20261213T030000000Z-2-2.log',
+      'run-20261213T023433691Z-1-1.log',
+    ]);
+  });
+
   it('★ 只读末尾：丢掉被截断的半行，并标出截断', () => {
     const body = 'line-1\nline-2\nline-3\n';
     fileOf('tail.log', body);
