@@ -162,6 +162,7 @@ export const zh = {
   'panels.market.dshIncompatibleNote': '{pkg} 与 {host} {runtime} 不兼容：它要求 {requirements}，{host} 不会加载它。',
   'panels.market.dshIncompatibleHint': '更新到与 {host} 兼容的版本。',
   'panels.market.dshIncompatibleWaiting': '与 {host} 兼容的新版本发布后才能加载这个模块。',
+  'panels.market.dshUpdateAlsoIncompatible': '新版 {latest} 同样与 {host} {runtime} 不兼容：它要求 {requirements}。',
   'panels.market.checking': '正在检测',
   'panels.market.cannotTell': '无法判断',
   'panels.market.mountFailed': '无法启动',

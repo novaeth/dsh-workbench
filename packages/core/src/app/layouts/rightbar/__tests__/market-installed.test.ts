@@ -100,6 +100,71 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toContain('update-bundle');
   });
 
+  it('★ dsh 不兼容 + 新版也不兼容：副提示说清新版也加载不了，不给更新按钮', () => {
+    const rows = installedRows(
+      [
+        {
+          unit: 'coding-missions',
+          pkg: '@dsh-workbench/module-coding-missions',
+          installed: '0.3.2',
+          latest: '0.3.3',
+          latestBlocked: {
+            kind: 'incompatible',
+            requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+            runtimeVersion: '0.3.0-rc.1',
+          },
+          incompatible: {
+            kind: 'incompatible',
+            requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+            runtimeVersion: '0.3.0-rc.1',
+          },
+        },
+      ],
+      [unit('coding-missions')],
+      new Set(),
+    );
+    expect(rows[0]?.updateFix).toBeUndefined();
+    expect(rows[0]).toMatchObject({
+      state: 'blocked',
+      hint: {
+        key: 'panels.market.dshUpdateAlsoIncompatible',
+        params: {
+          latest: '0.3.3',
+          requirements: '@deepseek-ai/dsh-client-ui-primitives ^0.2.1-rc.2',
+        },
+      },
+      canUpdate: false,
+    });
+    expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
+  });
+
+  it('★ dsh 不兼容 + 新版兼容：副提示给「更新」，更新按钮在', () => {
+    const rows = installedRows(
+      [
+        {
+          unit: 'coding-missions',
+          pkg: '@dsh-workbench/module-coding-missions',
+          installed: '0.3.2',
+          latest: '0.3.3',
+          incompatible: {
+            kind: 'incompatible',
+            requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
+            runtimeVersion: '0.3.0-rc.1',
+          },
+        },
+      ],
+      [unit('coding-missions')],
+      new Set(),
+    );
+    expect(rows[0]).toMatchObject({
+      state: 'blocked',
+      updateFix: true,
+      hint: { key: 'panels.market.dshIncompatibleHint' },
+      canUpdate: true,
+    });
+    expect(marketActions(rows[0]!)).toContain('update-bundle');
+  });
+
   it('★ 已装版要求更高工作台：仍是已安装，副注写清要求与当前，不给新按钮', () => {
     const rows = installedRows(
       [

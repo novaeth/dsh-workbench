@@ -8,7 +8,7 @@ import type { MarketNameMap } from './market-names';
 import { hostLabel } from '../host-requirement';
 import { updateBlockHintOf } from './market-update-block';
 import { noticeKeyOf } from './market-level';
-import type { MarketNote, MarketRow } from './market-row-types';
+import type { MarketHint, MarketNote, MarketRow } from './market-row-types';
 
 export interface InstalledWorkbenchModule {
   readonly unit: string;
@@ -154,6 +154,23 @@ export function installedRows(
     const titleKey = titles.get(module.unit);
     const remembered = titleKey === undefined ? names?.get(module.unit) : undefined;
     const incompatible = module.incompatible;
+    const blockedUpdateText = blocked === undefined ? '' : requirementsText(blocked.requirements);
+    const incompatibleHint: MarketHint | undefined =
+      incompatible === undefined || !outdated
+        ? undefined
+        : blocked !== undefined && blocked.kind === 'incompatible' && blockedUpdateText !== ''
+          ? {
+              key: 'panels.market.dshUpdateAlsoIncompatible',
+              params: {
+                latest: latest ?? '',
+                host: hostLabel(),
+                runtime: incompatible.runtimeVersion ?? '',
+                requirements: blockedUpdateText,
+              },
+            }
+          : blocked !== undefined
+            ? updateBlockHintOf(blocked)
+            : { key: 'panels.market.dshIncompatibleHint', params: { host: hostLabel() } };
     const note =
       incompatible !== undefined
         ? ({
@@ -200,9 +217,10 @@ export function installedRows(
           ? 'panels.market.depsHaveUpdate'
           : undefined;
     const updateFix =
-      incompatible === undefined &&
-      decision !== undefined &&
-      (decision.fix.action === 'update' || decision.fix.action === 'update-dep');
+      incompatible === undefined
+        ? decision !== undefined &&
+          (decision.fix.action === 'update' || decision.fix.action === 'update-dep')
+        : outdated && blocked === undefined;
     const noticeParams =
       decision?.noticeParams === undefined
         ? undefined
@@ -245,12 +263,11 @@ export function installedRows(
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(incompatible !== undefined
         ? {
-            hint: {
-              key: outdated
-                ? ('panels.market.dshIncompatibleHint' as const)
-                : ('panels.market.dshIncompatibleWaiting' as const),
-              params: { host: hostLabel() },
-            },
+            hint:
+              incompatibleHint ?? {
+                key: 'panels.market.dshIncompatibleWaiting' as const,
+                params: { host: hostLabel() },
+              },
           }
         : unresolved && !outdated
           ? {
