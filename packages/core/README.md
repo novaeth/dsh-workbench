@@ -70,6 +70,7 @@ Chrome / Edge / Brave / Chromium / Vivaldi 都支持。请从
 | 工作区配置（看板中启用哪些模块） | `~/.dsh/workbench/workspaces/**` |
 | API 凭据 | `~/.dsh/.credentials.yaml`；与 Desktop **有意共用**，一台机器只使用一份 API 凭据 |
 | DIY 工坊依赖安装日志 | `~/.dsh/workbench/seed.log` |
+| 安装 / 卸载命令的输出 | `~/.dsh/workbench/diagnostics/runs/**`；保留 20 份 / 7 天，头部带 `profile`，agent 用工具包 `diagnose` 里的 `workbench_logs` 读 |
 
 模型、主题、插件沿用 Desktop 的那份配置，在 Settings 中改；工作台自己的开关另存在
 `~/.dsh/workbench/settings.json`，只影响这份工作台。

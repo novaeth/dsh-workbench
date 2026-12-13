@@ -283,6 +283,7 @@ Contributions are accepted under the MIT License (see [`LICENSE`](LICENSE)).
 - 落盘：`<数据根>/diagnostics/records/record-<日期>-<pid>.jsonl`，保留 7 天、单日单进程 5 MB；坏行跳过并计数。
 - 读口：`GET /api/diag/records`（since / until / area / class / code / limit，默认 100、上限 500）。
 - 失败回执：读口与写通道在统一出口记一条，失败响应带 `diag.corrId`；界面「复制给 agent」把它带进提示词，agent 用 `workbench_diag({ corrId })` 精确取回。
-- agent：常驻工具 `workbench_diag` 返回最近记录、按码计数与启动检查快照（只读）。
+- agent：工具包 `diagnose` 里的 `workbench_diag` 返回最近记录、按码计数与启动检查快照（只读）；用前先开包。
+- 日志：安装 / 卸载命令的输出落在 `<数据根>/diagnostics/runs/run-*.log`（保留 20 份 / 7 天，单份 512 KB）；agent 用工具包 `diagnose` 里的 `workbench_logs` 读它和 `<dshHome>/logs` 下的启动日志，只按文件名读、不从任意路径读。两份日志都带 `profile`；工具默认只返回当前会话的工作台配置的数据，`profile: "*"` 才看全部。
 
 新增失败点时：码先进注册表（`packages/shared/src/contract/blocker.ts`），再落记录；`check:swallow` 会拦住新出现的静默 catch。

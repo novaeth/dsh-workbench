@@ -13,6 +13,7 @@ import {
 } from '@dsh-workbench/shared/host';
 import type { PluginPlanStep, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
+import type { RunLogHandle, RunLogStore } from '@/shared/api/host/run-log';
 import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host';
 import type { BundleInstallOptions } from './market-types';
@@ -23,6 +24,16 @@ export type { InstallRunOptions, InstallRunner } from './market-run-types';
 export interface InstallRunDeps {
   readonly seam?: Seam | undefined;
   readonly supply: SupplyPort;
+  readonly runLog?: RunLogStore | undefined;
+}
+
+function failureOutputOf(error: unknown): string | undefined {
+  if (error instanceof PlanStepError) return error.output;
+  if (typeof error === 'object' && error !== null) {
+    const detail = (error as { readonly detail?: unknown }).detail;
+    if (typeof detail === 'string') return detail;
+  }
+  return undefined;
 }
 
 function dropTargetOf(line: string, root: string): string | undefined {
@@ -65,8 +76,11 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
 
   let lastOutput = '';
 
-  async function runAll(steps: readonly PluginPlanStep[], options?: InstallRunOptions): Promise<void> {
-    lastOutput = '';
+  async function execute(
+    steps: readonly PluginPlanStep[],
+    options: InstallRunOptions | undefined,
+    log: RunLogHandle | undefined,
+  ): Promise<void> {
     const { seam, supply } = deps;
     if (seam === undefined) {
       throw new Error('本机没有 shell 服务，无法安装或卸载。');
@@ -90,6 +104,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
         timeoutMs: INSTALL_TIMEOUT_MS,
         collect: (output) => {
           lastOutput = `${lastOutput}${output}`;
+          log?.append(output);
         },
         ...(options?.signal === undefined ? {} : { signal: options.signal }),
         ...(onStep === undefined ? {} : { onStep }),
@@ -132,6 +147,23 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
         throw installFailureOf(retry, root);
       }
     }
+  }
+
+  async function runAll(steps: readonly PluginPlanStep[], options?: InstallRunOptions): Promise<void> {
+    lastOutput = '';
+    const log = deps.runLog?.begin({
+      title: (options?.source ?? 'install').split('\n')[0] ?? 'install',
+      commands: steps.map((step) => planStepText(step)),
+    });
+    try {
+      await execute(steps, options, log);
+    } catch (error) {
+      const output = failureOutputOf(error) ?? (error instanceof Error ? error.message : String(error));
+      if (output !== '') log?.append(`\n${output}\n`);
+      log?.finish({ ok: false });
+      throw error;
+    }
+    log?.finish({ ok: true });
   }
 
   async function run(line: string, optional = false): Promise<void> {
