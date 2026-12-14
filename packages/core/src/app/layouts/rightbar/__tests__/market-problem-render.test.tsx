@@ -283,6 +283,34 @@ describe('市场页上的进行中分组（渲染）', () => {
 });
 
 describe('市场页上的失败卡（渲染）', () => {
+  const listFailureHtml = (rechecking: boolean): string => {
+    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0 }, [], [], {
+      problems: { manifests: { kind: 'manifests', detail: 'EACCES: /x/installed.json' } },
+    });
+    return renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        display,
+        self: undefined,
+        shown: [],
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking,
+        onOpenDetail: () => undefined,
+      }),
+    );
+  };
+
   it('★ 启动失败：行上说「启动失败」，卡里说影响面与出口，不再出现「安装已损坏」', () => {
     const rows = marketRows(
       [MANIFEST],
@@ -358,33 +386,18 @@ describe('市场页上的失败卡（渲染）', () => {
   });
 
   it('★ 清单读不出来：顶部换成卡，带重试与复制详情', () => {
-    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0 }, [], [], {
-      problems: { manifests: { kind: 'manifests', detail: 'EACCES: /x/installed.json' } },
-    });
-    const html = renderToStaticMarkup(
-      h(MarketBody, {
-        t,
-        display,
-        self: undefined,
-        shown: [],
-        pluginList: [],
-        installedList: [],
-        unreadable: [],
-        pending: null,
-        failed: null,
-        notice: null,
-        act,
-        onConfirming: () => undefined,
-        setDefault: async () => undefined,
-        boardBusy: false,
-        checks: { modules: null, plugins: null },
-        onRecheck: () => undefined,
-        rechecking: false,
-        onOpenDetail: () => undefined,
-      }),
-    );
+    const html = listFailureHtml(false);
 
     expect(html).toContain('无法读取安装清单');
     expect(html).toContain('已安装列表可能不完整');
+  });
+
+  it('★ 清单读不出来时还在检查：重试照样点得动，不留死按钮', () => {
+    const html = listFailureHtml(true);
+    const retry = html.match(/<button[^>]*aria-busy="true"[^>]*>/u)?.[0] ?? '';
+
+    expect(html).toContain('重试');
+    expect(retry).not.toBe('');
+    expect(retry).not.toContain('disabled');
   });
 });
