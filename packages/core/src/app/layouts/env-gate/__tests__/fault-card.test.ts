@@ -144,7 +144,7 @@ describe('提示词：空的整行省略，值原样', () => {
     );
 
     expect(prompt).toContain('已经试过：重试 2 次。');
-    expect(prompt).toContain('运行的是 dsh 0.2.2-rc.5，工作台验证过的是 0.2.3-alpha.2。');
+    expect(prompt).toContain('当前 dsh：0.2.2-rc.5；工作台适配到 0.2.3-alpha.2。');
     expect(prompt).toContain('工作台配置目录：/tmp/home/profiles/workbench');
     expect(prompt).toContain('证据文件：/tmp/wb/preflight.json');
   });
