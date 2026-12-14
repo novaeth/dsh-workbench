@@ -999,6 +999,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'env.hostVersion.newer.why': 'This machine has {host} {runtime}, above the {verified} this workbench is adapted to. You can continue; update the workbench if a module or board misbehaves.',
   'env.hostVersion.older.why': 'The workbench needs {host} {verified} or later. This machine has {runtime}. Upgrade {host} and restart.',
   'env.hostVersion.older.step': 'Upgrade {host}, then restart:',
+  'env.hostVersion.older.stepDesktop': 'Upgrade {host}, then restart.',
   'env.hostVersion.recover': 'If the workbench keeps failing to open, remove it from this workbench configuration, then restart {host}.',
   'env.hostVersion.recover.detail': 'Remove @dsh-workbench/core from dsh.profile.bundles in package.json.',
   'env.copyCommand': 'Copy command',

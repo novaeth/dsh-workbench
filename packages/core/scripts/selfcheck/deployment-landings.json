@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "host.surface": {
+      "path": "packages/shared/src/host/platform/integration/host-surface.ts",
+      "reason": "唯一从 Electron / Node 运行时派生 HostSurface 的地方",
+      "tests": {
+        "web": [
+          "packages/adapter-probe/src/runtime/__tests__/platform.test.ts"
+        ],
+        "desktop": [
+          "packages/adapter-probe/src/runtime/__tests__/platform.test.ts"
+        ]
+      }
+    },
+    "client.surface": {
+      "path": "packages/shared/src/client/platform/surface.ts",
+      "reason": "唯一从 dshDesktop / UA / data-platform 派生 ClientSurface 的地方",
+      "tests": {
+        "web": [
+          "packages/core/src/shared/api/platform/__tests__/client.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/shared/api/platform/__tests__/client.test.ts"
+        ]
+      }
+    },
+    "launcher.electron": {
+      "path": "packages/adapter-runtime/bin/opencli-isolated.mjs",
+      "reason": "启动器自己判断是否在 Electron 里，只设置 ELECTRON_RUN_AS_NODE，不参与业务分支",
+      "tests": {}
+    }
+  },
+  "branches": {
+    "ui.host-requirement": {
+      "path": "packages/core/src/app/layouts/host-requirement.ts",
+      "reason": "部署事实的界面窄门面：host surface 未到时回退到 client surface",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ]
+      }
+    },
+    "ui.fix-card": {
+      "path": "packages/core/src/app/layouts/env-gate/fix-card.ts",
+      "reason": "启动页修复卡：Desktop 不给命令行，换成不带冒号的升级步骤",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
+        ]
+      }
+    },
+    "ui.fault-card": {
+      "path": "packages/core/src/app/layouts/env-gate/fault-card.ts",
+      "reason": "启动页故障卡：Desktop 不带宿主升级命令，复制给 agent 时写对部署形态",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
+        ]
+      }
+    },
+    "ui.boot-gate": {
+      "path": "packages/core/src/app/layouts/env-gate/boot-gate.ts",
+      "reason": "启动页把部署形态交给修复卡；只消费 host-requirement 的 deploymentOf",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ]
+      }
+    },
+    "ui.new-workbench": {
+      "path": "packages/core/src/app/layouts/workbench-settings/new-workbench-visibility.ts",
+      "reason": "「新建工作台」只在网页版出现；Desktop 不在这里再开一份",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/__tests__/settings-layout.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/__tests__/settings-layout.test.ts"
+        ]
+      }
+    },
+    "runtime.desktop-paths": {
+      "path": "packages/adapter-probe/src/runtime/desktop-runtime.ts",
+      "reason": "Desktop 自带 runtime 的 node/pnpm 路径只从桌面包的 resourcesPath 取",
+      "tests": {
+        "web": [
+          "packages/adapter-probe/src/toolchain/__tests__/toolchain-env.test.ts"
+        ],
+        "desktop": [
+          "packages/adapter-probe/src/toolchain/__tests__/toolchain-env.test.ts",
+          "packages/adapter-probe/src/install/__tests__/install.test.ts"
+        ]
+      }
+    },
+    "self-update.cli": {
+      "path": "packages/adapter-probe/src/self-update/self-update-cli.ts",
+      "reason": "Desktop 自更新走桌面壳的 cli.js；web 走 PATH 上的 dsh",
+      "tests": {
+        "web": [
+          "packages/adapter-probe/src/self-update/__tests__/self-update.test.ts"
+        ],
+        "desktop": [
+          "packages/adapter-probe/src/self-update/__tests__/self-update.test.ts"
+        ]
+      }
+    },
+    "self-update.runner": {
+      "path": "packages/adapter-probe/src/self-update/self-update.ts",
+      "reason": "Desktop 子进程要带 ELECTRON_RUN_AS_NODE；诊断记录部署形态",
+      "tests": {
+        "web": [
+          "packages/adapter-probe/src/self-update/__tests__/self-update.test.ts"
+        ],
+        "desktop": [
+          "packages/adapter-probe/src/self-update/__tests__/self-update.test.ts"
+        ]
+      }
+    },
+    "toolchain.desktop-node": {
+      "path": "packages/adapter-probe/src/toolchain/toolchain.ts",
+      "reason": "Desktop 要写 node/pnpm shim 指向自带 runtime；web 不写",
+      "tests": {
+        "web": [
+          "packages/adapter-probe/src/toolchain/__tests__/toolchain.test.ts"
+        ],
+        "desktop": [
+          "packages/adapter-probe/src/toolchain/__tests__/toolchain.test.ts"
+        ]
+      }
+    },
+    "toolchain.probe": {
+      "path": "packages/adapter-probe/src/toolchain/toolchain-probe.ts",
+      "reason": "启动检查要区分 Desktop 自带 runtime 与 PATH 上的工具链",
+      "tests": {
+        "web": [
+          "packages/adapter-probe/src/preflight/__tests__/preflight-toolchain.test.ts"
+        ],
+        "desktop": [
+          "packages/adapter-probe/src/preflight/__tests__/preflight-toolchain.test.ts"
+        ]
+      }
+    }
+  },
+  "exempt": {
+    "packages/adapter-probe/src/self-update/self-update-runner.ts": "只解析 DSH_WB_DIAG_DEPLOYMENT 诊断标签，不是部署事实",
+    "packages/module-tools/src/lint.mjs": "lint 规则字符串本身包含 dshDesktop / versions.electron / navigator.userAgent，不参与运行时"
+  }
+}

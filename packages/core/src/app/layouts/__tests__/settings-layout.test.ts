@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { newWorkbenchVisibleOf } from '../workbench-settings/new-workbench-visibility';
 
 const HERE = new URL('../', import.meta.url);
 const section = readFileSync(new URL('workbench-settings/WorkbenchSettingsSection.tsx', HERE), 'utf8');
@@ -7,6 +8,11 @@ const section = readFileSync(new URL('workbench-settings/WorkbenchSettingsSectio
 const at = (needle: string): number => section.indexOf(needle);
 
 describe('设置页：一行一个设置，整份配置的操作收在「高级」', () => {
+  it('★ 新建工作台只在网页版出现', () => {
+    expect(newWorkbenchVisibleOf('web')).toBe(true);
+    expect(newWorkbenchVisibleOf('desktop')).toBe(false);
+  });
+
   it('★ 设置行按固定顺序排，中间不插分组标题', () => {
     expect(at('<SidebarEditionItem')).toBeGreaterThan(-1);
     expect(at('{settingsPickRows(t)}')).toBeGreaterThan(at('<SidebarEditionItem'));

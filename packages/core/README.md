@@ -127,7 +127,7 @@ Chrome / Edge / Brave / Chromium / Vivaldi 都支持。请从
 | 「准备工作台」没有进展，提示「命令行没有返回」 | 命令已发出，但结果没有返回（常见于 Windows 沙箱残留的锁文件）。请完全退出工作台（托盘图标也要退出），删除系统临时目录里以 `dsh-` 开头的残留文件，再重新打开。如果反复出现，请升级 Desktop。 |
 | 启动被拒，提示 dsh 太旧 | 升级 Desktop，安装完成后重启；仍被拒时先升级工作台 |
 | 升级 dsh 之后启动失败，日志只有 `N required plugins did not activate` | dsh 的兼容性预检把旧版工作台安装的插件逐个停用了。重新安装一次工作台（插件页或模块市场），再重启 Desktop |
-| 左栏没有「工作台 DIY」，模式下拉里也没有「工作台 DIY 模式」 | DIY 模式在启动时按「工作台设置 → DIY 模式继承自」选中的模式创建（默认标准模式 `standard`）。如果 dsh 版本太旧、选中的模式不存在，或该模式缺少 `skill-filesystem` / `tool-skill` 这两行，就无法创建；选中的模式不可用时退回标准模式（`standard`）。这种情况入口会消失，也不会报错。启动检查会指出这一点并给出升级命令，按提示升级后重启即可；也可以在 dsh 的「设置 → Agent presets」里查看对应行的红标与原因。 |
+| 左栏没有「工作台 DIY」，模式下拉里也没有「工作台 DIY 模式」 | DIY 模式在启动时按「工作台设置 → DIY 模式继承自」选中的模式创建（默认标准模式 `standard`）。如果 dsh 版本太旧、选中的模式不存在，或该模式缺少 `skill-filesystem` / `tool-skill` 这两行，就无法创建；选中的模式不可用时退回标准模式（`standard`）。这种情况入口会消失，也不会报错。启动检查会指出这一点并说明怎么升级，按提示升级后重启即可；也可以在 dsh 的「设置 → Agent presets」里查看对应行的红标与原因。 |
 | 在自己的项目里启用 DIY 模式后，看板提示没有找到模块 | 模块跟随**这条会话的工作区**，不跟随工坊：① 该工作区的某个 `package.json` 要声明 `dsh.workbench`；② 从工坊带过去的模块，需要把模块目录移动或复制到那个仓库；③ 旧截图不会迁移（新的放在 `~/.dsh/workbench/artifacts/<工作区>/`）。细节见[工作台模块指引](https://github.com/novaeth/dsh-workbench/blob/main/packages/core/skills/workbench-module-diy/SKILL.md) |
 
 ## 更多文档
