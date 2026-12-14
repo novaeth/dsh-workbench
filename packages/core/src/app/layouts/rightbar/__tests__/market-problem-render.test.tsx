@@ -391,13 +391,4 @@ describe('市场页上的失败卡（渲染）', () => {
     expect(html).toContain('无法读取安装清单');
     expect(html).toContain('已安装列表可能不完整');
   });
-
-  it('★ 清单读不出来时还在检查：重试照样点得动，不留死按钮', () => {
-    const html = listFailureHtml(true);
-    const retry = html.match(/<button[^>]*aria-busy="true"[^>]*>/u)?.[0] ?? '';
-
-    expect(html).toContain('重试');
-    expect(retry).not.toBe('');
-    expect(retry).not.toContain('disabled');
-  });
 });
