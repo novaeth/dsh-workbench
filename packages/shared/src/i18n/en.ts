@@ -160,6 +160,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.uncheckedHint': 'Status is unavailable. Use “Check for updates” in the top-right to retry; restart the workbench only if it persists.',
   'panels.market.notMountedHint': 'The workbench has no declaration for this module, so it cannot tell whether the module works. Restart the workbench; if it still shows up like this, reinstall it.',
   'panels.market.dshIncompatible': 'Incompatible',
+  'panels.market.dshIncompatibleHost': 'Incompatible with the current {host} version',
   'panels.market.dshIncompatibleNote': '{pkg} is incompatible with {host} {runtime}: it requires {requirements}, so {host} will not load it.',
   'panels.market.dshIncompatibleHint': 'Update to a version {host} accepts.',
   'panels.market.dshIncompatibleWaiting': 'This module will load once a version compatible with {host} is published.',

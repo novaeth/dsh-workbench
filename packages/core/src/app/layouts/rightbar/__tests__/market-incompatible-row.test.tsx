@@ -19,6 +19,8 @@ const ROW: MarketRow = {
   id: 'coding-missions',
   titleKey: 'coding.missions',
   state: 'blocked',
+  rowStateKey: 'panels.market.dshIncompatibleHost',
+  rowStateParams: { host: 'DeepSeek Harness' },
   level: 'unusable',
   canInstall: false,
   canUpdate: false,
@@ -45,7 +47,7 @@ describe('市场行：dsh 拒载的文案', () => {
   it('★ 行上只留「不兼容」，短提示与完整原因都进详情', () => {
     const html = renderToStaticMarkup(h(MarketLineStatus, { t, row: ROW, quiet: false }));
 
-    expect(html).toContain('不兼容');
+    expect(html).toContain('与当前 DeepSeek Harness 版本不兼容');
     expect(html).not.toContain('兼容的新版本发布后');
     expect(html).not.toContain('@dsh-workbench/module-coding-missions');
     expect(html).not.toContain('不会加载它');

@@ -145,6 +145,8 @@ export interface MarketRow {
   readonly label?: string;
   readonly state: MarketState;
   readonly stateKey?: string;
+  readonly rowStateKey?: string;
+  readonly rowStateParams?: Readonly<Record<string, string>>;
   readonly level?: MarketLevel;
   readonly noticeKey?: string;
   readonly noticeParams?: Readonly<Record<string, string>>;
