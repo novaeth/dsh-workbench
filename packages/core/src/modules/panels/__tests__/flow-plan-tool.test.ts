@@ -5,6 +5,16 @@ import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES } from '../model/flow/definitions';
 import { registerDiyPlanTool } from '../model/flow/plan-tool';
 import { createDiyFlowRuns } from '../model/flow/runs';
+import { panelsParseTable } from '../model/parse-table';
+import { DIY_PLAN_TOOL } from '../unit';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 const CARD = { kind: 'card', caption: '库存卡片', ascii: '库存 8 件' } as const;
 const APPROVAL = {
@@ -113,6 +123,7 @@ describe('计划工具', () => {
     expect(properties['destination']?.enum).toEqual(['board', 'headless', 'tweak']);
     for (const text of ['一次性', '现成', '只是提问']) expect(tool.description).not.toContain(text);
     expect(tool.description).toContain('restart: true');
+    expect(tool.description).toContain('同一段没变的部分不写');
   });
 
   it('★ 字符画的 kind 只认接口约定里的值', async () => {
@@ -171,28 +182,27 @@ describe('计划工具', () => {
     expect(out.remaining).toBe(5);
   });
 
-  it('★ 一次性与改道不是计划去向：当场拒，不开流程', async () => {
-    const { tool, runs, exec } = rig();
-    if (tool === undefined) throw new Error('没有注册上');
-
+  it('★ 一次性与改道不是计划去向：解析表当场拒，不开流程', () => {
     for (const destination of ['once', 'ready', 'reroute', 'write-record']) {
-      await expect(tool.execute({ destination, summary: '算这个月的数' }, exec)).rejects.toThrow(/去向只能是/);
+      expect(parseOf(DIY_PLAN_TOOL)({ destination, summary: '算这个月的数' })).toMatchObject({
+        kind: 'refuse',
+        reason: expect.stringContaining('去向只能是'),
+      });
     }
-    expect(runs.stepOf('s-1')).toBeNull();
   });
 
-  it('★ 乱填去向当场拒，不静默', async () => {
-    const { tool, exec } = rig();
-    if (tool === undefined) throw new Error('没有注册上');
-
-    await expect(tool.execute({ destination: '看板', summary: 'x' }, exec)).rejects.toThrow(/去向只能是/);
+  it('★ 乱填去向当场拒，不静默', () => {
+    expect(parseOf(DIY_PLAN_TOOL)({ destination: '看板', summary: 'x' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('去向只能是'),
+    });
   });
 
-  it('★ 缺定义里要求的字段当场拒', async () => {
-    const { tool, exec } = rig();
-    if (tool === undefined) throw new Error('没有注册上');
-
-    await expect(tool.execute({ destination: 'board' }, exec)).rejects.toThrow(/summary/);
+  it('★ 缺定义里要求的字段当场拒', () => {
+    expect(parseOf(DIY_PLAN_TOOL)({ destination: 'board' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('summary 不能为空'),
+    });
   });
 
   it('★ 没有会话 id 就拒，不假装推进了', async () => {
@@ -261,6 +271,26 @@ describe('改模块：四段只写变化，没变的写「没变」', () => {
         exec,
       ),
     ).rejects.toThrow(/要以「新增：」「删除：」「修改：」开头/);
+  });
+
+  it('★ 「没变：…」不是标签：当场拒，并说明整段只写「没变」', async () => {
+    const { tool, exec } = rig();
+    if (tool === undefined) throw new Error('没有注册上');
+    await tool.execute(START, exec);
+
+    await expect(
+      tool.execute(
+        {
+          ...START,
+          see: ['没变：卡里的行、状态点、截止与两颗按钮的排法'],
+          do: ['没变'],
+          agent: ['没变'],
+          data: ['没变'],
+          shots: [{ caption: '改后的分组卡片', ascii: '低库存 / 正常 / 充足' }],
+        },
+        exec,
+      ),
+    ).rejects.toThrow(/整段没变就只写「没变」/);
   });
 
   it('★ 「没变」混在别的条目里当场拒', async () => {
@@ -334,14 +364,12 @@ describe('改模块：四段只写变化，没变的写「没变」', () => {
 });
 
 describe('方案基线与表现约束', () => {
-  it('★ 几格 / 几步 / 多久不再收，提示删掉', async () => {
-    const { tool, exec } = rig();
-    if (tool === undefined) throw new Error('没有注册上');
-
+  it('★ 几格 / 几步 / 多久不再收，提示删掉', () => {
     for (const key of ['cells', 'steps', 'minutes']) {
-      await expect(tool.execute({ destination: 'board', summary: '盯库存', [key]: '3' }, exec)).rejects.toThrow(
-        new RegExp(`${key} 没有消费者；删掉`),
-      );
+      expect(parseOf(DIY_PLAN_TOOL)({ destination: 'board', summary: '盯库存', [key]: '3' })).toMatchObject({
+        kind: 'refuse',
+        reason: expect.stringContaining(`${key} 没有消费者；删掉`),
+      });
       expect(PLAN_DRAFT_PROPERTIES[key]).toBeUndefined();
     }
   });

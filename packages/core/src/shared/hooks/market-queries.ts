@@ -60,6 +60,8 @@ export function readPublishPreview(
   changelog?: string,
   changelogType?: string,
   workspace?: string,
+  target?: string,
+  source?: string,
 ): Promise<ApiResponse<{ readonly preview: PublishPreview | null }>> {
   return apiGet<{ readonly preview: PublishPreview | null }>(MARKET_PUBLISH_PREVIEW_ROUTE, {
     unit,
@@ -68,6 +70,8 @@ export function readPublishPreview(
     ...(changelog === undefined || changelog.trim() === '' ? {} : { changelog }),
     ...(changelogType === undefined || changelogType === '' ? {} : { changelogType }),
     ...(workspace === undefined || workspace === '' ? {} : { workspace }),
+    ...(target === undefined || target === '' ? {} : { target }),
+    ...(source === undefined || source === '' ? {} : { source }),
   });
 }
 

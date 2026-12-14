@@ -332,14 +332,13 @@ describe('写通道：笔记 + 审批', () => {
     expect(notes[0]?.text).toBe('第一条');
   });
 
-  it('工具写同一份笔记；空文本回 ok:false，不写', async () => {
+  it('工具写同一份笔记；空文本在参数层就拒绝，不写', async () => {
     const h = harness();
     h.mounted.registerTools();
     const tool = toolOf(h, DECLARED_TOOLS.addNote.name);
     const answer = (await tool?.execute({ text: 'agent 记的' }, execContext)) as { ok: boolean };
     expect(answer.ok).toBe(true);
-    const bad = (await tool?.execute({ text: '  ' }, execContext)) as { ok: boolean };
-    expect(bad.ok).toBe(false);
+    await expect(tool?.execute({ text: '  ' }, execContext)).rejects.toThrow();
     const notes = h.mounted.routes[NOTES_ROUTE](
       new URLSearchParams({ path: join(scratch, 'sample') }),
     ) as unknown as { notes: { text: string }[] };

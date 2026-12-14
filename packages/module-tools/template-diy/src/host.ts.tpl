@@ -1,10 +1,10 @@
 import type { ToolRegistry, UnitModuleFace } from '@dsh-workbench/core/contract';
 import {
+  defineTools,
   defineUnitHostPlugin,
   factOfRoute,
   recordOf,
   textOf,
-  writeApprovalOf,
 } from '@dsh-workbench/shared/host';
 import { DECLARED_TOOLS } from './declared-tools';
 import { RUN_RESOURCE } from './model/flow';
@@ -12,7 +12,6 @@ import { NOTE_RESOURCE, NOTES_ROUTE, UNIT_ID } from './model/notes';
 import { PREFS_RESOURCE, PREFS_ROUTE, applyPrefs, prefsOf } from './model/prefs';
 import { createNotes } from './host/notes';
 import { createSample } from './host/sample';
-import { messages } from './messages';
 import { overviewAnswer } from './host/overview';
 
 export { readOverview } from './host/overview';
@@ -33,6 +32,14 @@ const face: UnitModuleFace = {
     const sample = createSample(deps);
     const notes = createNotes(deps);
     const storeAt = (workspace: string) => deps.store.for(UNIT_ID, workspace === '' ? null : workspace);
+    const registry = deps.ctx.get<ToolRegistry>('tools');
+    if (registry === undefined) {
+      deps.logger?.warn?.(`[${UNIT_ID}] 外壳没有提供 tools 服务：这两把工具注册不进去`);
+    }
+    const defined = defineTools([sample.runTool, notes.tool], {
+      register: (tool) => (registry === undefined ? () => {} : registry.register(tool)),
+      writes: [DECLARED_TOOLS.addNote.name],
+    });
 
     return {
       routes: {
@@ -60,14 +67,7 @@ const face: UnitModuleFace = {
           return { ok: true, ...applyPrefs(storeAt(workspace), payload) };
         },
       },
-      registerTools: () => {
-        const tools = deps.ctx.get<ToolRegistry>('tools');
-        if (tools === undefined) {
-          deps.logger?.warn?.(`[${UNIT_ID}] 外壳没有提供 tools 服务：这两把工具注册不进去`);
-          return [];
-        }
-        return [tools.register(sample.runTool), tools.register(notes.tool)];
-      },
+      ...defined,
       actions: [
         {
           resource: RUN_RESOURCE,
@@ -86,14 +86,6 @@ const face: UnitModuleFace = {
         if (call.source === DECLARED_TOOLS.run.name) return [];
         return undefined;
       },
-      ...writeApprovalOf({
-        tools: [DECLARED_TOOLS.addNote.name],
-        reason: '会往当前项目的模块笔记里加一条',
-        headline: {
-          zh: messages.zh['__UNIT__.approval.headline'],
-          en: messages.en['__UNIT__.approval.headline'],
-        },
-      }),
     };
   },
 };

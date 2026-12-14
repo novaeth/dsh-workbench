@@ -105,6 +105,8 @@ describe('发布审批：版本单独一行，仓库 / 分支 / 两个 commit �
       ['打包文件', 'artifacts/probe · dist · client.js'],
       ['索引', 'market'],
       ['提交', '打包文件和条目文件分两次提交，一次推送'],
+      ['自动检查', '发布时会再运行一次（构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查）'],
+      ['可能失败', '网络、验证码或索引冲突时会中途停下；重试要重新审批一次，已写的更新日志不回滚。'],
     ]);
   });
 
@@ -506,6 +508,16 @@ describe('座位的查找顺序：模块自己的 renderer → 外壳那张表 �
 
   it('★ 外壳自己的套件不写宿主明细：事实只走详情座，标题里不许再有第二段', () => {
     expect(PANELS_INDEX).not.toContain('approvalDetail');
+  });
+});
+
+describe('审批屏：代码块头部跟着内容走，不悬浮', () => {
+  it('★ 详情区里所有代码块的头都在流里（宿主默认让头部 sticky）', () => {
+    const css = read('approval-detail.module.css');
+
+    expect(css).toContain(':global([data-approval-scroll]) :has(> [data-code-block-banner])');
+    expect(css).toContain('position: static;');
+    expect(css).toContain('z-index: auto;');
   });
 });
 

@@ -1,5 +1,11 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { approvalFor, type ApprovalCall, type ToolUnit, type UnitMountResult } from '@dsh-workbench/shared/host';
+import {
+  approvalFor,
+  parseDenyOf,
+  type ApprovalCall,
+  type ToolUnit,
+  type UnitMountResult,
+} from '@dsh-workbench/shared/host';
 import { approvalCallOf } from './approval-call';
 import { flowChildDenial } from './flow/agent';
 import { fullPermissionOf } from './permission-mode';
@@ -56,6 +62,15 @@ export function createApprovalGate(
     const owner = tool === undefined ? undefined : deps.faceOf(tool.unit);
     const detailOf = owner === undefined ? undefined : (call: ApprovalCall) => owner.approvalDetail?.(call);
     const call = approvalCallOf(exec, name);
+    const parses = owner?.parses;
+    if (parses !== undefined && tool?.writes === true && name !== undefined && !parses.has(name)) {
+      return {
+        kind: 'deny',
+        reason: `写工具 ${name} 在审批解析表里没有条目：先补上参数解析再调用（没有第二个能拒绝的地方）。`,
+      };
+    }
+    const deniedByParse = parses === undefined ? undefined : parseDenyOf(parses, call);
+    if (deniedByParse !== undefined) return { kind: 'deny', reason: deniedByParse };
     const policy = owner?.needsApproval;
     const declaredNote = name !== undefined && deps.declaredNotes().has(name);
     const writes = tool?.writes ?? false;

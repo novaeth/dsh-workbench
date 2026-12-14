@@ -6,6 +6,7 @@ import type { LongTaskHost, LongTaskTreeRuns } from './long-task-host.js';
 import type { ProvisionHandler } from '../supply/provision.js';
 import type { UnitCapability } from '../../contract/unit-capability.js';
 import type { ApprovalCall, ApprovalFacts, ApprovalPolicy } from './tool-approval.js';
+import type { ParseTable } from './write-tool.js';
 import type { ValueHandoff } from './value-handoff.js';
 import type { WorkspaceStore } from '../runtime/workspace-store.js';
 import type { DataReader } from '../../contract/data.js';
@@ -106,6 +107,7 @@ export interface UnitMountResult {
     | ((call: ApprovalCall) => ApprovalFacts | undefined | Promise<ApprovalFacts | undefined>)
     | undefined;
   readonly needsApproval?: ApprovalPolicy | undefined;
+  readonly parses?: ParseTable | undefined;
 }
 
 export interface UnitModuleFace {

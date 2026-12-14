@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from './diy-harness';
+import { panelsParseTable } from '../model/parse-table';
 import {
   DIY_DEBUG_START_TOOL,
   DIY_INSTALL_TOOL,
@@ -10,6 +11,14 @@ import {
   DIY_SHOW_TOOL,
   DIY_STATUS_TOOL,
 } from '../unit';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 describe('工作区结构未知：看 / 调不需要模块源码', () => {
   const rig = createDiyRig();
@@ -84,14 +93,11 @@ describe('工作区结构未知：看 / 调不需要模块源码', () => {
     expect(started.phase).toBe('debugging');
   });
 
-  it('★ record 也只看「装过」：没有源码时它停在「要那一页的 url」，不是「没有这个模块」', async () => {
-    bareWorkspace();
-    installedElsewhere('demo');
-    const { tool } = rig.harness();
-
-    await expect(
-      tool(DIY_RECORD_PREPARE_TOOL)?.execute({ unit: 'demo', doing: '发布' }, rig.diyExec()),
-    ).rejects.toThrow(/需要该页面的 url/);
+  it('★ record 也只看「装过」：没有源码时它停在「要那一页的 url」，不是「没有这个模块」', () => {
+    expect(parseOf(DIY_RECORD_PREPARE_TOOL)({ unit: 'demo', doing: '发布' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('需要该页面的 url'),
+    });
   });
 
   it('★★ 只给一个链接：record 不再拦在 unit 上（unit 只是文件名标签，默认 page）', async () => {

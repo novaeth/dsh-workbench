@@ -7,7 +7,16 @@ import {
   PANELS_LIST_TOOL,
   PANELS_SHOW_TOOL,
 } from '../unit';
+import { panelsParseTable } from '../model/parse-table';
 import { A, B, machineConfig, readJson, toolHarness, workspaceConfig } from './scope-support';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 describe('B-6：机器级板的写者（workbench_panels 的 scope）', () => {
 it('★ show / hide 带 scope: machine 只写机器级板、不碰当前工作区的板；本工作区只写自己那一行', async () => {
     const { panels, run } = toolHarness();
@@ -76,7 +85,10 @@ it('★ show / hide 带 scope: machine 只写机器级板、不碰当前工作�
     expect(panels.boards(A).workspace).toBeNull();
     expect(panels.isEnabled('boarded', A)).toBe(true);
 
-    await expect(run(PANELS_FOLLOW_TOOL, { scope: 'machine' }, null)).rejects.toThrow(/机器级默认值/);
+    expect(parseOf(PANELS_FOLLOW_TOOL)({ scope: 'machine' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('机器级默认值没有"恢复跟随"这一操作'),
+    });
   });
 
 

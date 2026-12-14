@@ -7,6 +7,7 @@ import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared
 import { createValueHandoff, type ValueHandoff } from '@dsh-workbench/shared/host';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { panelsHandoffEntry } from '../model/handoff';
+import { panelsParseTable } from '../model/parse-table';
 import { WRITE_TOOLS, panelsUnit } from '../unit';
 import { registerPanelTools } from '../model/tools';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
@@ -40,6 +41,14 @@ afterEach(() => {
 
 const EXEC = { agent: { session: { header: { cwd: '/w/a' } } } } as unknown as DshToolRunContext;
 const A = '/w/a';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 function harness(values?: ValueHandoff) {
   const registered: DshToolDefinition[] = [];
@@ -142,12 +151,19 @@ describe('workbench_panels_*：一个动词一把工具', () => {
     expect(panels.list(A).every((entry) => entry.shown === false)).toBe(true);
   });
 
-  it('没给 id 的报错能照做（列出当前套件）', async () => {
-    const { registered } = harness();
-
-    await expect(toolOf(registered, PANELS_SHOW_TOOL).execute({}, EXEC)).rejects.toThrow(/issues, ci/);
-    await expect(toolOf(registered, PANELS_HIDE_TOOL).execute({}, EXEC)).rejects.toThrow(/workbench_panels_hide/);
-    await expect(toolOf(registered, PANELS_MOVE_TOOL).execute({}, EXEC)).rejects.toThrow(/workbench_panels_move/);
+  it('没给 id：解析表在审批前拒，报错能照做', () => {
+    expect(parseOf(PANELS_SHOW_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('workbench_panels_show 缺少 id（模块标识，如 issues）'),
+    });
+    expect(parseOf(PANELS_HIDE_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('workbench_panels_hide 缺少 id'),
+    });
+    expect(parseOf(PANELS_MOVE_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('workbench_panels_move 缺少 id'),
+    });
   });
 
   it('没有 tools 服务 → 不注册、不抛错（降级）', () => {
@@ -261,12 +277,11 @@ describe('workbench_panels_*：scope（机器级默认板的写者）', () => {
     expect(fs.existsSync(workspaceConfig(store, A))).toBe(false);
   });
 
-  it('★ 放回跟随只能在当前工作区做：follow 带 scope: machine 当场报错', async () => {
-    const { registered } = harness();
-
-    await expect(
-      toolOf(registered, PANELS_FOLLOW_TOOL).execute({ scope: 'machine' }, EXEC),
-    ).rejects.toThrow(/机器级默认值没有"恢复跟随"这一操作/);
+  it('★ 放回跟随只能在当前工作区做：follow 带 scope: machine 由解析表当场拒', () => {
+    expect(parseOf(PANELS_FOLLOW_TOOL)({ scope: 'machine' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('机器级默认值没有"恢复跟随"这一操作'),
+    });
   });
 });
 

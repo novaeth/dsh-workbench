@@ -33,6 +33,7 @@ export function browserBridgeOn(ctx: DshHostContext): boolean {
 
 import { registerSpecTool } from './diy-spec';
 import { registerBuildTool } from './diy-build';
+import { registerGateTool } from './diy-gate';
 import { registerPublishTool } from './diy-publish';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon';
@@ -215,12 +216,9 @@ export function registerDiyTools(
     },
   };
 
-  function unitAmong(units: readonly KnownUnit[], raw: unknown, label: string): KnownUnit {
+  function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
     const unit = asText(asRecord(raw)['unit']);
     const pool = units.map((one) => one.unit);
-    if (unit === '') {
-      throw new Error(`${label} 缺少 unit（已安装：${pool.join(', ') || '（空）'}）`);
-    }
     const found = units.find((one) => one.unit === unit);
     if (found === undefined) {
       throw new Error(`当前会话没有模块标识为「${unit}」的模块（已安装：${pool.join(', ') || '（空）'}）`);
@@ -228,12 +226,9 @@ export function registerDiyTools(
     return found;
   }
 
-  function unitOf(root: string, raw: unknown, label: string) {
+  function unitOf(root: string, raw: unknown) {
     const { modules } = modulesOf(ctx, root);
     const unit = asText(asRecord(raw)['unit']);
-    if (unit === '') {
-      throw new Error(`${label} 缺少 unit（当前工作区：${modules.map((one) => one.unit).join(', ') || '（空）'}）`);
-    }
     const found = modules.find((one) => one.unit === unit);
     if (found === undefined) {
       throw new Error(
@@ -254,7 +249,7 @@ export function registerDiyTools(
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
       const { root, units } = await unitsAt(ctx, exec);
-      const found = unitAmong(units, raw, 'workbench_diy_show');
+      const found = unitAmong(units, raw);
       if (!found.installed) {
         throw new Error(
           `${found.unit} 尚未安装；仅显示到看板的前提是已安装。首次安装用 workbench_diy_install。`,
@@ -277,7 +272,7 @@ export function registerDiyTools(
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
       const { root } = await workspaceOf(ctx, exec);
-      const found = unitOf(root, raw, 'workbench_diy_install');
+      const found = unitOf(root, raw);
 
       if (found.installed) {
         const panel = showOrReason(panels, found.unit, root);
@@ -358,10 +353,13 @@ export function registerDiyTools(
     tools.register(showTool),
     tools.register(installTool),
     registerBuildTool(ctx, tools, {
-      resolve: (root, raw) => unitOf(root, raw, 'workbench_diy_build'),
+      resolve: (root, raw) => unitOf(root, raw),
+    }),
+    registerGateTool(ctx, tools, {
+      resolve: (root, raw) => unitOf(root, raw),
     }),
     registerPublishTool(ctx, tools, {
-      resolve: (root, raw) => unitOf(root, raw, 'workbench_diy_publish'),
+      resolve: (root, raw) => unitOf(root, raw),
       previewOf,
       inferredAuthorOf,
     }),

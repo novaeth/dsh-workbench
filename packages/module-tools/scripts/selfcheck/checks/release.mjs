@@ -1039,4 +1039,37 @@ export const checks = [
       }
     },
   ),
+  releaseCase(
+    'release：--preflight 认 --author（市场里有主，且不写进 package.json）',
+    { repo: 'wb-rel-preflight-author-', probe: { manifest: packageOf({ author: '丙 <bing@example.com>' }) } },
+    async ({ dir, home, fake, repo }) => {
+      const first = await releaseIn(dir, home, fake, ['--index', repo, '--yes', '--json']);
+      if (first.version !== '0.1.0') throw new Error(`首版不对：${String(first.version)}`);
+      const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+      delete manifest.author;
+      manifest.version = '0.1.1';
+      writeFileSync(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+      const before = readFileSync(join(dir, 'package.json'), 'utf8');
+      const result = await releaseIn(dir, home, fake, [
+        '--index',
+        repo,
+        '--target',
+        'market',
+        '--preflight',
+        '--author',
+        '丙 <bing@example.com>',
+        '--changelog-note',
+        '第二版',
+        '--json',
+      ]);
+      if (result.preflight !== true) throw new Error('预检没认这次发布');
+      if (result.version !== '0.1.1' || result.target !== 'market') {
+        throw new Error(`预检结果不对：${JSON.stringify(result)}`);
+      }
+      if (readFileSync(join(dir, 'package.json'), 'utf8') !== before) throw new Error('预检把署名写进了 package.json');
+      const entry = readIndex(repo).plugins[0];
+      if (entry.owner !== '丙 <bing@example.com>') throw new Error(`索引里的主人不对：${String(entry.owner)}`);
+      if (entry.versions.length !== 1) throw new Error(`预检就加了版本：${JSON.stringify(entry.versions.map((one) => one.version))}`);
+    },
+  ),
 ];

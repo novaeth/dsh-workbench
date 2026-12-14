@@ -5,9 +5,18 @@ import { forgetRecordTab, rememberRecordTab } from '../diy-record-tab';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, ARM_OK, GET, POST, URL, decodedLineOf, entry, envelope, heldStore, line } from '../../__tests__/record-fixtures';
 import { captureFileOf, lastCaptureFileOf } from '../diy-record';
+import { panelsParseTable } from '../parse-table';
 import { artifactsDirOf } from '@/shared/api/host/diy-artifacts';
 import type { RecordListRow } from '../diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 const captureAt = (rig: ReturnType<typeof createDiyRig>): string => join(rig.root(), 'workbench', 'artifacts', 'rec-demo.jsonl');
 
@@ -234,12 +243,11 @@ describe('录制交接：prepare / read / stop 三把', () => {
     ).rejects.toThrow('另一场录制尚未结束');
   });
 
-  it('★ 没给 url 当场拒（不猜是哪个站点）', async () => {
-    const built = rig.harness({ withTools: true, pact: false, probe: [] });
-
-    await expect(
-      built.tool(DIY_RECORD_PREPARE_TOOL).execute({ unit: 'demo', doing: '发布' }, rig.diyExec()),
-    ).rejects.toThrow('需要该页面的 url');
+  it('★ 没给 url 当场拒（不猜是哪个站点）', () => {
+    expect(parseOf(DIY_RECORD_PREPARE_TOOL)({ unit: 'demo', doing: '发布' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('需要该页面的 url'),
+    });
   });
 
   it('★★ read：页面说录完了就把状态推到 finished，只回要的那几条（还带诚实字段）', async () => {

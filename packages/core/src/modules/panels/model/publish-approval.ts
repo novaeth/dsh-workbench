@@ -1,4 +1,4 @@
-import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host';
+import { isValidVersion, type ApprovalCall, type ApprovalDetail, type ApprovalVerdict } from '@dsh-workbench/shared/host';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
 import { copiesOf } from './approval-questions';
@@ -50,8 +50,19 @@ export function publishVerdict(
   preflight?: PublishPreflightLookup,
 ): ApprovalVerdict {
   const raw = argsOf(call);
-  if (raw['verify'] === true || raw['target'] === 'local') return { kind: 'allow' };
   const refresh = raw['refresh'] === true;
+  const verify = raw['verify'] === true;
+  const asked = textOf(raw, 'target');
+  if (asked === 'local' && (refresh || verify)) {
+    return { kind: 'deny', reason: 'target=local 不能和 refresh / verify 一起用：留在本机既没有元数据可刷，也没有可核验的发布。' };
+  }
+  if (refresh && asked !== '' && asked !== 'market') {
+    return { kind: 'deny', reason: '刷新只对模块市场：target 只能空（按市场）或 market，其余出口不支持 refresh。' };
+  }
+  if (refresh && textOf(raw, 'version') !== '') {
+    return { kind: 'deny', reason: '刷新市场元数据不接受 version：它不升版本、不重发产物。去掉 version 再来一次。' };
+  }
+  if (verify || asked === 'local') return { kind: 'allow' };
   const unit = textOf(raw, 'unit');
   const askedAuthor = textOf(raw, 'author');
   const lookup =
@@ -64,7 +75,6 @@ export function publishVerdict(
         });
   if (lookup !== undefined && !lookup.ok) return { kind: 'deny', reason: lookup.reason };
   const found = lookup?.ok === true ? lookup.preview : null;
-  const asked = textOf(raw, 'target');
   const target = refresh
     ? 'market'
     : asked === ''
@@ -75,12 +85,35 @@ export function publishVerdict(
         : 'market'
       : asked;
   const source = textOf(raw, 'source');
+  if (source !== '' && target !== 'market' && !refresh) {
+    return { kind: 'deny', reason: 'source 只用于模块市场：其他出口不接受 --index-source，不能静默写索引。' };
+  }
   const claimReason = publishClaimDenyOf(found?.claim, found?.name ?? unit);
   if (source === '' && target !== 'tarball' && target !== 'local' && claimReason !== undefined) {
     return { kind: 'deny', reason: claimReason };
   }
   const label = unit === '' ? '工作台模块' : `工作台模块 [${unit}]`;
   const labelEn = unit === '' ? 'the workbench module' : `the workbench module [${unit}]`;
+  const askedVersion = textOf(raw, 'version');
+  const absoluteVersion = askedVersion !== '' && !['patch', 'minor', 'major'].includes(askedVersion);
+  if (!refresh && absoluteVersion && !isValidVersion(askedVersion)) {
+    return {
+      kind: 'deny',
+      reason: `version 要写 x.y.z（或 patch / minor / major）；「${askedVersion}」不是版本号。`,
+    };
+  }
+  const nextVersion = found?.market?.nextVersion ?? '';
+  if (!refresh && target !== 'local' && !absoluteVersion && nextVersion !== '') {
+    const wanted = [
+      `target=${target}`,
+      ...(target === 'market' && source === '' ? ['source=…'] : []),
+      `version=${nextVersion}`,
+    ].join('、');
+    return {
+      kind: 'deny',
+      reason: `这次发布已拒绝（没有发起审批）。先确定 ${wanted}，带上它们重试。`,
+    };
+  }
   if (!refresh && found?.changelog?.missing === true && textOf(raw, 'changelogNote') === '') {
     return {
       kind: 'deny',
@@ -110,12 +143,13 @@ export function publishVerdict(
   }
   const copies = copiesOf(label, labelEn);
   const copy = copies[target] ?? copies['team'];
+  const shownVersion = absoluteVersion ? askedVersion : found?.version;
   const targetLabel =
     found === null
       ? target
       : target === 'market' && found.market !== undefined
-        ? `${found.name}@${found.version} → market (${found.market.url})`
-        : `${found.name}@${found.version} → ${target}${found.registry === undefined ? '' : ` (${found.registry})`}`;
+        ? `${found.name}@${shownVersion} → market (${found.market.url})`
+        : `${found.name}@${shownVersion} → ${target}${found.registry === undefined ? '' : ` (${found.registry})`}`;
   const question = refresh
     ? pair(
         `只刷新${label}在市集里的元数据（标题 / 作者 / 说明 / 标签 / 分类），不更新版本、不重新发布产物，允许吗？`,

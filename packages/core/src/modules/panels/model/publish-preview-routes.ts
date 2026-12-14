@@ -19,13 +19,22 @@ export function publishPreviewRoutes(
       const changelog = param(search, 'changelog') ?? '';
       const changelogType = (param(search, 'changelogType') ?? '').trim();
       const workspace = (param(search, 'workspace') ?? '').trim();
+      const target = (param(search, 'target') ?? '').trim();
+      const source = (param(search, 'source') ?? '').trim();
       const root = workspace === '' ? null : roots.registered(workspace);
       if (unit === '' || root === null) return { ok: true, preview: null };
-      let preview = publishPreviewOf(root, unit, { version, author, changelog, changelogType });
+      let preview = publishPreviewOf(root, unit, { version, author, changelog, changelogType, target, source });
       if (preview !== null && author === '' && (preview.author === undefined || preview.author === '')) {
         const inferred = await inferredAuthorOf(root, unit);
         if (inferred !== undefined && inferred !== '') {
-          const again = publishPreviewOf(root, unit, { version, author: inferred, changelog, changelogType });
+          const again = publishPreviewOf(root, unit, {
+            version,
+            author: inferred,
+            changelog,
+            changelogType,
+            target,
+            source,
+          });
           if (again !== null) preview = again;
         }
       }

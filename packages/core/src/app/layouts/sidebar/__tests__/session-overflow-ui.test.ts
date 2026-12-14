@@ -7,6 +7,13 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const VIEW = read('SessionList.tsx');
 const OVERFLOW = read('SessionOverflow.tsx');
 const WATERMARK = read('use-session-watermark.ts');
+const OVERFLOW_CSS = read('SessionOverflow.module.css');
+const SIDEBAR_CSS = read('../../../shared/styles/sidebar-app.css');
+
+function rule(selector: string): string {
+  const start = SIDEBAR_CSS.indexOf(`${selector} {`);
+  return SIDEBAR_CSS.slice(start, SIDEBAR_CSS.indexOf('}', start));
+}
 
 describe('会话列表的「展开其余 N 个会话」', () => {
   it('★ 默认露出 10 条，每点一次再多 10 条，最后一步直接全开', () => {
@@ -28,5 +35,15 @@ describe('会话列表的「展开其余 N 个会话」', () => {
     expect(OVERFLOW).toContain('aria-expanded={expanded}');
     expect(OVERFLOW).toContain("t('session.expand', { n: hiddenCount })");
     expect(OVERFLOW).toContain("t('session.collapse')");
+  });
+
+  it('★ 展开行的文字压在会话标题那条左边线上：行内边距 8 + 前导槽 16 + 标题外边距 4', () => {
+    expect(rule('.wb-sessionRow')).toMatch(/padding:\s*0 var\(--wb-len-8\)/);
+    expect(rule('.wb-sessionLeading')).toMatch(/width:\s*var\(--wb-len-16\)/);
+    expect(rule('.wb-sessionTitle')).toMatch(/margin:\s*0 var\(--wb-len-6\) 0 var\(--wb-len-4\)/);
+    expect(OVERFLOW_CSS).toContain(
+      'calc(var(--wb-len-8) + var(--wb-len-16) + var(--wb-len-4))',
+    );
+    expect(OVERFLOW_CSS).not.toContain('var(--wb-len-12) + var(--wb-len-16)');
   });
 });

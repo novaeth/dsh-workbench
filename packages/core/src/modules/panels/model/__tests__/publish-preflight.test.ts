@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam, SeamOutcome } from '@dsh-workbench/shared/host';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host';
 import { createPublishPreflight, type PublishPreflightAsk } from '../publish-preflight';
+import { GATE_COMMANDS, GATE_PASSES } from '../diy-gate';
+import { commandsDigestOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy-gate-pass';
 
 interface Step {
   readonly match: string;
@@ -70,17 +72,27 @@ function withBin(root: string): string {
   return file;
 }
 
+function withGatePass(root: string, dir: string, unit = 'demo'): void {
+  const scope = { workspace: root, unit, name: `@dsh-workbench/module-${unit}` };
+  GATE_PASSES.set(
+    gatePassKeyOf(scope),
+    issueGatePass({ ...scope, root: dir, commands: commandsDigestOf(GATE_COMMANDS) }, Date.now()),
+  );
+}
+
 const ASK: PublishPreflightAsk = { unit: 'demo', workspace: '/w/repo', arguments: { unit: 'demo', target: 'team' } };
 
 describe('createPublishPreflight：弹审批之前把能判的先判掉', () => {
   let root = '';
+  let dir = '';
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-preflight-'));
-    scaffold(root);
+    dir = scaffold(root);
   });
 
   afterEach(() => {
+    GATE_PASSES.clear();
     fs.rmSync(root, { recursive: true, force: true });
   });
 
@@ -100,6 +112,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
   it('工具链还不认 --preflight：跳过预检，退回原来的审批流程', async () => {
     withBin(root);
+    withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
     const preflight = createPublishPreflight(
       withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '选项：--yes --json' }]),
@@ -112,6 +125,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
   it('★ 预检通过：不返回理由，只执行一次不带 --yes 的检查', async () => {
     withBin(root);
+    withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
     const preflight = createPublishPreflight(
       withSeam(rig, [
@@ -134,6 +148,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
   it('★ needsUser：把还差哪一步与命令原样带回来，并说清下一步', async () => {
     withBin(root);
+    withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
     const payload = JSON.stringify({
       ok: false,
@@ -158,6 +173,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
   it('别的退出码：带回退出码与尾巴，不假装通过', async () => {
     withBin(root);
+    withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
     const preflight = createPublishPreflight(
       withSeam(rig, [
@@ -171,6 +187,38 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
     expect(reason).toContain('命令退出码 2');
     expect(reason).toContain('该包不是 wb 模块包');
+  });
+
+  it('没跑过门禁：拒绝，并给 workbench_diy_gate 的命令', async () => {
+    withBin(root);
+    const rig: Rig = { root, requests: [] };
+    const preflight = createPublishPreflight(
+      withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
+      { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
+    );
+
+    const reason = await preflight(ASK);
+
+    expect(reason).toContain('还没有跑过自动检查');
+    expect(reason).toContain('workbench_diy_gate');
+    expect(rig.requests).toHaveLength(0);
+  });
+
+  it('缺坐标（没 target / market 没 source）：先拒绝并给坐标，不跑 seam', async () => {
+    withBin(root);
+    withGatePass(root, dir);
+    const rig: Rig = { root, requests: [] };
+    const preflight = createPublishPreflight(
+      withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
+      { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
+    );
+
+    const noTarget = await preflight({ ...ASK, arguments: { unit: 'demo' } });
+    expect(noTarget).toContain('先确定 target');
+
+    const noSource = await preflight({ ...ASK, arguments: { unit: 'demo', target: 'market' } });
+    expect(noSource).toContain('source（市场来源）');
+    expect(rig.requests).toHaveLength(0);
   });
 
   it('verify 那一趟不跑预检（它本来就不问）', async () => {

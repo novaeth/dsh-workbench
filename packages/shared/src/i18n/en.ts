@@ -1196,6 +1196,12 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'approval.publish.commits': 'Commits',
   'approval.publish.twoCommits': 'build files and the entry file in two commits, one push',
   'approval.publish.reading': 'Reading…',
+  'approval.publish.gate': 'Checks',
+  'approval.publish.gateNote':
+    'Runs again at publish time (build / types / tests / selfcheck / module checks / design checks)',
+  'approval.publish.risk': 'Can fail',
+  'approval.publish.riskNote':
+    'May stop partway (network, one-time code, index conflict); a retry needs a new approval, and a written changelog is not rolled back.',
   'approval.publish.changelog': 'Changelog for {version}',
   'approval.publish.changelogPending': 'This version ({version}) will be written to the changelog and shipped with the package.',
   'approval.publish.changelogMissing': 'This version ({version}) has no changelog entry yet, so publishing will be blocked.',

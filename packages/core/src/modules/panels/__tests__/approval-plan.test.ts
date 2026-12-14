@@ -1,13 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { confirmVerdictFor } from '../model/approval-plan';
 import { panelsApprovalFor } from '../model/approval-policy';
+import { panelsParseTable } from '../model/parse-table';
 import { DIY_PLAN_TOOL } from '../unit';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 const BODY = {
   see: ['哪几样低于 10 件'],
   do: ['点一下看明细'],
   agent: ['每天九点对一次账'],
   data: ['公司库存表，只读'],
+};
+
+const CARD = { caption: '库存卡片', ascii: '库存 8 件' };
+
+const TWEAK_PLAN = {
+  see: ['修改：卡片从平铺变成三组'],
+  do: ['没变'],
+  agent: ['没变'],
+  data: ['没变'],
+  shots: [{ caption: '改后的分组卡片', ascii: '低库存 / 正常 / 充足' }],
 };
 
 const call = (destination: string, extra: Record<string, unknown> = {}) => ({
@@ -32,9 +51,12 @@ describe('三个计划去向都在方案提交时问一句', () => {
     expect(question).toBe('一二三四五六七八九十甲乙丙丁戊…的方案');
   });
 
-  it('★ 不认可的去向不弹审批，交给计划工具拒绝', () => {
+  it('★ 不认可的去向不弹审批：解析表在审批前拒', () => {
     for (const destination of ['once', 'ready', 'reroute']) {
-      expect(panelsApprovalFor()(call(destination)), destination).toEqual({ kind: 'allow' });
+      expect(parseOf(DIY_PLAN_TOOL)(call(destination).arguments), destination).toMatchObject({
+        kind: 'refuse',
+        reason: expect.stringContaining('去向只能是'),
+      });
     }
   });
 
@@ -89,15 +111,58 @@ describe('审批只问会真正记下的那一次', () => {
   });
 
   it('★★ 停在确认方案：才弹', () => {
-    const verdict = at({ id: 'plan', title: '确认方案' })(call('board'));
+    const verdict = at({ id: 'plan', title: '确认方案' })(call('board', { shots: [CARD] }));
 
     expect(verdict?.kind).toBe('ask');
-    expect(confirmVerdictFor(call('board'), () => ({ id: 'plan', title: '确认方案' }))?.kind).toBe('ask');
+    expect(confirmVerdictFor(call('board', { shots: [CARD] }), () => ({ id: 'plan', title: '确认方案' }))?.kind).toBe(
+      'ask',
+    );
   });
 
   it('★★ 改模块第一步就是确认方案：第一次带方案也要问', () => {
-    const verdict = at(null)(call('tweak'));
+    const verdict = at(null)(call('tweak', TWEAK_PLAN));
 
     expect(verdict?.kind).toBe('ask');
+  });
+});
+
+describe('方案不合格：不弹审批，理由直接交给 agent', () => {
+  const at = (step: { readonly id: string; readonly title?: string } | null) =>
+    panelsApprovalFor(undefined, undefined, undefined, undefined, () => step);
+
+  it('★★ 改模块条目没写「新增 / 删除 / 修改」：解析表拒，审批层不再拦', () => {
+    expect(parseOf(DIY_PLAN_TOOL)(call('tweak', { ...TWEAK_PLAN, see: ['卡片变成三组'] }).arguments)).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('「新增：」'),
+    });
+    expect(at({ id: 'plan', title: '补充方案' })(call('tweak', { ...TWEAK_PLAN, see: ['卡片变成三组'] }))?.kind).toBe(
+      'ask',
+    );
+  });
+
+  it('★ 「没变：…」不是标签：解析表拒，并说明整段只写「没变」', () => {
+    expect(parseOf(DIY_PLAN_TOOL)(call('tweak', { ...TWEAK_PLAN, see: ['没变：卡片布局'] }).arguments)).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('整段没变就只写「没变」'),
+    });
+    expect(at({ id: 'plan', title: '补充方案' })(call('tweak', { ...TWEAK_PLAN, see: ['没变：卡片布局'] }))?.kind).toBe(
+      'ask',
+    );
+  });
+
+  it('★★ 看板方案缺界面预览：解析表拒，审批层不再拦', () => {
+    expect(parseOf(DIY_PLAN_TOOL)(call('board').arguments)).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('给一张卡片图'),
+    });
+    expect(at({ id: 'plan', title: '确认方案' })(call('board'))?.kind).toBe('ask');
+  });
+
+  it('★ 改模块方案缺改之后的图：解析表拒，审批层不再拦', () => {
+    expect(parseOf(DIY_PLAN_TOOL)(call('tweak', { ...TWEAK_PLAN, shots: [] }).arguments)).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('给一张改之后的图'),
+    });
+    expect(at(null)(call('tweak', { ...TWEAK_PLAN, shots: [] }))?.kind).toBe('ask');
   });
 });

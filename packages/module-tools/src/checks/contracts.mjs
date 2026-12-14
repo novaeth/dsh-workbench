@@ -31,6 +31,9 @@ import {
   probeCallOf,
 } from '../support/approval-plan.mjs';
 import { loadRegisteredClientFace } from '../support/client-face.mjs';
+import { writeToolLegacyNotes } from '../support/compat.mjs';
+import { stampProblemOf } from '../support/stamp.mjs';
+import { writeToolProbeProblems } from '../support/write-tool-probe.mjs';
 import { readDesign } from '../contract/design.mjs';
 import { DEFAULT_FACES } from '../contract/faces.mjs';
 import { datasourceProblemOf } from '../contract/datasource-file.mjs';
@@ -38,6 +41,8 @@ import { sitesProblemOf } from '../contract/sites-file.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
 
 const ROOT = process.env.DSH_WB_ROOT ?? fileURLToPath(new URL('../../../../', import.meta.url));
+
+const WRITE_TOOL_MARK = Symbol.for('dsh-workbench.write-tool');
 
 const SEED = SEED_SHORT;
 
@@ -53,6 +58,10 @@ export const title = '模块契约';
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function errorText(error) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function withoutComments(source) {
@@ -223,13 +232,24 @@ function dynamicSitesUsed(code, destructuredDynamic) {
   );
 }
 
-async function unitFaceOf(dir) {
+async function unitFaceOf(dir, name, problems) {
   const entry = join(dir, 'dist/host.js');
-  if (!existsSync(entry)) return undefined;
+  if (!existsSync(entry)) return { error: { kind: 'missing' } };
+  let mod;
   try {
-    const mod = await import(pathToFileURL(entry).href);
-    if (typeof mod.apply !== 'function') return undefined;
-    const faces = [];
+    mod = await import(pathToFileURL(entry).href);
+  } catch (error) {
+    problems.push(
+      `${name}: dist/host.js 无法 import —— ${errorText(error)}。产物可能落后于源码或依赖没装：重建后再跑判据`,
+    );
+    return { error: { kind: 'import' } };
+  }
+  if (typeof mod.apply !== 'function') {
+    problems.push(`${name}: dist/host.js 没有导出 apply(ctx) —— 宿主面注册不出来，声明的能力无法对账`);
+    return { error: { kind: 'apply' } };
+  }
+  const faces = [];
+  try {
     mod.apply({
       get: (key) =>
         key === 'workbenchUnits'
@@ -245,10 +265,17 @@ async function unitFaceOf(dir) {
       },
       logger: { warn: () => {}, info: () => {} },
     });
-    return faces[0];
-  } catch {
-    return undefined;
+  } catch (error) {
+    problems.push(
+      `${name}: dist/host.js 的 apply(ctx) 抛出异常 —— ${errorText(error)}。宿主面注册不出来，声明的能力无法对账`,
+    );
+    return { error: { kind: 'apply' } };
   }
+  if (faces.length === 0) {
+    problems.push(`${name}: apply(ctx) 没有注册宿主面 —— 声明的能力无法对账`);
+    return { error: { kind: 'apply' } };
+  }
+  return { face: faces[0] };
 }
 
 function workbenchRootOf() {
@@ -706,7 +733,17 @@ export async function run(options = {}) {
     const created = [];
 
     const tools = [];
-    const face = await unitFaceOf(pkg.dir);
+    const stamp = stampProblemOf(pkg.dir, (message) => warnings.push(`${name}: ${message}`));
+    if (stamp !== undefined) {
+      if (stamp.kind === 'missing') {
+        warnings.push(`${name}: ${stamp.message} —— 重建一次即可消除这条提示`);
+      } else {
+        problems.push(`${name}: ${stamp.message} —— 重建后再跑判据（判据不负责构建）`);
+      }
+    }
+    const faceOf = await unitFaceOf(pkg.dir, name, problems);
+    const face = faceOf.face;
+    const distProblem = faceOf.error;
     const mountedOf = face === undefined ? undefined : mountOf(face, created, manifest, tools);
     const mounted = mountedOf?.result;
     const mountError = mountedOf?.error;
@@ -717,11 +754,12 @@ export async function run(options = {}) {
     }
 
     if (manifest !== undefined) {
-      if (face === undefined) {
-        problems.push(
-          `${name}: 声明了 ${manifest.tools.length} 个能力，但宿主面无法挂载（dist/host.js 缺失，或 apply 抛出异常）` +
-            `—— 声明的能力无法对账，请先修复宿主面`,
-        );
+      if (distProblem !== undefined) {
+        if (distProblem.kind === 'missing') {
+          problems.push(
+            `${name}: 声明了 ${manifest.tools.length} 个能力，但没有构建产物 dist/host.js —— 先运行 dsh-wb-module build（判据不负责构建）`,
+          );
+        }
       } else if (mountError !== undefined) {
         problems.push(
           `${name}: 宿主面 mount(deps) 抛出异常 —— ${mountError}。` +
@@ -1085,7 +1123,16 @@ export async function run(options = {}) {
       const registered = new Map(tools.map((tool) => [text(tool?.name), tool]));
       const readOnProbe = [];
       for (const tool of writeTools) {
-        const probe = probeCallOf(registered.get(tool.name));
+        const definition = registered.get(tool.name);
+        const spec = definition === undefined ? undefined : definition[WRITE_TOOL_MARK];
+        if (spec === undefined) {
+          const legacy = writeToolLegacyNotes(name, tool.name);
+          if (legacy.problem !== undefined) problems.push(legacy.problem);
+          else if (legacy.warning !== undefined) warnings.push(legacy.warning);
+        } else {
+          problems.push(...writeToolProbeProblems(name, tool.name, definition, spec, mounted));
+        }
+        const probe = probeCallOf(definition);
         const call = { name: tool.name, arguments: probe.arguments, workspace: null };
         const cannotShape = probe.shaped
           ? ''

@@ -5,6 +5,8 @@ import { moduleFactOf } from '@/shared/api/host/diy-publish-preview';
 import { toolchainArgvOf, toolchainBinOf } from '@/shared/api/host/diy-surface';
 import { jsonOf } from './diy-browser';
 import { asRecord, asText } from './diy-context';
+import { GATE_COMMANDS, GATE_PASSES } from './diy-gate';
+import { gatePassKeyOf, gatePassProblemOf, commandsDigestOf } from '@/shared/api/host/diy-gate-pass';
 import {
   publishAuthorOf,
   publishRequestOf,
@@ -102,6 +104,25 @@ async function preflight(
   }
   const request = publishRequestOf(ask.arguments);
   if (request.verify) return undefined;
+  if (request.target === '') {
+    return reasonOf(
+      '先确定 target（team / tarball / git / market / local），带上它重试。',
+      ask.unit,
+    );
+  }
+  if (request.target === 'market' && request.source === '') {
+    return reasonOf(
+      '先确定 target=market 和 source（市场来源），带上它们重试。',
+      ask.unit,
+    );
+  }
+  const scope = { workspace: root, unit: ask.unit, name: fact.name };
+  const passProblem = gatePassProblemOf(
+    GATE_PASSES.get(gatePassKeyOf(scope)),
+    { ...scope, root: fact.dir, commands: commandsDigestOf(GATE_COMMANDS) },
+    Date.now(),
+  );
+  if (passProblem !== undefined) return reasonOf(passProblem, ask.unit);
   if (!(await preflightSupported(seam, bin, root))) return undefined;
   const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, ask.unit);
   const argv = releaseArgvOf(bin, fact.dir, request, author, 'preflight');

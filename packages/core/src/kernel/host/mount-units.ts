@@ -2,7 +2,8 @@ import type { HostContext, HostSurface } from '@dsh-workbench/shared';
 import type { AiPort, FlowAgentPort } from '@dsh-workbench/shared/host';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { APPROVAL_NOTE_ARG } from '@dsh-workbench/shared/host';
+import type { ParseTable } from '@dsh-workbench/shared/host';
+import { APPROVAL_NOTE_ARG, WRITE_TOOL_MARK, parseDenyOf } from '@dsh-workbench/shared/host';
 import type { UnitManifest } from '@dsh-workbench/shared/host';
 import { type RouteTable } from '@dsh-workbench/shared/host';
 import {
@@ -47,16 +48,36 @@ export function declaredNotesOf(
   return new Set([...plans].flatMap((plan) => [...plan.declaredNotes]));
 }
 
+const RECHECK_MARK = Symbol.for('dsh-workbench.parse-recheck');
+
+function parseRecheck(definition: DshToolDefinition, parses: () => ParseTable | undefined): DshToolDefinition {
+  if (Object.getOwnPropertyDescriptor(definition, WRITE_TOOL_MARK) !== undefined) return definition;
+  if (Object.getOwnPropertyDescriptor(definition, RECHECK_MARK) !== undefined) return definition;
+  if (typeof definition.execute !== 'function') return definition;
+  if (!Object.isExtensible(definition)) return definition;
+  const execute = definition.execute.bind(definition);
+  Object.defineProperty(definition, RECHECK_MARK, { value: true, enumerable: false });
+  const tool = definition as { execute: DshToolDefinition['execute'] };
+  tool.execute = async (raw, exec) => {
+    const table = parses();
+    const denied = table === undefined ? undefined : parseDenyOf(table, { name: definition.name, arguments: raw });
+    if (denied !== undefined) throw new Error(denied);
+    return execute(raw, exec);
+  };
+  return definition;
+}
+
 function journaledRegistry(
   registry: DshToolRegistry,
   journal: Array<() => void>,
   declaredNotes: Set<string>,
   names: ToolNameLedger | undefined,
+  parses: () => ParseTable | undefined,
 ): DshToolRegistry {
   return {
     register(definition: DshToolDefinition) {
       names?.add(definition.name);
-      const registered = registry.register(definition);
+      const registered = registry.register(parseRecheck(definition, parses));
       journal.push(registered);
       if (declaresNote(definition)) declaredNotes.add(definition.name);
       return registered;
@@ -70,8 +91,9 @@ function scopedMountCtx(
   journal: Array<() => void>,
   declaredNotes: Set<string>,
   names: ToolNameLedger | undefined,
+  parses: () => ParseTable | undefined,
 ): DshHostContext {
-  const tools = journaledRegistry(registry, journal, declaredNotes, names);
+  const tools = journaledRegistry(registry, journal, declaredNotes, names, parses);
   const get = (name: string, strict?: boolean): unknown => {
     const value = ctx.get(name, strict);
     return name === 'tools' && value !== undefined ? tools : value;
@@ -377,8 +399,11 @@ export function mountUnits(
     const tools = deps.ctx.get('tools');
     const toolNames = toolNameLedgerOf(deps.ctx.get(TOOL_NAMES_SERVICE));
     const toolJournal: Array<() => void> = [];
+    const parsesAt: { current: ParseTable | undefined } = { current: undefined };
     const mountCtx =
-      tools === undefined ? deps.ctx : scopedMountCtx(deps.ctx, tools, toolJournal, declaredNotes, toolNames);
+      tools === undefined
+        ? deps.ctx
+        : scopedMountCtx(deps.ctx, tools, toolJournal, declaredNotes, toolNames, () => parsesAt.current);
     const longTasks =
       deps.longTasks === undefined
         ? undefined
@@ -420,6 +445,7 @@ export function mountUnits(
       ledger.failures.push({ id: unit, reason: failureReasonOf(error) });
       continue;
     }
+    parsesAt.current = result.parses;
     const treeRuns = longTasks?.host.runs();
     const item: MountedUnit = {
       host,

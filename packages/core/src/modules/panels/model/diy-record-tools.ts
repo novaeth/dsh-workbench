@@ -122,11 +122,6 @@ export function registerRecordTools(
       const unit = asked !== '' ? asked : 'page';
       const found = units.find((one) => one.unit === unit);
       const url = asText(args['url']);
-      if (url === '') {
-        throw new Error(
-          '需要该页面的 url（用户访问系统的入口）。先用 workbench_diy_recon 探测，或询问用户通常在哪里查看；不要猜测站点。',
-        );
-      }
       const foreign =
         found === undefined || found.dir === '' ? '' : foreignDomainText(readDesignOfModule(found.dir), url);
       if (foreign !== '') throw new Error(foreign);

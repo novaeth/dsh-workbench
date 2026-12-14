@@ -19,8 +19,15 @@ import {
 } from './release-journal.mjs';
 import { emit, installOf, marketInstallOf, stateOf } from './release-report.mjs';
 import { authorChangeOf } from './release-changelog.mjs';
-import { CHANGELOG_FILE, CHANGELOG_KINDS, changelogDate, marketArtifactPath } from '@dsh-workbench/shared/host';
+import {
+  CHANGELOG_FILE,
+  CHANGELOG_KINDS,
+  RELEASE_CONTRACT,
+  changelogDate,
+  marketArtifactPath,
+} from '@dsh-workbench/shared/host';
 import { applyChangelog, changelogProblemOf } from './changelog.mjs';
+import { prepareCleanBuild } from './clean.mjs';
 import {
   NeedsUser,
   ReleaseError,
@@ -29,6 +36,7 @@ import {
   argValues,
   defaultExec,
   dshHomeOf,
+  flagsOf,
   hasFlag,
   tailOf,
 } from './release-util.mjs';
@@ -286,12 +294,26 @@ export async function runRelease({
   out = console.log,
   err = console.error,
 } = {}) {
-  const json = hasFlag(args, '--json');
-  const dryRun = hasFlag(args, '--dry-run');
-  const verify = hasFlag(args, '--verify');
-  const workspaceOnly = hasFlag(args, '--workspace-only');
-  const indexOnly = hasFlag(args, '--index-only');
-  const preflight = hasFlag(args, '--preflight');
+  const [json, dryRun, verify, workspaceOnly, indexOnly, preflight, gate] = flagsOf(args, [
+    '--json',
+    '--dry-run',
+    '--verify',
+    '--workspace-only',
+    '--index-only',
+    '--preflight',
+    '--gate',
+  ]);
+  const contract = hasFlag(args, '--contract');
+  if (contract) {
+    const payload = {
+      contract: RELEASE_CONTRACT.current,
+      gate: true,
+      argvOnly: true,
+      verifyFirst: true,
+    };
+    out(JSON.stringify(payload));
+    return payload;
+  }
   if (workspaceOnly && indexOnly) throw new ReleaseError('--workspace-only 与 --index-only 不能同时使用');
   if (preflight && (verify || dryRun || workspaceOnly || indexOnly)) {
     throw new ReleaseError('--preflight 只做发布前检查：不能和 --verify / --dry-run / --workspace-only / --index-only 一起使用');
@@ -322,6 +344,29 @@ export async function runRelease({
   if (typeof manifest.version !== 'string' || manifest.version === '') {
     throw new ReleaseError('package.json 中没有 version');
   }
+  if (gate) {
+    const stray = args.filter((one) => one.startsWith('--') && !['--gate', '--cwd', '--json'].includes(one));
+    if (stray.length > 0) {
+      throw new ReleaseError(`--gate 只跑门禁：只接受 --cwd / --json（收到 ${stray.join(' ')}）`, 2);
+    }
+    if (!existsSync(join(root, DESIGN_FILE))) {
+      throw new ReleaseError('没有 design.json：门禁固定六项，缺一项不能算通过', 2);
+    }
+    const clean = prepareCleanBuild(root);
+    try {
+      runGate(exec, root, { cwd: root, capture: true, err });
+      runChecks(exec, root, { cwd: root, capture: true, err });
+      clean.done();
+    } catch (error) {
+      clean.restore();
+      const reason = error instanceof Error ? error.message : String(error);
+      if (json) out(JSON.stringify({ ok: false, gate: true, name: manifest.name, unit, reason }));
+      throw new ReleaseError(reason, 1);
+    }
+    const summary = { ok: true, gate: true, name: manifest.name, unit, version: manifest.version };
+    if (json) out(JSON.stringify(summary));
+    return summary;
+  }
   const earlyState = readState(home, unit);
   const resume = hasFlag(args, '--resume') || indexOnly;
   const journal = indexOnly ? readState(home, unit) : resume ? resumableState(home, unit) : undefined;
@@ -334,6 +379,18 @@ export async function runRelease({
   const askedTarget = argValue(args, '--target');
   if (resume && askedTarget !== undefined && askedTarget !== journal?.target) {
     throw new ReleaseError(`这条继续运行的记录属于出口 ${String(journal?.target)}，和 --target ${askedTarget} 不一致`);
+  }
+  const askedResumeVersion = argValue(args, '--version');
+  if (
+    resume &&
+    askedResumeVersion !== undefined &&
+    typeof journal?.version === 'string' &&
+    askedResumeVersion !== journal.version
+  ) {
+    throw new ReleaseError(
+      `这条继续运行的记录版本是 ${journal.version}，和 --version ${askedResumeVersion} 不一致`,
+      2,
+    );
   }
   const stateTarget =
     verify && askedTarget === undefined && TARGETS.includes(earlyState?.target) ? earlyState.target : undefined;
@@ -419,7 +476,7 @@ export async function runRelease({
       throw new ReleaseError('没有可写的 git 模块来源 —— 请用 --index <仓库> 指定，或先在「模块市场 → 发现」中初始化索引');
     }
     if (preflight) {
-      const publisher = authorTextOf(manifest) || authored.author || '';
+      const publisher = authorTextOf(manifest) || explicitAuthor || authored.author || '';
       if (publisher === '') throw new ReleaseError(missingPublisherText());
       assertClaimOf({ plan: indexPlan, exec, home, name: manifest.name, unit, publisher, target });
       const summary = { ok: true, preflight: true, target, name: manifest.name, version: manifest.version };
@@ -428,7 +485,7 @@ export async function runRelease({
     }
     const cardTitle = cardTitleFromMessages(root, unit);
     const titled = cardTitle === undefined ? manifest : { ...manifest, title: cardTitle };
-    const publisher = authorTextOf(manifest) || authored.author || '';
+    const publisher = authorTextOf(manifest) || explicitAuthor || authored.author || '';
     const result = refreshMarketEntry({
       plan: indexPlan,
       exec,
@@ -478,7 +535,7 @@ export async function runRelease({
     manifest.author = authored.author;
     writeManifest(root, manifest);
   }
-  const publisher = authorTextOf(manifest);
+  const publisher = authorTextOf(manifest) || explicitAuthor || authored.author || '';
   const writesIndex = indexPlan !== undefined && target !== 'local' && target !== 'tarball';
   if (!workspaceOnly && !verify && !dryRun && writesIndex) {
     if (publisher === '') throw new ReleaseError(missingPublisherText());

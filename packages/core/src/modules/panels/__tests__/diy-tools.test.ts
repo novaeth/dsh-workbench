@@ -6,6 +6,15 @@ import { createPanelsService } from '../model/service';
 import { registerDiyTools } from '../model/diy-tools';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
 import { TWO_FACE_ALL } from '@/shared/api/host/diy-surface';
+import { panelsParseTable } from '../model/parse-table';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 import {
   DIY_SURFACE_TOOL,
   DIY_DEBUG_TOOLS,
@@ -277,12 +286,11 @@ describe('workbench_diy · 那道更窄的门', () => {
     await expect(tool(DIY_INSTALL_TOOL)?.execute({ unit: 'nope' }, rig.diyExec())).rejects.toThrow(/demo/);
   });
 
-  it('没给 unit：报错把可用的列出来', async () => {
-    rig.scaffold('demo');
-
-    const { tool } = rig.harness();
-
-    await expect(tool(DIY_INSTALL_TOOL)?.execute({}, rig.diyExec())).rejects.toThrow(/install 缺少 unit/);
+  it('没给 unit：解析表在审批前拒，指明去哪看可用的', () => {
+    expect(parseOf(DIY_INSTALL_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('workbench_diy_install 缺少 unit（模块标识；已安装与可用见 workbench_diy_status）'),
+    });
   });
 
   it('★ 名字即动作：注册出来的每一把都是一个动词，没有带 action 的那种多路复用', () => {

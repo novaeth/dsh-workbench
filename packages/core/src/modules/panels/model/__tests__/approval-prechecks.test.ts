@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DebugState } from '@dsh-workbench/shared/host';
 import { approvalPrecheckOf } from '../approval-prechecks';
+import { panelsParseTable } from '../parse-table';
 import {
   DIY_DEBUG_RESUME_TOOL,
   DIY_DEBUG_START_TOOL,
@@ -16,6 +17,14 @@ import {
   PANELS_MOVE_TOOL,
   PANELS_SHOW_TOOL,
 } from '../../unit';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 const held = (sessionId: string, phase: DebugState['phase']): DebugState => ({
   sessionId,
@@ -42,13 +51,15 @@ describe('审批前预检：开工前就判得出来的，不让人白点一次'
     }
   });
 
-  it('★ 机器级默认板没有顺序 / 没有"恢复跟随"：这两条不再弹审批', () => {
-    expect(approvalPrecheckOf({ name: PANELS_MOVE_TOOL, arguments: { id: 'issues', scope: 'machine' } }, {})).toContain(
-      '机器级默认板没有顺序',
-    );
-    expect(
-      approvalPrecheckOf({ name: PANELS_FOLLOW_TOOL, arguments: { id: 'issues', scope: 'machine' } }, {}),
-    ).toContain('恢复跟随');
+  it('★ 机器级默认板没有顺序 / 没有"恢复跟随"：解析表在审批前拒', () => {
+    expect(parseOf(PANELS_MOVE_TOOL)({ id: 'issues', scope: 'machine' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('机器级默认板没有顺序'),
+    });
+    expect(parseOf(PANELS_FOLLOW_TOOL)({ id: 'issues', scope: 'machine' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('恢复跟随'),
+    });
   });
 
   it('★ 没有这个模块就不弹安装 / 更新 / 卸载的审批', () => {
@@ -61,11 +72,12 @@ describe('审批前预检：开工前就判得出来的，不让人白点一次'
     }
   });
 
-  it('★ install-bundle 没给 spec：不发起一张装不了东西的审批', () => {
-    expect(approvalPrecheckOf({ name: MODULES_INSTALL_BUNDLE_TOOL, arguments: {} }, {})).toContain('缺少 spec');
-    expect(
-      approvalPrecheckOf({ name: MODULES_INSTALL_BUNDLE_TOOL, arguments: { spec: '@demo/probe' } }, {}),
-    ).toBeUndefined();
+  it('★ install-bundle 没给 spec：解析表在审批前拒，不发起一张装不了东西的审批', () => {
+    expect(parseOf(MODULES_INSTALL_BUNDLE_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('缺少 spec'),
+    });
+    expect(parseOf(MODULES_INSTALL_BUNDLE_TOOL)({ spec: '@demo/probe' })).toMatchObject({ kind: 'ok' });
   });
 
   it('★ 调试：已被占用 / 归别的会话 / 没有调试 / 已在调试 —— 都不再弹审批', () => {
@@ -136,8 +148,11 @@ describe('插件更新 / 卸载：记里没有就不弹审批', () => {
 describe('录制：地址没给 / 不是这个模块的站点，不弹审批', () => {
   const call = (args: Record<string, unknown>) => ({ name: DIY_RECORD_PREPARE_TOOL, arguments: args });
 
-  it('★ 没给 url：先要地址，不发起录制审批', () => {
-    expect(approvalPrecheckOf(call({}), {})).toContain('需要该页面的 url');
+  it('★ 没给 url：解析表先要地址，不发起录制审批', () => {
+    expect(parseOf(DIY_RECORD_PREPARE_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('需要该页面的 url'),
+    });
   });
 
   it('★ 站点不对：把预检的理由原样带出来', () => {

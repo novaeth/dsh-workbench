@@ -7,6 +7,7 @@ import { registeredWorkspacePathOf } from '@/shared/api/host/workspace-root';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { panelsApprovalFor } from './model/approval-policy';
+import { panelsParseTable } from './model/parse-table';
 import type { PanelApprovalProbes } from './model/approval-prechecks';
 import { resolveScope } from './model/config';
 import { registerLongTaskTools } from './model/long-task-tools';
@@ -429,17 +430,14 @@ export const panelsHost: UnitOwnedFace = {
         }),
       ],
       factsOf: (call) => panelsFactsOf(call, manifests()),
+      parses: panelsParseTable(),
       needsApproval: panelsApprovalFor(
         longTaskRuns,
         () => record.live(Date.now()),
         ({ workspace, unit, author }) => {
           const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace);
           if (root === null) {
-            return {
-              ok: false,
-              reason:
-                '读不到这条会话的登记工作区，发布不会进行。先在左栏选中这个项目再重试；发布只会写当前工作区。',
-            };
+            return { ok: false, reason: '读不到这条会话的登记工作区，发布不会进行。先在左栏选中这个项目再重试；发布只会写当前工作区。' };
           }
           const preview = publishPreviewOf(root, unit, author === undefined ? {} : { author });
           if (preview === null) {
