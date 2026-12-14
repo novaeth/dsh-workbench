@@ -43,7 +43,6 @@ const profilePath = join(dshHomeDir, 'profiles', 'desktop');
 const CDP_WAIT_MS = 180_000;
 const PAGE_WAIT_MS = 120_000;
 const INSTALL_WAIT_MS = 360_000;
-const ADD_INSPECT_ATTEMPTS = 3;
 const GATE_WAIT_MS = 360_000;
 const READY_WAIT_MS = 450_000;
 const MARKET_WAIT_MS = 300_000;
@@ -58,6 +57,7 @@ const DIALOG_SELECTOR = '[role="dialog"], [aria-modal="true"], dialog[open]';
 const addOpenTexts = copyOf('panels.market.add.open');
 const addRunTexts = copyOf('panels.market.install');
 const addCloseTexts = copyOf('panels.market.add.close');
+const ADD_INSPECT_ATTEMPTS = 3;
 const specLabels = copyOf('panels.market.add.specLabel');
 const SPEC_FIELD_SELECTOR = specLabels.map((one) => `input[aria-label="${one}"]`).join(', ');
 const pluginPreviewRe = copyStemPattern([
