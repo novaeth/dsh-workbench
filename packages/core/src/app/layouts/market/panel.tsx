@@ -8,6 +8,7 @@ import { LOCALE_NS } from '@dsh-workbench/shared';
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
+import { useCheckingOverBudget } from '../rightbar/use-checking-over-budget';
 import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows';
 import { useMarketSnapshot } from '../rightbar/use-market-snapshot';
 import { useMarketProjection } from '../rightbar/use-market-display';
@@ -184,7 +185,8 @@ function MarketPanel({
     checking: checking || versionsChecking,
     checkedAt,
   };
-  const busy = !marketSettled(freshness, installedRead) || acting;
+  const checkedOut = useCheckingOverBudget(freshness.checking);
+  const busy = !marketSettled(freshness, installedRead, checkedOut) || acting;
   const headerBusy = busy && !capabilityFailed;
   const readProblems = useMarketReadProblems({
     capabilityFailed,
@@ -203,8 +205,9 @@ function MarketPanel({
           idPrefix={MARKET_PANEL_ID}
           tab={tab}
           busy={headerBusy}
-          checking={checking || versionsAllChecking}
-          {...(checkProgress === undefined ? {} : { checkProgress })}
+          checking={checkedOut ? false : checking || versionsAllChecking}
+          checkTimedOut={checkedOut}
+          {...(checkProgress === undefined || checkedOut ? {} : { checkProgress })}
           onTab={setTab}
           onReload={recheck}
           onAdd={openAddModule}
@@ -226,6 +229,7 @@ function MarketPanel({
           capabilities={capabilities}
           runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
           freshness={freshness}
+          checkTimedOut={checkedOut}
           capabilityReady={checkedAt !== null}
           notify={notify}
           onChanged={reload}

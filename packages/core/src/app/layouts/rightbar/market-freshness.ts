@@ -15,13 +15,20 @@ export function checkedAgo(at: number, t: Translate): string {
   return checkedAgoText(at, Date.now(), t);
 }
 
+export const CHECK_SETTLE_BUDGET_MS = 30_000;
+
 export interface MarketFreshness {
   readonly loaded: boolean;
   readonly checking: boolean;
   readonly checkedAt: number | null;
 }
 
-export function marketSettled(freshness: MarketFreshness, installedRead: boolean | undefined): boolean {
+export function marketSettled(
+  freshness: MarketFreshness,
+  installedRead: boolean | undefined,
+  checkTimedOut: boolean,
+): boolean {
+  if (checkTimedOut && freshness.checking) return true;
   return freshness.loaded && installedRead !== false;
 }
 

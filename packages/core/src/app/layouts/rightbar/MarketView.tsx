@@ -57,6 +57,7 @@ export interface MarketViewProps {
   readonly capabilities: CapabilityMap | null;
   readonly runtimePluginMarket?: boolean | undefined;
   readonly freshness: MarketFreshness;
+  readonly checkTimedOut: boolean;
   readonly capabilityReady?: boolean | undefined;
   readonly notify?: ((message: string) => void) | undefined;
   readonly onChanged: (options?: MarketReloadOptions) => void;
@@ -290,7 +291,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
     onChanged,
   });
   const nothing = marketNothingOf(shown, self, installedList, pluginList);
-  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking, marketProblem });
+  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking && !props.checkTimedOut, marketProblem });
   return {
     self,
     shown,
@@ -375,7 +376,7 @@ export function MarketView(props: MarketViewProps) {
       confirming={confirming}
       confirmingRow={confirmingRow}
       rowById={rowById}
-      settled={marketSettled(freshness, installedRead)}
+      settled={marketSettled(freshness, installedRead, props.checkTimedOut)}
       nothing={nothing}
       onBuildModule={onBuildModule}
       onBack={() => setDetailId(null)}
