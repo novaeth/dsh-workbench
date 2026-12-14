@@ -35,7 +35,10 @@ export function MarketLineStatus({
   readonly quiet: boolean;
   readonly terminal?: TerminalState | undefined;
 }) {
-  const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
+  const stateText = t(
+    row.rowStateKey ?? row.stateKey ?? MARKET_STATE_KEY[row.state],
+    row.rowStateParams,
+  );
   const hiddenNote =
     row.problem !== undefined && row.problem.kind !== 'startup' && row.problem.kind !== 'reinstall';
   const noteText =

@@ -245,6 +245,12 @@ export function installedRows(
       ...(refused.length > 0 ? { stateKey: 'panels.market.notLoaded' } : {}),
       ...(displayKey === undefined || incompatible !== undefined ? {} : { stateKey: displayKey }),
       ...(incompatible !== undefined
+        ? {
+            rowStateKey: 'panels.market.dshIncompatibleHost' as const,
+            rowStateParams: { host: hostLabel() },
+          }
+        : {}),
+      ...(incompatible !== undefined
         ? { level: 'unusable' as const }
         : decision === undefined
           ? {}
