@@ -18,6 +18,7 @@ export interface MarketHeaderProps {
   readonly tab: MarketTab;
   readonly busy: boolean;
   readonly checking: boolean;
+  readonly checkTimedOut: boolean;
   readonly checkProgress?: { readonly done: number; readonly total: number } | undefined;
   readonly onTab: (tab: MarketTab) => void;
   readonly onReload: () => void;
@@ -30,6 +31,7 @@ export function MarketHeader({
   tab,
   busy,
   checking,
+  checkTimedOut,
   checkProgress,
   onTab,
   onReload,
@@ -64,6 +66,11 @@ export function MarketHeader({
         <div className={styles.marketPageTools}>
           {tab !== 'installed' ? null : (
             <Fragment>
+              {checkTimedOut ? (
+                <span className={styles.marketPageProgress} role="status">
+                  {t('panels.market.checkFailed')}
+                </span>
+              ) : null}
               {checking && checkProgress !== undefined && checkProgress.total > 0 ? (
                 <span className={styles.marketPageProgress} aria-live="polite">
                   {t('panels.market.checkingCount', {

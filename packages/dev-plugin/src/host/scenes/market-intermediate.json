@@ -181,6 +181,84 @@
     "writes": {}
   },
   {
+    "id": "state-market-check-hang",
+    "label": "市场页检查挂住",
+    "note": "版本检查读挂住：页头「正在检查…」不停、检查更新与添加模块都点不动；超界后要落失败态并把入口放开。",
+    "group": "市场中间态复现",
+    "catalog": {
+      "manifests": [
+        {
+          "id": "fixture-argocd",
+          "titleKey": "fixture-argocd.title",
+          "card": {
+            "order": 10
+          },
+          "tools": [],
+          "host": {
+            "inject": []
+          }
+        }
+      ],
+      "installable": [
+        "fixture-argocd"
+      ],
+      "refusals": []
+    },
+    "modules": [],
+    "workbench": {
+      "pkg": "@dsh-workbench/core",
+      "installed": "1.5.6"
+    },
+    "panels": {
+      "units": [
+        {
+          "id": "fixture-argocd",
+          "shown": true,
+          "source": "user",
+          "hasCard": true
+        }
+      ],
+      "plugins": [],
+      "defaults": [],
+      "own": false,
+      "changed": {}
+    },
+    "plugins": [],
+    "capabilities": [
+      {
+        "unit": "fixture-argocd",
+        "status": "ok",
+        "needs": []
+      }
+    ],
+    "preflight": {
+      "phase": "ready",
+      "at": 1790574156506,
+      "steps": [
+        {
+          "id": "cli",
+          "status": "ok",
+          "detail": "2.0.3"
+        },
+        {
+          "id": "bridge",
+          "status": "ok",
+          "detail": "Everything looks good!"
+        }
+      ],
+      "paths": {
+        "workbenchRoot": "/Users/you/.dsh/workbench",
+        "dshHome": "/Users/you/.dsh"
+      }
+    },
+    "faults": {
+      "module-versions": {
+        "kind": "hang"
+      }
+    },
+    "writes": {}
+  },
+  {
     "id": "state-market-versions-fail",
     "label": "市场页版本检查失败",
     "note": "版本检查读失败：失败卡写成「无法读取安装清单」（清单其实是好的），错误归属，且没有自动重试。",
