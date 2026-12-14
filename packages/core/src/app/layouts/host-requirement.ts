@@ -1,20 +1,21 @@
 import { requirementVersionText } from '@dsh-workbench/shared';
+import { clientSurface } from '@/shared/api/platform/client';
 import { hostSurfaceValue } from '@/shared/hooks/use-runtime-capabilities';
 
 export type HostActionKey =
   | 'panels.market.needsHostAction.desktop'
   | 'panels.market.needsHostAction.dsh';
 
-function desktopOf(): boolean {
-  return hostSurfaceValue()?.deployment === 'desktop';
+export function deploymentOf(): 'desktop' | 'web' {
+  return hostSurfaceValue()?.deployment ?? clientSurface().deployment;
 }
 
 export function hostLabel(): string {
-  return desktopOf() ? 'DeepSeek Harness' : 'dsh';
+  return deploymentOf() === 'desktop' ? 'DeepSeek Harness' : 'dsh';
 }
 
 export function hostActionKey(): HostActionKey {
-  return desktopOf() ? 'panels.market.needsHostAction.desktop' : 'panels.market.needsHostAction.dsh';
+  return deploymentOf() === 'desktop' ? 'panels.market.needsHostAction.desktop' : 'panels.market.needsHostAction.dsh';
 }
 
 export function hostRequirementParams(

@@ -3,7 +3,7 @@ import type { RuntimeProfile, Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
 import { runtimeText } from '@/shared/hooks/locale-text';
 import { hostLabel } from '@/app/layouts/host-requirement';
-import { diyCardOf, type FallbackCard, type GateFacts } from './fault-card';
+import { diyCardOf, type FallbackCard, type GateDeployment, type GateFacts } from './fault-card';
 import { guidanceTextOf, hostVersionWhyText } from './gate-text';
 import { commandRow } from './command-row';
 import { el } from './gate-dom';
@@ -198,14 +198,21 @@ export function diyFixOf(
   };
 }
 
-export function hostFixOf(snapshot: PreflightSnapshot, t: Translate): FixCardData | undefined {
+export function hostFixOf(
+  snapshot: PreflightSnapshot,
+  t: Translate,
+  deployment: GateDeployment,
+): FixCardData | undefined {
   const gap = snapshot.hostGap;
   if (gap === undefined) return undefined;
   const steps: FixStep[] = [];
   if (gap.tier === 'older') {
     steps.push({
-      text: t('env.hostVersion.older.step', { host: hostLabel() }),
-      ...(gap.command === undefined ? {} : { command: gap.command }),
+      text: t(
+        deployment === 'desktop' ? 'env.hostVersion.older.stepDesktop' : 'env.hostVersion.older.step',
+        { host: hostLabel() },
+      ),
+      ...(deployment === 'desktop' || gap.command === undefined ? {} : { command: gap.command }),
     });
   }
   steps.push({ text: t('env.hostVersion.recover', { host: hostLabel() }) });

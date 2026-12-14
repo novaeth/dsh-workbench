@@ -155,7 +155,9 @@ interface HostIntegration {
 | 路径展示 | `kit.lib.pathBase` / `shortenPath` | 纯展示，不做平台分支 |
 | 组件 / 样式 | `kit.components` | 不暴露 OS 组件 |
 
-`usePlatform()` 是模块读平台事实的唯一入口。`macFileManager` 被 `host.capabilities.fileManager` 取代；`hostOs` 只保留给展示/诊断，模块行为按 capabilities 分叉，不比较 OS 字面量。
+`usePlatform()` 是模块读平台事实的唯一入口。客户端不再有 `macFileManager`；文件管理器统一读 `host.capabilities.fileManager`；`hostOs` 只保留给展示/诊断，模块行为按 capabilities 分叉，不比较 OS 字面量。
+
+`host.capabilities` 的语义：`pageDebug` 仅 web；`siteExplore` / `recording` 两侧都开；`browserWake` / `safeMode` 仅 Desktop；`selfUpdateCli` **按 profile 推导**（desktop profile 用桌面壳，其余用 PATH 上的 dsh），不是按 deployment；`fileManager` 由宿主系统决定；`moduleCommandSandbox` 在 Windows 模块命令例外时为 false。
 
 ### 4.2 deps（宿主侧）
 
@@ -246,6 +248,18 @@ interface HostIntegration {
 - workflow job 真实性由现有 YAML 解析检查；job 被删、matrix 少了 OS、测试文件不存在都红。
 - 平台判据证明“每个声明支持的 OS 有测试且实际跑过”，不是“每行平台分支都被覆盖”；分支覆盖由落点自己的单测负责。
 - Windows full 是**独立测试腿**（只跑 coverage + 静态，不是整条 gate 链），去掉 advisory 不改变这一点；它仍受“不在 Windows 跑整条 gate”的约束。
+
+### 5.4 部署差异（dsh / Desktop）
+
+OS 之外还有一层部署差异：同一份代码跑在 `dsh`（Node）和 Desktop（Electron）里。它也只允许落在登记点：
+
+- 登记表：`packages/core/scripts/selfcheck/deployment-landings.json`；
+- 判据：`packages/core/scripts/selfcheck/checks/deployment-ci.mjs`，随 `selfcheck` 一起跑；
+- 原始信号（`versions.electron` / `dshDesktop` / `navigator.userAgent` / `data-platform`）只许出现在 `host-surface.ts` / `client-surface.ts`，启动器例外单列；
+- 部署分支（`deployment` / `runtime` / `shell` 的字面量比较，以及 `deploymentOf()` 调用）只许出现在 `branches` 登记项；每一项必须登记 web 与 desktop 两侧测试；
+- 例外写进 `exempt`，每条写理由；负例内置，扫描器失效自己红。
+
+业务代码的规则：原始事实进 `HostSurface` / `ClientSurface`，行为按 capabilities 分叉；确需直接判部署时用 `deploymentOf()`，不要自己读 Electron / 浏览器信号。
 
 ## 6. 迁移
 

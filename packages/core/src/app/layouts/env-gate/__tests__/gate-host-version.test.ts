@@ -50,12 +50,20 @@ describe('启动检查的 dsh 版本一档', () => {
   });
 
   it('★ 卡上的「升级 {host}」真带上了宿主名，不是把占位符原样打出来', () => {
-    const card = hostFixOf(snapshotOf({ hostGap: OLDER }), t);
+    const card = hostFixOf(snapshotOf({ hostGap: OLDER }), t, 'web');
     const step = card?.methods?.[0]?.steps?.[0];
 
     expect(step?.text).toBe(`升级 ${hostLabel()}，然后重启：`);
     expect(step?.text).not.toContain('{');
     expect(step?.command).toBe('npm i -g @deepseek-ai/dsh@latest');
+  });
+
+  it('★ Desktop 上不给命令行：换成不带冒号的一步，命令不出现在卡上', () => {
+    const card = hostFixOf(snapshotOf({ hostGap: OLDER }), t, 'desktop');
+    const step = card?.methods?.[0]?.steps?.[0];
+
+    expect(step?.text).toBe(`升级 ${hostLabel()}，然后重启。`);
+    expect(step?.command).toBeUndefined();
   });
 
   it('★ 有缺口就停在门这一屏（不是进去才发现），没缺口照旧撤', () => {

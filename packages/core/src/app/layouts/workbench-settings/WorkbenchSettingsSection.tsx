@@ -7,10 +7,11 @@ import { NewWorkbenchItem } from './NewWorkbenchItem';
 import { SidebarEditionItem } from './SidebarEditionItem';
 import { settingsPickRows } from './settings-picks';
 import { UpdatePrereleaseItem } from './UpdatePrereleaseItem';
+import { newWorkbenchVisibleOf } from './new-workbench-visibility';
 import styles from './WorkbenchSettingsSection.module.css';
 
 export function WorkbenchSettingsSection({ t }: { readonly t: Translate }): JSX.Element {
-  const desktop = clientSurface().deployment === 'desktop';
+  const showNewWorkbench = newWorkbenchVisibleOf(clientSurface().deployment);
   const pageTitleId = useId();
   const advancedTitleId = useId();
   return (
@@ -27,7 +28,7 @@ export function WorkbenchSettingsSection({ t }: { readonly t: Translate }): JSX.
       <section className={styles.advanced} aria-labelledby={advancedTitleId}>
         <h3 id={advancedTitleId} className={styles.advancedTitle}>{t('workbenchSettings.advanced')}</h3>
         <ConfigSyncItem t={t} />
-        {desktop ? null : <NewWorkbenchItem t={t} />}
+        {showNewWorkbench ? <NewWorkbenchItem t={t} /> : null}
       </section>
     </section>
   );

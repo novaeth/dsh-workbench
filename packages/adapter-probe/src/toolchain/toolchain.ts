@@ -159,14 +159,14 @@ function readText(file: string): string | null {
   }
 }
 
-export function desktopNodeBinary(
+function desktopNodeOf(
   proc: ToolchainProcess = process,
   platform: NodeJS.Platform = process.platform,
   exists: (path: string) => boolean = existsSync,
-): string | undefined {
-  if (hostSurface({ proc }).deployment !== 'desktop') return undefined;
+): { readonly desktop: boolean; readonly path?: string } {
+  if (hostSurface({ proc }).deployment !== 'desktop') return { desktop: false };
   const resources = proc.resourcesPath;
-  if (resources === undefined || resources === '') return undefined;
+  if (resources === undefined || resources === '') return { desktop: true };
   const path = join(
     resources,
     'runtime',
@@ -176,7 +176,15 @@ export function desktopNodeBinary(
     'bin',
     platform === 'win32' ? 'node.exe' : 'node',
   );
-  return exists(path) ? path : undefined;
+  return exists(path) ? { desktop: true, path } : { desktop: true };
+}
+
+export function desktopNodeBinary(
+  proc: ToolchainProcess = process,
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = existsSync,
+): string | undefined {
+  return desktopNodeOf(proc, platform, exists).path;
 }
 
 export function desktopNodeShim(
@@ -184,8 +192,9 @@ export function desktopNodeShim(
   platform: NodeJS.Platform = process.platform,
   exists: (path: string) => boolean = existsSync,
 ): string | undefined {
-  if (proc.versions.electron === undefined) return undefined;
-  const node = desktopNodeBinary(proc, platform, exists);
+  const found = desktopNodeOf(proc, platform, exists);
+  if (!found.desktop) return undefined;
+  const node = found.path;
   if (platform === 'win32') {
     return node === undefined
       ? `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${proc.execPath}" %*\r\n`

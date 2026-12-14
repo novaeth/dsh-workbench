@@ -40,7 +40,6 @@ export function clientSurface(input: ClientSurfaceInput = {}): ClientSurface {
     hostOs,
     capabilities: {
       debugFooter: shell !== 'electron',
-      macFileManager: hostOs === 'darwin',
       primaryModifier: hostOs === 'darwin' ? 'meta' : 'ctrl',
     },
   };

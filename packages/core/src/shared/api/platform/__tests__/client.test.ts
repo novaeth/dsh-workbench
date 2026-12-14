@@ -2,13 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { clientSurface } from '../client';
 
 describe('客户端平台面', () => {
+  it('★ 客户端能力面只留调试页脚与主修饰键', () => {
+    expect(Object.keys(clientSurface({ win: {} }).capabilities).sort()).toEqual([
+      'debugFooter',
+      'primaryModifier',
+    ]);
+  });
+
   it('★ 没有 dshDesktop 就是浏览器，调试 footer 可用', () => {
     const surface = clientSurface({ win: {}, platform: 'darwin' });
     expect(surface.deployment).toBe('web');
     expect(surface.shell).toBe('browser');
     expect(surface.hostOs).toBe('darwin');
     expect(surface.capabilities.debugFooter).toBe(true);
-    expect(surface.capabilities.macFileManager).toBe(true);
     expect(surface.capabilities.primaryModifier).toBe('meta');
   });
 
@@ -21,7 +27,6 @@ describe('客户端平台面', () => {
     expect(surface.shell).toBe('electron');
     expect(surface.hostOs).toBe('win32');
     expect(surface.capabilities.debugFooter).toBe(false);
-    expect(surface.capabilities.macFileManager).toBe(false);
     expect(surface.capabilities.primaryModifier).toBe('ctrl');
   });
 
@@ -37,12 +42,12 @@ describe('客户端平台面', () => {
         value: { documentElement: { getAttribute: () => null } },
         configurable: true,
       });
-      expect(clientSurface({ win: {} }).capabilities.macFileManager).toBe(true);
+      expect(clientSurface({ win: {} }).capabilities.primaryModifier).toBe('meta');
       Object.defineProperty(globalThis, 'document', {
         value: { documentElement: { getAttribute: () => 'linux' } },
         configurable: true,
       });
-      expect(clientSurface({ win: {} }).capabilities.macFileManager).toBe(false);
+      expect(clientSurface({ win: {} }).capabilities.primaryModifier).toBe('ctrl');
     } finally {
       if (navigatorDescriptor !== undefined) Object.defineProperty(globalThis, 'navigator', navigatorDescriptor);
       if (documentDescriptor !== undefined) Object.defineProperty(globalThis, 'document', documentDescriptor);
@@ -53,6 +58,6 @@ describe('客户端平台面', () => {
   it('未知平台不假装成 linux', () => {
     const surface = clientSurface({ win: {}, platform: 'freebsd' });
     expect(surface.hostOs).toBe('other');
-    expect(surface.capabilities.macFileManager).toBe(false);
+    expect(surface.capabilities.primaryModifier).toBe('ctrl');
   });
 });

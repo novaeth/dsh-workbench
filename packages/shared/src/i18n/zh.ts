@@ -993,6 +993,7 @@ export const zh = {
   'env.hostVersion.newer.why': '这台机器上的 {host} 是 {runtime}，高于工作台适配的 {verified}。可以继续使用；模块或看板出现异常时，再更新工作台。',
   'env.hostVersion.older.why': '工作台需要 {host} {verified} 或更高；这台机器上是 {runtime}。请升级 {host} 后重启。',
   'env.hostVersion.older.step': '升级 {host}，然后重启：',
+  'env.hostVersion.older.stepDesktop': '升级 {host}，然后重启。',
   'env.hostVersion.recover': '如果工作台一直打不开，可以把它从这份工作台配置里去掉，再重启 {host}。',
   'env.hostVersion.recover.detail': '从 package.json 的 dsh.profile.bundles 里删除 @dsh-workbench/core。',
   'env.copyCommand': '复制命令',

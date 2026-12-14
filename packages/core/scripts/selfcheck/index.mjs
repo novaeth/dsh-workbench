@@ -20,6 +20,7 @@ import * as diyTools from './checks/diy-tools.mjs';
 import * as gateChain from './checks/gate-chain.mjs';
 import * as kernelShape from './checks/kernel-shape.mjs';
 import * as platform from './checks/platform.mjs';
+import * as deploymentCi from './checks/deployment-ci.mjs';
 import * as testPathLiterals from './checks/test-path-literals.mjs';
 import * as platformCi from './checks/platform-ci.mjs';
 import * as marketSeam from './checks/market-seam.mjs';
@@ -55,6 +56,7 @@ const SYSTEM_CHECKS = [
   gateChain,
   kernelShape,
   platform,
+  deploymentCi,
   testPathLiterals,
   platformCi,
   marketSeam,

@@ -4,16 +4,15 @@ import styles from './BootGate.module.css';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@/kernel/contract/preflight-wake';
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
-import { hostSurfaceValue, runtimeProfileValue } from '@/shared/hooks/use-runtime-capabilities';
+import { runtimeProfileValue } from '@/shared/hooks/use-runtime-capabilities';
 import { stepDetailText } from './gate-text';
 import type { RuntimeProfile } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '@/shared/hooks/runtime-queries';
-import { clientSurface } from '@/shared/api/platform/client';
 import { brandMarkIcon, el, spinnerIcon } from './gate-dom';
 import { createForcePlan, retryTargetOf } from './force-plan';
 import { logAtBottom } from './log-follow';
-import { hostLabel } from '@/app/layouts/host-requirement';
-import { bridgeFallbackOf, type GateDeployment } from './fault-card';
+import { deploymentOf, hostLabel } from '@/app/layouts/host-requirement';
+import { bridgeFallbackOf } from './fault-card';
 import { bridgeFixOf, createFixCard, diyFixOf, failureFixOf, fallbackFixOf, hostFixOf, type FixCardView } from './fix-card';
 
 const POLL_MS = 400;
@@ -109,12 +108,6 @@ export function createBootGate(
   let lastSnapshot: PreflightSnapshot | null = null;
   let runtimeProfile: RuntimeProfile | undefined;
   let retried = 0;
-  const deploymentOf = (): GateDeployment => {
-    const host = hostSurfaceValue();
-    const deployment = host === undefined ? clientSurface().deployment : host.deployment;
-    return deployment === 'desktop' ? 'desktop' : 'web';
-  };
-
   const unreachable = (message: string | undefined): PreflightSnapshot => ({
     phase: 'failed',
     at: Date.now(),
@@ -272,7 +265,7 @@ export function createBootGate(
     if (diy === undefined) diyCard.root.hidden = true;
     else diyCard.set(diy);
 
-    const host = hostFixOf(snapshot, t);
+    const host = hostFixOf(snapshot, t, gateFacts.deployment);
     if (host === undefined) hostCard.root.hidden = true;
     else hostCard.set(host);
 

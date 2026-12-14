@@ -37,7 +37,7 @@ export interface HostSurface {
   readonly runtime: HostRuntime;
   /** 当前 dsh profile；独立实例是它自己的那个。 */
   readonly profile: ProfileName;
-  /** 这份工作台有哪些能力：页面调试 / 站点探索 / 录制 / 浏览器唤醒 / 自更新 / 安全模式 / 文件管理器。 */
+  /** 这份工作台有哪些能力：页面调试 / 站点探索 / 录制 / 浏览器唤醒 / 自更新 / 安全模式 / 文件管理器 / 模块命令沙箱。 */
   readonly capabilities: HostCapabilities;
   /** 要重启时给用户看的那句话。 */
   readonly restartHint: string;
@@ -47,7 +47,6 @@ export interface HostSurface {
 
 export interface ClientCapabilities {
   readonly debugFooter: boolean;
-  readonly macFileManager: boolean;
   readonly primaryModifier: 'meta' | 'ctrl';
 }
 
@@ -59,6 +58,6 @@ export interface ClientSurface {
   readonly shell: ClientShell;
   /** 工作台所在的操作系统；认不出是 'other'。 */
   readonly hostOs: HostOs;
-  /** 浏览器侧能力：调试页脚 / 访达 / 主修饰键。 */
+  /** 浏览器侧能力：调试页脚 / 主修饰键。 */
   readonly capabilities: ClientCapabilities;
 }
