@@ -95,6 +95,7 @@ export interface MarketNote {
     | 'panels.market.dshIncompatibleNote';
   readonly params: Readonly<Record<string, string>>;
   readonly tone?: 'plain' | 'alert';
+  readonly detailOnly?: boolean;
 }
 
 export type MarketHintKey =
