@@ -1,9 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { scaffoldModule, BIN, FACES, declaration } from '../lib.mjs';
+import { FACES, declaration, expectRedOf, runBin, scaffoldModule } from '../lib.mjs';
 
 export const checks = [
   {
@@ -38,28 +37,8 @@ export const checks = [
           null,
           2,
         );
-      const protoRun = (only) => {
-        try {
-          const out = execFileSync(process.execPath, [BIN, 'check', '--only', only], {
-            cwd: protoDir,
-            env: { ...process.env, DSH_WB_ROOT: protoShop },
-            encoding: 'utf8',
-            stdio: 'pipe',
-          });
-          return { failed: false, out: String(out) };
-        } catch (error) {
-          return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-        }
-      };
-      const protoExpectRed = (only, needles) => {
-        const result = protoRun(only);
-        if (!result.failed) throw new Error(`负例没被判红：check --only ${only}`);
-        for (const needle of needles) {
-          if (!result.out.includes(needle)) {
-            throw new Error(`check --only ${only} 判红了，但没说清「${needle}」：\n${result.out}`);
-          }
-        }
-      };
+      const protoRun = (only) => runBin(['check', '--only', only], protoDir, { ...process.env, DSH_WB_ROOT: protoShop });
+      const protoExpectRed = expectRedOf(protoRun);
       try {
         scaffoldModule(protoDir, { host: '', client: '', patch: '[]\n' });
 

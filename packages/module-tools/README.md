@@ -24,7 +24,8 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 （使用仓库声明的默认分支；无法读取时用 `--ref` 指定）。在工作台里配了可写模块来源之后，
 `release` 的默认发布出口是 `market`：产物与索引一起进入该仓库。
 发布过程中每一步都写进 `$DSH_WORKBENCH_HOME/releases/<unit>.json`（默认 `~/.dsh/workbench`）；中断后带 `--resume` 继续发布
-（沿用记录里的出口、版本与索引计划；批准不沿用，会重新审批，自动检查照跑）。
+（记录只给阶段；这次的 `--target` / `--version`（市场还要 `--index-source`）仍要显式带上，
+与记录不一致会被拒绝；批准不沿用，会重新审批，自动检查照跑）。
 该版本在 `CHANGELOG.md` 中没有记录时，带 `--changelog-note "当前版本改了什么"`
 （`--changelog-type` 选择分类，缺省 changed）发布一次即可写入；文件不存在时会先创建；
 未提供 note 且没有记录时，`release` 会在运行任何门禁之前停止。
@@ -62,7 +63,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 | `dsh-wb-module migrate [--dry-run]` | 将模块清单迁移到当前版本：`apiVersion` → 3、缺失或为空的 `workbenchFaces` 补充默认值；源码类问题只提供提示（check 会指出） |
 | `dsh-wb-module changelog check [版本]` | 检查该版本是否已有记录；发布时通过 `release --changelog-note` 写入 |
 | `dsh-wb-module publish` | 发布前清单：门禁 + `files` + `npm pack`（只执行 dry run） |
-| `dsh-wb-module release` | 实际发布：team / public / tarball / git / market / local；发布前检查 + 全部门禁 + 验收门禁 + 发布后核对 + 更新市场索引（`--dry-run` 只预览、`--verify` 只核对、`--preflight` 只做发布前检查） |
+| `dsh-wb-module release` | 实际发布：team / public / tarball / git / market / local；发布前检查 + 全部自动检查 + 验收门禁 + 发布后核对 + 更新市场索引（`--dry-run` 只预览、`--verify` 只核对、`--preflight` 只做发布前检查、`--gate` 只运行自动检查并退出 0/1、`--contract` 只报发布契约） |
 
 `--cwd <目录>` 指定**工作目录**，默认当前目录。注意判据仍按**工作区**发现模块：往上找
 `pnpm-workspace.yaml`（或 `package.json` 的 `workspaces`），按它声明的 glob 展开包目录
@@ -100,6 +101,27 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 | `style` | source | 不定义 wb-* 规则；裸标签控件改用 kit；令牌名对当前读取的清单校验 |
 | `alias` | source | 模块源码中没有指向工作台的 @/ 引用 |
 <!-- dsh-wb-module:end checks -->
+
+### 写工具：`writeTool` 与兼容线
+
+写工具用 `writeTool({ approval, parse, run })` 声明：`parse` 先判参数（缺字段 / 值不对就拒绝，不弹卡），
+`approval` 给审批口径（headline / question / fallback / preflight），`run` 只拿解析后的值。
+用户允许之后会再 `parse` 一次，失败给出可照做的错误。
+
+`contracts` 判据查三件事：写工具必须由 `writeTool` 构建（工具定义上有宿主标记）、清空必填字段时
+`parse` 的拒绝与审批策略的拒绝是同一句、`approval.plan` 在客户端认领。判据不执行工具、不写盘。
+
+- 旧声明形式**运行时仍能安装、仍能运行**，升级工作台不会打断已在运行的模块；
+- 本工具链自 `1.7.0` 起把旧写法**判定失败**：旧模块发不了新版本，迁移后才能发；
+- 判据跟着工具链走，不比版本号：装上这一版，旧写法就判不过；
+- 回滚只有一条路：发一个 patch 让判据重新接受旧写法，不提供运行时开关。
+
+工作台里有两个工具与此配套：`workbench_diy_gate` 只运行自动检查、不发布、不推送，结果在宿主内存里
+存成一张 15 分钟的凭据；`workbench_diy_publish` 发布前验凭据，卡上只说「发布时会再运行自动检查」。
+凭据可能误判，所以留了一个本机开关 `DSH_WB_GATE_CREDENTIAL`（默认开，进程启动时读一次）：
+设成 `0` / `false` / `off` / `no` 时不再要凭据，退回询问并说明原因——审批关闭时询问等同直接执行，
+但最终自动检查仍会运行。旧工具链硬拒、参数解析拒绝、版本与续跑都没有开关。
+
 
 `style` 还查**令牌名**：模块源码里每个 `var(--dsw-* | --wb-*)` 都要在现读的清单里 ——
 `--dsw-*` 从已安装的 dsh 主题读取、`--wb-*` 从工作台发布产物的 `client.js` 读取；无法读取的那一份不判定失败，只记录一条

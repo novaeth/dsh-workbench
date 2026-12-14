@@ -78,3 +78,20 @@ describe('发布审批：坐标先判后问', () => {
     expect(denyOf({ unit: 'demo', target: 'team', source: 'team' })).toContain('source 只用于模块市场');
   });
 });
+describe('门禁凭据开关关着：发布卡照问，并说明为什么这次不凭通行证', () => {
+  const ask = { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'team', version: '0.2.0' } };
+
+  it('关着时 reason 里写清开关与「发布时会再运行自动检查」', () => {
+    const verdict = publishVerdict(ask, previewOf(PREVIEW), undefined, () => ({ enabled: false, source: 'env' }));
+    expect(verdict.kind).toBe('ask');
+    const reason = verdict.kind === 'ask' ? verdict.reason : '';
+    expect(reason).toContain('门禁凭据开关关着');
+    expect(reason).toContain('发布时会再运行自动检查');
+  });
+
+  it('开着时不加这句：卡片只说这次发什么', () => {
+    const verdict = publishVerdict(ask, previewOf(PREVIEW), undefined, () => ({ enabled: true, source: 'default' }));
+    const reason = verdict.kind === 'ask' ? verdict.reason : '';
+    expect(reason).not.toContain('门禁凭据开关关着');
+  });
+});

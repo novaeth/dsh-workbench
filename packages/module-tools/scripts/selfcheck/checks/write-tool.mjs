@@ -136,9 +136,15 @@ export const checks = [
         writeFileSync(join(probe, 'dist/host.js'), legacyHost);
         writeStamp(probe);
         const legacy = runCheck(probe, 'contracts');
-        if (legacy.failed) throw new Error(`兼容期的旧写法被判红了（应当只警告）：\n${legacy.out}`);
+        if (!legacy.failed) throw new Error(`旧写法没有判红：运行时兼容不等于发布兼容\n${legacy.out}`);
         if (!legacy.out.includes('没有由 writeTool 构建')) {
-          throw new Error(`旧写法过了，但没有点名它绕过新 API：\n${legacy.out}`);
+          throw new Error(`旧写法判红了，但没有点名它绕过新 API：\n${legacy.out}`);
+        }
+        if (!legacy.out.includes('1.7.0')) {
+          throw new Error(`旧写法判红了，但没说出从 1.7.0 起算未通过：\n${legacy.out}`);
+        }
+        if (!legacy.out.includes('仍能安装')) {
+          throw new Error(`旧写法判红了，但没说清运行时还能用：\n${legacy.out}`);
         }
 
         writeFileSync(join(probe, 'dist/host.js'), hostSource(goodTool));

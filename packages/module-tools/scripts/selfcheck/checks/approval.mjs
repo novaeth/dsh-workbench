@@ -1,294 +1,176 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { declaration, manifestOf, scaffoldModule, BIN, PACKAGES_DIR } from '../lib.mjs';
+import { PACKAGES_DIR, declaration, manifestOf, runCheck, scaffoldModule } from '../lib.mjs';
+
+const SHARED = import.meta.resolve('@dsh-workbench/shared/host');
+
+const PARSE = "(args) => (typeof args?.env === 'string' && args.env !== '' ? ok(args) : refuse('缺少 env'))";
+
+const SHAPE = "{ type: 'object', properties: { env: { type: 'string', enum: ['dev'] }, confirm: { type: 'boolean' } }, required: ['env'], additionalProperties: false }";
+
+const text = (zh, en) => "{ zh: '" + zh + "', en: '" + en + "' }";
+
+const APPROVAL = (detail) =>
+  '{ headline: ' + text('重建 3 个模块', 'Rebuild 3 modules') +
+  ', question: ' + text('要重建这 3 个模块吗？', 'Rebuild these 3 modules?') +
+  ', fallback: ' + text('会覆盖它们的 dist 与 client.js', 'Overwrites their dist and client.js') +
+  (detail === undefined ? '' : ', detail: ' + detail) +
+  ' }';
+
+const TOOL = (options = {}) =>
+  "{ name: 'demo_write', description: '写一个演示对象', parameters: " + (options.parameters ?? SHAPE) +
+  ', output: {}, parse: ' + (options.parse ?? PARSE) +
+  ", run: async () => 'done', approval: " + (options.approval ?? APPROVAL()) + ' }';
+
+const hostSource = (toolSource, options = {}) => {
+  const mount = options.mount ?? 'tools';
+  const body =
+    mount === 'tools'
+      ? [
+          '    routes: {},',
+          "    ...defineTools([tool], { register: (one) => ctx.get('tools').register(one) }),",
+          options.extra ?? '',
+        ]
+      : [
+          '    routes: {},',
+          "    registerTools: () => [ctx.get('tools').register(tool)],",
+          options.extra ?? '',
+        ];
+  return [
+    "import { defineTools, ok, refuse, writeTool } from '" + SHARED + "';",
+    '',
+    'const tool = writeTool(' + toolSource + ');',
+    '',
+    'const face = {',
+    "  unit: 'demo-approval',",
+    '  mount: ({ ctx }) => ({',
+    ...body,
+    '  }),',
+    '};',
+    '',
+    "export const name = '@dsh-workbench/module-demo-approval';",
+    '',
+    "export const inject = ['workbenchUnits'];",
+    '',
+    'export function apply(ctx) {',
+    "  const units = ctx.get('workbenchUnits');",
+    '  if (units === undefined) return;',
+    "  ctx.effect(() => units.register(face), 'demo-approval');",
+    '}',
+    '',
+  ].join('\n');
+};
+
+const clientSource = (planSource) => [
+  'window.__ModuleLoader__.load({',
+  '  id: "@dsh-workbench/module-demo-approval",',
+  '  factory() {',
+  '    const face = {',
+  '      unit: "demo-approval",',
+  '      approval: {',
+  '        tools: ["demo_write"],',
+  '        plan: ' + planSource + ',',
+  '      },',
+  '    };',
+  '    return {',
+  '      apply(ctx) {',
+  '        const units = ctx.get("workbenchUnits");',
+  '        if (units !== undefined) units.registerUnit(face);',
+  '      },',
+  '    };',
+  '  },',
+  '});',
+  '',
+].join('\n');
+
+const PLAN = "(input, t) => ({ object: '演示对象', change: '改一下', target: '本机', impact: '只改这一条' })";
+
+const PLAN_ARRAY =
+  "(input, t) => ({ object: '演示对象', change: ['改一下', '再改一下'], target: '本机', impact: ['只改这一条', '不动别的'] })";
+
+const PLAN_TOO_MANY =
+  "(input, t) => ({ object: '演示对象', change: ['一', '二', '三', '四', '五', '六', '七'], target: '本机', impact: '只改这一条' })";
+
+const PLAN_NO_OBJECT = "(input, t) => ({ object: '', change: '改一下', target: '本机', impact: '只改这一条' })";
+
+const DETAIL_LONG =
+  "{ zh: '改对象文件：对象「diep-dify」的「tencent-test-values.yaml」 仓库：helm 提交信息：chore(dify): upgrade tencent-test api/web images to hotfix-1.17.1-fix.4 修复自部署控制台「插件详情」弹窗内嵌 marketplace 被 CSP frame-ancestors 拦截的问题（上游 PR #42576：自部署改为新标签页打开详情）。', en: 'edit' }";
+
+const DETAIL_NEWLINE = "{ zh: '要重建这 3 个模块\\n不碰源码', en: 'rebuild' }";
 
 export const checks = [
   {
     title:
-      '写工具的审批口径：writes:true 没给 needsApproval 就红（点名叫 needsApproval）；' +
-      '回了 ask 却没给 headline 或 approvalDetail 也红（点名叫 headline / approvalDetail）；' +
-      'plan 四行、headline 陈述句、按声明必填项造的合成调用、依赖参数的合法口径、拿不到 shell 的降级写法都不红；' +
-      '没注册 parameters 时判红并点名叫 parameters',
+      '写工具的审批口径（新 API）：没给 needsApproval、headline 超长、明细太长或含换行、' +
+      '没有 plan 或 plan 的「修改项」为空、plan 数组超过 6 行、deny 没给理由都红；' +
+      '完整口径、省掉明细、plan 四行传数组、按声明必填项造的合成调用都绿',
     run(_ctx, report) {
-      const title =
-        '写工具的审批口径：writes:true 没给 needsApproval 就红（点名叫 needsApproval）；' +
-        '回了 ask 却没给 headline 或 approvalDetail 也红（点名叫 headline / approvalDetail）；' +
-        '按声明必填项造的合成调用、依赖参数的合法口径、拿不到 shell 的降级写法都不红；' +
-        '没注册 parameters 时判红并点名叫 parameters';
+      const title = this.title;
       const probe = mkdtempSync(join(PACKAGES_DIR, '.approval-'));
-      const SHAPE = `, parameters: {
-          type: 'object',
-          properties: { env: { type: 'string', enum: ['dev'] }, confirm: { type: 'boolean' } },
-          required: ['env'],
-          additionalProperties: false,
-        }`;
-
-      const SHAPE_NO_CONFIRM = `, parameters: {
-          type: 'object',
-          properties: { env: { type: 'string', enum: ['dev'] } },
-          required: ['env'],
-          additionalProperties: false,
-        }`;
-      const ASK = `{
-      kind: 'ask',
-      reason: '会覆盖产物',
-      headline: { zh: '重建 3 个模块', en: 'Rebuild 3 modules' },
-      question: { zh: '要重建这 3 个模块吗？', en: 'Rebuild these 3 modules?' },
-      fallback: { zh: '会覆盖它们的 dist 与 client.js', en: 'Overwrites their dist and client.js' },
-    }`;
-      const DETAIL = `{ zh: '会覆盖 3 个模块的产物，不碰源码', en: 'Overwrites 3 modules, sources untouched' }`;
-      const ASK_NO_HEADLINE = `{
-      kind: 'ask',
-      reason: '会覆盖产物',
-      question: { zh: '要重建这 3 个模块吗？', en: 'Rebuild these 3 modules?' },
-      fallback: { zh: '会覆盖它们的 dist 与 client.js', en: 'Overwrites their dist and client.js' },
-    }`;
-      const goodPlan = `(input, t) => ({
-        object: '演示对象',
-        change: '改一下',
-        target: '本机',
-        impact: '只改这一条',
-      })`;
-      const arrayPlan = `(input, t) => ({
-        object: '演示对象',
-        change: ['改一下', '再改一下'],
-        target: '本机',
-        impact: ['只改这一条', '不动别的'],
-        extra: [{ label: '当前状态', value: ['激活', '已复核'] }],
-        warn: ['先别关', '再来一次'],
-      })`;
-      const tooManyPlan = `(input, t) => ({
-        object: '演示对象',
-        change: ['一', '二', '三', '四', '五', '六', '七'],
-        target: '本机',
-        impact: '只改这一条',
-      })`;
-      const clientSource = (planSource) => `window.__ModuleLoader__.load({
-  id: "@dsh-workbench/module-demo-approval",
-  factory() {
-    const face = {
-      unit: "demo-approval",
-      approval: {
-        tools: ["demo_write"],
-        plan: ${planSource},
-      },
-    };
-    return {
-      apply(ctx) {
-        const units = ctx.get("workbenchUnits");
-        if (units !== undefined) units.registerUnit(face);
-      },
-    };
-  },
-});
-`;
-      const faceSource = (parameters, hooks) => `const face = {
-  unit: 'demo-approval',
-  mount: ({ ctx }) => ({
-    routes: {},
-    registerTools: () => [ctx.get('tools').register({ name: 'demo_write'${parameters} })],
-    ${hooks}
-  }),
-};
-export const name = '@dsh-workbench/module-demo-approval';
-export const inject = ['workbenchUnits'];
-export function apply(ctx) {
-  const units = ctx.get('workbenchUnits');
-  if (units === undefined) return;
-  ctx.effect(() => units.register(face), 'demo-approval');
-}
-`;
-
-      const shellDependentSource = (parameters, hooks) => `const face = {
-  unit: 'demo-approval',
-  mount: ({ ctx }) => {
-    const register = () => [ctx.get('tools').register({ name: 'demo_write'${parameters} })];
-    if (ctx.get('shell') === undefined) return { routes: {}, registerTools: register };
-    return { routes: {}, registerTools: register, ${hooks} };
-  },
-};
-export const name = '@dsh-workbench/module-demo-approval';
-export const inject = ['workbenchUnits'];
-export function apply(ctx) {
-  const units = ctx.get('workbenchUnits');
-  if (units === undefined) return;
-  ctx.effect(() => units.register(face), 'demo-approval');
-}
-`;
-      const runContracts = () => {
-        try {
-          const out = execFileSync(process.execPath, [BIN, 'check', '--only', 'contracts'], {
-            cwd: probe,
-            encoding: 'utf8',
-            stdio: 'pipe',
-          });
-          return { failed: false, out: String(out) };
-        } catch (error) {
-          return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-        }
-      };
+      const runContracts = () => runCheck(probe, 'contracts');
       const expectRed = (why, needle) => {
         const result = runContracts();
-        if (!result.failed) throw new Error(`${why}，居然没被判红`);
+        if (!result.failed) throw new Error(why + '，居然没被判红');
         if (!result.out.includes(needle)) {
-          throw new Error(`${why}：判红了，但没说清是 ${needle} 那条：\n${result.out}`);
+          throw new Error(why + '：判红了，但没说清是 ' + needle + ' 那条：\n' + result.out);
         }
         return result.out;
       };
       const expectGreen = (why) => {
         const result = runContracts();
-        if (result.failed) throw new Error(`${why}，却判红了（一刀切了）：\n${result.out}`);
+        if (result.failed) throw new Error(why + '，却判红了（一刀切了）：\n' + result.out);
         return result.out;
       };
+      const writeHost = (toolSource, options) => writeFileSync(join(probe, 'dist/host.js'), hostSource(toolSource, options));
       try {
         scaffoldModule(probe);
         writeFileSync(join(probe, 'package.json'), manifestOf('demo-approval', declaration('demo-approval', {
-                  tools: [{ name: 'demo_write', writes: true }],
-                })));
-        writeFileSync(join(probe, 'client.js'), clientSource(goodPlan));
+          tools: [{ name: 'demo_write', writes: true }],
+        })));
+        writeFileSync(join(probe, 'client.js'), clientSource(PLAN));
 
-        writeFileSync(join(probe, 'dist/host.js'), faceSource('', ''));
-        expectRed('会写却没认领审批', 'needsApproval');
+        writeHost(TOOL());
+        expectGreen('新 API 的写工具（完整口径）');
 
-        const writeAskHost = () =>
-          writeFileSync(
-            join(probe, 'dist/host.js'),
-            faceSource('', `needsApproval: () => (${ASK}),\n    approvalDetail: () => (${DETAIL}),`),
-          );
-        writeAskHost();
-        expectGreen('补上审批口径之后');
+        writeHost(TOOL(), { mount: 'bare' });
+        expectRed('mount() 只给了 registerTools、没给 needsApproval', 'needsApproval');
 
-        writeFileSync(join(probe, 'dist/host.js'), faceSource('', `needsApproval: () => (${ASK}),`));
-        expectGreen('有 headline 时 approvalDetail 可以省');
+        writeHost(TOOL({ approval: APPROVAL() }));
+        expectGreen('有标题时明细可以省');
 
-        writeFileSync(join(probe, 'dist/host.js'), faceSource('', `needsApproval: () => (${ASK_NO_HEADLINE}),`));
-        expectRed('回了 ask 却没给 headline 或 approvalDetail', 'headline');
-
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            '',
-            `needsApproval: () => ({ ...${ASK}, headline: { zh: '${'动'.repeat(16)}', en: 'Long headline' } }),\n` +
-              `    approvalDetail: () => (${DETAIL}),`,
-          ),
-        );
+        writeHost(TOOL({ approval: APPROVAL().replace('重建 3 个模块', '动'.repeat(16)) }));
         expectRed('headline 超过 15 字', 'headline');
-        writeAskHost();
 
+        writeHost(TOOL());
         writeFileSync(join(probe, 'client.js'), clientSource('undefined'));
-        writeAskHost();
         expectRed('有写工具、有标题，但客户端没有 plan', 'approval.plan');
-        writeFileSync(join(probe, 'client.js'), clientSource(goodPlan));
 
-        writeFileSync(
-          join(probe, 'client.js'),
-          clientSource(`(input, t) => ({ object: '', change: '改一下', target: '本机', impact: '只改这一条' })`),
-        );
-        writeAskHost();
+        writeFileSync(join(probe, 'client.js'), clientSource(PLAN_NO_OBJECT));
         expectRed('plan 的「修改项」为空', '修改项');
-        writeFileSync(join(probe, 'client.js'), clientSource(arrayPlan));
-        expectGreen('plan 的 change / impact / extra / warn 可传数组');
-        writeFileSync(join(probe, 'client.js'), clientSource(tooManyPlan));
+
+        writeFileSync(join(probe, 'client.js'), clientSource(PLAN_ARRAY));
+        expectGreen('plan 的 change / impact 可传数组');
+
+        writeFileSync(join(probe, 'client.js'), clientSource(PLAN_TOO_MANY));
         expectRed('plan 的数组超过 6 行', '最多 6 行');
-        writeFileSync(join(probe, 'client.js'), clientSource(goodPlan));
 
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource('', `needsApproval: () => (${ASK_NO_HEADLINE}),\n    approvalDetail: () => (${DETAIL}),`),
-        );
-        expectRed('回了 ask、有明细却没 headline', 'headline');
-
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            SHAPE_NO_CONFIRM,
-            `needsApproval: (call) => (call.arguments?.confirm === true ? ${ASK} : { kind: 'read' }),\n` +
-              `    approvalDetail: (call) => (call.arguments?.confirm === true ? ${DETAIL} : undefined),`,
-          ),
-        );
-        const conditional = expectGreen('参数表里没有 confirm，探针够不着 ask 那条路');
-
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            SHAPE,
-            `needsApproval: (call) => (call.arguments?.confirm === true ? ${ASK} : { kind: 'read' }),\n` +
-              `    approvalDetail: (call) => (call.arguments?.confirm === true ? { zh: '改对象文件：对象「diep-dify」的「tencent-test-values.yaml」 仓库：helm 提交信息：chore(dify): upgrade tencent-test api/web images to hotfix-1.17.1-fix.4 修复自部署控制台「插件详情」弹窗内嵌 marketplace 被 CSP frame-ancestors 拦截的问题（上游 PR #42576：自部署改为新标签页打开详情）。', en: 'edit' } : undefined),`,
-          ),
-        );
+        writeFileSync(join(probe, 'client.js'), clientSource(PLAN));
+        writeHost(TOOL({ approval: APPROVAL(DETAIL_LONG) }));
         expectRed('明细里塞了一整条 commit message', '太长');
 
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            SHAPE,
-            `needsApproval: (call) => (call.arguments?.confirm === true ? ${ASK} : { kind: 'read' }),\n` +
-              `    approvalDetail: (call) => (call.arguments?.confirm === true ? { zh: '要重建这 3 个模块\\n不碰源码', en: 'rebuild' } : undefined),`,
-          ),
-        );
+        writeHost(TOOL({ approval: APPROVAL(DETAIL_NEWLINE) }));
         expectRed('明细里有换行', '换行');
 
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            SHAPE,
-            `needsApproval: (call) => (call.arguments?.confirm === true ? ${ASK} : { kind: 'read' }),\n` +
-              `    approvalDetail: (call) => (call.arguments?.confirm === true ? ${DETAIL} : undefined),`,
-          ),
-        );
-        if (expectGreen('参数表里声明了 confirm 时，探针验到真正那一次').includes('判据只能验证到这一步')) {
-          throw new Error('探针已经把 confirm 给上了，却还在说"只能验到这一步"—— 那句话该只留给够不着的那一档');
-        }
-
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            SHAPE_NO_CONFIRM,
-            `needsApproval: (call) => (call.arguments?.confirm === true ? ${ASK} : { kind: 'deny', reason: '这一通跑不成：先把它收工' }),\n` +
-              `    approvalDetail: (call) => (call.arguments?.confirm === true ? ${DETAIL} : undefined),`,
-          ),
-        );
-        const denied = expectGreen('说"这一通跑不成"（deny）也是合法口径');
-        if (!denied.includes('判据只能验证到这一步')) {
-          throw new Error('deny 过关了却没把"判据验不了什么"写进 notes —— 作者会以为它已经被验过');
-        }
-
-        writeFileSync(join(probe, 'dist/host.js'), faceSource(SHAPE, `needsApproval: () => ({ kind: 'deny', reason: '  ' }),`));
+        writeHost(TOOL({ parse: "() => refuse('  ')" }));
         expectRed('deny 没给理由', '没给出合法口径');
 
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            SHAPE,
-            `needsApproval: (call) => (typeof call.arguments?.env === 'string' && call.arguments.env !== '' ? { kind: 'read' } : undefined),`,
-          ),
-        );
-        expectGreen('按声明的必填项造出合成调用之后');
+        writeHost(TOOL());
+        expectGreen('恢复合法口径之后');
 
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          faceSource(
-            '',
-            `needsApproval: (call) => (typeof call.arguments?.env === 'string' && call.arguments.env !== '' ? { kind: 'read' } : undefined),`,
-          ),
-        );
-        expectRed('没交 parameters 时只能拿空参数探', 'parameters');
-
-        writeFileSync(
-          join(probe, 'dist/host.js'),
-          shellDependentSource(SHAPE, `needsApproval: () => (${ASK}), approvalDetail: () => (${DETAIL}),`),
-        );
-        expectGreen('模块在拿不到 shell 时会降级（判据的假 deps 要给 shell）');
-
-        if (!conditional.includes('判据只能验证到这一步')) {
-
-          throw new Error('依赖参数的合法口径过了，但没有把"判据验不了什么"写进 notes');
-        }
         report(title, true);
       } catch (error) {
-        report(title, false, `写工具的审批判据坏了：${error.message}`);
+        report(title, false, '写工具的审批判据坏了：' + error.message);
       } finally {
         rmSync(probe, { recursive: true, force: true });
       }

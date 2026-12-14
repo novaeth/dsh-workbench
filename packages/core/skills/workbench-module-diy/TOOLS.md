@@ -76,12 +76,16 @@
 
 ### 6.1 声明写法（缺一个 `contracts` 判据红）
 
-清单 `tools[]` 一条（`writes: true` + `key`），加 `needsApproval(call)` 与客户端 `approval.plan`。
+清单 `tools[]` 一条（`writes: true` + `key`），宿主面用 `writeTool({ approval, parse, run })` 声明，
+客户端给 `approval.plan`。
 
 - `key` 用 lowerCamelCase；执行 `dsh-wb-module sync` 生成 `src/declared-tools.ts`，代码里使用
-  `DECLARED_TOOLS.rebuild.name`。工具名字面量只保留在清单里一处；键名错误会导致编译错误，生成物过期、只写一半或又出现字面量都会失败。
-- `needsApproval`：`read` 不问；`ask` 给 `headline`（动作 + 对象，≤15 字，无「允许吗」）与
-  `question` / `fallback`（zh / en；`writeApprovalOf` 会补齐）；`deny` 给理由。`writes: true` 未认领 = deny。
+  `DECLARED_TOOLS.rebuild.name`。工具名字面量只保留在清单里一处；键名错误会导致编译错误，生成物过期或又出现字面量都会失败。
+- `parse` 先判参数：缺字段 / 值不对就 `deny`，**不弹卡**；`run` 只拿 `parse` 的结果，拿不到原始参数。
+- `approval`：`read` 不问；`ask` 给 `headline`（动作 + 对象，≤15 字，无「允许吗」）与
+  `question` / `fallback`（zh / en；缺省取 `headline` 那一对）；`deny` 给理由。`writes: true` 未认领 = deny。
+- 写工具只有 `writeTool` 这一条路：旧声明形式运行时仍能安装、仍能运行，但
+  `@dsh-workbench/module-tools@1.7.0` 起判据失败（发不了新版本），按上面的写法重写后才能发。
 - `approval.plan` 四行：`object` / `change` / `target` / `impact`，其余见 `ApprovalPlanData`；说不清就 `null` + `deny`。
 - `approval.render` 可选：接管详情区；空/抛错退回四行表。
 - `approvalDetail` 只给无 `headline` 的旧模块；没有材料返回 `{ blocked }`。

@@ -1,8 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BIN, PACKAGES_DIR, fillPendingDesign } from '../lib.mjs';
+import { PACKAGES_DIR, fillPendingDesign, runBin } from '../lib.mjs';
 import { datasourceProblemOf, renderDatasource } from '../../../src/contract/datasource-file.mjs';
 
 const TITLE =
@@ -15,18 +14,7 @@ export const checks = [
     run(_ctx, report) {
       const probe = mkdtempSync(join(PACKAGES_DIR, '.recipes-'));
       const designFile = join(probe, 'design.json');
-      const run = (args) => {
-        try {
-          const out = execFileSync(process.execPath, [BIN, ...args], {
-            cwd: probe,
-            encoding: 'utf8',
-            stdio: 'pipe',
-          });
-          return { failed: false, out: String(out) };
-        } catch (error) {
-          return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-        }
-      };
+      const run = (args) => runBin(args, probe);
       const read = (file) => readFileSync(join(probe, file), 'utf8');
       const edit = (change) => {
         const design = JSON.parse(read('design.json'));

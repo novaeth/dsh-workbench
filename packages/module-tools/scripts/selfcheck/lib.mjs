@@ -31,18 +31,33 @@ export function scaffoldModule(
   writeFileSync(join(dir, 'src/client.tsx'), client);
 }
 
-export function runCheck(probe, only, workspace) {
+export function runBin(args, cwd, env = process.env) {
   try {
-    const out = execFileSync(process.execPath, [BIN, 'check', '--only', only], {
-      cwd: probe,
-      env: workspace === undefined ? process.env : { ...process.env, DSH_WB_ROOT: workspace },
-      encoding: 'utf8',
-      stdio: 'pipe',
-    });
+    const out = execFileSync(process.execPath, [BIN, ...args], { cwd, env, encoding: 'utf8', stdio: 'pipe' });
     return { failed: false, out: String(out) };
   } catch (error) {
     return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
   }
+}
+
+export function runCheck(probe, only, workspace) {
+  return runBin(
+    ['check', '--only', only],
+    probe,
+    workspace === undefined ? process.env : { ...process.env, DSH_WB_ROOT: workspace },
+  );
+}
+
+export function expectRedOf(run) {
+  return (only, needles) => {
+    const result = run(only);
+    if (!result.failed) throw new Error(`负例没被判红：check --only ${only}`);
+    const missing = needles.filter((needle) => !result.out.includes(needle));
+    if (missing.length > 0) {
+      throw new Error(`check --only ${only} 判红了，但没说清「${missing.join('、')}」：\n${result.out}`);
+    }
+    return result;
+  };
 }
 
 export function runProbe(dir, problems, body) {

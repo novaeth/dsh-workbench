@@ -2,6 +2,7 @@ import { isValidVersion, type ApprovalCall, type ApprovalDetail, type ApprovalVe
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
 import { copiesOf } from './approval-questions';
+import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/gate-switch';
 import { DIY_PUBLISH_TOOL } from '../unit';
 
 export type PublishApprovalPreview = PublishPreview;
@@ -48,6 +49,7 @@ export function publishVerdict(
   call: ApprovalCall,
   preview?: (ask: PublishPreviewAsk) => PublishPreviewLookup,
   preflight?: PublishPreflightLookup,
+  gateSwitch?: () => GateCredentialSwitch,
 ): ApprovalVerdict {
   const raw = argsOf(call);
   const refresh = raw['refresh'] === true;
@@ -156,9 +158,12 @@ export function publishVerdict(
         `Only refresh ${labelEn}'s market metadata (title, author, description, labels, category); no version bump, no artifacts. Allow?`,
       )
     : pair(copy.zh, copy.en);
+  const gatesOn = (gateSwitch ?? gateCredentialSwitch)().enabled;
   return {
     kind: 'ask',
-    reason: `${DIY_PUBLISH_TOOL} ${targetLabel}${refresh ? '（元数据）' : ''}`,
+    reason:
+      `${DIY_PUBLISH_TOOL} ${targetLabel}${refresh ? '（元数据）' : ''}` +
+      (gatesOn ? '' : '（门禁凭据开关关着：这次不凭通行证，发布时会再运行自动检查）'),
     question,
     fallback: question,
     headline: refresh

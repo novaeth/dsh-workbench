@@ -195,6 +195,10 @@ function withPhasePayloads(
   return merged;
 }
 
+const textField = (description: string) => ({ type: 'string', description });
+
+const boolField = (description: string) => ({ type: 'boolean', description });
+
 export function registerPublishTool(
   ctx: DshHostContext,
   tools: DshToolRegistry,
@@ -241,31 +245,12 @@ export function registerPublishTool(
           type: 'string',
           description: 'patch / minor / major / x.y.z；不填首次用当前版本，之后自动 patch。',
         },
-        source: {
-          type: 'string',
-          description: '发布到哪个模块来源（workbench_market_sources 给 id）；不填用唯一可发布的源。',
-        },
-        verify: {
-          type: 'boolean',
-          description: '只核验已发布的包（交接验证码后使用），不再发布；无需批准。',
-        },
-        resume: {
-          type: 'boolean',
-          description:
-            '接续中断的状态（出口与版本沿用记录；' + '批准不沿用，会重新审批）。',
-        },
-        license: {
-          type: 'string',
-          description: '公开发布用的许可证（MIT / Apache-2.0 / 仓库已有 LICENSE）。',
-        },
-        author: {
-          type: 'string',
-          description: '署名（姓名，或 姓名 <邮箱>）；用户点名才传，否则按模块声明或推断。',
-        },
-        refresh: {
-          type: 'boolean',
-          description: '只刷新市场元数据（标题 / 作者 / 说明 / 标签），不升版本、不重发产物。',
-        },
+        source: textField('发布到哪个模块来源（workbench_market_sources 给 id）；不填用唯一可发布的源。'),
+        verify: boolField('只核验已发布的包（交接验证码后使用），不再发布；无需批准。'),
+        resume: boolField('接续中断时（出口与版本仍要带上，不一致会被拒；审批不沿用）。'),
+        license: textField('公开发布用的许可证（MIT / Apache-2.0 / 仓库已有 LICENSE）。'),
+        author: textField('署名（姓名，或 姓名 <邮箱>）；用户点名才传，否则按模块声明或推断。'),
+        refresh: boolField('只刷新市场元数据（标题 / 作者 / 说明 / 标签），不升版本、不重发产物。'),
       },
       required: ['unit'],
       additionalProperties: false,
