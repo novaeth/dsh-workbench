@@ -182,6 +182,7 @@ export function installedRows(
               requirements: requirementsText(incompatible.requirements),
             },
             tone: 'alert',
+            detailOnly: true,
           } as const)
         : refused.length > 0
         ? ({ key: 'panels.market.moduleRefused', params: {} } as const)
@@ -319,4 +320,3 @@ export function installedRows(
   }
   return rows;
 }
-

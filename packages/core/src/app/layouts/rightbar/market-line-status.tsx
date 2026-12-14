@@ -38,7 +38,10 @@ export function MarketLineStatus({
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const hiddenNote =
     row.problem !== undefined && row.problem.kind !== 'startup' && row.problem.kind !== 'reinstall';
-  const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
+  const noteText =
+    row.note === undefined || hiddenNote || row.note.detailOnly === true
+      ? null
+      : t(row.note.key, row.note.params);
   if (quiet) return null;
   return (
     <span className={styles.marketStatus} data-terminal={terminal}>

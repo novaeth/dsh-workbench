@@ -41,7 +41,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
 
-  it('★ dsh 不加载这一版：行上是「不兼容」，副注写明要求与 dsh 版本，不引导卸载', () => {
+  it('★ dsh 不加载这一版：行上是「不兼容」加短句，完整原因只进详情，不引导卸载', () => {
     const rows = installedRows(
       [
         {
@@ -70,6 +70,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
           requirements: '@deepseek-ai/dsh-client-ui-primitives ^0.2.1-rc.2',
         },
         tone: 'alert',
+        detailOnly: true,
       },
       hint: { key: 'panels.market.dshIncompatibleWaiting' },
     });
