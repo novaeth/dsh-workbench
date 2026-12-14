@@ -180,11 +180,7 @@ function MarketPanel({
 
   const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
 
-  const freshness: MarketFreshness = {
-    loaded: capabilities !== null,
-    checking: checking || versionsChecking,
-    checkedAt,
-  };
+  const freshness: MarketFreshness = { loaded: capabilities !== null, checking: checking || versionsChecking, checkedAt };
   const checkedOut = useCheckingOverBudget(freshness.checking);
   const busy = !marketSettled(freshness, installedRead, checkedOut) || acting;
   const headerBusy = busy && !capabilityFailed;
