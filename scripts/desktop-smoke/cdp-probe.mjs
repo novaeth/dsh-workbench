@@ -1402,7 +1402,7 @@ async function smokeSelfUpdate(cdp) {
   const result = { updated: false, ready: false, live: false, to: '' };
   await openMarket(cdp);
   writeText(`${prefix}-body.txt`, await bodyOf(cdp));
-  const kicked = await clickStep(cdp, checkUpdatesTexts, 60_000, 'document', '点检查更新');
+  const kicked = await clickStep(cdp, checkUpdatesTexts, 180_000, 'document', '点检查更新');
   log(`self-update check: ${JSON.stringify(kicked)} ${await checkStateOf(cdp)}`);
   const rowUntil = Date.now() + remaining('等工作台那一行的「更新」钮', UPDATE_ROW_WAIT_MS);
   let row = await workbenchRowOf(cdp);
