@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { fillPendingDesign, scaffoldModule, withCleanup, BIN, FACES, PACKAGES_DIR } from '../lib.mjs';
+import { BIN, FACES, PACKAGES_DIR, fillPendingDesign, runBin, scaffoldModule, withCleanup } from '../lib.mjs';
 
 const DESIGN_SHAPE =
   'design：填好的绿 / 挖空一格红（点名叫哪一格）/ README 落后也红 / accept 逐条打勾 / ' +
@@ -145,14 +145,7 @@ export function apply(ctx) {
           workbenchFaces: FACES,
         },
       });
-      const run = (args) => {
-        try {
-          const out = execFileSync(process.execPath, [BIN, ...args], { cwd: probe, encoding: 'utf8', stdio: 'pipe' });
-          return { failed: false, out: String(out) };
-        } catch (error) {
-          return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-        }
-      };
+      const run = (args) => runBin(args, probe);
 
       const state = (designNames, declarationNames) => {
         if (designNames === null) rmSync(designFile, { force: true });

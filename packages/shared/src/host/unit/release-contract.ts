@@ -1,4 +1,4 @@
-export const RELEASE_CONTRACT = { current: 1, minimum: 1 } as const;
+export const RELEASE_CONTRACT = { current: 1, minimum: 1, minimumToolchain: '1.7.0' } as const;
 
 export interface ReleaseContract {
   readonly contract: number;
@@ -34,14 +34,15 @@ export function releaseContractOfText(text: string): ReleaseContract | undefined
 export function releaseContractProblemOf(
   contract: ReleaseContract | undefined,
   minimum: number = RELEASE_CONTRACT.minimum,
+  toolchainFloor: string = RELEASE_CONTRACT.minimumToolchain,
 ): string | undefined {
-  const upgrade = `pnpm add -D '@dsh-workbench/module-tools@>=${minimum}'`;
+  const upgrade = `pnpm add -D '@dsh-workbench/module-tools@>=${toolchainFloor}'`;
   if (contract === undefined) {
     return `工具链没有给出发布契约版本（不认识 release --contract）：先升级工具链，${upgrade}。`;
   }
   if (contract.contract < minimum || !contract.gate || !contract.argvOnly || !contract.verifyFirst) {
     return (
-      `工具链的发布契约太旧（契约 ${contract.contract}，要 ${minimum}；` +
+      `工具链的发布契约太旧（要 @dsh-workbench/module-tools@>=${toolchainFloor}；` +
       '--gate / argv-only / verify 优先三项也得齐）：先升级工具链，' +
       `${upgrade}。`
     );

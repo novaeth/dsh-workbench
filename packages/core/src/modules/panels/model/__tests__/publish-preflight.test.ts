@@ -233,3 +233,51 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     expect(rig.requests).toHaveLength(0);
   });
 });
+
+describe('门禁凭据开关关着：不凭通行证，退回询问', () => {
+  let root = '';
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-preflight-off-'));
+    scaffold(root);
+  });
+
+  afterEach(() => {
+    GATE_PASSES.clear();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('★ 开关关着，没有凭据也放行到审批：发布时会再运行自动检查', async () => {
+    withBin(root);
+    const rig: Rig = { root, requests: [] };
+    const preflight = createPublishPreflight(
+      withSeam(rig, [
+        { match: '--help', exitCode: 0, stdout: '--preflight --json' },
+        { match: '--preflight', exitCode: 0, stdout: '{"ok":true,"preflight":true}' },
+      ]),
+      {
+        root: () => root,
+        previewOf: () => null,
+        inferredAuthorOf: async () => 'Ada',
+        gateSwitch: () => ({ enabled: false, source: 'env' }),
+      },
+    );
+
+    expect(await preflight(ASK)).toBeUndefined();
+    expect(rig.requests.some((one) => one.command.includes('--preflight'))).toBe(true);
+  });
+
+  it('开关开着又没有凭据：照旧拒绝，并说清先去跑自动检查', async () => {
+    withBin(root);
+    const rig: Rig = { root, requests: [] };
+    const preflight = createPublishPreflight(withSeam(rig, []), {
+      root: () => root,
+      previewOf: () => null,
+      inferredAuthorOf: async () => 'Ada',
+      gateSwitch: () => ({ enabled: true, source: 'default' }),
+    });
+
+    expect(await preflight(ASK)).toContain('自动检查');
+    expect(rig.requests).toHaveLength(0);
+  });
+});

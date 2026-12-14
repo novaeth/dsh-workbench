@@ -49,7 +49,8 @@ pnpm exec dsh-wb-module init <unit> --dir <目录> --template diy --description 
 `scripts/smoke.assert.mjs`、`design.json`、`.jscpd.json`、`.gitignore`。模板原文可直接阅读。几个不明显的点：
 
 宿主面注册部分（`name` / `inject` / `apply`）使用 `@dsh-workbench/shared/host` 的
-`defineUnitHostPlugin`；写工具的审批口径用 `writeApprovalOf`；`recordOf` / `textOf` 也从那里获取，
+`defineUnitHostPlugin`；写工具用 `writeTool({ approval, parse, run })` 声明（参数判定、审批口径、
+执行三处写在一起，见 [TOOLS.md](TOOLS.md) §6.1）；`recordOf` / `textOf` 也从那里获取，
 不要在每个宿主文件里各复制一份。浏览器侧注册仍然是十几行样板（kit 还没有对应的封装）。
 
 | 文件 | 要点 |

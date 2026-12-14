@@ -1,8 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BIN, PACKAGES_DIR } from '../lib.mjs';
+import { PACKAGES_DIR, runBin } from '../lib.mjs';
 
 const TITLE =
   '迁移：v1 清单 → 当前代（apiVersion 3 / workbenchFaces 补默认）；--dry-run 不写；重复跑幂等';
@@ -14,18 +13,7 @@ export const checks = [
       const probe = mkdtempSync(join(PACKAGES_DIR, '.migrate-'));
       const file = join(probe, 'package.json');
       const problems = [];
-      const run = (args) => {
-        try {
-          const out = execFileSync(process.execPath, [BIN, ...args], {
-            cwd: probe,
-            encoding: 'utf8',
-            stdio: 'pipe',
-          });
-          return { failed: false, out: String(out) };
-        } catch (error) {
-          return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-        }
-      };
+      const run = (args) => runBin(args, probe);
       const manifest = () => JSON.parse(readFileSync(file, 'utf8'));
       try {
         const init = run(['init', 'demo', '--dir', probe]);

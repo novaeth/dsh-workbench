@@ -160,7 +160,7 @@ function headlineFloorProblemsOf(name, toolName, verdict) {
     return [
       `${name}: 写工具 ${toolName} 的 needsApproval 回了 ask，但没有 headline —— ` +
         '审批屏标题要写成「动作 + 对象」的具体陈述（例如「解决缺陷 #136」），' +
-        '不能只靠通用问句；用 writeApprovalOf 时传 headline，或自己在 verdict 里带上 { zh, en }',
+        '不能只靠通用问句；用 writeTool 声明时在 approval 里给 headline，或在 verdict 里带上 { zh, en }',
     ];
   }
   const problems = [];

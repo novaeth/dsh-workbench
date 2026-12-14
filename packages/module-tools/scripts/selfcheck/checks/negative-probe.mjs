@@ -1,9 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { BIN } from '../lib.mjs';
+import { expectRedOf, runBin } from '../lib.mjs';
 
 export const checks = [
   {
@@ -52,28 +51,8 @@ export const checks = [
         );
         writeFileSync(join(negDir, 'dist/host.js'), '"@deepseek-ai/dsh-client-ui-primitives"\n');
 
-        const run = (only) => {
-          try {
-            const out = execFileSync(process.execPath, [BIN, 'check', '--only', only], {
-              cwd: negDir,
-              env: { ...process.env, DSH_WB_ROOT: workspace },
-              encoding: 'utf8',
-              stdio: 'pipe',
-            });
-            return { failed: false, out: String(out) };
-          } catch (error) {
-            return { failed: true, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
-          }
-        };
-        const expectRed = (only, needles) => {
-          const result = run(only);
-          if (!result.failed) throw new Error(`负例没被判红：check --only ${only}`);
-          for (const needle of needles) {
-            if (!result.out.includes(needle)) {
-              throw new Error(`check --only ${only} 判红了，但没说清「${needle}」：\n${result.out}`);
-            }
-          }
-        };
+        const run = (only) => runBin(['check', '--only', only], negDir, { ...process.env, DSH_WB_ROOT: workspace });
+        const expectRed = expectRedOf(run);
 
         expectRed('contracts', ['./nope-a.yml', './nope-b.yml']);
         expectRed('source', ['在宿主侧可达', '两个入口都到得了', '不是平台种子词']);
