@@ -116,6 +116,7 @@ export type MarketHintKey =
 export interface MarketHint {
   readonly key: MarketHintKey;
   readonly params?: Readonly<Record<string, string>>;
+  readonly detailOnly?: boolean;
 }
 
 export interface ModuleUpdate {

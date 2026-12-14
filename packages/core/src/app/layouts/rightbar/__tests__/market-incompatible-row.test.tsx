@@ -26,6 +26,7 @@ const ROW: MarketRow = {
   hint: {
     key: 'panels.market.dshIncompatibleWaiting',
     params: { host: 'DeepSeek Harness' },
+    detailOnly: true,
   },
   note: {
     key: 'panels.market.dshIncompatibleNote',
@@ -41,11 +42,11 @@ const ROW: MarketRow = {
 };
 
 describe('市场行：dsh 拒载的文案', () => {
-  it('★ 行上只留状态与短句，完整要求不在行上重复', () => {
+  it('★ 行上只留「不兼容」，短提示与完整原因都进详情', () => {
     const html = renderToStaticMarkup(h(MarketLineStatus, { t, row: ROW, quiet: false }));
 
     expect(html).toContain('不兼容');
-    expect(html).toContain('与 DeepSeek Harness 兼容的新版本发布后才能加载这个模块。');
+    expect(html).not.toContain('兼容的新版本发布后');
     expect(html).not.toContain('@dsh-workbench/module-coding-missions');
     expect(html).not.toContain('不会加载它');
   });
@@ -54,12 +55,16 @@ describe('市场行：dsh 拒载的文案', () => {
     const html = renderToStaticMarkup(
       h(MarketLineStatus, {
         t,
-        row: { ...ROW, hint: undefined, note: { key: 'panels.market.moduleRefused', params: {} } },
+        row: {
+          ...ROW,
+          hint: { key: 'panels.market.uncheckedHint' },
+          note: { key: 'panels.market.moduleRefused', params: {} },
+        },
         quiet: false,
       }),
     );
 
+    expect(html).toContain(t('panels.market.uncheckedHint'));
     expect(html).toContain(t('panels.market.moduleRefused'));
   });
 });
-
