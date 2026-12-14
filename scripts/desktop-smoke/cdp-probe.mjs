@@ -43,6 +43,7 @@ const profilePath = join(dshHomeDir, 'profiles', 'desktop');
 const CDP_WAIT_MS = 180_000;
 const PAGE_WAIT_MS = 120_000;
 const INSTALL_WAIT_MS = 360_000;
+const ADD_INSPECT_ATTEMPTS = 3;
 const GATE_WAIT_MS = 360_000;
 const READY_WAIT_MS = 450_000;
 const MARKET_WAIT_MS = 300_000;
@@ -1178,21 +1179,13 @@ async function fillAddSpec(cdp, spec) {
 async function waitForPluginPreview(cdp) {
   const until = Date.now() + remaining('等插件预检预览', MODULE_WAIT_MS);
   let body = '';
-  let retried = false;
   while (Date.now() < until) {
     body = await bodyOf(cdp);
     const alert = await alertTextOf(cdp);
     log(`plugin preview wait: ${alert === '' ? '' : `ALERT ${alert} :: `}${tailBody(body, 200)}`);
-    if (pluginPreviewRe.test(body)) return body;
+    if (pluginPreviewRe.test(body)) return { kind: 'preview', body, alert: '' };
     if (alert !== '') {
-      if (!retried && inspectTimeoutTexts.some((text) => alert.includes(text))) {
-        retried = true;
-        log('插件预检超时，点一次重试再等');
-        await clickStep(cdp, addRunTexts, 30_000, 'dialog', '点重试再预检');
-        const cleared = Date.now() + 15_000;
-        while (Date.now() < cleared && (await alertTextOf(cdp)) !== '') await sleep(500);
-        continue;
-      }
+      if (inspectTimeoutTexts.some((text) => alert.includes(text))) return { kind: 'timeout', body, alert };
       writeText(`${prefix}-add-plugin-body.txt`, body);
       await fail(cdp, `插件预检没通过：${alert}`, body);
     }
@@ -1211,9 +1204,25 @@ async function addPluginViaMarket(cdp, spec) {
   await clickStep(cdp, addOpenTexts, 60_000, 'document', '点开添加模块');
   await waitForAddDialog(cdp);
   await fillAddSpec(cdp, spec);
-  await clickStep(cdp, addRunTexts, 30_000, 'dialog', '点预检');
-  mark('plugin-check-clicked');
-  const previewBody = await waitForPluginPreview(cdp);
+  let previewBody;
+  for (let attempt = 1; ; attempt += 1) {
+    await clickStep(cdp, addRunTexts, 30_000, 'dialog', '点预检');
+    mark('plugin-check-clicked');
+    const preview = await waitForPluginPreview(cdp);
+    if (preview.kind === 'preview') {
+      previewBody = preview.body;
+      break;
+    }
+    if (attempt >= ADD_INSPECT_ATTEMPTS) {
+      writeText(`${prefix}-add-plugin-body.txt`, preview.body);
+      await fail(cdp, `插件预检没通过：${preview.alert}`, preview.body);
+    }
+    log(`插件预检超时，关掉重开再预检（第 ${attempt + 1} 次）：${preview.alert}`);
+    await clickStep(cdp, addCloseTexts, 20_000, 'dialog', '关掉添加模块');
+    await clickStep(cdp, addOpenTexts, 60_000, 'document', '再点开添加模块');
+    await waitForAddDialog(cdp);
+    await fillAddSpec(cdp, spec);
+  }
   result.preview = true;
   mark('plugin-preview');
   writeText(`${prefix}-add-plugin-preview-body.txt`, previewBody);
