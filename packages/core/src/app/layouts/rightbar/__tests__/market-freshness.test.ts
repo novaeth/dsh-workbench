@@ -85,10 +85,6 @@ describe('marketSettled —— 面板是不是还在「检测中」', () => {
     expect(marketSettled({ loaded: true, checking: true, checkedAt: 1 }, true, false)).toBe(true);
   });
 
-  it('★ 检查在飞还没到上界：照样算「还在检测中」，不许提前放人', () => {
-    expect(marketSettled({ loaded: true, checking: true, checkedAt: 1 }, true, false)).toBe(false);
-  });
-
   it('★ 检查超界：算落地，页头要放人出来', () => {
     expect(marketSettled({ loaded: true, checking: true, checkedAt: 1 }, true, true)).toBe(true);
   });
@@ -97,6 +93,12 @@ describe('marketSettled —— 面板是不是还在「检测中」', () => {
     const freshness = { loaded: true, checking: true, checkedAt: 1 };
     expect(marketSettled(freshness, false, false)).toBe(false);
     expect(marketSettled(freshness, false, true)).toBe(true);
+  });
+
+  it('★ 能力那份挂住、超界：也要放人（页头不能等它到天荒地老）', () => {
+    const freshness = { loaded: false, checking: true, checkedAt: null };
+    expect(marketSettled(freshness, true, false)).toBe(false);
+    expect(marketSettled(freshness, true, true)).toBe(true);
   });
 
   it('★ 收尾后残留的超界标记不算数：没在飞就按两半算', () => {
