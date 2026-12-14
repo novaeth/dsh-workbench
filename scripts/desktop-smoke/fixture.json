@@ -4,14 +4,14 @@
   "plugin": "opencli-plugin-hello",
   "updateFrom": "1.2.3-beta.4",
   "desktop": {
-    "version": "0.3.0-rc.1",
+    "version": "0.3.0-rc.2",
     "macosArm64": {
       "url": "https://download.deepseek.com/desktop/dsh-latest-macos-arm64.dmg",
-      "etag": "89093512bf5e857061ca88cda2a5e843"
+      "etag": "3b3bb0418bed01fd10ae08844c438ddd"
     },
     "windowsX64": {
       "url": "https://download.deepseek.com/desktop/dsh-latest-windows-x64.exe",
-      "etag": "34018edb0796c55f5a5ebefb5982ad8f"
+      "etag": "b77388b02c6c2f641c5916193860edf7"
     }
   },
   "chromeForTesting": {
