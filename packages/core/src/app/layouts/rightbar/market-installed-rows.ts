@@ -246,8 +246,10 @@ export function installedRows(
       ...(displayKey === undefined || incompatible !== undefined ? {} : { stateKey: displayKey }),
       ...(incompatible !== undefined
         ? {
-            rowStateKey: 'panels.market.dshIncompatibleHost' as const,
-            rowStateParams: { host: hostLabel() },
+            rowHint: {
+              key: 'panels.market.dshIncompatibleHost' as const,
+              params: { host: hostLabel() },
+            },
           }
         : {}),
       ...(incompatible !== undefined
