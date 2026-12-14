@@ -61,7 +61,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(rows[0]).toMatchObject({
       id: 'coding-missions',
       state: 'blocked',
-      rowStateKey: 'panels.market.dshIncompatibleHost',
+      rowHint: { key: 'panels.market.dshIncompatibleHost' },
       level: 'unusable',
       note: {
         key: 'panels.market.dshIncompatibleNote',

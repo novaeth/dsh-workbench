@@ -109,6 +109,7 @@ export type MarketHintKey =
   | 'panels.market.updateUnverified'
   | 'panels.market.selfUpdateMigration'
   | 'panels.market.noExecutableCommand'
+  | 'panels.market.dshIncompatibleHost'
   | 'panels.market.dshIncompatibleHint'
   | 'panels.market.dshIncompatibleWaiting'
   | 'panels.market.dshUpdateAlsoIncompatible';
@@ -145,8 +146,6 @@ export interface MarketRow {
   readonly label?: string;
   readonly state: MarketState;
   readonly stateKey?: string;
-  readonly rowStateKey?: string;
-  readonly rowStateParams?: Readonly<Record<string, string>>;
   readonly level?: MarketLevel;
   readonly noticeKey?: string;
   readonly noticeParams?: Readonly<Record<string, string>>;
@@ -163,6 +162,7 @@ export interface MarketRow {
   readonly workbench?: boolean;
   readonly note?: MarketNote;
   readonly hint?: MarketHint;
+  readonly rowHint?: MarketHint;
   readonly version?: { readonly installed?: string; readonly latest?: string };
   readonly moduleUpdate?: ModuleUpdate;
   readonly staleDeps?: number;

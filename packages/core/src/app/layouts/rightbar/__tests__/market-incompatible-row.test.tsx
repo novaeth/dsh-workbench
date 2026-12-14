@@ -19,12 +19,14 @@ const ROW: MarketRow = {
   id: 'coding-missions',
   titleKey: 'coding.missions',
   state: 'blocked',
-  rowStateKey: 'panels.market.dshIncompatibleHost',
-  rowStateParams: { host: 'DeepSeek Harness' },
   level: 'unusable',
   canInstall: false,
   canUpdate: false,
   canUninstall: true,
+  rowHint: {
+    key: 'panels.market.dshIncompatibleHost',
+    params: { host: 'DeepSeek Harness' },
+  },
   hint: {
     key: 'panels.market.dshIncompatibleWaiting',
     params: { host: 'DeepSeek Harness' },
@@ -44,9 +46,10 @@ const ROW: MarketRow = {
 };
 
 describe('市场行：dsh 拒载的文案', () => {
-  it('★ 行上只留「不兼容」，短提示与完整原因都进详情', () => {
+  it('★ 状态是「不兼容」，副标题写明与当前宿主不兼容，完整内容进详情', () => {
     const html = renderToStaticMarkup(h(MarketLineStatus, { t, row: ROW, quiet: false }));
 
+    expect(html).toContain('不兼容');
     expect(html).toContain('与当前 DeepSeek Harness 版本不兼容');
     expect(html).not.toContain('兼容的新版本发布后');
     expect(html).not.toContain('@dsh-workbench/module-coding-missions');
@@ -59,6 +62,7 @@ describe('市场行：dsh 拒载的文案', () => {
         t,
         row: {
           ...ROW,
+          rowHint: undefined,
           hint: { key: 'panels.market.uncheckedHint' },
           note: { key: 'panels.market.moduleRefused', params: {} },
         },
