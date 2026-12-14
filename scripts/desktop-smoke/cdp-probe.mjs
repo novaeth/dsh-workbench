@@ -64,6 +64,7 @@ const pluginPreviewRe = copyStemPattern([
   'panels.market.add.pluginAlias',
 ]);
 const pluginInstalledRe = copyStemPattern(['panels.market.add.installedPlugin']);
+const inspectTimeoutTexts = copyOf('panels.market.add.inspectTimeout');
 const workbenchTitles = copyOf('panels.market.workbenchName');
 const legacyMarketOpenTexts = [
   'Workbench module market',
@@ -1177,12 +1178,21 @@ async function fillAddSpec(cdp, spec) {
 async function waitForPluginPreview(cdp) {
   const until = Date.now() + remaining('等插件预检预览', MODULE_WAIT_MS);
   let body = '';
+  let retried = false;
   while (Date.now() < until) {
     body = await bodyOf(cdp);
     const alert = await alertTextOf(cdp);
     log(`plugin preview wait: ${alert === '' ? '' : `ALERT ${alert} :: `}${tailBody(body, 200)}`);
     if (pluginPreviewRe.test(body)) return body;
     if (alert !== '') {
+      if (!retried && inspectTimeoutTexts.some((text) => alert.includes(text))) {
+        retried = true;
+        log('插件预检超时，点一次重试再等');
+        await clickStep(cdp, addRunTexts, 30_000, 'dialog', '点重试再预检');
+        const cleared = Date.now() + 15_000;
+        while (Date.now() < cleared && (await alertTextOf(cdp)) !== '') await sleep(500);
+        continue;
+      }
       writeText(`${prefix}-add-plugin-body.txt`, body);
       await fail(cdp, `插件预检没通过：${alert}`, body);
     }
