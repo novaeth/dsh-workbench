@@ -302,8 +302,7 @@
     "faults": {
       "unit-manifests": {
         "kind": "http",
-        "status": 503,
-        "times": 3
+        "status": 503
       }
     },
     "writes": {}
