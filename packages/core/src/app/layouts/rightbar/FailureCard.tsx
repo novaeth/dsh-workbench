@@ -62,7 +62,7 @@ export function FailureCard({
   const showOutputLabel = extras?.outputLabel ?? t('panels.market.failure.showOutput');
   const hideOutputLabel = extras?.hideOutputLabel ?? t('panels.market.failure.hideOutput');
   const retry = (
-    <Button type="button" size="sm" variant="ghost" disabled={rechecking} onClick={onRecheck}>
+    <Button type="button" size="sm" variant="ghost" aria-busy={rechecking} onClick={onRecheck}>
       {extras?.actionLabel ?? t('panels.market.failure.recheck')}
     </Button>
   );
