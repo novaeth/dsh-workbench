@@ -30,15 +30,15 @@ const OLDER = { ...NEWER, tier: 'older' as const, runtime: '0.2.2-rc.5', command
 describe('启动检查的 dsh 版本一档', () => {
   it('★ 这一步的三种状态各有一句话', () => {
     expect(stepDetailText({ id: 'host', status: 'ok' }, snapshotOf(), t)).toBe('已就绪');
-    expect(stepDetailText({ id: 'host', status: 'warn' }, snapshotOf({ hostGap: NEWER }), t)).toBe('未验证');
+    expect(stepDetailText({ id: 'host', status: 'warn' }, snapshotOf({ hostGap: NEWER }), t)).toBe('高于工作台适配');
     expect(stepDetailText({ id: 'host', status: 'warn' }, snapshotOf({ hostGap: OLDER }), t)).toBe('版本过低');
   });
 
-  it('★ 未验证的句子说清「这台是哪一版、验的是哪一版、下一步是什么」', () => {
+  it('★ 高于工作台适配的句子说清「这台是哪一版、适配的是哪一版、下一步是什么」', () => {
     const text = hostVersionWhyText(NEWER, t);
     expect(text).toContain('0.3.0-rc.1');
     expect(text).toContain('0.2.3-alpha.2');
-    expect(text).toContain('升级工作台');
+    expect(text).toContain('更新工作台');
     expect(text).not.toContain('{');
   });
 
@@ -79,7 +79,7 @@ describe('启动检查的 dsh 版本一档', () => {
       expect((zh as Record<string, string>)[key]).toBeTruthy();
       expect((en as Record<string, string>)[key]).toBeTruthy();
     }
-    expect(ten('env.hostVersion.newer')).toBe('Unverified');
+    expect(ten('env.hostVersion.newer')).toBe('Above adapted version');
     expect(hostVersionWhyText(NEWER, ten)).toContain('0.3.0-rc.1');
   });
 });
