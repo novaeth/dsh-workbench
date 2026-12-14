@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import type { ApprovalPolicy, ToolUnit, UnitMountResult } from '@dsh-workbench/shared/host';
+import type { ApprovalPolicy, ParseTable, ToolUnit, UnitMountResult } from '@dsh-workbench/shared/host';
+import { ok, refuse } from '@dsh-workbench/shared/host';
 import { createApprovalGate, type ApprovalGateDecision } from '../approval-gate';
 
 const asking: ApprovalPolicy = () => ({
@@ -61,6 +62,24 @@ describe('createApprovalGate：先让后面那道闸判，再轮到外壳的写�
 
     await expect(gate({ name: 'workbench_write' }, () => Promise.resolve(deny))).resolves.toBe(deny);
     expect(policy).not.toHaveBeenCalled();
+  });
+
+  it('parses refuse 先 deny，策略不问', async () => {
+    const policy = vi.fn(asking);
+    const parses = new Map([['workbench_write', { parse: () => refuse('no') }]]) as unknown as ParseTable;
+    const gate = gateOf({ tool: writerTool, face: faceOf({ parses, needsApproval: policy }) });
+    await expect(gate({ name: 'workbench_write' }, () => Promise.resolve(allow()))).resolves.toEqual({
+      kind: 'deny',
+      reason: 'no',
+    });
+    expect(policy).not.toHaveBeenCalled();
+  });
+
+  it('parses allow 交回原策略', async () => {
+    const parses = new Map([['workbench_write', { parse: () => ok(1) }]]) as unknown as ParseTable;
+    const gate = gateOf({ tool: writerTool, face: faceOf({ parses, needsApproval: asking }) });
+    const decision = await gate({ name: 'workbench_write' }, () => Promise.resolve(allow()));
+    expect(decision.kind).toBe('ask');
   });
 
   it('★ 套件说要问 ⇒ ask，并带上它给的明细', async () => {

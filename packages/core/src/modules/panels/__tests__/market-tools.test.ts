@@ -18,6 +18,15 @@ import {
   MARKET_DISABLE_TOOL,
 } from '../unit';
 import { call, cleanupRoots, fakeBundles, harness, ledgerWith, libUnit, unit } from './market-tools-harness';
+import { panelsParseTable } from '../model/parse-table';
+
+const table = panelsParseTable();
+
+function parseOf(name: string) {
+  const entry = table.get(name);
+  if (entry === undefined) throw new Error(`解析表没有 ${name} 的条目`);
+  return entry.parse;
+}
 
 function expectLossless(value: unknown): void {
   expect(structuredClone(value)).toStrictEqual(value);
@@ -86,10 +95,11 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     expect(h.registered.map((tool) => tool.name)).not.toContain('workbench_modules');
   });
 
-  it('缺 id → 抛，并列出可安装的模块（报错要能照做）', async () => {
-    const h = harness({ manifests: [unit('issues', 'demo')] });
-
-    await expect(call(h, MODULES_INSTALL_TOOL, {})).rejects.toThrow(/缺少 id.*可安装的模块：issues/);
+  it('缺 id → 解析表在审批前拒（报错要能照做）', () => {
+    expect(parseOf(MODULES_INSTALL_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('workbench_modules_install 缺少 id（模块标识，如 issues）'),
+    });
   });
 
   it('install 成功 → 跑了命令，并回一句"已安装"', async () => {
@@ -178,11 +188,16 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     expect(String(payload.text)).toContain('重新探测');
   });
 
-  it('不给 plugin → 抛一句能照做的（不是"缺 id"）', async () => {
-    const h = harness({ manifests: [unit('issues', 'demo')] });
-
-    await expect(call(h, MODULES_UPDATE_PLUGIN_TOOL, {})).rejects.toThrow(/缺少 plugin/);
-    await expect(call(h, MODULES_UNINSTALL_PLUGIN_TOOL, {})).rejects.toThrow(/缺少 plugin/);
+  it('不给 plugin → 解析表在审批前拒（不是"缺 id"）', () => {
+    const hint = '缺少 plugin（插件包名，如 inventory；名字见模块市场「已安装插件」）';
+    expect(parseOf(MODULES_UPDATE_PLUGIN_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining(`workbench_modules_update_plugin ${hint}`),
+    });
+    expect(parseOf(MODULES_UNINSTALL_PLUGIN_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining(`workbench_modules_uninstall_plugin ${hint}`),
+    });
   });
 
   it('★ 卸掉没人用的那份 → 话里说"文件也删了"', async () => {
@@ -245,10 +260,15 @@ describe('workbench_modules · install-bundle（按 spec 装模块包）', () =>
     version: '0.1.2',
   };
 
-  it('不给 spec → 明确告诉他 spec 长什么样（不是"缺 id"）', async () => {
-    const h = harness({ manifests: [], bundles: fakeBundles(), installed: () => installedModule });
-    await expect(call(h, MODULES_INSTALL_BUNDLE_TOOL, {})).rejects.toThrow(/缺少 spec/);
-    await expect(call(h, MODULES_INSTALL_BUNDLE_TOOL, { spec: '  ' })).rejects.toThrow(/缺少 spec/);
+  it('不给 spec → 解析表在审批前拒，告诉他 spec 长什么样（不是"缺 id"）', () => {
+    expect(parseOf(MODULES_INSTALL_BUNDLE_TOOL)({})).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('缺少 spec（包名，可带版本，如 @scope/module@1.2.3）'),
+    });
+    expect(parseOf(MODULES_INSTALL_BUNDLE_TOOL)({ spec: '  ' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('缺少 spec'),
+    });
   });
 
   it('★ 装成功 → 话里说清"装好了"、模块 unit、以及它要的插件也装上了', async () => {

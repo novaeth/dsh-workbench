@@ -26,6 +26,7 @@ import * as combo from './checks/combo.mjs';
 import * as discover from './checks/discover.mjs';
 import * as packageFilter from './checks/package-filter.mjs';
 import * as approval from './checks/approval.mjs';
+import * as writeTool from './checks/write-tool.mjs';
 import * as runtimeShape from './checks/runtime-shape.mjs';
 import * as artifacts from './checks/artifacts.mjs';
 import * as meta from './checks/meta.mjs';
@@ -58,6 +59,7 @@ const MODULES = [
   discover,
   packageFilter,
   approval,
+  writeTool,
   runtimeShape,
   artifacts,
   meta,

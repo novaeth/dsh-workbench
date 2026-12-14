@@ -27,6 +27,13 @@ const SCOPE_PARAM = {
 
 const ID_PARAM = { type: 'string', description: '模块标识（如 inventory）。' };
 
+const ID_SCOPE_PARAMS = {
+  type: 'object',
+  properties: { id: ID_PARAM, scope: SCOPE_PARAM },
+  required: ['id'],
+  additionalProperties: false,
+};
+
 function listed(entries: readonly PanelEntry[]): string {
   return entries
     .map(
@@ -107,69 +114,52 @@ export function registerPanelTools(
     { scope: SCOPE_PARAM },
   );
 
-  const showTool: DshToolDefinition = {
+  type UnitsOf = ReturnType<PanelsService['show']>;
+
+  function toggleTool(spec: {
+    readonly name: string;
+    readonly description: string;
+    readonly apply: (id: string, workspace: string | null, scope: BoardTarget) => UnitsOf;
+    readonly text: (view: { id: string; units: UnitsOf; workspace: string | null; scope: BoardTarget }) => string;
+  }): DshToolDefinition {
+    return {
+      name: spec.name,
+      description: spec.description,
+      parameters: ID_SCOPE_PARAMS,
+      output: OUTPUT,
+      async execute(raw: unknown, exec: DshToolRunContext) {
+        const id = idOf(raw) ?? '';
+        const scope = scopeOf(raw);
+        const workspace = sessionWorkspace(exec);
+        const units = spec.apply(id, workspace, scope);
+        return { units, text: spec.text({ id, units, workspace, scope }) };
+      },
+    };
+  }
+
+  const showTool = toggleTool({
     name: PANELS_SHOW_TOOL,
     description: '在当前工作区启用该模块：恢复此前隐藏的项，启用模块界面与 agent 工具，并清除机器级默认值中的禁用记录。',
-    parameters: {
-      type: 'object',
-      properties: { id: ID_PARAM, scope: SCOPE_PARAM },
-      required: ['id'],
-      additionalProperties: false,
-    },
-    output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const id = idOf(raw);
-      const scope = scopeOf(raw);
-      const workspace = sessionWorkspace(exec);
-      if (id === undefined || id === '') {
-        throw new Error(
-          `workbench_panels_show 缺少 id（例如 issues）。当前配置中的模块：${panels
-            .list(workspace, scope)
-            .map((entry) => entry.id)
-            .join(', ')}`,
-        );
-      }
-      const units = panels.show(id, workspace, scope);
-      const text =
-        scope === 'machine'
-          ? `已把 ${id} 写入机器级默认值：尚未配置过的工作区会包含它，模块界面与工具同时启用。默认值中曾将它标记为「不要」的，本次操作已清除该标记。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
-          : `已启用 ${id}：当前工作区需要它。此前隐藏的项已恢复，模块界面与工具同时启用。\n${render(units, workspace, scope)}`;
-      return { units, text };
-    },
-  };
+    apply: (id, workspace, scope) => panels.show(id, workspace, scope),
+    text: ({ id, units, workspace, scope }) =>
+      scope === 'machine'
+        ? `已把 ${id} 写入机器级默认值：尚未配置过的工作区会包含它，模块界面与工具同时启用。默认值中曾将它标记为「不要」的，本次操作已清除该标记。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
+        : `已启用 ${id}：当前工作区需要它。此前隐藏的项已恢复，模块界面与工具同时启用。\n${render(units, workspace, scope)}`,
+  });
 
-  const hideTool: DshToolDefinition = {
+  const hideTool = toggleTool({
     name: PANELS_HIDE_TOOL,
     description:
       '当前工作区明确不要该模块：模块界面与 agent 工具同时停用，机器级默认值中已启用的模块也同样停用。' +
       '其他项目不受影响，恢复用 workbench_panels_show。机器级默认值上的 hide 会写入「不要」标记，优先级高于名单。',
-    parameters: {
-      type: 'object',
-      properties: { id: ID_PARAM, scope: SCOPE_PARAM },
-      required: ['id'],
-      additionalProperties: false,
-    },
-    output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const id = idOf(raw);
-      const scope = scopeOf(raw);
-      const workspace = sessionWorkspace(exec);
-      if (id === undefined || id === '') {
-        throw new Error(
-          `workbench_panels_hide 缺少 id（例如 issues）。当前配置中的模块：${panels
-            .list(workspace, scope)
-            .map((entry) => entry.id)
-            .join(', ')}`,
-        );
-      }
-      const units = panels.hide(id, workspace, scope);
-      const text =
-        scope === 'machine'
-          ? `已把 ${id} 从机器级默认值中清除，并在默认值中标记「不要它」：尚未配置过的工作区从此不再显示它，模块界面与工具同时停用；名单中仍列着它也无效，恢复用 workbench_panels_show。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
-          : `已停用 ${id}：当前工作区明确不要它，模块界面与工具同时停用；机器级默认值中已启用的模块也同样停用。其他项目不受影响，恢复用 workbench_panels_show。\n${render(units, workspace, scope)}`;
-      return { units, text };
-    },
-  };
+    apply: (id, workspace, scope) => panels.hide(id, workspace, scope),
+    text: ({ id, units, workspace, scope }) =>
+      scope === 'machine'
+        ? `已把 ${id} 从机器级默认值中清除，并在默认值中标记「不要它」：尚未配置过的工作区从此不再显示它，模块界面与工具同时停用；名单中仍列着它也无效，恢复用 workbench_panels_show。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
+        : `已停用 ${id}：当前工作区明确不要它，模块界面与工具同时停用；机器级默认值中已启用的模块也同样停用。其他项目不受影响，恢复用 workbench_panels_show。\n${render(units, workspace, scope)}`,
+  });
+
+
 
   const moveTool: DshToolDefinition = {
     name: PANELS_MOVE_TOOL,
@@ -186,17 +176,9 @@ export function registerPanelTools(
     },
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
-      const id = idOf(raw);
+      const id = idOf(raw) ?? '';
       const scope = scopeOf(raw);
       const workspace = sessionWorkspace(exec);
-      if (id === undefined || id === '') {
-        throw new Error(
-          `workbench_panels_move 缺少 id（例如 issues）。当前配置中的模块：${panels
-            .list(workspace, scope)
-            .map((entry) => entry.id)
-            .join(', ')}`,
-        );
-      }
       const index = typeof raw === 'object' && raw !== null && typeof (raw as { index?: unknown }).index === 'number'
         ? ((raw as { index: number }).index)
         : 0;
@@ -243,9 +225,6 @@ export function registerPanelTools(
       const id = idOf(raw);
       const scope = scopeOf(raw);
       const workspace = sessionWorkspace(exec);
-      if (scope === 'machine') {
-        throw new Error('机器级默认值没有"恢复跟随"这一操作；它本身就是默认值，直接用 show / hide 写入。');
-      }
       const units = panels.follow(workspace, id);
       return {
         units,

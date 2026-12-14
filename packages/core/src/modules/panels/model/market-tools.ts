@@ -241,17 +241,6 @@ export function registerMarketTools(
     };
   }
 
-  async function idOrList(raw: unknown, label: string): Promise<string> {
-    const id = textArg(raw, 'id');
-    if (id !== '') return id;
-    const { modules, shared } = await market.list();
-    throw new Error(
-      `${label} 缺少 id（例如 issues）。可安装的模块：` +
-        `${modules.map((entry) => entry.unit).join(', ') || '（空）'}；` +
-        `共用依赖：${shared.map((dep) => dep.id).join(', ') || '（空）'}`,
-    );
-  }
-
   function moduleSupplyTool(spec: {
     readonly name: string;
     readonly description: string;
@@ -260,15 +249,10 @@ export function registerMarketTools(
     return {
       name: spec.name,
       description: spec.description,
-      parameters: {
-        type: 'object',
-        properties: { id: { type: 'string', description: '模块标识（如 issues）。' } },
-        required: ['id'],
-        additionalProperties: false,
-      },
+      parameters: idParameters('模块标识（如 issues）。'),
       output: OUTPUT,
       async execute(raw: unknown) {
-        const id = await idOrList(raw, spec.name);
+        const id = textArg(raw, 'id');
         const entry = spec.install ? await market.install(id, {}) : await market.update(id, {});
         const verb = spec.install ? '已安装' : '已更新';
         return { module: entry, text: `${verb} ${id}：${stateOf(entry)}` };
@@ -311,18 +295,28 @@ export function registerMarketTools(
     install: false,
   });
 
-  const uninstallTool: DshToolDefinition = {
+  function idTool(spec: {
+    readonly name: string;
+    readonly description: string;
+    readonly idDescription: string;
+    readonly run: (id: string) => Promise<{ readonly text: string } & Record<string, unknown>>;
+  }): DshToolDefinition {
+    return {
+      name: spec.name,
+      description: spec.description,
+      parameters: idParameters(spec.idDescription),
+      output: OUTPUT,
+      async execute(raw: unknown) {
+        return spec.run(textArg(raw, 'id'));
+      },
+    };
+  }
+
+  const uninstallTool = idTool({
     name: MODULES_UNINSTALL_TOOL,
     description: '卸载模块：连同模块包一起卸载（只动工作台安装的那一份）；要更换实现先卸载再安装。',
-    parameters: {
-      type: 'object',
-      properties: { id: { type: 'string', description: '模块标识（如 issues）。' } },
-      required: ['id'],
-      additionalProperties: false,
-    },
-    output: OUTPUT,
-    async execute(raw: unknown) {
-      const id = await idOrList(raw, MODULES_UNINSTALL_TOOL);
+    idDescription: '模块标识（如 issues）。',
+    async run(id) {
       const outcome = await market.uninstall(id, {});
       const change = outcome.change;
       if (change !== undefined && change.application !== 'applied') {
@@ -341,8 +335,7 @@ export function registerMarketTools(
           : `（还有模块在面板上要用其中一份安装，所以那份留着：${outcome.keptFor.join('、')}）`;
       return { module: outcome.entry, text: `已卸载 ${id}：${stateOf(outcome.entry)}${kept}` };
     },
-  };
-
+  });
   const installBundleTool: DshToolDefinition = {
     name: MODULES_INSTALL_BUNDLE_TOOL,
     description: '按 spec 把模块包安装到这份工作台配置（包名 / git 地址 / tarball / 本地路径），同时安装它需要的插件。',
@@ -358,11 +351,6 @@ export function registerMarketTools(
     output: OUTPUT,
     async execute(raw: unknown) {
       const spec = textArg(raw, 'spec');
-      if (spec === '') {
-        throw new Error(
-          '缺少 spec（包名，可带版本，如 @scope/module@1.2.3）；也可以是 git 地址 / tarball / 本地绝对路径。',
-        );
-      }
       const registry = textArg(raw, 'registry');
       const outcome = await market.installBundle(spec, registry === '' ? {} : { registry });
       return {
@@ -374,13 +362,11 @@ export function registerMarketTools(
     },
   };
 
-  const updateDependencyTool: DshToolDefinition = {
+  const updateDependencyTool = idTool({
     name: MODULES_UPDATE_DEPENDENCY_TOOL,
     description: '更新共用依赖（工作台自用的那份，如 plugin:demo）；只支持更新，按依赖 id 指定。',
-    parameters: idParameters('共用依赖 id（如 plugin:demo）。'),
-    output: OUTPUT,
-    async execute(raw: unknown) {
-      const id = await idOrList(raw, MODULES_UPDATE_DEPENDENCY_TOOL);
+    idDescription: '共用依赖 id（如 plugin:demo）。',
+    async run(id) {
       const shared = await market.updateDependency(id, {});
       const dep = shared.find((item) => item.id === id);
       return {
@@ -388,7 +374,7 @@ export function registerMarketTools(
         text: `已更新共用依赖 ${id}${dep === undefined ? '' : `：${stateOfDependency(dep)}`}`,
       };
     },
-  };
+  });
 
   function pluginTool(spec: { readonly name: string; readonly description: string; readonly update: boolean }): DshToolDefinition {
     return {
@@ -405,11 +391,6 @@ export function registerMarketTools(
       output: OUTPUT,
       async execute(raw: unknown) {
         const plugin = textArg(raw, 'plugin');
-        if (plugin === '') {
-          throw new Error(
-            `${spec.name} 缺少 plugin（插件包名，如 inventory）；名字见模块市场「已安装插件」。`,
-          );
-        }
         if (spec.update) {
           const updated = await market.updatePlugin(plugin, {});
           const users = usersOf((await market.list()).shared, [updated.name, plugin]);

@@ -36,7 +36,7 @@ import { authorOf } from './package-author';
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)/;
 
-function selectedGitSource(): MarketSourceConfig | undefined {
+function gitSourceFrom(id: string): MarketSourceConfig | undefined {
   let raw: unknown;
   try {
     raw = JSON.parse(readFileSync(join(workbenchRoot(), 'market-index', 'sources.json'), 'utf8'));
@@ -44,14 +44,19 @@ function selectedGitSource(): MarketSourceConfig | undefined {
     return undefined;
   }
   const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const selected = typeof record['selected'] === 'string' ? record['selected'] : '';
+  const wanted = id === '' ? (typeof record['selected'] === 'string' ? record['selected'] : '') : id;
+  if (wanted === '') return undefined;
   const list = Array.isArray(record['sources']) ? record['sources'] : [];
   for (const item of list) {
     const parsed = parseSourceConfig(item);
-    if (!parsed.ok || parsed.source.id !== selected || parsed.source.kind !== 'git') continue;
+    if (!parsed.ok || parsed.source.id !== wanted || parsed.source.kind !== 'git') continue;
     return parsed.source.policy === 'artifacts-in-repo' ? parsed.source : undefined;
   }
   return undefined;
+}
+
+function selectedGitSource(): MarketSourceConfig | undefined {
+  return gitSourceFrom('');
 }
 
 const EMPTY_INDEX: MarketIndex = { format: 1, plugins: [] };
@@ -104,9 +109,12 @@ interface MarketPreview {
   readonly index?: MarketIndex;
 }
 
-function marketOf(dir: string, name: string, version: string): MarketPreview | undefined {
-  const source = selectedGitSource();
-  if (source === undefined) return undefined;
+function marketOf(
+  dir: string,
+  name: string,
+  version: string,
+  source: MarketSourceConfig,
+): MarketPreview | undefined {
   const index = publishedIndexOf(source);
   const entry = publishedEntryOf(index, name);
   const nextVersion = nextVersionOf(
@@ -226,6 +234,8 @@ export function publishPreviewOf(
     readonly author?: string | undefined;
     readonly changelog?: string | undefined;
     readonly changelogType?: string | undefined;
+    readonly target?: string | undefined;
+    readonly source?: string | undefined;
   } = {},
 ): PublishPreview | null {
   if (root === null || root === undefined || unit === '') return null;
@@ -247,7 +257,10 @@ export function publishPreviewOf(
     typeof publishConfig === 'object' && publishConfig !== null
       ? (publishConfig as Record<string, unknown>)['registry']
       : undefined;
-  const market = marketOf(found.dir, name, version);
+  const askedTarget = (options.target ?? '').trim();
+  const marketSource =
+    askedTarget === '' || askedTarget === 'market' ? gitSourceFrom((options.source ?? '').trim()) : undefined;
+  const market = marketSource === undefined ? undefined : marketOf(found.dir, name, version, marketSource);
   const marketEntry = market === undefined ? undefined : publishedEntryOf(market.index, name);
   const declaredLabels = labelsOfManifest(record);
   const labels =

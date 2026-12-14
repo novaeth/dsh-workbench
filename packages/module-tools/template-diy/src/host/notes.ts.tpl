@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { ToolDefinition, UnitMountDeps } from '@dsh-workbench/core/contract';
-import { TEXT_OUTPUT, recordOf, sessionWorkspace, textOf } from '@dsh-workbench/shared/host';
+import { TEXT_OUTPUT, ok, recordOf, refuse, sessionWorkspace, textOf, writeTool } from '@dsh-workbench/shared/host';
 import { DECLARED_TOOLS } from '../declared-tools';
+import { messages } from '../messages';
 import {
   NOTE_FILE,
   UNIT_ID,
@@ -48,7 +49,7 @@ export function createNotes(deps: UnitMountDeps): Notes {
     return { ok: true, note, notes };
   };
 
-  const tool: ToolDefinition = {
+  const tool: ToolDefinition = writeTool({
     name: DECLARED_TOOLS.addNote.name,
     description: '往当前工作区的模块笔记里加一条（最多 20 条，只写本模块自己的文件夹，不动平台）。',
     parameters: {
@@ -60,17 +61,29 @@ export function createNotes(deps: UnitMountDeps): Notes {
       additionalProperties: false,
     },
     output: TEXT_OUTPUT,
-    async execute(raw, exec) {
+    approval: {
+      reason: '会往当前项目的模块笔记里加一条',
+      headline: {
+        zh: messages.zh['__UNIT__.approval.headline'],
+        en: messages.en['__UNIT__.approval.headline'],
+      },
+    },
+    parse: (raw) => {
+      const text = recordOf(raw)['text'];
+      const problem = noteProblemOf(text);
+      return problem === undefined ? ok(text) : refuse(problem);
+    },
+    async run(text, exec) {
       const workspace = sessionWorkspace(exec);
       if (workspace === null || workspace === '') {
         return { ok: false, text: '这个会话没有工作区：先打开一个项目再记。' };
       }
-      const result = add(workspace, recordOf(raw)['text']);
+      const result = add(workspace, text);
       return result.ok
         ? { ok: true, text: `记下了：${result.note?.text ?? ''}` }
         : { ok: false, text: result.message ?? '没记上' };
     },
-  };
+  });
 
   return {
     list,

@@ -18,7 +18,11 @@ export const checks = [
         const scaffold = mkdtempSync(join(PACKAGES_DIR, '.init-'));
         const scaffoldModules = join(scaffold, 'node_modules');
 
-        const env = { ...process.env, DSH_WB_ROOT: scaffold };
+        const env = {
+          ...process.env,
+          DSH_WB_ROOT: scaffold,
+          npm_config_verify_deps_before_run: 'false',
+        };
         try {
           execFileSync(process.execPath, [BIN, 'init', 'demo', '--dir', scaffold, '--template', template], {
             stdio: 'pipe',
@@ -70,7 +74,11 @@ export const checks = [
           }
 
           for (const script of ['typecheck', 'test', 'selfcheck']) {
-            execFileSync('pnpm', ['run', '--silent', script], { cwd: scaffold, stdio: 'pipe', env });
+            execFileSync('pnpm', ['--config.verify-deps-before-run=false', 'run', '--silent', script], {
+              cwd: scaffold,
+              stdio: 'pipe',
+              env,
+            });
           }
         } finally {
 

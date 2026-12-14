@@ -12,10 +12,12 @@ import type { DiyModule } from '@/shared/api/host/diy-modules';
 import { toolchainRun, unitToolchainOf } from './diy-toolchain';
 import { jsonOf } from './diy-browser';
 import {
+  acquireReleaseLock,
   adoptTarballFile,
   cleanupStaging,
   mirrorJournal,
   prepareStaging,
+  releaseReleaseLock,
 } from '@/shared/api/host/diy-release-staging';
 import { asRecord, asText, OUTPUT, plainJson } from './diy-context';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from './publish-request';
@@ -57,7 +59,7 @@ function needsUserPayload(payload: Record<string, unknown>): Record<string, unkn
     text: [
       `还差一步：${stepText}`,
       ...(command === '' ? [] : [`命令：${command}`]),
-      '做完跟我说「好了」，我接着发。',
+      '做完带 target / version 再调一次（会重新审批、自动检查重新运行）。',
     ].join('\n'),
   });
 }
@@ -68,7 +70,7 @@ function resumablePayload(payload: Record<string, unknown>, unit: string): Recor
     ...payload,
     text: [
       `发布中断在第 ${asText(resumeInfo['phase'])} 步：${asText(payload['text'])}`,
-      `再调一次 workbench_diy_publish（unit=${unit}, resume=true）就能接着发。`,
+      `再调一次 workbench_diy_publish（unit=${unit}, resume=true）：接续状态、不接续批准，会重新审批、自动检查重新运行。`,
     ].join('\n'),
   });
 }
@@ -98,6 +100,13 @@ function publishProblemOf(payload: Record<string, unknown>): string | undefined 
   if (asText(payload['target']) !== 'market') return undefined;
   if (asText(asRecord(payload['market'])['url']) !== '' && asText(payload['install']) !== '') return undefined;
   return '市场索引这一步没给出市场地址或安装命令 —— 这次没发出去。重发一次；再这样先把本地索引镜像同步到 origin 再发。';
+}
+
+function versionProblemOf(payload: Record<string, unknown>, asked: string): string | undefined {
+  if (asked === '' || ['patch', 'minor', 'major'].includes(asked)) return undefined;
+  const got = asText(payload['version']);
+  if (got === asked) return undefined;
+  return `发布回来的版本是 ${got === '' ? '（空）' : got}，不是这次审批的 ${asked}：按没发出去处理，确认后带上正确的 version 重新调用。`;
 }
 
 function successPayloadOf(
@@ -242,7 +251,8 @@ export function registerPublishTool(
         },
         resume: {
           type: 'boolean',
-          description: '中断后继续发布（沿用记录中的出口与版本）。',
+          description:
+            '接续中断的状态（出口与版本沿用记录；' + '批准不沿用，会重新审批）。',
         },
         license: {
           type: 'string',
@@ -266,11 +276,15 @@ export function registerPublishTool(
       const request = publishRequestOf(raw);
       const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, found.unit);
       const argv = releaseArgvOf(bin, found.dir, request, author, 'publish');
-      const run = async (extra: readonly string[], release: ReleaseRun): Promise<ShellResult> =>
+      const run = async (
+        extra: readonly string[],
+        release: ReleaseRun,
+        base: readonly string[] = argv,
+      ): Promise<ShellResult> =>
         toolchainRun(
           seam,
           {
-            command: [...argv, ...extra].map((one) => quoteShellArg(one)).join(' '),
+            command: [...base, ...extra].map((one) => quoteShellArg(one)).join(' '),
             intent: release.intent,
             ...(release.session === undefined ? {} : { session: release.session }),
             ...(release.env === undefined ? {} : { env: release.env }),
@@ -284,36 +298,60 @@ export function registerPublishTool(
         if (outcome.kind !== 'done') return plainJson(outcome.payload);
         return plainJson(successPayloadOf(outcome.payload, found, { verify: request.verify }));
       }
-      const staging = prepareStaging(found.unit, request.resume);
-      const env = { DSH_WB_RELEASE_HOME: staging };
-      const session = exec.agent?.session;
-      const workspace = await run(['--workspace-only'], {
-        intent: workspaceWrite(),
-        ...(session === undefined ? {} : { session }),
-        env,
-      });
-      const firstOutcome = outcomeOf(workspace, found.unit);
-      mirrorJournal(staging, found.unit);
-      if (firstOutcome.kind === 'failed') throw firstOutcome.error;
-      if (firstOutcome.kind !== 'done') return plainJson(firstOutcome.payload);
-      const first = firstOutcome.payload;
-      if (first['stop'] !== 'workspace-only' || asText(first['target']) === 'local') {
-        cleanupStaging(found.unit);
-        return plainJson(first);
+      const key = [found.unit, request.target === '' ? 'default' : request.target, root] as const;
+      const lock = acquireReleaseLock(...key);
+      if (lock === undefined) {
+        throw new Error('这个模块正在另一个发布里（同一工作区、同一出口）：等它结束再发。');
       }
-      const indexOutcome = outcomeOf(await run(['--index-only'], { intent: productWrite(), env }), found.unit);
-      mirrorJournal(staging, found.unit);
-      if (indexOutcome.kind === 'failed') throw indexOutcome.error;
-      if (indexOutcome.kind !== 'done') return plainJson(indexOutcome.payload);
-      const merged = adoptTarball(withPhasePayloads(first, indexOutcome.payload), found.unit);
-      const problem = publishProblemOf(merged);
-      if (problem !== undefined) throw new Error(problem);
-      cleanupStaging(found.unit);
-      return plainJson(successPayloadOf(merged, found, { verify: false }));
+      try {
+        const staging = prepareStaging(...key, request.resume);
+        const env = { DSH_WB_RELEASE_HOME: staging };
+        const session = exec.agent?.session;
+        const workspace = await run(['--workspace-only'], {
+          intent: workspaceWrite(),
+          ...(session === undefined ? {} : { session }),
+          env,
+        });
+        const firstOutcome = outcomeOf(workspace, found.unit);
+        mirrorJournal(staging, found.unit);
+        if (firstOutcome.kind === 'failed') throw firstOutcome.error;
+        if (firstOutcome.kind !== 'done') return plainJson(firstOutcome.payload);
+        const first = firstOutcome.payload;
+        if (first['stop'] !== 'workspace-only' || asText(first['target']) === 'local') {
+          cleanupStaging(...key);
+          if (asText(first['target']) !== 'local') {
+            const versionProblem = versionProblemOf(first, request.version);
+            if (versionProblem !== undefined) throw new Error(versionProblem);
+          }
+          return plainJson(first);
+        }
+        const resolvedVersion = asText(first['version']);
+        const indexArgv =
+          resolvedVersion === ''
+            ? argv
+            : releaseArgvOf(bin, found.dir, { ...request, version: resolvedVersion }, author, 'publish');
+        const indexOutcome = outcomeOf(
+          await run(['--index-only'], { intent: productWrite(), env }, indexArgv),
+          found.unit,
+        );
+        mirrorJournal(staging, found.unit);
+        if (indexOutcome.kind === 'failed') throw indexOutcome.error;
+        if (indexOutcome.kind !== 'done') return plainJson(indexOutcome.payload);
+        const merged = adoptTarball(withPhasePayloads(first, indexOutcome.payload), found.unit);
+        const problem = publishProblemOf(merged);
+        if (problem !== undefined) throw new Error(problem);
+        const versionProblem = versionProblemOf(merged, request.version);
+        if (versionProblem !== undefined) {
+          cleanupStaging(...key);
+          throw new Error(versionProblem);
+        }
+        cleanupStaging(...key);
+        return plainJson(successPayloadOf(merged, found, { verify: false }));
+      } finally {
+        releaseReleaseLock(lock);
+      }
     },
   };
 
   return tools.register(publishTool);
 }
-
-

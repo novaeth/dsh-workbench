@@ -7,6 +7,7 @@ import { pushBuild } from './build/push.mjs';
 import { SEED_SPECIFIERS } from './build/seed.mjs';
 import { cssInjectionCode } from './build/css-injection.mjs';
 import { CLIENT_ENTRY_CANDIDATES, HOST_ENTRY_CANDIDATES } from './contract/faces.mjs';
+import { writeStamp } from './support/stamp.mjs';
 
 const SHELL_CLIENT = '@dsh-workbench/core/client';
 const RESOLVE_EXTENSIONS = ['.ts', '.tsx', '.js', '.json'];
@@ -176,6 +177,8 @@ export async function buildOnce({ root, push = true }) {
   writeFileSync(join(root, 'client.js'), wrapped);
 
   console.log(`${id}：client.js 已更新（${Buffer.byteLength(wrapped, 'utf8')} 字节）`);
+
+  writeStamp(root);
 
   const files = artifactStampsOf(root);
   if (unit !== undefined && push) {

@@ -30,13 +30,13 @@
   margin: 0;
 }
 
-.planShots :has(> [data-code-block-banner]) {
-  position: static;
-  z-index: auto;
-}
-
 .planShots :global([data-code-block-banner]) {
   background: var(--dsw-alias-markdown-code-block);
+}
+
+:global([data-approval-scroll]) :has(> [data-code-block-banner]) {
+  position: static;
+  z-index: auto;
 }
 
 .planSummary {

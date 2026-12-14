@@ -211,6 +211,9 @@ export type ApprovalText = ApprovalDetail | ((call: ApprovalCall) => ApprovalDet
 /**
  * 「写工具要点头」那一对的默认口径：点名的工具一律 `ask`，其余一律 `read`。
  * 把它直接摊在 `mount()` 的返回值里：`...writeApprovalOf({ … })`。
+ * @deprecated 用 `writeTool({ approval, parse, run })` 声明每把写工具，mount() 返回
+ * `defineTools(tools, { register, writes })`。旧写法仍可用，但参数层解析与审批口径分在两处，
+ * 审批前判不出这次能不能执行；模块契约判据会点名，1.9.0 起算未通过。
  * @param options.tools 需要点头的工具名。
  * @param options.reason 为什么问（给 agent 看的理由）。
  * @param options.headline 审批屏的标题；有它时 `approvalDetail` 可以省，默认也用标题补 question / fallback。

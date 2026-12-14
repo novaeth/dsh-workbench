@@ -3,7 +3,7 @@
   width: 100%;
   height: var(--wb-len-28);
   padding: 0 var(--wb-len-12) 0
-    calc(var(--wb-len-12) + var(--wb-len-16) + var(--wb-len-6));
+    calc(var(--wb-len-8) + var(--wb-len-16) + var(--wb-len-4));
   border: none;
   border-radius: var(--dsw-radius-sm);
   background: transparent;

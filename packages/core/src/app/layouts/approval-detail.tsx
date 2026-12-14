@@ -233,6 +233,12 @@ export function publishRows(
   } else if (preview?.registry !== undefined) {
     rows.push({ label: t('approval.publish.registry'), value: preview.registry });
   }
+  if (args['refresh'] !== true) {
+    rows.push(
+      { label: t('approval.publish.gate'), value: t('approval.publish.gateNote') },
+      { label: t('approval.publish.risk'), value: t('approval.publish.riskNote') },
+    );
+  }
   return rows;
 }
 
@@ -290,19 +296,23 @@ function PublishApprovalSeat({
   const author = textOf(args, 'author');
   const changelog = typeof args['changelogNote'] === 'string' ? args['changelogNote'] : '';
   const changelogType = textOf(args, 'changelogType');
+  const target = textOf(args, 'target');
+  const source = textOf(args, 'source');
   const [preview, setPreview] = useState<PublishPreview | null | undefined>(() =>
     unit === '' ? null : undefined,
   );
   useEffect(() => {
     if (unit === '') return;
     let live = true;
-    void readPublishPreview(unit, version, author, changelog, changelogType, workspace).then((response) => {
-      if (live) setPreview(response.ok ? response.preview : null);
-    });
+    void readPublishPreview(unit, version, author, changelog, changelogType, workspace, target, source).then(
+      (response) => {
+        if (live) setPreview(response.ok ? response.preview : null);
+      },
+    );
     return () => {
       live = false;
     };
-  }, [unit, version, author, changelog, changelogType, workspace]);
+  }, [unit, version, author, changelog, changelogType, workspace, target, source]);
   return h(
     ApprovalPlan,
     { rows: publishRows(args, preview, t) },

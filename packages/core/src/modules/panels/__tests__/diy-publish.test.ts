@@ -7,7 +7,12 @@ import { panelsApprovalFor } from '../model/approval-policy';
 import { PUBLISH_TIMEOUT_MS, registerPublishTool } from '../model/diy-publish';
 import type { GitRunner } from '@/shared/api/host/git-process';
 import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-publish-preview';
-import { cleanupStaging, stagingDirOf } from '@/shared/api/host/diy-release-staging';
+import {
+  acquireReleaseLock,
+  cleanupStaging,
+  releaseReleaseLock,
+  stagingDirOf,
+} from '@/shared/api/host/diy-release-staging';
 import { DIY_PUBLISH_TOOL } from '../unit';
 import { createDiyRig } from './diy-harness';
 
@@ -187,6 +192,50 @@ describe('workbench_diy_publish · 预览', () => {
         JSON.stringify({ sources: [source], selected: 'team' }),
       );
       expect(publishPreviewOf(rig.WORKSHOP(), 'demo')?.market?.nextVersion).toBe('0.0.1');
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+    }
+  });
+
+  it('带着 source 发市场时预览那个源，不是选中的那个；非市场出口不画市场行', () => {
+    rig.scaffold('demo');
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    process.env.DSH_WORKBENCH_HOME = path.join(rig.root(), 'workbench');
+    try {
+      const dir = path.join(rig.root(), 'workbench', 'market-index');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'sources.json'),
+        JSON.stringify({
+          sources: [
+            {
+              id: 'prod',
+              label: '正式市场',
+              kind: 'git',
+              url: 'https://git.example.com/wb/market.git',
+              ref: 'main',
+              policy: 'artifacts-in-repo',
+            },
+            {
+              id: 'test',
+              label: '测试市场',
+              kind: 'git',
+              url: 'https://git.example.com/wb/market-test.git',
+              ref: 'master',
+              policy: 'artifacts-in-repo',
+            },
+          ],
+          selected: 'prod',
+        }),
+      );
+      const picked = publishPreviewOf(rig.WORKSHOP(), 'demo', { target: 'market', source: 'test' });
+      expect(picked?.market?.url).toBe('https://git.example.com/wb/market-test.git');
+      expect(picked?.market?.ref).toBe('master');
+      const selected = publishPreviewOf(rig.WORKSHOP(), 'demo', { target: 'market' });
+      expect(selected?.market?.url).toBe('https://git.example.com/wb/market.git');
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo', { target: 'team' })?.market).toBeUndefined();
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo', { target: 'market', source: 'nope' })?.market).toBeUndefined();
     } finally {
       if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
       else process.env.DSH_WORKBENCH_HOME = previous;
@@ -599,14 +648,14 @@ describe('workbench_diy_publish · 审批', () => {
 
     const verdict = policy({
       name: DIY_PUBLISH_TOOL,
-      arguments: { unit: 'argocd', category: '发布与部署' },
+      arguments: { unit: 'argocd', category: '发布与部署', version: '1.1.9' },
       workspace: '/w/repo',
     });
 
     expect(seen).toEqual(['/w/repo']);
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
-    expect(verdict.reason).toContain('@acme/module-argocd@1.1.8');
+    expect(verdict.reason).toContain('@acme/module-argocd@1.1.9');
     expect(verdict.reason).toContain('https://git.example.com/wb/market.git');
     expect(verdict.question.zh).toContain('市场仓库');
     expect(verdict.question.zh).not.toContain('只写本机');
@@ -1101,13 +1150,46 @@ describe('workbench_diy_publish · 真发', () => {
     expect(commands[0]).not.toContain("'--index-only'");
     expect(commands[1]).toContain("'--index-only'");
     expect(commands[1]).not.toContain("'--workspace-only'");
+    expect(commands[1]).toContain("'--version' '0.1.0'");
     expect(result.text).toContain('已发到市场索引 https://git.example.com/wb/market.git');
+  });
+
+  it('同一模块并发发布：锁被占时说清等它结束，不踢掉别人的锁', async () => {
+    rig.scaffold('demo');
+    withBin();
+    const lock = acquireReleaseLock('demo', 'market', rig.WORKSHOP());
+    expect(lock).toBeDefined();
+    const { tool, commands } = rig.harness({ probe: [{ stdout: '{}' }] });
+
+    await expect(
+      tool(DIY_PUBLISH_TOOL)?.execute({ unit: 'demo', target: 'market' }, rig.diyExec()),
+    ).rejects.toThrow(/另一个发布/);
+    expect(commands).toHaveLength(0);
+    releaseReleaseLock(lock);
+  });
+
+  it('★ 跑完版本对不上：按没发出去报，不按成功', async () => {
+    rig.scaffold('demo');
+    withBin();
+    const final = JSON.stringify({
+      ok: true,
+      target: 'team',
+      name: '@dsh-workbench/module-demo',
+      version: '0.1.1',
+      install: 'dsh plugin add demo',
+      changes: [],
+    });
+    const { tool } = rig.harness({ probe: both(final) });
+
+    await expect(
+      tool(DIY_PUBLISH_TOOL)?.execute({ unit: 'demo', target: 'team', version: '0.2.0' }, rig.diyExec()),
+    ).rejects.toThrow(/不是这次审批的 0.2.0/);
   });
 
   it('★ 第二段回可续跑中断（exit 4）：按中断说，不按成功说，staging 留着给 resume', async () => {
     rig.scaffold('demo');
     withBin();
-    cleanupStaging('demo');
+    cleanupStaging('demo', 'market', rig.WORKSHOP());
     const interrupted = {
       exitCode: 4,
       stdout: JSON.stringify({
@@ -1126,14 +1208,14 @@ describe('workbench_diy_publish · 真发', () => {
     expect(result.text).toContain('中断在第 artifacts 步');
     expect(result.text).toContain('resume=true');
     expect(result.text).not.toContain('已发到市场索引');
-    expect(fs.existsSync(stagingDirOf('demo'))).toBe(true);
-    cleanupStaging('demo');
+    expect(fs.existsSync(stagingDirOf('demo', 'market', rig.WORKSHOP()))).toBe(true);
+    cleanupStaging('demo', 'market', rig.WORKSHOP());
   });
 
   it('★ 第二段要用户接管（exit 3）：把「还差一步」交回去，不拼成功文案', async () => {
     rig.scaffold('demo');
     withBin();
-    cleanupStaging('demo');
+    cleanupStaging('demo', 'market', rig.WORKSHOP());
     const needsUser = {
       exitCode: 3,
       stdout: JSON.stringify({
@@ -1155,14 +1237,14 @@ describe('workbench_diy_publish · 真发', () => {
     expect(result.text).toContain('还差一步');
     expect(result.text).toContain('推不上去');
     expect(result.text).not.toContain('已发到市场索引');
-    expect(fs.existsSync(stagingDirOf('demo'))).toBe(true);
-    cleanupStaging('demo');
+    expect(fs.existsSync(stagingDirOf('demo', 'market', rig.WORKSHOP()))).toBe(true);
+    cleanupStaging('demo', 'market', rig.WORKSHOP());
   });
 
   it('★ 第二段说成功却没给出市场地址/安装命令：按没发出去报，不渲染成已发', async () => {
     rig.scaffold('demo');
     withBin();
-    cleanupStaging('demo');
+    cleanupStaging('demo', 'market', rig.WORKSHOP());
     const hollow = JSON.stringify({
       ok: true,
       target: 'market',
@@ -1176,8 +1258,8 @@ describe('workbench_diy_publish · 真发', () => {
     await expect(
       tool(DIY_PUBLISH_TOOL)?.execute({ unit: 'demo', target: 'market' }, rig.diyExec()),
     ).rejects.toThrow(/没给出市场地址或安装命令/);
-    expect(fs.existsSync(stagingDirOf('demo'))).toBe(true);
-    cleanupStaging('demo');
+    expect(fs.existsSync(stagingDirOf('demo', 'market', rig.WORKSHOP()))).toBe(true);
+    cleanupStaging('demo', 'market', rig.WORKSHOP());
   });
 
   it('发布没走通时把工具链最后几行原样带回来（验收没打完是常见那条）', async () => {

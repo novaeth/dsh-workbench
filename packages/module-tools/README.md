@@ -24,7 +24,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 （使用仓库声明的默认分支；无法读取时用 `--ref` 指定）。在工作台里配了可写模块来源之后，
 `release` 的默认发布出口是 `market`：产物与索引一起进入该仓库。
 发布过程中每一步都写进 `$DSH_WORKBENCH_HOME/releases/<unit>.json`（默认 `~/.dsh/workbench`）；中断后带 `--resume` 继续发布
-（沿用记录里的出口、版本与索引计划，产物没变就不重新运行门禁）。
+（沿用记录里的出口、版本与索引计划；批准不沿用，会重新审批，自动检查照跑）。
 该版本在 `CHANGELOG.md` 中没有记录时，带 `--changelog-note "当前版本改了什么"`
 （`--changelog-type` 选择分类，缺省 changed）发布一次即可写入；文件不存在时会先创建；
 未提供 note 且没有记录时，`release` 会在运行任何门禁之前停止。

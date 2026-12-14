@@ -70,6 +70,10 @@ export function hasFlag(args, flag) {
   return args.includes(flag);
 }
 
+export function flagsOf(args, flags) {
+  return flags.map((flag) => args.includes(flag));
+}
+
 export function normalizeRegistry(url) {
   const value = String(url ?? '').trim();
   if (value === '') return '';
