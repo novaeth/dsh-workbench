@@ -264,11 +264,13 @@ export function installedRows(
       ...(noticeKey === undefined ? {} : { noticeKey }),
       ...(incompatible !== undefined
         ? {
-            hint:
-              incompatibleHint ?? {
+            hint: {
+              ...(incompatibleHint ?? {
                 key: 'panels.market.dshIncompatibleWaiting' as const,
                 params: { host: hostLabel() },
-              },
+              }),
+              detailOnly: true,
+            },
           }
         : unresolved && !outdated
           ? {

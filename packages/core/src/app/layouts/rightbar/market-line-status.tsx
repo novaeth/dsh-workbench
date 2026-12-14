@@ -66,7 +66,9 @@ export function MarketLineStatus({
         </Reason>
       )}
       {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
-      {row.hint === undefined ? null : <Reason>{t(row.hint.key, row.hint.params)}</Reason>}
+      {row.hint === undefined || row.hint.detailOnly === true ? null : (
+        <Reason>{t(row.hint.key, row.hint.params)}</Reason>
+      )}
       {noteText === null ? null : <Reason>{noteText}</Reason>}
     </span>
   );

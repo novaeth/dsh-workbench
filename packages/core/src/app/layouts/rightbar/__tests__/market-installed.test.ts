@@ -41,7 +41,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
 
-  it('★ dsh 不加载这一版：行上是「不兼容」加短句，完整原因只进详情，不引导卸载', () => {
+  it('★ dsh 不加载这一版：行上只留「不兼容」，短提示与完整原因都进详情，不引导卸载', () => {
     const rows = installedRows(
       [
         {
@@ -72,7 +72,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
         tone: 'alert',
         detailOnly: true,
       },
-      hint: { key: 'panels.market.dshIncompatibleWaiting' },
+      hint: { key: 'panels.market.dshIncompatibleWaiting', detailOnly: true },
     });
     expect(MARKET_STATE_KEY.blocked).toBe('panels.market.dshIncompatible');
     expect(MARKET_DOT.blocked).toBe('error');
@@ -101,7 +101,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(marketActions(rows[0]!)).toContain('update-bundle');
   });
 
-  it('★ dsh 不兼容 + 新版也不兼容：副提示说清新版也加载不了，不给更新按钮', () => {
+  it('★ dsh 不兼容 + 新版也不兼容：详情说清新版也加载不了，不给更新按钮', () => {
     const rows = installedRows(
       [
         {
@@ -133,13 +133,14 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
           latest: '0.3.3',
           requirements: '@deepseek-ai/dsh-client-ui-primitives ^0.2.1-rc.2',
         },
+        detailOnly: true,
       },
       canUpdate: false,
     });
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
 
-  it('★ dsh 不兼容 + 新版兼容：副提示给「更新」，更新按钮在', () => {
+  it('★ dsh 不兼容 + 新版兼容：行上给「更新」，按钮在', () => {
     const rows = installedRows(
       [
         {
@@ -160,7 +161,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(rows[0]).toMatchObject({
       state: 'blocked',
       updateFix: true,
-      hint: { key: 'panels.market.dshIncompatibleHint' },
+      hint: { key: 'panels.market.dshIncompatibleHint', detailOnly: true },
       canUpdate: true,
     });
     expect(marketActions(rows[0]!)).toContain('update-bundle');
