@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
 import { dismissOnboarding, openAddDialog, openMarketPanel, reloadApp } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
+import { hostLabel } from '../lib/host-label.js';
 import { addCheck, expectBodyNotText, expectBodyText } from '../lib/verify.js';
 
 async function openAudit(page: Page): Promise<void> {
@@ -131,7 +132,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   },
   'audit-self-update-swap': {
     run: async (page) => {
-      const pendingRestart = copyFirst('panels.market.selfUpdatePendingRestart').replace('{host}', 'dsh');
+      const pendingRestart = copyFirst('panels.market.selfUpdatePendingRestart').replace('{host}', hostLabel());
       await openAudit(page);
       await page.getByRole('button', { name: copyFirst('panels.market.update'), exact: true }).first().click();
       await expectBodyText(page, pendingRestart, 10_000);

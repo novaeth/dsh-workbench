@@ -71,7 +71,9 @@ async function switchOnPage(page: Page, id: string, attempts: number, options?: 
               body: JSON.stringify({ scene, ...(extra ?? {}) }),
               signal: AbortSignal.timeout(timeoutMs),
             });
-            return response.json() as Promise<{ ok?: unknown; error?: unknown }>;
+            const text = await response.text();
+            if (!response.ok) return { ok: false, http: response.status, body: text.slice(0, 200) };
+            return JSON.parse(text) as { ok?: unknown; error?: unknown };
           },
           { scene: id, timeoutMs: SWITCH_TIMEOUT_MS, extra: options },
         ),
@@ -115,7 +117,7 @@ async function workbenchPage(context: BrowserContext): Promise<Page> {
   }
 }
 
-async function reloadWorkbench(page: Page, runtime: E2ERuntime): Promise<void> {
+export async function reloadWorkbench(page: Page, runtime: E2ERuntime): Promise<void> {
   if (runtime.target === 'desktop') {
     await page.reload({ waitUntil: 'domcontentloaded' });
     return;

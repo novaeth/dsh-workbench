@@ -1,4 +1,4 @@
-import { test, expect } from '../../fixtures/index.js';
+import { test, expect, reloadWorkbench } from '../../fixtures/index.js';
 import { openMarketPanel } from '../../lib/assertions.js';
 import { bootGate, stripOverlays } from '../../lib/overlays.js';
 import { readCatalog } from '../../lib/scenes.js';
@@ -13,7 +13,7 @@ const sceneOf = (id: string) => {
 test('场景复现（中间态复现 / 启动页读失败）：preflight 失败不会把启动页直接放行', async ({ workbench, runtime, appPage }) => {
   test.setTimeout(120_000);
   await workbench.setScene(sceneOf('state-gate-preflight-failure').id);
-  await appPage.goto(`${runtime.baseUrl}/`, { waitUntil: 'domcontentloaded' });
+  await reloadWorkbench(appPage, runtime);
   const gate = bootGate(appPage);
   await expect(gate).toBeVisible({ timeout: 20_000 });
   await appPage.waitForTimeout(1_200);
