@@ -1,0 +1,6 @@
+.seat {
+  display: flex;
+  align-items: center;
+  gap: var(--wb-len-4);
+  padding-inline: var(--wb-len-4);
+}

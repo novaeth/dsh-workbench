@@ -28,6 +28,7 @@ import * as bootstrapSeam from './checks/bootstrap-seam.mjs';
 import * as seamIntent from './checks/seam-intent.mjs';
 import * as toolOutput from './checks/tool-output.mjs';
 import * as faultExits from './checks/fault-exits.mjs';
+import * as sidebarContract from './checks/sidebar-contract.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -63,6 +64,7 @@ const SYSTEM_CHECKS = [
   bootstrapSeam,
   seamIntent,
   faultExits,
+  sidebarContract,
   toolOutput,
 ];
 

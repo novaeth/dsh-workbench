@@ -6,7 +6,7 @@ import type {} from '@deepseek-ai/dsh-api-session-controller/remote';
 import type {} from '@deepseek-ai/dsh-api-workspace-files/remote';
 import type {} from '@deepseek-ai/dsh-api-workspace-controller/client';
 import type {} from '@deepseek-ai/dsh-client-locale/client';
-import type {} from '@deepseek-ai/dsh-client-shortcuts/client';
+import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client';
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client';
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client';
@@ -18,6 +18,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client';
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type {} from '@deepseek-ai/dsh-subagent';
 import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client';
+import type { SidebarRenderedSlot } from './sidebar-contract.js';
 import type { PropsRenderSlots, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots';
 import type { SessionInput as OfficialSessionInput } from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type { SessionStatus as OfficialSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client';
@@ -77,6 +78,11 @@ export type DshLayoutPanels = {
   setRightbar?(px: number): void;
 };
 
+/**
+ * 全局快捷键目录里的一行：界面只用 id 找键位、`keys` 显示、`aria` 念给读屏。
+ */
+export type DshShortcutEntry = Pick<ShortcutCatalogEntry, 'id' | 'keys' | 'aria'>;
+
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     workbench: string;
@@ -88,19 +94,30 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
       props: { readonly size: number; readonly active: boolean; readonly id: string };
       children: { 'sidebar.panellist': { kind: 'list'; scope: 'root' } };
     };
+    'sidebar.panel.trailing': {
+      scope: 'root';
+      props: { readonly wide: boolean; readonly active: boolean; readonly id: string };
+      children: { 'sidebar.panellist.trailing': { kind: 'list'; scope: 'root'; inline: true } };
+    };
   }
 
   interface SlotMap {
-    'sidebar.brand.mark': { kind: 'single'; scope: 'root' };
-    'sidebar.brand.name': { kind: 'single'; scope: 'root' };
-    'sidebar.toggle.badge': { kind: 'single'; scope: 'root' };
-    'sidebar.panellist': { kind: 'list'; scope: 'root' };
-    'sidebar.panellist.actions': { kind: 'list'; scope: 'root' };
-    'sidebar.settings': { kind: 'single'; scope: 'root' };
-    'sidebar.footer.action': { kind: 'list'; scope: 'root' };
-    'conversation.approval.detail': { kind: 'single'; scope: 'root' };
+    'sidebar.brand.mark': SingleRoot;
+    'sidebar.brand.name': SingleRoot;
+    'sidebar.toggle.badge': SingleRoot;
+    'sidebar.panellist': ListRoot;
+    'sidebar.panellist.actions': ListRoot;
+    'sidebar.settings': SingleRoot;
+    'sidebar.footer.action': ListRoot;
+    'sidebar.session.action': { kind: 'hoc'; scope: 'root' };
+    'sidebar.panellist.trailing': { kind: 'list'; scope: 'root'; inline: true };
+    'conversation.approval.detail': SingleRoot;
   }
 }
+
+type SingleRoot = { kind: 'single'; scope: 'root' };
+
+type ListRoot = { kind: 'list'; scope: 'root' };
 
 /**
  * 左栏一行的来源：dsh workspaces.list 快照里的一项，id 按外壳的宽串用，两个时间戳原样透传。
@@ -172,16 +189,7 @@ export type PanelEntry = {
  * 外壳渲染 dsh 插槽用的那把口；键与 owner 由官方插槽表定，选项对到官方 RenderOpts。
  */
 export type RenderSlot = PropsRenderSlots<
-  | 'sidebar.brand.mark'
-  | 'sidebar.brand.name'
-  | 'sidebar.toggle.badge'
-  | 'sidebar.panellist'
-  | 'sidebar.panellist.actions'
-  | 'sidebar.settings'
-  | 'sidebar.footer.action'
-  | 'sidebar.workspaces.session.row.action'
-  | 'sidebar.session.row.leading'
-  | 'sidebar.session.row.hover'
+  SidebarRenderedSlot
 >['renderSlot'];
 
 /**
