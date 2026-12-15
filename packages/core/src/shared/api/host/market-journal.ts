@@ -11,7 +11,6 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
   TERMINAL_STATUSES,
-  WORKBENCH_POLL_MS,
   WORKING_MAX_AGE_MS,
   WORKING_STALL_FAILURE,
   definedOf,
@@ -19,6 +18,7 @@ import {
   exhaustedOf,
   isWorkbenchActivity,
   restartKindOf,
+  workbenchWaitOf,
 } from './market-journal-kit';
 import type { JournalReadStart, JournalStart, LandingRead } from './market-journal-kit';
 import { MarketJournalBase } from './market-journal-base';
@@ -32,6 +32,8 @@ export {
   LANDING_MAX_ATTEMPTS,
   LANDING_MAX_AGE_MS,
   WORKBENCH_POLL_MS,
+  WORKBENCH_POLL_SLOW_MS,
+  WORKBENCH_FAST_WINDOW_MS,
   WORKING_MAX_AGE_MS,
   isWorkbenchActivity,
   restartKindOf,
@@ -237,14 +239,14 @@ export class MarketJournal extends MarketJournalBase {
         wait = Math.min(
           wait,
           isWorkbenchActivity(entry)
-            ? WORKBENCH_POLL_MS
+            ? workbenchWaitOf(entry, at)
             : Math.max(0, entry.startedAt + WORKING_MAX_AGE_MS - at),
         );
         continue;
       }
       if (entry.status !== 'awaiting-landing' || running.has(entry.target)) continue;
       if (isWorkbenchActivity(entry)) {
-        wait = Math.min(wait, WORKBENCH_POLL_MS);
+        wait = Math.min(wait, workbenchWaitOf(entry, at));
         continue;
       }
       if (exhaustedOf(entry, at)) return 0;
