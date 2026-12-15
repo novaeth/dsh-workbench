@@ -456,9 +456,6 @@ importers:
       '@deepseek-ai/cordis-plugin-loader':
         specifier: 1.2.0
         version: 1.2.0(@deepseek-ai/cordis@4.2.0)(node-addon-require-builtin@0.1.10)
-      '@deepseek-ai/dsh-client-ui-sidebar':
-        specifier: ^0.3.0-rc.1
-        version: 0.3.0-rc.2(@deepseek-ai/cordis@4.2.0)
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -556,6 +553,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-settings':
         specifier: ^0.3.0-rc.1
         version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: ^0.3.0-rc.1
+        version: 0.3.0-rc.2(@deepseek-ai/cordis@4.2.0)
       '@deepseek-ai/dsh-client-ui-sidebar-right':
         specifier: ^0.3.0-rc.1
         version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
