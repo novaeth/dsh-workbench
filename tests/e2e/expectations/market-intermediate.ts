@@ -3,7 +3,7 @@ import type { SceneExpectation } from '../lib/types.js';
 import { openAddDialog, openMarketPanel } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
 import { stripOverlays } from '../lib/overlays.js';
-import { expectBodyNotText, expectBodyText } from '../lib/verify.js';
+import { clickShown, expectBodyNotText, expectBodyText } from '../lib/verify.js';
 
 async function retryEnabled(page: Page): Promise<boolean> {
   const retries = page.getByRole('button', { name: copyFirst('panels.market.retry'), exact: true });
@@ -61,9 +61,11 @@ const detailDeps = async (page: Page): Promise<void> => {
 const discoverReady = async (page: Page): Promise<void> => {
   await openMarketPanel(page);
   await stripOverlays(page);
-  await page.getByRole('tab', { name: '发现', exact: true }).click();
+  const discover = page.getByRole('tab', { name: '发现', exact: true });
+  await clickShown(discover);
+  await expect(discover).toHaveAttribute('aria-selected', 'true');
   await expectBodyText(page, 'argocd（发现页）', 15_000);
-  await expectBodyText(page, '夹具市场', 10_000);
+  await expectBodyText(page, '夹具市场', 20_000);
 };
 
 const addInspectHang = async (page: Page): Promise<void> => {

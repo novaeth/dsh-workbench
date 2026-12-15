@@ -3,7 +3,7 @@ import type { SceneExpectation } from '../lib/types.js';
 import { dismissOnboarding, openAddDialog, openMarketPanel, reloadApp } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
 import { hostLabel } from '../lib/host-label.js';
-import { addCheck, expectBodyNotText, expectBodyText } from '../lib/verify.js';
+import { addCheck, clickShown, expectBodyNotText, expectBodyText } from '../lib/verify.js';
 
 async function openAudit(page: Page): Promise<void> {
   await openMarketPanel(page);
@@ -15,7 +15,7 @@ function rowOf(page: Page, unit: string) {
 }
 
 async function rowAction(page: Page, unit: string, name: string): Promise<void> {
-  await rowOf(page, unit).getByRole('button', { name, exact: true }).first().click();
+  await clickShown(rowOf(page, unit).getByRole('button', { name, exact: true }).first());
 }
 
 async function update(page: Page, unit = 'cmdb'): Promise<void> {
@@ -37,7 +37,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'audit-batch-all-ok': {
     run: async (page) => {
       await openAudit(page);
-      await page.getByRole('button', { name: copyFirst('panels.market.updateAllPlugins'), exact: true }).click();
+      await clickShown(page.getByRole('button', { name: copyFirst('panels.market.updateAllPlugins'), exact: true }));
       await expectBodyText(page, '已更新 2 个', 15_000);
     },
   },
@@ -52,7 +52,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: async (page) => {
       await update(page);
       await expectBodyText(page, '允许并更新', 15_000);
-      await page.getByRole('button', { name: '允许并更新', exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: '允许并更新', exact: true }).first());
       await reloadApp(page);
       await openMarketPanel(page);
       await expectBodyText(page, '操作失败', 10_000);
@@ -117,7 +117,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
         installText: '重启',
         done: '重启',
       });
-      await page.getByRole('button', { name: copyFirst('panels.market.add.close'), exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: copyFirst('panels.market.add.close'), exact: true }).first());
       await expectBodyText(page, '未生效', 10_000);
       await expectBodyText(page, '重启后生效');
     },
@@ -134,7 +134,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: async (page) => {
       const pendingRestart = copyFirst('panels.market.selfUpdatePendingRestart').replace('{host}', hostLabel());
       await openAudit(page);
-      await page.getByRole('button', { name: copyFirst('panels.market.update'), exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: copyFirst('panels.market.update'), exact: true }).first());
       await expectBodyText(page, pendingRestart, 10_000);
       await expectBodyNotText(page, copyFirst('panels.market.updating'));
       await page.waitForTimeout(4_000);
@@ -162,12 +162,12 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: async (page) => {
       await openAudit(page);
       const uninstall = copyFirst('panels.market.uninstallLabel').replace('{name}', 'jenkins');
-      await page.getByRole('button', { name: uninstall }).click();
+      await clickShown(page.getByRole('button', { name: uninstall }));
       const dialog = page.locator('[role="dialog"]').last();
       const ack = dialog.getByRole('checkbox');
       if (await ack.count() > 0) await ack.check();
       await dismissOnboarding(page);
-      await dialog.getByRole('button', { name: copyFirst('panels.market.confirmYes') }).click();
+      await clickShown(dialog.getByRole('button', { name: copyFirst('panels.market.confirmYes') }));
       await expect(page.getByText(copyFirst('panels.market.uninstalling')).first()).toBeVisible({ timeout: 10_000 });
       await expect(page.getByText(copyFirst('panels.market.toastUninstalled').replace('{name}', 'jenkins')).first()).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole('button', { name: copyFirst('panels.market.uninstallLabel').replace('{name}', 'jenkins') })).toBeHidden({ timeout: 10_000 });
@@ -176,7 +176,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'audit-update-all': {
     run: async (page) => {
       await openAudit(page);
-      await page.getByRole('button', { name: copyFirst('panels.market.updateAllPlugins'), exact: true }).click();
+      await clickShown(page.getByRole('button', { name: copyFirst('panels.market.updateAllPlugins'), exact: true }));
       await expect(page.getByText('操作失败').first()).toBeVisible({ timeout: 15_000 });
     },
   },
