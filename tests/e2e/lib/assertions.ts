@@ -1,9 +1,10 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type ConsoleMessage as PwConsoleMessage, type Locator, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
 import { stripOverlays } from './overlays.js';
 import type { ConsoleMessage, SceneInfo } from './types.js';
 
 const CONTINUE_KEYS = ['env.failed.continue', 'env.bridge.continue', 'env.diy.continue'] as const;
+const MARKET_NAV = /工作台模块市场|模块市场/u;
 
 function gateLocator(page: Page) {
   return page.locator(`[aria-modal="true"][aria-label="${copyFirst('env.title')}"]`);
@@ -71,7 +72,7 @@ export async function openPanelConfig(page: Page): Promise<void> {
 export async function openMarketPanel(page: Page): Promise<void> {
   await tryDismissBootGate(page);
   await dismissOnboarding(page);
-  const nav = page.getByRole('button', { name: /工作台模块市场|模块市场/u }).first();
+  const nav = page.getByRole('button', { name: MARKET_NAV }).first();
   await waitEntry(page, nav);
   if (!(await nav.isVisible().catch(() => false))) return;
   await nav.evaluate((node) => (node as HTMLElement).click());
@@ -90,13 +91,73 @@ export async function openAddDialog(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog').filter({ hasText: copyFirst('panels.market.add.title') }).first();
   if (await dialog.isVisible().catch(() => false)) return;
   await dismissOnboarding(page);
-  const nav = page.getByRole('button', { name: /工作台模块市场|模块市场/u }).first();
+  const before = await panelProbe(page);
+  const nav = page.getByRole('button', { name: MARKET_NAV }).first();
   await waitEntry(page, nav);
-  if (await nav.isVisible().catch(() => false)) await nav.evaluate((node) => (node as HTMLElement).click());
-  await dismissOnboarding(page);
-  const add = page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).first();
-  if (await add.isVisible().catch(() => false)) await add.evaluate((node) => (node as HTMLElement).click());
-  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  let trail = '';
+  const seen: string[] = [];
+  const onPageError = (error: Error): void => {
+    seen.push(`pageerror ${error.message.slice(0, 200)}`);
+  };
+  const onConsole = (message: PwConsoleMessage): void => {
+    if (message.type() === 'error') seen.push(`console ${message.text().slice(0, 200)}`);
+  };
+  page.on('pageerror', onPageError);
+  page.on('console', onConsole);
+  try {
+    if (await nav.isVisible().catch(() => false)) await nav.evaluate((node) => (node as HTMLElement).click());
+    await dismissOnboarding(page);
+    const add = page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).first();
+    await add.waitFor({ state: 'visible', timeout: 15_000 });
+    trail = await selectionTrail(page);
+    await add.evaluate((node) => (node as HTMLElement).click());
+    await expect(dialog).toBeVisible({ timeout: 10_000 });
+  } catch (error) {
+    const after = await panelProbe(page);
+    const pageErrors = seen.length === 0 ? '无' : seen.join('｜');
+    const late = await selectionTrail(page);
+    throw new Error(`添加模块对话框没出来\n点导航前 ${before}\n点导航后 ${after}\n选中变化 ${trail === '' ? '无' : trail}｜再观察 ${late}\n页面报错 ${pageErrors}`, { cause: error });
+  } finally {
+    page.off('pageerror', onPageError);
+    page.off('console', onConsole);
+  }
+}
+
+async function selectionTrail(page: Page): Promise<string> {
+  const trail: string[] = [];
+  for (let tick = 0; tick < 10; tick += 1) {
+    const snapshot = await page.getByRole('button', { name: MARKET_NAV }).evaluateAll((nodes) =>
+      nodes
+        .map((node) => `${(node.getAttribute('aria-label') ?? '').slice(0, 24)}:${node.getAttribute('aria-current') ?? '-'}`)
+        .join('|'),
+    );
+    if (trail.at(-1) !== snapshot) trail.push(snapshot);
+    await page.waitForTimeout(100);
+  }
+  return trail.length === 0 ? '无' : trail.join(' → ');
+}
+
+async function panelProbe(page: Page): Promise<string> {
+  const rows = await page.getByRole('button', { name: MARKET_NAV }).evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return {
+        name: node.getAttribute('aria-label') ?? '',
+        current: node.getAttribute('aria-current') ?? '',
+        text: (node.textContent ?? '').trim().slice(0, 20),
+        shown: box.width > 0 && box.height > 0,
+      };
+    }),
+  );
+  const dialogs = await page.getByRole('dialog').count();
+  const adds = await page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return box.width > 0 && box.height > 0;
+    }),
+  );
+  const shown = adds.filter((visible) => visible).length;
+  return `导航 ${JSON.stringify(rows)}；对话框 ${String(dialogs)} 个；添加模块按钮 ${String(adds.length)} 个（可见 ${String(shown)}）；地址 ${page.url()}`;
 }
 
 export async function dismissWelcomeNotice(page: Page): Promise<void> {
