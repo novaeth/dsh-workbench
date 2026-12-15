@@ -59,6 +59,16 @@ describe('pnpm 冷却期豁免：把当前这一版补进名单', () => {
     expect(ensureReleaseAge({ dir, packages: PACKAGES })).toBe(false);
   });
 
+  it('★ 官方包的 scope 一起放行：dsh 上游发新版不该卡住安装与自更新', () => {
+    const dir = mkdtempSync(join(ROOT, 'vendor-'));
+    writeFileSync(releaseAgeFileOf(dir), WORKSPACE, 'utf8');
+
+    expect(ensureReleaseAge({ dir, packages: PACKAGES })).toBe(true);
+    const text = readFileSync(releaseAgeFileOf(dir), 'utf8');
+    expect(text).toContain("  - '@dsh-workbench/*'");
+    expect(text).toContain("  - '@deepseek-ai/*'");
+  });
+
   it('flow 写法先转块再补，不写坏 YAML', () => {
     const flow = ['packages:', '  - .', "minimumReleaseAgeExclude: ['@dsh-workbench/core@1.2.3']", ''].join('\n');
     const out = withReleaseAge('1.2.9', PACKAGES, flow);
