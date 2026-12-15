@@ -50,6 +50,7 @@ export interface SidebarActions {
 
 export type SidebarProps = SidebarActions & {
   collapsed: boolean;
+  useRemoteAccess?: (action: 'session/create') => boolean;
   renderSlot: RenderSlot;
   renderFactorySlot: RenderFactorySlot;
   t: Translate;
@@ -93,6 +94,7 @@ function addWorkspace(input: {
 export function Sidebar(props: SidebarProps) {
   const { collapsed, renderSlot, renderFactorySlot, t, useWorkspaces, usePanelInfo } = props;
   const platform = usePlatform();
+  const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
 
   const items = useWorkspaces((state) => state.items);
   const archived = useWorkspaces((state) => state.archivedSessionIds);
@@ -194,6 +196,8 @@ export function Sidebar(props: SidebarProps) {
         t={t}
         wide={wide}
         search={search}
+        canCreateSession={canCreateSession}
+        renderSlot={renderSlot}
         onNewSession={() => {
           const { openSession, startSession } = props;
           openNewSession({ workspace: current, sessions, archivedIds: archivedSet, openSession, startSession });

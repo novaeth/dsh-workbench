@@ -48,8 +48,9 @@ import {
   restoreRightbarWidth,
   seedRightbarWidth,
 } from '@/app/layouts/rightbar/rightbar-width';
-import { PanelIcon } from '@/app/layouts/sidebar/PanelIcon';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
+import { sidebarFactories } from '@/app/layouts/sidebar/factories';
+import { registerLeadingSeat } from '@/app/layouts/shell/register-leading';
 import {
   runtimeSidebarEdition,
   subscribeSidebarEdition,
@@ -335,6 +336,14 @@ function mount(ctx: DshClientContext): void {
 
   if (store.getSnapshot().column === 'workbench') armWorkbenchColumn();
 
+  const longTaskEntry = <K extends 'sidebar.session.row.leading' | 'sidebar.session.row.hover'>(slot: K) => ({
+    name: slot,
+    id: 'long-task',
+    order: 50,
+    locale: LOCALE_NS as typeof LOCALE_NS,
+    inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }),
+  });
+
   let ownSidebarRegistered = false;
 
   const searchSessions: SessionSearch = async (query, signal) => {
@@ -352,14 +361,7 @@ function mount(ctx: DshClientContext): void {
     if (ownSidebarRegistered) return;
     ownSidebarRegistered = true;
     ctx.slots.inject('sidebar', function* () {
-      yield ctx.slots.registerFactory(
-        {
-          name: 'sidebar.panel.icon',
-          scope: 'root',
-          children: { 'sidebar.panellist': { kind: 'list', scope: 'root' } },
-        },
-        boundaryOf('sidebar.panel.icon', PanelIcon),
-      );
+      yield* sidebarFactories(ctx);
       yield ctx.slots.register(
         {
           name: 'sidebar',
@@ -396,29 +398,19 @@ function mount(ctx: DshClientContext): void {
     });
   };
   attemptEntry('sidebar', () => bootSidebarEdition(ctx, registerOwnSidebar));
-  attemptEntry('sidebar.session.row.leading', () => ctx.slots.inject('sidebar.session.row.leading', () =>
-    ctx.slots.register(
-      {
-        name: 'sidebar.session.row.leading',
-        id: 'long-task',
-        order: 50,
-        locale: LOCALE_NS,
-        inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }),
+  attemptEntry('shell-leading', () => {
+    registerLeadingSeat(ctx, {
+      startSession: (workspaceId) => {
+        if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);
+        else startSessionIn(workspaceId);
       },
-      boundaryOf('sidebar.session.row.leading', LongTaskDot),
-    ),
+    });
+  });
+  attemptEntry('sidebar.session.row.leading', () => ctx.slots.inject('sidebar.session.row.leading', () =>
+    ctx.slots.register(longTaskEntry('sidebar.session.row.leading'), boundaryOf('sidebar.session.row.leading', LongTaskDot)),
   ));
   attemptEntry('sidebar.session.row.hover', () => ctx.slots.inject('sidebar.session.row.hover', () =>
-    ctx.slots.register(
-      {
-        name: 'sidebar.session.row.hover',
-        id: 'long-task',
-        order: 50,
-        locale: LOCALE_NS,
-        inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }),
-      },
-      boundaryOf('sidebar.session.row.hover', LongTaskHover),
-    ),
+    ctx.slots.register(longTaskEntry('sidebar.session.row.hover'), boundaryOf('sidebar.session.row.hover', LongTaskHover)),
   ));
   ctx.effect(() => {
     const mirror = (): void => {

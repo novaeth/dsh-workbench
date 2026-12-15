@@ -3,6 +3,8 @@ import type { SidebarEditionSnapshot } from '@/kernel/contract/sidebar-edition';
 import { readSidebarEdition } from '@/shared/hooks/sidebar-edition';
 import { planSidebarEdition } from './edition-plan';
 import { runtimeSidebarEdition, setRuntimeSidebarEdition } from './edition';
+import { missingDeclarations, SIDEBAR_OWNED_SLOTS } from './contract-guard';
+import { installOrFallback } from './registration';
 
 const RETRY_KEY = 'dsh-workbench.sidebar-edition-retry';
 const WAIT_MS = 2500;
@@ -59,9 +61,22 @@ function clearWaits(): void {
 
 function registerOwn(): void {
   if (sideOwner === null) return;
+  const { ctx: ownerCtx, register } = sideOwner;
+  const installed = installOrFallback({
+    install: register,
+    rollback: () => setRuntimeSidebarEdition('official'),
+    onFailure: (error) => {
+      console.error(`[dsh-workbench] 自定义左栏注册失败，已回到官方左栏：${error instanceof Error ? error.message : String(error)}`);
+    },
+  });
+  if (!installed) return;
   setRetryCount(0);
   setRuntimeSidebarEdition('custom');
-  sideOwner.register();
+  const slots = ownerCtx.slots as unknown as { readonly spec?: (key: string) => unknown };
+  const missing = missingDeclarations((key) => slots.spec?.(key), SIDEBAR_OWNED_SLOTS);
+  if (missing.length > 0) {
+    console.warn(`[dsh-workbench] 这些座没有注册成功：${missing.join('、')}。往这些座注册的插件不会收到回调；先查同一个座是否已被别的插件声明。`);
+  }
 }
 
 function watchSidebar(ctx: DshClientContext, done: () => boolean): void {

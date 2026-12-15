@@ -32,68 +32,6 @@
     }
   },
   "branches": {
-    "ui.host-requirement": {
-      "path": "packages/core/src/app/layouts/host-requirement.ts",
-      "reason": "部署事实的界面窄门面：host surface 未到时回退到 client surface",
-      "tests": {
-        "web": [
-          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
-        ],
-        "desktop": [
-          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
-        ]
-      }
-    },
-    "ui.fix-card": {
-      "path": "packages/core/src/app/layouts/env-gate/fix-card.ts",
-      "reason": "启动页修复卡：Desktop 不给命令行，换成不带冒号的升级步骤",
-      "tests": {
-        "web": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
-        ],
-        "desktop": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
-        ]
-      }
-    },
-    "ui.fault-card": {
-      "path": "packages/core/src/app/layouts/env-gate/fault-card.ts",
-      "reason": "启动页故障卡：Desktop 不带宿主升级命令，复制给 agent 时写对部署形态",
-      "tests": {
-        "web": [
-          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
-        ],
-        "desktop": [
-          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
-        ]
-      }
-    },
-    "ui.boot-gate": {
-      "path": "packages/core/src/app/layouts/env-gate/boot-gate.ts",
-      "reason": "启动页把部署形态交给修复卡；只消费 host-requirement 的 deploymentOf",
-      "tests": {
-        "web": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
-          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
-        ],
-        "desktop": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
-          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
-        ]
-      }
-    },
-    "ui.new-workbench": {
-      "path": "packages/core/src/app/layouts/workbench-settings/new-workbench-visibility.ts",
-      "reason": "「新建工作台」只在网页版出现；Desktop 不在这里再开一份",
-      "tests": {
-        "web": [
-          "packages/core/src/app/layouts/__tests__/settings-layout.test.ts"
-        ],
-        "desktop": [
-          "packages/core/src/app/layouts/__tests__/settings-layout.test.ts"
-        ]
-      }
-    },
     "runtime.desktop-paths": {
       "path": "packages/adapter-probe/src/runtime/desktop-runtime.ts",
       "reason": "Desktop 自带 runtime 的 node/pnpm 路径只从桌面包的 resourcesPath 取",
@@ -152,6 +90,80 @@
         ],
         "desktop": [
           "packages/adapter-probe/src/preflight/__tests__/preflight-toolchain.test.ts"
+        ]
+      }
+    },
+    "ui.boot-gate": {
+      "path": "packages/core/src/app/layouts/env-gate/boot-gate.ts",
+      "reason": "启动页把部署形态交给修复卡；只消费 host-requirement 的 deploymentOf",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ]
+      }
+    },
+    "ui.fault-card": {
+      "path": "packages/core/src/app/layouts/env-gate/fault-card.ts",
+      "reason": "启动页故障卡：Desktop 不带宿主升级命令，复制给 agent 时写对部署形态",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
+        ]
+      }
+    },
+    "ui.fix-card": {
+      "path": "packages/core/src/app/layouts/env-gate/fix-card.ts",
+      "reason": "启动页修复卡：Desktop 不给命令行，换成不带冒号的升级步骤",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
+        ]
+      }
+    },
+    "ui.host-requirement": {
+      "path": "packages/core/src/app/layouts/host-requirement.ts",
+      "reason": "部署事实的界面窄门面：host surface 未到时回退到 client surface",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
+        ]
+      }
+    },
+    "ui.leading-seats": {
+      "path": "packages/core/src/app/layouts/shell/leading-seats.ts",
+      "reason": "窗口 chrome 座席按部署形态取舍：Desktop 保留新建会话，Web 抽屉只留展开（与官方 HeaderLeadingControls 一致）",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/shell/__tests__/leading-seats.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/shell/__tests__/leading-seats.test.ts"
+        ]
+      }
+    },
+    "ui.new-workbench": {
+      "path": "packages/core/src/app/layouts/workbench-settings/new-workbench-visibility.ts",
+      "reason": "「新建工作台」只在网页版出现；Desktop 不在这里再开一份",
+      "tests": {
+        "web": [
+          "packages/core/src/app/layouts/__tests__/settings-layout.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/app/layouts/__tests__/settings-layout.test.ts"
         ]
       }
     }

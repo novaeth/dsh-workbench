@@ -223,33 +223,15 @@ export const checks = [
   },
   {
     title: '★ 自定义左栏不碰 dsh 自己声明的 session 菜单槽（0.2.2 起 ui-workspace 的 context menu adapter owns it：既不声明，也不 renderSlot）',
-    run(_ctx, report) {
-      const clientEntry = read(pkg('src/app/layouts/sidebar/children.ts'));
-      const start = clientEntry.indexOf('function sidebarChildren(');
-      const end = start < 0 ? -1 : clientEntry.indexOf('\n}', start);
-      const children = start < 0 || end < 0 ? '' : clientEntry.slice(start, end);
-      const sessionList = read(pkg('src/app/layouts/sidebar/SessionList.tsx'));
-      const declared = children.includes("'sidebar.workspaces.session.menu.item'");
-      const rendered = sessionList.includes("renderSlot('sidebar.workspaces.session.menu.item'");
-      const why = declared
-        ? '自定义左栏又声明了 menu.item —— 声明期就会因 slot 重声明抛错'
-        : rendered
-          ? '自定义左栏在自己的 Menu 里 renderSlot(menu.item) —— dsh 0.2.2 只许声明它的 entry 渲染，会崩掉整条左栏'
-          : '既不声明也不渲染';
-      report(
-        '★ 自定义左栏不碰 dsh 自己声明的 session 菜单槽（0.2.2 起 ui-workspace 的 context menu adapter owns it：既不声明，也不 renderSlot）',
-        children !== '' && !declared && !rendered,
-        why,
-      );
-    },
+    run: sessionMenuItemSlot,
   },
   {
-    title: '一共就注册这十三个槽名，十四条注册（多一条都要想清楚为什么）',
+    title: '一共就注册这十五个槽名，十六条注册（多一条都要想清楚为什么）',
     run(ctx, report) {
       const { registrations } = ctx;
 
       report(
-        '一共就注册这十三个槽名，十四条注册（多一条都要想清楚为什么）',
+        '一共就注册这十五个槽名，十六条注册（多一条都要想清楚为什么）',
         [...new Set(registrations.map((r) => r.options.name))].sort().join(',') ===
           [
             'conversation.input.dock',
@@ -265,10 +247,12 @@ export const checks = [
             'conversation.approval.detail',
             'settings.section',
             'settings.section.icon',
+            'shell.leading',
+            'sidebar.panel.trailing',
           ]
             .sort()
             .join(',') &&
-          registrations.length === 14,
+          registrations.length === 16,
         registrations
           .map((r) => `${r.options.name}${r.options.id === undefined ? '' : `#${r.options.id}`}`)
           .join('、'),
@@ -567,3 +551,20 @@ export const checks = [
     },
   },
 ];
+
+function sessionMenuItemSlot(_ctx, report) {
+  const children = read(pkg('../shared/src/lib/sidebar-contract.ts'));
+  const sessionList = read(pkg('src/app/layouts/sidebar/SessionList.tsx'));
+  const declared = children.includes("'sidebar.workspaces.session.menu.item'");
+  const rendered = sessionList.includes("renderSlot('sidebar.workspaces.session.menu.item'");
+  const why = declared
+    ? '自定义左栏又声明了 menu.item —— 声明期就会因 slot 重声明抛错'
+    : rendered
+      ? '自定义左栏在自己的 Menu 里 renderSlot(menu.item) —— dsh 0.2.2 只许声明它的 entry 渲染，会崩掉整条左栏'
+      : '既不声明也不渲染';
+  report(
+    '★ 自定义左栏不碰 dsh 自己声明的 session 菜单槽（0.2.2 起 ui-workspace 的 context menu adapter owns it：既不声明，也不 renderSlot）',
+    children !== '' && !declared && !rendered,
+    why,
+  );
+}

@@ -1,0 +1,13 @@
+{
+  "upstream": "@deepseek-ai/dsh-client-ui-sidebar",
+  "verifiedVersion": "0.3.0-rc.2",
+  "waivers": [
+    "sidebar.workspaces"
+  ],
+  "borrowed": [
+    "sidebar.workspaces.session.row.action",
+    "sidebar.session.row.leading",
+    "sidebar.session.row.hover"
+  ],
+  "note": "sidebar.workspaces 由工作台自己的浏览区接管；三个行装饰座原本由 ui-workspace 声明。"
+}

@@ -20,6 +20,7 @@ export * from './lib/market-shared-target.js';
 export * from './lib/ui.js';
 export * from './lib/board-fact.js';
 export * from './lib/concurrency.js';
+export * from './lib/sidebar-contract.js';
 export * from './lib/git-address.js';
 export * from './api/blocker-table.js';
 export * from './contract/unit-declaration.js';

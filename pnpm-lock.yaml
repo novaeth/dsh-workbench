@@ -456,6 +456,9 @@ importers:
       '@deepseek-ai/cordis-plugin-loader':
         specifier: 1.2.0
         version: 1.2.0(@deepseek-ai/cordis@4.2.0)(node-addon-require-builtin@0.1.10)
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: ^0.3.0-rc.1
+        version: 0.3.0-rc.2(@deepseek-ai/cordis@4.2.0)
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -1316,6 +1319,11 @@ packages:
 
   '@deepseek-ai/dsh-client-ui-sidebar-right@0.3.0-rc.1':
     resolution: {integrity: sha512-QWglBHQMjjyEmbEQsu1yqfJ0mfCKiMli1xfYb1lKDua95TiLliVc35/1fvnYP6rpWJDZ5XPRygP6sYOY66I+DA==}
+    peerDependencies:
+      '@deepseek-ai/cordis': ~4.2.0
+
+  '@deepseek-ai/dsh-client-ui-sidebar@0.3.0-rc.2':
+    resolution: {integrity: sha512-UwH/xbzuQK3TeD34GnFJulvtdG2JT3yPeqQmfT5BCbIAI06b+XUAXBr8sJLSFbJuhRqlYOXRrA2FeW+X9l3Ywg==}
     peerDependencies:
       '@deepseek-ai/cordis': ~4.2.0
 
@@ -7689,6 +7697,10 @@ snapshots:
       '@deepseek-ai/schemastery': 3.20.0
 
   '@deepseek-ai/dsh-client-ui-sidebar-right@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)':
+    dependencies:
+      '@deepseek-ai/cordis': 4.2.0(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/cordis-plugin-loader@1.2.0)
+
+  '@deepseek-ai/dsh-client-ui-sidebar@0.3.0-rc.2(@deepseek-ai/cordis@4.2.0)':
     dependencies:
       '@deepseek-ai/cordis': 4.2.0(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/cordis-plugin-loader@1.2.0)
 
