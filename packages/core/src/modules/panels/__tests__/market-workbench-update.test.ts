@@ -225,7 +225,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
     const failed = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {}).catch((error: Error) => error.message);
 
     expect(tried).toEqual([]);
-    expect(String(failed)).toContain('尚未铺齐');
+    expect(String(failed)).toContain('还不完整');
     expect(String(failed)).toContain('@dsh-workbench/module-tools');
     expect(String(failed)).toContain('重新检查');
   });
@@ -243,7 +243,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
 
     expect(String(failed)).toContain('没探通');
     expect(String(failed)).toContain('@dsh-workbench/module-tools');
-    expect(String(failed)).not.toContain('尚未铺齐');
+    expect(String(failed)).not.toContain('还不完整');
     expect(h.selfUpdates).toEqual([]);
   });
 

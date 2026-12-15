@@ -296,7 +296,7 @@ describe('检测结果以 tarball 为准，不只信 npm view', () => {
     expect(seen.some((url) => url !== '')).toBe(true);
   });
 
-  it('★ 发布没铺齐（有包 tarball 拉不到）→ 报缺哪一个', async () => {
+  it('★ 发布不完整（有包 tarball 拉不到）→ 报缺哪一个', async () => {
     const { probe, seam } = harness(() => ({ stdout: 'https://r.example/x.tgz\n' }));
 
     await expect(

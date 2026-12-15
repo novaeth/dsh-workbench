@@ -119,6 +119,61 @@ describe('market activity slice', () => {
     expect(row?.state).toBe('blocked');
   });
 
+  it('★ 自更新失败的机器码不上面：卡里用日志尾，不是 incomplete', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'w1',
+            target: 'workbench:self',
+            kind: 'updating',
+            status: 'failed',
+            landing: 'workbench',
+            failureCode: 'write-failed',
+            failure: 'incomplete',
+            startedAt: 10,
+          },
+        ],
+        selfUpdate: {
+          state: 'failed',
+          at: '2026-10-23T01:00:00.000Z',
+          tail: '装这一版没成 / ERR_PNPM_FIXTURE',
+        },
+      }),
+      client(0),
+      [rowOf('workbench:self', 'outdated')],
+    );
+
+    expect(display.failures[0]?.message).toBe('');
+    expect(display.failures[0]?.detail).toBe('装这一版没成 / ERR_PNPM_FIXTURE');
+    expect(display.failures[0]?.code).toBe('write-failed');
+  });
+
+  it('★ 自更新失败但没留下日志：不拿机器码凑数', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'w2',
+            target: 'workbench:self',
+            kind: 'updating',
+            status: 'failed',
+            landing: 'workbench',
+            failureCode: 'write-failed',
+            failure: 'incomplete',
+            startedAt: 10,
+          },
+        ],
+        selfUpdate: { state: 'failed', at: '2026-10-23T01:00:00.000Z' },
+      }),
+      client(0),
+      [rowOf('workbench:self', 'outdated')],
+    );
+
+    expect(display.failures[0]?.message).toBe('');
+    expect(display.failures[0]?.detail).toBeUndefined();
+  });
+
   it('插件 removal 终态后行消失，文件 kept 也不留行', () => {
     const row = {
       id: 'plugin:@p/x',

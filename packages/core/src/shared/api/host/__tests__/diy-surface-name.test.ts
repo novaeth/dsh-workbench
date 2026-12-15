@@ -52,13 +52,13 @@ describe('workbench_diy_surface · kit 那批的说明文字', () => {
     }
   });
 
-  it('★ 没说明的 kit 件：说清"该有而没有"（多半是外壳比工具旧），只给跨件文档，不塞别人的话', () => {
+  it('★ 没说明的 kit 件：说清"该有而没有"（通常是外壳比工具旧），只给跨件文档，不塞别人的话', () => {
     const bare = join(mkdtempSync(join(tmpdir(), 'dsh-wb-bare-')), 'useVisibleBusy.d.ts');
     writeFileSync(bare, 'export declare function useVisibleBusy(active: boolean, floorMs: number): BusyView;\n');
     try {
       const text = renderNameText('useVisibleBusy', { file: bare, from: 'kit' }, { primitives, kit });
       expect(text).toContain('声明没说明文字（没有 JSDoc）');
-      expect(text).toContain('多半是你手上这份外壳比工具旧');
+    expect(text).toContain('通常是你手上这份外壳比工具旧');
       expect(text).toContain('KIT.md');
       expect(text).not.toContain('指引里没有专门讲');
     } finally {

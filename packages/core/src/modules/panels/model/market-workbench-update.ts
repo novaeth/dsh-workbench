@@ -80,7 +80,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
     });
     if (check.missing.length > 0) {
       throw new Error(
-        `源上已有 ${read.pkg}@${askedLatest}，但这次发布尚未铺齐：${check.missing.join('、')} 在这一版上仍然拉不到。安装后会缺少依赖，稍后重试；模块市场页的「重新检查」会重新探测。`,
+        `源上已有 ${read.pkg}@${askedLatest}，但这次发布还不完整：${check.missing.join('、')} 在这个版本上仍然拉不到。安装后会缺少依赖，稍后重试；模块市场页的「重新检查」会重新探测。`,
       );
     }
     if (check.unconfirmed.length > 0) {

@@ -214,7 +214,7 @@ async function watchShared() {
     exitCodeOf(execa('pnpm', ['run', 'build'], { cwd: sharedRoot, stdio: 'inherit', reject: false }));
 
   if (newestMtime(src) > newestMtime(path.join(sharedRoot, 'dist'))) {
-    console.log('dev：packages/shared 的产物比源码旧（多半刚 pull 过）——先重建它');
+    console.log('dev：packages/shared 的产物比源码旧（通常是刚 pull 过）——先重建它');
     const code = await build();
     if (code !== 0) reportSharedBuildFailure(code);
   }

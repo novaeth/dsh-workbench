@@ -82,6 +82,8 @@ const COLLOQUIAL = pairsOf(`
 拍板=确定
 塞进=写入
 塞私货=写入未定义的键
+铺齐=完整
+多半=通常
 `);
 
 const INTERNAL_UI = pairsOf(`

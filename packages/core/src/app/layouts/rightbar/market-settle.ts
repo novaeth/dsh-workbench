@@ -47,11 +47,6 @@ export interface SelfUpdateStop {
   readonly version?: string;
 }
 
-export interface SelfUpdateQueued {
-  readonly kind: 'queued';
-  readonly at?: string;
-}
-
 export interface SelfUpdateOk {
   readonly kind: 'ok';
   readonly at?: string;
@@ -63,7 +58,16 @@ export interface SelfUpdatePendingRestart {
   readonly version?: string;
 }
 
-export type SelfUpdateMark = SelfUpdateStop | SelfUpdateQueued | SelfUpdateOk | SelfUpdatePendingRestart;
+export type SelfUpdateMark = SelfUpdateStop | SelfUpdateOk | SelfUpdatePendingRestart;
+
+export const SELF_UPDATE_SLOW_MS = 15_000;
+
+export function selfUpdateSlow(update: WorkbenchSelfUpdate | null | undefined, now: number): boolean {
+  const at = update?.at;
+  if (at === undefined || at === '') return false;
+  const started = Date.parse(at);
+  return Number.isFinite(started) && now - started > SELF_UPDATE_SLOW_MS;
+}
 
 function stopKindOf(state: WorkbenchSelfUpdate['state']): SelfUpdateStop['kind'] | undefined {
   return state === 'failed' || state === 'restored' ? state : undefined;
@@ -115,7 +119,6 @@ export function selfUpdateMark(input: {
   const { update, toldAt } = input;
   if (update === undefined || update === null) return undefined;
   const at = update.at;
-  if (update.state === 'queued') return { kind: 'queued', ...(at === undefined ? {} : { at }) };
   if (update.state === 'ok') return { kind: 'ok', ...(at === undefined ? {} : { at }) };
   if (update.state === 'pending-restart') {
     return {
@@ -138,9 +141,6 @@ export function selfUpdateNote(
   if (mark.kind === 'pending-restart') {
     return { key: 'panels.market.selfUpdatePendingRestart', params: { host: hostLabel() }, tone: 'plain' };
   }
-  if (mark.kind === 'queued') {
-    return { key: 'panels.market.selfUpdateQueued', params: { host: hostLabel() }, tone: 'plain' };
-  }
   const params =
     mark.kind === 'failed' && update?.failure === 'incompatible'
       ? hostRequirementParams(update.requirements, update.runtimeVersion)
@@ -152,5 +152,5 @@ export function selfUpdateNote(
 }
 
 export function selfUpdateSwapping(update: WorkbenchSelfUpdate | null | undefined): boolean {
-  return update !== undefined && update !== null && (update.state === 'queued' || update.state === 'running');
+  return update !== undefined && update !== null && update.state === 'running';
 }

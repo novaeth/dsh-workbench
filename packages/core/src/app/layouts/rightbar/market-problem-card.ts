@@ -2,7 +2,7 @@ import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { faultPromptOf, firstLineOf } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 import type { MarketDisplayState, MarketNoticeReason, MarketReadProblem } from './market-display';
-import type { MarketRow } from './market-row-types';
+import type { MarketRow, MarketRowAction } from './market-row-types';
 
 type ProblemCard = FailureCardModel & FailureCardExtras;
 
@@ -63,6 +63,7 @@ function promptCard(
 export function rowProblemCardOf(t: Translate, row: MarketRow): ProblemCard | undefined {
   const problem = row.problem;
   if (problem === undefined) return undefined;
+  if (problem.kind === 'self-update') return selfUpdateFailureCardOf(t, problem.detail ?? '');
   const step = row.label ?? t(row.titleKey);
   if (problem.kind === 'startup') {
     return {
@@ -111,6 +112,14 @@ export function rowProblemCardOf(t: Translate, row: MarketRow): ProblemCard | un
     askAgent: promptOf(t, step, why, `${problem.declared} / ${problem.installed}`),
     actionLabel: t('panels.market.reinstall'),
   };
+}
+
+export function problemActionOf(row: MarketRow): MarketRowAction | undefined {
+  if (row.problem?.kind === 'drift') return 'install-version';
+  if (row.problem?.kind === 'reinstall' || row.problem?.kind === 'self-update') {
+    return 'update-workbench';
+  }
+  return undefined;
 }
 
 function readCardOf(titleKey: string, factKey: string) {

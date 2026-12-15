@@ -273,7 +273,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
     cleanup();
   });
 
-  it('★ 这次没探通（5xx / 超时）→ 不写「还没铺齐」，也不给「更新」', async () => {
+  it('★ 这次没探通（5xx / 超时）→ 不写「还不完整」，也不给「更新」', async () => {
     resetHoldLog();
     const { dir, cleanup } = coreProfile({});
     const { seam } = shellWith(released('0.1.19'));
@@ -296,11 +296,11 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       registry: 'https://self.example/',
     });
     expect(warned.join(' ')).toContain('没探通');
-    expect(warned.join(' ')).not.toContain('还没铺齐');
+    expect(warned.join(' ')).not.toContain('还不完整');
     cleanup();
   });
 
-  it('★ 铺齐之后（点「重新检查」强制复探）→ 「更新」回来', async () => {
+  it('★ 发布完整之后（点「重新检查」强制复探）→ 「更新」回来', async () => {
     resetHoldLog();
     const { dir, cleanup } = coreProfile({});
     const source: Record<string, string[]> = {

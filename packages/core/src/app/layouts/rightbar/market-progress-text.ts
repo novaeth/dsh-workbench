@@ -1,4 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
+import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityKind,
   ProgressAction,
@@ -138,4 +139,12 @@ export function progressAttemptText(t: Translate, progress: MarketProgress): str
   if (progress.attempts === undefined || progress.attempts <= 1) return null;
   if (progress.phase !== 'awaiting-landing' && progress.phase !== 'confirming') return null;
   return t('panels.market.confirmAttempt', { n: String(progress.attempts) });
+}
+
+export function selfUpdateStepText(t: Translate, progress: SelfUpdateProgress): string | null {
+  const count = t('panels.market.stepCount', {
+    done: String(progress.done),
+    total: String(progress.total),
+  });
+  return joined([count, t(`panels.market.selfUpdateStep.${progress.step}`)]);
 }

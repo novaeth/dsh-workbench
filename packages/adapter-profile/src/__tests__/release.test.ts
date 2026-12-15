@@ -204,7 +204,7 @@ describe('probeRelease', () => {
   });
 });
 
-describe('missingReleaseParts（这一份发布在源上铺齐了没）', () => {
+  describe('missingReleaseParts（这一份发布在源上是否完整）', () => {
   const VERSION = '0.2.1';
   const ROOT = PLUGIN_ID;
   const PARTS = RELEASE_PACKAGES.filter((name) => name !== ROOT);

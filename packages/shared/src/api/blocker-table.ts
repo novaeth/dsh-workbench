@@ -85,7 +85,7 @@ export function blockerOfDiag(
 
 /**
  * 把一次读失败翻成一张卡住态，交给卡片直接渲染。
- * @param error 读口回的错误；undefined 表示连错误都没拿到（多半是网络断，回「原因未知」）。
+ * @param error 读口回的错误；undefined 表示连错误都没拿到（通常是网络断，回「原因未知」）。
  * @param t 文案函数，只取 blocker.* 命名空间的键。
  * @param context 判定现场；platform 缺省时标题不带平台名。
  * @returns 一定有一张卡，actions 至少一颗「重试」。

@@ -464,7 +464,7 @@ export function renderNameText(
       : `跨件的口径看 ${docs}。`;
   const missing =
     found.from === 'kit'
-      ? `（声明没说明文字（没有 JSDoc）—— kit 的每个成员都该有，selfcheck 里有一条自检钉着；多半是你手上这份外壳比工具旧，升级外壳与工坊工具链再看。${second}）`
+    ? `（声明没说明文字（没有 JSDoc）—— kit 的每个成员都该有，selfcheck 里有一条自检钉着；通常是你手上这份外壳比工具旧，升级外壳与工坊工具链再看。${second}）`
       : `（声明没说明文字（没有 JSDoc）—— 装机那份原语本该自带；升级它再看。${second}）`;
   return [head, '', body, ...(hint === '' ? [] : ['', hint]), '', missing].join('\n');
 }

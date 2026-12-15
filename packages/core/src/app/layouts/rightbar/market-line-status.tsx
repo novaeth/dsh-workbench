@@ -37,7 +37,10 @@ export function MarketLineStatus({
 }) {
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const hiddenNote =
-    row.problem !== undefined && row.problem.kind !== 'startup' && row.problem.kind !== 'reinstall';
+    row.problem !== undefined &&
+    row.problem.kind !== 'startup' &&
+    row.problem.kind !== 'reinstall' &&
+    row.problem.kind !== 'self-update';
   const noteText =
     row.note === undefined || hiddenNote || row.note.detailOnly === true
       ? null
@@ -55,15 +58,6 @@ export function MarketLineStatus({
       TERMINAL_KEY[terminal] === undefined ||
       (terminal === 'unconfirmed' && row.state === 'unknown') ? null : (
         <Reason>{t(TERMINAL_KEY[terminal] ?? '')}</Reason>
-      )}
-      {row.selfUpdateProgress === undefined ? null : (
-        <Reason>
-          {t('panels.market.selfUpdateProgress', {
-            done: String(row.selfUpdateProgress.done),
-            total: String(row.selfUpdateProgress.total),
-            step: t(`panels.market.selfUpdateStep.${row.selfUpdateProgress.step}`),
-          })}
-        </Reason>
       )}
       {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
       {row.rowHint === undefined ? null : (
