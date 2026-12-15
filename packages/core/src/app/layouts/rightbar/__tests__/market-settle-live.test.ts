@@ -30,21 +30,23 @@ describe('市场落地的读回判定', () => {
 });
 
 describe('工作台自更新提示', () => {
-  it('mark 把 queued / ok / pending-restart 分开', () => {
-    expect(selfUpdateMark({ update: update('queued'), toldAt: null })).toMatchObject({ kind: 'queued' });
+  it('mark 只认 ok / pending-restart / 失败：排队那条不再上屏', () => {
+    expect(selfUpdateMark({ update: update('queued'), toldAt: null })).toBeUndefined();
     expect(selfUpdateMark({ update: update('ok'), toldAt: null })).toMatchObject({ kind: 'ok' });
     expect(selfUpdateMark({ update: update('pending-restart'), toldAt: null })).toMatchObject({
       kind: 'pending-restart',
     });
   });
 
-  it('note 对 ok 不出提示，对 queued 出排队提示', () => {
+  it('note 对 ok 不出提示，待重启只说重启', () => {
     expect(selfUpdateNote({ kind: 'ok' })).toBeUndefined();
-    expect(selfUpdateNote({ kind: 'queued' })).toMatchObject({ key: 'panels.market.selfUpdateQueued' });
+    expect(selfUpdateNote({ kind: 'pending-restart' })).toMatchObject({
+      key: 'panels.market.selfUpdatePendingRestart',
+    });
   });
 
-  it('swapping 只在 queued / running 时为真', () => {
-    expect(selfUpdateSwapping(update('queued'))).toBe(true);
+  it('swapping 只认 running（排队那条不算正在换）', () => {
+    expect(selfUpdateSwapping(update('queued'))).toBe(false);
     expect(selfUpdateSwapping(update('running'))).toBe(true);
     expect(selfUpdateSwapping(update('ok'))).toBe(false);
   });

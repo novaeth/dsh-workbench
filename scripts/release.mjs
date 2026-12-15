@@ -530,7 +530,7 @@ function assertNoFixtures() {
     if (touched.length > 0) {
       throw new ReleaseError(
         `发布构建的产物在审计之前被**别的进程重写了**（${touched.slice(0, 6).join("、")}）—— ` +
-          "多半是 `pnpm run dev` 的 watcher：门禁里 `check:standalone` 会动 `src/`，它就顺手把开发产物写了回来。" +
+      "通常是 `pnpm run dev` 的 watcher：门禁里 `check:standalone` 会动 `src/`，它就顺手把开发产物写了回来。" +
           "**先停掉 `pnpm run dev` 再发版**（这不是「夹具漏进产物」：那种情况指纹不变、清单会指着同一批文件）。",
       );
     }

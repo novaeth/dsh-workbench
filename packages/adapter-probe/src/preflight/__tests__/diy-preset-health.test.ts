@@ -48,7 +48,7 @@ describe('diyPresetVerdictOf（这一代 dsh 上 DIY 模式挂不挂得起来）
     expect(verdict?.detail).toContain('never started');
   });
 
-  it('名册里根本没有那一行 → 也报（多半是 bundle 的 preset 补丁没生效）', () => {
+  it('名册里根本没有那一行 → 也报（通常是 bundle 的 preset 补丁没生效）', () => {
     const verdict = diyPresetVerdictOf([{ id: 'standard' }, { id: 'minimal' }]);
 
     expect(verdict?.ok).toBe(false);

@@ -174,4 +174,23 @@ describe('行数据带上问题与状态词', () => {
       actionLabelKey(row({ problem: { kind: 'drift', declared: '2.0.0', installed: '1.0.0' } }), 'install-version'),
     ).toBe('panels.market.reinstall');
   });
+
+  it('★ 自更新失败：行带 self-update 问题，卡里是日志尾，按钮叫重试', () => {
+    const failed = workbenchRow(
+      { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
+      {
+        state: 'failed',
+        at: '2026-11-27T00:00:00.000Z',
+        to: '0.1.19',
+        reason: 'incomplete',
+        tail: '换版没成 / ERR',
+      },
+    );
+
+    expect(failed?.problem).toEqual({ kind: 'self-update', detail: '换版没成 / ERR' });
+    const card = rowProblemCardOf(t, failed ?? row());
+    expect(card?.title).toBe('更新失败');
+    expect(card?.output).toBe('换版没成 / ERR');
+    expect(card?.actionLabel).toBe('重试');
+  });
 });

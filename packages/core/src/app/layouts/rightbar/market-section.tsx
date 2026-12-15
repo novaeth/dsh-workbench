@@ -16,7 +16,12 @@ import {
 } from './market-rows';
 import { MarketLineStatus } from './market-line-status';
 import { CONFIRM_ACTIONS } from './market-actions';
-import { progressAttemptText, progressLabelOf, progressRowStepText } from './market-progress-text';
+import {
+  progressAttemptText,
+  progressLabelOf,
+  progressRowStepText,
+  selfUpdateStepText,
+} from './market-progress-text';
 import { MarketRiskConfirm } from './market-risk-confirm';
 import {
   UPDATE_ACTIONS,
@@ -32,7 +37,7 @@ import type { MarketSectionIcon } from './market-section-icon';
 import { BuildApproval } from './BuildApproval';
 import { FailureCard } from './FailureCard';
 import { failureCardOf, failureCodeTitleOf } from './failure-card-text';
-import { rowProblemCardOf, selfUpdateFailureCardOf } from './market-problem-card';
+import { problemActionOf, rowProblemCardOf, selfUpdateFailureCardOf } from './market-problem-card';
 import styles from '../market/MarketPage.module.css';
 
 
@@ -161,20 +166,35 @@ export function MarketRowControls({
     row.defaultShown ?? (progress !== undefined || running !== null ? lastDefault : undefined);
   const stepText = progressRowStepText(t, progress);
   const attemptText = progress === undefined ? null : progressAttemptText(t, progress);
+  const selfProgress = row.selfUpdateProgress;
+  const selfStep =
+    selfProgress === undefined || awaitingRestart ? null : selfUpdateStepText(t, selfProgress);
+  const selfSlow = selfProgress?.slow === true ? t('panels.market.stillWorking') : null;
+  const shownStep = selfStep ?? stepText;
+  const slowText = selfSlow ?? (progress?.slow === true ? t('panels.market.stillWorking') : null);
   return (
     <>
       {progress !== undefined ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {progressLabelOf(t, progress)}
-          {stepText === null ? null : <span className={styles.marketStep}>{stepText}</span>}
+          {shownStep === null ? null : <span className={styles.marketStep}>{shownStep}</span>}
           {attemptText === null ? null : <span className={styles.marketStep}>{attemptText}</span>}
-          {progress.slow ? <span className={styles.marketReason}>{t('panels.market.stillWorking')}</span> : null}
+          {slowText === null ? null : <span className={styles.marketReason}>{slowText}</span>}
         </span>
       ) : running !== null && !(awaitingRestart && running.action === 'update-workbench') ? (
         <span className={styles.marketProgress}>
           <Spinner size={14} />
           {t(progressKeyOf(row, running.action))}
+          {selfStep === null ? null : <span className={styles.marketStep}>{selfStep}</span>}
+          {selfSlow === null ? null : <span className={styles.marketReason}>{selfSlow}</span>}
+        </span>
+      ) : selfStep !== null ? (
+        <span className={styles.marketProgress}>
+          <Spinner size={14} />
+          {t('panels.market.updating')}
+          <span className={styles.marketStep}>{selfStep}</span>
+          {selfSlow === null ? null : <span className={styles.marketReason}>{selfSlow}</span>}
         </span>
       ) : row.confirmRetry === true && onRetry !== undefined ? (
         <Button type="button" size="sm" variant="outline" disabled={locked} onClick={onRetry}>
@@ -285,15 +305,16 @@ function MarketLine({
     row.workbench === true &&
     row.state === 'installed' &&
     row.hint === undefined &&
-    row.problem === undefined;
+    row.problem === undefined &&
+    row.note === undefined &&
+    row.selfUpdateProgress === undefined;
   const clickable = row.pkg !== undefined && onOpenDetail !== undefined;
   const problemModel = row.problem === undefined ? undefined : rowProblemCardOf(t, row);
-  const problemAction =
-    row.problem?.kind === 'drift'
-      ? () => onAct('install-version')
-      : row.problem?.kind === 'reinstall'
-        ? () => onAct('update-workbench')
-        : onRecheck;
+  const problemAction = (): void => {
+    const action = problemActionOf(row);
+    if (action === undefined) onRecheck();
+    else onAct(action);
+  };
   const failureAction =
     failure?.onRetry ?? (failure?.retry === undefined ? onRecheck : () => onAct(failure.retry as MarketRowAction));
   return (

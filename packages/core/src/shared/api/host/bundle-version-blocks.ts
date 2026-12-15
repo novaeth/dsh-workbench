@@ -108,7 +108,7 @@ export async function latestIfReleaseReady(
     holdLog.set(input.pkg, line);
     input.logger?.warn?.(
       check.missing.length > 0
-        ? `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这一份发布还没铺齐（${check.missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；等铺齐或点「重新检查」。`
+    ? `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这一份发布还不完整（${check.missing.join('、')} 在这个版本上还拉不到）—— 先不提示更新；点「重新检查」可以再探一次。`
         : `[dsh-workbench] 源上已经有 ${input.pkg}@${input.version}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表没铺开）—— 先不提示更新；稍后或点「重新检查」再探。`,
     );
   }

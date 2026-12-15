@@ -167,7 +167,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
 
-  it('★ 更新还在跑（running / queued）时，盘上已经换了新版也不许先说「重启后生效」：这一拍只有「正在更新…」', () => {
+  it('★ 更新还在跑（running）时，盘上已经换了新版也不许先说「重启后生效」：这一拍只有「正在更新…」', () => {
     const version = { pkg: CORE, installed: '0.1.19', running: '0.1.18' };
     const running = workbenchRow(version, { state: 'running', at: AT, from: '0.1.18', to: '0.1.19' });
 
@@ -176,12 +176,6 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(running?.note).toBeUndefined();
     expect(running?.hint).toBeUndefined();
     expect(marketActions(running as MarketRow)).toEqual([]);
-
-    const queued = workbenchRow(version, { state: 'queued', at: new Date().toISOString() }, undefined);
-
-    expect(queued?.state).toBe('installed');
-    expect(queued?.note).toEqual({ key: 'panels.market.selfUpdateQueued', params: { host: 'dsh' }, tone: 'plain' });
-    expect(marketActions(queued as MarketRow)).toEqual([]);
   });
 
   it('★ 更新收在「已就绪」之后才说重启：同一份版本事实，等 marker 落 pending-restart 再挂那句', () => {
@@ -407,25 +401,12 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(JSON.stringify(row)).not.toContain('undefined');
   });
 
-  it('★ 更新刚跑完：装好了静默（只报版本），还排着队就说还排着队', () => {
+  it('★ 更新刚跑完：装好了静默（只报版本）', () => {
     const done = workbenchRow({ pkg: CORE, installed: '0.1.19' }, { state: 'ok', at: AT }, undefined);
 
     expect(done?.note).toBeUndefined();
     expect(done?.hint).toBeUndefined();
     expect(done?.state).toBe('installed');
-
-    const queued = workbenchRow(
-      { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
-      { state: 'queued', at: new Date().toISOString() },
-      undefined,
-    );
-
-    expect(queued).toMatchObject({
-      state: 'outdated',
-      canUpdate: false,
-      note: { key: 'panels.market.selfUpdateQueued', params: { host: 'dsh' }, tone: 'plain' },
-    });
-    expect(queued?.hint).toBeUndefined();
   });
 
   it('★ 没装成（本地还原）→ 说清还原到哪一版 + 原因，并留着「再试一次」', () => {
@@ -559,7 +540,6 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
   it('★ 词条判据：自更新这几条人话里不许出现内部词', () => {
     const keys = [
       'panels.market.selfUpdatePendingRestart',
-      'panels.market.selfUpdateQueued',
       'panels.market.selfUpdateRetry',
       'panels.market.pendingRestart',
       'panels.market.restartNeeded',
@@ -576,21 +556,15 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     }
   });
 
-  it('★ 还排着队 / 正在换的时候：那一行不给第二次点击的机会', () => {
+  it('★ 正在换的时候：那一行不给第二次点击的机会', () => {
     const version = { pkg: CORE, installed: '0.1.18', latest: '0.1.19' };
-    const queued = workbenchRow(version, { state: 'queued', at: new Date().toISOString() }, undefined);
     const running = workbenchRow(version, { state: 'running', at: new Date().toISOString() }, undefined);
     const stale = workbenchRow(version, { state: 'running', at: '2020-01-01T00:00:00.000Z' }, undefined);
-    const expired = workbenchRow(version, { state: 'queued', at: AT }, undefined);
 
-    expect(queued?.canUpdate).toBe(false);
-    expect(marketActions(queued as MarketRow)).toEqual([]);
     expect(running?.canUpdate).toBe(false);
     expect(marketActions(running as MarketRow)).toEqual([]);
     expect(stale?.canUpdate).toBe(false);
     expect(marketActions(stale as MarketRow)).toEqual([]);
-    expect(expired?.canUpdate).toBe(false);
-    expect(marketActions(expired as MarketRow)).toEqual([]);
   });
 });
 
@@ -665,7 +639,6 @@ describe('工作台那一行上的人话', () => {
 
   it('★ 自更新那几档的话两种语言都有：不混排、不出内部词', () => {
     const keys = [
-      'panels.market.selfUpdateQueued',
       'panels.market.selfUpdatePendingRestart',
       'panels.market.selfUpdateRetry',
     ] as const;
@@ -679,22 +652,21 @@ describe('工作台那一行上的人话', () => {
         for (const word of internal) expect(sentence, `${language}:${key}:${word}`).not.toContain(word);
       }
     }
-    expect(dictionaries.zh['panels.market.selfUpdateQueued']).toContain('{host}');
     expect(dictionaries.zh['panels.market.selfUpdateRetry']).toContain('再次点击');
   });
 });
 
-describe('迁移现场那一次：行上要说清"这次得先退出"', () => {
-  it('★ 正在装（running）且是迁移现场 → 行上给那句提示', () => {
+describe('迁移现场那一次：行上不再额外说一句', () => {
+  it('★ 正在装（running）且是迁移现场 → 也不挂「先退出」那句', () => {
     const row = workbenchRow(
       { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
       { state: 'running', to: '0.1.19', migration: true },
     );
 
-    expect(row?.hint).toEqual({ key: 'panels.market.selfUpdateMigration', params: { host: 'dsh' } });
+    expect(row?.hint).toBeUndefined();
   });
 
-  it('★ 不是迁移现场（已经迁过）→ 一句提示都不给', () => {
+  it('★ 不是迁移现场 → 同样不给提示', () => {
     const row = workbenchRow({ pkg: CORE, installed: '0.1.18', latest: '0.1.19' }, { state: 'running' });
     expect(row?.hint).toBeUndefined();
   });
@@ -707,5 +679,77 @@ describe('迁移现场那一次：行上要说清"这次得先退出"', () => {
 
     expect(row?.hint).toBeUndefined();
     expect(row?.note).toMatchObject({ key: 'panels.market.selfUpdateRetry' });
+  });
+});
+
+describe('自更新的进度与失败卡', () => {
+  const PROGRESS = { done: 2, total: 8, step: 'install' } as const;
+
+  it('★ 正在换的时候才带进度；已经提交就收掉，只留结论', () => {
+    const running = workbenchRow(
+      { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
+      { state: 'running', at: AT, from: '0.1.18', to: '0.1.19', progress: PROGRESS },
+      undefined,
+      Date.parse(AT) + 1_000,
+    );
+    const ready = workbenchRow(
+      { pkg: CORE, installed: '0.1.19', running: '0.1.18' },
+      { state: 'pending-restart', at: AT, version: '0.1.19', progress: PROGRESS },
+      undefined,
+      Date.parse(AT) + 1_000,
+    );
+
+    expect(running?.selfUpdateProgress).toEqual(PROGRESS);
+    expect(ready?.selfUpdateProgress).toBeUndefined();
+    expect(ready?.note).toMatchObject({ key: 'panels.market.selfUpdatePendingRestart' });
+  });
+
+  it('★ 15 秒没有新进度：进度上补一句「仍在进行」', () => {
+    const version = { pkg: CORE, installed: '0.1.18', latest: '0.1.19' };
+    const update = { state: 'running' as const, at: AT, progress: PROGRESS };
+
+    expect(
+      workbenchRow(version, update, undefined, Date.parse(AT) + 5_000)?.selfUpdateProgress?.slow,
+    ).toBeUndefined();
+    expect(workbenchRow(version, update, undefined, Date.parse(AT) + 20_000)?.selfUpdateProgress?.slow).toBe(
+      true,
+    );
+  });
+
+  it('★ 失败：行下那张卡的数据来自 marker 的日志尾，刷新也在', () => {
+    const row = workbenchRow(
+      { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
+      {
+        state: 'failed',
+        at: AT,
+        to: '0.1.19',
+        reason: 'incomplete',
+        tail: '装这一版没成 / ERR_PNPM_FIXTURE',
+      },
+    );
+
+    expect(row?.problem).toEqual({ kind: 'self-update', detail: '装这一版没成 / ERR_PNPM_FIXTURE' });
+  });
+
+  it('★ 同一条失败已经告知过：不再挂卡', () => {
+    const row = workbenchRow(
+      { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
+      { state: 'failed', at: AT, to: '0.1.19' },
+      AT,
+    );
+
+    expect(row?.problem).toBeUndefined();
+  });
+
+  it('★ 旧版本残留的排队 marker：不插话，也不挡更新', () => {
+    const row = workbenchRow(
+      { pkg: CORE, installed: '0.1.18', latest: '0.1.19' },
+      { state: 'queued', at: AT },
+      undefined,
+    );
+
+    expect(row?.state).toBe('outdated');
+    expect(row?.note).toBeUndefined();
+    expect(marketActions(row as MarketRow)).toEqual(['update-workbench']);
   });
 });

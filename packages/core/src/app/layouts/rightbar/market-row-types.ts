@@ -17,6 +17,7 @@ export type MarketProblem =
   | { readonly kind: 'startup'; readonly detail?: string }
   | { readonly kind: 'workbench-broken'; readonly command?: string }
   | { readonly kind: 'reinstall'; readonly detail?: string }
+  | { readonly kind: 'self-update'; readonly detail?: string }
   | { readonly kind: 'drift'; readonly declared: string; readonly installed: string };
 
 export interface MarketFailure {
@@ -83,7 +84,6 @@ export interface MarketNote {
     | 'panels.market.latestProbeFailed'
     | 'panels.market.workbenchBroken'
     | 'panels.market.workbenchBrokenNoFix'
-    | 'panels.market.selfUpdateQueued'
     | 'panels.market.selfUpdatePendingRestart'
     | 'panels.market.selfUpdateRetry'
     | 'panels.market.selfUpdateNeedsHost'
@@ -107,7 +107,6 @@ export type MarketHintKey =
   | 'panels.market.needsHostVersion'
   | 'panels.market.updateIncompatible'
   | 'panels.market.updateUnverified'
-  | 'panels.market.selfUpdateMigration'
   | 'panels.market.noExecutableCommand'
   | 'panels.market.dshIncompatibleHost'
   | 'panels.market.dshIncompatibleHint'
@@ -184,5 +183,5 @@ export interface MarketRow {
     | undefined;
   readonly removeViaBundle?: boolean;
   readonly confirmRetry?: boolean;
-  readonly selfUpdateProgress?: SelfUpdateProgress | undefined;
+  readonly selfUpdateProgress?: (SelfUpdateProgress & { readonly slow?: true }) | undefined;
 }

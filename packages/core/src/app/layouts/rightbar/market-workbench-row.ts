@@ -2,12 +2,12 @@ import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bu
 import {
   selfUpdateMark,
   selfUpdateNote,
+  selfUpdateSlow,
   selfUpdateSwapping,
   type SelfUpdateMark,
 } from './market-settle';
 import type { MarketHint, MarketNote, MarketRow, MarketRowAction } from './market-row-types';
 import { updateBlockHintOf } from './market-update-block';
-import { hostLabel } from '../host-requirement';
 
 export const WORKBENCH_ROW_ID = 'workbench:self';
 
@@ -43,6 +43,7 @@ export function workbenchRow(
   version: WorkbenchVersion | null | undefined,
   selfUpdate?: WorkbenchSelfUpdate | null,
   toldAt?: string | null,
+  now: number = Date.now(),
 ): MarketRow | undefined {
   if (version === null || version === undefined) return undefined;
   if (version.broken === true) return brokenRow(version);
@@ -80,7 +81,10 @@ export function workbenchRow(
   const staleNote = mark !== undefined && mark.kind === 'pending-restart' && update !== undefined;
   const reinstallNote = reinstallNoteOf(selfUpdate);
   const updateNote = mark === undefined || staleNote ? undefined : selfUpdateNote(mark, selfUpdate);
-  const progress = selfUpdate?.progress;
+  const stopped = mark?.kind === 'failed' || mark?.kind === 'restored' ? mark : undefined;
+  const stopDetail = selfUpdate?.tail ?? stopped?.fix ?? '';
+  const progress = swapping ? selfUpdate?.progress : undefined;
+  const slow = progress === undefined ? false : selfUpdateSlow(selfUpdate, now);
   const busyNote: MarketNote | undefined =
     busy && !swapping && progress === undefined
       ? { key: 'panels.market.selfUpdateBusy', params: {}, tone: 'plain' }
@@ -155,9 +159,6 @@ export function workbenchRow(
     canUninstall: false,
     ...(local ? { local: true } : {}),
     ...(stale || followUpState || blockedHint === undefined ? {} : { hint: blockedHint }),
-    ...(selfUpdate?.migration === true && selfUpdate.state === 'running'
-      ? { hint: { key: 'panels.market.selfUpdateMigration', params: { host: hostLabel() } } }
-      : {}),
     ...(note === undefined ? {} : { note }),
     version: {
       installed: version.installed,
@@ -168,6 +169,9 @@ export function workbenchRow(
       : { moduleUpdate: { ...update, ...(blocked === undefined ? {} : { blocked }) } }),
     ...(followUp === undefined ? {} : { followUp }),
     ...(followUpState ? { hint: { key: 'panels.market.migrationHint' } } : {}),
+    ...(stopped === undefined
+      ? {}
+      : { problem: { kind: 'self-update' as const, ...(stopDetail === '' ? {} : { detail: stopDetail }) } }),
     ...(selfUpdate?.reinstall?.state === 'failed'
       ? {
           problem: {
@@ -179,7 +183,9 @@ export function workbenchRow(
     pkg: version.pkg,
     ...(version.spec === undefined ? {} : { spec: version.spec }),
     ...(version.registry === undefined ? {} : { registry: version.registry }),
-    ...(progress === undefined ? {} : { selfUpdateProgress: progress }),
+    ...(progress === undefined
+      ? {}
+      : { selfUpdateProgress: { ...progress, ...(slow ? { slow: true as const } : {}) } }),
   };
 }
 

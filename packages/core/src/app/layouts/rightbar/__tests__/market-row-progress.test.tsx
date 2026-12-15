@@ -81,3 +81,83 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
     expect(html).toContain('正在更新…');
   });
 });
+
+describe('工作台那一行：进度进控件位，结论与进度互斥', () => {
+  it('★ 正在换：进度只在控件位说一遍，状态行不再重复', () => {
+    const html = section(
+      {
+        ...WORKBENCH,
+        state: 'outdated',
+        note: undefined,
+        version: { installed: '1.6.7', latest: '1.6.8' },
+        selfUpdateProgress: { done: 2, total: 8, step: 'install' },
+      },
+      null,
+    );
+
+    expect(html).toContain('正在更新…');
+    expect(html).toContain('2/8 · 安装版本');
+    expect(html).not.toContain('正在更新 · ');
+  });
+
+  it('★ 已经待重启：进度不再和「重启后生效」并排', () => {
+    const html = section(
+      { ...WORKBENCH, selfUpdateProgress: { done: 8, total: 8, step: 'expect-boot' } },
+      null,
+    );
+
+    expect(html).toContain('重启 dsh 后生效');
+    expect(html).not.toContain('8/8');
+  });
+
+  it('★ 进度停住：控件位补一句「仍在进行」', () => {
+    const html = section(
+      {
+        ...WORKBENCH,
+        state: 'outdated',
+        note: undefined,
+        version: { installed: '1.6.7', latest: '1.6.8' },
+        selfUpdateProgress: { done: 2, total: 8, step: 'install', slow: true },
+      },
+      null,
+    );
+
+    expect(html).toContain('仍在进行，可能较慢');
+  });
+
+  it('★ 装好之后安静；有结论时必须说话', () => {
+    const quiet = section(
+      { ...WORKBENCH, state: 'installed', note: undefined, version: { installed: '1.6.8' } },
+      null,
+    );
+    const failed = section(
+      {
+        ...WORKBENCH,
+        state: 'installed',
+        version: { installed: '1.6.8' },
+        note: { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' },
+      },
+      null,
+    );
+
+    expect(quiet).not.toContain('已安装');
+    expect(failed).toContain('更新失败，请再次点击');
+  });
+
+  it('★ 失败卡从行上的数据来：刷新也在，带重试与输出入口', () => {
+    const html = section(
+      {
+        ...WORKBENCH,
+        state: 'outdated',
+        version: { installed: '1.6.7', latest: '1.6.8' },
+        note: { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' },
+        problem: { kind: 'self-update', detail: '装这一版没成 / ERR_PNPM_FIXTURE' },
+      },
+      null,
+    );
+
+    expect(html).toContain('更新失败');
+    expect(html).toContain('更新失败，请再次点击「更新」。');
+    expect(html).toContain('marketFailureSeat');
+  });
+});

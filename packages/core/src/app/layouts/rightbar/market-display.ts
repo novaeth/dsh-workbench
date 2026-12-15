@@ -47,6 +47,7 @@ export type {
 } from './market-read-problems';
 
 function unusableRow(row: MarketRow): boolean {
+  const problem = row.problem;
   return (
     row.level === 'unusable' ||
     row.state === 'unusable' ||
@@ -54,7 +55,7 @@ function unusableRow(row: MarketRow): boolean {
     row.state === 'broken' ||
     row.state === 'blocked' ||
     row.broken === true ||
-    row.problem !== undefined
+    (problem !== undefined && problem.kind !== 'self-update')
   );
 }
 
@@ -474,13 +475,16 @@ export function buildMarketDisplay(
       .sort((left, right) => right.startedAt - left.startedAt)
       .map((entry) => {
         const retry = retryOf(entry);
+        const workbench = entry.landing === 'workbench';
+        const tail = workbench ? snapshot.facts.selfUpdate?.tail : undefined;
         return {
           id: rowIdOfTarget(entry.origin ?? entry.target),
-          message: entry.failure ?? entry.reason ?? '',
+          message: workbench ? '' : (entry.failure ?? entry.reason ?? ''),
           requestId: entry.requestId,
           ...(entry.failureCode === undefined ? {} : { code: entry.failureCode }),
           ...(entry.restored === undefined ? {} : { restored: entry.restored }),
-          ...(entry.failure === undefined ? {} : { detail: entry.failure }),
+          ...(workbench || entry.failure === undefined ? {} : { detail: entry.failure }),
+          ...(tail === undefined ? {} : { detail: tail }),
           ...(retry === undefined ? {} : { retry }),
         };
       }),

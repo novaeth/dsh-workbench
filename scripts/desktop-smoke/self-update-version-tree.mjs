@@ -116,15 +116,15 @@ export async function newestReleaseReady(input) {
     } else {
       const missing = await missingPartsOf(profileDir, packages, newest);
       if (missing.length === 0) {
-        log(`第 ${round} 次探源：${core}@${newest} 整份发布已铺齐`);
+  log(`第 ${round} 次探源：${core}@${newest} 整份发布已就绪`);
         return newest;
       }
-      last = `${core}@${newest} 还没铺齐（缺 ${missing.join('、')}）`;
+  last = `${core}@${newest} 还不完整（缺 ${missing.join('、')}）`;
     }
     log(`第 ${round} 次探源：${last}`);
     await sleep(READY_POLL_MS);
   }
-  throw new Error(`等了 ${Math.round(budgetMs / 1000)} 秒仍没等到一份铺齐的发布：${last}`);
+  throw new Error(`等了 ${Math.round(budgetMs / 1000)} 秒仍没等到一份完整的发布：${last}`);
 }
 
 export async function distModule(root, ...parts) {
