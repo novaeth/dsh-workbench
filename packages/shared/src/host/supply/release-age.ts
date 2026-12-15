@@ -6,6 +6,8 @@ import { writeTextFile } from '../runtime/fs-write.js';
 import { PnpmConfigError } from './pnpm-workspace.js';
 import { RELEASE_PACKAGES } from './release-packages.generated.js';
 
+const VENDOR_SCOPES = ['@deepseek-ai/*'] as const;
+
 export interface ReleaseAgeInput {
   readonly dir: string;
   readonly packages?: readonly string[] | undefined;
@@ -200,7 +202,7 @@ export function ensureReleaseAge(input: ReleaseAgeInput): boolean {
   }
   let after: string;
   try {
-    after = withReleaseAgeScopes(scopePatternsOf(packages), before);
+    after = withReleaseAgeScopes([...scopePatternsOf(packages), ...VENDOR_SCOPES], before);
   } catch {
     return false;
   }
