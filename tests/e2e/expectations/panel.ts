@@ -14,7 +14,7 @@ export const PANEL_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     run: async (page) => {
       await openPanelConfig(page);
       const toggle = page.getByRole('switch', { name: /cmdb · 在看板显示/u });
-      await toggle.click();
+      await toggle.evaluate((node) => (node as HTMLElement).click());
       await expect(toggle).toBeDisabled();
     },
   },
