@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { restartKindOf, WORKING_MAX_AGE_MS } from '@/shared/api/host/market-journal-kit';
+import {
+  restartKindOf,
+  WORKBENCH_FAST_WINDOW_MS,
+  WORKING_MAX_AGE_MS,
+} from '@/shared/api/host/market-journal-kit';
 
 const facts = emptyMarketFacts();
 
@@ -416,11 +420,12 @@ describe('宿主市场 journal', () => {
     expect(activity[3]?.outcome).toBeUndefined();
   });
 
-  it('工作台不被 10 分钟耗尽，轮询 60s', () => {
+  it('工作台不被 10 分钟耗尽：先 1.5s 快查，超过 10 分钟后放慢到 60s', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'w1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 0 });
     journal.landing('w1');
-    expect(journal.landingWaitMs(0)).toBe(60_000);
+    expect(journal.landingWaitMs(0)).toBe(1_500);
+    expect(journal.landingWaitMs(WORKBENCH_FAST_WINDOW_MS + 1)).toBe(60_000);
     journal.exhaust(600_000);
     const snapshot = journal.snapshot(facts, 600_000);
     expect(snapshot.activity[0]?.status).toBe('awaiting-landing');
