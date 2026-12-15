@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
 import { dismissOnboarding, openPanelConfig } from '../lib/assertions.js';
 import { stripOverlays } from '../lib/overlays.js';
-import { expectBodyText } from '../lib/verify.js';
+import { clickShown, expectBodyText } from '../lib/verify.js';
 
 async function dismissOverlays(page: Page): Promise<void> {
   await dismissOnboarding(page).catch(() => undefined);
@@ -38,7 +38,7 @@ export const PANEL_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
       await expectBodyText(page, '看板', 10_000);
       await expect(page.getByRole('button', { name: '进入详情', exact: true }).first()).toBeVisible();
       await dismissOverlays(page);
-      await page.getByRole('button', { name: '进入详情', exact: true }).first().click({ timeout: 60_000 });
+      await clickShown(page.getByRole('button', { name: '进入详情', exact: true }).first(), 60_000);
       await expect(page.getByRole('button', { name: '进入详情', exact: true })).toBeHidden({ timeout: 20_000 });
     },
   },

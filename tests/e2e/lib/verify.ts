@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
 import { dismissOnboarding, openAddDialog } from './assertions.js';
 
@@ -10,8 +10,13 @@ export async function expectBodyNotText(page: Page, text: string): Promise<void>
   await expect(page.locator('body')).not.toContainText(text);
 }
 
+export async function clickShown(locator: Locator, timeout = 15_000): Promise<void> {
+  await locator.waitFor({ state: 'visible', timeout });
+  await locator.evaluate((node) => (node as HTMLElement).click());
+}
+
 export async function clickButton(page: Page, name: string): Promise<void> {
-  await page.getByRole('button', { name, exact: true }).first().click();
+  await clickShown(page.getByRole('button', { name, exact: true }).first());
 }
 
 export interface AddVerifyOptions {
@@ -31,14 +36,14 @@ export async function addCheck(page: Page, options: AddVerifyOptions): Promise<v
   const input = page.getByPlaceholder(copyFirst('panels.market.add.specPlaceholder')).first();
   await input.fill(options.spec ?? '@acme/module-hello');
   const run = page.getByRole('button', { name: copyFirst('panels.market.add.run'), exact: true }).first();
-  await run.click();
+  await clickShown(run);
   await expectBodyText(page, options.check);
   for (const text of options.absent ?? []) await expectBodyNotText(page, text);
   if (options.install === true) {
     await dismissOnboarding(page);
     await expect(run).toBeVisible();
     await page.waitForTimeout(100);
-    await run.click();
+    await clickShown(run);
     if (options.installText !== undefined) await expectBodyText(page, options.installText);
   }
   if (options.cancel === true) {

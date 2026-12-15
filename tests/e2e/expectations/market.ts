@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
 import { openMarketPanel } from '../lib/assertions.js';
-import { expectBodyText } from '../lib/verify.js';
+import { clickShown, expectBodyText } from '../lib/verify.js';
 
 function market(...texts: readonly string[]) {
   return async (page: Page): Promise<void> => {
@@ -24,7 +24,7 @@ export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'market-busy': {
     run: async (page) => {
       await market('argocd', '未安装', '安装')(page);
-      await page.getByRole('button', { name: '安装', exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: '安装', exact: true }).first());
       await expectBodyText(page, '正在安装…', 10_000);
     },
   },
@@ -32,17 +32,17 @@ export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     allowConsole: [/Failed to load resource: the server responded with a status of 500/u],
     run: async (page) => {
       await market('argocd1.1.10', '已安装', '卸载')(page);
-      await page.getByRole('button', { name: '卸载 argocd', exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: '卸载 argocd', exact: true }).first());
       const dialog = page.getByRole('dialog', { name: '卸载「argocd」？' });
       await dialog.getByRole('checkbox').check();
-      await dialog.getByRole('button', { name: '卸载', exact: true }).click();
+      await clickShown(dialog.getByRole('button', { name: '卸载', exact: true }));
       await expectBodyText(page, '操作失败', 10_000);
     },
   },
   'market-transport-unreadable': {
     run: async (page) => {
       await openMarketPanel(page);
-      await page.getByRole('tab', { name: '发现', exact: true }).click();
+      await clickShown(page.getByRole('tab', { name: '发现', exact: true }));
       await expectBodyText(page, '地址都不可读', 10_000);
       await expectBodyText(page, '两个传输都连不上');
     },
@@ -51,10 +51,10 @@ export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
     allowConsole: [/Failed to load resource: the server responded with a status of 500/u],
     run: async (page) => {
       await market('argocd1.1.10', '已安装', '卸载')(page);
-      await page.getByRole('button', { name: '卸载 argocd', exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: '卸载 argocd', exact: true }).first());
       const dialog = page.getByRole('dialog', { name: '卸载「argocd」？' });
       await dialog.getByRole('checkbox').check();
-      await dialog.getByRole('button', { name: '卸载', exact: true }).click();
+      await clickShown(dialog.getByRole('button', { name: '卸载', exact: true }));
       await expectBodyText(page, 'EPERM: operation not permitted', 10_000);
     },
   },

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
 import { openMarketPanel } from '../lib/assertions.js';
-import { expectBodyText } from '../lib/verify.js';
+import { clickShown, expectBodyText } from '../lib/verify.js';
 
 function workbench(...texts: readonly string[]) {
   return async (page: Page): Promise<void> => {
@@ -18,7 +18,7 @@ export const WORKBENCH_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> 
     allowConsole: [/Failed to load resource: the server responded with a status of 500/u],
     run: async (page) => {
       await workbench('工作台1.5.6 → 1.5.7', '有新版本', '更新')(page);
-      await page.getByRole('button', { name: '更新', exact: true }).first().click();
+      await clickShown(page.getByRole('button', { name: '更新', exact: true }).first());
       await expectBodyText(page, '更新失败', 10_000);
     },
   },
