@@ -31,13 +31,16 @@ describe('每一次异步操作都要自己显形（ADR-0039）', () => {
 
   it('★ 秒级那一档：行内有进度文字 + 转圈那颗，不是只有按钮禁用', () => {
     const row = read('rightbar/market-section.tsx');
-    const add = read('market/AddModuleDialog.tsx');
+    const task = read('market/AddModuleTaskView.tsx');
+    const wizard = read('market/AddModuleWizard.tsx');
 
     expect(row).toContain('progressKeyOf(row, running.action)');
     expect(read('rightbar/market-view-text.ts')).toContain('PROGRESS_KEY[action]');
     expect(row).toContain('<Spinner size={14} />');
-    expect(add).toContain("t(state.removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')");
-    expect(add).toContain('disabled={state.removing}');
+    for (const screen of [task, wizard]) {
+      expect(screen).toContain("t(state.removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')");
+      expect(screen).toContain('disabled={state.removing}');
+    }
   });
 
   it('★ 快的那一档不许一闪：下限常量只认 MIN_BUSY_MS（不是各处自己写毫秒）', () => {

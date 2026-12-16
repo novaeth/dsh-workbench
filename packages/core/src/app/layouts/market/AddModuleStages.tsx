@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useEffect, useState } from 'react';
+import { Fragment, createElement as h, useEffect, useState, type ReactElement } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { useMarketJournal } from '../rightbar/use-market-snapshot';
@@ -13,8 +13,16 @@ import {
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 
+import type { InstallFailure } from '@dsh-workbench/shared';
 import { failureCode, failureReason, restartWhy, resultKindOf, supplyKey } from './add-module-text';
-import type { AddModuleState } from './use-add-module';
+import type { AddModuleOutcome, AddModuleState } from './use-add-module';
+
+export interface AddModuleResultView {
+  readonly outcome: AddModuleOutcome | null;
+  readonly failure: string | null;
+  readonly installFailure: InstallFailure | null;
+  readonly builds: readonly string[];
+}
 
 const SUPPLY_TONES: Readonly<Record<string, string>> = {
   'pending-restart': `${styles.note} ${styles.noteWarn}`,
@@ -161,18 +169,39 @@ export function AddModulePreview({ t, state }: { t: Translate; state: AddModuleS
   );
 }
 
-export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleState }) {
+function ScreenHero({
+  tone,
+  role,
+  icon,
+  title,
+}: {
+  readonly tone: 'done' | 'error' | 'idle';
+  readonly role: 'status' | 'alert';
+  readonly icon: ReactElement;
+  readonly title: string;
+}) {
+  return (
+    <div className={styles.hero}>
+      <span className={styles.heroIcon} data-state={tone} aria-hidden="true">
+        {icon}
+      </span>
+      <h2 className={styles.wizardTitle} role={role}>
+        {title}
+      </h2>
+    </div>
+  );
+}
+
+export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleResultView }) {
   const failure = state.installFailure;
   return (
     <div className={styles.body}>
-      <div className={styles.hero}>
-        <span className={styles.heroIcon} data-state="error" aria-hidden="true">
-          <IconWarningOutlineRegular size={28} />
-        </span>
-        <h2 className={styles.wizardTitle} role="alert">
-          {t('panels.market.add.failedTitle')}
-        </h2>
-      </div>
+      <ScreenHero
+        tone="error"
+        role="alert"
+        icon={<IconWarningOutlineRegular size={28} />}
+        title={t('panels.market.add.failedTitle')}
+      />
 
       {state.failure === null ? null : (
         <p className={styles.resultWarn} role="alert">
@@ -190,7 +219,43 @@ export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleS
   );
 }
 
-export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleState }) {
+export function AddModuleLateResult({
+  t,
+  spec,
+  version,
+  application,
+}: {
+  readonly t: Translate;
+  readonly spec: string;
+  readonly version?: string | undefined;
+  readonly application?: string | undefined;
+}) {
+  return (
+    <div className={styles.body}>
+      <ScreenHero
+        tone="done"
+        role="status"
+        icon={<IconCheckCircleFillRegular size={28} />}
+        title={t('panels.market.add.installedTitle')}
+      />
+      <div className={styles.subject}>
+        <p className={styles.subjectName}>{spec}</p>
+        {version === undefined ? null : (
+          <p className={styles.subjectMeta}>
+            {t('panels.market.add.installVersion', { version })}
+          </p>
+        )}
+      </div>
+      {application === 'restart-required' ? (
+        <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
+      ) : (
+        <p className={styles.result}>{t('panels.market.add.tookEffect')}</p>
+      )}
+    </div>
+  );
+}
+
+export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleResultView }) {
   const outcome = state.outcome;
   if (outcome === null) return null;
   const reason = failureReason(failureCode(outcome.change), outcome.change.application, t, outcome.change);
@@ -208,28 +273,26 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleSt
 
   return (
     <div className={styles.body}>
-      <div className={styles.hero}>
-        <span
-          className={styles.heroIcon}
-          data-state={kind === 'failed' ? 'error' : kind === 'cancelled' ? 'idle' : 'done'}
-          aria-hidden="true"
-        >
-          {kind === 'failed' ? (
+      <ScreenHero
+        tone={kind === 'failed' ? 'error' : kind === 'cancelled' ? 'idle' : 'done'}
+        role={kind === 'failed' ? 'alert' : 'status'}
+        icon={
+          kind === 'failed' ? (
             <IconWarningOutlineRegular size={28} />
           ) : kind === 'cancelled' ? (
             <StateDot state="idle" size={28} />
           ) : (
             <IconCheckCircleFillRegular size={28} />
-          )}
-        </span>
-        <h2 className={styles.wizardTitle} role={kind === 'failed' ? 'alert' : 'status'}>
-          {kind === 'failed'
+          )
+        }
+        title={
+          kind === 'failed'
             ? t('panels.market.add.failedTitle')
             : kind === 'cancelled'
               ? t('panels.market.add.cancelledTitle')
-              : t('panels.market.add.installedTitle')}
-        </h2>
-      </div>
+              : t('panels.market.add.installedTitle')
+        }
+      />
 
       <div className={styles.subject}>
         <p className={styles.subjectName}>{outcome.module.pkg}</p>

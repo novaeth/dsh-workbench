@@ -171,6 +171,8 @@ export interface Pending {
   readonly targets?: readonly string[] | undefined;
   readonly batch?: number | undefined;
   readonly toastKey?: string | undefined;
+  readonly requestId?: string | undefined;
+  readonly requestIds?: readonly string[] | undefined;
 }
 
 export function holdOf(pending: Pending | null, application: string | undefined): HeldRow | undefined {

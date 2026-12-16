@@ -13,6 +13,8 @@ export const MARKET_SNAPSHOT_ROUTE = 'panels/market/snapshot';
 
 export const MARKET_JOURNAL_ROUTE = 'panels/market/journal';
 
+export const MARKET_ACTION_ROUTE = 'panels/market/action';
+
 
 
 export type MarketTargetId = string;
@@ -318,4 +320,11 @@ export interface MarketSnapshot {
 export type MarketJournalSnapshot = Omit<MarketSnapshot, 'facts'>;
 
 export type MarketViewSnapshot = MarketSnapshot;
+
+export type MarketActionState = 'in-flight' | 'settled' | 'unknown';
+
+export interface MarketActionPayload {
+  readonly state: MarketActionState;
+  readonly entry?: ActivityEntry;
+}
 

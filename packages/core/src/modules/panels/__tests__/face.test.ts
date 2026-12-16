@@ -106,6 +106,7 @@ describe('panelsHost', () => {
       'panels/market-sources',
       'panels/market/snapshot',
       'panels/market/journal',
+      'panels/market/action',
       'panels/market-installed',
       'panels/market-installed-info',
       'panels/market-publish-preview',

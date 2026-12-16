@@ -13,6 +13,7 @@ import { sidebarChildren } from '@/app/layouts/sidebar/children';
 import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market-auto-check';
+import { startMarketActionRuntime } from '@/app/layouts/rightbar/market-action-runtime';
 import { registerFooterActions } from '@/app/layouts/sidebar/footer-actions';
 import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/long-task-workspace';
 import { clientSurface } from '@/shared/api/platform/client';
@@ -436,6 +437,9 @@ function mount(ctx: DshClientContext): void {
   attemptEntry('market-panel', () => registerMarketPanel(ctx, units, buildModule));
   attemptEntry('market-auto-check', () => {
     ctx.effect(() => startMarketAutoCheck(), 'dsh-workbench: market auto check');
+  });
+  attemptEntry('market-action-runtime', () => {
+    ctx.effect(() => startMarketActionRuntime(), 'dsh-workbench: market action runtime');
   });
   attemptEntry('footer-actions', () =>
     registerFooterActions(ctx, clientSurface().capabilities.debugFooter),

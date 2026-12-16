@@ -43,7 +43,6 @@ import {
   type Pending,
 } from './market-view-text';
 import { marketActOf } from './market-act';
-import { useMarketToast } from './use-market-toast';
 import { usePublishMarketBusy } from './market-busy';
 import { useMarketDefault } from './use-market-default';
 import type { VersionsCheck, VersionsPart } from '../market/use-module-versions';
@@ -59,7 +58,6 @@ export interface MarketViewProps {
   readonly freshness: MarketFreshness;
   readonly checkTimedOut: boolean;
   readonly capabilityReady?: boolean | undefined;
-  readonly notify?: ((message: string) => void) | undefined;
   readonly onChanged: (options?: MarketReloadOptions) => void;
   readonly onPending?: ((pending: boolean) => void) | undefined;
   readonly updates?: ModuleUpdateMap | undefined;
@@ -168,7 +166,6 @@ function useMarketViewLive(input: {
   readonly readProblems?: MarketReadProblems | undefined;
   readonly capabilities: CapabilityMap | null;
   readonly selfUpdate: WorkbenchSelfUpdate | null | undefined;
-  readonly notify: ((message: string) => void) | undefined;
   readonly onChanged: (options?: MarketReloadOptions) => void;
 }): {
   readonly display: MarketDisplayState;
@@ -197,14 +194,6 @@ function useMarketViewLive(input: {
     };
   }, [retrySnapshot]);
   useMarketReadRequest(display, input.onChanged);
-  useMarketToast({
-    pending: input.pending,
-    terminal: display.terminal,
-    terminalAt: display.terminalAt,
-    setPending: input.setPending,
-    notify: input.notify,
-    t: input.t,
-  });
   const displayNotice =
     display.notice === null || display.notice.kind === 'snapshot-error'
       ? null
@@ -226,7 +215,7 @@ function useMarketViewLive(input: {
 
 function useMarketSceneViewState(props: MarketViewProps) {
   const { t, titleOf, manifests, installable, capabilities, freshness } = props;
-  const { capabilityReady = true, notify, onChanged, onPending, updates, modulesCheck } = props;
+  const { capabilityReady = true, onChanged, onPending, updates, modulesCheck } = props;
   const { pluginsCheck, marketProblem = false, onCheck, installed, refusals } = props;
   const { readProblems, selfUpdate, workbench, plugins, defaults = [], changed = {}, onDetailChange } = props;
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
@@ -268,7 +257,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
   const rowById = marketRowMap(shown, self, installedList, pluginList);
   const confirmingRow = confirming === null ? undefined : rowById.get(confirming);
   const { setDetailId, detailRow, detailShared } = useMarketDetail(rowById, shared, onDetailChange);
-  const seats = { setPending, setHeld: steady.hold, setConfirming, setFailed, setNotice, notify };
+  const seats = { setPending, setHeld: steady.hold, setConfirming, setFailed, setNotice };
   const act = marketActOf({
     t,
     rowOf: (id) => rowById.get(id),
@@ -287,7 +276,6 @@ function useMarketSceneViewState(props: MarketViewProps) {
     readProblems,
     capabilities: effective,
     selfUpdate,
-    notify,
     onChanged,
   });
   const nothing = marketNothingOf(shown, self, installedList, pluginList);

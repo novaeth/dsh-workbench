@@ -24,6 +24,8 @@ vi.mock('../use-add-module', () => ({
   },
 }));
 
+vi.mock('../use-add-task', () => ({ useAddTask: () => null }));
+
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;
   readonly props: Record<string, unknown>;
@@ -72,7 +74,14 @@ function buttonsOf(node: unknown, out: ScreenButton[] = []): ScreenButton[] {
       onClick: onClick as () => void,
     });
   }
-  if (props['children'] !== undefined) buttonsOf(props['children'], out);
+  if (props['children'] !== undefined) {
+    buttonsOf(props['children'], out);
+    return out;
+  }
+  const type = (node as { type?: unknown }).type;
+  if (typeof type === 'function') {
+    buttonsOf((type as (input: Record<string, unknown>) => unknown)(props), out);
+  }
   return out;
 }
 
@@ -113,7 +122,8 @@ function stateOf(over: Partial<AddModuleState>): AddModuleState {
 
 function footerOf(state: AddModuleState): ScreenButton[] {
   holder.state = state;
-  const modal = invoke(AddModuleDialog({ t, open: true, onClose: () => undefined, onInstalled: () => undefined }));
+  const content = invoke(AddModuleDialog({ t, open: true, onClose: () => undefined, onInstalled: () => undefined }));
+  const modal = invoke(content);
   const props = (modal as unknown as { props: { footer?: unknown } }).props;
   return buttonsOf(props.footer);
 }
