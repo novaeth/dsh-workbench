@@ -22,6 +22,7 @@ export interface SettingsPickView {
 
 export interface SettingsPickItemProps<TCatalog> {
   readonly t: Translate;
+  readonly official: Translate;
   readonly title: string;
   readonly description: string;
   readonly catalogRoute: string;
@@ -40,6 +41,7 @@ export interface SettingsPickItemProps<TCatalog> {
   readonly requestOf: (value: string) => Record<string, unknown>;
   readonly viewOf: (input: {
     readonly t: Translate;
+    readonly official: Translate;
     readonly catalog: TCatalog | undefined;
     readonly stored: string;
   }) => SettingsPickView;
@@ -60,7 +62,12 @@ export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog
   const storedSettings = snapshot.value?.settings;
   const stored = storedSettings === undefined ? undefined : props.storedOf(storedSettings);
   const current = override ?? stored ?? '';
-  const view = props.viewOf({ t: props.t, catalog: catalog.value, stored: current });
+  const view = props.viewOf({
+    t: props.t,
+    official: props.official,
+    catalog: catalog.value,
+    stored: current,
+  });
   const reading =
     (catalog.value === undefined && !catalogFailed) ||
     (stored === undefined && !settingsFailed) ||

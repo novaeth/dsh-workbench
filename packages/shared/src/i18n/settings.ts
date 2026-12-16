@@ -65,10 +65,6 @@ export const zhSettings = {
 
   'diyPresetSource.nav': 'DIY 模式继承自',
   'diyPresetSource.lead': 'DIY 模式的基础能力来自于这个模式；新会话生效。',
-  'diyPresetSource.standard': '标准模式',
-  'diyPresetSource.ptc': 'PTC 模式',
-  'diyPresetSource.minimal': '极简模式',
-  'diyPresetSource.cordis': '创造模式',
   'diyPresetSource.unusable': '{name}（不可用）',
   'diyPresetSource.storedUnavailable': '选中的模式不可用；DIY 模式暂时以标准模式为基础。',
   'diyPresetSource.readFailed': '无法读取模式列表，请重试。',
@@ -146,10 +142,6 @@ export const enSettings: Record<keyof typeof zhSettings, string> = {
 
   'diyPresetSource.nav': 'DIY mode inherits from',
   'diyPresetSource.lead': 'The base capabilities of DIY mode come from this mode. New sessions only.',
-  'diyPresetSource.standard': 'Standard mode',
-  'diyPresetSource.ptc': 'PTC mode',
-  'diyPresetSource.minimal': 'Minimal mode',
-  'diyPresetSource.cordis': 'Creator mode',
   'diyPresetSource.unusable': '{name} (unavailable)',
   'diyPresetSource.storedUnavailable': 'The selected mode is unavailable; DIY mode is based on Standard mode for now.',
   'diyPresetSource.readFailed': 'Could not read the mode list. Try again.',

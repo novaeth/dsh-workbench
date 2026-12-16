@@ -15,8 +15,8 @@ describe('设置页：一行一个设置，整份配置的操作收在「高级�
 
   it('★ 设置行按固定顺序排，中间不插分组标题', () => {
     expect(at('<SidebarEditionItem')).toBeGreaterThan(-1);
-    expect(at('{settingsPickRows(t)}')).toBeGreaterThan(at('<SidebarEditionItem'));
-    expect(at('<McpOnDemandItem')).toBeGreaterThan(at('{settingsPickRows(t)}'));
+    expect(at('{settingsPickRows(t, official)}')).toBeGreaterThan(at('<SidebarEditionItem'));
+    expect(at('<McpOnDemandItem')).toBeGreaterThan(at('{settingsPickRows(t, official)}'));
     expect(at('<UpdatePrereleaseItem')).toBeGreaterThan(at('<McpOnDemandItem'));
     expect(at("t('workbenchSettings.advanced')")).toBeGreaterThan(at('<UpdatePrereleaseItem'));
   });

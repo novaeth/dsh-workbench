@@ -12,6 +12,27 @@ export const DIY_PRESET_DESCRIPTION =
 /** DIY preset 在模式菜单里的排序（排在 dsh 出厂的几个模式之后）。 */
 export const DIY_PRESET_ORDER = 9;
 
+const BUILT_IN_PRESET_NAMES: Readonly<Record<string, string>> = {
+  standard: '标准模式',
+  chat: '聊天模式',
+  ptc: 'PTC 模式',
+  minimal: '极简模式',
+  cordis: '创造模式',
+};
+
+const NEVER_SOURCE_PRESET_IDS: ReadonlySet<string> = new Set(['cordis']);
+
+/**
+ * 一个模式在说明里怎么称呼：自定义模式用名册里的 `name`，dsh 出厂的几个没有名字，按 id 取。
+ * @param id 模式 id。
+ * @param name 名册里的显示名。
+ */
+export function presetSourceNameOf(id: string, name?: string | null): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (trimmed !== '') return trimmed;
+  return BUILT_IN_PRESET_NAMES[id] ?? id;
+}
+
 const JS_EXPRESSION_TAG = 'tag:yaml.org,2002:js';
 
 /** 可以作为 DIY 来源的一个模式：它的声明、显示信息，以及这一份能不能派生。 */
@@ -161,14 +182,14 @@ export function diyPresetSourcesOf(
   const rows: DiyPresetSourceRow[] = [];
   for (const declaration of declarations) {
     const id = declaration.id;
-    if (id === '' || id === DIY_PRESET_ID || id === 'cordis' || seen.has(id)) continue;
+    if (id === '' || id === DIY_PRESET_ID || seen.has(id)) continue;
     seen.add(id);
     rows.push({
       id,
       name: textOf(declaration.name),
       description: textOf(declaration.description),
       order: orderOf(declaration.order),
-      usable: usableOf(declaration.plugins),
+      usable: !NEVER_SOURCE_PRESET_IDS.has(id) && usableOf(declaration.plugins),
     });
   }
   return rows.sort(sourceOrder);
