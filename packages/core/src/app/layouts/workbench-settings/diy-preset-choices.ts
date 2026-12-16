@@ -1,16 +1,24 @@
 import type { SelectFieldOption, Translate } from '@dsh-workbench/shared';
 import type { WorkbenchDiyPresetSource } from '@/kernel/contract/workbench-settings';
 
-const BUILT_IN_KEYS: Readonly<Record<string, string>> = {
-  standard: 'diyPresetSource.standard',
-  ptc: 'diyPresetSource.ptc',
-  minimal: 'diyPresetSource.minimal',
-  cordis: 'diyPresetSource.cordis',
+const BUILT_IN_COPY_KEYS: Readonly<Record<string, string>> = {
+  standard: 'presetStandardName',
+  chat: 'presetChatName',
+  ptc: 'presetPtcName',
+  minimal: 'presetMinimalName',
+  cordis: 'presetCordisName',
 };
 
-export function diyPresetLabelOf(t: Translate, source: WorkbenchDiyPresetSource): string {
-  const key = source.name === null ? BUILT_IN_KEYS[source.id] : undefined;
-  return key === undefined ? (source.name ?? source.id) : t(key);
+function builtInNameOf(official: Translate | undefined, id: string): string | null {
+  if (official === undefined) return null;
+  const key = BUILT_IN_COPY_KEYS[id];
+  if (key === undefined) return null;
+  const text = official(key);
+  return text === key ? null : text;
+}
+
+export function diyPresetLabelOf(source: WorkbenchDiyPresetSource, official?: Translate): string {
+  return source.name ?? builtInNameOf(official, source.id) ?? source.id;
 }
 
 export interface DiyPresetChoices {
@@ -21,13 +29,14 @@ export interface DiyPresetChoices {
 
 export function diyPresetChoicesOf(input: {
   readonly t: Translate;
+  readonly official?: Translate | undefined;
   readonly sources: readonly WorkbenchDiyPresetSource[];
   readonly stored: string;
 }): DiyPresetChoices {
   const options: SelectFieldOption[] = [];
   let present = false;
   for (const source of input.sources) {
-    const label = diyPresetLabelOf(input.t, source);
+    const label = diyPresetLabelOf(source, input.official);
     if (source.id === input.stored) present = true;
     options.push({
       value: source.id,
@@ -39,7 +48,9 @@ export function diyPresetChoicesOf(input: {
   if (!present) {
     options.push({
       value: input.stored,
-      label: input.t('diyPresetSource.unusable', { name: input.stored }),
+      label: input.t('diyPresetSource.unusable', {
+        name: builtInNameOf(input.official, input.stored) ?? input.stored,
+      }),
       disabled: true,
       searchText: input.stored,
     });

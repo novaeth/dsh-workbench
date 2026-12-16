@@ -9,6 +9,16 @@ const t = (key: string, params?: Record<string, unknown>): string => {
   return text;
 };
 
+const COPY: Readonly<Record<string, string>> = {
+  presetStandardName: '标准模式',
+  presetChatName: '聊天模式',
+  presetPtcName: 'PTC 模式',
+  presetMinimalName: '极简模式',
+  presetCordisName: '创造模式',
+};
+
+const official = (key: string): string => COPY[key] ?? key;
+
 const source = (overrides: Partial<WorkbenchDiyPresetSource> = {}): WorkbenchDiyPresetSource => ({
   id: 'standard',
   name: null,
@@ -18,19 +28,25 @@ const source = (overrides: Partial<WorkbenchDiyPresetSource> = {}): WorkbenchDiy
 });
 
 describe('DIY 来源下拉的选项', () => {
-  it('★ dsh 出厂的几个模式没有 name：按 id 给中文名，未知 id 用原 id', () => {
-    expect(diyPresetLabelOf(t, source())).toBe('标准模式');
-    expect(diyPresetLabelOf(t, source({ id: 'ptc' }))).toBe('PTC 模式');
-    expect(diyPresetLabelOf(t, source({ id: 'mine' }))).toBe('mine');
+  it('★ 出厂模式的名字取 dsh 自己的语言包；查不到就退回原 id', () => {
+    expect(diyPresetLabelOf(source(), official)).toBe('标准模式');
+    expect(diyPresetLabelOf(source({ id: 'chat' }), official)).toBe('聊天模式');
+    expect(diyPresetLabelOf(source({ id: 'ptc' }), official)).toBe('PTC 模式');
+    expect(diyPresetLabelOf(source({ id: 'minimal' }), official)).toBe('极简模式');
+    expect(diyPresetLabelOf(source({ id: 'cordis' }), official)).toBe('创造模式');
+    expect(diyPresetLabelOf(source({ id: 'mine' }), official)).toBe('mine');
+    expect(diyPresetLabelOf(source({ id: 'chat' }))).toBe('chat');
+    expect(diyPresetLabelOf(source({ id: 'chat' }), t)).toBe('chat');
   });
 
-  it('★ 自己命名的模式照原名显示（不被内置词表盖掉）', () => {
-    expect(diyPresetLabelOf(t, source({ id: 'standard', name: '公司标准' }))).toBe('公司标准');
+  it('★ 自己命名的模式照原名显示（不被出厂词表盖掉）', () => {
+    expect(diyPresetLabelOf(source({ id: 'standard', name: '公司标准' }), official)).toBe('公司标准');
   });
 
   it('不可用的来源标出来并禁选；可用的能选', () => {
     const choices = diyPresetChoicesOf({
       t,
+      official,
       sources: [source(), source({ id: 'broken', name: '坏的', usable: false })],
       stored: 'standard',
     });
@@ -43,24 +59,26 @@ describe('DIY 来源下拉的选项', () => {
   });
 
   it('★ 存着的来源不在名单里：补一条禁选的「不可用」，别把值悄悄换掉', () => {
-    const choices = diyPresetChoicesOf({
-      t,
-      sources: [source()],
-      stored: 'deleted-mode',
-    });
-    expect(choices.selected).toBe('deleted-mode');
+    const choices = diyPresetChoicesOf({ t, official, sources: [source()], stored: 'cordis' });
+    expect(choices.selected).toBe('cordis');
     expect(choices.unavailable).toBe(true);
     expect(choices.options.at(-1)).toEqual({
-      value: 'deleted-mode',
-      label: 'deleted-mode（不可用）',
+      value: 'cordis',
+      label: '创造模式（不可用）',
       disabled: true,
-      searchText: 'deleted-mode',
+      searchText: 'cordis',
     });
+  });
+
+  it('★ 存着的来源不在名单里、也没有官方名字：用原 id', () => {
+    const choices = diyPresetChoicesOf({ t, sources: [source()], stored: 'deleted-mode' });
+    expect(choices.options.at(-1)?.label).toBe('deleted-mode（不可用）');
   });
 
   it('★ 存着的来源还在但坏了：同样算不可用', () => {
     const choices = diyPresetChoicesOf({
       t,
+      official,
       sources: [source({ id: 'mine', name: '我的模式', usable: false })],
       stored: 'mine',
     });

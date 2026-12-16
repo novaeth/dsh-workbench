@@ -4,6 +4,7 @@ import { WorkbenchSettingsIcon } from './WorkbenchSettingsIcon';
 import { WorkbenchSettingsSection } from './WorkbenchSettingsSection';
 
 const WORKBENCH_SETTINGS_SECTION_ID = 'workbench-settings';
+const AGENT_PRESET_LOCALE_NS = 'settings.agentPreset';
 
 export function registerWorkbenchSettings(ctx: DshClientContext): void {
   ctx.slots.inject('settings.section', () =>
@@ -14,7 +15,10 @@ export function registerWorkbenchSettings(ctx: DshClientContext): void {
         order: 40,
         locale: LOCALE_NS,
         label: () => ctx.locale.bind(LOCALE_NS)('workbenchSettings.nav'),
-        inject: () => ({ t: ctx.locale.bind(LOCALE_NS) }),
+        inject: () => ({
+          t: ctx.locale.bind(LOCALE_NS),
+          official: ctx.locale.bind(AGENT_PRESET_LOCALE_NS),
+        }),
       },
       WorkbenchSettingsSection,
     ),

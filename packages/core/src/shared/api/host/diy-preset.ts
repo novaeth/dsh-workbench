@@ -7,7 +7,7 @@ import type {
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host';
-import { now, presetPluginsOf, diyPresetFrom } from '@dsh-workbench/shared/host';
+import { diyPresetFrom, now, presetPluginsOf, presetSourceNameOf } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_SOURCE_DEFAULT } from '@/kernel/contract/diy';
 
 const RETRY_MS = 250;
@@ -29,12 +29,6 @@ function skillsDirOf(): string | null {
   } catch (error) {
     return null;
   }
-}
-
-function sourceNameOf(name: string | undefined, source: string): string {
-  const trimmed = typeof name === 'string' ? name.trim() : '';
-  if (trimmed !== '') return trimmed;
-  return source === DIY_PRESET_SOURCE_DEFAULT ? '标准模式' : source;
 }
 
 export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort): void {
@@ -91,7 +85,7 @@ export function registerDiyPreset(ctx: DshHostContext, port: DiyPresetSourcePort
           },
           dir,
           source,
-          sourceNameOf(document.name, source),
+          presetSourceNameOf(source, document.name),
         ),
         source,
       };

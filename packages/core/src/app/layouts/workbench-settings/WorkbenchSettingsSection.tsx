@@ -10,7 +10,13 @@ import { UpdatePrereleaseItem } from './UpdatePrereleaseItem';
 import { newWorkbenchVisibleOf } from './new-workbench-visibility';
 import styles from './WorkbenchSettingsSection.module.css';
 
-export function WorkbenchSettingsSection({ t }: { readonly t: Translate }): JSX.Element {
+export function WorkbenchSettingsSection({
+  t,
+  official,
+}: {
+  readonly t: Translate;
+  readonly official: Translate;
+}): JSX.Element {
   const showNewWorkbench = newWorkbenchVisibleOf(clientSurface().deployment);
   const pageTitleId = useId();
   const advancedTitleId = useId();
@@ -21,7 +27,7 @@ export function WorkbenchSettingsSection({ t }: { readonly t: Translate }): JSX.
       </header>
       <div className={styles.rows}>
         <SidebarEditionItem t={t} />
-        {settingsPickRows(t)}
+        {settingsPickRows(t, official)}
         <McpOnDemandItem t={t} />
         <UpdatePrereleaseItem t={t} />
       </div>

@@ -5,6 +5,7 @@ import {
   DiyPresetSourceError,
   diyPresetFrom,
   diyPresetSourcesOf,
+  presetSourceNameOf,
   presetPluginsOf,
 } from '../diy-preset.js';
 
@@ -200,21 +201,32 @@ describe('diyPresetFrom（从用户选中的模式现场派生）', () => {
 });
 
 describe('diyPresetSourcesOf（可选的来源模式）', () => {
-  it('★ 按 order 排，显示名与说明跟着声明走；DIY 自己与 cordis 不在候选里', () => {
+  it('★ 按 order 排，显示名与说明跟着声明走；DIY 自己不在候选里', () => {
     const rows = diyPresetSourcesOf([
       { ...standard(), id: 'late', order: 5, name: '后来的模式', description: '说明' },
       { ...standard(), id: 'early', order: 2 },
       { ...standard(), id: 'cordis', order: 3 },
       { ...standard(), id: DIY_PRESET_ID, order: 1 },
     ]);
-    expect(rows.map((row) => row.id)).toEqual(['early', 'late']);
-    expect(rows[1]).toEqual({
+    expect(rows.map((row) => row.id)).toEqual(['early', 'cordis', 'late']);
+    expect(rows[2]).toEqual({
       id: 'late',
       name: '后来的模式',
       description: '说明',
       order: 5,
       usable: true,
     });
+  });
+
+  it('★ 创造模式列出来但一律不可选；其余模式仍看两行锚点', () => {
+    const rows = diyPresetSourcesOf([
+      { ...standard(), id: 'cordis', order: 5 },
+      { id: 'no-anchor', order: 6, plugins: [{ id: 'persona', name: '@deepseek-ai/dsh-persona' }] },
+    ]);
+    expect(rows.map((row) => [row.id, row.usable])).toEqual([
+      ['cordis', false],
+      ['no-anchor', false],
+    ]);
   });
 
   it('★ 缺 skill 两行 / 行不合法 / 重复 id 都标成不可用（界面据此禁选）', () => {
@@ -244,5 +256,13 @@ describe('diyPresetSourcesOf（可选的来源模式）', () => {
       ['standard', true],
       ['broken', false],
     ]);
+  });
+});
+
+describe('presetSourceNameOf（说明里怎么称呼来源模式）', () => {
+  it('★ 自定义模式用名册里的名字；出厂模式没有名字，按 id 取', () => {
+    expect(presetSourceNameOf('mine', '我的模式')).toBe('我的模式');
+    expect(presetSourceNameOf('cordis')).toBe('创造模式');
+    expect(presetSourceNameOf('unknown-mode')).toBe('unknown-mode');
   });
 });

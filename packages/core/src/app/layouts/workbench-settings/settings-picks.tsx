@@ -24,6 +24,7 @@ type PickCatalog = WorkbenchModuleModelsSnapshot | WorkbenchDiyPresetsSnapshot;
 
 interface PickInput {
   readonly t: Translate;
+  readonly official: Translate;
   readonly catalog: PickCatalog | undefined;
   readonly stored: string;
 }
@@ -62,9 +63,9 @@ function moduleModelView({ t, catalog, stored }: PickInput): SettingsPickView {
   return { options, selected, unavailable: false };
 }
 
-function diyPresetSourceView({ t, catalog, stored }: PickInput): SettingsPickView {
+function diyPresetSourceView({ t, official, catalog, stored }: PickInput): SettingsPickView {
   const sources = catalog !== undefined && 'sources' in catalog ? catalog.sources : [];
-  return diyPresetChoicesOf({ t, sources, stored });
+  return diyPresetChoicesOf({ t, official, sources, stored });
 }
 
 const SPECS: readonly SettingsPickSpec[] = [
@@ -92,10 +93,15 @@ const SPECS: readonly SettingsPickSpec[] = [
   },
 ];
 
-function propsOf(spec: SettingsPickSpec, t: Translate): SettingsPickItemProps<PickCatalog> {
+function propsOf(
+  spec: SettingsPickSpec,
+  t: Translate,
+  official: Translate,
+): SettingsPickItemProps<PickCatalog> {
   const key = (suffix: string): string => `${spec.id}.${suffix}`;
   return {
     t,
+    official,
     title: t(key('nav')),
     description: t(key('lead')),
     catalogRoute: spec.route,
@@ -114,6 +120,6 @@ function propsOf(spec: SettingsPickSpec, t: Translate): SettingsPickItemProps<Pi
   };
 }
 
-export function settingsPickRows(t: Translate): readonly JSX.Element[] {
-  return SPECS.map((spec) => <SettingsPickItem<PickCatalog> key={spec.id} {...propsOf(spec, t)} />);
+export function settingsPickRows(t: Translate, official: Translate): readonly JSX.Element[] {
+  return SPECS.map((spec) => <SettingsPickItem<PickCatalog> key={spec.id} {...propsOf(spec, t, official)} />);
 }
