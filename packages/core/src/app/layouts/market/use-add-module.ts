@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
-import type { InstallFailure } from '@dsh-workbench/shared';
+import type { InstallFailure, Translate } from '@dsh-workbench/shared';
+import {
+  beginMarketAddTask,
+  failMarketAddTask,
+  markMarketAddTaskUnresponsive,
+  settleMarketAddTask,
+} from '../rightbar/market-action-runtime';
 
 import type {
   BundleCancellationPayload,
@@ -26,6 +32,7 @@ import {
   registryChoiceFrom,
   registryOf,
   registryOptions,
+  specNameOf,
   type AddModulePhase,
   type AddModulePreview,
   type RegistryChoice,
@@ -52,6 +59,10 @@ export interface AddModuleTarget {
   readonly registry?: string | undefined;
   readonly route?: InstallRoute | undefined;
   readonly pkg?: string | undefined;
+}
+
+export interface AddModuleInstallTarget extends AddModuleTarget {
+  readonly spec: string;
 }
 
 export interface AddModulePreset extends AddModuleTarget {
@@ -92,9 +103,9 @@ export interface AddModuleState {
   toggleGuide(): void;
   check(): void;
   edit(): void;
-  install(builds?: readonly string[]): void;
-  cancelInstall(): void;
-  removeIt(): void;
+  install(builds?: readonly string[], target?: AddModuleInstallTarget): void;
+  cancelInstall(requestId?: string): void;
+  removeIt(pkg?: string): void;
 }
 
 function newRequestId(): string {
@@ -156,12 +167,13 @@ export function inspectBundle(spec: string, registry: string | undefined): Promi
 }
 
 export function useAddModule(options: {
+  readonly t: Translate;
   readonly onInstalled: (kind?: 'installed' | 'removed') => void;
   readonly failedText: string;
   readonly inspectTimeoutText: string;
   readonly preset?: AddModulePreset | undefined;
 }): AddModuleState {
-  const { onInstalled, failedText, inspectTimeoutText, preset } = options;
+  const { t, onInstalled, failedText, inspectTimeoutText, preset } = options;
   const [prefs] = useState(readRegistryPrefs);
   const presetChoice = registryChoiceFrom(preset?.registry);
   const [spec, setSpec] = useState(preset?.spec ?? '');
@@ -201,44 +213,61 @@ export function useAddModule(options: {
   const registry = registryOf(choice, custom);
 
   const install = useCallback(
-    (approvedBuilds: readonly string[] = []): void => {
-      const wanted = spec.trim();
+    (approvedBuilds: readonly string[] = [], target?: AddModuleInstallTarget): void => {
+      const wanted = (target?.spec ?? spec).trim();
       if (wanted === '') return;
-      const mine = generationRef.current + 1;
-      generationRef.current = mine;
+      const targetRegistry = target?.registry ?? registry;
+      const route = target?.route ?? preset?.route;
+      const pkg = target?.pkg ?? preset?.pkg;
       const id = newRequestId();
       requestIdRef.current = id;
       setRequestId(id);
       setFailure(null);
       setInstallFailure(null);
-      setPhase('installing');
+      const name = specNameOf(wanted) ?? wanted;
+      const started = beginMarketAddTask({
+        requestId: id,
+        spec: wanted,
+        doneText: t('panels.market.add.taskDoneToast', { name }),
+        failedText: t('panels.market.add.taskFailedToast', { name }),
+        viewDoneText: t('panels.market.toastModuleInstalled'),
+        ...(targetRegistry === undefined ? {} : { registry: targetRegistry }),
+        ...(route === undefined ? {} : { route }),
+        ...(pkg === undefined ? {} : { pkg }),
+      });
+      if (!started) return;
       void write
         .send({
           action: 'install-bundle',
           spec: wanted,
-          ...(registry === undefined ? {} : { registry }),
+          ...(targetRegistry === undefined ? {} : { registry: targetRegistry }),
           requestId: id,
           verb: 'install',
-          ...(preset?.route === undefined ? {} : { route: preset.route }),
-          ...(preset?.pkg === undefined ? {} : { pkg: preset.pkg }),
+          ...(route === undefined ? {} : { route }),
+          ...(pkg === undefined ? {} : { pkg }),
           ...(approvedBuilds.length === 0 ? {} : { approvedBuilds: [...approvedBuilds] }),
         })
         .then((response) => {
-          if (generationRef.current !== mine) return;
           if (!response.ok) {
-            setFailure(response.message);
-            setInstallFailure(response.failure ?? null);
-            setPhase('result');
+            if (response.origin === 'transport') {
+              markMarketAddTaskUnresponsive(id);
+              return;
+            }
+            failMarketAddTask(id, {
+              message: t('panels.market.failed', { reason: response.message }),
+              ...(response.detail === undefined ? {} : { detail: response.detail }),
+              ...(response.failure === undefined ? {} : { installFailure: response.failure }),
+              ...(response.pendingBuilds === undefined ? {} : { pendingBuilds: response.pendingBuilds }),
+            });
             return;
           }
           const value = response.value;
           const change = value.change;
           if (change === undefined || value.module === undefined || value.supply === undefined) {
-            setFailure(failedText);
-            setPhase('result');
+            failMarketAddTask(id, { message: failedText });
             return;
           }
-          setOutcome({
+          settleMarketAddTask(id, {
             change,
             module: value.module,
             supply: value.supply,
@@ -246,13 +275,12 @@ export function useAddModule(options: {
           });
           const applied = appliedUnitsOf(value);
           for (const unit of applied) dropConclusion(unit);
-          setPhase('result');
           if (change.application === 'applied' || change.application === 'restart-required') {
             onInstalled();
           }
         });
     },
-    [spec, registry, write, onInstalled, preset, failedText],
+    [spec, registry, write, onInstalled, preset, failedText, t],
   );
 
   const check = useCallback((): void => {
@@ -305,18 +333,22 @@ export function useAddModule(options: {
 
   const [cancelling, setCancelling] = useState(false);
 
-  const cancelInstall = useCallback((): void => {
-    setCancelling(true);
-    void cancel
-      .send({ action: 'cancel-install', requestId: requestIdRef.current })
-      .finally(() => setCancelling(false));
-  }, [cancel]);
+  const cancelInstall = useCallback(
+    (requestIdOverride?: string): void => {
+      setCancelling(true);
+      void cancel
+        .send({ action: 'cancel-install', requestId: requestIdOverride ?? requestIdRef.current })
+        .finally(() => setCancelling(false));
+    },
+    [cancel],
+  );
 
   const [removing, setRemoving] = useState(false);
 
-  const removeIt = useCallback((): void => {
-    const pkg = outcome?.module.pkg;
-    if (pkg === undefined) return;
+  const removeIt = useCallback(
+    (pkgTarget?: string): void => {
+      const pkg = pkgTarget ?? outcome?.module.pkg;
+      if (pkg === undefined) return;
     setRemoving(true);
     setFailure(null);
     void remove

@@ -1,7 +1,7 @@
 import type { ApiResponse } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
-import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { MARKET_ACTION_ROUTE, MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { MarketActionPayload, MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
   MARKET_DISCOVER_ROUTE,
   MARKET_DOC_ROUTE,
@@ -81,4 +81,8 @@ export function fetchMarketSnapshot(signal: AbortSignal): Promise<ApiResponse<Ma
 
 export function fetchMarketJournal(signal: AbortSignal): Promise<ApiResponse<MarketJournalSnapshot>> {
   return apiGet<MarketJournalSnapshot>(MARKET_JOURNAL_ROUTE, {}, { signal });
+}
+
+export function fetchMarketAction(requestId: string): Promise<ApiResponse<MarketActionPayload>> {
+  return apiGet<MarketActionPayload>(MARKET_ACTION_ROUTE, { requestId });
 }

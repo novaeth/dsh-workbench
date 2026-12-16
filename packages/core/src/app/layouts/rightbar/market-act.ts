@@ -6,7 +6,9 @@ import { marketRowTitle, type MarketRowAction } from './market-rows';
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from './failure-card-text';
 import { updateVerdictOf, updateVerdictText, type UpdatedModule } from './market-update-verdict';
-import { holdOf, toastKeyOfAction, verbOfAction, type HeldRow, type Pending } from './market-view-text';
+import { holdOf, toastKeyOfAction, toastTextOf, verbOfAction, type HeldRow, type Pending } from './market-view-text';
+import { marketActionRuntime, type MarketActionBegin } from './market-action-runtime';
+import type { MarketActionRuntime } from './market-action-runtime';
 import { REMOVAL_ACTIONS, awaitsReadBack, swapUntil } from './market-settle';
 import type { MarketReloadOptions } from '../market/use-market-reload';
 
@@ -56,7 +58,6 @@ export interface MarketActSeats {
   readonly setConfirming: (next: string | null) => void;
   readonly setFailed: (next: MarketFailure | null) => void;
   readonly setNotice: (next: string | null) => void;
-  readonly notify?: ((message: string) => void) | undefined;
 }
 
 export interface MarketActOptions {
@@ -65,6 +66,7 @@ export interface MarketActOptions {
   readonly seats: MarketActSeats;
   readonly send: (body: Record<string, unknown>) => Promise<WriteOutcome<unknown>>;
   readonly onChanged: (options?: MarketReloadOptions) => void;
+  readonly runtime?: MarketActionRuntime | null | undefined;
 }
 
 export interface MarketActRunOptions {
@@ -78,9 +80,11 @@ export interface MarketAct {
 
 export function marketActOf(options: MarketActOptions): MarketAct {
   const { t, rowOf, seats, send, onChanged } = options;
+  const runtime = options.runtime === undefined ? marketActionRuntime() : options.runtime;
   const sets = { ...seats };
   let quiet = false;
   let batchFailureSink: ((failure: MarketFailure) => void) | undefined;
+  let batchCollector: MarketActionBegin[] | undefined;
   const changed = (reload?: MarketReloadOptions): void => {
     if (!quiet) onChanged(reload);
   };
@@ -89,10 +93,13 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     const label = row === undefined ? undefined : marketRowTitle(row, t);
     const dependency = action === 'update-dependency';
     const dependencyIds = dependency ? (row?.dependencyIds ?? []) : [];
+    const requestId = globalThis.crypto.randomUUID();
+    batchCollector?.push({ requestId, target: id, action });
     const next: Pending = {
       id,
       action,
       since: Date.now(),
+      requestId,
       ...(row?.titleKey === undefined ? {} : { titleKey: row.titleKey }),
       ...(label === undefined ? {} : { label }),
       ...(row?.pkg === undefined ? {} : { pkg: row.pkg }),
@@ -126,7 +133,6 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
-    const requestId = globalThis.crypto.randomUUID();
     const verb = verbOfAction(row, action);
     const bodyOf = (target: string): Record<string, unknown> =>
       action === 'dismiss-followup'
@@ -159,6 +165,15 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     }
     if (!outcome.ok) {
       changed({ force: true });
+      if (outcome.origin === 'transport') {
+        if (batchCollector === undefined) {
+          runtime?.begin(
+            [{ requestId, target: id, action }],
+            toastTextOf(action, label, t, undefined, next.toastKey),
+          );
+        }
+        return;
+      }
       sets.setPending(null);
       sets.setHeld(undefined);
       const failure: MarketFailure = {
@@ -264,6 +279,12 @@ export function marketActOf(options: MarketActOptions): MarketAct {
             ...(readBack ? { readBack: true } : {}),
           },
     );
+    if ((until !== undefined || readBack) && batchCollector === undefined) {
+      runtime?.begin(
+        [{ requestId, target: id, action }],
+        toastTextOf(action, label, t, undefined, next.toastKey),
+      );
+    }
     sets.setHeld(readBack ? undefined : holdOf(next, change?.application));
     const reason = changeFailure(change, t);
     if (reason !== undefined) {
@@ -285,17 +306,20 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     const since = Date.now();
     quiet = true;
     const failures: MarketFailure[] = [];
+    const collected: MarketActionBegin[] = [];
     const record = sets.setFailed;
     sets.setFailed = (next) => {
       if (next !== null) failures.push(next);
       record(next);
     };
     batchFailureSink = (failure) => failures.push(failure);
+    batchCollector = collected;
     try {
       for (const id of ids) await act(id, action);
     } finally {
       sets.setFailed = record;
       batchFailureSink = undefined;
+      batchCollector = undefined;
       quiet = false;
     }
     if (failures.length > 0) {
@@ -311,17 +335,20 @@ export function marketActOf(options: MarketActOptions): MarketAct {
           detail: failures.map((one) => one.message).join(' / '),
         });
       }
+      runtime?.begin(collected, undefined);
     } else {
+      const requestIds = collected.map((one) => one.requestId);
+      const toastKey = toastKeyOfAction(rowOf(ids[0] ?? ''), action);
       sets.setPending({
         id: ids[0] ?? '',
         action,
         since,
         targets: ids.slice(1),
         batch: ids.length,
-        ...(toastKeyOfAction(rowOf(ids[0] ?? ''), action) === undefined
-          ? {}
-          : { toastKey: toastKeyOfAction(rowOf(ids[0] ?? ''), action) }),
+        requestIds,
+        ...(toastKey === undefined ? {} : { toastKey }),
       });
+      runtime?.begin(collected, toastTextOf(action, undefined, t, ids.length, toastKey));
     }
     onChanged({ force: true });
   };

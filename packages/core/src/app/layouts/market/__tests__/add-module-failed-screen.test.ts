@@ -16,6 +16,8 @@ vi.mock('../use-add-module', () => ({
   useAddModule: () => holder.state,
 }));
 
+vi.mock('../use-add-task', () => ({ useAddTask: () => null }));
+
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;
   readonly props: Record<string, unknown>;
@@ -92,7 +94,8 @@ function stateOf(id: string): AddModuleState {
 
 function screenOf(state: AddModuleState, onClose: () => void): { body: string; buttons: ScreenButton[] } {
   holder.state = state;
-  const modal = invoke(AddModuleDialog({ t, open: true, onClose, onInstalled: () => undefined }));
+  const content = invoke(AddModuleDialog({ t, open: true, onClose, onInstalled: () => undefined }));
+  const modal = invoke(content);
   const props = (modal as unknown as { props: { children?: unknown; footer?: unknown } }).props;
   return { body: texts(props.children).join('|'), buttons: buttonsOf(props.footer) };
 }

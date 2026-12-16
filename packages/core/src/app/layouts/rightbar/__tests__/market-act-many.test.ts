@@ -33,21 +33,6 @@ function actOf(rows: readonly MarketRow[]) {
   return { act, reloads, sent };
 }
 
-describe('动作成功的 toast', () => {
-  it('写成功不在发请求后立刻 toast；toast 由 terminal 结算触发', async () => {
-    const toasts: string[] = [];
-    const act = marketActOf({
-      t: ((key: string) => key) as never,
-      rowOf: (id) => rowOf(id),
-      seats: { ...seatsOf(), notify: (message) => toasts.push(message) },
-      send: async () => ({ ok: true, value: undefined }) as never,
-      onChanged: () => undefined,
-    });
-    await act('a', 'uninstall');
-    expect(toasts).toEqual([]);
-  });
-});
-
 describe('装/更新：把市场条目已知的形态一起交上去', () => {
   function moduleRowOf(market: Record<string, unknown>): MarketRow {
     return {
@@ -236,7 +221,7 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
     });
   });
 
-  it('批量全成功 → 一个 batch pending，结算时只出一条汇总 toast', async () => {
+  it('批量全成功 → 一个 batch pending（结算与提示交给运行时）', async () => {
     const rows = [rowOf('a'), rowOf('b')];
     let pending: import('../market-view-text').Pending | null = null;
     const act = marketActOf({

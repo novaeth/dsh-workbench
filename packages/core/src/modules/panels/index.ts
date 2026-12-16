@@ -41,6 +41,7 @@ import { affectedUnitsOf } from './model/market-dependency';
 import { dispatchMarket } from './model/market-dispatch';
 import { wireMarketJournal } from './model/market-journal-wire';
 import { withMarketJournal } from './model/market-journal-write';
+import { marketActionRoutes } from './model/market-action-routes';
 import { marketSnapshotRoutes } from './model/market-snapshot-routes';
 import { createMarketSnapshotSource } from './model/market-snapshot-source';
 import { registerMarketTools } from './model/market-tools';
@@ -369,6 +370,7 @@ export const panelsHost: UnitOwnedFace = {
         ...marketDiscoverRoutes(discover),
         ...marketSourcesRoutes(marketSources),
         ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts()),
+        ...marketActionRoutes(marketJournal),
         ...marketInstalledRoutes({
           refresh: async ({ force }) => {
             const read = marketSources.read();

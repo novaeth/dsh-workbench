@@ -1,4 +1,4 @@
-import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useCallback, useEffect, useMemo, useState } from 'react';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
@@ -14,7 +14,8 @@ import { useMarketSnapshot } from '../rightbar/use-market-snapshot';
 import { useMarketProjection } from '../rightbar/use-market-display';
 import { MarketView } from '../rightbar/MarketView';
 import type { MarketReadProblems } from '../rightbar/market-display';
-import { currentToast, dequeueToast, enqueueToast, type ToastItem } from '../rightbar/market-toast';
+import { currentToast, type ToastItem } from '../rightbar/market-toast';
+import { useMarketToasts } from '../rightbar/use-market-toast';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-names';
 import { DiscoverPanel } from './DiscoverPanel';
@@ -30,6 +31,7 @@ import { MarketEntryGlyph } from './MarketEntryGlyph';
 import { useMarketPanelScroll } from './use-market-panel-scroll';
 import { AddModuleDialog } from './AddModuleDialog';
 import type { AddModulePreset } from './use-add-module';
+import { useAddTaskEntry } from './use-add-task';
 import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
 import styles from './MarketPage.module.css';
 
@@ -77,17 +79,6 @@ function MarketToast({
   return <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />;
 }
 
-function useMarketToasts() {
-  const [toasts, setToasts] = useState<readonly ToastItem[]>([]);
-  const toastId = useRef(0);
-  const notify = useCallback((text: string) => {
-    toastId.current += 1;
-    setToasts((current) => enqueueToast(current, { text, id: toastId.current }));
-  }, []);
-  const done = useCallback(() => setToasts((current) => dequeueToast(current)), []);
-  return { toasts, notify, done };
-}
-
 function useMarketPanelReload(input: {
   readonly versions: ModuleVersionsView;
   readonly forceProbe: () => void;
@@ -104,14 +95,13 @@ function useMarketPanelReload(input: {
   });
 }
 
-function useMarketReadProblems(input: {
-  readonly capabilityFailed: boolean;
-  readonly manifestProblem: { readonly kind: 'timeout' | 'error'; readonly message: string } | null;
-  readonly readFailure: string | null;
-  readonly readFailureSource: 'versions' | 'market' | null;
-  readonly pluginsFailure: string | null;
-}): MarketReadProblems {
-  const { capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure } = input;
+function useMarketReadProblems(
+  capabilityFailed: boolean,
+  manifestProblem: { readonly kind: 'timeout' | 'error'; readonly message: string } | null,
+  readFailure: string | null,
+  readFailureSource: 'versions' | 'market' | null,
+  pluginsFailure: string | null,
+): MarketReadProblems {
   return useMemo(
     () => ({
       ...(capabilityFailed ? { capability: { kind: 'capability' as const } } : {}),
@@ -171,6 +161,7 @@ function MarketPanel({
 
   const [adding, setAdding] = useState<AddModulePreset | null>(null);
   const [acting, setActing] = useState(false);
+
   const { tab, setTab } = useMarketTab();
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
   const openAddModule = useCallback((): void => setAdding({ spec: '' }), []);
@@ -184,13 +175,8 @@ function MarketPanel({
   const checkedOut = useCheckingOverBudget(freshness.checking);
   const busy = !marketSettled(freshness, installedRead, checkedOut) || acting;
   const headerBusy = busy && !capabilityFailed;
-  const readProblems = useMarketReadProblems({
-    capabilityFailed,
-    manifestProblem,
-    readFailure,
-    readFailureSource,
-    pluginsFailure,
-  });
+  const addEntry = useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null });
+  const readProblems = useMarketReadProblems(capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure);
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
   const checkProgress = useMarketCheckSummary(modules, plugins);
   return (
@@ -207,6 +193,9 @@ function MarketPanel({
           onTab={setTab}
           onReload={recheck}
           onAdd={openAddModule}
+          addLabel={addEntry.label}
+          {...(addEntry.status === undefined ? {} : { addStatus: addEntry.status })}
+          addDisabled={addEntry.disabled}
         />
       )}
       <div
@@ -227,7 +216,6 @@ function MarketPanel({
           freshness={freshness}
           checkTimedOut={checkedOut}
           capabilityReady={checkedAt !== null}
-          notify={notify}
           onChanged={reload}
           onPending={setActing}
           updates={updates}
@@ -256,7 +244,7 @@ function MarketPanel({
           onClose={() => setAdding(null)}
           onInstalled={(kind) => {
             reload({ force: true });
-            notify(t(kind === 'removed' ? 'panels.market.toastModuleRemoved' : 'panels.market.toastModuleInstalled'));
+            if (kind === 'removed') notify(t('panels.market.toastModuleRemoved'));
           }}
         />
       </div>

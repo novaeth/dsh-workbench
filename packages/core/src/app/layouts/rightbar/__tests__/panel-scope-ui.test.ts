@@ -217,7 +217,10 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
 
     expect(page).toMatch(/marketSettled\(freshness, installedRead, checkedOut\) \|\| acting/);
     expect(page).toContain('busy={headerBusy}');
-    expect(header.match(/disabled=\{busy\}/g)).toHaveLength(2);
+    expect(header.match(/disabled=\{busy\}/g)).toHaveLength(1);
+    expect(header).toContain('disabled={addDisabled}');
+    expect(page).toContain('addDisabled={addEntry.disabled}');
+    expect(page).toContain('useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null })');
     expect(page).toContain('modulesCheck={modulesCheck}');
     expect(page).toContain('pluginsCheck={pluginsCheck}');
     expect(page).toContain('onPending={setActing}');
