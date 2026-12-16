@@ -7,7 +7,8 @@ import {
   workspacePanel,
   world,
 } from '@dsh-workbench/testkit';
-import { createFixtureHost } from '../host';
+import { createFixtureHost, marketActionStateOf } from '../host';
+import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { TAKEOVER_ROUTES, pathOf, validateTakeover } from '../takeover';
 
 function fakeResponse(): { res: DshResponse; read(): { status: number; body: unknown } } {
@@ -536,5 +537,72 @@ describe('夹具宿主：只接管清单里的精确路由', () => {
     await host.handle('not-taken', request('/workbench/api/not-taken'), res);
 
     expect(read().status).toBe(404);
+  });
+});
+
+describe('夹具宿主：按 requestId 查市场动作状态', () => {
+  function liveWorld() {
+    return world({
+      catalog: {
+        manifests: [
+          { id: 'fixture-argocd', titleKey: 'fixture-argocd.title', card: { order: 1 }, tools: [], host: { inject: [] } },
+        ],
+        installable: ['fixture-argocd'],
+        refusals: [],
+      },
+      writes: { provision: { kind: 'live', ms: 40 } },
+    });
+  }
+
+  it('★ 在跑 → in-flight，落定 → settled，查无 → unknown', async () => {
+    const host = createFixtureHost(liveWorld());
+    const write = fakeResponse();
+    const pending = host.handleWrite(
+      'provision',
+      writeRequest({ action: 'install', unit: 'fixture-argocd', requestId: 'req-action-1' }),
+      write.res,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    const during = fakeResponse();
+    await host.handle(
+      'panels/market/action',
+      request('/workbench/api/panels/market/action?requestId=req-action-1'),
+      during.res,
+    );
+    expect(during.read().body).toMatchObject({
+      ok: true,
+      state: 'in-flight',
+      entry: { requestId: 'req-action-1', status: 'working' },
+    });
+
+    await pending;
+    const after = fakeResponse();
+    await host.handle(
+      'panels/market/action',
+      request('/workbench/api/panels/market/action?requestId=req-action-1'),
+      after.res,
+    );
+    expect(after.read().body).toMatchObject({
+      ok: true,
+      state: 'settled',
+      entry: { requestId: 'req-action-1', status: 'succeeded' },
+    });
+
+    const missing = fakeResponse();
+    await host.handle(
+      'panels/market/action',
+      request('/workbench/api/panels/market/action?requestId=never-started'),
+      missing.res,
+    );
+    expect(missing.read().body).toEqual({ ok: true, state: 'unknown' });
+  });
+
+  it('★ 终态集合与 core 一致：interrupted 不是终态', () => {
+    expect(marketActionStateOf({ status: 'interrupted' } as unknown as ActivityEntry)).toBe('in-flight');
+    expect(marketActionStateOf({ status: 'working' } as unknown as ActivityEntry)).toBe('in-flight');
+    expect(marketActionStateOf({ status: 'succeeded' } as unknown as ActivityEntry)).toBe('settled');
+    expect(marketActionStateOf({ status: 'unconfirmed' } as unknown as ActivityEntry)).toBe('settled');
+    expect(marketActionStateOf(undefined)).toBe('unknown');
   });
 });

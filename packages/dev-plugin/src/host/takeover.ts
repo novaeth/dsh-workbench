@@ -20,12 +20,14 @@ export const WRITE_TAKEOVER: readonly TakeoverRoute[] = [
 
 export const MARKET_SNAPSHOT_TAKEOVER: TakeoverRoute = { route: 'panels/market/snapshot', kind: 'read' };
 export const MARKET_JOURNAL_TAKEOVER: TakeoverRoute = { route: 'panels/market/journal', kind: 'read' };
+export const MARKET_ACTION_TAKEOVER: TakeoverRoute = { route: 'panels/market/action', kind: 'read' };
 export const MARKET_DISCOVER_TAKEOVER: TakeoverRoute = { route: 'panels/market-discover', kind: 'read' };
 
 export const TAKEOVER_ROUTES: readonly TakeoverRoute[] = [
   ...READ_TAKEOVER,
   MARKET_SNAPSHOT_TAKEOVER,
   MARKET_JOURNAL_TAKEOVER,
+  MARKET_ACTION_TAKEOVER,
   MARKET_DISCOVER_TAKEOVER,
   ...WRITE_TAKEOVER,
 ];
@@ -45,6 +47,7 @@ export function validateTakeover(routes: readonly TakeoverRoute[]): readonly str
     const known =
       item.route === MARKET_SNAPSHOT_TAKEOVER.route ||
       item.route === MARKET_JOURNAL_TAKEOVER.route ||
+      item.route === MARKET_ACTION_TAKEOVER.route ||
       item.route === MARKET_DISCOVER_TAKEOVER.route ||
       READ_ROUTES.includes(item.route as (typeof READ_ROUTES)[number]) ||
       item.kind === 'write';

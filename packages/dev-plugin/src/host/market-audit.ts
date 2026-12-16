@@ -326,6 +326,19 @@ function helloScene(input: {
   });
 }
 
+function restartInstallPhases(at: number): readonly FlowPhase[] {
+  return [
+    { at, status: 'awaiting-landing', world: HELLO_WORLD, respond: helloRespond('restart-required') },
+    {
+      at: at + 1000,
+      status: 'succeeded',
+      result: 'installed',
+      version: '1.0.0',
+      restart: { target: 'unit:fixture-hello', kind: 'module', version: '1.0.0' },
+    },
+  ];
+}
+
 export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   sceneOf({
     id: 'audit-uninstall-lock',
@@ -368,21 +381,13 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
     id: 'audit-restart-spec',
     label: '安装要求重启 · 行与徽标都提示待重启',
     note: '点「添加模块」→ 填 @acme/module-hello → 检查 → 安装。接着看：结果屏说需要重启；关掉浮层后，fixture-hello 行显示「未生效 · 重启后生效」，侧栏徽标也提示重启。',
-    phases: [
-      {
-        at: 1500,
-        status: 'awaiting-landing',
-        world: HELLO_WORLD,
-        respond: helloRespond('restart-required'),
-      },
-      {
-        at: 2500,
-        status: 'succeeded',
-        result: 'installed',
-        version: '1.0.0',
-        restart: { target: 'unit:fixture-hello', kind: 'module', version: '1.0.0' },
-      },
-    ],
+    phases: restartInstallPhases(1500),
+  }),
+  helloScene({
+    id: 'audit-slow-add-install',
+    label: '添加模块慢装 · 切走回来还能看任务与迟到提示',
+    note: '点「添加模块」→ 填 @acme/module-hello → 检查 → 安装。约 30 秒后装完（需要重启）；安装中切走再回来，页头入口还在，结果与迟到提示都不丢。',
+    phases: restartInstallPhases(30000),
   }),
   cmdbScene({
     id: 'audit-landing-timeout',

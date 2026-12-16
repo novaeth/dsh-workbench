@@ -11,11 +11,12 @@ import {
 } from '@dsh-workbench/testkit';
 import { createFactLog, type FactLog } from '@dsh-workbench/shared/host';
 import { factOfRoute } from '@dsh-workbench/shared/contract/facts';
+import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { applyFault, reply, sendJson } from './reply';
 import { scaledMs } from './time';
 import { REAL_SCENE, SCENES, sceneById, type Scene } from './scenes';
 import { MARKET_DISCOVER_TAKEOVER } from './takeover';
-import { MARKET_JOURNAL_TAKEOVER, MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
+import { MARKET_ACTION_TAKEOVER, MARKET_JOURNAL_TAKEOVER, MARKET_SNAPSHOT_TAKEOVER, pathOf, TAKEOVER_ROUTES, validateTakeover, type TakeoverRoute } from './takeover';
 import {
   applyFlowWorld,
   applyPhaseMachine,
@@ -34,6 +35,13 @@ import {
   type LiveRun,
   type LiveState,
 } from './live';
+
+const TERMINAL_ACTIVITY_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'overridden', 'unconfirmed']);
+
+export function marketActionStateOf(entry: ActivityEntry | undefined): 'in-flight' | 'settled' | 'unknown' {
+  if (entry === undefined) return 'unknown';
+  return TERMINAL_ACTIVITY_STATUSES.has(entry.status) ? 'settled' : 'in-flight';
+}
 
 const CONTROL_ENDPOINT = '/workbench/api/__fixture/scene';
 const SCENES_ENDPOINT = '/workbench/api/__fixture/scenes';
@@ -550,6 +558,16 @@ export function createFixtureHost(
           ok: true,
           ...(route === MARKET_JOURNAL_TAKEOVER.route ? journalOfSnapshot(snapshot) : snapshot),
         });
+        return;
+      }
+      if (route === MARKET_ACTION_TAKEOVER.route) {
+        if (await answered(route, req, res)) return;
+        const requestId = queryOf(req).get('requestId') ?? '';
+        const snapshot = snapshotOf(world, current.snapshot, live);
+        const activity = journalOfSnapshot(snapshot).activity as readonly ActivityEntry[] | undefined;
+        const entry = (activity ?? []).find((one) => one.requestId === requestId);
+        const state = marketActionStateOf(entry);
+        sendJson(res, 200, { ok: true, state, ...(entry === undefined ? {} : { entry }) });
         return;
       }
       if (route === MARKET_DISCOVER_TAKEOVER.route) {
