@@ -33,6 +33,7 @@ export function useMarketProjection(input: MarketProjectionInput): MarketDisplay
         lastConclusions: conclusions,
         ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error }),
         snapshotRetrying: snapshotRead.phase === 'loading' && snapshotRead.error !== undefined,
+        snapshotLoading: snapshotRead.value === undefined && snapshotRead.phase === 'loading',
         checking,
       },
       rows,

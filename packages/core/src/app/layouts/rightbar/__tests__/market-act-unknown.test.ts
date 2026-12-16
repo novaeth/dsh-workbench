@@ -36,6 +36,7 @@ function runtimeOf() {
     notifyFactChanged: () => undefined,
     dispose: () => undefined,
     beginAdd: () => false,
+    adoptAdd: () => false,
     settleAdd: () => undefined,
     failAdd: () => undefined,
     markAddUnresponsive: () => undefined,

@@ -274,6 +274,7 @@ export function MarketRowControls({
 function MarketLine({
   t,
   row,
+  snapshotLoading,
   pending,
   progress,
   terminal,
@@ -288,6 +289,7 @@ function MarketLine({
 }: {
   t: Translate;
   row: MarketRow;
+  snapshotLoading?: boolean | undefined;
   pending: Pending | null;
   progress?: MarketProgress | undefined;
   terminal?: TerminalState | undefined;
@@ -356,7 +358,14 @@ function MarketLine({
             <span className={styles.marketLocalTag}>{t('panels.market.localMark')}</span>
           ) : null}
         </span>
-        <MarketLineStatus t={t} row={row} quiet={quiet} terminal={terminal} />
+        <MarketLineStatus
+          t={t}
+          row={row}
+          quiet={quiet}
+          terminal={terminal}
+          progress={progress}
+          snapshotLoading={snapshotLoading}
+        />
       </div>
 
       <div className={styles.marketEnd}>
@@ -392,6 +401,7 @@ function MarketLine({
 
 export function MarketSection({
   t,
+  snapshotLoading,
   titleKey,
   icon,
   rows,
@@ -412,6 +422,7 @@ export function MarketSection({
   rechecking,
 }: {
   readonly t: Translate;
+  readonly snapshotLoading?: boolean | undefined;
   readonly titleKey?: string;
   readonly icon?: MarketSectionIcon;
   readonly rows: readonly MarketRow[];
@@ -458,6 +469,7 @@ export function MarketSection({
               key={row.id}
               t={t}
               row={row}
+              snapshotLoading={snapshotLoading}
               pending={pending}
               progress={progressOf?.(row)}
               terminal={terminalOf?.(row)}
