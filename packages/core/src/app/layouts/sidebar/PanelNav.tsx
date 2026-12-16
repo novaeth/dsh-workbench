@@ -74,7 +74,7 @@ export function PanelRow({
   return (
     <div className={styles.entry}>
       {row}
-      <Tip label={unpinTooltip} delayMs={500}>
+      <Tip label={unpinTooltip}>
         <button type="button" className={styles.unpin} aria-label={unpinLabel} onClick={onUnpin}>
           <IconPinFillRegular size={14} />
         </button>

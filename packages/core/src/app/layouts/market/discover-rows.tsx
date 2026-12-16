@@ -83,7 +83,7 @@ export function EntryAction({
         label={t('panels.discover.noCompatibleVersion', { runtime: latest.engines?.dsh ?? '' })}
         side="bottom"
         portal
-        delayMs={300}
+        delayMs={500}
       >
         <Button
           type="button"
