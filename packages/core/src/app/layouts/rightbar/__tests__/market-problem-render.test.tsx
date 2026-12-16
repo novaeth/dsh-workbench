@@ -280,6 +280,157 @@ describe('市场页上的进行中分组（渲染）', () => {
     expect(html).toContain('正在安装依赖');
     expect(html).not.toContain('正在安装…');
   });
+
+  it('★ 卸载后重装还在跑：不显示已卸载与旧提示，只跟进度走', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'missing',
+      stateKey: 'panels.market.removed',
+      note: { key: 'panels.market.needEnv', params: { env: 'DSH_WORKBENCH_CNCI_API_KEY' } },
+      canInstall: true,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = buildMarketDisplay(
+      {
+        ...emptyMarketSnapshot(),
+        serverNow: 100,
+        activity: [
+          {
+            requestId: 'r1',
+            target: 'unit:a',
+            kind: 'installing' as const,
+            status: 'working' as const,
+            landing: 'roster' as const,
+            startedAt: 10,
+          },
+        ],
+      },
+      { clientSessionStartedAt: 0 },
+      [row],
+    );
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [row],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).not.toContain('已卸载');
+    expect(html).not.toContain('DSH_WORKBENCH_CNCI_API_KEY');
+    expect(html).toContain('正在安装');
+  });
+
+  it('★ 刷新后首帧还没拿到市场快照：先别闪一下已卸载与旧提示', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'missing',
+      stateKey: 'panels.market.removed',
+      note: { key: 'panels.market.needEnv', params: { env: 'DSH_WORKBENCH_CNCI_API_KEY' } },
+      canInstall: true,
+      canUpdate: false,
+      canUninstall: false,
+    } as MarketRow;
+    const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0, snapshotLoading: true }, [
+      row,
+    ]);
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [row],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).not.toContain('已卸载');
+    expect(html).not.toContain('DSH_WORKBENCH_CNCI_API_KEY');
+  });
+
+  it('★ 卸载进行中：刷新后仍显示正在卸载，不退回已安装', () => {
+    const row = {
+      id: 'argocd',
+      titleKey: 'ArgoCD',
+      state: 'installed',
+      canInstall: false,
+      canUpdate: true,
+      canUninstall: true,
+      pkg: '@p/module-argocd',
+    } as MarketRow;
+    const display = buildMarketDisplay(
+      {
+        ...emptyMarketSnapshot(),
+        serverNow: 100,
+        activity: [
+          {
+            requestId: 'r-remove',
+            target: 'unit:argocd',
+            kind: 'removing' as const,
+            status: 'working' as const,
+            landing: 'removal' as const,
+            startedAt: 10,
+          },
+        ],
+      },
+      { clientSessionStartedAt: 0 },
+      [row],
+    );
+    expect(display.progress.has('unit:argocd')).toBe(true);
+    const html = renderToStaticMarkup(
+      h(MarketBody, {
+        t,
+        self: undefined,
+        shown: [row],
+        display,
+        pluginList: [],
+        installedList: [],
+        unreadable: [],
+        pending: null,
+        failed: null,
+        notice: null,
+        act,
+        onConfirming: () => undefined,
+        setDefault: async () => undefined,
+        boardBusy: false,
+        checks: { modules: null, plugins: null },
+        onRecheck: () => undefined,
+        rechecking: false,
+        onOpenDetail: () => undefined,
+      }),
+    );
+    expect(html).toContain('正在卸载');
+    expect(html).not.toMatch(/marketStateText[^>]*>已安装/);
+  });
 });
 
 describe('市场页上的失败卡（渲染）', () => {

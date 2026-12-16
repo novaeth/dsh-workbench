@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MarketActionPayload } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { createMarketActionRuntime, type MarketAddTaskOutcome } from '../../rightbar/market-action-runtime';
+import type {
+  ActivityEntry,
+  MarketActionPayload,
+  MarketJournalSnapshot,
+} from '@dsh-workbench/shared/contract/protocol/market-activity';
+import {
+  adoptableAddOf,
+  adoptableActionsOf,
+  createMarketActionRuntime,
+  type MarketAddTaskOutcome,
+} from '../../rightbar/market-action-runtime';
 import { marketTransientFacts, resetMarketTransient } from '../../rightbar/market-transient-state';
 
 const OUTCOME: MarketAddTaskOutcome = {
@@ -98,6 +107,34 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     expect(runtime.addTask()?.requestId).toBe(BEGIN.requestId);
   });
 
+  it('★ 刷新后从宿主活动认领正在进行的安装：任务回来，不补历史提示', async () => {
+    const { runtime, toasts, refresh } = runtimeOf(async () => settledPayload());
+
+    expect(runtime.adoptAdd({ requestId: BEGIN.requestId, spec: BEGIN.spec, since: 900 })).toBe(true);
+    expect(runtime.addTask()).toMatchObject({
+      requestId: BEGIN.requestId,
+      spec: BEGIN.spec,
+      phase: 'installing',
+    });
+    expect(marketTransientFacts().pending).toMatchObject({
+      action: 'install',
+      requestId: BEGIN.requestId,
+    });
+
+    await runtime.reconcile();
+    expect(runtime.addTask()).toMatchObject({ phase: 'settled' });
+    expect(toasts).toEqual([]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('★ 已经有任务时不认领第二条，避免覆盖', () => {
+    const { runtime } = runtimeOf(never);
+    runtime.beginAdd(BEGIN);
+
+    expect(runtime.adoptAdd({ requestId: 'req-add-2', spec: '@acme/other', since: 800 })).toBe(false);
+    expect(runtime.addTask()?.requestId).toBe(BEGIN.requestId);
+  });
+
   it('★ 落定成功 → 释放任务与锁、补一条提示、刷新宿主事实；再对账不会重复提示', async () => {
     const { runtime, toasts, refresh } = runtimeOf(async () => settledPayload());
     runtime.beginAdd(BEGIN);
@@ -192,5 +229,69 @@ describe('添加模块：安装任务进市场动作运行时', () => {
 
     expect(runtime.addTask()?.phase).toBe('installing');
     expect(toasts).toEqual([]);
+  });
+});
+
+describe('刷新后从宿主 journal 找可认领的添加安装', () => {
+  const entry = (over: Partial<ActivityEntry> = {}): ActivityEntry => ({
+    requestId: 'r-add',
+    target: 'spec:@acme/widgets',
+    kind: 'installing',
+    status: 'working',
+    landing: 'roster',
+    startedAt: 900,
+    ...over,
+  });
+  const snapshot = (activity: readonly ActivityEntry[]): MarketJournalSnapshot => ({
+    revision: 1,
+    epoch: 'e1',
+    serverNow: 1_000,
+    activity: [...activity],
+    reads: [],
+    restartRequired: [],
+  });
+
+  it('★ 只认 spec 上正在跑的安装，认最新那条', () => {
+    expect(adoptableAddOf(snapshot([entry()]))).toEqual({
+      requestId: 'r-add',
+      spec: '@acme/widgets',
+      since: 900,
+    });
+    expect(
+      adoptableAddOf(snapshot([entry(), entry({ requestId: 'r-new', startedAt: 950 })])),
+    ).toMatchObject({ requestId: 'r-new' });
+  });
+
+  it('★ 单元目标、更新、已中断都不认领', () => {
+    expect(adoptableAddOf(snapshot([entry({ target: 'unit:a' })]))).toBeNull();
+    expect(adoptableAddOf(snapshot([entry({ kind: 'updating' })]))).toBeNull();
+    expect(adoptableAddOf(snapshot([entry({ status: 'interrupted' })]))).toBeNull();
+  });
+
+  it('★ 卸载进行中从 journal 接回行动作，spec 安装留给添加任务', () => {
+    expect(
+      adoptableActionsOf(snapshot([entry({ target: 'unit:argocd', kind: 'removing' })])),
+    ).toEqual([
+      {
+        requestId: 'r-add',
+        target: 'unit:argocd',
+        action: 'uninstall',
+        since: 900,
+      },
+    ]);
+    expect(
+      adoptableActionsOf(snapshot([entry({ target: 'plugin:@p/x', kind: 'removing' })])),
+    ).toEqual([
+      {
+        requestId: 'r-add',
+        target: 'plugin:@p/x',
+        action: 'uninstall-plugin',
+        since: 900,
+        pkg: '@p/x',
+      },
+    ]);
+    expect(
+      adoptableActionsOf(snapshot([entry({ target: 'spec:@acme/widgets', kind: 'installing' })])),
+    ).toEqual([]);
   });
 });

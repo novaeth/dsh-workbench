@@ -490,6 +490,7 @@ export function buildMarketDisplay(
       }),
     notice,
     snapshotRetrying: clientFacts.snapshotRetrying === true,
+    snapshotLoading: clientFacts.snapshotLoading === true,
     readFailure: baseReadFailure ?? (problems.list === null ? null : (problems.list.detail ?? '')),
     problems,
     depsUnknownOf,

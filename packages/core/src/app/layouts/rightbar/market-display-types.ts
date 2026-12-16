@@ -70,6 +70,7 @@ export interface MarketDisplayState {
   readonly failures: readonly MarketFailure[];
   readonly notice: MarketNoticeView | null;
   readonly snapshotRetrying: boolean;
+  readonly snapshotLoading?: boolean;
   readonly readFailure: string | null;
   readonly problems: MarketProblems;
   readonly depsUnknownOf: (id: string) => boolean;
@@ -85,5 +86,6 @@ export interface ClientFacts {
   readonly rowTargets?: ReadonlySet<string>;
   readonly snapshotError?: ApiError;
   readonly snapshotRetrying?: boolean;
+  readonly snapshotLoading?: boolean;
   readonly checking?: boolean;
 }

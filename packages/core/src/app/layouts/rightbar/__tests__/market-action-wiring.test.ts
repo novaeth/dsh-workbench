@@ -19,6 +19,10 @@ describe('市场动作状态跟着客户端走：结算不在页面里', () => {
     expect(runtime).toContain('subscribeFactRevision');
     expect(runtime).toContain('setMarketPending');
     expect(runtime).toContain("state === 'unknown'");
+    expect(runtime).toContain('fetchMarketJournal');
+    expect(runtime).toContain('adoptableAddOf');
+    expect(runtime).toContain('adoptableActionsOf');
+    expect(runtime).toContain('adoptAdd');
   });
 
   it('★ 页面不再自己结算：没有页面结算 hook，也没有终态时间戳比较', () => {

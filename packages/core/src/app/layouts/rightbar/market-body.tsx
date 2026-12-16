@@ -115,6 +115,7 @@ export function MarketBody({
     selfFailure !== null && self !== undefined && failureOf(self.id) === null ? selfFailure : null;
   const common = {
     t,
+    snapshotLoading: display?.snapshotLoading === true,
     progressOf: display === undefined ? undefined : (row: MarketRow) => display.progress.get(targetIdOfRow(row)),
     terminalOf: display === undefined ? undefined : (row: MarketRow) => display.terminal.get(targetIdOfRow(row)),
     onDefault: setDefault,
@@ -203,4 +204,3 @@ export function MarketBody({
     </>
   );
 }
-

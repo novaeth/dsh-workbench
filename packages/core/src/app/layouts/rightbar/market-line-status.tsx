@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from './market-row-types';
-import type { TerminalState } from './market-display';
+import type { MarketProgress, TerminalState } from './market-display';
 import { MARKET_STATE_KEY, marketDotOf } from './market-rows';
 import styles from '../market/MarketPage.module.css';
 
@@ -29,12 +29,24 @@ export function MarketLineStatus({
   row,
   quiet,
   terminal,
+  progress,
+  snapshotLoading,
 }: {
   readonly t: Translate;
   readonly row: MarketRow;
   readonly quiet: boolean;
   readonly terminal?: TerminalState | undefined;
+  readonly progress?: MarketProgress | undefined;
+  readonly snapshotLoading?: boolean | undefined;
 }) {
+  const busy =
+    progress !== undefined &&
+    progress.kind !== 'checking' &&
+    progress.phase !== 'interrupted' &&
+    terminal === undefined;
+  const holdRemoved =
+    snapshotLoading === true && (row.state === 'missing' || row.stateKey === 'panels.market.removed');
+  if (quiet || busy || holdRemoved) return null;
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const hiddenNote =
     row.problem !== undefined &&
@@ -45,7 +57,6 @@ export function MarketLineStatus({
     row.note === undefined || hiddenNote || row.note.detailOnly === true
       ? null
       : t(row.note.key, row.note.params);
-  if (quiet) return null;
   return (
     <span className={styles.marketStatus} data-terminal={terminal}>
       {row.state === 'checking' ? (
