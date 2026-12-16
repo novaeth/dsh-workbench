@@ -61,13 +61,13 @@ describe('release --gate', () => {
     expect(JSON.parse(lines[0])).toEqual(payload);
   });
 
-  it('runs the fixed six and returns early', async () => {
+  it('跑固定六项，构建不投放：build 带 --no-push', async () => {
     const root = fixture();
     const calls = [];
     const summary = await run(root, calls);
     expect(summary).toMatchObject({ ok: true, gate: true, name: '@t/demo', unit: 'demo' });
     expect(calls).toHaveLength(6);
-    expect(calls[0]?.slice(2)).toEqual(['build', '--cwd', root]);
+    expect(calls[0]?.slice(2)).toEqual(['build', '--no-push', '--cwd', root]);
     expect(calls[1]).toEqual(['npm', 'run', 'typecheck']);
     expect(calls[2]).toEqual(['npm', 'run', 'test']);
     expect(calls[3]).toEqual(['npm', 'run', 'selfcheck']);

@@ -143,7 +143,7 @@ function runScriptStage(exec, root, script, options) {
 }
 
 function runGate(exec, root, options) {
-  runCliStage(exec, root, ['build'], options);
+  runCliStage(exec, root, ['build', '--no-push'], options);
   for (const script of SCRIPTS) runScriptStage(exec, root, script, options);
 }
 
