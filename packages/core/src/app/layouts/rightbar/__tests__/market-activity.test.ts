@@ -467,6 +467,42 @@ describe('market activity slice', () => {
     expect(display.terminal.has('unit:a')).toBe(false);
   });
 
+  it('★ 依赖失败后点了更新/卸载：旧失败卡让位给新的那条，不再挂着', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'installing-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+    const working = write('working', 20, 'r2');
+
+    const afterUpdate = buildMarketDisplay(run({ activity: [failedDep, working] }), client(0));
+
+    expect(afterUpdate.progress.get('unit:a')?.requestId).toBe('r2');
+    expect(afterUpdate.failures).toHaveLength(0);
+  });
+
+  it('★ 更新又失败：卡换成新的那条，不叠两张', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'installing-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+    const failedUpdate = write('failed', 30, 'r2');
+
+    const display = buildMarketDisplay(run({ activity: [failedDep, failedUpdate] }), client(0));
+
+    expect(display.failures).toHaveLength(1);
+    expect(display.failures[0]?.requestId).toBe('r2');
+  });
+
   it('★ 装依赖进行中与失败都认在 installing-deps 上，失败后还能点「安装」重试', () => {
     const working = buildMarketDisplay(
       run({ activity: [{ ...write('working', 10), kind: 'installing-deps' }] }),

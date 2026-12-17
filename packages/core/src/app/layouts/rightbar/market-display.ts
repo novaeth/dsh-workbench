@@ -8,6 +8,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from './market-check-progress';
 import { activityMessageOf, failureFactsOf } from './market-failure-facts';
+import { latestFailuresOf } from './market-failure-latest';
 import type {
   ClientFacts,
   MarketDisplayState,
@@ -472,8 +473,7 @@ export function buildMarketDisplay(
     checkProgress,
     terminal,
     terminalAt,
-    failures: [...latest.values()]
-      .filter((entry) => entry.status === 'failed' || entry.status === 'overridden')
+    failures: latestFailuresOf(latest, (entry) => rowIdOfTarget(originTargetOf(entry) ?? entry.target))
       .sort((left, right) => right.startedAt - left.startedAt)
       .map((entry) => {
         const retry = retryOf(entry);
