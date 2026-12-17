@@ -32,6 +32,15 @@ export type {
   FlowValue,
   HostKit,
 } from '@dsh-workbench/shared/host';
+export type {
+  HumanWaitOptions,
+  HumanWaitPort,
+  HumanWaitProbeResult,
+  HumanWaitResult,
+  HumanWaitTimeoutError,
+  HumanWaitUnavailableError,
+  HumanWaitUnavailableReason,
+} from '@dsh-workbench/shared/host';
 export type { ExtensionCaller, ExtensionCallOptions, ExtensionNeed, ExtensionSession, CommandReader, ExtensionValue, GitReader, LibReader } from '@dsh-workbench/shared';
 export type {
   BoardModuleProps as BoardProps,

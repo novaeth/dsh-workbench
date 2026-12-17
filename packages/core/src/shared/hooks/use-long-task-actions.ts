@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
 import {
   answerRouteOf,
+  longTaskStageById,
   recheckRouteOf,
   seenRouteOf,
   stopRouteOf,
+  type LongTaskStage,
   type ShellLongTaskRow,
   type Translate,
 } from '@dsh-workbench/shared';
@@ -26,6 +28,16 @@ const NETWORK: Readonly<Record<Kind, string>> = {
   recheck: 'longTask.error.recheckNetwork',
   answer: 'longTask.error.answerNetwork',
 };
+
+export function longTaskHandledIntentOf(stage: LongTaskStage): 'check' | 'confirm' | null {
+  if (stage.wait === undefined) return 'check';
+  return (stage.intervention?.fields ?? []).length === 0 ? 'confirm' : null;
+}
+
+export function longTaskRecheckIntentOf(row: ShellLongTaskRow, stageId: string): 'check' | 'confirm' {
+  const stage = longTaskStageById(row.snapshot.stages, stageId);
+  return (stage === null ? null : longTaskHandledIntentOf(stage)) ?? 'check';
+}
 
 export interface LongTaskActions {
   readonly stopping: string | null;
@@ -86,7 +98,11 @@ export function useLongTaskActions(t: Translate): LongTaskActions {
   );
   const recheck = useCallback(
     (row: ShellLongTaskRow, stageId: string): void => {
-      void run('recheck', row, { id: row.id, stageId });
+      void run('recheck', row, {
+        id: row.id,
+        stageId,
+        intent: longTaskRecheckIntentOf(row, stageId),
+      });
     },
     [run],
   );

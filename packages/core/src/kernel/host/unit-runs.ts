@@ -1,5 +1,11 @@
 import { answerRouteOf, longTaskStageById, param, recheckRouteOf, runsRouteOf, seenRouteOf, stopRouteOf } from '@dsh-workbench/shared/host';
-import type { LongTaskStage, LongTaskTreeRuns, UnitMountResult } from '@dsh-workbench/shared/host';
+import type {
+  HumanWaitProbeResult,
+  LongTaskStage,
+  LongTaskStageWait,
+  LongTaskTreeRuns,
+  UnitMountResult,
+} from '@dsh-workbench/shared/host';
 
 interface RunsAction {
   readonly resource: string;
@@ -24,6 +30,30 @@ function stringValuesOf(raw: unknown): Readonly<Record<string, string>> {
     if (typeof value === 'string') values[key] = value;
   }
   return values;
+}
+
+function intentOf(payload: unknown): 'check' | 'confirm' {
+  const intent = (payload as { readonly intent?: unknown } | null)?.intent;
+  return intent === 'confirm' ? 'confirm' : 'check';
+}
+
+function recheckCapOf(wait: LongTaskStageWait): number {
+  return Math.max(500, Math.min(5000, wait.timeoutMs - 250));
+}
+
+async function probeWithin(
+  probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult>,
+  capMs: number,
+): Promise<HumanWaitProbeResult | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), capMs);
+    });
+    return await Promise.race([Promise.resolve(probe), timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 function actionOf(resource: string, handle: (payload: unknown) => unknown, redact = false): RunsAction {
@@ -67,8 +97,66 @@ function waitingOf(
   if (snapshot === null) return { text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
   const stage = longTaskStageById(snapshot.stages, stageId);
   if (stage === null) return { text: '没有这一步，树可能已经变化。' };
+  if (snapshot.status === 'stopping') return { text: '已经在停，等模块收尾。' };
+  if (snapshot.status === 'ok' || snapshot.status === 'stopped') {
+    return { text: '这一趟已经结束，' + action + '不了。' };
+  }
   if (stage.state !== 'waiting') return { text: '这一步不在等待，' + action + '不了。' };
   return { id, stageId, stage };
+}
+
+async function probeResultOf(
+  probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult>,
+  capMs: number,
+): Promise<{ readonly ok: true; readonly result: HumanWaitProbeResult } | { readonly ok: false; readonly text: string }> {
+  try {
+    const result = await probeWithin(probe, capMs);
+    return { ok: true, result: result ?? 'checking' };
+  } catch {
+    return { ok: false, text: '重查失败了，稍后再试。' };
+  }
+}
+
+function checkOf(
+  runs: LongTaskTreeRuns,
+  id: string,
+  stageId: string,
+  stage: LongTaskStage,
+): unknown {
+  const wait = stage.wait;
+  if (wait !== undefined) {
+    let probe: HumanWaitProbeResult | Promise<HumanWaitProbeResult> | null;
+    try {
+      probe = runs.probe?.(id, stageId) ?? null;
+    } catch {
+      return { ok: false, text: '重查失败了，稍后再试。' };
+    }
+    if (probe === null) return { ok: false, text: '这一步已经不在等待，重查没有发出去。' };
+    return probeResultOf(probe, recheckCapOf(wait));
+  }
+  if (stage.resumable !== true) return { ok: false, text: '这一步没有重查入口，模块没有提供重查处理。' };
+  return runs.recheck(id, stageId)
+    ? { ok: true, result: 'unknown' }
+    : { ok: false, text: '这一步已经不在等待，重查没有发出去。' };
+}
+
+function confirmOf(
+  runs: LongTaskTreeRuns,
+  id: string,
+  stageId: string,
+  stage: LongTaskStage,
+): unknown {
+  const wait = stage.wait;
+  if (wait === undefined) {
+    return { ok: false, text: '这一步没有确认入口，只能重查。' };
+  }
+  if ((stage.intervention?.fields ?? []).length > 0) {
+    return { ok: false, text: '这一步要交回执才能继续，不能直接确认。' };
+  }
+  if (runs.confirm === undefined) return { ok: false, text: '这一步没有确认入口。' };
+  return runs.confirm(id, stageId)
+    ? { ok: true, resumed: true }
+    : { ok: false, text: '这一步已经不在等待，确认没有发出去。' };
 }
 
 export function withRunsRoute(
@@ -102,14 +190,12 @@ export function withRunsRoute(
     },
   };
 
-  const recheck = actionOf(recheckRouteOf(unit), (payload) => {
-    const got = waitingOf(runs, payload, '重查');
+  const recheck = actionOf(recheckRouteOf(unit), async (payload) => {
+    const intent = intentOf(payload);
+    const got = waitingOf(runs, payload, intent === 'confirm' ? '确认' : '重查');
     if ('text' in got) return { ok: false, text: got.text };
     const { id, stageId, stage } = got;
-    if (stage.resumable !== true) return { ok: false, text: '这一步没有重查入口，模块没有提供重查处理。' };
-    return runs.recheck(id, stageId)
-      ? { ok: true, rechecked: true }
-      : { ok: false, text: '这一步已经不在等待，重查没有发出去。' };
+    return intent === 'confirm' ? confirmOf(runs, id, stageId, stage) : checkOf(runs, id, stageId, stage);
   });
 
   const answer = answerOf(unit, runs);

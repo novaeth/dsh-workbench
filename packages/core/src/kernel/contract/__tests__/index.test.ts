@@ -7,6 +7,8 @@ import type {
   ToolDefinition,
   FlowDefinition,
   HostContext,
+  HumanWaitOptions,
+  HumanWaitPort,
   UnitClientApi,
   UnitClientFace,
   UnitModuleFace,
@@ -22,6 +24,9 @@ it('exposes the module protocol from one contract entry', () => {
   expectTypeOf<UnitMountDeps>().toHaveProperty('data');
   expectTypeOf<UnitMountDeps>().toHaveProperty('flow');
   expectTypeOf<FlowDefinition>().toHaveProperty('steps');
+  expectTypeOf<HumanWaitPort>().toHaveProperty('wait');
+  expectTypeOf<HumanWaitPort>().toHaveProperty('bind');
+  expectTypeOf<HumanWaitOptions>().toHaveProperty('check');
   expectTypeOf<ToolDefinition>().toHaveProperty('execute');
   expectTypeOf<ToolDefinition>().toHaveProperty('parameters');
   expectTypeOf<UnitMountResult>().toHaveProperty('routes');

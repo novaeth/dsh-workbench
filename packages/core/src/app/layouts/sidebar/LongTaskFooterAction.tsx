@@ -15,6 +15,7 @@ import {
 import { IconChecklistOutlineRegular, Menu, StateDot, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import { postWrite } from '@/shared/hooks/use-host-write';
 import { useExternalActions } from '@/shared/hooks/use-external-actions';
+import { longTaskRecheckIntentOf } from '@/shared/hooks/use-long-task-actions';
 import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
 import { openLongTaskDetailOf } from '@/shared/hooks/long-task-detail';
 import { SchemaLongTaskView } from '@/shared/components/long-task/SchemaLongTaskView';
@@ -301,7 +302,11 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
         void run('stop', one, { id: one.id });
       },
       onRecheck: (one: ShellLongTaskRow, stageId: string) => {
-        void run('recheck', one, { id: one.id, stageId });
+        void run('recheck', one, {
+          id: one.id,
+          stageId,
+          intent: longTaskRecheckIntentOf(one, stageId),
+        });
       },
       onAnswer: (
         one: ShellLongTaskRow,

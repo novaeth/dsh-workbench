@@ -85,6 +85,14 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(hook).toContain('longTaskPollMs(state.rows.some((row) => longTaskIsLive(row.status)))');
   });
 
+  it('★★ 侧栏的「我已处理」跟行用同一条 intent 判定，payload 带 intent', () => {
+    expect(ACTION).toContain(
+      "import { longTaskRecheckIntentOf } from '@/shared/hooks/use-long-task-actions';",
+    );
+    expect(ACTION).toContain('intent: longTaskRecheckIntentOf(one, stageId)');
+    expect(ACTION).not.toContain('stage.wait');
+  });
+
 
   it('★★ 工作区收进行内上下文：多工作区才显示并点着切过去，跳转由 client 统一接线（两种档位都在）', () => {
     expect(ACTION).toContain('onContextPress: openOf(row.workspace)');

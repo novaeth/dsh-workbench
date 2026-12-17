@@ -1,10 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import type { LongTaskTreeChange } from '@dsh-workbench/shared/host';
+import type { LongTaskStageWait, LongTaskTreeChange } from '@dsh-workbench/shared/host';
 import { longTaskStopNotice, longTaskWaitNotice, notifyLongTaskTreeChange } from '../long-task-notice';
 import { snapshotOf, stageOf } from './long-task-fixtures';
 
 function changeOf(over: Partial<LongTaskTreeChange>): LongTaskTreeChange {
   return { kind: 'stage', snapshot: snapshotOf(), ...over };
+}
+
+function waitOf(over: Partial<LongTaskStageWait> = {}): LongTaskStageWait {
+  return {
+    mode: 'auto',
+    timedOut: false,
+    checking: false,
+    checks: 0,
+    since: '2026-12-01T02:00:00.000Z',
+    idleSince: '2026-12-01T02:00:00.000Z',
+    timeoutMs: 10000,
+    ...over,
+  };
+}
+
+function agentsOf(seen: string[]): Parameters<typeof notifyLongTaskTreeChange>[0] {
+  return {
+    get: () => ({
+      status: 'busy',
+      inject: (message: { readonly content: readonly { readonly type: string; readonly text?: string }[] }) => {
+        const block = message.content[0];
+        seen.push(block?.type === 'text' ? (block.text ?? '') : '');
+      },
+      followup: () => undefined,
+    }),
+  } as unknown as Parameters<typeof notifyLongTaskTreeChange>[0];
 }
 
 describe('长任务通知：停止与等待都从阶段树取', () => {
@@ -53,18 +79,41 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(block?.type === 'text' ? block.text : '').toContain('确认发布');
     expect(longTaskWaitNotice('demo', changeOf({ kind: 'settle', snapshot }))).toBeNull();
     const seen: string[] = [];
-    const agents = {
-      get: () => ({
-        status: 'busy',
-        inject: (message: { readonly content: readonly { readonly type: string; readonly text?: string }[] }) => {
-          const block = message.content[0];
-          seen.push(block?.type === 'text' ? (block.text ?? '') : '');
-        },
-        followup: () => undefined,
-      }),
-    } as unknown as Parameters<typeof notifyLongTaskTreeChange>[0];
+    const agents = agentsOf(seen);
     notifyLongTaskTreeChange(agents, 'demo', change);
     notifyLongTaskTreeChange(agents, 'demo', change);
     expect(seen).toHaveLength(1);
+  });
+
+  it('★★ 等待节点不发「要你处理」；没有 wait 的旧节点照发', () => {
+    const waiting = stageOf({
+      id: 'gray',
+      title: '灰度',
+      state: 'waiting',
+      intervention: { title: '确认发布', hint: '发布台点一下' },
+      wait: waitOf(),
+      progress: { done: 0, total: 1 },
+    });
+    const snapshot = snapshotOf({ status: 'needs-human', session: 's1', stages: [waiting] });
+    const change = changeOf({ kind: 'stage', snapshot, stageId: 'gray' });
+    expect(longTaskWaitNotice('demo', change)).toBeNull();
+    expect(longTaskWaitNotice('demo', changeOf({ kind: 'stage', snapshot }))).toBeNull();
+    const seenWait: string[] = [];
+    notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change);
+    expect(seenWait).toHaveLength(0);
+
+    const legacy = stageOf({
+      id: 'legacy',
+      title: '灰度',
+      state: 'waiting',
+      intervention: { title: '确认发布', hint: '发布台点一下' },
+      progress: { done: 0, total: 1 },
+    });
+    const legacySnapshot = snapshotOf({ status: 'needs-human', session: 's1', stages: [legacy] });
+    const legacyChange = changeOf({ kind: 'stage', snapshot: legacySnapshot, stageId: 'legacy' });
+    expect(longTaskWaitNotice('demo', legacyChange)).not.toBeNull();
+    const seenLegacy: string[] = [];
+    notifyLongTaskTreeChange(agentsOf(seenLegacy), 'demo-legacy', legacyChange);
+    expect(seenLegacy).toHaveLength(1);
   });
 });

@@ -14,6 +14,7 @@ import {
   IconRightUpOutlineRegular,
   writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives';
+import { longTaskHandledIntentOf } from '@/shared/hooks/use-long-task-actions';
 import { longTaskUrlOf } from './long-task-links';
 import {
   activeStageOf,
@@ -188,7 +189,7 @@ export function LongTaskStageTree({
         ),
       );
     }
-    if (stage.resumable === true) {
+    if (stage.resumable === true && longTaskHandledIntentOf(stage) !== null) {
       actions.push(
         h(
           'span',

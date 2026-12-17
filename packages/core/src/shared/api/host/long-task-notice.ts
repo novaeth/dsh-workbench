@@ -55,6 +55,7 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
     change.stageId === undefined
       ? longTaskDeepestStage(snapshot.stages, (one) => one.state === 'waiting')
       : longTaskStageById(snapshot.stages, change.stageId);
+  if (stage?.wait !== undefined) return null;
   const intervention = stage?.intervention;
   if (intervention === undefined) return null;
   const gate = noticeGate(change, snapshot);
