@@ -156,9 +156,10 @@ rewrites the baseline and must wait for explicit user approval.
 - `pnpm run duplication:report` writes the full HTML and JSON reports to `coverage/duplication/`.
 
 Baseline fingerprints describe clone content, not line numbers or file names, so moving code
-or renaming files does not invalidate the baseline. Re-run `duplication:accept` — with the
-user's approval — after changing the scan surface in `.jscpd.json` or after upgrading jscpd
-across a major version.
+or renaming files does not invalidate the baseline — editing inside a recorded clone does, since
+that is a new fingerprint. Re-run `duplication:accept` — with the user's approval — after
+changing the scan surface in `.jscpd.json`, after upgrading jscpd across a major version, or
+after editing a recorded clone (renamed wording inside a duplicated block is enough).
 
 ## Swallowed errors
 
@@ -170,16 +171,17 @@ findings list push, no `process.exitCode`, and no failure-shaped return such as
 the caller cannot tell it from "nothing there", which is how a real failure turns into an empty
 panel.
 
-The accepted sites are recorded in `.swallow-baseline.json`, keyed by file plus the shape of
-the handler, so moving code or shifting line numbers does not invalidate it. The step runs in
-report mode inside `pnpm run check` — it prints the totals and any site outside the baseline,
-but does not fail the chain yet.
+The accepted sites are recorded in `.swallow-baseline.json`, keyed by file, `catch` / `dotcatch`
+and a digest of the handler body, so moving code or shifting line numbers does not invalidate
+it — editing the handler does. `pnpm run check:swallow:strict` fails the gate when a site falls
+outside the baseline, and prints the totals with the new sites either way.
 
 - Fix the site (log it, rethrow, or return an explicit failure) — preferred.
-- Accept it with `pnpm run swallow:accept` and commit the updated `.swallow-baseline.json`.
+- Accept it with `pnpm run swallow:accept` and commit the updated `.swallow-baseline.json`
+  **after the user has approved that site**. The baseline is meant to shrink: accepting a site
+  to keep a red gate green is the failure mode this check exists to prevent.
 - `pnpm run swallow:report` prints every accepted site as `file:line  kind/bucket  handler`.
-- `pnpm run check:swallow:strict` is the same check with a non-zero exit when new sites
-  appear; switch the chain step to it once the baseline stops growing.
+- `pnpm run check:swallow` is the report-only form; use it while cleaning the baseline up.
 
 ## CI
 
