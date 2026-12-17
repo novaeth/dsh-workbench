@@ -503,6 +503,24 @@ describe('market activity slice', () => {
     expect(display.failures[0]?.requestId).toBe('r2');
   });
 
+  it('★ 依赖失败后点更新、这次成功：卡彻底消失，不留在最新那条上', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'installing-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+    const succeeded = write('succeeded', 30, 'r2');
+
+    const display = buildMarketDisplay(run({ activity: [failedDep, succeeded] }), client(0));
+
+    expect(display.failures).toHaveLength(0);
+    expect(display.terminal.get('unit:a')).toBe('succeeded');
+  });
+
   it('★ 装依赖进行中与失败都认在 installing-deps 上，失败后还能点「安装」重试', () => {
     const working = buildMarketDisplay(
       run({ activity: [{ ...write('working', 10), kind: 'installing-deps' }] }),
