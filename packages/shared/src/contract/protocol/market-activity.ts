@@ -237,6 +237,9 @@ export interface ActivityEntry {
   readonly version?: string;
   readonly beforeVersion?: string;
   readonly failure?: string;
+  readonly failureCommand?: string;
+  readonly failureExitCode?: number | null;
+  readonly failureOutput?: string;
   readonly reason?: ReadReason;
   readonly selfUpdate?: boolean;
   readonly selfUpdateAt?: number;
@@ -327,4 +330,3 @@ export interface MarketActionPayload {
   readonly state: MarketActionState;
   readonly entry?: ActivityEntry;
 }
-

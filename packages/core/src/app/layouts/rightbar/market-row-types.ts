@@ -23,6 +23,8 @@ export type MarketProblem =
 export interface MarketFailure {
   readonly id: string;
   readonly message: string;
+  readonly command?: string;
+  readonly exitCode?: number | null;
   readonly requestId?: string;
   readonly code?: ActivityFailureCode;
   readonly restored?: string;

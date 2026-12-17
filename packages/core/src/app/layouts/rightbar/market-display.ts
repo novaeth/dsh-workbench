@@ -24,6 +24,18 @@ export type {
   MarketProgressPhase,
   TerminalState,
 } from './market-display-types';
+
+function failureFactsOf(entry: ActivityEntry): {
+  readonly command?: string;
+  readonly exitCode?: number | null;
+  readonly detail?: string;
+} {
+  const facts: { command?: string; exitCode?: number | null; detail?: string } = {};
+  if (entry.failureCommand !== undefined) facts.command = entry.failureCommand;
+  if (entry.failureExitCode !== undefined) facts.exitCode = entry.failureExitCode;
+  if (entry.failureOutput !== undefined) facts.detail = entry.failureOutput;
+  return facts;
+}
 import { depsUnknownOf as capabilityUnknownOf, problemsOf } from './market-read-problems';
 import type { MarketReadState } from './market-read-problems';
 import type { MarketSection } from './market-sections';
@@ -483,7 +495,7 @@ export function buildMarketDisplay(
           requestId: entry.requestId,
           ...(entry.failureCode === undefined ? {} : { code: entry.failureCode }),
           ...(entry.restored === undefined ? {} : { restored: entry.restored }),
-          ...(workbench || entry.failure === undefined ? {} : { detail: entry.failure }),
+          ...failureFactsOf(entry),
           ...(tail === undefined ? {} : { detail: tail }),
           ...(retry === undefined ? {} : { retry }),
         };

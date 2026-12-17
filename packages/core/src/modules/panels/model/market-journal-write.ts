@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { now, recordOf } from '@dsh-workbench/shared/host';
+import { now, recordOf, WorkbenchDataError } from '@dsh-workbench/shared/host';
 import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ActionProgressReport, MarketService } from './market-types';
 import { MarketJournal, restartKindOf, type JournalIntent } from '@/shared/api/host/market-journal';
@@ -23,6 +23,21 @@ const WRITERS = new Set([
 
 function installKindOf(verb: string | undefined): 'installing' | 'installing-deps' {
   return verb === 'install-deps' ? 'installing-deps' : 'installing';
+}
+
+interface FailureFacts {
+  readonly command: string;
+  readonly exitCode: number | null;
+  readonly output: string;
+}
+
+function failureFactsIn(value: unknown): FailureFacts | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const row = value as Record<string, unknown>;
+  const { command, exitCode, output } = row;
+  if (typeof command !== 'string' || typeof output !== 'string') return undefined;
+  if (exitCode !== null && typeof exitCode !== 'number') return undefined;
+  return { command, exitCode, output };
 }
 
 function intentOf(name: string, args: readonly unknown[], verb: string | undefined): JournalIntent {
@@ -135,15 +150,33 @@ function applicationOf(result: unknown): {
   readonly application?: string;
   readonly errorCode?: string;
   readonly errorDetail?: string;
+  readonly command?: string;
+  readonly exitCode?: number | null;
+  readonly output?: string;
 } {
   if (typeof result !== 'object' || result === null) return {};
   const change = (result as { readonly change?: unknown }).change;
   if (typeof change !== 'object' || change === null) return {};
   const box = change as Readonly<Record<string, unknown>>;
-  const out: { application?: string; errorCode?: string; errorDetail?: string } = {};
+  const out: {
+    application?: string;
+    errorCode?: string;
+    errorDetail?: string;
+    command?: string;
+    exitCode?: number | null;
+    output?: string;
+  } = {};
   for (const key of ['application', 'errorCode', 'errorDetail'] as const) {
     const value = box[key];
     if (typeof value === 'string') out[key] = value;
+  }
+  const packageResult = box['packageResult'];
+  if (typeof packageResult === 'object' && packageResult !== null) {
+    const row = packageResult as Readonly<Record<string, unknown>>;
+    if (typeof row['command'] === 'string') out.command = row['command'];
+    if (typeof row['output'] === 'string') out.output = row['output'];
+    const exitCode = row['exitCode'];
+    if (typeof exitCode === 'number' || exitCode === null) out.exitCode = exitCode;
   }
   return out;
 }
@@ -226,7 +259,13 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
             return result;
           }
           if (change.application === 'failed') {
-            journal.failActivity(requestId, { code: 'write-failed', detail: failure });
+            journal.failActivity(requestId, {
+              code: 'write-failed',
+              detail: failure,
+              ...(change.command === undefined ? {} : { command: change.command }),
+              ...(change.exitCode === undefined ? {} : { exitCode: change.exitCode }),
+              ...(change.output === undefined ? {} : { output: change.output }),
+            });
             return result;
           }
           if (journalTarget.startsWith('spec:')) {
@@ -263,9 +302,13 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           );
           return result;
         } catch (error) {
+          const facts = error instanceof WorkbenchDataError ? failureFactsIn(error.failure) : undefined;
+          const output = (error instanceof WorkbenchDataError ? error.detail : undefined) ?? facts?.output;
           journal.failActivity(requestId, {
             code: 'write-failed',
             detail: error instanceof Error ? error.message : String(error),
+            ...(facts === undefined ? {} : { command: facts.command, exitCode: facts.exitCode }),
+            ...(output === undefined ? {} : { output }),
           });
           throw error;
         }
