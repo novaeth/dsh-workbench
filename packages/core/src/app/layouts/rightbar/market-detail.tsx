@@ -11,7 +11,7 @@ import type { PackageKind } from './market-row-icon';
 import { MarketRowControls, MarketRowFailure } from './market-section';
 import { marketDetailTitle } from './market-detail-title';
 import { FailureCard } from './FailureCard';
-import { problemActionOf, rowProblemCardOf } from './market-problem-card';
+import { problemActionOf, problemCardCarriesNote, rowProblemCardOf } from './market-problem-card';
 import { SharedActions } from './SharedSection';
 import { marketDetailFacts, type MarketRuntimeFact } from './market-detail-facts';
 import type { MarketProgress, TerminalState } from './market-display';
@@ -95,7 +95,7 @@ export function MarketDetail({
   const facts = marketDetailFacts(row, t, info, runtime);
   const version = row.version?.installed;
   const problemModel = row.problem === undefined ? undefined : rowProblemCardOf(t, row);
-  const hiddenNote = problemModel !== undefined && row.problem?.kind !== 'startup';
+  const hiddenNote = problemModel !== undefined && problemCardCarriesNote(row.problem);
   const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
   const problemAction = (): void => {
     const action = problemActionOf(row);

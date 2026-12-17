@@ -256,6 +256,55 @@ describe('market activity slice', () => {
     expect(display.failures[0]?.detail).toBeUndefined();
   });
 
+  it('★ 自更新失败但没留下日志：journal 里那句原因进详情，不再只剩「更新失败」', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'w3',
+            target: 'workbench:self',
+            kind: 'updating',
+            status: 'failed',
+            landing: 'workbench',
+            failureCode: 'write-failed',
+            failure: '源上已有 @dsh-workbench/core@0.1.19，但这次发布还不完整：bundle 在这个版本上仍然拉不到。',
+            startedAt: 10,
+          },
+        ],
+      }),
+      client(0),
+      [rowOf('workbench:self', 'outdated')],
+    );
+
+    expect(display.failures[0]?.detail).toContain('发布还不完整');
+  });
+
+  it('★ 自更新失败：日志尾与原因同时留在详情里，谁也不挤掉谁', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'w4',
+            target: 'workbench:self',
+            kind: 'updating',
+            status: 'failed',
+            landing: 'workbench',
+            failureCode: 'write-failed',
+            failure: 'switch 失败：EBUSY',
+            startedAt: 10,
+          },
+        ],
+        selfUpdate: { state: 'failed', at: '2026-10-23T01:00:00.000Z', tail: '装这一版没成 / ERR_PNPM_FIXTURE' },
+      }),
+      client(0),
+      [rowOf('workbench:self', 'outdated')],
+    );
+
+    const detail = display.failures[0]?.detail ?? '';
+    expect(detail).toContain('EBUSY');
+    expect(detail).toContain('ERR_PNPM_FIXTURE');
+  });
+
   it('插件 removal 终态后行消失，文件 kept 也不留行', () => {
     const row = {
       id: 'plugin:@p/x',

@@ -121,7 +121,8 @@ export function installCardOf(
   t: Translate,
   reason: string,
 ): FailureCardModel | undefined {
-  const output = (change?.errorDetail ?? '').trim();
+  const detail = (change?.errorDetail ?? '').trim();
+  const output = detail === '' ? (change?.packageResult?.output ?? '').trim() : detail;
   if (output === '') return undefined;
   const fact = change !== undefined && RETRY_CODES.has(failureCode(change))
     ? `${reason} ${t('panels.market.failure.retryAdvice')}`

@@ -196,3 +196,53 @@ describe('添加模块：安装中可以切到后台', () => {
     expect(cancelInstall).not.toHaveBeenCalled();
   });
 });
+
+describe('添加模块：失败屏的详情', () => {
+  const idleState = { cancelling: false, cancelInstall: () => undefined } as unknown as AddModuleState;
+
+  function bodyOf(task: MarketAddTask): string {
+    const modal = invoke(AddModuleTaskModal({ t, task, state: idleState, onClose: () => undefined })) as unknown as {
+      props: { readonly children?: unknown };
+    };
+    return texts(modal.props.children).join('|');
+  }
+
+  it('★ 失败屏画的是「命令 + 原始输出」，不是只有命令', () => {
+    const body = bodyOf({
+      requestId: 'r2',
+      spec: '@p/mod',
+      phase: 'failed',
+      since: 1,
+      outcome: null,
+      failure: {
+        message: '操作失败：命令失败（退出码 1）。',
+        installFailure: {
+          kind: 'unknown',
+          command: 'pnpm add @p/mod',
+          exitCode: 1,
+          output: 'ERR_PNPM_FETCH_401 GET https://r/x: Unauthorized',
+          current: { uid: 0, gid: 0 },
+          fix: { kind: 'handoff' },
+        },
+      },
+      late: null,
+    } as unknown as MarketAddTask);
+
+    expect(body).toContain('pnpm add @p/mod');
+    expect(body).toContain('ERR_PNPM_FETCH_401');
+  });
+
+  it('★ 没有结构化失败时，宿主的 detail 也画出来', () => {
+    const body = bodyOf({
+      requestId: 'r3',
+      spec: '@p/mod',
+      phase: 'failed',
+      since: 1,
+      outcome: null,
+      failure: { message: '操作失败：一句话。', detail: '宿主原文：ERR_X 这一行只在 detail 里' },
+      late: null,
+    } as unknown as MarketAddTask);
+
+    expect(body).toContain('宿主原文：ERR_X 这一行只在 detail 里');
+  });
+});

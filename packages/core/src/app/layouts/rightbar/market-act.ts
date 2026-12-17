@@ -330,12 +330,15 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       sets.setPending(null);
       if (first !== undefined) {
         sets.setFailed({
-          ...first,
+          id: first.id,
+          ...(first.action === undefined ? {} : { action: first.action }),
+          ...(first.retry === undefined ? {} : { retry: first.retry }),
+          ...(first.pendingBuilds === undefined ? {} : { pendingBuilds: first.pendingBuilds }),
           message: t('panels.market.batchPartial', {
             failed: String(failures.length),
             total: String(ids.length),
           }),
-          detail: failures.map((one) => one.message).join(' / '),
+          detail: failures.map((one) => one.message).join('\n'),
         });
       }
       runtime?.begin(collected, undefined);

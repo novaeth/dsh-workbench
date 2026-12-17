@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
 import { marketActOf } from '../market-act';
-import type { MarketRow } from '../market-row-types';
+import type { MarketFailure, MarketRow } from '../market-row-types';
+import { MarketRowFailure } from '../market-section';
 import { toastTextOf } from '../market-view-text';
 
 function seatsOf() {
@@ -275,5 +280,49 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
     await act('c', 'update-plugin');
 
     expect(reloads).toEqual([{ force: true }]);
+  });
+
+  it('★ 批量失败的汇总句要看得见：不能被第一张卡顶掉', async () => {
+    const rows = [rowOf('a'), rowOf('b')];
+    let failed: MarketFailure | null | undefined;
+    const zh = ((key: string, params?: Readonly<Record<string, string>>) => {
+      const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
+      if (params === undefined) return text;
+      return Object.keys(params).reduce((out, name) => out.replaceAll(`{${name}}`, String(params[name])), text);
+    }) as unknown as Translate;
+    const act = marketActOf({
+      t: zh,
+      rowOf: (id) => rows.find((row) => row.id === id),
+      seats: {
+        ...seatsOf(),
+        setFailed: (next) => {
+          failed = next;
+        },
+      },
+      send: async () =>
+        ({
+          ok: true,
+          value: {
+            change: {
+              application: 'failed',
+              stage: 'install',
+              changed: false,
+              target: 'a',
+              errorCode: 'permission',
+              errorDetail: 'EACCES: permission denied, open /x',
+            },
+          },
+        }) as never,
+      onChanged: () => undefined,
+    });
+
+    await act.many(['a', 'b'], 'update-plugin');
+
+    expect(failed?.card).toBeUndefined();
+    expect(failed?.detail).toContain('没有写入权限');
+    const html = renderToStaticMarkup(
+      h(MarketRowFailure, { t: zh, failure: failed ?? null, onRecheck: () => undefined, rechecking: false }),
+    );
+    expect(html).toContain('没更新成功');
   });
 });

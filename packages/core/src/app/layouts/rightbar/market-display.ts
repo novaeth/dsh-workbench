@@ -7,7 +7,7 @@ import type {
   ReadEntry,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from './market-check-progress';
-import { activityMessageOf, failureFactsOf } from './market-failure-facts';
+import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from './market-failure-facts';
 import { depSettledOf, failureEntriesOf } from './market-failure-latest';
 import type {
   ClientFacts,
@@ -483,7 +483,9 @@ export function buildMarketDisplay(
       .map((entry) => {
         const retry = retryOf(entry);
         const workbench = entry.landing === 'workbench';
-        const tail = workbench ? snapshot.facts.selfUpdate?.tail : undefined;
+        const detail = workbench
+          ? workbenchFailureDetailOf(entry, snapshot.facts.selfUpdate?.tail)
+          : undefined;
         return {
           id: rowIdOfTarget(entry.origin ?? entry.target),
           message: workbench ? '' : activityMessageOf(entry),
@@ -493,7 +495,7 @@ export function buildMarketDisplay(
           ...(entry.failureCode === undefined ? {} : { code: entry.failureCode }),
           ...(entry.restored === undefined ? {} : { restored: entry.restored }),
           ...failureFactsOf(entry),
-          ...(tail === undefined ? {} : { detail: tail }),
+          ...(detail === undefined ? {} : { detail }),
           ...(retry === undefined ? {} : { retry }),
         };
       }),

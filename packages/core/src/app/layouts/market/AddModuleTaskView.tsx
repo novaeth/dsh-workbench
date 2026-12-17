@@ -43,6 +43,7 @@ function viewOf(task: MarketAddTask): AddModuleResultView {
     outcome: task.outcome,
     failure: task.failure?.message ?? null,
     installFailure: task.failure?.installFailure ?? null,
+    detail: task.failure?.detail ?? null,
     builds: buildsOf(task),
   };
 }

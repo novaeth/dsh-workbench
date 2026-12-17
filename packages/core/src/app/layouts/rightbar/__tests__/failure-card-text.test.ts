@@ -140,6 +140,21 @@ describe('installCardOf（安装失败那一行：一句话原因 + 下一步 + 
     expect(installCardOf({ application: 'failed', errorDetail: '   ' } as never, t, 'x')).toBeUndefined();
     expect(installCardOf(undefined, t, 'x')).toBeUndefined();
   });
+
+  it('★ 没写 errorDetail 但 command 结果里有输出 → 也出卡，原文不能丢', () => {
+    const card = installCardOf(
+      {
+        application: 'failed',
+        errorCode: 'operation-error',
+        packageResult: { exitCode: 1, output: 'ERR_PNPM_FETCH_401 原文', truncated: false, logPath: '' },
+      } as never,
+      t,
+      'x',
+    );
+
+    expect(card?.output).toBe('ERR_PNPM_FETCH_401 原文');
+    expect(card?.exitCode).toBe(1);
+  });
 });
 
 describe('failureCardOf（卡片上那三行 + 能照抄的那条）', () => {

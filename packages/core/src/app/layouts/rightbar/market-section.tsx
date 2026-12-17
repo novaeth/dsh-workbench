@@ -76,7 +76,7 @@ export function MarketRowFailure({
   const model =
     failure.card ??
     (selfUpdate
-      ? selfUpdateFailureCardOf(t, failure.detail ?? failure.message)
+      ? selfUpdateFailureCardOf(t, failure.detail || failure.message)
       : failure.failure === undefined
         ? undefined
         : failureCardOf(failure.failure, t));

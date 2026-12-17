@@ -21,6 +21,7 @@ export interface AddModuleResultView {
   readonly outcome: AddModuleOutcome | null;
   readonly failure: string | null;
   readonly installFailure: InstallFailure | null;
+  readonly detail?: string | null | undefined;
   readonly builds: readonly string[];
 }
 
@@ -194,6 +195,8 @@ function ScreenHero({
 
 export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleResultView }) {
   const failure = state.installFailure;
+  const output = [(failure?.output ?? '').trim(), (state.detail ?? '').trim()].find((one) => one !== '') ?? '';
+  const detail = [failure?.command.trim() ?? '', output].filter((one) => one !== '').join('\n');
   return (
     <div className={styles.body}>
       <ScreenHero
@@ -209,10 +212,10 @@ export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleR
         </p>
       )}
 
-      {failure === null ? null : (
+      {detail === '' ? null : (
         <Fragment>
           <p className={styles.detailLabel}>{t('panels.market.add.details')}</p>
-          <p className={styles.detail}>{failure.command}</p>
+          <p className={styles.detail}>{detail}</p>
         </Fragment>
       )}
     </div>

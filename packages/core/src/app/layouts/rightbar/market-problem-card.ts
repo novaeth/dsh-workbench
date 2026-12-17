@@ -2,9 +2,15 @@ import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { faultPromptOf, firstLineOf } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 import type { MarketDisplayState, MarketNoticeReason, MarketReadProblem } from './market-display';
-import type { MarketRow, MarketRowAction } from './market-row-types';
+import type { MarketProblem, MarketRow, MarketRowAction } from './market-row-types';
 
 type ProblemCard = FailureCardModel & FailureCardExtras;
+
+const NOTE_IN_CARD: ReadonlySet<MarketProblem['kind']> = new Set(['drift', 'workbench-broken']);
+
+export function problemCardCarriesNote(problem: MarketProblem | undefined): boolean {
+  return problem !== undefined && NOTE_IN_CARD.has(problem.kind);
+}
 
 function promptOf(t: Translate, step: string, why: string, detail: string | undefined): string {
   const reason = firstLineOf(detail);

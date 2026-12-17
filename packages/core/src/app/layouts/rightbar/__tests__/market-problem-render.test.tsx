@@ -10,6 +10,7 @@ import { WORKBENCH_ROW_ID, workbenchRow } from '../market-workbench-row';
 import { selfUpdateFailureCardOf } from '../market-problem-card';
 import { MarketSection } from '../market-section';
 import { MarketBody } from '../market-body';
+import { MarketDetail } from '../market-detail';
 import { buildMarketDisplay } from '../market-display';
 import { displayOfPending } from './display-fixture';
 import { emptyMarketSnapshot } from '../market-display';
@@ -541,5 +542,71 @@ describe('市场页上的失败卡（渲染）', () => {
 
     expect(html).toContain('无法读取安装清单');
     expect(html).toContain('已安装列表可能不完整');
+  });
+});
+
+function detailHtml(row: MarketRow): string {
+  return renderToStaticMarkup(
+    h(MarketDetail, {
+      t,
+      row,
+      pending: null,
+      failure: null,
+      notice: null,
+      onBack: () => undefined,
+      onRequest: () => undefined,
+      onRecheck: () => undefined,
+      rechecking: false,
+      tab: 'overview' as const,
+      onTab: () => undefined,
+    }),
+  );
+}
+
+describe('详情页与列表行的说明同口径', () => {
+  it('★ 自更新要求更高 dsh 那句：详情页也要有（列表行本来就有）', () => {
+    const row = workbenchRow(
+      { pkg: CORE, installed: '0.1.18' },
+      {
+        state: 'failed',
+        failure: 'incompatible',
+        requirements: { dsh: '^1.6.0' },
+        runtimeVersion: '1.5.6',
+        tail: '日志尾',
+      },
+    ) as MarketRow;
+    const note = row.note;
+    const text = t(note?.key ?? '', note?.params);
+    expect(note?.key).toBe('panels.market.selfUpdateNeedsHost');
+    expect(section([row])).toContain(text);
+    expect(detailHtml(row)).toContain(text);
+  });
+
+  it('★ 依赖重装连续失败那句：详情页也要有', () => {
+    const row = workbenchRow(
+      { pkg: CORE, installed: '0.1.19' },
+      { state: 'ok', at: AT, version: '0.1.19', reinstall: { state: 'failed', attempts: 3, reason: 'ERR' } },
+    ) as MarketRow;
+    const note = row.note;
+    const text = t(note?.key ?? '', note?.params);
+    expect(note?.key).toBe('panels.market.selfUpdateReinstallStopped');
+    expect(section([row])).toContain(text);
+    expect(detailHtml(row)).toContain(text);
+  });
+
+  it('★ 配置不一致由卡说：那句话在列表行与详情页各只出现一次（卡与副注不重复）', () => {
+    const drift = {
+      ...(installedRows(
+        [{ unit: 'issues', pkg: 'pkg-issues', installed: '1.0.0', declared: '2.0.0' }],
+        [MANIFEST],
+        new Set(),
+      )[0] as MarketRow),
+      problem: { kind: 'drift' as const, declared: '2.0.0', installed: '1.0.0' },
+    } as MarketRow;
+    const text = t(drift.note?.key ?? '', drift.note?.params);
+    const seen = (markup: string): number => markup.split(text).length - 1;
+    expect(text).not.toBe('');
+    expect(seen(section([drift]))).toBe(1);
+    expect(seen(detailHtml(drift))).toBe(1);
   });
 });

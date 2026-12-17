@@ -5,6 +5,7 @@ import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from './market-row-types';
 import type { MarketProgress, TerminalState } from './market-display';
 import { MARKET_STATE_KEY, marketDotOf } from './market-rows';
+import { problemCardCarriesNote } from './market-problem-card';
 import styles from '../market/MarketPage.module.css';
 
 export const TERMINAL_KEY: Partial<Record<TerminalState, string>> = {
@@ -48,11 +49,7 @@ export function MarketLineStatus({
     snapshotLoading === true && (row.state === 'missing' || row.stateKey === 'panels.market.removed');
   if (quiet || busy || holdRemoved) return null;
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
-  const hiddenNote =
-    row.problem !== undefined &&
-    row.problem.kind !== 'startup' &&
-    row.problem.kind !== 'reinstall' &&
-    row.problem.kind !== 'self-update';
+  const hiddenNote = problemCardCarriesNote(row.problem);
   const noteText =
     row.note === undefined || hiddenNote || row.note.detailOnly === true
       ? null
