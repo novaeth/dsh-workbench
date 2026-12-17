@@ -1,14 +1,12 @@
 import { Fragment, createElement as h, useMemo } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { Spinner } from '@dsh-workbench/shared';
 import {
   Button,
-  IconCheckCircleFillRegular,
   IconPlusOutlineRegular,
-  IconWarningOutlineRegular,
   SegmentedTabs,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { MarketRefreshButton } from './market-check';
+import { MarketTaskPill } from './market-task-pill';
 import styles from './MarketPage.module.css';
 
 type SegmentedTabsProps<Value extends string> = Parameters<typeof SegmentedTabs<Value>>[0];
@@ -74,6 +72,12 @@ export function MarketHeader({
       ] as const,
     [idPrefix, t],
   );
+  const taskStatus =
+    addStatus === undefined
+      ? undefined
+      : addStatus === 'installing'
+        ? t('panels.market.installing')
+        : t(ADD_STATUS_KEYS[addStatus]);
 
   return (
     <>
@@ -83,6 +87,17 @@ export function MarketHeader({
           <p className={styles.marketPageIntro}>{t('panels.market.lead')}</p>
         </div>
         <div className={styles.marketPageTools}>
+          {addStatus === undefined || taskStatus === undefined ? null : (
+            <MarketTaskPill
+              label={t('panels.market.add.taskEntryLabel', {
+                label: addLabel,
+                status: t(ADD_STATUS_KEYS[addStatus]),
+              })}
+              status={taskStatus}
+              running={addStatus === 'installing'}
+              onOpen={onAdd}
+            />
+          )}
           {tab !== 'installed' ? null : (
             <Fragment>
               {checkTimedOut ? (
@@ -108,29 +123,12 @@ export function MarketHeader({
                 variant="primary"
                 size="sm"
                 className={styles.marketAddButton}
-                icon={
-                  addStatus === undefined ? (
-                    <IconPlusOutlineRegular size={13} />
-                  ) : addStatus === 'installing' ? (
-                    <Spinner size={12} />
-                  ) : addStatus === 'settled' ? (
-                    <IconCheckCircleFillRegular size={13} />
-                  ) : (
-                    <IconWarningOutlineRegular size={13} />
-                  )
-                }
+                icon={<IconPlusOutlineRegular size={13} />}
                 disabled={addDisabled}
-                aria-label={
-                  addStatus === undefined
-                    ? addLabel
-                    : t('panels.market.add.taskEntryLabel', {
-                        label: addLabel,
-                        status: t(ADD_STATUS_KEYS[addStatus]),
-                      })
-                }
+                aria-label={t('panels.market.add.open')}
                 onClick={onAdd}
               >
-                {addLabel}
+                {t('panels.market.add.open')}
               </Button>
             </Fragment>
           )}

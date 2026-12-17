@@ -32,7 +32,6 @@ import {
   registryChoiceFrom,
   registryOf,
   registryOptions,
-  specNameOf,
   type AddModulePhase,
   type AddModulePreview,
   type RegistryChoice,
@@ -224,12 +223,19 @@ export function useAddModule(options: {
       setRequestId(id);
       setFailure(null);
       setInstallFailure(null);
-      const name = specNameOf(wanted) ?? wanted;
+      const name = preset?.name ?? preview?.name;
       const started = beginMarketAddTask({
         requestId: id,
         spec: wanted,
-        doneText: t('panels.market.add.taskDoneToast', { name }),
-        failedText: t('panels.market.add.taskFailedToast', { name }),
+        ...(name === undefined ? {} : { name }),
+        doneText:
+          name === undefined
+            ? t('panels.market.add.taskDoneToastNoName')
+            : t('panels.market.add.taskDoneToast', { name }),
+        failedText:
+          name === undefined
+            ? t('panels.market.add.taskFailedToastNoName')
+            : t('panels.market.add.taskFailedToast', { name }),
         viewDoneText: t('panels.market.toastModuleInstalled'),
         ...(targetRegistry === undefined ? {} : { registry: targetRegistry }),
         ...(route === undefined ? {} : { route }),
@@ -245,6 +251,7 @@ export function useAddModule(options: {
           verb: 'install',
           ...(route === undefined ? {} : { route }),
           ...(pkg === undefined ? {} : { pkg }),
+          ...(name === undefined ? {} : { label: name }),
           ...(approvedBuilds.length === 0 ? {} : { approvedBuilds: [...approvedBuilds] }),
         })
         .then((response) => {
@@ -280,7 +287,7 @@ export function useAddModule(options: {
           }
         });
     },
-    [spec, registry, write, onInstalled, preset, failedText, t],
+    [spec, registry, write, onInstalled, preset, preview, failedText, t],
   );
 
   const check = useCallback((): void => {

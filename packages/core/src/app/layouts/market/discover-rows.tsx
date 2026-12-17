@@ -1,9 +1,13 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { marketText } from '@dsh-workbench/shared';
+import { marketText, Spinner } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@/kernel/contract/market-index';
 import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
 import { displayTitleOf, latestVersionOf, publishDateText } from './discover-view';
+import { useAddTask } from './use-add-task';
+import type { MarketAddTask } from '../rightbar/market-action-runtime';
+import { progressKeyOf, type Pending } from '../rightbar/market-view-text';
+import { useMarketTransient } from '../rightbar/market-transient-state';
 import styles from './MarketPage.module.css';
 
 const ICON = 36;
@@ -19,6 +23,18 @@ export interface DiscoverRowsProps {
 
 export function canInstall(version: DiscoverVersionRow | undefined): boolean {
   return version !== undefined && version.install !== 'installed' && version.compat !== 'incompatible';
+}
+
+export function installingEntryOf(task: MarketAddTask | null, name: string): boolean {
+  if (task === null || task.phase !== 'installing') return false;
+  return task.pkg === undefined ? task.spec.includes(name) : task.pkg === name;
+}
+
+export function entryPendingOf(pending: Pending | null, name: string): Pending | null {
+  if (pending === null) return null;
+  if (pending.pkg === name || pending.id === name) return pending;
+  const short = name.slice(name.lastIndexOf('/') + 1);
+  return pending.id === short ? pending : null;
 }
 
 export function sourceTextOf(t: Translate, version: DiscoverVersionRow): string {
@@ -60,8 +76,27 @@ export function EntryAction({
   readonly onInstall: (entry: DiscoverEntry, version: DiscoverVersionRow) => void;
   readonly onShowInstalled: (name: string) => void;
 }) {
+  const task = useAddTask();
+  const { pending } = useMarketTransient({});
   const latest = latestVersionOf(entry);
   if (latest === undefined) return null;
+  if (installingEntryOf(task, entry.name)) {
+    return (
+      <span className={styles.marketProgress}>
+        <Spinner size={12} />
+        {t('panels.market.installing')}
+      </span>
+    );
+  }
+  const mine = entryPendingOf(pending, entry.name);
+  if (mine !== null) {
+    return (
+      <span className={styles.marketProgress}>
+        <Spinner size={12} />
+        {t(progressKeyOf(undefined, mine.action))}
+      </span>
+    );
+  }
   if (latest.install === 'installed' || latest.install === 'update-available') {
     const update = latest.install === 'update-available';
     return (
@@ -103,6 +138,7 @@ export function EntryAction({
       type="button"
       variant="outline"
       size="sm"
+      disabled={task !== null}
       aria-label={t('panels.discover.installTitle', { name: title })}
       onClick={() => onInstall(entry, latest)}
     >

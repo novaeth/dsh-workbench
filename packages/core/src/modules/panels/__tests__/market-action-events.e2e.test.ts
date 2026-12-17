@@ -67,6 +67,27 @@ describe('市场动作事件端到端', () => {
     });
   });
 
+  it('★ 模块显示名随动作写进 journal，刷新接回不丢', async () => {
+    const journal = new MarketJournal();
+    const market = withMarketJournal(
+      { install: async () => ({ unit: 'argos' }) } as unknown as MarketService,
+      journal,
+    );
+
+    await dispatchMarket(market, {
+      action: 'install',
+      unit: 'argos',
+      requestId: 'req-label',
+      verb: 'install-deps',
+      label: 'ArgoCD',
+    });
+
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      requestId: 'req-label',
+      label: 'ArgoCD',
+    });
+  });
+
   it('update-bundle 回退模块路径：tagged 结果 + 同 requestId 只产生一条 activity', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(

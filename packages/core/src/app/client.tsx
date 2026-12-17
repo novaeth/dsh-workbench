@@ -439,7 +439,10 @@ function mount(ctx: DshClientContext): void {
     ctx.effect(() => startMarketAutoCheck(), 'dsh-workbench: market auto check');
   });
   attemptEntry('market-action-runtime', () => {
-    ctx.effect(() => startMarketActionRuntime(), 'dsh-workbench: market action runtime');
+    ctx.effect(
+      () => startMarketActionRuntime(ctx.locale.bind(LOCALE_NS)),
+      'dsh-workbench: market action runtime',
+    );
   });
   attemptEntry('footer-actions', () =>
     registerFooterActions(ctx, clientSurface().capabilities.debugFooter),

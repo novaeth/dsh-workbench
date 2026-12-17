@@ -74,7 +74,7 @@ describe('marketRows：状态点', () => {
     const status = readFileSync(new URL('../market-line-status.tsx', import.meta.url), 'utf8');
 
     expect(section).toContain("row.state === 'installed'");
-    expect(status).toContain('if (quiet) return null;');
+    expect(status).toContain('if (quiet || busy || holdRemoved) return null;');
     expect(section).toContain('<MarketLineStatus');
     expect(MARKET_STATE_KEY['pending-restart']).not.toBe(MARKET_STATE_KEY.installed);
   });

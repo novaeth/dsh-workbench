@@ -9,7 +9,7 @@ describe('市场动作状态跟着客户端走：结算不在页面里', () => {
     const client = readFileSync(new URL('../../client.tsx', HERE), 'utf8');
 
     expect(client).toContain('startMarketActionRuntime');
-    expect(client).toContain('ctx.effect(() => startMarketActionRuntime()');
+    expect(client).toContain('startMarketActionRuntime(ctx.locale.bind(LOCALE_NS))');
   });
 
   it('★ 运行时按 requestId 对账：查宿主、听市场事实修订、写回在途事实', () => {
@@ -23,6 +23,9 @@ describe('市场动作状态跟着客户端走：结算不在页面里', () => {
     expect(runtime).toContain('adoptableAddOf');
     expect(runtime).toContain('adoptableActionsOf');
     expect(runtime).toContain('adoptAdd');
+    expect(read('market-action-text.ts')).toContain('toastTextOf');
+    expect(runtime).toContain('actionToastOf');
+    expect(runtime).toContain('addTaskTextsOf');
   });
 
   it('★ 页面不再自己结算：没有页面结算 hook，也没有终态时间戳比较', () => {

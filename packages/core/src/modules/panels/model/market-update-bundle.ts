@@ -233,15 +233,12 @@ export async function updateModuleBundle(
     deps.dshHome !== undefined &&
     deps.profileName !== undefined
       ? await swapExternally(
-          {
-            supply,
-            installed: deps.installed,
-            dshHome: deps.dshHome,
-            profile: deps.profileName,
-            ...(deps.logger === undefined ? {} : { logger: deps.logger }),
-            ...(deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs }),
-            ...(deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs }),
-          },
+          Object.assign(
+            { supply, installed: deps.installed, dshHome: deps.dshHome, profile: deps.profileName },
+            deps.logger === undefined ? {} : { logger: deps.logger },
+            deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs },
+            deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs },
+          ),
           { pkg, from: before, to: latest ?? '', pinned: latest !== undefined },
         )
       : undefined;

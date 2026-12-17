@@ -110,11 +110,17 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
   });
 
   it('★ 条目说是工作台模块 → install-version 带上 route=module', async () => {
-    const { act, sent } = actOf([moduleRowOf({ route: 'module' })]);
+    const { act, sent } = actOf([
+      { ...moduleRowOf({ route: 'module' }), titleKey: 'ArgoCD' } as MarketRow,
+    ]);
 
     await act('mod', 'install-version');
 
-    expect(sent[0]).toMatchObject({ action: 'install-version', route: 'module' });
+    expect(sent[0]).toMatchObject({
+      action: 'install-version',
+      route: 'module',
+      label: 'ArgoCD',
+    });
   });
 
   it('★ 清单与盘上不一致那条：按行上的 reinstall 重装，不带 route', async () => {

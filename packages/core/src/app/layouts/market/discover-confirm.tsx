@@ -12,6 +12,7 @@ import { displayTitleOf, sourceFactsOf } from './discover-view';
 import { DiscoverTransport } from './discover-transport';
 import { MarketIcon } from './discover-rows';
 import { useGitTransport } from './use-git-transport';
+import { useAddTask } from './use-add-task';
 import styles from './MarketPage.module.css';
 
 export interface DiscoverChoice {
@@ -72,6 +73,7 @@ function DiscoverConfirmBody({
     (fact) => git === null || fact.kind !== 'repository',
   );
   const ready = git === null || transport.ready;
+  const task = useAddTask();
 
   return (
     <Modal
@@ -89,7 +91,7 @@ function DiscoverConfirmBody({
             type="button"
             variant="primary"
             autoFocus
-            disabled={!ready}
+            disabled={!ready || task !== null}
             aria-busy={git !== null && transport.probing}
             onClick={() => onConfirm(transport.chosen ?? undefined)}
           >
