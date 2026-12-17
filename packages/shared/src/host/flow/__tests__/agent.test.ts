@@ -351,7 +351,7 @@ describe('createFlowHost：通道、预算与收摊', () => {
 
     expect(capped.status).toBe('failed');
     expect(capped.failedStep).toBe('c');
-    expect(String((capped.error as Error).message)).toContain('最多跑 2 次');
+    expect(String((capped.error as Error).message)).toContain('最多运行 2 次');
     expect(recorder.disposed.value).toBe(true);
   });
 

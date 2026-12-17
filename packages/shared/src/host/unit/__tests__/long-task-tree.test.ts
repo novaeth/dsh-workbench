@@ -330,7 +330,7 @@ describe('长任务阶段树：等待、子阶段与注册表', () => {
     const done = await settled;
     expect(done.status).toBe('failed');
     expect(done.stages[0]?.state).toBe('failed');
-    expect(done.stages[0]?.why).toContain('子阶段还没收尾');
+    expect(done.stages[0]?.why).toContain('子阶段还没结束');
     expect(done.stages[0]?.children[0]?.state).toBe('pending');
   });
 

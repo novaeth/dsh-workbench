@@ -41,5 +41,5 @@ export function readInstallRecord(file: string): InstallRecord | undefined {
 export function describeInstallRecord(record: InstallRecord, live: string, pin: string): string {
   if (record.dir !== live) return `上次装到 ${record.dir}，这次看的是 ${live}`;
   if (record.pin !== pin) return `上次装的是 ${record.pin}，这次要 ${pin}`;
-  return `上次装好是 ${record.at}，现在读不到`;
+  return `上次安装完成是 ${record.at}，现在读不到`;
 }

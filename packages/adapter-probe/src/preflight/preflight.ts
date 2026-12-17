@@ -311,7 +311,7 @@ export function createPreflight(options: {
         : await toolchainStarted.catch(
             (): ToolchainReport => ({
               ok: false,
-              detail: '工具链探测没跑起来',
+              detail: '工具链探测未能启动',
               nodeMissing: true,
               npmMissing: true,
               pnpmProblem: true,

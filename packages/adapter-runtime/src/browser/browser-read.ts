@@ -206,7 +206,7 @@ async function evalOnce(
           ok: false,
           code: 'cli-exec-failed',
           message: '无法读取：后台服务未启动',
-          hint: '确认后台服务能跑起来，再重试',
+          hint: '确认后台服务能运行，再重试',
           detail: error instanceof Error ? error.message : String(error),
         },
       };
@@ -300,7 +300,7 @@ async function openOnce(
       ok: false,
       code: 'cli-exec-failed',
       message: '打不开那个页面',
-      hint: '确认后台服务能跑起来，再重试',
+      hint: '确认后台服务能运行，再重试',
       detail: error instanceof Error ? error.message : String(error),
       helpUrl: url,
     };

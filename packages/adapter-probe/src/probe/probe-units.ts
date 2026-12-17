@@ -97,7 +97,7 @@ async function probeBinary(
       env,
     })
     .catch(() => undefined);
-  if (result === undefined) return { found: false, path: undefined, failure: '探测命令没有跑起来' };
+  if (result === undefined) return { found: false, path: undefined, failure: '探测命令没有启动' };
   if (result.timedOut || result.stalled || result.aborted) {
     return { found: false, path: undefined, failure: '探测超时' };
   }
@@ -148,7 +148,7 @@ async function runtimeList(options: {
     }),
     (error: unknown) => ({ ok: false as const, problem: String(error) }),
   );
-  if (!result.ok) return { failure: `plugin list 没跑起来：${result.problem}` };
+  if (!result.ok) return { failure: `plugin list 没有启动：${result.problem}` };
   if (result.timedOut) {
     return { failure: `plugin list 超过 ${String(Math.round(OPENCLI_TIMEOUT_MS / 1000))} 秒没返回` };
   }
@@ -212,7 +212,7 @@ function runtimeMismatchIn(
     if (need.kind !== 'extension' || need.required === false) continue;
     const range = problems.get(need.name);
     if (range === undefined) continue;
-    return `插件 ${need.name} 只适配 ${range}，这一版运行时和它对不上`;
+    return `插件 ${need.name} 只适配 ${range}，当前版本运行时和它对不上`;
   }
   return undefined;
 }
@@ -408,7 +408,7 @@ async function loadCapabilities(options: {
             kind: 'lib',
             name: need.name,
             status: 'unchecked',
-            detail: '这个共用依赖没进这一轮探测',
+            detail: '这个共用依赖没进本次探测',
           }
         );
       }
@@ -421,7 +421,7 @@ async function loadCapabilities(options: {
           detail: '这个种类没有对应的探法 —— 升级工作台',
         };
       }
-      const probe = lists.get(need.runtime) ?? { failure: '没跑这一轮探测' };
+      const probe = lists.get(need.runtime) ?? { failure: '没跑本次探测' };
       const command = runtimeCommandOf(need, runtimeCommands) ?? need.runtime;
       const usesBuiltin =
         need.runtime === 'opencli' && (need.sources ?? []).some((one) => one.kind === 'builtin');

@@ -29,5 +29,5 @@ export function pluginLoginHint(error: unknown, domain: string | undefined): str
   if (!isAuthFailure(error, message)) return message;
   const url = helpUrlOfError(error) ?? loginUrlOfDomain(domain);
   if (url !== undefined) return `${message}\n在 opencli 那扇浏览器窗里打开 ${url} 登一次，然后重试。`;
-  return `${message}\n在 opencli 那扇浏览器窗里登录这个站点（插件没给出具体地址，工作台拼不出来）—— 或跑一次工作台的体检/预热，然后重试。`;
+  return `${message}\n在 opencli 那扇浏览器窗里登录这个站点（插件没给出具体地址，工作台拼不出来）—— 或运行一次工作台的检查/预热，然后重试。`;
 }

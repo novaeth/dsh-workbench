@@ -56,7 +56,7 @@ export function withLibRunners(
         if (typeof setter !== 'function') {
           warnOnce(
             `${need.name}:${entry}:${runtime}:missing`,
-            `[dsh-workbench] ${need.name} 声明了自己会跑 ${runtime}，但这一版没有 ${setterNameOf(runtime)} —— 它会按 PATH 找`,
+            `[dsh-workbench] ${need.name} 声明了自己会跑 ${runtime}，但当前版本没有 ${setterNameOf(runtime)} —— 它会按 PATH 找`,
           );
           continue;
         }

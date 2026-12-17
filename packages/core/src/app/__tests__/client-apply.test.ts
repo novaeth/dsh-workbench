@@ -92,7 +92,7 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     resetEntryIssues();
     const { ctx, seen } = fakeCtx();
     apply(ctx);
-    const cleanup = seen.cleanups.get('dsh-workbench: 卸载时收起我们自己开着的右栏');
+    const cleanup = seen.cleanups.get('dsh-workbench: 卸载时收起工作台自己开着的右栏');
     expect(cleanup).toBeDefined();
     cleanup?.();
     expect(seen.closeRightbar).toHaveBeenCalledTimes(1);

@@ -81,12 +81,12 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
           pluginArea: { zh: 'opencli 的插件区', en: 'the opencli plugin area' },
         },
         installHint: {
-          zh: '确认 opencli 已经装好、在终端里能直接运行。',
+          zh: '确认 opencli 已经安装完成、在终端里能直接运行。',
           en: 'Make sure opencli is installed and runs from your terminal.',
         },
         diagnose: {
           exec: {
-            zh: '确认 opencli 已经装好、在终端里能直接运行。',
+            zh: '确认 opencli 已经安装完成、在终端里能直接运行。',
             en: 'Make sure opencli is installed and runs from your terminal.',
           },
           login: {
@@ -94,7 +94,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
             en: 'Sign in once through the workbench browser bridge; the session stays.',
           },
           bridge: {
-            zh: '后台浏览器没起来，重试一次通常就好。',
+            zh: '后台浏览器没起来，重试一次通常可以恢复。',
             en: 'The background browser is not up; a retry usually fixes it.',
           },
         },

@@ -126,7 +126,7 @@ export function renderDepsText(coreRoot: string | null): string {
   const byName = new Map(facts.map((one) => [one.name, one]));
   return [
     `工作台 deps（UnitMountDeps，${String(DEPS_NAMES.length)} 项）：`,
-    files.length === 0 ? '声明：没找到装好的 shared 类型' : `声明：${files.join(' · ')}`,
+    files.length === 0 ? '声明：没找到已安装的 shared 类型' : `声明：${files.join(' · ')}`,
     ...DEPS_NAMES.map((name) => {
       const found = byName.get(name);
       return `${name}: ${found === undefined ? '（没找到声明）' : summaryOf(found.text)}`;

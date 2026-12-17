@@ -91,7 +91,7 @@ export async function runSurfaceQuery(
   if (result.exitCode !== 0) {
     const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
     throw new Error(
-      `工具链的 \`check --only ${only} --json\` 没跑通（exit ${String(result.exitCode)}）—— ` +
+      `工具链的 \`check --only ${only} --json\` 未成功（exit ${String(result.exitCode)}）—— ` +
         `这不是工具链坏了，是工作区里有模块过不了判据，所以连清单也没打出来${tail === '' ? '' : `：${tail}`}`,
     );
   }

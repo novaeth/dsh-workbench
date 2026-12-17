@@ -83,7 +83,7 @@ export function dataActionOf(
   options: { readonly sleep?: ((ms: number, signal: AbortSignal) => Promise<void>) | undefined } = {},
 ): FlowAction {
   const action: FlowAction = async (_input, context) => {
-    if (data === undefined) throw new Error('这一步要读数据，但这一趟没有数据通道');
+    if (data === undefined) throw new Error('这一步要读数据，但本次运行没有数据通道');
     const problem = planProblemOf(step.data)[0];
     if (problem !== undefined) {
       throw new DataStepError(problem.path, { code: 'invalid-request', message: problem.problem });

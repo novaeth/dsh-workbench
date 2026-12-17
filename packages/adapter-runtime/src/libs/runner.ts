@@ -25,7 +25,7 @@ function failedOf(args: readonly string[], error: DataError | undefined): Error 
       head,
       ...(auth
         ? ['code: AUTH_REQUIRED', `message: ${textOf(error?.message)}`]
-        : [textOf(error?.message) || 'opencli 这条命令没跑通']),
+        : [textOf(error?.message) || 'opencli 这条命令未成功']),
       ...(detail === '' ? [] : [detail]),
       ...(hint === '' ? [] : [hint]),
       ...(auth && helpUrl !== ''

@@ -496,7 +496,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     `${PLUGIN_ID}: 对话引用注入`,
   );
   ctx.effect(() => registerFactStream(ctx, facts), `${PLUGIN_ID}: 变更流`);
-  ctx.effect(() => registerPanelState(ctx, panelState, diagRecorder), `${PLUGIN_ID}: 面板运行态上报（浏览器半侧报自己的取数与渲染收尾）`);
+  ctx.effect(() => registerPanelState(ctx, panelState, diagRecorder), `${PLUGIN_ID}: 面板运行态上报（浏览器半侧报自己的取数与渲染完成）`);
   ctx.effect(() => registerDiyActs(ctx, { bump: (names) => facts.bump(names) }, diagRecorder), `${PLUGIN_ID}: DIY 的两族键（用户按的）`);
   ctx.effect(() => registerApi(ctx, routes, diagRecorder), `${PLUGIN_ID}: HTTP 投影`);
 }

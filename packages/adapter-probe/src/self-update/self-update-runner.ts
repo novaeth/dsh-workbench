@@ -121,7 +121,7 @@ async function main(): Promise<number> {
     try {
       recoverOnSignal(plan, signal);
     } catch (error) {
-      report(`收尾没完成：${String(error)}`);
+      report(`结束处理没完成：${String(error)}`);
     }
     releaseOnce();
     process.exit(1);

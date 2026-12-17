@@ -130,7 +130,7 @@ export function createRunLogStore(options: RunLogStoreOptions): RunLogStore {
           appendTextFile(path, `\n${tail}\n`);
         } catch (error) {
           process.emitWarning(
-            `[dsh-workbench] 运行日志收尾写不进去：${error instanceof Error ? error.message : String(error)}`,
+            `[dsh-workbench] 运行日志结束时写不进去：${error instanceof Error ? error.message : String(error)}`,
           );
         }
       };

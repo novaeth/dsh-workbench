@@ -63,7 +63,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
     let closed = false;
     const guard = (): void => {
       if (closed) throw new Error('阶段已经结束，不能再写');
-      if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再写');
+      if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再写');
     };
     const ctx: LongTaskStageContext<S> = {
       ...this.stageBaseOf(run, node),
@@ -89,7 +89,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
     text: string,
     links?: readonly PresentationLink[],
   ): void {
-    if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再写');
+    if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再写');
     const at = this.now();
     node.events.push({
       at,
@@ -116,7 +116,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
     intervention: PresentationIntervention,
     handlers?: LongTaskNeedHandlers,
   ): void {
-    if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再要人处理');
+    if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再要人处理');
     if (this.activeWait(node)) throw new Error('阶段正在等待，不能再要人处理');
     if (!interventionHasBody(intervention)) {
       throw new Error('要人处理时至少要给 hint、actions、fields 之一，否则人没法处理');
@@ -130,7 +130,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
   }
 
   protected skipNode(run: TreeRun<S>, node: TreeNode, reason?: string): void {
-    if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再跳过');
+    if (isTerminal(node.own)) throw new Error('阶段已经结束，不能再跳过');
     if (this.activeWait(node)) throw new Error('阶段正在等待，不能跳过');
     if (this.hasFailedChild(node)) throw new Error('子阶段已经失败，不能把父阶段标成跳过');
     node.own = 'skipped';
@@ -155,7 +155,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
   }
 
   protected addChild(run: TreeRun<S>, parent: TreeNode, id: string, title: string): LongTaskChildStage {
-    if (isTerminal(parent.own)) throw new Error('父阶段已经收尾，不能再挂子阶段');
+    if (isTerminal(parent.own)) throw new Error('父阶段已经结束，不能再挂子阶段');
     if (this.activeWait(parent)) throw new Error('父阶段正在等待，不能再挂子阶段');
     assertLocalId(id, '子阶段');
     assertTitle(title, '子阶段 ' + id);
@@ -182,7 +182,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
 
   protected childHandle(run: TreeRun<S>, node: TreeNode): LongTaskChildStage {
     const guard = (): void => {
-      if (isTerminal(node.own)) throw new Error('子阶段已经收尾，不能再写');
+      if (isTerminal(node.own)) throw new Error('子阶段已经结束，不能再写');
     };
     return {
       ...this.stageBaseOf(run, node),
@@ -203,7 +203,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
         guard();
         this.clearWait(node);
         if (this.hasOpenChild(node)) {
-          this.failNode(run, node, '子阶段还没收尾，就把这一步标成完成了');
+          this.failNode(run, node, '子阶段还没结束，就把这一步标成完成了');
           return;
         }
         if (output?.artifacts !== undefined) node.artifacts.push(...output.artifacts);

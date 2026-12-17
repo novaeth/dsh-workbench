@@ -223,7 +223,7 @@ export function scriptOfPlan(
     '    try {',
     '      json = JSON.parse(text);',
     '    } catch (error) {',
-    '      return { ok: false, code: "shape", message: "这一跳不是 JSON" };',
+    '      return { ok: false, code: "shape", message: "这一步不是 JSON" };',
     '    }',
     '    const lost = authLostOf(json);',
     '    if (lost !== null) return { ok: false, code: "not-logged-in", message: lost };',

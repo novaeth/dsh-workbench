@@ -115,7 +115,7 @@ function withBudget(runner: FlowAgentRunner, maxAgents: number | undefined): Flo
   return {
     run(request, signal) {
       if (left <= 0) {
-        return Promise.reject(new Error(`这一趟最多跑 ${max} 次 agent（这一步已经是第 ${max + 1} 次）`));
+        return Promise.reject(new Error(`本次运行最多运行 ${max} 次 agent（这一步已经是第 ${max + 1} 次）`));
       }
       left -= 1;
       return runner.run(request, signal);

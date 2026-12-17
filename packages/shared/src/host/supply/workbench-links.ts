@@ -266,7 +266,7 @@ function rewriteLock(
   const major = lockfileMajorOf(text);
   if (major === undefined) return { changed: [] };
   if (major !== SUPPORTED_LOCK_MAJOR) {
-    throw new Error(`${file} 是 lockfileVersion ${String(major)}，先跑一次 pnpm install 生成 v${String(SUPPORTED_LOCK_MAJOR)} 锁再迁移`);
+    throw new Error(`${file} 是 lockfileVersion ${String(major)}，先运行一次 pnpm install 生成 v${String(SUPPORTED_LOCK_MAJOR)} 锁再迁移`);
   }
   const next = text.includes('importers:') ? rewriteImporters(text, specs) : rewriteLinkLines(text, specs);
   if (next.changed.length === 0) return { changed: [] };

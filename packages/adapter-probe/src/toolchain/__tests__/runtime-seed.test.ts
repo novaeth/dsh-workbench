@@ -202,7 +202,7 @@ describePosix('runDetached', () => {
     runDetached({ file: 'bash', args: ['/s.sh'], env: {}, log: join(root, 'seed.log') }, log, seam);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('自举脚本没跑起来'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('自举脚本没有运行'));
     expect(log).toHaveBeenCalledWith(expect.stringContaining('boom'));
   });
 
@@ -229,7 +229,7 @@ describePosix('runDetached', () => {
     const log = vi.fn();
     runDetached({ file: 'bash', args: ['/s.sh'], env: {}, log: join(root, 'seed.log') }, log);
 
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('自举脚本没跑起来'));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('自举脚本没有运行'));
   });
 });
 

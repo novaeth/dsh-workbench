@@ -40,8 +40,8 @@ export function longTaskStopNotice(unit: string, change: LongTaskTreeChange): Lo
   const summary = '长任务：' + unit + ' 的「' + target + '」已请求停止';
   const who = change.by === undefined ? '用户' : '别的会话';
   const text =
-    '［长任务 · ' + unit + '］「' + target + '」已由' + who + '请求停止，模块正在收尾；' +
-    '不要再按运行中处理。workbench_long_tasks_list 看当前状态（模块收尾后才是已停止）。';
+    '［长任务 · ' + unit + '］「' + target + '」已由' + who + '请求停止，模块正在结束；' +
+    '不要再按运行中处理。workbench_long_tasks_list 看当前状态（模块结束后才是已停止）。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_NOTICE_KIND) };
 }
 

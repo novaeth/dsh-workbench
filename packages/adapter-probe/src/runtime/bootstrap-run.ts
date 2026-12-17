@@ -104,7 +104,7 @@ export async function runBootstrapCommand(
     const detail = failureDetail(result.stderr || result.stdout);
     return {
       ok: false,
-      detail: detail === '' ? `没跑通（退出码 ${String(result.exitCode)}）：${line}` : detail,
+      detail: detail === '' ? `未成功（退出码 ${String(result.exitCode)}）：${line}` : detail,
     };
   } catch (error) {
     return { ok: false, detail: `${String(error)}：${line}` };

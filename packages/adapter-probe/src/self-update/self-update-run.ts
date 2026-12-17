@@ -450,9 +450,9 @@ async function expectBoot(
           committed: true,
         });
       } catch (error) {
-        log(`状态文件没写成（${messageOf(error)}），这一版已经起来了`);
+        log(`状态文件没写成（${messageOf(error)}），当前版本已经启动`);
       }
-      return { ok: true, detail: `${boot.target} 起来了，这一版确认可用` };
+      return { ok: true, detail: `${boot.target} 已经启动，当前版本确认可用` };
     }
     if (Date.parse(now()) >= deadline) {
       return { ok: true, detail: `还没重启过，${boot.target} 先留着（重启后生效）`, state: 'pending' };

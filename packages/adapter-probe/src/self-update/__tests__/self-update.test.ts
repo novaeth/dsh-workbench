@@ -190,7 +190,7 @@ describe('起更新：先落现场，再交给外面那个进程', () => {
     const started = startSelfUpdate(req, (message) => messages.push(message));
 
     expect(started.started).toBe(false);
-    expect(messages.join('\n')).toContain('没跑起来');
+    expect(messages.join('\n')).toContain('没有运行');
     const marker = JSON.parse(readFileSync(join(req.dshHome, 'workbench', 'self-update.json'), 'utf8')) as {
       state: string;
       reason?: string;

@@ -138,7 +138,7 @@ export function createFlowAgentGateway(ctx: DshHostContext): FlowAgentGateway {
         if (context.sessionId !== undefined) {
           const parent = agents.get(context.sessionId as DshSessionId);
           if (parent === undefined) {
-            throw new Error('起这一趟的会话已经关了，agent 节点跑不了');
+            throw new Error('起本次运行的会话已经关了，agent 节点跑不了');
           }
           return runnerOf({ subagents, parent, children, attachments: store, moduleModel });
         }
@@ -152,7 +152,7 @@ export function createFlowAgentGateway(ctx: DshHostContext): FlowAgentGateway {
             agentOptions,
           });
         } catch (error) {
-          throw new Error(`这一趟没有会话，agent 节点要自建一个：${messageOf(error)}`, {
+          throw new Error(`本次运行没有会话，agent 节点要自建一个：${messageOf(error)}`, {
             cause: error,
           });
         }

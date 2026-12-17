@@ -6,7 +6,7 @@ function scopeText(scope: DenialScope): string {
   if (scope === 'product') return '工作台自己的目录';
   if (scope === 'workspace') return '会话工作区';
   if (scope === 'external') return '工作区之外的路径';
-  return '没认出来的路径';
+  return '无法识别的路径';
 }
 
 export function denialMessageOf(scope: DenialScope, path: string | undefined, output: string): string {

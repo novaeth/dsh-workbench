@@ -57,7 +57,7 @@ export interface CapabilityMapView {
 
 /**
  * 设置页 / 体检那类“要全部单元的能力表”时调用：`reload()` 重取整张表、`forceProbe()` 立刻探一次、
- * `checking` 是探针在跑；没探过时 `capabilities` 是 `null`。
+ * `checking` 正在探测；没探过时 `capabilities` 是 `null`。
  */
 export function useCapabilityMap(refreshToken: number): CapabilityMapView {
   const [probeNonce, setProbeNonce] = useState(0);

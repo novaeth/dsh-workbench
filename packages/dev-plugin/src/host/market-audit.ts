@@ -564,7 +564,7 @@ export const MARKET_AUDIT_SCENES: readonly Scene[] = [
   sceneOf({
     id: 'audit-two-failures',
     label: '两次失败 · 详情各自保留',
-    note: '依次点 argocd、cmdb 两行的「更新」各失败一次，再点开 argocd 详情：详情里能看到 argocd 自己的失败卡。',
+    note: '依次点 argocd、cmdb 两行的「更新」各失败一次，再打开 argocd 详情：详情里能看到 argocd 自己的失败卡。',
     modules: [moduleOf('fixture-argocd', '1.1.10', '1.1.12'), moduleOf('fixture-cmdb', '1.1.10', '1.1.12')],
     flows: updateFlows([failedPhase(2500, 'pnpm 退出码 1')]),
   }),

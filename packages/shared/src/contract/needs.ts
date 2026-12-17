@@ -282,7 +282,7 @@ function commonProblemsOf(raw: Readonly<Record<string, unknown>>, at: string): r
 function binScopeProblemsOf(raw: Readonly<Record<string, unknown>>, at: string): readonly string[] {
   const scope = raw['scope'];
   if (scope !== undefined && scope !== 'runtime' && scope !== 'machine') {
-    return [`${at}.scope 只认 runtime（我们的运行时，默认）或 machine（这台机器）`];
+    return [`${at}.scope 只认 runtime（工作台的运行时，默认）或 machine（这台机器）`];
   }
   const install = raw['install'];
   const installKind = isRecord(install) ? text(install['kind']) : '';
@@ -293,7 +293,7 @@ function binScopeProblemsOf(raw: Readonly<Record<string, unknown>>, at: string):
   }
   if (scope === 'machine' && (installKind === 'npm' || installKind === 'release')) {
     return [
-      `${at}.scope 写了 machine，但 install 是 ${installKind} —— 我们装进运行时的东西不该被机器上的命令顶替；要么去掉 scope（默认 runtime），要么改成 command`,
+      `${at}.scope 写了 machine，但 install 是 ${installKind} —— 工作台装进运行时的东西不该被机器上的命令顶替；要么去掉 scope（默认 runtime），要么改成 command`,
     ];
   }
   return [];

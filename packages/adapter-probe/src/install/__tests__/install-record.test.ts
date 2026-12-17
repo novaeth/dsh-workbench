@@ -59,7 +59,7 @@ describe('install-record', () => {
       '上次装的是 1.8.8，这次要 1.8.9',
     );
     expect(describeInstallRecord(record, '/wb/opencli/toolchain', '1.8.8')).toBe(
-      `上次装好是 ${AT}，现在读不到`,
+      `上次安装完成是 ${AT}，现在读不到`,
     );
   });
 });

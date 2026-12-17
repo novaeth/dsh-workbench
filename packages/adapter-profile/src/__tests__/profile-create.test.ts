@@ -183,7 +183,7 @@ describe('新建工作台：创建', () => {
         copy: { settings: false },
       },
     );
-    expect(result).toEqual({ ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先跑一次 setup 修好它' });
+    expect(result).toEqual({ ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先运行一次 setup 修好它' });
     expect(existsSync(join(home, 'profiles', 'wb2'))).toBe(false);
   });
 });

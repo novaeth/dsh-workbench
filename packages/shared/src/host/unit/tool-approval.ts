@@ -79,7 +79,7 @@ export interface ApprovalCall {
 
 /**
  * 模块对一次写调用给出的判定：`read` 只是看看、`allow` 会写但本模块不问、`deny` 这一次根本跑不成
- * （连问都不该问，`reason` 原样交给 agent）、`ask` 要用户点头（`headline` 是具体标题；没有它时
+ * （连问都不该问，`reason` 原样交给 agent）、`ask` 要用户批准（`headline` 是具体标题；没有它时
  * `question` 接在明细后，`fallback` 是没明细时的整句；`noteInDetail` 为真表示模块把 agent 的附注
  * 画在自己的详情座里，标题只留动作、不再追加）。
  * `preflight` 是在显示审批之前先执行的机器检查：返回非空字符串表示这次执行不了，原样交给 agent、

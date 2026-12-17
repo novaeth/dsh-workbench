@@ -215,7 +215,7 @@ function scanCode(file, options = {}) {
 
 function scanSource(file) {
   scanCode(file, {
-    severity: 'warn',
+    severity: 'error',
     mode: 'doc',
     skip: /\blogger\b|\bconsole\.|\bhistory\.|\blocalStorage\./,
   });

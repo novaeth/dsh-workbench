@@ -179,7 +179,7 @@ export function planProblemOf(plan: RequestPlan): readonly PlanProblem[] {
       if (path.startsWith('//') || /^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(path)) {
         problems.push({
           path: `${at}.request.path`,
-          problem: 'path 只能是站内路径：写完整 URL 或 // 开头就绕过了 origin 收口',
+          problem: 'path 只能是站内路径：写完整 URL 或 // 开头就绕过了 origin 限制',
         });
       }
     }

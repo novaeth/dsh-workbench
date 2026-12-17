@@ -111,7 +111,7 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
       if (outcome.ok) {
         if (this.stoppedOrSettled(run, node, own())) break;
         if (this.hasOpenChild(node)) {
-          this.failNode(run, node, '子阶段还没收尾，执行体就返回了');
+          this.failNode(run, node, '子阶段还没结束，执行体就返回了');
           break;
         }
         if (outcome.value !== undefined) run.results[node.id] = outcome.value;

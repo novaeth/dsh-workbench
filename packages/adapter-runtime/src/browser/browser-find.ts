@@ -274,7 +274,7 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
       return {
         kind: 'failed',
         detail: error instanceof Error ? error.message : String(error),
-        hint: '确认后台服务能跑起来，再重试',
+        hint: '确认后台服务能运行，再重试',
         exitCode: null,
       };
     }

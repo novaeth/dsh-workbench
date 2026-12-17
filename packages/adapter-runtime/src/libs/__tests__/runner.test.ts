@@ -114,7 +114,7 @@ describe('opencliRunnerOf', () => {
     );
 
     expect(failure?.message).toBe(
-      'Command failed: opencli cmdb publish\nopencli 这条命令没跑通',
+      'Command failed: opencli cmdb publish\nopencli 这条命令未成功',
     );
   });
 });

@@ -272,7 +272,7 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
       }
       return { ok: true, stdout: result.stdout };
     } catch (error) {
-      return { ok: false, problem: `${line} 没跑起来：${messageOf(error)}` };
+      return { ok: false, problem: `${line} 没有启动：${messageOf(error)}` };
     }
   }
 

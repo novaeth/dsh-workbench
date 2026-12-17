@@ -135,7 +135,7 @@ export function runDetached(
 ): boolean {
   const what = options.what ?? '自举脚本';
   if (seam === undefined) {
-    onError(`${what}没跑起来（${command.file}）：宿主没给执行缝`);
+    onError(`${what}没有运行（${command.file}）：宿主没给执行缝`);
     return false;
   }
   try {
@@ -147,10 +147,10 @@ export function runDetached(
       env: command.env,
       label: options.label ?? 'seed',
     });
-    handle.onError((error) => onError(`${what}没跑起来（${command.file}）：${String(error)}`));
+    handle.onError((error) => onError(`${what}没有运行（${command.file}）：${String(error)}`));
     return true;
   } catch (error) {
-    onError(`${what}没跑起来（${command.file}）：${String(error)}`);
+    onError(`${what}没有运行（${command.file}）：${String(error)}`);
     return false;
   }
 }

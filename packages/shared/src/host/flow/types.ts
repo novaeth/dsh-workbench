@@ -35,7 +35,7 @@ export interface FlowPoll {
 }
 
 /**
- * 逐项展开：`over` 求成数组，每项用 `item` 作用域跑一次，最多 `max` 项。
+ * 逐项展开：`over` 求成数组，每项用 `item` 作用域运行一次，最多 `max` 项。
  */
 export interface FlowForEach {
   readonly over: FlowValue;

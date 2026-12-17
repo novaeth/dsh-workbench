@@ -45,7 +45,7 @@ export function noteBoot(input: BootNoteInput = {}): string | undefined {
     try {
       if (settlePendingSelfUpdate(version)) input.log?.(`自更新已生效：${version}`);
     } catch (error) {
-      input.log?.(`待重启收尾没做成：${textOf(error)}`);
+      input.log?.(`待重启处理没做成：${textOf(error)}`);
     }
   }
   const journal = updateJournalFile(workbenchRoot());

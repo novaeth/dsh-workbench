@@ -112,7 +112,7 @@ export async function profileCreateApply(
     const bundles = manifest.dsh?.profile?.bundles;
     if (!Array.isArray(bundles) || !bundles.includes(BUNDLE)) {
       cleanup();
-      return { ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先跑一次 setup 修好它' };
+      return { ok: false, text: 'profile 建好了，但工作台 bundle 没被选中；先运行一次 setup 修好它' };
     }
   } catch (error) {
     cleanup();

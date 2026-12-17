@@ -112,14 +112,14 @@ export function registerPreflight(input: {
     installedNote: () => {
       if (!isOpencliReady()) return undefined;
       const at = opencliBuiltAt(toolchainDir());
-      return at === undefined ? undefined : `${at} 装好`;
+      return at === undefined ? undefined : `${at} 安装完成`;
     },
     installedProblem: () => describeNotReady(toolchainDir()),
     versionAttempts: 3,
     withToolchainLock: (run) => holdToolchainLock(toolchainDir(), run).catch(() => run()),
     install: () =>
       holdToolchainLock(toolchainDir(), async () => {
-        if (isOpencliAtPin()) return { ok: true, detail: '另一个实例已经装好，不再重装' };
+        if (isOpencliAtPin()) return { ok: true, detail: '另一个实例已经安装完成，不再重装' };
         const installed = await installIsolatedRuntime({
           liveDir: toolchainDir(),
           command: (dir) => opencliInstallCommand(undefined, undefined, dir),

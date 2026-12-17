@@ -169,7 +169,7 @@ function aiActionOf(step: FlowAiStep, scope: FlowScope, ai: AiPort | undefined):
   }
   const images = spec.images === undefined ? undefined : imagesOf(resolveValue(spec.images, scope), step.id);
   return async (_input, context) => {
-    if (ai === undefined) throw new Error('这一步要模型跑，但这一趟没有模型通道');
+    if (ai === undefined) throw new Error('这一步要模型跑，但本次运行没有模型通道');
     const request = {
       prompt,
       ...(images === undefined || images.length === 0 ? {} : { images }),
@@ -218,7 +218,7 @@ function agentActionOf(
     ...(spec.tools === undefined ? {} : { toolFilter: spec.tools }),
   };
   return async (_input, context) => {
-    if (runner === undefined) throw new Error('这一步要 agent 跑，但这一趟没有 agent 通道');
+    if (runner === undefined) throw new Error('这一步要 agent 跑，但本次运行没有 agent 通道');
     const result = await runner.run(request, context.signal);
     if (result.stopReason !== 'completed') throw new Error(agentStopReasonText(result.stopReason));
     if (spec.schema !== undefined) {

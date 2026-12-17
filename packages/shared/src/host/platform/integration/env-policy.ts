@@ -87,7 +87,7 @@ export function pathWithBinsOf(
 }
 
 /**
- * env 里 PATH 的实际键名：Windows 上常见 `Path`，写死 `PATH` 会造出第二个键并把原值丢掉。
+ * env 里 PATH 的实际键名：Windows 上常见 `Path`，固定 `PATH` 会造出第二个键并把原值丢掉。
  * @param env 环境变量表。
  * @returns 已存在的键名（大小写不敏感），没有则返回 `PATH`。
  */

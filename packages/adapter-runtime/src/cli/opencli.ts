@@ -98,7 +98,7 @@ export function createOpencli(options: {
       throw new WorkbenchDataError(
         'cli-timeout',
         `opencli 超过 ${Math.round(timeoutMs / 1000)} 秒没有返回`,
-        { hint: 'opencli 的本地 daemon 没回应（或浏览器扩展没连上），重试一次通常就好。' },
+        { hint: 'opencli 的本地 daemon 没回应（或浏览器扩展没连上），重试一次通常可以恢复。' },
       );
     }
 
@@ -142,7 +142,7 @@ export function createOpencli(options: {
       }
       throw new WorkbenchDataError(
         'cli-unclassified',
-        `opencli 这条命令没跑通（退出码 ${result.exitCode}），而且没有结构化错误码`,
+        `opencli 这条命令未成功（退出码 ${result.exitCode}），而且没有结构化错误码`,
         {
           detail,
     hint: '通常是插件里没有这条命令（版本旧就会缺），也可能是命令自己失败了：先确认命令存在，再更新插件重试。',

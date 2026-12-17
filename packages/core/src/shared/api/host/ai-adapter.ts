@@ -154,7 +154,7 @@ export function createDshAiAdapter(ctx: DshHostContext, agentOf: () => FlowAgent
         }
       } catch (error) {
         if (budgeted?.signal.aborted === true) {
-          throw aiError('budget-exceeded', `这一轮 agent 超出预算（${String(budgetMs)}ms）`);
+          throw aiError('budget-exceeded', `本次 agent 超出预算（${String(budgetMs)}ms）`);
         }
         throw error;
       } finally {

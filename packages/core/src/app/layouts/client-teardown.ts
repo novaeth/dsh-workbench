@@ -13,7 +13,7 @@ export function mountClientTeardown(ctx: DshClientContext, store: RightbarStore)
     } catch (error) {
       console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);
     }
-  }, 'dsh-workbench: 卸载时收起我们自己开着的右栏');
+  }, 'dsh-workbench: 卸载时收起工作台自己开着的右栏');
   ctx.effect(() => () => {
     setRuntimeTextResolver();
     setLongTaskDetailOpener(null);

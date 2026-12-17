@@ -18,7 +18,7 @@ describe('workbench_diy_surface · 工具链回话不对的时候', () => {
 
     await expect(
       runSurfaceQuery(fakeSeamOf(createFakeShell(reply).shell), '/w/bin/dsh-wb-module', 'primitives', '/w/root'),
-    ).rejects.toThrow(/没跑通（exit 2）/);
+    ).rejects.toThrow(/未成功（exit 2）/);
     await expect(
       runSurfaceQuery(fakeSeamOf(createFakeShell(reply).shell), '/w/bin/dsh-wb-module', 'kit', '/w/root'),
     ).rejects.toThrow(/c \| line-d/);

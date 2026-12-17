@@ -156,7 +156,7 @@ export function binStateOf(
     scope === 'machine'
       ? `这台机器上找不到 ${need.name} 命令（PATH 里没有）`
       : installedVersion === undefined
-        ? `运行时里没有 ${need.name} 命令（不是我们装的）`
+        ? `运行时里没有 ${need.name} 命令（不是工作台安装的）`
         : `记录里装过 ${need.name} ${installedVersion}，但文件不在了`;
   const base: NeedState = {
     id: needIdOf(need),
