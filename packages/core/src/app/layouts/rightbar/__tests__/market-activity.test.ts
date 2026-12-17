@@ -121,7 +121,7 @@ describe('market activity slice', () => {
             status: 'failed',
             landing: 'shared',
             failureCode: 'write-failed',
-            failure: '命令失败（退出码 1）。请展开下面的输出定位原因，再重试安装。',
+            failure: '命令失败（退出码 1）。请查看下面的安装输出定位原因，再重试安装。',
             failureCommand: "pnpm add --dir /w/libs 'opencli-workflow@1.1.35'",
             failureExitCode: 1,
             failureOutput: 'ERR_SQLITE_ERROR unable to open database file',
@@ -163,6 +163,31 @@ describe('market activity slice', () => {
 
     expect(failed.failures[0]?.detail).toBeUndefined();
     expect(failed.failures[0]?.exitCode).toBeUndefined();
+  });
+
+  it('★ 旧记录里那句「展开下面的输出」不再留着（没有输出就不许它许诺）', () => {
+    const failed = buildMarketDisplay(
+      run({
+        activity: [
+          {
+            requestId: 'r-legacy',
+            target: 'shared:lib:x',
+            origin: 'argocd',
+            kind: 'updating-deps',
+            status: 'failed',
+            landing: 'shared',
+            failureCode: 'write-failed',
+            failure: '命令失败（退出码 1）。请展开下面的输出定位原因，再重试安装。',
+            startedAt: 10,
+          },
+        ],
+      }),
+      client(0),
+      [rowOf('argocd', 'outdated')],
+    );
+
+    expect(failed.failures[0]?.message).toBe('命令失败（退出码 1）。');
+    expect(failed.failures[0]?.detail).toBeUndefined();
   });
 
   it('★ dsh 判了「不兼容」的行不被「刚装完」的过渡态盖成「正在检测」', () => {

@@ -57,4 +57,13 @@ describe('installError（失败往上抛时带什么）', () => {
 
     expect(error.message).toContain('磁盘空间不足');
   });
+
+  it('★ 有输出才让用户去看输出；没输出时不提「下面的输出」', () => {
+    const withOutput = installError(failure({ kind: 'unknown', exitCode: 1, output: 'ERR_PNPM_UNEXPECTED_STORE' }));
+    expect(withOutput.message).toContain('查看下面的安装输出');
+
+    const withoutOutput = installError(failure({ kind: 'unknown', exitCode: 1, output: '' }));
+    expect(withoutOutput.message).not.toContain('输出');
+    expect(withoutOutput.message).toContain('重试一次');
+  });
 });

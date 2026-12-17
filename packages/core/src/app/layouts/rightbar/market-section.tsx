@@ -107,8 +107,8 @@ export function MarketRowFailure({
         }}
         extras={{
           hideRetry: true,
-          outputLabel: t('panels.market.failure.showDetail'),
-          hideOutputLabel: t('panels.market.failure.hideDetail'),
+          outputLabel: t('panels.market.failure.showOutput'),
+          hideOutputLabel: t('panels.market.failure.hideOutput'),
         }}
         onRecheck={onRecheck}
         rechecking={rechecking}

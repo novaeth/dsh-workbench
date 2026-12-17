@@ -7,6 +7,7 @@ import type {
   ReadEntry,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from './market-check-progress';
+import { activityMessageOf, failureFactsOf } from './market-failure-facts';
 import type {
   ClientFacts,
   MarketDisplayState,
@@ -25,17 +26,6 @@ export type {
   TerminalState,
 } from './market-display-types';
 
-function failureFactsOf(entry: ActivityEntry): {
-  readonly command?: string;
-  readonly exitCode?: number | null;
-  readonly detail?: string;
-} {
-  const facts: { command?: string; exitCode?: number | null; detail?: string } = {};
-  if (entry.failureCommand !== undefined) facts.command = entry.failureCommand;
-  if (entry.failureExitCode !== undefined) facts.exitCode = entry.failureExitCode;
-  if (entry.failureOutput !== undefined) facts.detail = entry.failureOutput;
-  return facts;
-}
 import { depsUnknownOf as capabilityUnknownOf, problemsOf } from './market-read-problems';
 import type { MarketReadState } from './market-read-problems';
 import type { MarketSection } from './market-sections';
@@ -491,7 +481,7 @@ export function buildMarketDisplay(
         const tail = workbench ? snapshot.facts.selfUpdate?.tail : undefined;
         return {
           id: rowIdOfTarget(entry.origin ?? entry.target),
-          message: workbench ? '' : (entry.failure ?? entry.reason ?? ''),
+          message: workbench ? '' : activityMessageOf(entry),
           requestId: entry.requestId,
           ...(entry.failureCode === undefined ? {} : { code: entry.failureCode }),
           ...(entry.restored === undefined ? {} : { restored: entry.restored }),

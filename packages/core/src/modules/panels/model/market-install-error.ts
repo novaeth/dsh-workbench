@@ -14,12 +14,18 @@ const INSTALL_NEXT = {
   'disk-full': '请清理磁盘空间，再重试安装。',
   auth: '请先登录这个源，再重试安装。',
   sandbox: '请检查系统安全软件是否拦截了安装，再重试安装。',
-  unknown: '请展开下面的输出定位原因，再重试安装。',
+  unknown: '请查看下面的安装输出定位原因，再重试安装。',
 } as const;
+
+const NO_OUTPUT_NEXT = '请重试一次；仍然失败就发给模块作者。';
 
 function originOf(url: string): string {
   const match = /^(https?:\/\/[^/?#]+)/iu.exec(url);
   return match?.[1] ?? url;
+}
+
+function nextOf(failure: InstallFailure): string {
+  return failure.kind === 'unknown' && failure.output.trim() === '' ? NO_OUTPUT_NEXT : INSTALL_NEXT[failure.kind];
 }
 
 export function installError(failure: InstallFailure): WorkbenchDataError {
@@ -28,7 +34,7 @@ export function installError(failure: InstallFailure): WorkbenchDataError {
     failure.kind === 'auth' && failure.registry !== undefined
       ? `源 ${originOf(failure.registry)} 要求登录`
       : INSTALL_PROBLEM[failure.kind];
-  return new WorkbenchDataError('install-failed', `${problem}${stamp}。${INSTALL_NEXT[failure.kind]}`, {
+  return new WorkbenchDataError('install-failed', `${problem}${stamp}。${nextOf(failure)}`, {
     detail: failure.output,
     failure,
   });
