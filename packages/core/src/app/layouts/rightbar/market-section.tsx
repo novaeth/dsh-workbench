@@ -99,9 +99,9 @@ export function MarketRowFailure({
         model={{
           title: failureCodeTitleOf(failure.code, t) ?? t('panels.market.failure.operation'),
           fact: failure.message,
-          command: '',
+          command: failure.command ?? '',
           output: failure.detail ?? '',
-          exitCode: null,
+          exitCode: failure.exitCode ?? null,
           fixLabel: '',
           fix: '',
         }}

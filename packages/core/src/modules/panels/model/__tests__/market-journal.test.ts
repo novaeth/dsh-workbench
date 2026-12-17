@@ -329,6 +329,27 @@ describe('宿主市场 journal', () => {
     });
   });
 
+  it('★ failActivity 带上命令、退出码与原始输出（长输出截断，不撑爆 journal）', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'shared:lib:x', kind: 'updating-deps', landing: 'shared', startedAt: 10 });
+    journal.failActivity('r1', {
+      code: 'write-failed',
+      detail: '命令失败（退出码 1）',
+      command: 'pnpm add --dir /w/libs x@1.1.35',
+      exitCode: 1,
+      output: 'x'.repeat(6000),
+    });
+
+    const entry = journal.snapshot(facts, 20).activity[0];
+    expect(entry).toMatchObject({
+      failureCommand: 'pnpm add --dir /w/libs x@1.1.35',
+      failureExitCode: 1,
+      failure: '命令失败（退出码 1）',
+    });
+    expect(entry?.failureOutput?.length).toBeLessThan(6000);
+    expect(entry?.failureOutput).toContain('…');
+  });
+
   it('landing 记录 selfUpdateAt', () => {
     const journal = new MarketJournal();
     journal.begin({ requestId: 'r1', target: 'workbench:self', kind: 'updating', landing: 'workbench', startedAt: 10 });

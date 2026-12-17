@@ -51,6 +51,15 @@ function revivableOf(entry: ActivityEntry): boolean {
   return entry.status === 'unconfirmed' && entry.failureCode === 'confirmation-failed';
 }
 
+const FAILURE_OUTPUT_LIMIT = 4000;
+
+function clippedOutput(text: string): string {
+  if (text.length <= FAILURE_OUTPUT_LIMIT) return text;
+  const head = text.slice(0, 800);
+  const tail = text.slice(-(FAILURE_OUTPUT_LIMIT - 800));
+  return `${head}\n…\n${tail}`;
+}
+
 export class MarketJournal extends MarketJournalBase {
 
   begin(input: JournalStart): void {
@@ -158,7 +167,14 @@ export class MarketJournal extends MarketJournalBase {
 
   failActivity(
     requestId: string,
-    input: { readonly code: ActivityFailureCode; readonly restored?: string; readonly detail?: string },
+    input: {
+      readonly code: ActivityFailureCode;
+      readonly restored?: string;
+      readonly detail?: string;
+      readonly command?: string;
+      readonly exitCode?: number | null;
+      readonly output?: string;
+    },
   ): void {
     this.activity = this.activity.map((entry) =>
       entry.requestId === requestId
@@ -168,6 +184,9 @@ export class MarketJournal extends MarketJournalBase {
             failureCode: input.code,
             ...definedOf('restored', input.restored),
             ...definedOf('failure', input.detail),
+            ...definedOf('failureCommand', input.command),
+            ...definedOf('failureExitCode', input.exitCode),
+            ...definedOf('failureOutput', input.output === undefined ? undefined : clippedOutput(input.output)),
           }
         : entry,
     );

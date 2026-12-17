@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { WorkbenchDataError } from '@dsh-workbench/shared/host';
 import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
 import { createMarketLanding } from '../model/market-landing';
 import { toastTextOf } from '@/app/layouts/rightbar/market-view-text';
@@ -176,6 +177,39 @@ describe('市场动作事件端到端', () => {
       status: 'failed',
       failureCode: 'write-failed',
       failure: 'boom',
+    });
+  });
+
+  it('★ 结构化失败：命令、退出码、原始输出都进 journal（卡片才看得见）', async () => {
+    const journal = new MarketJournal();
+    const output = 'ERR_SQLITE_ERROR unable to open database file';
+    const market = withMarketJournal(
+      {
+        update: async () => {
+          throw new WorkbenchDataError('install-failed', '命令失败（退出码 1）。', {
+            detail: output,
+            failure: { command: "pnpm add --dir /w/libs 'opencli-workflow@1.1.35'", exitCode: 1, output },
+          });
+        },
+      } as unknown as MarketService,
+      journal,
+    );
+
+    await expect(
+      dispatchMarket(market, {
+        action: 'update',
+        unit: 'argos',
+        requestId: 'req-3',
+        verb: 'update-deps',
+      }),
+    ).rejects.toThrow('命令失败');
+
+    expect(journal.snapshot(facts).activity[0]).toMatchObject({
+      requestId: 'req-3',
+      status: 'failed',
+      failureCommand: "pnpm add --dir /w/libs 'opencli-workflow@1.1.35'",
+      failureExitCode: 1,
+      failureOutput: output,
     });
   });
 });
