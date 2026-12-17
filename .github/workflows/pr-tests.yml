@@ -19,7 +19,7 @@ jobs:
     env:
       HUSKY: 0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Build (except docs)
         shell: bash
@@ -37,7 +37,7 @@ jobs:
           tail -n 3 check.log
       - name: Upload check log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pr-check-${{ github.run_id }}
           if-no-files-found: ignore

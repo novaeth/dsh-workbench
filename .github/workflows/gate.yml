@@ -30,7 +30,7 @@ jobs:
     env:
       HUSKY: 0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Full gate (整条链，与本地 `pnpm run check` 同一条)
         shell: bash
@@ -57,7 +57,7 @@ jobs:
           tail -n 3 selfcheck.log
       - name: Upload gate logs
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gate-${{ matrix.label }}-${{ github.run_id }}
           if-no-files-found: ignore

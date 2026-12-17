@@ -67,7 +67,7 @@ jobs:
       HUSKY: 0
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Build libs
         shell: bash
@@ -77,7 +77,7 @@ jobs:
         run: pnpm --filter @dsh-workbench/dev-plugin run build
       - name: Restore dsh cache
         id: dsh-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/dsh-cli
           key: dsh-cli-v2-${{ runner.os }}-${{ hashFiles('tests/e2e/versions.json') }}
@@ -113,12 +113,12 @@ jobs:
           find "$bin" -maxdepth 1 -name 'dsh*' | head -20
       - name: Save dsh cache
         if: always() && steps.dsh-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/dsh-cli
           key: ${{ steps.dsh-cache.outputs.cache-primary-key }}
       - name: Cache Chrome for Testing
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: tests/e2e/.runtime/cft-cache
           key: e2e-cft-${{ runner.os }}-${{ hashFiles('scripts/desktop-smoke/fixture.json') }}
@@ -153,7 +153,7 @@ jobs:
           pnpm e2e:lifecycle
       - name: Upload E2E artifacts
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-${{ matrix.os }}-${{ strategy.job-index }}-${{ github.run_id }}
           if-no-files-found: ignore
@@ -184,7 +184,7 @@ jobs:
       DESKTOP_SMOKE_OS: ${{ matrix.desktopOs }}
       WB_DESKTOP_PLUGIN_MODE: ${{ inputs.pluginMode || 'both' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Load desktop smoke fixture
         shell: bash
@@ -228,7 +228,7 @@ jobs:
         run: node tests/e2e/scripts/desktop-ci.mjs
       - name: Upload Desktop E2E artifacts
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-desktop-${{ matrix.label }}-${{ github.run_id }}
           if-no-files-found: ignore

@@ -23,7 +23,7 @@ jobs:
       HUSKY: 0
       WB_TEST_CONCURRENCY: 2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Build (except docs)
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           pnpm -w run coverage 2>&1 | tee windows-full.log
       - name: Upload test log
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-full-${{ github.run_id }}
           if-no-files-found: ignore
@@ -59,7 +59,7 @@ jobs:
     env:
       HUSKY: 0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Build (except docs)
         shell: bash
