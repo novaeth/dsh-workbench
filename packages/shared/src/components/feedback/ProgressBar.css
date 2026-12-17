@@ -66,12 +66,15 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    transparent 30%,
-    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 30%, transparent) 50%,
-    transparent 70%,
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 16%, transparent) 32%,
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 40%, transparent) 44%,
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 72%, transparent) 50%,
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 40%, transparent) 56%,
+    color-mix(in srgb, var(--dsw-static-neutral-bluish-00) 16%, transparent) 68%,
     transparent 100%
   );
-  animation: wb-progressRunningShine var(--wb-dur-1-4) linear infinite;
+  filter: blur(var(--wb-len-1));
+  animation: wb-progressRunningShine var(--wb-dur-2-4) linear infinite;
   pointer-events: none;
 }
 
@@ -116,7 +119,6 @@
 
   .wb-progressSegment[data-state='running']::after {
     animation: none;
-    opacity: 0;
   }
 }
 
