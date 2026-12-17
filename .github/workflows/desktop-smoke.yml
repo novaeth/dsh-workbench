@@ -81,7 +81,7 @@ jobs:
       DESKTOP_SMOKE_BROWSER_MODE: ${{ inputs.browserMode || 'pinned' }}
       DSH_WB_OPENCLI_PIN: ${{ inputs.opencliPin || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Load desktop smoke fixture
         shell: bash
@@ -333,7 +333,7 @@ jobs:
           for log in "$HOME"/.dsh/*.log "$HOME"/.dsh/logs/*.log; do
             cp "$log" "./desktop-mac-dsh-$(basename "$log")" 2>/dev/null || true
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         continue-on-error: true
         with:

@@ -43,7 +43,7 @@ jobs:
           - os: windows-2022
             label: win-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Build (except docs)
         shell: bash
