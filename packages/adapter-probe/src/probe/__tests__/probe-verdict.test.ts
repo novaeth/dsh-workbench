@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregate, extensionStateOf, pluginUpdateCommand } from '../../index.js';
+import { aggregate, binStateOf, extensionStateOf, pluginUpdateCommand } from '../../index.js';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 
 
@@ -21,7 +21,7 @@ describe('aggregate：交叉依赖并进结论', () => {
     command: 'npm i --prefix ... opencli-workflow@1.1.23',
     detail: '装的是 1.1.20，声明要 1.1.23',
   });
-  const libBehind = needStateOf(WORKFLOW, 'ok', {
+  const libBehind = needStateOf(WORKFLOW, 'outdated', {
     installed: '1.1.22',
     latest: '1.1.23',
     command: 'npm i --prefix ... opencli-workflow@1.1.23',
@@ -37,10 +37,10 @@ describe('aggregate：交叉依赖并进结论', () => {
     expect(out.detail).toContain('opencli-workflow');
   });
 
-  it('★ 库有新版本（命令都齐）→ 结论仍是 **ok**（能不能用不受影响；升级归市场的共用依赖行）', () => {
+  it('★ 库有新版本（命令都齐）→ 结论是 outdated；显示成「依赖有新版本」由 marketStatus 决定', () => {
     const out = aggregate('inventory', [DEMO, WORKFLOW], [extensionOk, libBehind]);
 
-    expect(out.status).toBe('ok');
+    expect(out.status).toBe('outdated');
     expect(out.needs.find((need) => need.kind === 'lib')?.latest).toBe('1.1.23');
   });
 
@@ -180,6 +180,44 @@ describe('extensionStateOf：模块声明的版本下限也要被判', () => {
 });
 
 describe('aggregate：运行时对不上时的结论', () => {
+
+describe('同一个名字被两个模块用不同要求声明 → 各判各的，不把严的那条广播出去', () => {
+  it('★ extension：命令集各不相同，插件能力一样，结论分别落在各自缺的那几条上', () => {
+    const loose = extensionNeedOf('inventory', { commands: ['envs'] });
+    const strict = extensionNeedOf('inventory', { commands: ['envs', 'jobs'] });
+    const hit = { commands: ['envs'] };
+
+    const first = extensionStateOf({ need: loose, hit, command: 'opencli', sources: [] });
+    const second = extensionStateOf({ need: strict, hit, command: 'opencli', sources: [] });
+
+    expect(first.status).toBe('ok');
+    expect(second.status).toBe('outdated');
+    expect(second.detail).toContain('jobs');
+  });
+
+  it('★ bin：同一个命令，一个只要它在、一个要指定版本，按各自的要求判', () => {
+    const presence = { kind: 'bin', name: 'gitops', purpose: '跑平台命令' } as const;
+    const anyVersion = { ...presence, install: { kind: 'npm', package: 'opencli-workflow' } } as const;
+    const pinned = {
+      ...presence,
+      install: {
+        kind: 'release',
+        repo: 'team/gitops',
+        version: '1.2.3',
+        assets: {},
+        bin: 'gitops',
+      },
+    } as const;
+
+    const loose = binStateOf(anyVersion, true, '1.1.34');
+    const strict = binStateOf(pinned, true, '1.1.34');
+
+    expect(loose.status).toBe('ok');
+    expect(strict.status).toBe('outdated');
+    expect(strict.detail).toContain('1.2.3');
+  });
+});
+
   it('★ 带着运行时问题进来 → 直接 unsupported，理由原样带出', () => {
     const need = extensionNeedOf('inventory', { commands: ['envs'] });
     const capability = aggregate('issues', [need], [needStateOf(need, 'ok')], '插件 inventory 只适配 <2.0.0');
