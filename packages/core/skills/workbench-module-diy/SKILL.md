@@ -58,6 +58,7 @@ description: 在工作台里分诊模块需求、创建或修改模块、按症�
 |---|---|
 | **流程**：当前节点手里有什么、做什么、交什么、何时算完 | [FLOW.md](FLOW.md) |
 | **查**：没显示、空白、数错、旧值、按钮失败、长任务或流程停住、页面旧版 | [SYMPTOM.md](SYMPTOM.md) |
+| **等人**：长任务要等登录、验证码或外部审批才继续 | [WAIT.md](WAIT.md) |
 | **生命周期**：安装、识别、构建、生效、重启、无屏调试、取消 | [LIFECYCLE.md](LIFECYCLE.md) |
 | **方案**：确认方案的问法与三张表 | [STEPS.md](STEPS.md) · [DESIGN.md](DESIGN.md) |
 | **界面**：卡片、配置、状态、kit 与文案 | [PANEL.md](PANEL.md) · [KIT.md](KIT.md) · [COPY.md](COPY.md) |
