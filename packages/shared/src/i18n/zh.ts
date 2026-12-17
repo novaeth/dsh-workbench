@@ -225,6 +225,7 @@ export const zh = {
   'panels.market.updateDeps': '更新依赖',
   'panels.market.depRefreshFailed': '依赖没有更新成功，可重试。',
   'panels.market.depsHaveUpdate': '依赖有新版本',
+  'panels.market.depsMismatch': '依赖版本不匹配',
   'panels.market.swapSlow': '更新还没有生效。可能是网络较慢或安装未完成，请重试；如果仍然失败，请重启 dsh。',
   'panels.market.removeSlow': '卸载还没有完成。可能是网络较慢或中途中断，请稍后再看；如果仍然失败，请重启 dsh。',
   'panels.market.updateNoChange': '更新还没有生效。当前仍是 {from}，来源上的最新版本是 {latest}。',

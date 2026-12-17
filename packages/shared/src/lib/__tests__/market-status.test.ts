@@ -204,6 +204,31 @@ describe('模块结论：一份事实只算一次', () => {
     expect(decision.fix.action).toBe('install-dep');
   });
 
+  it('★ 共用依赖装了但版本不匹配 → 版本不匹配 + 更新依赖（不是「缺依赖 + 安装依赖」）', () => {
+    const decision = marketStatus(
+      facts({
+        installed: '1.2.6',
+        capability: capability({
+          status: 'missing',
+          needs: [
+            need({
+              status: 'unsatisfied',
+              kind: 'lib',
+              name: 'opencli-workflow',
+              command: 'npm i --prefix ... opencli-workflow@^1.1.35',
+            }),
+          ],
+        }),
+      }),
+    );
+
+    expect(decision).toMatchObject({ status: 'deps-mismatch', notices: [] });
+    expect(decision.fix).toEqual({
+      action: 'update-dep',
+      command: 'npm i --prefix ... opencli-workflow@^1.1.35',
+    });
+  });
+
   it('无法启动：有包名重新安装，没有包名交给 agent，都不挂副注', () => {
     const withPkg = marketStatus(facts({ capability: capability({ status: 'failed' }), pkg: '@x/demo', spec: '@x/demo@0.1.3' }));
     expect(withPkg).toMatchObject({ level: 'unusable', status: 'mount-failed', notices: [] });

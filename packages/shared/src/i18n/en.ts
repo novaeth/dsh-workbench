@@ -227,6 +227,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.updateDeps': 'Update dependencies',
   'panels.market.depRefreshFailed': 'Dependencies did not update. Retry when ready.',
   'panels.market.depsHaveUpdate': 'Dependency updates available',
+  'panels.market.depsMismatch': 'Dependency version mismatch',
   'panels.market.swapSlow': 'The update has not taken effect yet. The network may be slow or the install may not have finished; try again, and if it still fails, restart dsh.',
   'panels.market.removeSlow': 'The uninstall has not finished yet. The network may be slow or it may have been interrupted; check again shortly, and if it still fails, restart dsh.',
   'panels.market.updateNoChange': 'The update has not taken effect yet. It is still {from}; the latest version on the source is {latest}.',

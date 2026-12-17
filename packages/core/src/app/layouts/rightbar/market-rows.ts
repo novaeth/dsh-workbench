@@ -331,7 +331,11 @@ export function marketRows(
     const updateDependency = decision.fix.action === 'update-dep';
     const dependencyIds = updateDependency
       ? (capability?.needs ?? [])
-          .filter((need) => need.status === 'outdated' && (need.command !== undefined || need.release === true))
+          .filter(
+            (need) =>
+              (need.status === 'outdated' || need.status === 'unsatisfied') &&
+              (need.command !== undefined || need.release === true),
+          )
           .map((need) => need.id)
       : [];
     const updateFix = decision.fix.action === 'update' || decision.fix.action === 'update-dep';

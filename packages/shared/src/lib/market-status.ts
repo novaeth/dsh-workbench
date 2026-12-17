@@ -18,6 +18,7 @@ export const MARKET_STATUSES = [
   'installed',
   'update-available',
   'deps-newer',
+  'deps-mismatch',
   'unavailable',
   'mount-failed',
   'not-loaded',
@@ -161,6 +162,7 @@ export const MARKET_STATUS_KEY: Readonly<Record<MarketStatus, string>> = {
   installed: 'panels.market.installed',
   'update-available': 'panels.market.moduleOutdated',
   'deps-newer': 'panels.market.depsHaveUpdate',
+  'deps-mismatch': 'panels.market.depsMismatch',
   unavailable: 'panels.market.notUsable',
   'mount-failed': 'panels.market.mountFailed',
   'not-loaded': 'panels.market.notLoaded',
@@ -261,6 +263,13 @@ export function marketStatus(facts: MarketFacts): MarketDecision {
         action: 'install',
         ...(facts.spec === undefined ? {} : { spec: facts.spec }),
         ...(facts.pkg === undefined ? {} : { pkg: facts.pkg }),
+      });
+    }
+    const mismatch = capability.needs.find((need) => need.status === 'unsatisfied' && need.kind === 'lib');
+    if (mismatch !== undefined) {
+      return of('unusable', 'deps-mismatch', {
+        action: 'update-dep',
+        ...(mismatch.command === undefined ? {} : { command: mismatch.command }),
       });
     }
     return of('unusable', 'unavailable', { action: 'install-dep', ...(facts.spec === undefined ? {} : { spec: facts.spec }) }, [

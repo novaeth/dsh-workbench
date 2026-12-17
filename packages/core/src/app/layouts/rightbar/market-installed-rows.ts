@@ -263,7 +263,11 @@ export function installedRows(
       ...(decision?.fix.action === 'update-dep'
         ? {
             dependencyIds: (capabilities?.[module.unit]?.needs ?? [])
-              .filter((need) => need.status === 'outdated' && need.command !== undefined)
+              .filter(
+                (need) =>
+                  (need.status === 'outdated' || need.status === 'unsatisfied') &&
+                  need.command !== undefined,
+              )
               .map((need) => need.id),
           }
         : {}),
