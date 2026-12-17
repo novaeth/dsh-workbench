@@ -5,13 +5,14 @@ import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@/kernel/contract/pre
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/use-runtime-capabilities';
-import { stepDetailText } from './gate-text';
+import { gateHintOf, stepDetailText, stepLabelText } from './gate-text';
 import type { RuntimeProfile } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '@/shared/hooks/runtime-queries';
 import { brandMarkIcon, el, spinnerIcon } from './gate-dom';
 import { createForcePlan, retryTargetOf } from './force-plan';
 import { logAtBottom } from './log-follow';
 import { deploymentOf, hostLabel } from '@/app/layouts/host-requirement';
+import { openDataReadGate } from '@/shared/hooks/data-read-gate';
 import { bridgeFallbackOf } from './fault-card';
 import { bridgeFixOf, createFixCard, diyFixOf, failureFixOf, fallbackFixOf, hostFixOf, type FixCardView } from './fix-card';
 
@@ -19,17 +20,6 @@ const POLL_MS = 400;
 
 function nullOnFailure<T>(promise: Promise<T>): Promise<T | null> {
   return promise.catch(() => null);
-}
-
-function stepLabel(step: PreflightStep, t: Translate): string {
-  const id: PreflightStepId = step.id;
-  if (id === 'toolchain') return t('env.step.toolchain');
-  if (id === 'runtime') return step.label ?? t('env.step.adapter');
-  if (id === 'cli') return t('env.step.runtime');
-  if (id === 'warm') return t('env.step.warm');
-  if (id === 'diy') return t('env.step.diy');
-  if (id === 'host') return t('env.step.hostVersion', { host: hostLabel() });
-  return t('env.step.bridge');
 }
 
 function stepMark(step: PreflightStep): string {
@@ -59,6 +49,7 @@ export function createBootGate(
   const t = ctx.locale.bind(LOCALE_NS);
   const request = options.request ?? apiGet;
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function' || document.body === undefined) {
+    openDataReadGate();
     return { close: () => {} };
   }
   const root = document.getElementById('root');
@@ -123,6 +114,7 @@ export function createBootGate(
     if (timer !== undefined) clearTimeout(timer);
     overlay.remove();
     if (root !== null) root.inert = previousInert;
+    openDataReadGate();
   }
 
   interface StepRow {
@@ -166,7 +158,7 @@ export function createBootGate(
     row.arrow.setAttribute('aria-hidden', 'true');
     row.arrow.hidden = true;
     row.log.hidden = true;
-    head.append(mark, el('span', styles.label, stepLabel(step, t)), row.detail, row.arrow);
+    head.append(mark, el('span', styles.label, stepLabelText(step, t)), row.detail, row.arrow);
     item.append(head, row.log);
     const toggle = (): void => {
       if (!row.expandable) return;
@@ -195,9 +187,13 @@ export function createBootGate(
     lastSnapshot = snapshot;
     bridgeCard.status(undefined);
     bridgeCard.openStatus(undefined);
-    if (bootHintShown && (snapshot.phase !== 'idle' || snapshot.steps.length > 0)) {
-      bootHintShown = false;
-      bootHint.hidden = true;
+    const installing = snapshot.phase === 'installing';
+    if (installing) {
+      bootHint.textContent = gateHintOf(snapshot, t);
+      bootHint.hidden = false;
+    } else {
+      if (bootHintShown && (snapshot.phase !== 'idle' || snapshot.steps.length > 0)) bootHintShown = false;
+      bootHint.hidden = !bootHintShown;
     }
 
     const items = snapshot.steps.map((step) => {

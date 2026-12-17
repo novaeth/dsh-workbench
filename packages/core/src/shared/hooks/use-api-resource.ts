@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ApiError, ApiResponse, Query } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
 import { factOfRoute } from '@dsh-workbench/shared';
@@ -6,6 +6,7 @@ import { factOfRoute } from '@dsh-workbench/shared';
 import { useFactRevision } from './use-facts';
 import { reportPanelRead, unitOfRoute } from './panel-state-report';
 import { IDLE, LOADING, failureViewOf, resourceViewOf, type ResourceState, type TaggedState } from './resource-view';
+import { dataReadGateOpen, subscribeDataReadGate } from './data-read-gate';
 
 /**
  * 一次读的状态：`idle` 没开读 · `loading` 在飞 · `ready` 有值 · `error` 失败；`value` 是 `ApiResponse<T>`、
@@ -106,7 +107,8 @@ export function useApiResource<T>(
   refreshToken: number,
   options: ApiResourceOptions = {},
 ): ResourceState<T> {
-  const enabled = options.enabled !== false;
+  const gateOpen = useSyncExternalStore(subscribeDataReadGate, dataReadGateOpen, dataReadGateOpen);
+  const enabled = options.enabled !== false && gateOpen;
   const identity = resourceIdentity(route, query, options.key);
   const factRev = useFactRevision(options.fact ?? factOfRoute(route));
 
