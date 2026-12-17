@@ -378,6 +378,85 @@
   border-radius: var(--dsw-radius-md);
 }
 
+.marketTaskButton {
+  position: relative;
+  --motion: 400ms cubic-bezier(0.2, 0, 0, 1);
+  height: var(--wb-len-32);
+  padding: 0 var(--wb-len-10);
+  font-size: var(--dsw-font-xs-13-font-size);
+  line-height: var(--wb-line-20);
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.marketTaskGlow {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  color: var(--dsw-alias-label-secondary);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion);
+}
+
+.marketTaskRunning .marketTaskGlow {
+  opacity: 1;
+}
+
+.marketTaskTrack {
+  --ring: 1px;
+  display: none;
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  padding: var(--ring);
+  overflow: clip;
+  border-radius: inherit;
+  mask: linear-gradient(currentColor 0 0) content-box exclude,
+    linear-gradient(currentColor 0 0);
+  opacity: 0.4;
+}
+
+.marketTaskTrack[data-active] {
+  display: block;
+}
+
+.marketTaskBeadHead,
+.marketTaskBeadTail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.marketTaskBeadHead {
+  background: currentColor;
+}
+
+.marketTaskBeadTail {
+  background: radial-gradient(closest-side, currentColor 0%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketTaskButton {
+    --motion: 0s;
+  }
+
+  .marketTaskTrack[data-active] {
+    display: none;
+  }
+}
+
+.marketTaskCount {
+  margin-left: var(--wb-len-2);
+  font: var(--dsw-font-xxs-12);
+  color: var(--dsw-alias-label-caption);
+  font-variant-numeric: tabular-nums;
+}
+
 .marketEmptyInline {
   padding-block: var(--wb-len-24);
 }
@@ -1240,4 +1319,3 @@
     animation: none;
   }
 }
-

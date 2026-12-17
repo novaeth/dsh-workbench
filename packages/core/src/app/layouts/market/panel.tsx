@@ -4,7 +4,7 @@ import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
 import { useCapabilityMap } from '@/shared/hooks/use-capability-gate';
 
-import { LOCALE_NS } from '@dsh-workbench/shared';
+import { LOCALE_NS, Spinner } from '@dsh-workbench/shared';
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { marketSettled, type MarketFreshness } from '../rightbar/market-freshness';
@@ -76,7 +76,11 @@ function MarketToast({
 }) {
   const current = currentToast(toasts);
   if (current === undefined) return null;
-  return <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />;
+  return current.kind === 'progress' ? (
+    <Toast key={current.id} text={current.text} icon={<Spinner size={14} />} onDone={onDone} />
+  ) : (
+    <Toast key={current.id} text={current.text} tone="success" onDone={onDone} />
+  );
 }
 
 function useMarketPanelReload(input: {

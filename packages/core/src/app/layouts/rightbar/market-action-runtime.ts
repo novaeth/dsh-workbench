@@ -1,16 +1,9 @@
 import type {
-  ActivityEntry,
   MarketActionPayload,
   MarketJournalSnapshot,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
-import type {
-  BundleChange,
-  BundleInstalledPlugin,
-  BundleModulePayload,
-  BundleSupplyPayload,
-} from '@/kernel/contract/bundle-install';
-import type { InstallRoute } from '@/kernel/contract/market-index';
+import type { Translate } from '@dsh-workbench/shared';
 import { factChannel } from '@/shared/hooks/fact-transport';
 import { subscribeFactRevision } from '@/shared/hooks/use-facts';
 import { fetchMarketAction, fetchMarketJournal } from '@/shared/hooks/market-queries';
@@ -21,10 +14,31 @@ import {
   type MarketAddTaskLate,
 } from './market-add-task-late';
 import type { MarketRowAction } from './market-rows';
-import type { ToastItem } from './market-toast';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
 import type { Pending } from './market-view-text';
-import { subscribeSet } from './market-subscription';
+import {
+  newAddTask,
+  type MarketAddTask,
+  type MarketAddTaskInput,
+  type MarketAddTaskOutcome,
+  type MarketAddTaskSeed,
+} from './market-add-task-types';
+import { actionToastOf, addTaskTextsOf } from './market-action-text';
+import { adoptableAddOf, adoptableActionsOf, rowIdOfTarget } from './market-action-adoption';
+import { pushMarketToast } from './market-action-toast';
+
+export type {
+  MarketAddTask,
+  MarketAddTaskInput,
+  MarketAddTaskOutcome,
+  MarketAddTaskPhase,
+  MarketAddTaskSeed,
+  MarketAddTaskTexts,
+} from './market-add-task-types';
+export { actionToastOf, addTaskTextsOf };
+export { adoptableAddOf, adoptableActionsOf };
+export { pushMarketToast };
+export { dequeueMarketToast, marketToasts, subscribeMarketToasts } from './market-action-toast';
 
 export interface MarketActionBegin {
   readonly requestId: string;
@@ -40,57 +54,6 @@ export interface MarketActionRuntimeDeps {
   readonly after: (ms: number, run: () => void) => unknown;
   readonly cancel: (id: unknown) => void;
   readonly now: () => number;
-}
-
-export interface MarketAddTaskOutcome {
-  readonly change: BundleChange;
-  readonly module: BundleModulePayload;
-  readonly supply: BundleSupplyPayload;
-  readonly plugin?: BundleInstalledPlugin | undefined;
-}
-
-export type MarketAddTaskPhase = 'installing' | 'settled' | 'failed';
-
-export interface MarketAddTask {
-  readonly requestId: string;
-  readonly spec: string;
-  readonly registry?: string | undefined;
-  readonly route?: InstallRoute | undefined;
-  readonly pkg?: string | undefined;
-  readonly phase: MarketAddTaskPhase;
-  readonly since: number;
-  readonly outcome: MarketAddTaskOutcome | null;
-  readonly failure: MarketAddTaskFailure | null;
-  readonly late: MarketAddTaskLate | null;
-}
-
-export interface MarketAddTaskInput {
-  readonly requestId: string;
-  readonly spec: string;
-  readonly registry?: string | undefined;
-  readonly route?: InstallRoute | undefined;
-  readonly pkg?: string | undefined;
-  readonly doneText: string;
-  readonly failedText: string;
-  readonly viewDoneText?: string | undefined;
-}
-
-export interface MarketAddTaskSeed {
-  readonly requestId: string;
-  readonly spec: string;
-  readonly since: number;
-  readonly registry?: string | undefined;
-  readonly route?: InstallRoute | undefined;
-  readonly pkg?: string | undefined;
-}
-
-export interface MarketActionSeed {
-  readonly requestId: string;
-  readonly target: string;
-  readonly action: MarketRowAction;
-  readonly since: number;
-  readonly label?: string | undefined;
-  readonly pkg?: string | undefined;
 }
 
 export interface MarketActionRuntime {
@@ -211,7 +174,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
       action: 'install',
       since: addTask.since,
       requestId: addTask.requestId,
-      label: addTask.spec,
+      label: addTask.name ?? addTask.spec,
     });
   }
 
@@ -385,41 +348,15 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
         viewDone: input.viewDoneText ?? input.doneText,
       };
       addViewing = false;
-      const extra: { registry?: string; route?: InstallRoute; pkg?: string } = {};
-      if (input.registry !== undefined) extra.registry = input.registry;
-      if (input.route !== undefined) extra.route = input.route;
-      if (input.pkg !== undefined) extra.pkg = input.pkg;
-      setAddTask({
-        requestId: input.requestId,
-        spec: input.spec,
-        ...extra,
-        phase: 'installing',
-        since: deps.now(),
-        outcome: null,
-        failure: null,
-        late: null,
-      });
+      setAddTask(newAddTask(input, deps.now()));
       holdAddPending();
       return true;
     },
     adoptAdd(input) {
       if (disposed || addTask !== null) return false;
-      addTexts = null;
+      addTexts = input.texts ?? null;
       addViewing = false;
-      const extra: { registry?: string; route?: InstallRoute; pkg?: string } = {};
-      if (input.registry !== undefined) extra.registry = input.registry;
-      if (input.route !== undefined) extra.route = input.route;
-      if (input.pkg !== undefined) extra.pkg = input.pkg;
-      setAddTask({
-        requestId: input.requestId,
-        spec: input.spec,
-        ...extra,
-        phase: 'installing',
-        since: input.since,
-        outcome: null,
-        failure: null,
-        late: null,
-      });
+      setAddTask(newAddTask(input, input.since));
       holdAddPending();
       return true;
     },
@@ -474,77 +411,6 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
   };
 }
 
-export function adoptableAddOf(snapshot: MarketJournalSnapshot): MarketAddTaskSeed | null {
-  const active = snapshot.activity
-    .filter(
-      (entry) =>
-        (entry.status === 'queued' || entry.status === 'working' || entry.status === 'awaiting-landing') &&
-        (entry.kind === 'installing' || entry.kind === 'installing-deps') &&
-        entry.target.startsWith('spec:'),
-    )
-    .sort((left, right) => right.startedAt - left.startedAt);
-  const entry = active[0];
-  if (entry === undefined) return null;
-  const spec = entry.target.slice('spec:'.length).trim();
-  if (spec === '') return null;
-  return { requestId: entry.requestId, spec, since: entry.startedAt };
-}
-
-function actionOfEntry(entry: ActivityEntry): MarketRowAction | undefined {
-  if (entry.kind === 'installing' || entry.kind === 'installing-deps') return 'install';
-  if (entry.kind === 'updating') {
-    if (entry.target === 'workbench:self') return 'update-workbench';
-    return entry.target.startsWith('plugin:') ? 'update-plugin' : 'update';
-  }
-  if (entry.kind === 'updating-deps') {
-    return entry.target.startsWith('shared:') ? 'update-dependency' : 'update';
-  }
-  if (entry.kind === 'removing') {
-    return entry.target.startsWith('plugin:') ? 'uninstall-plugin' : 'uninstall';
-  }
-  if (entry.kind === 'migrating') return 'migrate-workbench';
-  if (entry.kind === 'dismissing') return 'dismiss-followup';
-  return undefined;
-}
-
-function rowIdOfTarget(target: string): string {
-  return target.startsWith('unit:') ? target.slice('unit:'.length) : target;
-}
-
-export function adoptableActionsOf(
-  snapshot: MarketJournalSnapshot,
-  skip: ReadonlySet<string> = new Set(),
-): readonly MarketActionSeed[] {
-  return snapshot.activity
-    .filter((entry) => {
-      if (skip.has(entry.requestId)) return false;
-      if (
-        (entry.kind === 'installing' || entry.kind === 'installing-deps') &&
-        entry.target.startsWith('spec:')
-      ) {
-        return false;
-      }
-      return entry.status === 'queued' || entry.status === 'working' || entry.status === 'awaiting-landing';
-    })
-    .sort((left, right) => left.startedAt - right.startedAt)
-    .flatMap((entry): MarketActionSeed[] => {
-      const action = actionOfEntry(entry);
-      if (action === undefined) return [];
-      return [
-        {
-          requestId: entry.requestId,
-          target: entry.target,
-          action,
-          since: entry.startedAt,
-          ...(entry.label === undefined ? {} : { label: entry.label }),
-          ...(entry.target.startsWith('plugin:')
-            ? { pkg: entry.target.slice('plugin:'.length) }
-            : {}),
-        },
-      ];
-    });
-}
-
 let active: MarketActionRuntime | null = null;
 
 export function marketActionRuntime(): MarketActionRuntime | null {
@@ -587,7 +453,7 @@ export function viewMarketAddTask(requestId: string | null): void {
   active?.viewAdd(requestId);
 }
 
-export function startMarketActionRuntime(): () => void {
+export function startMarketActionRuntime(t?: Translate): () => void {
   const runtime = createMarketActionRuntime({
     query: async (requestId) => {
       const response = await fetchMarketAction(requestId);
@@ -610,7 +476,10 @@ export function startMarketActionRuntime(): () => void {
       if (!response.ok) return;
       const snapshot = response as unknown as MarketJournalSnapshot;
       const seed = adoptableAddOf(snapshot);
-      const adopted = seed !== null && runtime.adoptAdd(seed);
+      const addTexts = seed === null || t === undefined ? undefined : addTaskTextsOf(seed, t);
+      const adopted =
+        seed !== null &&
+        runtime.adoptAdd({ ...seed, ...(addTexts === undefined ? {} : { texts: addTexts }) });
       const actions = adoptableActionsOf(
         snapshot,
         adopted && seed !== null ? new Set([seed.requestId]) : new Set(),
@@ -619,7 +488,7 @@ export function startMarketActionRuntime(): () => void {
         for (const action of actions) {
           runtime.begin(
             [{ requestId: action.requestId, target: action.target, action: action.action }],
-            undefined,
+            t === undefined ? undefined : actionToastOf(action, t),
           );
         }
         const latest = actions[actions.length - 1];
@@ -636,7 +505,9 @@ export function startMarketActionRuntime(): () => void {
       }
       if (adopted || actions.length > 0) void runtime.reconcile();
     })
-    .catch(() => undefined);
+    .catch(() => {
+      runtime.notifyFactChanged();
+    });
   const offFacts = [
     subscribeFactRevision(MARKET_FACT, () => runtime.notifyFactChanged()),
     subscribeFactRevision(MARKET_JOURNAL_FACT, () => runtime.notifyFactChanged()),
@@ -648,32 +519,4 @@ export function startMarketActionRuntime(): () => void {
     runtime.dispose();
     if (active === runtime) active = null;
   };
-}
-
-let toastSeq = 0;
-let toastQueue: readonly ToastItem[] = [];
-const toastListeners = new Set<() => void>();
-
-function emitToasts(): void {
-  for (const listener of [...toastListeners]) listener();
-}
-
-export function marketToasts(): readonly ToastItem[] {
-  return toastQueue;
-}
-
-export function subscribeMarketToasts(listener: () => void): () => void {
-  return subscribeSet(toastListeners, listener);
-}
-
-export function pushMarketToast(text: string): void {
-  toastSeq += 1;
-  toastQueue = [...toastQueue, { id: toastSeq, text }];
-  emitToasts();
-}
-
-export function dequeueMarketToast(): void {
-  if (toastQueue.length === 0) return;
-  toastQueue = toastQueue.slice(1);
-  emitToasts();
 }

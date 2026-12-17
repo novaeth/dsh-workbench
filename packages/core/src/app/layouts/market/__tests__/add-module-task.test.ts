@@ -4,7 +4,10 @@ import type {
   MarketActionPayload,
   MarketJournalSnapshot,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { Translate } from '@dsh-workbench/shared';
 import {
+  actionToastOf,
+  addTaskTextsOf,
   adoptableAddOf,
   adoptableActionsOf,
   createMarketActionRuntime,
@@ -107,10 +110,17 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     expect(runtime.addTask()?.requestId).toBe(BEGIN.requestId);
   });
 
-  it('★ 刷新后从宿主活动认领正在进行的安装：任务回来，不补历史提示', async () => {
+  it('★ 刷新后认领在途安装：任务回来，落定补一条完成提示', async () => {
     const { runtime, toasts, refresh } = runtimeOf(async () => settledPayload());
 
-    expect(runtime.adoptAdd({ requestId: BEGIN.requestId, spec: BEGIN.spec, since: 900 })).toBe(true);
+    expect(
+      runtime.adoptAdd({
+        requestId: BEGIN.requestId,
+        spec: BEGIN.spec,
+        since: 900,
+        texts: { done: '装好了', failed: '没装上', viewDone: '模块已安装' },
+      }),
+    ).toBe(true);
     expect(runtime.addTask()).toMatchObject({
       requestId: BEGIN.requestId,
       spec: BEGIN.spec,
@@ -123,7 +133,7 @@ describe('添加模块：安装任务进市场动作运行时', () => {
 
     await runtime.reconcile();
     expect(runtime.addTask()).toMatchObject({ phase: 'settled' });
-    expect(toasts).toEqual([]);
+    expect(toasts).toEqual(['装好了']);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -260,6 +270,9 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     expect(
       adoptableAddOf(snapshot([entry(), entry({ requestId: 'r-new', startedAt: 950 })])),
     ).toMatchObject({ requestId: 'r-new' });
+    expect(adoptableAddOf(snapshot([entry({ label: 'ArgoCD' })]))).toMatchObject({
+      name: 'ArgoCD',
+    });
   });
 
   it('★ 单元目标、更新、已中断都不认领', () => {
@@ -276,9 +289,15 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
         requestId: 'r-add',
         target: 'unit:argocd',
         action: 'uninstall',
+        kind: 'removing',
         since: 900,
       },
     ]);
+    expect(
+      adoptableActionsOf(
+        snapshot([entry({ target: 'unit:argocd', kind: 'removing', label: 'ArgoCD' })]),
+      ),
+    ).toMatchObject([{ label: 'ArgoCD' }]);
     expect(
       adoptableActionsOf(snapshot([entry({ target: 'plugin:@p/x', kind: 'removing' })])),
     ).toEqual([
@@ -286,6 +305,7 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
         requestId: 'r-add',
         target: 'plugin:@p/x',
         action: 'uninstall-plugin',
+        kind: 'removing',
         since: 900,
         pkg: '@p/x',
       },
@@ -293,5 +313,75 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     expect(
       adoptableActionsOf(snapshot([entry({ target: 'spec:@acme/widgets', kind: 'installing' })])),
     ).toEqual([]);
+  });
+
+  it('★ 接回的行动作用当前语言补一条落定提示', () => {
+    const t = ((key: string, params?: Readonly<Record<string, string>>) =>
+      key + ':' + (params?.['name'] ?? '')) as Translate;
+
+    expect(
+      actionToastOf(
+        { requestId: 'r1', target: 'unit:argocd', action: 'uninstall', kind: 'removing', since: 1 },
+        t,
+      ),
+    ).toBe('panels.market.toastUninstalled:argocd');
+    expect(
+      actionToastOf(
+        { requestId: 'r2', target: 'spec:@p/widgets', action: 'update', kind: 'updating', since: 1 },
+        t,
+      ),
+    ).toBe('panels.market.toastUpdated:@p/widgets');
+    expect(
+      actionToastOf(
+        { requestId: 'r3', target: 'plugin:@p/x', action: 'update-plugin', kind: 'updating', since: 1 },
+        t,
+      ),
+    ).toBe('panels.market.toastUpdated:@p/x');
+    expect(
+      actionToastOf(
+        {
+          requestId: 'r4',
+          target: 'workbench:self',
+          action: 'migrate-workbench',
+          kind: 'migrating',
+          since: 1,
+        },
+        t,
+      ),
+    ).toBeUndefined();
+  });
+
+  it('★ 接回的添加任务用包名拼完成/失败/查看提示', () => {
+    const t = ((key: string, params?: Readonly<Record<string, string>>) =>
+      key + ':' + (params?.['name'] ?? '')) as Translate;
+    expect(
+      addTaskTextsOf(
+        {
+          requestId: 'r1',
+          spec: 'git+ssh://git@host/repo.git#abc&path:/artifacts/@p/widgets',
+          name: 'ArgoCD',
+          since: 1,
+        },
+        t,
+      ),
+    ).toEqual({
+      done: 'panels.market.add.taskDoneToast:ArgoCD',
+      failed: 'panels.market.add.taskFailedToast:ArgoCD',
+      viewDone: 'panels.market.toastModuleInstalled:',
+    });
+    expect(
+      addTaskTextsOf(
+        {
+          requestId: 'r2',
+          spec: 'git+ssh://git@host/repo.git#abc&path:/artifacts/@p/widgets',
+          since: 1,
+        },
+        t,
+      ),
+    ).toEqual({
+      done: 'panels.market.add.taskDoneToastNoName:',
+      failed: 'panels.market.add.taskFailedToastNoName:',
+      viewDone: 'panels.market.toastModuleInstalled:',
+    });
   });
 });

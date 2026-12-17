@@ -34,6 +34,6 @@ export function useAddTaskEntry(input: {
     task,
     label: input.t(task === null ? 'panels.market.add.open' : 'panels.market.add.viewTask'),
     ...(task === null ? {} : { status: task.phase }),
-    disabled: input.busy && task === null,
+    disabled: task !== null || input.busy,
   };
 }

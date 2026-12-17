@@ -3,6 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@/kernel/contract/market-index';
 import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import { latestVersionOf, publishDateText, versionFlagsOf } from './discover-view';
+import { useAddTask } from './use-add-task';
 import styles from './MarketPage.module.css';
 
 export interface DiscoverVersionsProps {
@@ -14,6 +15,7 @@ export interface DiscoverVersionsProps {
 
 export function DiscoverVersions({ t, locale, entry, onInstall }: DiscoverVersionsProps) {
   const latest = latestVersionOf(entry);
+  const task = useAddTask();
   return (
     <ul className={styles.discoverVersions} aria-label={t('panels.discover.versionsLabel', { name: entry.name })}>
       {entry.versions.map((version) => {
@@ -45,6 +47,7 @@ export function DiscoverVersions({ t, locale, entry, onInstall }: DiscoverVersio
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={task !== null}
                 aria-label={t('panels.discover.installVersionTitle', {
                   name: entry.name,
                   version: version.version,

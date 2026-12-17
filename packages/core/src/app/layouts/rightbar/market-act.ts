@@ -134,26 +134,29 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     }
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
     const verb = verbOfAction(row, action);
+    const labelOf = label === undefined ? {} : { label };
     const bodyOf = (target: string): Record<string, unknown> =>
       action === 'dismiss-followup'
-        ? { action, id: row?.followUp?.id ?? '', requestId, verb, ...builds }
+        ? { action, id: row?.followUp?.id ?? '', requestId, verb, ...labelOf, ...builds }
         : dependency
-          ? { action, id: target, requestId, verb, origin: id, ...builds }
+          ? { action, id: target, requestId, verb, origin: id, ...labelOf, ...builds }
           : byName
             ? {
                 action,
                 name: row?.pkg ?? '',
                 requestId,
                 verb,
+                ...labelOf,
                 ...builds,
               }
             : spec === undefined
-              ? { action, unit: target, requestId, verb, ...builds }
+              ? { action, unit: target, requestId, verb, ...labelOf, ...builds }
               : {
                   action,
                   spec,
                   requestId,
                   verb,
+                  ...labelOf,
                   ...(market?.route === undefined ? {} : { route: market.route }),
                   ...builds,
                 };

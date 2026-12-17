@@ -11,6 +11,8 @@ describe('添加模块：任务跟运行时走，弹窗只是视图', () => {
     expect(hook).toContain('beginMarketAddTask');
     expect(hook).toContain('settleMarketAddTask');
     expect(hook).toContain('failMarketAddTask');
+    expect(hook).toContain('const name = preset?.name ?? preview?.name');
+    expect(hook).toContain('...(name === undefined ? {} : { name })');
     expect(read('AddModuleDialog.tsx')).toContain('AddModuleTaskModal');
     expect(read('AddModuleDialog.tsx')).toContain('useAddTask');
     expect(read('AddModuleTaskView.tsx')).toContain('MarketAddTask');
@@ -25,10 +27,13 @@ describe('添加模块：任务跟运行时走，弹窗只是视图', () => {
     expect(read('AddModuleWizard.tsx')).toContain("state.phase === 'inspecting'");
   });
 
-  it('★ 页头入口由运行时派生：有任务时变「查看安装任务」，安装中也能点开看', () => {
+  it('★ 页头主按钮保持「添加模块」：任务用后台任务条显示，安装中也能点开看', () => {
     const panel = read('panel.tsx');
     const header = read('market-header.tsx');
     const entry = read('use-add-task.ts');
+    const pill = read('market-task-pill.tsx');
+    const glow = read('market-task-glow.ts');
+    const css = read('MarketPage.module.css');
 
     expect(panel).toContain('useAddTaskEntry');
     expect(panel).toContain('addLabel={addEntry.label}');
@@ -36,9 +41,20 @@ describe('添加模块：任务跟运行时走，弹窗只是视图', () => {
     expect(entry).toContain("panels.market.add.viewTask");
     expect(entry).toContain('subscribeMarketAddTask');
     expect(entry).toContain('viewMarketAddTask');
+    expect(entry).toContain('disabled: task !== null || input.busy');
     expect(header).toContain('addStatus');
     expect(header).toContain('addLabel');
     expect(header).toContain('taskEntryLabel');
+    expect(header).toContain("panels.market.add.open");
+    expect(header).toContain("panels.market.installing");
+    expect(header).toContain('MarketTaskPill');
+    expect(pill).toContain('marketTaskRunning');
+    expect(pill).toContain('createBorderGlowController');
+    expect(glow).toContain('GLOW.speedPxPerSecond');
+    expect(css).toContain('marketTaskTrack');
+    expect(css).toContain('marketTaskBeadHead');
+    expect(read('use-add-module.ts')).toContain('label: name');
+    expect(readFileSync(new URL('../rightbar/market-act.ts', HERE), 'utf8')).toContain('labelOf');
   });
 
   it('★ 锁与行上动作同源：安装中写进在途事实，落定 / 关闭时释放', () => {
@@ -51,10 +67,12 @@ describe('添加模块：任务跟运行时走，弹窗只是视图', () => {
     expect(late).toContain('pendingBuilds');
   });
 
-  it('★ 关闭规则：安装中关不掉，结果屏一关就等于结束任务', () => {
+  it('★ 后台运行：安装中切到后台只隐藏，任务继续；结果屏一关才是结束任务', () => {
     const task = read('AddModuleTaskView.tsx');
 
-    expect(task).toContain('if (!installed) closeTask();');
+    expect(task).toContain("task.phase === 'installing'");
+    expect(task).toContain("panels.market.add.backgroundToast");
+    expect(task).toContain("panels.market.add.background");
     expect(task).toContain('clearMarketAddTask()');
   });
 });

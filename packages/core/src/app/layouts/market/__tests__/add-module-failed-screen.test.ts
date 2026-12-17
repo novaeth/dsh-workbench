@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
 import { AddModuleDialog } from '../AddModuleDialog';
+import { AddModuleTaskModal } from '../AddModuleTaskView';
+import type { MarketAddTask } from '../../rightbar/market-action-runtime';
 import { ADD_MODULE_MOCKS, stateOfMock } from './add-module-states';
 import type { AddModuleState } from '../use-add-module';
 
@@ -11,6 +13,13 @@ const t = ((key: string, params?: Readonly<Record<string, string>>) => {
 }) as unknown as Translate;
 
 const holder = vi.hoisted(() => ({ state: undefined as unknown as AddModuleState }));
+const toastSpy = vi.hoisted(() => vi.fn());
+
+vi.mock('../../rightbar/market-action-runtime', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../rightbar/market-action-runtime')>();
+  return { ...actual, pushMarketToast: toastSpy };
+});
 
 vi.mock('../use-add-module', () => ({
   useAddModule: () => holder.state,
@@ -147,5 +156,43 @@ describe('添加模块：宿主只回了一句话时那一屏（原本正文全�
     expect(body).toContain(zh['panels.market.add.tookEffect']);
     expect(labels).not.toContain(zh['panels.market.add.retry']);
     expect(labels).not.toContain(zh['panels.market.add.changeRegistry']);
+  });
+});
+
+describe('添加模块：安装中可以切到后台', () => {
+  it('★ 点后台运行只关弹窗，不发取消；任务留给页头「后台任务」', () => {
+    const onClose = vi.fn();
+    const cancelInstall = vi.fn();
+    toastSpy.mockClear();
+    const task = {
+      requestId: 'r1',
+      spec: '@p/widgets',
+      name: 'ArgoCD',
+      phase: 'installing',
+      since: 1,
+      outcome: null,
+      failure: null,
+      late: null,
+    } as unknown as MarketAddTask;
+    const state = { cancelling: false, cancelInstall } as unknown as AddModuleState;
+    const modal = invoke(AddModuleTaskModal({ t, task, state, onClose })) as unknown as {
+      props: { readonly onClose: () => void; readonly footer?: unknown };
+    };
+
+    modal.props.onClose();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(toastSpy).toHaveBeenCalledWith(
+      zh['panels.market.add.backgroundToast'].replace('{name}', 'ArgoCD'),
+      'progress',
+    );
+
+    const close = buttonsOf(modal.props.footer).find(
+      (one) => one.label === zh['panels.market.add.background'],
+    );
+    expect(close).toBeDefined();
+    close?.onClick?.();
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(toastSpy).toHaveBeenCalledTimes(2);
+    expect(cancelInstall).not.toHaveBeenCalled();
   });
 });

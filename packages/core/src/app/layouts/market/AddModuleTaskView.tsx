@@ -14,6 +14,7 @@ import {
 import type { AddModuleInstallTarget, AddModulePreset, AddModuleState } from './use-add-module';
 import {
   clearMarketAddTask,
+  pushMarketToast,
   type MarketAddTask,
 } from '../rightbar/market-action-runtime';
 
@@ -101,17 +102,22 @@ function AddModuleTaskFooter({
   const notModule = outcome?.supply.state === 'not-a-module';
   if (task.phase === 'installing') {
     return (
-      <Button
-        type="button"
-        variant="outline"
-        size="md"
-        disabled={state.cancelling}
-        aria-busy={state.cancelling}
-        onClick={() => state.cancelInstall(task.requestId)}
-      >
-        {state.cancelling ? <Spinner size={12} /> : null}
-        {t(state.cancelling ? 'panels.market.add.cancelling' : 'panels.market.add.cancel')}
-      </Button>
+      <Fragment>
+        <Button type="button" variant="outline" size="md" onClick={onClose}>
+          {t('panels.market.add.background')}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          disabled={state.cancelling}
+          aria-busy={state.cancelling}
+          onClick={() => state.cancelInstall(task.requestId)}
+        >
+          {state.cancelling ? <Spinner size={12} /> : null}
+          {t(state.cancelling ? 'panels.market.add.cancelling' : 'panels.market.add.cancel')}
+        </Button>
+      </Fragment>
     );
   }
   return (
@@ -164,11 +170,23 @@ export function AddModuleTaskModal({
   readonly state: AddModuleState;
   readonly onClose: () => void;
 }) {
-  const installed = task.phase === 'installing';
   const closeTask = (): void => {
     clearMarketAddTask();
     onClose();
   };
+  const close =
+    task.phase === 'installing'
+      ? (): void => {
+          const name = task.name;
+          pushMarketToast(
+            name === undefined
+              ? t('panels.market.add.backgroundToastNoName')
+              : t('panels.market.add.backgroundToast', { name }),
+            'progress',
+          );
+          onClose();
+        }
+      : closeTask;
   const retryTask = (): void => {
     const target = targetOf(task);
     clearMarketAddTask();
@@ -189,15 +207,13 @@ export function AddModuleTaskModal({
     <AddModuleModal
       t={t}
       title={t('panels.market.add.viewTask')}
-      onClose={() => {
-        if (!installed) closeTask();
-      }}
+      onClose={close}
       footer={
         <AddModuleTaskFooter
           t={t}
           task={task}
           state={state}
-          onClose={closeTask}
+          onClose={close}
           onRetry={retryTask}
           onApprove={approveTask}
           onReopen={reopenWizard}

@@ -62,6 +62,7 @@ interface MetaLike {
   readonly target: string;
   readonly verb?: string;
   readonly origin?: string;
+  readonly label?: string;
 }
 
 function metaOf(args: readonly unknown[]): MetaLike | undefined {
@@ -71,12 +72,12 @@ function metaOf(args: readonly unknown[]): MetaLike | undefined {
   if (typeof meta !== 'object' || meta === null) return undefined;
   const box = meta as Readonly<Record<string, unknown>>;
   if (typeof box['requestId'] !== 'string' || typeof box['target'] !== 'string') return undefined;
-  return {
-    requestId: box['requestId'],
-    target: box['target'],
-    ...(typeof box['verb'] === 'string' ? { verb: box['verb'] as MetaLike['verb'] } : {}),
-    ...(typeof box['origin'] === 'string' ? { origin: box['origin'] } : {}),
-  };
+  return Object.assign(
+    { requestId: box['requestId'], target: box['target'] },
+    typeof box['verb'] === 'string' ? { verb: box['verb'] as MetaLike['verb'] } : {},
+    typeof box['origin'] === 'string' ? { origin: box['origin'] } : {},
+    typeof box['label'] === 'string' ? { label: box['label'] } : {},
+  );
 }
 
 function maybeOf<T>(key: string, value: T | undefined): Record<string, T> {
@@ -139,11 +140,12 @@ function applicationOf(result: unknown): {
   const change = (result as { readonly change?: unknown }).change;
   if (typeof change !== 'object' || change === null) return {};
   const box = change as Readonly<Record<string, unknown>>;
-  return {
-    ...(typeof box['application'] === 'string' ? { application: box['application'] } : {}),
-    ...(typeof box['errorCode'] === 'string' ? { errorCode: box['errorCode'] } : {}),
-    ...(typeof box['errorDetail'] === 'string' ? { errorDetail: box['errorDetail'] } : {}),
-  };
+  const out: { application?: string; errorCode?: string; errorDetail?: string } = {};
+  for (const key of ['application', 'errorCode', 'errorDetail'] as const) {
+    const value = box[key];
+    if (typeof value === 'string') out[key] = value;
+  }
+  return out;
 }
 
 function pkgOf(value: unknown): string | undefined {
@@ -186,6 +188,7 @@ export function withMarketJournal(market: MarketService, journal: MarketJournal)
           startedAt,
           ...(meta?.verb === undefined ? {} : { verb: meta.verb as MarketActionVerb }),
           ...(meta?.origin === undefined ? {} : { origin: meta.origin }),
+          ...(meta?.label === undefined ? {} : { label: meta.label }),
         });
         try {
           const result = await (value as (...inner: unknown[]) => Promise<unknown>).apply(target, callArgs as unknown[]);

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscoverEntry, DiscoverSourceRow, DiscoverVersionRow } from '@/kernel/contract/market-index';
+import type { MarketAddTask } from '../../rightbar/market-action-runtime';
+import { entryPendingOf, installingEntryOf } from '../discover-rows';
 import {
   filterEntries,
   publishDateText,
@@ -188,5 +190,42 @@ describe('发现页的纯展示逻辑', () => {
     expect(sourceStateOf(row({ policy: 'artifacts-in-repo' }))).toBe('writable');
     expect(sourceStateOf(row({ policy: 'catalog-only' }))).toBe('read-only');
     expect(sourceStateOf(row({}))).toBe('read-only');
+  });
+});
+
+describe('发现页入口的进行中状态', () => {
+  const task = (overrides: Partial<MarketAddTask> = {}): MarketAddTask =>
+    ({
+      requestId: 'r1',
+      spec: 'git+ssh://git@host/repo.git#abc&path:/artifacts/@a/module-alpha',
+      pkg: '@a/module-alpha',
+      phase: 'installing',
+      since: 1,
+      outcome: null,
+      failure: null,
+      late: null,
+      ...overrides,
+    }) as MarketAddTask;
+
+  it('同一模块安装中 → 入口显示进行中', () => {
+    expect(installingEntryOf(task(), '@a/module-alpha')).toBe(true);
+    expect(installingEntryOf(task({ pkg: undefined }), '@a/module-alpha')).toBe(true);
+  });
+
+  it('别的模块、已落定或没有任务 → 不抢入口状态', () => {
+    expect(installingEntryOf(task({ pkg: '@a/module-beta' }), '@a/module-alpha')).toBe(false);
+    expect(installingEntryOf(task({ phase: 'settled' }), '@a/module-alpha')).toBe(false);
+    expect(installingEntryOf(null, '@a/module-alpha')).toBe(false);
+  });
+
+  it('行上动作在跑时，发现页同一模块也显示进行中', () => {
+    const pending = {
+      id: 'module-alpha',
+      action: 'update',
+      pkg: '@a/module-alpha',
+    } as const;
+    expect(entryPendingOf(pending, '@a/module-alpha')).toBe(pending);
+    expect(entryPendingOf({ ...pending, id: 'other', pkg: '@a/module-beta' }, '@a/module-alpha')).toBeNull();
+    expect(entryPendingOf(null, '@a/module-alpha')).toBeNull();
   });
 });
