@@ -185,6 +185,29 @@ describe('browserRead · 命令这一层的问题', () => {
     expect(out.detail).toContain('boom');
   });
 
+  it('★ 浏览器没连上（exit 69）→ 说清楚，不盲目重试', async () => {
+    const { seam, commands, calls } = fakeShell([
+      { exitCode: 69, stderr: 'Browser Bridge extension not connected' },
+    ]);
+    const out = await browserRead({ seam, script, ...FAST });
+
+    expect(out.code).toBe('browser-not-ready');
+    expect(out.message).toBe('浏览器还没连上');
+    expect(commands.filter((one) => one.includes("'eval'"))).toHaveLength(1);
+    expect(calls[0]?.env?.OPENCLI_BROWSER_CONNECT_TIMEOUT).toBe('10');
+  });
+
+  it('★ 页面打不开也是同一档：exit 69 不冒充“打不开那个页面”', async () => {
+    const { seam } = fakeShell([
+      { stdout: JSON.stringify({ ok: false, code: 'not-on-site' }) },
+      { exitCode: 69, stderr: 'Browser Bridge extension not connected' },
+    ]);
+    const out = await browserRead({ seam, script, url: URL, ...FAST });
+
+    expect(out.code).toBe('browser-not-ready');
+    expect(out.message).toBe('浏览器还没连上');
+  });
+
   it('stderr 里是权限问题 → permission-denied（不当成普通失败）', async () => {
     const { seam } = fakeShell([{ exitCode: 1, stderr: 'PERMISSION_DENIED: nope' }]);
     const out = await browserRead({ seam, script, ...FAST });

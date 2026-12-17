@@ -3,7 +3,7 @@ import { parseJsonLoose } from '@dsh-workbench/shared/host';
 import { opencliErrorOf, opencliResultOf } from './opencli-wire.js';
 import { productWrite, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host';
 import { helpUrlOf, parseCliErrorEnvelope } from '@dsh-workbench/shared/host';
-import { OPENCLI_WINDOW_ENV } from './opencli-window.js';
+import { OPENCLI_CONNECT_ENV, OPENCLI_EXIT_SERVICE_UNAVAIL, OPENCLI_WINDOW_ENV } from './opencli-window.js';
 import { SeamError, type Seam } from '@dsh-workbench/shared/host';
 import type { Opencli, OpencliResult, OpencliSession } from './opencli-types.js';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host';
@@ -81,7 +81,7 @@ export function createOpencli(options: {
         intent: productWrite(),
         ...(workdir === undefined ? {} : { workdir }),
         timeoutMs,
-        env: OPENCLI_WINDOW_ENV,
+        env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
       });
     } catch (error) {
       if (error instanceof SeamError) {
@@ -112,6 +112,13 @@ export function createOpencli(options: {
         envelope !== undefined && 'detail' in envelope && typeof envelope.detail === 'string' && envelope.detail !== ''
           ? envelope.detail
           : tailLines(result.stderr || result.stdout, 6);
+
+      if (result.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
+        throw new WorkbenchDataError('browser-not-ready', '浏览器还没连上', {
+          detail,
+          hint: '确认浏览器已打开、扩展已启用，然后重试',
+        });
+      }
 
       const url = envelope === undefined ? undefined : helpUrlOf(envelope);
       const blocked =

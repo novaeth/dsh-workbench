@@ -196,6 +196,16 @@ describe('createOpencli', () => {
     expect(error.hint).toContain('更新插件');
   });
 
+  it('★ 浏览器没连上（exit 69）→ browser-not-ready，不说成“命令没跑通”', async () => {
+    const fake = createFakeShell([{ exitCode: 69, stderr: 'Browser Bridge extension not connected' }]);
+    const opencli = createOpencli({ seam: seamFor(fake.shell), plugin: 'demo' });
+
+    const error = await expectDataError(opencli.json(['issues']), 'browser-not-ready');
+    expect(error.message).toBe('浏览器还没连上');
+    expect(error.hint).toContain('扩展');
+    expect(fake.calls[0]?.env).toMatchObject({ OPENCLI_BROWSER_CONNECT_TIMEOUT: '10' });
+  });
+
   it('输出不是 JSON → cli-bad-output', async () => {
     const fake = createFakeShell([{ stdout: '完全不认识的输出' }]);
     const opencli = createOpencli({ seam: seamFor(fake.shell), plugin: 'demo' });

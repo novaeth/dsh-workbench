@@ -214,6 +214,19 @@ describe('browserFind · 找到与找不到', () => {
     expect(commands).toHaveLength(1);
   });
 
+  it('★ 浏览器没连上（find 回落 69）→ browser-not-ready，不再“打开页面再找一遍”', async () => {
+    const { seam, commands, calls } = fakeShell({
+      url: [''],
+      find: [{ exitCode: 69, stderr: 'Browser Bridge extension not connected' }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('browser-not-ready');
+    expect(out.message).toBe('浏览器还没连上');
+    expect(commands.filter((one) => one.includes("'open'"))).toHaveLength(0);
+    expect(calls[0]?.env?.OPENCLI_BROWSER_CONNECT_TIMEOUT).toBe('10');
+  });
+
   it('opencli 根本没起来（find 那条抛）→ cli-exec-failed，带照做的话', async () => {
     const { seam } = fakeShell({ url: SITE, find: [{ throws: true }] });
     const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });

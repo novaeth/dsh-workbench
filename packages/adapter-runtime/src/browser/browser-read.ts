@@ -3,6 +3,8 @@ import { tailLines } from '@dsh-workbench/shared/host';
 import {
   backgroundLine,
   installedOpencliVersion,
+  OPENCLI_CONNECT_ENV,
+  OPENCLI_EXIT_SERVICE_UNAVAIL,
   OPENCLI_WINDOW_ENV,
   sessionDialectOf,
   type SessionDialect,
@@ -138,7 +140,7 @@ type ShellOutcome =
   | { readonly kind: 'ok'; readonly stdout: string }
   | { readonly kind: 'aborted'; readonly detail: string; readonly stderr: string }
   | { readonly kind: 'timeout'; readonly detail: string; readonly stderr: string }
-  | { readonly kind: 'failed'; readonly detail: string; readonly stderr: string };
+  | { readonly kind: 'failed'; readonly detail: string; readonly stderr: string; readonly exitCode: number | null };
 
 async function shellRun(
   seam: Seam,
@@ -155,7 +157,7 @@ async function shellRun(
     intent: noWrite(),
     retry: 'safe',
     timeoutMs,
-    env: OPENCLI_WINDOW_ENV,
+    env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
     ...(signal === undefined ? {} : { signal }),
   });
   if (result.aborted) return { kind: 'aborted', detail: '已停止', stderr: result.stderr };
@@ -163,7 +165,12 @@ async function shellRun(
     return { kind: 'timeout', detail: `没在 ${Math.round(timeoutMs / 1000)} 秒内返回`, stderr: result.stderr };
   }
   if (result.exitCode !== 0) {
-    return { kind: 'failed', detail: tailLines(result.stderr || result.stdout, 4), stderr: result.stderr };
+    return {
+      kind: 'failed',
+      detail: tailLines(result.stderr || result.stdout, 4),
+      stderr: result.stderr,
+      exitCode: result.exitCode,
+    };
   }
   return { kind: 'ok', stdout: result.stdout };
 }
@@ -218,6 +225,18 @@ async function evalOnce(
       };
     }
     if (attempt.kind === 'failed') {
+      if (attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
+        return {
+          kind: 'failure',
+          result: {
+            ok: false,
+            code: 'browser-not-ready',
+            message: '浏览器还没连上',
+            hint: '确认浏览器已打开、扩展已启用，然后重试',
+            detail: attempt.detail,
+          },
+        };
+      }
       const normalized = attempt.stderr.trim().toUpperCase().replace(/-/g, '_');
       const forbidden = [...PERMISSION_CODES].some((one) => normalized.includes(one));
       return {
@@ -289,6 +308,15 @@ async function openOnce(
   if (attempt.kind === 'ok') return undefined;
   if (attempt.kind === 'aborted') {
     return { ok: false, code: 'aborted', pageCode: 'aborted', message: '已停止' };
+  }
+  if (attempt.kind === 'failed' && attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
+    return {
+      ok: false,
+      code: 'browser-not-ready',
+      message: '浏览器还没连上',
+      hint: '确认浏览器已打开、扩展已启用，然后重试',
+      detail: attempt.detail,
+    };
   }
   return {
     ok: false,
