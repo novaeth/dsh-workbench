@@ -6,7 +6,7 @@ import { addCheck, clickShown, expectBodyText } from '../lib/verify.js';
 
 const MARKET_NAV = /工作台模块市场|模块市场/u;
 const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'cancelled', 'overridden', 'unconfirmed']);
-const LATE_TOAST = '可在「查看安装任务」里看结果';
+const LATE_TOAST = '可在「安装任务」里看结果';
 
 async function switchAway(page: Page): Promise<void> {
   const next = page.locator('button:visible', { hasText: /新会话/u }).first();
