@@ -4,6 +4,7 @@ import ts from 'typescript';
 
 import { ROOT, lineOfIndex, readText } from './lib.mjs';
 import { arrayLengthOf, arrayValuesOf, interfaceFacts, objectKeysOf } from './ts-facts.mjs';
+import { gateSteps } from './facts.mjs';
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const SKILL_DIR = 'packages/core/skills/workbench-module-diy';
@@ -41,6 +42,52 @@ function countMismatch(file, pattern, expected, label) {
   return findings;
 }
 
+const NO_FAIL = /(report[- ]only|report mode|does not fail|不判失败|只报告)/i;
+const GATE_INLINE = /`pnpm run check`/;
+
+function sectionsOf(text) {
+  const out = [];
+  let current = { lines: [] };
+  text.split('\n').forEach((line, index) => {
+    if (line.startsWith('## ') && current.lines.length > 0) {
+      out.push(current);
+      current = { lines: [] };
+    }
+    current.lines.push({ text: line, no: index + 1 });
+  });
+  out.push(current);
+  return out;
+}
+
+export function gateProse(ctx = {}) {
+  const docs = [
+    ['AGENTS.md', ctx.agents ?? readText('AGENTS.md')],
+    ['CONTRIBUTING.md', ctx.contributing ?? readText('CONTRIBUTING.md')],
+    ['ARCHITECTURE.md', ctx.arch ?? readText('ARCHITECTURE.md')],
+  ];
+  const steps = gateSteps().map((one) => one.name);
+  const bases = steps.map((one) => one.replace(/:strict$/, ''));
+  const findings = [];
+  for (const [file, body] of docs) {
+    for (const section of sectionsOf(body)) {
+      const sectionText = section.lines.map((one) => one.text).join('\n');
+      const here = steps.filter((name, index) => sectionText.includes(name) || sectionText.includes(bases[index]));
+      if (here.length === 0) continue;
+      for (const line of section.lines) {
+        if (!NO_FAIL.test(line.text)) continue;
+        const named = steps.some((name) => line.text.includes(name));
+        if (!named && !GATE_INLINE.test(line.text)) continue;
+        findings.push({
+          file,
+          line: line.no,
+          message: `门禁实际在跑 ${here.join('、')}，这一句却说它不判失败`,
+          fix: '按实际行为写（新增即红），或删掉这句',
+        });
+      }
+    }
+  }
+  return findings;
+}
 export function gateCount() {
   const text = readText('scripts/gates/target.mjs');
   const start = text.indexOf('const GATES = [');

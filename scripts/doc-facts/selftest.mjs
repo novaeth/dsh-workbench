@@ -2,7 +2,7 @@ import { normalizeBody, parseBlocks, replaceBlock } from './lib.mjs';
 import { adapterSet, archRules, dataContract, gateChainInline } from './blocks.mjs';
 import { coreArchRules, gateSteps } from './facts.mjs';
 import { depEdges, packageTable, sharedExportsCheck } from './checks.mjs';
-import { gateCount, jsonProblemOf, numberFrom } from './extra-checks.mjs';
+import { gateCount, gateProse, jsonProblemOf, numberFrom } from './extra-checks.mjs';
 
 function record(results, name, ok) {
   results.push({ name, ok });
@@ -34,6 +34,18 @@ function packageFixture(extra = {}) {
 export async function selfTest() {
   const results = [];
   const text = 'a\n<!-- doc-facts:begin x -->\nold\n<!-- doc-facts:end x -->\nb';
+  const stale = ['## Swallowed errors', '', '`check:swallow` parses every file.', 'The step runs in report mode inside `pnpm run check`, but does not fail the chain yet.'].join('\n');
+  const fresh = ['## Swallowed errors', '', '`pnpm run check:swallow:strict` fails the gate on a new site.', '', '- `pnpm run check:swallow` is the report-only form.'].join('\n');
+  record(
+    results,
+    '门禁散文：门禁跑 strict 却说「不判失败」要抓',
+    gateProse({ agents: '', contributing: stale, arch: '' }).length === 1,
+  );
+  record(
+    results,
+    '门禁散文：report-only 的兄弟脚本不误报',
+    gateProse({ agents: '', contributing: fresh, arch: '' }).length === 0,
+  );
   record(results, '管理块读写往返', replaceBlock(text, 'x', 'new') === 'a\n<!-- doc-facts:begin x -->\nnew\n<!-- doc-facts:end x -->\nb');
   record(results, '管理块解析拒绝未闭合', parseBlocks('<!-- doc-facts:begin x -->\n').errors.length === 1);
   record(results, '比对口径折叠空白', normalizeBody('a  b\n\n\nc') === 'a b\n\nc');
