@@ -8,7 +8,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from './market-check-progress';
 import { activityMessageOf, failureFactsOf } from './market-failure-facts';
-import { latestFailuresOf } from './market-failure-latest';
+import { depSettledOf, failureEntriesOf } from './market-failure-latest';
 import type {
   ClientFacts,
   MarketDisplayState,
@@ -272,6 +272,7 @@ export function buildMarketDisplay(
       if (origin !== undefined && origin !== target) progress.set(origin, progressEntry);
       continue;
     }
+    if (entry.status === 'failed' && depSettledOf(snapshot.facts.capabilities, entry.target)) continue;
     const state = terminalOfEntry(entry);
     if (state === undefined) continue;
     terminal.set(target, state);
@@ -473,7 +474,11 @@ export function buildMarketDisplay(
     checkProgress,
     terminal,
     terminalAt,
-    failures: latestFailuresOf(latest, (entry) => rowIdOfTarget(originTargetOf(entry) ?? entry.target))
+    failures: failureEntriesOf(
+      latest,
+      (entry) => rowIdOfTarget(originTargetOf(entry) ?? entry.target),
+      snapshot.facts.capabilities,
+    )
       .sort((left, right) => right.startedAt - left.startedAt)
       .map((entry) => {
         const retry = retryOf(entry);
@@ -482,6 +487,8 @@ export function buildMarketDisplay(
         return {
           id: rowIdOfTarget(entry.origin ?? entry.target),
           message: workbench ? '' : activityMessageOf(entry),
+          kind: entry.kind,
+          target: entry.target,
           requestId: entry.requestId,
           ...(entry.failureCode === undefined ? {} : { code: entry.failureCode }),
           ...(entry.restored === undefined ? {} : { restored: entry.restored }),

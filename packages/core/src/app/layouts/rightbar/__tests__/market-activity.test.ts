@@ -42,6 +42,7 @@ const snapshot = (parts: {
   readonly restartRequired?: readonly RestartRequired[];
   readonly serverNow?: number;
   readonly selfUpdate?: MarketSnapshot['facts']['selfUpdate'];
+  readonly capabilities?: MarketSnapshot['facts']['capabilities'];
 }): MarketSnapshot => ({
   revision: 1,
   epoch: 'e1',
@@ -52,7 +53,7 @@ const snapshot = (parts: {
     plugins: [],
     workbenchVersion: null,
     selfUpdate: parts.selfUpdate ?? null,
-    capabilities: null,
+    capabilities: parts.capabilities ?? null,
   },
   activity: parts.activity ?? [],
   reads: parts.reads ?? [],
@@ -519,6 +520,95 @@ describe('market activity slice', () => {
 
     expect(display.failures).toHaveLength(0);
     expect(display.terminal.get('unit:a')).toBe('succeeded');
+  });
+
+  it('★ 依赖更新失败、但那依赖后来已经就绪 → 卡退场（结果对了就别再报错）', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'updating-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+    const capabilities = {
+      a: {
+        unit: 'a',
+        status: 'ok' as const,
+        needs: [{ id: 'lib:opencli-workflow', kind: 'lib' as const, name: 'opencli-workflow', status: 'ok' as const, detail: '' }],
+      },
+    };
+
+    const display = buildMarketDisplay(run({ activity: [failedDep], capabilities }), client(0));
+
+    expect(display.failures).toHaveLength(0);
+    expect(display.terminal.has('unit:a')).toBe(false);
+  });
+
+  it('★ 依赖就绪时行也不再挂「操作失败」：卡与副注一起退场', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'updating-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+    const capabilities = {
+      a: {
+        unit: 'a',
+        status: 'ok' as const,
+        needs: [{ id: 'lib:opencli-workflow', kind: 'lib' as const, name: 'opencli-workflow', status: 'ok' as const, detail: '' }],
+      },
+    };
+
+    const display = buildMarketDisplay(run({ activity: [failedDep], capabilities }), client(0));
+
+    expect(display.failures).toHaveLength(0);
+    expect(display.terminal.has('unit:a')).toBe(false);
+  });
+
+  it('★ 依赖仍是没就绪（不满足/没装）→ 卡留着', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'updating-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+    const capabilities = {
+      a: {
+        unit: 'a',
+        status: 'missing' as const,
+        needs: [
+          { id: 'lib:opencli-workflow', kind: 'lib' as const, name: 'opencli-workflow', status: 'unsatisfied' as const, detail: '' },
+        ],
+      },
+    };
+
+    const display = buildMarketDisplay(run({ activity: [failedDep], capabilities }), client(0));
+
+    expect(display.failures).toHaveLength(1);
+  });
+
+  it('★ 能力数据还没回来 → 不猜，卡照旧留着', () => {
+    const failedDep = {
+      requestId: 'r1',
+      target: 'shared:lib:opencli-workflow',
+      origin: 'a',
+      kind: 'updating-deps' as const,
+      status: 'failed' as const,
+      landing: 'roster' as const,
+      startedAt: 10,
+    };
+
+    const display = buildMarketDisplay(run({ activity: [failedDep] }), client(0));
+
+    expect(display.failures).toHaveLength(1);
   });
 
   it('★ 装依赖进行中与失败都认在 installing-deps 上，失败后还能点「安装」重试', () => {

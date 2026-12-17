@@ -2,7 +2,7 @@ import type { BundleVersionList } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
 import type { InstallFailure, MarketBlockedSource, MarketLevel } from '@dsh-workbench/shared';
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { ActivityFailureCode, ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { FailureCardExtras, FailureCardModel } from './failure-card-text';
 
 export type SharedState =
@@ -23,6 +23,8 @@ export type MarketProblem =
 export interface MarketFailure {
   readonly id: string;
   readonly message: string;
+  readonly kind?: ActivityKind;
+  readonly target?: string;
   readonly command?: string;
   readonly exitCode?: number | null;
   readonly requestId?: string;
