@@ -325,7 +325,7 @@ describe('probeUnits：bin / env 两类', () => {
     expect(state?.provision).toBe('ready');
     expect(state?.command).toContain('pnpm add --dir');
     expect(state?.command).toContain('opencli-workflow');
-    expect(state?.command).toContain('--store-dir');
+    expect(state?.command).not.toContain('--store-dir');
     expect(state?.command).not.toContain('-g');
   });
 

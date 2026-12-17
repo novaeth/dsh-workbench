@@ -45,6 +45,9 @@ describe('受控 env 入口', () => {
     expect(env['npm_config_cache']).toBe(join(RUNTIME, 'npm-cache'));
     expect(env['NPM_CONFIG_CACHE']).toBe(join(RUNTIME, 'npm-cache'));
     expect(env['npm_config_store_dir']).toBe(join(RUNTIME, 'pnpm-store'));
+    expect(env['pnpm_config_store_dir']).toBe(join(RUNTIME, 'pnpm-store'));
+    expect(env['pnpm_config_cache_dir']).toBe(join(RUNTIME, 'pnpm-cache'));
+    expect(env['pnpm_config_state_dir']).toBe(join(RUNTIME, 'pnpm-state'));
     expect(env['NPM_CONFIG_USERCONFIG']).toBe(join(REAL_HOME, '.npmrc'));
     expect(env['GIT_CONFIG_GLOBAL']).toBe(join(REAL_HOME, '.gitconfig'));
     expect(env['NO_UPDATE_NOTIFIER']).toBe('1');
@@ -64,6 +67,7 @@ describe('受控 env 入口', () => {
     expect(env['HOME']).toBe(join(unitRoot, 'home'));
     expect(env['npm_config_cache']).toBe(join(unitRoot, 'npm-cache'));
     expect(env['npm_config_store_dir']).toBe(join(unitRoot, 'pnpm-store'));
+    expect(env['pnpm_config_store_dir']).toBe(join(unitRoot, 'pnpm-store'));
     expect(env['DSH_WORKBENCH_HOME']).toBe(RUNTIME);
   });
 

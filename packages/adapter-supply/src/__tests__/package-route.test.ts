@@ -215,7 +215,7 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     if (!plan.ok) throw new Error('这条该装得上');
     expect(plan.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(runLineOf(plan.steps[2])).toBe(
-      `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@1.2.3' --registry '${REGISTRY}' --store-dir '${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-store')}' --config.cache-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-cache')}' --config.state-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-state')}' --allow-build='opencli-plugin-demo'`,
+      `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@1.2.3' --registry '${REGISTRY}' --config.cache-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-cache')}' --config.state-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-state')}' --allow-build='opencli-plugin-demo'`,
     );
     expect(plan.steps.map((step) => step.kind)).toEqual(['mkdir', 'remove', 'run', 'mkdir', 'link', 'run', 'run']);
     expect(runLines(plan.steps).some((line) => line.includes("'opencli' plugin uninstall 'demo'"))).toBe(true);
@@ -262,7 +262,7 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     });
   });
 
-  it('★ 既有 plugins-npm/node_modules 记的 store 说了算（装好的那份不翻面）', () => {
+  it('★ 既有 plugins-npm/node_modules 记着别的 store 也不再照抄（store 归执行缝 env）', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-route-'));
     roots.push(home);
     vi.stubEnv('DSH_HOME', home);
@@ -279,10 +279,10 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
       path: path.join(home, 'workbench', 'opencli', 'plugins-npm'),
       category: 'prepare',
     });
-    expect(runLineOf(plan.steps[2])).toContain(`--store-dir '${store}'`);
+    expect(runLineOf(plan.steps[2])).not.toContain('--store-dir');
   });
 
-  it('★ toolchain / vendor / libs 三处的 `--store-dir` 同源（都读既有 node_modules）', () => {
+  it('★ toolchain / vendor / libs 三处都不再手写 store（同一个来源：执行缝 env）', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-route-'));
     roots.push(home);
     vi.stubEnv('DSH_HOME', home);
@@ -304,6 +304,6 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
       runLineOf(plan.steps[2]),
     ];
 
-    for (const line of lines) expect(line).toContain(`--store-dir '${store}'`);
+    for (const line of lines) expect(line).not.toContain('--store-dir');
   });
 });

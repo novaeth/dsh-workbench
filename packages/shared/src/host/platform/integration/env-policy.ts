@@ -129,6 +129,20 @@ export interface ProductEnvInput {
   readonly realHome?: string | undefined;
 }
 
+function pnpmDirsOf(root: string): Record<string, string> {
+  const dirs: Record<string, string> = {
+    store_dir: join(root, 'pnpm-store'),
+    cache_dir: join(root, 'pnpm-cache'),
+    state_dir: join(root, 'pnpm-state'),
+  };
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(dirs)) {
+    env[`npm_config_${key}`] = value;
+    env[`pnpm_config_${key}`] = value;
+  }
+  return env;
+}
+
 /**
  * 产品域（运行时根）的受控 env：隔离 HOME、npm/pnpm 缓存都钉在运行时根，真 npmrc/gitconfig 只读指过去。
  * @param input 运行时根、可选的 HOME 与真实用户目录。
@@ -145,9 +159,7 @@ export function productEnvOf(input: ProductEnvInput): Record<string, string> {
     npm_config_cache: join(runtimeRoot, 'npm-cache'),
     NPM_CONFIG_CACHE: join(runtimeRoot, 'npm-cache'),
     npm_config_logs_dir: join(runtimeRoot, 'npm-logs'),
-    npm_config_store_dir: join(runtimeRoot, 'pnpm-store'),
-    npm_config_cache_dir: join(runtimeRoot, 'pnpm-cache'),
-    npm_config_state_dir: join(runtimeRoot, 'pnpm-state'),
+    ...pnpmDirsOf(runtimeRoot),
     npm_config_update_notifier: 'false',
     npm_config_fund: 'false',
     NO_UPDATE_NOTIFIER: '1',
@@ -175,9 +187,7 @@ export function unitEnvOf(input: UnitEnvInput): Record<string, string> {
     npm_config_cache: join(unitRoot, 'npm-cache'),
     NPM_CONFIG_CACHE: join(unitRoot, 'npm-cache'),
     npm_config_logs_dir: join(unitRoot, 'npm-logs'),
-    npm_config_store_dir: join(unitRoot, 'pnpm-store'),
-    npm_config_cache_dir: join(unitRoot, 'pnpm-cache'),
-    npm_config_state_dir: join(unitRoot, 'pnpm-state'),
+    ...pnpmDirsOf(unitRoot),
   };
 }
 
@@ -205,6 +215,7 @@ export function bootstrapEnvOf(input: BootstrapEnvInput): Record<string, string>
   const cache = join(input.root, 'npm-cache');
   env['npm_config_cache'] = cache;
   env['NPM_CONFIG_CACHE'] = cache;
+  Object.assign(env, pnpmDirsOf(input.root));
   env['NO_COLOR'] = '1';
   env['TERM'] = 'dumb';
   return env;

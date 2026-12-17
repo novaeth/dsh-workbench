@@ -12,7 +12,7 @@ import {
   runtimePinOf,
 } from '@dsh-workbench/shared/host';
 import { quoteShellArg } from '@dsh-workbench/shared/host';
-import { isolatedRoot, libsPrefix, storeDirFor, toolchainOpencliDir } from '../foundation/paths.js';
+import { isolatedRoot, libsPrefix, toolchainOpencliDir } from '../foundation/paths.js';
 import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
 
 
@@ -138,20 +138,18 @@ export function pnpmIsolationFlags(): string {
 
 export function isolatedInstallCommand(
   dir: string = toolchainDir(),
-  store: string = storeDirFor(dir),
 ): string {
   const pnpm = process.env.DSH_WB_PNPM?.trim() || 'pnpm';
-  return `${pnpm} add --dir ${quoteShellArg(dir)} ${OPENCLI_NPM_PACKAGE}@${runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV)} --store-dir ${quoteShellArg(store)} ${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`;
+  return `${pnpm} add --dir ${quoteShellArg(dir)} ${OPENCLI_NPM_PACKAGE}@${runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV)} ${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`;
 }
 
 export function isolatedPnpmInstallCommand(
   pnpmCjs: string,
   dir: string = toolchainDir(),
-  store: string = storeDirFor(dir),
 ): string {
   return (
     `node ${quoteShellArg(pnpmCjs)} add --dir ${quoteShellArg(dir)} ` +
-    `${OPENCLI_NPM_PACKAGE}@${runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV)} --store-dir ${quoteShellArg(store)} ` +
+    `${OPENCLI_NPM_PACKAGE}@${runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV)} ` +
     `${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`
   );
 }

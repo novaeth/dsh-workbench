@@ -468,7 +468,7 @@ describe('createMarketService：update 同批依赖', () => {
     const prefix = mkdtempSync(join(tmpdir(), 'wb-market-batch-'));
     const suffix = ` && mkdir -p '${join(prefix, 'peer')}' && ln -s '${join(prefix, 'toolchain')}' '${join(prefix, 'peer')}'`;
     const commandOf = (name: string, version: string): string =>
-      `pnpm add --dir '${prefix}' 'opencli-plugin-${name}@${version}' --registry 'https://r.example/' --store-dir '${join(prefix, 'store')}' --allow-build='opencli-plugin-${name}'${suffix}`;
+      `pnpm add --dir '${prefix}' 'opencli-plugin-${name}@${version}' --registry 'https://r.example/' --allow-build='opencli-plugin-${name}'${suffix}`;
     const two: UnitManifest = {
       ...unit('issues'),
       needs: [
