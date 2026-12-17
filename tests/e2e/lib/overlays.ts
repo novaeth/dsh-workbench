@@ -3,9 +3,15 @@ import { copyFirst } from './copy.js';
 
 export async function stripOverlays(page: Page): Promise<void> {
   await page.evaluate(() => {
-    for (const node of document.querySelectorAll('[aria-modal="true"]')) node.remove();
-    for (const node of document.querySelectorAll('[role="presentation"]')) node.remove();
-    for (const node of document.querySelectorAll('[class*="_mask"]')) node.remove();
+    const overlays = Array.from(
+      document.querySelectorAll('[aria-modal="true"], [role="presentation"], [class*="_mask"]'),
+    );
+    for (const node of overlays) {
+      const element = node as HTMLElement;
+      element.style.setProperty('display', 'none', 'important');
+      element.style.setProperty('pointer-events', 'none', 'important');
+      element.setAttribute('aria-hidden', 'true');
+    }
     const root = document.getElementById('root');
     if (root !== null) root.inert = false;
   });
