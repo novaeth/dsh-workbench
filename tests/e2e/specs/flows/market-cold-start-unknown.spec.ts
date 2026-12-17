@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures/index.js';
 import { openMarketPanel } from '../../lib/assertions.js';
 import { copyFirst } from '../../lib/copy.js';
+import { clickThrough, stripOverlays } from '../../lib/overlays.js';
 import { readCatalog } from '../../lib/scenes.js';
 
 const scenes = readCatalog();
@@ -16,21 +17,6 @@ async function switchWorldQuiet(page: Page, sceneId: string): Promise<void> {
     return (await response.json()) as { ok?: unknown; error?: unknown };
   }, sceneId);
   if (result.ok !== true) throw new Error(`静默换世界失败：${JSON.stringify(result).slice(0, 300)}`);
-}
-
-async function stripOverlays(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    for (const node of document.querySelectorAll('[aria-modal="true"]')) node.remove();
-    const root = document.getElementById('root');
-    if (root !== null) root.inert = false;
-  });
-}
-
-async function clickThrough(page: Page, role: string, name: string): Promise<void> {
-  await stripOverlays(page);
-  const button = page.getByRole(role as 'button', { name, exact: true }).first();
-  await button.waitFor({ state: 'attached', timeout: 15_000 });
-  await button.evaluate((node) => (node as HTMLElement).click());
 }
 
 test('回归：冷启动首探未探通后自动补探（宿主恢复就自己好，「检查全部更新」仍可手动兜底）', async ({ setScene, appPage }) => {
