@@ -23,31 +23,29 @@ import {
   releaseRecordOf,
   releaseRecordPathOf,
   workbenchRoot,
-  type Seam,
-  type ExtensionNeed,
-  type LibNeed,
-  type BinNeed,
-  type Need,
-  type NeedProbeInput,
-  type NeedState,
-  type PluginRelease,
-  type RuntimePeerReport,
-  type SupplyIndex,
-  type UnitCapability,
+} from '@dsh-workbench/shared/host';
+import type {
+  Seam,
+  ExtensionNeed,
+  LibNeed,
+  BinNeed,
+  Need,
+  NeedProbeInput,
+  NeedState,
+  PluginRelease,
+  RuntimePeerReport,
+  SupplyIndex,
+  UnitCapability,
 } from '@dsh-workbench/shared/host';
 import { npmRegistryOf } from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
-import { probeLibs } from './probe-libs.js';
+import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { releaseLatestOf } from './probe-release-bins.js';
 import { cliCatalogPath } from '@dsh-workbench/adapter-runtime';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 
-export type {
-  NeedProbeInput,
-  NeedState,
-  UnitCapability,
-} from '@dsh-workbench/shared/host';
+export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host';
 
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
@@ -405,7 +403,7 @@ async function loadCapabilities(options: {
       if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, process.env[need.name]);
       if (probeClass === 'package' && need.kind === 'lib') {
         return (
-          libStates.get(need.name) ?? {
+          libStates.get(libStateKeyOf(need)) ?? libStates.get(need.name) ?? {
             id: needIdOf(need),
             kind: 'lib',
             name: need.name,

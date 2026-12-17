@@ -111,9 +111,30 @@ describe('probeLibs：交叉依赖（env.libs）', () => {
 
   it('★ 同一个包在多个单元里声明 → **只探一次**（一份共享安装）', async () => {
     installLib('opencli-workflow', '1.1.23');
-    const states = await probeLibs({ needs: [NEED, { ...NEED, purpose: '另一个单元也要它' }], seam: seamFor(fakeShell('1.1.23').shell), force: true });
+    const fake = fakeShell('1.1.23');
+    const states = await probeLibs({
+      needs: [NEED, { ...NEED, purpose: '另一个单元也要它' }],
+      seam: seamFor(fake.shell),
+      force: true,
+    });
 
-    expect(states.size).toBe(1);
+    expect(states.get('opencli-workflow@1.1.23')?.status).toBe('ok');
     expect(states.get('opencli-workflow')?.status).toBe('ok');
+    expect(fake.calls.filter((call) => String(call.command ?? '').includes('dist.tarball')).length).toBeLessThanOrEqual(1);
+  });
+
+  it('★ 同一个包被三个单元用不同契约声明 → 各自判，不把严的那条广播给别人', async () => {
+    installLib('opencli-workflow', '1.1.34');
+    const needs = [
+      { ...NEED, version: '^1.1.35' },
+      { ...NEED, version: '^1.1.25' },
+      { ...NEED, version: undefined },
+    ];
+    const states = await probeLibs({ needs, seam: seamFor(fakeShell('1.1.35').shell), force: true });
+
+    expect(states.get('opencli-workflow@^1.1.35')?.status).toBe('unsatisfied');
+    expect(states.get('opencli-workflow@^1.1.25')?.status).toBe('outdated');
+    expect(states.get('opencli-workflow@')?.status).toBe('outdated');
+    expect(states.get('opencli-workflow')?.status).toBe('unsatisfied');
   });
 });

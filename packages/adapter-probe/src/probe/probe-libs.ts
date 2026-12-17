@@ -11,6 +11,18 @@ import { checkVersionRange } from '../self-update/version/version-range.js';
 
 const PROBE_CONCURRENCY = 4;
 
+const RANK: Readonly<Record<NeedState['status'], number>> = {
+  unchecked: 0,
+  ok: 1,
+  outdated: 2,
+  unsatisfied: 3,
+  missing: 4,
+};
+
+export function libStateKeyOf(need: { readonly name: string; readonly version?: string | undefined }): string {
+  return `${need.name}@${need.version ?? ''}`;
+}
+
 export function installedLibVersion(name: string): string | undefined {
   try {
     const parsed = JSON.parse(readFileSync(join(libDir(name), 'package.json'), 'utf8')) as {
@@ -34,6 +46,20 @@ function stateOf(need: LibNeed, status: NeedState['status'], detail: string, ext
   };
 }
 
+function installOf(need: LibNeed, source: ReturnType<typeof npmSourceOf>, version?: string): { command?: string } {
+  if (source === undefined) return {};
+  const spec = version ?? need.version;
+  return { command: libInstallCommand({ need, source, ...(spec === undefined ? {} : { version: spec }) }) };
+}
+
+function worstOf(states: readonly NeedState[]): NeedState {
+  let worst = states[0];
+  for (const state of states) {
+    if (worst === undefined || RANK[state.status] > RANK[worst.status]) worst = state;
+  }
+  return worst as NeedState;
+}
+
 export async function probeLibs(options: {
   readonly needs: readonly LibNeed[];
   readonly seam: Seam;
@@ -41,54 +67,54 @@ export async function probeLibs(options: {
   readonly index?: SupplyIndex | undefined;
 }): Promise<ReadonlyMap<string, NeedState>> {
   const { needs, seam, force, index } = options;
-  const unique: LibNeed[] = [];
-  const seen = new Set<string>();
+  const groups = new Map<string, LibNeed[]>();
   for (const need of needs) {
-    if (seen.has(need.name)) continue;
-    seen.add(need.name);
-    unique.push(need);
+    const list = groups.get(need.name);
+    if (list === undefined) groups.set(need.name, [need]);
+    else list.push(need);
   }
-  const states = await mapWithLimit(unique, PROBE_CONCURRENCY, async (need) => {
-    const source = npmSourceOf(index?.sourcesOf('lib', need.name) ?? need.sources);
-    const install =
-      source === undefined
-        ? {}
-        : { command: libInstallCommand({ need, source, ...(need.version === undefined ? {} : { version: need.version }) }) };
-    const installed = installedLibVersion(need.name);
+  const probed = await mapWithLimit([...groups.values()], PROBE_CONCURRENCY, async (group) => {
+    const sample = group[0];
+    if (sample === undefined) return [];
+    const source = npmSourceOf(index?.sourcesOf('lib', sample.name) ?? sample.sources);
+    const installed = installedLibVersion(sample.name);
     if (installed === undefined) {
-      return stateOf(need, 'missing', `共用依赖 ${need.name} 没装`, install);
-    }
-    if (checkVersionRange(need.version, installed) !== 'satisfied') {
-      return stateOf(
-        need,
-        'unsatisfied',
-        `装的是 ${installed}，声明要 ${need.version ?? '任意版本'}`,
-        {
-          installed,
-          ...install,
-        },
-      );
+      return group.map((need) => stateOf(need, 'missing', `共用依赖 ${need.name} 没装`, installOf(need, source)));
     }
     const registry = source === undefined ? undefined : npmRegistryOf(source, process.env);
     const latest =
       registry === undefined || !registry.ok
         ? undefined
-        : await latestVersion({ seam, name: need.name, registry: registry.value, force });
+        : await latestVersion({ seam, name: sample.name, registry: registry.value, force });
     const behind = latest !== undefined && isNewerVersion(latest, installed);
-    return stateOf(
-      need,
-      behind ? 'outdated' : 'ok',
-      behind ? `装的 ${installed}，源上最新 ${latest ?? ''}` : `${installed} 版本对`,
-      {
-        installed,
-        ...(latest === undefined ? {} : { latest }),
-        ...(behind && source !== undefined
-          ? { command: libInstallCommand({ need, source, version: latest }) }
-          : {}),
-      },
-    );
+    return group.map((need): NeedState => {
+      if (checkVersionRange(need.version, installed) !== 'satisfied') {
+        return stateOf(
+          need,
+          'unsatisfied',
+          `装的是 ${installed}，声明要 ${need.version ?? '任意版本'}`,
+          { installed, ...installOf(need, source) },
+        );
+      }
+      return stateOf(
+        need,
+        behind ? 'outdated' : 'ok',
+        behind ? `装的 ${installed}，源上最新 ${latest ?? ''}` : `${installed} 版本对`,
+        { installed, ...(latest === undefined ? {} : { latest }), ...installOf(need, source, latest) },
+      );
+    });
   });
-  return new Map(unique.map((need, at) => [need.name, states[at]] as const));
+  const states = new Map<string, NeedState>();
+  const grouped = [...groups.values()];
+  grouped.forEach((group, at) => {
+    const perNeed = probed[at] ?? [];
+    group.forEach((need, index) => {
+      const state = perNeed[index];
+      if (state !== undefined) states.set(libStateKeyOf(need), state);
+    });
+    if (perNeed.length > 0) states.set(group[0]?.name ?? '', worstOf(perNeed));
+  });
+  return states;
 }
 
 export function resetLibCache(): void {
