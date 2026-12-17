@@ -28,7 +28,8 @@ import { createClientUnitRegistry } from '@/kernel/client/registry';
 import { SchemaCard } from '@/shared/components/SchemaCard';
 import { createUnitManifestLoader } from '@/app/units/manifests';
 import type { UnitClientApi, UnitClientFace } from '@dsh-workbench/shared';
-import { createBootGate } from '@/app/layouts/env-gate/boot-gate';
+import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate';
+import { openDataReadGate } from '@/shared/hooks/data-read-gate';
 import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
 import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
 import { ColumnSwitch } from '@/app/layouts/rightbar/ColumnSwitch';
@@ -468,7 +469,14 @@ function mount(ctx: DshClientContext): void {
   );
 
   attemptEntry('env-gate', () => {
-    const gate = createBootGate(ctx, { onReleased: releaseCapability });
+    let gate: BootGate | undefined;
+    try {
+      gate = createBootGate(ctx, { onReleased: releaseCapability });
+    } catch (error) {
+      openDataReadGate();
+      reportEntryFailure('env-gate', error);
+    }
+    if (gate === undefined) return;
     ctx.effect(() => () => gate.close(), 'dsh-workbench: env gate');
   });
 

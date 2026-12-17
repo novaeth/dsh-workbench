@@ -140,6 +140,9 @@ export function createPreflight(options: {
   const hostFailure = (detail: string): PreflightSnapshot =>
     set({ phase: 'failed', error: detail, failure: 'host', guidance: 'host' });
 
+  const cliStep = (patch: Partial<PreflightStep>): PreflightSnapshot =>
+    patchStep('cli', { task: undefined, ...patch });
+
   async function exec(
     stepId: PreflightStepId,
     commandLine: string,
@@ -349,7 +352,7 @@ export function createPreflight(options: {
 
     const diyStarted = skip('diy') ? undefined : options.probeDiy?.();
     if (withConsole && !skip('cli')) {
-      patchStep('cli', { status: 'running', action: '检查 opencli 版本' });
+      cliStep({ status: 'running', task: 'check' });
       const onDisk = options.installed?.() === true;
       const note = onDisk ? options.installedNote?.() : options.installedProblem?.();
       appendLog('cli', `> 自检隔离运行时：${onDisk ? '在' : '不在'}${note === undefined ? '' : `（${note}）`}（探测前）`);
@@ -357,12 +360,12 @@ export function createPreflight(options: {
 
       let version = await probeVersion();
       if (version.stalled) {
-        patchStep('cli', { status: 'failed', detail: version.detail, action: undefined });
+        cliStep({ status: 'failed', detail: version.detail });
         return hostFailure(version.detail);
       }
       const behind = version.behind === true;
       if (!version.ok && !version.missing && !behind) {
-        patchStep('cli', { status: 'failed', detail: version.detail, action: undefined });
+        cliStep({ status: 'failed', detail: version.detail });
         return set({
           phase: 'failed',
           error: version.detail,
@@ -375,8 +378,9 @@ export function createPreflight(options: {
         appendLog('cli', `> 体检为何要装：${version.detail}`);
         const keepOld = (detail: string, command?: string): void => {
           keptOld = true;
+          set({ phase: 'checking' });
           appendLog('cli', `> 先按现有的版本用：${detail}`);
-          patchStep('cli', {
+          cliStep({
             status: 'warn',
             detail: `升级没成：${detail}`,
             ...(command === undefined ? {} : { command }),
@@ -385,7 +389,7 @@ export function createPreflight(options: {
         if (toolchain?.npmMissing === true && installCommand.trim().startsWith('npm ')) {
           const detail = '没有 npm：装不了 opencli（只影响 opencli 安装）';
           if (!behind) {
-            patchStep('cli', { status: 'failed', detail });
+            cliStep({ status: 'failed', detail });
             return set({
               phase: 'failed',
               error: detail,
@@ -396,11 +400,11 @@ export function createPreflight(options: {
           keepOld(detail);
         } else {
           set({ phase: 'installing' });
-          patchStep('cli', { status: 'running', action: behind ? '升级 opencli' : '安装 opencli', command: installCommand });
+          cliStep({ status: 'running', task: behind ? 'update' : 'install', command: installCommand });
           const installed = await installOpencli();
           if (!installed.ok) {
             if (!behind) {
-              patchStep('cli', {
+              cliStep({
                 status: 'failed',
                 detail: installed.detail,
                 command: installCommand,
@@ -414,15 +418,16 @@ export function createPreflight(options: {
             }
             keepOld(installed.detail, installCommand);
           } else {
-            patchStep('cli', { status: 'running', action: '检查 opencli 版本' });
+            set({ phase: 'checking' });
+            cliStep({ status: 'running', task: 'check' });
             version = await probeVersion();
             if (version.stalled) {
-              patchStep('cli', { status: 'failed', detail: version.detail, action: undefined });
+              cliStep({ status: 'failed', detail: version.detail });
               return hostFailure(version.detail);
             }
             if (!version.ok) {
               if (!behind) {
-                patchStep('cli', { status: 'failed', detail: version.detail, command: installCommand });
+                cliStep({ status: 'failed', detail: version.detail, command: installCommand });
                 return set({
                   phase: 'failed',
                   error: version.detail,
@@ -435,7 +440,7 @@ export function createPreflight(options: {
           }
         }
       }
-      if (!keptOld) patchStep('cli', { status: 'ok', detail: version.detail, action: undefined });
+      if (!keptOld) cliStep({ status: 'ok', detail: version.detail });
     }
 
     const keptBridge = previous.get('bridge');

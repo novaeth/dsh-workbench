@@ -1,5 +1,6 @@
 export type PreflightStepId = 'toolchain' | 'cli' | 'bridge' | 'runtime' | 'host' | 'diy' | 'warm';
 export type PreflightStepStatus = 'pending' | 'running' | 'ok' | 'warn' | 'failed';
+export type PreflightStepTask = 'check' | 'install' | 'update';
 export type PreflightFailure = 'permission' | 'network' | 'missing' | 'host' | 'unknown';
 export type PreflightGuidance = 'install' | 'path' | 'shell' | 'host' | 'retry';
 export type PreflightBridgeIssue = string;
@@ -10,6 +11,7 @@ export interface PreflightStep {
   readonly status: PreflightStepStatus;
   readonly detail?: string;
   readonly action?: string;
+  readonly task?: PreflightStepTask;
   readonly command?: string;
   readonly log?: readonly string[];
 }
