@@ -3,6 +3,10 @@ import { sessionArgv, tabArgv, type SessionDialect } from './opencli-session.js'
 
 export const OPENCLI_WINDOW_ENV: Readonly<Record<string, string>> = { OPENCLI_WINDOW: 'background' };
 
+export const OPENCLI_CONNECT_ENV: Readonly<Record<string, string>> = { OPENCLI_BROWSER_CONNECT_TIMEOUT: '10' };
+
+export const OPENCLI_EXIT_SERVICE_UNAVAIL = 69;
+
 export const OPENCLI_SITE_SESSION_ENV: Readonly<Record<string, string>> = {
   OPENCLI_SITE_SESSION: 'persistent',
 };

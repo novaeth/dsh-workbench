@@ -1,6 +1,13 @@
 import { now } from '@dsh-workbench/shared/host';
 import { BROWSER_READ_SESSION } from './browser-read.js';
-import { backgroundLine, installedOpencliVersion, OPENCLI_WINDOW_ENV, sessionDialectOf } from '../cli/index.js';
+import {
+  backgroundLine,
+  installedOpencliVersion,
+  OPENCLI_CONNECT_ENV,
+  OPENCLI_EXIT_SERVICE_UNAVAIL,
+  OPENCLI_WINDOW_ENV,
+  sessionDialectOf,
+} from '../cli/index.js';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host';
 import { asRecord, textOf } from './page-value.js';
 import { opencliResultOf } from '../cli/opencli-wire.js';
@@ -136,7 +143,7 @@ async function currentUrl(
       intent: noWrite(),
       retry: 'safe',
       timeoutMs: URL_TIMEOUT_MS,
-      env: OPENCLI_WINDOW_ENV,
+      env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
     });
     if (result.exitCode !== 0) return '';
     return urlOf(result.stdout);
@@ -152,7 +159,27 @@ function sleep(ms: number): Promise<void> {
 type FindOutcome =
   | { readonly kind: 'ok'; readonly entries: readonly BrowserFindEntry[]; readonly stdout: string }
   | { readonly kind: 'timeout'; readonly detail: string }
-  | { readonly kind: 'failed'; readonly detail: string; readonly hint?: string };
+  | { readonly kind: 'failed'; readonly detail: string; readonly hint?: string; readonly exitCode: number | null };
+
+function failureOf(
+  at: number,
+  code: string,
+  message: string,
+  extra: { readonly hint?: string | undefined; readonly detail?: string | undefined; readonly url?: string | undefined } = {},
+): BrowserFindResult {
+  const detail = extra.detail ?? '';
+  return {
+    ok: false,
+    code,
+    at,
+    entries: [],
+    count: 0,
+    message,
+    ...(extra.hint === undefined ? {} : { hint: extra.hint }),
+    ...(detail === '' ? {} : { detail }),
+    ...(extra.url === undefined ? {} : { helpUrl: extra.url }),
+  };
+}
 
 async function findOnce(
   seam: Seam,
@@ -185,7 +212,7 @@ async function findOnce(
     intent: noWrite(),
     retry: 'safe',
     timeoutMs,
-    env: OPENCLI_WINDOW_ENV,
+    env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
   });
   if (result.timedOut) {
     return { kind: 'timeout', detail: `没在 ${Math.round(timeoutMs / 1000)} 秒内返回` };
@@ -194,6 +221,7 @@ async function findOnce(
     return {
       kind: 'failed',
       detail: reasonOf(result.stdout, result.stderr),
+      exitCode: result.exitCode,
       ...(hintOf(result.stdout) === undefined ? {} : { hint: hintOf(result.stdout) }),
     };
   }
@@ -216,7 +244,7 @@ async function openOnce(
       command: line,
       intent: noWrite(),
       timeoutMs,
-      env: OPENCLI_WINDOW_ENV,
+      env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
     });
     if (result.timedOut) return `没在 ${Math.round(timeoutMs / 1000)} 秒内打开`;
     if (result.exitCode !== 0) {
@@ -247,6 +275,7 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
         kind: 'failed',
         detail: error instanceof Error ? error.message : String(error),
         hint: '确认后台服务能跑起来，再重试',
+        exitCode: null,
       };
     }
   };
@@ -258,17 +287,11 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
     if (here !== '' && !sameOrigin(here, url)) {
       const opened = await openOnce(seam, command, session, url, timeoutMs);
       if (opened !== undefined) {
-        return {
-          ok: false,
-          code: 'cli-exec-failed',
-          at,
-          entries: [],
-          count: 0,
-          message: '打不开那个页面',
+        return failureOf(at, 'cli-exec-failed', '打不开那个页面', {
           hint: '在浏览器里手动打开一次，然后重试',
           detail: opened,
-          helpUrl: url,
-        };
+          url,
+        });
       }
       await sleep(settleMs);
     }
@@ -276,7 +299,15 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
 
   let outcome = await find();
   if (outcome === undefined) {
-    return { ok: false, code: 'cli-exec-failed', at, entries: [], count: 0, message: '没找到元素' };
+    return failureOf(at, 'cli-exec-failed', '没找到元素');
+  }
+
+  if (outcome.kind === 'failed' && outcome.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
+    return failureOf(at, 'browser-not-ready', '浏览器还没连上', {
+      hint: '确认浏览器已打开、扩展已启用，然后重试',
+      detail: outcome.detail,
+      url,
+    });
   }
 
   if (outcome.kind === 'failed' && canMove) {
@@ -289,32 +320,20 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
   }
 
   if (outcome.kind === 'timeout') {
-    return {
-      ok: false,
-      code: 'cli-timeout',
-      at,
-      entries: [],
-      count: 0,
-      message: '这次没找到元素（等超时了）',
+    return failureOf(at, 'cli-timeout', '这次没找到元素（等超时了）', {
       hint: '稍后重试',
       detail: outcome.detail,
-      ...(url === undefined ? {} : { helpUrl: url }),
-    };
+      url,
+    });
   }
 
   if (outcome.kind === 'failed') {
     const detail = outcome.detail;
-    return {
-      ok: false,
-      code: 'cli-exec-failed',
-      at,
-      entries: [],
-      count: 0,
-      message: detail === '' ? '没找到元素（opencli 命令失败）' : `没找到元素：${detail}`,
+    return failureOf(at, 'cli-exec-failed', detail === '' ? '没找到元素（opencli 命令失败）' : `没找到元素：${detail}`, {
       ...(outcome.hint === undefined ? {} : { hint: outcome.hint }),
-      ...(detail === '' ? {} : { detail }),
-      ...(url === undefined ? {} : { helpUrl: url }),
-    };
+      detail,
+      url,
+    });
   }
 
   return {
