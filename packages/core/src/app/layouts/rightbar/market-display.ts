@@ -8,7 +8,8 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from './market-check-progress';
 import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from './market-failure-facts';
-import { depSettledOf, failureEntriesOf } from './market-failure-latest';
+import { awaitingVerificationOf } from './market-awaiting';
+import { depSettledOf, failureEntriesOf, retryOf } from './market-failure-latest';
 import type {
   ClientFacts,
   MarketDisplayState,
@@ -33,7 +34,7 @@ import type { MarketSection } from './market-sections';
 import type { PanelHint } from '../panel-hint';
 import { MARKET_STATE_KEY } from './market-rows';
 import { WORKBENCH_ROW_ID } from './market-workbench-row';
-import type { MarketRow, MarketRowAction } from './market-row-types';
+import type { MarketRow } from './market-row-types';
 import type { SharedRow } from './market-shared-rows';
 import { marketSections } from './market-sections';
 import { newestSpecEntryOf, terminalOfEntry } from './market-terminal';
@@ -129,16 +130,6 @@ function rowIdOfTarget(target: string): string {
   return target;
 }
 
-function retryOf(entry: ActivityEntry): MarketRowAction | undefined {
-  if (entry.kind === 'installing' || entry.kind === 'installing-deps') return 'install';
-  if (entry.target === 'workbench:self') return 'update-workbench';
-  if (entry.kind === 'updating') return entry.target.startsWith('plugin:') ? 'update-plugin' : 'update';
-  if (entry.kind === 'updating-deps') return 'update-dependency';
-  if (entry.kind === 'removing') return entry.target.startsWith('plugin:') ? 'uninstall-plugin' : 'uninstall';
-  if (entry.kind === 'migrating') return 'migrate-workbench';
-  if (entry.kind === 'dismissing') return 'dismiss-followup';
-  return undefined;
-}
 
 function noticeReasonOf(code: string): MarketNoticeReason {
   if (code === 'timeout') return 'timeout';
@@ -273,6 +264,10 @@ export function buildMarketDisplay(
       continue;
     }
     if (entry.status === 'failed' && depSettledOf(snapshot.facts.capabilities, entry.target)) continue;
+    if (awaitingVerificationOf(snapshot.reads, entry, [target, origin])) {
+      progress.set(target, { requestId: entry.requestId, kind: entry.kind, phase: 'confirming', slow: false });
+      continue;
+    }
     const state = terminalOfEntry(entry);
     if (state === undefined) continue;
     terminal.set(target, state);

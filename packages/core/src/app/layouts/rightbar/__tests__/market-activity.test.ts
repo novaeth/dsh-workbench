@@ -65,6 +65,35 @@ const run = (parts: Parameters<typeof snapshot>[0]): MarketViewSnapshot => ({
 });
 
 describe('market activity slice', () => {
+  it('★ 动作刚成功、确认读还在跑 → 行停在「确认中」，不闪回动作前的旧状态', () => {
+    const display = buildMarketDisplay(
+      run({
+        activity: [write('succeeded', 20, 'r2')],
+        reads: [
+          read({
+            readId: 'read1',
+            purpose: 'verification',
+            scope: { mode: 'targets', targets: ['unit:a'] },
+            status: 'running',
+            startedAt: 21,
+          }),
+        ],
+      }),
+      client(0),
+      [rowOf('a', 'outdated')],
+    );
+
+    expect(display.progress.get('unit:a')?.phase).toBe('confirming');
+    expect(display.terminal.has('unit:a')).toBe(false);
+  });
+
+  it('★ 动作成功、也没有待确认的读 → 照旧落终态', () => {
+    const display = buildMarketDisplay(run({ activity: [write('succeeded', 20, 'r2')] }), client(0));
+
+    expect(display.terminal.get('unit:a')).toBe('succeeded');
+    expect(display.progress.has('unit:a')).toBe(false);
+  });
+
   it('shared:bin 的进度/失败按 origin 挂回发起动作的模块行', () => {
     const row = { id: 'mod', titleKey: 'mod.mine', state: 'installed' } as unknown as MarketRow;
     const display = buildMarketDisplay(
