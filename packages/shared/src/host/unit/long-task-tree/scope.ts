@@ -6,10 +6,10 @@ import type {
 } from '../../../contract/long-task/tree.js';
 import type { PresentationArtifact as LongTaskArtifact, PresentationIntervention, PresentationLink } from '../../../contract/long-task/presentation.js';
 import { interventionHasBody } from '../../../contract/long-task/presentation.js';
-import { TreeEngineBase } from './base.js';
 import { assertLocalId, assertTitle, isTerminal, type TreeNode, type TreeRun } from './types.js';
+import { TreeEngineWait } from './waiting.js';
 
-export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
+export abstract class TreeEngineScope<S> extends TreeEngineWait<S> {
   protected writerOf(run: TreeRun<S>, node: TreeNode, guard: () => void) {
     return {
       log: (text: string, links?: readonly PresentationLink[]): void => {
@@ -71,6 +71,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
       attempt: node.attempt,
       state: run.state,
       results: run.results,
+      human: this.portOf(run, node.id),
       ...this.writerOf(run, node, guard),
     };
     return {
@@ -97,6 +98,10 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
       ...(links === undefined || links.length === 0 ? {} : { links }),
     });
     if (node.startedAt === undefined) node.startedAt = at;
+    if (this.activeWait(node)) {
+      this.changed(run, node);
+      return;
+    }
     if (node.own === 'pending' || node.own === 'waiting') node.own = 'running';
     if (node.own === 'running') {
       node.intervention = undefined;
@@ -112,6 +117,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
     handlers?: LongTaskNeedHandlers,
   ): void {
     if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再要人处理');
+    if (this.activeWait(node)) throw new Error('阶段正在等待，不能再要人处理');
     if (!interventionHasBody(intervention)) {
       throw new Error('要人处理时至少要给 hint、actions、fields 之一，否则人没法处理');
     }
@@ -125,6 +131,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
 
   protected skipNode(run: TreeRun<S>, node: TreeNode, reason?: string): void {
     if (isTerminal(node.own)) throw new Error('阶段已经收尾，不能再跳过');
+    if (this.activeWait(node)) throw new Error('阶段正在等待，不能跳过');
     if (this.hasFailedChild(node)) throw new Error('子阶段已经失败，不能把父阶段标成跳过');
     node.own = 'skipped';
     node.endedAt = this.now();
@@ -139,6 +146,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
 
   protected markSkipped(node: TreeNode): void {
     if (isTerminal(node.own)) return;
+    this.clearWait(node);
     node.own = 'skipped';
     node.endedAt = this.now();
     node.intervention = undefined;
@@ -148,6 +156,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
 
   protected addChild(run: TreeRun<S>, parent: TreeNode, id: string, title: string): LongTaskChildStage {
     if (isTerminal(parent.own)) throw new Error('父阶段已经收尾，不能再挂子阶段');
+    if (this.activeWait(parent)) throw new Error('父阶段正在等待，不能再挂子阶段');
     assertLocalId(id, '子阶段');
     assertTitle(title, '子阶段 ' + id);
     const full = parent.id + '.' + id;
@@ -177,8 +186,10 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
     };
     return {
       ...this.stageBaseOf(run, node),
+      human: this.portOf(run, node.id),
       enter: () => {
         guard();
+        if (this.activeWait(node)) return;
         if (node.own === 'pending' || node.own === 'waiting') {
           node.own = 'running';
           node.intervention = undefined;
@@ -190,6 +201,7 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
       ...this.writerOf(run, node, guard),
       done: (output) => {
         guard();
+        this.clearWait(node);
         if (this.hasOpenChild(node)) {
           this.failNode(run, node, '子阶段还没收尾，就把这一步标成完成了');
           return;
@@ -207,14 +219,10 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
         this.failNode(run, node, why);
       },
       retry: () => {
+        if (this.activeWait(node)) return;
         if (node.own === 'stopped') throw new Error('已经停下的阶段不能重试');
-        node.children.length = 0;
-        node.artifacts.length = 0;
-        node.links.length = 0;
-        node.intervention = undefined;
-        node.handlers = undefined;
+        this.resetForRetry(node);
         node.attempt += 1;
-        node.own = 'running';
         node.events.push({
           at: this.now(),
           kind: 'warning',
@@ -223,5 +231,15 @@ export abstract class TreeEngineScope<S> extends TreeEngineBase<S> {
         this.changed(run, node);
       },
     };
+  }
+
+  protected resetForRetry(node: TreeNode): void {
+    this.clearWaits(node.children);
+    node.children.length = 0;
+    node.artifacts.length = 0;
+    node.links.length = 0;
+    node.intervention = undefined;
+    node.handlers = undefined;
+    node.own = 'running';
   }
 }

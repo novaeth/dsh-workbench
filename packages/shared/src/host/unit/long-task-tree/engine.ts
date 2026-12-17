@@ -6,9 +6,18 @@ import type {
   LongTaskTreeRegistry,
   LongTaskTreeStart,
 } from '../../../contract/long-task/tree.js';
+import type { HumanWaitProbeResult } from '../../../contract/long-task/wait.js';
 import { epochOf } from '../../runtime/time.js';
 import { TreeEngineSettle } from './settle.js';
-import { findNode, messageOf, resolveSpecs, type LongTaskTreeOptions, type TreeNode, type TreeRun } from './types.js';
+import {
+  emptyWaitStats,
+  findNode,
+  messageOf,
+  resolveSpecs,
+  type LongTaskTreeOptions,
+  type TreeNode,
+  type TreeRun,
+} from './types.js';
 
 export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRegistry<S> {
   start(options: LongTaskTreeStart): LongTaskSnapshot {
@@ -51,6 +60,7 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
       seen: false,
       stopping: false,
       settled: false,
+      waitStats: emptyWaitStats(),
     };
     this.runs.set(run.id, run);
     this.refresh(run);
@@ -107,6 +117,7 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
         if (outcome.value !== undefined) run.results[node.id] = outcome.value;
         node.own = 'done';
         node.endedAt = this.now();
+        this.clearWaits([node]);
         node.intervention = undefined;
         node.handlers = undefined;
         this.changed(run, node);
@@ -114,12 +125,8 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
       }
       if (this.stoppedOrSettled(run, node, own())) break;
       if (attempt < attempts) {
-        node.children.length = 0;
-        node.artifacts.length = 0;
-        node.links.length = 0;
-        node.intervention = undefined;
-        node.handlers = undefined;
-        node.own = 'running';
+        this.clearWait(node);
+        this.resetForRetry(node);
         node.events.push({
           at: this.now(),
           kind: 'warning',
@@ -147,12 +154,23 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
 
   private waitingNode(id: string, stageId: string): TreeNode | null {
     const run = this.runs.get(id);
-    if (run === undefined || run.settled) return null;
+    if (run === undefined || run.settled || run.stopping) return null;
     const node = findNode(run.stages, stageId);
     return node !== undefined && node.own === 'waiting' ? node : null;
   }
 
+  private openNode(
+    id: string,
+    stageId: string,
+  ): { readonly run: TreeRun<S>; readonly node: TreeNode } | null {
+    const run = this.runs.get(id);
+    if (run === undefined || run.settled || run.stopping) return null;
+    const node = findNode(run.stages, stageId);
+    return node === undefined ? null : { run, node };
+  }
+
   protected failNode(run: TreeRun<S>, node: TreeNode, why: string): void {
+    this.clearWaits([node]);
     node.own = 'failed';
     node.why = why;
     node.endedAt = this.now();
@@ -162,6 +180,7 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
   }
 
   private stopNode(run: TreeRun<S>, node: TreeNode): void {
+    this.clearWaits([node]);
     node.own = 'stopped';
     node.endedAt = this.now();
     node.intervention = undefined;
@@ -176,6 +195,7 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
     run.stopping = true;
     run.status = 'stopping';
     run.controller.abort();
+    this.clearWaits(run.stages);
     this.touch(run);
     this.notify(run, 'stop', undefined, by);
     return true;
@@ -225,6 +245,21 @@ export class TreeEngine<S> extends TreeEngineSettle<S> implements LongTaskTreeRe
     const handler = node.handlers?.recheck;
     if (handler === undefined) return false;
     handler();
+    return true;
+  }
+
+  probe(id: string, stageId: string): HumanWaitProbeResult | Promise<HumanWaitProbeResult> | null {
+    const found = this.openNode(id, stageId);
+    if (found === null) return null;
+    return this.probeWait(found.run, found.node);
+  }
+
+  confirm(id: string, stageId: string): boolean {
+    const found = this.openNode(id, stageId);
+    if (found === null || !this.activeWait(found.node)) return false;
+    const runtime = found.node.waitRuntime;
+    if (runtime === undefined) return false;
+    this.finishWait(found.run, found.node, runtime.deferred.generation, { resumed: 'user' });
     return true;
   }
 

@@ -95,6 +95,7 @@ export async function flowInto(
     signal: options.signal ?? parent.signal,
     runId: parent.runId + '/' + parent.id,
     workspace: parent.workspace,
+    ...(parent.human === undefined ? {} : { human: parent.human }),
     ...(sessionId === undefined ? {} : { sessionId }),
     onStep,
   });

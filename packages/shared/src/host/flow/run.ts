@@ -1,4 +1,6 @@
 import type { AiPort } from '../ai/port.js';
+import type { HumanWaitPort } from '../../contract/long-task/wait.js';
+import { HumanWaitUnavailableError } from '../../contract/long-task/wait.js';
 import { now as clockNow } from '../runtime/time.js';
 import { agentStopReasonText, agentSummaryOf } from './agent.js';
 import { dataActionOf } from './data.js';
@@ -62,6 +64,16 @@ function defaultSleep(ms: number, signal: AbortSignal): Promise<void> {
     }
     signal.addEventListener('abort', onAbort, { once: true });
   });
+}
+
+function forEachPort(): HumanWaitPort {
+  const port: HumanWaitPort = {
+    wait: async () => {
+      throw new HumanWaitUnavailableError('forEach');
+    },
+    bind: () => port,
+  };
+  return port;
 }
 
 export function targetOf(flow: FlowDefinition, scope: FlowScope): string {
@@ -134,6 +146,7 @@ interface RunOneOptions {
   readonly signal: AbortSignal;
   readonly runId: string;
   readonly workspace: string;
+  readonly human: HumanWaitPort | undefined;
   readonly agentRunner: FlowAgentRunner | undefined;
   readonly ai: AiPort | undefined;
   readonly data: FlowDataPort | undefined;
@@ -235,7 +248,7 @@ function isModelStep(step: FlowActionStep | FlowAgentStep | FlowAiStep | FlowDat
 }
 
 async function runOneInner(options: RunOneOptions): Promise<unknown> {
-  const { step, title, stepId, scope, actions, signal, runId, workspace, agentRunner, ai, data, sleep, now, emit } =
+  const { step, title, stepId, scope, actions, signal, runId, workspace, human, agentRunner, ai, data, sleep, now, emit } =
     options;
   const shape = shapeOf(step);
   const entry =
@@ -257,6 +270,7 @@ async function runOneInner(options: RunOneOptions): Promise<unknown> {
     runId,
     workspace,
     stepId,
+    ...(human === undefined ? {} : { human: human.bind(stepId) }),
     log: (text, links) => {
       emit({
         stepId,
@@ -375,6 +389,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
               title: `${title} / ${event.title}`,
             });
           },
+          ...(options.human === undefined ? {} : { human: options.human.bind(step.id) }),
           sleep,
           now,
         });
@@ -402,6 +417,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
           throw new Error(`步骤 ${step.id} 的 forEach 有 ${over.length} 项，超过上限 ${max}`);
         }
         const output: unknown[] = [];
+        const human = forEachPort();
         for (const [index, item] of over.entries()) {
           if (signal.aborted) return stopped(steps, target);
           output.push(
@@ -414,6 +430,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
               signal,
               runId,
               workspace,
+              human,
               agentRunner: options.agentRunner,
               ai: options.ai,
               data: options.data,
@@ -438,6 +455,7 @@ export async function runFlow(options: FlowRunOptions): Promise<FlowResult> {
         signal,
         runId,
         workspace,
+        human: options.human,
         agentRunner: options.agentRunner,
         ai: options.ai,
         data: options.data,

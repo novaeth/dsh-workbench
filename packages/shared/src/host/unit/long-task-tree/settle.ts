@@ -12,6 +12,7 @@ export abstract class TreeEngineSettle<S> extends TreeEngineSnapshot<S> {
     } else {
       run.status = this.statusOf(run);
     }
+    this.clearWaits(run.stages);
     run.settledAt = epochOf(this.now());
     this.touch(run);
     this.notify(run, 'settle');
@@ -19,6 +20,7 @@ export abstract class TreeEngineSettle<S> extends TreeEngineSnapshot<S> {
 
   protected stopActive(nodes: readonly TreeNode[]): void {
     for (const node of nodes) {
+      this.clearWait(node);
       const state = this.derive(node);
       if (state === 'running' || state === 'waiting') {
         node.own = 'stopped';

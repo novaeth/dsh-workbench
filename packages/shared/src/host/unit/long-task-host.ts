@@ -1,5 +1,6 @@
 import { runsRouteOf } from '../../contract/long-task/tree.js';
 import { createLongTaskTreeRegistry } from './long-task-tree.js';
+import type { LongTaskTreeOptions } from './long-task-tree/types.js';
 import type {
   LongTaskSnapshot,
   LongTaskTreeActions,
@@ -12,6 +13,7 @@ export function sharedLongTaskTreeRegistry<S>(
   scope: string,
   key: string,
   definition: LongTaskTreeDefinition<S>,
+  options?: LongTaskTreeOptions,
 ): LongTaskTreeRegistry<S> {
   const store = globalThis as unknown as Record<symbol, LongTaskTreeRegistry<S> | undefined>;
   const slot = Symbol.for(`dsh-workbench:long-task-tree:${scope}:${key}`);
@@ -20,7 +22,7 @@ export function sharedLongTaskTreeRegistry<S>(
     existing.rebind(definition);
     return existing;
   }
-  const created = createLongTaskTreeRegistry(definition);
+  const created = createLongTaskTreeRegistry(definition, options);
   store[slot] = created;
   return created;
 }
@@ -51,6 +53,7 @@ export function createLongTaskHost(options: {
   readonly unit: string;
   readonly bump: (facts: readonly string[]) => void;
   readonly notifyTree?: ((change: LongTaskTreeChange) => void) | undefined;
+  readonly tree?: LongTaskTreeOptions | undefined;
 }): { readonly host: LongTaskHost; dispose(): void } {
   const offs: Array<() => void> = [];
   const trees = new Set<TreeHandle>();
@@ -61,6 +64,7 @@ export function createLongTaskHost(options: {
           options.scope,
           `${options.unit}:${definition.key}`,
           definition,
+          options.tree,
         );
         offs.push(
           registry.onChange((change) => {
@@ -88,6 +92,8 @@ export function createLongTaskHost(options: {
           stop: (id, by) => find(id)?.stop(id, by) ?? false,
           seen: (id) => find(id)?.seen(id) ?? false,
           recheck: (id, stageId) => find(id)?.recheck(id, stageId) ?? false,
+          probe: (id, stageId) => find(id)?.probe?.(id, stageId) ?? null,
+          confirm: (id, stageId) => find(id)?.confirm?.(id, stageId) ?? false,
           answer: (id, stageId, values) => find(id)?.answer(id, stageId, values) ?? false,
           stoppableOf: (id) => find(id)?.stoppable === true,
         };

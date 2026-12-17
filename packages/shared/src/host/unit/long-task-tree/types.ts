@@ -11,6 +11,7 @@ import type {
   LongTaskTreeDefinition,
   LongTaskTreeStatus,
 } from '../../../contract/long-task/tree.js';
+import type { HumanWaitOptions, HumanWaitPort, HumanWaitResult } from '../../../contract/long-task/wait.js';
 
 export const LONG_TASK_STAGE_TITLE_MAX = 40;
 export const LONG_TASK_STAGE_ATTEMPTS_MAX = 10;
@@ -18,6 +19,8 @@ export const LONG_TASK_TREE_RECENT_MS = 10 * 60 * 1000;
 
 export interface LongTaskTreeOptions {
   readonly now?: (() => string) | undefined;
+  readonly clock?: (() => number) | undefined;
+  readonly sleep?: ((ms: number, signal: AbortSignal) => Promise<void>) | undefined;
   readonly nextId?: (() => string) | undefined;
   readonly recentMs?: number | undefined;
 }
@@ -32,10 +35,84 @@ export interface TreeNode {
   links: LongTaskLink[];
   intervention?: LongTaskIntervention | undefined;
   handlers?: LongTaskNeedHandlers | undefined;
+  wait?: WaitState | undefined;
+  waitSeq?: number | undefined;
+  waitRuntime?: WaitRuntime | undefined;
   why?: string | undefined;
   startedAt?: string | undefined;
   endedAt?: string | undefined;
   readonly children: TreeNode[];
+}
+
+export interface WaitState {
+  mode: 'auto' | 'manual';
+  timedOut: boolean;
+  checking: boolean;
+  checks: number;
+  since: string;
+  idleSince: string;
+  degradeReason?: 'errors' | 'deadline' | 'idle' | undefined;
+  lastCheckAt?: string | undefined;
+  lastCheckResult?: 'ok' | 'no' | 'error' | undefined;
+  timeoutMs: number;
+}
+
+export interface WaitInflight {
+  readonly controller: AbortController;
+  readonly generation: number;
+}
+
+export interface WaitResolvedOptions {
+  readonly check: HumanWaitOptions['check'];
+  readonly everyMs: number | ((n: number) => number);
+  readonly checkTimeoutMs: number;
+  readonly maxMs: number;
+  readonly onTimeout: 'manual' | 'return' | 'fail';
+  readonly errorsBeforeManual: number;
+  readonly idleStopMs: number;
+  readonly answer: HumanWaitOptions['answer'];
+}
+
+export interface WaitDeferred {
+  readonly resolve: (result: HumanWaitResult) => void;
+  readonly reject: (error: unknown) => void;
+  readonly generation: number;
+}
+
+export interface WaitRuntime {
+  readonly port: HumanWaitPort;
+  readonly options: WaitResolvedOptions;
+  readonly deferred: WaitDeferred;
+  errors: number;
+  serial: number;
+  loop?: AbortController | undefined;
+  inflight?: WaitInflight | undefined;
+}
+
+export interface TreeWaitStats {
+  autoEntries: number;
+  probes: number;
+  rechecks: number;
+  probeResumes: number;
+  userResumes: number;
+  answerResumes: number;
+  errorDegrades: number;
+  deadlineDegrades: number;
+  idleDegrades: number;
+}
+
+export function emptyWaitStats(): TreeWaitStats {
+  return {
+    autoEntries: 0,
+    probes: 0,
+    rechecks: 0,
+    probeResumes: 0,
+    userResumes: 0,
+    answerResumes: 0,
+    errorDegrades: 0,
+    deadlineDegrades: 0,
+    idleDegrades: 0,
+  };
 }
 
 export interface TreeRun<S> {
@@ -58,10 +135,40 @@ export interface TreeRun<S> {
   seen: boolean;
   stopping: boolean;
   settled: boolean;
+  readonly waitStats: TreeWaitStats;
 }
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+export function abortError(): Error {
+  const error = new Error('等待已结束');
+  error.name = 'AbortError';
+  return error;
+}
+
+export function sleepMs(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.reject(abortError());
+  const cancel = new AbortController();
+  const wake = new Promise<void>((resolve) => {
+    const handle = setTimeout(() => {
+      cancel.abort();
+      resolve();
+    }, Math.max(0, ms));
+    cancel.signal.addEventListener('abort', () => clearTimeout(handle), { once: true });
+  });
+  const stop = new Promise<never>((_, reject) => {
+    signal.addEventListener(
+      'abort',
+      () => {
+        cancel.abort();
+        reject(abortError());
+      },
+      { once: true },
+    );
+  });
+  return Promise.race([wake, stop]);
 }
 
 export function assertTitle(title: string, where: string): void {
@@ -126,4 +233,3 @@ export function findNode(nodes: readonly TreeNode[], id: string): TreeNode | und
   }
   return undefined;
 }
-

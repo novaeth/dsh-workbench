@@ -5,6 +5,7 @@ import type {
   LongTaskStageState,
   LongTaskTreeChange,
   LongTaskTreeStatus,
+  LongTaskWaitStats,
 } from '../../../contract/long-task/tree.js';
 import { TreeEngineScope } from './scope.js';
 import type { TreeNode, TreeRun } from './types.js';
@@ -26,6 +27,8 @@ export abstract class TreeEngineSnapshot<S> extends TreeEngineScope<S> {
       ...(node.intervention === undefined ? {} : { intervention: node.intervention }),
       ...(handlers?.recheck === undefined ? {} : { resumable: true }),
       ...(handlers?.answer === undefined ? {} : { answerable: true }),
+      ...(node.wait === undefined ? {} : { wait: this.waitOf(node) }),
+      ...(node.waitSeq === undefined ? {} : { waitSeq: node.waitSeq }),
       ...(node.why === undefined ? {} : { why: node.why }),
       children: node.children.map((child) => this.stageOf(child)),
     };
@@ -109,6 +112,7 @@ export abstract class TreeEngineSnapshot<S> extends TreeEngineScope<S> {
       done += one.done;
       total += one.total;
     }
+    const stats = this.waitStatsOf(run);
     return {
       id: run.id,
       key: run.key,
@@ -122,8 +126,18 @@ export abstract class TreeEngineSnapshot<S> extends TreeEngineScope<S> {
       at: run.at,
       ...(run.session === undefined ? {} : { session: run.session }),
       seen: run.seen,
+      ...(stats === undefined ? {} : { waitStats: stats }),
     };
   }
+
+  private waitStatsOf(run: TreeRun<S>): LongTaskWaitStats | undefined {
+    const stats = run.waitStats;
+    const counted = Object.values(stats).some((value) => value > 0);
+    if (counted || run.stages.some((node) => this.hasWait(node))) return { ...stats };
+    return undefined;
+  }
+
+  private hasWait(node: TreeNode): boolean {
+    return node.wait !== undefined || node.children.some((child) => this.hasWait(child));
+  }
 }
-
-

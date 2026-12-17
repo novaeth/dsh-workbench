@@ -3,6 +3,7 @@ import type {
   PresentationIntervention as LongTaskIntervention,
   PresentationLink as LongTaskLink,
 } from './presentation.js';
+import type { HumanWaitPort, HumanWaitProbeResult } from './wait.js';
 
 /** 阶段状态：pending 还没跑；running 在跑；waiting 等人；done/failed/skipped/stopped 是终态。 */
 export type LongTaskStageState =
@@ -46,8 +47,37 @@ export interface LongTaskStage {
   readonly intervention?: LongTaskIntervention | undefined;
   readonly resumable?: boolean | undefined;
   readonly answerable?: boolean | undefined;
+  readonly wait?: LongTaskStageWait | undefined;
+  readonly waitSeq?: number | undefined;
   readonly why?: string | undefined;
   readonly children: readonly LongTaskStage[];
+}
+
+/** 一个阶段当前的等待：怎么等、查了几次、从哪一刻起算、为什么降级。 */
+export interface LongTaskStageWait {
+  readonly mode: 'auto' | 'manual';
+  readonly timedOut: boolean;
+  readonly checking: boolean;
+  readonly checks: number;
+  readonly since: string;
+  readonly idleSince: string;
+  readonly degradeReason?: 'errors' | 'deadline' | 'idle' | undefined;
+  readonly lastCheckAt?: string | undefined;
+  readonly lastCheckResult?: 'ok' | 'no' | 'error' | undefined;
+  readonly timeoutMs: number;
+}
+
+/** 一趟里等待的累计计数：进过几次等待、探了几次、人工复查几次、谁恢复的、为什么降级。 */
+export interface LongTaskWaitStats {
+  readonly autoEntries: number;
+  readonly probes: number;
+  readonly rechecks: number;
+  readonly probeResumes: number;
+  readonly userResumes: number;
+  readonly answerResumes: number;
+  readonly errorDegrades: number;
+  readonly deadlineDegrades: number;
+  readonly idleDegrades: number;
 }
 
 /** 一趟长任务的快照：整棵树、派生状态与进度。 */
@@ -64,12 +94,14 @@ export interface LongTaskSnapshot {
   readonly at: string;
   readonly session?: string | undefined;
   readonly seen: boolean;
+  readonly waitStats?: LongTaskWaitStats | undefined;
 }
 
 /** 等待阶段上的两个可选动作：只请模块再看一眼 / 交回执。 */
 export interface LongTaskNeedHandlers {
   readonly recheck?: (() => void) | undefined;
   readonly answer?: ((values: Readonly<Record<string, string>>) => void) | undefined;
+  readonly confirm?: (() => void) | undefined;
 }
 
 /** 一个阶段挂上来的子阶段句柄；执行器（桥、脚本、自定义代码）用它推进子树。 */
@@ -81,6 +113,7 @@ export interface LongTaskChildStage
   readonly runId: string;
   readonly session?: string | undefined;
   readonly signal: AbortSignal;
+  readonly human?: HumanWaitPort | undefined;
   enter(): void;
   done(output?: { readonly artifacts?: readonly LongTaskArtifact[]; readonly links?: readonly LongTaskLink[] }): void;
   fail(why: string): void;
@@ -96,6 +129,7 @@ export interface LongTaskStageContext<S = unknown> {
   readonly session?: string | undefined;
   readonly payload: unknown;
   readonly signal: AbortSignal;
+  readonly human?: HumanWaitPort | undefined;
   readonly attempt: number;
   readonly state: S;
   readonly results: Readonly<Record<string, unknown>>;
@@ -148,6 +182,8 @@ export interface LongTaskTreeActions {
   stop(id: string, by?: string): boolean;
   seen(id: string): boolean;
   recheck(id: string, stageId: string): boolean;
+  probe?(id: string, stageId: string): HumanWaitProbeResult | Promise<HumanWaitProbeResult> | null;
+  confirm?(id: string, stageId: string): boolean;
   answer(id: string, stageId: string, values: Readonly<Record<string, string>>): boolean;
 }
 

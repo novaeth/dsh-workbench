@@ -1,5 +1,6 @@
 import type { DataCallOptions, PlanResults, RequestPlan } from '../../contract/data.js';
 import type { PresentationIntervention, PresentationLink } from '../../contract/long-task/presentation.js';
+import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import type { ImageLike } from '../ai/types.js';
 import type { AiPort } from '../ai/port.js';
 
@@ -208,6 +209,7 @@ export interface FlowActionContext {
   readonly runId: string;
   readonly workspace: string;
   readonly stepId: string;
+  readonly human?: HumanWaitPort | undefined;
   log(text: string, links?: readonly PresentationLink[]): void;
   login(url: string): void;
   need(intervention: PresentationIntervention): void;
@@ -298,6 +300,7 @@ export interface FlowRunOptions {
   readonly runId: string;
   readonly workspace: string;
   readonly sessionId?: string | undefined;
+  readonly human?: HumanWaitPort | undefined;
   readonly agentRunner?: FlowAgentRunner | undefined;
   readonly maxAgents?: number | undefined;
   readonly ai?: AiPort | undefined;

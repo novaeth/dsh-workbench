@@ -3,14 +3,23 @@ import type {
   LongTaskTreeChange,
   LongTaskTreeDefinition,
 } from '../../../contract/long-task/tree.js';
-import { nowIso } from '../../runtime/time.js';
-import { LONG_TASK_TREE_RECENT_MS, validateDefinition, type LongTaskTreeOptions, type TreeNode, type TreeRun } from './types.js';
+import { epochOf, now as nowMs, nowIso } from '../../runtime/time.js';
+import {
+  LONG_TASK_TREE_RECENT_MS,
+  sleepMs,
+  validateDefinition,
+  type LongTaskTreeOptions,
+  type TreeNode,
+  type TreeRun,
+} from './types.js';
 
 export abstract class TreeEngineBase<S> {
   key: string;
   stoppable: boolean;
   protected definition: LongTaskTreeDefinition<S>;
+  protected readonly clock: () => number;
   protected readonly now: () => string;
+  protected readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   protected readonly nextId: () => string;
   protected readonly recentMs: number;
   protected readonly runs = new Map<string, TreeRun<S>>();
@@ -21,7 +30,19 @@ export abstract class TreeEngineBase<S> {
     this.definition = definition;
     this.key = definition.key;
     this.stoppable = definition.stoppable;
-    this.now = options.now ?? nowIso;
+    const clock = options.clock;
+    const now = options.now;
+    if (clock !== undefined) {
+      this.clock = clock;
+      this.now = () => new Date(clock()).toISOString();
+    } else if (now !== undefined) {
+      this.now = now;
+      this.clock = () => epochOf(now());
+    } else {
+      this.clock = nowMs;
+      this.now = nowIso;
+    }
+    this.sleep = options.sleep ?? sleepMs;
     this.nextId = options.nextId ?? randomUUID;
     this.recentMs = options.recentMs ?? LONG_TASK_TREE_RECENT_MS;
   }
