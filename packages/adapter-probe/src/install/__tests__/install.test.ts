@@ -22,16 +22,15 @@ describe('Desktop opencli 安装命令', () => {
     expect(command).not.toContain('npm i --prefix');
   });
 
-  it('★ 暂存目录和 store 可以显式传：装到哪、用哪个 store 都跟着走', () => {
+  it('★ 暂存目录可以显式传；store 不手写（归执行缝 env）', () => {
     const command = opencliInstallCommand(
       desktop,
       (path) => path === pnpm,
       '/tmp/toolchain.staging-x',
-      '/tmp/pnpm-store',
     );
 
     expect(command).toContain("--dir '/tmp/toolchain.staging-x'");
-    expect(command).toContain("--store-dir '/tmp/pnpm-store'");
+    expect(command).not.toContain('--store-dir');
     expect(command).toContain('--save-exact');
   });
 

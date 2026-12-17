@@ -4,7 +4,7 @@ import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import type { RouteTable } from '@dsh-workbench/shared/host';
 import { OPENCLI_PIN, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
-import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, storeDirFor, toolchainDir } from '@dsh-workbench/adapter-runtime';
+import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, toolchainDir } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { createDiyPresetProbe, DIY_UPGRADE_COMMAND } from './diy-preset-health.js';
@@ -120,10 +120,9 @@ export function registerPreflight(input: {
     install: () =>
       holdToolchainLock(toolchainDir(), async () => {
         if (isOpencliAtPin()) return { ok: true, detail: '另一个实例已经装好，不再重装' };
-        const store = storeDirFor(toolchainDir());
         const installed = await installIsolatedRuntime({
           liveDir: toolchainDir(),
-          command: (dir) => opencliInstallCommand(undefined, undefined, dir, store),
+          command: (dir) => opencliInstallCommand(undefined, undefined, dir),
           run: (line) =>
             runBootstrapCommand(line, {
               timeoutMs: PREFLIGHT_INSTALL_TIMEOUT_MS,

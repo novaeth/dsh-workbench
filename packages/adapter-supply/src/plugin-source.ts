@@ -8,7 +8,6 @@ import type {
 import { hostCommandStep, npmRegistryOf, planLineOf, quoteShellArg } from '@dsh-workbench/shared/host';
 import {
   pnpmIsolationFlags,
-  storeDirFor,
   toolchainOpencliDir,
   vendorPeerLink,
   vendorPrefix,
@@ -70,7 +69,6 @@ function npmSource(
         `--dir ${quoteShellArg(prefix)}`,
         quoteShellArg(`${name}@${version}`),
         `--registry ${quoteShellArg(registry.value)}`,
-        `--store-dir ${quoteShellArg(storeDirFor(prefix))}`,
         pnpmIsolationFlags(),
         `--allow-build=${quoteShellArg(name)}`,
       ].join(' '),

@@ -53,7 +53,7 @@ async function realRun() {
   };
 }
 
-async function storeFollowRound(runtime) {
+async function storePinRound(runtime) {
   const root = join(WORK, 'root');
   process.env.DSH_WORKBENCH_HOME = root;
   const toolchain = join(root, 'opencli', 'toolchain');
@@ -61,9 +61,9 @@ async function storeFollowRound(runtime) {
   recordStore(toolchain, recorded);
   const command = runtime.isolatedInstallCommand();
   check(
-    '★ 安装命令的 --store-dir 就是既有 node_modules 记录的那个（结构化解析，不是包含关系）',
-    runtime.storeDirFor(toolchain) === recorded && storeArgOf(command) === recorded,
-    `storeDirFor=${runtime.storeDirFor(toolchain)} · --store-dir=${storeArgOf(command)}`,
+    '★ 安装命令不再手写 --store-dir（store 归执行缝 env）',
+    storeArgOf(command) === '',
+    `--store-dir=${storeArgOf(command)}`,
   );
   check(
     '安装命令的 --dir 指向隔离 toolchain（带引号的整体）',
@@ -73,8 +73,8 @@ async function storeFollowRound(runtime) {
   const foreign = join(WORK, 'npm-cache');
   recordStore(toolchain, foreign);
   check(
-    '★ 记的是别的 store 就跟着它走（既有安装不被翻面）',
-    runtime.storeDirFor(toolchain) === foreign && storeArgOf(runtime.isolatedInstallCommand()) === foreign,
+    '★ 既有 node_modules 记着别的 store 也不抄进命令（记录不是配置来源）',
+    storeArgOf(runtime.isolatedInstallCommand()) === '',
     `--store-dir=${storeArgOf(runtime.isolatedInstallCommand())}`,
   );
 }
@@ -179,7 +179,13 @@ async function productHealRound(runtime, probe, sharedHost) {
   };
   const flat = (input) => real(input).replaceAll('\\', '/').toLowerCase();
   const samePath = (value, expected) => flat(value).startsWith(flat(expected));
-  const storeAfter = () => runtime.storeDirFor(toolchain);
+  const recordedStoreOf = (project) => {
+    const file = join(project, 'node_modules', '.modules.yaml');
+    if (!existsSync(file)) return '';
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    return typeof parsed.storeDir === 'string' ? parsed.storeDir : '';
+  };
+  const storeAfter = () => recordedStoreOf(toolchain);
   const prevSiblings = () =>
     existsSync(dirname(toolchain))
       ? readdirSync(dirname(toolchain)).filter((entry) => entry.startsWith(`${basename(toolchain)}.prev-`)).length
@@ -325,7 +331,7 @@ try {
   const runtime = await loadRuntime();
   const probe = await loadProbe();
   const sharedHost = await loadSharedHost();
-  await storeFollowRound(runtime);
+  await storePinRound(runtime);
   await danglingRound(runtime);
   await packAndHeal(runtime, probe, sharedHost);
   await bundleRowRound(sharedHost);

@@ -181,7 +181,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
       kind: 'run',
       line:
         `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@latest' ` +
-        `--registry '${REGISTRY}' --store-dir '${at('pnpm-store')}' --config.cache-dir='${at('pnpm-cache')}' --config.state-dir='${at('pnpm-state')}' --allow-build='opencli-plugin-demo'`,
+        `--registry '${REGISTRY}' --config.cache-dir='${at('pnpm-cache')}' --config.state-dir='${at('pnpm-state')}' --allow-build='opencli-plugin-demo'`,
       category: 'install',
     });
     expect(resolved.steps[3]).toEqual({ kind: 'mkdir', path: PEER_PARENT, category: 'wire' });
@@ -250,7 +250,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
     expect(resolved.steps[0]).toEqual({ kind: 'mkdir', path: PREFIX, category: 'prepare' });
     expect(kinds.indexOf('mkdir')).toBeLessThan(kinds.indexOf('run'));
     expect(runLineOf(resolved.steps[2])).toContain(`--dir '${PREFIX}'`);
-    expect(runLineOf(resolved.steps[2])).toContain(`--store-dir '${at('pnpm-store')}'`);
+    expect(runLineOf(resolved.steps[2])).not.toContain('--store-dir');
     expect(at('pnpm-store').startsWith(`${PREFIX}${path.sep}`)).toBe(false);
   });
 
@@ -317,7 +317,7 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
         `mkdir -p '${PREFIX}'`,
         `rm -rf '${PEER_DIR}'`,
         `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@latest' ` +
-          `--registry '${REGISTRY}' --store-dir '${at('pnpm-store')}' --config.cache-dir='${at('pnpm-cache')}' --config.state-dir='${at('pnpm-state')}' --allow-build='opencli-plugin-demo'`,
+          `--registry '${REGISTRY}' --config.cache-dir='${at('pnpm-cache')}' --config.state-dir='${at('pnpm-state')}' --allow-build='opencli-plugin-demo'`,
         `mkdir -p '${PEER_PARENT}'`,
         `rm -rf '${PEER_DIR}' && ln -s '${PEER_TARGET}' '${PEER_DIR}'`,
         "'opencli' plugin uninstall 'demo'",
@@ -448,28 +448,15 @@ describe("resolvePluginSource：npm（装进工作台自己的隔离运行时）
   });
 });
 
-describe("pnpm 的 store 跟随既有 node_modules（vendor 那一处）", () => {
+describe("pnpm 的 store 不再手写（同一个来源：执行缝 env）", () => {
   function atHome(home: string, ...parts: string[]): string {
     return path.join(home, 'workbench', 'opencli', ...parts);
   }
 
-  it("★ 事故那一幕：既有 plugins-npm/node_modules 记 pnpm-store → 命令里就是 pnpm-store", () => {
-    const home = tempHome(atHome('/tmp/other-home', 'pnpm-store'));
-
-    expect(npmAt(home)).toContain(`--store-dir '${atHome('/tmp/other-home', 'pnpm-store')}'`);
-  });
-
-  it("★ 既有记的是 npm-cache → 跟着 npm-cache（装好的那份 store 不翻面）", () => {
+  it("★ 既有 plugins-npm/node_modules 记着别的 store 也不再照抄", () => {
     const home = tempHome(atHome('/tmp/other-home', 'npm-cache'));
     const line = npmAt(home);
 
-    expect(line).toContain(`--store-dir '${atHome('/tmp/other-home', 'npm-cache')}'`);
-    expect(line).not.toContain(`--store-dir '${atHome(home, 'pnpm-store')}'`);
-  });
-
-  it("没有既有 node_modules → 默认 pnpm-store", () => {
-    const home = tempHome(undefined);
-
-    expect(npmAt(home)).toContain(`--store-dir '${atHome(home, 'pnpm-store')}'`);
+    expect(line).not.toContain('--store-dir');
   });
 });
