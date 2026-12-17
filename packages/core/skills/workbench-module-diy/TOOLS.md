@@ -188,11 +188,11 @@ flow 的步骤会自动成为这个阶段的子节点。`start({ workspace, targ
 - 同一 URL 只出现一次：产物优先，链接去重；事件链接随事件行，不再复制进阶段 links。
 - 没有整趟级写入口（无 `ctx.root`）：要「整趟的结果」就挂最后一步。回执值只回给模块、不进快照。
 - 干预必须有 `hint` / `actions` / `fields` 之一（只有 `title` 抛错）；旧路径用 `ctx.need(intervention, { recheck })`。
-- 等人可以自动继续：`waitForHuman(ctx, intervention, { check })`，入口、默认值与三个档位见 [WAIT.md](WAIT.md)。
+- 等待可以自动继续：`waitForHuman(ctx, intervention, { check })`；入口、默认值与三种等待见 [WAIT.md](WAIT.md)。
 - 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；外壳只对声明可停的任务画停止钮，agent 工具也据此拒绝。
 - 列表 / 卡片 / 详情都由外壳从阶段树派生：模块不写 `view`、不轮询。
 - `contracts` 查 `define` 的 key / stoppable / stages；`workbench_long_tasks_list` 与 stop 仍共用宿主那一份读口。
-- 左栏点与底部「工作台任务」也读阶段树；收尾行被看到后调 `seen`。
+- 左栏点与「工作台任务」也读阶段树；结束的行被看到后调 `seen`。
 
 ## 9.1 多步流程（workflow）
 

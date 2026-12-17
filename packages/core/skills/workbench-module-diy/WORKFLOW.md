@@ -117,7 +117,7 @@ export const face: UnitModuleFace = {
   分页、HTML 表格都写在 plan 里（`repeat` / `while` / `response.kind: 'html'`）。
 - **等人可以自动继续**：动作里 `await waitForHuman(context, intervention, { check })`（`@dsh-workbench/shared/host`）。
   `check` 返回「处理完了没有」，只给它就按默认节奏复查；要回执就用 `fields` + `answer`（此时不跑自动探测）。
-  不在长任务桥下的裸 run、`forEach` 步骤、节点已收尾都立即抛错；干预只有 `title` 也直接抛。
+  不在长任务桥下的裸 run、`forEach` 步骤、节点已结束都立即抛错；干预只有 `title` 也直接抛。
 
 `registerTools()` 的返回值是**清理函数数组**（工作台卸载 / 热换时逐个调），不是“注册函数数组”。
 清单里每一条 `dsh.workbench.tools` 都必须在这里有对应注册，名字逐字一致；没有工具就 `() => []`。
@@ -181,7 +181,7 @@ export const face: UnitModuleFace = {
   接口），才为本次运行创建一条临时会话，完成后一并结束。
 
 `ctx.need` 停在 `needs-human` 时，工作台会自动向发起它的会话发送一条「在等你处理」通知（hold、按 run 去重），
-flow 侧无需做任何事；`waitForHuman` 的等待不发这条通知，处理完它会自己往下走。
+flow 侧无需做任何事。`waitForHuman` 的等待同样发，只是明说处理完不用回工作台操作，会自动继续。
 
 ## 5 不要做
 

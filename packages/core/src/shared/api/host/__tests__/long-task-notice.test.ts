@@ -98,8 +98,8 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     const change = changeOf({ kind: 'stage', snapshot, stageId: 'gray' });
     const auto = longTaskWaitNotice('demo', change);
     const autoBlock = auto?.message.content[0];
-    expect(autoBlock?.type === 'text' ? autoBlock.text : '').toContain('处理完不用回来点');
-    expect(autoBlock?.type === 'text' ? autoBlock.text : '').not.toContain('按「我处理完了」');
+    expect(autoBlock?.type === 'text' ? autoBlock.text : '').toContain('处理完不用回工作台操作');
+    expect(autoBlock?.type === 'text' ? autoBlock.text : '').not.toContain('按「我已处理」');
     const seenWait: string[] = [];
     notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change);
     expect(seenWait).toHaveLength(1);

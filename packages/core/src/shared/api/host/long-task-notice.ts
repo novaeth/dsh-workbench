@@ -62,7 +62,7 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
   const { session, target } = gate;
   const auto = stage?.wait !== undefined;
   const summary = auto
-    ? '长任务：' + unit + ' 的「' + target + '」在等你处理（处理完会自动继续）'
+    ? '长任务：' + unit + ' 的「' + target + '」在等你处理（处理完自动继续）'
     : '长任务：' + unit + ' 的「' + target + '」在等你处理';
   let link: { readonly url: string; readonly label?: string | undefined } | undefined;
   for (const action of intervention.actions ?? []) {
@@ -76,12 +76,14 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
       ? ''
       : '去处理：' + link.url + '（' + (link.label ?? '处理入口') + '）。';
   const tail = auto
-    ? '处理完不用回来点，它会自己继续；'
-    : '处理完在界面上按「我处理完了」（模块给了才有），或它自己会继续；';
+    ? '处理完不用回工作台操作，会自动继续；'
+    : '处理完在界面上按「我已处理」（模块给了才有）；';
+  const follow = auto ? '' : '如果模块也在自动复查，它会自己继续。';
   const text =
     '［长任务 · ' + unit + '］「' + target + '」停在「' + intervention.title + '」—— 要你处理才能继续。' +
     where +
     tail +
+    follow +
     'workbench_long_tasks_list 看当前这几趟。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_WAIT_NOTICE_KIND) };
 }

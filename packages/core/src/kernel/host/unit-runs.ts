@@ -66,7 +66,7 @@ function answerOf(unit: string, runs: LongTaskTreeRuns): RunsAction {
       if ('text' in got) return { ok: false, text: got.text };
       const { id, stageId } = got;
       const stage = got.stage;
-      if (stage.answerable !== true) return { ok: false, text: '这一步交不了回执，模块没有提供回执处理。' };
+      if (stage.answerable !== true) return { ok: false, text: '这一步不能交回执，模块没有提供回执处理。' };
       const fields = stage.intervention?.fields ?? [];
       if (fields.length === 0) return { ok: false, text: '这一步没有回执表单。' };
       const values = stringValuesOf((payload as { readonly values?: unknown } | null)?.values);
@@ -94,14 +94,14 @@ function waitingOf(
   if (id === null) return { text: '没有指明要' + action + '哪一趟，请重试。' };
   if (stageId === null) return { text: '没有指明要' + action + '哪一步，请重试。' };
   const snapshot = runs.snapshot(id);
-  if (snapshot === null) return { text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
+  if (snapshot === null) return { text: '没有这条任务，列表可能已经变化。请重新打开面板。' };
   const stage = longTaskStageById(snapshot.stages, stageId);
   if (stage === null) return { text: '没有这一步，树可能已经变化。' };
-  if (snapshot.status === 'stopping') return { text: '已经在停，等模块收尾。' };
+  if (snapshot.status === 'stopping') return { text: '这条任务正在停止，等它结束后再试。' };
   if (snapshot.status === 'ok' || snapshot.status === 'stopped') {
-    return { text: '这一趟已经结束，' + action + '不了。' };
+    return { text: '这条任务已经结束，不能再' + action + '。' };
   }
-  if (stage.state !== 'waiting') return { text: '这一步不在等待，' + action + '不了。' };
+  if (stage.state !== 'waiting') return { text: '这一步不在等待，不能再' + action + '。' };
   return { id, stageId, stage };
 }
 
@@ -113,7 +113,7 @@ async function probeResultOf(
     const result = await probeWithin(probe, capMs);
     return { ok: true, result: result ?? 'checking' };
   } catch {
-    return { ok: false, text: '重查失败了，稍后再试。' };
+    return { ok: false, text: '复查失败，稍后再试。' };
   }
 }
 
@@ -129,15 +129,15 @@ function checkOf(
     try {
       probe = runs.probe?.(id, stageId) ?? null;
     } catch {
-      return { ok: false, text: '重查失败了，稍后再试。' };
+      return { ok: false, text: '复查失败，稍后再试。' };
     }
-    if (probe === null) return { ok: false, text: '这一步已经不在等待，重查没有发出去。' };
+    if (probe === null) return { ok: false, text: '这一步已经不在等待，复查没有发出去。' };
     return probeResultOf(probe, recheckCapOf(wait));
   }
-  if (stage.resumable !== true) return { ok: false, text: '这一步没有重查入口，模块没有提供重查处理。' };
+  if (stage.resumable !== true) return { ok: false, text: '这一步没有复查入口，模块没有提供复查处理。' };
   return runs.recheck(id, stageId)
     ? { ok: true, result: 'unknown' }
-    : { ok: false, text: '这一步已经不在等待，重查没有发出去。' };
+    : { ok: false, text: '这一步已经不在等待，复查没有发出去。' };
 }
 
 function confirmOf(
@@ -148,15 +148,15 @@ function confirmOf(
 ): unknown {
   const wait = stage.wait;
   if (wait === undefined) {
-    return { ok: false, text: '这一步没有确认入口，只能重查。' };
+    return { ok: false, text: '这一步不能按「我已处理」，只能复查。' };
   }
   if ((stage.intervention?.fields ?? []).length > 0) {
-    return { ok: false, text: '这一步要交回执才能继续，不能直接确认。' };
+    return { ok: false, text: '这一步要先交回执才能继续，不能按「我已处理」。' };
   }
-  if (runs.confirm === undefined) return { ok: false, text: '这一步没有确认入口。' };
+  if (runs.confirm === undefined) return { ok: false, text: '这一步不能按「我已处理」。' };
   return runs.confirm(id, stageId)
     ? { ok: true, resumed: true }
-    : { ok: false, text: '这一步已经不在等待，确认没有发出去。' };
+    : { ok: false, text: '这一步已经不在等待，「我已处理」没有发出去。' };
 }
 
 export function withRunsRoute(
@@ -170,11 +170,11 @@ export function withRunsRoute(
       const id = idOf(payload);
       if (id === null) return { ok: false, text: '没有指明要停哪一趟，请重试。' };
       const snapshot = runs.snapshot(id);
-      if (snapshot === null) return { ok: false, text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
-      if (snapshot.status === 'stopping') return { ok: false, text: '已经在停，等模块收尾。' };
+      if (snapshot === null) return { ok: false, text: '没有这条任务，列表可能已经变化。请重新打开面板。' };
+      if (snapshot.status === 'stopping') return { ok: false, text: '这条任务正在停止，等它结束后再试。' };
       return runs.stop(id)
         ? { ok: true, stopped: true }
-        : { ok: false, text: '这一趟已经结束，停不了。' };
+        : { ok: false, text: '这条任务已经结束，不能再停。' };
     },
   };
 
@@ -183,16 +183,16 @@ export function withRunsRoute(
     handle(payload) {
       const id = idOf(payload);
       if (id === null) return { ok: false, text: '没有指明要标记哪一趟，请重试。' };
-      if (runs.snapshot(id) === null) return { ok: false, text: '没有这一趟，列表可能已经变化。请重新打开面板。' };
+      if (runs.snapshot(id) === null) return { ok: false, text: '没有这条任务，列表可能已经变化。请重新打开面板。' };
       return runs.seen(id)
         ? { ok: true, seen: true }
-        : { ok: false, text: '这一趟还在运行，结束后才能标记为已查看。' };
+        : { ok: false, text: '这条任务还在运行，结束后才能标记为已查看。' };
     },
   };
 
   const recheck = actionOf(recheckRouteOf(unit), async (payload) => {
     const intent = intentOf(payload);
-    const got = waitingOf(runs, payload, intent === 'confirm' ? '确认' : '重查');
+    const got = waitingOf(runs, payload, intent === 'confirm' ? '按「我已处理」' : '复查');
     if ('text' in got) return { ok: false, text: got.text };
     const { id, stageId, stage } = got;
     return intent === 'confirm' ? confirmOf(runs, id, stageId, stage) : checkOf(runs, id, stageId, stage);

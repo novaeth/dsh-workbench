@@ -198,18 +198,28 @@ function scanI18n(file) {
   }
 }
 
-function scanCode(file) {
+function scanCode(file, options = {}) {
   const text = readFileSync(join(ROOT, file), 'utf8');
   if (!/[\u4e00-\u9fa5]/.test(text)) return;
+  const severity = options.severity ?? 'error';
+  const mode = options.mode ?? 'tool';
+  const skip = options.skip ?? /\blogger\b|\bconsole\./;
   const pattern = /(['"`])((?:[^'"`\\\n]|\\.)*[\u4e00-\u9fa5](?:[^'"`\\\n]|\\.)*)\1/g;
   for (const match of text.matchAll(pattern)) {
     const line = lineAt(text, match.index);
     const source = text.split('\n')[line - 1] ?? '';
-    if (/\blogger\b|\bconsole\./.test(source)) continue;
-    scanValue(file, line, 'error', match[2], 'tool');
+    if (skip.test(source)) continue;
+    scanValue(file, line, severity, match[2], mode);
   }
 }
 
+function scanSource(file) {
+  scanCode(file, {
+    severity: 'warn',
+    mode: 'doc',
+    skip: /\blogger\b|\bconsole\.|\bhistory\.|\blocalStorage\./,
+  });
+}
 function walk(dir, skip) {
   const out = [];
   for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
@@ -236,6 +246,9 @@ const MODULE_TOOLS = [
   ...walk('packages/module-tools/src', new Set(['__tests__', 'dist', 'node_modules'])).filter((file) => file.endsWith('.mjs')),
   ...walk('packages/module-tools/bin', new Set(['node_modules'])).filter((file) => file.endsWith('.mjs')),
 ];
+const SRC = walk('packages', new Set(['node_modules', 'dist', '__tests__', '.runtime', 'coverage', 'scripts', 'bin']))
+  .filter((file) => file.includes('/src/'))
+  .filter((file) => file.endsWith('.ts') || file.endsWith('.tsx'));
 const SKILLS = walk('packages/core/skills', new Set(['node_modules'])).filter(
   (file) => file.endsWith('.md') && !file.endsWith('/COPY.md'),
 );
@@ -248,8 +261,9 @@ const DOCS = [
 ];
 
 if (SCOPE === 'all' || SCOPE === 'ui') I18N.forEach(scanI18n);
-if (SCOPE === 'all' || SCOPE === 'tools') TOOLS.forEach(scanCode);
-if (SCOPE === 'all' || SCOPE === 'tools') MODULE_TOOLS.forEach(scanCode);
+if (SCOPE === 'all' || SCOPE === 'tools') TOOLS.forEach((file) => scanCode(file));
+if (SCOPE === 'all' || SCOPE === 'tools') MODULE_TOOLS.forEach((file) => scanCode(file));
+if (SCOPE === 'all' || SCOPE === 'src') SRC.forEach(scanSource);
 if (SCOPE === 'all' || SCOPE === 'docs') {
   SKILLS.forEach((file) => scanMarkdown(file, 'warn'));
   DOCS.forEach((file) => scanMarkdown(file, 'warn'));

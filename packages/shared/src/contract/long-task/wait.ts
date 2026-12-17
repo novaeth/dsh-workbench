@@ -1,6 +1,6 @@
 import type { PresentationIntervention } from './presentation.js';
 
-/** 一次等待怎么结束：探针为真、人点了确认、交了回执，或者到了截止。 */
+/** 一次等待怎么结束：探测为真、人按了「我已处理」、交了回执，或者到了截止。 */
 export type HumanWaitResult =
   | {
       readonly resumed: 'probe' | 'user' | 'answer';
@@ -8,7 +8,7 @@ export type HumanWaitResult =
     }
   | { readonly expired: true };
 
-/** 一次人工复查的结果：恢复了、能恢复但这拍不恢复、还没好、出错、在飞、超时、纯手动、旧节点。 */
+/** 一次复查的结果：恢复了、能恢复但这次不恢复、还没好、出错、正在探测、超时、纯手动、旧节点。 */
 export type HumanWaitProbeResult =
   | 'resumed'
   | 'ready'
@@ -22,7 +22,7 @@ export type HumanWaitProbeResult =
 /** 端口不可用的原因：没有桥、在 forEach 里、等待目标不是当前步骤或它的子路径。 */
 export type HumanWaitUnavailableReason = 'no-bridge' | 'forEach' | 'unknown-step';
 
-/** 一次等待的选项：探针、节奏与截止；时源由宿主注入，端口不收。 */
+/** 一次等待的选项：探测、节奏与截止；时间来源由工作台注入，端口不收。 */
 export interface HumanWaitOptions {
   readonly check?: ((signal: AbortSignal) => boolean | Promise<boolean>) | undefined;
   readonly everyMs?: number | ((n: number) => number) | undefined;
@@ -45,7 +45,7 @@ export class HumanWaitUnavailableError extends Error {
   readonly reason: HumanWaitUnavailableReason;
 
   constructor(reason: HumanWaitUnavailableReason) {
-    super(`人工等待不可用：${reason}`);
+    super(`人工等待不可用（${reason}）`);
     this.name = 'HumanWaitUnavailableError';
     this.reason = reason;
   }

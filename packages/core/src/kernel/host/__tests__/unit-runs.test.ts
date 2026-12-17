@@ -125,7 +125,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     const closed = facadeOf([snapshotOf({ status: 'stopping' })], { stoppableOf: () => true });
     expect(actionOf(withRunsRoute(mountResult(), 'unit', closed), stopRouteOf('unit'))({ id: 'run-1' })).toEqual({
       ok: false,
-      text: '已经在停，等模块收尾。',
+      text: '这条任务正在停止，等它结束后再试。',
     });
   });
 
@@ -138,7 +138,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     const running = facadeOf([snapshotOf()]);
     expect(actionOf(withRunsRoute(mountResult(), 'unit', running), seenRouteOf('unit'))({ id: 'run-1' })).toEqual({
       ok: false,
-      text: '这一趟还在运行，结束后才能标记为已查看。',
+      text: '这条任务还在运行，结束后才能标记为已查看。',
     });
   });
 
@@ -171,7 +171,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
       }),
     ).resolves.toEqual({
       ok: false,
-      text: '这一步没有重查入口，模块没有提供重查处理。',
+      text: '这一步没有复查入口，模块没有提供复查处理。',
     });
   });
 
@@ -197,16 +197,16 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
       const mounted = withRunsRoute(mountResult(), 'unit', facade);
       return Promise.resolve(actionOf(mounted, recheckRouteOf('unit'))({ id: 'run-1', stageId: 'gray', intent: 'check' }));
     };
-    await expect(run()).resolves.toEqual({ ok: false, text: '这一步已经不在等待，重查没有发出去。' });
-    await expect(run(() => null)).resolves.toEqual({ ok: false, text: '这一步已经不在等待，重查没有发出去。' });
+    await expect(run()).resolves.toEqual({ ok: false, text: '这一步已经不在等待，复查没有发出去。' });
+    await expect(run(() => null)).resolves.toEqual({ ok: false, text: '这一步已经不在等待，复查没有发出去。' });
     await expect(
       run(() => {
         throw new Error('boom');
       }),
-    ).resolves.toEqual({ ok: false, text: '重查失败了，稍后再试。' });
+    ).resolves.toEqual({ ok: false, text: '复查失败，稍后再试。' });
     await expect(run(() => Promise.reject(new Error('boom')))).resolves.toEqual({
       ok: false,
-      text: '重查失败了，稍后再试。',
+      text: '复查失败，稍后再试。',
     });
   });
 
@@ -299,7 +299,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     const fieldsHandle = actionOf(withRunsRoute(mountResult(), 'unit', fields), recheckRouteOf('unit'));
     await expect(fieldsHandle({ id: 'run-1', stageId: 'gray', intent: 'confirm' })).resolves.toEqual({
       ok: false,
-      text: '这一步要交回执才能继续，不能直接确认。',
+      text: '这一步要先交回执才能继续，不能按「我已处理」。',
     });
     expect(confirmed).toBe(false);
     const running = facadeOf([snapshotOf({ status: 'needs-human', stages: [waitingOf({ state: 'running', wait: waitOf() })] })]);
@@ -309,7 +309,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
         stageId: 'gray',
         intent: 'confirm',
       }),
-    ).resolves.toEqual({ ok: false, text: '这一步不在等待，确认不了。' });
+    ).resolves.toEqual({ ok: false, text: '这一步不在等待，不能再按「我已处理」。' });
     const old = facadeOf([snapshotOf({ status: 'needs-human', stages: [waitingOf({ resumable: true })] })]);
     await expect(
       actionOf(withRunsRoute(mountResult(), 'unit', old), recheckRouteOf('unit'))({
@@ -317,7 +317,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
         stageId: 'gray',
         intent: 'confirm',
       }),
-    ).resolves.toEqual({ ok: false, text: '这一步没有确认入口，只能重查。' });
+    ).resolves.toEqual({ ok: false, text: '这一步不能按「我已处理」，只能复查。' });
   });
 
   it('★★ stopping / 已结束：两种 intent 都拒', async () => {
@@ -328,11 +328,11 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     );
     await expect(stopping({ id: 'run-1', stageId: 'gray', intent: 'check' })).resolves.toEqual({
       ok: false,
-      text: '已经在停，等模块收尾。',
+      text: '这条任务正在停止，等它结束后再试。',
     });
     await expect(stopping({ id: 'run-1', stageId: 'gray', intent: 'confirm' })).resolves.toEqual({
       ok: false,
-      text: '已经在停，等模块收尾。',
+      text: '这条任务正在停止，等它结束后再试。',
     });
     for (const status of ['ok', 'stopped'] as const) {
       const handle = actionOf(
@@ -341,11 +341,11 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
       );
       await expect(handle({ id: 'run-1', stageId: 'gray', intent: 'check' })).resolves.toEqual({
         ok: false,
-        text: '这一趟已经结束，重查不了。',
+        text: '这条任务已经结束，不能再复查。',
       });
       await expect(handle({ id: 'run-1', stageId: 'gray', intent: 'confirm' })).resolves.toEqual({
         ok: false,
-        text: '这一趟已经结束，确认不了。',
+        text: '这条任务已经结束，不能再按「我已处理」。',
       });
     }
   });
