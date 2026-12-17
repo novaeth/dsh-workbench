@@ -55,13 +55,15 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
     change.stageId === undefined
       ? longTaskDeepestStage(snapshot.stages, (one) => one.state === 'waiting')
       : longTaskStageById(snapshot.stages, change.stageId);
-  if (stage?.wait !== undefined) return null;
   const intervention = stage?.intervention;
   if (intervention === undefined) return null;
   const gate = noticeGate(change, snapshot);
   if (gate === null) return null;
   const { session, target } = gate;
-  const summary = '长任务：' + unit + ' 的「' + target + '」在等你处理';
+  const auto = stage?.wait !== undefined;
+  const summary = auto
+    ? '长任务：' + unit + ' 的「' + target + '」在等你处理（处理完会自动继续）'
+    : '长任务：' + unit + ' 的「' + target + '」在等你处理';
   let link: { readonly url: string; readonly label?: string | undefined } | undefined;
   for (const action of intervention.actions ?? []) {
     if (action.kind === 'open-url' && NOTICE_URL.test(action.url)) {
@@ -73,10 +75,13 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
     link === undefined
       ? ''
       : '去处理：' + link.url + '（' + (link.label ?? '处理入口') + '）。';
+  const tail = auto
+    ? '处理完不用回来点，它会自己继续；'
+    : '处理完在界面上按「我处理完了」（模块给了才有），或它自己会继续；';
   const text =
     '［长任务 · ' + unit + '］「' + target + '」停在「' + intervention.title + '」—— 要你处理才能继续。' +
     where +
-    '处理完在界面上按「我处理完了」（模块给了才有），或它自己会继续；' +
+    tail +
     'workbench_long_tasks_list 看当前这几趟。';
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_WAIT_NOTICE_KIND) };
 }
@@ -90,7 +95,14 @@ export function createLongTaskWaitNotifier(): (
   return (agents, unit, change) => {
     const notice = longTaskWaitNotice(unit, change);
     if (notice === null) return null;
-    const key = unit + ':' + change.snapshot.id + ':' + (change.stageId ?? '');
+    const waiting = longTaskStageById(change.snapshot.stages, change.stageId ?? '');
+    const key =
+      unit +
+      ':' +
+      change.snapshot.id +
+      ':' +
+      (change.stageId ?? '') +
+      (waiting?.wait === undefined ? '' : ':' + String(waiting.waitSeq ?? 0));
     if (seen.has(key)) return null;
     seen.add(key);
     return deliverDebugNotice(agents, notice.session, notice.message, 'hold');

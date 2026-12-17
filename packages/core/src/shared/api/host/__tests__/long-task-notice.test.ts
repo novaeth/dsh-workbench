@@ -85,7 +85,7 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(seen).toHaveLength(1);
   });
 
-  it('★★ 等待节点不发「要你处理」；没有 wait 的旧节点照发', () => {
+  it('★★ 等待节点照发，但明说处理完不用回来点；没有 wait 的旧节点文案不变', () => {
     const waiting = stageOf({
       id: 'gray',
       title: '灰度',
@@ -96,11 +96,13 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     });
     const snapshot = snapshotOf({ status: 'needs-human', session: 's1', stages: [waiting] });
     const change = changeOf({ kind: 'stage', snapshot, stageId: 'gray' });
-    expect(longTaskWaitNotice('demo', change)).toBeNull();
-    expect(longTaskWaitNotice('demo', changeOf({ kind: 'stage', snapshot }))).toBeNull();
+    const auto = longTaskWaitNotice('demo', change);
+    const autoBlock = auto?.message.content[0];
+    expect(autoBlock?.type === 'text' ? autoBlock.text : '').toContain('处理完不用回来点');
+    expect(autoBlock?.type === 'text' ? autoBlock.text : '').not.toContain('按「我处理完了」');
     const seenWait: string[] = [];
     notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change);
-    expect(seenWait).toHaveLength(0);
+    expect(seenWait).toHaveLength(1);
 
     const legacy = stageOf({
       id: 'legacy',
