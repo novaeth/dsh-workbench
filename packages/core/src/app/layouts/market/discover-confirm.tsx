@@ -8,7 +8,7 @@ import type {
   GitTransportKind,
 } from '@/kernel/contract/market-index';
 import { Button, IconWarningOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayTitleOf, sourceFactsOf } from './discover-view';
+import { displayTitleOf, installBlockedOf, sourceFactsOf } from './discover-view';
 import { DiscoverTransport } from './discover-transport';
 import { MarketIcon } from './discover-rows';
 import { useGitTransport } from './use-git-transport';
@@ -91,7 +91,7 @@ function DiscoverConfirmBody({
             type="button"
             variant="primary"
             autoFocus
-            disabled={!ready || task !== null}
+            disabled={!ready || installBlockedOf(task)}
             aria-busy={git !== null && transport.probing}
             onClick={() => onConfirm(transport.chosen ?? undefined)}
           >

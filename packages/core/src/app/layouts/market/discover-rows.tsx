@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { marketText, Spinner } from '@dsh-workbench/shared';
 import type { DiscoverEntry, DiscoverVersionRow } from '@/kernel/contract/market-index';
 import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayTitleOf, latestVersionOf, publishDateText } from './discover-view';
+import { displayTitleOf, installBlockedOf, latestVersionOf, publishDateText } from './discover-view';
 import { useAddTask } from './use-add-task';
 import type { MarketAddTask } from '../rightbar/market-action-runtime';
 import { progressKeyOf, type Pending } from '../rightbar/market-view-text';
@@ -138,7 +138,7 @@ export function EntryAction({
       type="button"
       variant="outline"
       size="sm"
-      disabled={task !== null}
+      disabled={installBlockedOf(task)}
       aria-label={t('panels.discover.installTitle', { name: title })}
       onClick={() => onInstall(entry, latest)}
     >

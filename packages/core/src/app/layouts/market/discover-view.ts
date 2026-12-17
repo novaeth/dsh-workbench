@@ -43,6 +43,10 @@ export function displayTitleOf(entry: DiscoverEntry, locale: string): string {
   return marketText(entry.title, locale) || entry.name;
 }
 
+export function installBlockedOf(task: { readonly phase: string } | null): boolean {
+  return task !== null && task.phase === 'installing';
+}
+
 export function latestVersionOf(entry: DiscoverEntry): DiscoverVersionRow | undefined {
   return entry.versions[0];
 }
