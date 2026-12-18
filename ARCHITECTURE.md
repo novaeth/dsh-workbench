@@ -188,6 +188,7 @@ module client
 | `packages/shared/` | 契约类型、纯 lib、i18n、哑组件、宿主纯工具 | `@dsh-workbench/shared` |
 | `packages/module-tools/` | 模块 `build` / `check` / `lint` / `init` | `@dsh-workbench/module-tools` |
 | `packages/module-hello/` | 最小可安装模块样本 | `@dsh-workbench/module-hello` |
+| `packages/project-overview/` | 工作台里跑通的模块样本：项目概览卡片、笔记写入、示例长任务 | 私有，不发布 |
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader | `@dsh-workbench/adapter-runtime` |
 | `packages/adapter-supply/` | 供给、已安装模块、插件来源、registry | `@dsh-workbench/adapter-supply` |
 | `packages/adapter-profile/` | profile、配置同步、registry、发布 | `@dsh-workbench/adapter-profile` |

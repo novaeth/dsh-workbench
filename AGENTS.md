@@ -18,6 +18,7 @@ profile**（插件页一条龙，见 ADR-0037）。
 | `packages/shared/` | 共享包（`@dsh-workbench/shared`，三个入口：`@dsh-workbench/shared`（浏览器侧）/ `@dsh-workbench/shared/host`（宿主侧）/ `@dsh-workbench/shared/testing`（测试）；另有 `@dsh-workbench/shared/contract/*` 类型子路径）：契约类型 · 纯 lib · i18n · 哑组件 · 平台解析 · host 工厂。收录判据三条（无模块级可变状态 / 不依赖工作台运行时 / 不产生全局副作用），自带 `check-state` 判据 |
 | `packages/module-tools/` | 模块工具包（`@dsh-workbench/module-tools`）：`build` · `check`（十四条判据，`--only <name>` 单跑）· `lint` · `init`，以及 `arch` / `lint` 两个规则入口 |
 | `packages/module-hello/` | 最小可安装模块样本（`@dsh-workbench/module-hello`），同时是模块包模板 |
+| `packages/project-overview/` | 模块作者视角跑通的整条链路样本：`init` 建出、`design` / `readme` 填满、卡片与工具在面板上验证过、发布到测试市场；私有，不发布 |
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader |
 | `packages/adapter-supply/` | 供给、已安装模块、插件来源、registry |
 | `packages/adapter-profile/` | profile、配置同步、registry、发布 |
