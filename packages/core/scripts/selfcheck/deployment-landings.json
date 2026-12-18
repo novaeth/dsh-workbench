@@ -33,7 +33,7 @@
   },
   "branches": {
     "diy.environment": {
-      "path": "packages/core/src/shared/api/host/workbench-environment.ts",
+      "path": "packages/core/src/shared/api/host/workbench/workbench-environment.ts",
       "reason": "Desktop 与 dsh web 的页面调试 / 日志能力不同，系统提示词段按部署形态写定",
       "tests": {
         "web": [
@@ -168,7 +168,7 @@
       }
     },
     "ui.new-workbench": {
-      "path": "packages/core/src/app/layouts/workbench-settings/new-workbench-visibility.ts",
+      "path": "packages/core/src/app/layouts/workbench-settings/options/new-workbench-visibility.ts",
       "reason": "「新建工作台」只在网页版出现；Desktop 不在这里再开一份",
       "tests": {
         "web": [

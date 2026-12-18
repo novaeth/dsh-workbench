@@ -4,14 +4,14 @@ import type { LongTaskSnapshot, LongTaskStage, ShellLongTaskRow } from '@dsh-wor
 import {
   longTaskHandledIntentOf,
   longTaskRecheckIntentOf,
-} from '../../hooks/use-long-task-actions';
+} from '../../hooks/data/use-long-task-actions';
 
 const HERE = new URL('../long-task/', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
 const VIEW = read('SchemaLongTaskView.tsx');
-const HOOK = read('../../hooks/use-long-task-actions.ts');
+const HOOK = read('../../hooks/data/use-long-task-actions.ts');
 const TREE = read('LongTaskStageTree.tsx');
 const AT = '2026-12-01T10:00:00+08:00';
 

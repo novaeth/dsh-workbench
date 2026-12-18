@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { holdHostLease } from '../host-lease';
+import { holdHostLease } from '../host/host-lease';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-host-lease-'));
 

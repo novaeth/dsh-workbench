@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOOT_OK_ROUTE } from '@/kernel/contract/boot-ok';
-import { reportBootOk } from '../boot-ok';
+import { reportBootOk } from '../runtime/boot-ok';
 
 describe('reportBootOk', () => {
   it('★ 打的是动作通道那条路（资源的注册前缀就是 actions/）', () => {

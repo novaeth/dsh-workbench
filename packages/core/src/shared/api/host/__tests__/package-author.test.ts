@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorOf } from '../package-author';
+import { authorOf } from '../module/package-author';
 
 describe('package.json 的作者字段', () => {
   it('★ 字符串原样；对象拼成「名字 <邮箱>」', () => {

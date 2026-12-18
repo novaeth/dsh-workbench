@@ -8,8 +8,8 @@ import { runtimeLayoutOf } from '@dsh-workbench/shared/host';
 import { createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
 import { pluginPanelId, resolvePluginPanels } from '../model/config';
-import { createPluginLedger, type PluginLedger } from '../model/plugin-ledger';
-import { pluginPanelRefs } from '../model/plugin-panel';
+import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
+import { pluginPanelRefs } from '../model/publish/plugin-panel';
 import { panelRoutes } from '../model/routes';
 import { PANELS_MODULE_ID, createPanelsService, type PanelsService } from '../model/service';
 import { panelsHost } from '../index';

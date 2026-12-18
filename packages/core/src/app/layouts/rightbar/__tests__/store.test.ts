@@ -9,7 +9,7 @@ import {
   RIGHTBAR_DEFAULT_EXPANDED,
   type RightbarPersistence,
   type RightbarState,
-} from '../store';
+} from '../shell/store';
 
 function memoryPersistence(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

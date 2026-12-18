@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionStatus, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import type { LongTaskPresence } from '@/modules/sessions';
-import { blankSessionIdOf, firstSessionIdOf, openNewSession, openPickedProject } from '../session-pick';
+import { blankSessionIdOf, firstSessionIdOf, openNewSession, openPickedProject } from '../session/session-pick';
 
 const NO_LONG_TASKS: LongTaskPresence = {
   bySession: new Set(),

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketRow } from '../market-row-types';
-import type { MarketProgress } from '../market-display-types';
+import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketProgress } from '../market-rows/market-display-types';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { aliasSpecProgress, progressStepOf } from '../market-display';
+import { aliasSpecProgress, progressStepOf } from '../market-rows/market-display';
 
 const STEP = {
   kind: 'steps',

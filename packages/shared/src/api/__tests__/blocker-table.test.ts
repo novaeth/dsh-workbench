@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '../../lib/dsh-client.js';
 import type { CapabilityPayload } from '../../contract/workbench-contract.js';
-import type { NeedState } from '../../contract/unit-capability.js';
+import type { NeedState } from '../../contract/unit/unit-capability.js';
 import { blockerOf, blockerOfCapability, blockerOfDiag, blockerOfError } from '../blocker-table.js';
 import type { ApiError } from '../workbench-client.js';
 import type { ModuleBlocker } from '../../contract/blocker.js';

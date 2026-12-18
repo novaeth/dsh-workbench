@@ -12,8 +12,8 @@ import {
   adoptableActionsOf,
   createMarketActionRuntime,
   type MarketAddTaskOutcome,
-} from '../../rightbar/market-action-runtime';
-import { marketTransientFacts, resetMarketTransient } from '../../rightbar/market-transient-state';
+} from '../../rightbar/market-state/market-action-runtime';
+import { marketTransientFacts, resetMarketTransient } from '../../rightbar/market-state/market-transient-state';
 
 const OUTCOME: MarketAddTaskOutcome = {
   change: { application: 'applied', stage: 'install', changed: true, target: '@acme/widgets' },

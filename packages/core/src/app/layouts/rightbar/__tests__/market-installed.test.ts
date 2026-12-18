@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import { createClientUnitRegistry } from '@/kernel/client/registry';
-import { actionLabelKey } from '../market-view-text';
+import { actionLabelKey } from '../market-rows/market-view-text';
 import {
   MARKET_DOT,
   MARKET_STATE_KEY,
@@ -11,7 +11,7 @@ import {
   refusalReasons,
   withClientRefusals,
   refusalRows,
-} from '../market-rows';
+} from '../market-rows/market-rows';
 
 function unit(id: string): UnitManifest {
   return {

@@ -1,0 +1,79 @@
+import { Fragment, createElement as h } from 'react';
+import type { RenderSlot, Translate } from '@dsh-workbench/shared';
+import { cx } from '@dsh-workbench/shared';
+import { Tip } from '@/shared/components/Tip';
+
+import { IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+
+import { SessionSearch } from '../session/SessionSearch';
+import type { SidebarSearch } from '../session/use-sidebar-search';
+import styles from './WorkspaceSection.module.css';
+
+function NewSessionButton({
+  t,
+  onNewSession,
+  hidden,
+  wide,
+  renderSlot,
+}: {
+  readonly t: Translate;
+  readonly onNewSession: () => void;
+  readonly hidden?: boolean;
+  readonly wide: boolean;
+  readonly renderSlot: RenderSlot;
+}) {
+  return renderSlot('sidebar.session.action', { wide }, { children: (
+    <Tip label={t('session.new.label')}>
+      <button
+        type="button"
+        className={cx('wb-iconButton', styles.newSession, hidden === true && styles.newSessionHidden)}
+        aria-label={t('session.new')}
+        onClick={onNewSession}
+      >
+        <IconNewChatOutlineRegular size={16} />
+      </button>
+    </Tip>
+  ) });
+}
+
+export interface WorkspaceSectionProps {
+  readonly t: Translate;
+  readonly wide: boolean;
+  readonly onNewSession: () => void;
+  readonly search: SidebarSearch;
+  readonly renderSlot: RenderSlot;
+  readonly canCreateSession: boolean;
+}
+
+export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession }: WorkspaceSectionProps) {
+  return (
+    <div className="wb-wsSection">
+      <div className="wb-sectionHeader">
+        {wide ? (
+          <>
+            <span className={cx('wb-sectionLabel', styles.label, search.open && styles.labelHidden)}>
+              {t('workspace.section')}
+            </span>
+            <div className={cx(styles.actions, search.open && styles.actionsOpen)}>
+            <SessionSearch
+              open={search.open}
+              query={search.query}
+              onOpen={search.onOpen}
+              onClose={search.onClose}
+              onChange={search.onChange}
+              t={t}
+            />
+              {canCreateSession ? (
+                <NewSessionButton t={t} onNewSession={onNewSession} hidden={search.open} wide={wide} renderSlot={renderSlot} />
+              ) : null}
+            </div>
+          </>
+        ) : (
+          canCreateSession ? (
+            <NewSessionButton t={t} onNewSession={onNewSession} wide={wide} renderSlot={renderSlot} />
+          ) : null
+        )}
+      </div>
+    </div>
+  );
+}

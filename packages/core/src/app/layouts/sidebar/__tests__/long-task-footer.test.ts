@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEBUG_FOOTER_ORDER, LONG_TASK_FOOTER_ID, LONG_TASK_FOOTER_ORDER } from '../footer-actions';
+import { DEBUG_FOOTER_ORDER, LONG_TASK_FOOTER_ID, LONG_TASK_FOOTER_ORDER } from '../footer/footer-actions';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const ACTION = read('LongTaskFooterAction.tsx');
+const ACTION = read('footer/LongTaskFooterAction.tsx');
 const SHELL = read('Sidebar.tsx');
-const REGISTER = read('footer-actions.tsx');
-const WORKSPACE = read('long-task-workspace.ts');
+const REGISTER = read('footer/footer-actions.tsx');
+const WORKSPACE = read('workspace-state/long-task-workspace.ts');
 const CLIENT = read('../../client.tsx');
 const APP_CSS = read('../../../shared/styles/sidebar-app.css');
-const CSS = read('LongTaskFooterAction.module.css');
+const CSS = read('footer/LongTaskFooterAction.module.css');
 
 describe('左栏底部的长任务入口：一条入口 + 一张全局长任务表', () => {
   it('★★ 读的是全局长任务那一份，不另起一条轮询；一条都没有时入口整个不出现', () => {
@@ -81,13 +81,13 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
   });
 
   it('★ 轮询按「有没有活任务」分档：有活 1.5 秒，全收尾 10 秒', () => {
-    const hook = read('../../../shared/hooks/use-shell-long-tasks.ts');
+    const hook = read('../../../shared/hooks/data/use-shell-long-tasks.ts');
     expect(hook).toContain('longTaskPollMs(state.rows.some((row) => longTaskIsLive(row.status)))');
   });
 
   it('★★ 侧栏的「我已处理」跟行用同一条 intent 判定，payload 带 intent', () => {
     expect(ACTION).toContain(
-      "import { longTaskRecheckIntentOf } from '@/shared/hooks/use-long-task-actions';",
+      "import { longTaskRecheckIntentOf } from '@/shared/hooks/data/use-long-task-actions';",
     );
     expect(ACTION).toContain('intent: longTaskRecheckIntentOf(one, stageId)');
     expect(ACTION).not.toContain('stage.wait');
@@ -103,7 +103,7 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(CLIENT).toContain('connectLongTaskWorkspace(ctx);');
     expect(WORKSPACE).toContain('openWorkspaceByPath(ctx.workspaces.list.getSnapshot().items, path, (workspaceId) => {');
     expect(WORKSPACE).toContain('void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);');
-    const pick = read('session-pick.ts');
+    const pick = read('session/session-pick.ts');
     expect(pick).toContain('const target = items.find((one) => one.path === path);');
     expect(pick).toContain('pick(target.workspaceId);');
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { FormField, FormProps, FormValue } from '../FormTypes.js';
-import { Form } from '../Form.js';
+import type { FormField, FormProps, FormValue } from '../layout/FormTypes.js';
+import { Form } from '../layout/Form.js';
 
 function field(key: string, value: FormValue, validate?: FormField['validate']): FormField {
   return {

@@ -10,7 +10,7 @@ import {
   type MarketDecision,
   type MarketFacts,
 } from '../market-status.js';
-import type { NeedState, UnitCapability } from '../../contract/unit-capability.js';
+import type { NeedState, UnitCapability } from '../../contract/unit/unit-capability.js';
 import { en } from '../../i18n/en.js';
 import { zh } from '../../i18n/zh.js';
 

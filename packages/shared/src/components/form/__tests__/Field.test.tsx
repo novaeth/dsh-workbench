@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Field } from '../Field.js';
+import { Field } from '../field/Field.js';
 
 function texts(node: unknown): string[] {
   if (node === null || node === undefined || typeof node === 'boolean') return [];

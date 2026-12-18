@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { MarketState } from '../market-row-types';
-import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf } from '../market-rows';
+import type { MarketState } from '../market-rows/market-row-types';
+import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf } from '../market-rows/market-rows';
 
 const ALL_STATES: Readonly<Record<MarketState, true>> = {
   checking: true,
@@ -70,8 +70,8 @@ describe('marketRows：状态点', () => {
   });
 
   it('★ 状态那一行只为"绿的已安装"让位：别的状态（含「重启后生效」）都得把点和话摆出来', () => {
-    const section = readFileSync(new URL('../market-section.tsx', import.meta.url), 'utf8');
-    const status = readFileSync(new URL('../market-line-status.tsx', import.meta.url), 'utf8');
+    const section = readFileSync(new URL('../market-sections/market-section.tsx', import.meta.url), 'utf8');
+    const status = readFileSync(new URL('../market-sections/market-line-status.tsx', import.meta.url), 'utf8');
 
     expect(section).toContain("row.state === 'installed'");
     expect(status).toContain('if (quiet || busy || holdRemoved) return null;');

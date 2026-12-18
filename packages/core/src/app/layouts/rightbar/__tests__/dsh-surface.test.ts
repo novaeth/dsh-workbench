@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDshSurfaceWatch, dshSeatOnScreen, DSH_SEAT_ATTRIBUTE } from '../dsh-surface';
+import { createDshSurfaceWatch, dshSeatOnScreen, DSH_SEAT_ATTRIBUTE } from '../board/dsh-surface';
 
 function host(present: boolean) {
   const seen: string[] = [];

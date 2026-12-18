@@ -5,13 +5,13 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 const flat = (text: string): string => text.replace(/\s+/g, ' ');
 
-const VIEW = read('ModulesPage.tsx');
-const CSS = read('ModulesPage.module.css');
+const VIEW = read('shell/ModulesPage.tsx');
+const CSS = read('shell/ModulesPage.module.css');
 
 describe('拖动排序的落点接线（未开启的行不是落点、也没有拖把）', () => {
   it('★ 落点由 panelDropTarget 判：没开的那一行、无看板的那一行都给 null（不亮高亮条）', () => {
     expect(flat(VIEW)).toContain('panelDropTarget(carded, rowAtPoint(rowBoxes(listRef.current), y));');
-    expect(read('board-selection.ts')).toContain('row?.shown === true && row.hasCard !== false ? index : null');
+    expect(read('board/board-selection.ts')).toContain('row?.shown === true && row.hasCard !== false ? index : null');
   });
 
   it('★ 拖把只长在"开着 + 有看板"的行上：未开启的不给拖把，无看板模块根本不进这个列表（走分组那一份）', () => {
@@ -54,7 +54,7 @@ describe('拖动排序的落点接线（未开启的行不是落点、也没有�
   });
 
   it('★ 收尾挂在整个窗口上：松手落在气泡 / 浮层外 / 指针捕获丢了，拖拽都收得回来', () => {
-    const listeners = read('use-drag-listeners.ts');
+    const listeners = read('board/use-drag-listeners.ts');
 
     expect(listeners).toContain("window.addEventListener('pointermove', onMove)");
     expect(listeners).toContain("window.addEventListener('pointerup', onUp)");

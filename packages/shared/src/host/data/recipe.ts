@@ -1,4 +1,4 @@
-import type { CallOverrides, RecipeAuth, RecipeCalls, RequestRecipe } from '../../contract/data.js';
+import type { CallOverrides, RecipeAuth, RecipeCalls, RequestRecipe } from '../../contract/readers/data.js';
 import { authLossScriptLines } from '../git/auth-loss.js';
 import { callsProblemOf, DEFAULT_RECIPE_MAX_BYTES, recipeProblemOf } from './recipe-rules.js';
 

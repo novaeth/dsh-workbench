@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
-import { AddModuleDialog } from '../AddModuleDialog';
-import { AddModuleTaskModal } from '../AddModuleTaskView';
-import type { MarketAddTask } from '../../rightbar/market-action-runtime';
+import { AddModuleDialog } from '../add/AddModuleDialog';
+import { AddModuleTaskModal } from '../add/AddModuleTaskView';
+import type { MarketAddTask } from '../../rightbar/market-state/market-action-runtime';
 import { ADD_MODULE_MOCKS, stateOfMock } from './add-module-states';
-import type { AddModuleState } from '../use-add-module';
+import type { AddModuleState } from '../add/use-add-module';
 
 const t = ((key: string, params?: Readonly<Record<string, string>>) => {
   let text = (zh as Record<string, string>)[key] ?? key;
@@ -15,17 +15,17 @@ const t = ((key: string, params?: Readonly<Record<string, string>>) => {
 const holder = vi.hoisted(() => ({ state: undefined as unknown as AddModuleState }));
 const toastSpy = vi.hoisted(() => vi.fn());
 
-vi.mock('../../rightbar/market-action-runtime', async (importOriginal) => {
+vi.mock('../../rightbar/market-state/market-action-runtime', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('../../rightbar/market-action-runtime')>();
+    await importOriginal<typeof import('../../rightbar/market-state/market-action-runtime')>();
   return { ...actual, pushMarketToast: toastSpy };
 });
 
-vi.mock('../use-add-module', () => ({
+vi.mock('../add/use-add-module', () => ({
   useAddModule: () => holder.state,
 }));
 
-vi.mock('../use-add-task', () => ({ useAddTask: () => null }));
+vi.mock('../add/use-add-task', () => ({ useAddTask: () => null }));
 
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;

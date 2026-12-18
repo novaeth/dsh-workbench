@@ -14,7 +14,7 @@ import {
   IconRightUpOutlineRegular,
   writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { longTaskHandledIntentOf } from '@/shared/hooks/use-long-task-actions';
+import { longTaskHandledIntentOf } from '@/shared/hooks/data/use-long-task-actions';
 import { longTaskUrlOf } from './long-task-links';
 import {
   activeStageOf,

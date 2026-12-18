@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failureViewOf, resourceViewOf } from '../resource-view';
+import { failureViewOf, resourceViewOf } from '../data/resource-view';
 
 describe('存下来的那一态只属于产出它的身份', () => {
   const ready = { phase: 'ready' as const, value: { ok: true }, at: 7 };

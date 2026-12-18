@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { marketSourceKey } from '@dsh-workbench/shared/host';
-import type { GitRunner } from '../git-process';
-import { createMarketSourceInitializer } from '../market-source-init';
-import { createMarketSourcesStore } from '../market-sources-store';
+import type { GitRunner } from '../git/git-process';
+import { createMarketSourceInitializer } from '../market/market-source-init';
+import { createMarketSourcesStore } from '../market/market-sources-store';
 
 const COMMIT = 'c'.repeat(40);
 

@@ -1,13 +1,13 @@
 import { sourceIndex } from '../lib.mjs';
 
 const FUNNELS = new Map([
-  ['modules/panels/model/tool-registry-guard.ts', '工作台自有工具'],
+  ['modules/panels/model/tools/tool-registry-guard.ts', '工作台自有工具'],
   ['kernel/host/mount-units.ts', 'unit 工具'],
 ]);
 
 const READ_ONLY = new Map([
-  ['shared/api/host/ai-adapter.ts', '只读视图：拿它凑 tool-call 预览，不注册'],
-  ['shared/api/host/pack-scope.ts', '只读视图：按包收窄工具面，不注册'],
+  ['shared/api/host/tool/ai-adapter.ts', '只读视图：拿它凑 tool-call 预览，不注册'],
+  ['shared/api/host/prompt/pack-scope.ts', '只读视图：按包收窄工具面，不注册'],
 ]);
 
 const LOOKUP = /\bget\((['"])tools\1\)/u;

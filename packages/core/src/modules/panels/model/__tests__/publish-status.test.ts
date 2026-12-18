@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 
-import { publishStatusOf } from '../diy-report';
-import { GATE_COMMANDS, GATE_PASSES, gateStateOf } from '../diy-gate';
-import { commandsDigestOf, issueGatePass } from '@/shared/api/host/diy-gate-pass';
+import { publishStatusOf } from '../diy/diy-report';
+import { GATE_COMMANDS, GATE_PASSES, gateStateOf } from '../diy/diy-gate';
+import { commandsDigestOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
 const NOW = 1_700_000_000_000;
 

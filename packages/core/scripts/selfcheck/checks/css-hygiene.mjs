@@ -366,14 +366,14 @@ export const checks = [
         'packages/shared/src/contract/unit.ts',
         'packages/shared/src/host/data/data-root.ts',
         'packages/shared/src/testing/declaration.ts',
-        'packages/core/src/shared/hooks/use-api-resource.ts',
+        'packages/core/src/shared/hooks/data/use-api-resource.ts',
         'packages/core/src/shared/components/Tip.tsx',
-        'packages/core/src/shared/hooks/resource-view.ts',
+        'packages/core/src/shared/hooks/data/resource-view.ts',
         'packages/core/src/shared/api/context-chips.ts',
       ];
       const mustDeny = [
         'packages/shared/src/lib/react.ts',
-        'packages/core/src/shared/hooks/use-capabilities.ts',
+        'packages/core/src/shared/hooks/runtime/use-capabilities.ts',
         'packages/core/src/shared/components/PanelFoot.tsx',
         'packages/core/src/shared/api/diy.ts',
         'packages/core/src/app/client.tsx',
@@ -429,7 +429,7 @@ export const checks = [
     title: '★ 写完通道的每个前缀只有一个注册处（两个注册处会把后面的 provision 挤掉）',
     run(_ctx, report) {
 
-      const postSource = ['src/app/host.ts', 'src/shared/api/host/post-channels.ts']
+      const postSource = ['src/app/host.ts', 'src/shared/api/host/host/post-channels.ts']
         .map((file) => read(pkg(file)))
         .join('\n');
       const owners = ['registerPrefs', 'registerActions', 'registerProvision', 'registerPanelState'].map((fn) => ({
@@ -619,7 +619,7 @@ export const checks = [
     title: '★ 选源面板的关闭时机照 dsh（选中不关；开始检查才关）',
     run(_ctx, report) {
 
-      const hook = read(pkg('src/app/layouts/market/use-add-module.ts'));
+      const hook = read(pkg('src/app/layouts/market/add/use-add-module.ts'));
       const closesOnSelect = /setChoice\(next\);\s*\n\s*setRegistryOpen\(false\)/.test(hook);
       const closesOnInspect = /setRegistryOpen\(false\);\s*\n\s*setPhase\('inspecting'\)/.test(hook);
       report(

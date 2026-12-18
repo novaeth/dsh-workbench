@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-row-types';
-import { marketActOf } from '../market-act';
-import { marketRowTitle } from '../market-rows';
-import { pendingRowOf, type HeldRow, type Pending } from '../market-view-text';
+import type { MarketRow } from '../market-rows/market-row-types';
+import { marketActOf } from '../market-state/market-act';
+import { marketRowTitle } from '../market-rows/market-rows';
+import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-view-text';
 
 const t = ((key: string) => key) as unknown as Translate;
 

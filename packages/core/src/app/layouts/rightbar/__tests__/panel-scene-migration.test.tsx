@@ -3,9 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
 
-import { ModulesPage, type ModulesPageProps } from '../ModulesPage';
-import { PanelRowControls } from '../PanelRowControls';
-import type { PanelPluginUnit, PanelUnit } from '../use-panels';
+import { ModulesPage, type ModulesPageProps } from '../shell/ModulesPage';
+import { PanelRowControls } from '../shell/PanelRowControls';
+import type { PanelPluginUnit, PanelUnit } from '../shell/use-panels';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();

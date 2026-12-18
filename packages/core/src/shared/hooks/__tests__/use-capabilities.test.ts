@@ -14,7 +14,7 @@ import {
   shareCapabilityFetch,
   shouldForce,
   subscribeCapabilities,
-} from '../use-capabilities';
+} from '../runtime/use-capabilities';
 
 const payload = (unit: string): CapabilityPayload => ({
   unit,

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { createMarketLanding } from '../model/market-landing';
-import { toastTextOf } from '@/app/layouts/rightbar/market-view-text';
-import { withMarketJournal } from '../model/market-journal-write';
-import { dispatchMarket } from '../model/market-dispatch';
-import type { MarketService } from '../model/market';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { createMarketLanding } from '../model/market-install/market-landing';
+import { toastTextOf } from '@/app/layouts/rightbar/market-rows/market-view-text';
+import { withMarketJournal } from '../model/market-install/market-journal-write';
+import { dispatchMarket } from '../model/market-routes/market-dispatch';
+import type { MarketService } from '../model/market-routes/market';
 
 const facts = emptyMarketFacts();
 const t = ((key: string, params?: Record<string, string>) =>

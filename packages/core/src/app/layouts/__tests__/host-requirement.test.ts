@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ deployment: undefined as 'desktop' | 'web' | undefined }));
 
-vi.mock('@/shared/hooks/use-runtime-capabilities', () => ({
+vi.mock('@/shared/hooks/runtime/use-runtime-capabilities', () => ({
   hostSurfaceValue: () =>
     state.deployment === undefined ? undefined : { deployment: state.deployment },
 }));

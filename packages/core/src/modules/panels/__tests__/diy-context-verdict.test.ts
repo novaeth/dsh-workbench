@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
-import { verdictOf } from '../model/diy-context';
+import { verdictOf } from '../model/diy/diy-context';
 
 function change(over: Partial<BundleChange>): BundleChange {
   return { application: 'failed', stage: 'install', changed: false, target: '@a/b', ...over };

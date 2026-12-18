@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_PROBE_UNKNOWN, boardProbe, publishBoardProbe, subscribeBoardProbe } from '../board-fact';
+import { BOARD_PROBE_UNKNOWN, boardProbe, publishBoardProbe, subscribeBoardProbe } from '../board/board-fact';
 
 const probe = (over: Partial<ReturnType<typeof boardProbe>> = {}) => ({
   workbench: true,

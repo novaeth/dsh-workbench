@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RIGHTBAR_FULLSCREEN_WIDTH } from '@dsh-workbench/shared';
-import { rightbarPresentation } from '../presentation';
+import { rightbarPresentation } from '../shell/presentation';
 
 describe('rightbarPresentation', () => {
   it('宽屏且放得下：占一条轨道，不全屏', () => {

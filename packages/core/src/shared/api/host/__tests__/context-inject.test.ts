@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildMarker } from '@dsh-workbench/shared';
-import { buildContextMessage, collectContextRefs, createContextInjector, CONTEXT_SOURCE_KIND } from '../context-inject';
+import { buildContextMessage, collectContextRefs, createContextInjector, CONTEXT_SOURCE_KIND } from '../prompt/context-inject';
 
 const msg = (kind: string, text: string) => ({ source: { kind }, content: [{ type: 'text', text }] });
 const issue = { kind: 'issue', parts: ['team', 'proj', '1346'] } as const;

@@ -63,7 +63,7 @@ const PROTOCOL_FILES = [
   'host/adapters/port-types.ts',
   'host/adapters/adapter-types.ts',
   'host/runtime/http.ts',
-  'host/supply/lib-runners.ts',
+  'host/supply/install/lib-runners.ts',
   'host/adapters/adapter-set.ts',
   ...readdirSync(join(SRC, 'contract', 'protocol'))
     .filter((name) => name.endsWith('.ts'))

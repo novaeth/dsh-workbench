@@ -2,7 +2,7 @@ import { pkg, read, sourceIndex } from '../lib.mjs';
 
 const marketPanel = () => read(pkg('src/app/layouts/market/panel.tsx'));
 const marketEnterProbeSource = () =>
-  `${marketPanel()}\n${read(pkg('src/app/layouts/market/use-market-reload.ts'))}`;
+  `${marketPanel()}\n${read(pkg('src/app/layouts/market/market/use-market-reload.ts'))}`;
 
 function sharedSourceCheck(title, path, label) {
   return {
@@ -46,7 +46,7 @@ export const checks = [
     title: '★ 面板刷新凭据只许 ⟳ 自增（配置变更走事实，不许借它去刷所有卡）',
     run(ctx, report) {
 
-      const rightbarSource = read(pkg('src/app/layouts/rightbar/Rightbar.tsx'));
+      const rightbarSource = read(pkg('src/app/layouts/rightbar/shell/Rightbar.tsx'));
       const panelTokenBumps = (rightbarSource.match(/setPanelToken\(/g) ?? []).length;
       report(
         '★ 面板刷新凭据只许 ⟳ 自增（配置变更走事实，不许借它去刷所有卡）',
@@ -85,7 +85,7 @@ export const checks = [
   },
   sharedSourceCheck(
     '★ 能力结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
-    'src/shared/hooks/use-capabilities.ts',
+    'src/shared/hooks/runtime/use-capabilities.ts',
     'use-capabilities.ts',
   ),
   {
@@ -104,14 +104,14 @@ export const checks = [
   },
   sharedSourceCheck(
     '★ 模块版本结论只有一份（读者各自 useState 存一份 = 左栏标签与市场页能互相矛盾）',
-    'src/app/layouts/market/use-module-versions.ts',
+    'src/app/layouts/market/market/use-module-versions.ts',
     'use-module-versions.ts',
   ),
   {
     title: '★ 面板名单只在换工作区时清空（事实推送重读清空 = 整块板的卡都重打平台）',
     run(ctx, report) {
 
-      const panelsSource = read(pkg('src/app/layouts/rightbar/use-panels.ts'));
+      const panelsSource = read(pkg('src/app/layouts/rightbar/shell/use-panels.ts'));
       const panelClears = panelsSource.match(/setEnabled\(null\)/g) ?? [];
       const clearAt = panelsSource.indexOf('setEnabled(null)');
       const guardedClear = clearAt >= 0 && panelsSource.slice(Math.max(0, clearAt - 200), clearAt).includes('shouldDropPanels(');
@@ -155,17 +155,17 @@ export const checks = [
         if (source.includes('useVisibleBusy(')) busySites.push(name);
       }
       const floorSites = [
-        'shared/hooks/use-visible-busy.ts',
-        'shared/hooks/use-unit-board.ts',
-        'app/layouts/market/section-check.tsx',
-        'app/layouts/market/use-add-module.ts',
-        'app/layouts/rightbar/ModulesPage.tsx',
-        'app/layouts/rightbar/use-market-checks.ts',
-        'app/layouts/rightbar/MarketView.tsx',
-        'app/layouts/workbench-settings/ConfigSyncItem.tsx',
-        'app/layouts/workbench-settings/NewWorkbenchItem.tsx',
-        'app/layouts/workbench-settings/SidebarEditionItem.tsx',
-        'app/layouts/workbench-settings/use-workbench-settings.ts',
+        'shared/hooks/data/use-visible-busy.ts',
+        'shared/hooks/unit/use-unit-board.ts',
+        'app/layouts/market/market/section-check.tsx',
+        'app/layouts/market/add/use-add-module.ts',
+        'app/layouts/rightbar/shell/ModulesPage.tsx',
+        'app/layouts/rightbar/hooks/use-market-checks.ts',
+        'app/layouts/rightbar/market-sections/MarketView.tsx',
+        'app/layouts/workbench-settings/items/ConfigSyncItem.tsx',
+        'app/layouts/workbench-settings/items/NewWorkbenchItem.tsx',
+        'app/layouts/workbench-settings/items/SidebarEditionItem.tsx',
+        'app/layouts/workbench-settings/options/use-workbench-settings.ts',
       ];
       const missingBusy = floorSites.filter((file) => !busySites.includes(file));
       const strayBusy = busySites.filter(
@@ -209,11 +209,11 @@ export const checks = [
   {
     title: '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',
     run(_ctx, report) {
-      const view = read(pkg('src/app/layouts/rightbar/MarketView.tsx'));
-      const body = read(pkg('src/app/layouts/rightbar/market-body.tsx'));
+      const view = read(pkg('src/app/layouts/rightbar/market-sections/MarketView.tsx'));
+      const body = read(pkg('src/app/layouts/rightbar/market-detail/market-body.tsx'));
       const panel = marketPanel();
-      const hold = read(pkg('src/app/layouts/rightbar/market-settle-hold.ts'));
-      const projection = read(pkg('src/app/layouts/rightbar/market-display.ts'));
+      const hold = read(pkg('src/app/layouts/rightbar/market-state/market-settle-hold.ts'));
+      const projection = read(pkg('src/app/layouts/rightbar/market-rows/market-display.ts'));
       const pageReads =
         view.includes('useMarketDisplay(') &&
         view.includes('<MarketSceneView') &&

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_FACT, MARKET_JOURNAL_FACT, factOfRoute } from '@dsh-workbench/shared/contract/facts';
 import { MARKET_JOURNAL_ROUTE, MARKET_SNAPSHOT_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { marketSnapshotRoutes } from '../market-snapshot-routes';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { marketSnapshotRoutes } from '../market-routes/market-snapshot-routes';
 
 describe('market/snapshot 路由', () => {
   it('返回 journal 快照并带上 facts', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { extensionNeedOf, fakeNpmSource, manifestOf } from '@dsh-workbench/shared/testing';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
-import { marketRows } from '../market-rows';
+import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
+import { marketRows } from '../market-rows/market-rows';
 import {
   actionLabelKey,
   depsOnlyInstall,
@@ -9,8 +9,8 @@ import {
   toastKeyOfAction,
   toastTextOf,
   verbOfAction,
-} from '../market-view-text';
-import { MARKET_PROGRESS_KEY } from '../market-actions';
+} from '../market-rows/market-view-text';
+import { MARKET_PROGRESS_KEY } from '../market-state/market-actions';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 

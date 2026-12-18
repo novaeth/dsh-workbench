@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOGIN_RETURN_MIN_MS, watchLoginReturn, type LoginReturnEvent } from '../login-return';
+import { LOGIN_RETURN_MIN_MS, watchLoginReturn, type LoginReturnEvent } from '../runtime/login-return';
 
 function harness(minimumMs = 1000) {
   const listeners = new Set<(event: LoginReturnEvent) => void>();

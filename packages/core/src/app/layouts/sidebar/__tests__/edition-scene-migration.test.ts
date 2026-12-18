@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planSidebarEdition } from '../edition-plan';
-import { marketEntryDotOf } from '../../market/MarketEntryGlyph';
+import { marketEntryDotOf } from '../../market/market/MarketEntryGlyph';
 
 describe('官方与自定义场景迁到单测', () => {
   it('★ 自定义档：注册我们的左栏；有新版本就点一个 warning 点（原 edition-footer-and-badge）', () => {

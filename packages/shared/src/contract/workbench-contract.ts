@@ -1,4 +1,4 @@
-import type { NeedState } from '../contract/unit-capability.js';
+import type { NeedState } from './unit/unit-capability.js';
 
 /**
  * 供给动作的那几档（装 / 升 / 卸，模块、共用依赖与插件各一套）；写口按它分派。

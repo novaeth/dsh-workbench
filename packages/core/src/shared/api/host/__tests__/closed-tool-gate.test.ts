@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnitMountResult } from '@dsh-workbench/shared/host';
-import { createClosedReasonOf } from '../closed-tool-gate';
+import { createClosedReasonOf } from '../tool/closed-tool-gate';
 
 const agent = { session: { id: 's-1', header: { cwd: '/w' } } };
 

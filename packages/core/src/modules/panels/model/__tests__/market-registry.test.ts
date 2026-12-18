@@ -6,7 +6,7 @@ import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host';
 import { packageSourceOf } from '@dsh-workbench/shared/host';
-import { rememberInstalledSource, retryAfterRegistryFix } from '../market-registry';
+import { rememberInstalledSource, retryAfterRegistryFix } from '../market-update/market-registry';
 
 function notebook(options: {
   sources?: readonly RegistryEntry[];

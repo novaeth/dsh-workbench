@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
-import { liveManifests, marketRows, sharedRows } from '../market-rows';
+import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
+import { liveManifests, marketRows, sharedRows } from '../market-rows/market-rows';
 
 function unit(id: string, plugin?: string, sources?: readonly SupplySource[]): UnitManifest {
   return {

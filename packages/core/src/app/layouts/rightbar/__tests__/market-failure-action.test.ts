@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
-import { failureFactOf } from '../market-failure-action';
+import { failureFactOf } from '../failure/market-failure-action';
 import { zh } from '@dsh-workbench/shared';
 
 const t: Translate = (key, params) => {

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const SHELL = read('FooterAction.module.css');
-const SHELL_TSX = read('FooterAction.tsx');
+const SHELL = read('footer/FooterAction.module.css');
+const SHELL_TSX = read('footer/FooterAction.tsx');
 const SHELL_SHEET = read('../../../shared/styles/sidebar.css');
 
 describe('左栏底部那两颗状态：各自占一行', () => {

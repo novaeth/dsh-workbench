@@ -1,0 +1,207 @@
+import { join, resolve, sep } from 'node:path';
+import {
+  INSTALL_TIMEOUT_MS,
+  diagnoseInstallFailure,
+  installWriteProblem,
+  PlanCancelledError,
+  PlanStepError,
+  planStepText,
+  productWrite,
+  removePath,
+  runPlan,
+  storeMismatchIn,
+} from '@dsh-workbench/shared/host';
+import type { PluginPlanStep, Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
+import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
+import { installError } from './market-install-error';
+import { installAuthGap } from '@dsh-workbench/shared/host';
+import type { BundleInstallOptions } from '../market-update/market-types';
+import type { ActionProgress, InstallRunOptions, InstallRunner } from '../market-update/market-run-types';
+
+export type { InstallRunOptions, InstallRunner } from '../market-update/market-run-types';
+
+export interface InstallRunDeps {
+  readonly seam?: Seam | undefined;
+  readonly supply: SupplyPort;
+  readonly runLog?: RunLogStore | undefined;
+}
+
+function failureOutputOf(error: unknown): string | undefined {
+  if (error instanceof PlanStepError) return error.output;
+  if (typeof error === 'object' && error !== null) {
+    const detail = (error as { readonly detail?: unknown }).detail;
+    if (typeof detail === 'string') return detail;
+  }
+  return undefined;
+}
+
+function dropTargetOf(line: string, root: string): string | undefined {
+  const match = /--dir\s+'([^']+)'/.exec(line);
+  if (match === null) return undefined;
+  const dir = resolve(match[1] ?? '');
+  const base = resolve(root);
+  if (dir !== base && !dir.startsWith(`${base}${sep}`)) return undefined;
+  return join(dir, 'node_modules');
+}
+
+function installFailureOf(error: PlanStepError, root: string): Error {
+  return installError(
+    diagnoseInstallFailure({
+      command: planStepText(error.step),
+      exitCode: error.exitCode,
+      output: error.output,
+      fallback: root,
+    }),
+  );
+}
+
+const SLOW_COMMAND_ENV = 'DSH_WB_SLOW_COMMAND_MS';
+
+function slowCommandMs(): number {
+  const value = Number(process.env[SLOW_COMMAND_ENV] ?? '');
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
+  function commandStep(line: string, optional: boolean): PluginPlanStep {
+    return optional ? { kind: 'run', line, optional: true } : { kind: 'run', line };
+  }
+
+  let lastOutput = '';
+
+  async function execute(
+    steps: readonly PluginPlanStep[],
+    options: InstallRunOptions | undefined,
+    log: RunLogHandle | undefined,
+  ): Promise<void> {
+    const { seam, supply } = deps;
+    if (seam === undefined) {
+      throw new Error('本机没有 shell 服务，无法安装或卸载。');
+    }
+    const root = supply.modules.isolatedRoot();
+    const slow = slowCommandMs();
+    let last: ActionProgress | undefined;
+    const onStep =
+      options?.report === undefined
+        ? undefined
+        : (progress: ActionProgress): void => {
+            last = progress;
+            options.report?.(progress);
+          };
+    const attempt = async (list: readonly PluginPlanStep[] = steps): Promise<string> => {
+      if (slow > 0) await sleep(slow);
+      return runPlan(list, {
+        seam,
+        intent: productWrite(),
+        env: gitCredentialEnvOf(),
+        timeoutMs: INSTALL_TIMEOUT_MS,
+        collect: (output) => {
+          lastOutput = `${lastOutput}${output}`;
+          log?.append(output);
+        },
+        ...(options?.signal === undefined ? {} : { signal: options.signal }),
+        ...(onStep === undefined ? {} : { onStep }),
+        ...(options?.source === undefined ? {} : { source: options.source }),
+        check: (step) => {
+          if (step.kind !== 'run') return;
+          const blocked = installWriteProblem({ command: step.line, fallback: root });
+          if (blocked !== undefined) throw installError(blocked);
+          const gap = installAuthGap(step.line);
+          if (gap !== undefined) lastOutput += `这台机器还没有登录 ${gap}，源要求登录时这一步会失败。\n`;
+        },
+      });
+    };
+    try {
+      await attempt();
+      return;
+    } catch (error) {
+      if (error instanceof PlanCancelledError) throw error;
+      if (!(error instanceof PlanStepError)) throw error;
+      if (!storeMismatchIn(error.output)) throw installFailureOf(error, root);
+      options?.report?.({
+        ...(last ?? { done: 0, total: steps.length, stage: 'prepare' as const }),
+        retryReason: 'store-mismatch',
+        retryDetail: error.output,
+        retryCommand: planStepText(error.step),
+        ...(options?.source === undefined ? {} : { source: options.source }),
+      });
+      const drop = dropTargetOf(planStepText(error.step), root);
+      if (drop === undefined) throw installFailureOf(error, root);
+      try {
+        removePath(drop);
+      } catch {
+        throw installFailureOf(error, root);
+      }
+      const failedAt = steps.indexOf(error.step);
+      if (failedAt < 0) throw installFailureOf(error, root);
+      try {
+        await attempt(steps.slice(failedAt));
+        return;
+      } catch (retry) {
+        if (!(retry instanceof PlanStepError)) throw retry;
+        throw installFailureOf(retry, root);
+      }
+    }
+  }
+
+  async function runAll(steps: readonly PluginPlanStep[], options?: InstallRunOptions): Promise<void> {
+    lastOutput = '';
+    const log = deps.runLog?.begin({
+      title: (options?.source ?? 'install').split('\n')[0] ?? 'install',
+      commands: steps.map((step) => planStepText(step)),
+    });
+    try {
+      await execute(steps, options, log);
+    } catch (error) {
+      const output = failureOutputOf(error) ?? (error instanceof Error ? error.message : String(error));
+      if (output !== '') log?.append(`\n${output}\n`);
+      log?.finish({ ok: false });
+      throw error;
+    }
+    log?.finish({ ok: true });
+  }
+
+  async function run(line: string, optional = false): Promise<void> {
+    await runAll([commandStep(line, optional)]);
+  }
+
+  return { run, runAll, outputOf: () => lastOutput };
+}
+
+export interface InstallControl {
+  attach(
+    requestId: string | undefined,
+    options: BundleInstallOptions | undefined,
+  ): BundleInstallOptions | undefined;
+  cancel(requestId: string): 'cancelled' | undefined;
+  release(requestId: string | undefined): void;
+}
+
+export function createInstallControl(): InstallControl {
+  const running = new Map<string, AbortController>();
+  return {
+    attach(requestId, options) {
+      if (requestId === undefined) return options;
+      const control = new AbortController();
+      running.set(requestId, control);
+      return options === undefined ? { signal: control.signal } : { ...options, signal: control.signal };
+    },
+    cancel(requestId) {
+      const control = running.get(requestId);
+      if (control === undefined) return undefined;
+      control.abort();
+      running.delete(requestId);
+      return 'cancelled';
+    },
+    release(requestId) {
+      if (requestId !== undefined) running.delete(requestId);
+    },
+  };
+}

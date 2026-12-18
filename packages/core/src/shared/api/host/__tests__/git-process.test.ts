@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeam, type Seam } from '@dsh-workbench/shared/host';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import type { FakeProcessReply } from '@dsh-workbench/shared/testing';
-import { createGitRunner, provideGitProcessSeam, runGitProcess } from '../git-process';
+import { createGitRunner, provideGitProcessSeam, runGitProcess } from '../git/git-process';
 
 function seamWith(replies: readonly FakeProcessReply[]): {
   readonly seam: Seam;

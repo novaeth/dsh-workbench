@@ -4,8 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DshShell } from '../../../api/dsh.js';
 import { createSeam } from '../../seam/run.js';
-import { withPackageDir } from '../package-content.js';
-import { createPackageRouter } from '../package-route.js';
+import { withPackageDir } from '../npm/package-content.js';
+import { createPackageRouter } from '../install/package-route.js';
 
 const FILES = {
   'package.json': '{"name":"opencli-plugin-hello","version":"1.0.0"}',

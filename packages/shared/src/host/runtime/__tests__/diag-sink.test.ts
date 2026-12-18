@@ -2,9 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createDiagFileSink } from '../diag-sink.js';
-import { createDiagRecorder } from '../diag-records.js';
-import type { DiagRecord } from '../diag-records.js';
+import { createDiagFileSink } from '../diag/diag-sink.js';
+import { createDiagRecorder } from '../diag/diag-records.js';
+import type { DiagRecord } from '../diag/diag-records.js';
 
 let dir = '';
 

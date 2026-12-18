@@ -11,7 +11,7 @@ import {
   reportEntrySkip,
   resetEntryIssues,
   runtimeVersionOf,
-} from '../entry-report';
+} from '../runtime/entry-report';
 import { boundaryOf } from '../../components/EntryBoundary';
 
 const CLIENT = readFileSync(new URL('../../../app/client.tsx', import.meta.url), 'utf8');

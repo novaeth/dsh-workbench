@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { publishAuthorOf, publishRequestOf, releaseArgvOf } from '../publish-request';
+import { publishAuthorOf, publishRequestOf, releaseArgvOf } from '../publish/publish-request';
 
 describe('publishRequestOf：一次发布带着哪些参数', () => {
   it('全给时原样读出来；没给的是空串 / false', () => {

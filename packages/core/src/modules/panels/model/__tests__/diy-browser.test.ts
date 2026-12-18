@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { plainLine } from '../diy-browser';
+import { plainLine } from '../diy-browser/diy-browser';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import { quoteShellArg } from '@dsh-workbench/shared/host';
-import { actBrowser } from '../diy-browser-act';
-import { bindCurrentTab, jsonOf, payloadOf, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser';
-import { cardSelectorOf } from '../diy-scripts';
+import { actBrowser } from '../diy-browser/diy-browser-act';
+import { bindCurrentTab, jsonOf, payloadOf, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
+import { cardSelectorOf } from '../diy/diy-scripts';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 
 const backgroundLine = (command: string, argv: readonly string[]): string =>

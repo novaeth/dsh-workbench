@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installedNameOf } from '../model/market-installed-name';
+import { installedNameOf } from '../model/market-install/market-installed-name';
 
 const modules = [
   { pkg: '@dsh-workbench/core' },

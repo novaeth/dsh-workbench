@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MarketCheck } from '../market-check';
+import { MarketCheck } from '../market/market-check';
 
 const t = ((key: string, options?: Record<string, string>) =>
   options === undefined ? key : `${key}:${Object.values(options).join(',')}`) as never;

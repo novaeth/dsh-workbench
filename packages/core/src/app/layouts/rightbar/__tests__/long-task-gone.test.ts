@@ -5,8 +5,8 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const SEAT = read('LongTaskDetailSeat.tsx');
-const CSS = read('Rightbar.module.css');
+const SEAT = read('shell/LongTaskDetailSeat.tsx');
+const CSS = read('shell/Rightbar.module.css');
 
 describe('长任务详情：那一趟已经没了', () => {
   it('★★ 空态自己带返回钮，不把它甩到面板最底下', () => {

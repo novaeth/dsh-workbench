@@ -11,7 +11,7 @@ import {
   boardColumnIndexes,
   boardColumnsByHeight,
   roundRobinColumns,
-} from '../board-columns';
+} from '../board/board-columns';
 
 const letters = (count: number): readonly string[] =>
   Array.from({ length: count }, (_unused, index) => String.fromCharCode(97 + index));

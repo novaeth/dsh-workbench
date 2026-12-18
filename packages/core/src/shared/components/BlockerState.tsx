@@ -8,7 +8,7 @@ import {
   IconInfoOutlineRegular,
   IconRightUpOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { useBlockerActions } from '@/shared/hooks/use-blocker-actions';
+import { useBlockerActions } from '@/shared/hooks/unit/use-blocker-actions';
 import { blockerActionLabel, blockerPending } from './blocker-action';
 
 import styles from './BlockerState.module.css';

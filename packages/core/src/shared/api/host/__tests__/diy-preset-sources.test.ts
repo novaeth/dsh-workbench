@@ -6,7 +6,7 @@ import type {
   DshAgentPresetRow,
   DshHostContext,
 } from '@dsh-workbench/shared/host';
-import { diyPresetSourcesSnapshotOf } from '../diy-preset-sources';
+import { diyPresetSourcesSnapshotOf } from '../diy-preset/diy-preset-sources';
 
 const PLUGINS = [
   { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },

@@ -4,15 +4,15 @@ import styles from './BootGate.module.css';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@/kernel/contract/preflight-wake';
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
-import { runtimeProfileValue } from '@/shared/hooks/use-runtime-capabilities';
+import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { gateHintOf, stepDetailText, stepLabelText } from './gate-text';
 import type { RuntimeProfile } from '@dsh-workbench/shared';
-import { readRuntimeCapabilities } from '@/shared/hooks/runtime-queries';
+import { readRuntimeCapabilities } from '@/shared/hooks/data/runtime-queries';
 import { brandMarkIcon, el, spinnerIcon } from './gate-dom';
 import { createForcePlan, retryTargetOf } from './force-plan';
 import { logAtBottom } from './log-follow';
 import { deploymentOf, hostLabel } from '@/app/layouts/host-requirement';
-import { openDataReadGate } from '@/shared/hooks/data-read-gate';
+import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { bridgeFallbackOf } from './fault-card';
 import { bridgeFixOf, createFixCard, diyFixOf, failureFixOf, fallbackFixOf, hostFixOf, type FixCardView } from './fix-card';
 

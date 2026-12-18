@@ -3,7 +3,7 @@ import { h } from '../../lib/react.js';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { CenteredState } from '../feedback/ResourceStates.js';
 import { Note } from '../feedback/Note.js';
-import { SaveBar } from '../form/SaveBar.js';
+import { SaveBar } from '../form/layout/SaveBar.js';
 import styles from './SetupShell.module.css';
 
 /**

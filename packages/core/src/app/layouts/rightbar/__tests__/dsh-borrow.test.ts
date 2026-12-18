@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshSidebarRight } from '@dsh-workbench/shared';
-import { createDshBorrow } from '../dsh-borrow';
+import { createDshBorrow } from '../board/dsh-borrow';
 
 type FakeOfficial = DshSidebarRight & {
   expanded: boolean;

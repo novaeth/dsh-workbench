@@ -13,7 +13,7 @@ import {
   writeJsonFileAsync,
   writeTextFile,
   writeTextFileAsync,
-} from '../fs-write.js';
+} from '../fs/fs-write.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-fs-write-'));
 

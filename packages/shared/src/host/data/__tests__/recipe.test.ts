@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CallOverrides, RequestRecipe } from '../../../contract/data.js';
+import type { CallOverrides, RequestRecipe } from '../../../contract/readers/data.js';
 import { describeRecipe, scriptOf, scriptOfMany } from '../recipe.js';
 import { callsProblemOf, MAX_RECIPE_CALLS, recipeProblemOf } from '../recipe-rules.js';
 

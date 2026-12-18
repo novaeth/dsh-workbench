@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { installedPluginsOf, reconCatalogOf } from '../diy-recon-fs';
+import { installedPluginsOf, reconCatalogOf } from '../diy-recon/diy-recon-fs';
 
 const roots: string[] = [];
 

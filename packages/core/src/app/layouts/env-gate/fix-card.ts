@@ -1,7 +1,7 @@
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { RuntimeProfile, Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot } from '@dsh-workbench/shared/host';
-import { runtimeText } from '@/shared/hooks/locale-text';
+import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { hostLabel } from '@/app/layouts/host-requirement';
 import { diyCardOf, type FallbackCard, type GateDeployment, type GateFacts } from './fault-card';
 import { guidanceTextOf, hostVersionWhyText } from './gate-text';

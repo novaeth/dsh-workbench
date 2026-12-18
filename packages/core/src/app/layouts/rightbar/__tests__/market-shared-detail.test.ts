@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
-import type { SharedRow } from '../market-shared-rows';
-import { SharedDetail } from '../market-shared-detail';
+import type { SharedRow } from '../market-detail/market-shared-rows';
+import { SharedDetail } from '../market-detail/market-shared-detail';
 
 const t = ((key: string) => key) as Translate;
 

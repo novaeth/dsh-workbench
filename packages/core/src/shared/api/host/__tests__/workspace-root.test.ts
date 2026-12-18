@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, DshWorkspaceRecord, DshWorkspaceRegistry } from '@dsh-workbench/shared/host';
-import { registeredWorkspacePathOf, sessionWorkspaceOf } from '../workspace-root';
+import { registeredWorkspacePathOf, sessionWorkspaceOf } from '../workbench/workspace-root';
 
 const roots: string[] = [];
 

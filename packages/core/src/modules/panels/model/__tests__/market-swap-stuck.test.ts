@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
-import { swapExternally } from '../market-swap-stuck';
+import { swapExternally } from '../market-update/market-swap-stuck';
 
 const PKG = '@a/mod';
 

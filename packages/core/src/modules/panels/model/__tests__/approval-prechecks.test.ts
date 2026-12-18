@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DebugState } from '@dsh-workbench/shared/host';
-import { approvalPrecheckOf } from '../approval-prechecks';
-import { panelsParseTable } from '../parse-table';
+import { approvalPrecheckOf } from '../approval/approval-prechecks';
+import { panelsParseTable } from '../tools/parse-table';
 import {
   DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,

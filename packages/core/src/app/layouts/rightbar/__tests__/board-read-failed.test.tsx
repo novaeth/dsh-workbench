@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BoardReadFailed } from '../BoardReadFailed';
+import { BoardReadFailed } from '../board/BoardReadFailed';
 
 const t = ((key: string) => key) as never;
 

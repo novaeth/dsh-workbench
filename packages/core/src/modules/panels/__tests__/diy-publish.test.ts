@@ -3,16 +3,16 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { marketSourceKey } from '@dsh-workbench/shared/host';
 import type { MarketSourceConfig } from '@/kernel/contract/market-index';
-import { panelsApprovalFor } from '../model/approval-policy';
-import { PUBLISH_TIMEOUT_MS, registerPublishTool } from '../model/diy-publish';
-import type { GitRunner } from '@/shared/api/host/git-process';
-import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-publish-preview';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
+import { PUBLISH_TIMEOUT_MS, registerPublishTool } from '../model/diy/diy-publish';
+import type { GitRunner } from '@/shared/api/host/git/git-process';
+import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import {
   acquireReleaseLock,
   cleanupStaging,
   releaseReleaseLock,
   stagingDirOf,
-} from '@/shared/api/host/diy-release-staging';
+} from '@/shared/api/host/diy-recon/diy-release-staging';
 import { DIY_PUBLISH_TOOL } from '../unit';
 import { createDiyRig } from './diy-harness';
 

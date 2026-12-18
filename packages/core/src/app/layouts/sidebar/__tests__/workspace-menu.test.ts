@@ -1,20 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
-import { shouldToggleWorkspaceMenu } from '../workspace-menu-toggle';
+import { shouldToggleWorkspaceMenu } from '../workspace-state/workspace-menu-toggle';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const ROW_ACTION = read('WorkspaceRowAction.tsx');
-const ROW_LABEL = read('WorkspaceRowLabel.tsx');
-const ITEMS = read('workspace-items.tsx');
-const SWITCHER = `${read('ProjectSwitcher.tsx')}\n${read('use-project-switcher-state.tsx')}`;
+const ROW_ACTION = read('workspace/WorkspaceRowAction.tsx');
+const ROW_LABEL = read('workspace/WorkspaceRowLabel.tsx');
+const ITEMS = read('workspace-state/workspace-items.tsx');
+const SWITCHER = `${read('workspace/ProjectSwitcher.tsx')}\n${read('workspace-state/use-project-switcher-state.tsx')}`;
 const SIDEBAR = read('Sidebar.tsx');
-const MENU = read('WorkspaceRowMenu.tsx');
-const ALIAS = read('WorkspaceAliasDialog.tsx');
-const DELETE = read('WorkspaceDeleteDialog.tsx');
-const WRITE = read('use-workspace-write.ts');
+const MENU = read('workspace/WorkspaceRowMenu.tsx');
+const ALIAS = read('workspace/WorkspaceAliasDialog.tsx');
+const DELETE = read('workspace/WorkspaceDeleteDialog.tsx');
+const WRITE = read('workspace-state/use-workspace-write.ts');
 const WRITES = read('sidebar-inject.ts');
 const CLIENT = read('../../client.tsx');
 
@@ -81,8 +81,8 @@ describe('工作区行的三点菜单：悬停换图标、点开是菜单', () =
   });
 
   it('★ 那张卡上的 .list 是承重的：类没了 styles.list 就是 undefined，点自己那一项也会先关菜单（click 不再产生）', () => {
-    expect(read('WorkspaceRowMenu.module.css')).toContain('.list {');
-    expect(read('WorkspaceRowMenu.module.css')).toContain('.portalRoot {');
+    expect(read('workspace/WorkspaceRowMenu.module.css')).toContain('.list {');
+    expect(read('workspace/WorkspaceRowMenu.module.css')).toContain('.portalRoot {');
     expect(MENU).toContain('listClassName={styles.list}');
   });
 
@@ -100,7 +100,7 @@ describe('选择工作区那颗开关：hover 换成三点、点它开菜单、�
     expect(SWITCHER).toContain('onPointerEnter={compact ? undefined : () => setTriggerHover(true)}');
     expect(SWITCHER).toContain('onPointerLeave={compact ? undefined : () => setTriggerHover(false)}');
 
-    const css = read('ProjectSwitcher.module.css');
+    const css = read('workspace/ProjectSwitcher.module.css');
     expect(css).toContain('.triggerAreaActive .triggerAction');
     expect(css).toContain('.rowAction {');
   });

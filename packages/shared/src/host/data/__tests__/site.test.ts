@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RequestPlan, RequestRecipe } from '../../../contract/data.js';
+import type { RequestPlan, RequestRecipe } from '../../../contract/readers/data.js';
 import type { UnitSites } from '../site.js';
 import { envelopePathOf, expandPlanPathsOf, resolvePlanOf, resolveRecipeOf } from '../site.js';
 

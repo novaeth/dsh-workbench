@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyView, heldPhase } from '../use-visible-busy';
+import { busyView, heldPhase } from '../data/use-visible-busy';
 
 describe('busyView', () => {
   it('★ 读还在飞：只是忙（慢读 6 秒也不许演"读取中"那一屏）', () => {

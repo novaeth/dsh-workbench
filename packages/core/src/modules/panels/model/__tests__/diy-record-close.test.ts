@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BROWSER_RECORD_SESSION, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
-import { takeHeldNotices } from '@/shared/api/host/diy-debug-act';
-import { forgetRecordTab } from '../diy-record-tab';
+import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
+import { forgetRecordTab } from '../diy-record/diy-record-tab';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import type { ProbeStep } from '../../__tests__/diy-harness';
 import { ARM_OK, POST, URL, decodedLineOf, heldStore, line } from '../../__tests__/record-fixtures';
-import { RECORD_ARM_SCRIPTS } from '../diy-record-scripts';
-import { releaseRecord, rememberWorkbenchApp } from '../diy-record';
-import { watchFinishStepOf } from '../diy-record-watch';
+import { RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
+import { releaseRecord, rememberWorkbenchApp } from '../diy-record/diy-record';
+import { watchFinishStepOf } from '../diy-record/diy-record-watch';
 import { DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 
 const writeCapture = (path: string, text: string): void => {

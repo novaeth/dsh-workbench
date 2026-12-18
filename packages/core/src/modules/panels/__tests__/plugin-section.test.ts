@@ -6,8 +6,8 @@ import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
-import { installedPlugins, pluginRoutes } from '../model/plugin-section';
-import { createPluginLedger } from '../model/plugin-ledger';
+import { installedPlugins, pluginRoutes } from '../model/publish/plugin-section';
+import { createPluginLedger } from '../model/publish/plugin-ledger';
 
 const HOME = '/tmp/wb-section/workbench/opencli/home';
 const REGISTRY = 'https://r.example/team/';

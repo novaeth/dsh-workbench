@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
-import { browserBridgeOn } from '../diy-tools';
+import { browserBridgeOn } from '../diy/diy-tools';
 
 function ctxWith(capabilities: unknown): never {
   return {

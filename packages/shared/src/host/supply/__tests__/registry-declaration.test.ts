@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VERSION_CHECK_TIMEOUT_MS, VERSION_CHECK_TTL_MS } from '../../../config/constants.js';
 import { createFakeShell } from '../../../testing/host-fakes.js';
-import { createRegistryLookup } from '../registry-declaration.js';
+import { createRegistryLookup } from '../npm/registry-declaration.js';
 import { createSeam } from '../../seam/run.js';
 
 const ROOT = join(tmpdir(), 'dsh-wb-registry-declaration');

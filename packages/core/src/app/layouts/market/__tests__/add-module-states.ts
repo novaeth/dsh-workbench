@@ -6,7 +6,7 @@ import type {
   AddModulePreview,
   AddModuleProblem,
   AddModuleState,
-} from '../use-add-module';
+} from '../add/use-add-module';
 
 export interface AddModuleMock {
   readonly id: string;

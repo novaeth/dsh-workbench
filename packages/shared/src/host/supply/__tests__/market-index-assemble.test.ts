@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketIndex } from '../../../contract/protocol/market-index.js';
-import { assembleMarketIndex, marketEntryFilesOf } from '../market-index.js';
+import { assembleMarketIndex, marketEntryFilesOf } from '../market/market-index.js';
 
 describe('市场索引的迁移', () => {
   it('迁移时把老产物路径里的 unit 补进元数据', () => {

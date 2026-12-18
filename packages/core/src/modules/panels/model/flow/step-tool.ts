@@ -7,9 +7,9 @@ import {
   sessionIdOf,
 } from '@dsh-workbench/shared/host';
 import { join } from 'node:path';
-import { registerTools } from '../tool-registry-guard';
+import { registerTools } from '../tools/tool-registry-guard';
 import { DIY_STEP_TOOL } from '../../unit';
-import { modulesOf, plainJson, workspaceOf } from '../diy-context';
+import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
 import { HEADLESS_LABELS, SECTION_LABELS } from './definitions';
 import { positionOf, titleOf } from './position';
 import { PROGRESS_OUTPUT } from './progress-output';

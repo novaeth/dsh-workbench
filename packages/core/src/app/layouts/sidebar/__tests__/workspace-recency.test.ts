@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { workspaceRecencyOf } from '../workspace-recency';
+import { workspaceRecencyOf } from '../workspace-state/workspace-recency';
 
 function workspace(id: string, sessionIds: readonly string[], updatedAt: number | string = 1): WorkspaceView {
   return { workspaceId: id, path: `/w/${id}`, title: id, sessionIds, createdAt: 1, updatedAt };

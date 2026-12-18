@@ -24,8 +24,8 @@ import {
   StateBlock,
 } from '@dsh-workbench/shared';
 import { StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { LongTaskActions } from '@/shared/hooks/use-long-task-actions';
-import type { ResourceState } from '@/shared/hooks/use-api-resource';
+import type { LongTaskActions } from '@/shared/hooks/data/use-long-task-actions';
+import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { BlockerState } from './BlockerState';
 import { SchemaActions } from './SchemaActions';
 import { SchemaLongTaskView } from './long-task/SchemaLongTaskView';

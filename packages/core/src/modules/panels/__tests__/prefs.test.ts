@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
-import { applyPanelsPref, parsePanelsPrefAction } from '../model/prefs';
+import { applyPanelsPref, parsePanelsPrefAction } from '../model/tools/prefs';
 
 function unit(id: string, order: number): UnitManifest {
   return {
@@ -137,7 +137,7 @@ describe('applyPanelsPref', () => {
 describe('这条口子只写配置', () => {
   it('prefs 模块的依赖闭包够不到业务服务（源码扫描，可判定）', () => {
     const prefs = fs
-      .readFileSync(path.resolve(__dirname, '../model/prefs.ts'), 'utf8')
+      .readFileSync(path.resolve(__dirname, '../model/tools/prefs.ts'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/\/\/.*$/gm, '');
 

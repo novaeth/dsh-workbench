@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { publishVerdict, type PublishPreviewAsk, type PublishPreviewLookup } from '../publish-approval';
+import { publishVerdict, type PublishPreviewAsk, type PublishPreviewLookup } from '../publish/publish-approval';
 
 const PREVIEW: PublishPreview = {
   name: '@t/demo',

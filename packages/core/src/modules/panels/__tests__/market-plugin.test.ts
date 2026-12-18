@@ -7,8 +7,8 @@ const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
 import type { BundleChange, BundleInstallRequest } from '@/kernel/contract/bundle-install';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host';
 import { createPackageRouter, planStepText } from '@dsh-workbench/shared/host';
-import { installRouted, type BundleInstallDeps } from '../model/market-route';
-import { createPluginLedger, type PluginLedger } from '../model/plugin-ledger';
+import { installRouted, type BundleInstallDeps } from '../model/market-routes/market-route';
+import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 
 const HOME = '/tmp/wb-market-home/workbench/opencli/home';
 const PKG = '@t/plugin-a';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { WorkbenchPage } from '../model/diy-browser';
-import { desktopPageText } from '../model/diy-page';
+import type { WorkbenchPage } from '../model/diy-browser/diy-browser';
+import { desktopPageText } from '../model/diy-browser/diy-page';
 
 const blank: WorkbenchPage = {
   ok: false,

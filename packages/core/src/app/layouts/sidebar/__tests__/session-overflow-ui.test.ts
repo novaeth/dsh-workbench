@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const VIEW = read('SessionList.tsx');
-const OVERFLOW = read('SessionOverflow.tsx');
-const WATERMARK = read('use-session-watermark.ts');
-const OVERFLOW_CSS = read('SessionOverflow.module.css');
+const VIEW = read('session/SessionList.tsx');
+const OVERFLOW = read('session/SessionOverflow.tsx');
+const WATERMARK = read('session/use-session-watermark.ts');
+const OVERFLOW_CSS = read('session/SessionOverflow.module.css');
 const SIDEBAR_CSS = read('../../../shared/styles/sidebar-app.css');
 
 function rule(selector: string): string {

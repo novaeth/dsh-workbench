@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import type { BinInstall } from '@dsh-workbench/shared/contract/needs';
-import { createReleaseBinInstaller } from '../bin-release-install.js';
+import { createReleaseBinInstaller } from '../release/bin-release-install.js';
 
 const ZIP = Buffer.from(
   'UEsDBBQAAAgIAHJmgl1TTJ37FAAAABIAAAAdAAAAZ2hfMi4xMDYuMF9tYWNPU19hcm02NC9iaW4vZ2hTVtRPyszTL87gSk3OyFdIz+ACAFBLAQIUAxQAAAgIAHJmgl1TTJ37FAAAABIAAAAdAAAAAAAAAAAAAACkgQAAAABnaF8yLjEwNi4wX21hY09TX2FybTY0L2Jpbi9naFBLBQYAAAAAAQABAEsAAABPAAAAAAA=',

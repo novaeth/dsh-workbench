@@ -8,7 +8,7 @@ import {
   showOrReason,
   verdictOf,
   workspaceOf,
-} from '../diy-context';
+} from '../diy/diy-context';
 import type { DshHostContext, DshToolRunContext, DshWorkspaceRecord } from '@dsh-workbench/shared/host';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { PanelsService } from '../service';

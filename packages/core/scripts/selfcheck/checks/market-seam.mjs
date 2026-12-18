@@ -2,11 +2,11 @@ import { join } from 'node:path';
 import { SHARED_SRC, pkg, read } from '../lib.mjs';
 
 const TIER_ONE = [
-  'src/shared/api/host/market-index-fetch.ts',
-  'src/shared/api/host/market-source-init.ts',
-  'src/shared/api/host/market-doc.ts',
-  'src/shared/api/host/git-probe.ts',
-  'src/shared/api/host/diy-publish-preview.ts',
+  'src/shared/api/host/market/market-index-fetch.ts',
+  'src/shared/api/host/market/market-source-init.ts',
+  'src/shared/api/host/market/market-doc.ts',
+  'src/shared/api/host/git/git-probe.ts',
+  'src/shared/api/host/diy-recon/diy-publish-preview.ts',
 ];
 
 const SEAM_WORDS = /\brunShell\b|\bquoteShellArg\b|\bDshShell\b/;
@@ -30,7 +30,7 @@ function seamHits() {
 
 function sandboxGaps() {
   const gaps = [];
-  const reader = read(pkg('src/shared/api/host/market-index-fetch.ts'));
+  const reader = read(pkg('src/shared/api/host/market/market-index-fetch.ts'));
   if (!reader.includes("kind: 'sandbox'")) gaps.push('读索引没有 sandbox 结论');
   if (!/operation not permitted/i.test(reader)) gaps.push('读索引不认 operation not permitted');
   const contract = read(join(SHARED_SRC, 'contract/protocol/market-index.ts'));
@@ -44,8 +44,8 @@ function sandboxGaps() {
 
 function noPromptGaps() {
   const gaps = [];
-  const runner = read(pkg('src/shared/api/host/git-process.ts'));
-  const exec = read(pkg('src/shared/api/host/git-exec.ts'));
+  const runner = read(pkg('src/shared/api/host/git/git-process.ts'));
+  const exec = read(pkg('src/shared/api/host/git/git-exec.ts'));
   const policy = read(join(SHARED_SRC, 'host/platform/integration/env-policy.ts'));
   if (!runner.includes('gitNoPromptProcessEnv')) gaps.push('git-process 没用共用的禁交互环境');
   if (!exec.includes('promptlessGitEnvOf') || !exec.includes('promptlessProcessEnvOf')) {

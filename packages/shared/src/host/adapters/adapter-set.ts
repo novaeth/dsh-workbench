@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { DshHostContext } from '../../api/dsh.js';
-import type { DataReader } from '../../contract/data.js';
+import type { DataReader } from '../../contract/readers/data.js';
 import type { EnvSupplyPort, ProbePort, ProfilePort } from './port-types.js';
 import {
   ADAPTER_SET_API_VERSION,
@@ -11,7 +11,7 @@ import {
   type AdapterSet,
   type CoreAdapterSet,
 } from './adapters.js';
-import { profileDirOf } from '../supply/installed-module.js';
+import { profileDirOf } from '../supply/install/installed-module.js';
 import { isPackageName } from '../data/spec.js';
 
 export interface WorkbenchConfig {

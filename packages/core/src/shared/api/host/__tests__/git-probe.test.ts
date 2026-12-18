@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GitRunner } from '../git-process';
-import { probeGitAddress, classifyGitProbe } from '../git-probe';
+import type { GitRunner } from '../git/git-process';
+import { probeGitAddress, classifyGitProbe } from '../git/git-probe';
 
 function gitOf(result: { exitCode: number | null; stderr?: string; stdout?: string; timedOut?: boolean }): {
   readonly runGit: GitRunner;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FormRow, FormRows } from '../FormRows.js';
+import { FormRow, FormRows } from '../layout/FormRows.js';
 
 function texts(node: unknown): string[] {
   if (node === null || node === undefined || typeof node === 'boolean') return [];
@@ -111,7 +111,7 @@ describe('FormRow', () => {
   });
 });
 
-const FORM_CSS = readFileSync(new URL('../FormRows.css', import.meta.url), 'utf8');
+const FORM_CSS = readFileSync(new URL('../layout/FormRows.css', import.meta.url), 'utf8');
 
 function normalize(selector: string): string {
   return selector

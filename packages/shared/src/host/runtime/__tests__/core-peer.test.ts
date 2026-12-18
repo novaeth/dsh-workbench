@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { corePeerBlockOf, corePeerOfManifest, corePeerVerdictOf } from '../core-peer.js';
+import { corePeerBlockOf, corePeerOfManifest, corePeerVerdictOf } from '../version/core-peer.js';
 
 describe('core peer：从清单读范围', () => {
   it('读 peerDependencies 里的 @dsh-workbench/core', () => {

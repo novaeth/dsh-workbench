@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CardView } from '../board-module.js';
-import { cardViewProblemsOf } from '../card-view-validate.js';
+import type { CardView } from '../frame/board-module.js';
+import { cardViewProblemsOf } from '../frame/card-view-validate.js';
 
 const view: CardView = {
   version: 1,

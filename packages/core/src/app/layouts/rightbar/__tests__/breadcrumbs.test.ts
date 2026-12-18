@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
-import { stepLabel } from '../Breadcrumbs';
+import { stepLabel } from '../board/Breadcrumbs';
 
 const t: Translate = (key) => key;
 

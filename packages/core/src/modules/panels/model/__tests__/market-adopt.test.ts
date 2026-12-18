@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
-import { noteInstalled } from '../market-adopt';
-import type { BundleInstallOutcome } from '../market-types';
+import { noteInstalled } from '../market-install/market-adopt';
+import type { BundleInstallOutcome } from '../market-update/market-types';
 
 const MODULE: InstalledModule = {
   kind: 'module',

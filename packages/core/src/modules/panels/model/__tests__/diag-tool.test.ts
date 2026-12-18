@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
 import { UNITS_SERVICE } from '@dsh-workbench/shared/host';
-import { diagHistoryOf, DIAG_HISTORY_LIMIT, registerDiagTools } from '../diag-tool';
+import { diagHistoryOf, DIAG_HISTORY_LIMIT, registerDiagTools } from '../tools/diag-tool';
 import type { DiagHost, DiagReadResult, DiagRecord } from '@dsh-workbench/shared/host';
 
 function recordOf(ts: number, code = 'MODULE_UNREADABLE', corrId = `c-${String(ts)}`): DiagRecord {

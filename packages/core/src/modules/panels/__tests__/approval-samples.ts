@@ -1,5 +1,5 @@
 import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
-import type { LongTaskRunsLookup } from '../model/long-task-tools';
+import type { LongTaskRunsLookup } from '../model/tools/long-task-tools';
 import { stageOf } from '../../../shared/api/host/__tests__/long-task-fixtures';
 import {
   DIY_BUILD_TOOL,

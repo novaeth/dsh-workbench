@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ClientFacts } from '../market-display';
-import { buildMarketDisplay } from '../market-display';
-import type { MarketRow } from '../market-row-types';
-import type { MarketState } from '../market-row-types';
+import type { ClientFacts } from '../market-rows/market-display';
+import { buildMarketDisplay } from '../market-rows/market-display';
+import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketState } from '../market-rows/market-row-types';
 
 const client: ClientFacts = { clientSessionStartedAt: 0 };
 

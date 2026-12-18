@@ -2,8 +2,8 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
-import { BoardEmpty } from '../BoardEmpty';
-import type { BoardEmptyVariant } from '../board-state';
+import { BoardEmpty } from '../board/BoardEmpty';
+import type { BoardEmptyVariant } from '../board/board-state';
 
 const t = ((key: string) => key) as never;
 const noop = (): void => undefined;

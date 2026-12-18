@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { watchBuildPush } from '../build-push';
+import { watchBuildPush } from '../unit/build-push';
 
 const stops: Array<() => void> = [];
 const dirs: string[] = [];

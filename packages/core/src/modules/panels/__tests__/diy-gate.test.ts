@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DIY_GATE_TOOL } from '../unit';
-import { GATE_TIMEOUT_MS } from '../model/diy-gate';
+import { GATE_TIMEOUT_MS } from '../model/diy/diy-gate';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();

@@ -2,8 +2,8 @@ import type { RegistryEntry, RegistryNotebook } from '../adapters/adapter-types.
 import { normalizeRegistry, sameRegistry, scopeOf } from '../adapters/adapter-types.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeTextFile } from '../runtime/fs-write.js';
-import { lockEntriesOf } from '../supply/pnpm-lock.js';
+import { writeTextFile } from '../runtime/fs/fs-write.js';
+import { lockEntriesOf } from '../supply/install/pnpm-lock.js';
 export const REGISTRY_MARKER =
   '# dsh-workbench 写的：这一行的包只在这个源上（dsh 卸载没有源参数，pnpm 得问得到）';
 

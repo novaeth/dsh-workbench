@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { evalPayloadOf } from '../diy-eval';
-import { RECORD_ARM_SCRIPTS } from '../diy-record-scripts';
+import { evalPayloadOf } from '../diy/diy-eval';
+import { RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
 
 const HOSTILE = /["&|<>%$`\r\n]/;
 

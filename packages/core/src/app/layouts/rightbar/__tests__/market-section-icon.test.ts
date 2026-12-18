@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { marketSectionIcon, type MarketSectionKind } from '../market-section-icon';
+import { marketSectionIcon, type MarketSectionKind } from '../market-sections/market-section-icon';
 
 const KINDS: readonly MarketSectionKind[] = ['installed', 'pending', 'plugins', 'shared'];
 
@@ -23,7 +23,7 @@ describe('市场每段的类型图标', () => {
   });
 
   it('★ 有段头的都配了图标、没段头的那一条（工作台自己）不配（哪天漏配就红）', () => {
-    const view = readFileSync(new URL('../market-body.tsx', import.meta.url), 'utf8');
+    const view = readFileSync(new URL('../market-detail/market-body.tsx', import.meta.url), 'utf8');
     const blocks = view
       .split('<MarketSection')
       .slice(1)
@@ -37,7 +37,7 @@ describe('市场每段的类型图标', () => {
       }
       expect(block, block.slice(0, 60)).toContain('icon={marketSectionIcon(');
     }
-    expect(readFileSync(new URL('../SharedSection.tsx', import.meta.url), 'utf8')).toContain(
+    expect(readFileSync(new URL('../shell/SharedSection.tsx', import.meta.url), 'utf8')).toContain(
       "marketSectionIcon('shared')",
     );
   });

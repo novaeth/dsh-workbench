@@ -5,7 +5,7 @@ import {
   createPanelStateStore,
   parseCardsReport,
   parseCrashReport,
-} from '../panel-state.js';
+} from '../face/panel-state.js';
 
 function card(unit: string, route: string, phase: 'idle' | 'loading' | 'ready' | 'error', at: number) {
   return { unit, route, phase, at };

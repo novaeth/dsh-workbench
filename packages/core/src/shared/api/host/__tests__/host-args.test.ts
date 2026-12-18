@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asArgs } from '../host-args';
+import { asArgs } from '../host/host-args';
 
 describe('host-args', () => {
   it('asArgs 只认对象，其余一律给空对象', () => {

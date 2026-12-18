@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import type { WorkbenchPage } from '../diy-browser';
-import { boardStateOf, debugOffBoardText, pageAt } from '../diy-page';
+import type { WorkbenchPage } from '../diy-browser/diy-browser';
+import { boardStateOf, debugOffBoardText, pageAt } from '../diy-browser/diy-page';
 import {
   DIY_CLICK_TOOL,
   DIY_DEBUG_START_TOOL,

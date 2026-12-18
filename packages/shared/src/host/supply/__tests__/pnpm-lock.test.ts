@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { lockEntriesOf, lockEntryMapOf } from '../pnpm-lock.js';
+import { lockEntriesOf, lockEntryMapOf } from '../install/pnpm-lock.js';
 
 function fixture(name: string): string {
   return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');

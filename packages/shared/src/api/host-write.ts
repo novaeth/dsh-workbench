@@ -1,4 +1,4 @@
-import type { InstallFailure } from '../contract/command.js';
+import type { InstallFailure } from '../contract/readers/command.js';
 
 /**
  * 宿主写口的五条通道（偏好、动作、供给、工坊调试、工坊录制），是写路由的第一段。

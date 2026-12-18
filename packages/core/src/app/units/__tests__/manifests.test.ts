@@ -477,7 +477,7 @@ describe('createUnitManifestLoader', () => {
 describe('市场失败卡上的「重试」：清单重读是真动作', () => {
   it('★ 清单读失败后点「重试」：再发一次清单 GET，读成功就恢复清单与失败态', async () => {
     const { createUnitManifestLoader } = await import('../manifests');
-    const { reloadUnitManifests } = await import('@/app/layouts/market/use-market-reload');
+    const { reloadUnitManifests } = await import('@/app/layouts/market/market/use-market-reload');
     let calls = 0;
     vi.stubGlobal('fetch', (url: string) => {
       if (!String(url).includes(UNIT_MANIFESTS_ROUTE)) {
@@ -545,7 +545,7 @@ describe('市场失败卡上的「重试」：清单重读是真动作', () => {
 
   it('★ 两条用户重试路径都接上清单重读：失败卡「重试」（reload force）与「检查全部更新」（recheck）', async () => {
     const source = readFileSync(
-      new URL('../../layouts/market/use-market-reload.ts', import.meta.url),
+      new URL('../../layouts/market/market/use-market-reload.ts', import.meta.url),
       'utf8',
     );
     const reloadBody = source.slice(

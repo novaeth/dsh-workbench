@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROVISION_ACTIONS, parseProvisionBody, provisionTargetOf } from '../provision.js';
+import { PROVISION_ACTIONS, parseProvisionBody, provisionTargetOf } from '../install/provision.js';
 
 describe('provision 请求体：每类动作各有各的目标字段', () => {
   it('每个声明过的动作都分得出去一个目标字段（加动作忘了配就会红）', () => {

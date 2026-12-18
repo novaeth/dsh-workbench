@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
 import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host';
-import { wireMarketJournal } from '../market-journal-wire';
+import { wireMarketJournal } from '../market-install/market-journal-wire';
 
 describe('市场 journal 接线', () => {
   it('把 journal 提供成服务并订上事实', () => {

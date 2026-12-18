@@ -7,7 +7,7 @@ import {
   pluginRetentionOf,
   withReleasedEntry,
   type PluginLedgerEntry,
-} from '../plugin-ledger.js';
+} from '../npm/plugin-ledger.js';
 
 const HOME = '/h/workbench/opencli/home';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DiscoverDoc, DiscoverPayload } from '@/kernel/contract/market-index';
 import { MARKET_DISCOVER_ROUTE, MARKET_DOC_ROUTE } from '@/kernel/contract/market-index';
-import { marketDiscoverRoutes } from '../model/market-discover-routes';
+import { marketDiscoverRoutes } from '../model/market-routes/market-discover-routes';
 
 describe('发现页的只读路由', () => {
   it('挂在 panels/market-discover 上，包好读口信封，并把搜索与 force 透给域服务', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shellLongTaskRows } from '../long-tasks';
+import { shellLongTaskRows } from '../unit/long-tasks';
 import { facadeOf, snapshotOf, stageOf } from './long-task-fixtures';
 
 describe('shellLongTaskRows：从阶段树派生列表行', () => {

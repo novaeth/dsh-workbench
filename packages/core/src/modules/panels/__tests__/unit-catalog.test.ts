@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNITS_SERVICE } from '@dsh-workbench/shared/host';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { unitCatalogWiring } from '../model/unit-catalog';
+import { unitCatalogWiring } from '../model/unit/unit-catalog';
 
 function fakeCtx(options: { readonly units?: boolean; readonly emit?: boolean } = {}) {
   const events: Array<{ readonly event: string; readonly payload: unknown }> = [];

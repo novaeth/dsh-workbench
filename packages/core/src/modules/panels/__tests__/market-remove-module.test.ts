@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { removeWorkbenchModule } from '../model/market-remove';
-import type { ActionProgressReport } from '../model/market-types';
+import { removeWorkbenchModule } from '../model/market-update/market-remove';
+import type { ActionProgressReport } from '../model/market-update/market-types';
 
 const PROFILE = '/tmp/wb-profile';
 const LINKED = join(PROFILE, 'node_modules', '@t/module-a');

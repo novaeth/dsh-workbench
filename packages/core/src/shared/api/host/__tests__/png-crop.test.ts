@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { cropPng, cropPngFile } from '../png-crop';
+import { cropPng, cropPngFile } from '../diy/png-crop';
 import { PNG_SIGNATURE, blockOf, fixtureOf, pixelsOf } from './png-fixtures';
 
 describe('外壳自己解 PNG：五种滤波器都要解对', () => {

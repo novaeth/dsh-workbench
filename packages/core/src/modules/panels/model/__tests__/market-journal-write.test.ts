@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketService } from '../market';
-import { MarketJournal, emptyMarketFacts } from '@/shared/api/host/market-journal';
-import { withMarketJournal } from '../market-journal-write';
-import type { ActionProgressReport } from '../market-types';
-import { marketLandedOf } from '../market-landing';
+import type { MarketService } from '../market-routes/market';
+import { MarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
+import { withMarketJournal } from '../market-install/market-journal-write';
+import type { ActionProgressReport } from '../market-update/market-types';
+import { marketLandedOf } from '../market-install/market-landing';
 
 const facts = emptyMarketFacts();
 

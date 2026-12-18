@@ -9,7 +9,7 @@ import {
   logFilesOf,
   readLogOf,
   startupLogDir,
-} from '../log-sources';
+} from '../diag/log-sources';
 
 const RUN = 'run-20261213T023433691Z-1-1.log';
 const STARTUP = 'startup-2026-12-13T02-34-33.691Z-abc.log';

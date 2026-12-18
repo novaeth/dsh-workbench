@@ -1,4 +1,4 @@
-import { textOutput } from '../tool-output';
+import { textOutput } from '../tools/tool-output';
 
 export const PROGRESS_OUTPUT = textOutput({
   step: { type: 'string' },

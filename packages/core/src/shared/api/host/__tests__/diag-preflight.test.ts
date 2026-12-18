@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { preflightEvidenceOf, preflightHostOf, readPreflightSnapshot } from '../diag-preflight.js';
+import { preflightEvidenceOf, preflightHostOf, readPreflightSnapshot } from '../diag/diag-preflight.js';
 
 describe('读启动检查快照', () => {
   it('★ 没有文件给 null，不抛', () => {

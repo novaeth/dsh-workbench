@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate, UnitTitle } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
-import { namesOf, type NameSource } from '../market-names';
+import { namesOf, type NameSource } from '../market-rows/market-names';
 import {
   installedRows,
   marketRowTitle,
   marketRows,
   type MarketRow,
-} from '../market-rows';
-import { marketOrder } from '../market-sections';
+} from '../market-rows/market-rows';
+import { marketOrder } from '../market-sections/market-sections';
 
 const title = (zh: string, en: string): UnitTitle => ({ zh, en });
 

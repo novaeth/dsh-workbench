@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createInstalledPackageReader } from '../installed-package';
+import { createInstalledPackageReader } from '../module/installed-package';
 
 const roots: string[] = [];
 

@@ -105,7 +105,7 @@ export function renderAdapterSet() {
 }
 
 export function renderDataContract() {
-  const file = 'packages/shared/src/contract/data.ts';
+  const file = 'packages/shared/src/contract/readers/data.ts';
   const source = sourceOf(file);
   const request = aliasNode(source, 'DataRequest');
   const requestVariants = request.type.types.map(

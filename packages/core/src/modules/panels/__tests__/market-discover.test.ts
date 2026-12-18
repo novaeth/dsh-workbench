@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketIndexReader } from '@/shared/api/host/market-index-fetch';
-import type { MarketDocReader } from '@/shared/api/host/market-doc';
-import type { MarketSourcesStore } from '@/shared/api/host/market-sources-store';
-import { createMarketDiscover, installTargetOf } from '../model/market-discover';
+import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
+import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
+import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
+import { createMarketDiscover, installTargetOf } from '../model/market-routes/market-discover';
 import type { Seam } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from './seam-fake';
 

@@ -7,7 +7,7 @@ import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market';
+import { createMarketService } from '../model/market-routes/market';
 
 const GIT = { kind: 'git' as const, url: 'git@x:plugin.git' };
 

@@ -46,7 +46,7 @@
     "react": "*"
   },
   "devDependencies": {
-    "@arch-guard/core": "^0.14.0",
+    "@arch-guard/core": "^0.15.0",
     "@deepseek-ai/dsh-agent": "^0.3.0-rc.1",
     "@deepseek-ai/dsh-agent-preset": "^0.3.0-rc.1",
     "@deepseek-ai/dsh-agent-preset-registry": "^0.3.0-rc.1",

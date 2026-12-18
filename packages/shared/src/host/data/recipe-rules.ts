@@ -1,4 +1,4 @@
-import type { CallOverrides, CredentialSource, RecipeAuth, RequestRecipe } from '../../contract/data.js';
+import type { CallOverrides, CredentialSource, RecipeAuth, RequestRecipe } from '../../contract/readers/data.js';
 import { pathSegmentsProblem } from '../../contract/guards.js';
 import { authLossProblemsOf } from '../git/auth-loss.js';
 

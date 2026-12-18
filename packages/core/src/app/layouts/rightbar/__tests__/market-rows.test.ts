@@ -10,7 +10,7 @@ import {
   manifestOf,
   needStateOf,
 } from '@dsh-workbench/shared/testing';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
+import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import {
   MARKET_STATE_KEY,
   installedRows,
@@ -18,9 +18,9 @@ import {
   marketDotOf,
   marketRowTitle,
   marketRows,
-} from '../market-rows';
-import { marketSections } from '../market-sections';
-import { actionLabelKey } from '../market-view-text';
+} from '../market-rows/market-rows';
+import { marketSections } from '../market-sections/market-sections';
+import { actionLabelKey } from '../market-rows/market-view-text';
 
 const DEMO = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 

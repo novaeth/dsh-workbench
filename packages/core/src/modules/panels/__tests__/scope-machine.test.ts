@@ -7,7 +7,7 @@ import {
   PANELS_LIST_TOOL,
   PANELS_SHOW_TOOL,
 } from '../unit';
-import { panelsParseTable } from '../model/parse-table';
+import { panelsParseTable } from '../model/tools/parse-table';
 import { A, B, machineConfig, readJson, toolHarness, workspaceConfig } from './scope-support';
 
 const table = panelsParseTable();

@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { builtinCommandsOf, builtinMissingOf } from '../builtin-catalog.js';
+import { builtinCommandsOf, builtinMissingOf } from '../market/builtin-catalog.js';
 
 function catalogOf(entries: readonly unknown[]): ReadonlyMap<string, readonly string[]> {
   const dir = mkdtempSync(join(tmpdir(), 'wb-builtin-'));

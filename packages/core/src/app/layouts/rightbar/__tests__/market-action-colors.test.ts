@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { verbOf } from '../market-actions';
-import { marketActions } from '../market-rows';
-import { ACTION_LABEL_KEY, UPDATE_ACTIONS } from '../market-view-text';
-import type { MarketRow } from '../market-row-types';
+import { verbOf } from '../market-state/market-actions';
+import { marketActions } from '../market-rows/market-rows';
+import { ACTION_LABEL_KEY, UPDATE_ACTIONS } from '../market-rows/market-view-text';
+import type { MarketRow } from '../market-rows/market-row-types';
 
 function rowOf(overrides: Record<string, unknown>): MarketRow {
   return { id: 'mcp', titleKey: 'mcp.title', state: 'installed', ...overrides } as unknown as MarketRow;

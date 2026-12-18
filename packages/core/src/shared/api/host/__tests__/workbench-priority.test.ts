@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host';
-import { PRIORITY_SECTION, PRIORITY_TEXT, registerWorkbenchPriority } from '../workbench-priority';
+import { PRIORITY_SECTION, PRIORITY_TEXT, registerWorkbenchPriority } from '../workbench/workbench-priority';
 
 interface Section {
   readonly name: string;

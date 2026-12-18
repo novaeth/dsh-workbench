@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { resolveCurrentWorkspace } from '../current-workspace';
+import { resolveCurrentWorkspace } from '../workspace-state/current-workspace';
 
 function workspace(id: string, sessionIds: readonly string[]): WorkspaceView {
   return {

@@ -72,7 +72,7 @@ describe('宿主那一半：只许从 host barrel 引运行时', () => {
 
   it('★ 这条判据自己在干活：可达图不是空的、盖得到关键宿主文件，也知道什么算违规', () => {
     expect(hostGraph().length).toBeGreaterThan(10);
-    expect(hostGraph()).toContain(join(srcRoot, 'modules', 'panels', 'model', 'diy-page.ts'));
+    expect(hostGraph()).toContain(join(srcRoot, 'modules', 'panels', 'model', 'diy-browser', 'diy-page.ts'));
     expect(clientBarrelRefs(`import { boardFactOf } from '${CLIENT_BARREL}';`)).toHaveLength(1);
     expect(clientBarrelRefs(`import type { DebugState } from '${CLIENT_BARREL}';`)).toHaveLength(0);
     expect(clientBarrelRefs(`import { type A, type B } from '${CLIENT_BARREL}';`)).toHaveLength(0);

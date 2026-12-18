@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { DshShortcutEntry, Translate } from '@dsh-workbench/shared';
 import { IconNewChatOutlineRegular, IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
-import { usePlatform } from '@/shared/hooks/use-platform';
+import { usePlatform } from '@/shared/hooks/runtime/use-platform';
 import { leadingSeats, type LeadingSeat } from './leading-seats';
 import styles from './LeadingControls.module.css';
 

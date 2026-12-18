@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscoverSourceRow } from '@/kernel/contract/market-index';
-import { mergeKnownSources } from '../use-discover';
+import { mergeKnownSources } from '../discover/use-discover';
 
 function source(id: string): DiscoverSourceRow {
   return { id, label: id, kind: 'git', url: 'git@git.example:wb/' + id + '.git', writable: null };

@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import type { RequestRecipe } from '../../../contract/data.js';
+import type { RequestRecipe } from '../../../contract/readers/data.js';
 import { scriptOf, scriptOfMany } from '../recipe.js';
 
 interface PageResult {

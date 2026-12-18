@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
-import { PKG, pkg, read, REPO } from '../lib.mjs';
+import { check, PKG, pkg, read, REPO } from '../lib.mjs';
 import { documentedInterfaces } from '../public-types.mjs';
 
 const skillFile = (name) => read(pkg(`skills/workbench-module-diy/${name}`));
@@ -23,12 +23,10 @@ function skillAnchorCheck(title, file, needles) {
 }
 
 export const checks = [
-  {
-    title: '★ 宿主把工坊登记成工作台的工作区（少了它入口点了没反应，且不报错）',
-    run(_ctx, report) {
+  check('★ 宿主把工坊登记成工作台的工作区（少了它入口点了没反应，且不报错）', (_ctx, report) => {
       const hostEntry = read(pkg('src/app/host.ts'));
-      const workshop = read(pkg('src/shared/api/host/workshop-session.ts'));
-      const diyModule = read(pkg('src/shared/api/host/diy.ts'));
+      const workshop = read(pkg('src/shared/api/host/workbench/workshop-session.ts'));
+      const diyModule = read(pkg('src/shared/api/host/diy/diy.ts'));
       report(
         '★ 宿主把工坊登记成工作台的工作区（少了它入口点了没反应，且不报错）',
         hostEntry.includes('registerWorkshopSession(') &&
@@ -37,12 +35,9 @@ export const checks = [
           /join\(workbenchRoot\(\), 'diy'\)/.test(diyModule) &&
           !diyModule.includes('dshHomePath'),
       );
-    },
-  },
-  {
-    title: '★ 空工坊的首会话由宿主按 DIY 预设创建（没有会话控制器时只登记工作区）',
-    run(_ctx, report) {
-      const workshop = read(pkg('src/shared/api/host/workshop-session.ts'));
+    }),
+  check('★ 空工坊的首会话由宿主按 DIY 预设创建（没有会话控制器时只登记工作区）', (_ctx, report) => {
+      const workshop = read(pkg('src/shared/api/host/workbench/workshop-session.ts'));
       const wired = read(pkg('src/app/host.ts')).includes('registerWorkshopSession(ctx)');
       const creates = ['sessionIds.length > 0', 'agentPreset: DIY_PRESET_ID', "'sessionController'"].every(
         (needle) => workshop.includes(needle),
@@ -52,15 +47,12 @@ export const checks = [
         wired && creates,
         `接线 ${wired} · 只在空工坊建 ${workshop.includes('sessionIds.length > 0')} · 带 DIY 预设 ${workshop.includes('agentPreset: DIY_PRESET_ID')} · 有控制器才建 ${workshop.includes("'sessionController'")}`,
       );
-    },
-  },
-  {
-    title: '★ DIY preset 在启动时按选中的模式派生（默认 standard，无生成物）',
-    run(_ctx, report) {
+    }),
+  check('★ DIY preset 在启动时按选中的模式派生（默认 standard，无生成物）', (_ctx, report) => {
       const title = '★ DIY preset 在启动时按选中的模式派生（默认 standard，无生成物）';
       const hostEntry = read(pkg('src/app/host.ts'));
-      const hostSide = read(pkg('src/shared/api/host/diy-preset.ts'));
-      const orchestration = read(pkg('src/shared/api/host/diy-preset-host.ts'));
+      const hostSide = read(pkg('src/shared/api/host/diy-preset/diy-preset.ts'));
+      const orchestration = read(pkg('src/shared/api/host/diy-preset/diy-preset-host.ts'));
       const derive = read(pkg('../shared/src/host/diy/diy-preset.ts'));
       const manifest = JSON.parse(read(pkg('package.json')));
       const patches = manifest.dsh?.bundle?.patch;
@@ -77,14 +69,11 @@ export const checks = [
         wired && sourceChoice && hostReads && deriveAnchors && noArtifact,
         `宿主接线 ${wired} · 按设置选来源 ${sourceChoice} · 读名册里的声明 ${hostReads} · 三处差分锚点 ${deriveAnchors} · 生成物已删 ${noArtifact}`,
       );
-    },
-  },
-  {
-    title: '★ preset id 只有一处真相（派生那份从 DIY_PRESET_ID 来，宿主不另写一遍）',
-    run(_ctx, report) {
+    }),
+  check('★ preset id 只有一处真相（派生那份从 DIY_PRESET_ID 来，宿主不另写一遍）', (_ctx, report) => {
       const presetId = /DIY_PRESET_ID = '([^']+)'/.exec(diyConstants())?.[1];
       const derive = read(pkg('../shared/src/host/diy/diy-preset.ts'));
-      const hostSide = read(pkg('src/shared/api/host/diy-preset.ts'));
+      const hostSide = read(pkg('src/shared/api/host/diy-preset/diy-preset.ts'));
       const sameId = presetId !== undefined && derive.includes('id: DIY_PRESET_ID');
       const notCopied = presetId === undefined || (!hostSide.includes(`'${presetId}'`) && !hostSide.includes(`"${presetId}"`));
       report(
@@ -92,11 +81,8 @@ export const checks = [
         sameId && notCopied,
         `代码说 ${String(presetId)} · 派生用常量 ${sameId} · 宿主没另写 ${notCopied}`,
       );
-    },
-  },
-  {
-    title: '★ 落 DIY 模式只有一份实现（`diyStartOptions` 带 agentPreset），客户端一行都不许自己写 preset',
-    run(_ctx, report) {
+    }),
+  check('★ 落 DIY 模式只有一份实现（`diyStartOptions` 带 agentPreset），客户端一行都不许自己写 preset', (_ctx, report) => {
 
       const clientEntry = read(pkg('src/app/client.tsx'));
       const entryLines = clientEntry.split('\n');
@@ -119,16 +105,12 @@ export const checks = [
           presetMentions === 0,
         `落模式实现 ${startsAt >= 0 ? '在' : '找不到'} · agentPreset：实现里 ${presetSites} 处 / client.tsx ${presetMentions} 处`,
       );
-    },
-  },
-  {
-    title: '★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）',
-    run(_ctx, report) {
-      const clientEntry = read(pkg('src/app/client.tsx'));
-      const entryLines = clientEntry.split('\n');
+    }),
+  check('★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）', (_ctx, report) => {
+      const entryLines = read(pkg('src/app/client.tsx')).split('\n');
       const implAt = entryLines.findIndex((line) => line.includes('const buildModule = '));
       const implBody = implAt < 0 ? '' : entryLines.slice(implAt, implAt + 12).join('\n');
-      const sidebarStartsIn = /startSession:\s*startSessionIn\b/.test(clientEntry);
+      const sidebarStartsIn = /startSession:\s*startSessionIn\b/.test(entryLines.join('\n'));
       report(
         '★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）',
         implAt >= 0 &&
@@ -139,8 +121,7 @@ export const checks = [
           sidebarStartsIn,
         `buildModule ${implAt >= 0} / selectProject ${implBody.includes('selectProject(')} / startSessionIn ${implBody.includes('startSessionIn(')} / 侧栏 startSession ${sidebarStartsIn}`,
       );
-    },
-  },
+    }),
   skillAnchorCheck(
     '★ 指引有"数据从哪来"那一节：站点表 → 预装的运行时探 → 固化成一条读 → 三态',
     'DATASOURCE.md',
@@ -151,20 +132,15 @@ export const checks = [
     'WRITES.md',
     ['运行时', '预览', '工程域', '回读'],
   ),
-  {
-    title: '★ 入口（SKILL.md）指向那一节，并且它排在"从模板改"之前',
-    run(_ctx, report) {
+  check('★ 入口（SKILL.md）指向那一节，并且它排在"从模板改"之前', (_ctx, report) => {
       const skillMd = skillFile('SKILL.md');
       report(
         '★ 入口（SKILL.md）指向那一节，并且它排在"从模板改"之前',
         skillMd.includes('DATASOURCE.md') && skillMd.indexOf('DATASOURCE.md') < skillMd.indexOf('BUILD.md'),
         'SKILL.md 的索引与步骤',
       );
-    },
-  },
-  {
-    title: '★ 登记的公开类型成员都有 JSDoc（surface name=<类型> 才答得出用法）',
-    run(_ctx, report) {
+    }),
+  check('★ 登记的公开类型成员都有 JSDoc（surface name=<类型> 才答得出用法）', (_ctx, report) => {
       const missing = [];
       let total = 0;
       for (const { file, name: wanted, members } of documentedInterfaces()) {
@@ -194,11 +170,8 @@ export const checks = [
         missing.length === 0 && total > 0,
         `${String(total)} 个成员${missing.length === 0 ? '都有 JSDoc' : `，缺 ${missing.join('、')}`}`,
       );
-    },
-  },
-  {
-    title: '★ 随包出货的 skill 里没有死链（链接必须落在包内且存在 —— 它的读者手里没有本仓）',
-    run(_ctx, report) {
+    }),
+  check('★ 随包出货的 skill 里没有死链（链接必须落在包内且存在 —— 它的读者手里没有本仓）', (_ctx, report) => {
 
       const dir = pkg('skills/workbench-module-diy');
       const names = readdirSync(dir)
@@ -225,11 +198,8 @@ export const checks = [
         problems.length === 0,
         problems.length === 0 ? `${names.length} 份指引 / ${links} 条包内链接` : problems.join('；'),
       );
-    },
-  },
-  {
-    title: '★ 工坊的新名字不在"旧名字"名单里（否则每次启动改名一次，永远改不干净）',
-    run(_ctx, report) {
+    }),
+  check('★ 工坊的新名字不在"旧名字"名单里（否则每次启动改名一次，永远改不干净）', (_ctx, report) => {
       const text = diyConstants();
       const titleNow = /WORKSHOP_TITLE = '([^']+)'/.exec(text)?.[1];
       const pastTitles = [...text.matchAll(/'([^']+)'/g)].map((m) => m[1]);
@@ -240,20 +210,14 @@ export const checks = [
         titleNow !== undefined && !past.includes(titleNow) && pastTitles.includes(titleNow),
         `新 ${String(titleNow)} / 旧 ${past.join('、')}`,
       );
-    },
-  },
-  {
-    title: '★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）',
-    run(_ctx, report) {
+    }),
+  check('★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）', (_ctx, report) => {
       report(
         '★ 换名字只在客户端有一条一次性迁移（只认我们自己起过的名字）',
         read(pkg('src/app/client.tsx')).includes('WORKSHOP_PAST_TITLES.includes(title)'),
       );
-    },
-  },
-  {
-    title: '★ 声明了验过的 dsh 下限（旧一代没有现场派生的注册口，DIY 整个不显示）',
-    run(_ctx, report) {
+    }),
+  check('★ 声明了验过的 dsh 下限（旧一代没有现场派生的注册口，DIY 整个不显示）', (_ctx, report) => {
 
       const manifest = JSON.parse(read(pkg('package.json')));
       const floor = manifest.engines?.dsh;
@@ -262,7 +226,7 @@ export const checks = [
       const launcher = read(pkg('bin/dsh-workbench'));
       const gateReadsManifest = launcher.includes('engines');
       const noSecondCopy = floorVersion === undefined || !launcher.includes(floorVersion);
-      const verifiedText = read(pkg('../shared/src/host/runtime/verified-dsh.ts'));
+      const verifiedText = read(pkg('../shared/src/host/runtime/version/verified-dsh.ts'));
       const declared = /VERIFIED_DSH = '([^']+)'/.exec(verifiedText)?.[1];
       const sameVerified = declared !== undefined && declared === floorVersion;
       const recover = /'env\.hostVersion\.recover': '([^']+)'/.exec(read(pkg('../shared/src/i18n/zh.ts')))?.[1];
@@ -277,18 +241,17 @@ export const checks = [
           readmeRecover,
         `engines.dsh ${JSON.stringify(floor)} · 验过的 dsh（primitives pin）${String(pinned)} · 启动器读清单 ${gateReadsManifest} · 启动器没另写版本号 ${noSecondCopy} · 启动检查读的那一版 ${String(declared)} 与下限一致 ${sameVerified} · 打不开时的恢复说明与 README 同句 ${readmeRecover}`,
       );
-    },
-  },
-  {
-    title: '★ DIY 模式挂不起来时，启动体检会摆出来并停在那一页（不是进去才发现）',
-    run(_ctx, report) {
+    }),
+  check('★ DIY 模式挂不起来时，启动体检会摆出来并停在那一页（不是进去才发现）', (_ctx, report) => {
 
-      const preflight = read(pkg('../adapter-probe/src/preflight/preflight.ts'));
-      const route = read(pkg('../adapter-probe/src/preflight/preflight-route.ts'));
-      const health = read(pkg('../adapter-probe/src/preflight/diy-preset-health.ts'));
-      const gate = read(pkg('src/app/layouts/env-gate/boot-gate.ts'));
-      const gateText = read(pkg('src/app/layouts/env-gate/gate-text.ts'));
-      const launcher = read(pkg('bin/dsh-workbench'));
+      const [preflight, route, health, gate, gateText, launcher] = [
+        read(pkg('../adapter-probe/src/preflight/preflight.ts')),
+        read(pkg('../adapter-probe/src/preflight/preflight-route.ts')),
+        read(pkg('../adapter-probe/src/preflight/diy-preset-health.ts')),
+        read(pkg('src/app/layouts/env-gate/boot-gate.ts')),
+        read(pkg('src/app/layouts/env-gate/gate-text.ts')),
+        read(pkg('bin/dsh-workbench')),
+      ];
       const command = /DIY_UPGRADE_COMMAND = '([^']+)'/.exec(health)?.[1];
       const hostSide =
         preflight.includes('diyGap') && preflight.includes('probeDiy') && health.includes('agentPresets');
@@ -301,6 +264,5 @@ export const checks = [
         hostSide && routeSide && clientSide && sameCommand,
         `宿主读名册 ${hostSide} · 路由接上 ${routeSide} · 界面停在那一页 ${clientSide} · 升级命令一处真相 ${sameCommand}（${String(command)}）`,
       );
-    },
-  },
+    }),
 ];

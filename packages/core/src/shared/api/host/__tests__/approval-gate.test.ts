@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { ApprovalPolicy, ParseTable, ToolUnit, UnitMountResult } from '@dsh-workbench/shared/host';
 import { ok, refuse } from '@dsh-workbench/shared/host';
-import { createApprovalGate, type ApprovalGateDecision } from '../approval-gate';
+import { createApprovalGate, type ApprovalGateDecision } from '../tool/approval-gate';
 
 const asking: ApprovalPolicy = () => ({
   kind: 'ask',

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Seam } from '@dsh-workbench/shared/host';
-import { toolchainRun, unitToolchainOf } from '../model/diy-toolchain';
+import { toolchainRun, unitToolchainOf } from '../model/diy/diy-toolchain';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();

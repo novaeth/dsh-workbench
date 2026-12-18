@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import AdmZip from 'adm-zip';
 import { create } from 'tar';
 import { describe, expect, it } from 'vitest';
-import { archiveKindOf, pickArchiveEntry, readArchiveEntry } from '../archive.js';
+import { archiveKindOf, pickArchiveEntry, readArchiveEntry } from '../npm/archive.js';
 
 async function tarGzOf(files: Readonly<Record<string, string>>): Promise<Uint8Array> {
   const dir = mkdtempSync(join(tmpdir(), 'wb-archive-'));

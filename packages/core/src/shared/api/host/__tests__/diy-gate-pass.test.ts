@@ -10,7 +10,7 @@ import {
   gatePassProblemOf,
   issueGatePass,
   sourceDigestOf,
-} from '../diy-gate-pass';
+} from '../diy/diy-gate-pass';
 
 const roots: string[] = [];
 

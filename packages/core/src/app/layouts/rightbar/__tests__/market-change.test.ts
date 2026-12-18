@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
-import { appliedUnitsOf, changeFailure, changeOf } from '../market-change';
+import { appliedUnitsOf, changeFailure, changeOf } from '../market-state/market-change';
 
 const t = ((key: string) => key) as unknown as Translate;
 

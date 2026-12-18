@@ -7,7 +7,7 @@ import type {
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host';
-import { registerDiyPreset } from '../diy-preset';
+import { registerDiyPreset } from '../diy-preset/diy-preset';
 
 const STANDARD_PLUGINS = [
   { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: 'standard' } },

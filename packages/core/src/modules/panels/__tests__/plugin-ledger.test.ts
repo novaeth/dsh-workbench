@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { PLUGIN_LEDGER_FILE } from '@dsh-workbench/shared/host';
-import { createPluginLedger } from '../model/plugin-ledger';
+import { createPluginLedger } from '../model/publish/plugin-ledger';
 
 const HOME_A = '/tmp/wb-ledger-a/workbench/opencli/home';
 const HOME_B = '/tmp/wb-ledger-b/workbench/opencli/home';

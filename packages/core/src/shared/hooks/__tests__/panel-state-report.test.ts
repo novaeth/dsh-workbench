@@ -4,7 +4,7 @@ import {
   reportPanelRead,
   setPanelWorkspace,
   unitOfRoute,
-} from '../panel-state-report';
+} from '../runtime/panel-state-report';
 
 interface Sent {
   readonly url: string;

@@ -11,7 +11,7 @@ import {
   releaseTargetOf,
   sha256Of,
   type ReleaseInstallIo,
-} from '../bin-release.js';
+} from '../release/bin-release.js';
 
 const GH: Extract<BinInstall, { kind: 'release' }> = {
   kind: 'release',

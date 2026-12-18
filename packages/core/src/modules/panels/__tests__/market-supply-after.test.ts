@@ -3,8 +3,8 @@ import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host';
-import { createSupplyAfter } from '../model/market-supply-after';
-import type { MarketEntry } from '../model/market-types';
+import { createSupplyAfter } from '../model/market-update/market-supply-after';
+import type { MarketEntry } from '../model/market-update/market-types';
 
 const module: InstalledModule = { kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.0.0' };
 

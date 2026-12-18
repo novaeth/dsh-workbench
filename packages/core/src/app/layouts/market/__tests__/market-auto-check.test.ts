@@ -5,7 +5,7 @@ import {
   AUTO_CHECK_INTERVAL_MS,
   AUTO_CHECK_VISIBLE_GAP_MS,
   createMarketAutoCheck,
-} from '../market-auto-check';
+} from '../market/market-auto-check';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -213,7 +213,7 @@ describe('看不见的时候不查', () => {
 
 describe('接到客户端入口上', () => {
   const client = readFileSync(new URL('../../../client.tsx', import.meta.url), 'utf8');
-  const source = readFileSync(new URL('../market-auto-check.ts', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../market/market-auto-check.ts', import.meta.url), 'utf8');
 
   it('★ 插件挂载时就把静默检查排上 —— 删掉这行后台就一次也不查了', () => {
     expect(client).toContain('startMarketAutoCheck()');

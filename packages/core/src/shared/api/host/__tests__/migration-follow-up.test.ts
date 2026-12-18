@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { dismissFollowUp } from '../follow-up-dismiss';
-import { migrationFollowUp } from '../migration-follow-up';
+import { dismissFollowUp } from '../migrate/follow-up-dismiss';
+import { migrationFollowUp } from '../migrate/migration-follow-up';
 
 const roots: string[] = [];
 

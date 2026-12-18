@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, DshRequest, DshWebRoute } from '../../../api/dsh.js';
 import { ACTIONS_PREFIX, API_PREFIX } from '../../../config/constants.js';
-import { createDiagRecorder } from '../diag-records.js';
+import { createDiagRecorder } from '../diag/diag-records.js';
 import { registerActions, registerApi } from '../http.js';
 
 function fakeCtx(): { ctx: DshHostContext; registered: DshWebRoute[] } {

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8');
 
 const page = read('../panel.tsx');
-const entry = read('../use-market-entry-scene.ts');
-const view = read('../../rightbar/MarketView.tsx');
+const entry = read('../market/use-market-entry-scene.ts');
+const view = read('../../rightbar/market-sections/MarketView.tsx');
 
 describe('进市场页要不要补一次检查', () => {
   it('★ 判据认版本检查自己的时刻（上一回真去问过的那次），不是能力探针那个', () => {

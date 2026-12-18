@@ -14,7 +14,7 @@ import {
   TWO_FACE_ALL,
   wantsKit,
   wantsPrimitives,
-} from '../diy-surface';
+} from '../diy-recon/diy-surface';
 import {
   DEPS_NAMES,
   depDeclarationFiles,
@@ -24,7 +24,7 @@ import {
   renderDepText,
   renderDepsText,
   surfaceCoreRoot,
-} from '../diy-deps';
+} from '../diy/diy-deps';
 import { kit, primitives } from './diy-surface-samples';
 
 describe('workbench_diy_surface · 解析与落点', () => {

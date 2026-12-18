@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { DshHostContext, DshSandboxPolicy } from '@dsh-workbench/shared/host';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { provideWorkbenchSeam } from '../workbench-seam';
+import { provideWorkbenchSeam } from '../workbench/workbench-seam';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'wb-seam-provider-'));
 const previousWorkbench = process.env.DSH_WORKBENCH_HOME;

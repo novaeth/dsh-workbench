@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRecordStore, parseRecordIntent, type RecordPact } from '@dsh-workbench/shared/host';
-import { recordActResource, recordNoticeText } from '../diy-record-act';
-import { takeHeldNotices, type NoticeAgent, type NoticeMessage } from '../diy-debug-act';
+import { recordActResource, recordNoticeText } from '../diy-recon/diy-record-act';
+import { takeHeldNotices, type NoticeAgent, type NoticeMessage } from '../diy/diy-debug-act';
 
 const pact = (sessionId = 's1', now = 1000, unit = 'inventory'): RecordPact => ({
   sessionId,

@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
-import { AddModulePending } from '../AddModuleStages';
+import { AddModulePending } from '../add/AddModuleStages';
 
 const t = ((key: string) => (zh as Record<string, string>)[key] ?? key) as unknown as Translate;
 

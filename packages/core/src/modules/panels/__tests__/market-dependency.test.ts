@@ -9,7 +9,7 @@ import {
   findDependency,
   parseDependencyId,
   sharedDependencies,
-} from '../model/market-dependency';
+} from '../model/market-install/market-dependency';
 
 const LIB = libNeedOf('opencli-workflow', {
   version: '1.1.22',

@@ -45,7 +45,7 @@ const reads = vi.hoisted(() => {
   return { calls, readRuntimeCapabilities };
 });
 
-vi.mock('../runtime-queries', () => ({ readRuntimeCapabilities: reads.readRuntimeCapabilities }));
+vi.mock('../data/runtime-queries', () => ({ readRuntimeCapabilities: reads.readRuntimeCapabilities }));
 
 import type { HostSurface, RuntimeCapabilities, RuntimeProfile, RuntimeStatus } from '@dsh-workbench/shared';
 import {
@@ -55,7 +55,7 @@ import {
   runtimeProfileValue,
   runtimeStatusesValue,
   useRuntimeCapabilities,
-} from '../use-runtime-capabilities';
+} from '../runtime/use-runtime-capabilities';
 
 const CAPABILITIES: RuntimeCapabilities = { console: true, pluginMarket: true, browserBridge: true };
 

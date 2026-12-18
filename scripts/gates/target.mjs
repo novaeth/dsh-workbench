@@ -48,6 +48,7 @@ const TEST_SCAN_ROOTS = [join(ROOT, 'packages'), join(ROOT, 'scripts')];
 const TEST_SCAN_SKIP = new Set(['node_modules', 'dist', 'coverage', 'site-dist', '.git', '.verify']);
 
 
+
 function finding(file, line, text, fix) {
   return { file, line, text, fix };
 }
@@ -133,20 +134,45 @@ function adapterPackageFindings() {
   return findings;
 }
 
+function verdictOf(findings, okText) {
+  return findings.length === 0 ? pass(okText) : fail(findings);
+}
+
+const gate = (id, title, run, selfTest, tags) => ({
+  id,
+  title,
+  run,
+  selfTest,
+  ...(tags === undefined ? {} : { tags }),
+});
+
+function graphProbeOf(files, check) {
+  return inProbe(files, ({ tmp }) => {
+    const root = join(tmp, 'src');
+    const entry = join(tmp, Object.keys(files)[0]);
+    return check(reachableFrom(entry, root, { valuesOnly: true }), root);
+  });
+}
+
+function moduleFindingsOf(visit) {
+  const findings = [];
+  for (const file of moduleSources()) {
+    const rel = relative(ROOT, file).split('\\').join('/');
+    visit(file, rel, findings);
+  }
+  return findings;
+}
+
 const GATES = [
-  {
-    id: 'ARCH-IDs',
-    title: '自定义规则 ID 跨方言唯一',
-    run() {
+  gate('ARCH-IDs', '自定义规则 ID 跨方言唯一', () => {
       const findings = ruleIdFindings({
         'core/kernel': kernelRules,
         'core/units': unitRules,
         'shared/tests-in-folders': [testsLiveInFolders],
         'module-tools': MODULE_RULES,
       });
-      return findings.length === 0 ? pass('core / shared / module-tools 的规则 ID 没有重号') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'core / shared / module-tools 的规则 ID 没有重号');
+    }, () => {
       const clean = ruleIdFindings({
         a: [{ id: 'S1', title: 'A' }],
         b: [{ id: 'S2', title: 'B' }],
@@ -156,34 +182,24 @@ const GATES = [
         b: [{ id: 'S1', title: 'B' }],
       });
       return clean.length === 0 && duplicate.length === 1;
-    },
-  },
-  {
-    id: 'WB-L1',
-    title: 'workbench 目标层序',
-    run() {
+    }),
+  gate('WB-L1', 'workbench 目标层序', () => {
       const findings = workbenchFindings().map((one) => ({
         ...one,
         file: `src/${one.file}`,
         fix: one.fix ?? '把依赖挪到下层；不要提高层号',
       }));
-      return findings.length === 0 ? pass('所有 import 都是向下依赖') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '所有 import 都是向下依赖');
+    }, () => {
       return layerOfWorkbench('src/app/layouts/x.ts') === 6 && layerOfWorkbench('src/dev/x.ts') === 9;
-    },
-  },
-  {
-    id: 'WB-L2',
-    title: 'kernel host / client 不互引',
-    run() {
+    }),
+  gate('WB-L2', 'kernel host / client 不互引', () => {
       const findings = kernelSideFindings(walkCode(join(WORKBENCH_SRC, 'kernel')), WORKBENCH_SRC).map((one) => ({
         ...one,
         file: `src/${one.file}`,
       }));
-      return findings.length === 0 ? pass('两侧各住各的') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '两侧各住各的');
+    }, () => {
       return inProbe(
         {
           'src/kernel/host/a.ts': "import { b } from '../client/b';\nexport const a = b;\n",
@@ -191,18 +207,13 @@ const GATES = [
         },
         ({ tmp, at }) => kernelSideFindings([at('src/kernel/host/a.ts')], tmp).length === 1,
       );
-    },
-  },
-  {
-    id: 'WB-L3',
-    title: 'shell 不 import dev',
-    run() {
+    }),
+  gate('WB-L3', 'shell 不 import dev', () => {
       const findings = workbenchFindings()
         .filter((one) => one.from === 6 && one.to === 9)
         .map((one) => finding(`src/${one.file}`, one.line, one.text, 'DevSurface 端口化，由 app 注入实现'));
-      return findings.length === 0 ? pass('shell 没有 dev 依赖') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'shell 没有 dev 依赖');
+    }, () => {
       return inProbe(
         {
           'src/app/layouts/a.ts': "import { b } from '../../dev/b';\nexport const a = b;\n",
@@ -213,12 +224,8 @@ const GATES = [
             (one) => one.from === 6 && one.to === 9,
           ).length === 1,
       );
-    },
-  },
-  {
-    id: 'WB-K1',
-    title: 'kernel 不碰 UI / 适配器',
-    run() {
+    }),
+  gate('WB-K1', 'kernel 不碰 UI / 适配器', () => {
       const banned = [
         /^react(?:\/|$)/,
         /^react-dom(?:\/|$)/,
@@ -238,73 +245,44 @@ const GATES = [
         (spec) => `kernel import 了 ${spec}`,
         '只留端口类型；实现放 adapters',
       ).map((one) => ({ ...one, file: `src/${one.file}` }));
-      return findings.length === 0 ? pass('kernel 只依赖端口') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'kernel 只依赖端口');
+    }, () => {
       return inProbe(
         { 'src/kernel/host/a.ts': "import { createElement } from 'react';\nexport const a = createElement;\n" },
         ({ tmp, at }) =>
           scanImports([at('src/kernel/host/a.ts')], tmp, (spec) => /^react(?:\/|$)/.test(spec), () => 'x', 'fix').length === 1,
       );
-    },
-  },
-  {
-    id: 'WB-K2',
-    title: 'kernel 契约不新增供应商字段',
-    run() {
-      const fields = vendorFieldsOf(read(join(SHARED_SRC, 'host/unit/unit-face.ts')));
-      const findings = fields.map((field) =>
-        finding('src/host/unit/unit-face.ts', field.line, `UnitMountDeps 新增 ${field.name}`, '放进 adapter 端口，不进每个模块都收的 deps'),
-      );
-      return findings.length === 0 ? pass('没有新增供应商字段') : fail(findings);
-    },
-    selfTest() {
+    }),
+  gate('WB-K2', 'kernel 契约不新增供应商字段', () => {
+      const fields = vendorFieldsOf(read(join(SHARED_SRC, 'host/unit/face/unit-face.ts')));
+      if (fields.length === 0) return pass('没有新增供应商字段');
+      return fail(fields.map((field) =>
+        finding('src/host/unit/face/unit-face.ts', field.line, `UnitMountDeps 新增 ${field.name}`, '放进 adapter 端口，不进每个模块都收的 deps'),
+      ));
+    }, () => {
       return vendorFieldsOf('export interface UnitMountDeps {\n  readonly browserX: string;\n}\n').length === 1;
-    },
-  },
-  {
-    id: 'WB-C1',
-    title: 'core 只暴露一份 ./contract',
-    run() {
+    }),
+  gate('WB-C1', 'core 只暴露一份 ./contract', () => {
       const findings = contractEntryFindings(existsSync(CORE_CONTRACT), JSON.parse(read(CORE_PKG)), []);
-      return findings.length === 0 ? pass('contract 入口存在') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'contract 入口存在');
+    }, () => {
       return contractEntryFindings(false, { exports: {} }, []).length === 2;
-    },
-  },
-  {
-    id: 'WB-A1',
-    title: 'opencli / adapter 包 / 组合根边界',
-    run() {
+    }),
+  gate('WB-A1', 'opencli / adapter 包 / 组合根边界', () => {
       const findings = [...opencliFindings(walkCode(WORKBENCH_SRC), WORKBENCH_SRC), ...adapterPackageFindings(), ...adapterUsageFindings()];
-      return findings.length === 0 ? pass('opencli、adapter 包与组合根都收口') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'opencli、adapter 包与组合根都收口');
+    }, () => {
       return tempImportTest('src/app/host.ts', "import { x } from 'opencli';\n", /opencli/i);
-    },
-  },
-  {
-    id: 'WB-R1',
-    title: '浏览器图里没有宿主传输层',
-    run() {
+    }),
+  gate('WB-R1', '浏览器图里没有宿主传输层', () => {
       const graph = reachableFrom(join(WORKBENCH_SRC, 'app/client.tsx'), WORKBENCH_SRC, { valuesOnly: true });
       const findings = browserHostFindings(graph, WORKBENCH_SRC);
-      return findings.length === 0 ? pass(`${graph.size} 个文件无宿主层`) : fail(findings);
-    },
-    selfTest() {
-      return inProbe(
-        { 'src/app/client.tsx': "import '../kernel/host/a';\n", 'src/kernel/host/a.ts': 'export const a = 1;\n' },
-        ({ tmp, at }) =>
-          browserHostFindings(reachableFrom(at('src/app/client.tsx'), join(tmp, 'src'), { valuesOnly: true }), join(tmp, 'src'))
-            .length === 1,
-      );
-    },
-  },
-  {
-    id: 'WB-R2',
-    title: '宿主图里没有浏览器侧文件',
-    run() {
+      return verdictOf(findings, `${graph.size} 个文件无宿主层`);
+    }, () => graphProbeOf(
+      { 'src/app/client.tsx': "import '../kernel/host/a';\n", 'src/kernel/host/a.ts': 'export const a = 1;\n' },
+      (graph, root) => browserHostFindings(graph, root).length === 1,
+    )),
+  gate('WB-R2', '宿主图里没有浏览器侧文件', () => {
       const graph = reachableFrom(join(WORKBENCH_SRC, 'app/host.ts'), WORKBENCH_SRC, { valuesOnly: true });
       const banned = HOST_GRAPH_CLIENT_PATHS;
       const findings = [];
@@ -313,9 +291,8 @@ const GATES = [
         if (!banned.some((prefix) => rel.startsWith(prefix))) continue;
         findings.push(finding(rel, 1, '宿主入口可达浏览器侧文件', '宿主侧只走 /host 与 kernel'));
       }
-      return findings.length === 0 ? pass(`${graph.size} 个文件无浏览器层`) : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, `${graph.size} 个文件无浏览器层`);
+    }, () => {
       return inProbe(
         { 'src/app/host.ts': "import './layouts/a';\n", 'src/app/layouts/a.ts': 'export const a = 1;\n' },
         ({ tmp, at }) =>
@@ -323,29 +300,15 @@ const GATES = [
             relative(join(tmp, 'src'), file).split('\\').join('/').startsWith('app/layouts/'),
           ),
       );
-    },
-  },
-  {
-    id: 'WB-R3',
-    title: 'shared 宿主模块不进浏览器图',
-    run() {
-      const graph = reachableFrom(join(WORKBENCH_SRC, 'app/client.tsx'), WORKBENCH_SRC, { valuesOnly: true });
-      const findings = sharedHostFindings(graph, WORKBENCH_SRC);
-      return findings.length === 0 ? pass('shared/host 不在浏览器图') : fail(findings);
-    },
-    selfTest() {
-      return inProbe(
-        { 'src/app/client.tsx': "import { x } from '@dsh-workbench/shared/host';\nexport const a = x;\n" },
-        ({ tmp, at }) =>
-          sharedHostFindings(reachableFrom(at('src/app/client.tsx'), join(tmp, 'src'), { valuesOnly: true }), join(tmp, 'src'))
-            .length === 1,
-      );
-    },
-  },
-  {
-    id: 'WB-R4',
-    title: 'app/units 两侧不交错',
-    run() {
+    }),
+  gate('WB-R3', 'shared 宿主模块不进浏览器图', () => {
+      const findings = sharedHostFindings(reachableFrom(join(WORKBENCH_SRC, 'app/client.tsx'), WORKBENCH_SRC, { valuesOnly: true }), WORKBENCH_SRC);
+      return verdictOf(findings, 'shared/host 不在浏览器图');
+    }, () => graphProbeOf(
+      { 'src/app/client.tsx': "import { x } from '@dsh-workbench/shared/host';\nexport const a = x;\n" },
+      (graph, root) => sharedHostFindings(graph, root).length === 1,
+    )),
+  gate('WB-R4', 'app/units 两侧不交错', () => {
       const client = reachableFrom(join(WORKBENCH_SRC, 'app/client.tsx'), WORKBENCH_SRC, { valuesOnly: true });
       const host = reachableFrom(join(WORKBENCH_SRC, 'app/host.ts'), WORKBENCH_SRC, { valuesOnly: true });
       const findings = [];
@@ -353,51 +316,36 @@ const GATES = [
       const manifestsFile = join(WORKBENCH_SRC, 'app/units/manifests.ts');
       if (client.has(hostFile)) findings.push(finding('src/app/units/host.ts', 1, '浏览器图包含 host 装配', '只从 app/host.ts 引'));
       if (host.has(manifestsFile)) findings.push(finding('src/app/units/manifests.ts', 1, '宿主图包含清单加载器', '只从 app/client.tsx 引'));
-      return findings.length === 0 ? pass('app/units 两侧分开') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'app/units 两侧分开');
+    }, () => {
       return inProbe(
         { 'src/app/client.tsx': "import './units/manifests';\n", 'src/app/units/manifests.ts': 'export const m = 1;\n' },
         ({ tmp, at }) =>
           reachableFrom(at('src/app/client.tsx'), join(tmp, 'src'), { valuesOnly: true }).has(at('src/app/units/manifests.ts')),
       );
-    },
-  },
-  {
-    id: 'SH-L1',
-    title: 'shared 目标层序',
-    run() {
+    }),
+  gate('SH-L1', 'shared 目标层序', () => {
       const findings = reverseLayerFindings(walkCode(SHARED_SRC), SHARED_SRC, layerOfShared).map((one) => ({
         ...one,
         file: `src/${one.file}`,
         fix: '按 contract 1 / lib 2 / ui 3 / adapters 4 / testing 99 落位',
       }));
-      return findings.length === 0 ? pass('shared 所有 import 向下') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'shared 所有 import 向下');
+    }, () => {
       return inProbe(
         { 'src/components/a.ts': "import { x } from '../api/x';\nexport const a = x;\n", 'src/api/x.ts': 'export const x = 1;\n' },
         ({ tmp, at }) => reverseLayerFindings([at('src/components/a.ts')], join(tmp, 'src'), layerOfShared).length === 1,
       );
-    },
-  },
-  {
-    id: 'SH-R1',
-    title: 'shared 浏览器入口不含宿主运行值',
-    run() {
+    }),
+  gate('SH-R1', 'shared 浏览器入口不含宿主运行值', () => {
       const findings = hostExportSpecsOf(read(join(SHARED_SRC, 'index.ts'))).map((imported) =>
         finding('src/index.ts', imported.line, `浏览器入口导出 ${imported.spec}`, '根入口只留组件与纯函数；宿主侧走 /host'),
       );
-      return findings.length === 0 ? pass('index.ts 不含 host') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'index.ts 不含 host');
+    }, () => {
       return hostExportSpecsOf("export * from './host/x.js';\n").length === 1;
-    },
-  },
-  {
-    id: 'SH-A1',
-    title: 'shared 不依赖、不 import 适配器实现',
-    run() {
+    }),
+  gate('SH-A1', 'shared 不依赖、不 import 适配器实现', () => {
       const pkg = JSON.parse(read(join(ROOT, 'packages/shared/package.json')));
       const deps = [
         ...Object.keys(pkg.dependencies ?? {}),
@@ -413,9 +361,8 @@ const GATES = [
         deps,
         imports,
       });
-      return findings.length === 0 ? pass('shared 只依赖契约与纯工具') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'shared 只依赖契约与纯工具');
+    }, () => {
       const one = (input) => sharedAdapterFindings({ hasAdaptersDir: false, deps: [], imports: [], ...input }).length;
       return (
         one({ hasAdaptersDir: true }) === 1 &&
@@ -423,15 +370,11 @@ const GATES = [
         one({ imports: [['src/a.ts', '@dsh-workbench/adapter-supply']] }) === 1 &&
         one({ imports: [['src/a.ts', 'execa']] }) === 1 &&
         one({ imports: [['packages/shared/src/host/seam/process.ts', 'execa']] }) === 0 &&
-        one({ imports: [['packages/shared/src/host/runtime/fs-write.ts', 'write-file-atomic']] }) === 0 &&
+        one({ imports: [['packages/shared/src/host/runtime/fs/fs-write.ts', 'write-file-atomic']] }) === 0 &&
         one({}) === 0
       );
-    },
-  },
-  {
-    id: 'SH-K1',
-    title: 'contract 不碰 UI / 宿主',
-    run() {
+    }),
+  gate('SH-K1', 'contract 不碰 UI / 宿主', () => {
       const banned = [/^react(?:\/|$)/, /^react-dom(?:\/|$)/, /^@deepseek-ai\//, /^node:/, /opencli/i, /^\.\.\/host\//];
       const findings = scanImports(
         walkCode(join(SHARED_SRC, 'contract')),
@@ -440,31 +383,15 @@ const GATES = [
         (spec) => `contract import 了 ${spec}`,
         'contract 只放类型与纯数据',
       ).map((one) => ({ ...one, file: `src/${one.file}` }));
-      return findings.length === 0 ? pass('contract 是纯的') : fail(findings);
-    },
-    selfTest() {
-      return inProbe(
-        { 'src/contract/a.ts': "import { readFileSync } from 'node:fs';\nexport const a = readFileSync;\n" },
-        ({ tmp, at }) => scanImports([at('src/contract/a.ts')], tmp, (spec) => /^node:/.test(spec), () => 'x', 'fix').length === 1,
-      );
-    },
-  },
-  {
-    id: 'MOD-C1',
-    title: 'core 有 ./contract，模块从它取协议',
-    run() {
+      return verdictOf(findings, 'contract 是纯的');
+    }, () => tempImportTest('src/contract/a.ts', "import { readFileSync } from 'node:fs';\n", /^node:/)),
+  gate('MOD-C1', 'core 有 ./contract，模块从它取协议', () => {
       const faces = moduleSources().filter((file) => /\/src\/(?:host\.ts|client\.tsx)(?:\.tpl)?$/.test(file));
-      const findings = contractEntryFindings(existsSync(CORE_CONTRACT), JSON.parse(read(CORE_PKG)), faces);
-      return findings.length === 0 ? pass('协议入口唯一') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(contractEntryFindings(existsSync(CORE_CONTRACT), JSON.parse(read(CORE_PKG)), faces), '协议入口唯一');
+    }, () => {
       return contractEntryFindings(false, { exports: {} }, []).length === 2;
-    },
-  },
-  {
-    id: 'MOD-C2',
-    title: '模块不本地重声明协议',
-    run() {
+    }),
+  gate('MOD-C2', '模块不本地重声明协议', () => {
       const findings = [];
       for (const file of moduleSources()) {
         if (!/\/src\/.*\.(?:ts|tsx|tpl)$/.test(file)) continue;
@@ -473,39 +400,22 @@ const GATES = [
           findings.push(finding(rel, decl.line, `本地声明 ${decl.name}`, '删掉，改 import type from @dsh-workbench/core/contract'));
         }
       }
-      return findings.length === 0 ? pass('模块协议只有一处') : fail(findings);
-    },
-    selfTest() {
-      return protocolDeclarationsOf('interface UnitModuleFace {}').length === 1;
-    },
-  },
-  {
-    id: 'MOD-C3',
-    title: '模块契约 import 必须 type-only',
-    run() {
-      const findings = [];
-      for (const file of moduleSources()) {
-        const rel = relative(ROOT, file).split('\\').join('/');
+      return verdictOf(findings, '模块协议只有一处');
+    }, () => {
+      return protocolDeclarationsOf('interface UnitModuleFace {}').length > 0;
+    }),
+  gate('MOD-C3', '模块契约 import 必须 type-only', () =>
+      verdictOf(moduleFindingsOf((file, rel, findings) => {
         for (const line of contractImportLinesOf(read(file))) {
           findings.push(finding(rel, line.line, '运行期 import 了 contract', '改成 import type'));
         }
-      }
-      return findings.length === 0 ? pass('契约 import 都是类型') : fail(findings);
-    },
-    selfTest() {
-      return contractImportLinesOf("import { X } from '@dsh-workbench/core/contract';\n").length === 1;
-    },
-  },
-  {
-    id: 'MOD-M1',
-    title: '模块 model 有配对测试',
-    run() {
+      }), '契约 import 都是类型'), () => contractImportLinesOf("import { X } from '@dsh-workbench/core/contract';\n").length === 1),
+  gate('MOD-M1', '模块 model 有配对测试', () => {
       const findings = missingModelTests(moduleSources()).map((rel) =>
         finding(rel, 1, 'model 没有配对测试', '加 src/model/__tests__/model.test.ts；不要用空断言凑覆盖率'),
       );
-      return findings.length === 0 ? pass('model 都有测试') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'model 都有测试');
+    }, () => {
       return inProbe({ 'src/model/probe.ts': 'export const probe = 1;\n' }, ({ tmp, at }) => {
         const missing = missingModelTests([at('src/model/probe.ts')], tmp).length;
         const nested = at('src/model/__tests__/probe.test.ts');
@@ -513,25 +423,13 @@ const GATES = [
         writeFileSync(nested, '');
         return missing === 1 && missingModelTests([at('src/model/probe.ts')], tmp).length === 0;
       });
-    },
-  },
-  {
-    id: 'TEST-1',
-    title: '测试文件住在 __tests__ 目录里',
-    run() {
-      const findings = misplacedTests(repoFiles()).map((rel) =>
+    }),
+  gate('TEST-1', '测试文件住在 __tests__ 目录里', () =>
+      verdictOf(misplacedTests(repoFiles()).map((rel) =>
         finding(rel, 1, '测试文件不在 __tests__ 目录里', '挪进同目录的 __tests__/，相对路径的 import 各退一级'),
-      );
-      return findings.length === 0 ? pass('测试文件都在 __tests__ 里') : fail(findings);
-    },
-    selfTest() {
-      return misplacedTests(['src/a/b.test.ts', 'src/a/__tests__/b.test.ts']).length === 1;
-    },
-  },
-  {
-    id: 'MOD-L1',
-    title: '模块 model / messages 不碰宿主与 UI',
-    run() {
+      ), '测试文件都在 __tests__ 里'), () =>
+      misplacedTests(['src/a/b.test.ts', 'src/a/__tests__/b.test.ts']).length === 1),
+  gate('MOD-L1', '模块 model / messages 不碰宿主与 UI', () => {
       const banned = [/^react(?:\/|$)/, /^react-dom(?:\/|$)/, /^@deepseek-ai\//, /^@dsh-workbench\/core(?:\/client)?$/, /^@dsh-workbench\/shared\/host$/, /^node:/, /opencli/i, /components\//, /(?:\.\/)?host$/, /(?:\.\/)?client$/];
       const findings = [];
       for (const file of moduleSources()) {
@@ -542,16 +440,11 @@ const GATES = [
           findings.push(finding(rel, imported.line, `model import 了 ${imported.spec}`, '纯逻辑只依赖 model / 类型'));
         }
       }
-      return findings.length === 0 ? pass('model 是纯的') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'model 是纯的');
+    }, () => {
       return tempImportTest('packages/m/src/model/a.ts', "import { x } from 'react';\n", /^react(?:\/|$)/);
-    },
-  },
-  {
-    id: 'MOD-L2',
-    title: '模块 components 不碰宿主与 node',
-    run() {
+    }),
+  gate('MOD-L2', '模块 components 不碰宿主与 node', () => {
       const banned = [/^@dsh-workbench\/shared\/host$/, /^@dsh-workbench\/core$/, /^node:/, /opencli/i, /^(?:\.\/)?host$/, /^(?:\.\/)?client$/];
       const findings = [];
       for (const file of moduleSources()) {
@@ -562,45 +455,24 @@ const GATES = [
           findings.push(finding(rel, imported.line, `component import 了 ${imported.spec}`, '组件只拿数据与回调'));
         }
       }
-      return findings.length === 0 ? pass('components 只面向浏览器') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'components 只面向浏览器');
+    }, () => {
       return tempImportTest('packages/m/src/components/a.tsx', "import { readFileSync } from 'node:fs';\n", /^node:/);
-    },
-  },
-  {
-    id: 'MOD-C4',
-    title: '模块不依赖外壳源码',
-    run() {
-      const findings = [];
-      for (const file of moduleSources()) {
-        const rel = relative(ROOT, file).split('\\').join('/');
+    }),
+  gate('MOD-C4', '模块不依赖外壳源码', () =>
+      verdictOf(moduleFindingsOf((file, rel, findings) => {
         for (const imported of importsOf(read(file))) {
           if (imported.spec !== '@/app' && !imported.spec.startsWith('@/app/') && !imported.spec.startsWith('@/modules/')) continue;
           findings.push(finding(rel, imported.line, `模块 import 了外壳路径 ${imported.spec}`, '只走 kit / mount deps'));
         }
-      }
-      return findings.length === 0 ? pass('模块不碰外壳源码') : fail(findings);
-    },
-    selfTest() {
-      return tempImportTest('packages/m/src/model/a.ts', "import { x } from '@/app/x';\n", /^@\/app(?:\/|$)/);
-    },
-  },
-  {
-    id: 'MOD-M2',
-    title: '清单 / 卡片 / 面一致',
-    run() {
+      }), '模块不碰外壳源码'), () => tempImportTest('packages/m/src/model/a.ts', "import { x } from '@/app/x';\n", /^@\/app(?:\/|$)/)),
+  gate('MOD-M2', '清单 / 卡片 / 面一致', () => {
       const findings = modulePackages().flatMap(({ dir, pkg }) => moduleManifestFindings(pkg, dir));
-      return findings.length === 0 ? pass('模块清单 / 面文件齐全') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '模块清单 / 面文件齐全');
+    }, () => {
       return moduleManifestFindings({ dsh: { workbench: { unit: 'x' }, workbenchFaces: {} } }, ROOT).length === 3;
-    },
-  },
-  {
-    id: 'MOD-L3',
-    title: '模块面不跨运行时',
-    run() {
+    }),
+  gate('MOD-L3', '模块面不跨运行时', () => {
       const findings = [];
       for (const file of moduleSources()) {
         const rel = relative(ROOT, file).split('\\').join('/');
@@ -615,69 +487,40 @@ const GATES = [
           findings.push(finding(rel, imported.line, `面跨运行时：${imported.spec}`, 'host 面只做宿主接线；client 面只做浏览器接线'));
         }
       }
-      return findings.length === 0 ? pass('两侧面各住各的') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '两侧面各住各的');
+    }, () => {
       return tempImportTest('packages/m/src/host.ts', "import { createElement } from 'react';\n", /^react(?:\/|$)/);
-    },
-  },
-  {
-    id: 'SK-2',
-    title: 'skill 链接存在',
-    run() {
+    }),
+  gate('SK-2', 'skill 链接存在', () => {
       const findings = missingLinksOf(walkMarkdown(SKILL_DIR), SKILL_DIR);
-      return findings.length === 0 ? pass('链接都通') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '链接都通');
+    }, () => {
       return inProbe({ 'a.md': '[x](missing.md)\n' }, ({ tmp, at }) => missingLinksOf([at('a.md')], tmp).length === 1);
-    },
-  },
-  {
-    id: 'SK-3',
-    title: 'SKILL.md 索引覆盖',
-    run() {
+    }),
+  gate('SK-3', 'SKILL.md 索引覆盖', () => {
       const findings = missingIndexEntries(read(join(SKILL_DIR, 'SKILL.md')), walkMarkdown(SKILL_DIR), SKILL_DIR);
-      return findings.length === 0 ? pass('索引全覆盖') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '索引全覆盖');
+    }, () => {
       return inProbe({ 'A.md': '# A\n' }, ({ tmp, at }) => missingIndexEntries('# SKILL\n', [at('A.md')], tmp).length === 1);
-    },
-  },
-  {
-    id: 'DOC-1',
-    title: 'ARCHITECTURE roles 由 config 渲染',
-    tags: ['docs'],
-    run() {
+    }),
+  gate('DOC-1', 'ARCHITECTURE roles 由 config 渲染', () => {
       const text = read(ARCHITECTURE);
       const ok = text.includes('arch-guard:begin roles') && text.includes('arch-guard:end roles');
       return ok ? pass('roles 管理块存在') : fail([finding('ARCHITECTURE.md', 1, '缺 roles 管理块', '用 --render-docs 生成')]);
-    },
-    selfTest() {
+    }, () => {
       return hasRolesBlock('<!-- arch-guard:begin roles -->\n<!-- arch-guard:end roles -->');
-    },
-  },
-  {
-    id: 'DOC-2',
-    title: 'CHECKS 元数据 + --list',
-    tags: ['docs'],
-    run() {
+    }, ['docs']),
+  gate('DOC-2', 'CHECKS 元数据 + --list', () => {
       const findings = checksMetadataFindings(read(join(MODULE_TOOLS_SRC, 'check.mjs')));
-      return findings.length === 0 ? pass('元数据可生成文档') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '元数据可生成文档');
+    }, () => {
       return checksMetadataFindings('').length === 3;
-    },
-  },
-  {
-    id: 'DOC-3',
-    title: '第一方文档的链接 / 锚点 / §N 引用',
-    tags: ['docs'],
-    run() {
+    }, ['docs']),
+  gate('DOC-3', '第一方文档的链接 / 锚点 / §N 引用', () => {
       const files = firstPartyDocs();
       const findings = [...missingDocLinksOf(files), ...referenceFindingsOf(files)];
-      return findings.length === 0 ? pass(`${files.length} 份文档链接都通`) : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, `${files.length} 份文档链接都通`);
+    }, () => {
       return inProbe(
         { 'ARCHITECTURE.md': '# A\n\n## 1. 包\n', 'a.md': '[x](missing.md)\n[y](#nope)\n[z](ARCHITECTURE.md) §9\n' },
         ({ tmp, at }) => {
@@ -685,25 +528,16 @@ const GATES = [
           return missingDocLinksOf(files, tmp).length === 2 && referenceFindingsOf(files).length === 1;
         },
       );
-    },
-  },
-  {
-    id: 'CHAIN-1',
-    title: '目标报告有入口',
-    run() {
+    }, ['docs']),
+  gate('CHAIN-1', '目标报告有入口', () => {
       const pkg = JSON.parse(read(join(ROOT, 'package.json')));
       return packageHasScript(pkg, 'check:gates:target')
         ? pass('check:gates:target 已存在')
         : fail([finding('package.json', 1, '缺 check:gates:target', '加脚本入口')]);
-    },
-    selfTest() {
+    }, () => {
       return packageHasScript({ scripts: { 'check:gates:target': 'x' } }, 'check:gates:target');
-    },
-  },
-  {
-    id: 'CHAIN-2',
-    title: '目标报告与默认 check 的并入时机',
-    run() {
+    }),
+  gate('CHAIN-2', '目标报告与默认 check 的并入时机', () => {
       const allGreen = GATES.filter((gate) => gate.id !== 'CHAIN-2').every((gate) => gate.run().status === 'pass');
       const inCheck = defaultCheckHasTarget();
       if (chainTargetPolicy(allGreen, inCheck)) return pass(allGreen ? '全绿，目标报告已并入 check' : '仍有红，目标报告独立于 check');
@@ -715,29 +549,19 @@ const GATES = [
           allGreen ? '把 check:gates:target --fail-on-red 并入 check' : '红全部清掉后再并入',
         ),
       ]);
-    },
-    selfTest() {
+    }, () => {
       return chainTargetPolicy(false, true) === false && chainTargetPolicy(true, false) === false;
-    },
-  },
-  {
-    id: 'WB-A2',
-    title: '外部读只经 DataReader',
-    run() {
+    }),
+  gate('WB-A2', '外部读只经 DataReader', () => {
       const hasPort = walkCode(join(SHARED_SRC, 'contract')).some((file) =>
         /\b(?:interface|type)\s+DataReader\b/.test(read(file)),
       );
       const findings = dataReaderFindings(hasPort);
-      return findings.length === 0 ? pass('DataReader 端口在场') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, 'DataReader 端口在场');
+    }, () => {
       return dataReaderFindings(false).length === 1;
-    },
-  },
-  {
-    id: 'COV-1',
-    title: '关键文件覆盖率',
-    run() {
+    }),
+  gate('COV-1', '关键文件覆盖率', () => {
       const file = join(ROOT, 'packages/core/coverage/coverage-summary.json');
       if (!existsSync(file)) return fail([finding('packages/core/coverage/coverage-summary.json', 1, '缺覆盖率报告', '先跑 coverage 再评')]);
       let baseline = null;
@@ -749,9 +573,8 @@ const GATES = [
         }
       }
       const findings = coverageFindings(JSON.parse(read(file)), baseline);
-      return findings.length === 0 ? pass('关键文件覆盖率与棘轮都通过') : fail(findings);
-    },
-    selfTest() {
+      return verdictOf(findings, '关键文件覆盖率与棘轮都通过');
+    }, () => {
       const summary = {
         '/x/src/kernel/a.ts': { lines: { pct: 90 }, branches: { pct: 80 }, functions: { pct: 70 } },
       };
@@ -761,8 +584,7 @@ const GATES = [
         coverageFindings(summary, baseline).length === 0 &&
         coverageFindings(summary, { lines: 95, branches: 70, functions: 60 }).length === 1
       );
-    },
-  },
+    }),
 ];
 
 function walkMarkdown(dir) {
@@ -794,7 +616,7 @@ function opencliFindings(files, base) {
     base,
     (spec, rel) =>
       !rel.startsWith('adapters/') &&
-      !rel.startsWith('modules/panels/model/diy-') &&
+      !/^modules\/panels\/model\/diy(?:-browser|-record)?\//.test(rel) &&
       !/^(?:@\/|\.{1,2}\/).*adapters\/opencli\//.test(spec) &&
       /opencli/i.test(spec),
     (spec) => `opencli import：${spec}`,
@@ -855,7 +677,7 @@ function checksMetadataFindings(text) {
 const SHARED_IMPLEMENTATION_IMPORTS = new Set(['opencli', 'execa', 'proper-lockfile', 'write-file-atomic']);
 
 const SEAM_PROCESS_HOST = 'packages/shared/src/host/seam/process.ts';
-const FS_WRITE_ENTRY = 'packages/shared/src/host/runtime/fs-write.ts';
+const FS_WRITE_ENTRY = 'packages/shared/src/host/runtime/fs/fs-write.ts';
 const LOCK_ENTRY = 'packages/shared/src/host/runtime/lease.ts';
 
 function sharedAdapterFindings({ hasAdaptersDir, deps, imports }) {
@@ -886,7 +708,7 @@ function sharedAdapterFindings({ hasAdaptersDir, deps, imports }) {
 function dataReaderFindings(hasPort) {
   return hasPort
     ? []
-    : [finding('packages/shared/src/contract/data.ts', 1, '缺 DataReader 端口', '先落 contract/data.ts，再把外部读收口')];
+    : [finding('packages/shared/src/contract/readers/data.ts', 1, '缺 DataReader 端口', '先落 contract/readers/data.ts，再把外部读收口')];
 }
 
 function modulePackages() {

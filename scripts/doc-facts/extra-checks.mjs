@@ -93,7 +93,7 @@ export function gateCount() {
   const start = text.indexOf('const GATES = [');
   const end = text.indexOf('\n];', start);
   if (start === -1 || end === -1) return 0;
-  return [...text.slice(start, end).matchAll(/\n {4}id: '[A-Za-z][A-Za-z0-9-]*'/g)].length;
+  return [...text.slice(start, end).matchAll(/\n {2}gate\('[A-Za-z][A-Za-z0-9-]*'/g)].length;
 }
 
 function documentedMembersOf(text, label) {
@@ -333,7 +333,7 @@ export function needsKinds() {
 }
 
 export function mountContract() {
-  const facts = interfaceFacts('packages/shared/src/host/unit/unit-face.ts', 'UnitMountResult');
+  const facts = interfaceFacts('packages/shared/src/host/unit/face/unit-face.ts', 'UnitMountResult');
   const file = `${SKILL_DIR}/BUILD.md`;
   const text = readText(file);
   const findings = [];

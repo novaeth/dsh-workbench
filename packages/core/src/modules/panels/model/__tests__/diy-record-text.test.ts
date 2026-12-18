@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RecordExpect } from '@dsh-workbench/shared/host';
-import { captureFileOf } from '../diy-record';
+import { captureFileOf } from '../diy-record/diy-record';
 import {
   bodyMissingOf,
   filterTextOf,
@@ -13,9 +13,9 @@ import {
   renderRecordDetail,
   renderRecordRead,
   type RecordReadFacts,
-} from '../diy-record-text';
-import { RECORD_ARM_SCRIPT } from '../diy-record-scripts';
-import { RECORD_READ_SCRIPT, RECORD_STOP_SCRIPT } from '../diy-record-read-scripts';
+} from '../diy-record/diy-record-text';
+import { RECORD_ARM_SCRIPT } from '../diy-record/diy-record-scripts';
+import { RECORD_READ_SCRIPT, RECORD_STOP_SCRIPT } from '../diy-record/diy-record-read-scripts';
 import { GET, POST, URL, call } from '../../__tests__/record-fixtures';
 
 const facts = (over: Partial<RecordReadFacts> = {}): RecordReadFacts => ({

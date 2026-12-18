@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
+import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { extensionNeedOf, fakeNpmSource, manifestOf } from '@dsh-workbench/shared/testing';
 import {
   MARKET_DOT,
@@ -10,8 +10,8 @@ import {
   marketRows,
   marketSwitchLocked,
   marketUpdatesOf,
-} from '../market-rows';
-import { marketSections } from '../market-sections';
+} from '../market-rows/market-rows';
+import { marketSections } from '../market-sections/market-sections';
 
 function unit(id: string, plugin?: string): UnitManifest {
   return manifestOf({

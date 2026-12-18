@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PluginPlanStep } from '../../contract/plugin-source.js';
 import type { ProgressAction, ProgressCategory, ProgressStage } from '../../contract/protocol/market-activity.js';
-import { copyDirInto, ensureDir, linkDir, removePath } from '../runtime/fs-write.js';
+import { copyDirInto, ensureDir, linkDir, removePath } from '../runtime/fs/fs-write.js';
 import { workbenchRoot } from './data-root.js';
 import { seamProductEnv } from '../seam/env.js';
 import type { ExecIntent } from '../seam/exec.js';

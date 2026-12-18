@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ModuleVersion } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledModule } from '@/kernel/contract/market-index';
-import type { MarketRow } from '../../rightbar/market-rows';
-import { marketActions } from '../../rightbar/market-rows';
-import { withMarketUpdates } from '../use-module-versions';
+import type { MarketRow } from '../../rightbar/market-rows/market-rows';
+import { marketActions } from '../../rightbar/market-rows/market-rows';
+import { withMarketUpdates } from '../market/use-module-versions';
 
 const market: MarketInstalledModule = {
   pkg: '@t/a',

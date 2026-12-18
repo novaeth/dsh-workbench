@@ -12,7 +12,7 @@ import {
   installWriteProblem,
   registryIn,
   writeStateOf,
-} from '../install-failure.js';
+} from '../install/install-failure.js';
 
 const CURRENT = { uid: 502, gid: 20 };
 

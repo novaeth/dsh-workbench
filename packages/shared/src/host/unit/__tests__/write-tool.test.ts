@@ -9,7 +9,7 @@ import {
   refuse,
   WRITE_TOOL_MARK,
   writeTool,
-} from '../write-tool.js';
+} from '../tool/write-tool.js';
 
 const headline = { zh: '发布 x 到 market', en: 'Publish x to market' };
 

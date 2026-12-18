@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { browserExtensionInputOf, shippedAdapterSetSpec } from '@/shared/api/host/shipped-adapter-set';
+import { browserExtensionInputOf, shippedAdapterSetSpec } from '@/shared/api/host/workbench/shipped-adapter-set';
 
 const roots: string[] = [];
 

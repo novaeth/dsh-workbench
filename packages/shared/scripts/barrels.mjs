@@ -7,7 +7,7 @@ const SRC = join(ROOT, 'src');
 
 const BARRELS = ['index.ts', 'host.ts'];
 
-const INTERNAL = new Set(['lib/react.ts', 'host/supply/npm-auth.ts', 'host/supply/npmrc.ts']);
+const INTERNAL = new Set(['lib/react.ts', 'host/supply/npm/npm-auth.ts', 'host/supply/npm/npmrc.ts']);
 
 function isTestingEntry(rel) {
   return rel === 'testing.ts' || rel.startsWith('testing/');

@@ -13,6 +13,10 @@ export const SHARED_SRC = join(PKG, '../shared/src');
 
 export const pkg = (rel) => join(PKG, rel);
 
+export function check(title, run) {
+  return { title, run };
+}
+
 export function posixProbeOf(script) {
   return bashProbeOf([script]);
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { MarketRow } from '../market-row-types';
+import type { MarketRow } from '../market-rows/market-row-types';
 import {
   holdOf,
   pendingRowOf,
@@ -10,7 +10,7 @@ import {
   withPinnedRow,
   type HeldRow,
   type Pending,
-} from '../market-view-text';
+} from '../market-rows/market-view-text';
 
 const row = (over: Partial<MarketRow> = {}): MarketRow => ({
   id: 'delivery',
@@ -141,8 +141,8 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 
 describe('更新跑完那一格：落地归宿主 journal，面板不再自己算', () => {
   it('★ 显示只消费 MarketDisplayState，落地判定与确认都在宿主', () => {
-    const view = read('MarketView.tsx');
-    const hold = read('market-settle-hold.ts');
+    const view = read('market-sections/MarketView.tsx');
+    const hold = read('market-state/market-settle-hold.ts');
 
     expect(view).toContain('useMarketDisplay(');
     expect(view).toContain('useMarketReadRequest(display');
@@ -152,8 +152,8 @@ describe('更新跑完那一格：落地归宿主 journal，面板不再自己�
   });
 
   it('★ 等读数期间不再有到点轮询或到点结论', () => {
-    const hold = read('market-settle-hold.ts');
-    const reload = read('../market/use-market-reload.ts');
+    const hold = read('market-state/market-settle-hold.ts');
+    const reload = read('../market/market/use-market-reload.ts');
 
     expect(hold).not.toContain('onChanged();');
     expect(hold).not.toContain('holdWindowMs');

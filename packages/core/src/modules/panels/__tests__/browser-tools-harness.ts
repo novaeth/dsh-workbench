@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { DIY_DEBUG_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, createDebugStore, createSeam } from '@dsh-workbench/shared/host';
 import { opencliSurface } from './test-adapters';
-import { registerBrowserTools } from '../model/diy-browser-tools';
+import { registerBrowserTools } from '../model/diy-browser/diy-browser-tools';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';
 
 export const PAGE = JSON.stringify({

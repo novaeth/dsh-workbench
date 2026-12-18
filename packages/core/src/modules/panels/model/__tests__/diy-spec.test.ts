@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { specArgvOf, SPEC_TIMEOUT_MS } from '../diy-spec';
+import { specArgvOf, SPEC_TIMEOUT_MS } from '../diy/diy-spec';
 import { DIY_SPEC_TOOL } from '../../unit';
 
 const SPEC = JSON.stringify({

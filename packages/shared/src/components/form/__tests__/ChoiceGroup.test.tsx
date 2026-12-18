@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Fragment, h } from '../../../lib/react.js';
-import { ChoiceGroup } from '../ChoiceGroup.js';
+import { ChoiceGroup } from '../field/ChoiceGroup.js';
 
 interface AnyElement {
   readonly type: unknown;

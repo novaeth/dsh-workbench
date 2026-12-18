@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
-import { createMarketEntries } from '../model/market-entry';
+import { createMarketEntries } from '../model/market-install/market-entry';
 
 const MANIFEST = {
   id: 'mod',

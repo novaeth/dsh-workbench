@@ -5,7 +5,7 @@ import {
   resetMarketTab,
   setMarketTab,
   subscribeMarketTab,
-} from '../market-tab';
+} from '../market/market-tab';
 
 const HERE = new URL('../', import.meta.url);
 

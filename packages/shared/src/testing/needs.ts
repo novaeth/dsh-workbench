@@ -7,8 +7,8 @@ import type {
   NeedKind,
   SupplySource,
 } from '../contract/needs.js';
-import type { NeedState } from '../contract/unit-capability.js';
-import type { UnitCapability } from '../contract/unit-capability.js';
+import type { NeedState } from '../contract/unit/unit-capability.js';
+import type { UnitCapability } from '../contract/unit/unit-capability.js';
 import type { UnitManifest } from '../contract/unit.js';
 import { unitTitleKey } from '../contract/unit.js';
 

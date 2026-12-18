@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gitNoPromptEnv, withoutAskpassNoise } from '../git-exec';
+import { gitNoPromptEnv, withoutAskpassNoise } from '../git/git-exec';
 
 describe('自己发的 git 命令：不许问人', () => {
   it('★ POSIX：改掉 IDE 塞进来的 GIT_ASKPASS，并关掉终端提示与 SSH 交互', () => {

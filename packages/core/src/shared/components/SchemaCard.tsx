@@ -1,13 +1,13 @@
 import { createElement as h, Fragment, useState } from 'react';
 import type { BoardModuleProps, CardView, ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import { Card, CardHead, blockerOfError } from '@dsh-workbench/shared';
-import { useApiResource } from '@/shared/hooks/use-api-resource';
-import { useCapabilityGate } from '@/shared/hooks/use-capability-gate';
-import { useLongTaskActions, type LongTaskActions } from '@/shared/hooks/use-long-task-actions';
-import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
+import { useApiResource } from '@/shared/hooks/data/use-api-resource';
+import { useCapabilityGate } from '@/shared/hooks/runtime/use-capability-gate';
+import { useLongTaskActions, type LongTaskActions } from '@/shared/hooks/data/use-long-task-actions';
+import { useShellLongTasks } from '@/shared/hooks/data/use-shell-long-tasks';
 import { SchemaLongTaskView } from './long-task/SchemaLongTaskView';
 import { longTaskViewProps } from './long-task/long-task-view-props';
-import { useUnitBoard, type CardFeed } from '@/shared/hooks/use-unit-board';
+import { useUnitBoard, type CardFeed } from '@/shared/hooks/unit/use-unit-board';
 import { SchemaCardView } from './SchemaCardView';
 
 export interface SchemaCardProps extends BoardModuleProps {

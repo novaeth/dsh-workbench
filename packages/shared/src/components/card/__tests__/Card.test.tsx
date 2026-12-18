@@ -4,7 +4,7 @@ vi.mock('../../../lib/react.js', () => ({
   h: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
 }));
 
-import { Card, type CardProps } from '../Card.js';
+import { Card, type CardProps } from '../frame/Card.js';
 
 const t = (key: string): string => key;
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AdapterSet } from '@dsh-workbench/shared/host';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
-import { pluginTermOf } from '../plugin-term';
+import { pluginTermOf } from '../prompt/plugin-term';
 
 function ctxWith(set: AdapterSet | undefined): never {
   return {

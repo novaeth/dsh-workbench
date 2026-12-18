@@ -4,7 +4,7 @@ import type {
   RequestRecipe,
   ResolvedRequestPlan,
   ResolvedRequestRecipe,
-} from '../../contract/data.js';
+} from '../../contract/readers/data.js';
 import type { SiteEnvelope, UnitSite } from '../../contract/unit.js';
 import { isRecord } from '../../contract/guards.js';
 

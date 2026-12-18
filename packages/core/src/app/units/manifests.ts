@@ -1,6 +1,6 @@
 import { apiGet, factOfRoute } from '@dsh-workbench/shared';
 import { UNIT_MANIFESTS_ROUTE, type UnitManifestsPayload } from '@/kernel/contract/unit-manifests';
-import { subscribeFactRevision } from '@/shared/hooks/use-facts';
+import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 
 export const UNIT_MANIFEST_READ_TIMEOUT_MS = 15_000;

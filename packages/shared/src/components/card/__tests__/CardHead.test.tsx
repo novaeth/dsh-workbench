@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CardHead } from '../CardHead.js';
+import { CardHead } from '../frame/CardHead.js';
 
 interface AnyElement {
   readonly type: unknown;

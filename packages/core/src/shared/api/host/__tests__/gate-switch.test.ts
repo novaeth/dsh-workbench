@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { GATE_CREDENTIAL_SWITCH, gateCredentialSwitch, gateCredentialSwitchOf } from '../gate-switch';
+import { GATE_CREDENTIAL_SWITCH, gateCredentialSwitch, gateCredentialSwitchOf } from '../workbench/gate-switch';
 
 afterEach(() => {
   delete process.env[GATE_CREDENTIAL_SWITCH];
@@ -22,7 +22,7 @@ describe('门禁凭据的回滚开关', () => {
   it('★ 进程启动时读一次：之后改环境变量不再改变判定', async () => {
     process.env[GATE_CREDENTIAL_SWITCH] = '0';
     vi.resetModules();
-    const fresh = await import('../gate-switch');
+    const fresh = await import('../workbench/gate-switch');
     expect(fresh.gateCredentialSwitch()).toEqual({ enabled: false, source: 'env' });
     process.env[GATE_CREDENTIAL_SWITCH] = '1';
     expect(fresh.gateCredentialSwitch().enabled).toBe(false);

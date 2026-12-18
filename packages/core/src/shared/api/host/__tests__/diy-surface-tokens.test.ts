@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TokenEntry, TokenSet } from '@dsh-workbench/shared/host';
-import { renderTokensText } from '../diy-tokens';
+import { renderTokensText } from '../diy-recon/diy-tokens';
 
 function entry(name: string, light: string | null, dark: string | null = light): TokenEntry {
   return { name, values: { light, dark } };

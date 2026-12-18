@@ -1,7 +1,7 @@
 import type { DshHostContext, DshPluginInstallRequestId, DshPluginManager } from '../../api/dsh.js';
-import { generationMatchesInstalled, profileDirOf } from '../supply/installed-module.js';
-import { generationDirOf } from '../supply/module-root.js';
-import { reconcileWorkbenchLinks } from '../supply/workbench-links.js';
+import { generationMatchesInstalled, profileDirOf } from '../supply/install/installed-module.js';
+import { generationDirOf } from '../supply/install/module-root.js';
+import { reconcileWorkbenchLinks } from '../supply/install/workbench-links.js';
 import { RESTART_REASONS } from '../../contract/protocol/bundle-install.js';
 import { texts } from '../../contract/guards.js';
 import type { BundleManager } from '../adapters/adapter-types.js';

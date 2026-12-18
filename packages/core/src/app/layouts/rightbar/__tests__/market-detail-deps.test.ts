@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Need, UnitCapability } from '@dsh-workbench/shared/host';
-import { dependencyRowActions, detailDependenciesOf } from '../market-detail-deps';
+import { dependencyRowActions, detailDependenciesOf } from '../market-detail/market-detail-deps';
 
 function capabilityOf(
   needs: readonly {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { call, fakeBundles, harness } from './market-tools-harness';
-import { updateWorkbenchOnce } from '../model/market-workbench-update';
+import { updateWorkbenchOnce } from '../model/market-update/market-workbench-update';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';

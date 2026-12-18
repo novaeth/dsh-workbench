@@ -9,7 +9,7 @@ import { createNoopDataReader,
 import { createHostKit, createWorkspaceStore, hostSurface, type WorkspaceStore } from '@dsh-workbench/shared/host';
 import type { PanelEntry } from '../model/config';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService, type PanelsService } from '../model/service';
-import { registerPanelTools } from '../model/tools';
+import { registerPanelTools } from '../model/tools/tools';
 import { DIY_DEBUG_TOOLS, DIY_RECORD_TOOLS, DIY_TOOLS } from '../unit';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import { testAdaptersWith } from './test-adapters';

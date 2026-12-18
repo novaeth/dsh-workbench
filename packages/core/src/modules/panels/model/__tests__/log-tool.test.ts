@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { registerLogTools } from '../log-tool';
+import { registerLogTools } from '../tools/log-tool';
 import { LOGS_TOOL } from '../../unit';
 
 const RUN = 'run-20261213T023433691Z-1-1.log';

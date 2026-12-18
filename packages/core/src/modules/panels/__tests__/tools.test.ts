@@ -6,10 +6,10 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { createValueHandoff, type ValueHandoff } from '@dsh-workbench/shared/host';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
-import { panelsHandoffEntry } from '../model/handoff';
-import { panelsParseTable } from '../model/parse-table';
+import { panelsHandoffEntry } from '../model/unit/handoff';
+import { panelsParseTable } from '../model/tools/parse-table';
 import { WRITE_TOOLS, panelsUnit } from '../unit';
-import { registerPanelTools } from '../model/tools';
+import { registerPanelTools } from '../model/tools/tools';
 import { PANELS_FILE, PANELS_MODULE_ID, createPanelsService } from '../model/service';
 import {
   PANELS_FOLLOW_TOOL,

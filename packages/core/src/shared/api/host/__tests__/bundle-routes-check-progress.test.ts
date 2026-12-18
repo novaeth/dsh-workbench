@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, ProfileModule, Seam } from '@dsh-workbench/shared/host';
 import { WORKBENCH_ADAPTERS, isNewerVersion } from '@dsh-workbench/shared/host';
-import { MarketJournal } from '../market-journal';
-import { moduleVersionsHandler } from '../bundle-routes';
+import { MarketJournal } from '../market/market-journal';
+import { moduleVersionsHandler } from '../release/bundle-routes';
 
 interface Deferred<T> {
   readonly promise: Promise<T>;

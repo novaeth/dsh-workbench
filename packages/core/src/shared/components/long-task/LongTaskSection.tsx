@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
-import { useLongTaskActions } from '@/shared/hooks/use-long-task-actions';
-import { useShellLongTasks } from '@/shared/hooks/use-shell-long-tasks';
+import { useLongTaskActions } from '@/shared/hooks/data/use-long-task-actions';
+import { useShellLongTasks } from '@/shared/hooks/data/use-shell-long-tasks';
 import { SchemaLongTaskView } from './SchemaLongTaskView';
 import { longTaskViewProps } from './long-task-view-props';
 

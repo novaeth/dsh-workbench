@@ -9,8 +9,8 @@ import {
   generationPointerSpec,
   generationPointerTarget,
   isGenerationPointerSpec,
-} from '../generation-pointer.js';
-import { generationMatchesInstalled, isManagedLinkSpec, readProfilePackage } from '../installed-module.js';
+} from '../release/generation-pointer.js';
+import { generationMatchesInstalled, isManagedLinkSpec, readProfilePackage } from '../install/installed-module.js';
 
 const roots: string[] = [];
 

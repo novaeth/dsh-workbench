@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installedBlockedText } from '../model/market-blocked-text';
+import { installedBlockedText } from '../model/market-install/market-blocked-text';
 
 describe('给 agent 的那行 core peer 要求', () => {
   it('★ 有要求就写清要求与当前；没有就什么都不加', () => {

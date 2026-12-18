@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { SidebarEditionSnapshot } from '@/kernel/contract/sidebar-edition';
 
-vi.mock('@/shared/hooks/sidebar-edition', () => ({ readSidebarEdition: vi.fn() }));
+vi.mock('@/shared/hooks/runtime/sidebar-edition', () => ({ readSidebarEdition: vi.fn() }));
 
 function session(): Storage {
   const values = new Map<string, string>();
@@ -63,7 +63,7 @@ async function bootWith(
   ctx: DshClientContext,
   register: () => void,
 ): Promise<void> {
-  const hook = await import('@/shared/hooks/sidebar-edition');
+  const hook = await import('@/shared/hooks/runtime/sidebar-edition');
   vi.mocked(hook.readSidebarEdition).mockResolvedValue(snapshot);
   const { bootSidebarEdition } = await import('../edition-boot');
   bootSidebarEdition(ctx, register);
@@ -115,7 +115,7 @@ describe('客户端按"用户选的"落左栏', () => {
   it('★ 卸载后晚到的快照 / 超时不再动左栏，也不把 edition 写回', async () => {
     const { ctx, unload } = harness(false);
     const register = vi.fn();
-    const hook = await import('@/shared/hooks/sidebar-edition');
+    const hook = await import('@/shared/hooks/runtime/sidebar-edition');
     let resolveSnapshot: (value: SidebarEditionSnapshot | undefined) => void = () => undefined;
     vi.mocked(hook.readSidebarEdition).mockReturnValue(
       new Promise((resolve) => {

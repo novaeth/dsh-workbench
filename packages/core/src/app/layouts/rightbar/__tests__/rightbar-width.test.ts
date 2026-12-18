@@ -12,7 +12,7 @@ import {
   RIGHTBAR_WIDTH_MAX,
   seedRightbarWidth,
   writeRightbarWidth,
-} from '../rightbar-width';
+} from '../shell/rightbar-width';
 
 function fakePanels(): { panels: DshLayoutPanels; calls: number[] } {
   const calls: number[] = [];

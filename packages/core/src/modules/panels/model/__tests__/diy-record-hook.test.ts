@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record-scripts';
+import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record/diy-record-scripts';
 import { FakeEl, buttonOf, flush, makeHarness, readPage, runScript } from '../../__tests__/record-page-harness';
 
 describe('请求发出的那一刻先记账（页面一跳走也不丢入参）', () => {

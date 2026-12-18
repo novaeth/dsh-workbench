@@ -2,7 +2,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { read, pkg, SRC } from '../lib.mjs';
+import { check, read, pkg, SRC } from '../lib.mjs';
+
+function childrenCheck(title, test) {
+  return check(title, (ctx, report) => report(title, test(ctx.children), ctx.children.join(',')));
+}
 
 function installedDshBundle(packageName) {
   const home = process.env.DSH_HOME ?? join(homedir(), '.dsh');
@@ -31,14 +35,12 @@ function installedDshBundle(packageName) {
 
 const sources = {
   panelCss: (injectedStyles) => injectedStyles[0]?.textContent ?? '',
-  rightbar: () => read(pkg('src/app/layouts/rightbar/Rightbar.tsx')),
-  panelModule: () => read(pkg('src/app/layouts/rightbar/Rightbar.module.css')),
+  rightbar: () => read(pkg('src/app/layouts/rightbar/shell/Rightbar.tsx')),
+  panelModule: () => read(pkg('src/app/layouts/rightbar/shell/Rightbar.module.css')),
 };
 
 export const checks = [
-  {
-    title: '★ 发布图里没有夹具（发布入口的可达图里不许出现 dev/ 与夹具模块；夹具只在开发构建里注入）',
-    run(ctx, report) {
+  check('★ 发布图里没有夹具（发布入口的可达图里不许出现 dev/ 与夹具模块；夹具只在开发构建里注入）', (ctx, report) => {
 
       const srcRoot = pathToFileURL(`${SRC}/`);
       const root = fileURLToPath(srcRoot);
@@ -110,11 +112,8 @@ export const checks = [
         reachable.length === 0,
         reachable.join('、'),
       );
-    },
-  },
-  {
-    title: '★ 审批明细座位注册了（priority < 0：single 座位同秩注册会抛）',
-    async run(ctx, report) {
+    }),
+  check('★ 审批明细座位注册了（priority < 0：single 座位同秩注册会抛）', async (ctx, report) => {
 
       const started = Date.now();
       while (
@@ -145,11 +144,8 @@ export const checks = [
         typeof rank === 'number' && rank < 0,
         approval === undefined ? '没注册' : `priority=${String(rank)}`,
       );
-    },
-  },
-  {
-    title: '交出去的那份样式里有 .wb- 前缀 + board 那份 + 面板列（构建把 CSS 打进来了）',
-    run(ctx, report) {
+    }),
+  check('交出去的那份样式里有 .wb- 前缀 + board 那份 + 面板列（构建把 CSS 打进来了）', (ctx, report) => {
       const { injectedStyles } = ctx;
 
       report(
@@ -160,11 +156,8 @@ export const checks = [
           injectedStyles[0].textContent.includes('.wb-panelRow') &&
           injectedStyles.some((el) => el.textContent.includes('.wb-rightbar')),
       );
-    },
-  },
-  {
-    title: '注册进 sidebar 槽并拿到组件，locale 命名空间是 workbench',
-    run(ctx, report) {
+    }),
+  check('注册进 sidebar 槽并拿到组件，locale 命名空间是 workbench', (ctx, report) => {
       const { sidebar } = ctx;
 
       report(
@@ -173,14 +166,11 @@ export const checks = [
           typeof sidebar?.component === 'function' &&
           sidebar?.options.locale === 'workbench',
       );
-    },
-  },
-  {
-    title: '★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）',
-    run(_ctx, report) {
+    }),
+  check('★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）', (_ctx, report) => {
       const clientEntry = read(pkg('src/app/client.tsx'));
       const seats = read(pkg('src/app/layouts/sidebar/sidebar-inject.ts'));
-      const sessionList = read(pkg('src/app/layouts/sidebar/SessionList.tsx'));
+      const sessionList = read(pkg('src/app/layouts/sidebar/session/SessionList.tsx'));
       const rides = clientEntry.includes('...sessionMenuSeat(ctx)') &&
         seats.includes("ctx.get('contextMenus')") &&
         seats.includes('hooks: {');
@@ -198,12 +188,9 @@ export const checks = [
         rides && opens && !ownMenu,
         why,
       );
-    },
-  },
-  {
-    title: '★ 会话行的右键 / Shift+F10 走同一把共享菜单（行上铺 dsh 标准道具 useContextMenu 的 getTriggerProps）',
-    run(_ctx, report) {
-      const sessionList = read(pkg('src/app/layouts/sidebar/SessionList.tsx'));
+    }),
+  check('★ 会话行的右键 / Shift+F10 走同一把共享菜单（行上铺 dsh 标准道具 useContextMenu 的 getTriggerProps）', (_ctx, report) => {
+      const sessionList = read(pkg('src/app/layouts/sidebar/session/SessionList.tsx'));
       const sidebar = read(pkg('src/app/layouts/sidebar/Sidebar.tsx'));
       const bound = sessionList.includes('...menuTrigger.getTriggerProps(') &&
         sessionList.includes('const menuTrigger = useContextMenu()');
@@ -219,15 +206,9 @@ export const checks = [
         bound && threaded && !inert,
         why,
       );
-    },
-  },
-  {
-    title: '★ 自定义左栏不碰 dsh 自己声明的 session 菜单槽（0.2.2 起 ui-workspace 的 context menu adapter owns it：既不声明，也不 renderSlot）',
-    run: sessionMenuItemSlot,
-  },
-  {
-    title: '一共就注册这十五个槽名，十六条注册（多一条都要想清楚为什么）',
-    run(ctx, report) {
+    }),
+  check('★ 自定义左栏不碰 dsh 自己声明的 session 菜单槽（0.2.2 起 ui-workspace 的 context menu adapter owns it：既不声明，也不 renderSlot）', sessionMenuItemSlot),
+  check('一共就注册这十五个槽名，十六条注册（多一条都要想清楚为什么）', (ctx, report) => {
       const { registrations } = ctx;
 
       report(
@@ -257,11 +238,8 @@ export const checks = [
           .map((r) => `${r.options.name}${r.options.id === undefined ? '' : `#${r.options.id}`}`)
           .join('、'),
       );
-    },
-  },
-  {
-    title: '★ 工作台任务入口跟调试那条共用 dsh 的底栏槽位（会话列表档位只切会话，不带走工作台状态行）',
-    run(ctx, report) {
+    }),
+  check('★ 工作台任务入口跟调试那条共用 dsh 的底栏槽位（会话列表档位只切会话，不带走工作台状态行）', (ctx, report) => {
       const { registrations } = ctx;
       const footer = registrations.filter((entry) => entry.options.name === 'sidebar.footer.action');
       report(
@@ -270,11 +248,8 @@ export const checks = [
           footer.some((entry) => entry.options.id === 'workbench-debug'),
         footer.map((entry) => String(entry.options.id)).join('、'),
       );
-    },
-  },
-  {
-    title: '市场注册了左栏入口与主区页面，且 key 同值',
-    run(ctx, report) {
+    }),
+  check('市场注册了左栏入口与主区页面，且 key 同值', (ctx, report) => {
       const { marketEntry, marketPage } = ctx;
 
       report(
@@ -284,19 +259,13 @@ export const checks = [
           marketPage.options.key === marketEntry.options.id,
         String(marketPage?.options.key),
       );
-    },
-  },
-  {
-    title: '★ 没有注册 conversation.hero.workspace（遮蔽会做出空菜单）',
-    run(ctx, report) {
+    }),
+  check('★ 没有注册 conversation.hero.workspace（遮蔽会做出空菜单）', (ctx, report) => {
       const { heroSeat } = ctx;
 
       report('★ 没有注册 conversation.hero.workspace（遮蔽会做出空菜单）', heroSeat === undefined);
-    },
-  },
-  {
-    title: '★ 两条贴 dsh 的样式规则都在：工作区钮只在自定义档藏、官方底栏能换行',
-    run(ctx, report) {
+    }),
+  check('★ 两条贴 dsh 的样式规则都在：工作区钮只在自定义档藏、官方底栏能换行', (ctx, report) => {
       const text = ctx.injectedStyles[0]?.textContent;
       const rules = ['html:has(.wb-root) button[class$=_workspace]', '[class$=_footerActions]'];
       const missing = typeof text === 'string' ? rules.filter((rule) => !text.includes(rule)) : rules;
@@ -305,11 +274,8 @@ export const checks = [
         missing.length === 0,
         missing.join('、') || '两条都在',
       );
-    },
-  },
-  {
-    title: '★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）',
-    run(ctx, report) {
+    }),
+  check('★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）', (ctx, report) => {
       const probes = [
         ['dsh-client-ui-conversation', '工作区钮', /\.[-A-Za-z0-9_]+_workspace\{/],
         ['dsh-client-ui-sidebar', '底栏', /\.[-A-Za-z0-9_]+_footerActions\{/],
@@ -327,11 +293,8 @@ export const checks = [
         lines.push(`${label} ${hit ? '在' : '不在'}`);
       }
       report('★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）', ok, lines.join(' · '));
-    },
-  },
-  {
-    title: '重新声明了这九个座位（session.menu.item 归 dsh 的 workspace 声明）',
-    run(ctx, report) {
+    }),
+  check('重新声明了这九个座位（session.menu.item 归 dsh 的 workspace 声明）', (ctx, report) => {
       const { sidebar } = ctx;
       const children = Object.keys(sidebar?.options.children ?? {});
       ctx.children = children;
@@ -352,14 +315,11 @@ export const checks = [
         SEATS.every((seat) => children.includes(seat)),
         SEATS.filter((seat) => !children.includes(seat)).join('、') || children.join(','),
       );
-    },
-  },
-  {
-    title: '★ 面板图标工厂挂在左栏里并拥有 sidebar.panellist（「更多」菜单靠它取未固定入口的图标）',
-    run(ctx, report) {
+    }),
+  check('★ 面板图标工厂挂在左栏里并拥有 sidebar.panellist（「更多」菜单靠它取未固定入口的图标）', (ctx, report) => {
       const factory = ctx.registrations.find((r) => r.options.name === 'sidebar.panel.icon');
       const factoryChildren = Object.keys(factory?.options.children ?? {});
-      const panelListSource = read(pkg('src/app/layouts/sidebar/PanelNav.tsx'));
+      const panelListSource = read(pkg('src/app/layouts/sidebar/panel/PanelNav.tsx'));
       const rendered = panelListSource.includes("renderFactorySlot('sidebar.panel.icon'");
       report(
         '★ 面板图标工厂挂在左栏里并拥有 sidebar.panellist（「更多」菜单靠它取未固定入口的图标）',
@@ -368,50 +328,17 @@ export const checks = [
           ? '没注册 sidebar.panel.icon'
           : `children=${factoryChildren.join(',')} · 行里渲染=${rendered}`,
       );
-    },
-  },
-  {
-    title: '★ 刻意不声明 sidebar.workspaces（自带会话区因此不会挂载）',
-    run(ctx, report) {
-      const { children } = ctx;
-      report(
-        '★ 刻意不声明 sidebar.workspaces（自带会话区因此不会挂载）',
-        !children.includes('sidebar.workspaces'),
-        children.join(','),
-      );
-    },
-  },
-  {
-    title: '★ 声明了 sidebar.session.row.hover 就必须真渲染它',
-    run(ctx, report) {
-      const { children } = ctx;
-
-      const sessionRowSource = read(pkg('src/app/layouts/sidebar/SessionList.tsx'));
-      report(
-        '★ 声明了 sidebar.session.row.hover 就必须真渲染它',
-        children.includes('sidebar.session.row.hover') &&
-          sessionRowSource.includes("renderSlot('sidebar.session.row.hover'"),
-        children.join(','),
-      );
-    },
-  },
-  {
-    title: '★ 声明了 sidebar.panellist.actions 就必须真渲染它（官方的「更多」菜单靠它）',
-    run(ctx, report) {
-      const { children } = ctx;
-
-      const panelListSource = read(pkg('src/app/layouts/sidebar/PanelNav.tsx'));
-      report(
-        '★ 声明了 sidebar.panellist.actions 就必须真渲染它（官方的「更多」菜单靠它）',
-        !children.includes('sidebar.panellist.actions') ||
-          panelListSource.includes("renderSlot('sidebar.panellist.actions'"),
-        children.join(','),
-      );
-    },
-  },
-  {
-    title: '左栏 inject 提供十三个能力',
-    run(ctx, report) {
+    }),
+  childrenCheck('★ 刻意不声明 sidebar.workspaces（自带会话区因此不会挂载）', (children) => !children.includes('sidebar.workspaces')),
+  childrenCheck('★ 声明了 sidebar.session.row.hover 就必须真渲染它', (children) =>
+    children.includes('sidebar.session.row.hover') &&
+    read(pkg('src/app/layouts/sidebar/session/SessionList.tsx')).includes("renderSlot('sidebar.session.row.hover'"),
+  ),
+  childrenCheck('★ 声明了 sidebar.panellist.actions 就必须真渲染它（官方的「更多」菜单靠它）', (children) =>
+    !children.includes('sidebar.panellist.actions') ||
+    read(pkg('src/app/layouts/sidebar/panel/PanelNav.tsx')).includes("renderSlot('sidebar.panellist.actions'"),
+  ),
+  check('左栏 inject 提供十三个能力', (ctx, report) => {
       const { sidebar } = ctx;
 
       ctx.injected =
@@ -438,11 +365,8 @@ export const checks = [
         SIDEBAR_CAPS.filter((name) => typeof injected?.[name] !== 'function').join('、') ||
           SIDEBAR_CAPS.join(','),
       );
-    },
-  },
-  {
-    title: 'rightbar 以 priority -1 遮蔽出厂 RightbarRoot、不声明子座位、拿到了组件',
-    run(ctx, report) {
+    }),
+  check('rightbar 以 priority -1 遮蔽出厂 RightbarRoot、不声明子座位、拿到了组件', (ctx, report) => {
       const { rightbar } = ctx;
 
       report(
@@ -453,11 +377,8 @@ export const checks = [
           typeof rightbar?.component === 'function',
         `priority=${String(rightbar?.options.priority)}`,
       );
-    },
-  },
-  {
-    title: 'rightbar inject 提供四个能力',
-    run(ctx, report) {
+    }),
+  check('rightbar inject 提供四个能力', (ctx, report) => {
       const { rightbar } = ctx;
       const RIGHTBAR_CAPS = ['applyRightbar', 'toggleRightbar', 'openPanel', 'goToPanel'];
       report(
@@ -467,32 +388,23 @@ export const checks = [
           '、',
         ) || RIGHTBAR_CAPS.join(','),
       );
-    },
-  },
-  {
-    title: 'rightbar 把状态以 hooks.rightbar 交出去（绑成 useRightbar）',
-    run(ctx, report) {
+    }),
+  check('rightbar 把状态以 hooks.rightbar 交出去（绑成 useRightbar）', (ctx, report) => {
       const { rightbar } = ctx;
       report(
         'rightbar 把状态以 hooks.rightbar 交出去（绑成 useRightbar）',
         typeof rightbar?.options.inject?.()?.hooks?.rightbar?.getSnapshot === 'function',
       );
-    },
-  },
-  {
-    title: '★ 切列入口注册进对话头部右上角（与出厂 ExpandButton 同座位）',
-    run(ctx, report) {
+    }),
+  check('★ 切列入口注册进对话头部右上角（与出厂 ExpandButton 同座位）', (ctx, report) => {
       const { corner } = ctx;
       report(
         '★ 切列入口注册进对话头部右上角（与出厂 ExpandButton 同座位）',
         corner !== undefined && corner.options.priority === -1,
         String(corner?.options.priority),
       );
-    },
-  },
-  {
-    title: '★ 切列入口拿到切列动作、官方那列的开合源，以及与右栏同一份状态',
-    run(ctx, report) {
+    }),
+  check('★ 切列入口拿到切列动作、官方那列的开合源，以及与右栏同一份状态', (ctx, report) => {
       const { corner, rightbar } = ctx;
       report(
         '★ 切列入口拿到切列动作、官方那列的开合源，以及与右栏同一份状态',
@@ -501,11 +413,8 @@ export const checks = [
           typeof corner?.options.inject?.()?.dshColumn?.subscribe === 'function' &&
           corner?.options.inject?.()?.hooks?.rightbar === rightbar?.options.inject?.()?.hooks?.rightbar,
       );
-    },
-  },
-  {
-    title: '★ 右栏开合不做动画（帧的列表 + 出厂面板内容层一起关，我们这份连 transition 都不写）',
-    run(ctx, report) {
+    }),
+  check('★ 右栏开合不做动画（帧的列表 + 出厂面板内容层一起关，我们这份连 transition 都不写）', (ctx, report) => {
 
       const { injectedStyles } = ctx;
       const css = sources.panelCss(injectedStyles);
@@ -520,11 +429,8 @@ export const checks = [
         zeroSlow && scoped && noOwnMotion && staysMounted,
         `置 0=${zeroSlow} · 两个作用域=${scoped} · 面板样式无动效=${noOwnMotion} · 收起不卸载=${staysMounted}`,
       );
-    },
-  },
-  {
-    title: '★ 面板列自己带层号（推开 10 / 全屏 40，照出厂的 dock 层；对话的浮条盖不住它）',
-    run(ctx, report) {
+    }),
+  check('★ 面板列自己带层号（推开 10 / 全屏 40，照出厂的 dock 层；对话的浮条盖不住它）', (ctx, report) => {
 
       const source = sources.rightbar();
       const module = sources.panelModule();
@@ -536,11 +442,8 @@ export const checks = [
           /data-fullscreen/.test(source),
         `10=${/--wb-z-10/.test(module)} · 40=${/--wb-z-40/.test(module)} · 全屏档=${/\[data-fullscreen\]/.test(module)}`,
       );
-    },
-  },
-  {
-    title: '★ 中区只注册了市场那一页（对话仍是默认页）',
-    run(ctx, report) {
+    }),
+  check('★ 中区只注册了市场那一页（对话仍是默认页）', (ctx, report) => {
 
       const { registrations } = ctx;
       report(
@@ -548,13 +451,12 @@ export const checks = [
         registrations.every((r) => r.options.name !== 'main' || r.options.key === 'workbench-market'),
         registrations.filter((r) => r.options.name === 'main').map((r) => String(r.options.key)).join('、'),
       );
-    },
-  },
+    }),
 ];
 
 function sessionMenuItemSlot(_ctx, report) {
   const children = read(pkg('../shared/src/lib/sidebar-contract.ts'));
-  const sessionList = read(pkg('src/app/layouts/sidebar/SessionList.tsx'));
+  const sessionList = read(pkg('src/app/layouts/sidebar/session/SessionList.tsx'));
   const declared = children.includes("'sidebar.workspaces.session.menu.item'");
   const rendered = sessionList.includes("renderSlot('sidebar.workspaces.session.menu.item'");
   const why = declared

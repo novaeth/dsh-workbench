@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECORD_PREPARE_PARAMS, RECORD_READ_PARAMS, RECORD_STOP_PARAMS } from '../diy-record-params';
+import { RECORD_PREPARE_PARAMS, RECORD_READ_PARAMS, RECORD_STOP_PARAMS } from '../diy-record/diy-record-params';
 
 describe('录制三把的参数面：agent 看到的就是这三份', () => {
   it('★★ prepare：url 必填，expect 里只认 method / urlContains', () => {

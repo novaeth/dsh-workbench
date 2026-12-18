@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { MarketSourcesPayload } from '@/kernel/contract/market-index';
 import { MARKET_SOURCES_RESOURCE, MARKET_SOURCES_ROUTE } from '@/kernel/contract/market-index';
-import { marketSourcesAction, marketSourcesRoutes, parseMarketSourcesAction } from '../model/market-sources-act';
+import { marketSourcesAction, marketSourcesRoutes, parseMarketSourcesAction } from '../model/market-routes/market-sources-act';
 
 const EMPTY: MarketSourcesPayload = { sources: [], selected: null };
 

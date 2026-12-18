@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
-import { runtimeTermsOf } from '../runtime-terms';
+import { runtimeTermsOf } from '../data/runtime-terms';
 
 const profile = vi.hoisted(() => ({ value: undefined as unknown }));
 
-vi.mock('../use-runtime-capabilities', () => ({
+vi.mock('../runtime/use-runtime-capabilities', () => ({
   runtimeProfileValue: () => profile.value,
 }));
 

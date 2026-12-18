@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageSchema, SESSION_PROP, UNIT_PROP } from '../diy-schema';
+import { pageSchema, SESSION_PROP, UNIT_PROP } from '../diy/diy-schema';
 
 describe('工坊工具的参数表：unit / session 是每把都有的那两格', () => {
   it('★ 每把都收 unit 与 session，且不收别的（additionalProperties: false）', () => {

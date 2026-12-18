@@ -4,24 +4,24 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
 
-import { debugFooterView } from '../DebugFooterAction';
-import { DEBUG_FOOTER_ID, DEBUG_FOOTER_ORDER } from '../footer-actions';
-import { DIY_DEBUG_FACT, DIY_DEBUG_ROUTE } from '@/shared/hooks/use-diy-debug';
+import { debugFooterView } from '../footer/DebugFooterAction';
+import { DEBUG_FOOTER_ID, DEBUG_FOOTER_ORDER } from '../footer/footer-actions';
+import { DIY_DEBUG_FACT, DIY_DEBUG_ROUTE } from '@/shared/hooks/unit/use-diy-debug';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const FOOTER = read('DebugFooterAction.tsx');
-const FOOTER_CSS = read('DebugFooterAction.module.css');
-const SHELL = read('FooterAction.tsx');
-const SHELL_CSS = read('FooterAction.module.css');
-const REGISTER = read('footer-actions.tsx');
-const RIGHTBAR = read('../rightbar/Rightbar.tsx');
-const BOARD_FACT = read('../rightbar/board-fact.ts');
-const PAGE = read('../../../modules/panels/model/diy-page.ts');
+const FOOTER = read('footer/DebugFooterAction.tsx');
+const FOOTER_CSS = read('footer/DebugFooterAction.module.css');
+const SHELL = read('footer/FooterAction.tsx');
+const SHELL_CSS = read('footer/FooterAction.module.css');
+const REGISTER = read('footer/footer-actions.tsx');
+const RIGHTBAR = read('../rightbar/shell/Rightbar.tsx');
+const BOARD_FACT = read('../rightbar/board/board-fact.ts');
+const PAGE = read('../../../modules/panels/model/diy-browser/diy-page.ts');
 const SIDEBAR = read('Sidebar.tsx');
-const SCRIPTS = read('../../../modules/panels/model/diy-scripts.ts');
-const HOOK = read('../../../shared/hooks/use-diy-debug.ts');
+const SCRIPTS = read('../../../modules/panels/model/diy/diy-scripts.ts');
+const HOOK = read('../../../shared/hooks/unit/use-diy-debug.ts');
 
 const t: Translate = (key, params) => {
   const template = (zh as Record<string, string>)[key] ?? key;

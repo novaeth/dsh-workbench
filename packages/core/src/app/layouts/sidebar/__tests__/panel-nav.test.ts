@@ -5,8 +5,8 @@ import { en, zh } from '@dsh-workbench/shared';
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const VIEW = read('PanelNav.tsx');
-const CSS = read('PanelNav.module.css');
+const VIEW = read('panel/PanelNav.tsx');
+const CSS = read('panel/PanelNav.module.css');
 
 function rule(selector: string): string {
   const start = CSS.indexOf(`${selector} {`);

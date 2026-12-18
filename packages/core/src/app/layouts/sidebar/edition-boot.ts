@@ -1,6 +1,6 @@
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { SidebarEditionSnapshot } from '@/kernel/contract/sidebar-edition';
-import { readSidebarEdition } from '@/shared/hooks/sidebar-edition';
+import { readSidebarEdition } from '@/shared/hooks/runtime/sidebar-edition';
 import { planSidebarEdition } from './edition-plan';
 import { runtimeSidebarEdition, setRuntimeSidebarEdition } from './edition';
 import { missingDeclarations, SIDEBAR_OWNED_SLOTS } from './contract-guard';

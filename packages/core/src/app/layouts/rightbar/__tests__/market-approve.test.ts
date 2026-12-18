@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { marketActOf } from '../market-act';
-import type { MarketFailure, MarketRow } from '../market-row-types';
+import { marketActOf } from '../market-state/market-act';
+import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
 
 const row: MarketRow = {
   id: 'mod',

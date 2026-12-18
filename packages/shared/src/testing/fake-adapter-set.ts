@@ -6,7 +6,7 @@ import type {
   RecipeCalls,
   RecipeResults,
   RequestRecipe,
-} from '../contract/data.js';
+} from '../contract/readers/data.js';
 import type { AdapterSet } from '../host/adapters/adapters.js';
 import type { EnvSupplyPort, ModulePort, ProbePort, ProfilePort, RuntimePort, SupplyPort } from '../host/adapters/port-types.js';
 import type { HostActions } from '../host/adapters/port-types.js';
@@ -20,14 +20,14 @@ import {
   profileModules,
   readInstalledModule,
   readProfilePackage,
-} from '../host/supply/installed-module.js';
-import { isNewerVersion } from '../host/runtime/version.js';
+} from '../host/supply/install/installed-module.js';
+import { isNewerVersion } from '../host/runtime/version/version.js';
 import { refusalReason } from '../host/data/spec.js';
 import { PLUGIN_ID } from '../config/constants.js';
-import { declarationRefusalOf, pathDeclarationOf } from '../host/unit/local-declaration.js';
-import { createRegistryLookup } from '../host/supply/registry-declaration.js';
-import { createPackageRouter } from '../host/supply/package-route.js';
-import { createReleaseProbe } from '../host/supply/release-probe.js';
+import { declarationRefusalOf, pathDeclarationOf } from '../host/unit/face/local-declaration.js';
+import { createRegistryLookup } from '../host/supply/npm/registry-declaration.js';
+import { createPackageRouter } from '../host/supply/install/package-route.js';
+import { createReleaseProbe } from '../host/supply/release/release-probe.js';
 import { confirmEachStep } from './data.js';
 
 export const FAKE_ADAPTER_MARKER = { adapterSet: 'fake' } as const;

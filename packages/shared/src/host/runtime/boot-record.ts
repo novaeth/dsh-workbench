@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { workbenchRoot } from '../data/data-root.js';
-import { writeJsonFile } from './fs-write.js';
-import { readJsonObject } from './read-json.js';
+import { writeJsonFile } from './fs/fs-write.js';
+import { readJsonObject } from './fs/read-json.js';
 
 export interface BootRecord {
   readonly version: string;

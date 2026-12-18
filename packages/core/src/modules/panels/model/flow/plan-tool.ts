@@ -1,8 +1,8 @@
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { sessionIdOf } from '@dsh-workbench/shared/host';
 import { DIY_PLAN_TOOL } from '../../unit';
-import { plainJson } from '../diy-context';
-import { toolRegistryOf } from '../tool-registry-guard';
+import { plainJson } from '../diy/diy-context';
+import { toolRegistryOf } from '../tools/tool-registry-guard';
 import { PLAN_DRAFT_PROPERTIES } from './definitions';
 import { hasPlanContent, planDraftOf } from './plan-draft';
 import { planBaselineOf, planStep, type Destination } from './plan-step';

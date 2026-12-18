@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
-import { isFollowUpDismissed } from '@/shared/api/host/follow-up-dismiss';
-import { createWorkbenchFollowUps } from '../model/market-follow-up';
+import { isFollowUpDismissed } from '@/shared/api/host/migrate/follow-up-dismiss';
+import { createWorkbenchFollowUps } from '../model/market-install/market-follow-up';
 
 const roots: string[] = [];
 

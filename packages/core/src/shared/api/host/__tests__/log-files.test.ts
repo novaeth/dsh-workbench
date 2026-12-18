@@ -9,7 +9,7 @@ import {
   clampTail,
   listLogFiles,
   readLogTail,
-} from '../log-files';
+} from '../diag/log-files';
 
 let SCRATCH = '';
 

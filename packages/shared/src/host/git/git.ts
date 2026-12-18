@@ -3,8 +3,8 @@ export type {
   BranchRead,
   HeadRead,
   OriginRead,
-} from '../../contract/git.js';
-import type { BranchRead, HeadRead, OriginRead } from '../../contract/git.js';
+} from '../../contract/readers/git.js';
+import type { BranchRead, HeadRead, OriginRead } from '../../contract/readers/git.js';
 
 export type OriginReader = (path: string) => Promise<OriginRead>;
 

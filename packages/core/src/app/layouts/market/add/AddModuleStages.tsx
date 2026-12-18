@@ -1,0 +1,349 @@
+import { Fragment, createElement as h, useEffect, useState, type ReactElement } from 'react';
+import type { Translate } from '@dsh-workbench/shared';
+import { Spinner } from '@dsh-workbench/shared';
+import { useMarketJournal } from '../../rightbar/hooks/use-market-snapshot';
+import { PROGRESS_CATEGORY_ORDER, progressCategoryOf } from '../../rightbar/market-rows/market-progress-text';
+import type { ProgressCategory } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import { runtimeTermsOf } from '@/shared/hooks/data/runtime-terms';
+import styles from './AddModule.module.css';
+
+import {
+  IconCheckCircleFillRegular,
+  IconWarningOutlineRegular,
+  StateDot,
+} from '@deepseek-ai/dsh-client-ui-primitives';
+
+import type { InstallFailure } from '@dsh-workbench/shared';
+import { failureCode, failureReason, restartWhy, resultKindOf, supplyKey } from './add-module-text';
+import type { AddModuleOutcome, AddModuleState } from './use-add-module';
+
+export interface AddModuleResultView {
+  readonly outcome: AddModuleOutcome | null;
+  readonly failure: string | null;
+  readonly installFailure: InstallFailure | null;
+  readonly detail?: string | null | undefined;
+  readonly builds: readonly string[];
+}
+
+const SUPPLY_TONES: Readonly<Record<string, string>> = {
+  'pending-restart': `${styles.note} ${styles.noteWarn}`,
+  'not-a-module': `${styles.note} ${styles.noteWarn}`,
+  failed: `${styles.note} ${styles.noteError}`,
+};
+
+function supplyTone(state: string): string {
+  return SUPPLY_TONES[state] ?? styles.note;
+}
+
+interface PendingCategory {
+  readonly key: string;
+  readonly label: string;
+}
+
+interface PendingView {
+  readonly categories: readonly PendingCategory[];
+  readonly current: number;
+}
+
+function categoryLabelOf(t: Translate, key: ProgressCategory): string {
+  return t(`panels.market.category.installing.${key}`);
+}
+
+function PendingStages({ view }: { view: PendingView }) {
+  return (
+    <ol className={styles.steps}>
+      {view.categories.map((category, index) => (
+        <li
+          key={`${String(index)}:${category.key}`}
+          className={styles.step}
+          data-state={index < view.current ? 'done' : index === view.current ? 'current' : 'pending'}
+        >
+          <span className={styles.stepMark} aria-hidden="true" />
+          <span className={styles.stepLabel}>{category.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function pendingViewOf(t: Translate): PendingView {
+  return {
+    categories: PROGRESS_CATEGORY_ORDER.map((key) => ({ key, label: categoryLabelOf(t, key) })),
+    current: 0,
+  };
+}
+
+export function AddModulePendingLive({ t, requestId }: { t: Translate; requestId: string | null }) {
+  const journal = useMarketJournal(0);
+  const activity =
+    requestId === null ? undefined : journal.value?.activity.find((entry) => entry.requestId === requestId);
+  const progress = activity?.progress;
+  const [view, setView] = useState<PendingView>(() => pendingViewOf(t));
+  useEffect(() => {
+    setView(pendingViewOf(t));
+  }, [requestId, t]);
+  useEffect(() => {
+    if (progress === undefined) return;
+    const key = progressCategoryOf(progress);
+    if (key === undefined) return;
+    const index = PROGRESS_CATEGORY_ORDER.indexOf(key);
+    if (index < 0) return;
+    setView((previous) =>
+      index <= previous.current ? previous : { categories: previous.categories, current: index },
+    );
+  }, [progress, t]);
+  return <AddModulePending t={t} kind="installing" view={view} />;
+}
+
+export function AddModulePending({
+  t,
+  kind,
+  view,
+}: {
+  t: Translate;
+  kind: 'inspecting' | 'installing';
+  view?: PendingView | undefined;
+}) {
+  return (
+    <div className={styles.body}>
+      <div className={styles.progressHead}>
+        <span className={styles.progressIcon} aria-hidden="true">
+          <Spinner size={20} />
+        </span>
+        <h2 className={styles.pendingTitle} role="status">
+          {kind === 'inspecting' ? t('panels.market.add.classifying') : t('panels.market.add.installingTitle')}
+        </h2>
+      </div>
+      {view === undefined ? null : <PendingStages view={view} />}
+    </div>
+  );
+}
+
+export function AddModulePreview({ t, state }: { t: Translate; state: AddModuleState }) {
+  const preview = state.preview;
+  if (preview === null) return null;
+  const source = preview.source;
+  const plugin = preview.kind === 'plugin';
+  const pluginName = plugin ? preview.pluginName : undefined;
+  const registry = source.kind === 'registry' ? source.registry : '';
+
+  return (
+    <div className={styles.body}>
+      <div className={styles.subject}>
+        <p className={styles.subjectName}>
+          {preview.name === '' ? t('panels.market.add.unknownModule') : preview.name}
+        </p>
+        {preview.version === '' ? null : (
+          <p className={styles.subjectMeta}>
+            {t('panels.market.add.installVersion', { version: preview.version })}
+          </p>
+        )}
+        {pluginName === undefined || pluginName === preview.name ? null : (
+          <p className={styles.subjectMeta}>{t('panels.market.add.pluginAlias', { name: pluginName })}</p>
+        )}
+        {preview.description === '' ? null : <p className={styles.subjectDesc}>{preview.description}</p>}
+        {registry === '' ? null : <p className={styles.subjectMeta}>{registry}</p>}
+        {source.kind === 'git' ? (
+          <p className={styles.subjectMeta}>{t('panels.market.add.sourceRepo', { repo: source.repo })}</p>
+        ) : null}
+        {source.kind === 'git' && source.ref !== undefined ? (
+          <p className={styles.subjectMeta}>
+            {t(source.refKind === 'branch' ? 'panels.market.add.sourceBranch' : 'panels.market.add.sourceRef', {
+              ref: source.ref,
+            })}
+          </p>
+        ) : null}
+        {source.kind === 'git' && source.dir !== undefined ? (
+          <p className={styles.subjectMeta}>{t('panels.market.add.sourceDirectory', { path: source.dir })}</p>
+        ) : null}
+        {source.kind === 'path' ? (
+          <p className={styles.subjectMeta}>{t('panels.market.add.sourceDir', { path: source.dir })}</p>
+        ) : null}
+        {preview.origins.length === 0 ? null : (
+          <p className={styles.subjectMeta}>
+            {t('panels.market.add.origins', { origins: preview.origins.join(', ') })}
+          </p>
+        )}
+      </div>
+      {plugin ? <p className={styles.result}>{t('panels.market.add.pluginPreview', runtimeTermsOf(t))}</p> : null}
+    </div>
+  );
+}
+
+function ScreenHero({
+  tone,
+  role,
+  icon,
+  title,
+}: {
+  readonly tone: 'done' | 'error' | 'idle';
+  readonly role: 'status' | 'alert';
+  readonly icon: ReactElement;
+  readonly title: string;
+}) {
+  return (
+    <div className={styles.hero}>
+      <span className={styles.heroIcon} data-state={tone} aria-hidden="true">
+        {icon}
+      </span>
+      <h2 className={styles.wizardTitle} role={role}>
+        {title}
+      </h2>
+    </div>
+  );
+}
+
+export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleResultView }) {
+  const failure = state.installFailure;
+  const output = [(failure?.output ?? '').trim(), (state.detail ?? '').trim()].find((one) => one !== '') ?? '';
+  const detail = [failure?.command.trim() ?? '', output].filter((one) => one !== '').join('\n');
+  return (
+    <div className={styles.body}>
+      <ScreenHero
+        tone="error"
+        role="alert"
+        icon={<IconWarningOutlineRegular size={28} />}
+        title={t('panels.market.add.failedTitle')}
+      />
+
+      {state.failure === null ? null : (
+        <p className={styles.resultWarn} role="alert">
+          {state.failure}
+        </p>
+      )}
+
+      {detail === '' ? null : (
+        <Fragment>
+          <p className={styles.detailLabel}>{t('panels.market.add.details')}</p>
+          <p className={styles.detail}>{detail}</p>
+        </Fragment>
+      )}
+    </div>
+  );
+}
+
+export function AddModuleLateResult({
+  t,
+  spec,
+  version,
+  application,
+}: {
+  readonly t: Translate;
+  readonly spec: string;
+  readonly version?: string | undefined;
+  readonly application?: string | undefined;
+}) {
+  return (
+    <div className={styles.body}>
+      <ScreenHero
+        tone="done"
+        role="status"
+        icon={<IconCheckCircleFillRegular size={28} />}
+        title={t('panels.market.add.installedTitle')}
+      />
+      <div className={styles.subject}>
+        <p className={styles.subjectName}>{spec}</p>
+        {version === undefined ? null : (
+          <p className={styles.subjectMeta}>
+            {t('panels.market.add.installVersion', { version })}
+          </p>
+        )}
+      </div>
+      {application === 'restart-required' ? (
+        <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
+      ) : (
+        <p className={styles.result}>{t('panels.market.add.tookEffect')}</p>
+      )}
+    </div>
+  );
+}
+
+export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleResultView }) {
+  const outcome = state.outcome;
+  if (outcome === null) return null;
+  const reason = failureReason(failureCode(outcome.change), outcome.change.application, t, outcome.change);
+  const supply = supplyKey(outcome.supply.state);
+  const builds = state.builds;
+  const plugin = outcome.plugin;
+  const kind = resultKindOf({
+    change: outcome.change,
+    supplyState: outcome.supply.state,
+    plugin: plugin !== undefined,
+  });
+  const name = outcome.module.kind === 'module' ? outcome.module.unit : outcome.module.pkg;
+  const why = restartWhy(outcome.change, t);
+  const approving = builds.length > 0;
+
+  return (
+    <div className={styles.body}>
+      <ScreenHero
+        tone={kind === 'failed' ? 'error' : kind === 'cancelled' ? 'idle' : 'done'}
+        role={kind === 'failed' ? 'alert' : 'status'}
+        icon={
+          kind === 'failed' ? (
+            <IconWarningOutlineRegular size={28} />
+          ) : kind === 'cancelled' ? (
+            <StateDot state="idle" size={28} />
+          ) : (
+            <IconCheckCircleFillRegular size={28} />
+          )
+        }
+        title={
+          kind === 'failed'
+            ? t('panels.market.add.failedTitle')
+            : kind === 'cancelled'
+              ? t('panels.market.add.cancelledTitle')
+              : t('panels.market.add.installedTitle')
+        }
+      />
+
+      <div className={styles.subject}>
+        <p className={styles.subjectName}>{outcome.module.pkg}</p>
+        {name === outcome.module.pkg ? null : <p className={styles.subjectMeta}>{name}</p>}
+        {outcome.module.version === undefined ? null : (
+          <p className={styles.subjectMeta}>
+            {t('panels.market.add.installVersion', { version: outcome.module.version })}
+          </p>
+        )}
+      </div>
+
+      {approving ? null : kind === 'plugin' && plugin !== undefined ? (
+        <p className={styles.result}>{t('panels.market.add.installedPlugin', { ...runtimeTermsOf(t), name: plugin.name ?? plugin.pkg })}</p>
+      ) : kind === 'failed' ? (
+        <p className={styles.resultWarn} role="alert">
+          {t('panels.market.add.failed', { reason })}
+        </p>
+      ) : kind === 'restart' ? (
+        <Fragment>
+          <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>
+          {why === undefined ? null : <p className={styles.resultMeta}>{why}</p>}
+        </Fragment>
+      ) : kind === 'quiet' || kind === 'cancelled' || outcome.supply.state === 'failed' ? null : (
+        <p className={styles.result}>{t('panels.market.add.tookEffect')}</p>
+      )}
+
+      {builds.length === 0 ? null : (
+        <div className={styles.approval}>
+          <p className={styles.approvalTitle}>{t('panels.market.approve.title')}</p>
+          <p className={styles.approvalText}>
+            {t('panels.market.approve.hint', { packages: builds.join('、') })}
+          </p>
+          <p className={styles.approvalCaution}>{t('panels.market.approve.caution')}</p>
+        </div>
+      )}
+
+      {supply === undefined ||
+      approving ||
+      (outcome.supply.state !== 'failed' && (kind === 'failed' || kind === 'cancelled')) ? null : (
+        <p className={supplyTone(outcome.supply.state)}>{t(supply, { reason: outcome.supply.reason ?? '' })}</p>
+      )}
+      {state.failure === null || approving ? null : <p className={styles.problem}>{state.failure}</p>}
+      {outcome.change.errorDetail === undefined || approving ? null : (
+        <Fragment>
+          <p className={styles.detailLabel}>{t('panels.market.add.details')}</p>
+          <p className={styles.detail}>{outcome.change.errorDetail}</p>
+        </Fragment>
+      )}
+    </div>
+  );
+}

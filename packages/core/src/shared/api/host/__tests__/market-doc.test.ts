@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { GitRunner } from '../git-process';
-import { createMarketDocReader } from '../market-doc';
+import type { GitRunner } from '../git/git-process';
+import { createMarketDocReader } from '../market/market-doc';
 
 const COMMIT = 'a'.repeat(40);
 

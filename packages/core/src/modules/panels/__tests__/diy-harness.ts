@@ -21,10 +21,10 @@ import {
   type PanelStateStore,
   type RecordStore,
 } from '@dsh-workbench/shared/host';
-import { registerDiyTools } from '../model/diy-tools';
-import { registerRecordTools, type RecordFlowPort } from '../model/diy-record-tools';
-import { stopObservers, withObserverCleanup } from '../model/diy-observers';
-import type { BundleInstallOutcome } from '../model/market';
+import { registerDiyTools } from '../model/diy/diy-tools';
+import { registerRecordTools, type RecordFlowPort } from '../model/diy-record/diy-record-tools';
+import { stopObservers, withObserverCleanup } from '../model/diy-browser/diy-observers';
+import type { BundleInstallOutcome } from '../model/market-routes/market';
 import { createPanelsService } from '../model/service';
 import { panelsUnit } from '../unit';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';

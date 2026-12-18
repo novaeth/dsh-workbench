@@ -29,7 +29,7 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', () => ({
 }));
 
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';
-import { CardBoundary, cardBrokenPromptOf, type CardBoundaryProps } from '../CardBoundary.js';
+import { CardBoundary, cardBrokenPromptOf, type CardBoundaryProps } from '../frame/CardBoundary.js';
 
 const t = (key: string, params?: Record<string, unknown>): string =>
   params === undefined ? key : `${key}(${JSON.stringify(params)})`;

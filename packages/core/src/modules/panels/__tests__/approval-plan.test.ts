@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { confirmVerdictFor } from '../model/approval-plan';
-import { panelsApprovalFor } from '../model/approval-policy';
-import { panelsParseTable } from '../model/parse-table';
+import { confirmVerdictFor } from '../model/approval/approval-plan';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
+import { panelsParseTable } from '../model/tools/parse-table';
 import { DIY_PLAN_TOOL } from '../unit';
 
 const table = panelsParseTable();

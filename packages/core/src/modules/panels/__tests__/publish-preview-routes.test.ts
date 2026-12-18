@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { marketSourceKey } from '@dsh-workbench/shared/host';
 import type { MarketIndexEntry, PublishPreview } from '@/kernel/contract/market-index';
 import { MARKET_PUBLISH_PREVIEW_ROUTE } from '@/kernel/contract/market-index';
-import type { GitRunner } from '@/shared/api/host/git-process';
-import { localGitIdentityOf } from '@/shared/api/host/diy-publish-preview';
-import { publishPreviewRoutes } from '../model/publish-preview-routes';
+import type { GitRunner } from '@/shared/api/host/git/git-process';
+import { localGitIdentityOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
+import { publishPreviewRoutes } from '../model/publish/publish-preview-routes';
 
 function workshopOf(changelog?: string): string {
   const root = mkdtempSync(join(tmpdir(), 'wb-publish-preview-'));

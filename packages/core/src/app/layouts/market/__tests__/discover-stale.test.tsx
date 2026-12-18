@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
 import type { DiscoverPayload } from '@/kernel/contract/market-index';
-import { DiscoverStaleNotice, staleHintOf } from '../DiscoverPanel';
+import { DiscoverStaleNotice, staleHintOf } from '../discover/DiscoverPanel';
 
 const t = ((key: string, params?: Readonly<Record<string, string>>) => {
   let text = (zh as Record<string, string>)[key] ?? key;

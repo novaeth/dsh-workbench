@@ -1,20 +1,20 @@
 import { now, nowIso } from './time.js';
 import type { DshHostContext, DshRequest, DshResponse } from '../../api/dsh.js';
-import { unitFactScope } from '../unit/facts.js';
-import { parseCardsReport, parseCrashReport, type PanelStateStore } from '../unit/panel-state.js';
+import { unitFactScope } from '../unit/face/facts.js';
+import { parseCardsReport, parseCrashReport, type PanelStateStore } from '../unit/face/panel-state.js';
 import { ACTIONS_PREFIX, API_PREFIX, DIY_DEBUG_PATH, DIY_RECORD_PATH, PANEL_STATE_PREFIX, PLUGIN_ID, PREFS_PREFIX, PROVISION_PREFIX } from '../../config/constants.js';
 import {
   parseProvisionBody,
   provisionTargetOf,
   type ProvisionHandler,
   type ProvisionRequest,
-} from '../supply/provision.js';
+} from '../supply/install/provision.js';
 import type { RuntimeStatus } from '../adapters/adapter-types.js';
 import type { DiagArea } from '../../contract/blocker.js';
 import { WorkbenchDataError } from '../data/data-error.js';
-import { writeResultForClient } from './write-result.js';
-import type { DiagRecorder } from './diag-records.js';
-import { firstLineOfText } from './diag-text.js';
+import { writeResultForClient } from './fs/write-result.js';
+import type { DiagRecorder } from './diag/diag-records.js';
+import { firstLineOfText } from './diag/diag-text.js';
 
 export type RouteHandler = (search: URLSearchParams) => Promise<unknown> | unknown;
 

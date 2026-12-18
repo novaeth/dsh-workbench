@@ -1,7 +1,7 @@
-import type { ToolDefinition, ToolRunContext } from '../../contract/module-context.js';
+import type { ToolDefinition, ToolRunContext } from '../../contract/unit/module-context.js';
 import { longTaskDeepestStage } from '../../contract/long-task/tree.js';
 import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../contract/long-task/tree.js';
-import { TEXT_OUTPUT, sessionIdOf, sessionWorkspace } from '../unit/tool-kit.js';
+import { TEXT_OUTPUT, sessionIdOf, sessionWorkspace } from '../unit/tool/tool-kit.js';
 import type { FlowActionRegistry, FlowDefinition } from './types.js';
 import type { FlowHost } from './kit.js';
 import { startFlow } from './task.js';

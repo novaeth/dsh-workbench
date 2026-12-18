@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { apply } from '../client';
-import { entryIssues, resetEntryIssues } from '@/shared/hooks/entry-report';
+import { entryIssues, resetEntryIssues } from '@/shared/hooks/runtime/entry-report';
 
 interface Recorder {
   readonly injected: string[];

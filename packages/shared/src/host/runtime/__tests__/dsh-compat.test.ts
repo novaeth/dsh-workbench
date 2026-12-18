@@ -10,7 +10,7 @@ import {
   dshUnsatisfiedOf,
   dshVersionFrom,
   dshVersionIn,
-} from '../dsh-compat.js';
+} from '../version/dsh-compat.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-dsh-compat-'));
 

@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { writeTextFileExclusive } from '../runtime/fs-write.js';
+import { writeTextFileExclusive } from '../runtime/fs/fs-write.js';
 
 export interface DraftRef {
   readonly id: string;

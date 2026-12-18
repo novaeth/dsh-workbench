@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
 import { createRecordStore } from '@dsh-workbench/shared/host';
-import { registerPanelTools } from '@/modules/panels/model/tools';
-import { registerMarketTools } from '@/modules/panels/model/market-tools';
-import { registerDiyTools } from '@/modules/panels/model/diy-tools';
-import { registerRecordTools } from '@/modules/panels/model/diy-record-tools';
-import { registerLongTaskTools } from '@/modules/panels/model/long-task-tools';
-import { registerToolboxTools } from '@/modules/panels/model/toolbox-tools';
-import { registerDiagTools } from '@/modules/panels/model/diag-tool';
-import { registerLogTools } from '@/modules/panels/model/log-tool';
-import { createToolbox } from '@/modules/panels/model/toolbox';
+import { registerPanelTools } from '@/modules/panels/model/tools/tools';
+import { registerMarketTools } from '@/modules/panels/model/market-routes/market-tools';
+import { registerDiyTools } from '@/modules/panels/model/diy/diy-tools';
+import { registerRecordTools } from '@/modules/panels/model/diy-record/diy-record-tools';
+import { registerLongTaskTools } from '@/modules/panels/model/tools/long-task-tools';
+import { registerToolboxTools } from '@/modules/panels/model/tools/toolbox-tools';
+import { registerDiagTools } from '@/modules/panels/model/tools/diag-tool';
+import { registerLogTools } from '@/modules/panels/model/tools/log-tool';
+import { createToolbox } from '@/modules/panels/model/tools/toolbox';
 import {
   DIY_BUILD_TOOLS,
   DIY_DEBUG_TOOLS,

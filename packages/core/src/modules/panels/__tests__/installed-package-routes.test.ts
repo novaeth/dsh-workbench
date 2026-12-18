@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MARKET_INSTALLED_INFO_ROUTE } from '@/kernel/contract/market-index';
-import { installedPackageRoutes } from '../model/installed-package-routes';
+import { installedPackageRoutes } from '../model/market-routes/installed-package-routes';
 
 describe('已安装包信息路由', () => {
   it('挂在 panels/market-installed-info 上，按包名取元数据', async () => {

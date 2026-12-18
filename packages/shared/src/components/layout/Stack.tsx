@@ -15,5 +15,6 @@ export interface StackProps {
  * @returns 竖排的 div。
  */
 export function Stack({ children }: StackProps) {
-  return <div className="wb-stack">{children}</div>;
+  const box = { className: 'wb-stack' };
+  return h('div', box, children);
 }

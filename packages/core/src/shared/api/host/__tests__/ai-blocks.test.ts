@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentBlocksOf } from '../ai-blocks';
+import { contentBlocksOf } from '../tool/ai-blocks';
 
 const image = {
   kind: 'image',

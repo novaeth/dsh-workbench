@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { heldStore } from '../../__tests__/record-fixtures';
-import { recordDetailToolOf } from '../diy-record-detail-tool';
+import { recordDetailToolOf } from '../diy-record/diy-record-detail-tool';
 import { DIY_RECORD_DETAIL_TOOL } from '../../unit';
 
 describe('detail 那一拍的入口：形状对得上注册表，缺参数时说的话能照做', () => {

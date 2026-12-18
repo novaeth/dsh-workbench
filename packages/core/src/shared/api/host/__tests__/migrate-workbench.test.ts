@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { migrateWorkbench, type MigrationRunInput } from '../migrate-workbench';
+import { migrateWorkbench, type MigrationRunInput } from '../migrate/migrate-workbench';
 
 const roots: string[] = [];
 

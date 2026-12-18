@@ -11,12 +11,12 @@ import {
   pickAllOf,
   pickOf,
   segmentOf,
-} from '../diy-record-capture';
+} from '../diy-record/diy-record-capture';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { captureRowsOf } from '../../__tests__/test-adapters';
 import { ARM_OK, GET, POST, URL, call, entry, envelope, heldStore, line } from '../../__tests__/record-fixtures';
 import { DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
-import type { RecordCall, RecordListRow } from '../diy-record-text';
+import type { RecordCall, RecordListRow } from '../diy-record/diy-record-text';
 
 const capture = (text: string) => captureEntriesOf(text, captureRowsOf);
 

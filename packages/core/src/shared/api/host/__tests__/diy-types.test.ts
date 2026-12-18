@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { declaredTypeIn, publicTypeOf, renderTypeText, typeNameIn } from '../diy-types';
-import { surfaceCoreRoot } from '../diy-deps';
+import { declaredTypeIn, publicTypeOf, renderTypeText, typeNameIn } from '../diy-recon/diy-types';
+import { surfaceCoreRoot } from '../diy/diy-deps';
 
 describe('公开类型索引', () => {
   it('shared barrel 里的类型能按名字取到，带 JSDoc 与声明；未知回 null', () => {

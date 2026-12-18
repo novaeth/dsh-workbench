@@ -55,7 +55,7 @@ vi.mock('react', () => ({
 }));
 
 import type { SetupSnapshot, SetupStep, UnitSetup } from '@dsh-workbench/shared';
-import { useUnitSetup, type UseUnitSetupOptions } from '../use-unit-setup';
+import { useUnitSetup, type UseUnitSetupOptions } from '../unit/use-unit-setup';
 
 async function flush(): Promise<void> {
   for (let at = 0; at < 8; at += 1) await Promise.resolve();

@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createRunLogStore, RUN_LOG_KEEP, RUN_LOG_NAME, runLogFiles } from '../run-log';
+import { createRunLogStore, RUN_LOG_KEEP, RUN_LOG_NAME, runLogFiles } from '../diag/run-log';
 
 let DIR = '';
 

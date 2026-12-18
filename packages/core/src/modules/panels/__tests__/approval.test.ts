@@ -6,7 +6,7 @@ import {
   approvalFor,
   type ApprovalCall,
 } from '@dsh-workbench/shared/host';
-import { panelsApproval } from '../model/approval-policy';
+import { panelsApproval } from '../model/approval/approval-policy';
 import { ALLOWED_WRITES, ASK_TOOLS, WRITE_CALLS, writers } from './approval-samples';
 import {
   ALL_TOOLS,

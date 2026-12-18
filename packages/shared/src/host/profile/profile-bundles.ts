@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { writeJsonFile } from '../runtime/fs-write.js';
-import { profileManifestOf } from '../supply/installed-module.js';
+import { writeJsonFile } from '../runtime/fs/fs-write.js';
+import { profileManifestOf } from '../supply/install/installed-module.js';
 
 export const WORKBENCH_BUNDLE = '@dsh-workbench/core';
 

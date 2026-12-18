@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ActivityEntry, MarketSnapshotFacts } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { createMarketLanding, marketLandedOf, marketLandingFailureOf } from '../market-landing';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { createMarketLanding, marketLandedOf, marketLandingFailureOf } from '../market-install/market-landing';
 
 function entryOf(patch: Partial<ActivityEntry>): ActivityEntry {
   return {

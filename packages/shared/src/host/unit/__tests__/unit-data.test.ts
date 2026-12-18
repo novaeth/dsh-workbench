@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DataReader, RecipeResults, RequestPlan, RequestRecipe } from '../../../contract/data.js';
-import { scopedDataReader } from '../unit-data.js';
+import type { DataReader, RecipeResults, RequestPlan, RequestRecipe } from '../../../contract/readers/data.js';
+import { scopedDataReader } from '../face/unit-data.js';
 
 function readerOf(overrides: Partial<DataReader> = {}): DataReader {
   return {

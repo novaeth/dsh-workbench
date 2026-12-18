@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WriteOutcome } from '@dsh-workbench/shared';
-import { marketActOf } from '../market-act';
-import type { MarketActionBegin, MarketActionRuntime } from '../market-action-runtime';
-import type { MarketRow } from '../market-row-types';
-import type { Pending } from '../market-view-text';
+import { marketActOf } from '../market-state/market-act';
+import type { MarketActionBegin, MarketActionRuntime } from '../market-state/market-action-runtime';
+import type { MarketRow } from '../market-rows/market-row-types';
+import type { Pending } from '../market-rows/market-view-text';
 
 function rowOf(id: string): MarketRow {
   return { id, name: id, kind: 'plugin', titleKey: 'panels.market.sectionPlugins', pkg: id } as unknown as MarketRow;

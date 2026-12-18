@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardModule } from '@dsh-workbench/shared';
-import { boardCountsOf, boardStateOf, type BoardInput, type BoardUnitView } from '../board-state';
+import { boardCountsOf, boardStateOf, type BoardInput, type BoardUnitView } from '../board/board-state';
 
 function module(id: string): BoardModule {
   return { id, titleKey: `${id}.title`, order: 10, View: () => null };

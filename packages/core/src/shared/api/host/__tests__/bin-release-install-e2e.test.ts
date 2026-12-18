@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
-import { createReleaseBinInstaller } from '../bin-release-install';
+import { createReleaseBinInstaller } from '../release/bin-release-install';
 
 function tarHeader(name: string, size: number): Buffer {
   const header = Buffer.alloc(512);

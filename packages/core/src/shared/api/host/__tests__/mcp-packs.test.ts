@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMcpPacks, mcpServerOf } from '../mcp-packs';
+import { createMcpPacks, mcpServerOf } from '../prompt/mcp-packs';
 
 describe('MCP 工具收成外部包', () => {
   it('名字按 mcp__<server>__<tool> 认；不是 MCP 的不碰', () => {

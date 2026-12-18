@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import type { UnitManifest } from '@dsh-workbench/shared/host';
-import { updateDependency, type DependencyUpdateInput } from '../market-bin-update';
-import { releaseBinOf } from '../market-needs-install';
+import { updateDependency, type DependencyUpdateInput } from '../market-install/market-bin-update';
+import { releaseBinOf } from '../market-install/market-needs-install';
 
 const GH = binNeedOf('gh', {
   install: {

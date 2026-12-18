@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { marketInstalledRoutes } from '../market-installed';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { marketInstalledRoutes } from '../market-install/market-installed';
 
 describe('全局已装读也进宿主 journal', () => {
   it('读开始/完成各记一条，scope 是 all', async () => {

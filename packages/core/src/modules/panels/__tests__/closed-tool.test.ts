@@ -5,8 +5,8 @@ import {
   TOOLBOX_LIST_TOOL,
   TOOLBOX_OPEN_TOOL,
 } from '../unit';
-import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from '../model/closed-tool';
-import type { PackEntry } from '../model/toolbox';
+import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from '../model/tools/closed-tool';
+import type { PackEntry } from '../model/tools/toolbox';
 
 const shellPack: PackEntry = {
   id: 'manage',

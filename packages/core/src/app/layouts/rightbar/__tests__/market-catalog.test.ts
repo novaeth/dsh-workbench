@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { marketCatalog } from '../market-rows';
+import { marketCatalog } from '../market-rows/market-rows';
 
 function unit(id: string, plugin?: string): UnitManifest {
   return {

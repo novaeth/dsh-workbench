@@ -5,11 +5,11 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const SIDEBAR = read('Sidebar.tsx');
-const SIDEBAR_SEARCH = read('use-sidebar-search.ts');
-const LIST = read('SessionList.tsx');
-const SEARCH = read('SessionSearch.tsx');
-const SEARCH_HOOK = read('use-session-search.ts');
-const SEARCH_CSS = read('SessionSearch.module.css');
+const SIDEBAR_SEARCH = read('session/use-sidebar-search.ts');
+const LIST = read('session/SessionList.tsx');
+const SEARCH = read('session/SessionSearch.tsx');
+const SEARCH_HOOK = read('session/use-session-search.ts');
+const SEARCH_CSS = read('session/SessionSearch.module.css');
 
 describe('会话搜索：照 dsh 官方的搜索框，搜全部工作区的会话', () => {
   it('★ 搜索框照官方：常驻输入框、展开动画、Esc 收起、叉号常显且点它清空', () => {

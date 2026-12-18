@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExtensionNeed, LibNeed, SupplySource } from '../../../contract/needs.js';
-import { buildSupplyIndex, type SupplyDeclaration } from '../supply-index.js';
+import { buildSupplyIndex, type SupplyDeclaration } from '../market/supply-index.js';
 
 function npm(
   pkg?: string,

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { generationDirOf } from '../module-root.js';
+import { generationDirOf } from '../install/module-root.js';
 
 const roots: string[] = [];
 
@@ -27,7 +27,7 @@ describe('generationDirOf（正在运行的那一代装在哪）', () => {
     const root = tempRoot();
     const pkg = join(root, 'node_modules', '@dsh-workbench', 'shared');
     writePackage(pkg, '@dsh-workbench/shared');
-    const file = join(pkg, 'dist', 'host', 'supply', 'module-root.js');
+    const file = join(pkg, 'dist', 'host', 'supply', 'install/module-root.js');
     mkdirSync(join(file, '..'), { recursive: true });
     writeFileSync(file, '');
 
@@ -38,7 +38,7 @@ describe('generationDirOf（正在运行的那一代装在哪）', () => {
     const root = tempRoot();
     const pkg = join(root, 'packages', 'shared');
     writePackage(pkg, '@dsh-workbench/shared');
-    const file = join(pkg, 'src', 'host', 'supply', 'module-root.ts');
+    const file = join(pkg, 'src', 'host', 'supply', 'install/module-root.ts');
     mkdirSync(join(file, '..'), { recursive: true });
     writeFileSync(file, '');
 

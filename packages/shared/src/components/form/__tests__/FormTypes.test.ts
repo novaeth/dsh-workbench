@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import type { FormFieldOf, FormProps } from '../FormTypes.js';
+import type { FormFieldOf, FormProps } from '../layout/FormTypes.js';
 
 type Draft = { readonly env: string; readonly branch?: string };
 

@@ -23,14 +23,14 @@ vi.mock('../../../lib/react.js', () => ({
   },
 }));
 
-vi.mock('../SelectField.css', () => ({ default: {} }));
+vi.mock('../field/SelectField.css', () => ({ default: {} }));
 
 import { Menu, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Spinner } from '../../feedback/Spinner.js';
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
 import { h } from '../../../lib/react.js';
-import { Field } from '../Field.js';
-import { TextField } from '../TextField.js';
+import { Field } from '../field/Field.js';
+import { TextField } from '../field/TextField.js';
 import {
   SelectField,
   defaultSelectFilter,
@@ -38,8 +38,8 @@ import {
   selectEntries,
   selectKeyboardOrigin,
   stepSelectCursor,
-} from '../SelectField.js';
-import { scrollMenuRowIntoView } from '../use-select-scroll.js';
+} from '../field/SelectField.js';
+import { scrollMenuRowIntoView } from '../field/use-select-scroll.js';
 
 interface AnyElement {
   readonly type: unknown;

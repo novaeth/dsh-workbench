@@ -10,7 +10,7 @@ import type {
   PlanStep,
   RequestRecipe,
   SubmitPlanOptions,
-} from '../contract/data.js';
+} from '../contract/readers/data.js';
 
 export interface RecipeCall {
   readonly kind: 'request' | 'submit' | 'many';

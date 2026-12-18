@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { boundToolOutput } from '../tool-output-policy';
-import { installToolResultEffects, provideToolNames } from '../tool-result-effects';
+import { boundToolOutput } from '../tool/tool-output-policy';
+import { installToolResultEffects, provideToolNames } from '../tool/tool-result-effects';
 
 const exec = { name: 'workbench_demo_list', callId: 'c1', agent: { session: { header: { id: 's1' } } } };
 const long = Array.from({ length: 20000 }, () => '中').join('');

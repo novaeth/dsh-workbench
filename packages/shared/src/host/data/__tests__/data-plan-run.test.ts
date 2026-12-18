@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import type { RequestPlan } from '../../../contract/data.js';
+import type { RequestPlan } from '../../../contract/readers/data.js';
 import { scriptOfPlan } from '../data-plan.js';
 
 interface PageResult {

@@ -16,7 +16,7 @@ import {
   readCaptureText,
   startLiveCapture,
   stopLiveCapture,
-} from '@/shared/api/host/diy-capture-live';
+} from '@/shared/api/host/diy/diy-capture-live';
 
 interface Step {
   readonly stdout?: string;

@@ -13,7 +13,7 @@ import {
   withEdition,
   workbenchWanted,
   writePreferredEdition,
-} from '../sidebar-edition';
+} from '../workbench/sidebar-edition';
 
 const OFFICIAL = `- id: ui-theme\n  config:\n    preference: dark\n`;
 

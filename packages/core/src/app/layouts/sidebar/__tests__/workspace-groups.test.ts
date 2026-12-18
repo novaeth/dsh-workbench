@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { revealTargetOf, topRankedOf, workspaceSections } from '../workspace-groups';
+import { revealTargetOf, topRankedOf, workspaceSections } from '../workspace-state/workspace-groups';
 
 const HEADINGS = { workspaces: '工作区', defaultWorkspace: '默认工作区', workshop: '工坊' };
 

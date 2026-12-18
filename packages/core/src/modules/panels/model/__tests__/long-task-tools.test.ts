@@ -7,8 +7,8 @@ import type {
   LongTaskTreeChange,
   LongTaskTreeRuns,
 } from '@dsh-workbench/shared/host';
-import { panelsFactsOf } from '../handoff';
-import { registerLongTaskTools, type LongTaskRunsLookup } from '../long-task-tools';
+import { panelsFactsOf } from '../unit/handoff';
+import { registerLongTaskTools, type LongTaskRunsLookup } from '../tools/long-task-tools';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { stageOf } from '../../../../shared/api/host/__tests__/long-task-fixtures';
 

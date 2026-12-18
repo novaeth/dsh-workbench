@@ -7,7 +7,7 @@ import type { Seam } from '@dsh-workbench/shared/host';
 import { PLUGIN_ID, RELEASE_PACKAGES } from '@dsh-workbench/shared/host';
 import { SELF_UPDATE_STATES } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { moduleVersionsHandler, resetHoldLog } from '../bundle-routes';
+import { moduleVersionsHandler, resetHoldLog } from '../release/bundle-routes';
 import { fakeSeamOf } from './seam-fake';
 
 beforeEach(() => {

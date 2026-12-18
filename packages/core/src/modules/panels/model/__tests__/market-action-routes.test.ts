@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MARKET_ACTION_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketActionPayload } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { MarketJournal } from '@/shared/api/host/market-journal';
-import { marketActionRoutes } from '../market-action-routes';
+import { MarketJournal } from '@/shared/api/host/market/market-journal';
+import { marketActionRoutes } from '../market-routes/market-action-routes';
 
 type Answer = MarketActionPayload & { readonly ok: true };
 

@@ -9,7 +9,7 @@ import {
   pendingBuildsOfError,
   policyDirOf,
   runInstallStep,
-} from '../model/market-pending-builds';
+} from '../model/market-update/market-pending-builds';
 
 const dirs: string[] = [];
 

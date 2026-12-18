@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createDebugStore, createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { createPanelsService } from '../model/service';
-import { registerDiyTools } from '../model/diy-tools';
+import { registerDiyTools } from '../model/diy/diy-tools';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
-import { TWO_FACE_ALL } from '@/shared/api/host/diy-surface';
-import { panelsParseTable } from '../model/parse-table';
+import { TWO_FACE_ALL } from '@/shared/api/host/diy-recon/diy-surface';
+import { panelsParseTable } from '../model/tools/parse-table';
 
 const table = panelsParseTable();
 

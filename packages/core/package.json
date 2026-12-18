@@ -100,7 +100,7 @@
     }
   },
   "devDependencies": {
-    "@arch-guard/core": "^0.14.0",
+    "@arch-guard/core": "^0.15.0",
     "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
     "@types/node": "^24.19.0",
     "@types/proper-lockfile": "^4.1.4",

@@ -3,10 +3,7 @@ import type { RouteHandler } from '../runtime/http.js';
 import type { DshPluginRow, DshPluginsSnapshot } from '../../contract/protocol/dsh-plugins.js';
 
 import { PLUGIN_MANAGER_SERVICE } from './bundle-manager.js';
-
-function asRecord(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : undefined;
-}
+import { asRecord } from '../../contract/guards.js';
 
 function asArray(value: unknown): readonly unknown[] {
   if (Array.isArray(value)) return value;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market';
-import { registerMarketTools } from '../model/market-tools';
+import { createMarketService } from '../model/market-routes/market';
+import { registerMarketTools } from '../model/market-routes/market-tools';
 import { panelsUnit } from '../unit';
 import {
   MODULES_INSTALL_BUNDLE_TOOL,
@@ -18,7 +18,7 @@ import {
   MARKET_DISABLE_TOOL,
 } from '../unit';
 import { call, cleanupRoots, fakeBundles, harness, ledgerWith, libUnit, unit } from './market-tools-harness';
-import { panelsParseTable } from '../model/parse-table';
+import { panelsParseTable } from '../model/tools/parse-table';
 
 const table = panelsParseTable();
 

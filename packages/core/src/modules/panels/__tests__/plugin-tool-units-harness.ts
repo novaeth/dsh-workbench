@@ -4,8 +4,8 @@ import { createFakeShell, createNoopDataReader,
 } from '@dsh-workbench/shared/testing';
 import { mountUnits } from '@/kernel/host/mount-units';
 import { createUnitRegistry, type UnitRegistry } from '@/kernel/host/unit-registry';
-import type { PluginLedger } from '../model/plugin-ledger';
-import { pluginPanelRefs } from '../model/plugin-panel';
+import type { PluginLedger } from '../model/publish/plugin-ledger';
+import { pluginPanelRefs } from '../model/publish/plugin-panel';
 import { createPanelsService, type PanelsService } from '../model/service';
 import { panelsHost } from '../index';
 import { DIY_DEBUG_TOOLS, DIY_RECORD_TOOLS, DIY_TOOLS } from '../unit';

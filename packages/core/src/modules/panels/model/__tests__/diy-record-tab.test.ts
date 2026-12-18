@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evalPayloadOf, forgetRecordTab, recordEval, rememberRecordTab, retainedTabOf } from '../diy-record-tab';
+import { evalPayloadOf, forgetRecordTab, recordEval, rememberRecordTab, retainedTabOf } from '../diy-record/diy-record-tab';
 
 describe('录制的 eval 指名目标页：页 id 只在这一场里活着', () => {
   it('★★ 记住页 id 之后，每条 eval 都带 --tab；清掉就退回不带', () => {

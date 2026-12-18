@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE, createBrowserRig } from '../../__tests__/browser-tools-harness';
-import { forgetRecordTab, rememberRecordTab } from '../diy-record-tab';
+import { forgetRecordTab, rememberRecordTab } from '../diy-record/diy-record-tab';
 import {
   BROWSER_TOOLS,
   argvOf,
   cardSelectorIn,
   evalWrapped,
   type BrowserToolRow,
-} from '../diy-browser-tools';
+} from '../diy-browser/diy-browser-tools';
 import {
   DIY_CLICK_TOOL,
   DIY_DIALOG_TOOL,

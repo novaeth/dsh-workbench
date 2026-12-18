@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore, planStepText } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
-import { createPluginActions } from '../model/plugin-actions';
-import { createPluginLedger, type PluginLedger } from '../model/plugin-ledger';
+import { createPluginActions } from '../model/publish/plugin-actions';
+import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import { fsSupply } from './fs-supply';
 
 const HOME = '/tmp/wb-actions/workbench/opencli/home';

@@ -4,7 +4,7 @@ import { createFactLog } from '@dsh-workbench/shared/host';
 import { factOfRoute } from '@dsh-workbench/shared';
 import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
 import { createUnitRegistry } from '@/kernel/host/unit-registry';
-import { bindRosterFacts } from '../unit-roster-facts';
+import { bindRosterFacts } from '../unit/unit-roster-facts';
 
 function declaration(unit: string): unknown {
   return {

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { dependencyReader } from '../profile-dependencies';
+import { dependencyReader } from '../workbench/profile-dependencies';
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'wb-profile-deps-'));
 

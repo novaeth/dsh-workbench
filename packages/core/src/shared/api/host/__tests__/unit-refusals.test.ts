@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { refusalRowsOf } from '../unit-refusals';
+import { refusalRowsOf } from '../unit/unit-refusals';
 
 describe('宿主拒绝清单', () => {
   it('★ 同一个 unit 拒了多次只留最后一次（重装后旧理由不许留着）', () => {

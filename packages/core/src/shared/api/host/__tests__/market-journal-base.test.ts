@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MarketJournalBase } from '@/shared/api/host/market-journal-base';
+import { MarketJournalBase } from '@/shared/api/host/market/market-journal-base';
 
 class TestJournal extends MarketJournalBase {}
 

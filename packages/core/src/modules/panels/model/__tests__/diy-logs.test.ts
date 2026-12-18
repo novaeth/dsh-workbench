@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { LOGS_ARM_SCRIPT, LOGS_READ_SCRIPT, LOGS_STOP_SCRIPT, logsReadOf, renderLogs } from '../diy-logs';
+import { LOGS_ARM_SCRIPT, LOGS_READ_SCRIPT, LOGS_STOP_SCRIPT, logsReadOf, renderLogs } from '../diy/diy-logs';
 import { DIY_LOGS_READ_TOOL, DIY_LOGS_STOP_TOOL, DIY_LOGS_WATCH_TOOL } from '../../unit';
 
 const rig = createDiyRig();

@@ -11,7 +11,7 @@ import {
   bundleRegistriesHandler,
   moduleVersionsHandler,
   resetRefusalLog,
-} from '../bundle-routes';
+} from '../release/bundle-routes';
 
 function fakeContext(
   manager: unknown,

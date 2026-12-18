@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { VERSION_CHECK_TTL_MS } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
-import { MARKET_STALE_MS, checkedAgoText, marketSettled, shouldProbeOnEnter } from '../market-freshness';
+import { MARKET_STALE_MS, checkedAgoText, marketSettled, shouldProbeOnEnter } from '../market-rows/market-freshness';
 
 const t: Translate = (key, params) => {
   const text = (zh as Record<string, string>)[key] ?? key;

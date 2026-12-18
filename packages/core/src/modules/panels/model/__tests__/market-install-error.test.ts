@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InstallFailure } from '@dsh-workbench/shared';
-import { installError } from '../market-install-error';
+import { installError } from '../market-install/market-install-error';
 
 function failure(over: Partial<InstallFailure> = {}): InstallFailure {
   return {

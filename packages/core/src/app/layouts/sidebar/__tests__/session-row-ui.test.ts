@@ -5,8 +5,8 @@ import { scrollEdgesOf } from '@/modules/sessions';
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const VIEW = read('SessionList.tsx');
-const MARQUEE = read('../../../../../shared/src/components/card/use-text-marquee.ts');
+const VIEW = read('session/SessionList.tsx');
+const MARQUEE = read('../../../../../shared/src/components/card/frame/use-text-marquee.ts');
 const CSS = read('../../../shared/styles/sidebar-app.css');
 
 function rule(selector: string): string {

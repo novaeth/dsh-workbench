@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MarketEntryGlyph, marketEntryDotOf } from '../MarketEntryGlyph';
+import { MarketEntryGlyph, marketEntryDotOf } from '../market/MarketEntryGlyph';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
-const GLYPH = read('MarketEntryGlyph.tsx');
+const GLYPH = read('market/MarketEntryGlyph.tsx');
 const PANEL = read('panel.tsx');
 
 describe('左栏「工作台模块市场」入口上的「有新版本」状态点', () => {

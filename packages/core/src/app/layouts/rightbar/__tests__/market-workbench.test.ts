@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
-import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows';
-import { ACTION_LABEL_KEY } from '../market-view-text';
-import { workbenchRow } from '../market-workbench-row';
-import type { MarketRow } from '../market-rows';
+import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows/market-rows';
+import { ACTION_LABEL_KEY } from '../market-rows/market-view-text';
+import { workbenchRow } from '../market-rows/market-workbench-row';
+import type { MarketRow } from '../market-rows/market-rows';
 
 const CORE = '@dsh-workbench/core';
 const AT = '2026-10-23T01:00:00.000Z';
@@ -513,7 +513,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(dictionaries.en['panels.market.update']).toBe('Update');
     expect((dictionaries.zh as Record<string, string>)['panels.market.updateAndRestart']).toBeUndefined();
     expect((dictionaries.en as Record<string, string>)['panels.market.updateAndRestart']).toBeUndefined();
-    expect(readFileSync(new URL('../market-section.tsx', import.meta.url), 'utf8')).not.toContain(
+    expect(readFileSync(new URL('../market-sections/market-section.tsx', import.meta.url), 'utf8')).not.toContain(
       'updateLabelKey',
     );
   });
@@ -590,7 +590,7 @@ describe('工作台那一行：不混进模块里，也不单占一段', () => {
   });
 
   it('★ 它不再有自己那一段（段头说一遍、行里再说一遍 = 白占地方）', () => {
-    const view = readFileSync(new URL('../MarketView.tsx', import.meta.url), 'utf8');
+    const view = readFileSync(new URL('../market-sections/MarketView.tsx', import.meta.url), 'utf8');
 
     expect(view).not.toContain('sectionWorkbench');
     for (const language of ['zh', 'en'] as const) {

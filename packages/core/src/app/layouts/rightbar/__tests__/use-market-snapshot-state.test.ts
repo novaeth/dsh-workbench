@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { emptyMarketSnapshot } from '../market-display';
+import { emptyMarketSnapshot } from '../market-rows/market-display';
 
 const harness = vi.hoisted(() => {
   interface StateSlot {
@@ -208,7 +208,7 @@ const fetches = vi.hoisted(() => {
   return { calls, fetchMarketSnapshot };
 });
 
-vi.mock('@/shared/hooks/market-queries', () => ({ fetchMarketSnapshot: fetches.fetchMarketSnapshot }));
+vi.mock('@/shared/hooks/data/market-queries', () => ({ fetchMarketSnapshot: fetches.fetchMarketSnapshot }));
 
 const facts = vi.hoisted(() => {
   const entries = new Map<string, { rev: number; listeners: Set<() => void> }>();
@@ -250,15 +250,15 @@ const facts = vi.hoisted(() => {
   return { channel };
 });
 
-vi.mock('@/shared/hooks/fact-transport', () => ({
+vi.mock('@/shared/hooks/data/fact-transport', () => ({
   factChannel: facts.channel,
   factTransportMode: () => null,
   subscribeFactTransportMode: () => () => {},
 }));
 
-import { factChannel } from '@/shared/hooks/fact-transport';
+import { factChannel } from '@/shared/hooks/data/fact-transport';
 import { MARKET_FACT } from '@dsh-workbench/shared/contract/facts';
-import { useMarketSnapshot } from '../use-market-snapshot';
+import { useMarketSnapshot } from '../hooks/use-market-snapshot';
 
 const SERVER_NOW = 1_000_000;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareVersions } from '../version.js';
-import { checkVersionRange } from '../version-range.js';
+import { compareVersions } from '../version/version.js';
+import { checkVersionRange } from '../version/version-range.js';
 
 describe('checkVersionRange', () => {
   it('空契约与空版本按满足算', () => {

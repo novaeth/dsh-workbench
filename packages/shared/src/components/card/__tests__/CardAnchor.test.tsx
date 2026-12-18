@@ -4,9 +4,9 @@ vi.mock('../../../lib/react.js', () => ({
   h: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
 }));
 
-vi.mock('../CardAnchor.module.css', () => ({ default: { anchor: 'wb-anchor' } }));
+vi.mock('../frame/CardAnchor.module.css', () => ({ default: { anchor: 'wb-anchor' } }));
 
-import { CardAnchor, cardIdOf } from '../CardAnchor.js';
+import { CardAnchor, cardIdOf } from '../frame/CardAnchor.js';
 
 interface AnyElement {
   readonly type: unknown;

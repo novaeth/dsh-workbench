@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { FormField, FormValue } from '../FormTypes.js';
+import type { FormField, FormValue } from '../layout/FormTypes.js';
 import {
   duplicateKeysOf,
   formActionsOf,
@@ -11,9 +11,9 @@ import {
   formValuesOf,
   reportDuplicateKeys,
   visibleFieldsOf,
-} from '../FormNodes.js';
-import { FormRow } from '../FormRows.js';
-import type { FormAction } from '../FormActions.js';
+} from '../layout/FormNodes.js';
+import { FormRow } from '../layout/FormRows.js';
+import type { FormAction } from '../layout/FormActions.js';
 
 function field(key: string, value: FormValue, validate?: FormField['validate']): FormField {
   return {
@@ -444,7 +444,7 @@ describe('formRowsOf', () => {
   });
 });
 
-const CSS = readFileSync(new URL('../Form.css', import.meta.url), 'utf8');
+const CSS = readFileSync(new URL('../layout/Form.css', import.meta.url), 'utf8');
 
 function declarations(selector: string): string[] {
   for (const block of CSS.split('}')) {

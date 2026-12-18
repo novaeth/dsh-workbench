@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeInstallCommands } from '../model/market-batch';
+import { mergeInstallCommands } from '../model/market-install/market-batch';
 
 const LIB_A = "pnpm add --dir '/w/libs' 'a@1.0.0' --registry 'https://r.example/' --allow-build='a'";
 const LIB_B = "pnpm add --dir '/w/libs' 'b@2.0.0' --registry 'https://r.example/' --allow-build='b'";

@@ -5,7 +5,7 @@ import { README_SECTION_KEYS, SHOT_KINDS } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW, PLAN_DRAFT_PROPERTIES } from '../model/flow/definitions';
 import { registerDiyPlanTool } from '../model/flow/plan-tool';
 import { createDiyFlowRuns } from '../model/flow/runs';
-import { panelsParseTable } from '../model/parse-table';
+import { panelsParseTable } from '../model/tools/parse-table';
 import { DIY_PLAN_TOOL } from '../unit';
 
 const table = panelsParseTable();

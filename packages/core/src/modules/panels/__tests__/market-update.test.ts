@@ -10,7 +10,7 @@ import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import { moduleDeclarationOf, profileModules } from '@dsh-workbench/shared/host';
-import { createMarketService, type BundleInstallOutcome, type MarketService } from '../model/market';
+import { createMarketService, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
 
 async function bundleOutcomeOf(market: MarketService, unit: string): Promise<BundleInstallOutcome> {
   const result = await market.updateBundle(unit);

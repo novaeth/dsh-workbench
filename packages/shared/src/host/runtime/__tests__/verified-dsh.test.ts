@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VERIFIED_DSH, dshHostGapOf, dshTierOf } from '../verified-dsh.js';
+import { VERIFIED_DSH, dshHostGapOf, dshTierOf } from '../version/verified-dsh.js';
 
 describe('运行中的 dsh 与验证过的 dsh 分档', () => {
   it('同代（major.minor 相同）不打扰：补丁版与预发布版都算已验证', () => {

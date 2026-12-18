@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from '../tool-params';
+import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from '../tools/tool-params';
 
 describe('工具入参取值：只认能用的值', () => {
   it('★ boxOf：对象原样，null / 数组 / 标量给空对象', () => {

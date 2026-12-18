@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
-import { armRecordPage } from '../diy-record';
-import { RECORD_ARM_SCRIPT, RECORD_ARM_SCRIPTS } from '../diy-record-scripts';
-import { armFailureText } from '../diy-record-text';
+import { armRecordPage } from '../diy-record/diy-record';
+import { RECORD_ARM_SCRIPT, RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
+import { armFailureText } from '../diy-record/diy-record-text';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 
 const WINDOWS_LINE_CAP = 8191;

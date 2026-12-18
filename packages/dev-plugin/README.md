@@ -72,7 +72,7 @@ src/host/scenes/ 一个文件对应页面上的一组：market-matrix / market-r
 DSH_WB_SLOW_COMMAND_MS=20000 pnpm run dev
 ```
 
-设了这条之后，每次安装计划真正执行前都先等 20 秒（[market-install-run.ts](../core/src/modules/panels/model/market-install-run.ts)）；
+设了这条之后，每次安装计划真正执行前都先等 20 秒（[market-install-run.ts](../core/src/modules/panels/model/market-install/market-install-run.ts)）；
 journal、进度、5 分钟超时、清单变化都还是真的。想更接近网络慢，再叠加系统级限速或慢 registry；不设就是 0，不影响正常开发。
 
 ## 已知限制

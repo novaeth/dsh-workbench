@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiToolDefinition } from '@dsh-workbench/shared/host';
-import { registerBridgeTool } from '../ai-tools';
+import { registerBridgeTool } from '../tool/ai-tools';
 
 interface Registered {
   readonly name: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDebugStore } from '@dsh-workbench/shared/host';
-import { diyDebugRoutes } from '../diy-debug-routes';
+import { diyDebugRoutes } from '../diy-browser/diy-debug-routes';
 
 describe('调试态那条只读路由：让用户那一屏自己知道该画什么', () => {
   const read = (routes: ReturnType<typeof diyDebugRoutes>): { ok: boolean; state: unknown } =>

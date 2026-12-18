@@ -5,10 +5,10 @@ import type {
   BundleInspectionAccepted,
   BundleInspectionPlugin,
 } from '@/kernel/contract/bundle-install';
-import { readBundleInspection } from '@/shared/hooks/bundle-queries';
-import { INSPECT_TIMEOUT_MS, inspectBundle, inspectionSettleOf } from '../use-add-module';
+import { readBundleInspection } from '@/shared/hooks/data/bundle-queries';
+import { INSPECT_TIMEOUT_MS, inspectBundle, inspectionSettleOf } from '../add/use-add-module';
 
-vi.mock('@/shared/hooks/bundle-queries', () => ({
+vi.mock('@/shared/hooks/data/bundle-queries', () => ({
   readBundleInspection: vi.fn(),
   readBundleRegistries: vi.fn(),
 }));

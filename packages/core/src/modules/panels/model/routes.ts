@@ -2,7 +2,7 @@ import { param, type RouteTable } from '@dsh-workbench/shared/host';
 import type { ValueHandoff } from '@dsh-workbench/shared/host';
 import { PANELS_ROUTE, type PanelsPayload } from '@dsh-workbench/shared/contract/protocol/panels';
 import type { PanelEntry } from './config';
-import { panelsHandoffEntry } from './handoff';
+import { panelsHandoffEntry } from './unit/handoff';
 import type { PanelsService } from './service';
 
 export function panelRoutes(panels: PanelsService, values?: ValueHandoff): RouteTable {

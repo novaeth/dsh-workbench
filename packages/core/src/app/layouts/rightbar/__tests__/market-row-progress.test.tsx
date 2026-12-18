@@ -3,10 +3,10 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketAct } from '../market-act';
-import type { MarketRow } from '../market-row-types';
-import type { Pending } from '../market-view-text';
-import { MarketSection } from '../market-section';
+import type { MarketAct } from '../market-state/market-act';
+import type { MarketRow } from '../market-rows/market-row-types';
+import type { Pending } from '../market-rows/market-view-text';
+import { MarketSection } from '../market-sections/market-section';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

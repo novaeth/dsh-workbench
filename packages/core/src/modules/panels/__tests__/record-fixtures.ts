@@ -1,7 +1,7 @@
 import type { RecordExpect } from '@dsh-workbench/shared/host';
 import { createRecordStore } from '@dsh-workbench/shared/host';
-import type { RecordCall } from '../model/diy-record-text';
-import { RECORD_ARM_SCRIPTS } from '../model/diy-record-scripts';
+import type { RecordCall } from '../model/diy-record/diy-record-text';
+import { RECORD_ARM_SCRIPTS } from '../model/diy-record/diy-record-scripts';
 
 export const URL = 'https://inventory.example.com/env';
 

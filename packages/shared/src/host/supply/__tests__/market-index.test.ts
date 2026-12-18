@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketIndex, MarketIndexEntry } from '../../../contract/protocol/market-index.js';
-import { claimOf, claimOfEntry, entryOwnerOf, entryUnitOf, marketArtifactPath, samePublisher } from '../market-index-claim.js';
+import { claimOf, claimOfEntry, entryOwnerOf, entryUnitOf, marketArtifactPath, samePublisher } from '../market/market-index-claim.js';
 import {
   assembleMarketIndex,
   collectMarketEntryFiles,
@@ -16,7 +16,7 @@ import {
   parseMarketIndexJson,
   parseSourceConfig,
   upsertMarketEntry,
-} from '../market-index.js';
+} from '../market/market-index.js';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

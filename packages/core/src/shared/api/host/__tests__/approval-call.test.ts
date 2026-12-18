@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalCallOf } from '../approval-call';
+import { approvalCallOf } from '../tool/approval-call';
 
 describe('审批调用形状', () => {
   it('没有执行上下文时只带工具名', () => {

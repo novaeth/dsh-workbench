@@ -2,22 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import type { ModuleVersionsPayload } from '@/kernel/contract/bundle-install';
-import { readInstalledPlugins, readModuleVersions } from '@/shared/hooks/bundle-queries';
-import { readMarketInstalled } from '@/shared/hooks/market-queries';
+import { readInstalledPlugins, readModuleVersions } from '@/shared/hooks/data/bundle-queries';
+import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import {
   bumpModuleVersionsEpoch,
   moduleVersionsValue,
   resetModuleVersions,
   runInstalledRead,
   runModuleVersionsRead,
-} from '../use-module-versions';
+} from '../market/use-module-versions';
 
-vi.mock('@/shared/hooks/bundle-queries', () => ({
+vi.mock('@/shared/hooks/data/bundle-queries', () => ({
   readModuleVersions: vi.fn(),
   readInstalledPlugins: vi.fn(),
 }));
 
-vi.mock('@/shared/hooks/market-queries', () => ({
+vi.mock('@/shared/hooks/data/market-queries', () => ({
   readMarketInstalled: vi.fn(),
 }));
 

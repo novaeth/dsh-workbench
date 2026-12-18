@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscoverEntry, DiscoverSourceRow, DiscoverVersionRow } from '@/kernel/contract/market-index';
-import type { MarketAddTask } from '../../rightbar/market-action-runtime';
-import { entryPendingOf, installingEntryOf } from '../discover-rows';
+import type { MarketAddTask } from '../../rightbar/market-state/market-action-runtime';
+import { entryPendingOf, installingEntryOf } from '../discover/discover-rows';
 import {
   filterEntries,
   publishDateText,
@@ -13,7 +13,7 @@ import {
   unfiltered,
   versionFlagsOf,
   visibleEntries,
-} from '../discover-view';
+} from '../discover/discover-view';
 
 function version(overrides: Partial<DiscoverVersionRow> = {}): DiscoverVersionRow {
   return {

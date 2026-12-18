@@ -7,7 +7,7 @@ import {
   selfUpdateStop,
   selfUpdateSwapping,
   swapUntil,
-} from '../market-settle';
+} from '../market-state/market-settle';
 
 const update = (state: WorkbenchSelfUpdate['state'], extra: Partial<WorkbenchSelfUpdate> = {}): WorkbenchSelfUpdate => ({
   state,

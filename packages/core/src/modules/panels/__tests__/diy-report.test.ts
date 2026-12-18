@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PanelUnitReport } from '@dsh-workbench/shared/host';
 
-import { ageText, healthOf, readText, renderList, renderPanel, renderStatus, statusOf } from '../model/diy-report';
+import { ageText, healthOf, readText, renderList, renderPanel, renderStatus, statusOf } from '../model/diy/diy-report';
 
 const temps: string[] = [];
 

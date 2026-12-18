@@ -1,4 +1,4 @@
-import type { PlanStep, RequestPlan } from '../../contract/data.js';
+import type { PlanStep, RequestPlan } from '../../contract/readers/data.js';
 import { authLossScriptLines } from '../git/auth-loss.js';
 import {
   PLAN_DEFAULT_LOOP,

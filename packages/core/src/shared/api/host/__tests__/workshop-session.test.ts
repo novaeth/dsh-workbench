@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshSessionId, DshWorkspaceRecord } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
-import { ensureWorkshopFirstSession } from '../workshop-session';
+import { ensureWorkshopFirstSession } from '../workbench/workshop-session';
 
 const PATH = '/Users/you/.dsh/workbench/diy';
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { CORE_CLIENT_ENV, shellClientEnvOf } from '../shell-client-env';
+import { CORE_CLIENT_ENV, shellClientEnvOf } from '../workbench/shell-client-env';
 
 const roots: string[] = [];
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-row-types';
-import { installSourceOf, isDirectSourceSpec, marketDetailFacts } from '../market-detail-facts';
+import type { MarketRow } from '../market-rows/market-row-types';
+import { installSourceOf, isDirectSourceSpec, marketDetailFacts } from '../market-detail/market-detail-facts';
 
 const t = ((key: string) => key) as Translate;
 

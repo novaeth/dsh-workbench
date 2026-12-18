@@ -1,9 +1,9 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { RECORD_ARM_BAR_ITEMS_SCRIPT, RECORD_ARM_BAR_SCRIPT } from '../diy-record-bar-scripts';
-import { RECORD_KEEP_KEY } from '../diy-record-keys';
-import { RECORD_ARM_SCRIPT } from '../diy-record-scripts';
-import { RECORD_STOP_SCRIPT } from '../diy-record-read-scripts';
+import { RECORD_ARM_BAR_ITEMS_SCRIPT, RECORD_ARM_BAR_SCRIPT } from '../diy-record/diy-record-bar-scripts';
+import { RECORD_KEEP_KEY } from '../diy-record/diy-record-keys';
+import { RECORD_ARM_SCRIPT } from '../diy-record/diy-record-scripts';
+import { RECORD_STOP_SCRIPT } from '../diy-record/diy-record-read-scripts';
 
 const PAGE_URL = 'https://inventory.example.com/env';
 const BAR_SIZE = { width: 220, height: 40 };

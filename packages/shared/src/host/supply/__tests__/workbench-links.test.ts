@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync,
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { generationPointerPath, generationPointerTarget } from '../generation-pointer.js';
-import { generationAlignedProblems, reconcileWorkbenchLinks } from '../workbench-links.js';
+import { generationPointerPath, generationPointerTarget } from '../release/generation-pointer.js';
+import { generationAlignedProblems, reconcileWorkbenchLinks } from '../install/workbench-links.js';
 
 const POINTER_SPEC = (pkg: string): string => `link:.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`;
 

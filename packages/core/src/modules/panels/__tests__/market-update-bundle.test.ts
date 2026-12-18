@@ -6,9 +6,9 @@ import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { declarationProblemsOf, isNewerVersion } from '@dsh-workbench/shared/host';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
-import type { ReplaceBundleDeps } from '../model/market-route';
-import type { ActionProgressReport, MarketEntry } from '../model/market-types';
-import { updateModuleBundle } from '../model/market-update-bundle';
+import type { ReplaceBundleDeps } from '../model/market-routes/market-route';
+import type { ActionProgressReport, MarketEntry } from '../model/market-update/market-types';
+import { updateModuleBundle } from '../model/market-update/market-update-bundle';
 
 const PKG = '@a/mod';
 const CORE = '@dsh-workbench/core';

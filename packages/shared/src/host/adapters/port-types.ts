@@ -1,13 +1,13 @@
 import type { DshHostContext } from '../../api/dsh.js';
-import type { DiagRecorder } from '../runtime/diag-records.js';
+import type { DiagRecorder } from '../runtime/diag/diag-records.js';
 import type { Seam } from '../seam/run.js';
 import type { BrowserExtension, RuntimeCapabilities, RuntimeProfile } from '../../contract/capabilities.js';
-import type { BrowserCaptureRow } from '../../contract/data.js';
+import type { BrowserCaptureRow } from '../../contract/readers/data.js';
 import type { PluginPackageKind } from '../../contract/protocol/bundle-install.js';
 import type { LibNeed, SupplySource } from '../../contract/needs.js';
-import type { NeedProbeInput, UnitCapability } from '../../contract/unit-capability.js';
-import type { DataReader } from '../../contract/data.js';
-import type { LibRunner } from '../../contract/runner.js';
+import type { NeedProbeInput, UnitCapability } from '../../contract/unit/unit-capability.js';
+import type { DataReader } from '../../contract/readers/data.js';
+import type { LibRunner } from '../../contract/readers/runner.js';
 import type { WorkbenchSelfUpdate } from '../../contract/protocol/bundle-install.js';
 import type {
   BundleManager,
@@ -22,7 +22,7 @@ import type {
 } from './adapter-types.js';
 import type { PostResource, RouteHandler, RouteTable } from '../runtime/http.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../../contract/plugin-source.js';
-import type { ReleasePartsCheck } from '../supply/release-probe.js';
+import type { ReleasePartsCheck } from '../supply/release/release-probe.js';
 
 export interface LoggerLike {
   info?(message: string): void;

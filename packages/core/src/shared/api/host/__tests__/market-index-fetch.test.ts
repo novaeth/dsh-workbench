@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { marketSourceKey, parseSourceConfig } from '@dsh-workbench/shared/host';
-import type { GitRunner } from '../git-process';
-import { createMarketIndexReader } from '../market-index-fetch';
-import { createMarketSourcesStore } from '../market-sources-store';
+import type { GitRunner } from '../git/git-process';
+import { createMarketIndexReader } from '../market/market-index-fetch';
+import { createMarketSourcesStore } from '../market/market-sources-store';
 
 const INDEX = {
   format: 1,

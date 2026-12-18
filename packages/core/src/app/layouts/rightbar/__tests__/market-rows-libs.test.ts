@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
-import { marketRows, sharedActions, sharedRows } from '../market-rows';
+import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
+import { marketRows, sharedActions, sharedRows } from '../market-rows/market-rows';
 
 const WORKFLOW = libNeedOf('opencli-workflow', { purpose: '发布编排' });
 

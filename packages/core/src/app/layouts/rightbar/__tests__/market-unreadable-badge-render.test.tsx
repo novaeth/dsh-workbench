@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { MarketUnreadableBadge } from '../market-unreadable-badge';
+import { MarketUnreadableBadge } from '../market-sections/market-unreadable-badge';
 
 const t = ((key: string, options?: { readonly count?: string }) =>
   options?.count === undefined ? key : `${key}:${options.count}`) as never;

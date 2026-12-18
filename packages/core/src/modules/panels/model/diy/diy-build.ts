@@ -1,0 +1,170 @@
+import { join } from 'node:path';
+import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import {
+  BUILD_ARTIFACTS,
+  buildPushFilesOf,
+  buildPushRecordOf,
+  noWrite,
+  pathsWrite,
+  releaseContractOfText,
+  releaseContractProblemOf,
+  workbenchRoot,
+  workspaceWrite,
+  writeBuildPush,
+  type WriteIntent,
+} from '@dsh-workbench/shared/host';
+import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
+import { insideRoot } from '@/shared/api/host/diy/diy-modules';
+import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
+import { plainJson, unitTool } from './diy-context';
+import { toolchainRun, unitToolchainOf } from './diy-toolchain';
+import { DIY_BUILD_TOOL } from '../../unit';
+
+export const BUILD_TIMEOUT_MS = 10 * 60 * 1000;
+
+const CONTRACT_PROBE_MS = 30 * 1000;
+
+const TAIL_LINES = 4;
+
+export interface BuildToolDeps {
+  readonly resolve: (root: string, raw: unknown) => DiyModule;
+}
+
+export interface RunEnd {
+  readonly exitCode: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+export function tailOf(result: RunEnd): string {
+  return `${result.stderr}\n${result.stdout}`
+    .trim()
+    .split('\n')
+    .slice(-TAIL_LINES)
+    .join(' | ');
+}
+
+export function failedRunText(result: RunEnd, label: string, hint = ''): string | undefined {
+  if (result.exitCode === 0) return undefined;
+  const tail = tailOf(result);
+  return `${label}没走通（exit ${String(result.exitCode)}）${tail === '' ? '' : `：${tail}`}${hint}`;
+}
+
+export function buildScopeOf(input: {
+  readonly root: string;
+  readonly dir: string;
+  readonly session: unknown;
+}): { readonly intent: WriteIntent; readonly session?: unknown } {
+  if (input.session !== undefined && insideRoot(input.root, input.dir)) {
+    return { intent: workspaceWrite(), session: input.session };
+  }
+  return { intent: pathsWrite(BUILD_ARTIFACTS.map((one) => join(input.dir, one))) };
+}
+
+export interface UnitCliSpec {
+  readonly label: string;
+  readonly argv: readonly string[];
+  readonly timeoutMs: number;
+  readonly contract?: boolean | undefined;
+  readonly envOf?: (() => Readonly<Record<string, string>>) | undefined;
+}
+
+export interface UnitCliRun {
+  readonly root: string;
+  readonly found: DiyModule;
+  readonly result: RunEnd;
+  readonly toolchain?: string | undefined;
+}
+
+export async function runUnitCli(
+  ctx: DshHostContext,
+  exec: DshToolRunContext,
+  deps: BuildToolDeps,
+  raw: unknown,
+  spec: UnitCliSpec,
+): Promise<UnitCliRun> {
+  const scopeSession = exec.agent?.session;
+  const { root, found, seam, bin } = await unitToolchainOf(ctx, exec, deps.resolve, raw, spec.label);
+  let toolchain: string | undefined;
+  if (spec.contract === true) {
+    const probed = await toolchainRun(seam, {
+      argv: [...toolchainArgvOf(bin), 'release', '--contract'],
+      intent: noWrite(),
+      cwd: found.dir,
+      timeoutMs: CONTRACT_PROBE_MS,
+    });
+    const problem =
+      probed.exitCode === 0
+        ? releaseContractProblemOf(releaseContractOfText(probed.stdout))
+        : releaseContractProblemOf(undefined);
+    if (problem !== undefined) throw new Error(problem);
+    toolchain = probed.stdout.trim();
+  }
+  const scope = buildScopeOf({ root, dir: found.dir, session: scopeSession });
+  const env = spec.envOf?.() ?? {};
+  const result = await toolchainRun(seam, {
+    argv: [...toolchainArgvOf(bin), ...spec.argv],
+    intent: scope.intent,
+    ...(scope.session === undefined ? {} : { session: scope.session }),
+    ...(Object.keys(env).length === 0 ? {} : { env }),
+    cwd: found.dir,
+    timeoutMs: spec.timeoutMs,
+  });
+  return toolchain === undefined ? { root, found, result } : { root, found, result, toolchain };
+}
+
+export interface UnitCliToolSpec extends UnitCliSpec {
+  readonly name: string;
+  readonly description: string;
+  readonly done: (run: UnitCliRun) => Promise<unknown> | unknown;
+}
+
+export function unitCliTool(
+  ctx: DshHostContext,
+  tools: DshToolRegistry,
+  deps: BuildToolDeps,
+  spec: UnitCliToolSpec,
+): () => void {
+  const tool = unitTool({
+    name: spec.name,
+    description: spec.description,
+    unitHint: '模块标识（见 workbench_diy_status）。',
+    required: true,
+    async run(raw: unknown, exec: DshToolRunContext) {
+      const run = await runUnitCli(ctx, exec, deps, raw, spec);
+      return spec.done(run);
+    },
+  });
+  return tools.register(tool);
+}
+
+const BUILD_SPEC: UnitCliToolSpec = {
+    name: DIY_BUILD_TOOL,
+    description:
+      '改源码后构建一次：产物写入模块目录，投放与热换由宿主侧完成；不要在 shell 里自己跑 build。',
+    label: '构建',
+    argv: ['build', '--no-push'],
+    timeoutMs: BUILD_TIMEOUT_MS,
+    done({ root, found, result }) {
+      const failed = failedRunText(result, '构建');
+      if (failed !== undefined) throw new Error(failed);
+      const files = buildPushFilesOf(found.dir);
+      if (files.length === 0) {
+        throw new Error(`构建结束了，但模块目录里没有产物（${found.dir}）：源入口或 package.json 有问题`);
+      }
+      const pushed = writeBuildPush(workbenchRoot(), buildPushRecordOf({ unit: found.unit, dir: found.dir, files }));
+      const text = [
+        `${found.unit}：已构建（${files.map((one) => one.path).join('、')}）`,
+        '投放已交给宿主侧：看板里的模块界面会自动热换；改了 client.js 就刷新一次页面。',
+      ].join('\n');
+      return plainJson({ workspace: root, unit: found.unit, path: found.dir, files, pushed, text });
+    },
+};
+
+export function registerBuildTool(
+  ctx: DshHostContext,
+  tools: DshToolRegistry,
+  deps: BuildToolDeps,
+): () => void {
+  return unitCliTool(ctx, tools, deps, BUILD_SPEC);
+}

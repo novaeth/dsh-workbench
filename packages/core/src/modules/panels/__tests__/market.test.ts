@@ -8,7 +8,7 @@ import { unitTitleKey } from '@dsh-workbench/shared';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host';
 import type { NeedState, UnitCapability } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market';
+import { createMarketService } from '../model/market-routes/market';
 
 const GIT: SupplySource = { kind: 'git', url: 'git@x:demo.git' };
 

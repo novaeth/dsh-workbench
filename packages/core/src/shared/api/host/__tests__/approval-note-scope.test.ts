@@ -212,8 +212,8 @@ describe('★ 附注的射程：装配期一格都不加，只有插件命令族
       .filter((path) => readFileSync(path, 'utf8').includes('approvalFor('))
       .map((path) => relative(join(PKG_ROOT, 'src'), path));
 
-    expect(callers).toEqual([join('shared', 'api', 'host', 'approval-gate.ts')]);
-    expect(readFileSync(join(PKG_ROOT, 'src/shared/api/host/approval-gate.ts'), 'utf8')).toContain('declaredNote');
+    expect(callers).toEqual([join('shared', 'api', 'host', 'tool/approval-gate.ts')]);
+    expect(readFileSync(join(PKG_ROOT, 'src/shared/api/host/tool/approval-gate.ts'), 'utf8')).toContain('declaredNote');
   });
 
   it('★ 外壳里只有插件命令那一处还在包附注（唯一来源：多一处或少了它，这条就红）', () => {

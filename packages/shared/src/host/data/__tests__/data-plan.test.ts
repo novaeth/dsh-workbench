@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planProblemOf, planResultsOf, scriptOfPlan } from '../data-plan';
-import type { RequestPlan } from '../../../contract/data.js';
+import type { RequestPlan } from '../../../contract/readers/data.js';
 
 const plan = (steps: RequestPlan['steps'], origin = 'https://oa.example.com'): RequestPlan => ({
   origin,

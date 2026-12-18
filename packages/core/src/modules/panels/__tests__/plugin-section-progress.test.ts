@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
-import { MarketJournal } from '@/shared/api/host/market-journal';
-import { installedPlugins, pluginRoutes, type PluginCheckProgress } from '../model/plugin-section';
-import { createPluginLedger } from '../model/plugin-ledger';
+import { MarketJournal } from '@/shared/api/host/market/market-journal';
+import { installedPlugins, pluginRoutes, type PluginCheckProgress } from '../model/publish/plugin-section';
+import { createPluginLedger } from '../model/publish/plugin-ledger';
 
 const HOME = '/tmp/wb-section-progress/workbench/opencli/home';
 const REGISTRY = 'https://r.example/team/';

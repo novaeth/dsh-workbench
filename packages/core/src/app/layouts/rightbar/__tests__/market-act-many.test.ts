@@ -3,10 +3,10 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import { marketActOf } from '../market-act';
-import type { MarketFailure, MarketRow } from '../market-row-types';
-import { MarketRowFailure } from '../market-section';
-import { toastTextOf } from '../market-view-text';
+import { marketActOf } from '../market-state/market-act';
+import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
+import { MarketRowFailure } from '../market-sections/market-section';
+import { toastTextOf } from '../market-rows/market-view-text';
 
 function seatsOf() {
   return {
@@ -206,7 +206,7 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
 
   it('批量里有一个已 journaled 的失败 → 不设 batch pending，留汇总失败卡', async () => {
     const rows = [rowOf('a'), rowOf('b')];
-    let pending: import('../market-view-text').Pending | null | undefined;
+    let pending: import('../market-rows/market-view-text').Pending | null | undefined;
     let failed: { message: string; detail?: string } | null = null;
     const act = marketActOf({
       t: ((key: string) => key) as never,
@@ -234,7 +234,7 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
 
   it('批量全成功 → 一个 batch pending（结算与提示交给运行时）', async () => {
     const rows = [rowOf('a'), rowOf('b')];
-    let pending: import('../market-view-text').Pending | null = null;
+    let pending: import('../market-rows/market-view-text').Pending | null = null;
     const act = marketActOf({
       t: ((key: string) => key) as never,
       rowOf: (id) => rows.find((row) => row.id === id),

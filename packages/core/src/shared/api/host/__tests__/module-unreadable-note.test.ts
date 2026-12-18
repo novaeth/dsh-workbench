@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDiagRecorder } from '@dsh-workbench/shared/host';
-import { noteUnreadableModules } from '../module-unreadable-note.js';
+import { noteUnreadableModules } from '../module/module-unreadable-note.js';
 
 function recorderOf() {
   let at = 1_000;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder } from '../diag-records.js';
-import type { DiagHost, DiagRecord } from '../diag-records.js';
-import { diagSummary, originsOf } from '../diag-summary.js';
+import { createDiagRecorder } from '../diag/diag-records.js';
+import type { DiagHost, DiagRecord } from '../diag/diag-records.js';
+import { diagSummary, originsOf } from '../diag/diag-summary.js';
 
 function recorderOf() {
   let at = 1_000;

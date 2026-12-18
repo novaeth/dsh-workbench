@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardModule } from '@dsh-workbench/shared';
-import type { CapabilityMap } from '@/shared/hooks/use-capabilities';
+import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import {
   aggregateSummaries,
   available,
@@ -8,8 +8,8 @@ import {
   rowAtPoint,
   selectBoardModules,
   selectPanelRows,
-} from '../board-selection';
-import type { PanelUnit } from '../use-panels';
+} from '../board/board-selection';
+import type { PanelUnit } from '../shell/use-panels';
 
 function module(id: string): BoardModule {
   return {

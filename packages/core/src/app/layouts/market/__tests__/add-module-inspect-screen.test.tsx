@@ -2,9 +2,9 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
-import { AddModuleDialog } from '../AddModuleDialog';
-import { AddModuleForm } from '../AddModuleForm';
-import type { AddModuleState } from '../use-add-module';
+import { AddModuleDialog } from '../add/AddModuleDialog';
+import { AddModuleForm } from '../add/AddModuleForm';
+import type { AddModuleState } from '../add/use-add-module';
 
 const t = ((key: string, params?: Readonly<Record<string, string>>) => {
   let text = (zh as Record<string, string>)[key] ?? key;
@@ -17,14 +17,14 @@ const holder = vi.hoisted(() => ({
   options: undefined as unknown,
 }));
 
-vi.mock('../use-add-module', () => ({
+vi.mock('../add/use-add-module', () => ({
   useAddModule: (options: unknown) => {
     holder.options = options;
     return holder.state;
   },
 }));
 
-vi.mock('../use-add-task', () => ({ useAddTask: () => null }));
+vi.mock('../add/use-add-task', () => ({ useAddTask: () => null }));
 
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;

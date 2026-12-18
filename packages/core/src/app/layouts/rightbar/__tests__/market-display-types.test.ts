@@ -4,7 +4,7 @@ import type {
   MarketNoticeView,
   MarketProgress,
   TerminalState,
-} from '../market-display-types';
+} from '../market-rows/market-display-types';
 
 describe('市场展示态类型', () => {
   it('进度与终态是字符串联合类型', () => {

@@ -1,4 +1,4 @@
-import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/data.js';
+import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/readers/data.js';
 
 const CODE_MAP: Readonly<Record<string, DataError['code']>> = {
   'not-logged-in': 'auth',

@@ -2,9 +2,9 @@
 
 给读者：改市场页、看板、面板配置、侧栏徽标的人。**模块能不能用只有一处判定**，其余显示面一律从它派生，不得各自重算。
 
-实现落点：模块“能不能用”仍由 `packages/shared/src/lib/market-status.ts` 判定；但“此刻该显示什么”只由 `packages/core/src/app/layouts/rightbar/market-display.ts` 的 `MarketDisplayState` 产出。它消费宿主 `MarketSnapshot`（facts / activity / reads / restartRequired / revision / epoch），加上客户端事实与上次结论，输出行、徽标、详情、看板、配置、插件、共用依赖与失败卡共同读取的一份结果。行构建器只提供稳态行形状，不再各自判断是否在进度中。
+实现落点：模块“能不能用”仍由 `packages/shared/src/lib/market-status.ts` 判定；但“此刻该显示什么”只由 `packages/core/src/app/layouts/rightbar/market-rows/market-display.ts` 的 `MarketDisplayState` 产出。它消费宿主 `MarketSnapshot`（facts / activity / reads / restartRequired / revision / epoch），加上客户端事实与上次结论，输出行、徽标、详情、看板、配置、插件、共用依赖与失败卡共同读取的一份结果。行构建器只提供稳态行形状，不再各自判断是否在进度中。
 
-宿主活动与终态只由 `packages/core/src/shared/api/host/market-journal.ts` 记录，持久化在 `<workbenchRoot>/market/journal.json`。浏览器按钮、agent 工具、添加模块、插件、共用依赖、工作台自更新都写同一份 journal；宿主重启把 working / awaiting-landing 活动标为 `interrupted` 并递增 epoch，不标 failed（例外：`workbench:self` 置回 `awaiting-landing`，等宿主自更新事实）；queued 是保留的兼容状态，当前写路径不产生，调度器只处理 working / awaiting-landing / interrupted。
+宿主活动与终态只由 `packages/core/src/shared/api/host/market/market-journal.ts` 记录，持久化在 `<workbenchRoot>/market/journal.json`。浏览器按钮、agent 工具、添加模块、插件、共用依赖、工作台自更新都写同一份 journal；宿主重启把 working / awaiting-landing 活动标为 `interrupted` 并递增 epoch，不标 failed（例外：`workbench:self` 置回 `awaiting-landing`，等宿主自更新事实）；queued 是保留的兼容状态，当前写路径不产生，调度器只处理 working / awaiting-landing / interrupted。
 
 ## 判定模型
 
@@ -20,8 +20,8 @@
 “工作台收不收这个模块”和“宿主 dsh 会不会加载它”是两件事：前者看模块的 `dsh.workbench` 声明（apiVersion / corePeer）与工作台版本；
 后者看 dsh 的 `engines.dsh`（没有就看每个 `@deepseek-ai/dsh*` peer），外加 `<profile>/compatibility.json` 里的精确版本豁免。
 后者不通过时 dsh 启动就不挂这一行，模块的单元清单不会出现，市场行落「不兼容」这一档（🔴，副注写原因句，副提示写下一步）。
-事实由 `packages/shared/src/host/supply/installed-module.ts` 的 `moduleRuntimeIncompatibleOf` 算，
-`packages/core/src/shared/api/host/bundle-routes.ts` 的模块版本读把它带进 `panels/market/modules`。
+事实由 `packages/shared/src/host/supply/install/installed-module.ts` 的 `moduleRuntimeIncompatibleOf` 算，
+`packages/core/src/shared/api/host/release/bundle-routes.ts` 的模块版本读把它带进 `panels/market/modules`。
 
 ## 词表
 
@@ -112,7 +112,7 @@
 ### F5 与宿主重启
 
 - 宿主 journal 持久化 activity、reads 与 restart-required；F5 后快照恢复 awaiting-landing / confirming / interrupted。
-- 安装的落地只看宿主 facts：roster 落地按 `facts.versions` 里该 unit 的已装版本判定，客户端名册只供 UI 行集合，不参与落地；宿主重启后由 verification 读确认，不由 UI 计时器推断。落地调度在 `packages/core/src/modules/panels/model/market-landing.ts`。
+- 安装的落地只看宿主 facts：roster 落地按 `facts.versions` 里该 unit 的已装版本判定，客户端名册只供 UI 行集合，不参与落地；宿主重启后由 verification 读确认，不由 UI 计时器推断。落地调度在 `packages/core/src/modules/panels/model/market-install/market-landing.ts`。
 - 本会话第一次完成读之前，不把恢复的旧完成读当成新结论：没有可信旧结论时落「状态未知」（不是「正在检测」），新的 running 读回来后照常替换。
 - 宿主重启时未终态活动标 `interrupted`，显示「上次操作中断，正在确认」（这一态没有失败卡，也没有独立重试钮）；读取确认已安装则落结论，确认未安装则安装落 `failed`（出行内失败卡）、removal 落 `removed`。真实读失败（探针超时/错误）走「检测超时」，不出失败卡。
 - 落地读按 800ms → 60s 退避；20 次或 10 分钟仍没等到落地 → `unconfirmed`（「状态未知」+ 重试），不是 UI 计时器。工作台 landing 固定 60 秒轮询，不参与这条 20 次/10 分钟耗尽。

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createDiagRecorder } from '../../runtime/diag-records.js';
-import { createUnitConfig, type UnitConfigStore } from '../unit-config.js';
+import { createDiagRecorder } from '../../runtime/diag/diag-records.js';
+import { createUnitConfig, type UnitConfigStore } from '../face/unit-config.js';
 
 interface Config {
   readonly name: string;

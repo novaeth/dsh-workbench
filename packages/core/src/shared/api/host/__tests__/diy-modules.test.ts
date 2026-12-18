@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { insideRoot, modulesIn, readDesignOfModule, shapeOf, syncStateOf, toolchainOf } from '../diy-modules';
+import { insideRoot, modulesIn, readDesignOfModule, shapeOf, syncStateOf, toolchainOf } from '../diy/diy-modules';
 
 let root = '';
 beforeEach(() => {

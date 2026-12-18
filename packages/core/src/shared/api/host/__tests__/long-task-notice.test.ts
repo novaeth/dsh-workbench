@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LongTaskStageWait, LongTaskTreeChange } from '@dsh-workbench/shared/host';
-import { longTaskStopNotice, longTaskWaitNotice, notifyLongTaskTreeChange } from '../long-task-notice';
+import { longTaskStopNotice, longTaskWaitNotice, notifyLongTaskTreeChange } from '../unit/long-task-notice';
 import { snapshotOf, stageOf } from './long-task-fixtures';
 
 function changeOf(over: Partial<LongTaskTreeChange>): LongTaskTreeChange {

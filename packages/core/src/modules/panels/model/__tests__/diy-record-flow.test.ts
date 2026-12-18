@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { heldStore, URL } from '../../__tests__/record-fixtures';
-import type { RecordFlowPort } from '../diy-record-tools';
+import type { RecordFlowPort } from '../diy-record/diy-record-tools';
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 
 function portOf(

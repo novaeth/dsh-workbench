@@ -3,10 +3,10 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
-import type { MarketAct } from '../market-act';
-import type { MarketRow } from '../market-row-types';
-import { workbenchRow } from '../market-workbench-row';
-import { MarketBody } from '../market-body';
+import type { MarketAct } from '../market-state/market-act';
+import type { MarketRow } from '../market-rows/market-row-types';
+import { workbenchRow } from '../market-rows/market-workbench-row';
+import { MarketBody } from '../market-detail/market-body';
 
 const CORE = '@dsh-workbench/core';
 

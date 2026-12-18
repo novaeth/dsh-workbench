@@ -149,11 +149,11 @@ export default tseslint.config(
 
   {
     files: [
-      'packages/core/src/shared/hooks/use-api-resource.ts',
-      'packages/core/src/shared/hooks/use-capabilities.ts',
-      'packages/core/src/shared/hooks/use-unit-board.ts',
-      'packages/core/src/shared/hooks/use-visible-busy.ts',
-      'packages/core/src/app/layouts/rightbar/use-panels.ts',
+      'packages/core/src/shared/hooks/data/use-api-resource.ts',
+      'packages/core/src/shared/hooks/runtime/use-capabilities.ts',
+      'packages/core/src/shared/hooks/unit/use-unit-board.ts',
+      'packages/core/src/shared/hooks/data/use-visible-busy.ts',
+      'packages/core/src/app/layouts/rightbar/shell/use-panels.ts',
     ],
     rules: { 'react-hooks/immutability': 'off' },
   },

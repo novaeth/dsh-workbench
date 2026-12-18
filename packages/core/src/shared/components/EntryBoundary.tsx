@@ -1,6 +1,6 @@
 import { Component, createElement, type ComponentType, type ReactNode } from 'react';
 import { createCopyFlash, faultPromptOf, firstLineOf, type Translate } from '@dsh-workbench/shared';
-import { reasonOf, reportEntrySkip } from '../hooks/entry-report';
+import { reasonOf, reportEntrySkip } from '../hooks/runtime/entry-report';
 import styles from './EntryBoundary.module.css';
 
 const COPIED_MS = 1500;

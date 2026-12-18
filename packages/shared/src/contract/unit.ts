@@ -1,4 +1,4 @@
-import type { AuthLoss } from './data.js';
+import type { AuthLoss } from './readers/data.js';
 import { binScopeOf, npmSourceOfInstall } from './needs.js';
 import type { ExtensionNeed, LibNeed, Need } from './needs.js';
 

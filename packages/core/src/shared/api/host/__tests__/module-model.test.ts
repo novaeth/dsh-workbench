@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { defaultModelOf, moduleModelCatalogOf, moduleModelOf, mountModuleModels } from '../module-model';
-import { WORKBENCH_SETTINGS_SERVICE } from '../workbench-settings';
+import { defaultModelOf, moduleModelCatalogOf, moduleModelOf, mountModuleModels } from '../module/module-model';
+import { WORKBENCH_SETTINGS_SERVICE } from '../workbench/workbench-settings';
 
 function ctxOf(services: Record<string, unknown>): DshHostContext {
   return { get: (name: string) => services[name] } as unknown as DshHostContext;

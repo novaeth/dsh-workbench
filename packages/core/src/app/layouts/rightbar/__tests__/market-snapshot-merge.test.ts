@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { mergeMarketSnapshot } from '../market-snapshot-merge';
+import { mergeMarketSnapshot } from '../market-state/market-snapshot-merge';
 
 const facts: MarketSnapshot['facts'] = {
   installed: [],

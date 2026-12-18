@@ -99,7 +99,7 @@ export const checks = [
       const inBundle = bundlePatch()
         .split(/^-\s+/m)
         .some((item) => /^id:\s*sandbox-policy\s*$/m.test(item));
-      const host = `${read(pkg('src/app/host.ts'))}\n${read(pkg('src/shared/api/host/workbench-seam.ts'))}`;
+      const host = `${read(pkg('src/app/host.ts'))}\n${read(pkg('src/shared/api/host/workbench/workbench-seam.ts'))}`;
       const declares =
         host.includes('provideWorkbenchSeam(') &&
         host.includes('createSeam(') &&

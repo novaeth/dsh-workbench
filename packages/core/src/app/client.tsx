@@ -12,12 +12,12 @@ import { LOCALE_NS, UNITS_SERVICE } from '@dsh-workbench/shared';
 import { sidebarChildren } from '@/app/layouts/sidebar/children';
 import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
-import { startMarketAutoCheck } from '@/app/layouts/market/market-auto-check';
-import { startMarketActionRuntime } from '@/app/layouts/rightbar/market-action-runtime';
-import { registerFooterActions } from '@/app/layouts/sidebar/footer-actions';
-import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/long-task-workspace';
+import { startMarketAutoCheck } from '@/app/layouts/market/market/market-auto-check';
+import { startMarketActionRuntime } from '@/app/layouts/rightbar/market-state/market-action-runtime';
+import { registerFooterActions } from '@/app/layouts/sidebar/footer/footer-actions';
+import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/workspace-state/long-task-workspace';
 import { clientSurface } from '@/shared/api/platform/client';
-import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/register';
+import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/options/register';
 import { selectProject, selectedProjectId } from '@/app/layouts/project-selection';
 import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions, isWorkshopPath } from '@/shared/api/diy';
 import { installWorkshopPreset } from '@/app/layouts/sidebar/workshop-preset';
@@ -29,27 +29,27 @@ import { SchemaCard } from '@/shared/components/SchemaCard';
 import { createUnitManifestLoader } from '@/app/units/manifests';
 import type { UnitClientApi, UnitClientFace } from '@dsh-workbench/shared';
 import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate';
-import { openDataReadGate } from '@/shared/hooks/data-read-gate';
+import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
 import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
-import { ColumnSwitch } from '@/app/layouts/rightbar/ColumnSwitch';
-import { createDshColumnSource, DSH_COLUMN_POLL_MS } from '@/app/layouts/rightbar/dsh-column-source';
-import { createDshBorrow } from '@/app/layouts/rightbar/dsh-borrow';
+import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
+import { createDshColumnSource, DSH_COLUMN_POLL_MS } from '@/app/layouts/rightbar/board/dsh-column-source';
+import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
 import { Tip } from '@/shared/components/Tip';
 import { dockSessionId } from '@/app/layouts/flow/dock-session';
 import { FlowProgress } from '@/app/layouts/flow/FlowProgress';
-import { Rightbar } from '@/app/layouts/rightbar/Rightbar';
+import { Rightbar } from '@/app/layouts/rightbar/shell/Rightbar';
 import { installContextChips } from '@/shared/api/context-chips';
-import { setRuntimeTextResolver } from '@/shared/hooks/locale-text';
-import { reportBootOk } from '@/shared/hooks/boot-ok';
+import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
+import { reportBootOk } from '@/shared/hooks/runtime/boot-ok';
 import { currentSessionId, workspaceOfSession, type SessionSearch } from '@/modules/sessions';
 import type { DshSidebarRight } from '@dsh-workbench/shared';
-import { createRightbarStore, type RightbarColumn, type RightbarState } from '@/app/layouts/rightbar/store';
+import { createRightbarStore, type RightbarColumn, type RightbarState } from '@/app/layouts/rightbar/shell/store';
 import {
   releaseRightbarWidthMemory,
   restoreRightbarWidth,
   seedRightbarWidth,
-} from '@/app/layouts/rightbar/rightbar-width';
+} from '@/app/layouts/rightbar/shell/rightbar-width';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
 import { sidebarFactories } from '@/app/layouts/sidebar/factories';
 import { registerLeadingSeat } from '@/app/layouts/shell/register-leading';
@@ -59,23 +59,23 @@ import {
 } from '@/app/layouts/sidebar/edition';
 import { bootSidebarEdition } from '@/app/layouts/sidebar/edition-boot';
 import { mountClientTeardown } from '@/app/layouts/client-teardown';
-import { LongTaskDot } from '@/app/layouts/sidebar/LongTaskDot';
+import { LongTaskDot } from '@/app/layouts/sidebar/footer/LongTaskDot';
 import { LongTaskSection } from '@/shared/components/long-task/LongTaskSection';
-import { LongTaskHover } from '@/app/layouts/sidebar/LongTaskHover';
+import { LongTaskHover } from '@/app/layouts/sidebar/footer/LongTaskHover';
 import * as chipsModule from '@/shared/api/context-chips';
-import * as apiResourceModule from '@/shared/hooks/use-api-resource';
-import * as cardSummaryModule from '@/shared/hooks/use-card-summary';
-import * as factsModule from '@/shared/hooks/use-facts';
-import { useHostWrite } from '@/shared/hooks/use-host-write';
-import { setWriteSessionSource } from '@/shared/hooks/write-session';
-import { openBootLongTaskDetail, setLongTaskDetailOpener } from '@/shared/hooks/long-task-detail';
-import * as capabilityGateModule from '@/shared/hooks/use-capability-gate';
-import * as unitBoardModule from '@/shared/hooks/use-unit-board';
-import * as visibleBusyModule from '@/shared/hooks/use-visible-busy';
-import { usePlatform } from '@/shared/hooks/use-platform';
+import * as apiResourceModule from '@/shared/hooks/data/use-api-resource';
+import * as cardSummaryModule from '@/shared/hooks/unit/use-card-summary';
+import * as factsModule from '@/shared/hooks/data/use-facts';
+import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
+import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
+import { openBootLongTaskDetail, setLongTaskDetailOpener } from '@/shared/hooks/data/long-task-detail';
+import * as capabilityGateModule from '@/shared/hooks/runtime/use-capability-gate';
+import * as unitBoardModule from '@/shared/hooks/unit/use-unit-board';
+import * as visibleBusyModule from '@/shared/hooks/data/use-visible-busy';
+import { usePlatform } from '@/shared/hooks/runtime/use-platform';
 import * as blockerStateModule from '@/shared/components/BlockerState';
 import { UnitBlocker } from '@/shared/components/UnitBlocker';
-import { useUnitSetup } from '@/shared/hooks/use-unit-setup';
+import { useUnitSetup } from '@/shared/hooks/unit/use-unit-setup';
 import {
   ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor, CardBoundary,
   CardHead, CenteredState, ChoiceGroup, ConfirmBar, EmptyState, Field, Form, FormActions, FormRow, FormRows,
@@ -92,7 +92,7 @@ import {
   writeText,
 } from '@dsh-workbench/shared';
 export { SchemaCardView as schemaCard } from '@/shared/components/SchemaCardView';
-import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/entry-report';
+import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/runtime/entry-report';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 
 const cardComponents = {
@@ -534,6 +534,6 @@ function mount(ctx: DshClientContext): void {
 
 
 export type Kit = typeof kit;
-export type { ResourceState } from '@/shared/hooks/use-api-resource';
-export type { CardSummary } from '@/shared/hooks/use-card-summary';
-export type { CardFeed, UnitBoard } from '@/shared/hooks/use-unit-board';
+export type { ResourceState } from '@/shared/hooks/data/use-api-resource';
+export type { CardSummary } from '@/shared/hooks/unit/use-card-summary';
+export type { CardFeed, UnitBoard } from '@/shared/hooks/unit/use-unit-board';

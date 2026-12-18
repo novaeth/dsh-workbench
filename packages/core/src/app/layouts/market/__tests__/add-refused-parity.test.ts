@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
 import type { BundleInspectProblem } from '@/kernel/contract/bundle-install';
-import { previewOf, previewSourceOf, problemKey } from '../add-module-text';
+import { previewOf, previewSourceOf, problemKey } from '../add/add-module-text';
 
 const PROBLEM_TEXT: Readonly<Record<BundleInspectProblem, string>> = {
   'invalid-spec': '无法识别这个包名或地址',

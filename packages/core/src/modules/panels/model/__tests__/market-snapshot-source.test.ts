@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMarketSnapshotSource } from '../market-snapshot-source';
+import { createMarketSnapshotSource } from '../market-update/market-snapshot-source';
 
 const deps = {
   profileDir: null,

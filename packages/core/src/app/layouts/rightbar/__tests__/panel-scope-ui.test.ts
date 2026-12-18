@@ -29,7 +29,7 @@ const INTERNAL = ['外壳', '协议', '声明', '清单', 'apiVersion'];
 
 describe('两屏的分工：市场管机器级默认、面板管本工作区', () => {
   it('★「全部恢复默认」先问一遍（走 RiskConfirmation：勾了"我明白"才点得动），不直接落笔', () => {
-    const view = read('ModulesPage.tsx');
+    const view = read('shell/ModulesPage.tsx');
 
     expect(view).toContain("onClick={() => setConfirmingReset(true)}");
     expect(view).toContain('<ResetConfirmation');
@@ -40,9 +40,9 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 面板那屏：每行只剩一颗开关 —— 没有勾选框、开关自己不压暗、也不说"全局 / 这个项目"（用户不用感知这一层）', () => {
-    const view = `${read('ModulesPage.tsx')}\n${read('PanelRowControls.tsx')}`;
-    const controls = read('PanelRowControls.tsx');
-    const css = readFileSync(new URL('../ModulesPage.module.css', import.meta.url), 'utf8');
+    const view = `${read('shell/ModulesPage.tsx')}\n${read('shell/PanelRowControls.tsx')}`;
+    const controls = read('shell/PanelRowControls.tsx');
+    const css = readFileSync(new URL('../shell/ModulesPage.module.css', import.meta.url), 'utf8');
 
     expect(controls).not.toContain('Checkbox');
     expect(controls).not.toContain('Tip');
@@ -56,7 +56,7 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 没设置过的那一行：点开关 = 按点的方向写一笔本工作区的覆盖（界面不再有"恢复跟随"这一笔）', () => {
-    const controls = read('PanelRowControls.tsx');
+    const controls = read('shell/PanelRowControls.tsx');
 
     expect(controls).toMatch(/onWrite\(\{ action: next \? 'show' : 'hide', id: unit\.id \}\)/);
     expect(controls).not.toContain("action: 'follow'");
@@ -64,9 +64,9 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 没启用的**整条**压暗（标签、标记、开关一起），悬停时恢复原亮度 —— 压暗的是亮度，不是能不能点', () => {
-    const page = read('ModulesPage.tsx');
-    const groups = read('PanelGroupRows.tsx');
-    const css = readFileSync(new URL('../ModulesPage.module.css', import.meta.url), 'utf8');
+    const page = read('shell/ModulesPage.tsx');
+    const groups = read('shell/PanelGroupRows.tsx');
+    const css = readFileSync(new URL('../shell/ModulesPage.module.css', import.meta.url), 'utf8');
 
     expect(page).toContain('if (!row.shown) parts.push(styles.rowOff)');
     expect(groups).toContain("row.shown ? '' : styles.rowOff");
@@ -75,24 +75,24 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 后台那一组：同一份行组件、同一个标题样式（标题说了是哪一组，行上不再挂标签）', () => {
-    const groups = read('PanelGroupRows.tsx');
-    const css = readFileSync(new URL('../ModulesPage.module.css', import.meta.url), 'utf8');
+    const groups = read('shell/PanelGroupRows.tsx');
+    const css = readFileSync(new URL('../shell/ModulesPage.module.css', import.meta.url), 'utf8');
 
     expect(groups).toContain('<h3 className={styles.groupTitle}>{t(titleKey)}</h3>');
     expect(groups).not.toContain('rowTag');
     expect(css).not.toContain('.rowTag');
     expect(css).toMatch(/\.groupTitle \{[^}]*color: var\(--dsw-alias-label-tertiary\)/);
-    expect(read('ModulesPage.tsx')).not.toContain('tone="');
+    expect(read('shell/ModulesPage.tsx')).not.toContain('tone="');
   });
 
   it('★ 开关的话按行所在的组来说：有看板的说"在看板显示"，后台的说"启用"', () => {
-    const controls = read('PanelRowControls.tsx');
+    const controls = read('shell/PanelRowControls.tsx');
 
     expect(controls).toContain("panel: 'panels.onBoard'");
     expect(controls).toContain("background: 'panels.enabled'");
     expect(controls).toContain("panel: 'panels.offBoard'");
     expect(controls).toContain("background: 'panels.disabled'");
-    expect(read('ModulesPage.tsx')).toContain('kind="background"');
+    expect(read('shell/ModulesPage.tsx')).toContain('kind="background"');
   });
 
   it('★ 那两条只服务"勾选框 / 压暗"的文案已经删了（两语言都不许留着）', () => {
@@ -104,9 +104,9 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 市场那屏：默认那颗开关只在"带这个字段的行"上画，写入带 scope: machine', () => {
-    const row = read('market-section.tsx');
-    const view = read('MarketView.tsx');
-    const seat = read('use-market-default.ts');
+    const row = read('market-sections/market-section.tsx');
+    const view = read('market-sections/MarketView.tsx');
+    const seat = read('hooks/use-market-default.ts');
 
     expect(row).toMatch(/shownDefault === undefined \? null : \(/);
     expect(row).toContain("t('panels.market.defaultLabel')");
@@ -118,8 +118,8 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 那句说明搬进了钮的 Tip：页面上不再为它单占一行（谁也不悬停就少读一行字）', () => {
-    const section = read('market-section.tsx');
-    const view = read('MarketView.tsx');
+    const section = read('market-sections/market-section.tsx');
+    const view = read('market-sections/MarketView.tsx');
 
 
     expect(section).toContain("'panels.market.defaultHint'");
@@ -130,7 +130,7 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 行尾那一列：动作钮在前、开关在最右，中间一条竖线、左右间距一样', () => {
-    const row = read('market-section.tsx');
+    const row = read('market-sections/market-section.tsx');
     const css = readFileSync(new URL('../../market/MarketPage.module.css', import.meta.url), 'utf8');
     const ruleOf = (name: string): string => new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
     const gapOf = (body: string): string => /gap:\s*var\((--wb-len-\d+)\)/.exec(body)?.[1] ?? '';
@@ -143,36 +143,36 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
   });
 
   it('★ 行尾那列：正经动作与危险动作都是**带字的钮**（卸载不摆光秃秃一个垃圾桶）', () => {
-    const row = read('market-section.tsx');
+    const row = read('market-sections/market-section.tsx');
 
     expect(row).toMatch(/danger \? 'wb-dangerAction' : update \? styles\.marketUpdateAction/);
-    expect(read('market-view-text.ts')).toContain('UPDATE_ACTIONS');
+    expect(read('market-rows/market-view-text.ts')).toContain('UPDATE_ACTIONS');
     expect(row).toMatch(/\{t\(actionLabelKey\(row, action\)\)\}/);
     expect(row).not.toContain('marketIconAction');
   });
 
   it('★ 共用依赖行跟模块行同一套：黄点 + 黄「更新」钮，字还是那颗灰字（用户口径 2026-11-10）', () => {
-    const shared = read('SharedSection.tsx');
+    const shared = read('shell/SharedSection.tsx');
 
-    expect(read('market-line-status.tsx')).toMatch(/<StateDot state=\{marketDotOf\(row\)\} size=\{9\} \/>/);
+    expect(read('market-sections/market-line-status.tsx')).toMatch(/<StateDot state=\{marketDotOf\(row\)\} size=\{9\} \/>/);
     expect(shared).toContain('<DependencyLine');
-    expect(read('dependency-line.tsx')).toMatch(/<StateDot state=\{SHARED_DOT\[state\]\} size=\{9\} \/>/);
+    expect(read('board/dependency-line.tsx')).toMatch(/<StateDot state=\{SHARED_DOT\[state\]\} size=\{9\} \/>/);
     expect(shared).toMatch(/UPDATE_ACTIONS\.includes\(action\) \? styles\.marketUpdateAction : undefined/);
-    expect(read('dependency-line.tsx')).toContain('{stateText ?? t(SHARED_STATE_KEY[state])}');
+    expect(read('board/dependency-line.tsx')).toContain('{stateText ?? t(SHARED_STATE_KEY[state])}');
   });
 
   it('★ 插件行吃的是同一套：机器板与改动数喂给插件行，写入还是那一行的 id + scope: machine', () => {
-    const held = read('market-plugins-held.ts');
-    const section = read('market-section.tsx');
+    const held = read('market-rows/market-plugins-held.ts');
+    const section = read('market-sections/market-section.tsx');
 
     expect(held).toMatch(/installedPluginRows\([^)]*byDefault[^)]*changed\)/);
-    expect(read('use-market-default.ts')).toContain("{ action: next ? 'show' : 'hide', id, scope: 'machine' }");
+    expect(read('hooks/use-market-default.ts')).toContain("{ action: next ? 'show' : 'hide', id, scope: 'machine' }");
     expect(section).toContain('onDefault?.(row.id, next)');
-    expect(read('market-plugin-rows.ts')).toContain('defaultShown: defaults.has(id)');
+    expect(read('market-rows/market-plugin-rows.ts')).toContain('defaultShown: defaults.has(id)');
   });
 
   it('★ 每一段都要把"默认启用"这两颗传下去（漏一段 = 那段的拨钮点了没反应）', () => {
-    const body = readFileSync(new URL('../market-body.tsx', import.meta.url), 'utf8');
+    const body = readFileSync(new URL('../market-detail/market-body.tsx', import.meta.url), 'utf8');
     const common = body.slice(body.indexOf('const common = {'), body.indexOf('} as const;'));
     expect(common).toContain('onDefault: setDefault');
     expect(common).toContain('boardBusy,');
@@ -209,11 +209,11 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
   it('★ 行里在装/在更新/在卸 → 页头那颗全局刷新、两段区块头那颗与「添加模块」都不许点（不然就是在同一条通道上叠第二笔）', () => {
     const page = readFileSync(new URL('../../market/panel.tsx', import.meta.url), 'utf8');
 
-    const body = read('market-body.tsx');
-    const header = readFileSync(new URL('../../market/market-header.tsx', import.meta.url), 'utf8');
-    const check = readFileSync(new URL('../../market/market-check.tsx', import.meta.url), 'utf8');
-    const transient = read('market-transient-state.ts');
-    const view = read('MarketView.tsx');
+    const body = read('market-detail/market-body.tsx');
+    const header = readFileSync(new URL('../../market/market/market-header.tsx', import.meta.url), 'utf8');
+    const check = readFileSync(new URL('../../market/market/market-check.tsx', import.meta.url), 'utf8');
+    const transient = read('market-state/market-transient-state.ts');
+    const view = read('market-sections/MarketView.tsx');
 
     expect(page).toMatch(/marketSettled\(freshness, installedRead, checkedOut\) \|\| acting/);
     expect(page).toContain('busy={headerBusy}');
@@ -228,7 +228,7 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     expect(body).toContain('titleNote={h(MarketUnreadableBadge');
     expect(body).toContain('checks.plugins');
     expect(body).toContain('h(UpdateAllPlugins');
-    const seats = read('use-market-checks.ts');
+    const seats = read('hooks/use-market-checks.ts');
     expect(seats).toContain('disabled: input.pending !== null');
     expect(check).toContain('variant="ghost"');
     expect(check).not.toContain('updatesCount');
@@ -239,11 +239,11 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
 
   it('★ 页头那颗 ⟳ 查全部；两段区块头只查自己那一段（局部检查，不动整页）', () => {
     const page = readFileSync(new URL('../../market/panel.tsx', import.meta.url), 'utf8');
-    const header = readFileSync(new URL('../../market/market-header.tsx', import.meta.url), 'utf8');
-    const reload = readFileSync(new URL('../../market/use-market-reload.ts', import.meta.url), 'utf8');
+    const header = readFileSync(new URL('../../market/market/market-header.tsx', import.meta.url), 'utf8');
+    const reload = readFileSync(new URL('../../market/market/use-market-reload.ts', import.meta.url), 'utf8');
 
-    const section = readFileSync(new URL('../../market/section-check.tsx', import.meta.url), 'utf8');
-    const versions = readFileSync(new URL('../../market/use-module-versions.ts', import.meta.url), 'utf8');
+    const section = readFileSync(new URL('../../market/market/section-check.tsx', import.meta.url), 'utf8');
+    const versions = readFileSync(new URL('../../market/market/use-module-versions.ts', import.meta.url), 'utf8');
 
     expect(header).toContain('<MarketRefreshButton');
     expect(header).toContain("t('panels.market.checkAll')");
@@ -253,7 +253,7 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     expect(reload).toContain('check: true,');
     expect(reload).toContain('check({ force: true });');
     expect(reload).toContain('check({ force: true, scope: part })');
-    const seats = read('market-section-checks.tsx');
+    const seats = read('market-sections/market-section-checks.tsx');
     expect(seats).toContain("checkOf('modules'");
     expect(seats).toContain("checkOf('plugins'");
     expect(seats).toContain('part={part}');

@@ -15,7 +15,7 @@ import {
   IconChevronLeftOutlineRegular,
   IconStopFillRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { LongTaskActions } from '@/shared/hooks/use-long-task-actions';
+import type { LongTaskActions } from '@/shared/hooks/data/use-long-task-actions';
 import { elapsedOf, fullDurationText } from './long-task-format';
 import { LongTaskStageTree } from './LongTaskStageTree';
 import styles from './LongTaskDetail.module.css';

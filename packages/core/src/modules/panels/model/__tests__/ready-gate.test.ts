@@ -4,8 +4,8 @@ import {
   RECORD_ARM_BAR_ITEMS_SCRIPT,
   RECORD_ARM_BAR_SCRIPT,
   RECORD_ARM_BAR_WIRING_SCRIPT,
-} from '../diy-record-bar-scripts';
-import { RECORD_ARM_NET_SCRIPT } from '../diy-record-scripts';
+} from '../diy-record/diy-record-bar-scripts';
+import { RECORD_ARM_NET_SCRIPT } from '../diy-record/diy-record-scripts';
 
 describe('钩子没装好之前，浮条上的按钮不许点', () => {
   it('★★ 装好钩子那一拍才置 __ready，并且当场重画一次', () => {
@@ -31,7 +31,7 @@ describe('钩子没装好之前，浮条上的按钮不许点', () => {
   });
 
   it('★ 样式里带着转圈动画（准备中那个小圈要用它）', () => {
-    const css = readFileSync(new URL('../diy-record-bar-scripts.ts', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../diy-record/diy-record-bar-scripts.ts', import.meta.url), 'utf8');
     expect(css).toContain('__dshRecordSpin');
   });
 });

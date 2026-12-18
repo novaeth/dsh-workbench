@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brokenWorkbench } from '../bundle-workbench-version';
+import { brokenWorkbench } from '../release/bundle-workbench-version';
 
 describe('工作台版本兜底', () => {
   it('读不到 profile 包时给出可恢复的坏行', () => {

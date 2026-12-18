@@ -11,12 +11,12 @@ import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
 import { createReleaseProbe, isNewerVersion } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market';
+import { createMarketService } from '../model/market-routes/market';
 
 import { quoteShellArg } from '@dsh-workbench/shared/host';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
-import { createPluginLedger, type PluginLedger } from '../model/plugin-ledger';
-import { registerMarketTools, type MarketSourceGateway } from '../model/market-tools';
+import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
+import { registerMarketTools, type MarketSourceGateway } from '../model/market-routes/market-tools';
 
 export function unit(id: string, plugin: string, sources?: readonly SupplySource[]): UnitManifest {
   return {

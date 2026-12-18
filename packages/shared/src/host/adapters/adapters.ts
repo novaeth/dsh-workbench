@@ -1,8 +1,8 @@
 import type { DshHostContext } from '../../api/dsh.js';
-import type { DataReader } from '../../contract/data.js';
-import type { LibReader } from '../../contract/lib.js';
-import type { GitReader } from '../../contract/git.js';
-import type { CommandReader } from '../../contract/command.js';
+import type { DataReader } from '../../contract/readers/data.js';
+import type { LibReader } from '../../contract/readers/lib.js';
+import type { GitReader } from '../../contract/readers/git.js';
+import type { CommandReader } from '../../contract/readers/command.js';
 import type {
   EnvSupplyPort,
   HostActions,

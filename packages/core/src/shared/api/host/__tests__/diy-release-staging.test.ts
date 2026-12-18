@@ -13,7 +13,7 @@ import {
   prepareStaging,
   releaseJournalOf,
   stagingDirOf,
-} from '../diy-release-staging';
+} from '../diy-recon/diy-release-staging';
 
 const made: string[] = [];
 const previous = process.env.DSH_WORKBENCH_HOME;

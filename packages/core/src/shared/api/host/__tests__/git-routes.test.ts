@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GitRunner } from '../git-process';
-import { gitProbeHandler } from '../git-routes';
+import type { GitRunner } from '../git/git-process';
+import { gitProbeHandler } from '../git/git-routes';
 
 function gitOf(exitCode: number | null, stderr = ''): { readonly runGit: GitRunner; readonly calls: (readonly string[])[] } {
   const calls: (readonly string[])[] = [];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketCategoriesTool } from '../market-categories-tool';
+import { marketCategoriesTool } from '../market-routes/market-categories-tool';
 
 function payloadOf(categories: readonly (string | undefined)[]): DiscoverPayload {
   return {

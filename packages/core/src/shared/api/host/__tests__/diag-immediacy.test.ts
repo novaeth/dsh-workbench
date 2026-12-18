@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, DshRequest, DshToolDefinition, DshToolRegistry, DshWebRoute } from '@dsh-workbench/shared/host';
 import { API_PREFIX, registerApi, workbenchRoot } from '@dsh-workbench/shared/host';
-import { registerDiagTools } from '@/modules/panels/model/diag-tool';
-import { diagClientAction } from '../diag-client-act';
-import { diagHostOf, diagRoutesOf } from '../diag-routes';
+import { registerDiagTools } from '@/modules/panels/model/tools/diag-tool';
+import { diagClientAction } from '../diag/diag-client-act';
+import { diagHostOf, diagRoutesOf } from '../diag/diag-routes';
 
 function fakeCtx(): { ctx: DshHostContext; routes: DshWebRoute[]; tools: DshToolDefinition[] } {
   const routes: DshWebRoute[] = [];

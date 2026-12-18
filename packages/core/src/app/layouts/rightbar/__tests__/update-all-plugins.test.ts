@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { updatablePlugins } from '../market-rows';
-import type { MarketRow } from '../market-row-types';
+import { updatablePlugins } from '../market-rows/market-rows';
+import type { MarketRow } from '../market-rows/market-row-types';
 
 function pluginRow(id: string, canUpdate: boolean): MarketRow {
   return {

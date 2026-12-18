@@ -10,8 +10,8 @@ import {
   SYNC_STALE_MS,
   syncNotice,
   type ModuleStatus,
-} from '../model/diy-report';
-import { syncStateOf, type SyncState, type Toolchain } from '@/shared/api/host/diy-modules';
+} from '../model/diy/diy-report';
+import { syncStateOf, type SyncState, type Toolchain } from '@/shared/api/host/diy/diy-modules';
 
 const roots: string[] = [];
 

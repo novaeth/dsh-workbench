@@ -2,19 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MarketActionPayload } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { MARKET_ACTION_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
-import { KEEP_MS } from '@/shared/api/host/market-journal-kit';
-import { dispatchMarket } from '../model/market-dispatch';
-import { withMarketJournal } from '../model/market-journal-write';
-import { marketActionRoutes } from '../model/market-action-routes';
-import type { MarketService } from '../model/market';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import { KEEP_MS } from '@/shared/api/host/market/market-journal-kit';
+import { dispatchMarket } from '../model/market-routes/market-dispatch';
+import { withMarketJournal } from '../model/market-install/market-journal-write';
+import { marketActionRoutes } from '../model/market-routes/market-action-routes';
+import type { MarketService } from '../model/market-routes/market';
 import {
   createMarketActionRuntime,
   dequeueMarketToast,
   marketToasts,
   pushMarketToast,
-} from '@/app/layouts/rightbar/market-action-runtime';
-import { marketActOf } from '@/app/layouts/rightbar/market-act';
+} from '@/app/layouts/rightbar/market-state/market-action-runtime';
+import { marketActOf } from '@/app/layouts/rightbar/market-state/market-act';
 import {
   marketTransientFacts,
   resetMarketTransient,
@@ -22,8 +22,8 @@ import {
   setMarketFailed,
   setMarketNotice,
   setMarketPending,
-} from '@/app/layouts/rightbar/market-transient-state';
-import { toastTextOf } from '@/app/layouts/rightbar/market-view-text';
+} from '@/app/layouts/rightbar/market-state/market-transient-state';
+import { toastTextOf } from '@/app/layouts/rightbar/market-rows/market-view-text';
 
 const facts = emptyMarketFacts();
 const NOW = 1_000;

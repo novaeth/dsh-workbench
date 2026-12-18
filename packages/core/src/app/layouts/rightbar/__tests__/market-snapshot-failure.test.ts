@@ -4,12 +4,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ApiError, Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ClientFacts } from '../market-display';
-import { buildMarketDisplay, emptyMarketSnapshot } from '../market-display';
-import { snapshotNoticeCardOf, snapshotReadCardOf } from '../market-problem-card';
-import type { MarketRow } from '../market-row-types';
-import type { MarketAct } from '../market-act';
-import { MarketBody } from '../market-body';
+import type { ClientFacts } from '../market-rows/market-display';
+import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { snapshotNoticeCardOf, snapshotReadCardOf } from '../failure/market-problem-card';
+import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketAct } from '../market-state/market-act';
+import { MarketBody } from '../market-detail/market-body';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;

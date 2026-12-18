@@ -7,7 +7,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
 import { createPackageRouter, splitNpmSpec } from '@dsh-workbench/shared/host';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
-import { bundleInspectHandler } from '../bundle-routes';
+import { bundleInspectHandler } from '../release/bundle-routes';
 
 function opencliSupply(): SupplyPort {
   const router = createPackageRouter({ manifestFile: PLUGIN_MANIFEST_FILE });

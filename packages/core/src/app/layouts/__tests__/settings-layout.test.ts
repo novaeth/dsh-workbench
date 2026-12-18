@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { newWorkbenchVisibleOf } from '../workbench-settings/new-workbench-visibility';
+import { newWorkbenchVisibleOf } from '../workbench-settings/options/new-workbench-visibility';
 
 const HERE = new URL('../', import.meta.url);
-const section = readFileSync(new URL('workbench-settings/WorkbenchSettingsSection.tsx', HERE), 'utf8');
+const section = readFileSync(new URL('workbench-settings/rows/WorkbenchSettingsSection.tsx', HERE), 'utf8');
 
 const at = (needle: string): number => section.indexOf(needle);
 

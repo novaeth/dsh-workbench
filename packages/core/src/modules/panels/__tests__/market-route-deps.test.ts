@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { BundleManager, InstalledModule, SupplyPort } from '@dsh-workbench/shared/host';
-import { routeDepsOf, syncModuleRowsOf } from '../model/market-route-deps';
+import { routeDepsOf, syncModuleRowsOf } from '../model/market-routes/market-route-deps';
 
 const CORE = '@dsh-workbench/core';
 const MOD = '@t/mod';

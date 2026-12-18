@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { holdHostLock } from '../host-lock';
+import { holdHostLock } from '../host/host-lock';
 
 describe('宿主锁：在跑就留一枚，退出就摘掉', () => {
   const roots: string[] = [];

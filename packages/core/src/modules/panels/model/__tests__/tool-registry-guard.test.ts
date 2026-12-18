@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { TOOL_NAMES_SERVICE, createToolNameLedger } from '@/kernel/host/tool-output-budget';
-import { objectSchemaOf, toolRegistryOf } from '../tool-registry-guard';
+import { objectSchemaOf, toolRegistryOf } from '../tools/tool-registry-guard';
 
 const ctxWith = (tools: unknown, skipped: string[]): DshHostContext =>
   ({

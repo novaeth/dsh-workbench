@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiPart, DshHostContext } from '@dsh-workbench/shared/host';
-import { createDshAi, createDshAiAdapter } from '../ai-adapter';
+import { createDshAi, createDshAiAdapter } from '../tool/ai-adapter';
 
 interface Saved {
   readonly data: Uint8Array;

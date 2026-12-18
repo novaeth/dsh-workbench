@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { createProfileApply } from '../profile-apply';
+import { createProfileApply } from '../workbench/profile-apply';
 
 function ctxWith(hmr: unknown): DshHostContext {
   return { get: (name: string) => (name === 'hmr' ? hmr : undefined) } as unknown as DshHostContext;

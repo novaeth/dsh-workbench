@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LibNeed } from '../../../contract/needs.js';
-import type { LibReader } from '../../../contract/lib.js';
-import type { LibRunner } from '../../../contract/runner.js';
-import { withLibRunners } from '../lib-runners.js';
+import type { LibReader } from '../../../contract/readers/lib.js';
+import type { LibRunner } from '../../../contract/readers/runner.js';
+import { withLibRunners } from '../install/lib-runners.js';
 
 const runner: LibRunner = async () => ({ stdout: '[]' });
 

@@ -127,10 +127,10 @@ export function execEntryHits() {
   return hits;
 }
 
-const WRITE_ENTRY = 'packages/shared/src/host/runtime/fs-write.ts';
+const WRITE_ENTRY = 'packages/shared/src/host/runtime/fs/fs-write.ts';
 const WRITE_CALL_OWN = [
   'packages/adapter-probe/src/self-update-node-script.ts',
-  'packages/shared/src/host/supply/lib-capabilities.ts',
+  'packages/shared/src/host/supply/install/lib-capabilities.ts',
 ];
 
 const TIME_ENTRY = 'packages/shared/src/host/runtime/time.ts';
@@ -201,7 +201,7 @@ export function writeEntryHits() {
 
 export function hostCapabilityHits() {
   const hits = [];
-  const allowHostFiles = ['packages/core/src/shared/api/host/workbench-seam.ts', 'packages/shared/src/host/seam/'];
+  const allowHostFiles = ['packages/core/src/shared/api/host/workbench/workbench-seam.ts', 'packages/shared/src/host/seam/'];
   for (const file of hostFiles()) {
     if (allowed(file, allowHostFiles)) continue;
     const source = read(file);

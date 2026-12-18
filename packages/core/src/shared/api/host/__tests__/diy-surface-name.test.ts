@@ -9,7 +9,7 @@ import {
   renderNameText,
   renderSurfaceText,
   skillDirOf,
-} from '../diy-surface';
+} from '../diy-recon/diy-surface';
 import { kit, primitives } from './diy-surface-samples';
 
 describe('workbench_diy_surface · 给名字', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { copiesOf } from '../approval-questions';
+import { copiesOf } from '../approval/approval-questions';
 
 describe('发布审批的问句', () => {
   it('每个出口都有中英问句，且都点到模块名', () => {

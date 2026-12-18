@@ -8,7 +8,7 @@ import {
   packageSourceOf,
   readInstalledSources,
   rememberPackageSource,
-} from '../installed-sources.js';
+} from '../install/installed-sources.js';
 
 const dirs: string[] = [];
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { installedRows, marketActions } from '../market-rows';
+import { installedRows, marketActions } from '../market-rows/market-rows';
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
@@ -15,7 +15,7 @@ const unit: UnitManifest = {
 
 describe('行内只留一颗主按钮', () => {
   it('★ 市场行用 compact；详情仍给全部动作', () => {
-    const source = read('market-section.tsx');
+    const source = read('market-sections/market-section.tsx');
     expect(source).toContain('const actions = compact ? allActions.slice(0, 1) : allActions;');
     expect(source).toMatch(/onRequest=\{\(action\) => onAct\(action\)\}[\s\S]{0,120}compact/);
   });

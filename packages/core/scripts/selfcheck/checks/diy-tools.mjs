@@ -1,7 +1,7 @@
 import { pkg, read, walk } from '../lib.mjs';
 
 const diyToolsSource = () =>
-  ['src/modules/panels/model/diy-tools.ts', 'src/modules/panels/model/diy-context.ts']
+  ['src/modules/panels/model/diy/diy-tools.ts', 'src/modules/panels/model/diy/diy-context.ts']
     .map((rel) => read(pkg(rel)))
     .join('\n');
 
@@ -9,7 +9,7 @@ const sourcesOf = () => ({
   tools: diyToolsSource(),
   index: read(pkg('src/modules/panels/index.ts')),
   unit: read(pkg('src/modules/panels/unit.ts')),
-  toolbox: read(pkg('src/modules/panels/model/toolbox.ts')),
+  toolbox: read(pkg('src/modules/panels/model/tools/toolbox.ts')),
 });
 
 const subpackWired = (toolbox) =>
@@ -92,12 +92,12 @@ export const checks = [
     title: '★ 窄门工具的审批与事实都接上了（DIY 整族显式 allow；装的那把仍认领事实）',
     run(_ctx, report) {
 
-      const approvalSource = read(pkg('src/modules/panels/model/approval.ts'));
+      const approvalSource = read(pkg('src/modules/panels/model/approval/approval.ts'));
       report(
         '★ 窄门工具的审批与事实都接上了（DIY 整族显式 allow；装的那把仍认领事实）',
         approvalSource.includes('DIY_TOOLS') &&
           approvalSource.includes("kind: 'allow'") &&
-          read(pkg('src/modules/panels/model/handoff.ts')).includes('DIY_INSTALL_TOOL'),
+          read(pkg('src/modules/panels/model/unit/handoff.ts')).includes('DIY_INSTALL_TOOL'),
         'DIY 族没显式 allow（会被外壳按"写工具没认领"当场拒），或装那把不再认领事实了',
       );
     },
@@ -111,7 +111,7 @@ export const checks = [
       const names = new Set(constants.map((one) => one[2]));
       const missing = constants.filter((one) => !listed.has(one[1]));
 
-      const browserSource = read(pkg('src/modules/panels/model/diy-browser-tools.ts'));
+      const browserSource = read(pkg('src/modules/panels/model/diy-browser/diy-browser-tools.ts'));
       const rows = [...browserSource.matchAll(/tool:\s*(DIY_[A-Z_]+_TOOL)/g)].map((one) => one[1]);
       const family = new Set(
         ['DIY_TOOLS', 'PAGE_TOOLS', 'DIY_FLOW_FAMILY', 'DIY_PROBE_FAMILY', 'DIY_BUILD_FAMILY', 'DIY_LOGS_FAMILY'].flatMap(
@@ -130,7 +130,7 @@ export const checks = [
       ];
       const stale = REMOVED.filter((one) => unit.includes(one));
 
-      const toolbox = read(pkg('src/modules/panels/model/toolbox.ts'));
+      const toolbox = read(pkg('src/modules/panels/model/tools/toolbox.ts'));
       const inPack = subpackWired(toolbox);
       const wrong =
         missing.length > 0
@@ -218,18 +218,18 @@ export const checks = [
     title: '★ 没有调试约定 ⇒ 看 / 动 / 网络 / 日志整族当场拒（拒之前一条命令都不发；别人也不许自己开一条路碰屏）',
     run(_ctx, report) {
 
-      const page = read(pkg('src/modules/panels/model/diy-page.ts'));
+      const page = read(pkg('src/modules/panels/model/diy-browser/diy-page.ts'));
       const pre = page.slice(
         page.indexOf('const held = store?.live'),
         page.indexOf('const handshake = await readyPageOf'),
       );
       const gate = page.includes('requirePact !== false') && pre.includes('held === null') && pre.includes('debugMissingPactText');
-      const door = pkg('src/modules/panels/model/diy-debug-tools.ts');
+      const door = pkg('src/modules/panels/model/diy-browser/diy-debug-tools.ts');
       const bypass = walk(pkg('src/modules/panels/model'))
         .filter((one) => !one.endsWith('.test.ts'))
         .filter((one) => one !== door && read(one).includes('requirePact: false'));
 
-      const familySource = read(pkg('src/modules/panels/model/diy-browser-tools.ts'));
+      const familySource = read(pkg('src/modules/panels/model/diy-browser/diy-browser-tools.ts'));
       const readLineGuarded =
         familySource.includes('BROWSER_READ_SESSION') &&
         !familySource.includes("raw['session']") &&
@@ -238,8 +238,8 @@ export const checks = [
       const index = read(pkg('src/modules/panels/index.ts'));
       const cleanupWired =
         index.includes('withObserverCleanup(createDebugStore()') &&
-        read(pkg('src/modules/panels/model/diy-observers.ts')).includes('stopLiveCapture') &&
-        read(pkg('src/modules/panels/model/diy-observers.ts')).includes('settle');
+        read(pkg('src/modules/panels/model/diy-browser/diy-observers.ts')).includes('stopLiveCapture') &&
+        read(pkg('src/modules/panels/model/diy-browser/diy-observers.ts')).includes('settle');
       const wrong =
         bypass.length > 0
           ? `这些文件自己绕过了那道闸：${bypass.map((one) => one.replace(`${pkg('src/modules/panels/model')}/`, '')).join('、')}`
@@ -262,8 +262,8 @@ export const checks = [
     run(_ctx, report) {
 
       const unit = read(pkg('src/modules/panels/unit.ts'));
-      const record = read(pkg('src/modules/panels/model/diy-record.ts'));
-      const approval = read(pkg('src/modules/panels/model/approval.ts'));
+      const record = read(pkg('src/modules/panels/model/diy-record/diy-record.ts'));
+      const approval = read(pkg('src/modules/panels/model/approval/approval.ts'));
       const index = read(pkg('src/modules/panels/index.ts'));
       const writes = blockOf(unit, 'WRITE_TOOLS');
       const reads = blockOf(unit, 'READ_TOOLS');

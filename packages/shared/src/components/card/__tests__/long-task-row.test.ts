@@ -5,9 +5,9 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const ROW = read('LongTaskRow.tsx');
-const ARM = read('long-task-stop-arm.ts');
-const CSS = read('LongTaskRow.css');
+const ROW = read('long-task/LongTaskRow.tsx');
+const ARM = read('long-task/long-task-stop-arm.ts');
+const CSS = read('long-task/LongTaskRow.css');
 const VIEW = readFileSync(
   new URL('../../../../../core/src/shared/components/long-task/SchemaLongTaskView.tsx', import.meta.url),
   'utf8',

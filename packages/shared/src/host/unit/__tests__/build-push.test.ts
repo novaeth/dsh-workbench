@@ -8,7 +8,7 @@ import {
   buildPushPathOf,
   buildPushRecordOf,
   writeBuildPush,
-} from '../build-push';
+} from '../tool/build-push';
 
 const dirs: string[] = [];
 

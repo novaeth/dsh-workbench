@@ -6,7 +6,7 @@ import {
   nameTooLong,
   titleFor,
   WORKSPACE_NAME_MAX,
-} from '../workspace-name';
+} from '../workspace-state/workspace-name';
 
 const at = (path: string, title?: string) => ({ path, title: title ?? basenameOf(path) });
 

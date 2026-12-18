@@ -1,4 +1,4 @@
-import { depOnlyOutdated, type UnitCapability } from '../contract/unit-capability.js';
+import { depOnlyOutdated, type UnitCapability } from '../contract/unit/unit-capability.js';
 import { requirementVersionText } from './bundle-requirements.js';
 
 /**

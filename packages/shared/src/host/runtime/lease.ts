@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, unlinkSync }
 import { join } from 'node:path';
 import dayjs from 'dayjs';
 import lockfile from 'proper-lockfile';
-import { writeJsonFile, writeTextFileExclusive } from './fs-write.js';
+import { writeJsonFile, writeTextFileExclusive } from './fs/fs-write.js';
 import { pidAlive } from './process-alive.js';
 import { now, nowIso } from './time.js';
 

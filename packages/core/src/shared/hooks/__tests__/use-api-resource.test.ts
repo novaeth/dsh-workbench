@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readKeyOf, requestResource, resourceIdentity } from '../use-api-resource';
+import { readKeyOf, requestResource, resourceIdentity } from '../data/use-api-resource';
 
 function stubFetch(): { signals: AbortSignal[]; calls: () => number } {
   const signals: AbortSignal[] = [];

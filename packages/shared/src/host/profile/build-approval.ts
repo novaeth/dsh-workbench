@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isAlias, isMap, isNode, isScalar, parseDocument, visit } from 'yaml';
-import { writeTextFile } from '../runtime/fs-write.js';
+import { writeTextFile } from '../runtime/fs/fs-write.js';
 
 const UNDECIDED = 'set this to true or false';
 

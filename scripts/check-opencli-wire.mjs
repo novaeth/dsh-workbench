@@ -12,7 +12,7 @@ const ENVELOPE_OWNERS = new Set([
 
 const ERROR_TEXT_OWNERS = new Set([
   'packages/adapter-runtime/src/cli/opencli.ts',
-  'packages/shared/src/host/runtime/cli-error.ts',
+  'packages/shared/src/host/runtime/cli/cli-error.ts',
 ]);
 
 const ENVELOPE_OK = /\['ok'\]|\{\s*ok\s*,\s*data\s*\}/;

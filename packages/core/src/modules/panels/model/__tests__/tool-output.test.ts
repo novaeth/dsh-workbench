@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OUTPUT, textOutput } from '../tool-output';
+import { OUTPUT, textOutput } from '../tools/tool-output';
 
 describe('工具返回的文本外壳', () => {
   it('默认只认 text 一格，其余字段放行', () => {

@@ -17,8 +17,8 @@ import {
   SettingsSection,
   TextField,
 } from '@dsh-workbench/shared';
-import { useApiResource } from '@/shared/hooks/use-api-resource';
-import { useHostWrite } from '@/shared/hooks/use-host-write';
+import { useApiResource } from '@/shared/hooks/data/use-api-resource';
+import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 
 export interface SchemaSettingsProps {
   readonly settings: CardViewSettings<unknown>;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AdapterSet } from '@dsh-workbench/shared/host';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
-import { surfaceOf } from '../runtime-surface';
+import { surfaceOf } from '../workbench/runtime-surface';
 
 function ctxWith(set: AdapterSet | undefined): never {
   return { get: (key: string) => (key === WORKBENCH_ADAPTERS ? set : undefined) } as never;

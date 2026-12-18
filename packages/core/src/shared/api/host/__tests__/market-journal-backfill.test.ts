@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { backfillEntry, resultOf } from '@/shared/api/host/market-journal-backfill';
+import { backfillEntry, resultOf } from '@/shared/api/host/market/market-journal-backfill';
 
 const base = (over: Partial<ActivityEntry>): ActivityEntry =>
   ({

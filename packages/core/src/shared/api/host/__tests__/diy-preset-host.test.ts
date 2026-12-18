@@ -9,8 +9,8 @@ import type {
   DshHostContext,
 } from '@dsh-workbench/shared/host';
 import type { WorkbenchSettings } from '@/kernel/contract/workbench-settings';
-import { mountDiyPreset } from '../diy-preset-host';
-import type { WorkbenchSettingsStore } from '../workbench-settings';
+import { mountDiyPreset } from '../diy-preset/diy-preset-host';
+import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';
 
 const STANDARD_PLUGINS = [
   { id: 'skill-filesystem', name: '@deepseek-ai/dsh-skill-filesystem' },

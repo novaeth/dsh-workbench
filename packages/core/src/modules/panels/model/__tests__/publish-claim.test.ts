@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { publishClaimDenyOf } from '../publish-claim';
+import { publishClaimDenyOf } from '../publish/publish-claim';
 
 describe('publishClaimDenyOf', () => {
   it('冲突和占用各给一句话，点名是谁', () => {

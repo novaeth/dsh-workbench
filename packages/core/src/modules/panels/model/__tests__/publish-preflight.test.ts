@@ -4,9 +4,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam, SeamOutcome } from '@dsh-workbench/shared/host';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host';
-import { createPublishPreflight, type PublishPreflightAsk } from '../publish-preflight';
-import { GATE_COMMANDS, GATE_PASSES } from '../diy-gate';
-import { commandsDigestOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy-gate-pass';
+import { createPublishPreflight, type PublishPreflightAsk } from '../publish/publish-preflight';
+import { GATE_COMMANDS, GATE_PASSES } from '../diy/diy-gate';
+import { commandsDigestOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
 interface Step {
   readonly match: string;

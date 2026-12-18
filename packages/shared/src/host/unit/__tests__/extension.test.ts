@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DataReader } from '../../../contract/data.js';
+import type { DataReader } from '../../../contract/readers/data.js';
 import type { ExtensionNeed } from '../../../contract/needs.js';
-import { extensionCallerOf } from '../extension.js';
+import { extensionCallerOf } from '../face/extension.js';
 
 const NEED: ExtensionNeed = {
   kind: 'extension',

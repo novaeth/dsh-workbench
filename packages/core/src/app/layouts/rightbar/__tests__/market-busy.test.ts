@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { marketBusyIds, publishMarketBusy, subscribeMarketBusy } from '../market-busy';
+import { marketBusyIds, publishMarketBusy, subscribeMarketBusy } from '../market-state/market-busy';
 
 afterEach(() => {
   vi.useRealTimers();

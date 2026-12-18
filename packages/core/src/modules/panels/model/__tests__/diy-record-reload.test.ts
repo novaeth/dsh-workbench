@@ -3,8 +3,8 @@ import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { flush, makeHarness, readPage, runScript, type FakeStorage, type Harness } from '../../__tests__/record-page-harness';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, armProbe, decodedLineOf, heldStore } from '../../__tests__/record-fixtures';
-import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record-scripts';
-import { watchRoundOf } from '../diy-record-watch';
+import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record/diy-record-scripts';
+import { watchRoundOf } from '../diy-record/diy-record-watch';
 
 const armedPage = (storage?: FakeStorage): Harness => {
   const harness = makeHarness(storage === undefined ? {} : { storage });

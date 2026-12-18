@@ -1,4 +1,4 @@
-import type { AuthLoss } from '../../contract/data.js';
+import type { AuthLoss } from '../../contract/readers/data.js';
 import { pathSegmentsProblem } from '../../contract/guards.js';
 
 /**

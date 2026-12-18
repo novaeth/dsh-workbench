@@ -11,7 +11,7 @@ import {
   type ReconCommand,
   type ReconPlugin,
   type ReconSurface,
-} from '../diy-recon';
+} from '../diy-recon/diy-recon';
 
 const SURFACE: ReconSurface = {
   name: 'opencli',

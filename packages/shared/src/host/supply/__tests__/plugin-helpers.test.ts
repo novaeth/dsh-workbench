@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { defineUnitHostPlugin } from '../../unit/unit-plugin.js';
-import type { HostContext } from '../../../contract/module-context.js';
+import { defineUnitHostPlugin } from '../../unit/face/unit-plugin.js';
+import type { HostContext } from '../../../contract/unit/module-context.js';
 import { recordOf, textOf } from '../../data/payload.js';
-import { writeApprovalOf } from '../../unit/tool-approval.js';
-import type { UnitModuleFace } from '../../unit/unit-face.js';
+import { writeApprovalOf } from '../../unit/tool/tool-approval.js';
+import type { UnitModuleFace } from '../../unit/face/unit-face.js';
 
 const face: UnitModuleFace = {
   unit: 'demo',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dshBlockOf, judgedBlockOf, updateBlockOf, visibleVersions } from '../bundle-version-blocks';
+import { dshBlockOf, judgedBlockOf, updateBlockOf, visibleVersions } from '../release/bundle-version-blocks';
 
 describe('版本块：谁算新、谁被拦', () => {
   it('★ 没选通道只认正式版；选了通道就只认那个通道', () => {

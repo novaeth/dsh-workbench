@@ -9,7 +9,7 @@ import {
   takeHeldNotices,
   type NoticeAgent,
   type NoticeMessage,
-} from '../diy-debug-act';
+} from '../diy/diy-debug-act';
 
 const pact = (sessionId = 's1', now = 1000, unit = 'demo'): DebugPact => ({
   sessionId,

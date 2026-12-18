@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market-journal';
+import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
 import {
   restartKindOf,
   WORKBENCH_FAST_WINDOW_MS,
   WORKING_MAX_AGE_MS,
-} from '@/shared/api/host/market-journal-kit';
+} from '@/shared/api/host/market/market-journal-kit';
 
 const facts = emptyMarketFacts();
 

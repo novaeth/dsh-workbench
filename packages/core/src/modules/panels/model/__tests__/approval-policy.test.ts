@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIY_RECORD_PREPARE_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
-import { panelsApproval, panelsApprovalFor } from '../approval-policy';
+import { panelsApproval, panelsApprovalFor } from '../approval/approval-policy';
 
 describe('审批策略入口', () => {
   it('快照版（没有落点）不查长任务列表：停机直接 allow，带落点的那一份才会解释给谁', () => {

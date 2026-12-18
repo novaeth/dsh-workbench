@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installBlockedOf } from '../discover-view';
+import { installBlockedOf } from '../discover/discover-view';
 
 describe('installBlockedOf：任务终态不再挡住安装按钮', () => {
   it('★ 安装进行中 → 挡住（同一时间只跑一个）', () => {

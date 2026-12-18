@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { checkProgressOf } from '../market-check-progress';
+import { checkProgressOf } from '../market-sections/market-check-progress';
 
 const read = (over: Partial<ReadEntry>): ReadEntry =>
   ({

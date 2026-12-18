@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from './diy-harness';
-import { panelsParseTable } from '../model/parse-table';
+import { panelsParseTable } from '../model/tools/parse-table';
 import {
   DIY_DEBUG_START_TOOL,
   DIY_INSTALL_TOOL,

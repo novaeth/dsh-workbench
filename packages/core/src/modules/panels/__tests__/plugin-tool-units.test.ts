@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createWorkspaceStore, type WorkspaceStore } from '@dsh-workbench/shared/host';
 import { runtimeLayoutOf } from '@dsh-workbench/shared/host';
 import { pluginPanelId } from '../model/config';
-import { createPluginLedger, type PluginLedger } from '../model/plugin-ledger';
+import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import { harnessOf, deny } from './plugin-tool-units-harness';
 
 const Inventory = 'opencli-plugin-inventory';

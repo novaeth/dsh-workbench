@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
-import { createRunLogStore } from '@/shared/api/host/run-log';
-import { createInstallRunner } from '../model/market-install-run';
+import { createRunLogStore } from '@/shared/api/host/diag/run-log';
+import { createInstallRunner } from '../model/market-install/market-install-run';
 import { fakeSeamOf } from './seam-fake';
 
 const ROOT = '/tmp/wb-install-run-runtime';

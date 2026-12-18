@@ -7,9 +7,9 @@ import {
   packageIcon,
   sharedRowKind,
   type PackageKind,
-} from '../market-row-icon';
-import type { MarketRow } from '../market-row-types';
-import type { SharedRow } from '../market-rows';
+} from '../market-rows/market-row-icon';
+import type { MarketRow } from '../market-rows/market-row-types';
+import type { SharedRow } from '../market-rows/market-rows';
 
 const KINDS: readonly PackageKind[] = ['module', 'plugin', 'lib', 'workbench'];
 
@@ -86,10 +86,10 @@ describe('包那一类行的图标', () => {
   });
 
   it('★ 两条行渲染都按类型取图标（哪天又写死一枚，这里就红）', () => {
-    expect(readFileSync(new URL('../market-section.tsx', import.meta.url), 'utf8')).toContain(
+    expect(readFileSync(new URL('../market-sections/market-section.tsx', import.meta.url), 'utf8')).toContain(
       'packageIcon(marketRowKind(row))',
     );
-    expect(readFileSync(new URL('../dependency-line.tsx', import.meta.url), 'utf8')).toContain(
+    expect(readFileSync(new URL('../board/dependency-line.tsx', import.meta.url), 'utf8')).toContain(
       'packageIcon(kind)',
     );
   });

@@ -1,4 +1,4 @@
-import type { DataCallOptions, PlanResults, RequestPlan } from '../../contract/data.js';
+import type { DataCallOptions, PlanResults, RequestPlan } from '../../contract/readers/data.js';
 import type { PresentationIntervention, PresentationLink } from '../../contract/long-task/presentation.js';
 import type { HumanWaitPort } from '../../contract/long-task/wait.js';
 import type { ImageLike } from '../ai/types.js';

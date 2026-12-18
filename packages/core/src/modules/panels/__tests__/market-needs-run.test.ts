@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Need, NeedState } from '@dsh-workbench/shared';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
-import { createNeedsRun } from '../model/market-needs-run';
-import type { MarketEntry } from '../model/market-types';
+import { createNeedsRun } from '../model/market-update/market-needs-run';
+import type { MarketEntry } from '../model/market-update/market-types';
 
 const coding: Need = { kind: 'extension', runtime: 'opencli', name: 'coding', purpose: '测试' };
 

@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ensureReleaseAge, releaseAgeFileOf, withReleaseAge, withReleaseAgeScopes } from '../release-age.js';
+import { ensureReleaseAge, releaseAgeFileOf, withReleaseAge, withReleaseAgeScopes } from '../market/release-age.js';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-release-age-'));
 

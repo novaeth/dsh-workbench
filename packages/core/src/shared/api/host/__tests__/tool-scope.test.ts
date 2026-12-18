@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host';
-import { createToolScope, type ScopedToolRegistry } from '../tool-scope';
+import { createToolScope, type ScopedToolRegistry } from '../tool/tool-scope';
 
 function fakeTools() {
   const calls: Array<{ allow?: readonly string[]; deny?: readonly string[] }> = [];

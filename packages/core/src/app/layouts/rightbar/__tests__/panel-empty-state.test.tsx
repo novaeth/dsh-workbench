@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
 
-import { PanelEmpty } from '../ModulesPage';
+import { PanelEmpty } from '../shell/ModulesPage';
 
 const t = ((key: string, params?: Record<string, string>) => {
   const template = (zh as Record<string, string>)[key] ?? key;

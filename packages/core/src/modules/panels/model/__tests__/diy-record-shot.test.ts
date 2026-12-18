@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, heldStore } from '../../__tests__/record-fixtures';
-import { watchRoundOf } from '../diy-record-watch';
+import { watchRoundOf } from '../diy-record/diy-record-watch';
 
 const pageOf = (extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ ok: true, phase: 'recording', t0: 1, t1: null, calls: [POST()], shots: 0, ...extra });

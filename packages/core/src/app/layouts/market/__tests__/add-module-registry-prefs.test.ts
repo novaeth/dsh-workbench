@@ -3,7 +3,7 @@ import {
   STORAGE_KEY_MARKET_REGISTRY,
   STORAGE_KEY_MARKET_REGISTRY_CUSTOM,
 } from '@dsh-workbench/shared';
-import { registryOptions } from '../add-module-text';
+import { registryOptions } from '../add/add-module-text';
 import {
   DEFAULT_REGISTRY_CHOICE,
   parseRegistryChoice,
@@ -11,7 +11,7 @@ import {
   reconcileRegistryChoice,
   writeRegistryChoice,
   writeRegistryCustom,
-} from '../add-module-registry-prefs';
+} from '../add/add-module-registry-prefs';
 
 function memoryStorage(entries: Record<string, string> = {}) {
   const data = new Map(Object.entries(entries));

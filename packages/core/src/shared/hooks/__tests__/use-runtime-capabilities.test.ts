@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pluginMarketOf } from '../use-runtime-capabilities';
+import { pluginMarketOf } from '../runtime/use-runtime-capabilities';
 
 describe('能力缺省时插件市场入口怎么判', () => {
   it('未知（还没读到 health）照旧显示，不闪', () => {

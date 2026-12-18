@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { artifactsDirOf, ensureDirOf } from '../diy-artifacts';
+import { artifactsDirOf, ensureDirOf } from '../diy/diy-artifacts';
 
 const made: string[] = [];
 const previous = process.env.DSH_WORKBENCH_HOME;

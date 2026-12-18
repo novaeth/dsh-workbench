@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { moduleRowsIn, type ProfileModule } from '@dsh-workbench/shared/host';
-import { diagnoseModuleRows, syncModuleRows } from '../module-rows-sync';
+import { diagnoseModuleRows, syncModuleRows } from '../module/module-rows-sync';
 
 const dirs: string[] = [];
 

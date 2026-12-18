@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketProgress } from '../market-display';
+import type { MarketProgress } from '../market-rows/market-display';
 import {
   progressCategoryLabel,
   progressCategoryOf,
@@ -9,7 +9,7 @@ import {
   progressLabelOf,
   progressRowStepText,
   progressStepText,
-} from '../market-progress-text';
+} from '../market-rows/market-progress-text';
 
 const t = ((key: string, options?: Record<string, string>) =>
   options === undefined ? key : `${key}:${Object.values(options).join(',')}`) as never;

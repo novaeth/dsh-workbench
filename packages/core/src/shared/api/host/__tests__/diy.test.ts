@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { workshopPathOf } from '../diy';
+import { workshopPathOf } from '../diy/diy';
 
 const roots: string[] = [];
 const previous = process.env.DSH_WORKBENCH_HOME;

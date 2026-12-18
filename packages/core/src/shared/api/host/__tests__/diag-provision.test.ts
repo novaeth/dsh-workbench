@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDiagRecorder, type ProvisionHandler } from '@dsh-workbench/shared/host';
-import { withDiagProvision } from '../diag-provision.js';
+import { withDiagProvision } from '../diag/diag-provision.js';
 
 function recorderOf() {
   let at = 1_000;

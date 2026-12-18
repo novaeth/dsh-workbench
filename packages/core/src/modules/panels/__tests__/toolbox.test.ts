@@ -15,9 +15,9 @@ import {
 } from '@dsh-workbench/shared/host';
 import { createHostKit, createWorkspaceStore, hostSurface, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import { panelsHost } from '../index';
-import { createToolbox, flowPacksOf } from '../model/toolbox';
+import { createToolbox, flowPacksOf } from '../model/tools/toolbox';
 import type { PanelsService } from '../model/service';
-import type { SkillProvider } from '../model/unit-skills';
+import type { SkillProvider } from '../model/unit/unit-skills';
 import {
   DIAGNOSE_TOOLS,
   DIY_FLOW_TOOLS,

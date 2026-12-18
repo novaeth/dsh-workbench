@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionsSnapshot, WorkspaceSnapshot } from '@dsh-workbench/shared';
-import { createSuiteWorld } from '../suite-world';
-import type { PanelUnit } from '../use-panels';
+import { createSuiteWorld } from '../shell/suite-world';
+import type { PanelUnit } from '../shell/use-panels';
 
 const sessions: SessionsSnapshot = {
   byId: {

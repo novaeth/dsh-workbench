@@ -53,7 +53,7 @@ import {
   PANELS_RESET_TOOL,
   PANELS_SHOW_TOOL,
 } from '@/modules/panels/client';
-import { readMarketSources, readPublishPreview } from '@/shared/hooks/market-queries';
+import { readMarketSources, readPublishPreview } from '@/shared/hooks/data/market-queries';
 import styles from './approval-detail.module.css';
 
 function labelsOf(args: Readonly<Record<string, unknown>>): readonly string[] {

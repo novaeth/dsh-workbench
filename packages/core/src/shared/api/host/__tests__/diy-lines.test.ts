@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { depthOf } from '../diy-lines';
+import { depthOf } from '../diy/diy-lines';
 
 describe('diy-lines', () => {
   it('只数圆括号、花括号、方括号的进出', () => {

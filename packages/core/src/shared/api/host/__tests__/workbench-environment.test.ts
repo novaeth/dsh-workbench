@@ -6,7 +6,7 @@ import {
   ENVIRONMENT_SECTION,
   environmentTextOf,
   registerWorkbenchEnvironment,
-} from '../workbench-environment';
+} from '../workbench/workbench-environment';
 
 interface Section {
   readonly name: string;

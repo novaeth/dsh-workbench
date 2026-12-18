@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dismissPanelByPointer, hasOpenModal } from '../panel-dismiss';
+import { dismissPanelByPointer, hasOpenModal } from '../shell/panel-dismiss';
 
 function scope(hit: boolean): ParentNode {
   return {

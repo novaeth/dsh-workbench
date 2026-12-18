@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORAGE_KEY_PANEL_PINS } from '@dsh-workbench/shared';
-import { canUnpinPanel, isPanelShown, unpinnedFromText, withPanelPinned } from '../panel-pins';
-import { createPanelPinsStore } from '../panel-pins-store';
+import { canUnpinPanel, isPanelShown, unpinnedFromText, withPanelPinned } from '../panel/panel-pins';
+import { createPanelPinsStore } from '../panel/panel-pins-store';
 
 function memory(): { read: (key: string) => string | null; write: (key: string, value: string | null) => void } {
   const data = new Map<string, string>();

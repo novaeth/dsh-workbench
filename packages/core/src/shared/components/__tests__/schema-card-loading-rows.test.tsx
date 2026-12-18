@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { CardView, SuiteWorld, Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 
-import type { ResourceState } from '@/shared/hooks/use-api-resource';
+import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { SchemaCardView } from '../SchemaCardView';
 
 const t: Translate = (key, params) => {

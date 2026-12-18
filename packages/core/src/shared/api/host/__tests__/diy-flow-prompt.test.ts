@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshAssemblyContext, DshHostContext } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
-import { DIY_FLOW_SECTION, DIY_FLOW_TEXT, registerDiyFlowPrompt } from '../diy-flow-prompt';
+import { DIY_FLOW_SECTION, DIY_FLOW_TEXT, registerDiyFlowPrompt } from '../diy/diy-flow-prompt';
 
 interface Section {
   readonly name: string;

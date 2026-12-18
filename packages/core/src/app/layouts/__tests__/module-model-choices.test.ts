@@ -4,7 +4,7 @@ import {
   moduleModelChoicesOf,
   moduleModelLabelOf,
   moduleModelValueOf,
-} from '../workbench-settings/module-model-choices';
+} from '../workbench-settings/options/module-model-choices';
 
 const groups = [
   {

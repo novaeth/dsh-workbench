@@ -4,7 +4,7 @@ vi.mock('../../../lib/react.js', () => ({
   h: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
 }));
 
-import { ApprovalPlan, type ApprovalPlanProps } from '../ApprovalPlan.js';
+import { ApprovalPlan, type ApprovalPlanProps } from '../approval/ApprovalPlan.js';
 
 interface AnyElement {
   readonly type: unknown;

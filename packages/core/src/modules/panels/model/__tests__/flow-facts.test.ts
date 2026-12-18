@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
-import { panelsFactsOf } from '../handoff';
+import { panelsFactsOf } from '../unit/handoff';
 import { DIY_PLAN_TOOL, DIY_STEP_TOOL } from '../../unit';
 
 describe('流程动了就说一声', () => {

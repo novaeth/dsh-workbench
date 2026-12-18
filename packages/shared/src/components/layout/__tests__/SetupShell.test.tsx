@@ -7,7 +7,7 @@ vi.mock('../../../lib/react.js', () => ({
 import type { ReactNode } from '../../../lib/react.js';
 import { CenteredState } from '../../feedback/ResourceStates.js';
 import { Note } from '../../feedback/Note.js';
-import { SaveBar } from '../../form/SaveBar.js';
+import { SaveBar } from '../../form/layout/SaveBar.js';
 import { SetupShell, type SetupStep, type UnitSetup } from '../SetupShell.js';
 
 interface AnyElement {

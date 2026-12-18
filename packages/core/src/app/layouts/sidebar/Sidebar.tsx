@@ -15,21 +15,21 @@ import type {
   WorkspaceSnapshot,
 } from '@dsh-workbench/shared';
 import { selectProject, selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
-import { useBoardWorkspace } from '@/app/layouts/rightbar/use-panels';
+import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import type { SessionSearch } from '@/modules/sessions';
-import { openNewSession, openPickedProject } from './session-pick';
+import { openNewSession, openPickedProject } from './session/session-pick';
 import { SidebarHeader } from './SidebarHeader';
-import { WorkspaceSection } from './WorkspaceSection';
-import { useSidebarAttention, useLongTaskPresence } from './use-attention';
-import { useSidebarSearch } from './use-sidebar-search';
-import { usePanelEntries } from './use-panel-entries';
-import { workspaceRecencyOf } from './workspace-recency';
+import { WorkspaceSection } from './workspace/WorkspaceSection';
+import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
+import { useSidebarSearch } from './session/use-sidebar-search';
+import { usePanelEntries } from './panel/use-panel-entries';
+import { workspaceRecencyOf } from './workspace-state/workspace-recency';
 import { cx } from '@dsh-workbench/shared';
 
-import { PanelList } from './PanelNav';
-import { usePlatform } from '@/shared/hooks/use-platform';
-import { ProjectSwitcher } from './ProjectSwitcher';
-import { SessionList } from './SessionList';
+import { PanelList } from './panel/PanelNav';
+import { usePlatform } from '@/shared/hooks/runtime/use-platform';
+import { ProjectSwitcher } from './workspace/ProjectSwitcher';
+import { SessionList } from './session/SessionList';
 
 export interface SidebarActions {
   listPanels: () => PanelEntry[];

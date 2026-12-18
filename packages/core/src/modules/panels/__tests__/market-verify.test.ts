@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
-import type { DependencyTarget } from '../model/market-dependency';
+import type { DependencyTarget } from '../model/market-install/market-dependency';
 import {
   dependencyStillBehind,
   supplyUpdateStillBehind,
   verifyBundleUpdate,
-} from '../model/market-verify';
+} from '../model/market-update/market-verify';
 
 const change = (over: Partial<BundleChange> = {}): BundleChange => ({
   application: 'applied',

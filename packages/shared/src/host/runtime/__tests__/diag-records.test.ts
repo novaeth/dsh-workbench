@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDiagRecorder, DIAG_SINK_RETRY_MS, type DiagHost, type DiagRecord } from '../diag-records.js';
+import { createDiagRecorder, DIAG_SINK_RETRY_MS, type DiagHost, type DiagRecord } from '../diag/diag-records.js';
 
 function fixedClock(): () => number {
   let now = 1_000;

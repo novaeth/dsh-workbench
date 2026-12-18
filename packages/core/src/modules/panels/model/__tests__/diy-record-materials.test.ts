@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { materialsOf, materialsTextOf } from '../diy-record-materials';
-import type { RecordCall, RecordSnapRead } from '../diy-record-text';
+import { materialsOf, materialsTextOf } from '../diy-record/diy-record-materials';
+import type { RecordCall, RecordSnapRead } from '../diy-record/diy-record-text';
 
 const call = (method: string, body = '', response = '{"ok":true}', status = 200): RecordCall => ({
   key: '',

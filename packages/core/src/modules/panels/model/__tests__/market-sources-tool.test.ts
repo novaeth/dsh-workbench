@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketSourcesTool } from '../market-sources-tool';
+import { marketSourcesTool } from '../market-routes/market-sources-tool';
 
 const ssh = {
   id: 'ssh',

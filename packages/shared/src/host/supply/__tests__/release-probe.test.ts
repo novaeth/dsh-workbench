@@ -10,7 +10,7 @@ import {
   VERSION_CHECK_UNCONFIRMED_TTL_MS,
 } from '../../../config/constants.js';
 import { createFakeShell } from '../../../testing/host-fakes.js';
-import { candidatesOf, createReleaseProbe, type ReleaseProbeVerdict } from '../release-probe.js';
+import { candidatesOf, createReleaseProbe, type ReleaseProbeVerdict } from '../release/release-probe.js';
 import { RELEASE_PACKAGES } from '../release-packages.generated.js';
 import { createSeam } from '../../seam/run.js';
 

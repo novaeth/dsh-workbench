@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { panelsParseTable } from '../model/parse-table';
+import { panelsParseTable } from '../model/tools/parse-table';
 import {
   DIY_PLAN_TOOL,
   DIY_RECORD_PREPARE_TOOL,

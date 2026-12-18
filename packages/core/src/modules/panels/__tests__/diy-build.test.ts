@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DIY_BUILD_TOOL } from '../unit';
-import { buildScopeOf } from '../model/diy-build';
+import { buildScopeOf } from '../model/diy/diy-build';
 import { createDiyRig } from './diy-harness';
 
 const rig = createDiyRig();

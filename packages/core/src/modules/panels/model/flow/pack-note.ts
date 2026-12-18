@@ -1,8 +1,8 @@
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { TOOLBOX_SERVICE, sessionIdOf } from '@dsh-workbench/shared/host';
-import { presetOfSession } from '@/shared/api/host/preset-scope';
-import { toolScopeContextOf } from '@/shared/api/host/tool-scope';
-import { flowPacksOf } from '../toolbox';
+import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
+import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
+import { flowPacksOf } from '../tools/toolbox';
 
 interface PackPort {
   packsOf(session: string | null, preset: string | null): ReadonlySet<string>;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createBootGate } from '../boot-gate';
-import { dataReadGateOpen, openDataReadGate, resetDataReadGate, subscribeDataReadGate } from '@/shared/hooks/data-read-gate';
+import { dataReadGateOpen, openDataReadGate, resetDataReadGate, subscribeDataReadGate } from '@/shared/hooks/data/data-read-gate';
 
 const sourceOf = (relative: string): string =>
   readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
@@ -44,7 +44,7 @@ describe('启动页关闭前不发数据读', () => {
   });
 
   it('★ 卡片读的开关挂在 useApiResource 上', () => {
-    const hook = sourceOf('../../../../shared/hooks/use-api-resource.ts');
+    const hook = sourceOf('../../../../shared/hooks/data/use-api-resource.ts');
     expect(hook).toContain('dataReadGateOpen');
     expect(hook).toContain('subscribeDataReadGate');
   });

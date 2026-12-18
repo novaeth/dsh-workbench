@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { FormActions, type FormAction, type FormActionKind } from '../FormActions.js';
-import { SaveBar } from '../SaveBar.js';
+import { FormActions, type FormAction, type FormActionKind } from '../layout/FormActions.js';
+import { SaveBar } from '../layout/SaveBar.js';
 
 function action(key: string, kind?: FormActionKind): FormAction {
   return { key, label: key, ...(kind === undefined ? {} : { kind }), onClick: () => {} };
@@ -90,7 +90,7 @@ describe('FormActions', () => {
   });
 });
 
-const CSS = readFileSync(new URL('../FormActions.css', import.meta.url), 'utf8');
+const CSS = readFileSync(new URL('../layout/FormActions.css', import.meta.url), 'utf8');
 
 function declarations(selector: string): string[] {
   for (const block of CSS.split('}')) {

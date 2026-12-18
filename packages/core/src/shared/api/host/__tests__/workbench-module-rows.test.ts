@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { moduleRowsIn } from '@dsh-workbench/shared/host';
-import { releaseWorkbenchModuleRows, restoreWorkbenchModuleRows } from '../workbench-module-rows';
+import { releaseWorkbenchModuleRows, restoreWorkbenchModuleRows } from '../workbench/workbench-module-rows';
 
 const SHELL = '@dsh-workbench/core';
 

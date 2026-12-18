@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createWorkbenchSettingsStore, mountWorkbenchSettings } from '../workbench-settings';
+import { createWorkbenchSettingsStore, mountWorkbenchSettings } from '../workbench/workbench-settings';
 
 let root = '';
 beforeEach(() => {

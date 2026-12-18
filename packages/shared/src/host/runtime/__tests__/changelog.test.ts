@@ -7,7 +7,7 @@ import {
   changelogSkeleton,
   parseChangelog,
   planChangelog,
-} from '../changelog.js';
+} from '../version/changelog.js';
 
 const SAMPLE = [
   '# 更新日志',

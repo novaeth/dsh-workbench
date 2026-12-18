@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { createPresetScope } from '../preset-scope';
-import type { ScopedToolRegistry, ToolScopeAgent } from '../tool-scope';
+import { createPresetScope } from '../prompt/preset-scope';
+import type { ScopedToolRegistry, ToolScopeAgent } from '../tool/tool-scope';
 
 function fakeTools() {
   const calls: Array<{ deny?: readonly string[] }> = [];

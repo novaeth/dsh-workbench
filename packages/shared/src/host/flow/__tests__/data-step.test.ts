@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PlanResults, RequestPlan } from '../../../contract/data.js';
+import type { PlanResults, RequestPlan } from '../../../contract/readers/data.js';
 import { checkFlow } from '../check.js';
 import { createFlowActionRegistry, runFlow } from '../run.js';
 import type { FlowDataPort, FlowDefinition, FlowStepEvent } from '../types.js';

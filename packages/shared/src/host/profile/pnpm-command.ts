@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { splitShellLine } from '../platform/ops/shell-text.js';
-import { readJsonObject } from '../runtime/read-json.js';
+import { readJsonObject } from '../runtime/fs/read-json.js';
 
 export interface PnpmCommand {
   readonly command: string;

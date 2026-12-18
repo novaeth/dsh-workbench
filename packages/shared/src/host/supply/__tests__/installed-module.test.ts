@@ -8,7 +8,7 @@ import {
   profileModules,
   readInstalledModule,
   unreadableModules,
-} from '../installed-module.js';
+} from '../install/installed-module.js';
 
 let dir = '';
 

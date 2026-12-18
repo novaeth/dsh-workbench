@@ -3,7 +3,7 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market';
+import { createMarketService } from '../model/market-routes/market';
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org/';
 const PRIVATE_REGISTRY = 'https://npm.example.com/team/';

@@ -10,7 +10,7 @@ import {
   shellApprovalPlan,
   type ApprovalPlanView,
 } from '@/app/layouts/approval-detail';
-import { panelsApprovalFor } from '../model/approval-policy';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { ASK_TOOLS, WRITE_CALLS, stopRuns } from './approval-samples';
 import { DIY_PUBLISH_TOOL, MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../unit';
 

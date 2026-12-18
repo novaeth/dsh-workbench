@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unitTitleKey } from '../unit.js';
-import { DECLARATION_KEYS, declarationProblemsOf, readDeclaration, type UnitDeclaration } from '../unit-declaration.js';
+import { DECLARATION_KEYS, declarationProblemsOf, readDeclaration, type UnitDeclaration } from '../unit/unit-declaration.js';
 
 const declared = (tools: unknown) => ({
   apiVersion: 3,

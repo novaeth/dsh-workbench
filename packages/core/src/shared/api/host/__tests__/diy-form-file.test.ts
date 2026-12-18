@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { writeFormHtml } from '../diy-form-file';
+import { writeFormHtml } from '../diy/diy-form-file';
 
 describe('表单快照落盘：跟捕获文件并排，名字一眼认得', () => {
   it('★★ rec-demo.jsonl → rec-demo-form.html，内容原样', () => {

@@ -1,4 +1,4 @@
-import type { ToolDefinition } from '../../contract/module-context.js';
+import type { ToolDefinition } from '../../contract/unit/module-context.js';
 import type { LongTaskHost } from '../unit/long-task-host.js';
 import type { LongTaskSnapshot, LongTaskTreeRegistry } from '../../contract/long-task/tree.js';
 import type { FlowHost } from './kit.js';

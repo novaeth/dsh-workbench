@@ -7,7 +7,7 @@ import {
   workspaceDeclarationIn,
   workspaceDeclarationOf,
   workspaceDirsOf,
-} from '../pnpm-workspace.js';
+} from '../install/pnpm-workspace.js';
 
 const roots: string[] = [];
 

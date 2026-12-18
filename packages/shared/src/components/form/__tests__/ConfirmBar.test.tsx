@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ConfirmBar, type ConfirmRow } from '../ConfirmBar.js';
-import { FormActions, type FormAction } from '../FormActions.js';
+import { ConfirmBar, type ConfirmRow } from '../layout/ConfirmBar.js';
+import { FormActions, type FormAction } from '../layout/FormActions.js';
 import { Note } from '../../feedback/Note.js';
 import { Rows } from '../../layout/Rows.js';
 
@@ -84,7 +84,7 @@ describe('确认条（契约类 wb-confirmBar）', () => {
   });
 });
 
-const CSS = readFileSync(new URL('../ConfirmBar.css', import.meta.url), 'utf8');
+const CSS = readFileSync(new URL('../layout/ConfirmBar.css', import.meta.url), 'utf8');
 
 function declarations(selector: string): string[] {
   for (const block of CSS.split('}')) {

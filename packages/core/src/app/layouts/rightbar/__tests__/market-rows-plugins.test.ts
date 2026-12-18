@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
-import { installedPluginRows } from '../market-plugin-rows';
+import { installedPluginRows } from '../market-rows/market-plugin-rows';
 import {
   MARKET_DOT,
   marketActions,
   marketRowTitle,
   MARKET_STATE_KEY,
   marketSwitchLocked,
-} from '../market-rows';
+} from '../market-rows/market-rows';
 
 const KEY_PASS: Translate = (key) => key;
 
@@ -152,8 +152,8 @@ describe('插件行上那颗「默认启用」：与模块行同一笔账', () =
   });
 
   it('★ 悬停沿用模块行那一句（插件行自己不新造第二条文案；那串"几个工作区改过"已去掉）', () => {
-    const source = read('market-plugin-rows.ts');
-    const section = read('market-section.tsx');
+    const source = read('market-rows/market-plugin-rows.ts');
+    const section = read('market-sections/market-section.tsx');
 
     expect(source).not.toContain('defaultLabel');
     expect(source).not.toContain('changedBy');

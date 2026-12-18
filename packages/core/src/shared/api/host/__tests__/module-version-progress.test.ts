@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MarketJournal } from '@/shared/api/host/market-journal';
-import { checkReadProgressOf, probeableModuleOf } from '@/shared/api/host/module-version-progress';
+import { MarketJournal } from '@/shared/api/host/market/market-journal';
+import { checkReadProgressOf, probeableModuleOf } from '@/shared/api/host/module/module-version-progress';
 
 describe('模块检查进度', () => {
   it('本地与不走 registry 的模块不算可探测', () => {

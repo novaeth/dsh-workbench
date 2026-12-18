@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installedPluginRows } from '@/app/layouts/rightbar/market-plugin-rows';
+import { installedPluginRows } from '@/app/layouts/rightbar/market-rows/market-plugin-rows';
 import { pluginPanelId, resolvePluginPanels } from '../model/config';
 
 describe('市场那一行与面板配置那一行：同一个 id（同一笔账）', () => {

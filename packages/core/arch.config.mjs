@@ -74,32 +74,32 @@ export default {
         name: '事实读路径（apiGet）',
         apis: ['apiGet'],
         in: [
-          'src/shared/hooks/fact-transports.ts',
-          'src/shared/hooks/use-api-resource.ts',
+          'src/shared/hooks/data/fact-transports.ts',
+          'src/shared/hooks/data/use-api-resource.ts',
 
-          'src/shared/hooks/use-capabilities.ts',
+          'src/shared/hooks/runtime/use-capabilities.ts',
 
-          'src/shared/hooks/sidebar-edition.ts',
-          'src/app/layouts/rightbar/use-panels.ts',
+          'src/shared/hooks/runtime/sidebar-edition.ts',
+          'src/app/layouts/rightbar/shell/use-panels.ts',
 
           'src/app/units/manifests.ts',
 
-          'src/shared/hooks/bundle-queries.ts',
-          'src/shared/hooks/market-queries.ts',
-          'src/shared/hooks/runtime-queries.ts',
+          'src/shared/hooks/data/bundle-queries.ts',
+          'src/shared/hooks/data/market-queries.ts',
+          'src/shared/hooks/data/runtime-queries.ts',
         ],
       },
 
       {
         name: '写通道（apiPost）',
         apis: ['apiPost'],
-        in: ['src/shared/hooks/use-host-write.ts', 'src/shared/hooks/panel-state-report.ts'],
+        in: ['src/shared/hooks/runtime/use-host-write.ts', 'src/shared/hooks/runtime/panel-state-report.ts'],
       },
 
       {
         name: '变更流（EventSource）',
         apis: ['EventSource'],
-        in: ['src/shared/hooks/fact-transports.ts'],
+        in: ['src/shared/hooks/data/fact-transports.ts'],
       },
     ]),
 
@@ -150,12 +150,10 @@ export default {
     customRules: [...unitRules, ...kernelRules, testsLiveInFolders],
 
     structure: {
-      directoryItemLimits: [{ role: 'lib:shared/hooks', max: 32 }],
       runtimes: [
         { name: 'host', entries: ['src/app/host.ts'] },
         { name: 'client', entries: ['src/app/client.tsx'] },
       ],
-
       faces: [
         { pattern: 'src/modules/panels/index.ts', runtime: 'host', value: '*Host' },
       ],
@@ -172,7 +170,7 @@ export default {
     exceptions: [
       {
         rule: 'D18',
-        glob: 'src/app/layouts/rightbar/ModulesPage.module.css',
+        glob: 'src/app/layouts/rightbar/shell/ModulesPage.module.css',
         reason:
           '拖拽幽灵的阴影就是 tokens/palette.css 里那条 --wb-static-shadow-ghost 的**唯一**用途 ——' +
           '那份 palette 当初就是为了这个值（以及 darwin 标题栏叠加、mask 端点）才存在的：' +
@@ -191,7 +189,7 @@ export default {
 
       {
         rule: 'S16',
-        glob: 'src/shared/api/host/market-journal.ts',
+        glob: 'src/shared/api/host/market/market-journal.ts',
         reason:
           'journal 的 begin / landing / terminal 三段状态迁移共享同一组 patch 与 trace 逻辑，' +
           '按阶段拆文件会把状态机切碎；先保留单文件，等 trace 契约稳定后再拆。',

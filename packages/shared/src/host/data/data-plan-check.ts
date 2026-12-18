@@ -1,4 +1,4 @@
-import type { PlanStep, RequestPlan } from '../../contract/data.js';
+import type { PlanStep, RequestPlan } from '../../contract/readers/data.js';
 import { pathSegmentsProblem } from '../../contract/guards.js';
 import { authLossProblemsOf } from '../git/auth-loss.js';
 

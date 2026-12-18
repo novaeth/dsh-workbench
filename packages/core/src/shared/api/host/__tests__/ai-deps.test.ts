@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { createAiPort } from '@dsh-workbench/shared/host';
 import { mountUnits } from '@/kernel/host/mount-units';
-import { createDshAi } from '@/shared/api/host/ai-adapter';
+import { createDshAi } from '@/shared/api/host/tool/ai-adapter';
 import { hostOf, manifest } from './unit-face-helpers';
 
 function provisionOf(plan: { readonly provision?: unknown }): (() => Promise<unknown>) | undefined {

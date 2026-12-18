@@ -1,7 +1,7 @@
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
-import { PanelIcon } from './PanelIcon';
-import { PanelTrailing } from './PanelTrailing';
+import { PanelIcon } from './panel/PanelIcon';
+import { PanelTrailing } from './panel/PanelTrailing';
 
 export function* sidebarFactories(ctx: DshClientContext) {
   yield ctx.slots.registerFactory(

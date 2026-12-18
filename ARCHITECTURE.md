@@ -359,7 +359,7 @@ packages/core/src/
 
 | 端口 | 位置 | 管什么 |
 |---|---|---|
-| `DataReader` | `shared/contract/data.ts` | 统一传输：`http` / `browser` / `command`，配方 `request` / `submit`，多跳读取计划 `plan` |
+| `DataReader` | `shared/contract/readers/data.ts` | 统一传输：`http` / `browser` / `command`，配方 `request` / `submit`，多跳读取计划 `plan` |
 | `ProfilePort` | `shared/host/adapters/port-types.ts` | profile 目录、dsh 插件、自更新视图 |
 | `EnvSupplyPort` | `shared/host/adapters/port-types.ts` | 供给窄口：插件来源、安装/卸载命令、救法命令、release（10 个方法） |
 | `ModulePort` | `shared/host/adapters/port-types.ts` | 已安装模块、registry、bundle、profile 包、自更新 |
@@ -764,22 +764,22 @@ ctx.get('workbenchUnits').registerUnit({
   （能力 → 包的字面量，含 `mcp:<server>`），且不抬 `tool-surface.test.ts` 的字数棘轮；
   「这台机器上具体有哪几个 `unit:<id>` / 哪台 `mcp:<server>`」不常驻，按需交给 `workbench_toolbox_list`，
   猜错的名字由下面那条「失败转发现」接住。**优先级那句不进工具面**：它以系统提示词段注册
-  （`workbench:tool-priority`，order 700，`shared/api/host/workbench-priority.ts`；每个会话注入一次，
+  （`workbench:tool-priority`，order 700，`shared/api/host/workbench/workbench-priority.ts`；每个会话注入一次，
   flow 子 agent 由动态文本给空），工具面只留「是什么 + 什么时候调用」——策略走权限最高的通道，
   目录留在按需的地方。
-  运行环境同理：`workbench:environment`（order 702，`shared/api/host/workbench-environment.ts`）在注册时按
+  运行环境同理：`workbench:environment`（order 702，`shared/api/host/workbench/workbench-environment.ts`）在注册时按
   宿主 surface 写定 Desktop / web 与页面调试有没有，agent 不用撞上报错才知道这台机器是哪一种。
   运行期 skill（`workbench-capabilities`）那条已撤：它只省一次
   `list`，却要按 agent 重复注册、失败只留一行日志，包一多描述还会被 skill 目录的 500 字上限截断。
 - **失败转发现**：模型调一个当前被收起的工具时，`gate.denyReason` 把 `unknown tool` 换成"它属于哪个包、
   下一步调 `workbench_toolbox_open`"；同一道判断也让被收起的写工具不再弹一张点了也白点的审批屏
-  （`shared/api/host/approval-gate.ts` 的 `deniedReasonOf`；从 agent 与挂载面取理由的是
-  `shared/api/host/closed-tool-gate.ts`，`app/host.ts` 只留一行接线）。
+  （`shared/api/host/tool/approval-gate.ts` 的 `deniedReasonOf`；从 agent 与挂载面取理由的是
+  `shared/api/host/tool/closed-tool-gate.ts`，`app/host.ts` 只留一行接线）。
 - 工具面的收窄只在注册期 `restrict`：dsh 的 `system-prompt/assemble` 瀑布传入的 assembly 不带 `tools`（ADR-0108 §4），
   装配期改清单那条 `narrow` 已删除；装配期那条监听只刷新插件命令面（返回原样）。
   MCP 的 deny 与其它门一起进注册期同一份 `deniedNow`（`mcpScope.denied`）。
   板子隐藏的单元与今天一样始终收着，开启工具包也绕不过去。
-- 装配期、工具面、审批的实现落在 `modules/panels/model/toolbox*.ts` 与 `modules/panels/unit.ts`。
+- 装配期、工具面、审批的实现落在 `modules/panels/model/tools/toolbox*.ts` 与 `modules/panels/unit.ts`。
 
 ### 5.7 生命周期
 
@@ -1139,7 +1139,7 @@ packages/core/skills/workbench-module-diy/
 - 默认读者在 DSH 的 DIY 会话里；不再按 core / dsh / agent-tools 分层，也不为非 dsh 或无工具环境单独写 fallback。
 - 数据源文档教 `data.read`，不教直接 import adapter。
 
-另外有一条运行期 skill（`modules/panels/model/unit-skills.ts`，只给人用、模型看不到）：
+另外有一条运行期 skill（`modules/panels/model/unit/unit-skills.ts`，只给人用、模型看不到）：
 `/workbench-<unit>` 列当前项目里启用且有工具的模块/插件单元，`/workbench` 是工作台自己那一套
 （`manage` / `diy-*`）。两者都只表达「用哪个工具包」的意图，不开包；开包仍由 agent 自己做。
 
@@ -1205,7 +1205,7 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
 | `icon.svg` | 插件图标（dsh 插件页用） |
 | `README.md` / `CHANGELOG.md` | npm 包页与更新日志 |
 
-「工作台 DIY 模式」没有生成物：启动时按 dsh 当前的模式声明派生。`packages/core/src/shared/api/host/diy-preset.ts`
+「工作台 DIY 模式」没有生成物：启动时按 dsh 当前的模式声明派生。`packages/core/src/shared/api/host/diy-preset/diy-preset.ts`
 从用户选中的模式（默认标准模式 `standard`，在「工作台设置 → DIY 模式继承自」里改）克隆插件表、叠加三处差分并注册；
 纯规则在 `packages/shared/src/host/diy/diy-preset.ts`。dsh 增加工具或调整 preset 行时，派生结果随之更新。
 
@@ -1256,7 +1256,7 @@ pnpm run check:gates:target
 | 判据 | 判什么 |
 |---|---|
 | `WB-A1` | 只有组合根可以 import `adapters-default` / 具体 adapter |
-| `SH-A1` | shared 不依赖、不 import adapter / core；`shared/src/adapters` 为空（例外只有三个统一入口模块：`src/host/seam/process.ts` 可用 execa、`src/host/runtime/fs-write.ts` 可用 write-file-atomic、`src/host/runtime/lease.ts` 可用 proper-lockfile —— 它们是统一入口的机制，不是适配器实现） |
+| `SH-A1` | shared 不依赖、不 import adapter / core；`shared/src/adapters` 为空（例外只有三个统一入口模块：`src/host/seam/process.ts` 可用 execa、`src/host/runtime/fs/fs-write.ts` 可用 write-file-atomic、`src/host/runtime/lease.ts` 可用 proper-lockfile —— 它们是统一入口的机制，不是适配器实现） |
 | `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算） |
 | `SK-2 / SK-3` | skill 链接与 SKILL.md 索引 |
 | `CHAIN-1/2` | 目标报告入口与并入时机 |

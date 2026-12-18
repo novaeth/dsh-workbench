@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { updateVerdictOf } from '../market-update-verdict';
+import { updateVerdictOf } from '../market-rows/market-update-verdict';
 
 describe('更新回执怎么读', () => {
   it('★ update-bundle 回退到模块路径（回执只有 unit、没有 kind）不算模块消失', () => {

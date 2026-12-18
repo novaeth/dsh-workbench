@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DIY_PUBLISH_TOOL, PANELS_SHOW_TOOL } from '../../unit';
-import { approvalVerdict, stopVerdictFor } from '../approval';
-import { publishVerdictFor } from '../publish-approval';
-import { panelsApprovalFor } from '../approval-policy';
+import { approvalVerdict, stopVerdictFor } from '../approval/approval';
+import { publishVerdictFor } from '../publish/publish-approval';
+import { panelsApprovalFor } from '../approval/approval-policy';
 
 describe('每一族的判定（approval.ts）', () => {
   it('外壳写工具：问到点子上的那一句交给调用方，工具本身说了算', () => {
