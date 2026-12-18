@@ -1,0 +1,95 @@
+{
+  "name": "@dsh-workbench/module-project-overview",
+  "version": "0.1.1",
+  "private": true,
+  "description": "项目概览：文件数、目录数、最大的几个文件，外加一句笔记。",
+  "type": "module",
+  "exports": {
+    ".": "./dist/host.js",
+    "./client": "./client.js"
+  },
+  "files": [
+    "dist",
+    "client.js",
+    "DEVELOPING.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "dsh-wb-module build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "selfcheck": "dsh-wb-module build && dsh-wb-module design check && node scripts/smoke.mjs",
+    "check": "dsh-wb-module check",
+    "check:duplication": "jscpd src scripts",
+    "duplication:report": "jscpd src scripts --reporters html,json --output coverage/duplication",
+    "lint": "dsh-wb-module lint",
+    "design": "dsh-wb-module design",
+    "prepack": "dsh-wb-module build"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@dsh-workbench/core"
+      ],
+      "external": [
+        "@dsh-workbench/core/client",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
+    },
+    "workbench": {
+      "apiVersion": 3,
+      "unit": "project-overview",
+      "title": {
+        "zh": "项目概览",
+        "en": "Project overview"
+      },
+      "card": {
+        "order": 90
+      },
+      "tools": [
+        {
+          "name": "project-overview_run",
+          "writes": false,
+          "key": "run"
+        },
+        {
+          "name": "project-overview_add_note",
+          "writes": true,
+          "key": "addNote"
+        }
+      ],
+      "host": {
+        "inject": []
+      }
+    },
+    "workbenchFaces": {
+      "host": "src/host.ts",
+      "client": "src/client.tsx"
+    }
+  },
+  "dependencies": {
+    "@dsh-workbench/shared": "^1.7.2"
+  },
+  "peerDependencies": {
+    "@dsh-workbench/core": "^1.7.2",
+    "react": "*"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
+    "@dsh-workbench/core": "^1.7.2",
+    "@dsh-workbench/module-tools": "^1.7.2",
+    "@types/node": "^24.19.0",
+    "@types/react": "^19.3.0",
+    "jscpd": "5.4.2",
+    "react": "^19.3.0",
+    "typescript": "5.9",
+    "vitest": "^5.0.2"
+  },
+  "author": "Ksen <672247608@qq.com>"
+}

@@ -1,0 +1,119 @@
+{
+  "unit": "project-overview",
+  "name": "@dsh-workbench/module-project-overview",
+  "oneLine": "项目概览：文件数、目录数、最大的几个文件，外加一句笔记。",
+  "panel": [
+    {
+      "cell": "项目概览卡片",
+      "conclusion": "这个项目有多大、最占地方的是哪几个文件",
+      "link": ""
+    }
+  ],
+  "states": [
+    {
+      "key": "idle",
+      "sees": "「请先打开一个项目」",
+      "canDo": "无：先选一个项目",
+      "agentCan": "无"
+    },
+    {
+      "key": "loading",
+      "sees": "「正在读取目录…」与骨架行",
+      "canDo": "等这一趟读完",
+      "agentCan": "读工具可以直接跑"
+    },
+    {
+      "key": "ready",
+      "sees": "文件数、目录数、总大小、最大的几个文件、笔记与显示偏好",
+      "canDo": "刷新、写笔记、改「显示几个文件」",
+      "agentCan": "运行示例流程、加一条笔记"
+    },
+    {
+      "key": "empty",
+      "sees": "「这个目录是空的：没有文件，也没有子目录。」",
+      "canDo": "换一个项目或刷新",
+      "agentCan": "无"
+    },
+    {
+      "key": "unreadable",
+      "sees": "「无法读取这个目录」与原因",
+      "canDo": "确认目录可读后点刷新",
+      "agentCan": "无"
+    }
+  ],
+  "config": [
+    {
+      "persistence": "prefs",
+      "key": "limit",
+      "watches": "卡片上列出几个最大的文件",
+      "default": "5",
+      "valuesFrom": "model/prefs.ts 的 LIMIT_CHOICES（5 / 10 / 20）",
+      "wrongChoice": "选大了卡片会变长，但只影响显示，不改变读到的数据"
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "project-overview_run",
+      "oneLine": "运行示例流程（读取目录 → 汇总）；只读本机目录，不写平台",
+      "shape": "入参可空；传 runId 只看同一趟，返回 runId 与状态",
+      "approval": "无需批准（只读）"
+    },
+    {
+      "name": "project-overview_add_note",
+      "oneLine": "往当前项目的模块笔记里加一条（最多 20 条，只写本模块自己的文件夹）",
+      "shape": "入参 { text: string }（200 字以内）",
+      "approval": "需要批准（标题：新增一条模块笔记；四行：当前项目的模块笔记 / 新增 1 条 / 本机 · 当前项目 / 只写本模块的笔记）"
+    }
+  ],
+  "linkage": [
+    {
+      "who": "用户在卡片里写笔记，或 agent 调 project-overview_add_note",
+      "when": "保存的那一刻",
+      "whatChanges": "这个项目自己的笔记列表（最多 20 条）",
+      "userSees": "笔记区多一行，带「刚刚 / 几分钟前」"
+    }
+  ],
+  "datasource": {
+    "read": "本机文件系统：读当前项目目录，统计文件数、目录数、总字节与最大的几个文件",
+    "params": "path（当前项目目录）、limit（显示几个，来自 prefs）",
+    "credentials": "不需要：不联网，用本机读权限",
+    "notLoggedIn": "不适用（本机读取）",
+    "timeout": "不适用：同步读目录，跳过 node_modules 与 .git",
+    "probeCommand": "node -e \"console.log(require('node:fs').readdirSync('.').length)\"（项目根执行，能看到目录条目数）"
+  },
+  "writes": [
+    {
+      "name": "project-overview_add_note",
+      "command": "project-overview_add_note { text }",
+      "params": "{ text: string }（200 字以内，超出会被拒）",
+      "credentials": "不需要：写的是本机工作台的模块存储",
+      "preview": "审批屏四行：当前项目的模块笔记 / 新增 1 条 / 本机 · 当前项目 / 只写本模块的笔记",
+      "readback": "写后读回笔记列表，卡片上多一行「今天先跑通发布链路 · 刚刚」",
+      "undo": "不需要撤回：最多 20 条，列表按项目保存，不影响平台与项目文件",
+      "failure": "存储写不进去时返回 ok:false 与原因，界面保持原样，不出现半条笔记",
+      "target": "本机工作台的模块存储（按项目）"
+    }
+  ],
+  "acceptance": [
+    {
+      "step": "面板上看到「项目概览」，含文件数 / 目录数 / 总大小",
+      "checked": true
+    },
+    {
+      "step": "最大的几个文件按大小降序，与 limit 一致",
+      "checked": true
+    },
+    {
+      "step": "写一条笔记，刷新后仍在",
+      "checked": true
+    },
+    {
+      "step": "agent 跑示例流程，长任务列表出现这一趟并走完",
+      "checked": true
+    },
+    {
+      "step": "界面文案中英都有，不出现 project-overview.* 键名",
+      "checked": true
+    }
+  ]
+}
