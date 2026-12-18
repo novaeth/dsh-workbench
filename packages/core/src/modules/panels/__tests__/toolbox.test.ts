@@ -720,3 +720,18 @@ describe('模块 skill：/workbench-<unit-id> 只列当前工作区可用、仅�
     expect(skill?.content).not.toContain('workbench_toolbox_open');
   });
 });
+
+describe('Desktop 的工具目录', () => {
+  it('★ 目录里没有 diy-debug，diy-page 不承诺日志；dsh web 两样都在', () => {
+    const desktop = createToolbox({ manifests: () => [], pageDebug: () => false });
+    const desktopIds = desktop.catalog().map((pack) => pack.id);
+
+    expect(desktopIds).not.toContain('diy-debug');
+    expect(desktop.catalog().find((pack) => pack.id === 'diy-page')?.hint).not.toContain('日志');
+    expect(desktop.resolve(['diy-debug']).unknown).toEqual(['diy-debug']);
+
+    const web = createToolbox({ manifests: () => [], pageDebug: () => true });
+    expect(web.catalog().map((pack) => pack.id)).toContain('diy-debug');
+    expect(web.catalog().find((pack) => pack.id === 'diy-page')?.hint).toContain('日志');
+  });
+});

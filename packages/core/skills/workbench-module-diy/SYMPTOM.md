@@ -2,7 +2,7 @@
 
 用户要结论时从本页开始；查的过程不改源码。确认需要改动后转 [FLOW.md](FLOW.md) 的 `diy-tweak`，安装、生效与重启问题转 [LIFECYCLE.md](LIFECYCLE.md)。不要要求用户截图或转述技术报错。
 
-默认先走 `workbench_diy_panel`、`workbench_diy_status`、带站点地址的只读页面查询与直接路由请求。只有必须复现真实交互时才申请 `workbench_diy_debug_start`，说明占用范围与时长；结束用 `_debug_stop`，暂不查看用 `_debug_pause`。Desktop 没有页面调试与日志族，仍可用只读线；无法确认的项目写成未验证。
+默认先走 `workbench_diy_panel`、`workbench_diy_status`、带站点地址的只读页面查询与直接路由请求。只有必须复现真实交互时才申请 `workbench_diy_debug_start`，说明占用范围与时长；结束用 `_debug_stop`，暂不查看用 `_debug_pause`。先看 `_surface` 的 `scope: 'platform'`（`deployment`）确认这台是什么：Desktop 没有页面调试与日志族，仍可用只读线；无法确认的项目写成未验证。
 
 ## 没显示
 

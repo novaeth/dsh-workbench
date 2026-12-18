@@ -1,5 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { McpServerPacks, ToolScopeContext } from '@dsh-workbench/shared/host';
+import { hostSurface } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {
   DIAGNOSE_TOOLS,
@@ -74,9 +75,13 @@ const SHELL_PACK_ROWS_REST: readonly [ShellPackId, string, string, string, reado
   ['diy-probe', 'DIY 数据源', 'DIY probe', '数据源 · 站点表 / 接口 / 请求配方', DIY_PROBE_TOOLS],
 ];
 
+const PAGE_HINT = '页面 · 读取 / 点击 / 填写 / 截图 / 网络 / 日志';
+
+const DESKTOP_PAGE_HINT = '页面 · 带站点地址的只读线 · 截图 / 网络';
+
 const SHELL_PACK_ROWS_TAIL: readonly [ShellPackId, string, string, string, readonly string[]][] = [
   ['diy-build', 'DIY 创建与安装', 'DIY build', '创建 / 安装 · 发布 / 显示 / 隐藏 / 长任务', DIY_BUILD_TOOLS],
-  ['diy-page', 'DIY 页面', 'DIY page', '页面 · 读取 / 点击 / 填写 / 截图 / 网络 / 日志', DIY_PAGE_TOOLS],
+  ['diy-page', 'DIY 页面', 'DIY page', PAGE_HINT, DIY_PAGE_TOOLS],
   ['diy-debug', 'DIY 调试', 'DIY debug', '调试 · 会占用用户当前页面（开始 / 暂停 / 恢复 / 停止）', DIY_DEBUG_TOOLS],
   ['diy-record', 'DIY 录制', 'DIY record', '录制 · 录制一次真实写入（准备 / 读取 / 详情 / 结束）', DIY_RECORD_TOOLS],
 ];
@@ -157,6 +162,7 @@ export function createToolbox(options: {
   readonly visibleUnits?: ((workspace: string | null) => ReadonlySet<string>) | undefined;
   readonly mcp?: (() => readonly McpServerPacks[]) | undefined;
   readonly flowDenied?: ((context: ToolScopeContext) => readonly string[]) | undefined;
+  readonly pageDebug?: (() => boolean) | undefined;
 }): Toolbox {
   const states = new Map<string, SessionState>();
   const listeners = new Set<() => void>();
@@ -182,13 +188,21 @@ export function createToolbox(options: {
       kind: 'mcp',
     }));
 
+  const shellPacks = (): readonly PackEntry[] => {
+    if ((options.pageDebug ?? (() => hostSurface().capabilities.pageDebug))() !== false) return SHELL_PACKS;
+    return SHELL_PACKS.flatMap((pack) => {
+      if (pack.id === 'diy-debug') return [];
+      return [pack.id === 'diy-page' ? { ...pack, hint: DESKTOP_PAGE_HINT } : pack];
+    });
+  };
+
   const catalog = (workspace?: string | null): readonly PackEntry[] => {
     const units = unitPacks(options.manifests());
     const mcp = mcpPacks();
-    if (workspace === undefined || options.visibleUnits === undefined) return [...SHELL_PACKS, ...units, ...mcp];
+    if (workspace === undefined || options.visibleUnits === undefined) return [...shellPacks(), ...units, ...mcp];
     const visible = options.visibleUnits(workspace);
     return [
-      ...SHELL_PACKS,
+      ...shellPacks(),
       ...units.filter((pack) => visible.has(pack.id.slice('unit:'.length))),
       ...mcp,
     ];

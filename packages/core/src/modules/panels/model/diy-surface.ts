@@ -32,6 +32,39 @@ import { DIY_SURFACE_TOOL } from '../unit';
 
 const MAX_SURFACE_NAMES = 8;
 
+export interface PlatformFacts {
+  readonly deployment: 'desktop' | 'web';
+  readonly runtime: 'electron' | 'node';
+  readonly profile: string;
+  readonly capabilities: {
+    readonly fileManager: string;
+    readonly pageDebug: boolean;
+    readonly recording: boolean;
+    readonly browserWake: boolean;
+    readonly selfUpdateCli: string;
+    readonly safeMode: boolean;
+    readonly moduleCommandSandbox: boolean;
+  };
+}
+
+export function platformTextOf(facts: PlatformFacts): string {
+  const { capabilities } = facts;
+  return [
+    `deployment: ${facts.deployment}（${facts.runtime}；profile ${facts.profile}）`,
+    '宿主能力（不返回 OS）：',
+    `fileManager: ${capabilities.fileManager}`,
+    `pageDebug: ${String(capabilities.pageDebug)}`,
+    `recording: ${String(capabilities.recording)}`,
+    `browserWake: ${String(capabilities.browserWake)}`,
+    `selfUpdateCli: ${capabilities.selfUpdateCli}`,
+    `safeMode: ${String(capabilities.safeMode)}`,
+    `moduleCommandSandbox: ${String(capabilities.moduleCommandSandbox)}`,
+    ...(capabilities.pageDebug
+      ? []
+      : ['页面调试 / 日志：不提供 —— Desktop 的页面工具只走带站点地址的 read=；调试与日志两族不存在。']),
+  ].join('\n');
+}
+
 export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
   return {
     name: DIY_SURFACE_TOOL,
@@ -105,18 +138,18 @@ export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
         });
       }
       if (scope === 'platform') {
-        const capabilities = hostSurface().capabilities;
-        const text = [
-          '宿主能力（不返回 OS）：',
-          `fileManager: ${capabilities.fileManager}`,
-          `pageDebug: ${String(capabilities.pageDebug)}`,
-          `recording: ${String(capabilities.recording)}`,
-          `browserWake: ${String(capabilities.browserWake)}`,
-          `selfUpdateCli: ${capabilities.selfUpdateCli}`,
-          `safeMode: ${String(capabilities.safeMode)}`,
-          `moduleCommandSandbox: ${String(capabilities.moduleCommandSandbox)}`,
-        ].join('\n');
-        return plainJson({ workspace: root, scope, name, bucket, all, capabilities, text });
+        const surface = hostSurface();
+        return plainJson({
+          workspace: root,
+          scope,
+          name,
+          bucket,
+          all,
+          deployment: surface.deployment,
+          runtime: surface.runtime,
+          capabilities: surface.capabilities,
+          text: platformTextOf(surface),
+        });
       }
       if (scope === 'tokens' || name.startsWith('--')) {
         const profile = supplyPortOf(ctx).profileDirOf(ctx);

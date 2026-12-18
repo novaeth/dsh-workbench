@@ -10,7 +10,7 @@
 | 定位、是否已安装、能否启动 | `_status`（`unit` 可省略）；它的「下一步」就是下一件事；带 `unit` 时 text 末尾多一条「发布出口：…」 |
 | 卡片空白 / 崩溃 / 读不到 | `_panel` |
 | 找 opencli 命令、看命令形状 | `_recon` → `_spec`（`--help -f json` 原样） |
-| kit 有什么 / 令牌叫什么 | `_surface`；读不到就读声明与令牌表 |
+| kit 有什么 / 令牌叫什么 / 这台是 Desktop 还是 web | `_surface`（`scope: 'platform'` 回 `deployment` 与 `pageDebug`）；读不到就读声明与令牌表 |
 | 改完源码重建并热换 | `_build`（宿主侧跑，不弹审批；不要在 shell 里手跑 `dsh-wb-module build`） |
 | 安装一次 / 只添加到看板 | `_install` / `_show` |
 | 发布 | `_publish`，只在用户说「帮我发布」之后；材料与流程见 [WIRING.md](WIRING.md) §5 |
@@ -32,8 +32,9 @@
   `_debug_pause` 只暂停看屏。不碰屏的：`_status` / `_panel` / `_recon` / `_spec` /
   `_build` / `_install` / `_show` / `_publish`；`_find` / `_eval` 带 `read=` 时也不碰。
 - 录制独立：`_record_prepare` 审批一次，其余不问；同一时间只能有一场录制。补录时直接再次调用 `_record_prepare`，它会收起上一个窗口并开始下一段，不要先调用 `_record_stop`；结束整场才在 `finish` 节点调用 `_record_stop`。
-- Desktop 上调试与日志那两族（`_debug_start` / `_debug_pause` / `_debug_resume` / `_debug_stop`、
-  `_logs_watch` / `_logs_read` / `_logs_stop`）不提供 —— 没有可绑定的 Chrome 标签；页面族还在，
+- 这台是 Desktop 还是 dsh web，看 `_surface` 的 `scope: 'platform'`：`deployment` 与 `pageDebug`。Desktop 上调试与
+  日志那两族（`_debug_start` / `_debug_pause` / `_debug_resume` / `_debug_stop`、`_logs_watch` / `_logs_read` /
+  `_logs_stop`）不提供 —— 没有可绑定的 Chrome 标签；目录里也没有 `diy-debug`，页面包的说明不带日志。页面族还在，
   但只走带站点地址的只读线：不带地址的看 / 动 / 网络会被拒绝，并说明这条下一步。
 
 ## 3 参数之外的坑

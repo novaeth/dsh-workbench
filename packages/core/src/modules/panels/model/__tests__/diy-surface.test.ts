@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { surfaceTool, registerSurfaceTool } from '../diy-surface';
+import { platformTextOf, surfaceTool, registerSurfaceTool } from '../diy-surface';
 import { DIY_SURFACE_TOOL, READ_TOOLS, WRITE_TOOLS } from '../../unit';
 import { surfaceCoreRoot } from '@/shared/api/host/diy-deps';
 import { publicTypeOf, renderTypeText } from '@/shared/api/host/diy-types';
@@ -70,5 +70,38 @@ describe('workbench_diy_surface · 工具形状', () => {
     expect(seen.map((one) => one.name)).toEqual([DIY_SURFACE_TOOL]);
     expect(disposers).toHaveLength(1);
     expect(typeof disposers[0]).toBe('function');
+  });
+});
+
+describe('workbench_diy_surface · platform 说清这台机器', () => {
+  const capabilities = {
+    fileManager: 'finder',
+    pageDebug: true,
+    recording: true,
+    browserWake: false,
+    selfUpdateCli: 'path-dsh',
+    safeMode: false,
+    moduleCommandSandbox: true,
+  };
+
+  it('★ 先给 deployment / runtime / profile，再列能力', () => {
+    const text = platformTextOf({ deployment: 'web', runtime: 'node', profile: 'workbench', capabilities });
+
+    expect(text.split('\n')[0]).toBe('deployment: web（node；profile workbench）');
+    expect(text).toContain('pageDebug: true');
+    expect(text).not.toContain('不提供');
+  });
+
+  it('★ Desktop：页面调试与日志没有，页面工具只剩带站点地址的 read=', () => {
+    const text = platformTextOf({
+      deployment: 'desktop',
+      runtime: 'electron',
+      profile: 'desktop',
+      capabilities: { ...capabilities, pageDebug: false, browserWake: true, selfUpdateCli: 'desktop-cli', safeMode: true },
+    });
+
+    expect(text).toContain('deployment: desktop（electron；profile desktop）');
+    expect(text).toContain('页面调试 / 日志：不提供');
+    expect(text).toContain('read=');
   });
 });
