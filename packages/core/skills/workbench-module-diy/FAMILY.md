@@ -13,7 +13,7 @@
 | kit 有什么 / 令牌叫什么 / 这台是 Desktop 还是 web | `_surface`（`scope: 'platform'` 回 `deployment` 与 `pageDebug`）；读不到就读声明与令牌表 |
 | 改完源码重建并热换 | `_build`（宿主侧跑，不弹审批；不要在 shell 里手跑 `dsh-wb-module build`） |
 | 安装一次 / 只添加到看板 | `_install` / `_show` |
-| 发布 | `_publish`，只在用户说「帮我发布」之后；材料与流程见 [WIRING.md](WIRING.md) §5 |
+| 发布 | `_publish`，只在用户说「帮我发布」之后；材料与流程见 [PUBLISH.md](PUBLISH.md) |
 | 查看 / 操作当前页 | `_state` · `_html` · `_find` · `_screenshot` · `_click` · `_hover` · `_type` · `_fill` · `_keys` · `_scroll` · `_wait` · `_network` · `_dialog` |
 | 控制台 | `_logs_watch` → 操作 → `_logs_read` → `_logs_stop` |
 | 捕获「用户点击之后发送了什么」 | `_record_prepare` → 用户操作 → `_record_read` → `_record_detail` → 按 [FLOW.md](FLOW.md) 推进到 `finish` → `_record_stop` |

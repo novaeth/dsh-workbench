@@ -1,6 +1,6 @@
 # 实现：落点、模板、两个面
 
-只管怎么落。依赖 / 安装 / 热换 / 发布见 [WIRING.md](WIRING.md)；需求见 [DESIGN.md](DESIGN.md) / [STEPS.md](STEPS.md)；
+只管怎么落。依赖 / 安装 / 热换见 [WIRING.md](WIRING.md)，发布见 [PUBLISH.md](PUBLISH.md)，运行子进程见 [SEAM.md](SEAM.md)；需求见 [DESIGN.md](DESIGN.md) / [STEPS.md](STEPS.md)；
 门禁见 [REVIEW.md](REVIEW.md)。
 
 ## 0 模块结构
@@ -36,12 +36,12 @@
 pnpm exec dsh-wb-module init <unit> --dir <目录> --template diy --description "<一句话>"
 ```
 
-``<unit>`：小写短横线，同时是单元 id、包名后缀与样式前缀；全局唯一（与已安装模块、工作台单元冲突时，注册会抛错）。
+`<unit>`：小写短横线，同时是单元 id、包名后缀与样式前缀；全局唯一（与已安装模块、工作台单元冲突时，注册会抛错）。
 `<目录>` 是模块的创建位置：在某个工作区里时，选择它 glob 覆盖的目录（`packages/`、`apps/`、`modules/` 等均可）；
 也可以使用独立目录，此时这个包自己就是根。
 生成的骨架默认能通过 `check`；`selfcheck` 还包含 `design check`，要等设计记录（底稿）填写完成才会通过。
 `package.json` 至少保留 `build` / `typecheck` / `test` / `selfcheck` 四个脚本，`contracts` 点名缺失；模板自带 10 个脚本。
-**只有一个模板**：`--template diy`（默认），包含真实数据源、五种状态（五态）卡片，以及可运行的长任务 / 工具 / 动作通道样板；两份模板的维护成本过高。
+**只有一个模板**：`--template diy`（默认），包含真实数据源、五种状态（五态）卡片，以及可运行的长任务 / 工具 / 动作通道样板。
 
 骨架分层：`src/model/**`（纯逻辑）、`src/components/**`（视图 + 同目录 `*.module.css`）、
 `src/messages.ts`、`src/host.ts`（宿主面）+ `src/host/**`（宿主侧内部实现，
@@ -50,7 +50,7 @@ pnpm exec dsh-wb-module init <unit> --dir <目录> --template diy --description 
 
 宿主面注册部分（`name` / `inject` / `apply`）使用 `@dsh-workbench/shared/host` 的
 `defineUnitHostPlugin`；写工具用 `writeTool({ approval, parse, run })` 声明（参数判定、审批口径、
-执行三处写在一起，见 [TOOLS.md](TOOLS.md) §6.1）；`recordOf` / `textOf` 也从那里获取，
+执行三处写在一起，见 [TOOLS.md](TOOLS.md)「6 审批范围」）；`recordOf` / `textOf` 也从那里获取，
 不要在每个宿主文件里各复制一份。浏览器侧注册仍然是十几行样板（kit 还没有对应的封装）。
 
 | 文件 | 要点 |

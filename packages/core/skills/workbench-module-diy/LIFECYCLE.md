@@ -1,6 +1,6 @@
 # 生命周期：从源码到用户看到
 
-本页处理安装、识别、构建、生效、工具链与取消。正常安装、热换与发布做法看 [WIRING.md](WIRING.md)；面板内部原因先看 [SYMPTOM.md](SYMPTOM.md)。
+本页处理安装、识别、构建、生效、工具链与取消。正常安装与热换做法看 [WIRING.md](WIRING.md)，发布看 [PUBLISH.md](PUBLISH.md)；面板内部原因先看 [SYMPTOM.md](SYMPTOM.md)。
 
 ## 装完没出现
 
