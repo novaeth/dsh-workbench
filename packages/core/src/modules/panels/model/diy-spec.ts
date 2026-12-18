@@ -3,6 +3,7 @@ import { productWrite, seamOf } from '@dsh-workbench/shared/host';
 import { plainLine } from './diy-browser';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { asNumber, asRecord, asText, OUTPUT, plainJson } from './diy-context';
+import { objectSchemaOf } from './tool-registry-guard';
 import { surfaceOf } from '@/shared/api/host/runtime-surface';
 import { jsonOf } from './diy-browser';
 import { DIY_SPEC_TOOL } from '../unit';
@@ -24,15 +25,13 @@ export function specTool(ctx: DshHostContext): DshToolDefinition {
   return {
     name: DIY_SPEC_TOOL,
     description: `查询${surface?.name ?? '运行时'}命令规格（入参 / 出参 / access / 预览档）：返回 \`--help -f json\` 原始输出，内置与插件命令都可查。`,
-    parameters: {
-      type: 'object',
-      properties: {
+    parameters: objectSchemaOf(
+      {
         command: { type: 'string', description: '站点名与命令名两个词（如 `inventory publish` 或 `inventory/publish`）。' },
         timeoutMs: { type: 'number', description: '毫秒；默认 20000。' },
       },
-      required: ['command'],
-      additionalProperties: false,
-    },
+      { required: ['command'], additionalProperties: false },
+    ),
     output: OUTPUT,
     async execute(raw: unknown, _exec: DshToolRunContext) {
       const args = asRecord(raw);

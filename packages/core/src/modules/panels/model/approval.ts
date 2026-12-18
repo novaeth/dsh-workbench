@@ -51,6 +51,16 @@ function missing(id: string | undefined): boolean {
   return id === undefined || id === '';
 }
 
+function missingSourceVerdict(id: string | undefined): ApprovalVerdict {
+  return {
+    kind: 'deny',
+    reason:
+      id === undefined
+        ? '这台机器上还没有选中的模块来源。先在「模块市场 → 发现」中添加并选中一个。'
+        : `没有这个模块来源：${id}`,
+  };
+}
+
 function pad(token: string): string {
   return token.startsWith('[') ? ` ${token} ` : token;
 }
@@ -403,15 +413,7 @@ export function approvalVerdict(
     case MARKET_ENABLE_TOOL: {
       const id = text('id');
       const source = marketSource?.(id);
-      if (marketSource !== undefined && source === undefined) {
-        return {
-          kind: 'deny',
-          reason:
-            id === undefined
-              ? '这台机器上还没有选中的模块来源。先在「模块市场 → 发现」中添加并选中一个。'
-              : `没有这个模块来源：${id}`,
-        };
-      }
+      if (marketSource !== undefined && source === undefined) return missingSourceVerdict(id);
       if (source !== undefined && source.policy === 'artifacts-in-repo') return { kind: 'allow' };
       if (source !== undefined && source.kind === 'http') {
         return { kind: 'deny', reason: 'HTTP 模块来源只能读取，不能作为发布目的地。' };
@@ -439,15 +441,7 @@ export function approvalVerdict(
     case MARKET_DISABLE_TOOL: {
       const id = text('id');
       const source = marketSource?.(id);
-      if (marketSource !== undefined && source === undefined) {
-        return {
-          kind: 'deny',
-          reason:
-            id === undefined
-              ? '这台机器上还没有选中的模块来源。先在「模块市场 → 发现」中添加并选中一个。'
-              : `没有这个模块来源：${id}`,
-        };
-      }
+      if (marketSource !== undefined && source === undefined) return missingSourceVerdict(id);
       if (source === undefined) {
         return askOf(
           `${MARKET_DISABLE_TOOL} stops using a market index source as a publish destination on this machine`,

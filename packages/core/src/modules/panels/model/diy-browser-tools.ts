@@ -114,6 +114,21 @@ export function argvOf(row: BrowserToolRow, raw: Record<string, unknown>, unit: 
   return prefixPositional(tokens, row.css.at, card, row.css.onlyWhenFirst);
 }
 
+function positionalRow(options: {
+  readonly tool: PanelsToolName;
+  readonly verb: string;
+  readonly description: string;
+  readonly argsHelp: string;
+}): BrowserToolRow {
+  return {
+    tool: options.tool,
+    verb: [options.verb],
+    description: options.description,
+    argsHelp: `{cmd}：${options.argsHelp}`,
+    css: { kind: 'positional', at: 0 },
+  };
+}
+
 export const BROWSER_TOOLS: readonly BrowserToolRow[] = [
   {
     tool: DIY_STATE_TOOL,
@@ -135,34 +150,10 @@ export const BROWSER_TOOLS: readonly BrowserToolRow[] = [
     argsHelp: '{cmd}：--css / --role / --name / --testid / --limit / --text-max。',
     css: { kind: 'flag', flag: '--css' },
   },
-  {
-    tool: DIY_CLICK_TOOL,
-    verb: ['click'],
-    description: '点击一个元素。',
-    argsHelp: '{cmd}：选择器 / --role / --name / --nth。',
-    css: { kind: 'positional', at: 0 },
-  },
-  {
-    tool: DIY_HOVER_TOOL,
-    verb: ['hover'],
-    description: '鼠标移到元素上。',
-    argsHelp: '{cmd}：选择器 / --role / --name。',
-    css: { kind: 'positional', at: 0 },
-  },
-  {
-    tool: DIY_TYPE_TOOL,
-    verb: ['type'],
-    description: '选中元素后输入文字。',
-    argsHelp: '{cmd}：选择器在前，然后是文字。',
-    css: { kind: 'positional', at: 0 },
-  },
-  {
-    tool: DIY_FILL_TOOL,
-    verb: ['fill'],
-    description: '把值设进输入框。',
-    argsHelp: '{cmd}：选择器在前，然后是值。',
-    css: { kind: 'positional', at: 0 },
-  },
+  positionalRow({ tool: DIY_CLICK_TOOL, verb: 'click', description: '点击一个元素。', argsHelp: '选择器 / --role / --name / --nth。' }),
+  positionalRow({ tool: DIY_HOVER_TOOL, verb: 'hover', description: '鼠标移到元素上。', argsHelp: '选择器 / --role / --name。' }),
+  positionalRow({ tool: DIY_TYPE_TOOL, verb: 'type', description: '选中元素后输入文字。', argsHelp: '选择器在前，然后是文字。' }),
+  positionalRow({ tool: DIY_FILL_TOOL, verb: 'fill', description: '把值设进输入框。', argsHelp: '选择器在前，然后是值。' }),
   {
     tool: DIY_KEYS_TOOL,
     verb: ['keys'],
