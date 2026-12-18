@@ -123,6 +123,16 @@ describe('cardViewProblemsOf', () => {
     expect(cardViewProblemsOf({ ...view, refreshMs: 0 })).toContain('refreshMs 必须是正数');
   });
 
+  it('loadingRows 只认 1 到 12 的整数', () => {
+    expect(cardViewProblemsOf({ ...view, loadingRows: 1 })).toEqual([]);
+    expect(cardViewProblemsOf({ ...view, loadingRows: 12 })).toEqual([]);
+    for (const bad of [0, 13, 1.5, '1']) {
+      expect(cardViewProblemsOf({ ...view, loadingRows: bad } as unknown)).toContain(
+        'loadingRows 必须是 1 到 12 的整数',
+      );
+    }
+  });
+
   it('动作认 open-url / retry / chat，open-url 必须有 href，chat 必须有 chip', () => {
     const badKind = { ...view, actions: [{ kind: 'run', labelKey: 'x' }] } as unknown;
     expect(cardViewProblemsOf(badKind)).toContain(

@@ -21,6 +21,18 @@ export function cardViewProblemsOf(value: unknown): readonly string[] {
   if (value.refreshMs !== undefined && !(typeof value.refreshMs === 'number' && value.refreshMs > 0)) {
     reasons.push('refreshMs 必须是正数');
   }
+  const loadingRows = value.loadingRows;
+  if (
+    loadingRows !== undefined &&
+    !(
+      typeof loadingRows === 'number' &&
+      Number.isInteger(loadingRows) &&
+      loadingRows >= 1 &&
+      loadingRows <= 12
+    )
+  ) {
+    reasons.push('loadingRows 必须是 1 到 12 的整数');
+  }
   checkRead(value.read, reasons);
   checkSections(value.sections, reasons);
   checkSettings(value.settings, reasons);

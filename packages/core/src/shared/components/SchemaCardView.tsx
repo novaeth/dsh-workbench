@@ -45,6 +45,8 @@ export interface SchemaCardViewProps extends BoardModuleProps {
   readonly longTaskActions?: LongTaskActions | undefined;
 }
 
+const DEFAULT_LOADING_ROWS = 3;
+
 const DOT_STATE: Record<CardViewTone, StateDotState> = {
   neutral: 'idle',
   ok: 'done',
@@ -264,7 +266,12 @@ function contentOf(
     );
   }
   if (mapped === undefined) {
-    return h(Fragment, null, h(SkeletonRows, { rows: 3 }), longTask);
+    return h(
+      Fragment,
+      null,
+      h(SkeletonRows, { rows: view.loadingRows ?? DEFAULT_LOADING_ROWS }),
+      longTask,
+    );
   }
   if (mapped.phase === 'empty') {
     return h(
