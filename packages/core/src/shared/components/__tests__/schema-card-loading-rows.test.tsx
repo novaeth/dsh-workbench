@@ -58,8 +58,8 @@ function skeletonRowsOf(html: string): number {
 }
 
 describe('schema 卡的骨架行数', () => {
-  it('★ 没给 loadingRows：照旧画 3 行', () => {
-    expect(skeletonRowsOf(render(VIEW, LOADING))).toBe(3);
+  it('★ 没给 loadingRows：照旧画 2 行', () => {
+    expect(skeletonRowsOf(render(VIEW, LOADING))).toBe(2);
   });
 
   it('★ 给了 loadingRows 就按模块写的行数画（单条摘要卡给 1 行）', () => {

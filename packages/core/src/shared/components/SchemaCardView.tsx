@@ -45,7 +45,7 @@ export interface SchemaCardViewProps extends BoardModuleProps {
   readonly longTaskActions?: LongTaskActions | undefined;
 }
 
-const DEFAULT_LOADING_ROWS = 3;
+const DEFAULT_LOADING_ROWS = 2;
 
 const DOT_STATE: Record<CardViewTone, StateDotState> = {
   neutral: 'idle',

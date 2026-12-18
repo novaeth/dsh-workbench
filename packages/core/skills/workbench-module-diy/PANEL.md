@@ -140,7 +140,7 @@ kit 优先：kit 跟随工作台主题与语言。
 
 - 契约在 `@dsh-workbench/core/contract` 的 `CardView`；`apiVersion` 仍是 3，`card` 原样保留。
 - 卡头补充可由 `meta(model, t)` 给（如「共 N 条」）；`read` 的 `idleKey` 管没选工作区那一屏。
-- 加载中默认画 3 行骨架；卡片本来只有一两行就给 `loadingRows: 1`（只认 1 到 12），免得读到数时高度跳一下。
+- 加载中默认画 2 行骨架；卡片本来只有一行就给 `loadingRows: 1`（只认 1 到 12），免得读到数时高度跳一下。
 - 领域内容无法放入 sections 时，`customBody(props)` 让工作台只留卡框、正文整块交给模块（cmdb/argocd 这类向导）；它绕过 `read`，状态与刷新由模块正文自己负责。
 - 给 `settingsGearKey` 就把齿轮放回工作台卡头；`customBody(props, frame)` 拿 `frame.settingsOpen / frame.onSettingsOpenChange` 控制正文里的设置屏。`customBody` 配 `customLongTask(runs, t)`：工作台仍然读 `<unit>/runs`、画长任务行、接停止 / 去登录 / 回跳重试；模块只把 host 行映射成标题与链接。
 - `read` 给 `route` / `query`（对象或 `(props) => 对象`）/ `fact` / 可选的 `enabled(props)` 与 `map(payload)`；`map` 只回

@@ -272,7 +272,7 @@ export interface CardView<Model = unknown> {
   platformOf?(model: Model): { readonly href: string; readonly labelKey: string } | undefined;
   readonly refreshMs?: number | undefined;
   /**
-   * 还没读到数时画几行骨架：默认 3，可给 1 到 12。只影响 `read` 这条路；`customBody` 的加载态由模块自己画。
+   * 还没读到数时画几行骨架：默认 2，可给 1 到 12。只影响 `read` 这条路；`customBody` 的加载态由模块自己画。
    */
   readonly loadingRows?: number | undefined;
   readonly customBody?:
