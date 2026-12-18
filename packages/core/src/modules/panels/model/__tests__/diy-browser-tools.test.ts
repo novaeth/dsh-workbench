@@ -211,7 +211,7 @@ describe('argv 原样转发：只有 scope=card 才动 CSS 那一个位置', () 
   });
 });
 
-describe('只读线档：同一族、另一条会话', () => {
+describe('后台窗口档：同一族、另一条会话', () => {
   it('★★ 给了 read 就跑 workbench-read：先核站点、再原样转发，绝不碰用户那一屏', async () => {
     const rig = browserRig({
       pact: false,
@@ -236,6 +236,20 @@ describe('只读线档：同一族、另一条会话', () => {
     expect(out.timedOut).toBe(false);
     expect(out.truncated).toBe(false);
     expect(out.argv).toEqual(['--css', 'table tr', '--limit', '5']);
+    rig.dispose();
+  });
+
+  it('★★ 后台窗口不是只读：read= 时 click 照发，动词原样执行', async () => {
+    const rig = browserRig({
+      pact: false,
+      answer: (line) => (line.includes("'get' 'url'") ? { stdout: 'https://site.example/a\n' } : { stdout: 'ok\n' }),
+    });
+
+    await run(rig, DIY_CLICK_TOOL, { read: 'https://site.example/a', args: ['#submit'] });
+
+    expect(rig.commands).toHaveLength(2);
+    expect(rig.commands[1]).toContain('workbench-read');
+    expect(rig.commands[1]).toContain("'click' '#submit'");
     rig.dispose();
   });
 
@@ -289,7 +303,7 @@ describe('只读线档：同一族、另一条会话', () => {
     expect(out.exitCode).toBe(3);
   });
 
-  it('★★ 只读线不认卡作用域：unit / scope=card / in=card / $card 逐个拒，零命令', async () => {
+  it('★★ 后台窗口不认卡作用域：unit / scope=card / in=card / $card 逐个拒，零命令', async () => {
     const rig = browserRig({ answer: () => ({ stdout: 'ok\n' }) });
 
     for (const raw of [
@@ -298,15 +312,15 @@ describe('只读线档：同一族、另一条会话', () => {
       { read: 'https://site.example/a', in: 'card', args: ['return 1'] },
       { read: 'https://site.example/a', args: ['$card .wb-cardOpen'] },
     ]) {
-      await expect(run(rig, DIY_FIND_TOOL, raw)).rejects.toThrow(/只读模式没有/);
+      await expect(run(rig, DIY_FIND_TOOL, raw)).rejects.toThrow(/后台窗口没有/);
     }
     await expect(run(rig, DIY_EVAL_TOOL, { read: 'https://site.example/a', args: ['$card'] })).rejects.toThrow(
-      /只读模式没有/,
+      /后台窗口没有/,
     );
     expect(rig.commands).toHaveLength(0);
   });
 
-  it('★ 只读线不裁剪：screenshot 的 clip 当场拒，零命令', async () => {
+  it('★ 后台窗口不裁剪：screenshot 的 clip 当场拒，零命令', async () => {
     const rig = browserRig({ answer: () => ({ stdout: 'ok\n' }) });
 
     await expect(
@@ -318,7 +332,7 @@ describe('只读线档：同一族、另一条会话', () => {
     expect(rig.commands).toHaveLength(0);
   });
 
-  it('★ 屏那一档没给 read 时照旧要约定（只读线才是免约定的那档）', async () => {
+  it('★ 屏那一档没给 read 时照旧要约定（后台窗口才是免约定的那档）', async () => {
     const rig = browserRig({ pact: false, answer: () => ({ stdout: PAGE }) });
 
     await expect(run(rig, DIY_STATE_TOOL, {})).rejects.toThrow(/没有调试约定|debug_start/);

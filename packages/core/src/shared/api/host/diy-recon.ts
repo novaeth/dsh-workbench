@@ -257,7 +257,7 @@ export function nextOf(answer: ReconAnswer, surface: ReconSurface): string {
   const author = surface.authorHint === undefined ? '' : `① 给这个站点写 adapter：${surface.authorHint}；`;
   return (
     `这台机器上没有现成的 —— 两条路：${author}` +
-    '② 只读一次：workbench_diy_eval / _find 带 read=<地址>（在 workbench-read 上跑，借用户已登录的那扇窗）'
+    '② 后台读一次：workbench_diy_eval / _find 带 read=<地址>（在 workbench-read 上跑，借用户已登录的那扇窗）'
   );
 }
 

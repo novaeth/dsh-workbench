@@ -127,7 +127,7 @@ export function desktopPageText(page?: WorkbenchPage): string {
     '因此不带 read 的查看、操作、网络与日志工具没有可绑定的目标。这不是扩展未连接：' +
     '扩展已连接，只是看不到 Electron 窗口。' +
     bound +
-    '站点探索请使用同一工具的 read=<地址> 走后台只读线；录制（_record_*）与' +
+    '站点探索请使用同一工具的 read=<地址> 走后台窗口；录制（_record_*）与' +
     '宿主侧的 diy_status / panel / list 行为不变。'
   );
 }

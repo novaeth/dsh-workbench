@@ -217,7 +217,7 @@ function parametersOf(row: BrowserToolRow, command: string): Record<string, unkn
     timeoutMs: { type: 'number', description: '超时毫秒（默认 30000）。' },
     read: {
       type: 'string',
-      description: '只读模式：站点地址；在用户已登录的页面读取（Desktop）。',
+      description: '后台窗口：站点地址；在用户已登录的页面运行（Desktop）。',
     },
   };
   if (row.css !== undefined) {
@@ -312,10 +312,10 @@ function readRefusalOf(row: BrowserToolRow, raw: Record<string, unknown>): strin
     asText(raw['in']) === 'card' ||
     stringsOf(raw['args']).some((one) => one.includes(CARD_TOKEN));
   if (cardAsked) {
-    return '只读模式没有「用户模块界面」：unit、scope=card、in=card 与 $card 仅在页面调试模式下可用。';
+    return '后台窗口没有「用户模块界面」：unit、scope=card、in=card 与 $card 仅在页面调试模式下可用。';
   }
   const clipAsked = row.clip === true && raw['clip'] !== undefined && raw['clip'] !== null;
-  return clipAsked ? '只读模式不支持截图裁剪：clip 仅在页面调试模式下可用；提供文件路径时截取整屏。' : '';
+  return clipAsked ? '后台窗口不支持截图裁剪：clip 仅在页面调试模式下可用；提供文件路径时截取整屏。' : '';
 }
 
 async function runReadTool(

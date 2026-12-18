@@ -77,7 +77,7 @@ const SHELL_PACK_ROWS_REST: readonly [ShellPackId, string, string, string, reado
 
 const PAGE_HINT = '页面 · 读取 / 点击 / 填写 / 截图 / 网络 / 日志';
 
-const DESKTOP_PAGE_HINT = '页面 · 带站点地址的只读线 · 截图 / 网络';
+const DESKTOP_PAGE_HINT = '页面 · 带站点地址的后台窗口 · 截图 / 网络';
 
 const SHELL_PACK_ROWS_TAIL: readonly [ShellPackId, string, string, string, readonly string[]][] = [
   ['diy-build', 'DIY 创建与安装', 'DIY build', '创建 / 安装 · 发布 / 显示 / 隐藏 / 长任务', DIY_BUILD_TOOLS],

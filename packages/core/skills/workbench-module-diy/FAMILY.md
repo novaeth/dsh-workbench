@@ -35,7 +35,7 @@
 - 这台是 Desktop 还是 dsh web，看 `_surface` 的 `scope: 'platform'`：`deployment` 与 `pageDebug`。Desktop 上调试与
   日志那两族（`_debug_start` / `_debug_pause` / `_debug_resume` / `_debug_stop`、`_logs_watch` / `_logs_read` /
   `_logs_stop`）不提供 —— 没有可绑定的 Chrome 标签；目录里也没有 `diy-debug`，页面包的说明不带日志。页面族还在，
-  但只走带站点地址的只读线：不带地址的看 / 动 / 网络会被拒绝，并说明这条下一步。
+  但只走带站点地址的后台窗口（`read=`）：不带地址的看 / 动 / 网络会被拒绝，并说明这条下一步。
 
 ## 3 参数之外的坑
 
@@ -45,8 +45,8 @@
   不解析、不翻译；参数不明先 `args: ['<verb>', '--help']`。
 - 卡作用域：`unit` 指卡；`scope: 'card'` / `in: 'card'` / `$card` 需要它，
   `$card` 在 args 里换成 `#wb-card-<unit> .wb-card`。
-- 只读线：带 `read: <地址>` 时运行在 `workbench-read` 会话，不碰屏、不认卡作用域、能代为打开站点；
-  `_eval` 返回 `not-logged-in` 时让用户去登录。
+- 后台窗口：带 `read: <地址>` 时运行在 `workbench-read` 会话，不碰屏、不认卡作用域、能代为打开站点；
+  动词照发，它不是只读保证；`_eval` 返回 `not-logged-in` 时让用户去登录。
 - `_screenshot` 不给路径时写 artifacts 目录；拿不到选择器就先 `_eval` 量盒再 `clip`。
 - `state` 没有 `scope`；没有单独的选择工具（下拉分两步）；ref 只在一次快照内有效；
   `_dialog` 不校验 `accept|dismiss`；`_network` 的 detail 没有 body，要 body 用 `_eval` 的 fetch。
