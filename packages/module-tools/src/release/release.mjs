@@ -28,6 +28,8 @@ import {
 } from '@dsh-workbench/shared/host';
 import { applyChangelog, changelogProblemOf } from './changelog.mjs';
 import { prepareCleanBuild } from './clean.mjs';
+import { packageManagerOf } from './pm.mjs';
+import { scriptFailureText } from './script-failure.mjs';
 import {
   NeedsUser,
   ReleaseError,
@@ -139,12 +141,46 @@ function runCliStage(exec, root, argv, options) {
 }
 
 function runScriptStage(exec, root, script, options) {
-  return stage(exec, 'npm', ['run', script], { ...options, label: `npm run ${script}` });
+  const pm = options.pm ?? packageManagerOf(root);
+  const result = exec(pm, ['run', script], { cwd: root, capture: options.capture, allowFailure: true });
+  if (result.status === 0) return result;
+  if (options.capture) {
+    const text = `${result.stdout}\n${result.stderr}`.trim();
+    if (text !== '') options.err(text.split('\n').slice(-30).join('\n'));
+  }
+  throw new ReleaseError(
+    scriptFailureText({
+      pm,
+      script,
+      status: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      captured: options.capture === true,
+      node: { version: process.version, path: process.execPath },
+      ...(options.engineProblem === undefined ? {} : { engineProblem: options.engineProblem }),
+    }),
+  );
+}
+
+function engineProblemOf(root) {
+  try {
+    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    const engines = manifest === null || typeof manifest !== 'object' ? undefined : manifest.engines;
+    const range = engines !== null && typeof engines === 'object' ? engines.node : undefined;
+    if (typeof range !== 'string' || range.trim() === '') return undefined;
+    return semver.satisfies(process.version, range)
+      ? undefined
+      : `仓库要求 node ${range}，这次用的是 ${process.version}（工作台自带）`;
+  } catch {
+    return undefined;
+  }
 }
 
 function runGate(exec, root, options) {
+  const pm = packageManagerOf(root);
+  const engineProblem = engineProblemOf(root);
   runCliStage(exec, root, ['build', '--no-push'], options);
-  for (const script of SCRIPTS) runScriptStage(exec, root, script, options);
+  for (const script of SCRIPTS) runScriptStage(exec, root, script, { ...options, pm, engineProblem });
 }
 
 function runChecks(exec, root, options) {

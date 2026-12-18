@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'n
 import { dirname, join, resolve, sep } from 'node:path';
 import { workspaceDeclarationIn, workspaceDirsOf } from '@dsh-workbench/shared/host';
 
-function manifestOf(dir) {
+export function manifestOf(dir) {
   const file = join(dir, 'package.json');
   if (!existsSync(file)) return undefined;
   try {

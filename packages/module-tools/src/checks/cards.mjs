@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { discoverModulePackages } from '../support/discover.mjs';
+import { discoverModulePackages, manifestOf } from '../support/discover.mjs';
 import { scopedPackages } from '../support/scope.mjs';
 import { clientContextOf, fakeDshPackage, fakeKit, fakeReact, loadFace } from '../support/client-face.mjs';
 import { shellClientPathOf, shellKitOf, shellSchemaCardOf } from './shell-artifact.mjs';
@@ -502,6 +502,55 @@ function shellClientsOf(modulePackages) {
   return [...found];
 }
 
+function versionAt(dir) {
+  const manifest = manifestOf(dir);
+  if (manifest === undefined || manifest === null || typeof manifest !== 'object') return undefined;
+  return typeof manifest.version === 'string' && manifest.version !== '' ? manifest.version : undefined;
+}
+
+function dictionaryVersionOf() {
+  try {
+    const require = createRequire(import.meta.url);
+    return versionAt(join(dirname(require.resolve('@dsh-workbench/shared')), '..'));
+  } catch {
+    return undefined;
+  }
+}
+
+function moduleCoreVersionOf(pkgDir) {
+  try {
+    const require = createRequire(join(pkgDir, 'package.json'));
+    return versionAt(dirname(require.resolve('@dsh-workbench/core/package.json')));
+  } catch {
+    return undefined;
+  }
+}
+
+function shellVersionNotes(shellClients, modulePackages, shellDictionaries) {
+  if (shellDictionaries === undefined || shellClients.length === 0) return [];
+  const dictionary = dictionaryVersionOf();
+  const rows = shellClients.map((one) => ({ path: one, version: versionAt(dirname(one)) }));
+  const notes = [
+    `逐态使用的真实工作台（client.js）：${rows
+      .map((one) => `${one.path}${one.version === undefined ? '' : `（core@${one.version}）`}`)
+      .join('、')}`,
+    ...(dictionary === undefined ? [] : [`工作台字典：@dsh-workbench/shared@${dictionary}（module-tools 自带）`]),
+  ];
+  const used = [...new Set(rows.map((one) => one.version).filter((one) => one !== undefined))];
+  if (dictionary !== undefined && used.some((one) => one !== dictionary)) {
+    notes.push(
+      '两边不是同一版 —— 探针用的工作台与字典版本不一致：先升级模块仓（pnpm up @dsh-workbench/core @dsh-workbench/shared）',
+    );
+  }
+  const moduleCores = [
+    ...new Set(modulePackages.map((one) => moduleCoreVersionOf(one.dir)).filter((one) => one !== undefined)),
+  ];
+  if (moduleCores.length > 0 && used.length > 0 && moduleCores.some((one) => !used.includes(one))) {
+    notes.push(`模块仓里装的是 core@${moduleCores.join(' / ')} —— 探针按工作台的 core@${used.join(' / ')} 判定`);
+  }
+  return notes;
+}
+
 export async function run(options = {}) {
   const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
   const problems = [];
@@ -807,9 +856,10 @@ export async function run(options = {}) {
   const schemaProbeRan = runSchemaProbe(modulePackages, shellDictionaries, problems, rows, footnotes);
 
   const shellClients = shellDictionaries === undefined ? [] : shellClientsOf(modulePackages);
+  const shellNotes = shellVersionNotes(shellClients, modulePackages, shellDictionaries);
 
   if (problems.length > 0) {
-    return { status: 'fail', notes: [], problems };
+    return { status: 'fail', notes: shellNotes, problems };
   }
   if (modulePackages.length === 0) {
     return {
@@ -829,9 +879,7 @@ export async function run(options = {}) {
         'undefined / NaN / [object Object] / null、没有裸键名、套用了工作台的卡片外框；名字来自清单顶层的 title（协议判据负责检查中英都有）。' +
         `（断言的是"${SNAPSHOTS.length} 种工作台侧输入下均能正常降级"，而非"渲染的是哪个状态、哪个界面" —— 界面对错归模块自己的 ` +
         'card-states.test.ts 与 design.json 状态矩阵）',
-      ...(shellClients.length === 0
-        ? []
-        : [`逐态使用的真实工作台（模块仓里安装的 client.js）：${shellClients.join('、')}`]),
+      ...shellNotes,
       ...rows,
       ...footnotes,
     ],

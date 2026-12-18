@@ -73,7 +73,7 @@ export const messages = {
     '__UNIT__.notesEmpty': 'No notes yet. Write one and save; it remains after a refresh.',
     '__UNIT__.prefsLabel': 'Files shown',
     '__UNIT__.prefsHint': 'Saved per project and kept across refreshes; affects display only.',
-    '__UNIT__.prefsUnit': '',
+    '__UNIT__.prefsUnit': ' files',
     '__UNIT__.setup.title': 'Display name',
     '__UNIT__.setup.namePlaceholder': 'Set a display name for this module',
     '__UNIT__.setup.back': 'Back',

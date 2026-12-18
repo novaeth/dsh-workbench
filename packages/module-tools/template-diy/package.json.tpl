@@ -45,8 +45,8 @@
   "peerDependenciesMeta": { "react": { "optional": true } },
   "devDependencies": {
     "@deepseek-ai/dsh-client-ui-primitives": "__DSH_UI_VERSION__",
-    "@dsh-workbench/core": "__SHELL_RANGE__",
-    "@dsh-workbench/module-tools": "__SHELL_RANGE__",
+    "@dsh-workbench/core": "__SHELL_DEV_RANGE__",
+    "@dsh-workbench/module-tools": "__SHELL_DEV_RANGE__",
     "@types/node": "^24.19.0",
     "@types/react": "^19.3.0",
     "jscpd": "5.4.2",

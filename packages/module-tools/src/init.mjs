@@ -1,6 +1,6 @@
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { DESIGN_FILE, applyToDeveloping, readDesign, readUserSource, renderDesign, sitesOf, writeUserReadme } from './contract/design.mjs';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TEMPLATES = {
@@ -37,6 +37,18 @@ const versionIn = (file) => {
   } catch {
     return undefined;
   }
+};
+
+const insideWorkbench = (root) => {
+  const at = join(root, 'packages/core/package.json');
+  if (!existsSync(at)) return false;
+  return JSON.parse(readFileSync(at, 'utf8')).name === '@dsh-workbench/core';
+};
+
+const devRangeOf = (root, target, range) => {
+  if (!insideWorkbench(root)) return range;
+  const at = resolve(root, target);
+  return relative(root, at).startsWith('..') ? range : 'workspace:*';
 };
 
 const shellRange = (root) => {
@@ -88,11 +100,13 @@ export async function init({ root, args = [] }) {
     process.exit(2);
   }
   const dshUi = dshUiVersion(root);
+  const range = shellRange(root);
   const tokens = {
     __UNIT__: unit,
     __NAME__: `@dsh-workbench/module-${unit}`,
     __DESC__: description,
-    __SHELL_RANGE__: shellRange(root),
+    __SHELL_RANGE__: range,
+    __SHELL_DEV_RANGE__: devRangeOf(root, target, range),
     __DSH_UI_VERSION__: dshUi.version,
   };
 

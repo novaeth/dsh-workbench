@@ -1,14 +1,3 @@
-// 模块包的接线自检：把 client.js 当成浏览器里的加载器运行一次，再把宿主产物当 ESM 跑一遍。
-//
-// 为什么值得有：宿主侧挂没挂上，curl /panels 就能看见；浏览器侧挂没挂上，过去只能靠"刷个页面看看"。
-// 这个脚本复刻 dsh 加载器的**契约**（`window.__ModuleLoader__.load({ id, factory })` + `factory(require)`），
-// 于是"模块注册的卡片到底进没进外壳"变成一条机器判据，而不再是人的眼睛。
-//
-// ★ 这份脚本验的是**形状**：它认不出成员名，所以换数据源、换卡片内容都不用改它。
-//   模板自己的"真读"与"真跑"在 `scripts/smoke.assert.mjs` 里：换数据源时改那一份，
-//   不要删这里的调用 —— 卡片画的数从哪来，`check` 的十五条判据一条都不碰，只有这里会真调一次。
-//
-// 负例在最后一段：服务不在的时候必须**报出来**，不许静默通过 —— 静默的模块是最难查的那种坏。
 
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -32,10 +21,6 @@ function check(name, ok, detail) {
   console.log(`❌ ${name}${detail === undefined ? '' : ` —— ${detail}`}`);
 }
 
-/**
- * 什么属性都拿得到、什么调用都返回自己的替身 —— 这样"模块用了 kit 的哪个成员"就不再是
- * 这份脚本要知道的事（`check:cards` 用的是同一招）。真红只留给模块自己的代码。
- */
 function anyStub(path = 'stub') {
   const target = function () {
     return anyStub(`${path}()`);
@@ -55,7 +40,6 @@ function anyStub(path = 'stub') {
   });
 }
 
-/** 外壳 kit 的替身：**三个桶都必须在** —— 卡片是在模块顶层解构 kit 的，少一个桶是 import 那一刻就抛。 */
 function fakeKit() {
   return {
     hooks: new Proxy({}, { get: () => () => anyStub('hook') }),
@@ -74,7 +58,6 @@ const externals = new Set([
 
 function moduleRequire(name) {
   if (name === 'react') {
-    // 必须是**真的元素对象**：返回 null 的话，"卡片画得出来"这类断言会永远假红。
     return {
       createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
       useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
@@ -138,15 +121,7 @@ check(
 );
 check(
   '卡片在空数据下也画得出来（不许抛）',
-  (() => {
-    try {
-      return (
-        faces[0].card({ world: { current: {} }, refreshToken: 0, onRefresh: () => {}, t: (key) => key }) != null
-      );
-    } catch {
-      return false;
-    }
-  })(),
+  faces[0].card({ world: { current: {} }, refreshToken: 0, onRefresh: () => {}, t: (key) => key }) != null,
 );
 
 const warnings = [];
@@ -166,7 +141,6 @@ check(
   warnings.join(' | '),
 );
 
-// ── 宿主产物：面注册得对不对 ──────────────────────────────────────────────
 const hostExports = await import(new URL('../dist/host.js', import.meta.url).href);
 check('宿主产物导出了 apply', typeof hostExports.apply === 'function');
 check(
@@ -192,9 +166,6 @@ hostExports.apply({
 });
 
 check('宿主面注册进了外壳', hostFaces.length === 1, `注册了 ${hostFaces.length} 个`);
-// 给一份最小 deps：宿主面的 `mount(deps)` 会去 `deps.ctx.get('tools')` / `deps.flow` /
-// `deps.longTasks` 拿东西，少一个都可能在这里崩 —— 而那不是模块的错。
-// 这几项与外壳真正交出去的 `UnitMountDeps`（HostKit）对齐；模块要用更多成员，就在这里补。
 const registeredTools = [];
 const moduleFiles = new Map();
 function moduleStore(workspace) {
@@ -280,7 +251,6 @@ check(
   JSON.stringify(registeredTools.map((tool) => tool?.name)),
 );
 
-// ── 模板自己的故事：流程真运行一次，长任务最后落到 ok ──────────────────────
 const startAction = (mounted.actions ?? []).find((one) => one.resource === RUN_RESOURCE);
 check('动作通道里有起流程的入口（卡片那颗钮走的就是它）', typeof startAction?.handle === 'function');
 const started = startAction?.handle({ path: moduleDir });
@@ -301,7 +271,6 @@ check(
   (snapshot?.stages[0]?.children ?? []).map((stage) => stage.title).join(' | '),
 );
 
-// ── 写通道：笔记（动作通道 + 写工具）+ 审批；配置按工作区存 ──────────────
 const NOTES_ROUTE = `${UNIT_ID}/notes`;
 const PREFS_ROUTE = `${UNIT_ID}/prefs`;
 const NOTE_RESOURCE = `${UNIT_ID}-add-note`;
@@ -336,14 +305,9 @@ check(
 const otherPrefs = await routes[PREFS_ROUTE](new URLSearchParams({ path: `${moduleDir}/src` }));
 check('另一个工作区没被带上（还是默认 5）', otherPrefs?.prefs?.limit === 5, JSON.stringify(otherPrefs?.prefs));
 
-// ── 这个模块自己的真读断言：换数据源时改 scripts/smoke.assert.mjs ──────────
 const { assertModule } = await import('./smoke.assert.mjs');
 await assertModule({ check, routes, mounted, UNIT_ID });
 
-// ── 需求底稿在不在：这份骨架的"设计记录"住 DEVELOPING.md，别只留在对话里 ─────
-//
-// 只查**形状在不在**（那几节有没有被删掉），不查内容填得好不好 —— 内容由指引守，
-// 判据硬管内容只会逼出"把占位符原样留着"这种应付。
 const developing = readFileSync(new URL('../DEVELOPING.md', import.meta.url), 'utf8');
 for (const section of ['## 需求底稿', '### 表 1 面板', '### 表 2 agent', '### 表 3 联动', '### 数据源探明记录']) {
   check(`DEVELOPING.md 里有「${section}」（需求与验收的落点）`, developing.includes(section));

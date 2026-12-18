@@ -31,6 +31,7 @@ import {
   probeCallOf,
 } from '../support/approval-plan.mjs';
 import { loadRegisteredClientFace } from '../support/client-face.mjs';
+import { messagesProblemsOf } from '../support/messages.mjs';
 import { writeToolLegacyNotes } from '../support/compat.mjs';
 import { stampProblemOf } from '../support/stamp.mjs';
 import { writeToolProbeProblems } from '../support/write-tool-probe.mjs';
@@ -658,6 +659,10 @@ export async function run(options = {}) {
             `同一个单元不能同时存在于两边：存在两份事实来源，安装模块时注册表会立即抛出错误`,
         );
       }
+    }
+
+    for (const problem of messagesProblemsOf(pkg.dir, typeof unit === 'string' ? unit : '')) {
+      problems.push(`${name}: ${problem}`);
     }
 
     const declaredProblem = declaredToolsProblemOf(pkg.dir, dsh.workbench);

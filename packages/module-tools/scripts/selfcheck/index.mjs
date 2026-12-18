@@ -17,6 +17,7 @@ import * as cardContent from './checks/card-content.mjs';
 import * as cardsNegative from './checks/cards-negative.mjs';
 import * as publish from './checks/publish.mjs';
 import * as release from './checks/release.mjs';
+import * as gateFailure from './checks/gate-failure.mjs';
 import * as changelog from './checks/changelog.mjs';
 import * as negativeProbe from './checks/negative-probe.mjs';
 import * as archGate from './checks/arch-gate.mjs';
@@ -50,6 +51,7 @@ const MODULES = [
   cardsNegative,
   publish,
   release,
+  gateFailure,
   changelog,
   negativeProbe,
   archGate,
