@@ -5,6 +5,7 @@ import utc from 'dayjs/plugin/utc.js';
 dayjs.extend(utc);
 import type { PanelUnitReport } from '@dsh-workbench/shared/host';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { GateState } from './diy-gate';
 
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { moduleBuildFacts } from '@/shared/api/host/diy-facts';
@@ -215,16 +216,33 @@ export function statusOf(options: {
   readonly health: SuiteHealth;
   readonly mountedAt?: number | undefined;
   readonly applied?: UnitApplyRecord | undefined;
+  readonly gateAt?: number | undefined;
+  readonly releaseAt?: number | undefined;
 }): ModuleStatus {
   const { dir, unit, name, installed, known, open, health, applied } = options;
   const facts = moduleBuildFacts(dir);
   const mountedAt = options.mountedAt;
+  const applyAt = applied?.at;
+  const liveAt =
+    mountedAt === undefined
+      ? undefined
+      : applyAt === undefined
+        ? mountedAt
+        : Math.max(mountedAt, applyAt);
   const newerThanRun =
-    mountedAt !== undefined &&
+    liveAt !== undefined &&
     facts.artifacts.some((one) => {
       const at = one.at === null ? Number.NaN : Date.parse(one.at);
-      return Number.isFinite(at) && at > mountedAt;
+      return Number.isFinite(at) && at > liveAt;
     });
+  const newestArtifactAt = facts.artifacts.reduce((newest, one) => {
+    const at = one.at === null ? Number.NaN : Date.parse(one.at);
+    return Number.isFinite(at) && at > newest ? at : newest;
+  }, Number.NEGATIVE_INFINITY);
+  const rebuiltByGate =
+    options.gateAt !== undefined && Number.isFinite(newestArtifactAt) && options.gateAt >= newestArtifactAt;
+  const rebuiltByRelease =
+    options.releaseAt !== undefined && Number.isFinite(newestArtifactAt) && options.releaseAt >= newestArtifactAt;
 
   const next =
     health.state === 'failed'
@@ -247,7 +265,11 @@ export function statusOf(options: {
                   : applied?.state === 'unavailable'
                     ? `这台 dsh 无法热换模块（${applied.reason ?? '原因不明'}）：修改后需要重启工作台`
                     : newerThanRun
-                      ? '产物比正在运行的模块新，但工作台没有收到这次构建的推送：请确认 build 用的是工作台自带的那份 dsh-wb-module（旧版不推送）'
+                      ? rebuiltByRelease
+                        ? '产物是发布时重新构建的（那一趟只发布、不热换）：界面刷新后即为新产物；要把宿主侧也换成新产物，用 workbench_diy_build'
+                        : rebuiltByGate
+                        ? '产物是自动检查时重新构建的（那一趟不推送）：界面刷新后即为新产物；要把宿主侧也换成新产物，用 workbench_diy_build'
+                        : '产物比正在运行的模块新，但工作台没收到这次构建的推送：构建输出最后一行应有推送记录；没有就再调一次 workbench_diy_build'
                       : '均已生效：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面），无需再次安装';
 
   return {
@@ -305,29 +327,127 @@ export function renderStatus(
   return `${head}\n${block.join('\n')}`;
 }
 
-export function publishStatusOf(preview: PublishPreview | null): string {
+function timeOf(ms: number): string {
+  return `${new Date(ms).toISOString().slice(11, 19)}Z`;
+}
+
+function destinationOf(preview: PublishPreview): string {
+  if (preview.sourcesProblem === 'unreadable') {
+    return '发布出口：读不到模块来源配置（market-index/sources.json）';
+  }
+  const market = preview.market;
+  if (market !== undefined) {
+    return `发布出口：市场索引 ${market.url}${market.ref === undefined ? '' : `（${market.ref}）`}`;
+  }
+  const known = preview.sources?.filter((one) => one.policy === 'artifacts-in-repo') ?? [];
+  const knownText = known.map((one) => one.id).join('、');
+  const problem = preview.sourceProblem;
+  if (problem !== undefined) {
+    return problem.reason === 'missing'
+      ? `发布出口：没有这个模块来源（${problem.id}）；可发布的：${knownText || '（空）'}`
+      : `发布出口：来源 ${problem.id} 只能读取；可发布的：${knownText || '（空）'}`;
+  }
+  if (preview.registry !== undefined) {
+    return `发布出口：团队源 ${preview.registry}（package.json 的 publishConfig.registry）`;
+  }
+  if (known.length > 0) {
+    return `发布出口：未定 —— 当前选中的来源不能发布；可发布的：${knownText}`;
+  }
+  return '发布出口：安装包（当前环境没有可发布的模块来源，模块也未声明 publishConfig.registry）';
+}
+
+function coordinateOf(preview: PublishPreview): string {
+  if (preview.sourcesProblem === 'unreadable') return '这次发布用：先修复模块来源配置，再按 status 重看坐标';
+  const version = preview.market?.nextVersion ?? preview.version;
+  if (preview.market !== undefined) {
+    const source = preview.market.sourceId;
+    return (
+      `这次发布用：target=market${source === undefined ? '' : `、source=${source}`}、version=${version}` +
+      `\n            （${source === undefined ? 'target 与 version' : '三个'}都要显式带上；照抄这一行）`
+    );
+  }
+  if (preview.registry !== undefined) {
+    return `这次发布用：target=team、version=${version}（团队源不需要 source）`;
+  }
+  return `这次发布用：target=tarball、version=${version}（不需要 source）`;
+}
+
+function sourcesOf(preview: PublishPreview): string | undefined {
+  const rows = preview.sources ?? [];
+  if (rows.filter((one) => one.policy === 'artifacts-in-repo').length < 2 && preview.sourceProblem === undefined) {
+    return undefined;
+  }
+  const active = preview.market?.sourceId;
+  return [
+    '可发布的来源：',
+    ...rows.map(
+      (one) => {
+        const mark = active === undefined ? (one.selected ? '●' : '○') : one.id === active ? '●' : '○';
+        const note = one.selected && one.id !== active ? '（设置默认）' : '';
+        return `  ${mark} ${one.id} · ${one.label} · ${one.url}${note}${one.policy === 'artifacts-in-repo' ? '' : '（仅读取）'}`;
+      },
+    ),
+  ].join('\n');
+}
+
+function gateOf(gate: GateState | undefined, now: number): string | undefined {
+  if (gate === undefined) return undefined;
+  if (gate.state === 'fresh') {
+    const left = Math.max(1, Math.ceil((gate.expiresAt - now) / 60000));
+    return `发布前置：自动检查 已过 ${timeOf(gate.at)}（还剩 ${left} 分钟）`;
+  }
+  return `发布前置：自动检查 ${gate.problem}`;
+}
+
+function acceptanceOf(preview: PublishPreview): string | undefined {
+  const acceptance = preview.acceptance;
+  if (acceptance === undefined) {
+    return '发布前置：还没有 design.json —— 真卡片逐条验收后 design accept';
+  }
+  if (acceptance.total === 0) return '发布前置：验收清单为空 —— 先在 design.json 写验收项';
+  if (acceptance.checked < acceptance.total) {
+    return `发布前置：验收还差 ${acceptance.total - acceptance.checked} 条（${acceptance.checked}/${acceptance.total}）—— 真卡片逐条验过后 design accept`;
+  }
+  return `发布前置：验收已勾选（${acceptance.checked}/${acceptance.total}）`;
+}
+
+export interface PublishStatusOptions {
+  readonly gate?: GateState | undefined;
+  readonly now?: number;
+}
+
+export function publishStatusOf(preview: PublishPreview | null, options: PublishStatusOptions = {}): string {
   if (preview === null) return '';
-  const exit =
-    preview.market === undefined
-      ? preview.registry === undefined
-        ? '发布出口：安装包（当前环境未配置可发布的模块来源，模块也未声明 publishConfig.registry）'
-        : `发布出口：团队源 ${preview.registry}（package.json 的 publishConfig.registry）`
-      : `发布出口：市场索引 ${preview.market.url}` +
-        `${preview.market.ref === undefined ? '' : `（${preview.market.ref}）`}` +
-        `。未提供 target 时默认发布到这里；本次将发布 ${preview.market.nextVersion ?? preview.version}`;
-  const labels =
-    preview.market === undefined
-      ? undefined
-      : preview.labels === undefined || preview.labels.length === 0
-        ? '标签尚未设置；发布到市场时提供 1–2 个（labels）'
-        : `标签：${preview.labels.join(' · ')}`;
+  const now = options.now ?? Date.now();
+  const market = preview.market !== undefined;
+  const labels = market
+    ? preview.labels === undefined || preview.labels.length === 0
+      ? '标签尚未设置（可选，最多两个）'
+      : `标签：${preview.labels.join(' · ')}`
+    : undefined;
+  const category = market
+    ? preview.category === undefined
+      ? '分类：尚未设置；发布到市场时提供一个短词（category）'
+      : `分类：${preview.category}`
+    : undefined;
   const changelog =
     preview.changelog === undefined
       ? undefined
       : preview.changelog.missing
         ? `发布前置：CHANGELOG 缺少 ${preview.changelog.version} 版本；发布时提供 changelogNote（会先创建文件）`
         : `发布前置：CHANGELOG 中已有 ${preview.changelog.version}`;
-  return [exit, labels, changelog].filter((one) => one !== undefined).join('\n');
+  return [
+    destinationOf(preview),
+    coordinateOf(preview),
+    sourcesOf(preview),
+    gateOf(options.gate, now),
+    acceptanceOf(preview),
+    changelog,
+    category,
+    labels,
+  ]
+    .filter((one) => one !== undefined)
+    .join('\n');
 }
 
 export function renderList(root: string, modules: readonly DiyModule[], shape: WorkspaceShape = 'bare'): string {

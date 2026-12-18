@@ -187,6 +187,87 @@ describe('statusOf / renderStatus', () => {
     expect(text).not.toContain('源码比产物新');
     expect(text).toContain('最近一次推送：已生效');
   });
+
+  it('自动检查重新构建过：不误报「没收到推送」，也不归因到旧版 CLI', () => {
+    const dir = builtDir();
+    const at = Date.now();
+    const status = statusOf({
+      dir,
+      unit: 'demo',
+      name: 'demo',
+      installed: true,
+      known: true,
+      open: true,
+      health: { state: 'ok' },
+      mountedAt: at - 60_000,
+      applied: { at: at - 60_000, state: 'applied' },
+      gateAt: at,
+    });
+
+    expect(status.next).toContain('自动检查时重新构建');
+    expect(status.next).not.toContain('旧版');
+    expect(status.next).not.toContain('没有收到');
+  });
+
+  it('没有自动检查记录的更新产物：说清去哪儿看推送，不猜 CLI 版本', () => {
+    const dir = builtDir();
+    const at = Date.now();
+    const status = statusOf({
+      dir,
+      unit: 'demo',
+      name: 'demo',
+      installed: true,
+      known: true,
+      open: true,
+      health: { state: 'ok' },
+      mountedAt: at - 60_000,
+      applied: { at: at - 60_000, state: 'applied' },
+    });
+
+    expect(status.next).toContain('没收到这次构建的推送');
+    expect(status.next).toContain('构建输出最后一行');
+    expect(status.next).not.toContain('旧版');
+  });
+
+  it('构建已经热换过（apply 记在产物之后）：不说没收到推送', () => {
+    const dir = builtDir();
+    const at = Date.now();
+    const status = statusOf({
+      dir,
+      unit: 'demo',
+      name: 'demo',
+      installed: true,
+      known: true,
+      open: true,
+      health: { state: 'ok' },
+      mountedAt: at - 120_000,
+      applied: { at: at + 60_000, state: 'applied' },
+    });
+
+    expect(status.next).not.toContain('没收到这次构建的推送');
+    expect(status.next).toContain('均已生效');
+  });
+
+  it('发布时重新构建过：说清那一趟只发布、不热换', () => {
+    const dir = builtDir();
+    const at = Date.now();
+    const status = statusOf({
+      dir,
+      unit: 'demo',
+      name: 'demo',
+      installed: true,
+      known: true,
+      open: true,
+      health: { state: 'ok' },
+      mountedAt: at - 60_000,
+      applied: { at: at - 60_000, state: 'applied' },
+      releaseAt: at,
+    });
+
+    expect(status.next).toContain('发布时重新构建');
+    expect(status.next).toContain('workbench_diy_build');
+    expect(status.next).not.toContain('没有收到');
+  });
 });
 
 describe('renderPanel（面板上现在究竟是什么样）', () => {

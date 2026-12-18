@@ -7,6 +7,7 @@ const PREVIEW: PublishPreview = {
   version: '0.1.2',
   category: 'tools',
   market: {
+    sourceId: 'team',
     url: 'https://market.example.test/index.git',
     indexPath: 'plugins',
     artifactPath: 'artifacts',
@@ -20,16 +21,39 @@ function previewOf(value: PublishPreview | null): (ask: PublishPreviewAsk) => Pu
 }
 
 describe('发布审批：坐标先判后问', () => {
-  it('没有绝对版本：拒绝并给出版本，不弹卡', () => {
+  it('没有绝对版本：拒绝并给出可照抄的坐标，不弹卡', () => {
     const verdict = publishVerdict(
       { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'team' } },
       previewOf(PREVIEW),
     );
     expect(verdict.kind).toBe('deny');
     const reason = verdict.kind === 'deny' ? verdict.reason : '';
-    expect(reason).toContain('没有发起审批');
+    expect(reason).toContain('坐标没定全');
+    expect(reason).toContain('还没进审批');
     expect(reason).toContain('version=0.1.3');
     expect(reason).toContain('target=market');
+    expect(reason).toContain('source=team');
+    expect(reason).toContain('workbench_diy_gate');
+  });
+
+  it('没这个来源：拒绝并列出可发布的 id，不弹卡', () => {
+    const preview: PublishPreview = {
+      ...PREVIEW,
+      market: undefined,
+      sources: [
+        { id: 'team', label: '团队', url: 'git@example.test:team.git', policy: 'artifacts-in-repo', selected: true },
+        { id: 'public', label: '公共', url: 'git@example.test:public.git', policy: 'artifacts-in-repo', selected: false },
+      ],
+      sourceProblem: { id: 'nope', reason: 'missing', known: ['team', 'public'] },
+    };
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'nope', version: '0.2.0' } },
+      previewOf(preview),
+    );
+    expect(verdict.kind).toBe('deny');
+    const reason = verdict.kind === 'deny' ? verdict.reason : '';
+    expect(reason).toContain('没有这个模块来源：nope');
+    expect(reason).toContain('team、public');
   });
 
   it('带绝对版本：卡片直接显示这个版本', () => {
@@ -56,6 +80,18 @@ describe('发布审批：坐标先判后问', () => {
     );
     expect(verdict.kind).toBe('deny');
     expect(verdict.kind === 'deny' ? verdict.reason : '').toContain('x.y.z');
+  });
+
+  it('绝对版本比已经发布的小：拒绝，并给出下一个可用版本', () => {
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'team', version: '0.1.2' } },
+      previewOf(PREVIEW),
+    );
+    expect(verdict.kind).toBe('deny');
+    const reason = verdict.kind === 'deny' ? verdict.reason : '';
+    expect(reason).toContain('version=0.1.2 不行');
+    expect(reason).toContain('下一个可用的是 0.1.3');
+    expect(reason).toContain('patch / minor / major');
   });
 
   it('解析不到下一版就不拦（没有可照做的版本）', () => {

@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
+import dayjs from 'dayjs';
 import { now, workbenchRoot, writeTextFileExclusive } from '@dsh-workbench/shared/host';
 
 const STAGING_ROOT = 'dsh-wb-release';
@@ -86,6 +87,17 @@ export function mirrorJournal(staging: string, unit: string): void {
   const to = join(workbenchRoot(), 'releases', `${unit}.json`);
   fs.mkdirSync(dirname(to), { recursive: true });
   fs.copyFileSync(from, to);
+}
+
+export function releaseJournalOf(unit: string): { readonly at: number; readonly name: string } | undefined {
+  const file = join(workbenchRoot(), 'releases', safeOf(unit) + '.json');
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { at?: unknown; name?: unknown };
+    const at = typeof parsed.at === 'string' ? dayjs(parsed.at).valueOf() : Number.NaN;
+    return Number.isFinite(at) && typeof parsed.name === 'string' ? { at, name: parsed.name } : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface ReleaseLock {

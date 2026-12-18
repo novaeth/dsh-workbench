@@ -6,13 +6,17 @@ import type {
   MarketIndexEntry,
   MarketPublishDestination,
   MarketSourceConfig,
+  PublishAcceptance,
   PublishChangelog,
   PublishPreview,
+  PublishSource,
+  PublishSourceProblem,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INDEX_DIR } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   CHANGELOG_FILE,
   assembleMarketIndex,
+  compareVersions,
   CHANGELOG_KINDS,
   changelogDate,
   changelogHasEntry,
@@ -30,33 +34,75 @@ import {
 import type { ChangelogKind } from '@dsh-workbench/shared/host';
 import type { GitRunner } from './git-process';
 import { runGitProcess } from './git-process';
-import { modulesIn } from './diy-modules';
+import { modulesIn, readDesignOfModule } from './diy-modules';
 import { authorOf } from './package-author';
 
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)/;
 
-function gitSourceFrom(id: string): MarketSourceConfig | undefined {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(join(workbenchRoot(), 'market-index', 'sources.json'), 'utf8'));
-  } catch {
-    return undefined;
-  }
-  const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const wanted = id === '' ? (typeof record['selected'] === 'string' ? record['selected'] : '') : id;
-  if (wanted === '') return undefined;
-  const list = Array.isArray(record['sources']) ? record['sources'] : [];
-  for (const item of list) {
-    const parsed = parseSourceConfig(item);
-    if (!parsed.ok || parsed.source.id !== wanted || parsed.source.kind !== 'git') continue;
-    return parsed.source.policy === 'artifacts-in-repo' ? parsed.source : undefined;
-  }
-  return undefined;
+interface SourcesSnapshot {
+  readonly sources: readonly MarketSourceConfig[];
+  readonly selected: string;
+  readonly readable: boolean;
 }
 
-function selectedGitSource(): MarketSourceConfig | undefined {
-  return gitSourceFrom('');
+function sourcesSnapshotOf(): SourcesSnapshot {
+  const file = join(workbenchRoot(), 'market-index', 'sources.json');
+  if (!existsSync(file)) return { sources: [], selected: '', readable: true };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return { sources: [], selected: '', readable: false };
+  }
+  const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const list = Array.isArray(record['sources']) ? record['sources'] : [];
+  const sources = list
+    .map((item) => parseSourceConfig(item))
+    .flatMap((parsed) => (parsed.ok ? [parsed.source] : []));
+  return {
+    sources,
+    selected: typeof record['selected'] === 'string' ? record['selected'] : '',
+    readable: true,
+  };
+}
+
+function publishableOf(source: MarketSourceConfig): boolean {
+  return source.kind === 'git' && source.policy === 'artifacts-in-repo';
+}
+
+function gitSourceFrom(snapshot: SourcesSnapshot, id: string): MarketSourceConfig | undefined {
+  const wanted = id === '' ? snapshot.selected : id;
+  if (wanted === '') return undefined;
+  const found = snapshot.sources.find((one) => one.id === wanted);
+  return found === undefined || !publishableOf(found) ? undefined : found;
+}
+
+function selectedGitSource(snapshot: SourcesSnapshot = sourcesSnapshotOf()): MarketSourceConfig | undefined {
+  return gitSourceFrom(snapshot, '');
+}
+
+function sourcesOf(snapshot: SourcesSnapshot): readonly PublishSource[] | undefined {
+  const rows = snapshot.sources
+    .filter((one) => one.kind === 'git')
+    .map((one) => ({
+      id: one.id,
+      label: one.label,
+      url: one.url,
+      policy: one.policy ?? 'catalog-only',
+      selected: one.id === snapshot.selected,
+    }));
+  return rows.length === 0 ? undefined : rows;
+}
+
+function sourceProblemOf(snapshot: SourcesSnapshot, id: string): PublishSourceProblem | undefined {
+  if (id === '' || gitSourceFrom(snapshot, id) !== undefined) return undefined;
+  const found = snapshot.sources.find((one) => one.id === id);
+  return {
+    id,
+    reason: found === undefined ? 'missing' : 'read-only',
+    known: snapshot.sources.filter(publishableOf).map((one) => one.id),
+  };
 }
 
 const EMPTY_INDEX: MarketIndex = { format: 1, plugins: [] };
@@ -93,12 +139,20 @@ function bumped(version: string, kind: string): string {
   return `${major}.${minor}.${patch + 1}`;
 }
 
+function highestOf(version: string, published: readonly string[]): string {
+  return published.reduce((highest, one) => {
+    const order = compareVersions(one, highest);
+    return order !== undefined && order > 0 ? one : highest;
+  }, version);
+}
+
 function nextVersionOf(version: string, published: readonly string[] | undefined): string | undefined {
   if (published === undefined) return undefined;
   const exists = (one: string): boolean => published.includes(one);
-  if (!exists(version)) return version;
+  const base = highestOf(version, published);
+  if (!exists(base)) return base;
   for (const kind of ['patch', 'minor', 'major'] as const) {
-    const candidate = bumped(version, kind);
+    const candidate = bumped(base, kind);
     if (!exists(candidate)) return candidate;
   }
   return undefined;
@@ -123,6 +177,7 @@ function marketOf(
   );
   return {
     market: {
+      sourceId: source.id,
       url: source.url,
       ...(source.ref === undefined ? {} : { ref: source.ref }),
       indexPath: source.path ?? MARKET_INDEX_DIR,
@@ -132,6 +187,18 @@ function marketOf(
     },
     ...(index === undefined ? {} : { index }),
   };
+}
+
+function acceptanceOf(dir: string): PublishAcceptance | undefined {
+  const design = readDesignOfModule(dir);
+  if (typeof design !== 'object' || design === null) return undefined;
+  const record = design as Record<string, unknown>;
+  const rows = Array.isArray(record['acceptance']) ? record['acceptance'] : [];
+  const checked = rows.filter(
+    (one) => typeof one === 'object' && one !== null && (one as Record<string, unknown>)['checked'] === true,
+  ).length;
+  const acceptedAt = typeof record['acceptedAt'] === 'string' ? record['acceptedAt'] : undefined;
+  return { checked, total: rows.length, ...(acceptedAt === undefined ? {} : { acceptedAt }) };
 }
 
 export interface PublishModuleFact {
@@ -258,8 +325,11 @@ export function publishPreviewOf(
       ? (publishConfig as Record<string, unknown>)['registry']
       : undefined;
   const askedTarget = (options.target ?? '').trim();
+  const askedSource = (options.source ?? '').trim();
+  const snapshot = sourcesSnapshotOf();
+  const marketScope = askedTarget === '' || askedTarget === 'market';
   const marketSource =
-    askedTarget === '' || askedTarget === 'market' ? gitSourceFrom((options.source ?? '').trim()) : undefined;
+    marketScope ? gitSourceFrom(snapshot, askedSource) : undefined;
   const market = marketSource === undefined ? undefined : marketOf(found.dir, name, version, marketSource);
   const marketEntry = market === undefined ? undefined : publishedEntryOf(market.index, name);
   const declaredLabels = labelsOfManifest(record);
@@ -293,6 +363,9 @@ export function publishPreviewOf(
           unit,
           artifactPath: marketArtifactRoot(name),
         });
+  const sources = marketScope ? sourcesOf(snapshot) : undefined;
+  const sourceProblem = marketScope ? sourceProblemOf(snapshot, askedSource) : undefined;
+  const acceptance = acceptanceOf(found.dir);
   return {
     name,
     version,
@@ -302,6 +375,10 @@ export function publishPreviewOf(
     ...(categories === undefined ? {} : { categories }),
     ...(typeof registry === 'string' && registry !== '' ? { registry } : {}),
     ...(market === undefined ? {} : { market: market.market }),
+    ...(sources === undefined ? {} : { sources }),
+    ...(marketScope && !snapshot.readable ? { sourcesProblem: 'unreadable' as const } : {}),
+    ...(sourceProblem === undefined ? {} : { sourceProblem }),
+    ...(acceptance === undefined ? {} : { acceptance }),
     ...(claim === undefined ? {} : { claim }),
     changelog: changelogOf(found.dir, target, (options.changelog ?? '').trim(), kindOf(options.changelogType)),
   };

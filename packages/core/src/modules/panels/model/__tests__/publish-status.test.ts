@@ -1,0 +1,205 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
+
+import { publishStatusOf } from '../diy-report';
+import { GATE_COMMANDS, GATE_PASSES, gateStateOf } from '../diy-gate';
+import { commandsDigestOf, issueGatePass } from '@/shared/api/host/diy-gate-pass';
+
+const NOW = 1_700_000_000_000;
+
+const MARKET: PublishPreview = {
+  name: '@dsh-workbench/module-demo',
+  version: '1.2.8',
+  market: {
+    sourceId: 'source-a',
+    url: 'git@example.test:team/market.git',
+    indexPath: 'market',
+    artifactPath: 'artifacts/demo',
+    files: ['dist', 'client.js'],
+    nextVersion: '1.2.9',
+  },
+  acceptance: { checked: 5, total: 5 },
+  changelog: { version: '1.2.9' },
+  category: '任务与协作',
+  labels: ['发布'],
+};
+
+describe('发布状态：同一份事实的投影', () => {
+  it('市场：坐标带 source id；来源不止一个时列清单并标出只读', () => {
+    const text = publishStatusOf(
+      {
+        ...MARKET,
+        sources: [
+          { id: 'source-a', label: '团队市场', url: 'git@a', policy: 'artifacts-in-repo', selected: true },
+          { id: 'source-b', label: '公共市场', url: 'git@b', policy: 'artifacts-in-repo', selected: false },
+          { id: 'source-c', label: '只读市场', url: 'http://c', policy: 'catalog-only', selected: false },
+        ],
+      },
+      { now: NOW },
+    );
+    expect(text).toContain('发布出口：市场索引 git@example.test:team/market.git');
+    expect(text).toContain('这次发布用：target=market、source=source-a、version=1.2.9');
+    expect(text).toContain('● source-a · 团队市场');
+    expect(text).toContain('○ source-b · 公共市场');
+    expect(text).toContain('（仅读取）');
+    expect(text).toContain('验收已勾选（5/5）');
+    expect(text).toContain('分类：任务与协作');
+    expect(text).not.toContain('未提供 target');
+  });
+
+  it('有可发布源但当前选中的不能发：说未定，不说「未配置」', () => {
+    const text = publishStatusOf(
+      {
+        ...MARKET,
+        market: undefined,
+        sources: [{ id: 'source-a', label: '团队市场', url: 'git@a', policy: 'artifacts-in-repo', selected: false }],
+      },
+      { now: NOW },
+    );
+    expect(text).toContain('发布出口：未定');
+    expect(text).toContain('可发布的：source-a');
+    expect(text).not.toContain('没有可发布的模块来源');
+  });
+
+  it('source id 缺失时不编造 source=', () => {
+    const text = publishStatusOf({ ...MARKET, market: { ...MARKET.market!, sourceId: undefined } }, { now: NOW });
+    expect(text).toContain('这次发布用：target=market、version=1.2.9');
+    expect(text).not.toContain('source=');
+  });
+
+  it('这次要用的源与设置默认不是一个：● 跟着坐标走，设置默认另标', () => {
+    const text = publishStatusOf(
+      {
+        ...MARKET,
+        market: { ...MARKET.market!, sourceId: 'source-b' },
+        sources: [
+          { id: 'source-a', label: '团队市场', url: 'git@a', policy: 'artifacts-in-repo', selected: true },
+          { id: 'source-b', label: '测试市场', url: 'git@b', policy: 'artifacts-in-repo', selected: false },
+        ],
+      },
+      { now: NOW },
+    );
+    expect(text).toContain('○ source-a · 团队市场 · git@a（设置默认）');
+    expect(text).toContain('● source-b · 测试市场');
+  });
+
+  it('指定的来源不能发布：点名它，并列出可发布 id', () => {
+    const text = publishStatusOf(
+      {
+        ...MARKET,
+        market: undefined,
+        sources: [
+          { id: 'source-a', label: '团队市场', url: 'git@a', policy: 'artifacts-in-repo', selected: true },
+          { id: 'source-read', label: '只读市场', url: 'https://r', policy: 'catalog-only', selected: false },
+        ],
+        sourceProblem: { id: 'source-read', reason: 'read-only', known: ['source-a'] },
+      },
+      { now: NOW },
+    );
+    expect(text).toContain('来源 source-read 只能读取');
+    expect(text).toContain('可发布的：source-a');
+    expect(text).toContain('（仅读取）');
+  });
+
+  it('来源配置读不出来：如实说读不到，不冒充「没有来源」', () => {
+    const text = publishStatusOf(
+      { name: '@t/demo', version: '0.1.0', sourcesProblem: 'unreadable', acceptance: { checked: 1, total: 1 } },
+      { now: NOW },
+    );
+    expect(text).toContain('读不到模块来源配置');
+    expect(text).not.toContain('没有可发布的模块来源');
+  });
+
+  it('自动检查四态：已过带剩余时间、未跑、过期、作废', () => {
+    const fresh = publishStatusOf(MARKET, {
+      now: NOW,
+      gate: { state: 'fresh', at: NOW - 60_000, expiresAt: NOW + 11 * 60_000 },
+    });
+    expect(fresh).toContain('自动检查 已过');
+    expect(fresh).toContain('还剩 11 分钟');
+
+    const none = publishStatusOf(MARKET, { now: NOW, gate: { state: 'none', problem: '未跑 —— 先调 workbench_diy_gate' } });
+    expect(none).toContain('自动检查 未跑');
+
+    const stale = publishStatusOf(MARKET, {
+      now: NOW,
+      gate: { state: 'stale', problem: '源码在检查之后改过 —— 重跑 workbench_diy_gate' },
+    });
+    expect(stale).toContain('源码在检查之后改过');
+
+    const expired = publishStatusOf(MARKET, {
+      now: NOW,
+      gate: { state: 'expired', problem: '已过期（超过 15 分钟）—— 重跑 workbench_diy_gate' },
+    });
+    expect(expired).toContain('已过期');
+  });
+
+  it('验收三种：没有 design.json、差 N 条、已勾', () => {
+    expect(publishStatusOf({ ...MARKET, acceptance: undefined }, { now: NOW })).toContain('还没有 design.json');
+    expect(publishStatusOf({ ...MARKET, acceptance: { checked: 3, total: 5 } }, { now: NOW })).toContain(
+      '验收还差 2 条（3/5）',
+    );
+    expect(publishStatusOf(MARKET, { now: NOW })).toContain('验收已勾选（5/5）');
+  });
+
+  it('团队源与安装包：坐标不带 source', () => {
+    const team = publishStatusOf(
+      { name: '@t/demo', version: '0.1.0', registry: 'https://npm.demo.test/', acceptance: { checked: 1, total: 1 } },
+      { now: NOW },
+    );
+    expect(team).toContain('发布出口：团队源 https://npm.demo.test/');
+    expect(team).toContain('这次发布用：target=team、version=0.1.0');
+    expect(team).not.toContain('source=');
+
+    const tarball = publishStatusOf(
+      { name: '@t/demo', version: '0.1.0', acceptance: { checked: 1, total: 1 } },
+      { now: NOW },
+    );
+    expect(tarball).toContain('发布出口：安装包');
+    expect(tarball).toContain('这次发布用：target=tarball、version=0.1.0');
+  });
+});
+
+describe('自动检查状态：从通行证到可渲染的状态', () => {
+  const roots: string[] = [];
+
+  function moduleDir(): string {
+    const root = mkdtempSync(join(tmpdir(), 'wb-gate-state-'));
+    roots.push(root);
+    mkdirSync(join(root, 'src'), { recursive: true });
+    mkdirSync(join(root, 'dist'), { recursive: true });
+    writeFileSync(join(root, 'src', 'host.ts'), 'export const a = 1;\n');
+    writeFileSync(join(root, 'dist', 'host.js'), 'built\n');
+    writeFileSync(join(root, 'client.js'), 'built\n');
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@t/demo', version: '1.0.0' }));
+    return root;
+  }
+
+  afterEach(() => {
+    GATE_PASSES.clear();
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+
+  it('没跑过 → none；跑过且没变 → fresh；改了源码 → stale', () => {
+    const dir = moduleDir();
+    const scope = { workspace: '/w/repo', unit: 'demo', name: '@t/demo', dir };
+    expect(gateStateOf(scope, NOW).state).toBe('none');
+
+    GATE_PASSES.set(
+      ['/w/repo', 'demo', '@t/demo'].join('\u0000'),
+      issueGatePass(
+        { workspace: '/w/repo', unit: 'demo', name: '@t/demo', root: dir, commands: commandsDigestOf(GATE_COMMANDS) },
+        NOW,
+      ),
+    );
+    expect(gateStateOf(scope, NOW + 1000).state).toBe('fresh');
+
+    writeFileSync(join(dir, 'src', 'host.ts'), 'export const a = 2;\n');
+    const stale = gateStateOf(scope, NOW + 1000);
+    expect(stale.state).toBe('stale');
+    expect(stale.state === 'stale' ? stale.problem : '').toContain('源码在检查之后改过');
+  });
+});

@@ -66,6 +66,7 @@ export interface UnitCliSpec {
   readonly argv: readonly string[];
   readonly timeoutMs: number;
   readonly contract?: boolean | undefined;
+  readonly envOf?: (() => Readonly<Record<string, string>>) | undefined;
 }
 
 export interface UnitCliRun {
@@ -100,10 +101,12 @@ export async function runUnitCli(
     toolchain = probed.stdout.trim();
   }
   const scope = buildScopeOf({ root, dir: found.dir, session: scopeSession });
+  const env = spec.envOf?.() ?? {};
   const result = await toolchainRun(seam, {
     argv: [...toolchainArgvOf(bin), ...spec.argv],
     intent: scope.intent,
     ...(scope.session === undefined ? {} : { session: scope.session }),
+    ...(Object.keys(env).length === 0 ? {} : { env }),
     cwd: found.dir,
     timeoutMs: spec.timeoutMs,
   });

@@ -19,7 +19,11 @@ export interface PublishRequest {
 
 export type PublishMode = 'publish' | 'preflight';
 
-export type PublishPreviewOf = (root: string, unit: string) => PublishPreview | null;
+export type PublishPreviewOf = (
+  root: string,
+  unit: string,
+  options?: { readonly source?: string },
+) => PublishPreview | null;
 
 export type PublishAuthorHint = (root: string, unit: string) => Promise<string | undefined>;
 
@@ -63,7 +67,8 @@ export async function publishAuthorOf(
 ): Promise<string> {
   if (request.verify || request.target === 'local') return request.author;
   if (request.author !== '') return request.author;
-  if ((previewOf(root, unit)?.author ?? '') !== '') return '';
+  const options = request.source === '' ? undefined : { source: request.source };
+  if ((previewOf(root, unit, options)?.author ?? '') !== '') return '';
   return (await inferredAuthorOf(root, unit)) ?? '';
 }
 

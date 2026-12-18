@@ -65,6 +65,7 @@ describe('workbench_diy · status（入口：我手上有什么）', () => {
         name: '@dsh-workbench/module-demo',
         version: '0.1.0',
         market: {
+          sourceId: 'team',
           url: 'https://git.example.com/wb/market.git',
           ref: 'main',
           indexPath: 'market',
@@ -83,7 +84,8 @@ describe('workbench_diy · status（入口：我手上有什么）', () => {
 
     expect(result.publish?.market?.url).toBe('https://git.example.com/wb/market.git');
     expect(result.text).toContain('发布出口：市场索引 https://git.example.com/wb/market.git');
-    expect(result.text).toContain('本次将发布 0.1.1');
+    expect(result.text).toContain('这次发布用：target=market、source=team、version=0.1.1');
+    expect(result.text).toContain('自动检查 未跑');
     expect(result.text).toContain('缺少 0.1.1');
   });
 

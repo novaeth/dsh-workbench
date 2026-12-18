@@ -55,6 +55,9 @@ export type {
   MarketSourcePolicy,
   MarketSourcesAction,
   MarketSourcesPayload,
+  PublishAcceptance,
   PublishChangelog,
   PublishPreview,
+  PublishSource,
+  PublishSourceProblem,
 } from '@dsh-workbench/shared/contract/protocol/market-index';

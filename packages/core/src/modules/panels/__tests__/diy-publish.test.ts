@@ -145,12 +145,22 @@ describe('workbench_diy_publish · 预览', () => {
         name: '@dsh-workbench/module-demo',
         version: '0.0.0',
         market: {
+          sourceId: 'team',
           url: 'https://git.example.com/wb/market.git',
           ref: 'main',
           indexPath: 'market',
           artifactPath: 'artifacts/@dsh-workbench/module-demo',
           files: ['package.json'],
         },
+        sources: [
+          {
+            id: 'team',
+            label: '团队市场',
+            url: 'https://git.example.com/wb/market.git',
+            policy: 'artifacts-in-repo',
+            selected: true,
+          },
+        ],
         claim: { state: 'new' },
         changelog: { version: '0.0.0', missing: true },
       });

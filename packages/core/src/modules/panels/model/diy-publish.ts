@@ -23,6 +23,8 @@ import { asRecord, asText, OUTPUT, plainJson } from './diy-context';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from './publish-request';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { DIY_PUBLISH_TOOL } from '../unit';
+import { clearGatePass } from './diy-gate';
+import { shellClientEnvOf } from '@/shared/api/host/shell-client-env';
 
 export const PUBLISH_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -207,9 +209,8 @@ export function registerPublishTool(
   const publishTool: DshToolDefinition = {
     name: DIY_PUBLISH_TOOL,
     description:
-      '用户说“发布”后使用：把模块发到 target 指定的出口（不填按环境默认）。' +
-      '缺更新日志时带上 changelogNote，发布时写入 CHANGELOG.md。' +
-      '缺市场分类时带上 category（一个短词）；labels 可选（最多两个）。',
+      '用户说发布后：把模块发到 target 指定的出口，坐标照抄 status 的「这次发布用」。' +
+      '发布前先跑 workbench_diy_gate。缺更新日志带 changelogNote；缺市场分类带 category；labels 可选（最多两个）。',
     parameters: {
       type: 'object',
       properties: {
@@ -239,13 +240,13 @@ export function registerPublishTool(
           type: 'string',
           enum: [...RELEASE_TARGETS],
           description:
-            '发布出口：团队源 / 公共 npm / 安装包 / git / 模块市场索引；不填按环境默认。',
+            '发布出口：团队源 / 公共 npm / 安装包 / git / 模块市场索引；不填见 status 的坐标行。',
         },
         version: {
           type: 'string',
-          description: 'patch / minor / major / x.y.z；不填首次用当前版本，之后自动 patch。',
+          description: 'patch / minor / major / x.y.z；照抄 status 的坐标行。',
         },
-        source: textField('发布到哪个模块来源（workbench_market_sources 给 id）；不填用唯一可发布的源。'),
+        source: textField('来源 id（见「可发布的来源」）；不填用唯一可发布的源。'),
         verify: boolField('只核验已发布的包（交接验证码后使用），不再发布；无需批准。'),
         resume: boolField('接续中断时（出口与版本仍要带上，不一致会被拒；审批不沿用）。'),
         license: textField('公开发布用的许可证（MIT / Apache-2.0 / 仓库已有 LICENSE）。'),
@@ -284,13 +285,16 @@ export function registerPublishTool(
         return plainJson(successPayloadOf(outcome.payload, found, { verify: request.verify }));
       }
       const key = [found.unit, request.target === '' ? 'default' : request.target, root] as const;
+      const clearPass = (): void => {
+        clearGatePass({ workspace: root, unit: found.unit, name: found.name });
+      };
       const lock = acquireReleaseLock(...key);
       if (lock === undefined) {
         throw new Error('这个模块正在另一个发布里（同一工作区、同一出口）：等它结束再发。');
       }
       try {
         const staging = prepareStaging(...key, request.resume);
-        const env = { DSH_WB_RELEASE_HOME: staging };
+        const env = { DSH_WB_RELEASE_HOME: staging, ...shellClientEnvOf(import.meta.url) };
         const session = exec.agent?.session;
         const workspace = await run(['--workspace-only'], {
           intent: workspaceWrite(),
@@ -307,6 +311,7 @@ export function registerPublishTool(
           if (asText(first['target']) !== 'local') {
             const versionProblem = versionProblemOf(first, request.version);
             if (versionProblem !== undefined) throw new Error(versionProblem);
+            clearPass();
           }
           return plainJson(first);
         }
@@ -331,6 +336,7 @@ export function registerPublishTool(
           throw new Error(versionProblem);
         }
         cleanupStaging(...key);
+        clearPass();
         return plainJson(successPayloadOf(merged, found, { verify: false }));
       } finally {
         releaseReleaseLock(lock);

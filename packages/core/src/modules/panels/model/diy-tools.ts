@@ -33,8 +33,9 @@ export function browserBridgeOn(ctx: DshHostContext): boolean {
 
 import { registerSpecTool } from './diy-spec';
 import { registerBuildTool } from './diy-build';
-import { registerGateTool } from './diy-gate';
+import { gateStateOf, registerGateTool } from './diy-gate';
 import { registerPublishTool } from './diy-publish';
+import { releaseJournalOf } from '@/shared/api/host/diy-release-staging';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon';
 import { surfaceOf } from '@/shared/api/host/runtime-surface';
@@ -71,7 +72,7 @@ export function registerDiyTools(
   market: MarketService,
   panels: PanelsService,
   debug: DebugStore,
-  previewOf: (root: string, unit: string) => PublishPreview | null = () => null,
+  previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null = () => null,
   inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined> = async () => undefined,
   installRuns?: LongTaskTreeRegistry,
 ): Array<() => void> {
@@ -82,8 +83,14 @@ export function registerDiyTools(
   const statusTool = unitTool({
     name: DIY_STATUS_TOOL,
     description:
-      '查看模块状态：安装、源码、面板识别、启动能力与下一步；不填 unit 则列出全部模块。要创建或修改模块，先调用 workbench_diy_plan。',
+      '查看模块状态：安装、源码、面板识别、启动能力与下一步；不填则列出全部。创建或修改模块先调 workbench_diy_plan。',
     unitHint: '模块标识；不填则列出全部模块。',
+    extraProperties: {
+      source: {
+        type: 'string',
+        description: '来源 id（见「可发布的来源」）',
+      },
+    },
     async run(raw: unknown, exec: DshToolRunContext) {
       const { root, units } = await unitsAt(ctx, exec);
       const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
@@ -96,6 +103,16 @@ export function registerDiyTools(
             `（已安装：${units.map((one) => one.unit).join(', ') || '（空）'}）`,
         );
       }
+      const first = picked[0];
+      const gate =
+        wanted === '' || first === undefined
+          ? undefined
+          : gateStateOf(
+              { workspace: root, unit: first.unit, name: first.name, dir: first.dir },
+              Date.now(),
+            );
+      const journal = wanted === '' || first === undefined ? undefined : releaseJournalOf(first.unit);
+      const releaseAt = journal !== undefined && journal.name === first?.name ? journal.at : undefined;
       const rows = picked.map(
         (one): ModuleStatus =>
           statusOf({
@@ -108,10 +125,18 @@ export function registerDiyTools(
             health: healthOf({ registry, unit: one.unit, installed: one.installed }),
             mountedAt: registry?.addedAt?.(one.unit),
             applied: registry?.applyOf?.(one.unit),
+            ...(gate === undefined ? {} : { gateAt: gate.at }),
+            ...(releaseAt === undefined ? {} : { releaseAt }),
           }),
       );
-      const preview = wanted === '' ? null : previewOf(root, wanted);
-      const text = [renderStatus(root, rows), publishStatusOf(preview)].filter((one) => one !== '').join('\n');
+      const askedSource = asText(asRecord(raw)['source']);
+      const preview =
+        wanted === ''
+          ? null
+          : previewOf(root, wanted, askedSource === '' ? undefined : { source: askedSource });
+      const text = [renderStatus(root, rows), publishStatusOf(preview, { gate })]
+        .filter((one) => one !== '')
+        .join('\n');
       return plainJson({
         workspace: root,
         status: rows,

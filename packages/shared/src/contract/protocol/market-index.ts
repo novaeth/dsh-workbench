@@ -259,7 +259,28 @@ export interface InstalledPackageInfo {
   readonly keywords: readonly string[];
 }
 
+export interface PublishSource {
+  readonly id: string;
+  readonly label: string;
+  readonly url: string;
+  readonly policy: MarketSourcePolicy;
+  readonly selected: boolean;
+}
+
+export interface PublishSourceProblem {
+  readonly id: string;
+  readonly reason: 'missing' | 'read-only';
+  readonly known: readonly string[];
+}
+
+export interface PublishAcceptance {
+  readonly checked: number;
+  readonly total: number;
+  readonly acceptedAt?: string;
+}
+
 export interface MarketPublishDestination {
+  readonly sourceId?: string;
   readonly url: string;
   readonly ref?: string;
   readonly indexPath: string;
@@ -284,6 +305,10 @@ export interface PublishPreview {
   readonly categories?: readonly string[];
   readonly registry?: string;
   readonly market?: MarketPublishDestination;
+  readonly sources?: readonly PublishSource[];
+  readonly sourcesProblem?: 'unreadable';
+  readonly sourceProblem?: PublishSourceProblem;
+  readonly acceptance?: PublishAcceptance;
   readonly claim?: MarketClaim;
   readonly changelog?: PublishChangelog;
 }

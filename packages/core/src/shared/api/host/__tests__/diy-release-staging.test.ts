@@ -11,6 +11,7 @@ import {
   releaseLockPathOf,
   mirrorJournal,
   prepareStaging,
+  releaseJournalOf,
   stagingDirOf,
 } from '../diy-release-staging';
 
@@ -58,6 +59,22 @@ describe('diy-release-staging', () => {
     const seeded = JSON.parse(readFileSync(journalFileOf(staging, unit), 'utf8')) as { run: { state: string } };
     expect(seeded.run.state).toBe('running');
     cleanupStaging(unit, 'team', '/w/repo');
+  });
+
+  it('发布记录能读出时间与包名；缺失或坏文件不抛', () => {
+    const home = tempHome();
+    process.env.DSH_WORKBENCH_HOME = home;
+    const unit = 'coding-missions';
+    const file = join(home, 'releases', unit + '.json');
+    const at = '2026-12-18T06:45:27.331Z';
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ at, name: '@dsh-workbench/module-coding-missions' }));
+    expect(releaseJournalOf(unit)).toEqual({ at: Date.parse(at), name: '@dsh-workbench/module-coding-missions' });
+    writeFileSync(file, '{not json');
+    expect(releaseJournalOf(unit)).toBeUndefined();
+    expect(releaseJournalOf('missing-unit')).toBeUndefined();
+    writeFileSync(file, JSON.stringify({ at, name: 42 }));
+    expect(releaseJournalOf(unit)).toBeUndefined();
   });
 
   it('staging 里已经有 journal：resume 不拿镜像记录盖掉它', () => {

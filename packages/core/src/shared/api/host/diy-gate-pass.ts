@@ -108,6 +108,20 @@ export interface GatePassInput extends GatePassScope {
   readonly commands: string;
 }
 
+export type GatePassStateKind =
+  | 'fresh'
+  | 'missing'
+  | 'other-scope'
+  | 'stale-source'
+  | 'stale-artifacts'
+  | 'changed-toolchain'
+  | 'expired';
+
+export interface GatePassState {
+  readonly kind: GatePassStateKind;
+  readonly pass?: GatePass;
+}
+
 export function issueGatePass(input: GatePassInput, now: number): GatePass {
   return {
     key: gatePassKeyOf(input),
@@ -125,23 +139,34 @@ export function gatePassProblemOf(
   input: GatePassInput,
   now: number,
 ): string | undefined {
-  if (pass === undefined) {
-    return '这次发布还没有跑过自动检查：先调用 workbench_diy_gate（unit=…）；发布时会再运行一次。';
+  switch (gatePassStateOf(pass, input, now).kind) {
+    case 'fresh':
+      return undefined;
+    case 'missing':
+      return '这次发布还没有跑过自动检查：先调用 workbench_diy_gate（unit=…）；发布时会再运行一次。';
+    case 'other-scope':
+      return '这次的自动检查不是这个工作区、这个模块的：重新运行一次 workbench_diy_gate。';
+    case 'stale-source':
+      return '源码在自动检查之后改过：重新运行一次 workbench_diy_gate 再发。';
+    case 'stale-artifacts':
+      return '产物在自动检查之后改过：重新运行一次 workbench_diy_gate 再发。';
+    case 'changed-toolchain':
+      return '工具链在自动检查之后变过：重新运行一次 workbench_diy_gate 再发。';
+    case 'expired':
+      return `自动检查的结果已经过期（超过 ${GATE_PASS_TTL_MS / 60000} 分钟）：重新运行一次 workbench_diy_gate。`;
   }
-  if (pass.key !== gatePassKeyOf(input)) {
-    return '这次的自动检查不是这个工作区、这个模块的：重新运行一次 workbench_diy_gate。';
-  }
-  if (pass.source !== sourceDigestOf(input.root)) {
-    return '源码在自动检查之后改过：重新运行一次 workbench_diy_gate 再发。';
-  }
-  if (pass.artifacts !== artifactDigestOf(input.root)) {
-    return '产物在自动检查之后改过：重新运行一次 workbench_diy_gate 再发。';
-  }
-  if (input.toolchain !== undefined && pass.toolchain !== input.toolchain) {
-    return '工具链在自动检查之后变过：重新运行一次 workbench_diy_gate 再发。';
-  }
-  if (now > pass.expiresAt) {
-    return `自动检查的结果已经过期（超过 ${GATE_PASS_TTL_MS / 60000} 分钟）：重新运行一次 workbench_diy_gate。`;
-  }
-  return undefined;
+}
+
+export function gatePassStateOf(
+  pass: GatePass | undefined,
+  input: GatePassInput,
+  now: number,
+): GatePassState {
+  if (pass === undefined) return { kind: 'missing' };
+  if (pass.key !== gatePassKeyOf(input)) return { kind: 'other-scope', pass };
+  if (pass.source !== sourceDigestOf(input.root)) return { kind: 'stale-source', pass };
+  if (pass.artifacts !== artifactDigestOf(input.root)) return { kind: 'stale-artifacts', pass };
+  if (input.toolchain !== undefined && pass.toolchain !== input.toolchain) return { kind: 'changed-toolchain', pass };
+  if (now > pass.expiresAt) return { kind: 'expired', pass };
+  return { kind: 'fresh', pass };
 }

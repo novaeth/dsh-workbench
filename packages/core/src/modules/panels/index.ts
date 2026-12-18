@@ -436,12 +436,12 @@ export const panelsHost: UnitOwnedFace = {
       needsApproval: panelsApprovalFor(
         longTaskRuns,
         () => record.live(Date.now()),
-        ({ workspace, unit, author }) => {
+        ({ workspace, unit, author, source }) => {
           const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace);
           if (root === null) {
             return { ok: false, reason: '读不到这条会话的登记工作区，发布不会进行。先在左栏选中这个项目再重试；发布只会写当前工作区。' };
           }
-          const preview = publishPreviewOf(root, unit, author === undefined ? {} : { author });
+          const preview = publishPreviewOf(root, unit, { author, source });
           if (preview === null) {
             return {
               ok: false,

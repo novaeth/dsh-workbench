@@ -1,4 +1,10 @@
-import { isValidVersion, type ApprovalCall, type ApprovalDetail, type ApprovalVerdict } from '@dsh-workbench/shared/host';
+import {
+  compareVersions,
+  isValidVersion,
+  type ApprovalCall,
+  type ApprovalDetail,
+  type ApprovalVerdict,
+} from '@dsh-workbench/shared/host';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
 import { copiesOf } from './approval-questions';
@@ -11,6 +17,37 @@ export interface PublishPreviewAsk {
   readonly workspace?: string | undefined;
   readonly unit: string;
   readonly author?: string | undefined;
+  readonly source?: string | undefined;
+}
+
+function acceptanceGapOf(preview: PublishPreview): string | undefined {
+  const acceptance = preview.acceptance;
+  if (acceptance === undefined) return '还没有 design.json（先建卡验收）';
+  if (acceptance.total === 0) return '验收清单为空（design.json）';
+  if (acceptance.checked < acceptance.total) {
+    return `验收还差 ${acceptance.total - acceptance.checked} 条（design accept）`;
+  }
+  return undefined;
+}
+
+function preflightGapsOf(
+  preview: PublishPreview | null,
+  target: string,
+  gatesOn: boolean,
+  skip: 'changelog' | 'category' | 'none',
+): readonly string[] {
+  if (preview === null) return [];
+  const gaps: string[] = [];
+  if (gatesOn) gaps.push('自动检查（workbench_diy_gate）要跑过且未过期');
+  if (skip !== 'category' && target === 'market' && (preview.category ?? '') === '') {
+    gaps.push('分类未设置（category）');
+  }
+  if (skip !== 'changelog' && preview.changelog?.missing === true) {
+    gaps.push(`更新日志缺 ${preview.changelog.version}（changelogNote）`);
+  }
+  const acceptance = acceptanceGapOf(preview);
+  if (acceptance !== undefined) gaps.push(acceptance);
+  return gaps;
 }
 
 export type PublishPreviewLookup =
@@ -54,6 +91,7 @@ export function publishVerdict(
   const raw = argsOf(call);
   const refresh = raw['refresh'] === true;
   const verify = raw['verify'] === true;
+  const gatesOn = (gateSwitch ?? gateCredentialSwitch)().enabled;
   const asked = textOf(raw, 'target');
   if (asked === 'local' && (refresh || verify)) {
     return { kind: 'deny', reason: 'target=local 不能和 refresh / verify 一起用：留在本机既没有元数据可刷，也没有可核验的发布。' };
@@ -74,9 +112,20 @@ export function publishVerdict(
           ...(call.workspace === undefined ? {} : { workspace: call.workspace }),
           unit,
           ...(askedAuthor === '' ? {} : { author: askedAuthor }),
+          ...(textOf(raw, 'source') === '' ? {} : { source: textOf(raw, 'source') }),
         });
   if (lookup !== undefined && !lookup.ok) return { kind: 'deny', reason: lookup.reason };
   const found = lookup?.ok === true ? lookup.preview : null;
+  if (found?.sourceProblem !== undefined) {
+    const problem = found.sourceProblem;
+    return {
+      kind: 'deny',
+      reason:
+        problem.reason === 'missing'
+          ? `没有这个模块来源：${problem.id}。现有的：${problem.known.join('、') || '（空）'}。`
+          : `模块来源 ${problem.id} 只能读取，不能作为发布出口。可发布的：${problem.known.join('、') || '（空）'}。`,
+    };
+  }
   const target = refresh
     ? 'market'
     : asked === ''
@@ -105,23 +154,42 @@ export function publishVerdict(
     };
   }
   const nextVersion = found?.market?.nextVersion ?? '';
+  if (!refresh && absoluteVersion && nextVersion !== '') {
+    const order = compareVersions(askedVersion, nextVersion);
+    if (order !== undefined && order < 0) {
+      return {
+        kind: 'deny',
+        reason:
+          `version=${askedVersion} 不行：这个出口上已经发布过更新的版本，下一个可用的是 ${nextVersion}，或更大的。` +
+          '市场里的版本只往上走：照抄坐标行的 version；要升一档就写 patch / minor / major，让工具链自己算。',
+      };
+    }
+  }
   if (!refresh && target !== 'local' && !absoluteVersion && nextVersion !== '') {
+    const sourceId = found?.market?.sourceId ?? '';
     const wanted = [
       `target=${target}`,
-      ...(target === 'market' && source === '' ? ['source=…'] : []),
+      ...(target === 'market' ? [`source=${sourceId === '' ? '（见“可发布的来源”）' : sourceId}`] : []),
       `version=${nextVersion}`,
     ].join('、');
+    const gaps = preflightGapsOf(found, target, gatesOn, 'none');
     return {
       kind: 'deny',
-      reason: `这次发布已拒绝（没有发起审批）。先确定 ${wanted}，带上它们重试。`,
+      reason: [
+        `坐标没定全，这次还没进审批：${wanted}。`,
+        '照抄这一行再调一次。',
+        ...(gaps.length === 0 ? [] : [`发布前还会检查：${gaps.join('；')}。`]),
+      ].join('\n'),
     };
   }
   if (!refresh && found?.changelog?.missing === true && textOf(raw, 'changelogNote') === '') {
+    const gaps = preflightGapsOf(found, target, gatesOn, 'changelog');
     return {
       kind: 'deny',
       reason:
         `当前版本尚未提供更新日志（${found.changelog.version}）。请提供 changelogNote（一行一条）后再调用；` +
-        '发布时会一并写入 CHANGELOG.md 并随包发布',
+        '发布时会一并写入 CHANGELOG.md 并随包发布' +
+        (gaps.length === 0 ? '' : `\n另外还缺：${gaps.join('；')}。`),
     };
   }
   const category = typeof raw['category'] === 'string' ? raw['category'].trim() : '';
@@ -136,11 +204,13 @@ export function publishVerdict(
     };
   }
   if (target === 'market' && category === '' && (found?.category ?? '') === '') {
+    const gaps = preflightGapsOf(found, target, gatesOn, 'category');
     return {
       kind: 'deny',
       reason:
         '该模块尚未设置市集分类。发布到市场时请用 category 指定一个短词（说明它属于哪类，例如「任务与协作」）；' +
-        '已有分类则无需传入。',
+        '已有分类则无需传入。' +
+        (gaps.length === 0 ? '' : `\n另外还缺：${gaps.join('；')}。`),
     };
   }
   const copies = copiesOf(label, labelEn);
@@ -158,7 +228,6 @@ export function publishVerdict(
         `Only refresh ${labelEn}'s market metadata (title, author, description, labels, category); no version bump, no artifacts. Allow?`,
       )
     : pair(copy.zh, copy.en);
-  const gatesOn = (gateSwitch ?? gateCredentialSwitch)().enabled;
   return {
     kind: 'ask',
     reason:

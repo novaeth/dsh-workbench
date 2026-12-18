@@ -217,7 +217,19 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     expect(noTarget).toContain('先确定 target');
 
     const noSource = await preflight({ ...ASK, arguments: { unit: 'demo', target: 'market' } });
-    expect(noSource).toContain('source（市场来源）');
+    expect(noSource).toContain('模块来源 id');
+    expect(rig.requests).toHaveLength(0);
+  });
+
+  it('refresh 只改元数据：不要求坐标、不吃自动检查', async () => {
+    withBin(root);
+    const rig: Rig = { root, requests: [] };
+    const preflight = createPublishPreflight(
+      withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
+      { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
+    );
+
+    expect(await preflight({ ...ASK, arguments: { unit: 'demo', refresh: true } })).toBeUndefined();
     expect(rig.requests).toHaveLength(0);
   });
 

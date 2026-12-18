@@ -13,6 +13,7 @@ export function unitTool(options: {
   readonly description: string;
   readonly unitHint: string;
   readonly required?: boolean | undefined;
+  readonly extraProperties?: Readonly<Record<string, { readonly type: string; readonly description: string }>> | undefined;
   readonly run: (raw: unknown, exec: DshToolRunContext) => Promise<unknown>;
 }): DshToolDefinition {
   return {
@@ -20,7 +21,10 @@ export function unitTool(options: {
     description: options.description,
     parameters: {
       type: 'object',
-      properties: { unit: { type: 'string', description: options.unitHint } },
+      properties: {
+        unit: { type: 'string', description: options.unitHint },
+        ...(options.extraProperties ?? {}),
+      },
       required: options.required === true ? ['unit'] : [],
       additionalProperties: false,
     },

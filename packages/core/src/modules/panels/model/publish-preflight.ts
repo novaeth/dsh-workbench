@@ -105,16 +105,16 @@ async function preflight(
     );
   }
   const request = publishRequestOf(ask.arguments);
-  if (request.verify) return undefined;
+  if (request.verify || request.refresh) return undefined;
   if (request.target === '') {
     return reasonOf(
-      '先确定 target（team / tarball / git / market / local），带上它重试。',
+      '先确定 target（team / tarball / git / market / local），带上它重试；status 的“这次发布用”给的就是这一行。',
       ask.unit,
     );
   }
   if (request.target === 'market' && request.source === '') {
     return reasonOf(
-      '先确定 target=market 和 source（市场来源），带上它们重试。',
+      '先确定 market 的 source（模块来源 id）：status 的“这次发布用 / 可发布的来源”给出了它；不猜来源。',
       ask.unit,
     );
   }
