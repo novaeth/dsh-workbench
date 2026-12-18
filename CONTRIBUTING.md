@@ -77,7 +77,10 @@ they cover — never scattered next to it (S73).
   specific paths. See [`.gitignore`](.gitignore).
 - Commit messages follow Conventional Commits (`feat(scope): …`, `fix: …`,
   `chore: …`). A `commit-msg` hook rejects anything else, and `pnpm run check`
-  lints the HEAD message through `pnpm run lint:commit`.
+  lints the HEAD message through `pnpm run lint:commit`. The same check applies
+  the wording term list (`.agents/skills/wording/TERMS.md`): colloquial words
+  and terms banned everywhere in that list fail the message; put old copy you
+  quote inside 「」 or backticks so it is skipped.
 - New decisions get an ADR in the private `private-docs/` repo. Internal feature
   specs and work items live there too; they are not part of the public tree.
 - Code comments are not allowed anywhere in the repo (JS / TS / CSS). The only

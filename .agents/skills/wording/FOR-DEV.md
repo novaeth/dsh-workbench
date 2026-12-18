@@ -36,6 +36,14 @@
 - 不装饰、不排版成散文；agent 也会读，要能照做。
 - 例：`[S16] src/host/service.ts:42 文件 240 行，超过上限 200 —— 拆分，或传 fileLines`
 
+### 提交信息
+
+- 标题写 `type(scope): 陈述`；正文写原因、位置与结果，供评审与 `git blame` 读。
+- 词表同文档：不写口语词，`TERMS.md` 里全禁用的词（外壳 / 套件 / 方言 / 空壳 / 五态 / 底稿等）换成界面词。
+- 引述旧文案放「」或反引号里，检查器跳过引号内。
+- 技术标识原样（`read=`、`workbench:environment`）；不写语气词、寒暄与空话。
+- 检查：`pnpm run lint:commit` 与 `commit-msg` 钩子同一套规则（`commitlint.config.mjs` 的 `wording-terms`）。
+
 ### 安装命令
 
 - 与界面句成对：界面句说「装什么、为什么」，下一行原样命令。
@@ -54,3 +62,4 @@
 2. `detail` 里的路径 / 码 / 命令原样，能直接对照。
 3. CLI 一条能照做；失败带 `file:line`。
 4. 界面句里没有技术细节，技术细节里没有口语词。
+5. 提交信息过 `pnpm run lint:commit`，口语词与全禁用词不出现（引述旧文案除外）。

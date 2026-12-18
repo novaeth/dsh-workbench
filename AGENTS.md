@@ -134,7 +134,7 @@ pnpm run check                        # 门禁：整仓那一套（= `pnpm -w ru
 | 想知道某个选择为什么是这样 | `private-docs/docs/adr/`（需要私有仓权限） |
 | 模块的配置落在哪 / 给模块加一份状态 | `private-docs/docs/adr/0011-*.md` |
 | 工具面 / 审批 / 界面组件 / 设计令牌 | ADR-0046 · ADR-0032 · ADR-0028 · ADR-0029 |
-| 写 / 改界面文案、工具描述、报错、审批文案 | [`.agents/skills/wording/`](.agents/skills/wording/SKILL.md) |
+| 写 / 改界面文案、工具描述、报错、审批文案与 git 提交信息 | [`.agents/skills/wording/`](.agents/skills/wording/SKILL.md) |
 | 写别人（或 agent）也要读的文档 | [`.agents/skills/writing-for-agents/SKILL.md`](.agents/skills/writing-for-agents/SKILL.md) |
 
 ## Agent skills

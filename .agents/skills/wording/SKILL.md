@@ -58,6 +58,7 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 | agent 回复 / 附注 | agent | 用户 | 交代 | [FOR-USER](FOR-USER.md) |
 | 文档 / README | 全部 | 用户 / 作者 | 文档 | 本文件 + `writing-*` |
 | 更新日志 | 工作台 / 模块 | 用户；模块作者看「破坏性变更」 | 文档 | [CHANGELOG.md](CHANGELOG.md) |
+| git 提交信息 | 作者 | 开发者；agent 读历史 | 技术 | [FOR-DEV](FOR-DEV.md) + [TERMS.md](TERMS.md) |
 | 工具描述 / schema | 工作台 / 模块 | agent | 技术 | [FOR-AGENT](FOR-AGENT.md) |
 | 工具返回 | 工作台 / 模块 | agent（可被引用） | 技术 | [FOR-AGENT](FOR-AGENT.md) |
 | 工具错误 / `reason` / `{blocked}` | 工作台 / 模块 | agent | 技术 | [FOR-AGENT](FOR-AGENT.md) |
@@ -80,6 +81,7 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 - 事实原样：给 agent 的 ID、版本、单位、时间戳不改写、不四舍五入；人侧时间写相对时间。
 - 不猜：拿不到料就不写。
 - 不引用已经不存在的东西（工具、字段、页面、命令）；改文案时顺手核一遍。
+- 提交信息同样是文案：标题用 `type(scope): 陈述`，正文按 [FOR-DEV](FOR-DEV.md) 的「提交信息」写，口语词与 `TERMS.md` 全禁用的词由 `commitlint` 拦下；引述旧文案放「」里。
 
 ## 事实从哪来
 
