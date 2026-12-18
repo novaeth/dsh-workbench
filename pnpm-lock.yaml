@@ -448,6 +448,40 @@ importers:
         specifier: ^5.0.2
         version: 5.0.2(@types/node@24.19.0)(@vitest/coverage-v8@5.0.2)(vite@8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1))
 
+  packages/project-overview:
+    dependencies:
+      '@dsh-workbench/shared':
+        specifier: ^1.7.2
+        version: 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+    devDependencies:
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: 0.3.0-rc.1
+        version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
+      '@dsh-workbench/core':
+        specifier: ^1.7.2
+        version: 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@dsh-workbench/module-tools':
+        specifier: ^1.7.2
+        version: 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(jiti@2.7.0)(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@types/node':
+        specifier: ^24.19.0
+        version: 24.19.0
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      jscpd:
+        specifier: 5.4.2
+        version: 5.4.2
+      react:
+        specifier: ^19.3.0
+        version: 19.3.1
+      typescript:
+        specifier: '5.9'
+        version: 5.9.3
+      vitest:
+        specifier: ^5.0.2
+        version: 5.0.2(@types/node@24.19.0)(@vitest/coverage-v8@5.0.2)(vite@8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1))
+
   packages/shared:
     dependencies:
       '@deepseek-ai/cordis':
@@ -1860,6 +1894,43 @@ packages:
 
   '@deepseek-ai/schemastery@3.20.0':
     resolution: {integrity: sha512-5jjK2uORfj3SK+mcoK+4gBCIDxuoL1mI3BQ5IDoAgRBQE98Znuxg6CBsyJAebuQY5iVbRfACFzggUg7qVW9B+Q==}
+
+  '@dsh-workbench/adapter-probe@1.7.2':
+    resolution: {integrity: sha512-RItgPTvYGxHP1RGIXa2HeAgSnT4pkmg/ThBz4kWRm3gswlEt6IhPh8KBByYhh0nmidYODqUx7rizt6be727XmQ==}
+
+  '@dsh-workbench/adapter-profile@1.7.2':
+    resolution: {integrity: sha512-JtA6LB77XD+QEjDAt9yn1Zpy4Nq7v9CkCbrB9M3zm3T+Fk1zAF7B/UlnnLi7sz6/J6aMJKG2OPS+jcHp0bfDrg==}
+
+  '@dsh-workbench/adapter-runtime@1.7.2':
+    resolution: {integrity: sha512-js9aqButB3cWBZdgdJYC6Nh9KIQDtdweXke71z6QBuHEA++4rSYYMngFFOm8+Qg4zbsso/zYXFRA9jEUIF5AQg==}
+
+  '@dsh-workbench/adapter-supply@1.7.2':
+    resolution: {integrity: sha512-D8AQbgl3GY2/B4ukwLfVuTxQePeIxV2TEDL56FRnf6aciPH/29FWOpYGgSaR58UxrSxKhpyYAjFygSDPAOL8gw==}
+
+  '@dsh-workbench/adapters-default@1.7.2':
+    resolution: {integrity: sha512-QNjTWFimFOadbVlJ2VIzHGF9AQg9SPrBs59oMLNnhNEcU8pLZ1b+5LVQK5nKvrjB1Pi/TpwZmh7nLWPRTjCJ6A==}
+
+  '@dsh-workbench/core@1.7.2':
+    resolution: {integrity: sha512-DSspPVuO8OnMnTz5hZamqcfqjrMhfj5QOLHALpo586IIA3G+11dB5DSmqdEmpHMjcu8LTeNJ91iZ9fQfuwDAPA==}
+    engines: {dsh: '>=0.3.0-rc.1'}
+    hasBin: true
+    peerDependencies:
+      '@deepseek-ai/dsh-client-ui-primitives': 0.3.0-rc.1
+      react: '*'
+      react-dom: '*'
+    peerDependenciesMeta:
+      react:
+        optional: true
+
+  '@dsh-workbench/module-tools@1.7.2':
+    resolution: {integrity: sha512-8dh6SXoKj2ed4rddjPW+SWOiNbz4WD80hA6r8WdDkh4yJT+nBMmQAjToTcQdvQdI+ShJWPncAxU/yJVoEU5I8A==}
+    hasBin: true
+
+  '@dsh-workbench/shared@1.7.2':
+    resolution: {integrity: sha512-CjQc+gUmFZR+zGIy+B6E8BrwZzjiTL+LSYJsx0lmr3KAYekEr7D9HfBIJm9w6nATV+KCqcYkAdHcPMz4M5ZEww==}
+    peerDependencies:
+      '@deepseek-ai/dsh-client-ui-primitives': 0.3.0-rc.1
+      react: '*'
 
   '@element-plus/icons-vue@2.3.2':
     resolution: {integrity: sha512-OzIuTaIfC8QXEPmJvB4Y4kw34rSXdCJzxcD1kFStBvr8bK6X1zQAYDo0CNMjojnfTqRQCJ0I7prlErcoRiET2A==}
@@ -5161,9 +5232,6 @@ packages:
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
-  magic-string@1.4.2:
-    resolution: {integrity: sha512-vG+rjFRj1PqdIBozIxAGMjPlOhaVe+GXpbttY/iSK7rGcJRMlwNJO7dcUwmUqkymsFLJiNGI06t4D7Fr7yRC9g==}
-
   magic-string@1.4.3:
     resolution: {integrity: sha512-z12OxmaPGE0F4xlpGdjuAUckipLpQlTAuAmyGhNoD7ODpYUzvDfvtxUbjM/jwznyP178oju/KDdyi220wNJ0RQ==}
 
@@ -8293,6 +8361,126 @@ snapshots:
       '@deepseek-ai/cosmokit': 1.10.0
       '@standard-schema/spec': 1.1.0
 
+  '@dsh-workbench/adapter-probe@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@dsh-workbench/adapter-profile': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/adapter-runtime': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/adapter-supply': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      proper-lockfile: 4.1.2
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - '@deepseek-ai/dsh-client-ui-primitives'
+      - node-addon-require-builtin
+      - react
+
+  '@dsh-workbench/adapter-profile@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      execa: 10.2.0
+      proper-lockfile: 4.1.2
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - '@deepseek-ai/dsh-client-ui-primitives'
+      - node-addon-require-builtin
+      - react
+
+  '@dsh-workbench/adapter-runtime@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      execa: 10.2.0
+      proper-lockfile: 4.1.2
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - '@deepseek-ai/dsh-client-ui-primitives'
+      - node-addon-require-builtin
+      - react
+
+  '@dsh-workbench/adapter-supply@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@dsh-workbench/adapter-runtime': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - '@deepseek-ai/dsh-client-ui-primitives'
+      - node-addon-require-builtin
+      - react
+
+  '@dsh-workbench/adapters-default@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@dsh-workbench/adapter-probe': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/adapter-profile': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/adapter-runtime': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/adapter-supply': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - '@deepseek-ai/dsh-client-ui-primitives'
+      - node-addon-require-builtin
+      - react
+
+  '@dsh-workbench/core@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@deepseek-ai/dsh-client-ui-primitives': 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
+      '@dsh-workbench/adapters-default': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      dayjs: 1.11.23
+      execa: 10.2.0
+      prompts: 2.4.2
+      proper-lockfile: 4.1.2
+      react-dom: 19.3.1(react@19.3.1)
+      tinyglobby: 0.2.17
+      which: 7.0.0
+      write-file-atomic: 8.0.0
+      yaml: 2.9.1
+    optionalDependencies:
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - node-addon-require-builtin
+
+  '@dsh-workbench/module-tools@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(jiti@2.7.0)(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@arch-guard/core': 0.14.0(typescript@5.9.3)
+      '@dsh-workbench/shared': 1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)
+      '@eslint/js': 10.0.1(eslint@10.11.0(jiti@2.7.0))
+      commander: 15.1.0
+      esbuild: 0.28.2
+      eslint: 10.11.0(jiti@2.7.0)
+      eslint-plugin-react: 7.37.5(eslint@10.11.0(jiti@2.7.0))
+      eslint-plugin-react-hooks: 7.1.1(eslint@10.11.0(jiti@2.7.0))
+      execa: 10.2.0
+      globals: 17.13.0
+      postcss: 8.5.34
+      semver: 7.8.5
+      typescript: 5.9.3
+      typescript-eslint: 8.71.0(eslint@10.11.0(jiti@2.7.0))(typescript@5.9.3)
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - '@deepseek-ai/dsh-client-ui-primitives'
+      - jiti
+      - node-addon-require-builtin
+      - react
+      - supports-color
+
+  '@dsh-workbench/shared@1.7.2(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0))(node-addon-require-builtin@0.1.10)(react@19.3.1)':
+    dependencies:
+      '@deepseek-ai/cordis': 4.2.0(@deepseek-ai/cordis-plugin-include@1.2.0)(@deepseek-ai/cordis-plugin-loader@1.2.0)
+      '@deepseek-ai/cordis-plugin-loader': 1.2.0(@deepseek-ai/cordis@4.2.0)(node-addon-require-builtin@0.1.10)
+      '@deepseek-ai/dsh-client-ui-primitives': 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
+      dayjs: 1.11.23
+      execa: 10.2.0
+      proper-lockfile: 4.1.2
+      react: 19.3.1
+      semver: 7.8.5
+      tinyglobby: 0.2.17
+      which: 7.0.0
+      write-file-atomic: 8.0.0
+      yaml: 2.9.1
+    transitivePeerDependencies:
+      - '@deepseek-ai/cordis-plugin-include'
+      - node-addon-require-builtin
+
   '@element-plus/icons-vue@2.3.2(vue@3.5.44(typescript@6.0.3))':
     dependencies:
       vue: 3.5.44(typescript@6.0.3)
@@ -9525,7 +9713,7 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.0.2
       estree-walker: 3.0.3
-      magic-string: 1.4.2
+      magic-string: 1.4.3
     optionalDependencies:
       vite: 8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1)
 
@@ -11852,10 +12040,6 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  magic-string@1.4.2:
-    dependencies:
-      '@jridgewell/sourcemap-codec': 1.6.0
-
   magic-string@1.4.3:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -13261,7 +13445,7 @@ snapshots:
       escape-string-regexp: 5.0.0
       estree-walker: 3.0.3
       local-pkg: 1.2.1
-      magic-string: 1.4.2
+      magic-string: 1.4.3
       mlly: 1.8.2
       pathe: 2.0.3
       picomatch: 4.0.7
@@ -13306,7 +13490,7 @@ snapshots:
   unplugin-auto-import@21.1.0(@vueuse/core@15.0.0(vue@3.5.44(typescript@6.0.3)))(esbuild@0.28.2)(rolldown@1.2.11)(vite@8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1)):
     dependencies:
       local-pkg: 1.2.1
-      magic-string: 1.4.2
+      magic-string: 1.4.3
       picomatch: 4.0.7
       unimport: 6.5.0(esbuild@0.28.2)(rolldown@1.2.11)(vite@8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1))
       unplugin: 3.4.0(esbuild@0.28.2)(rolldown@1.2.11)(vite@8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1))
@@ -13455,7 +13639,7 @@ snapshots:
       chai: 6.2.2
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
-      magic-string: 1.4.2
+      magic-string: 1.4.3
       obug: 2.2.1
       picomatch: 4.0.7
       std-env: 4.2.0
