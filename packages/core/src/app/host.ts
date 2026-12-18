@@ -49,6 +49,7 @@ import { createPresetScope } from '@/shared/api/host/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/closed-tool-gate';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench-priority';
 import { registerDiyFlowPrompt } from '@/shared/api/host/diy-flow-prompt';
+import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench-environment';
 import { createValueHandoff } from '@dsh-workbench/shared/host';
 import { MARKET_JOURNAL_SERVICE, PANELS_SERVICE, PLUGIN_ID, UNITS_SERVICE } from '@dsh-workbench/shared/host';
 import type { MarketJournal } from '@/shared/api/host/market-journal';
@@ -468,6 +469,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   }, `${PLUGIN_ID}: 每次装配前刷新插件命令面（装配期不改工具表：收窄只在注册期）`);
   ctx.effect(() => registerWorkbenchPriority(ctx, flowAgents.isChild), `${PLUGIN_ID}: 工作台工具优先（系统提示词段）`);
   ctx.effect(() => registerDiyFlowPrompt(ctx, flowAgents.isChild), `${PLUGIN_ID}: DIY 流程入口（系统提示词段）`);
+  ctx.effect(() => registerWorkbenchEnvironment(ctx, flowAgents.isChild), `${PLUGIN_ID}: 运行环境（系统提示词段）`);
   ctx.effect(() => () => toolScope.disposeAll(), `${PLUGIN_ID}: 卸载时撤销工具面限制`);
 
   ctx.effect(() => {

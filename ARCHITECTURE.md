@@ -767,6 +767,8 @@ ctx.get('workbenchUnits').registerUnit({
   （`workbench:tool-priority`，order 700，`shared/api/host/workbench-priority.ts`；每个会话注入一次，
   flow 子 agent 由动态文本给空），工具面只留「是什么 + 什么时候调用」——策略走权限最高的通道，
   目录留在按需的地方。
+  运行环境同理：`workbench:environment`（order 702，`shared/api/host/workbench-environment.ts`）在注册时按
+  宿主 surface 写定 Desktop / web 与页面调试有没有，agent 不用撞上报错才知道这台机器是哪一种。
   运行期 skill（`workbench-capabilities`）那条已撤：它只省一次
   `list`，却要按 agent 重复注册、失败只留一行日志，包一多描述还会被 skill 目录的 500 字上限截断。
 - **失败转发现**：模型调一个当前被收起的工具时，`gate.denyReason` 把 `unknown tool` 换成"它属于哪个包、

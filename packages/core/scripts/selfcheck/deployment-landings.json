@@ -32,6 +32,18 @@
     }
   },
   "branches": {
+    "diy.environment": {
+      "path": "packages/core/src/shared/api/host/workbench-environment.ts",
+      "reason": "Desktop 与 dsh web 的页面调试 / 日志能力不同，系统提示词段按部署形态写定",
+      "tests": {
+        "web": [
+          "packages/core/src/shared/api/host/__tests__/workbench-environment.test.ts"
+        ],
+        "desktop": [
+          "packages/core/src/shared/api/host/__tests__/workbench-environment.test.ts"
+        ]
+      }
+    },
     "runtime.desktop-paths": {
       "path": "packages/adapter-probe/src/runtime/desktop-runtime.ts",
       "reason": "Desktop 自带 runtime 的 node/pnpm 路径只从桌面包的 resourcesPath 取",
