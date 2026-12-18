@@ -81,7 +81,7 @@ describe('工坊代际：failed 说人话', () => {
     expect(text).toContain('没有 pnpm，装不动');
     expect(text).toContain('pnpm install');
     expect(text).toContain('重启工作台');
-    expect(text.startsWith(`工作区：${dir}\n⚠️`)).toBe(true);
+    expect(text.startsWith(`工作区：${dir}\n工坊工具链`)).toBe(true);
   });
 
   it('reason 没给时也把话说全（不打印 undefined）', () => {
@@ -269,8 +269,8 @@ describe('工坊代际：与今天一致', () => {
     expect(textOf(dir, '0.3.0')).toBe(
       `工作区：${dir}\n` +
         '—— demo（demo）\n' +
-        '   安装：否 · 面板已识别：否 · 面板已启用：否\n' +
-        '   启动状态：尚未就绪（尚未安装）\n' +
+        '   安装：未安装 · 面板已识别：否 · 面板已启用：否\n' +
+        '   启动：尚未就绪（尚未安装）\n' +
         '   产物：无\n' +
         '   下一步：安装：workbench_diy_install（首次）',
     );

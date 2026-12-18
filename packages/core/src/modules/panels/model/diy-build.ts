@@ -128,7 +128,7 @@ export function unitCliTool(
   const tool = unitTool({
     name: spec.name,
     description: spec.description,
-    unitHint: '模块标识（workbench_diy_status 会给出）。',
+    unitHint: '模块标识（见 workbench_diy_status）。',
     required: true,
     async run(raw: unknown, exec: DshToolRunContext) {
       const run = await runUnitCli(ctx, exec, deps, raw, spec);
@@ -141,7 +141,7 @@ export function unitCliTool(
 const BUILD_SPEC: UnitCliToolSpec = {
     name: DIY_BUILD_TOOL,
     description:
-      '改了模块源码后构建一次：产物写进模块目录，投放与热换交给宿主侧；不要在 shell 里自己跑 build。',
+      '改源码后构建一次：产物写入模块目录，投放与热换由宿主侧完成；不要在 shell 里自己跑 build。',
     label: '构建',
     argv: ['build', '--no-push'],
     timeoutMs: BUILD_TIMEOUT_MS,
@@ -155,7 +155,7 @@ const BUILD_SPEC: UnitCliToolSpec = {
       const pushed = writeBuildPush(workbenchRoot(), buildPushRecordOf({ unit: found.unit, dir: found.dir, files }));
       const text = [
         `${found.unit}：已构建（${files.map((one) => one.path).join('、')}）`,
-        '投放已交给宿主侧：面板里的卡片会自动热换；改了 client.js 就刷新一次页面。',
+        '投放已交给宿主侧：看板里的模块界面会自动热换；改了 client.js 就刷新一次页面。',
       ].join('\n');
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, files, pushed, text });
     },

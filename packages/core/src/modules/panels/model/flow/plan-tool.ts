@@ -43,24 +43,25 @@ function planToolOf(ctx: DshHostContext, runs: DiyFlowRuns): DshToolDefinition {
   return {
     name: DIY_PLAN_TOOL,
     description:
-      '创建或修改模块时使用。先提交去向与复述，再在方案步提交四段；之后每一步用 workbench_diy_step。' +
-      '看板与改模块至少一张非审批图；有写工具时补 approval 四格和 kind: "approval" 的审批屏。' +
-      '无看板四段写输出 / 触发 / 批准 / 数据。改模块只写变化：每条以「新增：」「删除：」「修改：」开头；同一段没变的部分不写，整段没变就只写「没变」。' +
-      '去向不可更改；summary 变化会先拒绝，确认进度从头开始后用 restart: true 重开。',
+      '创建或修改模块：先交去向与复述，方案步再交四段与界面预览；之后每步用 workbench_diy_step。' +
+      '看板与改模块至少一张非审批图；有写工具时补 approval 四格与 kind: "approval" 审批图。' +
+      '无看板四段写输出 / 触发 / 批准 / 数据。改模块只写变化：每条以「新增：」「删除：」「修改：」开头；同一段没变的部分不写，整段没变就写「没变」。' +
+      '去向不可改；summary 变化先拒绝，确认从头开始后用 restart: true 重开。',
     parameters: {
       type: 'object',
       properties: {
         destination: {
           type: 'string',
           enum: [...DESTINATIONS],
+          description: 'board = 建看板模块；headless = 无看板模块；tweak = 改已有模块。',
         },
         summary: {
           type: 'string',
-          description: '一句话复述用户要什么，尽量用用户的原话；改模块时写这次改了什么。',
+          description: '一句话复述用户要什么，尽量用原话；改模块写这次改了什么。',
         },
         restart: {
           type: 'boolean',
-          description: '需求复述变化时显式重开；旧进度会全部清除。',
+          description: '复述变化时重开；旧进度全部清除。',
         },
         ...PLAN_DRAFT_PROPERTIES,
       },

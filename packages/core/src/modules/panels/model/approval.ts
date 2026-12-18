@@ -408,7 +408,7 @@ export function approvalVerdict(
           kind: 'deny',
           reason:
             id === undefined
-              ? '这台机器上还没有选中的模块来源。请先在「模块市场 → 发现」中添加并选中一个。'
+              ? '这台机器上还没有选中的模块来源。先在「模块市场 → 发现」中添加并选中一个。'
               : `没有这个模块来源：${id}`,
         };
       }
@@ -444,7 +444,7 @@ export function approvalVerdict(
           kind: 'deny',
           reason:
             id === undefined
-              ? '这台机器上还没有选中的模块来源。请先在「模块市场 → 发现」中添加并选中一个。'
+              ? '这台机器上还没有选中的模块来源。先在「模块市场 → 发现」中添加并选中一个。'
               : `没有这个模块来源：${id}`,
         };
       }

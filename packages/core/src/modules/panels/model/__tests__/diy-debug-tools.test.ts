@@ -97,7 +97,7 @@ describe('调试约定：说出口的四把动词', () => {
 
     const failure = built.tool(DIY_CLICK_TOOL).execute({ unit: 'demo' }, rig.diyExec());
     await expect(failure).rejects.toThrow('当前不可用');
-    await expect(built.tool(DIY_CLICK_TOOL).execute({ unit: 'demo' }, rig.diyExec())).rejects.toThrow('仍处于**进行中**');
+    await expect(built.tool(DIY_CLICK_TOOL).execute({ unit: 'demo' }, rig.diyExec())).rejects.toThrow('仍处于进行中');
     await expect(built.tool(DIY_CLICK_TOOL).execute({ unit: 'demo' }, rig.diyExec())).rejects.toThrow(
       'workbench_diy_debug_pause',
     );

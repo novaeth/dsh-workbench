@@ -107,7 +107,7 @@ describe('workbench_diy · panel（面板上现在究竟是什么样）', () => 
     const out = (await tool(DIY_PANEL_TOOL)?.execute({}, rig.diyExec())) as PanelOut;
 
     expect(out.panels.find((one) => one.unit === 'demo')?.health.state).toBe('failed');
-    expect(out.text).toContain('否（host 半侧 mount 抛了）');
+    expect(out.text).toContain('失败（host 半侧 mount 抛了）');
   });
 
   it('★★ 会话在模块包的子目录里：那一行说的仍是**登记工作区**（裸 cwd 会读错板上那一家）', async () => {

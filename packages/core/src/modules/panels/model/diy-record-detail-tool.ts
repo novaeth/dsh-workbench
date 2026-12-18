@@ -36,12 +36,12 @@ return {
       index: { type: 'integer', description: '清单序号（从 0 开始）；仅在录制进行时可用。' },
       at: {
         type: 'integer',
-        description: '清单中该行的 at（毫秒时间戳）；同一 key 跨轮会重名，带上 at 才能定位。',
+        description: '清单中该行的 at（毫秒时间戳）；同一 key 跨轮会重名，带上才能定位。',
       },
-      unit: { type: 'string', description: '录制已结束、只能读取 rec-<unit>.jsonl.last 时提供。' },
+      unit: { type: 'string', description: '录制已结束、只能读 rec-<unit>.jsonl.last 时提供。' },
       maxBody: {
         type: 'integer',
-        description: `入参 / 出参各自最多返回多少字符（默认 ${String(DETAIL_MAX_BYTES)}，0 表示不限）。`,
+        description: `入参 / 出参各自最多返回的字符数（默认 ${String(DETAIL_MAX_BYTES)}，0 = 不限）。`,
       },
     },
     additionalProperties: false,

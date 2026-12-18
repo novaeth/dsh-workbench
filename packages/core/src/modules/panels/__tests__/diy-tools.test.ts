@@ -45,8 +45,8 @@ describe('workbench_diy · status（入口：我手上有什么）', () => {
     expect(result.status.map((one) => one.unit)).toEqual(['demo', 'other']);
     expect(result.status.find((one) => one.unit === 'demo')?.installed).toBe(false);
     expect(result.status.find((one) => one.unit === 'other')?.installed).toBe(true);
-    expect(result.text).toContain('安装：否');
-    expect(result.text).toContain('安装：是');
+    expect(result.text).toContain('安装：未安装');
+    expect(result.text).toContain('安装：已安装');
   });
 
   it('什么都没有：回空态 + 一句能照做的下一步（不抛）', async () => {
@@ -153,7 +153,7 @@ describe('workbench_diy · install（装 + 上板一次做完）', () => {
     expect(result.panel.ok).toBe(true);
     expect(panels.isEnabled('demo', rig.WORKSHOP())).toBe(true);
     expect(panels.isEnabled('demo', '/w/b')).toBe(false);
-    expect(result.text).toContain('已在面板上打开');
+    expect(result.text).toContain('已显示到看板');
     expect(structuredClone(result)).toStrictEqual(result);
   });
 
@@ -224,7 +224,7 @@ describe('workbench_diy · install（装 + 上板一次做完）', () => {
     expect(result.alreadyInstalled).toBe(true);
     expect(result.panel.ok).toBe(true);
     expect(panels.isEnabled('demo', rig.WORKSHOP())).toBe(true);
-    expect(result.text).toContain('已经安装过');
+    expect(result.text).toContain('已经安装');
     expect(structuredClone(result)).toStrictEqual(result);
   });
 

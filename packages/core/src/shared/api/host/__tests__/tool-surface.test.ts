@@ -21,17 +21,17 @@ import {
   TOOLBOX_TOOLS,
 } from '@/modules/panels/unit';
 
-const TOOLBOX_CHAR_BUDGET = 394;
-const DIAGNOSE_CHAR_BUDGET = 491;
-const MANAGE_CHAR_BUDGET = 1687;
-const DIY_CHAR_BUDGET = 5130;
+const TOOLBOX_CHAR_BUDGET = 259;
+const DIAGNOSE_CHAR_BUDGET = 370;
+const MANAGE_CHAR_BUDGET = 1590;
+const DIY_CHAR_BUDGET = 4586;
 const DIY_PACK_BUDGETS = {
-  'diy-flow': 450,
-  'diy-probe': 270,
-  'diy-build': 954,
-  'diy-page': 2570,
-  'diy-debug': 190,
-  'diy-record': 770,
+  'diy-flow': 397,
+  'diy-probe': 252,
+  'diy-build': 855,
+  'diy-page': 2197,
+  'diy-debug': 185,
+  'diy-record': 700,
 } as const;
 const DIY_PACK_TOOLS = {
   'diy-flow': DIY_FLOW_TOOLS,

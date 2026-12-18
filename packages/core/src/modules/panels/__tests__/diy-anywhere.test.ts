@@ -66,7 +66,7 @@ describe('工作区结构未知：看 / 调不需要模块源码', () => {
 
     const status = (await tool(DIY_STATUS_TOOL)?.execute({ unit: 'demo' }, rig.diyExec())) as { text: string };
     expect(status.text).toContain('demo');
-    expect(status.text).toContain('装：是');
+    expect(status.text).toContain('安装：已安装');
 
     const shown = (await tool(DIY_SHOW_TOOL)?.execute({ unit: 'demo' }, rig.diyExec())) as {
       panel: { ok: boolean };

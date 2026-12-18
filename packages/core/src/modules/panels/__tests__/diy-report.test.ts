@@ -106,7 +106,7 @@ describe('statusOf / renderStatus', () => {
 
     expect(status.next).toContain('它启动失败');
     expect(status.next).toContain('不要重新安装');
-    expect(renderStatus('/w', [status])).toContain('启动状态：否（boom）');
+    expect(renderStatus('/w', [status])).toContain('启动：失败（boom）');
   });
 
   it('空的清单回到 list 那一屏（不打印"工作区："加一片空白）', () => {
@@ -312,7 +312,7 @@ describe('renderPanel（面板上现在究竟是什么样）', () => {
     expect(text).toContain('面板上有 2 个模块界面');
     expect(text).toContain('demo/overview 已读取');
     expect(text).toContain('未发生崩溃');
-    expect(text).toContain('否（mount 抛了）');
+    expect(text).toContain('失败（mount 抛了）');
     expect(text).toContain('共 3 次');
   });
 });

@@ -21,7 +21,7 @@ const MACHINE_CAVEAT = '机器级默认值只影响尚未配置过的工作区�
 
 const SCOPE_PARAM = {
   type: 'string',
-  description: 'workspace（默认）修改当前工作区；machine 修改机器级默认值，只影响尚未配置过的工作区。',
+  description: 'workspace（默认）当前工作区；machine 机器级默认值，只影响尚未配置过的工作区。',
   enum: [...BOARD_TARGETS],
 };
 
@@ -46,11 +46,11 @@ function listed(entries: readonly PanelEntry[]): string {
 
 function render(entries: readonly PanelEntry[], workspace: string | null, scope: BoardTarget): string {
   if (scope === 'machine') {
-    if (entries.length === 0) return '机器级默认值为空。尚未配置过的工作区默认不启用任何模块。请用 workbench_panels_show 添加一项。';
+    if (entries.length === 0) return '机器级默认值为空。尚未配置过的工作区默认不启用任何模块。先调用 workbench_panels_show 添加一项。';
     return `${MACHINE_LABEL}\n${listed(entries)}`;
   }
   const where = workspace === null ? '（不知道当前会话在哪个工作区）' : workspace;
-  if (entries.length === 0) return `当前工作区的面板为空（${where}）。请用 workbench_panels_show 添加一项。`;
+  if (entries.length === 0) return `当前工作区的面板为空（${where}）。先调用 workbench_panels_show 添加一项。`;
   return `当前工作区：${where}\n${listed(entries)}`;
 }
 
@@ -139,7 +139,7 @@ export function registerPanelTools(
 
   const showTool = toggleTool({
     name: PANELS_SHOW_TOOL,
-    description: '在当前工作区启用该模块：恢复此前隐藏的项，启用模块界面与 agent 工具，并清除机器级默认值中的禁用记录。',
+    description: '启用该模块：恢复此前隐藏的项，启用模块界面与 agent 工具，并清除机器级默认值中的禁用记录。',
     apply: (id, workspace, scope) => panels.show(id, workspace, scope),
     text: ({ id, units, workspace, scope }) =>
       scope === 'machine'
@@ -150,8 +150,8 @@ export function registerPanelTools(
   const hideTool = toggleTool({
     name: PANELS_HIDE_TOOL,
     description:
-      '当前工作区明确不要该模块：模块界面与 agent 工具同时停用，机器级默认值中已启用的模块也同样停用。' +
-      '其他项目不受影响，恢复用 workbench_panels_show。机器级默认值上的 hide 会写入「不要」标记，优先级高于名单。',
+      '当前工作区明确不要该模块：模块界面与 agent 工具同时停用，机器级默认值中已启用的模块也同样停用；' +
+      '其他项目不受影响，恢复用 workbench_panels_show。scope=machine 写入「不要」标记，优先级高于名单。',
     apply: (id, workspace, scope) => panels.hide(id, workspace, scope),
     text: ({ id, units, workspace, scope }) =>
       scope === 'machine'
@@ -163,7 +163,7 @@ export function registerPanelTools(
 
   const moveTool: DshToolDefinition = {
     name: PANELS_MOVE_TOOL,
-    description: '调整顺序：把模块移到指定位置（默认最前），新启用的行排在最后；顺序仅属于工作区，机器级默认值没有顺序。',
+    description: '调整顺序：移到指定位置（默认最前），新启用的行排在最后；顺序只属于工作区。',
     parameters: {
       type: 'object',
       properties: {
@@ -193,7 +193,7 @@ export function registerPanelTools(
 
   const resetTool: DshToolDefinition = {
     name: PANELS_RESET_TOOL,
-    description: '清除当前工作区修改过的行；清除后全部恢复为跟随机器级默认值。scope=machine 清除整份机器级默认值。',
+    description: '清除当前工作区修改过的行，全部恢复为跟随机器级默认值；scope=machine 清除整份机器级默认值。',
     parameters: {
       type: 'object',
       properties: { scope: SCOPE_PARAM },

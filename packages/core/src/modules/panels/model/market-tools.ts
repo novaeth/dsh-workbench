@@ -338,7 +338,7 @@ export function registerMarketTools(
   });
   const installBundleTool: DshToolDefinition = {
     name: MODULES_INSTALL_BUNDLE_TOOL,
-    description: '按 spec 把模块包安装到这份工作台配置（包名 / git 地址 / tarball / 本地路径），同时安装它需要的插件。',
+    description: '按 spec 把模块包安装到这份工作台配置，同时安装它需要的插件。',
     parameters: {
       type: 'object',
       properties: {
@@ -383,7 +383,7 @@ export function registerMarketTools(
       parameters: {
         type: 'object',
         properties: {
-          plugin: { type: 'string', description: `${pluginTermOf(ctx)}的包名或插件名（如 inventory）。` },
+          plugin: { type: 'string', description: '包名或插件名（如 inventory）。' },
         },
         required: ['plugin'],
         additionalProperties: false,

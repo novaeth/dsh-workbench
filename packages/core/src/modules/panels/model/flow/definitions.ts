@@ -56,7 +56,7 @@ const PLAN_SECTION_PROPERTIES: Record<string, unknown> = Object.fromEntries(
 export const PLAN_DRAFT_PROPERTIES: Record<string, unknown> = {
   shots: {
     type: 'array',
-    description: '界面预览：看板与改模块至少一张非审批图；每张用真实文案并配图注。无看板只在有写工具时需要审批图。',
+    description: '界面预览：看板与改模块至少一张非审批图；每张用真实文案并配图注。无看板有写工具时才要审批图。',
     items: {
       type: 'object',
       properties: {

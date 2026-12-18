@@ -186,7 +186,7 @@ export function publishVerdict(
     return {
       kind: 'deny',
       reason:
-        `当前版本尚未提供更新日志（${found.changelog.version}）。请提供 changelogNote（一行一条）后再调用；` +
+        `当前版本尚未提供更新日志（${found.changelog.version}）。提供 changelogNote（一行一条）后再调用；` +
         '发布时会一并写入 CHANGELOG.md 并随包发布' +
         (gaps.length === 0 ? '' : `\n另外还缺：${gaps.join('；')}。`),
     };
@@ -199,7 +199,7 @@ export function publishVerdict(
   if (labels.length > 2) {
     return {
       kind: 'deny',
-      reason: `标签最多两个（收到 ${String(labels.length)} 个）。请挑选最能说明该模块用途的 1–2 个。`,
+      reason: `标签最多两个（收到 ${String(labels.length)} 个）。挑选最能说明该模块用途的 1–2 个。`,
     };
   }
   if (target === 'market' && category === '' && (found?.category ?? '') === '') {
@@ -207,7 +207,7 @@ export function publishVerdict(
     return {
       kind: 'deny',
       reason:
-        '该模块尚未设置市集分类。发布到市场时请用 category 指定一个短词（说明它属于哪类，例如「任务与协作」）；' +
+        '该模块尚未设置市集分类。发布到市场时用 category 指定一个短词（说明它属于哪类，例如「任务与协作」）；' +
         '已有分类则无需传入。' +
         (gaps.length === 0 ? '' : `\n另外还缺：${gaps.join('；')}。`),
     };

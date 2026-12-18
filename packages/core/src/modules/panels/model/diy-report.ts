@@ -63,23 +63,23 @@ export function syncNotice(input: {
   const where = gap === undefined ? '工坊中读不到那三个包的版本' : `工坊中 ${gap}`;
   if (about !== undefined && about.state === 'failed') {
     return [
-      `⚠️ 工坊工具链仍为上一代（${where}；工作台已是 ${shellVersion}）：${about.reason ?? '(未提供原因)'}`,
+      `工坊工具链仍为上一代（${where}；工作台已是 ${shellVersion}）：${about.reason ?? '(未提供原因)'}`,
       fixText(),
     ].join('\n');
   }
   if (about !== undefined && about.state === 'syncing') {
     if (syncingStillRunning(about.at, now, windowMs)) {
-      return `⏳ 工坊工具链正在后台同步到 ${shellVersion}。同步期间按上一代版本运行，无需等待。`;
+      return `工坊工具链正在后台同步到 ${shellVersion}。同步期间按上一代版本运行，无需等待。`;
     }
     return [
-      `⚠️ 工坊工具链上次同步未完成（记录停在 ${about.at}，已超过 ${String(Math.round(windowMs / 60_000))} 分钟）：` +
+      `工坊工具链上次同步未完成（记录停在 ${about.at}，已超过 ${String(Math.round(windowMs / 60_000))} 分钟）：` +
         `${where}；工作台已是 ${shellVersion}。`,
       fixText(),
     ].join('\n');
   }
   if (gap === undefined) return undefined;
   return (
-    `⏳ 工坊工具链仍为上一代（工坊中 ${gap}，工作台 ${shellVersion}）。` +
+    `工坊工具链仍为上一代（工坊中 ${gap}，工作台 ${shellVersion}）。` +
     `下一轮工作台启动时会同步到 ${shellVersion}；若持续如此，查看工坊的 seed.log（${join(workbenchRoot(), 'seed.log')}）。`
   );
 }
@@ -114,8 +114,8 @@ export function healthOf(options: {
 }
 
 function healthText(health: SuiteHealth): string {
-  if (health.state === 'ok') return '是';
-  if (health.state === 'failed') return `否（${health.reason ?? '(未提供原因)'}）`;
+  if (health.state === 'ok') return '正常';
+  if (health.state === 'failed') return `失败（${health.reason ?? '(未提供原因)'}）`;
   return `尚未就绪（${health.reason ?? '状态未知'}）`;
 }
 
@@ -253,9 +253,9 @@ export function statusOf(options: {
         : !known
           ? '面板尚未识别该模块。重启一次工作台（新安装的模块需要重启后才注册到面板），然后再调用 workbench_diy_show'
           : !open
-            ? '显示在看板：workbench_diy_show（仅显示，不重新安装）'
+            ? '显示到看板：workbench_diy_show（仅显示，不重新安装）'
             : facts.outside
-              ? '这个模块不在当前工作区，无法比较源码与产物；请在它自己的仓库中执行 build，构建完成后会自动生效'
+              ? '这个模块不在当前工作区，无法比较源码与产物；在它自己的仓库中执行 build，构建完成后会自动生效'
               : !facts.builtAll
               ? '尚未构建：workbench_diy_build'
               : facts.stale
@@ -309,7 +309,7 @@ export function renderStatus(
   const block = lines.map((one) => {
     const head = `—— ${one.unit}（${one.name}）`;
     const facts =
-      `   安装：${one.installed ? '是' : '否'} · 面板已识别：${one.known ? '是' : '否'}` +
+      `   安装：${one.installed ? '已安装' : '未安装'} · 面板已识别：${one.known ? '是' : '否'}` +
       ` · 面板已启用：${one.open ? '是' : '否'}`;
     const appliedText = applyText(one.applied);
     const artifacts =
@@ -321,7 +321,7 @@ export function renderStatus(
             .map((item) => `${item.path}${item.at === null ? '（缺）' : ` ${item.at.slice(11, 19)}Z`}`)
             .join(' · ')}` + ` · 源码比产物新：${one.stale ? '是' : '否'}` +
       (appliedText === undefined ? '' : ` · 最近一次推送：${appliedText}`);
-    return [head, facts, `   启动状态：${healthText(one.health)}`, artifacts, `   下一步：${one.next}`].join('\n');
+    return [head, facts, `   启动：${healthText(one.health)}`, artifacts, `   下一步：${one.next}`].join('\n');
   });
   const head = notice === undefined ? `工作区：${root}` : `工作区：${root}\n${notice}`;
   return `${head}\n${block.join('\n')}`;
@@ -484,7 +484,7 @@ export function renderList(root: string, modules: readonly DiyModule[], shape: W
   const pending = modules.filter((one) => !one.installed);
   const footer =
     pending.length === 0
-        ? '均已安装过，**不要再次安装**：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面）。'
+        ? '均已安装过，不要再次安装：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面）。'
         : '安装：workbench_diy_install（unit=<上述 unit>）';
   return `工作区：${root}\n${lines.join('\n')}\n\n${footer}`;
 }

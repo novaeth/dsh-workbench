@@ -21,12 +21,12 @@ export const DIAG_RECENT_WINDOW_MS = 30 * 60 * 1000;
 const DIAG_RECENT_LIMIT = 10;
 
 const DIAG_DESCRIPTION =
-  '读取最近的故障记录、按故障码的计数与启动检查快照（只读）。启动页停住时先调它；history 是跨会话的磁盘记录。默认只读当前工作台；host 可指定另一份工作台，* 为全部。corrId 精确取一条；code / since / windowMs 缩小范围；headline 是最近一条失败。';
+  '读取最近的故障记录、故障码计数与启动检查快照（只读）。启动页停住时先调它；history 是跨会话的磁盘记录。';
 
 const DIAG_INPUT = {
   type: 'object',
   properties: {
-    host: textParamOf('读取哪份工作台的记录；不填 = 当前工作台，* = 全部，其他值见返回的 hosts。'),
+    host: textParamOf('读取哪份工作台；不填 = 当前工作台，* = 全部，其他值见返回的 hosts。'),
     corrId: textParamOf('要精确取的那条记录的关联号；界面「复制给 agent」里带的就是它。'),
     code: textParamOf('只看这个故障码。'),
     since: numberParamOf('只看这个毫秒时间戳之后的记录。'),

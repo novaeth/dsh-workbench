@@ -118,95 +118,95 @@ export const BROWSER_TOOLS: readonly BrowserToolRow[] = [
   {
     tool: DIY_STATE_TOOL,
     verb: ['state'],
-    description: '查看当前页面：URL / 标题 / 可点击元素及其索引。',
-    argsHelp: '转发给 `{cmd}`：--source ax。',
+    description: '查看当前页面：URL、标题、可点击元素及其索引。',
+    argsHelp: '{cmd}：--source ax。',
   },
   {
     tool: DIY_HTML_TOOL,
     verb: ['get', 'html'],
-    description: '获取 DOM：默认整页 HTML；--as json 返回元素树。',
-    argsHelp: '转发给 `{cmd}`：--selector / --as json / --depth / --children-max / --text-max。',
+    description: '读取 DOM：默认整页 HTML；--as json 返回元素树。',
+    argsHelp: '{cmd}：--selector / --as json / --depth / --children-max / --text-max。',
     css: { kind: 'flag', flag: '--selector' },
   },
   {
     tool: DIY_FIND_TOOL,
     verb: ['find'],
-    description: '按 CSS 或语义查找元素；ref 仅在当次快照内有效。',
-    argsHelp: '转发给 `{cmd}`：--css / --role / --name / --testid / --limit / --text-max。',
+    description: '按 CSS 或语义查找元素；ref 只在当次快照内有效。',
+    argsHelp: '{cmd}：--css / --role / --name / --testid / --limit / --text-max。',
     css: { kind: 'flag', flag: '--css' },
   },
   {
     tool: DIY_CLICK_TOOL,
     verb: ['click'],
     description: '点击一个元素。',
-    argsHelp: '转发给 `{cmd}`：选择器 / --role / --name / --nth。',
+    argsHelp: '{cmd}：选择器 / --role / --name / --nth。',
     css: { kind: 'positional', at: 0 },
   },
   {
     tool: DIY_HOVER_TOOL,
     verb: ['hover'],
-    description: '将鼠标移到元素上。',
-    argsHelp: '转发给 `{cmd}`：选择器 / --role / --name。',
+    description: '鼠标移到元素上。',
+    argsHelp: '{cmd}：选择器 / --role / --name。',
     css: { kind: 'positional', at: 0 },
   },
   {
     tool: DIY_TYPE_TOOL,
     verb: ['type'],
     description: '选中元素后输入文字。',
-    argsHelp: '转发给 `{cmd}`：选择器在前，然后是文字。',
+    argsHelp: '{cmd}：选择器在前，然后是文字。',
     css: { kind: 'positional', at: 0 },
   },
   {
     tool: DIY_FILL_TOOL,
     verb: ['fill'],
-    description: '直接把值设进去。',
-    argsHelp: '转发给 `{cmd}`：选择器在前，然后是值。',
+    description: '把值设进输入框。',
+    argsHelp: '{cmd}：选择器在前，然后是值。',
     css: { kind: 'positional', at: 0 },
   },
   {
     tool: DIY_KEYS_TOOL,
     verb: ['keys'],
     description: '向焦点元素发送按键。',
-    argsHelp: '转发给 `{cmd}`：如 Enter / Meta+K。',
+    argsHelp: '{cmd}：如 Enter / Meta+K。',
   },
   {
     tool: DIY_SCROLL_TOOL,
     verb: ['scroll'],
     description: '滚动一屏（up|down）。',
-    argsHelp: '转发给 `{cmd}`：up|down / --amount。',
+    argsHelp: '{cmd}：up|down / --amount。',
   },
   {
     tool: DIY_WAIT_TOOL,
     verb: ['wait'],
-    description: '等待某个条件：选择器 / 文字 / 时间 / XHR / 下载。',
-    argsHelp: '转发给 `{cmd}`：selector|text|time|xhr|download + --timeout。',
+    description: '等待条件：选择器 / 文字 / 时间 / XHR / 下载。',
+    argsHelp: '{cmd}：selector|text|time|xhr|download + --timeout。',
     css: { kind: 'positional', at: 1, onlyWhenFirst: 'selector' },
   },
   {
     tool: DIY_EVAL_TOOL,
     verb: ['eval'],
-    description: '在页面中执行一段 JS，返回脚本的返回值。',
-    argsHelp: '转发给 `{cmd}`：一段 JS（in=card 时可用注入的 root）。',
+    description: '在页面中执行 JS，返回脚本结果。',
+    argsHelp: '{cmd}：一段 JS（in=card 时可用注入的 root）。',
     evalInCard: true,
   },
   {
     tool: DIY_SCREENSHOT_TOOL,
     verb: ['screenshot'],
-    description: '截图并写入文件；传 clip（CSS px）时只截取该区域。',
-    argsHelp: '转发给 `{cmd}`：文件路径在前，然后 --full-page / --width / --height / --annotate。',
+    description: '截图写入文件；传 clip（CSS px）只截该区域。',
+    argsHelp: '{cmd}：文件路径在前，然后 --full-page / --width / --height / --annotate。',
     clip: true,
   },
   {
     tool: DIY_NETWORK_TOOL,
     verb: ['network'],
-    description: '查看捕获的网络请求（URL / 方法 / key）；无法获取请求体，需要时用 _eval 发起请求。',
-    argsHelp: '转发给 `{cmd}`：--since / --until / --detail / --filter / --all / --raw / --follow。',
+    description: '查看捕获的网络请求（URL / 方法 / key）；取不到请求体，要取就用 _eval 发请求。',
+    argsHelp: '{cmd}：--since / --until / --detail / --filter / --all / --raw / --follow。',
   },
   {
     tool: DIY_DIALOG_TOOL,
     verb: ['dialog'],
-    description: '处理 JS 弹窗。',
-    argsHelp: '转发给 `{cmd}`：accept | dismiss。',
+    description: '接受或关闭 JS 弹窗。',
+    argsHelp: '{cmd}：accept | dismiss。',
   },
 ];
 
@@ -214,38 +214,38 @@ function parametersOf(row: BrowserToolRow, command: string): Record<string, unkn
   const properties: Record<string, unknown> = {
     unit: UNIT_PROP,
     args: { type: 'array', items: { type: 'string' }, description: row.argsHelp.replace('{cmd}', command) },
-    timeoutMs: { type: 'number', description: '超时毫秒（默认 30000）。' },
+    timeoutMs: { type: 'number', description: '毫秒；默认 30000。' },
     read: {
       type: 'string',
-      description: '后台窗口：站点地址；在用户已登录的页面运行（Desktop）。',
+      description: '后台窗口的站点地址（已登录页面，Desktop）。',
     },
   };
   if (row.css !== undefined) {
     properties['scope'] = {
       type: 'string',
       enum: ['page', 'card'],
-      description: 'card = 把 CSS 目标限定在该模块界面内；默认 page，原样转发。',
+      description: 'card = 限定在该模块界面内；默认 page。',
     };
   }
   if (row.evalInCard === true) {
     properties['in'] = {
       type: 'string',
       enum: ['page', 'card'],
-      description: 'card = 脚本在模块根节点中执行（注入 root，脚本自行 return）。',
+      description: 'card = 在模块根节点中执行（注入 root，自行 return）。',
     };
   }
   if (row.clip === true) {
     properties['clip'] = objectSchemaOf(
       {
-        x: { type: 'number', description: '左边（CSS px）。' },
-        y: { type: 'number', description: '上边（CSS px）。' },
+        x: { type: 'number', description: '左（CSS px）。' },
+        y: { type: 'number', description: '上（CSS px）。' },
         width: { type: 'number', description: '宽（CSS px）。' },
         height: { type: 'number', description: '高（CSS px）。' },
       },
       {
         required: ['x', 'y', 'width', 'height'],
         additionalProperties: false,
-        description: '只截取该区域：先整屏截图再本地裁剪；区域不在视口内时退回整屏。',
+        description: '只截该区域：先整屏再本地裁剪；不在视口内时退回整屏。',
       },
     );
   }

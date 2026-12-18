@@ -171,6 +171,19 @@ describe('流程递交工具', () => {
     await expect(tool.execute({ cancel: true }, exec)).rejects.toThrow(/原因/);
     expect(runs.stepOf('s-1')?.id).toBe('probe');
   });
+
+  it('★ schema 收下 done；下一步提示点名要交的字段', async () => {
+    const definition = rig().tool as unknown as {
+      parameters: { properties: Record<string, { type?: string }> };
+    };
+    expect(definition.parameters.properties['done']?.type).toBe('boolean');
+
+    const { runs, tool } = rig();
+    runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });
+    const out = (await tool.execute({ sites: [] }, exec)) as { text: string };
+
+    expect(out.text).toContain('{ see, do, agent, data }');
+  });
 });
 
 describe('改模块：按变化验收，不拿变更条目去比模块说明', () => {

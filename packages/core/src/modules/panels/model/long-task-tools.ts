@@ -169,8 +169,8 @@ export function registerLongTaskTools(
   const stopTool: DshToolDefinition = {
     name: LONG_TASKS_STOP_TOOL,
     description:
-      '停止长任务（unit 与 id 从 workbench_long_tasks_list 获取）。只对声明可停止的模块发中断信号：' +
-      '请求后进停止中，完成后才算已停止；没接信号的直接拒绝。',
+      '停止长任务（unit 与 id 取自 workbench_long_tasks_list）。只对声明可停止的模块发中断信号：' +
+      '请求后进入停止中，完成后才算已停止。',
     parameters: {
       type: 'object',
       properties: {
@@ -192,10 +192,10 @@ export function registerLongTaskTools(
         return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
       }
       if (run.status === 'stopping') {
-        return { text: '这条长任务已经在停（' + unit + ' · ' + run.target + '），等模块完成。', stopped: false };
+        return { text: '这条长任务已经在停（' + unit + ' · ' + run.target + '）；完成后状态变为已停止，无需重复调用。', stopped: false };
       }
       if (!facade.stoppableOf(id)) {
-        return { text: '这条长任务停不了：模块没有接中断信号。', stopped: false };
+        return { text: '这条长任务停不了：模块没有接中断信号，只能等它自己结束。', stopped: false };
       }
       if (!facade.stop(id, sessionIdOf(exec) ?? undefined)) {
         return { text: '这条长任务已不在运行（' + statusWord(run.status) + '），未重复执行。', stopped: false };

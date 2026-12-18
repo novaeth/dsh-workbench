@@ -209,15 +209,14 @@ export function registerPublishTool(
   const publishTool: DshToolDefinition = {
     name: DIY_PUBLISH_TOOL,
     description:
-      '用户说发布后：发到指定出口；target / source 照 status 的「坐标」。' +
-      '发布前先跑 workbench_diy_gate。缺更新日志带 changelogNote；缺市场分类带 category；labels 可选（最多两个）。',
+      '用户明确要求后发布模块。发布前先跑 workbench_diy_gate；target / source 照 status 的「坐标」。',
     parameters: {
       type: 'object',
       properties: {
-        unit: { type: 'string', description: '模块标识（workbench_diy_status 会给出）。' },
+        unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' },
         changelogNote: {
           type: 'string',
-          description: '当前版本改了什么，一行一条；缺更新日志时必填（会先建文件）。',
+          description: '这个版本改了什么，一行一条；缺更新日志时必填（会先建文件）。',
         },
         changelogType: {
           type: 'string',
@@ -227,30 +226,28 @@ export function registerPublishTool(
         labels: {
           type: 'array',
           items: { type: 'string' },
-          description:
-            '市场标签，可选，最多两个短词；会替换原有标签。',
+          description: '市场标签，可选，最多两个短词；会替换原标签。',
         },
         category: {
           type: 'string',
           description:
-            '市场分类，一个短词（如「任务与协作」）。发市场且条目无分类时必填；' +
-            '会替换原有分类。',
+            '市场分类，一个短词（如「任务与协作」）；发市场且条目无分类时必填，会替换原分类。',
         },
         target: {
           type: 'string',
           enum: [...RELEASE_TARGETS],
           description:
-            '发布出口：团队源 / 公共 npm / 安装包 / git / 模块市场索引；不填见 status 的坐标行。',
+            '发布出口：团队源 / 公共 npm / 安装包 / git / 模块市场索引；不填看 status 的坐标。',
         },
         version: {
           type: 'string',
-          description: '自己定：patch / minor / major 或 x.y.z；不低于 status 下限。',
+          description: 'patch / minor / major 或 x.y.z；不低于 status 下限。',
         },
         source: textField('来源 id（见「可发布的来源」）；不填用唯一可发布的源。'),
-        verify: boolField('只核验已发布的包（交接验证码后使用），不再发布；无需批准。'),
+        verify: boolField('只核验已发布的包（交接验证码后），不再发布；无需批准。'),
         resume: boolField('接续中断时（出口与版本仍要带上，不一致会被拒；审批不沿用）。'),
         license: textField('公开发布用的许可证（MIT / Apache-2.0 / 仓库已有 LICENSE）。'),
-        author: textField('署名（姓名，或 姓名 <邮箱>）；用户点名才传，否则按模块声明或推断。'),
+        author: textField('署名（姓名，或 姓名 <邮箱>）；用户点名才传，否则按声明或推断。'),
         refresh: boolField('只刷新市场元数据（标题 / 作者 / 说明 / 标签），不升版本、不重发产物。'),
       },
       required: ['unit'],

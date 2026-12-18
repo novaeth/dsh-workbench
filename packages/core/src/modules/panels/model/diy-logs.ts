@@ -133,7 +133,7 @@ export function renderLogs(read: LogsRead): string {
 }
 
 export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {
-  const sessionProp = { type: 'string', description: '会话名；默认 workbench，一般不用填。' };
+  const sessionProp = { type: 'string', description: '会话名；默认 workbench。' };
   const schema = {
     type: 'object',
     properties: { session: sessionProp },

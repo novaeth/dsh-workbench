@@ -34,23 +34,23 @@ export interface PageOptions {
 
 export function debugPausedText(held: DebugState): string {
   return (
-    `调试已暂停（${held.unit}）。动作类工具已停用，不再以页面为目标。` +
-    '要继续查看请先 workbench_diy_debug_resume，会再次请求用户批准。在此之前可以修改源码、执行 build 或运行门禁。'
+    `调试已暂停（${held.unit}）：查看、操作、网络与日志等页面工具全部停用，不再以页面为目标。` +
+    '要继续查看，调用 workbench_diy_debug_resume（会再次请求用户批准）；在此之前可以修改源码、执行 build 或运行门禁。'
   );
 }
 
 export function debugMissingPactText(): string {
   return (
-    '当前没有调试约定。查看、操作、网络与日志类工具仅在约定内可用。' +
-    '请先 workbench_diy_debug_start（unit=…；会请求用户批准一次，批准后用户会被告知「调试中请留在当前页面」），' +
-    '再继续查看；结束时使用 workbench_diy_debug_stop。'
+    '当前没有调试约定：查看、操作、网络与日志类工具只在约定内可用。' +
+    '先调用 workbench_diy_debug_start（unit=…；需用户批准一次，批准后用户被告知调试期间留在该页面），再查看；' +
+    '结束时调用 workbench_diy_debug_stop。'
   );
 }
 
 export function debugForeignPactText(held: DebugState): string {
   return (
     `另一场调试正在占用该页面（${held.sessionId} 正在调试 ${held.unit}）。` +
-    '一台机器同时只允许一场，请让它先 workbench_diy_debug_stop，或等待它结束。'
+    '一台机器同时只允许一场：让该会话先调用 workbench_diy_debug_stop，或等它结束。'
   );
 }
 
@@ -64,14 +64,14 @@ export function debugOffBoardText(held: DebugState, situation: BoardSituation = 
         : `当前页面显示的不是${where}的面板`;
   const next =
     situation === 'off-workspace'
-      ? `请让用户在左栏切回${where}`
+      ? `让用户在左栏切回${where}`
       : situation === 'panel-closed'
-        ? '请让用户把「工作台看板」切回，或展开右栏'
-        : `请让用户把该页面切回${where}`;
+        ? '让用户把「工作台看板」切回，或展开右栏'
+        : `让用户把该页面切回${where}`;
   return (
-    `${what}。查看、操作、网络类工具当前不可用，我不会以其他面板为目标。` +
-    `${held.unit} 的调试仍处于**进行中**（我没有自动将它置为 paused）：${next}。` +
-    '要停止请调用 workbench_diy_debug_pause（不询问审批）；页面切回后即可继续查看。'
+    `${what}。查看、操作、网络与日志类工具当前不可用，不会以其他面板为目标。` +
+    `${held.unit} 的调试仍处于进行中（没有自动将它置为 paused）：${next}。` +
+    '要停止调用 workbench_diy_debug_pause（不询问审批）；页面切回后即可继续查看。'
   );
 }
 
@@ -100,20 +100,20 @@ export function boardGateText(
   if (situation === 'off-workspace') {
     return (
       `用户当前不在${where}，外壳选中的是 ${page.where || '（无法确定）'}。` +
-      `${where}的面板未显示在页面上，我看不到 ${unit} 的模块界面，也不会以其他面板为目标。` +
-      `请让用户在左栏切回${where}；在此之前我可以继续修改源码、执行 build 或运行门禁。`
+      `${where}的面板未显示在页面上，看不到 ${unit} 的模块界面，也不会以其他面板为目标。` +
+      `让用户在左栏切回${where}；在此之前可以继续修改源码、执行 build 或运行门禁。`
     );
   }
   if (situation === 'panel-closed') {
     return (
       '工作台看板未显示在页面上（右栏处于收起状态，或该页面已让给其他面板：文件预览、模块市场等）。' +
-      `请让用户把「工作台看板」切回或展开右栏，我再继续查看 ${unit}。`
+      `让用户把「工作台看板」切回或展开右栏，再继续查看 ${unit}。`
     );
   }
   return (
     `当前页面显示的是 ${page.board || '（无法确定）'} 的面板，${where}的面板不在当前页面。` +
-    `我看不到 ${unit} 的模块界面，也不会以其他面板为目标。请用户在左栏切回${where}；` +
-    '在此之前我可以继续修改源码、执行 build 或运行门禁。'
+    `看不到 ${unit} 的模块界面，也不会以其他面板为目标。让用户在左栏切回${where}；` +
+    '在此之前可以继续修改源码、执行 build 或运行门禁。'
   );
 }
 
@@ -127,7 +127,7 @@ export function desktopPageText(page?: WorkbenchPage): string {
     '因此不带 read 的查看、操作、网络与日志工具没有可绑定的目标。这不是扩展未连接：' +
     '扩展已连接，只是看不到 Electron 窗口。' +
     bound +
-    '站点探索请使用同一工具的 read=<地址> 走后台窗口；录制（_record_*）与' +
+    '站点探索使用同一工具的 read=<地址> 走后台窗口；录制（_record_*）与' +
     '宿主侧的 diy_status / panel / list 行为不变。'
   );
 }
@@ -169,14 +169,14 @@ export async function pageAt(
   if (!handshake.ok && !handshake.bound) {
     throw new Error(
       `无法连接浏览器：${handshake.reason}。` +
-        `请先让用户把工作台页面切到前台（仅第一次需要）；若仍失败，请运行一次运行时自检（doctor），确认扩展已连接。`,
+        '先让用户把工作台页面切到前台（仅第一次需要）；仍失败就运行一次运行时自检（doctor），确认扩展已连接。',
     );
   }
   if (!handshake.ok && options.requireWorkbench !== false) {
     const { page } = handshake;
     throw new Error(
       `当前页面不是工作台（${page.title || '(没有标题)'} ${page.url}）。` +
-        `请把工作台页面切到前台后再调用我；我只查看用户当前正在查看的页面。`,
+        '让用户把工作台页面切到前台后再调用；只查看用户当前正在查看的页面。',
     );
   }
   const board = boardStateOf(handshake.page, root);

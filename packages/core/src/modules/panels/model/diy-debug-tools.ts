@@ -17,19 +17,19 @@ export function debugRefusalText(code: DebugRefusal, held?: DebugState): string 
     case 'held-by-other':
       return (
         `另一场调试仍占用该页面（${held === undefined ? '另一个会话' : held.sessionId}）。` +
-        '一台机器同时只允许一场调试：让该会话先调用 workbench_diy_debug_stop，或等待它结束。'
+        '一台机器同时只允许一场：让该会话先调用 workbench_diy_debug_stop，或等它结束。'
       );
     case 'already-held':
       return (
         `当前会话已持有一场调试（${held === undefined ? '' : `${held.unit}，${held.phase}`}）。` +
-        '要更换目标请先调用 workbench_diy_debug_stop；处于暂停状态时，要继续查看请调用 workbench_diy_debug_resume。'
+        '要换目标先调用 workbench_diy_debug_stop；暂停中要继续查看调 workbench_diy_debug_resume。'
       );
     case 'not-owner':
-      return '该调试状态不属于当前会话，由发起调试的会话结束。';
+      return '该调试状态不属于当前会话，由发起调试的会话结束（workbench_diy_debug_stop）；本会话不要重试。';
     case 'none':
-      return '当前没有调试状态。';
+      return '当前没有调试状态。需要查看页面时先调用 workbench_diy_debug_start。';
     case 'already-paused':
-      return '调试已暂停。要继续查看请调用 workbench_diy_debug_resume，会再次请求用户批准。';
+      return '调试已暂停。要继续查看调用 workbench_diy_debug_resume，会再次请求用户批准。';
     case 'already-debugging':
       return '正在调试中，无需再次开启。';
   }
@@ -67,21 +67,21 @@ export function debugPrecheckOf(
 export function renderDebugStart(state: DebugState): string {
   return [
     `开始调试 ${state.unit}（目标：${state.board === '' ? '用户当前页面' : state.board}）。`,
-    '页面工具在调试期间才可用；没有该状态时一律直接拒绝。',
+    '查看、操作、网络与日志类页面工具只在调试约定内可用；没有约定时一律拒绝。',
     '不查看页面时先调用 workbench_diy_debug_pause；结束时调用 workbench_diy_debug_stop。',
   ].join('\n');
 }
 
 export function renderDebugPause(state: DebugState): string {
   return [
-    `调试已暂停（${state.unit}）。页面工具已停用，不再以页面为目标。`,
-    '修改源码、执行 build 与运行门禁不受影响；要查看页面需再次调用 workbench_diy_debug_resume，会再次请求用户批准。',
+    `调试已暂停（${state.unit}）。查看、操作、网络与日志类页面工具全部停用，不再以页面为目标。`,
+    '修改源码、执行 build 与运行门禁不受影响；要查看页面调用 workbench_diy_debug_resume（会再次请求用户批准）。',
   ].join('\n');
 }
 
 export function renderDebugResume(state: DebugState): string {
   return [
-    `继续调试 ${state.unit}。请用户回到「${state.title}」页面。`,
+    `继续调试 ${state.unit}。让用户回到「${state.title}」页面。`,
     '模块界面不在该页面上时直接拒绝，不会以其他面板为目标。',
   ].join('\n');
 }
@@ -102,7 +102,7 @@ export function registerDebugTools(
 ): readonly (() => void)[] {
   const startTool = unitTool({
     name: DIY_DEBUG_START_TOOL,
-    description: '开始调试：占用用户当前页面，需要用户批准一次。没有该状态时，页面工具一律直接拒绝。',
+    description: '开始调试：占用用户当前页面，需用户批准一次。没有调试约定时页面工具一律拒绝。',
     unitHint: '模块标识；不填时仅在只有一个已安装模块时可用。',
     async run(raw: unknown, exec: DshToolRunContext) {
       const { root, title } = await workspaceOf(ctx, exec);
@@ -137,7 +137,7 @@ export function registerDebugTools(
 
   const pauseTool: DshToolDefinition = {
     name: DIY_DEBUG_PAUSE_TOOL,
-    description: '暂停调试（无需批准）：页面工具停用，不再以页面为目标。继续查看用 debug_resume。',
+    description: '暂停调试（无需批准）：页面工具全部停用，不再以页面为目标；继续查看用 workbench_diy_debug_resume。',
     parameters: EMPTY,
     output: OUTPUT,
     async execute(_raw: unknown, exec: DshToolRunContext) {
@@ -181,7 +181,7 @@ export function registerDebugTools(
 
   const stopTool: DshToolDefinition = {
     name: DIY_DEBUG_STOP_TOOL,
-    description: '结束调试（无需批准）：清除「占用用户当前页面」的状态。结束调试时调用它。',
+    description: '结束调试（无需批准）：清除「占用用户当前页面」的状态与观察项。',
     parameters: EMPTY,
     output: OUTPUT,
     async execute(_raw: unknown, exec: DshToolRunContext) {

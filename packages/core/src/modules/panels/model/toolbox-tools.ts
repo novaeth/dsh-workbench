@@ -75,8 +75,8 @@ function targetPlan(
   if (preset === DIY_PRESET_ID && packs.includes('manage')) {
     return {
       error:
-        'DIY 模式下不提供 manage 工具包：查看已安装模块、隐藏面板、安装模块、安装模块包、卸载模块、查看或停止长任务，请使用 diy-flow 与 diy-build；' +
-        '用 workbench_toolbox_list 查看当前已启用的工具包。',
+        'DIY 模式下不提供 manage 工具包：查看已安装模块、隐藏面板、安装模块、安装模块包、卸载模块、查看或停止长任务，用 diy-flow 与 diy-build；' +
+        '当前可用的包见 workbench_toolbox_list。',
     };
   }
   return { session, packs };
@@ -115,7 +115,7 @@ function closedText(toolbox: Toolbox, session: string, preset: string | null, cl
 export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Array<() => void> {
   const listTool = readOnlyToolOf(
     TOOLBOX_LIST_TOOL,
-    '列出工作台工具包与当前已启用的包。' + '不确定开哪个包、或已开的包不满足时先调用。',
+    '列出工作台工具包与当前已启用的包。不确定开哪个包时先调用。',
     OUTPUT,
     async (_raw: unknown, exec: DshToolRunContext) => {
       const session = sessionIdOf(exec) ?? null;
@@ -147,9 +147,9 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
 
   const openTool = targetTool(
     TOOLBOX_OPEN_TOOL,
-    '开启工作台工具包。面板 / 模块 / 模块市场 / 长任务用 manage（DIY 模式不提供），诊断用 diagnose；' +
-      '工坊流程用 diy-flow（默认），创建与安装用 diy-build，页面用 diy-page，录制用 diy-record；其余用 workbench_toolbox_list 查看；' +
-      'MCP server 用 mcp:<server>；模块工具用 unit:<id>。',
+    '开启工作台工具包；开启后其中的工具才进入上下文。' +
+      'manage（面板 / 模块 / 市场 / 长任务，DIY 不提供）、diagnose、diy-flow（默认）、diy-build、diy-page、diy-record；' +
+      '其余见 workbench_toolbox_list；MCP 用 mcp:<server>，模块用 unit:<id>。',
     false,
     (plan, exec) => {
       const newly = toolbox.open(plan.session, plan.packs, presetOf(ctx, exec));
@@ -163,7 +163,7 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
 
   const closeTool = targetTool(
     TOOLBOX_CLOSE_TOOL,
-    '关闭工作台工具包，把其中的工具移出本次会话上下文。相关事项完成或后续不再需要时关闭。',
+    '关闭工作台工具包，把其中的工具移出本次会话上下文。相关事项完成后关闭。',
     true,
     (plan, exec) => {
       const closed = toolbox.close(plan.session, plan.packs, presetOf(ctx, exec));

@@ -16,7 +16,7 @@ import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from '
 import { LOGS_TOOL } from '../unit';
 
 const DESCRIPTION =
-  '读取工作台写下的运行日志：安装与卸载命令的输出、dsh 启动日志（只读）。默认只读当前会话的工作台配置；安装失败或启动页停住时用，先不带 source 列出有哪些文件。';
+  '读取工作台的运行日志：安装 / 卸载命令输出、dsh 启动日志（只读）。安装失败或启动页停住时用；不带 source 先列出文件。';
 
 const GREP_LIMIT = 120;
 
@@ -24,13 +24,13 @@ const LOG_PROPERTIES = {
   source: {
     type: 'string',
     enum: [...LOG_SOURCES],
-    description: '不填 = 列出两个来源的文件。',
+    description: '不填 = 列全部来源。',
   },
   profile: textParamOf('不填 = 当前会话的工作台配置；* = 全部。'),
   file: textParamOf('上一步列出的文件名；不填 = 最新的一份。'),
-  grep: textParamOf('只看包含这段文本的行，不区分大小写。'),
-  lines: numberParamOf('最多返回多少行；默认 80，上限 300。'),
-  tailBytes: numberParamOf('从文件末尾读多少字节；默认 65536，上限 262144。'),
+  grep: textParamOf('只留包含这段文本的行，不区分大小写。'),
+  lines: numberParamOf('最多返回行数；默认 80，上限 300。'),
+  tailBytes: numberParamOf('从末尾读多少字节；默认 65536，上限 262144。'),
 } as const;
 
 interface Listing {

@@ -23,12 +23,12 @@ export function specTool(ctx: DshHostContext): DshToolDefinition {
   const surface = surfaceOf(ctx);
   return {
     name: DIY_SPEC_TOOL,
-    description: `查询${surface?.name ?? '运行时'}命令规格（入参 / 出参列 / access / 预览档）：返回 \`--help -f json\` 的原始输出，插件与内置命令都可查询。`,
+    description: `查询${surface?.name ?? '运行时'}命令规格（入参 / 出参 / access / 预览档）：返回 \`--help -f json\` 原始输出，内置与插件命令都可查。`,
     parameters: {
       type: 'object',
       properties: {
-        command: { type: 'string', description: '站点与命令名两个词，例 `inventory publish`（`inventory/publish` 也可）。' },
-        timeoutMs: { type: 'number', description: '超时毫秒（默认 20000）。' },
+        command: { type: 'string', description: '站点名与命令名两个词（如 `inventory publish` 或 `inventory/publish`）。' },
+        timeoutMs: { type: 'number', description: '毫秒；默认 20000。' },
       },
       required: ['command'],
       additionalProperties: false,

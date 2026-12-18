@@ -134,7 +134,7 @@ describe('workbench_diy · open', () => {
     const out = (await tool(DIY_SHOW_TOOL)?.execute({ unit: 'demo' }, rig.diyExec())) as { text: string };
     expect(specs).toEqual([]);
     expect(panels.isEnabled('demo', rig.WORKSHOP())).toBe(true);
-    expect(out.text).toContain('已在面板上打开');
+    expect(out.text).toContain('已显示到看板');
   });
 
   it('没装：报清楚 open 只负责上板', async () => {

@@ -10,14 +10,14 @@ const INSTALL_PROBLEM = {
 } as const;
 
 const INSTALL_NEXT = {
-  permission: '请把这个位置的所有权或写权限改回当前账号，再重试安装。',
-  'disk-full': '请清理磁盘空间，再重试安装。',
-  auth: '请先登录这个源，再重试安装。',
-  sandbox: '请检查系统安全软件是否拦截了安装，再重试安装。',
-  unknown: '请查看下面的安装输出定位原因，再重试安装。',
+  permission: '把这个位置的所有权或写权限改回当前账号，再重试安装。',
+  'disk-full': '清理磁盘空间，再重试安装。',
+  auth: '先登录这个源，再重试安装。',
+  sandbox: '检查系统安全软件是否拦截了安装，再重试安装。',
+  unknown: '查看下面的安装输出定位原因，再重试安装。',
 } as const;
 
-const NO_OUTPUT_NEXT = '请重试一次；仍然失败就发给模块作者。';
+const NO_OUTPUT_NEXT = '重试一次；仍然失败就发给模块作者。';
 
 function originOf(url: string): string {
   const match = /^(https?:\/\/[^/?#]+)/iu.exec(url);

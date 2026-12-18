@@ -30,23 +30,23 @@ const STEP_FIELDS: Readonly<Record<string, readonly string[]>> = {
 function nextOf(step: string, destination: string | null): string {
   if (step === 'plan') {
     return destination === 'headless'
-      ? '补上输出 / 触发 / 批准 / 数据四段（用 workbench_diy_plan）'
-      : '补上方案四段与界面预览（用 workbench_diy_plan）';
+      ? '补上输出 / 触发 / 批准 / 数据四段 { see, do, agent, data }（workbench_diy_plan）'
+      : '补上方案四段 { see, do, agent, data } 与界面预览 { shots }（workbench_diy_plan）';
   }
   if (step === 'verify' && !hostSurface().capabilities.pageDebug) {
-    return '本机没有页面调试能力：按只读取证逐条验证，无法验证的写入 unverified（workbench_diy_step）';
+    return '本机没有页面调试能力：按只读取证逐条验证，再提交 { passed, unverified }（workbench_diy_step）';
   }
   return `${STEP_NEXT[step] ?? step}（workbench_diy_step）`;
 }
 
 const STEP_NEXT: Readonly<Record<string, string>> = {
-  probe: '站探完成后提交读取到的站点',
-  scan: '检查完录制结果后提交「是否需要补录」与缺口',
-  build: '写界面前先查 kit 件与令牌（workbench_diy_surface），编写完成后提交模块标识',
-  install: '安装完成后提交模块标识与安装结果',
-  verify: '验证一遍后提交通过的与未验证的',
-  ledger: '提交本次的设计文件名',
-  finish: '材料齐全后提交 done；缺口不要掩盖，如实保留',
+  probe: '站点探完后提交 { sites }：读取到的站点 / 表',
+  scan: '检查录制结果后提交 { needsSupplement, gaps }',
+  build: '写界面前先查 workbench_diy_surface（组件与令牌），完成后提交 { unit }',
+  install: '安装完成后提交 { unit, installed }',
+  verify: '验证一遍后提交 { passed, unverified }',
+  ledger: '提交 { design }：本次设计保存的文件名',
+  finish: '材料齐全后提交 { done: true }；缺口不要掩盖，如实保留',
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -158,8 +158,8 @@ function stepToolOf(
   return {
     name: DIY_STEP_TOOL,
     description:
-      'DIY 流程前进一步：提交这一步的结果后，流程才会继续。' +
-      '需要提交哪些字段见当前步骤的工具返回；不在流程中时不要调用。',
+      'DIY 流程前进一步：提交本步后流程才继续。' +
+      '要交哪些字段见当前步骤返回；不在流程中时不要调用。',
     parameters: {
       type: 'object',
       properties: {
@@ -175,11 +175,12 @@ function stepToolOf(
         passed: { type: 'array', description: '已验证且通过的。', items: { type: 'string' } },
         unverified: { type: 'array', description: '未验证的，写明原因。', items: { type: 'string' } },
         design: { type: 'string', description: '本次设计保存到哪个文件。' },
+        done: { type: 'boolean', description: '全部完成时给 true（仅录制流程的「完成」步）。' },
         cancel: {
           type: 'boolean',
-          description: '终止这条流程时给 true（用户改变主意、无法完成，或这件事本就不该做成模块）。',
+          description: '终止流程时给 true（用户改变主意、无法完成或本不该做成模块）。',
         },
-        reason: { type: 'string', description: '终止原因，一句话，向用户展示。' },
+        reason: { type: 'string', description: '终止原因，一句话，给用户看。' },
       },
       additionalProperties: false,
     },

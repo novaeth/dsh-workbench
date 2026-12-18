@@ -56,7 +56,7 @@ export function gateStateOf(scope: GateScope, now: number): GateState {
     if (state.kind === 'missing') {
       return {
         state: 'none',
-        problem: '未跑 —— 先调 workbench_diy_gate（unit=…）；15 分钟内有效，源码 / 产物变动或工作台重启后要重新运行',
+        problem: '未跑 —— 先调 workbench_diy_gate（unit=…）；15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行',
       };
     }
     if (state.kind === 'expired') {
@@ -89,7 +89,7 @@ const GATE_SPEC: UnitCliToolSpec = {
     name: DIY_GATE_TOOL,
     description:
       '发布前运行自动检查：构建、类型、测试、自检、模块检查、设计检查六项；' +
-      '15 分钟内有效，过期或源码 / 产物变动要重新运行。发布时会再运行一次。',
+      '结果 15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行。发布时会再运行一次。',
     label: '自动检查',
     argv: ['release', '--gate', '--json'],
     timeoutMs: GATE_TIMEOUT_MS,

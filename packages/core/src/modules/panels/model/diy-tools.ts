@@ -20,7 +20,7 @@ async function unitsAt(
 
 const UNIT_PARAMETERS = {
   type: 'object',
-  properties: { unit: { type: 'string', description: '模块标识（workbench_diy_status 会给出）。' } },
+  properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
   required: ['unit'],
   additionalProperties: false,
 } as const;
@@ -83,12 +83,12 @@ export function registerDiyTools(
   const statusTool = unitTool({
     name: DIY_STATUS_TOOL,
     description:
-      '查看模块状态：安装、源码、面板识别、启动能力与下一步；不填则列出全部。创建或修改模块先调 workbench_diy_plan。',
-    unitHint: '模块标识；不填则列出全部模块。',
+      '查看模块状态：安装、产物、面板识别、启动能力与下一步；不填列出全部。建或改模块先调 workbench_diy_plan。',
+    unitHint: '模块标识；不填列出全部。',
     extraProperties: {
       source: {
         type: 'string',
-        description: '来源 id（见「可发布的来源」）',
+        description: '来源 id（见「可发布的来源」）。',
       },
     },
     async run(raw: unknown, exec: DshToolRunContext) {
@@ -151,8 +151,8 @@ export function registerDiyTools(
 
   const panelTool = unitTool({
     name: DIY_PANEL_TOOL,
-    description: '面板当前状态：每个模块界面是否读取成功、是否崩溃过。用户说「卡片不对」或「一片空白」时先调用。',
-    unitHint: '模块标识；不填则查看全部模块。',
+    description: '看板状态：每个模块界面的取数是否成功、是否崩溃过。用户说「卡片不对」或「一片空白」时先调。',
+    unitHint: '模块标识；不填查看全部。',
     async run(raw: unknown, exec: DshToolRunContext) {
       const { root } = await workspaceOf(ctx, exec);
       const { installed, units } = unitsOf(ctx, root);
@@ -201,7 +201,7 @@ export function registerDiyTools(
       properties: {
         keyword: {
           type: 'string',
-          description: '站点名 / 系统名 / 域名；英文名或域名最准确（例：bilibili、inventory）。',
+          description: '站点名 / 系统名 / 域名；英文名或域名最准（如 bilibili、inventory）。',
         },
         url: { type: 'string', description: '该系统地址（从中取域名）。' },
       },
@@ -234,7 +234,7 @@ export function registerDiyTools(
       }
       const catalog = reconCatalogOf(catalogPath);
       if (catalog === undefined) {
-        const hint = supply.runtimeInstallCommand?.() ?? '请先完成隔离运行时的安装';
+        const hint = supply.runtimeInstallCommand?.() ?? '先完成隔离运行时的安装';
         throw new Error(`读不到 ${surface.name} 的目录（${catalogPath}）；隔离运行时尚未安装完成。下一步：${hint}`);
       }
       const pluginsDir = supply.vendorPluginsDir?.();
@@ -272,7 +272,7 @@ export function registerDiyTools(
 
   const showTool: DshToolDefinition = {
     name: DIY_SHOW_TOOL,
-    description: '仅显示到看板（不安装）：把已安装的模块显示在当前工作区的面板上。',
+    description: '把已安装的模块显示到当前工作区的看板（不安装）。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
@@ -280,13 +280,13 @@ export function registerDiyTools(
       const found = unitAmong(units, raw);
       if (!found.installed) {
         throw new Error(
-          `${found.unit} 尚未安装；仅显示到看板的前提是已安装。首次安装用 workbench_diy_install。`,
+          `${found.unit} 尚未安装；显示到看板的前提是已安装。首次安装用 workbench_diy_install。`,
         );
       }
       const panel = showOrReason(panels, found.unit, root);
       const text = panel.ok
-        ? `已在面板上打开（${root}）。验收使用这张模块界面，由 agent 亲自操作一遍。`
-        : `面板尚未打开：${panel.reason}。workbench_diy_status 会给出同样的判断。`;
+        ? `已显示到看板（${root}）。验收时亲自操作这张模块界面一遍。`
+        : `未显示到看板：${panel.reason}。workbench_diy_status 会给出同样的判断。`;
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, panel, text });
     },
   };
@@ -294,8 +294,8 @@ export function registerDiyTools(
   const installTool: DshToolDefinition = {
     name: DIY_INSTALL_TOOL,
     description:
-      '把当前工作区中创建的模块安装并显示到面板。这是持久变更，每个模块只安装一次；' +
-      '之后改源码只需 workbench_diy_build（宿主侧秒级热换）。',
+      '把当前工作区创建的模块安装并显示到看板（持久变更，每个模块只装一次）；' +
+      '之后改源码只用 workbench_diy_build。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
@@ -305,10 +305,10 @@ export function registerDiyTools(
       if (found.installed) {
         const panel = showOrReason(panels, found.unit, root);
         const text = [
-          '这个模块已经安装过（当前工作区中的这一份）。不要再安装：修改源码后调用 workbench_diy_build，宿主侧与 client.js 都会热换（dsh-client-hmr 监听每个 bundle 的 lib/client.js，重建后替换进已打开的页面）。',
+          '这个模块已经安装（当前工作区中的这一份）。不要再次安装：改源码后调用 workbench_diy_build，宿主侧与 client.js 都会热换，改了 client.js 就刷新页面。',
           panel.ok
-            ? `已在面板上打开（${root}）。验收使用这张模块界面，由 agent 亲自操作一遍。`
-            : `面板尚未打开：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）。`,
+            ? `已显示到看板（${root}）。验收时亲自操作这张模块界面一遍。`
+            : `未显示到看板：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）。`,
         ].join('\n');
         return plainJson({
           workspace: root,
@@ -342,18 +342,18 @@ export function registerDiyTools(
           : { ok: false, reason: `安装结果是 ${outcome.change.application}，尚未生效` };
 
       const panelText = panel.ok
-        ? `已在面板上打开（${root}）。验收使用这张模块界面，由 agent 亲自操作一遍。`
+        ? `已显示到看板（${root}）。验收时亲自操作这张模块界面一遍。`
         : outcome.change.application === 'applied'
-          ? `面板尚未打开：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）重试。`
+          ? `未显示到看板：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）重试。`
           : restartRequired
-            ? `面板尚未打开（${panel.reason}）：模块需要**重启一次工作台**才会注册进面板。把这句话转告用户，` +
+            ? `未显示到看板（${panel.reason}）：模块要重启一次工作台才会注册进面板。把这句话转告用户，` +
               `重启后再调用 workbench_diy_show（unit=${found.unit}）。`
-            : `面板尚未打开：${panel.reason}。先处理上面的安装失败，再显示到看板。`;
+            : `未显示到看板：${panel.reason}。先处理上面的安装失败，再显示到看板。`;
 
       const text = [
         `${verdict}：${found.unit}（${found.name}）`,
         panelText,
-        '此后只需修改源码并调用 workbench_diy_build，宿主侧与 client.js 都会热换（dsh-client-hmr 监听每个 bundle 的 lib/client.js，重建后替换进已打开的页面）：不要再安装一遍。',
+        '此后改源码只需调用 workbench_diy_build（宿主侧与 client.js 都会热换，改了 client.js 就刷新页面）；不要再安装一遍。',
       ].join('\n');
 
       return plainJson({

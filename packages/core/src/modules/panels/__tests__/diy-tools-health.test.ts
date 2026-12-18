@@ -36,7 +36,7 @@ describe('workbench_diy · 起得来没（装配失败的现场）', () => {
     expect(out.status[0]?.health).toEqual({ state: 'failed', reason: '路由形状不对：routes 少了 overview' });
     expect(out.status[0]?.next).toContain('它启动失败');
     expect(out.status[0]?.next).toContain('不要重新安装');
-    expect(out.text).toContain('启动状态：否（路由形状不对');
+    expect(out.text).toContain('启动：失败（路由形状不对');
   });
 
   it('声明被拒（没挂上）也走同一支：原因来自 refusals，不是"重启一次试试"', async () => {
@@ -54,7 +54,7 @@ describe('workbench_diy · 起得来没（装配失败的现场）', () => {
     const out = await statusOf({ mounted: ['panels', 'demo'] });
 
     expect(out.status[0]?.health.state).toBe('ok');
-    expect(out.text).toContain('启动状态：是');
+    expect(out.text).toContain('启动：正常');
   });
 
   it('装了但工作台根本没读到它的声明：说清是"还没读到"，不是"没装"', async () => {
