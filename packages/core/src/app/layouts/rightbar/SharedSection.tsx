@@ -9,7 +9,7 @@ import { MarketRowFailure } from './market-section';
 import { marketSectionIcon } from './market-section-icon';
 import { sharedRowKind } from './market-row-icon';
 import { ACTION_LABEL_KEY, PROGRESS_KEY, UPDATE_ACTIONS, type Pending } from './market-view-text';
-import { progressAttemptText, progressLabelOf, progressRowStepText } from './market-progress-text';
+import { progressLabelOf, progressRowStepText } from './market-progress-text';
 import type { MarketProgress } from './market-display';
 import styles from '../market/MarketPage.module.css';
 import type { MarketRowAction } from './market-rows';
@@ -30,13 +30,11 @@ export function SharedActions({
   readonly onAct: (action: MarketRowAction) => void;
 }) {
   const stepText = progressRowStepText(t, progress);
-  const attemptText = progress === undefined ? null : progressAttemptText(t, progress);
   return progress !== undefined ? (
     <span className={styles.marketProgress}>
       <Spinner size={14} />
       {progressLabelOf(t, progress)}
       {stepText === null ? null : <span className={styles.marketStep}>{stepText}</span>}
-      {attemptText === null ? null : <span className={styles.marketStep}>{attemptText}</span>}
     </span>
   ) : running !== null ? (
     <span className={styles.marketProgress}>

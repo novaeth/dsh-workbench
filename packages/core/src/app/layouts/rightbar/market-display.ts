@@ -257,7 +257,6 @@ export function buildMarketDisplay(
         phase: entry.status,
         slow: snapshot.serverNow - entry.startedAt > 15_000,
         ...(entry.progress === undefined ? {} : { step: progressStepOf(entry) }),
-        ...(entry.landingAttempts === undefined ? {} : { attempts: entry.landingAttempts }),
       };
       progress.set(target, progressEntry);
       if (origin !== undefined && origin !== target) progress.set(origin, progressEntry);

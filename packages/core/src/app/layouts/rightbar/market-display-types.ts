@@ -24,7 +24,6 @@ export interface MarketProgress {
   readonly phase: MarketProgressPhase;
   readonly slow: boolean;
   readonly step?: ProgressReport;
-  readonly attempts?: number;
 }
 
 export type TerminalState =

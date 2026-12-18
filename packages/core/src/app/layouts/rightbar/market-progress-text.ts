@@ -135,12 +135,6 @@ export function progressRowStepText(t: Translate, progress: MarketProgress | und
   return progressCategoryStepText(t, step, kind) ?? progressStepText(t, step);
 }
 
-export function progressAttemptText(t: Translate, progress: MarketProgress): string | null {
-  if (progress.attempts === undefined || progress.attempts <= 1) return null;
-  if (progress.phase !== 'awaiting-landing' && progress.phase !== 'confirming') return null;
-  return t('panels.market.confirmAttempt', { n: String(progress.attempts) });
-}
-
 export function selfUpdateStepText(t: Translate, progress: SelfUpdateProgress): string | null {
   const count = t('panels.market.stepCount', {
     done: String(progress.done),

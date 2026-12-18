@@ -17,7 +17,6 @@ import {
 import { MarketLineStatus } from './market-line-status';
 import { CONFIRM_ACTIONS } from './market-actions';
 import {
-  progressAttemptText,
   progressLabelOf,
   progressRowStepText,
   selfUpdateStepText,
@@ -166,7 +165,6 @@ export function MarketRowControls({
   const shownDefault =
     row.defaultShown ?? (progress !== undefined || running !== null ? lastDefault : undefined);
   const stepText = progressRowStepText(t, progress);
-  const attemptText = progress === undefined ? null : progressAttemptText(t, progress);
   const selfProgress = row.selfUpdateProgress;
   const selfStep =
     selfProgress === undefined || awaitingRestart ? null : selfUpdateStepText(t, selfProgress);
@@ -180,7 +178,6 @@ export function MarketRowControls({
           <Spinner size={14} />
           {progressLabelOf(t, progress)}
           {shownStep === null ? null : <span className={styles.marketStep}>{shownStep}</span>}
-          {attemptText === null ? null : <span className={styles.marketStep}>{attemptText}</span>}
           {slowText === null ? null : <span className={styles.marketReason}>{slowText}</span>}
         </span>
       ) : running !== null && !(awaitingRestart && running.action === 'update-workbench') ? (

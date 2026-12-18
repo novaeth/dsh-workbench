@@ -476,7 +476,6 @@ export const zh = {
   'panels.market.checkAll': '检查全部更新',
   'panels.market.checkingNow': '正在检查…',
   'panels.market.checkingCount': '正在检查 {done}/{total}',
-  'panels.market.confirmAttempt': '第 {n} 次',
   'panels.market.step.landing': '确认结果',
   'panels.market.stage.prepare': '准备',
   'panels.market.stage.download': '下载',

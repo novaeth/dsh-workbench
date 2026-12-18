@@ -482,7 +482,6 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.checkAll': 'Check all updates',
   'panels.market.checkingNow': 'Checking…',
   'panels.market.checkingCount': 'Checking {done}/{total}',
-  'panels.market.confirmAttempt': 'attempt {n}',
   'panels.market.step.landing': 'Confirming result',
   'panels.market.stage.prepare': 'Preparing',
   'panels.market.stage.download': 'Downloading',

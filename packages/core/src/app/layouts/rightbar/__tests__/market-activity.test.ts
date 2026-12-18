@@ -1047,12 +1047,12 @@ describe('market activity slice', () => {
     expect(display.badge).toBeNull();
   });
 
-  it('★ 行内动作带真实步骤，落地确认带尝试次数', () => {
+  it('★ 行内动作带真实步骤', () => {
     const display = buildMarketDisplay(
       run({
         activity: [
           { ...write('working', 10), progress: { kind: 'steps', done: 2, total: 6, stage: 'execute', at: 11 } },
-          { ...write('awaiting-landing', 20, 'r2'), target: 'unit:b', landingAttempts: 2 },
+          { ...write('awaiting-landing', 20, 'r2'), target: 'unit:b' },
         ],
       }),
       client(0),
@@ -1060,7 +1060,7 @@ describe('market activity slice', () => {
     );
 
     expect(display.progress.get('unit:a')?.step).toMatchObject({ done: 2, total: 6, stage: 'execute' });
-    expect(display.progress.get('unit:b')?.attempts).toBe(2);
+    expect(display.progress.get('unit:b')?.phase).toBe('awaiting-landing');
   });
 
   it('★ 检查读聚成模块/插件/合计三段进度', () => {
