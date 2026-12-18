@@ -55,7 +55,12 @@ export function debugPrecheckOf(
   }
   if (held === null) return debugRefusalText('none');
   if (held.sessionId !== session) return debugRefusalText('not-owner', held);
-  if (held.phase === 'debugging') return debugRefusalText('already-debugging', held);
+  if (call.name === DIY_DEBUG_RESUME_TOOL && held.phase === 'debugging') {
+    return debugRefusalText('already-debugging', held);
+  }
+  if (call.name === DIY_DEBUG_PAUSE_TOOL && held.phase === 'paused') {
+    return debugRefusalText('already-paused', held);
+  }
   return undefined;
 }
 

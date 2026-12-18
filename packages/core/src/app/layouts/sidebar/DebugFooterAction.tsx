@@ -154,7 +154,7 @@ export function DebugFooterAction({ wide, t, useWorkspaces, useSessions }: Debug
       note={view.note}
       dot={view.trouble !== 'none' ? 'error' : view.stalled ? 'warning' : 'done'}
       pulse={view.trouble === 'none' && !view.stalled}
-      tone={view.trouble !== 'none' ? 'blocked' : view.stalled ? 'wait' : 'good'}
+      tone={view.trouble !== 'none' ? 'blocked' : view.stalled ? 'wait' : 'live'}
       acts={acts}
     />
   );

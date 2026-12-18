@@ -28,8 +28,12 @@
   line-height: var(--wb-line-18);
 }
 
-.toneGood {
-  color: var(--dsw-alias-state-success-primary);
+.toneLive {
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.toneLive [data-state='done'] {
+  color: inherit;
 }
 
 .toneWait {

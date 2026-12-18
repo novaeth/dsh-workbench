@@ -5,7 +5,7 @@ import { HoverCard, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
 import styles from './FooterAction.module.css';
 
-export type FooterTone = 'good' | 'wait' | 'blocked';
+export type FooterTone = 'live' | 'wait' | 'blocked';
 
 export type FooterDot = 'done' | 'warning' | 'error';
 
@@ -21,7 +21,7 @@ export interface FooterActionProps {
 }
 
 const TONE: Record<FooterTone, string> = {
-  good: styles.toneGood,
+  live: styles.toneLive,
   wait: styles.toneWait,
   blocked: styles.toneBlocked,
 };

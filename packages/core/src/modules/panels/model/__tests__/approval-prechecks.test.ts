@@ -3,8 +3,10 @@ import type { DebugState } from '@dsh-workbench/shared/host';
 import { approvalPrecheckOf } from '../approval-prechecks';
 import { panelsParseTable } from '../parse-table';
 import {
+  DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,
   DIY_DEBUG_START_TOOL,
+  DIY_DEBUG_STOP_TOOL,
   DIY_RECORD_PREPARE_TOOL,
   MODULES_INSTALL_BUNDLE_TOOL,
   MODULES_INSTALL_TOOL,
@@ -97,6 +99,12 @@ describe('审批前预检：开工前就判得出来的，不让人白点一次'
     expect(approvalPrecheckOf({ name: DIY_DEBUG_RESUME_TOOL, arguments: {}, session: 's1' }, { debugOf: debugOf(held('s2', 'paused')) })).toContain('不属于当前会话');
     expect(approvalPrecheckOf({ name: DIY_DEBUG_RESUME_TOOL, arguments: {}, session: 's1' }, { debugOf: debugOf(held('s1', 'debugging')) })).toContain('正在调试');
     expect(approvalPrecheckOf({ name: DIY_DEBUG_RESUME_TOOL, arguments: {}, session: 's1' }, { debugOf: debugOf(held('s1', 'paused')) })).toBeUndefined();
+    for (const name of [DIY_DEBUG_PAUSE_TOOL, DIY_DEBUG_STOP_TOOL]) {
+      expect(approvalPrecheckOf({ name, arguments: {}, session: 's1' }, { debugOf: debugOf(held('s1', 'debugging')) })).toBeUndefined();
+      expect(approvalPrecheckOf({ name, arguments: {}, session: 's1' }, { debugOf: debugOf(null) })).toContain('没有调试');
+      expect(approvalPrecheckOf({ name, arguments: {}, session: 's1' }, { debugOf: debugOf(held('s2', 'debugging')) })).toContain('不属于当前会话');
+    }
+    expect(approvalPrecheckOf({ name: DIY_DEBUG_PAUSE_TOOL, arguments: {}, session: 's1' }, { debugOf: debugOf(held('s1', 'paused')) })).toContain('已暂停');
   });
 
   it('★ 开始调试没给 unit、又不是只有一个已装模块：先说清需要哪一个', () => {

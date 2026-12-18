@@ -48,7 +48,7 @@ const state = (over: Partial<DebugState> = {}): DebugState => {
 };
 
 describe('底部那一格：一行状态 + 一句指引', () => {
-  it('★★ 都在位上 ⇒ 状态词 + "别切走"，点与字都是黄的', () => {
+  it('★★ 都在位上 ⇒ 状态词 + "别切走"，点与字都是蓝的', () => {
     const view = debugFooterView(state(), t, 'none');
 
     expect(view.stalled).toBe(false);
@@ -103,12 +103,15 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(FOOTER).toContain('label={view.label}');
   });
 
-  it('★★ 三色一颗呼吸点：跑着绿、暂停黄、挡路红；**只有跑着且在位才呼吸**', () => {
+  it('★★ 三色一颗呼吸点：跑着蓝、暂停黄、挡路红；**只有跑着且在位才呼吸**', () => {
     expect(FOOTER).not.toContain('IconInspectOutlineRegular');
     expect(FOOTER).toContain("view.trouble !== 'none' ? 'error' : view.stalled ? 'warning' : 'done'");
+    expect(FOOTER).toContain("tone={view.trouble !== 'none' ? 'blocked' : view.stalled ? 'wait' : 'live'}");
     expect(FOOTER).toContain("pulse={view.trouble === 'none' && !view.stalled}");
     expect(FOOTER).not.toContain('<svg');
-    expect(SHELL_CSS).toContain('--dsw-alias-state-success-primary');
+    expect(SHELL_CSS).toContain('--dsw-alias-state-business-primary');
+    expect(SHELL_CSS).toContain(".toneLive [data-state='done']");
+    expect(SHELL_CSS).not.toContain('--dsw-alias-state-success-primary');
     expect(SHELL_CSS).toContain('--dsw-alias-state-warn-primary');
     expect(SHELL_CSS).toContain('--dsw-alias-state-error-primary');
     expect(SHELL_CSS).toContain('@keyframes wb-footer-breathe');
