@@ -570,10 +570,10 @@ describe('★ 预检：弹审批之前先跑，跑不成就直接拒（不让用
   it('★ 预检回了理由 ⇒ deny，原样交给 agent，不弹审批', async () => {
     const decision = await approvalFor(writer, {
       writes: true,
-      policy: withPreflight(async () => '发布前检查未通过，这次发布已拒绝（没有发起审批）：团队源尚未登录'),
+      policy: withPreflight(async () => '发布前检查未通过，这次发布没有发起审批：团队源尚未登录'),
     });
 
-    expect(decision).toEqual({ kind: 'deny', reason: '发布前检查未通过，这次发布已拒绝（没有发起审批）：团队源尚未登录' });
+    expect(decision).toEqual({ kind: 'deny', reason: '发布前检查未通过，这次发布没有发起审批：团队源尚未登录' });
   });
 
   it('★ 预检抛了 ⇒ 也 deny，不静默放行', async () => {

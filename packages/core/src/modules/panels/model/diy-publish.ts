@@ -209,8 +209,7 @@ export function registerPublishTool(
   const publishTool: DshToolDefinition = {
     name: DIY_PUBLISH_TOOL,
     description:
-      '用户说发布后：把模块发到 target 指定的出口。target 与 source 按 status 的「坐标」拿；version 自己定' +
-      '（patch / minor / major 让工具链按变更算，或写一个不低于 status 给的下限的绝对版本）。' +
+      '用户说发布后：发到指定出口；target / source 照 status 的「坐标」。' +
       '发布前先跑 workbench_diy_gate。缺更新日志带 changelogNote；缺市场分类带 category；labels 可选（最多两个）。',
     parameters: {
       type: 'object',
@@ -245,7 +244,7 @@ export function registerPublishTool(
         },
         version: {
           type: 'string',
-          description: 'patch / minor / major 由工具链按变更算，或 x.y.z；不低于 status 给的下限。',
+          description: '自己定：patch / minor / major 或 x.y.z；不低于 status 下限。',
         },
         source: textField('来源 id（见「可发布的来源」）；不填用唯一可发布的源。'),
         verify: boolField('只核验已发布的包（交接验证码后使用），不再发布；无需批准。'),

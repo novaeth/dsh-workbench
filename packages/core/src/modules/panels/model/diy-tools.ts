@@ -134,7 +134,10 @@ export function registerDiyTools(
         wanted === ''
           ? null
           : previewOf(root, wanted, askedSource === '' ? undefined : { source: askedSource });
-      const text = [renderStatus(root, rows), publishStatusOf(preview, { gate })]
+      const text = [
+        renderStatus(root, rows),
+        publishStatusOf(preview, { gate, installed: first?.installed === true }),
+      ]
         .filter((one) => one !== '')
         .join('\n');
       return plainJson({

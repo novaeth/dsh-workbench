@@ -46,7 +46,7 @@ interface NeedsUser {
 
 function reasonOf(why: string, unit: string, extra: readonly string[] = []): string {
   return [
-    `发布前检查未通过，这次发布已拒绝（没有发起审批）：${why.trim()}`,
+    `发布前检查未通过，这次发布没有发起审批：${why.trim()}`,
     ...extra,
     `处理后重新调用 ${DIY_PUBLISH_TOOL}（unit=${unit}）。`,
   ].join('\n');

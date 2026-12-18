@@ -38,7 +38,7 @@ describe('发布审批的预检', () => {
     const seen: unknown[] = [];
     const policy = panelsApprovalFor(undefined, undefined, preview, undefined, undefined, async (ask) => {
       seen.push(ask);
-      return '发布前检查未通过，这次发布已拒绝（没有发起审批）：团队源尚未登录';
+      return '发布前检查未通过，这次发布没有发起审批：团队源尚未登录';
     });
     const call = { name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', category: '任务与协作' }, workspace: '/w/repo' };
 
@@ -46,7 +46,7 @@ describe('发布审批的预检', () => {
 
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
-    expect(await verdict.preflight?.()).toBe('发布前检查未通过，这次发布已拒绝（没有发起审批）：团队源尚未登录');
+    expect(await verdict.preflight?.()).toBe('发布前检查未通过，这次发布没有发起审批：团队源尚未登录');
     expect(seen).toEqual([
       { unit: 'demo', workspace: '/w/repo', arguments: { unit: 'demo', category: '任务与协作' } },
     ]);

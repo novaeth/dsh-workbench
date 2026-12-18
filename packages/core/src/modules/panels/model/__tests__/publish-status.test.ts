@@ -51,6 +51,13 @@ describe('发布状态：同一份事实的投影', () => {
     expect(text).not.toContain('未提供 target');
   });
 
+  it('已安装时说明本机那一份不随发布更新；没装就不提', () => {
+    const installed = publishStatusOf(MARKET, { installed: true });
+    expect(installed).toContain('本机：已安装的那一份不随发布更新');
+    expect(installed).toContain('由安装 / 更新决定');
+    expect(publishStatusOf(MARKET)).not.toContain('本机：');
+  });
+
   it('有可发布源但当前选中的不能发：说未定，不说「未配置」', () => {
     const text = publishStatusOf(
       {

@@ -402,6 +402,11 @@ function gateOf(gate: GateState | undefined, now: number): string | undefined {
   return `发布前置：自动检查 ${gate.problem}`;
 }
 
+function installedOf(options: PublishStatusOptions): string | undefined {
+  if (options.installed !== true) return undefined;
+  return '本机：已安装的那一份不随发布更新 —— 发布只写出口；本机跑的是哪一版，由安装 / 更新决定';
+}
+
 function acceptanceOf(preview: PublishPreview): string | undefined {
   const acceptance = preview.acceptance;
   if (acceptance === undefined) {
@@ -417,6 +422,7 @@ function acceptanceOf(preview: PublishPreview): string | undefined {
 export interface PublishStatusOptions {
   readonly gate?: GateState | undefined;
   readonly now?: number;
+  readonly installed?: boolean | undefined;
 }
 
 export function publishStatusOf(preview: PublishPreview | null, options: PublishStatusOptions = {}): string {
@@ -442,6 +448,7 @@ export function publishStatusOf(preview: PublishPreview | null, options: Publish
   return [
     destinationOf(preview),
     coordinateOf(preview),
+    installedOf(options),
     sourcesOf(preview),
     gateOf(options.gate, now),
     acceptanceOf(preview),
