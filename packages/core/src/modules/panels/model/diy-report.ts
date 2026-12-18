@@ -356,20 +356,23 @@ function destinationOf(preview: PublishPreview): string {
   return '发布出口：安装包（当前环境没有可发布的模块来源，模块也未声明 publishConfig.registry）';
 }
 
+function versionHintOf(preview: PublishPreview): string {
+  const floor = preview.market?.nextVersion;
+  if (floor !== undefined) {
+    return `版本：自己定 —— patch / minor / major 让工具链按变更算，或写一个不低于 ${floor} 的绝对版本（它下一个可用）`;
+  }
+  return `版本：自己定 —— patch / minor / major 升一档，或写一个绝对版本；package.json 现在是 ${preview.version}`;
+}
+
 function coordinateOf(preview: PublishPreview): string {
-  if (preview.sourcesProblem === 'unreadable') return '这次发布用：先修复模块来源配置，再按 status 重看坐标';
-  const version = preview.market?.nextVersion ?? preview.version;
-  if (preview.market !== undefined) {
-    const source = preview.market.sourceId;
-    return (
-      `这次发布用：target=market${source === undefined ? '' : `、source=${source}`}、version=${version}` +
-      `\n            （${source === undefined ? 'target 与 version' : '三个'}都要显式带上；照抄这一行）`
-    );
+  if (preview.sourcesProblem === 'unreadable') return '坐标：先修复模块来源配置，再按 status 重看出口';
+  const market = preview.market;
+  if (market !== undefined) {
+    const source = market.sourceId;
+    return `坐标：target=market${source === undefined ? '' : `、source=${source}`}\n${versionHintOf(preview)}`;
   }
-  if (preview.registry !== undefined) {
-    return `这次发布用：target=team、version=${version}（团队源不需要 source）`;
-  }
-  return `这次发布用：target=tarball、version=${version}（不需要 source）`;
+  const head = preview.registry === undefined ? '坐标：target=tarball' : '坐标：target=team';
+  return `${head}\n${versionHintOf(preview)}`;
 }
 
 function sourcesOf(preview: PublishPreview): string | undefined {

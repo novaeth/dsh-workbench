@@ -161,23 +161,22 @@ export function publishVerdict(
         kind: 'deny',
         reason:
           `version=${askedVersion} 不行：这个出口上已经发布过更新的版本，下一个可用的是 ${nextVersion}，或更大的。` +
-          '市场里的版本只往上走：照抄坐标行的 version；要升一档就写 patch / minor / major，让工具链自己算。',
+          '市场里的版本只往上走；要按变更升一档就写 patch / minor / major，让工具链自己算。',
       };
     }
   }
-  if (!refresh && target !== 'local' && !absoluteVersion && nextVersion !== '') {
+  if (!refresh && target !== 'local' && askedVersion === '' && nextVersion !== '') {
     const sourceId = found?.market?.sourceId ?? '';
     const wanted = [
       `target=${target}`,
       ...(target === 'market' ? [`source=${sourceId === '' ? '（见“可发布的来源”）' : sourceId}`] : []),
-      `version=${nextVersion}`,
     ].join('、');
     const gaps = preflightGapsOf(found, target, gatesOn, 'none');
     return {
       kind: 'deny',
       reason: [
-        `坐标没定全，这次还没进审批：${wanted}。`,
-        '照抄这一行再调一次。',
+        `坐标没定全，这次还没进审批：${wanted}；version 也没给。`,
+        `version 自己定：patch / minor / major 让工具链按变更算，或写一个不低于 ${nextVersion} 的绝对版本。`,
         ...(gaps.length === 0 ? [] : [`发布前还会检查：${gaps.join('；')}。`]),
       ].join('\n'),
     };

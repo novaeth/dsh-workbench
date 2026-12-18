@@ -75,7 +75,7 @@ DIY 族仅在选了 DIY 模式的会话出现（按模式，不按工作区）�
    `workbench_diy_status` 的「发布前置」会写明自动检查跑没跑、验收勾没勾、更新日志与分类缺不缺。
    真卡片逐条验过后 `design accept`；缺更新日志时把改动放进 `changelogNote`（一行一条；`changelogType` 缺省为 changed），
    发布时一并写进 `CHANGELOG.md`（文件不存在会先创建）；审批屏会展示将要写入的那一段，用户批准后才写入。
-   坐标照抄 status 的「这次发布用」：`target` / `source` / `version` 都要显式带上（省略会被审批拒）；用户点名了别的出口才改。
+   `target` / `source` 照 status 的「坐标」给；`version` 自己定：`patch` / `minor` / `major` 让工具链按变更算，或写一个不低于 status 给的下限的绝对版本。省略 `version` 会被审批拒；用户点名了别的出口才改 `target`。
    来源 id 见 status 的「可发布的来源」（● 是这次要用的源；○ 是其余，设置里选中的另一个标「设置默认」）；
    要发到别的源时，status 带 `source=<id>` 重看坐标，不在 DIY 会话里猜来源。
    用户要更换署名（或在审批屏上说作者不对）时，传 `author="姓名 <邮箱>"`（也可以只给姓名）；不要手动修改 `package.json`，也不要自行编造。

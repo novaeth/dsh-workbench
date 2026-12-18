@@ -41,7 +41,8 @@ describe('发布状态：同一份事实的投影', () => {
       { now: NOW },
     );
     expect(text).toContain('发布出口：市场索引 git@example.test:team/market.git');
-    expect(text).toContain('这次发布用：target=market、source=source-a、version=1.2.9');
+    expect(text).toContain('坐标：target=market、source=source-a');
+    expect(text).toContain('不低于 1.2.9');
     expect(text).toContain('● source-a · 团队市场');
     expect(text).toContain('○ source-b · 公共市场');
     expect(text).toContain('（仅读取）');
@@ -66,7 +67,8 @@ describe('发布状态：同一份事实的投影', () => {
 
   it('source id 缺失时不编造 source=', () => {
     const text = publishStatusOf({ ...MARKET, market: { ...MARKET.market!, sourceId: undefined } }, { now: NOW });
-    expect(text).toContain('这次发布用：target=market、version=1.2.9');
+    expect(text).toContain('坐标：target=market\n版本：');
+    expect(text).toContain('不低于 1.2.9');
     expect(text).not.toContain('source=');
   });
 
@@ -151,7 +153,7 @@ describe('发布状态：同一份事实的投影', () => {
       { now: NOW },
     );
     expect(team).toContain('发布出口：团队源 https://npm.demo.test/');
-    expect(team).toContain('这次发布用：target=team、version=0.1.0');
+    expect(team).toContain('坐标：target=team');
     expect(team).not.toContain('source=');
 
     const tarball = publishStatusOf(
@@ -159,7 +161,7 @@ describe('发布状态：同一份事实的投影', () => {
       { now: NOW },
     );
     expect(tarball).toContain('发布出口：安装包');
-    expect(tarball).toContain('这次发布用：target=tarball、version=0.1.0');
+    expect(tarball).toContain('坐标：target=tarball');
   });
 });
 

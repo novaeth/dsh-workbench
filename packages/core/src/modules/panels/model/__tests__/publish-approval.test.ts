@@ -21,7 +21,7 @@ function previewOf(value: PublishPreview | null): (ask: PublishPreviewAsk) => Pu
 }
 
 describe('发布审批：坐标先判后问', () => {
-  it('没有绝对版本：拒绝并给出可照抄的坐标，不弹卡', () => {
+  it('没给 version：拒绝并给出坐标与下限，不弹卡', () => {
     const verdict = publishVerdict(
       { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'team' } },
       previewOf(PREVIEW),
@@ -30,10 +30,19 @@ describe('发布审批：坐标先判后问', () => {
     const reason = verdict.kind === 'deny' ? verdict.reason : '';
     expect(reason).toContain('坐标没定全');
     expect(reason).toContain('还没进审批');
-    expect(reason).toContain('version=0.1.3');
+    expect(reason).toContain('version 也没给');
     expect(reason).toContain('target=market');
     expect(reason).toContain('source=team');
+    expect(reason).toContain('不低于 0.1.3');
     expect(reason).toContain('workbench_diy_gate');
+  });
+
+  it('自己给档位（minor）就放行：档位由 agent 定，工具只兜下限', () => {
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'team', version: 'minor' } },
+      previewOf(PREVIEW),
+    );
+    expect(verdict.kind).not.toBe('deny');
   });
 
   it('没这个来源：拒绝并列出可发布的 id，不弹卡', () => {
