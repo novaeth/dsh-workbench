@@ -1,3 +1,5 @@
+import type { createMarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
+import type { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import {
   flag,
   gitAddressOf,
@@ -138,4 +140,26 @@ export function marketInstalledRoutes(ports: MarketInstalledPorts, journal?: Mar
 export function transportOfSpec(spec: string): { readonly host: string; readonly kind: GitTransportKind } | undefined {
   const address = gitAddressOf(spec);
   return address === undefined ? undefined : { host: address.host, kind: address.kind };
+}
+
+export function marketInstalledPortsOf(deps: {
+  readonly sources: Pick<ReturnType<typeof createMarketSourcesStore>, 'read'>;
+  readonly index: Pick<ReturnType<typeof createMarketIndexReader>, 'read'>;
+  readonly snapshot: { installed(): Promise<MarketInstalledPayload['modules']> };
+}): MarketInstalledPorts {
+  return {
+    refresh: async ({ force }) => {
+      const read = deps.sources.read();
+      const reads = await Promise.all(
+        read.sources.map((source) => deps.index.read(source, force ? { force: true } : {})),
+      );
+      for (const one of reads) {
+        if (!one.ok) return one.problem;
+      }
+      return undefined;
+    },
+    read: async () => {
+      return { modules: await deps.snapshot.installed() };
+    },
+  };
 }

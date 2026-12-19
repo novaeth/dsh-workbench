@@ -266,7 +266,7 @@ if (desktop) {
   console.log('     浏览器里那个页面不用刷新，客户端改动会自己换。');
 } else {
   console.log(`dev：起工作台 :${port} …`);
-  app = execa(...launcher([]), { cwd: pkgRoot, stdio: 'inherit', env: process.env, reject: false });
+  app = execa(...launcher([]), { cwd: pkgRoot, stdio: 'inherit', env: { ...process.env, DSH_WB_DEV: '1' }, reject: false });
   void app.then((result) => {
     if (closing) return;
     console.log(`dev：工作台退出了（${result.exitCode ?? result.signal ?? 1}）——关掉监听。`);

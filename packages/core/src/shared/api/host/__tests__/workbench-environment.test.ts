@@ -6,6 +6,7 @@ import {
   ENVIRONMENT_SECTION,
   environmentTextOf,
   registerWorkbenchEnvironment,
+  workbenchFocusBackOf,
 } from '../workbench/workbench-environment';
 
 interface Section {
@@ -57,6 +58,11 @@ describe('运行环境：部署形态进系统提示词，不靠撞报错才知�
     expect(seen[0]?.name).toBe(ENVIRONMENT_SECTION);
     expect(seen[0]?.order).toBe(ENVIRONMENT_ORDER);
     expect(seen[0]?.text(sessionOf('s-1'))).toBe(environmentTextOf(hostSurface().deployment));
+  });
+
+  it('★ 结束录制后把工作台切回前台只属于 Desktop：web 里工作台可能是别的浏览器', () => {
+    expect(workbenchFocusBackOf('desktop')).toBe(true);
+    expect(workbenchFocusBackOf('web')).toBe(false);
   });
 
   it('★ flow 子 agent 与没有 systemPrompt 服务时：不进提示词，只记日志', () => {

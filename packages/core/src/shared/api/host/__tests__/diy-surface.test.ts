@@ -219,7 +219,7 @@ describe('workbench_diy_surface · 清单按类型文件落点分（桶的计数
     files: {
       Card: '/w/core/node_modules/@dsh-workbench/shared/dist/components/Card.d.ts',
       CardHead: '/w/core/node_modules/@dsh-workbench/shared/dist/components/CardHead.d.ts',
-      BlockerState: '/w/core/dist/types/shared/components/BlockerState.d.ts',
+      BlockerState: '/w/core/dist/types/shared/components/blocker/BlockerState.d.ts',
       readText: '/w/core/dist/types/modules/panels/model/diy-report.d.ts',
       useApiResource: '/w/core/node_modules/@dsh-workbench/shared/dist/hooks/use-api-resource.d.ts',
     },
@@ -297,7 +297,7 @@ describe('workbench_diy_surface · 给 bucket 就把那一桶列全（一桶装�
       files: {
         Card: '/w/core/node_modules/@dsh-workbench/shared/dist/components/Card.d.ts',
         CardHead: '/w/core/node_modules/@dsh-workbench/shared/dist/components/CardHead.d.ts',
-        BlockerState: '/w/core/dist/types/shared/components/BlockerState.d.ts',
+        BlockerState: '/w/core/dist/types/shared/components/blocker/BlockerState.d.ts',
         readText: '/w/core/dist/types/modules/panels/model/diy-report.d.ts',
       },
     };

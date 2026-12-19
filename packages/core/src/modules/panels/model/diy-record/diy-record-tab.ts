@@ -13,7 +13,6 @@ export interface RecordSession {
   retained(): { readonly tab: string; readonly site: string } | null;
   rememberApp(app: string | undefined): void;
   app(): string | undefined;
-  /** 登记一个录制看守的停止函数；forget 时一起停。 */
   watch(stop: () => void): void;
   forget(): void;
 }

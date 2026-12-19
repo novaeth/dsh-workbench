@@ -1,7 +1,7 @@
 import { createElement as h } from 'react';
 import type { ModuleBlocker, Translate } from '@dsh-workbench/shared';
 import { askAgentActionOf, blockerOfDiag, isDiagCode } from '@dsh-workbench/shared';
-import { BlockerState } from '@/shared/components/BlockerState';
+import { BlockerState } from '@/shared/components/blocker/BlockerState';
 
 function fallbackOf(
   t: Translate,

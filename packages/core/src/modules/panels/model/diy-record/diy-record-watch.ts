@@ -9,6 +9,7 @@ import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
 import { appendCaptureLine, readCaptureRound, readCaptureText, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-environment';
 import { captureEntriesOf, captureLineOf, segmentOf } from './diy-record-capture';
 import { recordPageOf } from './diy-record-text';
 import type { RecordCall } from './diy-record-text';
@@ -173,7 +174,7 @@ export async function watchFinishStepOf(
     }
     const caught = page.calls.length;
     await stopCaptureQuiet(input);
-    const web = (input.deployment ?? 'desktop') === 'web';
+    const web = !workbenchFocusBackOf(input.deployment ?? 'desktop');
     const back = await bringBackWorkbench(input.ctx, input.record, input.deployment ?? 'desktop');
     await keepHookCalls(input, page.calls);
     await takeSnapOf(input.seam, input.command, input.captureFile, input.record, input.wire);

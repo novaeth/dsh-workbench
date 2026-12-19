@@ -180,3 +180,13 @@ export function materialsTextOf(read: MaterialsRead): readonly string[] {
   }
   return lines;
 }
+
+export function netFactsOf(
+  payload: Record<string, unknown> | undefined,
+): { readonly ready: boolean; readonly bar: boolean; readonly href: string; readonly title: string } | undefined {
+  const box = payload?.['data'];
+  const data = typeof box === 'object' && box !== null ? (box as Record<string, unknown>) : payload;
+  if (data === undefined || data === null || typeof data['ready'] !== 'boolean') return undefined;
+  const text = (key: string): string => (typeof data[key] === 'string' ? String(data[key]) : '');
+  return { ready: data['ready'] === true, bar: data['bar'] === true, href: text('href'), title: text('title') };
+}

@@ -86,7 +86,6 @@ function stampOf(file: string): string {
 
 export function publicTypeFacts(coreRoot: string | null, kitFiles: readonly string[]): readonly PublicTypeFact[] {
   const files = [...sharedBarrelFiles(coreRoot), ...kitFiles.filter((file) => existsSync(file))];
-  // 缓存按「文件集合」占一个位置，stamp 变了就原地替换，避免每次编辑都留下旧数组。
   const key = files.join('\n');
   const stamp = files.map(stampOf).join('\n');
   const hit = cache.get(key);

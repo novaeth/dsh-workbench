@@ -6,7 +6,7 @@ import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { actBrowser, SWEEP_TIMEOUT_MS } from './diy-browser-act';
 import { wireOf } from './diy-browser';
-import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { liveCaptureOf, stopLiveCapture, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { LOGS_STOP_SCRIPT } from '../diy/diy-logs';
 
 export interface ObserverCleanup {
@@ -32,10 +32,10 @@ export async function stopObservers(
   const command = cliCommandOf(ctx);
   const wire = wireOf(ctx);
   const [stopped, step] = await Promise.all([
-    Promise.resolve(live.stop(file)),
+    Promise.resolve(stopLiveCapture(live, file)),
     actBrowser(seam, command, session, ['eval', LOGS_STOP_SCRIPT], SWEEP_TIMEOUT_MS, wire),
   ]);
-  return { net: stopped || !live.has(file), logs: typeof step.payload?.['unhooked'] === 'number' };
+  return { net: stopped || !liveCaptureOf(live, file), logs: typeof step.payload?.['unhooked'] === 'number' };
 }
 
 export function withObserverCleanup(

@@ -73,8 +73,8 @@ import * as capabilityGateModule from '@/shared/hooks/runtime/use-capability-gat
 import * as unitBoardModule from '@/shared/hooks/unit/use-unit-board';
 import * as visibleBusyModule from '@/shared/hooks/data/use-visible-busy';
 import { usePlatform } from '@/shared/hooks/runtime/use-platform';
-import * as blockerStateModule from '@/shared/components/BlockerState';
-import { UnitBlocker } from '@/shared/components/UnitBlocker';
+import * as blockerStateModule from '@/shared/components/blocker/BlockerState';
+import { UnitBlocker } from '@/shared/components/blocker/UnitBlocker';
 import { useUnitSetup } from '@/shared/hooks/unit/use-unit-setup';
 import {
   ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor, CardBoundary,

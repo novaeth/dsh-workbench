@@ -45,8 +45,8 @@ packages/shared/src/components/layout/Rows.tsx|RowsProps=all|RowProps=all
 packages/shared/src/components/layout/SettingsSection.tsx|SettingsSectionProps=all
 packages/shared/src/components/layout/Stack.tsx|StackProps=all
 packages/shared/src/components/layout/icons.tsx|IconProps=all
-packages/core/src/shared/components/BlockerState.tsx|BlockerStateProps=all
-packages/core/src/shared/components/UnitBlocker.tsx|UnitBlockerProps=all
+packages/core/src/shared/components/blocker/BlockerState.tsx|BlockerStateProps=all
+packages/core/src/shared/components/blocker/UnitBlocker.tsx|UnitBlockerProps=all
 packages/core/src/shared/components/long-task/LongTaskSection.tsx|LongTaskSectionProps=all
 packages/core/src/shared/hooks/data/resource-view.ts|ResourceState=all
 packages/core/src/shared/hooks/runtime/use-platform.ts|PlatformView=all

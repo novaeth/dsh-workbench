@@ -18,6 +18,10 @@ export function environmentTextOf(deployment: 'desktop' | 'web'): string {
   return deployment === 'desktop' ? DESKTOP_TEXT : WEB_TEXT;
 }
 
+export function workbenchFocusBackOf(deployment: 'desktop' | 'web'): boolean {
+  return deployment === 'desktop';
+}
+
 export function registerWorkbenchEnvironment(
   ctx: DshHostContext,
   isChild: (sessionId: string) => boolean,

@@ -9,9 +9,11 @@ import {
   readCaptureLinesWithKey,
   readCaptureRound,
   readCaptureText,
+  stopLiveCapture,
   type LiveCaptures,
   type LiveLine,
 } from '@/shared/api/host/diy/diy-capture-live';
+import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-environment';
 
 import { actBrowser, type ActStep } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
@@ -102,8 +104,7 @@ export async function bringBackWorkbench(
   session: RecordSession,
   deployment: 'web' | 'desktop',
 ): Promise<boolean> {
-  // Web 里工作台可能是 Safari / Firefox / Arc，录制窗固定是 Chrome；没有稳定的跨浏览器窗口切换能力，不做自动聚焦。
-  if (deployment !== 'desktop') return true;
+  if (!workbenchFocusBackOf(deployment)) return true;
   const app = session.app();
   if (app === undefined) return false;
   const front = await frontAppNow(ctx);
@@ -397,7 +398,7 @@ export interface RecordRelease {
 }
 
 export async function releaseRecord(input: RecordRelease): Promise<{ readonly tab: boolean; readonly capture: boolean }> {
-  const capture = input.live.stop(input.captureFile);
+  const capture = stopLiveCapture(input.live, input.captureFile);
   try {
     const tab = await closeRecordTab(input.record, input.seam, input.command, input.session, input.url, input.wire, input.tab);
     return { tab, capture };

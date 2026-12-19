@@ -36,15 +36,19 @@ export interface LiveCaptureInput {
   readonly line?: LiveLine | undefined;
 }
 
-/**
- * 一个插件实例的 live capture 注册表。
- * stopAll 必须在插件卸载时调用：timer 不能跟着模块级 map 留在进程里。
- */
 export interface LiveCaptures {
   start(input: LiveCaptureInput): Promise<boolean>;
   stop(file: string): boolean;
   has(file: string): boolean;
   stopAll(): number;
+}
+
+export function stopLiveCapture(live: LiveCaptures, file: string): boolean {
+  return live.stop(file);
+}
+
+export function liveCaptureOf(live: LiveCaptures, file: string): boolean {
+  return live.has(file);
 }
 
 export function createLiveCaptures(): LiveCaptures {
@@ -102,7 +106,6 @@ export function createLiveCaptures(): LiveCaptures {
           timeoutMs: LIVE_ARM_MS,
         });
         if (!arm.timedOut && arm.exitCode !== 0) return false;
-        // 等 seam 期间宿主可能已卸载：这时不能再把 timer 挂回旧实例。
         if (closed) return false;
         const text = input.rows === undefined ? arm.stdout.trim() : normalizedOf(input.rows, arm.stdout).trim();
         if (text !== '') appendTextFile(file, `${text}\n`);

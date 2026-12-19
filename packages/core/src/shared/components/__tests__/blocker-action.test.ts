@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockerActionLabel, blockerPending } from '../blocker-action';
+import { blockerActionLabel, blockerPending } from '../blocker/blocker-action';
 
 const t = (key: string): string => `«${key}»`;
 

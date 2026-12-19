@@ -34,7 +34,7 @@ import {
   recordTalkOf,
   renderRecordRead,
 } from './diy-record-text';
-import { materialsOf, materialsTextOf } from './diy-record-materials';
+import { materialsOf, materialsTextOf, netFactsOf } from './diy-record-materials';
 import { createRecordSession, recordEval, saveSnapFile, snapViewOf, type RecordSession } from './diy-record-tab';
 import { readFormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { watchRecordFinish } from './diy-record-watch';
@@ -71,16 +71,6 @@ export interface RecordFlowPort {
 
 export const RECORD_FLOW_ID = 'diy-write-record';
 export const RECORD_SEGMENT_CAP = 3;
-
-function netFactsOf(
-  payload: Record<string, unknown> | undefined,
-): { readonly ready: boolean; readonly bar: boolean; readonly href: string; readonly title: string } | undefined {
-  const box = payload?.['data'];
-  const data = typeof box === 'object' && box !== null ? (box as Record<string, unknown>) : payload;
-  if (data === undefined || data === null || typeof data['ready'] !== 'boolean') return undefined;
-  const text = (key: string): string => (typeof data[key] === 'string' ? String(data[key]) : '');
-  return { ready: data['ready'] === true, bar: data['bar'] === true, href: text('href'), title: text('title') };
-}
 
 export function registerRecordTools(
   ctx: DshHostContext,

@@ -27,7 +27,7 @@ import { createMarketService } from './model/market-routes/market';
 import { createProfileReconcile } from './model/market-update/market-reconcile';
 import { createMarketDiscover } from './model/market-routes/market-discover';
 import { marketDiscoverRoutes } from './model/market-routes/market-discover-routes';
-import { marketInstalledRoutes, transportOfSpec } from './model/market-install/market-installed';
+import { marketInstalledPortsOf, marketInstalledRoutes, transportOfSpec } from './model/market-install/market-installed';
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
 import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
 import { markSourceReadOnly, marketSourcesAction, marketSourcesRoutes } from './model/market-routes/market-sources-act';
@@ -72,8 +72,8 @@ import { registerToolboxTools } from './model/tools/toolbox-tools';
 import { registerDiagnoseTools } from './model/tools/diag-tool';
 import { installRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api/host/release/bin-release-install';
-import { registerUnitSkills, type UnitSkillDeps } from './model/unit/unit-skills';
-import { unitCatalogWiring } from './model/unit/unit-catalog';
+import { registerUnitSkills } from './model/unit/unit-skills';
+import { unitSkillsDepsOf } from './model/unit/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
 import { createDiyState } from './model/runtime-state';
 
@@ -340,6 +340,8 @@ export const panelsHost: UnitOwnedFace = {
       },
     };
 
+    const deployment = hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) }).deployment;
+
     const denySets = (context: ToolScopeContext) => {
       const boards = panels.boards(context.workspace);
       const owned = new Set(ownedUnits());
@@ -375,23 +377,10 @@ export const panelsHost: UnitOwnedFace = {
         ...marketSourcesRoutes(marketSources),
         ...marketSnapshotRoutes(marketJournal, () => snapshotSource.facts()),
         ...marketActionRoutes(marketJournal),
-        ...marketInstalledRoutes({
-          refresh: async ({ force }) => {
-            const read = marketSources.read();
-            const reads = await Promise.all(
-              read.sources.map((source) => marketIndex.read(source, force ? { force: true } : {})),
-            );
-            for (const one of reads) {
-              if (!one.ok) return one.problem;
-            }
-            return undefined;
-          },
-          read: async () => {
-            return {
-              modules: await snapshotSource.installed(),
-            };
-          },
-        }, marketJournal),
+        ...marketInstalledRoutes(
+          marketInstalledPortsOf({ sources: marketSources, index: marketIndex, snapshot: snapshotSource }),
+          marketJournal,
+        ),
         ...installedPackageRoutes((pkg) => installedPackages.info(pkg)),
         ...publishPreviewRoutes(
           { registered: (workspace) => registeredWorkspacePathOf(ctx, workspace) },
@@ -424,24 +413,18 @@ export const panelsHost: UnitOwnedFace = {
         ),
         ...registerDiyPlanTool(ctx, diyRuns),
         ...registerDiyStepTool(ctx, diyRuns),
-        ...registerRecordTools(
-          ctx,
-          record,
-          diyState.live,
-          diyState.record,
-          recordFlowOf(diyRuns),
-          hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) }).deployment,
-        ),
+        ...registerRecordTools(ctx, record, diyState.live, diyState.record, recordFlowOf(diyRuns), deployment),
         ...registerLongTaskTools(ctx, longTaskRuns),
-        ...registerUnitSkills({
-          skills: ctx.get('skills') as UnitSkillDeps['skills'],
-          manifests,
-          toolbox,
-          logger,
-          workspaceOf: (cwd) => registeredWorkspacePathOf(ctx, cwd),
-          subscribe: (listener) => panels.subscribe(listener),
-          ...unitCatalogWiring(ctx),
-        }),
+        ...registerUnitSkills(
+          unitSkillsDepsOf({
+            ctx,
+            manifests,
+            toolbox,
+            panels,
+            ...(logger === undefined ? {} : { logger }),
+            workspaceOf: (cwd) => registeredWorkspacePathOf(ctx, cwd),
+          }),
+        ),
       ],
       factsOf: (call) => panelsFactsOf(call, manifests()),
       parses: panelsParseTable(),
