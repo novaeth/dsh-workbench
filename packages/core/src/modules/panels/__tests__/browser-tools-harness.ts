@@ -6,6 +6,7 @@ import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunCont
 import { DIY_DEBUG_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, createDebugStore, createSeam } from '@dsh-workbench/shared/host';
 import { opencliSurface } from './test-adapters';
 import { registerBrowserTools } from '../model/diy-browser/diy-browser-tools';
+import type { RecordSession } from '../model/diy-record/diy-record-tab';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';
 
 export const PAGE = JSON.stringify({
@@ -57,6 +58,7 @@ export function createBrowserRig() {
   function browserRig(plan: {
     readonly pact?: boolean;
     readonly scaffold?: boolean;
+    readonly record?: RecordSession;
     readonly answer: (line: string, index: number) => Answer;
   }) {
     const root = mkdtempSync(join(tmpdir(), 'wb-browser-tools-'));
@@ -145,7 +147,7 @@ export function createBrowserRig() {
       },
       logger: { info: () => {}, warn: () => {} },
     } as unknown as DshHostContext;
-    const disposers = registerBrowserTools(ctx, registry as unknown as DshToolRegistry);
+    const disposers = registerBrowserTools(ctx, registry as unknown as DshToolRegistry, plan.record);
     const exec = { agent: { session: { id: 's1', header: { cwd: workshop } } } } as unknown as DshToolRunContext;
     const toolOf = (name: string): DshToolDefinition => {
       const found = registered.find((one) => one.name === name);

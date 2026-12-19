@@ -3,6 +3,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { createDebugStore, type DebugPact } from '@dsh-workbench/shared/host';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { stopObservers, withObserverCleanup } from '../diy-browser/diy-observers';
+import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 
 const pact = (now = 1000): DebugPact => ({
   sessionId: 's1',
@@ -25,7 +26,7 @@ describe('收工那一拍：把这一场的观察也收了', () => {
   it('★★ 网络那条 follower 认 pid 停、日志钩子卸掉 —— 两条命令都发得出去', async () => {
     const built = rig.harness({ probe: [{ stdout: JSON.stringify({ unhooked: 5, dropped: 0 }) }] });
 
-    const out = await stopObservers(built.ctx as unknown as DshHostContext, rig.WORKSHOP());
+    const out = await stopObservers(built.ctx as unknown as DshHostContext, rig.WORKSHOP(), createLiveCaptures());
 
     expect(out).toEqual({ net: true, logs: true });
     expect(built.commands.some((one) => one.includes('kill'))).toBe(false);
@@ -35,13 +36,13 @@ describe('收工那一拍：把这一场的观察也收了', () => {
   it('★ 没听上钩子（页面回的不是那一段）⇒ logs 老实报 false，不假装卸了', async () => {
     const built = rig.harness({ probe: [{ stdout: '{}' }] });
 
-    expect(await stopObservers(built.ctx as unknown as DshHostContext, rig.WORKSHOP())).toEqual({ net: true, logs: false });
+    expect(await stopObservers(built.ctx as unknown as DshHostContext, rig.WORKSHOP(), createLiveCaptures())).toEqual({ net: true, logs: false });
   });
 
   it('★ 这台机器上没有 shell ⇒ 两件都报 false（话说清，别假装收了）', async () => {
     const built = rig.harness({});
 
-    expect(await stopObservers(built.ctx as unknown as DshHostContext, rig.WORKSHOP())).toEqual({
+    expect(await stopObservers(built.ctx as unknown as DshHostContext, rig.WORKSHOP(), createLiveCaptures())).toEqual({
       net: false,
       logs: false,
     });
@@ -51,7 +52,7 @@ describe('收工那一拍：把这一场的观察也收了', () => {
   it('★★ 没有工作区（会话不在任何工作区上）⇒ 什么都不发，也不假装收了', async () => {
     const built = rig.harness({ probe: [{ stdout: JSON.stringify({ unhooked: 5 }) }] });
 
-    expect(await stopObservers(built.ctx as unknown as DshHostContext, null)).toEqual({ net: false, logs: false });
+    expect(await stopObservers(built.ctx as unknown as DshHostContext, null, createLiveCaptures())).toEqual({ net: false, logs: false });
     expect(built.commands).toEqual([]);
   });
 });

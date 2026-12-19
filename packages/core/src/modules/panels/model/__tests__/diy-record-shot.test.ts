@@ -3,6 +3,8 @@ import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, heldStore } from '../../__tests__/record-fixtures';
 import { watchRoundOf } from '../diy-record/diy-record-watch';
+import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { createRecordSession } from '../diy-record/diy-record-tab';
 
 const pageOf = (extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ ok: true, phase: 'recording', t0: 1, t1: null, calls: [POST()], shots: 0, ...extra });
@@ -16,6 +18,8 @@ describe('他自己按「截图」：一次按一次落图，不按不落', () =
 
   const deps = (built: ReturnType<ReturnType<typeof createDiyRig>['harness']>, record: ReturnType<typeof heldStore>) => ({
     ctx: built.ctx as unknown as DshHostContext,
+    live: createLiveCaptures(),
+    record: createRecordSession(),
     seam: built.ctx.get('workbenchSeam') as unknown as Seam,
     command: '',
     sessionId: 's1',

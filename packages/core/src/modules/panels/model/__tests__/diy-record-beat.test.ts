@@ -7,6 +7,8 @@ import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, heldStore } from '../../__tests__/record-fixtures';
 import { STATIC_URL_PATTERN } from '../diy-record/diy-record';
 import { watchRecordFinish, watchRoundOf } from '../diy-record/diy-record-watch';
+import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { createRecordSession } from '../diy-record/diy-record-tab';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 
 const recording = (extra: Record<string, unknown> = {}): string =>
@@ -25,6 +27,8 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
 
   const deps = (built: ReturnType<ReturnType<typeof createDiyRig>['harness']>, record: ReturnType<typeof heldStore>) => ({
     ctx: built.ctx as unknown as DshHostContext,
+    live: createLiveCaptures(),
+    record: createRecordSession(),
     seam: built.ctx.get('workbenchSeam') as unknown as Seam,
     command: '',
     sessionId: 's1',
@@ -88,6 +92,8 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
 
     const out = await watchRoundOf({
       ctx: {} as DshHostContext,
+      live: createLiveCaptures(),
+      record: createRecordSession(),
       seam: fakeSeamOf(broken),
       command: '',
       sessionId: 's1',

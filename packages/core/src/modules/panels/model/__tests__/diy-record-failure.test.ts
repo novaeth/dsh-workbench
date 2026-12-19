@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { forgetRecordTab } from '../diy-record/diy-record-tab';
+import { createDiyState } from '../runtime-state';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
 import { RECORD_STALE_MS } from '@dsh-workbench/shared/host';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
@@ -23,9 +23,10 @@ const writeCapture = (path: string, text: string): void => {
 
 describe('录制交接：半路失败与实话（每一档都单独说）', () => {
   const rig = createDiyRig();
+  const diyState = createDiyState();
 
   beforeEach(() => {
-    forgetRecordTab();
+    diyState.record.forget();
     rig.scaffold('demo');
   });
 
@@ -33,6 +34,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
   it('★★ 开不了窗：当场抛，且不留状态（一场都不许留在台账里）', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       probe: [{ stdout: '' }, { stdout: '[]' }, { stdout: '', stderr: 'bind 不上', exitCode: 1 }],
@@ -46,6 +48,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
   it('★★ 浮条没装上（那一页还在加载 / 回了非 JSON）：抛，且不留状态', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       probe: [
@@ -66,6 +69,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
   it('★ 捕获那条没起来：照样能录（页面钩子还在），但话里说清这次只有页面钩子', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       probe: [
@@ -92,6 +96,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
   it('★★ read 分档：还没按 / 还在录（并把状态推成 recording），两档都不假装有请求', async () => {
     const armed = heldStore(null);
     const first = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: armed,
@@ -104,6 +109,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
     const recording = heldStore(null);
     const second = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: recording,
@@ -133,6 +139,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     );
     const record = heldStore(null, capture);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -177,6 +184,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     writeCapture(capture, `${line('POST', `${URL2}/api/publish`, 1)}\n`);
     const record = heldStore(null, capture);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -207,6 +215,8 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
     await expect(
       releaseQuietly({
+        live: diyState.live,
+        record: diyState.record,
         seam: fakeSeamOf(broken),
         command: 'opencli',
         session: BROWSER_RECORD_SESSION,
@@ -217,7 +227,8 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
   });
 
   it('★★ 不许跨域录：模块自己那份 design.json 说清了读源，就按它的域拒（拒的时候一条命令都不发）', async () => {
-    const built = rig.harness({ withTools: true, pact: false, probe: [{ stdout: '{}' }] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, probe: [{ stdout: '{}' }] });
     const dir = join(rig.PACKAGES(), 'module-demo');
     const design = { datasource: { read: 'https://inventory.example.com/api/env/list' } };
     writeFileSync(join(dir, 'design.json'), JSON.stringify(design));
@@ -249,6 +260,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
   it('★★ read 带 waitMs：等到他按「结束」就回（不等满预算）', async () => {
     const record = heldStore(null);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -276,6 +288,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
   it('★★ read 等不到就如实回「还在录」+ 挂一条 notice（下一拍叫他）', async () => {
     const record = heldStore(null);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -309,6 +322,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     expect(record.live(Date.now())?.phase).toBe('finished');
 
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -338,6 +352,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     const at = Date.now();
     record.started('s1', at, at);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -350,6 +365,8 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     const ctx = built.ctx as unknown as DshHostContext;
 
     const waiting = await watchFinishStepOf({
+      live: diyState.live,
+      record: diyState.record,
       ctx,
       seam,
       command: '',
@@ -359,6 +376,8 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       captureFile: '/w/shots/rec-demo.jsonl',
     });
     const done = await watchFinishStepOf({
+      live: diyState.live,
+      record: diyState.record,
       ctx,
       seam,
       command: '',
@@ -385,11 +404,14 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     const record = heldStore(null);
     const old = Date.now() - RECORD_STALE_MS - 1000;
     record.started('s1', old, old);
-    const built = rig.harness({ withTools: true, pact: false, record, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record, probe: [] });
     const seam = built.ctx.get('workbenchSeam') as unknown as Seam;
     const ctx = built.ctx as unknown as DshHostContext;
 
     const step = await watchFinishStepOf({
+      live: diyState.live,
+      record: diyState.record,
       ctx,
       seam,
       command: '',
@@ -410,11 +432,14 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
     const record = heldStore(null);
     const at = Date.now();
     record.started('s1', at, at);
-    const built = rig.harness({ withTools: true, pact: false, record, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record, probe: [] });
     const seam = built.ctx.get('workbenchSeam') as unknown as Seam;
     const ctx = built.ctx as unknown as DshHostContext;
 
     const step = await watchFinishStepOf({
+      live: diyState.live,
+      record: diyState.record,
       ctx,
       seam,
       command: '',

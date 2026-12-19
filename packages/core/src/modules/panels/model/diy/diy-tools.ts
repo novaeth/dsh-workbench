@@ -38,6 +38,7 @@ export function browserBridgeOn(ctx: DshHostContext): boolean {
 import { registerSpecTool } from './diy-spec';
 import { registerBuildTool } from './diy-build';
 import { gateStateOf, registerGateTool } from './diy-gate';
+import { createDiyState, type DiyState } from '../runtime-state';
 import { registerPublishTool } from './diy-publish';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
@@ -78,6 +79,7 @@ export function registerDiyTools(
   debug: DebugStore,
   previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null = () => null,
   inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined> = async () => undefined,
+  state: DiyState = createDiyState(),
   installRuns?: LongTaskTreeRegistry,
 ): Array<() => void> {
   const supply = supplyPortOf(ctx);
@@ -109,6 +111,7 @@ export function registerDiyTools(
         wanted === '' || first === undefined
           ? undefined
           : gateStateOf(
+              state.gates,
               { workspace: root, unit: first.unit, name: first.name, dir: first.dir },
               Date.now(),
             );
@@ -374,7 +377,7 @@ export function registerDiyTools(
     tools.register(reconTool),
     ...registerSpecTool(ctx, tools),
     ...registerLogTools(ctx, tools),
-    ...(browserBridgeOn(ctx) ? registerBrowserTools(ctx, tools) : []),
+    ...(browserBridgeOn(ctx) ? registerBrowserTools(ctx, tools, state.record) : []),
     ...registerDebugTools(ctx, tools, debug),
     tools.register(showTool),
     tools.register(installTool),
@@ -383,8 +386,9 @@ export function registerDiyTools(
     }),
     registerGateTool(ctx, tools, {
       resolve: (root, raw) => unitOf(root, raw),
-    }),
+    }, state.gates),
     registerPublishTool(ctx, tools, {
+      gates: state.gates,
       resolve: (root, raw) => unitOf(root, raw),
       previewOf,
       inferredAuthorOf,

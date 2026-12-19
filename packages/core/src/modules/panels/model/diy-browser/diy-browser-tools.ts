@@ -15,7 +15,7 @@ import { cropPngFile } from '@/shared/api/host/diy/png-crop';
 import { asNumber, asRecord, asText, OUTPUT, plainJson } from '../diy/diy-context';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { hostOf, LOOK_TIMEOUT_MS, payloadOf, runBrowserStep, wireOf, type Wire } from './diy-browser';
-import { retainedTabOf } from '../diy-record/diy-record-tab';
+import { createRecordSession, type RecordSession } from '../diy-record/diy-record-tab';
 import { clipNote, clipOf, defaultShotPath, deviceClipRect } from './diy-browser-clip';
 import { ensureDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { pageAt, type PageHandle } from './diy-page';
@@ -251,7 +251,7 @@ async function viewportOf(page: PageHandle): Promise<{ dpr: number; width: numbe
     LOOK_TIMEOUT_MS,
     page.wire,
   );
-  const parsed = payloadOf(step.stdout);
+  const parsed = payloadOf(step.stdout, page.wire?.read);
   return {
     dpr: asNumber(parsed?.['dpr']) ?? 1,
     width: asNumber(parsed?.['width']) ?? 0,
@@ -314,6 +314,7 @@ async function runReadTool(
   ctx: DshHostContext,
   raw: Record<string, unknown>,
   site: string,
+  record: RecordSession,
 ): Promise<Record<string, unknown>> {
   const refused = readRefusalOf(row, raw);
   if (refused !== '') throw new Error(refused);
@@ -324,7 +325,7 @@ async function runReadTool(
   const timeoutMs = requested !== undefined && requested > 0 ? requested : DEFAULT_TIMEOUT_MS;
   const argv = stringsOf(raw['args']);
   const wire = wireOf(ctx);
-  const retained = retainedTabOf();
+  const retained = record.retained();
   const onRetained = retained !== null && retained.site !== '' && hostOf(retained.site) === hostOf(site);
   const session = onRetained ? BROWSER_RECORD_SESSION : BROWSER_READ_SESSION;
   const target = onRetained && retained !== null ? ['--tab', retained.tab] : [];
@@ -356,10 +357,11 @@ async function runBrowserTool(
   ctx: DshHostContext,
   raw: unknown,
   exec: DshToolRunContext,
+  record: RecordSession,
 ): Promise<Record<string, unknown>> {
   const args = asRecord(raw);
   const read = asText(args['read']);
-  if (read !== '') return runReadTool(row, ctx, args, read);
+  if (read !== '') return runReadTool(row, ctx, args, read, record);
   const page = await pageAt(ctx, exec, raw, { requireUnit: false });
   if (needsCardOf(row, page.args) && page.unit === '') {
     throw new Error(
@@ -427,7 +429,11 @@ async function runBrowserTool(
   };
 }
 
-export function registerBrowserTools(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {
+export function registerBrowserTools(
+  ctx: DshHostContext,
+  tools: DshToolRegistry,
+  record: RecordSession = createRecordSession(),
+): readonly (() => void)[] {
   const surface = surfaceOf(ctx);
   const commandOf = (row: BrowserToolRow): string => surface?.browser?.(row.verb) ?? `browser ${row.verb.join(' ')}`;
   return BROWSER_TOOLS.map((row) => {
@@ -436,7 +442,7 @@ export function registerBrowserTools(ctx: DshHostContext, tools: DshToolRegistry
       description: row.description,
       parameters: parametersOf(row, commandOf(row)),
       output: OUTPUT,
-      execute: async (raw: unknown, exec: DshToolRunContext) => plainJson(await runBrowserTool(row, ctx, raw, exec)),
+      execute: async (raw: unknown, exec: DshToolRunContext) => plainJson(await runBrowserTool(row, ctx, raw, exec, record)),
     };
     return tools.register(definition);
   });

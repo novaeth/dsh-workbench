@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE, createBrowserRig } from '../../__tests__/browser-tools-harness';
-import { forgetRecordTab, rememberRecordTab } from '../diy-record/diy-record-tab';
+import { createRecordSession } from '../diy-record/diy-record-tab';
 import {
   BROWSER_TOOLS,
   argvOf,
@@ -254,8 +254,9 @@ describe('后台窗口档：同一族、另一条会话', () => {
   });
 
   it('★★ 同站点有保留的录制页 ⇒ 直接在那扇窗上探测（不再开新会话、不把窗口弹到前台）', async () => {
-    rememberRecordTab('p9', 'https://site.example/a');
-    const rig = browserRig({ pact: false, answer: () => ({ stdout: 'ok\n' }) });
+    const record = createRecordSession();
+    record.remember('p9', 'https://site.example/a');
+    const rig = browserRig({ pact: false, record, answer: () => ({ stdout: 'ok\n' }) });
 
     const out = await run(rig, DIY_EVAL_TOOL, { read: 'https://site.example/a', args: ['return 1'] });
 
@@ -267,7 +268,7 @@ describe('后台窗口档：同一族、另一条会话', () => {
     expect(rig.commands.some((one) => one.includes("'get' 'url'"))).toBe(false);
     expect(out.session).toBe('workbench-rec');
     expect(out.opened).toBe(false);
-    forgetRecordTab();
+    record.forget();
     rig.dispose();
   });
 

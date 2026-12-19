@@ -1,21 +1,19 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 import {
   LIVE_POLL_MS,
   captureTickOnce,
   filterStaticLines,
+  createLiveCaptures,
   keepCaptureFile,
-  liveCaptureOf,
   readCaptureLines,
   readCaptureLinesWithKey,
   readCaptureRound,
   readCaptureText,
-  startLiveCapture,
-  stopLiveCapture,
 } from '@/shared/api/host/diy/diy-capture-live';
 
 interface Step {
@@ -52,9 +50,14 @@ function fakeShell(steps: readonly Step[]) {
 
 const work = mkdtempSync(join(tmpdir(), 'dsh-live-'));
 const file = join(work, 'rec.jsonl');
+let live = createLiveCaptures();
+
+beforeEach(() => {
+  live = createLiveCaptures();
+});
 
 afterEach(() => {
-  stopLiveCapture(file);
+  live.stopAll();
   for (const suffix of ['', '.first', '.last', '.round']) rmSync(`${file}${suffix}`, { force: true });
 });
 
@@ -123,19 +126,19 @@ describe('captureTickOnce', () => {
   });
 });
 
-describe('startLiveCapture / stopLiveCapture', () => {
+describe('live capture registry', () => {
   it('开始：清空文件、臂上 --follow、登记在册；停：出册', async () => {
     writeFileSync(file, 'old\n', 'utf8');
     const { seam, lines } = fakeShell([{ stdout: 'armed\n' }]);
 
-    expect(await startLiveCapture({ seam, command: 'opencli', session: 'sess', file })).toBe(true);
+    expect(await live.start({ seam, command: 'opencli', session: 'sess', file })).toBe(true);
     expect(lines[0]).toContain(`'network' '--follow' '--all'`);
     expect(readFileSync(file, 'utf8')).toContain('armed');
-    expect(liveCaptureOf(file)).toBe(true);
+    expect(live.has(file)).toBe(true);
 
-    expect(stopLiveCapture(file)).toBe(true);
-    expect(liveCaptureOf(file)).toBe(false);
-    expect(stopLiveCapture(file)).toBe(false);
+    expect(live.stop(file)).toBe(true);
+    expect(live.has(file)).toBe(false);
+    expect(live.stop(file)).toBe(false);
   });
 
   it('起不来就返回 false，不登记', async () => {
@@ -148,8 +151,8 @@ describe('startLiveCapture / stopLiveCapture', () => {
       },
     };
     const seam = fakeSeamOf(shell as unknown as DshShell);
-    expect(await startLiveCapture({ seam, command: 'opencli', session: 'sess', file })).toBe(false);
-    expect(liveCaptureOf(file)).toBe(false);
+    expect(await live.start({ seam, command: 'opencli', session: 'sess', file })).toBe(false);
+    expect(live.has(file)).toBe(false);
   });
 });
 
@@ -158,14 +161,14 @@ describe('轮询排拍', () => {
     vi.useFakeTimers();
     try {
       const { seam, lines } = fakeShell([{ stdout: 'armed\n' }, { stdout: '' }]);
-      await startLiveCapture({ seam, command: 'opencli', session: 'sess', file });
+      await live.start({ seam, command: 'opencli', session: 'sess', file });
       const ticks = (): number => lines.filter((one) => one.includes("'network' '--all' '--raw'")).length;
 
       expect(ticks()).toBe(0);
       await vi.advanceTimersByTimeAsync(LIVE_POLL_MS + 10);
       expect(ticks()).toBe(1);
 
-      stopLiveCapture(file);
+      live.stop(file);
       await vi.advanceTimersByTimeAsync(LIVE_POLL_MS * 3);
       expect(ticks()).toBe(1);
     } finally {

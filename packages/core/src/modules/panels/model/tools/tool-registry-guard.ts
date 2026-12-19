@@ -11,8 +11,11 @@ export function toolRegistryOf(ctx: DshHostContext, skip: string): DshToolRegist
   if (names === undefined) return tools;
   return {
     register(definition) {
+      // 同名重复注册不在插件里接管：那要跨代记 dispose，正是 2.4 禁止的总线。
+      // 生命周期正确时旧实例已由自己的 ctx.effect 注销；不正确就让宿主 tools 抛错。
+      const dispose = tools.register(definition);
       names.add(definition.name);
-      return tools.register(definition);
+      return dispose;
     },
   };
 }

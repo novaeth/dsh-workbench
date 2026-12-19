@@ -150,4 +150,26 @@ describe('计划工具推进流程', () => {
     expect(runs.stepOf('s-1')?.id).toBe('probe');
     expect(runs.inputOf('s-1')['summary']).toBe('改成另一件事');
   });
+
+  it('★ 首次提交方案失败时不留孤儿流程', async () => {
+    const { runs } = runsOf();
+    const refused = await planStep(runs, 's-orphan', {
+      destination: 'tweak',
+      summary: '失败不留下流程',
+      see: '不是数组' as unknown as string[],
+    });
+
+    expect(refused.ok).toBe(false);
+    expect(runs.stepOf('s-orphan')).toBeNull();
+  });
+
+  it('★ 插件停止时中止所有流程并清空状态', () => {
+    const { runs } = runsOf();
+    runs.start('s-dispose', { destination: 'tweak', summary: '停插件就收摊' });
+
+    runs.dispose();
+
+    expect(runs.stepOf('s-dispose')).toBeNull();
+    expect(runs.inputOf('s-dispose')).toEqual({});
+  });
 });

@@ -5,6 +5,8 @@ import { createDiyRig } from '../../__tests__/diy-harness';
 import { POST, URL, armProbe, decodedLineOf, heldStore } from '../../__tests__/record-fixtures';
 import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record/diy-record-scripts';
 import { watchRoundOf } from '../diy-record/diy-record-watch';
+import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { createRecordSession } from '../diy-record/diy-record-tab';
 
 const armedPage = (storage?: FakeStorage): Harness => {
   const harness = makeHarness(storage === undefined ? {} : { storage });
@@ -69,6 +71,8 @@ describe('宿主守夜时发现文档被换掉：自己把浮条装回去，不�
 
   const deps = (built: ReturnType<ReturnType<typeof createDiyRig>['harness']>, record: ReturnType<typeof heldStore>) => ({
     ctx: built.ctx as unknown as DshHostContext,
+    live: createLiveCaptures(),
+    record: createRecordSession(),
     seam: built.ctx.get('workbenchSeam') as unknown as Seam,
     command: '',
     sessionId: 's1',

@@ -17,7 +17,28 @@ export const GATE_TIMEOUT_MS = 20 * 60 * 1000;
 
 export const GATE_COMMANDS = ['build', 'typecheck', 'test', 'selfcheck', 'check', 'design'];
 
-export const GATE_PASSES = new Map<string, GatePass>();
+export interface GatePassStore {
+  get(key: string): GatePass | undefined;
+  set(key: string, pass: GatePass): void;
+  delete(key: string): void;
+  clear(): void;
+}
+
+export function createGatePassStore(): GatePassStore {
+  const passes = new Map<string, GatePass>();
+  return {
+    get: (key) => passes.get(key),
+    set: (key, pass) => {
+      passes.set(key, pass);
+    },
+    delete: (key) => {
+      passes.delete(key);
+    },
+    clear: () => {
+      passes.clear();
+    },
+  };
+}
 
 export type GateToolDeps = BuildToolDeps;
 
@@ -39,7 +60,7 @@ export interface GateScope extends GateScopeBase {
   readonly dir: string;
 }
 
-export function gateStateOf(scope: GateScope, now: number): GateState {
+export function gateStateOf(gates: GatePassStore, scope: GateScope, now: number): GateState {
   if (scope.dir === '') return { state: 'unknown', problem: '无法判定 —— 模块不在当前工作区' };
   const stale = (problem: string, at: number | undefined): GateState => ({
     state: 'stale',
@@ -48,7 +69,7 @@ export function gateStateOf(scope: GateScope, now: number): GateState {
   });
   try {
     const input = { ...scope, root: scope.dir, commands: commandsDigestOf(GATE_COMMANDS) };
-    const pass = GATE_PASSES.get(gatePassKeyOf(scope));
+    const pass = gates.get(gatePassKeyOf(scope));
     const state = gatePassStateOf(pass, input, now);
     if (state.kind === 'fresh' && state.pass !== undefined) {
       return { state: 'fresh', at: state.pass.issuedAt, expiresAt: state.pass.expiresAt };
@@ -81,11 +102,12 @@ export function gateStateOf(scope: GateScope, now: number): GateState {
   }
 }
 
-export function clearGatePass(scope: GateScopeBase): void {
-  GATE_PASSES.delete(gatePassKeyOf(scope));
+export function clearGatePass(gates: GatePassStore, scope: GateScopeBase): void {
+  gates.delete(gatePassKeyOf(scope));
 }
 
-const GATE_SPEC: UnitCliToolSpec = {
+function gateSpecOf(gates: GatePassStore): UnitCliToolSpec {
+  return {
     name: DIY_GATE_TOOL,
     description:
       '发布前运行自动检查：构建、类型、测试、自检、模块检查、设计检查六项；' +
@@ -105,7 +127,7 @@ const GATE_SPEC: UnitCliToolSpec = {
         );
       }
       const scope = { workspace: root, unit: found.unit, name: found.name };
-      GATE_PASSES.set(
+      gates.set(
         gatePassKeyOf(scope),
         issueGatePass(
           { ...scope, root: found.dir, toolchain: toolchain ?? '', commands: commandsDigestOf(GATE_COMMANDS) },
@@ -119,12 +141,14 @@ const GATE_SPEC: UnitCliToolSpec = {
         text: '自动检查六项都过了：构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查。发布时会再运行一次，这次没有发布。',
       });
     },
-};
+  };
+}
 
 export function registerGateTool(
   ctx: DshHostContext,
   tools: DshToolRegistry,
   deps: GateToolDeps,
+  gates: GatePassStore,
 ): () => void {
-  return unitCliTool(ctx, tools, deps, GATE_SPEC);
+  return unitCliTool(ctx, tools, deps, gateSpecOf(gates));
 }

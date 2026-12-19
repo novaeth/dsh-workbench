@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam, SeamOutcome } from '@dsh-workbench/shared/host';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host';
 import { createPublishPreflight, type PublishPreflightAsk } from '../publish/publish-preflight';
-import { GATE_COMMANDS, GATE_PASSES } from '../diy/diy-gate';
+import { createGatePassStore, GATE_COMMANDS } from '../diy/diy-gate';
 import { commandsDigestOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
 interface Step {
@@ -72,9 +72,18 @@ function withBin(root: string): string {
   return file;
 }
 
+const gates = createGatePassStore();
+
+function preflightWithGates(
+  ctx: DshHostContext,
+  deps: Omit<Parameters<typeof createPublishPreflight>[1], 'gates'>,
+) {
+  return createPublishPreflight(ctx, { gates, ...deps });
+}
+
 function withGatePass(root: string, dir: string, unit = 'demo'): void {
   const scope = { workspace: root, unit, name: `@dsh-workbench/module-${unit}` };
-  GATE_PASSES.set(
+  gates.set(
     gatePassKeyOf(scope),
     issueGatePass({ ...scope, root: dir, commands: commandsDigestOf(GATE_COMMANDS) }, Date.now()),
   );
@@ -92,13 +101,13 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
   });
 
   afterEach(() => {
-    GATE_PASSES.clear();
+    gates.clear();
     fs.rmSync(root, { recursive: true, force: true });
   });
 
   it('没有工具链：说清先 pnpm install，不去跑 seam', async () => {
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(withSeam(rig, []), {
+    const preflight = preflightWithGates(withSeam(rig, []), {
       root: () => root,
       previewOf: () => null,
       inferredAuthorOf: async () => undefined,
@@ -114,7 +123,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     withBin(root);
     withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '选项：--yes --json' }]),
       { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
     );
@@ -127,7 +136,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     withBin(root);
     withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [
         { match: '--help', exitCode: 0, stdout: '--preflight --json' },
         { match: '--preflight', exitCode: 0, stdout: '{"ok":true,"preflight":true}' },
@@ -155,7 +164,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
       target: 'team',
       needsUser: { step: 'login', text: '团队源尚未登录', command: 'npm login --registry https://npm.demo.test/' },
     });
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [
         { match: '--help', exitCode: 0, stdout: '--preflight' },
         { match: '--preflight', exitCode: 3, stdout: payload },
@@ -175,7 +184,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     withBin(root);
     withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [
         { match: '--help', exitCode: 0, stdout: '--preflight' },
         { match: '--preflight', exitCode: 2, stderr: '✖ 该包不是 wb 模块包' },
@@ -192,7 +201,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
   it('没跑过门禁：拒绝，并给 workbench_diy_gate 的命令', async () => {
     withBin(root);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
       { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
     );
@@ -208,7 +217,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     withBin(root);
     withGatePass(root, dir);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
       { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
     );
@@ -224,7 +233,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
   it('refresh 只改元数据：不要求坐标、不吃自动检查', async () => {
     withBin(root);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
       { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
     );
@@ -236,7 +245,7 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
   it('verify 那一趟不跑预检（它本来就不问）', async () => {
     withBin(root);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
       { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
     );
@@ -255,14 +264,14 @@ describe('门禁凭据开关关着：不凭通行证，退回询问', () => {
   });
 
   afterEach(() => {
-    GATE_PASSES.clear();
+    gates.clear();
     fs.rmSync(root, { recursive: true, force: true });
   });
 
   it('★ 开关关着，没有凭据也放行到审批：发布时会再运行自动检查', async () => {
     withBin(root);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(
+    const preflight = preflightWithGates(
       withSeam(rig, [
         { match: '--help', exitCode: 0, stdout: '--preflight --json' },
         { match: '--preflight', exitCode: 0, stdout: '{"ok":true,"preflight":true}' },
@@ -282,7 +291,7 @@ describe('门禁凭据开关关着：不凭通行证，退回询问', () => {
   it('开关开着又没有凭据：照旧拒绝，并说清先去跑自动检查', async () => {
     withBin(root);
     const rig: Rig = { root, requests: [] };
-    const preflight = createPublishPreflight(withSeam(rig, []), {
+    const preflight = preflightWithGates(withSeam(rig, []), {
       root: () => root,
       previewOf: () => null,
       inferredAuthorOf: async () => 'Ada',

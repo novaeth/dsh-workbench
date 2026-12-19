@@ -7,33 +7,52 @@ import { evalPayloadOf } from '../diy/diy-eval';
 
 export { evalPayloadOf };
 
-let recordTab: string | undefined;
-let recordSite: string | undefined;
+export interface RecordSession {
+  remember(page: string | undefined, site?: string): void;
+  tab(): string | undefined;
+  retained(): { readonly tab: string; readonly site: string } | null;
+  rememberApp(app: string | undefined): void;
+  app(): string | undefined;
+  /** 登记一个录制看守的停止函数；forget 时一起停。 */
+  watch(stop: () => void): void;
+  forget(): void;
+}
+
+export function createRecordSession(): RecordSession {
+  let recordTab: string | undefined;
+  let recordSite: string | undefined;
+  let workbenchApp: string | undefined;
+  const watchers = new Set<() => void>();
+  return {
+    remember(page: string | undefined, site?: string): void {
+      recordTab = trimmedNameOf(page);
+      recordSite = trimmedNameOf(site);
+    },
+    tab: () => recordTab,
+    retained: () => (recordTab === undefined ? null : { tab: recordTab, site: recordSite ?? '' }),
+    rememberApp(app: string | undefined): void {
+      workbenchApp = trimmedNameOf(app);
+    },
+    app: () => workbenchApp,
+    watch(stop: () => void): void {
+      watchers.add(stop);
+    },
+    forget(): void {
+      for (const stop of watchers) stop();
+      watchers.clear();
+      recordTab = undefined;
+      recordSite = undefined;
+      workbenchApp = undefined;
+    },
+  };
+}
 
 export const trimmedNameOf = (value: string | undefined): string | undefined =>
   value !== undefined && value.trim() !== '' ? value.trim() : undefined;
 
-export function rememberRecordTab(page: string | undefined, site?: string): void {
-  recordTab = trimmedNameOf(page);
-  recordSite = trimmedNameOf(site);
-}
-
-export function recordedTabOf(): string | undefined {
-  return recordTab;
-}
-
 export interface RetainedTab {
   readonly tab: string;
   readonly site: string;
-}
-
-export function retainedTabOf(): RetainedTab | null {
-  return recordTab === undefined ? null : { tab: recordTab, site: recordSite ?? '' };
-}
-
-export function forgetRecordTab(): void {
-  recordTab = undefined;
-  recordSite = undefined;
 }
 
 interface FormSnapView {
@@ -62,10 +81,11 @@ export async function takeSnapOf(
   seam: Seam,
   command: string,
   captureFile: string,
+  record: RecordSession,
   wire?: Wire,
 ): Promise<boolean> {
   try {
-    const step = await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_SNAP_SCRIPT), undefined, wire);
+    const step = await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_SNAP_SCRIPT, record), undefined, wire);
     const snap = snapOfPayload(step.payload);
     if (!step.ok || snap === null) return false;
     const written = writeFormHtml(captureFile, snap.html);
@@ -91,8 +111,8 @@ export function snapViewOf(snap: FormSnap | null): FormSnapView | null {
   };
 }
 
-export function recordEval(script: string): readonly string[] {
-  const tab = recordTab;
+export function recordEval(script: string, record?: RecordSession): readonly string[] {
+  const tab = record?.tab();
   const payload = evalPayloadOf(script);
   return tab === undefined ? ['eval', payload] : ['eval', '--tab', tab, payload];
 }

@@ -322,7 +322,7 @@ describe('录制浮条：拖把 · 呼吸点 · 图标钮 · 条数实时更新�
 
     endOf(harness).onclick?.({ detail: 1 });
     endOf(harness).onclick?.({ detail: 1 });
-    expect(label.textContent).toBe('录制完成 · 2 条请求 · 正在返回工作台…');
+    expect(label.textContent).toBe('录制完成 · 2 条请求 · 0 张截图');
   });
 
   it('★★ 键盘敲出来的点击不算数：截图工具回车确认不会把录制结束掉', () => {
@@ -376,7 +376,7 @@ describe('录制浮条：拖把 · 呼吸点 · 图标钮 · 条数实时更新�
     end.onclick?.({ detail: 1 });
 
     expect(harness.storage.raw(RECORD_KEEP_KEY)?.phase).toBe('finished');
-    expect(labelOf(harness).textContent).toBe('录制完成 · 0 条请求 · 正在返回工作台…');
+    expect(labelOf(harness).textContent).toBe('录制完成 · 0 条请求 · 0 张截图');
     expect(end.disabled).toBe(true);
   });
 

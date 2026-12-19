@@ -24,6 +24,7 @@ export interface DiyFlowRuns {
   provide(session: string, value: unknown): FlowProvideResult;
   advance(session: string, value: unknown): Promise<DiyAdvance>;
   stop(session: string): void;
+  dispose(): void;
   subscribe(listener: (session: string) => void): () => void;
 }
 
@@ -128,6 +129,18 @@ export function createDiyFlowRuns(options: {
       run.session.abort();
       runs.delete(session);
       notify(session);
+    },
+
+    dispose() {
+      const active = [...runs.entries()];
+      runs.clear();
+      for (const [, run] of active) {
+        try {
+          run.session.abort();
+        } catch {
+        }
+      }
+      for (const [session] of active) notify(session);
     },
   };
 }

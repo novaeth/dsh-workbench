@@ -5,10 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 import { publishStatusOf } from '../diy/diy-report';
-import { GATE_COMMANDS, GATE_PASSES, gateStateOf } from '../diy/diy-gate';
+import { createGatePassStore, GATE_COMMANDS, gateStateOf } from '../diy/diy-gate';
 import { commandsDigestOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
 const NOW = 1_700_000_000_000;
+const gates = createGatePassStore();
 
 const MARKET: PublishPreview = {
   name: '@dsh-workbench/module-demo',
@@ -188,26 +189,26 @@ describe('自动检查状态：从通行证到可渲染的状态', () => {
   }
 
   afterEach(() => {
-    GATE_PASSES.clear();
+    gates.clear();
     for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
   });
 
   it('没跑过 → none；跑过且没变 → fresh；改了源码 → stale', () => {
     const dir = moduleDir();
     const scope = { workspace: '/w/repo', unit: 'demo', name: '@t/demo', dir };
-    expect(gateStateOf(scope, NOW).state).toBe('none');
+    expect(gateStateOf(gates, scope, NOW).state).toBe('none');
 
-    GATE_PASSES.set(
+    gates.set(
       ['/w/repo', 'demo', '@t/demo'].join('\u0000'),
       issueGatePass(
         { workspace: '/w/repo', unit: 'demo', name: '@t/demo', root: dir, commands: commandsDigestOf(GATE_COMMANDS) },
         NOW,
       ),
     );
-    expect(gateStateOf(scope, NOW + 1000).state).toBe('fresh');
+    expect(gateStateOf(gates, scope, NOW + 1000).state).toBe('fresh');
 
     writeFileSync(join(dir, 'src', 'host.ts'), 'export const a = 2;\n');
-    const stale = gateStateOf(scope, NOW + 1000);
+    const stale = gateStateOf(gates, scope, NOW + 1000);
     expect(stale.state).toBe('stale');
     expect(stale.state === 'stale' ? stale.problem : '').toContain('源码在检查之后改过');
   });

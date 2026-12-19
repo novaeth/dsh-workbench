@@ -8,7 +8,7 @@ import { wireOf } from '../diy-browser/diy-browser';
 import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 import { captureEntriesOf, pickAllOf, pickOf } from './diy-record-capture';
-import { recordEval } from './diy-record-tab';
+import { recordEval, type RecordSession } from './diy-record-tab';
 import { moveOrThrow, recordPageOf, renderRecordDetail } from './diy-record-text';
 import type { RecordPageRead } from './diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
@@ -24,7 +24,7 @@ import {
   lastCaptureFileOf,
 } from './diy-record';
 
-export function recordDetailToolOf(ctx: DshHostContext, store: RecordStore): DshToolDefinition {
+export function recordDetailToolOf(ctx: DshHostContext, store: RecordStore, record: RecordSession): DshToolDefinition {
 return {
   name: DIY_RECORD_DETAIL_TOOL,
   description:
@@ -83,7 +83,7 @@ return {
         throw new Error('录制结束后只能使用 key：index 是该场清单中的序号，本场清单已清除。');
       }
       page = recordPageOf(
-        (await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT), undefined, wire)).payload,
+        (await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record), undefined, wire)).payload,
       );
       const bundle = bundleOf(captureReadOf(file), page, held, browserRowsOf(ctx));
       const row = bundle.rows[index];
@@ -108,7 +108,7 @@ return {
     const livePage =
       page !== null || over
         ? page
-        : recordPageOf((await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT), undefined, wire)).payload);
+        : recordPageOf((await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record), undefined, wire)).payload);
     const call = livePage === null ? null : hookCallOf(livePage, key);
     if (call !== null) return detailOfCall(call, maxBytes);
     return plainJson({

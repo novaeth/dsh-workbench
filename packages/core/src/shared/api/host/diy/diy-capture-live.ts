@@ -25,9 +25,105 @@ interface LiveCapture {
   stopped: boolean;
 }
 
-const LIVE = new Map<string, LiveCapture>();
-
 export type LiveLine = (command: string, argv: readonly string[]) => string;
+
+export interface LiveCaptureInput {
+  readonly seam: Seam;
+  readonly command: string;
+  readonly session: string;
+  readonly file: string;
+  readonly rows?: CaptureRowReader | undefined;
+  readonly line?: LiveLine | undefined;
+}
+
+/**
+ * 一个插件实例的 live capture 注册表。
+ * stopAll 必须在插件卸载时调用：timer 不能跟着模块级 map 留在进程里。
+ */
+export interface LiveCaptures {
+  start(input: LiveCaptureInput): Promise<boolean>;
+  stop(file: string): boolean;
+  has(file: string): boolean;
+  stopAll(): number;
+}
+
+export function createLiveCaptures(): LiveCaptures {
+  const live = new Map<string, LiveCapture>();
+  let closed = false;
+
+  function scheduleTick(entry: LiveCapture): void {
+    entry.timer = setTimeout(() => {
+      void runTick(entry);
+    }, LIVE_POLL_MS);
+    entry.timer.unref?.();
+  }
+
+  async function runTick(entry: LiveCapture): Promise<void> {
+    if (entry.stopped) return;
+    try {
+      await captureTickOnce(
+        entry.seam,
+        entry.command,
+        entry.session,
+        entry.file,
+        LIVE_SNAP_TIMEOUT_MS,
+        entry.rows,
+        entry.line,
+      );
+    } catch {
+      entry.timer = undefined;
+    }
+    if (entry.stopped) return;
+    scheduleTick(entry);
+  }
+
+  function stop(file: string): boolean {
+    const entry = live.get(file);
+    for (const suffix of ['.pid', '.reaper', '.round']) rmSync(`${file}${suffix}`, { force: true });
+    if (entry !== undefined) {
+      entry.stopped = true;
+      if (entry.timer !== undefined) clearTimeout(entry.timer);
+      live.delete(file);
+    }
+    return entry !== undefined || existsSync(`${file}.last`) || existsSync(`${file}.first`);
+  }
+
+  return {
+    async start(input: LiveCaptureInput): Promise<boolean> {
+      if (closed) throw new Error('工作台录制状态已卸载，不能再开始捕获');
+      const { seam, command, session, file, line } = input;
+      stop(file);
+      writeTextFile(file, '');
+      for (const suffix of ['.first', '.last', '.round', '.pid', '.reaper']) rmSync(`${file}${suffix}`, { force: true });
+      try {
+        const arm = await seam.run({
+          ...requestOf(line, command, session, ['network', '--follow', '--all']),
+          intent: productWrite(),
+          timeoutMs: LIVE_ARM_MS,
+        });
+        if (!arm.timedOut && arm.exitCode !== 0) return false;
+        // 等 seam 期间宿主可能已卸载：这时不能再把 timer 挂回旧实例。
+        if (closed) return false;
+        const text = input.rows === undefined ? arm.stdout.trim() : normalizedOf(input.rows, arm.stdout).trim();
+        if (text !== '') appendTextFile(file, `${text}\n`);
+      } catch {
+        return false;
+      }
+      const entry: LiveCapture = { file, seam, command, session, line, rows: input.rows, timer: undefined, stopped: false };
+      live.set(file, entry);
+      scheduleTick(entry);
+      return true;
+    },
+    stop,
+    has: (file) => live.has(file),
+    stopAll(): number {
+      closed = true;
+      const count = live.size;
+      for (const file of [...live.keys()]) stop(file);
+      return count;
+    },
+  };
+}
 
 function requestOf(
   line: LiveLine | undefined,
@@ -95,62 +191,6 @@ export async function captureTickOnce(
   return round;
 }
 
-export async function startLiveCapture(input: {
-  readonly seam: Seam;
-  readonly command: string;
-  readonly session: string;
-  readonly file: string;
-  readonly rows?: CaptureRowReader | undefined;
-  readonly line?: LiveLine | undefined;
-}): Promise<boolean> {
-  const { seam, command, session, file, line } = input;
-  stopLiveCapture(file);
-  writeTextFile(file, '');
-  for (const suffix of ['.first', '.last', '.round', '.pid', '.reaper']) rmSync(`${file}${suffix}`, { force: true });
-  try {
-    const arm = await seam.run({
-      ...requestOf(line, command, session, ['network', '--follow', '--all']),
-      intent: productWrite(),
-      timeoutMs: LIVE_ARM_MS,
-    });
-    if (!arm.timedOut && arm.exitCode !== 0) return false;
-    const text = input.rows === undefined ? arm.stdout.trim() : normalizedOf(input.rows, arm.stdout).trim();
-    if (text !== '') appendTextFile(file, `${text}\n`);
-  } catch {
-    return false;
-  }
-  const entry: LiveCapture = { file, seam, command, session, line, rows: input.rows, timer: undefined, stopped: false };
-  LIVE.set(file, entry);
-  scheduleTick(entry);
-  return true;
-}
-
-function scheduleTick(entry: LiveCapture): void {
-  entry.timer = setTimeout(() => {
-    void runTick(entry);
-  }, LIVE_POLL_MS);
-  entry.timer.unref?.();
-}
-
-async function runTick(entry: LiveCapture): Promise<void> {
-  if (entry.stopped) return;
-  try {
-    await captureTickOnce(
-      entry.seam,
-      entry.command,
-      entry.session,
-      entry.file,
-      LIVE_SNAP_TIMEOUT_MS,
-      entry.rows,
-      entry.line,
-    );
-  } catch {
-    entry.timer = undefined;
-  }
-  if (entry.stopped) return;
-  scheduleTick(entry);
-}
-
 function normalizedOf(rows: CaptureRowReader, raw: string): string {
   try {
     return rows(raw)
@@ -159,21 +199,6 @@ function normalizedOf(rows: CaptureRowReader, raw: string): string {
   } catch {
     return filterStaticLines(raw);
   }
-}
-
-export function stopLiveCapture(file: string): boolean {
-  const live = LIVE.get(file);
-  for (const suffix of ['.pid', '.reaper', '.round']) rmSync(`${file}${suffix}`, { force: true });
-  if (live !== undefined) {
-    live.stopped = true;
-    if (live.timer !== undefined) clearTimeout(live.timer);
-    LIVE.delete(file);
-  }
-  return live !== undefined || existsSync(`${file}.last`) || existsSync(`${file}.first`);
-}
-
-export function liveCaptureOf(file: string): boolean {
-  return LIVE.has(file);
 }
 
 function readText(file: string): string {

@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import { bringBackWorkbench, frontAppNow, rememberWorkbenchApp } from '../diy-record/diy-record';
+import { createRecordSession } from '../diy-record/diy-record-tab';
 
 function ctxWith(runtime: {
   frontApp?: () => Promise<string | undefined>;
@@ -11,7 +12,11 @@ function ctxWith(runtime: {
   return { get: (key: string) => (key === WORKBENCH_ADAPTERS ? adapters : undefined) } as unknown as DshHostContext;
 }
 
+const session = createRecordSession();
+
 describe('结束录制后把工作台带回前台', () => {
+  beforeEach(() => session.forget());
+
   it('★ 开始录制时问适配器：现在谁是前台应用（那就是工作台）', async () => {
     const ctx = ctxWith({ frontApp: async () => 'DeepSeek Harness' });
 
@@ -27,9 +32,9 @@ describe('结束录制后把工作台带回前台', () => {
         return true;
       },
     });
-    rememberWorkbenchApp('DeepSeek Harness');
+    rememberWorkbenchApp(session, 'DeepSeek Harness');
 
-    expect(await bringBackWorkbench(ctx)).toBe(true);
+    expect(await bringBackWorkbench(ctx, session, 'desktop')).toBe(true);
     expect(asked).toEqual(['DeepSeek Harness']);
   });
 
@@ -42,9 +47,9 @@ describe('结束录制后把工作台带回前台', () => {
         return true;
       },
     });
-    rememberWorkbenchApp('DeepSeek Harness');
+    rememberWorkbenchApp(session, 'DeepSeek Harness');
 
-    expect(await bringBackWorkbench(ctx)).toBe(false);
+    expect(await bringBackWorkbench(ctx, session, 'desktop')).toBe(false);
     expect(asked).toEqual([]);
   });
 
@@ -57,9 +62,9 @@ describe('结束录制后把工作台带回前台', () => {
         return true;
       },
     });
-    rememberWorkbenchApp('DeepSeek Harness');
+    rememberWorkbenchApp(session, 'DeepSeek Harness');
 
-    expect(await bringBackWorkbench(ctx)).toBe(true);
+    expect(await bringBackWorkbench(ctx, session, 'desktop')).toBe(true);
     expect(asked).toEqual([]);
   });
 
@@ -72,15 +77,30 @@ describe('结束录制后把工作台带回前台', () => {
         return true;
       },
     });
-    rememberWorkbenchApp('DeepSeek Harness');
+    rememberWorkbenchApp(session, 'DeepSeek Harness');
 
-    expect(await bringBackWorkbench(ctx)).toBe(true);
-    expect(await bringBackWorkbench(ctx)).toBe(true);
+    expect(await bringBackWorkbench(ctx, session, 'desktop')).toBe(true);
+    expect(await bringBackWorkbench(ctx, session, 'desktop')).toBe(true);
     expect(asked).toHaveLength(2);
   });
 
   it('★ 没记到 / 适配器没有这个能力 → 什么都不做，不猜应用名', async () => {
-    expect(await bringBackWorkbench(ctxWith({}))).toBe(false);
+    expect(await bringBackWorkbench(ctxWith({}), session, 'desktop')).toBe(false);
     expect(await frontAppNow(ctxWith({}))).toBeUndefined();
+  });
+
+  it('★ Web 不做自动聚焦：工作台可能是 Safari / Firefox / Arc，不能假设 Chrome', async () => {
+    const asked: string[] = [];
+    const ctx = ctxWith({
+      frontApp: async () => 'com.google.Chrome',
+      bringToFront: async (_ctx, app) => {
+        asked.push(app);
+        return true;
+      },
+    });
+    rememberWorkbenchApp(session, 'com.apple.Safari');
+
+    expect(await bringBackWorkbench(ctx, session, 'web')).toBe(true);
+    expect(asked).toEqual([]);
   });
 });

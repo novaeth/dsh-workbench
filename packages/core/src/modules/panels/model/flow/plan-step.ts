@@ -88,6 +88,7 @@ export async function planStep(
   const running = runs.stepOf(session);
   const at = running?.id ?? null;
   let restarted = false;
+  let startedHere = false;
 
   if (running !== null) {
     const problem = planFlowProblemOf(
@@ -114,11 +115,13 @@ export async function planStep(
   }
 
   runs.start(session, { destination: input.destination, summary: input.summary });
+  startedHere = true;
   const first = runs.stepOf(session);
   const result =
     first?.id === 'plan' && hasPlanValue(input)
       ? await submitNewPlan(runs, session, input)
       : advanced(first, input.destination);
+  if (!result.ok && startedHere) runs.stop(session);
   return restarted ? { ...result, restarted: true, text: `这次会从头来，进度已重置。${result.text}` } : result;
 }
 

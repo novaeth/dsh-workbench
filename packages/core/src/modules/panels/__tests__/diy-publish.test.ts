@@ -5,6 +5,7 @@ import { marketSourceKey } from '@dsh-workbench/shared/host';
 import type { MarketSourceConfig } from '@/kernel/contract/market-index';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { PUBLISH_TIMEOUT_MS, registerPublishTool } from '../model/diy/diy-publish';
+import { createGatePassStore } from '../model/diy/diy-gate';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
 import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import {
@@ -972,6 +973,7 @@ describe('workbench_diy_publish · 注册', () => {
       },
     };
     registerPublishTool({} as never, tools as never, {
+      gates: createGatePassStore(),
       resolve: () => {
         throw new Error('注册时不该解析模块');
       },

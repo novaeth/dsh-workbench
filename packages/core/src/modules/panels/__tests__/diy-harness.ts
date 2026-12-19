@@ -23,6 +23,7 @@ import {
 } from '@dsh-workbench/shared/host';
 import { registerDiyTools } from '../model/diy/diy-tools';
 import { registerRecordTools, type RecordFlowPort } from '../model/diy-record/diy-record-tools';
+import { createDiyState, type DiyState } from '../model/runtime-state';
 import { stopObservers, withObserverCleanup } from '../model/diy-browser/diy-observers';
 import type { BundleInstallOutcome } from '../model/market-routes/market';
 import { createPanelsService } from '../model/service';
@@ -218,6 +219,7 @@ export function createDiyRig() {
       debug?: DebugStore;
       record?: RecordStore;
       recordFlow?: RecordFlowPort;
+      diyState?: DiyState;
       pact?: string | false;
       preview?: (root: string, unit: string) => PublishPreview | null;
       authorHint?: (root: string, unit: string) => Promise<string | undefined>;
@@ -259,7 +261,8 @@ export function createDiyRig() {
         now: Date.now(),
       });
     }
-    const debug = withObserverCleanup(raw, (workspace) => stopObservers(ctx as never, workspace));
+    const diyState = options.diyState ?? createDiyState();
+    const debug = withObserverCleanup(raw, (workspace) => stopObservers(ctx as never, workspace, diyState.live));
     const record = options.record ?? createRecordStore();
     const ctx = {
       get: (key: string) => {
@@ -301,8 +304,8 @@ export function createDiyRig() {
       store: createWorkspaceStore({ root }),
     });
     const disposers = [
-      ...registerDiyTools(ctx as never, market as never, panels, debug, options.preview, options.authorHint),
-      ...registerRecordTools(ctx as never, record, options.recordFlow),
+      ...registerDiyTools(ctx as never, market as never, panels, debug, options.preview, options.authorHint, diyState),
+      ...registerRecordTools(ctx as never, record, diyState.live, diyState.record, options.recordFlow),
     ];
     const toolOf = (name: string) => {
       const found = registered.find((one) => one.name === name);

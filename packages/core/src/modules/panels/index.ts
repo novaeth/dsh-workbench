@@ -75,6 +75,7 @@ import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api
 import { registerUnitSkills, type UnitSkillDeps } from './model/unit/unit-skills';
 import { unitCatalogWiring } from './model/unit/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
+import { createDiyState } from './model/runtime-state';
 
 function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
   return {
@@ -105,6 +106,8 @@ export const panelsHost: UnitOwnedFace = {
   manifest: panelsUnit,
   mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, bumpFacts, longTasks, longTaskRuns }) {
     const ctx = moduleCtx as unknown as DshHostContext;
+    const diyState = createDiyState();
+    ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
     const supply = supplyPortOf(ctx);
     const runtimeLabel = adaptersOf(ctx).runtime.profile?.(ctx)?.label ?? '';
     const runtimeField = supply.pluginRuntimeField?.() ?? '';
@@ -139,6 +142,7 @@ export const panelsHost: UnitOwnedFace = {
       flow: DIY_BOARD_FLOW,
       onEnd: () => {},
     });
+    ctx.effect?.(() => () => diyRuns.dispose(), 'panels: 卸载时中止未完成的流程');
     const toolbox = createToolbox({
       manifests,
       visibleUnits,
@@ -177,7 +181,7 @@ export const panelsHost: UnitOwnedFace = {
         },
       ],
     });
-    const debug = withObserverCleanup(createDebugStore(), (workspace) => stopObservers(ctx, workspace), logger);
+    const debug = withObserverCleanup(createDebugStore(), (workspace) => stopObservers(ctx, workspace, diyState.live), logger);
     ctx.provide(DIY_DEBUG_SERVICE, debug);
     const base = createRecordStore();
     const record: RecordStore = {
@@ -186,6 +190,8 @@ export const panelsHost: UnitOwnedFace = {
         const seamNow = seamOf(ctx);
         if (seamNow === undefined) return Promise.resolve({ tab: false, capture: false });
         return releaseQuietly({
+          record: diyState.record,
+          live: diyState.live,
           seam: seamNow,
           command: cliCommandOf(ctx),
           session: BROWSER_RECORD_SESSION,
@@ -296,6 +302,7 @@ export const panelsHost: UnitOwnedFace = {
     });
 
     const publishPreflight = createPublishPreflight(ctx, {
+      gates: diyState.gates,
       root: (workspace) => (workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace)),
       previewOf: publishPreviewOf,
       inferredAuthorOf,
@@ -412,11 +419,19 @@ export const panelsHost: UnitOwnedFace = {
           debug,
           publishPreviewOf,
           inferredAuthorOf,
+          diyState,
           installRuns,
         ),
         ...registerDiyPlanTool(ctx, diyRuns),
         ...registerDiyStepTool(ctx, diyRuns),
-        ...registerRecordTools(ctx, record, recordFlowOf(diyRuns)),
+        ...registerRecordTools(
+          ctx,
+          record,
+          diyState.live,
+          diyState.record,
+          recordFlowOf(diyRuns),
+          hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) }).deployment,
+        ),
         ...registerLongTaskTools(ctx, longTaskRuns),
         ...registerUnitSkills({
           skills: ctx.get('skills') as UnitSkillDeps['skills'],

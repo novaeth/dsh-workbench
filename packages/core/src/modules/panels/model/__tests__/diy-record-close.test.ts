@@ -6,7 +6,8 @@ import { BROWSER_RECORD_SESSION, WORKBENCH_ADAPTERS } from '@dsh-workbench/share
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
-import { forgetRecordTab } from '../diy-record/diy-record-tab';
+import { createRecordSession } from '../diy-record/diy-record-tab';
+import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import type { ProbeStep } from '../../__tests__/diy-harness';
 import { ARM_OK, POST, URL, decodedLineOf, heldStore, line } from '../../__tests__/record-fixtures';
@@ -79,9 +80,11 @@ function recordingShell(plan: readonly ProbeStep[], order: string[], snap = '{"o
 
 describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () => {
   const rig = createDiyRig();
+  const session = createRecordSession();
+  const live = createLiveCaptures();
 
   beforeEach(() => {
-    forgetRecordTab();
+    session.forget();
     rig.scaffold('demo');
     takeHeldNotices('s1');
   });
@@ -113,6 +116,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     ));
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx,
       seam,
       command: '',
@@ -152,6 +157,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     );
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
       seam,
       command: '',
@@ -179,6 +186,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     ));
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
       seam,
       command: '',
@@ -199,6 +208,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const captureFile = join(dir, 'rec-demo.jsonl');
 
     await watchFinishStepOf({
+      live,
+      record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
       seam: fakeSeamOf(
         recordingShell(
@@ -239,9 +250,11 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
             }
           : undefined,
     } as unknown as DshHostContext;
-    rememberWorkbenchApp('DeepSeek Harness');
+    rememberWorkbenchApp(session, 'DeepSeek Harness');
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx,
       seam: fakeSeamOf(
         recordingShell(
@@ -285,6 +298,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     );
 
     const cleaned = await releaseRecord({
+      live,
+      record: session,
       seam,
       command: '',
       session: BROWSER_RECORD_SESSION,
@@ -323,6 +338,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     } as unknown as DshShell;
 
     const boom = await watchFinishStepOf({
+      live,
+      record: session,
       ctx,
       seam: fakeSeamOf(throwing),
       command: '',
@@ -366,6 +383,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const closed = finishedPayload();
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx,
       seam: fakeSeamOf(recordingShell(
         [
@@ -391,6 +410,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const ctx = { get: () => undefined } as unknown as DshHostContext;
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx,
       seam: fakeSeamOf(recordingShell(
         [
@@ -432,6 +453,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const seam = fakeSeamOf(recordingShell([{ stdout: '{"ok":false,"code":"no-snap"}' }, { stdout: '[]' }], order));
 
     const out = await watchFinishStepOf({
+      live,
+      record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
       seam,
       command: '',
@@ -467,6 +490,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const seam = fakeSeamOf(recordingShell([{ stdout: '[]' }], order, JSON.stringify(snap)));
 
     await watchFinishStepOf({
+      live,
+      record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
       seam,
       command: '',
@@ -485,6 +510,8 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const fake = rig.fakeShell([{ stdout: '' }, { stdout: '[]' }]);
 
     const cleaned = await releaseRecord({
+      live,
+      record: session,
       seam: fakeSeamOf(fake.shell),
       command: '',
       session: BROWSER_RECORD_SESSION,

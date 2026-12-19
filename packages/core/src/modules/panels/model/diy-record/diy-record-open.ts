@@ -1,5 +1,6 @@
 import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';
-import { recordEval } from './diy-record-tab';
+import { recordEval, type RecordSession } from './diy-record-tab';
+import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import type { Wire } from '../diy-browser/diy-browser';
 import { payloadOf, runForegroundStep } from '../diy-browser/diy-browser';
 import type { Seam } from '@dsh-workbench/shared/host';
@@ -13,6 +14,7 @@ export function samePageOf(here: string, want: string): boolean {
 
 async function waitPageOf(
   input: {
+    readonly record: RecordSession;
     readonly seam: Seam;
     readonly command: string;
     readonly session: string;
@@ -30,6 +32,7 @@ async function waitPageOf(
 }
 
 async function paintAtOf(input: {
+  readonly record: RecordSession;
   readonly seam: Seam;
   readonly command: string;
   readonly session: string;
@@ -39,7 +42,7 @@ async function paintAtOf(input: {
     input.seam,
     input.command,
     input.session,
-    recordEval(RECORD_ARM_BAR_SCRIPT),
+    recordEval(RECORD_ARM_BAR_SCRIPT, input.record),
     undefined,
     input.wire,
   );
@@ -50,6 +53,8 @@ async function paintAtOf(input: {
 }
 
 interface OpenRecordInput {
+  readonly record: RecordSession;
+  readonly live: LiveCaptures;
   readonly seam: Seam;
   readonly command: string;
   readonly session: string;

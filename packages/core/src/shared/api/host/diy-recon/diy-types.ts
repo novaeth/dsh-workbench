@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { depthOf } from '../diy/diy-lines';
 
@@ -12,7 +12,7 @@ export interface PublicTypeFact {
   readonly text: string;
 }
 
-const cache = new Map<string, readonly PublicTypeFact[]>();
+const cache = new Map<string, { readonly stamp: string; readonly facts: readonly PublicTypeFact[] }>();
 
 function declarationEndOf(lines: readonly string[], start: number): number {
   let depth = 0;
@@ -75,13 +75,24 @@ function sharedBarrelFiles(coreRoot: string | null): readonly string[] {
   return [...out];
 }
 
+function stampOf(file: string): string {
+  try {
+    const stat = statSync(file);
+    return `${file}:${String(stat.mtimeMs)}:${String(stat.size)}`;
+  } catch {
+    return `${file}:missing`;
+  }
+}
+
 export function publicTypeFacts(coreRoot: string | null, kitFiles: readonly string[]): readonly PublicTypeFact[] {
-  const key = `${coreRoot ?? ''}\n${kitFiles.join('\n')}`;
-  const hit = cache.get(key);
-  if (hit !== undefined) return hit;
   const files = [...sharedBarrelFiles(coreRoot), ...kitFiles.filter((file) => existsSync(file))];
+  // 缓存按「文件集合」占一个位置，stamp 变了就原地替换，避免每次编辑都留下旧数组。
+  const key = files.join('\n');
+  const stamp = files.map(stampOf).join('\n');
+  const hit = cache.get(key);
+  if (hit?.stamp === stamp) return hit.facts;
   const facts = files.flatMap(factsOfFile);
-  cache.set(key, facts);
+  cache.set(key, { stamp, facts });
   return facts;
 }
 

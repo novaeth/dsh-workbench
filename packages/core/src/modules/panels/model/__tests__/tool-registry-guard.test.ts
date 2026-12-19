@@ -48,6 +48,30 @@ describe('工具注册的那道门：记名字（输出预算认得出是不是�
     expect(names.size).toBe(1);
     expect(registered).toEqual(['workbench_demo_list']);
   });
+
+  it('★★ 同名重复注册：不接管，交给宿主报错', () => {
+    const names = createToolNameLedger();
+    const registered: string[] = [];
+    const tools = {
+      register: (definition: { name: string }) => {
+        if (registered.includes(definition.name)) {
+          throw new Error(`tool "${definition.name}" is already registered`);
+        }
+        registered.push(definition.name);
+        return () => undefined;
+      },
+    };
+    const ctx = {
+      get: (key: string) => (key === 'tools' ? tools : key === TOOL_NAMES_SERVICE ? names : undefined),
+    } as unknown as DshHostContext;
+    const registry = toolRegistryOf(ctx, '跳过录制');
+    if (registry === undefined) throw new Error('registry 应该存在');
+
+    registry.register({ name: 'workbench_demo_list' } as never);
+    expect(() => registry.register({ name: 'workbench_demo_list' } as never)).toThrow('already registered');
+    expect(registered).toEqual(['workbench_demo_list']);
+    expect(names.has('workbench_demo_list')).toBe(true);
+  });
 });
 
 describe('对象 schema 那一层壳', () => {

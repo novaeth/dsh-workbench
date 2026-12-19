@@ -194,17 +194,7 @@ export const RECORD_ARM_BAR_WIRING_SCRIPT = `(() => {
   };
   const look = shell.look;
   const idleHtml = end.innerHTML;
-  const spinHtml =
-    '<span style="display:inline-block;width:10px;height:10px;border:1.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:999px;corner-shape:round;animation:__dshRecordSpin .8s linear infinite"></span><span>正在返回工作台…</span>';
-  const doneHtml = shell.squareIcon + '<span>已结束</span>';
-  let switching = false;
-  let handedOff = false;
-  const settle = () => {
-    if (!switching) return;
-    switching = false;
-    handedOff = true;
-    paint();
-  };
+  const doneHtml = shell.squareIcon + '<span>已结束，请勿关闭窗口，返回工作台继续</span>';
   const paint = () => {
     const phase = state.phase;
     if (state.__ready !== true) {
@@ -217,19 +207,7 @@ export const RECORD_ARM_BAR_WIRING_SCRIPT = `(() => {
       if (glow !== null && glow !== undefined) glow.style.display = 'none';
       return;
     }
-    if (switching) {
-      label.textContent =
-        '录制完成 · ' + String(state.calls.length) + ' 条请求 · 正在返回工作台…';
-      dot.style.display = 'none';
-      end.innerHTML = spinHtml;
-      end.disabled = true;
-      end.setAttribute('style', look(false, true, false));
-      shot.disabled = true;
-      shot.setAttribute('style', look(false));
-      if (glow !== null && glow !== undefined) glow.style.display = 'none';
-      return;
-    }
-    end.innerHTML = handedOff ? doneHtml : idleHtml;
+    end.innerHTML = phase === 'recording' ? idleHtml : doneHtml;
     label.textContent =
       (phase === 'recording' ? '录制中 · ' : phase === 'finished' ? '录制完成 · ' : '录制已停止 · ') +
       String(state.calls.length) +
@@ -291,23 +269,13 @@ export const RECORD_ARM_BAR_WIRING_SCRIPT = `(() => {
     paint();
     wake();
   });
-  const watchSwitch = () => {
-    if (typeof document.addEventListener === 'function') {
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') settle();
-      });
-    }
-    setTimeout(settle, 15000);
-  };
   end.onclick = byMouse(end, () => {
     if (state.phase !== 'recording') return;
-    switching = true;
     state.phase = 'finished';
     state.t1 = Date.now();
     wake();
     keep();
     paint();
-    watchSwitch();
   });
   if (typeof state.barX === 'number' && typeof state.barY === 'number') place(state.barX, state.barY);
   paint();

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import { openRecordPage, samePageOf } from '../diy-record/diy-record-open';
+import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { createRecordSession } from '../diy-record/diy-record-tab';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 
 const WANT = 'https://tracker.example.com/p/DEMO/assignments/issues';
@@ -75,6 +77,8 @@ function urlShellOf(
 
 const call = (shell: DshShell) =>
   openRecordPage({
+    live: createLiveCaptures(),
+    record: createRecordSession(),
     seam: fakeSeamOf(shell),
     command: '',
     session: 'workbench-rec',

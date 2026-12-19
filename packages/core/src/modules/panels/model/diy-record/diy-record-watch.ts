@@ -8,13 +8,13 @@ import {
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
-import { appendCaptureLine, readCaptureRound, readCaptureText, stopLiveCapture } from '@/shared/api/host/diy/diy-capture-live';
+import { appendCaptureLine, readCaptureRound, readCaptureText, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { captureEntriesOf, captureLineOf, segmentOf } from './diy-record-capture';
 import { recordPageOf } from './diy-record-text';
 import type { RecordCall } from './diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_READ_TOOL } from '../../unit';
 import { armRecordPage, bringBackWorkbench, releaseQuietly } from './diy-record';
-import { recordEval, recordedTabOf, takeSnapOf } from './diy-record-tab';
+import { recordEval, takeSnapOf, type RecordSession } from './diy-record-tab';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 
 function shotFileOf(captureFile: string, unit: string, n: number, seg: number): string {
@@ -30,6 +30,8 @@ async function takeShotOf(input: WatchFinishDeps, unit: string, n: number, seg: 
 
 export interface WatchFinishDeps {
   readonly ctx: DshHostContext;
+  readonly live: LiveCaptures;
+  readonly record: RecordSession;
   readonly seam: Seam;
   readonly command: string;
   readonly sessionId: string;
@@ -37,6 +39,7 @@ export interface WatchFinishDeps {
   readonly url: string;
   readonly captureFile: string;
   readonly wire?: Wire;
+  readonly deployment?: 'web' | 'desktop';
 }
 
 async function releaseLeftoversOf(input: WatchFinishDeps): Promise<void> {
@@ -46,20 +49,22 @@ async function releaseLeftoversOf(input: WatchFinishDeps): Promise<void> {
     session: BROWSER_RECORD_SESSION,
     url: input.url,
     captureFile: input.captureFile,
+    record: input.record,
+    live: input.live,
     wire: input.wire,
-    tab: recordedTabOf(),
+    tab: input.record.tab(),
   });
 }
 
 async function healRecordPage(input: WatchFinishDeps): Promise<void> {
   try {
-    await armRecordPage(input.seam, input.command, BROWSER_RECORD_SESSION, input.wire);
+    await armRecordPage(input.seam, input.command, BROWSER_RECORD_SESSION, input.wire, {}, input.record);
   } catch {}
 }
 
 async function stopCaptureQuiet(input: WatchFinishDeps): Promise<boolean> {
   try {
-    return stopLiveCapture(input.captureFile);
+    return input.live.stop(input.captureFile);
   } catch {
     return false;
   }
@@ -92,15 +97,15 @@ async function finishWatcher(
       input.seam,
       input.command,
       BROWSER_RECORD_SESSION,
-      recordEval(RECORD_READ_SCRIPT),
+      recordEval(RECORD_READ_SCRIPT, input.record),
       undefined,
       input.wire,
     );
     const page = recordPageOf(step.payload);
     if (page.ok) await keepHookCalls(input, page.calls, state);
   } catch {}
-  await bringBackWorkbench(input.ctx);
-  await takeSnapOf(input.seam, input.command, input.captureFile, input.wire);
+  await bringBackWorkbench(input.ctx, input.record, input.deployment ?? 'desktop');
+  await takeSnapOf(input.seam, input.command, input.captureFile, input.record, input.wire);
   return { stop: true, delivered: false };
 }
 
@@ -135,7 +140,7 @@ export async function watchFinishStepOf(
       input.seam,
       input.command,
       BROWSER_RECORD_SESSION,
-      recordEval(RECORD_READ_SCRIPT),
+      recordEval(RECORD_READ_SCRIPT, input.record),
       undefined,
       input.wire,
     );
@@ -158,7 +163,7 @@ export async function watchFinishStepOf(
   if (page.shots > held.shotsSeen) await takeShotOf(input, held.unit, page.shots, held.startedAt);
   if (page.phase === 'finished' && page.t1 !== null) {
     if (page.t1 < held.startedAt) {
-      await armRecordPage(input.seam, input.command, BROWSER_RECORD_SESSION, input.wire, { reset: true });
+      await armRecordPage(input.seam, input.command, BROWSER_RECORD_SESSION, input.wire, { reset: true }, input.record);
       return { stop: false, delivered: false };
     }
     const now = Date.now();
@@ -168,9 +173,10 @@ export async function watchFinishStepOf(
     }
     const caught = page.calls.length;
     await stopCaptureQuiet(input);
-    const back = await bringBackWorkbench(input.ctx);
+    const web = (input.deployment ?? 'desktop') === 'web';
+    const back = await bringBackWorkbench(input.ctx, input.record, input.deployment ?? 'desktop');
     await keepHookCalls(input, page.calls);
-    await takeSnapOf(input.seam, input.command, input.captureFile, input.wire);
+    await takeSnapOf(input.seam, input.command, input.captureFile, input.record, input.wire);
     const summary = `工作台 DIY：录制完成（${String(caught)} 条）`;
     deliverDebugNotice(
       input.ctx.get('agents') as AgentsLookup | undefined,
@@ -178,7 +184,11 @@ export async function watchFinishStepOf(
       noticeMessage(
         `用户按「结束录制」（页面钩子记录 ${String(caught)} 条）。调用 ${DIY_RECORD_READ_TOOL} 读取本段清单；需要某一条原文时调用 ${DIY_RECORD_DETAIL_TOOL}。` +
           '录制窗口暂时保留（结束只停止采集，不关闭窗口），结束时才关闭。' +
-          (back ? '' : '（结束时未能把工作台切回前台，用户可能仍停在其他窗口。）'),
+          (web
+            ? ''
+            : back
+              ? ''
+              : '（结束时未能把工作台切回前台，用户可能仍停在其他窗口。）'),
         summary,
       ),
       'wake',
@@ -200,19 +210,29 @@ export async function watchRoundOf(input: WatchFinishDeps): Promise<WatchRoundOu
   return watchFinishStepOf(input);
 }
 
-export function watchRecordFinish(input: WatchFinishDeps): void {
+export function watchRecordFinish(input: WatchFinishDeps): () => void {
   let misses = 0;
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const later = (fn: () => void, ms: number): void => {
+    if (stopped) return;
+    timer = setTimeout(fn, ms);
+  };
   const tick = (): void => {
+    if (stopped) return;
     void watchRoundOf(input)
       .then((out) => {
         misses = 0;
-        if (!out.stop) setTimeout(tick, 0);
+        if (!out.stop) later(tick, 0);
       })
       .catch(() => {
         misses += 1;
-        if (misses < 5) setTimeout(tick, 200);
+        if (misses < 5) later(tick, 200);
       });
   };
-  setTimeout(tick, 0);
+  later(tick, 0);
+  return () => {
+    stopped = true;
+    if (timer !== undefined) clearTimeout(timer);
+  };
 }
-

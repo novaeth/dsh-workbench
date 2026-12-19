@@ -15,7 +15,7 @@ import { plainLine, wireOf } from '../diy-browser/diy-browser';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { doorOf, stopPageOf } from './diy-record-door';
 import { recordDetailToolOf } from './diy-record-detail-tool';
-import { stopLiveCapture } from '@/shared/api/host/diy/diy-capture-live';
+import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { openRecordWithRetryOf } from './diy-record-open';
 import { armRecordPage, bringBackWorkbench, frontAppNow, raiseBrowserNow, rememberWorkbenchApp } from './diy-record';
 import { browserRowsOf, surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
@@ -35,7 +35,7 @@ import {
   renderRecordRead,
 } from './diy-record-text';
 import { materialsOf, materialsTextOf } from './diy-record-materials';
-import { recordEval, recordedTabOf, rememberRecordTab, saveSnapFile, snapViewOf } from './diy-record-tab';
+import { createRecordSession, recordEval, saveSnapFile, snapViewOf, type RecordSession } from './diy-record-tab';
 import { readFormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { watchRecordFinish } from './diy-record-watch';
 import {
@@ -85,7 +85,10 @@ function netFactsOf(
 export function registerRecordTools(
   ctx: DshHostContext,
   store: RecordStore,
+  live: LiveCaptures = createLiveCaptures(),
+  record: RecordSession = createRecordSession(),
   flow?: RecordFlowPort,
+  deployment: 'web' | 'desktop' = 'desktop',
 ): readonly (() => void)[] {
   const segments = new Map<string, number>();
   const writeFlowOf = (session: string): { readonly id: string; readonly title?: string | undefined } | null => {
@@ -165,22 +168,25 @@ export function registerRecordTools(
         used = 0;
       }
 
-      rememberWorkbenchApp(await frontAppNow(ctx));
-      await closeLeftoverTabOf(seam, command, url, wire);
+      rememberWorkbenchApp(record, await frontAppNow(ctx));
+      await closeLeftoverTabOf(record, seam, command, url, wire);
       try {
         const opened = await openRecordWithRetryOf({
+          record,
+          live,
           seam,
           command,
           session: BROWSER_RECORD_SESSION,
           url,
           captureFile,
+          tab: record.tab(),
           wire,
         });
         if (!opened.ok) throw new Error(opened.why);
-        if (opened.page !== undefined) rememberRecordTab(opened.page, url);
+        if (opened.page !== undefined) record.remember(opened.page, url);
         await raiseBrowserNow(ctx);
 
-        const armed = await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, { reset: true });
+        const armed = await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, { reset: true }, record);
         const page = recordPageOf(armed.step.payload);
         const net = netFactsOf(armed.step.payload);
         if (armed.step.ok && page.ok && net !== undefined && !net.ready) {
@@ -200,16 +206,19 @@ export function registerRecordTools(
             }),
           );
         }
-        stopLiveCapture(captureFile);
+        live.stop(captureFile);
         const capture = await startRecordCapture(
           seam,
           command,
           BROWSER_RECORD_SESSION,
           captureFile,
+          live,
           browserRowsOf(ctx),
           surfaceOf(ctx)?.background ?? plainLine,
         );
-        watchRecordFinish({ ctx, seam, command, sessionId, store, url, captureFile, wire });
+        record.watch(
+          watchRecordFinish({ ctx, live, record, seam, command, sessionId, store, url, captureFile, wire, deployment }),
+        );
         const talk = recordTalkOf();
         segments.set(sessionId, used + 1);
         return plainJson({
@@ -230,8 +239,8 @@ export function registerRecordTools(
             : `${talk}（捕获未启动，本次只有页面钩子）`,
         });
       } catch (error) {
-        await releaseQuietly({ seam, command, session: BROWSER_RECORD_SESSION, url, captureFile, tab: recordedTabOf() });
-        await bringBackWorkbench(ctx);
+        await releaseQuietly({ record, live, seam, command, session: BROWSER_RECORD_SESSION, url, captureFile, tab: record.tab() });
+        await bringBackWorkbench(ctx, record, deployment);
         store.stop(sessionId, Date.now());
         throw error;
       }
@@ -266,12 +275,12 @@ export function registerRecordTools(
         }
       };
       const over = held.phase === 'finished';
-      if (!over) await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire);
+      if (!over) await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, {}, record);
       let step = await actBrowser(
         seam,
         command,
         BROWSER_RECORD_SESSION,
-        recordEval(RECORD_READ_SCRIPT),
+        recordEval(RECORD_READ_SCRIPT, record),
         undefined,
         wire,
       );
@@ -284,7 +293,7 @@ export function registerRecordTools(
           seam,
           command,
           BROWSER_RECORD_SESSION,
-          recordEval(RECORD_READ_SCRIPT),
+          recordEval(RECORD_READ_SCRIPT, record),
           undefined,
           wire,
         );
@@ -371,7 +380,7 @@ export function registerRecordTools(
   const snapOfPage = (page: ReturnType<typeof recordPageOf>, captureFile: string): RecordPageRead['snap'] =>
     page.snap ?? snapViewOf(readFormSnap(captureFile));
 
-  const detailTool = recordDetailToolOf(ctx, store);
+  const detailTool = recordDetailToolOf(ctx, store, record);
 
   const stopTool: DshToolDefinition = {
     name: DIY_RECORD_STOP_TOOL,
@@ -410,7 +419,7 @@ export function registerRecordTools(
       const { seam, wire, sessionId, held, command } = doorOf(ctx, store, exec, '本机没有 shell 服务，无法结束录制');
       const force = asRecord(raw)['force'] === true;
       const forceWhy = asText(asRecord(raw)['forceWhy']).trim();
-      const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(seam, command, wire);
+      const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(seam, command, wire, record);
       const capture = captureReadOf(held.captureFile);
       const bundle = bundleOf(capture, page, held, browserRowsOf(ctx));
       const hookCaught = page.calls.length;
@@ -436,16 +445,18 @@ export function registerRecordTools(
           text: '使用 force 结束必须提供 forceWhy，说明这些材料为何无法补齐。',
         });
       }
-      const snapFile = page.snap === null ? '' : await saveSnapFile(seam, command, held.captureFile, wire);
+      const snapFile = page.snap === null ? '' : await saveSnapFile(seam, command, held.captureFile, record, wire);
       const kept = keepCaptureOf(held.captureFile);
       const cleaned = await releaseQuietly({
+        record,
+        live,
         seam,
         command,
         session: BROWSER_RECORD_SESSION,
         url: held.url,
         captureFile: held.captureFile,
         wire,
-        tab: recordedTabOf(),
+        tab: record.tab(),
       });
       const back = false;
       store.stop(sessionId, Date.now());

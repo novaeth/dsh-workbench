@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { forgetRecordTab, rememberRecordTab } from '../diy-record/diy-record-tab';
+import { createDiyState } from '../runtime-state';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, ARM_OK, GET, POST, URL, decodedLineOf, entry, envelope, heldStore, line } from '../../__tests__/record-fixtures';
 import { captureFileOf, lastCaptureFileOf } from '../diy-record/diy-record';
@@ -12,6 +12,7 @@ import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, 
 import type { RecordFlowPort } from '../diy-record/diy-record-tools';
 
 const table = panelsParseTable();
+const diyState = createDiyState();
 
 function parseOf(name: string) {
   const entry = table.get(name);
@@ -33,12 +34,13 @@ describe('录制交接：prepare / read / stop 三把', () => {
   const rig = createDiyRig();
 
   beforeEach(() => {
-    forgetRecordTab();
+    diyState.record.forget();
     rig.scaffold('demo');
   });
 
   it('★★ prepare：开窗（这一拍前台）+ 等站稳 + 装浮条 + 臂上捕获，状态进 armed', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       probe: [
@@ -84,7 +86,8 @@ describe('录制交接：prepare / read / stop 三把', () => {
       ...armProbe({}, true),
       { stdout: ARM_OK() },
     ];
-    const built = rig.harness({ withTools: true, pact: false, probe: [...plan(), ...plan()] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, probe: [...plan(), ...plan()] });
 
     const first = (await built.tool(DIY_RECORD_PREPARE_TOOL).execute(
       { unit: 'demo', url: URL, doing: '发布' },
@@ -108,7 +111,8 @@ describe('录制交接：prepare / read / stop 三把', () => {
     const record = heldStore({ method: 'POST', urlContains: '/api/publish' }, capture);
     const at = Date.now();
     record.started('s1', at, at);
-    const built = rig.harness({ withTools: true, pact: false, record, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record, probe: [] });
 
     const out = (await built.tool(DIY_RECORD_STOP_TOOL).execute({}, rig.diyExec())) as {
       ok: boolean;
@@ -131,7 +135,8 @@ describe('录制交接：prepare / read / stop 三把', () => {
     const record = heldStore({ method: 'POST', urlContains: '/api/publish' }, capture);
     const at = Date.now();
     record.started('s1', at, at);
-    const built = rig.harness({ withTools: true, pact: false, record, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record, probe: [] });
 
     const out = (await built.tool(DIY_RECORD_STOP_TOOL).execute({ force: true }, rig.diyExec())) as {
       ok: boolean;
@@ -151,9 +156,10 @@ describe('录制交接：prepare / read / stop 三把', () => {
     const at = Date.now() - 10_000;
     held.started('s1', at, at);
     held.finished('s1', at + 5000, at + 5000);
-    rememberRecordTab('p1', URL);
+    diyState.record.remember('p1', URL);
 
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: held,
@@ -187,9 +193,10 @@ describe('录制交接：prepare / read / stop 三把', () => {
     const at = Date.now() - 10_000;
     held.started('s1', at, at);
     held.finished('s1', at + 5000, at + 5000);
-    rememberRecordTab('gone', URL);
+    diyState.record.remember('gone', URL);
 
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: held,
@@ -218,6 +225,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
 
   it('★★★ 六段都返回 ok、但页面侧没就绪 ⇒ 不再当成成功，报清楚停在哪', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       probe: [
@@ -240,6 +248,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
     rig.scaffold('demo');
     const capture = captureAt(rig);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       probe: [
@@ -264,7 +273,8 @@ describe('录制交接：prepare / read / stop 三把', () => {
 
   it('★★ 另一场占着就不许开（拒的话里有是谁占着）', async () => {
     const held = heldStore(null);
-    const built = rig.harness({ withTools: true, pact: false, record: held, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record: held, probe: [] });
 
     await expect(
       built.tool(DIY_RECORD_PREPARE_TOOL).execute({ unit: 'demo', url: URL, doing: '发布' }, rig.diyExec('s9')),
@@ -291,6 +301,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
     );
     const record = heldStore({ method: 'POST', urlContains: '/api/publish' }, capture);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -360,6 +371,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
       gaps: () => [],
     };
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -392,6 +404,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
   it('★ read：那一页上没钩子时如实说（不假装"没有请求"）', async () => {
     const record = heldStore(null);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -404,7 +417,8 @@ describe('录制交接：prepare / read / stop 三把', () => {
   });
 
   it('★ read：没有那一场时当场说清（先 prepare）', async () => {
-    const built = rig.harness({ withTools: true, pact: false, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, probe: [] });
     await expect(built.tool(DIY_RECORD_READ_TOOL).execute({}, rig.diyExec())).rejects.toThrow(DIY_RECORD_PREPARE_TOOL);
   });
 
@@ -414,6 +428,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
     writeCapture(`${capture}.first`, 'ok');
     const record = heldStore({ method: 'POST', urlContains: '/api/publish' }, capture);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -479,7 +494,8 @@ describe('录制交接：prepare / read / stop 三把', () => {
         ],
       }),
     );
-    const built = rig.harness({ withTools: true, pact: false, record, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record, probe: [] });
 
     const out = (await built.tool(DIY_RECORD_READ_TOOL).execute({}, rig.diyExec())) as { text: string };
 
@@ -497,6 +513,7 @@ describe('录制交接：prepare / read / stop 三把', () => {
     record.started('s1', at, at);
     record.finished('s1', at, at);
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record,
@@ -533,6 +550,7 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
       ])}\n`,
     );
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: heldStore(null, capture),
@@ -556,6 +574,7 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
 
   it('★★ 按 index 走清单：key 为空的那条（只在页面钩子那份里）就回钩子的原文', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: heldStore(null),
@@ -582,7 +601,8 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
       lastAt(rig),
       `${envelope([entry('POST', `${URL}/api/publish`, 5, { request: { body: '{"env":"prod"}' } })])}\n`,
     );
-    const built = rig.harness({ withTools: true, pact: false, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, probe: [] });
 
     const out = (await built.tool(DIY_RECORD_DETAIL_TOOL).execute(
       { unit: 'demo', key: `POST ${URL}/api/publish` },
@@ -596,6 +616,7 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
 
   it('★ 找不到那条：如实说"两边都没有"，并给兜底那几条路', async () => {
     const built = rig.harness({
+      diyState,
       withTools: true,
       pact: false,
       record: heldStore(null),
@@ -620,7 +641,8 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
       lastAt(rig),
       `${envelope([entry('POST', `${URL}/api/publish`, 5, { request: { body: '{"env":"prod"}' } })])}\n`,
     );
-    const built = rig.harness({ withTools: true, pact: false, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, probe: [] });
 
     const out = (await built.tool(DIY_RECORD_DETAIL_TOOL).execute(
       { unit: 'demo', key: `POST ${URL}/api/publish` },
@@ -637,7 +659,8 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
     const now = Date.now();
     record.started('s1', now, now);
     record.finished('s1', now, now);
-    const built = rig.harness({ withTools: true, pact: false, record, probe: [{ stdout: '' }] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, record, probe: [{ stdout: '' }] });
 
     const out = (await built.tool(DIY_RECORD_DETAIL_TOOL).execute({ key: 'POST nope' }, rig.diyExec())) as {
       found: boolean;
@@ -650,7 +673,8 @@ describe('录制交接：detail 那一拍（清单 → 挑一条 → 原文）',
   });
 
   it('★ 收工之后光给 key 没给 unit：当场说清要给 unit（不许瞎猜哪一场）', async () => {
-    const built = rig.harness({ withTools: true, pact: false, probe: [] });
+    const built = rig.harness({
+      diyState, withTools: true, pact: false, probe: [] });
 
     await expect(built.tool(DIY_RECORD_DETAIL_TOOL).execute({ key: 'POST x' }, rig.diyExec())).rejects.toThrow(
       '本次录制已不存在',

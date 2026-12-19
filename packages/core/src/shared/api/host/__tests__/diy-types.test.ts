@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +26,17 @@ describe('公开类型索引', () => {
     expect(fact?.text).toContain('readonly title');
     if (fact === null) throw new Error('没找到 SampleCardProps');
     expect(renderTypeText(fact)).toContain('SampleCardProps → ');
+  });
+
+  it('文件改动后缓存失效：读到的类型跟磁盘一致', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-wb-types-'));
+    const file = join(dir, 'Card.d.ts');
+    writeFileSync(file, '/** 卡 */\nexport interface SampleCardProps {\n  readonly title: string;\n}\n');
+    expect(publicTypeOf('SampleCardProps', surfaceCoreRoot(), [file])?.text).toContain('readonly title');
+
+    writeFileSync(file, '/** 卡 */\nexport interface SampleCardProps {\n  readonly title: string;\n  readonly extra: boolean;\n}\n');
+    utimesSync(file, new Date(), new Date(Date.now() + 5000));
+    expect(publicTypeOf('SampleCardProps', surfaceCoreRoot(), [file])?.text).toContain('readonly extra');
   });
 
   it('从组件 / hook 声明里取 props 或 options 的类型名', () => {

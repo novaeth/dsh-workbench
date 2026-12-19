@@ -23,12 +23,13 @@ import { asRecord, asText, OUTPUT, plainJson } from './diy-context';
 import { publishAuthorOf, publishRequestOf, releaseArgvOf, type PublishAuthorHint, type PublishPreviewOf } from '../publish/publish-request';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { DIY_PUBLISH_TOOL } from '../../unit';
-import { clearGatePass } from './diy-gate';
+import { clearGatePass, type GatePassStore } from './diy-gate';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 
 export const PUBLISH_TIMEOUT_MS = 30 * 60 * 1000;
 
 export interface PublishToolDeps {
+  readonly gates: GatePassStore;
   readonly resolve: (root: string, raw: unknown) => DiyModule;
   readonly previewOf: PublishPreviewOf;
   readonly inferredAuthorOf: PublishAuthorHint;
@@ -284,7 +285,7 @@ export function registerPublishTool(
       }
       const key = [found.unit, request.target === '' ? 'default' : request.target, root] as const;
       const clearPass = (): void => {
-        clearGatePass({ workspace: root, unit: found.unit, name: found.name });
+        clearGatePass(deps.gates, { workspace: root, unit: found.unit, name: found.name });
       };
       const lock = acquireReleaseLock(...key);
       if (lock === undefined) {

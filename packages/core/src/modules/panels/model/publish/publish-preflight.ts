@@ -5,7 +5,7 @@ import { moduleFactOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import { toolchainArgvOf, toolchainBinOf } from '@/shared/api/host/diy-recon/diy-surface';
 import { jsonOf } from '../diy-browser/diy-browser';
 import { asRecord, asText } from '../diy/diy-context';
-import { GATE_COMMANDS, GATE_PASSES } from '../diy/diy-gate';
+import { GATE_COMMANDS, type GatePassStore } from '../diy/diy-gate';
 import { gatePassKeyOf, gatePassProblemOf, commandsDigestOf } from '@/shared/api/host/diy/diy-gate-pass';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import {
@@ -24,6 +24,7 @@ const PROBE_TIMEOUT_MS = 20 * 1000;
 const supported = new Map<string, true>();
 
 export interface PublishPreflightDeps {
+  readonly gates: GatePassStore;
   readonly root: (workspace: string | undefined) => string | null;
   readonly previewOf: PublishPreviewOf;
   readonly inferredAuthorOf: PublishAuthorHint;
@@ -121,7 +122,7 @@ async function preflight(
   const scope = { workspace: root, unit: ask.unit, name: fact.name };
   if ((deps.gateSwitch ?? gateCredentialSwitch)().enabled) {
     const passProblem = gatePassProblemOf(
-      GATE_PASSES.get(gatePassKeyOf(scope)),
+      deps.gates.get(gatePassKeyOf(scope)),
       { ...scope, root: fact.dir, commands: commandsDigestOf(GATE_COMMANDS) },
       Date.now(),
     );

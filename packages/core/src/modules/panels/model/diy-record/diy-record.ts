@@ -9,15 +9,14 @@ import {
   readCaptureLinesWithKey,
   readCaptureRound,
   readCaptureText,
-  startLiveCapture,
-  stopLiveCapture,
+  type LiveCaptures,
   type LiveLine,
 } from '@/shared/api/host/diy/diy-capture-live';
 
 import { actBrowser, type ActStep } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { RECORD_ARM_SCRIPTS, RECORD_RESET_SCRIPT } from './diy-record-scripts';
-import { forgetRecordTab, recordedTabOf, recordEval, trimmedNameOf } from './diy-record-tab';
+import { recordEval, type RecordSession } from './diy-record-tab';
 import { captureCallsOf, captureEntriesOf, mergeCalls, segmentOf } from './diy-record-capture';
 import type { CaptureRows } from './diy-record-capture';
 import type { CaptureEntry } from './diy-record-capture';
@@ -51,14 +50,15 @@ export async function armRecordPage(
   session: string,
   wire?: Wire,
   options: ArmOptions = {},
+  record?: RecordSession,
 ): Promise<ArmOutcome> {
   if (options.reset === true) {
-    await actBrowser(seam, command, session, recordEval(RECORD_RESET_SCRIPT), undefined, wire);
+    await actBrowser(seam, command, session, recordEval(RECORD_RESET_SCRIPT, record), undefined, wire);
   }
   const parts = RECORD_ARM_SCRIPTS.length;
   let out: ArmOutcome | undefined;
   for (const [index, script] of RECORD_ARM_SCRIPTS.entries()) {
-    const step = await actBrowser(seam, command, session, recordEval(script), undefined, wire);
+    const step = await actBrowser(seam, command, session, recordEval(script, record), undefined, wire);
     out = { step, part: index + 1, parts };
     if (!step.ok) break;
   }
@@ -66,10 +66,8 @@ export async function armRecordPage(
   return out;
 }
 
-let workbenchApp: string | undefined;
-
-export function rememberWorkbenchApp(app: string | undefined): void {
-  workbenchApp = trimmedNameOf(app);
+export function rememberWorkbenchApp(session: RecordSession, app: string | undefined): void {
+  session.rememberApp(app);
 }
 
 export async function frontAppNow(ctx: DshHostContext): Promise<string | undefined> {
@@ -80,8 +78,8 @@ export async function frontAppNow(ctx: DshHostContext): Promise<string | undefin
   }
 }
 
-async function bringBackOnce(ctx: DshHostContext): Promise<boolean> {
-  const app = workbenchApp;
+async function bringBackOnce(ctx: DshHostContext, session: RecordSession): Promise<boolean> {
+  const app = session.app();
   if (app === undefined) return false;
   try {
     return (await adaptersOf(ctx).runtime.bringToFront?.(ctx, app)) === true;
@@ -99,16 +97,22 @@ export async function raiseBrowserNow(ctx: DshHostContext): Promise<boolean> {
   }
 }
 
-export async function bringBackWorkbench(ctx: DshHostContext): Promise<boolean> {
-  const app = workbenchApp;
+export async function bringBackWorkbench(
+  ctx: DshHostContext,
+  session: RecordSession,
+  deployment: 'web' | 'desktop',
+): Promise<boolean> {
+  // Web 里工作台可能是 Safari / Firefox / Arc，录制窗固定是 Chrome；没有稳定的跨浏览器窗口切换能力，不做自动聚焦。
+  if (deployment !== 'desktop') return true;
+  const app = session.app();
   if (app === undefined) return false;
   const front = await frontAppNow(ctx);
   if (front === undefined) return false;
   if (front === app) return true;
   if (!isBrowserAppName(front)) return false;
-  if (await bringBackOnce(ctx)) return true;
+  if (await bringBackOnce(ctx, session)) return true;
   await pauseFor(BRING_BACK_MS);
-  return bringBackOnce(ctx);
+  return bringBackOnce(ctx, session);
 }
 
 export const pauseFor = (ms: number) => new Promise<void>((resolve) => {
@@ -144,10 +148,11 @@ export async function startRecordCapture(
   command: string,
   session: string,
   file: string,
+  live: LiveCaptures,
   rows?: CaptureRows,
   line?: LiveLine,
 ): Promise<boolean> {
-  return startLiveCapture({ seam, command, session, file, rows, line });
+  return live.start({ seam, command, session, file, rows, line });
 }
 
 export interface CaptureRead {
@@ -332,16 +337,20 @@ async function sweepBlanksOf(seam: Seam, command: string, session: string, wire?
   }
 }
 
-export async function closeLeftoverTabOf(seam: Seam, command: string, url: string, wire?: Wire): Promise<void> {
-  if (recordedTabOf() === undefined) return;
+export async function closeLeftoverTabOf(session: RecordSession, seam: Seam, command: string, url: string, wire?: Wire): Promise<void> {
+  const tab = session.tab();
+  if (tab === undefined) return;
   try {
-    await closeRecordTab(seam, command, BROWSER_RECORD_SESSION, url, wire, recordedTabOf());
+    await closeRecordTab(session, seam, command, BROWSER_RECORD_SESSION, url, wire, tab);
   } catch {
-    forgetRecordTab();
+    // 收不掉也当这一场结束：下一拍要开新窗，不能继续指着旧页。
+  } finally {
+    session.forget();
   }
 }
 
 export async function closeRecordTab(
+  record: RecordSession,
   seam: Seam,
   command: string,
   session: string,
@@ -371,11 +380,13 @@ export async function closeRecordTab(
   }
   await sweepBlanksOf(seam, command, session, wire);
   await actBrowser(seam, command, session, ['close'], undefined, wire);
-  forgetRecordTab();
+  record.forget();
   return true;
 }
 
 export interface RecordRelease {
+  readonly record: RecordSession;
+  readonly live: LiveCaptures;
   readonly seam: Seam;
   readonly command: string;
   readonly session: string;
@@ -386,9 +397,13 @@ export interface RecordRelease {
 }
 
 export async function releaseRecord(input: RecordRelease): Promise<{ readonly tab: boolean; readonly capture: boolean }> {
-  const capture = stopLiveCapture(input.captureFile);
-  const tab = await closeRecordTab(input.seam, input.command, input.session, input.url, input.wire, input.tab);
-  return { tab, capture };
+  const capture = input.live.stop(input.captureFile);
+  try {
+    const tab = await closeRecordTab(input.record, input.seam, input.command, input.session, input.url, input.wire, input.tab);
+    return { tab, capture };
+  } finally {
+    input.record.forget();
+  }
 }
 
 export async function releaseQuietly(input: RecordRelease): Promise<{ readonly tab: boolean; readonly capture: boolean }> {

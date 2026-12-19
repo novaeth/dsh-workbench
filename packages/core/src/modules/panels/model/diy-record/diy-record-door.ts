@@ -7,7 +7,7 @@ import { armRecordPage } from './diy-record';
 import { moveOrThrow, recordMissingText, recordPageOf, type RecordPageRead } from './diy-record-text';
 import { wireOf, type Wire } from '../diy-browser/diy-browser';
 import { RECORD_STOP_SCRIPT } from './diy-record-read-scripts';
-import { recordEval } from './diy-record-tab';
+import { recordEval, type RecordSession } from './diy-record-tab';
 
 export interface RecordDoor {
   readonly seam: Seam;
@@ -42,8 +42,8 @@ export function heldOf(store: RecordStore, sessionId: string): RecordState {
   return held;
 }
 
-export async function stopPageOf(seam: Seam, command: string, wire: Wire): Promise<RecordPageRead> {
-  await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire);
-  const step = await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_STOP_SCRIPT), undefined, wire);
+export async function stopPageOf(seam: Seam, command: string, wire: Wire, record: RecordSession): Promise<RecordPageRead> {
+  await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, {}, record);
+  const step = await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_STOP_SCRIPT, record), undefined, wire);
   return recordPageOf(step.payload);
 }
