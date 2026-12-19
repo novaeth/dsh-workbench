@@ -45,7 +45,9 @@ describe('DIY 流程入口：写进系统提示词', () => {
     expect(DIY_FLOW_TEXT.length).toBeLessThanOrEqual(720);
     expect(DIY_FLOW_TEXT).not.toContain('第一次不审批');
     expect(DIY_FLOW_TEXT).toContain('「补充方案」');
-    expect(DIY_FLOW_TEXT).toContain('Write/edit stay closed');
+    expect(DIY_FLOW_TEXT).toContain('Write/edit only in build and ledger steps');
+    expect(DIY_FLOW_TEXT).toContain('unchanged existing modules');
+    expect(DIY_FLOW_TEXT).not.toContain('one-off tasks, existing modules');
     expect(DIY_FLOW_TEXT).toContain('diy-probe');
     expect(DIY_FLOW_TEXT).toContain('if a tool is closed');
   });

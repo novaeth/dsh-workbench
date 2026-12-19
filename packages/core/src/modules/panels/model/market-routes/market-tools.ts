@@ -364,8 +364,8 @@ export function registerMarketTools(
 
   const updateDependencyTool = idTool({
     name: MODULES_UPDATE_DEPENDENCY_TOOL,
-    description: '更新共用依赖（工作台自用的那份，如 plugin:demo）；只支持更新，按依赖 id 指定。',
-    idDescription: '共用依赖 id（如 plugin:demo）。',
+    description: '更新共用依赖（工作台自用的那份）；只支持更新，按依赖 id 指定。',
+    idDescription: '共用依赖 id（extension:demo / lib:demo）。',
     async run(id) {
       const shared = await market.updateDependency(id, {});
       const dep = shared.find((item) => item.id === id);

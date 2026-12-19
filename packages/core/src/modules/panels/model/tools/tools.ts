@@ -143,8 +143,8 @@ export function registerPanelTools(
     apply: (id, workspace, scope) => panels.show(id, workspace, scope),
     text: ({ id, units, workspace, scope }) =>
       scope === 'machine'
-        ? `已把 ${id} 写入机器级默认值：尚未配置过的工作区会包含它，模块界面与工具同时启用。默认值中曾将它标记为「不要」的，本次操作已清除该标记。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
-        : `已启用 ${id}：当前工作区需要它。此前隐藏的项已恢复，模块界面与工具同时启用。\n${render(units, workspace, scope)}`,
+        ? `已把 ${id} 写入机器级默认值（同时清除默认值中的「不要」标记）。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
+        : `已启用 ${id}（当前工作区）。\n${render(units, workspace, scope)}`,
   });
 
   const hideTool = toggleTool({
@@ -155,8 +155,8 @@ export function registerPanelTools(
     apply: (id, workspace, scope) => panels.hide(id, workspace, scope),
     text: ({ id, units, workspace, scope }) =>
       scope === 'machine'
-        ? `已把 ${id} 从机器级默认值中清除，并在默认值中标记「不要它」：尚未配置过的工作区从此不再显示它，模块界面与工具同时停用；名单中仍列着它也无效，恢复用 workbench_panels_show。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
-        : `已停用 ${id}：当前工作区明确不要它，模块界面与工具同时停用；机器级默认值中已启用的模块也同样停用。其他项目不受影响，恢复用 workbench_panels_show。\n${render(units, workspace, scope)}`,
+        ? `已把 ${id} 写入机器级默认值的「不要」标记（并从名单中清除）。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
+        : `已停用 ${id}：当前工作区明确不要它。\n${render(units, workspace, scope)}`,
   });
 
 

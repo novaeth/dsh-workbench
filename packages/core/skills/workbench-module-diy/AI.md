@@ -44,7 +44,7 @@ const runs = deps.longTasks.define({
 
 ```ts
 await deps.ai.agent({ prompt: '查一下这份合同的对赌条款',
-  agent: { tools: { allow: ['read', 'grep'], deny: ['shell'] }, maxTurns: 4 /* 现在报 unsupported-option */ } });
+  agent: { tools: { allow: ['read', 'grep'], deny: ['shell'] } } });
 ```
 
 - 开销远高于 `ask`（起子 agent，带工具与独立上下文）；能用 `ask` 就不用 `agent`。`tools.provide` 可临时提供自己的函数（桥接工具，调用后回收）。

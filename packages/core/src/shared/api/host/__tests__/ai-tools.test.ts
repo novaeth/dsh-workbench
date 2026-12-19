@@ -42,6 +42,28 @@ describe('桥接工具', () => {
     ]);
   });
 
+  it('★ 子工具的参数结构跟着描述走：必填字段在调用前可见', () => {
+    const { defs, registry } = registryOf();
+    registerBridgeTool(
+      registry,
+      [
+        {
+          ...tool,
+          parameters: {
+            type: 'object',
+            required: ['no'],
+            properties: { no: { type: 'string', description: '合同号' } },
+          },
+        },
+      ],
+      0,
+      undefined,
+    );
+    const description = defs[0]?.description ?? '';
+    expect(description).toContain('"required":["no"]');
+    expect(description).toContain('合同号');
+  });
+
   it('调到子工具就把参数交给它', async () => {
     const { defs, registry } = registryOf();
     registerBridgeTool(registry, [tool], 0, undefined);

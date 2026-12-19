@@ -14,16 +14,14 @@ const OUTPUT = textOutput();
 const TARGETS_PARAM = {
   type: 'array',
   items: { type: 'string' },
-  description: '工具包 id；可多个。',
+  description: `工具包 id，最多 ${String(PACK_TARGET_LIMIT)} 个。`,
 };
 
 function targetsOf(raw: unknown): readonly string[] {
   if (typeof raw !== 'object' || raw === null) return [];
   const value = (raw as Record<string, unknown>)['targets'];
   if (!Array.isArray(value)) return [];
-  return value
-    .flatMap((one) => (typeof one === 'string' && one.trim() !== '' ? [one.trim()] : []))
-    .slice(0, PACK_TARGET_LIMIT);
+  return value.flatMap((one) => (typeof one === 'string' && one.trim() !== '' ? [one.trim()] : []));
 }
 
 function presetOf(ctx: DshHostContext, exec: DshToolRunContext | undefined): string | null {
@@ -68,6 +66,11 @@ function targetPlan(
   if (session === null) return { error: unavailableText() };
   const workspace = sessionWorkspace(exec) ?? null;
   const targets = targetsOf(raw);
+  if (targets.length > PACK_TARGET_LIMIT) {
+    return {
+      error: `一次最多 ${String(PACK_TARGET_LIMIT)} 个工具包；当前给了 ${String(targets.length)} 个。分批调用。`,
+    };
+  }
   if (targets.length === 0) return { error: `需要提供 targets（可多个）。${errorText(toolbox, workspace, [])}` };
   const { packs, unknown, hidden } = toolbox.resolve(targets, allowHidden ? undefined : workspace);
   if (unknown.length > 0) return { error: errorText(toolbox, workspace, unknown) };
@@ -163,7 +166,7 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
 
   const closeTool = targetTool(
     TOOLBOX_CLOSE_TOOL,
-    '关闭工作台工具包，把其中的工具移出本次会话上下文。相关事项完成后关闭。',
+    '关闭工作台工具包，把其中的工具移出本次会话上下文。',
     true,
     (plan, exec) => {
       const closed = toolbox.close(plan.session, plan.packs, presetOf(ctx, exec));

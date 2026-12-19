@@ -3,9 +3,9 @@ import { objectSchemaOf } from '../tools/tool-registry-guard';
 export const RECORD_PREPARE_PARAMS = {
   type: 'object',
   properties: {
-    unit: { type: 'string', description: '录制名称；默认 page，填已安装模块的标识则用它。' },
-    url: { type: 'string', description: '用户访问系统的入口地址，与已探明的数据来源同域。' },
-    doing: { type: 'string', description: '本次操作（可选，默认「操作」，如发布 / 提交）。' },
+    unit: { type: 'string', description: '录制名称；默认 page；填已安装模块标识则用它。' },
+    url: { type: 'string', description: '用户访问系统的入口地址，与已探明数据来源同域。' },
+    doing: { type: 'string', description: '本次操作；默认「操作」（如发布 / 提交）。' },
     expect: objectSchemaOf(
       {
         method: { type: 'string', description: '要捕获的请求方法，如 POST（不填按写请求特征筛选）。' },

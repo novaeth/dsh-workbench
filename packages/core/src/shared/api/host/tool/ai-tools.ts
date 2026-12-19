@@ -16,7 +16,9 @@ export interface BridgeTool {
 const OUTPUT = { type: 'object' } as const;
 
 function descriptionOf(tools: readonly AiToolDefinition[]): string {
-  const lines = tools.map((one) => `- ${one.name}：${one.description}`);
+  const lines = tools.map(
+    (one) => `- ${one.name}：${one.description}\n  args 的接口约定：${JSON.stringify(one.parameters)}`,
+  );
   return [
     '调一个本模块提供的子工具。参数是 { "tool": "<子工具名>", "args": <那个子工具自己的参数对象> }。',
     '可用的子工具：',

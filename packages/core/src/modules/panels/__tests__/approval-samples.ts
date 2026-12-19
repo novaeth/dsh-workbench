@@ -46,7 +46,7 @@ export const WRITE_CALLS: Readonly<Record<string, unknown>> = {
   [MODULES_UPDATE_TOOL]: { id: 'inventory' },
   [MODULES_UNINSTALL_TOOL]: { id: 'inventory' },
   [MODULES_INSTALL_BUNDLE_TOOL]: { spec: '@scope/mod@1.2.3' },
-  [MODULES_UPDATE_DEPENDENCY_TOOL]: { id: 'plugin:demo' },
+  [MODULES_UPDATE_DEPENDENCY_TOOL]: { id: 'extension:demo' },
   [MODULES_UPDATE_PLUGIN_TOOL]: { plugin: 'inventory' },
   [MODULES_UNINSTALL_PLUGIN_TOOL]: { plugin: 'inventory' },
   [MODULES_UPDATE_WORKBENCH_TOOL]: {},

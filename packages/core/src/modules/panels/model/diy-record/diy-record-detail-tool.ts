@@ -28,15 +28,16 @@ export function recordDetailToolOf(ctx: DshHostContext, store: RecordStore): Dsh
 return {
   name: DIY_RECORD_DETAIL_TOOL,
   description:
-    `读取本段录制中某条请求的原文。先用 ${DIY_RECORD_READ_TOOL} 取清单（每条带 key），再选一条；清单不会删除条目。`,
+    `读取本段录制中某条请求的原文。先用 ${DIY_RECORD_READ_TOOL} 取清单，再选一条；清单不会删除条目。` +
+    'key 或 index 至少给一个；结束后只认 key。',
   parameters: {
     type: 'object',
     properties: {
       key: { type: 'string', description: '清单中该条的 key；原样传入，含 #2 后缀。' },
-      index: { type: 'integer', description: '清单序号（从 0 开始）；仅在录制进行时可用。' },
+      index: { type: 'integer', description: '清单序号，从 0 开始；仅录制进行时可用。' },
       at: {
         type: 'integer',
-        description: '清单中该行的 at（毫秒时间戳）；同一 key 跨轮会重名，带上才能定位。',
+        description: '清单中该行的 at（毫秒时间戳）；同 key 跨轮重名时用来定位。',
       },
       unit: { type: 'string', description: '录制已结束、只能读 rec-<unit>.jsonl.last 时提供。' },
       maxBody: {

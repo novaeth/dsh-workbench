@@ -187,7 +187,7 @@ update-dependency / update-plugin / uninstall-plugin / update-workbench，调试
 │                                                              │
 │ 更新共用依赖                                                 │
 │                                                              │
-│ 依赖      plugin:demo                                        │
+│ 依赖      extension:demo                                     │
 │ 修改后    更新到最新版                                       │
 │ 目标位置  本机                                               │
 │ 影响范围  所有使用该依赖的模块都会换版本                     │

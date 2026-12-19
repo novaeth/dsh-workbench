@@ -95,9 +95,9 @@ export function registerRecordTools(
   const prepareTool: DshToolDefinition = {
     name: DIY_RECORD_PREPARE_TOOL,
     description:
-      '打开浏览器窗口并置于前台，让用户录制一次真实写入（需用户批准）；同一时刻只允许一场。' +
-      `再次调用开始下一段，不要先调用 ${DIY_RECORD_STOP_TOOL}；用 ${DIY_RECORD_READ_TOOL} 读本段，` +
-      `整场只在流程「完成」那一步调用 ${DIY_RECORD_STOP_TOOL}。录制条上的「截图」无需另行批准。`,
+      '打开浏览器窗口并置于前台，让用户录制一次真实写入（需批准）；同一时刻只允许一场。' +
+      `再次调用开始下一段，不用先调 ${DIY_RECORD_STOP_TOOL}；用 ${DIY_RECORD_READ_TOOL} 读本段，` +
+      `整场只在流程「完成」那一步调用 ${DIY_RECORD_STOP_TOOL}。录制条的「截图」无需批准。`,
     parameters: RECORD_PREPARE_PARAMS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
@@ -231,7 +231,7 @@ export function registerRecordTools(
   const readTool: DshToolDefinition = {
     name: DIY_RECORD_READ_TOOL,
     description:
-      '读取本段录制到的请求（用户按「结束录制」后使用）。尚未开始或钩子未装时说明原因，不误报为没有请求。',
+      '读取本段录制到的请求（用户按「结束录制」后使用）。尚未开始或钩子未装时说明原因，不误报没有请求。',
     parameters: RECORD_READ_PARAMS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
@@ -375,7 +375,7 @@ export function registerRecordTools(
     name: DIY_RECORD_STOP_TOOL,
     description:
       '结束整场：移除录制条、停止捕获、关闭标签页、清除状态。只在流程「完成」那一步可用。' +
-      '写请求缺少入参或出参时不会结束，并在返回中列出缺口；无法补齐才传 force 与 forceWhy。',
+      '写请求缺少入参或出参时不会结束，返回里列出缺口；无法补齐才传 force 与 forceWhy。',
     parameters: RECORD_STOP_PARAMS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {

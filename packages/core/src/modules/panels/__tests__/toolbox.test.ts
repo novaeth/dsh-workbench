@@ -260,6 +260,37 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     for (const name of DIY_PACK_TOOLS.filter((one) => !managed.has(one))) expect(after).toContain(name);
   });
 
+  it('★ 超过 8 个 target：整次拒绝并说明上限与数量，不悄悄丢弃', async () => {
+    const { mounted, registered } = mount();
+    const targets = [
+      'manage',
+      'diagnose',
+      'diy-flow',
+      'diy-probe',
+      'diy-build',
+      'diy-page',
+      'diy-debug',
+      'diy-record',
+      'unit:board-x',
+    ];
+    const result = await call(registered, TOOLBOX_OPEN_TOOL, { targets }, 's-1');
+    const text = String(result['text']);
+
+    expect(text).toContain('一次最多 8 个');
+    expect(text).toContain('9 个');
+    expect(text).toContain('分批');
+    expect(deniedOf(mounted, 's-1')).toContain(MANAGE_TOOLS[0]);
+    expect(deniedOf(mounted, 's-1')).toContain('workbench_board_x_list');
+  });
+
+  it('★ target 参数说明写明上限：一次最多 8 个', () => {
+    const { registered } = mount();
+    const open = registered.find((one) => one.name === TOOLBOX_OPEN_TOOL);
+    const targets = (open?.parameters as { properties?: Record<string, { description?: string }> }).properties?.['targets'];
+
+    expect(targets?.description).toContain('最多 8 个');
+  });
+
   it('幂等：再开同一个包不重复问，返回说"本来就在开"', async () => {
     const { registered } = mount();
 

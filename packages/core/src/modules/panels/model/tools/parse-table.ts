@@ -132,7 +132,7 @@ export function panelsParseTable(): ParseTable {
     [MODULES_INSTALL_BUNDLE_TOOL, { parse: bundleParse }],
     [
       MODULES_UPDATE_DEPENDENCY_TOOL,
-      { parse: requiredText(MODULES_UPDATE_DEPENDENCY_TOOL, 'id', '共用依赖 id，如 plugin:demo') },
+      { parse: requiredText(MODULES_UPDATE_DEPENDENCY_TOOL, 'id', '共用依赖 id，如 extension:demo / lib:demo') },
     ],
     [
       MODULES_UPDATE_PLUGIN_TOOL,

@@ -108,7 +108,7 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 - 语域：[VOICE.md](VOICE.md)
 - 词表：[TERMS.md](TERMS.md)
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)
-- agent 侧写什么删什么：`prompt-diet/spec.md`
-- 审批屏：`approval-copy/spec.md` · ADR-0065
+- agent 侧写什么删什么：[FOR-AGENT.md](FOR-AGENT.md)
+- 审批屏：[FOR-USER.md](FOR-USER.md) · [DESIGN.md](../../../packages/core/skills/workbench-module-diy/DESIGN.md)
 - 模块作者文案：[COPY.md](../../../packages/core/skills/workbench-module-diy/COPY.md)
 - 界面形状：[PANEL.md](../../../packages/core/skills/workbench-module-diy/PANEL.md) · [DESIGN.md](../../../packages/core/skills/workbench-module-diy/DESIGN.md) · [DATASOURCE.md](../../../packages/core/skills/workbench-module-diy/DATASOURCE.md) · [TOOLS.md](../../../packages/core/skills/workbench-module-diy/TOOLS.md)

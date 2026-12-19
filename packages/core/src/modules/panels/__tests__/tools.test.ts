@@ -236,16 +236,16 @@ describe('workbench_panels_*：scope（机器级默认板的写者）', () => {
     const shown = (await toolOf(registered, PANELS_SHOW_TOOL).execute({ id: 'ci', scope: 'machine' }, EXEC)) as {
       text: string;
     };
-    expect(shown.text).toContain('尚未配置过的工作区会包含它');
+    expect(shown.text).toContain('已把 ci 写入机器级默认值');
     expect(shown.text).toContain('机器级默认值只影响尚未配置过的工作区');
     expect(JSON.parse(fs.readFileSync(machineConfig(store), 'utf8'))).toEqual({ shown: ['ci'], hidden: [] });
 
     const hidden = (await toolOf(registered, PANELS_HIDE_TOOL).execute({ id: 'ci', scope: 'machine' }, EXEC)) as {
       text: string;
     };
-    expect(hidden.text).toContain('尚未配置过的工作区从此不再显示它');
-    expect(hidden.text).toContain('名单中仍列着它也无效');
-    expect(shown.text).toContain('本次操作已清除该标记');
+    expect(hidden.text).toContain('「不要」标记');
+    expect(hidden.text).toContain('从名单中清除');
+    expect(shown.text).toContain('清除默认值中的「不要」标记');
     expect(JSON.parse(fs.readFileSync(machineConfig(store), 'utf8'))).toEqual({ shown: [], hidden: ['ci'] });
 
     const cleared = (await toolOf(registered, PANELS_RESET_TOOL).execute({ scope: 'machine' }, EXEC)) as {
@@ -306,12 +306,12 @@ describe('workbench_panels_hide = "这个工作区明确不要它"（B-7）', ()
     const hidden = (await toolOf(registered, PANELS_HIDE_TOOL).execute({ id: 'issues' }, EXEC)) as { text: string };
 
     expect(hidden.text).toContain('当前工作区明确不要它');
-    expect(hidden.text).toContain('机器级默认值中已启用的模块也同样停用');
+    expect(hidden.text).toContain('已停用 issues');
     expect(JSON.parse(fs.readFileSync(workspaceConfig(store, A), 'utf8'))).toEqual({ shown: [], hidden: ['issues'] });
 
     const shown = (await toolOf(registered, PANELS_SHOW_TOOL).execute({ id: 'issues' }, EXEC)) as { text: string };
 
-    expect(shown.text).toContain('此前隐藏的项已恢复');
+    expect(shown.text).toContain('已启用 issues（当前工作区）');
     expect(JSON.parse(fs.readFileSync(workspaceConfig(store, A), 'utf8'))).toEqual({
       shown: ['issues'],
       hidden: [],
