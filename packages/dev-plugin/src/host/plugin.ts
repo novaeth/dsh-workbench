@@ -1,6 +1,7 @@
 import type { DshHostContext, DshRequest, DshResponse } from '@dsh-workbench/shared/host';
 import { createFixtureHost, CONTROL_ENDPOINT, EVENTS_PATH, SCENES_ENDPOINT, TAKEOVER_ENDPOINT } from './host';
 import { MARKET_DISCOVER_TAKEOVER, pathOf } from './takeover';
+import { holdToolFace } from './tool-face';
 
 export const name = 'dsh-workbench-dev-plugin';
 
@@ -9,6 +10,7 @@ export const inject = ['webServer'];
 type Handler = (req: DshRequest, res: DshResponse) => void | Promise<void>;
 
 export async function apply(ctx: DshHostContext): Promise<void> {
+  holdToolFace(ctx);
   const offs = new Map<string, () => void>();
   const registerAt = (path: string, handler: Handler, kind: 'exact' | 'prefix' = 'exact'): void => {
     const key = `${kind}:${path}`;
