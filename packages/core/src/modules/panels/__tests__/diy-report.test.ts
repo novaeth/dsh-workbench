@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -17,7 +17,10 @@ function builtDir(): string {
   temps.push(dir);
   mkdirSync(join(dir, 'dist'), { recursive: true });
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ exports: { '.': './dist/host.js' } }), 'utf8');
-  writeFileSync(join(dir, 'dist', 'host.js'), 'x', 'utf8');
+  const host = join(dir, 'dist', 'host.js');
+  writeFileSync(host, 'x', 'utf8');
+  const past = new Date(Date.now() - 30_000);
+  utimesSync(host, past, past);
   return dir;
 }
 

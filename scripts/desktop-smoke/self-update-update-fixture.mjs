@@ -42,8 +42,8 @@ async function main() {
 
   const plan = await distModule(ROOT, 'adapter-probe', 'dist', 'self-update', 'self-update-plan.js');
   const bundles = await distModule(ROOT, 'shared', 'dist', 'host', 'profile', 'profile-bundles.js');
-  const files = await distModule(ROOT, 'shared', 'dist', 'host', 'runtime', 'fs-write.js');
-  const versionApi = await distModule(ROOT, 'shared', 'dist', 'host', 'runtime', 'version.js');
+  const files = await distModule(ROOT, 'shared', 'dist', 'host', 'runtime', 'fs', 'fs-write.js');
+  const versionApi = await distModule(ROOT, 'shared', 'dist', 'host', 'runtime', 'version', 'version.js');
   const release = await distModule(ROOT, 'shared', 'dist', 'host', 'supply', 'release-packages.generated.js');
   const packages = plan.SELF_UPDATE_PACKAGES;
   const newest = await newestReleaseReady({
