@@ -1,0 +1,9 @@
+# dev 专用的预设覆盖层：只由 scripts/dev.mjs 用 --patch 叠上去，不在发布物里。
+# 1. 新会话默认落「标准模式」；
+# 2. 把 ptc 预设整个关掉：ptc 会把整张工具表写成 tools:sdk 提示词段落，宿主每热重建一次，
+#    工具面就变一次，DSH 只能整块追加替换指令，上下文一路涨。标准模式不写这段。
+- id: agent-preset-registry
+  config:
+    default: standard
+- id: preset-ptc
+  disabled: true
