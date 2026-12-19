@@ -267,7 +267,14 @@ if (desktop) {
   console.log('     浏览器里那个页面不用刷新，客户端改动会自己换。');
 } else {
   console.log(`dev：起工作台 :${port} …`);
-  app = execa(...launcher(['--patch', devPreset]), { cwd: pkgRoot, stdio: 'inherit', env: process.env, reject: false });
+  const workbenchHome = process.env.DSH_WORKBENCH_HOME?.trim() || path.join(dshHome, profile);
+  fs.mkdirSync(path.join(workbenchHome, 'diy', 'packages'), { recursive: true });
+  app = execa('dsh', ['--profile', profile, '--patch', devPreset, '--port', String(port)], {
+    cwd: pkgRoot,
+    stdio: 'inherit',
+    env: { ...process.env, WORKBENCH_PROFILE: profile, DSH_WORKBENCH_HOME: workbenchHome },
+    reject: false,
+  });
   void app.then((result) => {
     if (closing) return;
     console.log(`dev：工作台退出了（${result.exitCode ?? result.signal ?? 1}）——关掉监听。`);
