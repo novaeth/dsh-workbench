@@ -3,6 +3,8 @@ import type { PreflightHostGap } from '../../supply/install/preflight.js';
 
 export const VERIFIED_DSH = '0.3.0-rc.1';
 
+export const DSH_UI_SPECIFIER = '@deepseek-ai/dsh-client-ui-primitives';
+
 export type DshTier = 'ok' | 'newer' | 'older' | 'unknown';
 
 export function dshTierOf(runtime: string | undefined, verified: string = VERIFIED_DSH): DshTier {

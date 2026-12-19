@@ -1,5 +1,6 @@
 import { unitRules } from './arch/rules/units.mjs';
 import { kernelRules } from './arch/rules/kernel.mjs';
+import { singleSourceRules } from './arch/rules/single-source.mjs';
 import { stackDeps } from '../../scripts/arch/stack.mjs';
 import { testsLiveInFolders } from '../../scripts/arch/rules/tests-in-folders.mjs';
 import {
@@ -147,7 +148,7 @@ export default {
 
     addRoles: [{ id: 'core:test-setup', pattern: 'vitest.setup.ts', layer: 99, exclusive: true }],
 
-    customRules: [...unitRules, ...kernelRules, testsLiveInFolders],
+    customRules: [...unitRules, ...kernelRules, ...singleSourceRules, testsLiveInFolders],
 
     structure: {
       runtimes: [

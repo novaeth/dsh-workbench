@@ -1,6 +1,7 @@
 import { createRule } from '@arch-guard/core';
 import { designSystem, i18n, library, noneI18nKit } from '@arch-guard/core/presets';
 import { kernelRules } from './arch/rules/kernel.mjs';
+import { serviceRules } from './arch/rules/services.mjs';
 import { stackDeps } from '../../scripts/arch/stack.mjs';
 import { testsLiveInFolders } from '../../scripts/arch/rules/tests-in-folders.mjs';
 
@@ -69,7 +70,7 @@ export default {
   ],
   overrides: {
     include: ['src/**'],
-    customRules: [entryKeepsHostOut, ...kernelRules, testsLiveInFolders],
+    customRules: [entryKeepsHostOut, ...kernelRules, ...serviceRules, testsLiveInFolders],
     exceptions: [
       {
         rule: 'S16',

@@ -28,7 +28,7 @@
       "external": ["@dsh-workbench/core/client", "@deepseek-ai/dsh-client-ui-primitives"]
     },
     "workbench": {
-      "apiVersion": 3,
+      "apiVersion": "__API_VERSION__",
       "unit": "__UNIT__",
       "title": { "zh": "目录概览", "en": "Directory overview" },
       "card": { "order": 90 },

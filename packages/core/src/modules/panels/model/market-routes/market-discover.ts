@@ -17,7 +17,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_WORKBENCH_LABEL } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host';
+import { DEFAULT_NPM_REGISTRY, PLUGIN_ID } from '@dsh-workbench/shared/host';
 import {
   checkVersionRange,
   compareSemver,
@@ -70,7 +70,7 @@ const DEFAULT_PEER_TTL_MS = 10 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 15 * 1000;
 const ENTRY_CONCURRENCY = 2;
 const VERSION_CONCURRENCY = 4;
-const CORE_PEER = '@dsh-workbench/core';
+const CORE_PEER = PLUGIN_ID;
 
 function normalizedRepo(value: string): string {
   return value.trim().replace(/^git\+/, '').replace(/\.git$/, '').toLowerCase();

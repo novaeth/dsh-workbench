@@ -371,3 +371,30 @@ export function templateScripts() {
   }
   return findings;
 }
+
+export function approvalBudgets() {
+  const source = readText('packages/shared/src/contract/approval.ts');
+  const valueOf = (name) => new RegExp(`export const ${name} = (\\d+);`).exec(source)?.[1];
+  const headline = valueOf('APPROVAL_HEADLINE_TITLE_LIMIT');
+  const detail = valueOf('APPROVAL_DETAIL_LIMIT');
+  const question = valueOf('APPROVAL_QUESTION_LIMIT');
+  const fallback = valueOf('APPROVAL_FALLBACK_LIMIT');
+  if (headline === undefined || detail === undefined || question === undefined || fallback === undefined) {
+    return [finding('packages/shared/src/contract/approval.ts', 1, '找不到审批字数预算常量', '恢复四个 APPROVAL_*_LIMIT 导出')];
+  }
+  const checks = [
+    { file: `${SKILL_DIR}/COPY.md`, needles: [`≤${headline} 字`, `≤${detail} 字`], label: '审批字数' },
+    { file: `${SKILL_DIR}/COPY-REF.md`, needles: [`headline\` ${headline} 字`, `fallback\` ${fallback} 字`, `question\` / \`fallback\` ${question} 字`, `approvalDetail\` ${detail} 字`], label: '审批字数' },
+    { file: `${SKILL_DIR}/DESIGN.md`, needles: [`≤${headline} 字`], label: '审批标题字数' },
+    { file: `${SKILL_DIR}/TOOLS.md`, needles: [`≤${headline} 字`], label: '审批标题字数' },
+  ];
+  const findings = [];
+  for (const check of checks) {
+    const text = readText(check.file);
+    for (const needle of check.needles) {
+      if (text.includes(needle)) continue;
+      findings.push(finding(check.file, 1, `${check.label}与 shared 契约不一致：缺「${needle}」`, '按 packages/shared/src/contract/approval.ts 的常量改文档'));
+    }
+  }
+  return findings;
+}

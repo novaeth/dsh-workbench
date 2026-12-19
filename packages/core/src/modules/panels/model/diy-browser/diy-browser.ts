@@ -1,4 +1,4 @@
-import { productWrite, quoteShellArg, type DshHostContext, type Seam, type WriteIntent } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, productWrite, quoteShellArg, type DshHostContext, type Seam, type WriteIntent } from '@dsh-workbench/shared/host';
 import { browserReadOf, surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE } from '../diy/diy-scripts';
 import { evalPayloadOf } from '../diy/diy-eval';
@@ -164,7 +164,7 @@ export async function workbenchPageOf(
   if (parsed === undefined) return { ok: false, url: '', title: '', where: '', board: '', open: null, shown: false };
   const raw = parsed['open'];
   return {
-    ok: textOf(parsed['plugin']) === '@dsh-workbench/core',
+    ok: textOf(parsed['plugin']) === PLUGIN_ID,
     url: textOf(parsed['url']),
     title: textOf(parsed['title']),
     where: textOf(parsed['where']),

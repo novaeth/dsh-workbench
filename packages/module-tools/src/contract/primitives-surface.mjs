@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host';
 
-export const PRIMITIVES_SPECIFIER = '@deepseek-ai/dsh-client-ui-primitives';
+export const PRIMITIVES_SPECIFIER = DSH_UI_SPECIFIER;
 
 export function installedPrimitives(from) {
   try {

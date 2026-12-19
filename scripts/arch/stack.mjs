@@ -129,6 +129,7 @@ export function stackArch(options = {}) {
     presets = [],
     roles = [],
     exceptions = [],
+    extraRules = [],
     overrides = {},
     sourceForm = 'typescript',
   } = options;
@@ -151,7 +152,7 @@ export function stackArch(options = {}) {
         ...roles,
       ],
       exceptions: [...exceptions],
-      customRules: [testsLiveInFolders],
+      customRules: [testsLiveInFolders, ...extraRules],
       disable: ['H14'],
       ...overrides,
     },

@@ -54,6 +54,9 @@
       "client": "src/client.tsx"
     }
   },
+  "dependencies": {
+    "@dsh-workbench/shared": "workspace:*"
+  },
   "peerDependencies": {
     "@dsh-workbench/core": "^1.0.0",
     "react": "*"

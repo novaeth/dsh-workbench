@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dshHome, workbenchRoot, workspacesRoot } from '../data-root.js';
+import { dshHome, dshHomeOf, workbenchRoot, workbenchRootOf, workspacesRoot } from '../data-root.js';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -43,5 +43,12 @@ describe('dshHome', () => {
 
     expect(workbenchRoot()).toBe('/tmp/runtime');
     expect(workspacesRoot()).toBe(join('/tmp/runtime', 'workspaces'));
+  });
+
+  it('显式 home 覆盖环境变量，空串仍回退系统主目录', () => {
+    expect(dshHomeOf('/tmp/given', { DSH_HOME: '/tmp/env' })).toBe('/tmp/given');
+    expect(dshHomeOf('', { DSH_HOME: '' })).toBe(join(homedir(), '.dsh'));
+    expect(workbenchRootOf('/tmp/given', { DSH_HOME: '/tmp/env' })).toBe(join('/tmp/given', 'workbench'));
+    expect(workbenchRootOf('/tmp/given', { DSH_WORKBENCH_HOME: '/tmp/runtime' })).toBe('/tmp/runtime');
   });
 });

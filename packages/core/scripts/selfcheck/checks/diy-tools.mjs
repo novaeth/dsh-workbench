@@ -289,4 +289,21 @@ export const checks = [
       );
     },
   },
+  {
+    title: '★ 工具链版本下限只有一处：文案跟着 RELEASE_CONTRACT 走，不另写字面版本',
+    run(_ctx, report) {
+      const files = walk(pkg('src')).filter((file) => /\.(ts|tsx)$/.test(file));
+      const offenders = files.filter((file) => {
+        const text = read(file);
+        if (!text.includes('module-tools')) return false;
+        if (/module-tools[^\n`]*\^\d/.test(text)) return true;
+        return /module-tools@>=?\d/.test(text) && !text.includes('RELEASE_CONTRACT');
+      });
+      report(
+        '★ 工具链版本下限只有一处：文案跟着 RELEASE_CONTRACT 走，不另写字面版本',
+        offenders.length === 0 && read(pkg('src/shared/api/host/diy-recon/diy-surface.ts')).includes('RELEASE_CONTRACT.minimumToolchain'),
+        offenders.length === 0 ? '' : `这些文件自己写了版本：${offenders.map((one) => one.replace(pkg(''), '')).join('、')}`,
+      );
+    },
+  },
 ];

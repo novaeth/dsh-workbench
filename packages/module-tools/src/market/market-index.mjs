@@ -17,6 +17,7 @@ import {
   marketSourceKey,
   parseMarketIndexJson,
   sortMarketVersions,
+  workbenchRootOf,
 } from '@dsh-workbench/shared/host';
 
 const MARKET_DIR = MARKET_INDEX_DIR;
@@ -52,11 +53,6 @@ function tailOf(text) {
     .filter((one) => one.trim() !== '')
     .slice(-4)
     .join(' | ');
-}
-
-function workbenchRootOf(home) {
-  const explicit = process.env.DSH_WORKBENCH_HOME?.trim();
-  return explicit === undefined || explicit === '' ? join(home, 'workbench') : explicit;
 }
 
 function statedPolicy(value) {

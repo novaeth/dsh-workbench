@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import postcss from 'postcss';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DSW_PREFIX, dshHome, nearestTokens, readTokens } from '@dsh-workbench/shared/host';
+import { DSW_PREFIX, dshHome, nearestTokens, readTokens, workbenchRoot } from '@dsh-workbench/shared/host';
 import { shellRulesIn } from '../build/css-shell.mjs';
 import { discoverModulePackages } from '../support/discover.mjs';
 import { scopedPackages } from '../support/scope.mjs';
@@ -339,7 +339,7 @@ export async function run(options = {}) {
       process.cwd(),
       ...modules.map((pkg) => pkg.dir),
       join(dshHome(), 'profiles'),
-      join(dshHome(), 'workbench', 'diy'),
+      join(workbenchRoot(), 'diy'),
     ];
     const tokens = readTokens(searched);
     dshTokens = tokens.dsw;

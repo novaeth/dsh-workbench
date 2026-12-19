@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { PACKAGES_DIR, runBin } from '../lib.mjs';
+import { PACKAGES_DIR, WORKBENCH_API_VERSION, runBin } from '../lib.mjs';
 
 const TITLE =
   '迁移：v1 清单 → 当前代（apiVersion 3 / workbenchFaces 补默认）；--dry-run 不写；重复跑幂等';
@@ -31,7 +31,7 @@ export const checks = [
 
         const first = run(['migrate']);
         if (first.failed) problems.push(`migrate 起不来：${first.out}`);
-        if (manifest().dsh.workbench.apiVersion !== 3) problems.push('apiVersion 没迁到 3');
+        if (manifest().dsh.workbench.apiVersion !== WORKBENCH_API_VERSION) problems.push(`apiVersion 没迁到 ${WORKBENCH_API_VERSION}`);
         const faces = manifest().dsh.workbenchFaces;
         if (faces?.host !== 'src/host.ts' || faces?.client !== 'src/client.tsx') {
           problems.push(`workbenchFaces 没补默认：${JSON.stringify(faces)}`);

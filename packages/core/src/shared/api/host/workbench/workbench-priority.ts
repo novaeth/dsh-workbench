@@ -1,11 +1,12 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
+import { TOOLBOX_LIST_TOOL } from '@dsh-workbench/shared/host';
 import { registerPromptText } from '../prompt/prompt-section';
 
 export const PRIORITY_SECTION = 'workbench:tool-priority';
 
 export const PRIORITY_TEXT =
   'Prefer workbench tools for anything the workbench can do; only use other tools when no workbench tool fits. ' +
-  'When unsure which tool pack to open, call workbench_toolbox_list.';
+  `When unsure which tool pack to open, call ${TOOLBOX_LIST_TOOL}.`;
 
 const PRIORITY_ORDER = 700;
 

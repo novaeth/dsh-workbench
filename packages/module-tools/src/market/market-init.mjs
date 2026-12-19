@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { execaSync } from 'execa';
+import { dshHomeOf } from '@dsh-workbench/shared/host';
 
 import { MarketIndexError, initializeMarketRepo } from './market-index.mjs';
 
@@ -42,8 +42,7 @@ export async function marketInit({ args }) {
   const ref = argValue(args, '--ref');
   const indexPath = argValue(args, '--path');
   const isDir = existsSync(resolve(target));
-  const configured = process.env.DSH_HOME?.trim() ?? '';
-  const home = configured === '' ? join(homedir(), '.dsh') : configured;
+  const home = dshHomeOf();
   try {
     const result = initializeMarketRepo({
       exec,

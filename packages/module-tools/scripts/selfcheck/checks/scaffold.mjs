@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:f
 import { join } from 'node:path';
 
 import { CHECKS } from '../../../src/check.mjs';
-import { BIN, PACKAGES_DIR, fillPendingDesign, linkToolchain, read } from '../lib.mjs';
+import { BIN, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, linkToolchain, read } from '../lib.mjs';
 
 const SCAFFOLD_TITLE = `init 生成的骨架：${Object.keys(CHECKS).length} 条判据 + build / typecheck / test / selfcheck 全绿；design.json 开箱是「（待填）」（填好才绿）`;
 const LEFTOVER_TITLE = '探针清理干净（packages/ 下没有 .init-* 残留）';
@@ -116,6 +116,38 @@ export const checks = [
         leftovers.length === 0
           ? ''
           : `packages/${leftovers.join('、packages/')}（手动删掉它们再跑；它们会被当成真的模块包参与后面的每一条判据）`,
+      );
+    },
+  },
+  {
+    title: '模板的协议版本由 shared 契约插值，不写死数字',
+    shardExcluded: true,
+    run(_ctx, report) {
+      const template = read(join(PACKAGES_DIR, 'module-tools', 'template-diy', 'package.json.tpl'));
+      const init = read(join(PACKAGES_DIR, 'module-tools', 'src', 'init.mjs'));
+      const placed = template.includes('"apiVersion": "__API_VERSION__",');
+      const wired =
+        init.includes('.replace(/"__API_VERSION__"/g, String(WORKBENCH_API_VERSION))') &&
+        init.includes('WORKBENCH_API_VERSION');
+      report(
+        '模板的协议版本由 shared 契约插值，不写死数字',
+        placed && wired,
+        placed && wired ? `当前协议 v${WORKBENCH_API_VERSION}` : '模板里又写死了 apiVersion，或 init 没接上 WORKBENCH_API_VERSION',
+      );
+    },
+  },
+  {
+    title: '模板与样例脚本的服务名取契约，不写字面量',
+    run(_ctx, report) {
+      const files = [
+        join(PACKAGES_DIR, 'module-tools', 'template-diy', 'scripts', 'smoke.mjs.tpl'),
+        join(PACKAGES_DIR, 'module-hello', 'scripts', 'smoke.mjs'),
+      ];
+      const bad = files.filter((file) => read(file).includes('workbenchUnits'));
+      report(
+        '模板与样例脚本的服务名取契约，不写字面量',
+        bad.length === 0,
+        bad.length === 0 ? '' : `这些脚本仍写死 workbenchUnits：${bad.map((file) => file.replace(`${PACKAGES_DIR}/`, '')).join('、')}`,
       );
     },
   },

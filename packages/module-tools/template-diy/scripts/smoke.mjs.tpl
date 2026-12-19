@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createFlowHost, createLongTaskHost } from '@dsh-workbench/shared/host';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/contract/protocol/services';
 
 const PLUGIN_ID = '__NAME__';
 const UNIT_ID = '__UNIT__';
@@ -88,8 +89,8 @@ if (boot === null) {
 
 const pluginExports = boot.factory(moduleRequire);
 check(
-  '注入 workbenchUnits（工作台交出来的那个服务名）',
-  Array.isArray(pluginExports.inject) && pluginExports.inject.includes('workbenchUnits'),
+  `注入 ${UNITS_SERVICE}（工作台交出来的那个服务名）`,
+  Array.isArray(pluginExports.inject) && pluginExports.inject.includes(UNITS_SERVICE),
   String(pluginExports.inject),
 );
 check('导出了 apply', typeof pluginExports.apply === 'function');
@@ -97,7 +98,7 @@ check('导出了 apply', typeof pluginExports.apply === 'function');
 const faces = [];
 const ctx = {
   get: (name) =>
-    name === 'workbenchUnits'
+    name === UNITS_SERVICE
       ? {
           registerUnit(face) {
             faces.push(face);
@@ -137,21 +138,21 @@ console.warn = realWarn;
 
 check(
   '负例：工作台没交服务时必须报出来（不许静默通过）',
-  warnings.some((line) => line.includes('workbenchUnits')),
+  warnings.some((line) => line.includes(UNITS_SERVICE)),
   warnings.join(' | '),
 );
 
 const hostExports = await import(new URL('../dist/host.js', import.meta.url).href);
 check('宿主产物导出了 apply', typeof hostExports.apply === 'function');
 check(
-  '宿主产物也注入 workbenchUnits',
-  Array.isArray(hostExports.inject) && hostExports.inject.includes('workbenchUnits'),
+  `宿主产物也注入 ${UNITS_SERVICE}`,
+  Array.isArray(hostExports.inject) && hostExports.inject.includes(UNITS_SERVICE),
 );
 
 const hostFaces = [];
 hostExports.apply({
   get: (name) =>
-    name === 'workbenchUnits'
+    name === UNITS_SERVICE
       ? {
           register(face) {
             hostFaces.push(face);

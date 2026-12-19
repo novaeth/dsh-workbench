@@ -11,6 +11,7 @@ import {
   fillPendingDesign,
   manifestOf,
   read,
+  WORKBENCH_API_VERSION,
   runBin,
   scaffoldModule,
 } from '../lib.mjs';
@@ -430,7 +431,7 @@ export function apply(ctx) {
                   external: ['@dsh-workbench/core/client'],
                 },
                 workbench: {
-                  apiVersion: 3,
+                  apiVersion: WORKBENCH_API_VERSION,
                   unit: 'demo-prefs',
                   title: { zh: '偏好设置', en: 'Preferences' },
                   card: null,

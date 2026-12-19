@@ -1,6 +1,18 @@
-export { APPROVAL_NOTE_ARG } from '../../../contract/approval.js';
+export {
+  APPROVAL_DETAIL_LIMIT,
+  APPROVAL_FALLBACK_LIMIT,
+  APPROVAL_HEADLINE_TITLE_LIMIT,
+  APPROVAL_NOTE_ARG,
+  APPROVAL_NOTE_LIMIT,
+  APPROVAL_QUESTION_LIMIT,
+} from '../../../contract/approval.js';
 
 import { APPROVAL_NOTE_ARG } from '../../../contract/approval.js';
+import {
+  APPROVAL_DETAIL_LIMIT,
+  APPROVAL_NOTE_LIMIT,
+  APPROVAL_QUESTION_LIMIT,
+} from '../../../contract/approval.js';
 
 export type AskDecision =
   | {
@@ -19,12 +31,6 @@ export interface ApprovalDetail {
 }
 
 export type ApprovalFacts = ApprovalDetail | { readonly blocked: string };
-
-export const APPROVAL_NOTE_LIMIT = 40;
-
-export const APPROVAL_DETAIL_LIMIT = 20;
-
-export const APPROVAL_QUESTION_LIMIT = 40;
 
 export const APPROVAL_SEPARATOR_LIMIT = 8;
 

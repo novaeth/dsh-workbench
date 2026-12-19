@@ -6,6 +6,7 @@ import { execaSync } from "execa";
 import enquirer from "enquirer";
 import semver from "semver";
 import { parseFlags } from "./lib/flags.mjs";
+import { publishTagOf } from "../packages/module-tools/src/release/release-util.mjs";
 
 const { prompt } = enquirer;
 
@@ -417,7 +418,15 @@ function preflight(options, { checkDirty, targetVersion }) {
   console.log("   ✅ 门禁通过（整次发布只跑这一遍）");
 }
 
-const PRERELEASE_CHANNELS = ["beta", "rc", "alpha"];
+function prereleaseChannels() {
+  const source = fs.readFileSync(
+    path.join(rootDir, "packages", "shared", "src", "contract", "protocol", "workbench-settings.ts"),
+    "utf-8",
+  );
+  const match = /export const PRERELEASE_CHANNELS = \[([^\]]+)\] as const;/.exec(source);
+  if (match === null) throw new ReleaseError("读不到 shared 契约里的 PRERELEASE_CHANNELS");
+  return [...match[1].matchAll(/'([^']+)'/g)].map((one) => one[1]);
+}
 
 function versionOptions(currentVersion) {
   const options = [];
@@ -436,10 +445,11 @@ function versionOptions(currentVersion) {
   } else {
     add("转为正式版", semver.inc(currentVersion, "patch"));
   }
+  const declaredChannels = prereleaseChannels();
   const channels =
     currentChannel === undefined
-      ? PRERELEASE_CHANNELS
-      : [currentChannel, ...PRERELEASE_CHANNELS.filter((one) => one !== currentChannel)];
+      ? declaredChannels
+      : [currentChannel, ...declaredChannels.filter((one) => one !== currentChannel)];
   for (const channel of channels) {
     const label =
       currentChannel === channel
@@ -561,12 +571,6 @@ function shippedArtifactFingerprints() {
     else out.set(rel, createHash("sha256").update(fs.readFileSync(full)).digest("hex"));
   }
   return out;
-}
-
-function publishTagOf(version) {
-  const prerelease = semver.prerelease(version);
-  if (prerelease === null) return undefined;
-  return typeof prerelease[0] === "string" ? prerelease[0] : "next";
 }
 
 function publishArgs({ dryRun, targetVersion }) {

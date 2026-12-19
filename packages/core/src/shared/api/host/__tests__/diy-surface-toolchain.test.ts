@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { quoteShellArg } from '@dsh-workbench/shared/host';
+import { RELEASE_CONTRACT, quoteShellArg } from '@dsh-workbench/shared/host';
 import { describe, expect, it } from 'vitest';
 import { filesOf, findFileOf, installedVersionOf, queryCommandOf, renderNameText, runSurfaceQuery, toolchainArgvOf, toolchainBinAmong, toolchainBinOf } from '../diy-recon/diy-surface';
 import { fakeSeamOf } from './seam-fake';
@@ -62,11 +62,12 @@ describe('workbench_diy_surface · 工具链回话不对的时候', () => {
     ).rejects.toThrow(/没回 JSON/);
   });
 
-  it('★ 没回 JSON 又没给后备：报错点明"把 module-tools 升到 ^0.3.4"', async () => {
+  it('★ 没回 JSON 又没给后备：报错点明按 RELEASE_CONTRACT 把 module-tools 升到下限', async () => {
     const fake = createFakeShell(() => ({ stdout: '✔ 人话一行\n' }));
+    const minimum = RELEASE_CONTRACT.minimumToolchain.replaceAll('.', '\\.');
 
     await expect(runSurfaceQuery(fakeSeamOf(fake.shell), '/w/old/dsh-wb-module', 'kit', '/w/root')).rejects.toThrow(
-      /把 @dsh-workbench\/module-tools 升到 \^0\.3\.4/,
+      new RegExp(`把 @dsh-workbench/module-tools 升到 >=${minimum}`),
     );
     expect(fake.calls).toHaveLength(1);
   });

@@ -1,8 +1,9 @@
 import { mkdirSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execaSync } from 'execa';
 import semver from 'semver';
+import { dshHomeOf as dshHomeFrom, workbenchRootOf as workbenchRootFrom } from '@dsh-workbench/shared/host';
 
 export class ReleaseError extends Error {
   constructor(message, code = 1) {
@@ -81,15 +82,13 @@ export function normalizeRegistry(url) {
 }
 
 export function dshHomeOf(home) {
-  return home ?? process.env.DSH_HOME?.trim() ?? join(homedir(), '.dsh');
+  return dshHomeFrom(home);
 }
 
 export function workbenchRootOf(home) {
   const staging = process.env.DSH_WB_RELEASE_HOME?.trim();
   if (staging !== undefined && staging !== '') return staging;
-  const configured = process.env.DSH_WORKBENCH_HOME?.trim();
-  if (configured !== undefined && configured !== '') return configured;
-  return join(dshHomeOf(home), 'workbench');
+  return workbenchRootFrom(home);
 }
 
 export function artifactsDirOf(home, unit) {

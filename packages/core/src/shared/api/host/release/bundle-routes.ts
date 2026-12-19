@@ -9,6 +9,7 @@ import {
   declarationProblemsOf,
   moduleCorePeerOf,
   moduleRuntimeIncompatibleOf,
+  PLUGIN_ID,
   readDeclaration,
   dshInstallAnchorOf,
   dshVersionIn,
@@ -192,7 +193,7 @@ export function moduleVersionsHandler(
             running !== undefined
               ? {
                   kind: 'needs-workbench' as const,
-                  requirements: { '@dsh-workbench/core': installedPeer },
+                  requirements: { [PLUGIN_ID]: installedPeer },
                   runtimeVersion: running,
                 }
               : undefined;

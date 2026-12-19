@@ -5,6 +5,7 @@ import { documentedInterfaces } from '../public-types.mjs';
 
 const SKILL_DIR = pkg('skills/workbench-module-diy');
 const UNIT = pkg('src/modules/panels/unit.ts');
+const TOOL_NAMES = pkg('../shared/src/contract/protocol/tool-names.ts');
 const PACKS = new Set([
   'manage',
   'diy-flow',
@@ -70,7 +71,7 @@ export const checks = [
   {
     title: TITLE,
     run(ctx, report) {
-      const toolNames = toolNamesOf(readFileSync(UNIT, 'utf8'));
+      const toolNames = toolNamesOf(`${readFileSync(UNIT, 'utf8')}\n${readFileSync(TOOL_NAMES, 'utf8')}`);
       const typeNames = typeNamesOf();
       const kitNames = kitNamesOf(ctx.kit);
       const files = markdownFilesUnder(SKILL_DIR);

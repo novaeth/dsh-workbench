@@ -1,4 +1,5 @@
-import type { HostContext, UnitModuleFace, UnitRegistry } from '@dsh-workbench/core/contract';
+import type { UnitModuleFace } from '@dsh-workbench/core/contract';
+import { defineUnitHostPlugin } from '@dsh-workbench/shared/host';
 
 const PLUGIN_ID = '@dsh-workbench/module-hello';
 
@@ -9,15 +10,10 @@ const helloHost: UnitModuleFace = {
   mount: () => ({ routes: {}, registerTools: () => [] }),
 };
 
-export const name = PLUGIN_ID;
+const plugin = defineUnitHostPlugin({ name: PLUGIN_ID, unit: UNIT_ID, face: helloHost });
 
-export const inject = ['workbenchUnits'];
+export const name = plugin.name;
 
-export function apply(ctx: HostContext): void {
-  const units = (ctx.get as (name: string) => UnitRegistry | undefined)('workbenchUnits');
-  if (units === undefined) {
-    ctx.logger?.warn?.(`[${UNIT_ID}] 工作台没有提供 workbenchUnits 服务：这个模块装不进来`);
-    return;
-  }
-  ctx.effect(() => units.register(helloHost), `module-hello: 注册 ${UNIT_ID}`);
-}
+export const inject = plugin.inject;
+
+export const apply = plugin.apply;

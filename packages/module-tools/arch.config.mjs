@@ -1,7 +1,9 @@
 import { stackArch } from '../../scripts/arch/stack.mjs';
+import { singleSourceRules } from './arch/rules/single-source.mjs';
 
 export default stackArch({
   entry: [],
+  extraRules: singleSourceRules,
   roles: [
     { id: 'lib:index', pattern: 'src/index.mjs', layer: 40, exclusive: true },
     { id: 'lib:registry', pattern: 'src/check.mjs', layer: 30, exclusive: true },

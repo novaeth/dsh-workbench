@@ -1,4 +1,5 @@
 import type { ClientContext, UnitClientApi, UnitClientFace } from '@dsh-workbench/core/contract';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/contract/protocol/services';
 import { OverviewCard } from './components/OverviewCard';
 import { DECLARED_TOOLS } from './declared-tools';
 import { messages } from './messages';
@@ -32,12 +33,12 @@ const face: UnitClientFace = {
   },
 };
 
-export const inject = ['workbenchUnits'];
+export const inject = [UNITS_SERVICE];
 
 export function apply(ctx: ClientContext): void {
-  const units = (ctx.get as (name: string) => UnitClientApi | undefined)('workbenchUnits');
+  const units = (ctx.get as (name: string) => UnitClientApi | undefined)(UNITS_SERVICE);
   if (units === undefined) {
-    console.warn(`[${UNIT_ID}] 工作台没有提供 workbenchUnits 服务：这张卡片装不进来`);
+    console.warn(`[${UNIT_ID}] 工作台没有提供 ${UNITS_SERVICE} 服务：这张卡片装不进来`);
     return;
   }
   ctx.effect(() => units.registerUnit(face), `__NAME__: 注册 ${UNIT_ID}`);

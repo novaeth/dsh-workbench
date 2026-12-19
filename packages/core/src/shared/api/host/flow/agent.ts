@@ -3,7 +3,7 @@ import type { WorkbenchModelChoice } from '@/kernel/contract/workbench-settings'
 import { createDshAi } from '../tool/ai-adapter';
 import { moduleModelOf } from '../module/module-model';
 import { contentBlocksOf, type AttachmentStore } from '../tool/ai-blocks';
-import { imagePartOf } from '@dsh-workbench/shared/host';
+import { LONG_TASKS_STOP_TOOL, TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, imagePartOf } from '@dsh-workbench/shared/host';
 import type {
   DshAgent,
   DshAgentHandle,
@@ -42,7 +42,7 @@ const WORKFLOW = 'workflow';
 const EXIT_PLAN = 'exit_plan_mode';
 const PRESENT = 'present';
 const GOALS = new Set(['create_goal', 'update_goal']);
-const TOOLBOX = ['workbench_toolbox_list', 'workbench_toolbox_open', 'workbench_toolbox_close'] as const;
+const TOOLBOX = [TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, TOOLBOX_CLOSE_TOOL] as const;
 const READ_ONLY = ['skill', 'bash', 'write', 'edit'] as const;
 
 const CHILD_DENIALS: readonly ChildDenial[] = [
@@ -87,7 +87,7 @@ const CHILD_DENIALS: readonly ChildDenial[] = [
     reason: '流程里的 agent 节点不能自己开工具包：工具面由这一步的 preset 定。',
   },
   {
-    matches: (name) => name === 'workbench_long_tasks_stop',
+    matches: (name) => name === LONG_TASKS_STOP_TOOL,
     reason: '流程里的 agent 节点不能停别的长任务。',
   },
   {

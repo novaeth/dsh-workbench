@@ -1,7 +1,7 @@
 import { readText, writeText, parseBlocks, replaceBlock, normalizeBody } from './lib.mjs';
 import { adapterSet, archRules, dataContract, gateChain, gateChainInline, gateChainLabels } from './blocks.mjs';
 import { depEdges, packageTable, sharedExportsCheck } from './checks.mjs';
-import { contractPorts, copyGlossary, counts, gateProse, mountContract, needsKinds, privateSymlink, skillsDesign, skillsSchema, skillsTools, templateScripts } from './extra-checks.mjs';
+import { approvalBudgets, contractPorts, copyGlossary, counts, gateProse, mountContract, needsKinds, privateSymlink, skillsDesign, skillsSchema, skillsTools, templateScripts } from './extra-checks.mjs';
 import { selfTest } from './selftest.mjs';
 
 const BLOCK_FACTS = {
@@ -31,6 +31,7 @@ const ASSERT_FACTS = {
   'template-scripts': templateScripts,
   'copy-glossary': copyGlossary,
   'gate-prose': gateProse,
+  'approval-budgets': approvalBudgets,
 };
 
 function option(args, name) {

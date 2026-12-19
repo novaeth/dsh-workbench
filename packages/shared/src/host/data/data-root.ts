@@ -1,16 +1,31 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export function dshHome(): string {
-  const configured = process.env.DSH_HOME?.trim();
+export interface RootEnv {
+  readonly DSH_HOME?: string | undefined;
+  readonly DSH_WORKBENCH_HOME?: string | undefined;
+}
+
+export function dshHomeOf(home?: string, env: RootEnv = process.env): string {
+  const given = home?.trim();
+  if (given !== undefined && given !== '') return given;
+  const configured = env.DSH_HOME?.trim();
   if (configured !== undefined && configured !== '') return configured;
   return join(homedir(), '.dsh');
 }
 
-export function workbenchRoot(): string {
-  const configured = process.env.DSH_WORKBENCH_HOME?.trim();
+export function workbenchRootOf(home?: string, env: RootEnv = process.env): string {
+  const configured = env.DSH_WORKBENCH_HOME?.trim();
   if (configured !== undefined && configured !== '') return configured;
-  return join(dshHome(), 'workbench');
+  return join(dshHomeOf(home, env), 'workbench');
+}
+
+export function dshHome(): string {
+  return dshHomeOf();
+}
+
+export function workbenchRoot(): string {
+  return workbenchRootOf();
 }
 
 export function workbenchHostLock(): string {

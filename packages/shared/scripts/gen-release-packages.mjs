@@ -28,20 +28,28 @@ function scopeOf(name) {
 const root = readJson(join(ROOT, 'package.json'));
 const scope = scopeOf(root.name);
 
-const names = walk(PACKAGES)
+const manifests = walk(PACKAGES)
   .map(readJson)
   .filter(
     (manifest) =>
       typeof manifest.name === 'string' &&
       manifest.name.startsWith(scope) &&
       manifest.private !== true &&
-      manifest.publishConfig !== undefined &&
-      manifest.dsh?.workbench === undefined,
+      manifest.publishConfig !== undefined,
   )
-  .map((manifest) => manifest.name)
-  .sort();
+  .sort((left, right) => left.name.localeCompare(right.name));
 
-const content = `export const RELEASE_PACKAGES = [\n${names.map((name) => `  '${name}',`).join('\n')}\n] as const;\n`;
+const names = manifests.map((manifest) => manifest.name);
+
+const TOOLCHAIN = '@dsh-workbench/module-tools';
+
+const selfUpdate = manifests
+  .filter((manifest) => manifest.dsh?.workbench === undefined && manifest.name !== TOOLCHAIN)
+  .map((manifest) => manifest.name);
+
+const renderList = (list) => `[\n${list.map((name) => `  '${name}',`).join('\n')}\n] as const;`;
+
+const content = `export const RELEASE_PACKAGES = ${renderList(names)}\n\nexport const SELF_UPDATE_PACKAGES = ${renderList(selfUpdate)}\n`;
 
 const current = existsSync(OUTPUT) ? readFileSync(OUTPUT, 'utf8') : '';
 
@@ -51,9 +59,9 @@ if (process.argv.includes('--check')) {
     console.error('  跑 `node packages/shared/scripts/gen-release-packages.mjs` 重新生成，再看一眼 diff。');
     process.exit(1);
   }
-  console.log(`✔ 发布包清单与工作区一致（${names.length} 个）`);
+  console.log(`✔ 发布包清单与工作区一致（发布 ${names.length} 个 · 自更新 ${selfUpdate.length} 个）`);
 } else if (current === content) {
-  console.log(`✔ 发布包清单无变化（${names.length} 个）`);
+  console.log(`✔ 发布包清单无变化（发布 ${names.length} 个 · 自更新 ${selfUpdate.length} 个）`);
 } else {
   writeFileSync(OUTPUT, content, 'utf8');
   console.log(`✔ 写入 ${relative(ROOT, OUTPUT)}：${names.join('、')}`);

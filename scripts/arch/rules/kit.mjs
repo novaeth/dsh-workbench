@@ -29,9 +29,24 @@ export function lineHitsOf(ctx, rule, keep, visit) {
     source.split('\n').forEach((line, index) => {
       const text = line.trim();
       if (text === '') return;
-      const hit = visit(text, line);
+      const hit = visit(text, line, record);
       if (hit !== undefined) findings.push(findingOf(rule, record.rel, index + 1, undefined, hit[0], hit[1]));
     });
   }
   return findings;
 }
+
+export const isCommentLine = (text) => /^(?:\/\/|\*|\/\*)/.test(text);
+
+export function lineRule({ domain, level, id, title, hint, skip = () => false, hit }) {
+  return ruleOf(domain, level, id, title, hint, (ctx) =>
+    lineHitsOf(
+      ctx,
+      id,
+      (record) => !skip(record),
+      (text, _line, record) => (isCommentLine(text) ? undefined : hit(text, record)),
+    ),
+  );
+}
+
+export const structureLineRule = (spec) => lineRule({ domain: 'structure', level: 'L2', ...spec });

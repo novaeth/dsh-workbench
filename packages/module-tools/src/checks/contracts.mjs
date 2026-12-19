@@ -1,17 +1,18 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   OPENCLI_CATALOG_ENV,
   OPENCLI_NPM_PACKAGE,
+  UNITS_SERVICE,
   buildSupplyIndex,
   createHostKit,
   hostSurface,
   readDeclaration,
   recipeProblemOf,
   resolveRecipeOf,
+  workbenchRoot,
 } from '@dsh-workbench/shared/host';
 import {
   DECLARED_TOOLS_FILE,
@@ -253,7 +254,7 @@ async function unitFaceOf(dir, name, problems) {
   try {
     mod.apply({
       get: (key) =>
-        key === 'workbenchUnits'
+        key === UNITS_SERVICE
           ? {
               register(face) {
                 faces.push(face);
@@ -279,15 +280,8 @@ async function unitFaceOf(dir, name, problems) {
   return { face: faces[0] };
 }
 
-function workbenchRootOf() {
-  const configured = process.env.DSH_WORKBENCH_HOME?.trim();
-  if (configured !== undefined && configured !== '') return configured;
-  const home = process.env.DSH_HOME?.trim();
-  return `${home === undefined || home === '' ? join(homedir(), '.dsh') : home}/workbench`;
-}
-
 function isolatedRootOf() {
-  return `${workbenchRootOf()}/opencli`;
+  return `${workbenchRoot()}/opencli`;
 }
 
 function catalogPathOf() {

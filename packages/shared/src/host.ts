@@ -27,6 +27,7 @@ export * from './api/blocker-table.js';
 export * from './contract/unit/unit-declaration.js';
 export * from './contract/unit/unit-capability.js';
 export * from './contract/plugin-source.js';
+export * from './contract/protocol/tool-names.js';
 export * from './contract/readme.js';
 export * from './contract/readers/cli.js';
 export * from './api/dsh.js';

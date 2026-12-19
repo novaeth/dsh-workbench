@@ -1,4 +1,5 @@
 import type { ApprovalCall, ApprovalDetail, ApprovalVerdict } from '@dsh-workbench/shared/host';
+import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import {
   DIY_DEBUG_PAUSE_TOOL,
   DIY_DEBUG_RESUME_TOOL,
@@ -110,8 +111,6 @@ export function argsOf(call: ApprovalCall): Record<string, unknown> {
   return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
 }
 
-const HEADLINE_MAX = 15;
-
 export function askOf(
   reason: string,
   question: ApprovalDetail,
@@ -128,14 +127,14 @@ function headlineOf(zh: string, en: string): ApprovalDetail {
 function shortHeadline(zh: string, en: string, id: string | undefined): ApprovalDetail {
   const suffix = id === undefined || id === '' ? '' : ` ${id}`;
   const headline = { zh: `${zh}${suffix}`, en: `${en}${suffix}` };
-  return [...headline.zh].length <= HEADLINE_MAX ? headline : headlineOf(zh, en);
+  return [...headline.zh].length <= APPROVAL_HEADLINE_TITLE_LIMIT ? headline : headlineOf(zh, en);
 }
 
 function panelHeadline(actionZh: string, actionEn: string, id: string | undefined): ApprovalDetail {
   const base = headlineOf(`${actionZh}面板`, `${actionEn} panel`);
   if (id === undefined || id === '') return base;
   const headline = headlineOf(`${actionZh} ${id} 面板`, `${actionEn} ${id} panel`);
-  return [...headline.zh].length <= HEADLINE_MAX ? headline : base;
+  return [...headline.zh].length <= APPROVAL_HEADLINE_TITLE_LIMIT ? headline : base;
 }
 
 function updateAsk(

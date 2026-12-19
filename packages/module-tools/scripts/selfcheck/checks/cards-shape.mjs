@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BIN, FACES, PACKAGES_DIR, fillPendingDesign, runBin, scaffoldModule, withCleanup } from '../lib.mjs';
+import { BIN, FACES, PACKAGES_DIR, WORKBENCH_API_VERSION, fillPendingDesign, runBin, scaffoldModule, withCleanup } from '../lib.mjs';
 
 const DESIGN_SHAPE =
   'design：填好的绿 / 挖空一格红（点名叫哪一格）/ README 落后也红 / accept 逐条打勾 / ' +
@@ -135,7 +135,7 @@ export function apply(ctx) {
           bundle: { patch: './cordis.patch.yml' },
           client: { platform: 'web', inject: ['@dsh-workbench/core'], external: ['@dsh-workbench/core/client'] },
           workbench: {
-            apiVersion: 3,
+            apiVersion: WORKBENCH_API_VERSION,
             unit: 'demo-reconcile',
             title: { zh: '对账演示', en: 'Reconcile demo' },
             card: null,

@@ -1,14 +1,14 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { editDistance, noWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
+import { DSH_UI_SPECIFIER, RELEASE_CONTRACT, editDistance, noWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
 import { declaredTypeIn, publicTypeOf } from './diy-types';
 
 export const SURFACE_TIMEOUT_MS = 30000;
 export const EXCERPT_LINES = 60;
 export const SUMMARY_PER_BUCKET = 12;
 export const NEAR_LIMIT = 8;
-export const PRIMITIVES_PKG = '@deepseek-ai/dsh-client-ui-primitives';
+export const PRIMITIVES_PKG = DSH_UI_SPECIFIER;
 
 export const MANIFEST_TAIL = '//# sourceMappingURL=';
 
@@ -103,7 +103,7 @@ export async function runSurfaceQuery(
   throw new Error(
     `工具链的 \`check --only ${only} --json\` 没回 JSON：${result.stdout.trim().split('\n').slice(-2).join(' | ')}` +
       (retry === undefined
-        ? ` —— 这份工具链可能太旧（没有 --json）：在 ${root} 里把 @dsh-workbench/module-tools 升到 ^0.3.4（pnpm install）`
+        ? ` —— 这份工具链可能太旧（没有 --json）：在 ${root} 里把 @dsh-workbench/module-tools 升到 >=${RELEASE_CONTRACT.minimumToolchain}（pnpm install）`
         : ' —— 连跑着的那份工作台自带的工具链也没回 JSON，这条得问人'),
   );
 }

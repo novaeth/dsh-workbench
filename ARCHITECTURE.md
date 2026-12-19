@@ -336,10 +336,14 @@ packages/core/src/
 | S72 | 外壳不许按适配器 id 分支 |
 | S73 | 测试文件住在 __tests__ 目录里 |
 | S74 | 外壳的文案里不点名运行时（话与命令面都跟着适配器走） |
+| S75 | 工作台家目录只有一处解析 |
+| S77 | dsh 原语包名与版本只有一处 |
+| S78 | 工作台工具名只在 unit.ts 清单里 |
+| S79 | 工作台插件包名用 PLUGIN_ID |
 <!-- doc-facts:end arch-rules -->
 
 模块包不在 core 层表里；它们由模块工具链的十五条判据与各自 `check` 守。
-模块包方言使用独立号段 **S81–S84**（model / components / protocol / tests），不与上表 core 的 S71–S74 重号；`ARCH-IDs` 目标判据会检查跨方言的 ID 唯一。
+模块包方言使用独立号段 **S81–S84**（model / components / protocol / tests），不与上表 core 的 S71–S74 重号；shared 的服务名规则（S80）与工具链包自身的单源规则（S85–S87）也在同号段，`ARCH-IDs` 目标判据会检查跨方言的 ID 唯一。
 
 ### 3.4 脚本与 bin 也进 arch
 

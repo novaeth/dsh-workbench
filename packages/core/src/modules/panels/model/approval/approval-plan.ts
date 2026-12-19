@@ -1,4 +1,5 @@
 import type { ApprovalCall, ApprovalVerdict } from '@dsh-workbench/shared/host';
+import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import { DIY_PLAN_TOOL } from '../../unit';
 import { argsOf, askOf, pair } from './approval';
 import { hasPlanContent } from '../flow/plan-draft';
@@ -13,11 +14,10 @@ export type PlanFlowStepOf = (session: string) => PlanFlowStep | null;
 
 export type PlanFlowInputOf = (session: string) => Readonly<Record<string, unknown>>;
 
-const PLAN_HEADLINE_MAX = 15;
 const PLAN_HEADLINE_PREFIX = '批准方案：';
 
 function planAskVerdict(summary: string): ApprovalVerdict {
-  const room = PLAN_HEADLINE_MAX - [...PLAN_HEADLINE_PREFIX].length;
+  const room = APPROVAL_HEADLINE_TITLE_LIMIT - [...PLAN_HEADLINE_PREFIX].length;
   const chars = [...summary];
   const short = chars.length > room ? `${chars.slice(0, room - 1).join('')}…` : summary;
   const title = pair(`${PLAN_HEADLINE_PREFIX}${short}`, `Approve plan: ${short}`);

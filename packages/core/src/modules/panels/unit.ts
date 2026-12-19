@@ -1,4 +1,11 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
+import {
+  LONG_TASKS_LIST_TOOL,
+  LONG_TASKS_STOP_TOOL,
+  TOOLBOX_CLOSE_TOOL,
+  TOOLBOX_LIST_TOOL,
+  TOOLBOX_OPEN_TOOL,
+} from '@dsh-workbench/shared/contract/protocol/tool-names';
 
 export const PANELS_MODULE_ID = 'panels';
 
@@ -58,12 +65,7 @@ export const DIY_RECORD_READ_TOOL = 'workbench_diy_record_read';
 export const DIY_RECORD_DETAIL_TOOL = 'workbench_diy_record_detail';
 export const DIY_RECORD_STOP_TOOL = 'workbench_diy_record_stop';
 
-export const LONG_TASKS_LIST_TOOL = 'workbench_long_tasks_list';
-export const LONG_TASKS_STOP_TOOL = 'workbench_long_tasks_stop';
-
-export const TOOLBOX_LIST_TOOL = 'workbench_toolbox_list';
-export const TOOLBOX_OPEN_TOOL = 'workbench_toolbox_open';
-export const TOOLBOX_CLOSE_TOOL = 'workbench_toolbox_close';
+export { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL, TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL };
 
 export const DIAG_TOOL = 'workbench_diag';
 

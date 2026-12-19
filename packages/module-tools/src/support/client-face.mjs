@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { UNITS_SERVICE } from '@dsh-workbench/shared/host';
 
 function anyStub(path = 'stub') {
   const target = function () {
@@ -134,7 +135,7 @@ export { fakeDshPackage, fakeKit, fakeReact, loadFace };
 
 function clientContextOf(register) {
   return {
-    get: (key) => (key === 'workbenchUnits' ? { registerUnit: register } : undefined),
+    get: (key) => (key === UNITS_SERVICE ? { registerUnit: register } : undefined),
     effect: (fn) => {
       fn();
       return () => {};

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  APPROVAL_DETAIL_LIMIT,
   APPROVAL_HEADLINE_LIMIT,
   APPROVAL_QUESTION_LIMIT,
   approvalFor,
@@ -401,7 +400,6 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
         );
         expect(line.zh.includes('\n'), line.zh).toBe(false);
       }
-      expect(APPROVAL_DETAIL_LIMIT, '明细的预算与 module-tools 的 HEAD_BUDGETS.detail 必须同数').toBe(20);
     }
   });
 

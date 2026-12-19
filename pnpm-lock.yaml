@@ -370,6 +370,10 @@ importers:
         version: 5.0.2(@types/node@24.19.0)(@vitest/coverage-v8@5.0.2)(vite@8.3.1(@types/node@24.19.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass@1.106.1)(yaml@2.9.1))
 
   packages/module-hello:
+    dependencies:
+      '@dsh-workbench/shared':
+        specifier: workspace:*
+        version: link:../shared
     devDependencies:
       '@dsh-workbench/core':
         specifier: workspace:*

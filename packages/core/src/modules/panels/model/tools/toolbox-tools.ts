@@ -79,7 +79,7 @@ function targetPlan(
     return {
       error:
         'DIY 模式下不提供 manage 工具包：查看已安装模块、停用面板模块、安装模块、安装模块包、卸载模块、查看或停止长任务，用 diy-flow 与 diy-build；' +
-        '当前可用的包见 workbench_toolbox_list。',
+        `当前可用的包见 ${TOOLBOX_LIST_TOOL}。`,
     };
   }
   return { session, packs };
@@ -96,7 +96,7 @@ function errorText(
     .filter((pack) => !(preset === DIY_PRESET_ID && pack.id === 'manage'))
     .map((pack) => pack.id);
   const named = unknown.length === 0 ? '' : `没有这些工具包：${unknown.join('、')}。`;
-  return `${named}可用：${available.join(' / ')}；先调用 workbench_toolbox_list 查看用途。`;
+  return `${named}可用：${available.join(' / ')}；先调用 ${TOOLBOX_LIST_TOOL} 查看用途。`;
 }
 
 function hiddenText(hidden: readonly string[]): string {
@@ -159,7 +159,7 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
   const openTool = targetTool(
     TOOLBOX_OPEN_TOOL,
     '开启工作台工具包；开启后其中的工具才进入上下文。' +
-      '包 id 与用途见 workbench_toolbox_list；MCP 用 mcp:<server>，模块用 unit:<id>。' +
+      `包 id 与用途见 ${TOOLBOX_LIST_TOOL}；MCP 用 mcp:<server>，模块用 unit:<id>。` +
       'DIY 模式默认开启 diy-flow，且不提供 manage。',
     false,
     (plan, exec) => {

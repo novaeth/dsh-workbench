@@ -1,3 +1,5 @@
+import { DSH_UI_SPECIFIER } from '@dsh-workbench/shared/host';
+
 export const SEED_SPECIFIERS = [
   'react',
   'react/jsx-runtime',
@@ -8,7 +10,7 @@ export const SEED_SPECIFIERS = [
   '@tanstack/react-virtual',
   '@deepseek-ai/dsh-client-store',
   '@deepseek-ai/dsh-client-ui-slots',
-  '@deepseek-ai/dsh-client-ui-primitives',
+  DSH_UI_SPECIFIER,
   '@deepseek-ai/dsh-client-ui-dockkit',
 ];
 

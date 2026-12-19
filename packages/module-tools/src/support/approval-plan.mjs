@@ -1,8 +1,20 @@
+import {
+  APPROVAL_DETAIL_LIMIT,
+  APPROVAL_FALLBACK_LIMIT,
+  APPROVAL_HEADLINE_TITLE_LIMIT,
+  APPROVAL_QUESTION_LIMIT,
+} from '@dsh-workbench/shared/host';
+
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export const HEAD_BUDGETS = { detail: 20, question: 40, fallback: 40, headline: 15 };
+export const HEAD_BUDGETS = {
+  detail: APPROVAL_DETAIL_LIMIT,
+  question: APPROVAL_QUESTION_LIMIT,
+  fallback: APPROVAL_FALLBACK_LIMIT,
+  headline: APPROVAL_HEADLINE_TITLE_LIMIT,
+};
 
 export const APPROVAL_PLAN_LINES_MAX = 6;
 

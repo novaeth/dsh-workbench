@@ -56,7 +56,7 @@ export const ISSUES_SERVICE = "workbenchIssues";
 export const PANELS_SERVICE = "workbenchPanels";
 
 /** 单元花名册服务的 dsh 服务名（`workbenchUnits`）：模块经它认领自己的单元。 */
-export const UNITS_SERVICE = "workbenchUnits";
+export { UNITS_SERVICE } from '../contract/protocol/services.js';
 
 /** 市场 journal 服务的 dsh 服务名（`workbenchMarketJournal`）：宿主经它取同一份市场动作台账。 */
 export const MARKET_JOURNAL_SERVICE = "workbenchMarketJournal";

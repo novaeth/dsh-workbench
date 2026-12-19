@@ -2,6 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
+
+export { WORKBENCH_API_VERSION };
 
 export const PKG_ROOT = fileURLToPath(new URL('../../', import.meta.url)).replace(/[/\\]+$/, '');
 export const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url)).replace(/[/\\]+$/, '');
@@ -82,7 +85,7 @@ export async function withCleanup(title, report, dirs, body) {
 }
 
 export const declaration = (unit, extra = {}) => ({
-  apiVersion: 3,
+  apiVersion: WORKBENCH_API_VERSION,
   unit,
   title: { zh: `${unit} 模块`, en: `${unit} module` },
   card: null,

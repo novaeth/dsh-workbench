@@ -7,6 +7,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { misplacedTests, testsLiveInFolders } from '../arch/rules/tests-in-folders.mjs';
 import { kernelRules } from '../../packages/core/arch/rules/kernel.mjs';
 import { unitRules } from '../../packages/core/arch/rules/units.mjs';
+import { singleSourceRules } from '../../packages/core/arch/rules/single-source.mjs';
+import { serviceRules } from '../../packages/shared/arch/rules/services.mjs';
+import { singleSourceRules as toolchainRules } from '../../packages/module-tools/arch/rules/single-source.mjs';
 import { MODULE_RULES } from '../../packages/module-tools/src/arch.mjs';
 import { GATE_STEPS } from '../gate/steps.mjs';
 import { ADAPTER_ALLOWED_IMPORTS, adapterPackageDirs } from '../arch/adapter-packages.mjs';
@@ -168,8 +171,11 @@ const GATES = [
       const findings = ruleIdFindings({
         'core/kernel': kernelRules,
         'core/units': unitRules,
+        'core/single-source': singleSourceRules,
+        'shared/services': serviceRules,
         'shared/tests-in-folders': [testsLiveInFolders],
         'module-tools': MODULE_RULES,
+        'module-tools/single-source': toolchainRules,
       });
       return verdictOf(findings, 'core / shared / module-tools 的规则 ID 没有重号');
     }, () => {

@@ -1,15 +1,27 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TOOLCHAIN = '@dsh-workbench/module-tools';
 
-function releaseNames() {
+function generatedNames(constant) {
   const text = readFileSync(join(ROOT, 'packages/shared/src/host/supply/release-packages.generated.ts'), 'utf8');
-  return [...text.matchAll(/'([^']+)'/g)].map((one) => one[1]).filter((one) => one !== TOOLCHAIN);
+  const match = new RegExp(`export const ${constant} = \\[([\\s\\S]*?)\\] as const;`).exec(text);
+  return match === null ? [] : [...match[1].matchAll(/'([^']+)'/g)].map((one) => one[1]);
+}
+
+function scannedNames() {
+  const dirs = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map((entry) => join(ROOT, 'packages', entry.name, 'package.json'))
+    .filter((file) => existsSync(file))
+    .map((file) => JSON.parse(readFileSync(file, 'utf8')))
+    .filter((json) => Boolean(json.name) && !json.private && Boolean(json.publishConfig))
+    .map((json) => json.name)
+    .sort();
+  return dirs;
 }
 
 function dirOf(name) {
@@ -33,7 +45,7 @@ function targetsOf(value, out) {
 }
 
 function main() {
-  const names = releaseNames();
+  const names = generatedNames('RELEASE_PACKAGES');
   const core = readManifest('@dsh-workbench/core');
   if (core === undefined) {
     console.error('❌ 找不到 packages/core/package.json');
@@ -41,6 +53,11 @@ function main() {
   }
   const version = core.version;
   const problems = [];
+  const scanned = scannedNames();
+  const missingInList = scanned.filter((name) => !names.includes(name));
+  const extraInList = names.filter((name) => !scanned.includes(name));
+  for (const name of missingInList) problems.push(`${name}：会被发布，但不在 RELEASE_PACKAGES 里`);
+  for (const name of extraInList) problems.push(`${name}：在 RELEASE_PACKAGES 里，但扫描 package.json 不满足发布条件`);
   for (const name of names) {
     const dir = dirOf(name);
     const manifest = readManifest(name);

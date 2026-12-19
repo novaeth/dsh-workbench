@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execaSync } from 'execa';
 
-import { runProbe, BIN } from '../lib.mjs';
+import { WORKBENCH_API_VERSION, runProbe, BIN } from '../lib.mjs';
 
 const TITLE = '--package 按模块 scope：兄弟模块的单模块红不挡，工作区级不变量仍挡';
 
@@ -18,7 +18,7 @@ const manifestOf = (name, unit) =>
       peerDependencies: { '@dsh-workbench/core': '^1.5.4' },
       dsh: {
         workbench: {
-          apiVersion: 3,
+          apiVersion: WORKBENCH_API_VERSION,
           unit,
           title: { zh: '演示', en: 'Demo' },
           card: null,

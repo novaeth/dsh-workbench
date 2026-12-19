@@ -1,3 +1,5 @@
+import { UNITS_SERVICE } from '@dsh-workbench/shared/contract/protocol/services';
+
 const PLUGIN_ID = '@dsh-workbench/module-hello';
 const failures = [];
 
@@ -36,8 +38,8 @@ if (boot === null) {
 
 const pluginExports = boot.factory(moduleRequire);
 check(
-  '注入 workbenchUnits（工作台交出来的那个服务名）',
-  Array.isArray(pluginExports.inject) && pluginExports.inject.includes('workbenchUnits'),
+  `注入 ${UNITS_SERVICE}（工作台交出来的那个服务名）`,
+  Array.isArray(pluginExports.inject) && pluginExports.inject.includes(UNITS_SERVICE),
   String(pluginExports.inject),
 );
 check('导出了 apply', typeof pluginExports.apply === 'function');
@@ -45,7 +47,7 @@ check('导出了 apply', typeof pluginExports.apply === 'function');
 const faces = [];
 const ctx = {
   get: (name) =>
-    name === 'workbenchUnits'
+    name === UNITS_SERVICE
       ? {
           registerUnit(face) {
             faces.push(face);
@@ -82,7 +84,7 @@ console.warn = realWarn;
 
 check(
   '负例：工作台没交服务时必须报出来（不许静默通过）',
-  warnings.some((line) => line.includes('workbenchUnits')),
+  warnings.some((line) => line.includes(UNITS_SERVICE)),
   warnings.join(' | '),
 );
 check('负例：工作台没交服务时什么都不注册', brokenFaces.length === 0);

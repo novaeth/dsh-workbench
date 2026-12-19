@@ -2,6 +2,7 @@ import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } 
 import { DESIGN_FILE, applyToDeveloping, readDesign, readUserSource, renderDesign, sitesOf, writeUserReadme } from './contract/design.mjs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DSH_UI_SPECIFIER, VERIFIED_DSH, WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
 
 const TEMPLATES = {
   diy: '../template-diy',
@@ -10,8 +11,8 @@ const UNIT_ID = /^[a-z][a-z0-9-]*$/;
 
 const FALLBACK_RANGE = '^0.1.0';
 
-const FALLBACK_DSH_UI = '0.3.0-rc.1';
-const DSH_UI = '@deepseek-ai/dsh-client-ui-primitives';
+const DSH_UI = DSH_UI_SPECIFIER;
+const FALLBACK_DSH_UI = VERIFIED_DSH;
 
 const dshUiVersion = (root) => {
   try {
@@ -111,7 +112,9 @@ export async function init({ root, args = [] }) {
   };
 
   const fill = (text) =>
-    text.replace(new RegExp(Object.keys(tokens).join('|'), 'g'), (token) => tokens[token]);
+    text
+      .replace(/"__API_VERSION__"/g, String(WORKBENCH_API_VERSION))
+      .replace(new RegExp(Object.keys(tokens).join('|'), 'g'), (token) => tokens[token]);
   const templateDir = fileURLToPath(new URL(template, import.meta.url));
   if (!existsSync(templateDir)) {
     console.error(`模板 ${which} 的目录不存在：${templateDir}`);

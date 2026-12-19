@@ -32,6 +32,9 @@ window.__ModuleLoader__.load({
     var import_react = require("react");
     var import_client = require("@dsh-workbench/core/client");
 
+    // ../shared/dist/contract/protocol/services.js
+    var UNITS_SERVICE = "workbenchUnits";
+
     // src/messages.ts
     var helloMessages = {
       zh: {
@@ -66,11 +69,11 @@ window.__ModuleLoader__.load({
         );
       }
     };
-    var inject = ["workbenchUnits"];
+    var inject = [UNITS_SERVICE];
     function apply(ctx) {
-      const units = ctx.get("workbenchUnits");
+      const units = ctx.get(UNITS_SERVICE);
       if (units === void 0) {
-        console.warn(`[${UNIT_ID}] \u5DE5\u4F5C\u53F0\u6CA1\u6709\u63D0\u4F9B workbenchUnits \u670D\u52A1\uFF1A\u8FD9\u5F20\u5361\u7247\u88C5\u4E0D\u8FDB\u6765`);
+        console.warn(`[${UNIT_ID}] \u5DE5\u4F5C\u53F0\u6CA1\u6709\u63D0\u4F9B ${UNITS_SERVICE} \u670D\u52A1\uFF1A\u8FD9\u5F20\u5361\u7247\u88C5\u4E0D\u8FDB\u6765`);
         return;
       }
       ctx.effect(() => units.registerUnit(helloClient), `module-hello: \u6CE8\u518C ${UNIT_ID}`);
