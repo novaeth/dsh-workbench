@@ -1,8 +1,8 @@
 # 自动检查（门禁）
 
-`check` 只看十五条判据（不含构建与测试）；发布前的自动检查（`workbench_diy_gate` → `release --gate`）是构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查六项，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重跑。
+`check` 只看十五条判据（不含构建与测试）；发布前的自动检查（`workbench_diy_gate` → `release --gate`）是构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查六项，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。
 
-`release` / `publish` 用 `check --package <本包>`：单模块判据只跑本包，兄弟模块问题不挡；单元 id 重复、供应来源冲突、工作台源码点名模块仍按全工作区校验。整仓状态用仓库根不带 `--package` 的 `check`。
+`release` / `publish` 用 `check --package <本包>`：单模块检查项只跑本包，兄弟模块问题不挡；模块标识重复、供应来源冲突、工作台源码点名模块仍按全工作区校验。整仓状态用仓库根不带 `--package` 的 `check`。
 
 | 判据 | 检查 / 修法 |
 |---|---|
@@ -14,7 +14,7 @@
 | `seam` | 子进程绕过 `deps.seam` / 直接用 `child_process`；清单 `writes` 与请求不一致。修：走 `deps.seam.run({ scope: 'unit' \| 'workspace', command })`；清单补 `host.writes` |
 | `primitives` | 声明 `external` 但产物无物证（原语被内联）。修：`dsh.client.external` 声明；devDependency 精确版对齐；产物中为 `require(...)` |
 | `kit` | 用了 peer 下限工作台没有的成员（首帧 `Element type is invalid`）。修：只用 peer 范围内成员；下限抬到实际使用版 |
-| `cards` | 八种工作台侧输入 × `zh` / `en` 下崩溃 / 空白 / 脏值。修：五态可画；外层 `Card`；卡片用到的文案键双语齐（名字走清单 `title`）；不断言具体态（归 `plugin.test.ts`） |
+| `cards` | 八种工作台侧输入 × `zh` / `en` 下崩溃 / 空白 / 脏值。修：五种状态可画；外层 `Card`；卡片用到的文案键双语齐（名字走清单 `title`）；不断言具体态（归 `plugin.test.ts`） |
 | `standalone` | 依赖工作台源码才能构建。修：不引用工作台源码；`tsconfig.paths` 用相对路径 |
 | `markers` | 私有源 / 私网地址 / 内网域名进入公开包。修：不进包；配置落模块配置面；组织词表由 `DSH_WB_INTERNAL_MARKERS` 提供 |
 | `alias` | `@/` 指向工作台源码。修：`@/` 只指自己 `src/` |
@@ -55,7 +55,7 @@ export default [
 ];
 ```
 
-不改方言：判据把 `moduleLint()` 整份 8 块与配置逐块比（名字 / `files` / `rules`；`/overrides`、`/root` 不比），全局 ignores 按超集比；少块、重名、改规则值、`export default []`、`.filter(…)` 均红。`lint --fix` 自动修项，`check` 不改文件。
+不改规则集：检查项把 `moduleLint()` 整份 8 块与配置逐块比（名字 / `files` / `rules`；`/overrides`、`/root` 不比），全局 ignores 按超集比；少块、重名、改规则值、`export default []`、`.filter(…)` 均红。`lint --fix` 自动修项，`check` 不改文件。
 
 ## 怀疑门禁
 

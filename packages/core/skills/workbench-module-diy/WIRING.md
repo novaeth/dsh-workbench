@@ -1,6 +1,6 @@
 # 接工作台：依赖、禁区、安装、热换
 
-[BUILD.md](BUILD.md) 的后半。发布见 [PUBLISH.md](PUBLISH.md)；运行子进程见 [SEAM.md](SEAM.md)；设计见 [DESIGN.md](DESIGN.md) / [STEPS.md](STEPS.md)；门禁见 [REVIEW.md](REVIEW.md)。
+[BUILD.md](BUILD.md) 的后半。发布见 [PUBLISH.md](PUBLISH.md)；运行子进程见 [SEAM.md](SEAM.md)；设计见 [DESIGN.md](DESIGN.md) / [STEPS.md](STEPS.md)；自动检查（门禁）见 [REVIEW.md](REVIEW.md)。
 
 ## 1 依赖
 

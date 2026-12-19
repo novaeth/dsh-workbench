@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { relative } from 'node:path';
 import ts from 'typescript';
 
@@ -7,6 +8,11 @@ const SKILL = pkg('skills/workbench-module-diy/SKILL.md');
 const FLOW = pkg('skills/workbench-module-diy/FLOW.md');
 const PLAN_TOOL = pkg('src/modules/panels/model/flow/plan-tool.ts');
 const DEFINITIONS = pkg('src/modules/panels/model/flow/definitions.ts');
+const STEP_TOOL = pkg('src/modules/panels/model/flow/step-tool.ts');
+const NEXT_STEP = pkg('src/modules/panels/model/flow/next-step.ts');
+const FLOW_PROMPT = pkg('src/shared/api/host/diy/diy-flow-prompt.ts');
+const WRITES = pkg('skills/workbench-module-diy/WRITES.md');
+const FAMILY = pkg('skills/workbench-module-diy/FAMILY.md');
 const FLOW_CONSTANTS = ['DIY_BOARD_FLOW', 'DIY_TWEAK_FLOW', 'DIY_WRITE_RECORD_FLOW'];
 const MARKERS = ['手里', '做', '交', '完', '读', '卡'];
 
@@ -212,6 +218,82 @@ function nodeCoverage() {
   };
 }
 
+function borderProblemsOf(text, file = SKILL) {
+  return text
+    .split('\n')
+    .flatMap((line, index) => (/[┐┘]/.test(line) ? [at(file, index + 1, '画了右边框（规则：不要画右边框）')] : []));
+}
+
+function asciiBorderCoverage() {
+  const dir = pkg('skills/workbench-module-diy');
+  const files = readdirSync(dir).filter((name) => name.endsWith('.md'));
+  const problems = files.flatMap((name) => borderProblemsOf(read(`${dir}/${name}`), `${dir}/${name}`));
+  const dirty = borderProblemsOf('┌─ card ────┐\n└──────────┘', SKILL);
+  return {
+    problems,
+    negative: dirty.length === 2 && dirty.some((one) => /SKILL\.md:1 画了右边框/.test(one)),
+    clean: `${files.length} 份指引都没有右边框 · 负例带文件与行号`,
+  };
+}
+
+function recordToolProblemsOf(input) {
+  const problems = [];
+  if (
+    /workbench_diy_record_stop`?\s*推进/u.test(input.flow) ||
+    /workbench_diy_record_stop`?\s*推进/u.test(input.skill)
+  ) {
+    problems.push('录制流程的推进工具写成了 workbench_diy_record_stop：record/supplement 由 workbench_diy_record_read 推进，finish 由 workbench_diy_record_stop 结束');
+  }
+  if (!/`finish` 由 `workbench_diy_record_stop` 结束/u.test(input.flow)) {
+    problems.push('FLOW.md 流程头没写 finish 由 workbench_diy_record_stop 结束');
+  }
+  if (!/workbench_diy_record_stop ends it/u.test(input.prompt)) {
+    problems.push('DIY_FLOW_TEXT 没写 workbench_diy_record_stop 结束录制流程');
+  }
+  if (/finish:\s*\[/u.test(input.step)) {
+    problems.push('workbench_diy_step 仍能直接提交 finish 步（绕过 record_stop 清理）');
+  }
+  if (!/step === 'finish'[^}]*workbench_diy_record_stop/u.test(input.next)) {
+    problems.push('next-step.ts 的 finish 提示没指到 workbench_diy_record_stop');
+  }
+  if (!/step === 'record'[^}]*workbench_diy_record_read/u.test(input.next)) {
+    problems.push('next-step.ts 的 record 提示没指到 workbench_diy_record_read（会落到兜底，误报用 workbench_diy_step）');
+  }
+  if (!/上一段结束后再调/u.test(input.family) || !/上一段仍在录制会被当场拒/u.test(input.family)) {
+    problems.push('FAMILY.md 没写清补录条件（上一段结束后再调 prepare；上一段仍在录制会被当场拒）');
+  }
+  if (/上一场未结束再 prepare 会当场拒/u.test(input.writes)) {
+    problems.push('WRITES.md 留着旧的补录说法（和 FAMILY.md / 代码冲突）');
+  }
+  return problems;
+}
+
+function recordToolCoverage() {
+  const input = {
+    flow: read(FLOW),
+    skill: read(SKILL),
+    prompt: read(FLOW_PROMPT),
+    step: read(STEP_TOOL),
+    next: read(NEXT_STEP),
+    family: read(FAMILY),
+    writes: read(WRITES),
+  };
+  const dirty = recordToolProblemsOf({
+    flow: '## `diy-write-record`\n`workbench_diy_record_stop` 推进',
+    skill: '`workbench_diy_record_stop` 推进',
+    prompt: 'done: true marks completion',
+    step: "finish: ['done'],",
+    next: "const STEP_NEXT = { finish: 'x' }",
+    family: '补录时直接再次调用 prepare',
+    writes: '上一场未结束再 prepare 会当场拒（不弹审批）',
+  });
+  return {
+    problems: recordToolProblemsOf(input),
+    negative: dirty.length === 8,
+    clean: '录制流程推进 / 结束工具与补录条件在提示词 / skill / step-tool / next-step 一致 · 8 条负例全被认出',
+  };
+}
+
 function markerCoverage() {
   const text = read(FLOW);
   const dirty = markerProblemsOf(text.replace('- **做**：', '- **做（删）**：'));
@@ -246,4 +328,6 @@ export const checks = [
   coverageCheck('★ DIY skill 流程节点与代码同集合同序（多一个少一个都红）', nodeCoverage),
   coverageCheck('★ DIY skill 每个流程节点都有六格接口约定', markerCoverage),
   coverageCheck('★ DIY skill 判域按要不要新凭据，不按要不要接新平台', credentialCoverage),
+  coverageCheck('★ DIY skill 的界面示例不画右边框（规则与示例一致）', asciiBorderCoverage),
+  coverageCheck('★ 录制流程的推进 / 结束工具在提示词、skill 与 step-tool 一致', recordToolCoverage),
 ];

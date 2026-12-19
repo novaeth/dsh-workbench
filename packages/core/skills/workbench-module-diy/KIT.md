@@ -9,7 +9,7 @@
 
 ## 2 状态
 
-五态：待机 / 加载中 / 就绪 / 就绪但空 / 读不到。
+五种状态（五态）：待机 / 加载中 / 就绪 / 就绪但空 / 读不到。
 
 | 场景 | 用 |
 |---|---|
@@ -46,7 +46,7 @@ h(UnitBlocker, { t, capability: gate.capability, onRetry: reload })
 
 - `Rows` + `Row`：键值行（不手写 `ul` / `li` / div 行）：`h(Rows, null, ...items.map((one) => h(Row, { key: one.name, label: one.name, value: `${size} · ${when}` })))`。
 - `ActivityBlock` / `ActivityLine` / `ActivityAction`：活动记录（时间用它）。
-- `LongTaskRow` / `LongTaskSection`：长任务行与自接线版（六态见 [TOOLS.md](TOOLS.md)，进度与停止见 [LONG-TASK.md](LONG-TASK.md)）；`needs-human` 传 `intervention`；`stop` 要宿主认 signal。进度由外壳从阶段树叶子派生，模块不写 `plan`。
+- `LongTaskRow` / `LongTaskSection`：长任务行与自接线版（六种状态、进度与停止见 [LONG-TASK.md](LONG-TASK.md)）；`needs-human` 传 `intervention`；`stop` 要宿主认 signal。进度由工作台从阶段树叶子派生，模块不写 `plan`。
 - `ApprovalDetail` / `ApprovalPlan`：审批屏两格，形状见 [DESIGN.md](DESIGN.md)「3 用 ASCII 沟通」末节。
 - 路径显示：`shortenPath` 缩主目录（各平台都认），`pathBase` 取末段（`/` 与 `\` 都认）。
 
@@ -82,7 +82,7 @@ h(Form<{ branch: string }>, {
 | 最短忙态 | `useVisibleBusy`（`busyView` / `heldPhase`） |
 | 整张卡片起步（gate + 忙 + 探针 + 上报 + blocker） | `useUnitBoard`（`read(gated)` 内调 `useApiResource`） |
 | 单点 / 整表能力门 | `useCapabilityGate` / `useCapabilityMap` |
-| 写（组件内不 fetch）/ 长任务 | `useHostWrite`；长任务由外壳从阶段树派生，不轮询；嵌一块用 `LongTaskSection`；是否在跑用 `longTaskIsLive` |
+| 写（组件内不 fetch）/ 长任务 | `useHostWrite`；长任务由工作台从阶段树派生，不轮询；嵌一块用 `LongTaskSection`；是否运行中用 `longTaskIsLive` |
 | 平台事实 | `usePlatform`：client 有 primaryModifier；host 有 fileManager（finder / explorer / none） |
 
 取数链见 [LINKAGE.md](LINKAGE.md)「8 宿主侧实现」；配置见 [PANEL.md](PANEL.md)「5 配置清单」。
@@ -114,7 +114,7 @@ h(FormRows, null,
 - `Link`：唯一外链（`h(Link, { href, children })`），不去箭头、文案不带 `→`、不手写 `<a>`。
 - `SettingsSection` / `Stack` / `BlockerState` / `Tip`：设置节 / 竖排 / 阻断屏 / Tooltip（纯图必须有它或 `aria-label`）。
 - 图标：`IconPanelScreen` / `IconModuleMark` / `IconNpm` / `IconOpencli`；其余从 dsh `Icon*Regular` 取，不自绘。
-- 真机无法构造的状态：`src/components/__tests__/OverviewCard.test.ts` 覆盖五态。
+- 真机无法构造的状态：`src/components/__tests__/OverviewCard.test.ts` 覆盖五种状态。
 
 ## 7 规则
 

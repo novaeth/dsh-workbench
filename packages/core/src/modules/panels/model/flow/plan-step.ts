@@ -1,5 +1,6 @@
 import type { FlowNodeStep, ReadmeDraft, ReadmeShot } from '@dsh-workbench/shared/host';
 import { README_SECTION_KEYS } from '@dsh-workbench/shared/host';
+import { nextStepTextOf } from './next-step';
 import { positionOf, titleOf } from './position';
 import type { DiyFlowRuns } from './runs';
 
@@ -29,23 +30,43 @@ export interface PlanBaseline {
   readonly approval?: PlanApproval | undefined;
 }
 
-const NEXT: Readonly<Record<string, string>> = {
-  probe: '站探完成后提交读取到的站点',
-  plan: '补上方案四段与界面预览',
-  build: '开始编写模块；写完后提交这一步的结果',
-  install: '安装并显示到面板；装完后提交这一步的结果',
-  verify: '执行一遍检查；检查完后提交这一步的结果',
-  ledger: '保存设计记录；保存后提交这一步的结果',
-};
-
-function nextOf(step: string, destination: Destination): string {
-  if (step === 'plan') {
-    if (destination === 'headless') return '补上输出 / 触发 / 批准 / 数据四段（用 workbench_diy_plan）';
-    return destination === 'tweak'
-      ? '补上四段变化与改之后的界面预览（用 workbench_diy_plan）'
-      : '补上方案四段与界面预览（用 workbench_diy_plan）';
+export function planFlowProblemOf(
+  input: Readonly<Record<string, unknown>> | null,
+  destination: Destination,
+  summary: string,
+  restart: boolean,
+): string | undefined {
+  if (input === null) return undefined;
+  if (input['destination'] !== destination) {
+    return '当前流程的去向已锁定；先调用 workbench_diy_step（cancel: true）终止当前流程，再用新去向重开。';
   }
-  return `${NEXT[step] ?? step}（workbench_diy_step）`;
+  if (input['summary'] !== summary && !restart) {
+    return '需求复述变了；确认从头再来后带 restart: true 重调，届时当前进度会清除。';
+  }
+  return undefined;
+}
+
+export function planStepMismatchText(
+  step: { readonly id: string; readonly title?: string | undefined } | null,
+  destination: string,
+): string | undefined {
+  if (step === null) {
+    return destination === 'tweak'
+      ? undefined
+      : '现在还没到「确认方案」：先只提交去向与一句话复述；数据来源探查（probe）提交完后，在「确认方案」那一步再提交四段与界面预览。';
+  }
+  if (step.id !== 'plan') {
+    const how =
+      step.id === 'record'
+        ? '这一步先调 workbench_diy_record_prepare 开始录制，用户操作后再调 workbench_diy_record_read'
+        : step.id === 'supplement'
+          ? '这一步等上一段结束后调 workbench_diy_record_prepare 开始下一段，用户操作后再调 workbench_diy_record_read'
+          : step.id === 'finish'
+            ? '这一步用 workbench_diy_record_stop 结束整场'
+            : '这一步用 workbench_diy_step 提交';
+    return `现在停在「${step.title ?? step.id}」；${how}。方案四段与界面预览只在方案那一步提交。`;
+  }
+  return undefined;
 }
 
 export interface PlanResult {
@@ -69,19 +90,13 @@ export async function planStep(
   let restarted = false;
 
   if (running !== null) {
-    const currentDestination = runs.inputOf(session)['destination'];
-    if (currentDestination !== input.destination) {
-      return refused(
-        input,
-        '当前流程的去向已锁定；先调用 workbench_diy_step（cancel: true）终止当前流程，再用新去向重开。',
-      );
-    }
-    if (runs.inputOf(session)['summary'] !== input.summary && input.restart !== true) {
-      return refused(
-        input,
-        '需求复述变了；确认这次会从头来后，带 restart: true 重新调用。当前进度保持不变。',
-      );
-    }
+    const problem = planFlowProblemOf(
+      runs.inputOf(session),
+      input.destination,
+      input.summary,
+      input.restart === true,
+    );
+    if (problem !== undefined) return refused(input, problem);
     if (input.restart === true) {
       runs.stop(session);
       restarted = true;
@@ -232,7 +247,7 @@ function advanced(step: FlowNodeStep | null, destination: Destination): PlanResu
     total: position.total,
     remaining: position.remaining,
     done: false,
-    text: `停在第 ${position.index}/${position.total} 步（${titleOf(step.id, destination)}）。下一步：${nextOf(
+    text: `停在第 ${position.index}/${position.total} 步（${titleOf(step.id, destination)}）。下一步：${nextStepTextOf(
       step.id,
       destination,
     )}。`,

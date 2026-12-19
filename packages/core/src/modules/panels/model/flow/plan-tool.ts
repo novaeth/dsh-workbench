@@ -5,7 +5,7 @@ import { plainJson } from '../diy/diy-context';
 import { toolRegistryOf } from '../tools/tool-registry-guard';
 import { PLAN_DRAFT_PROPERTIES } from './definitions';
 import { hasPlanContent, planDraftOf } from './plan-draft';
-import { planBaselineOf, planStep, type Destination } from './plan-step';
+import { planBaselineOf, planFlowProblemOf, planStep, planStepMismatchText, type Destination } from './plan-step';
 import { PROGRESS_OUTPUT } from './progress-output';
 import { packNoteOf } from './pack-note';
 import type { DiyFlowRuns } from './runs';
@@ -23,14 +23,9 @@ function checkFlowInput(
   summary: string,
   restart: boolean,
 ): void {
-  if (runs.stepOf(session) === null) return;
-  const input = runs.inputOf(session);
-  if (input['destination'] !== destination) {
-    throw new Error('当前流程的去向已锁定；先调用 workbench_diy_step（cancel: true）终止当前流程，再用新去向重开。');
-  }
-  if (input['summary'] !== summary && !restart) {
-    throw new Error('需求复述变了；确认这次会从头来后，带 restart: true 重新调用。当前进度保持不变。');
-  }
+  const input = runs.stepOf(session) === null ? null : runs.inputOf(session);
+  const problem = planFlowProblemOf(input, destination, summary, restart);
+  if (problem !== undefined) throw new Error(problem);
 }
 
 export function registerDiyPlanTool(ctx: DshHostContext, runs: DiyFlowRuns): Array<() => void> {
@@ -61,7 +56,7 @@ function planToolOf(ctx: DshHostContext, runs: DiyFlowRuns): DshToolDefinition {
         },
         restart: {
           type: 'boolean',
-          description: '复述变化时重开；旧进度全部清除。',
+          description: '确认从头再来后重调，进度会清除。',
         },
         ...PLAN_DRAFT_PROPERTIES,
       },
@@ -82,11 +77,8 @@ function planToolOf(ctx: DshHostContext, runs: DiyFlowRuns): DshToolDefinition {
       const hasContent = hasPlanContent(record);
       const submittingPlan = current?.id === 'plan' || (willStartAtPlan && hasContent);
       if (!submittingPlan && hasContent) {
-        throw new Error(
-          current === null
-            ? '现在还没到「确认方案」：先只提交去向与一句话复述；查看数据来源提交完后，在「确认方案」那一步再提交四段与界面预览。'
-            : `现在停在「${current.title ?? current.id}」；这一步用 workbench_diy_step 提交，方案四段与界面预览只在方案那一步提交。`,
-        );
+        const mismatch = planStepMismatchText(current, destination);
+        if (mismatch !== undefined) throw new Error(mismatch);
       }
       const draft = submittingPlan ? planDraftOf(record, destination) : undefined;
 

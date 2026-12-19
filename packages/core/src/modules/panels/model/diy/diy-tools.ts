@@ -18,6 +18,10 @@ async function unitsAt(
   return { root, units: unitsOf(ctx, root).units };
 }
 
+function missingUnitText(scope: string, unit: string, names: readonly string[]): string {
+  return `${scope}没有模块标识为「${unit}」的模块（现有：${names.join(', ') || '（空）'}）；换成现有的标识、切到它所在的工作区，或先用 workbench_diy_plan 创建。`;
+}
+
 const UNIT_PARAMETERS = {
   type: 'object',
   properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
@@ -98,10 +102,7 @@ export function registerDiyTools(
       const wanted = asText(asRecord(raw)['unit']);
       const picked = wanted === '' ? units : units.filter((one) => one.unit === wanted);
       if (wanted !== '' && picked.length === 0) {
-        throw new Error(
-          `当前会话没有模块标识为「${wanted}」的模块` +
-            `（已安装：${units.map((one) => one.unit).join(', ') || '（空）'}）`,
-        );
+        throw new Error(missingUnitText('当前会话', wanted, units.map((one) => one.unit)));
       }
       const first = picked[0];
       const gate =
@@ -195,7 +196,7 @@ export function registerDiyTools(
     description:
       surface === undefined
         ? '这个运行时的命令面无法探测：直接调用 workbench_diy_eval / _find 读取一次。'
-        : `先查 ${surface.name} 是否已有现成能力（自带适配器或本机插件）；其用途自行查阅，不要询问用户。`,
+        : `先查 ${surface.name} 是否已有现成能力（自带适配器或本机插件）；其用途用 --help 自行查阅。`,
     parameters: {
       type: 'object',
       properties: {
@@ -221,8 +222,8 @@ export function registerDiyTools(
       const keywords = keywordsOf(asText(args['keyword']), asText(args['url']));
       if (keywords.length === 0) {
         throw new Error(
-          `recon 需要关键词（站点名 / 系统名 / 域名均可）。先在 ${surface.name} 自带的目录中查找现成能力，` +
-            '不要自行编写适配器；用户不知道有这条命令面，这一步不要询问用户。',
+          `recon 需要关键词（站点名 / 系统名 / 域名均可）。先在 ${surface.name} 自带的目录中查找现成能力；` +
+            '目录里没有再走 workbench_diy_eval 直接读取。这一步自己查完再继续，不要询问用户。',
         );
       }
       const catalogPath = supply.cliCatalogPath?.();
@@ -249,7 +250,7 @@ export function registerDiyTools(
     const pool = units.map((one) => one.unit);
     const found = units.find((one) => one.unit === unit);
     if (found === undefined) {
-      throw new Error(`当前会话没有模块标识为「${unit}」的模块（已安装：${pool.join(', ') || '（空）'}）`);
+      throw new Error(missingUnitText('当前会话', unit, pool));
     }
     return found;
   }
@@ -259,10 +260,7 @@ export function registerDiyTools(
     const unit = asText(asRecord(raw)['unit']);
     const found = modules.find((one) => one.unit === unit);
     if (found === undefined) {
-      throw new Error(
-        `当前工作区没有模块标识为「${unit}」的模块` +
-          `（可用：${modules.map((one) => one.unit).join(', ') || '（空）'}）；它在别的仓库时，先把那个仓库选成工作区；还没有就先用 workbench_diy_plan 建。`,
-      );
+      throw new Error(missingUnitText('当前工作区', unit, modules.map((one) => one.unit)));
     }
     if (!insideRoot(root, found.dir)) {
       throw new Error(`这个模块不在当前工作区（${found.dir}）；只能安装 ${root} 之下的模块。`);
@@ -286,7 +284,7 @@ export function registerDiyTools(
       const panel = showOrReason(panels, found.unit, root);
       const text = panel.ok
         ? `已显示到看板（${root}）。验收时亲自操作这张模块界面一遍。`
-        : `未显示到看板：${panel.reason}。workbench_diy_status 会给出同样的判断。`;
+        : `未显示到看板：${panel.reason}。先按这条原因处理，处理完再调 workbench_diy_show 重试。`;
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, panel, text });
     },
   };
@@ -305,7 +303,7 @@ export function registerDiyTools(
       if (found.installed) {
         const panel = showOrReason(panels, found.unit, root);
         const text = [
-          '这个模块已经安装（当前工作区中的这一份）。不要再次安装：改源码后调用 workbench_diy_build，宿主侧与 client.js 都会热换，改了 client.js 就刷新页面。',
+          '这个模块已经安装（当前工作区中的这一份）：改源码后调用 workbench_diy_build（宿主侧秒级热换；改了 client.js 就刷新页面）。',
           panel.ok
             ? `已显示到看板（${root}）。验收时亲自操作这张模块界面一遍。`
             : `未显示到看板：${panel.reason}。调用 workbench_diy_show（unit=${found.unit}）。`,
@@ -353,7 +351,7 @@ export function registerDiyTools(
       const text = [
         `${verdict}：${found.unit}（${found.name}）`,
         panelText,
-        '此后改源码只需调用 workbench_diy_build（宿主侧与 client.js 都会热换，改了 client.js 就刷新页面）；不要再安装一遍。',
+        '此后改源码只需调用 workbench_diy_build（宿主侧秒级热换；改了 client.js 就刷新页面）。',
       ].join('\n');
 
       return plainJson({

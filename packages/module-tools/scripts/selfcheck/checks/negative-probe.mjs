@@ -124,7 +124,7 @@ export const checks = [
         writeFileSync(join(negDir, 'src/scope.module.css'), '.row:global(.wb-cardBody) {\n  padding: 0;\n}\n');
         const styleGreen = run('style');
         if (styleGreen.failed) {
-          throw new Error(`合规的「自己的节点 + 外壳的槽类」被误报了：check --only style\n${styleGreen.out}`);
+          throw new Error(`合规的「自己的节点 + 工作台的槽类」被误报了：check --only style\n${styleGreen.out}`);
         }
 
         const fakeCore = join(negDir, 'node_modules', '@dsh-workbench', 'core');
@@ -146,7 +146,7 @@ export const checks = [
         writeFileSync(join(negDir, 'client.js'), loader('._a1b2c3_row.wb-cardBody {\n  padding: 0;\n}\n'));
         const bundlesGreen = run('bundles');
         if (bundlesGreen.failed) {
-          throw new Error(`合规的「自己的类 + 外壳的槽类」被误报了：check --only bundles\n${bundlesGreen.out}`);
+          throw new Error(`合规的「自己的类 + 工作台的槽类」被误报了：check --only bundles\n${bundlesGreen.out}`);
         }
         report(title, true);
       } catch (error) {

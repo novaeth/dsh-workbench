@@ -105,6 +105,29 @@ describe('计划工具', () => {
     ).rejects.toThrow(/invalid plan: see\[1\]/);
   });
 
+  it('★★ 方案获批后下一步与 step 工具同一句：点名查组件与要交的字段', async () => {
+    const { tool, exec, runs } = rig();
+    if (tool === undefined) throw new Error('没有注册上');
+    await atPlan(runs);
+
+    const out = (await tool.execute(
+      {
+        destination: 'board',
+        summary: '盯库存',
+        see: ['一眼'],
+        do: ['一点'],
+        agent: ['一件'],
+        data: ['一处'],
+        shots: [CARD],
+      },
+      exec,
+    )) as { step: string; text: string };
+
+    expect(out.step).toBe('build');
+    expect(out.text).toContain('workbench_diy_surface');
+    expect(out.text).toContain('{ unit }');
+  });
+
   it('★★ 方案四段与字符画都从模块 readme 的接口约定来，不另立一套', () => {
     const properties = PLAN_DRAFT_PROPERTIES as Record<string, { items?: { properties?: Record<string, unknown> } }>;
 

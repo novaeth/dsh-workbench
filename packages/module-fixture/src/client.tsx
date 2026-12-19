@@ -42,7 +42,7 @@ function unitApiOf(ctx: ClientContext): UnitClientApi | undefined {
 export function apply(ctx: ClientContext): void {
   const api = unitApiOf(ctx);
   if (api === undefined) {
-    console.warn('[fixture] 外壳没有提供 workbenchUnits 服务');
+    console.warn('[fixture] 工作台没有提供 workbenchUnits 服务');
     return;
   }
   ctx.effect(() => api.registerUnit(fixtureClient), 'module-fixture: 注册 fixture');

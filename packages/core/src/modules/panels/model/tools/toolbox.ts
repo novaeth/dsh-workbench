@@ -77,10 +77,10 @@ const SHELL_PACK_ROWS_REST: readonly [ShellPackId, string, string, string, reado
 
 const PAGE_HINT = '页面 · 读取 / 点击 / 填写 / 截图 / 网络 / 日志';
 
-const DESKTOP_PAGE_HINT = '页面 · 带站点地址的后台窗口 · 截图 / 网络';
+const DESKTOP_PAGE_HINT = '页面 · 带站点地址的后台窗口 · 读取 / 点击 / 填写 / 截图 / 网络';
 
 const SHELL_PACK_ROWS_TAIL: readonly [ShellPackId, string, string, string, readonly string[]][] = [
-  ['diy-build', 'DIY 创建与安装', 'DIY build', '创建 / 安装 · 发布 / 显示 / 隐藏 / 长任务', DIY_BUILD_TOOLS],
+  ['diy-build', 'DIY 创建与安装', 'DIY build', '创建 / 安装 · 发布 / 启用 / 停用 / 长任务', DIY_BUILD_TOOLS],
   ['diy-page', 'DIY 页面', 'DIY page', PAGE_HINT, DIY_PAGE_TOOLS],
   ['diy-debug', 'DIY 调试', 'DIY debug', '调试 · 会占用用户当前页面（开始 / 暂停 / 恢复 / 停止）', DIY_DEBUG_TOOLS],
   ['diy-record', 'DIY 录制', 'DIY record', '录制 · 录制一次真实写入（准备 / 读取 / 详情 / 结束）', DIY_RECORD_TOOLS],
@@ -247,7 +247,12 @@ export function createToolbox(options: {
     closedPackOf(tool, context) {
       if (!deniedNames(context).has(tool)) return undefined;
       const open = packsOf(context.session, context.preset);
-      return catalog().find((pack) => !open.has(pack.id) && pack.tools.includes(tool));
+      const closed = catalog().filter((pack) => !open.has(pack.id) && pack.tools.includes(tool));
+      if (context.preset === DIY_PRESET_ID) {
+        const own = closed.find((pack) => pack.id !== 'manage');
+        if (own !== undefined) return own;
+      }
+      return closed[0];
     },
 
     open(session, packs, preset) {

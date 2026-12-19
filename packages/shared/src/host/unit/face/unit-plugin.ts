@@ -32,7 +32,7 @@ export function defineUnitHostPlugin(options: {
     apply(ctx: HostContext): void {
       const units = ctx.get<{ register(face: UnitModuleFace): () => void }>(UNITS_SERVICE);
       if (units === undefined) {
-        ctx.logger?.warn?.(`[${unit}] 外壳没有提供 workbenchUnits 服务：这个模块装不进来`);
+        ctx.logger?.warn?.(`[${unit}] 工作台没有提供 workbenchUnits 服务：这个模块装不进来`);
         return;
       }
       ctx.effect(() => units.register(face), `${name}: 注册 ${unit}`);

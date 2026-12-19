@@ -137,7 +137,7 @@ export function publishVerdict(
       : asked;
   const source = textOf(raw, 'source');
   if (source !== '' && target !== 'market' && !refresh) {
-    return { kind: 'deny', reason: 'source 只用于模块市场：其他出口不接受 --index-source，不能静默写索引。' };
+    return { kind: 'deny', reason: 'source 只用于模块市场：其他出口不接受 source，不能静默写索引。' };
   }
   const claimReason = publishClaimDenyOf(found?.claim, found?.name ?? unit);
   if (source === '' && target !== 'tarball' && target !== 'local' && claimReason !== undefined) {
@@ -160,7 +160,7 @@ export function publishVerdict(
       return {
         kind: 'deny',
         reason:
-          `version=${askedVersion} 不行：这个出口上已经发布过更新的版本，下一个可用的是 ${nextVersion}，或更大的。` +
+          `version=${askedVersion} 不可用：这个出口上已经发布过更新的版本，下一个可用的是 ${nextVersion}，或更大的。` +
           '市场里的版本只往上走；要按变更升一档就写 patch / minor / major，让工具链自己算。',
       };
     }
@@ -175,7 +175,7 @@ export function publishVerdict(
     return {
       kind: 'deny',
       reason: [
-        `坐标没定全，这次还没进审批：${wanted}；version 也没给。`,
+        `发布坐标未定全，这次还没进审批：${wanted}；version 也没给。`,
         `version 自己定：patch / minor / major 让工具链按变更算，或写一个不低于 ${nextVersion} 的绝对版本。`,
         ...(gaps.length === 0 ? [] : [`发布前还会检查：${gaps.join('；')}。`]),
       ].join('\n'),
@@ -207,7 +207,7 @@ export function publishVerdict(
     return {
       kind: 'deny',
       reason:
-        '该模块尚未设置市集分类。发布到市场时用 category 指定一个短词（说明它属于哪类，例如「任务与协作」）；' +
+        '该模块尚未设置模块市场分类。发布到市场时用 category 指定一个短词（说明它属于哪类，例如「任务与协作」）；' +
         '已有分类则无需传入。' +
         (gaps.length === 0 ? '' : `\n另外还缺：${gaps.join('；')}。`),
     };
@@ -223,7 +223,7 @@ export function publishVerdict(
         : `${found.name}@${shownVersion} → ${target}${found.registry === undefined ? '' : ` (${found.registry})`}`;
   const question = refresh
     ? pair(
-        `只刷新${label}在市集里的元数据（标题 / 作者 / 说明 / 标签 / 分类），不更新版本、不重新发布产物，允许吗？`,
+        `只刷新${label}在模块市场的元数据（标题 / 作者 / 说明 / 标签 / 分类），不更新版本、不重新发布产物，允许吗？`,
         `Only refresh ${labelEn}'s market metadata (title, author, description, labels, category); no version bump, no artifacts. Allow?`,
       )
     : pair(copy.zh, copy.en);
@@ -231,7 +231,7 @@ export function publishVerdict(
     kind: 'ask',
     reason:
       `${DIY_PUBLISH_TOOL} ${targetLabel}${refresh ? '（元数据）' : ''}` +
-      (gatesOn ? '' : '（门禁凭据开关关着：这次不凭通行证，发布时会再运行自动检查）'),
+      (gatesOn ? '' : '（自动检查凭据已关闭：本次不校验凭据，发布时仍会运行自动检查）'),
     question,
     fallback: question,
     headline: refresh

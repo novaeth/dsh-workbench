@@ -325,7 +325,7 @@ export function registerMarketTools(
           module: outcome.entry,
           text:
             `卸载失败：${id} 仍在这份工作台配置中（${code}）；当前版本的 dsh 不能卸载正在加载的模块。` +
-            `下一步：让用户在终端执行 dsh plugin --profile <profile> remove ${id} 的包，完成后重启一次工作台；` +
+            `下一步：让用户在终端执行 dsh plugin --profile <名字> remove <包名>（${id} 对应的包名见模块市场「已安装」），完成后重启一次工作台；` +
             '不要再次调用本工具重试。',
         };
       }

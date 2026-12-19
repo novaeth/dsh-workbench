@@ -38,7 +38,7 @@ function writeProbe(probe, external) {
 
 export const checks = [
   {
-    title: '模板默认带 dsh 原语：init 盖上外壳 manifest 钉的那版，external 里也声明（模板）',
+    title: '模板默认带 dsh 原语：init 盖上工作台 manifest 钉的那版，external 里也声明（模板）',
     run(_ctx, report) {
 
       const root = mkdtempSync(join(PACKAGES_DIR, '.primface-pin-'));
@@ -58,23 +58,23 @@ export const checks = [
         const declared = manifest.devDependencies?.[PRIMITIVES];
         if (declared !== PINNED) {
           return report(
-            '模板默认带 dsh 原语：init 盖上外壳 manifest 钉的那版，external 里也声明（模板）',
+            '模板默认带 dsh 原语：init 盖上工作台 manifest 钉的那版，external 里也声明（模板）',
             false,
-            `devDependencies 里是 ${JSON.stringify(declared)}，应该盖成外壳 manifest 钉的 ${PINNED}`,
+            `devDependencies 里是 ${JSON.stringify(declared)}，应该盖成工作台 manifest 钉的 ${PINNED}`,
           );
         }
         const external = manifest.dsh?.client?.external ?? [];
         if (!external.includes(PRIMITIVES)) {
           return report(
-            '模板默认带 dsh 原语：init 盖上外壳 manifest 钉的那版，external 里也声明（模板）',
+            '模板默认带 dsh 原语：init 盖上工作台 manifest 钉的那版，external 里也声明（模板）',
             false,
             `dsh.client.external 里没有 ${PRIMITIVES}（external=${JSON.stringify(external)}）`,
           );
         }
-        report('模板默认带 dsh 原语：init 盖上外壳 manifest 钉的那版，external 里也声明（模板）', true);
+        report('模板默认带 dsh 原语：init 盖上工作台 manifest 钉的那版，external 里也声明（模板）', true);
       } catch (error) {
         report(
-          '模板默认带 dsh 原语：init 盖上外壳 manifest 钉的那版，external 里也声明（模板）',
+          '模板默认带 dsh 原语：init 盖上工作台 manifest 钉的那版，external 里也声明（模板）',
           false,
           `${error.message}${tail(`${error.stdout ?? ''}${error.stderr ?? ''}`)}`,
         );
@@ -233,10 +233,10 @@ export const checks = [
       try {
         const shellDir = join(PACKAGES_DIR, 'core');
         const client = join(shellDir, 'client.js');
-        if (!existsSync(client)) return report(title, false, `外壳产物不在：${client}`);
+        if (!existsSync(client)) return report(title, false, `工作台产物不在：${client}`);
         const kit = shellKitOf(client);
         const names = [...new Set(['hooks', 'components', 'api', 'lib'].flatMap((face) => Object.keys(kit[face] ?? {})))].sort();
-        if (names.length === 0) return report(title, false, '这份外壳的 kit 里没取出成员');
+        if (names.length === 0) return report(title, false, '这份工作台的 kit 里没取出成员');
         const { files, missing } = memberFilesOf(client, names);
         const undocumented = [];
         const unresolved = [...missing];

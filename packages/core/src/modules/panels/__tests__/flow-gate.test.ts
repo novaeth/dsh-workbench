@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createFlowHost } from '@dsh-workbench/shared/host';
-import { DIY_BOARD_FLOW } from '../model/flow/definitions';
+import { DIY_BOARD_FLOW, DIY_WRITE_RECORD_FLOW } from '../model/flow/definitions';
 import { deniedAtStep } from '../model/flow/gate';
 import { createDiyFlowRuns } from '../model/flow/runs';
 
@@ -16,6 +16,14 @@ describe('这一步拒什么', () => {
     expect([...judgeDenied]).toEqual(['write', 'edit']);
     expect(judgeDenied.has('workbench_diy_recon')).toBe(false);
     expect([...buildDenied]).toEqual([]);
+  });
+
+  it('★★ 录制流程全程拒写文件（write/edit 只在建模块、保存设计记录时放开）', () => {
+    for (const step of DIY_WRITE_RECORD_FLOW.steps) {
+      const denied = deniedAtStep(step);
+      expect(denied.has('write')).toBe(true);
+      expect(denied.has('edit')).toBe(true);
+    }
   });
 });
 

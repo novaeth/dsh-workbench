@@ -28,7 +28,7 @@
 
 一条 workflow = 模块宿主半侧的一份 `FlowDefinition` + 动作表 + 长任务 + 工具（可选卡片）。**v0 没有 flow 仓库，固化就是写进模块**，不存 JSON。
 
-运行后用户看到一条长任务行（六态与停止按钮见 [LONG-TASK.md](LONG-TASK.md)）；写平台前有一次审批（清单 `writes: true` + `needsApproval`）；工具返回 `runId`，再调可看同一条。
+运行后用户看到一条长任务行（六种状态与停止按钮见 [LONG-TASK.md](LONG-TASK.md)）；写平台前有一次审批（清单 `writes: true` + `needsApproval`）；工具返回 `runId`，再调可看同一条。
 
 固化前给用户看一条 ASCII 步骤链 + 一句确认。画，不写句子；一张图 = 一条流程：
 
@@ -60,14 +60,14 @@
 
 只走 `mount(deps)` 的 `deps.flow` 与 `@dsh-workbench/core/contract` 的类型；优先用 `createFlowTask`（`@dsh-workbench/shared/host`），它把 `flow.check`、长任务注册表与工具调用收成一份实现；`registerTools()` 返回清理函数数组，清单里每条工具都要同名注册；写平台工具加 `writes: true` + `needsApproval` + 客户端 `approval.plan`；数据步骤 `{ id, data: RequestPlan }` 结果挂 `steps.<id>`；等人可 `waitForHuman` 自动继续。完整写法、v0.1 形状、agent 节点（子 agent 只读与判断、不写平台、prompt 自包含、默认最多 16 次、会话归属）见 [WORKFLOW-REF.md](WORKFLOW-REF.md)；工具与长任务签名见 [LONG-TASK.md](LONG-TASK.md)。
 
-## 5 不要做
+## 4 不要做
 
 - 为一次性任务创建模块或写 flow；先直接执行。不问用户就固化，或把「要不要固化」问成技术选型。
 - 把分支、重试、登录循环全部写进 flow 配置；flow 表达不了的放动作里。凭据不存 flow，走已有登录或 `needs`；不让 flow 绕过审批（写工具审批在清单，不在动作里）。
 - 让 agent 节点写平台、问人、再委派；它只读与判断，写与等人都在动作步骤里。
 - 把 `data.plan` 失败当成功：它返回每步结果、从不抛错；不判 `.ok`，空列表会被当成"读到了"。不要把裸 `DataError` 对象当步骤失败抛出；包成 `Error`（带 `code` / `helpUrl`），否则长任务行显示 `[object Object]`。
 
-## 6 验收
+## 5 验收
 
 - `deps.flow.check` 无问题；`workbench_diy_build`（或 CLI `dsh-wb-module build --no-push`）与 `check` 绿。
 - 真实运行一次：长任务行出现、进度准确、可停止、失败给原因；需人工处理时该行说明做什么、去哪里做（`ctx.need` 的 `intervention` 或旧的 `ctx.login`）。

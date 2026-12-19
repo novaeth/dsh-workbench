@@ -77,7 +77,7 @@ export function createSample(deps: UnitMountDeps): Sample {
   const runs = flowTask?.runs;
 
   const start = (workspace: string, session: string | null): StartResult => {
-    if (flowTask === undefined) return { ok: false, text: '外壳没有给长任务服务：当前版本起不了流程' };
+    if (flowTask === undefined) return { ok: false, text: '工作台没有给长任务服务：当前版本起不了流程' };
     const run = flowTask.start({
       workspace,
       input: { path: workspace },
@@ -92,7 +92,7 @@ export function createSample(deps: UnitMountDeps): Sample {
     parameters: { type: 'object', properties: {}, additionalProperties: true },
     output: TEXT_OUTPUT,
     async execute() {
-      return { ok: false, text: '外壳没有给长任务服务：当前版本起不了流程' };
+      return { ok: false, text: '工作台没有给长任务服务：当前版本起不了流程' };
     },
   };
 

@@ -205,12 +205,12 @@ describe('__NAME__ 的面', () => {
     expect(name).toBe('__NAME__');
   });
 
-  it('两侧都只注入外壳交出来的那个服务', () => {
+  it('两侧都只注入工作台交出来的那个服务', () => {
     expect(inject).toEqual(['workbenchUnits']);
     expect(injectClient).toEqual(['workbenchUnits']);
   });
 
-  it('宿主半侧与浏览器半侧都把自己的面注册进外壳', () => {
+  it('宿主半侧与浏览器半侧都把自己的面注册进工作台', () => {
     expect(hostFace().unit).toBe('__UNIT__');
     expect(clientFace().unit).toBe('__UNIT__');
   });

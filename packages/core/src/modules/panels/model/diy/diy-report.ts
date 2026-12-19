@@ -115,7 +115,7 @@ export function healthOf(options: {
 
 function healthText(health: SuiteHealth): string {
   if (health.state === 'ok') return '正常';
-  if (health.state === 'failed') return `失败（${health.reason ?? '(未提供原因)'}）`;
+  if (health.state === 'failed') return `失败（${health.reason ?? '（未提供原因）'}）`;
   return `尚未就绪（${health.reason ?? '状态未知'}）`;
 }
 
@@ -158,13 +158,13 @@ export function renderPanel(options: {
   const head = `工作区：${root}`;
   const note =
     at === 0
-      ? '\n还没有面板运行态上报。面板没有取数或渲染记录：可能当前工作区的面板未启用模块界面，也可能用户页面仍是刷新前的旧版本（上报需要刷新一次页面才会带上）。'
+      ? '\n还没有面板运行态上报（面板没有取数或渲染记录）。请用户刷新一次页面后重调 workbench_diy_panel；仍无上报再按「面板未启用模块界面」查。'
       : `\n面板上有 ${String(board.length)} 个模块界面；运行态来自用户页面（最后一次上报 ${stampOf(at)}，${ageText(at, now)}）`;
   const body = rows.map((row) => {
     const title = `—— ${row.unit}${row.name === '' ? '' : `（${row.name}）`} · ${healthText(row.health)}`;
     const report = row.report;
     if (report === undefined) {
-      return [title, `   未上报：模块界面未渲染，或用户页面尚未刷新到包含该补丁的版本`].join('\n');
+      return [title, `   未上报：请用户刷新一次页面后重调 workbench_diy_panel`].join('\n');
     }
     const reads = report.cards.slice(0, 6).map((one) => `   数据 · ${readText(one, now)}`);
     const more = report.cards.length > 6 ? [`   数据 · …还有 ${String(report.cards.length - 6)} 条`] : [];
@@ -246,7 +246,7 @@ export function statusOf(options: {
 
   const next =
     health.state === 'failed'
-      ? `它启动失败：${health.reason ?? '(未提供原因)'}。先修复该问题（修改模块源码后调用 workbench_diy_build；` +
+      ? `它启动失败：${health.reason ?? '（未提供原因）'}。先修复该问题（修改模块源码后调用 workbench_diy_build；` +
       '若修改了 package.json / cordis.patch.yml，需要重启工作台）。不要重新安装'
       : !installed
         ? '安装：workbench_diy_install（首次）'
@@ -404,7 +404,7 @@ function gateOf(gate: GateState | undefined, now: number): string | undefined {
 
 function installedOf(options: PublishStatusOptions): string | undefined {
   if (options.installed !== true) return undefined;
-  return '本机：已安装的那一份不随发布更新 —— 发布只写出口；本机跑的是哪一版，由安装 / 更新决定';
+  return '本机：已安装的那一份不随发布更新 —— 发布只写出口；本机运行的是哪一版，由安装 / 更新决定';
 }
 
 function acceptanceOf(preview: PublishPreview): string | undefined {
@@ -484,7 +484,7 @@ export function renderList(root: string, modules: readonly DiyModule[], shape: W
   const pending = modules.filter((one) => !one.installed);
   const footer =
     pending.length === 0
-        ? '均已安装过，不要再次安装：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面）。'
+        ? '均已安装过：修改源码后调用 workbench_diy_build（宿主侧秒级热换；修改 client.js 后刷新页面）。'
         : '安装：workbench_diy_install（unit=<上述 unit>）';
   return `工作区：${root}\n${lines.join('\n')}\n\n${footer}`;
 }

@@ -2,7 +2,6 @@ import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-
 import {
   README_SECTION_KEYS,
   README_SOURCE_FILE,
-  hostSurface,
   readJsonObject,
   sessionIdOf,
 } from '@dsh-workbench/shared/host';
@@ -11,6 +10,7 @@ import { registerTools } from '../tools/tool-registry-guard';
 import { DIY_STEP_TOOL } from '../../unit';
 import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
 import { HEADLESS_LABELS, SECTION_LABELS } from './definitions';
+import { nextStepTextOf } from './next-step';
 import { positionOf, titleOf } from './position';
 import { PROGRESS_OUTPUT } from './progress-output';
 import type { DiyFlowRuns } from './runs';
@@ -24,29 +24,6 @@ const STEP_FIELDS: Readonly<Record<string, readonly string[]>> = {
   install: ['unit', 'installed'],
   verify: ['passed', 'unverified'],
   ledger: ['design'],
-  finish: ['done'],
-};
-
-function nextOf(step: string, destination: string | null): string {
-  if (step === 'plan') {
-    return destination === 'headless'
-      ? '补上输出 / 触发 / 批准 / 数据四段 { see, do, agent, data }（workbench_diy_plan）'
-      : '补上方案四段 { see, do, agent, data } 与界面预览 { shots }（workbench_diy_plan）';
-  }
-  if (step === 'verify' && !hostSurface().capabilities.pageDebug) {
-    return '本机没有页面调试能力：按只读取证逐条验证，再提交 { passed, unverified }（workbench_diy_step）';
-  }
-  return `${STEP_NEXT[step] ?? step}（workbench_diy_step）`;
-}
-
-const STEP_NEXT: Readonly<Record<string, string>> = {
-  probe: '站点探完后提交 { sites }：读取到的站点 / 表',
-  scan: '检查录制结果后提交 { needsSupplement, gaps }',
-  build: '写界面前先查 workbench_diy_surface（组件与令牌），完成后提交 { unit }',
-  install: '安装完成后提交 { unit, installed }',
-  verify: '验证一遍后提交 { passed, unverified }',
-  ledger: '提交 { design }：本次设计保存的文件名',
-  finish: '材料齐全后提交 { done: true }；缺口不要掩盖，如实保留',
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -175,7 +152,6 @@ function stepToolOf(
         passed: { type: 'array', description: '已验证且通过的。', items: { type: 'string' } },
         unverified: { type: 'array', description: '未验证的，写明原因。', items: { type: 'string' } },
         design: { type: 'string', description: '本次设计保存到哪个文件。' },
-        done: { type: 'boolean', description: '全部完成时给 true（仅录制流程的「完成」步）。' },
         cancel: {
           type: 'boolean',
           description: '终止流程时给 true（用户改变主意、无法完成或本不该做成模块）。',
@@ -199,12 +175,23 @@ function stepToolOf(
       }
       const fields = STEP_FIELDS[running.id];
       if (fields === undefined) {
-        throw new Error(`当前停在「${titleOf(running.id, destinationOf(runs.inputOf(session)))}」；这一步用 workbench_diy_plan 提交`);
+        const title = titleOf(running.id, destinationOf(runs.inputOf(session)), runs.valuesOf(session));
+        const hint =
+          running.id === 'record'
+            ? '让用户操作后调用 workbench_diy_record_read 读取清单并推进；这一步不用 workbench_diy_step，也不用 workbench_diy_plan。'
+            : running.id === 'supplement'
+              ? '上一段结束后再次调用 workbench_diy_record_prepare 开始下一段（上一段仍在录制会被拒），用户操作后调用 workbench_diy_record_read 读回新增行并推进。'
+              : running.id === 'finish'
+                ? '读完详情后调用 workbench_diy_record_stop 结束录制，它会一并完成流程；这一步不用 workbench_diy_step。'
+                : running.id === 'plan'
+                  ? '方案步用 workbench_diy_plan 提交四段与界面预览；这一步不用 workbench_diy_step。'
+                  : '这一步不能用 workbench_diy_step 提交。';
+        throw new Error(`当前停在「${title}」；${hint}`);
       }
       const missing = fields.filter((field) => record[field] === undefined);
       if (missing.length > 0) {
         throw new Error(
-          `当前停在「${titleOf(running.id, destinationOf(runs.inputOf(session)))}」，需要提交 ${fields.join(' / ')}；缺少 ${missing.join(' / ')}`,
+          `当前停在「${titleOf(running.id, destinationOf(runs.inputOf(session)), runs.valuesOf(session))}」，需要提交 ${fields.join(' / ')}；缺少 ${missing.join(' / ')}`,
         );
       }
       const value: Record<string, unknown> = {};
@@ -227,7 +214,7 @@ function stepToolOf(
         step === null
           ? `流程已完成：共 ${at.total} 步，全部提交。`
           : `停在第 ${at.index}/${at.total} 步（${titleOf(step.id, destination, values)}）。下一步：${
-              nextOf(step.id, destination)
+              nextStepTextOf(step.id, destination)
             }。${packNote === '' ? '' : ` ${packNote}`}`;
       return plainJson({
         ok: true,

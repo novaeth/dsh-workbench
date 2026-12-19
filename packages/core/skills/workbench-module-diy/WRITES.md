@@ -15,8 +15,8 @@
 3. **无现成命令 → 让用户录一次**（你准备，用户执行）：
    - `workbench_diy_record_prepare({ unit, url, doing })`：打开窗口并置于前台（**需要审批一次**：站点、录制内容、保存位置），显示录制条。录制条出现即开始记录；用户执行一次动作后按「结束录制」，不要让用户操作第二次。`url` 必须与模块读源同域（`design.json` 声明过读源时跨域当场拒）。
    - 表格填好、提交前，请用户点录制条「截图」：不额外审批；产出整页图与页面快照（控件 `name` / `id`、标签、必填痕迹、填值、是否为空、是否改过）。提交时自动再采一份。
-   - `workbench_diy_record_read`：取清单 `rows`（`index` / `key` / `method` / `url` / `status` / `ct` / `size` / `source` / `hasRequest` / `hasResponse` / `likelyWrite` / `marked`），不删行、不回体；`expect` 只标 ⭐ 并置顶。按 `key`（或 `index`）调 `workbench_diy_record_detail`：返回请求体与响应体原文 + 请求头（可能含凭据，不写入 `design.json`）；同 key 跨轮重名带 `at` 定位。未结束 read 会说「录制中」；可带 `waitMs`（上限 15 分钟）。**一场 = 一个周期**；上一场未结束再 prepare 会当场拒（不弹审批）。
-   - `workbench_diy_record_stop`：停捕获、收标签、清状态，原文另存 `shots/rec-<unit>.jsonl.last`。**先 read / detail，再 stop**。左栏键只发消息，录完无键。
+   - `workbench_diy_record_read`：取清单 `rows`（`index` / `key` / `method` / `url` / `status` / `ct` / `size` / `source` / `hasRequest` / `hasResponse` / `likelyWrite` / `marked`），不删行、不回体；`expect` 只标 ⭐ 并置顶。按 `key`（或 `index`）调 `workbench_diy_record_detail`：返回请求体与响应体原文 + 请求头（可能含凭据，不写入 `design.json`）；同 key 跨轮重名带 `at` 定位。未结束 read 会说「录制中」；可带 `waitMs`（上限 15 分钟）。**一场 = 一个周期**；补录见 [FAMILY.md](FAMILY.md)。
+   - `workbench_diy_record_stop`：停捕获、收标签、清状态，原文另存 `artifacts/<工作区>-<hash>/rec-<unit>.jsonl.last`。**先 read / detail，再 stop**。左栏键只发消息，录完无键。
    - 无法捕获时可能是原生 `<form>` 提交、WebSocket、service worker 或其他标签。页面钩子只识别 `fetch` 与 XHR，上限 50 条、单条请求体 16 KB。备选：`opencli browser <会话> bind`（当前聚焦窗活动标签）或 `open … --window foreground`，先 `network --follow` 再让用户操作；取 body 用 `network --raw`（同一调用内）；仍无则请用户从 DevTools 复制 curl。参数与返回细则见 [FAMILY.md](FAMILY.md)「3 参数之外的坑」。仅测试环境 / 可撤销目标可由 agent 自行操作。
    - 取证结果落成模块写能力：`writes: true` + `needsApproval` 的 `headline` + 客户端 `approval.plan`（[TOOLS.md](TOOLS.md)「6 审批范围」）。
 
@@ -32,7 +32,7 @@
 2. **没有命令、但能落配方** → `data.submit(recipe, { body })`。预览用 `describeRecipe(recipe)`（`@dsh-workbench/shared/host`）回 `{ method, url, body }`，凭据只回"放在哪"；真写才调 `submit`。
 3. **都不行**（签名 / WS / 多步 / 一次性 token）→ 旧的 `data.read({ kind: 'browser', script })`，在 `design.json` 里写 `custom: { why }`，脚本留代码里。
 
-三条都不自动重试：失败先回读再决定。写完的回读用同一份 `DATASOURCE` 里的读配方（或同族命令）。第 2 条的传输由壳决定（页面脚本 / 宿主公共通道），模块看不见也不该依赖 —— `submit` 的返回形状、错误码、审批、回读都一样。
+三条都不自动重试：失败先回读再决定。写完的回读用同一份 `DATASOURCE` 里的读配方（或同族命令）。第 2 条的传输由工作台决定（页面脚本 / 宿主公共通道），模块看不见也不该依赖 —— `submit` 的返回形状、错误码、审批、回读都一样。
 
 **录制 → 配方**：`_record_detail` 的原文是取证。method / path / body / contentType 写入配方；`authorization` / `cookie` / `x-csrf-*` 这些头**丢掉**，改写成 `auth.source` + `auth.place`；一次性 token / 签名 / 多步 → `custom`。"授权观察一次 ≠ 授权重放"：每次 `submit` 都重新审批。
 

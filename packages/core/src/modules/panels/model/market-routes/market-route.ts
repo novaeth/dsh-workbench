@@ -339,7 +339,7 @@ async function reloadRows(
     return await deps.reconcile(rows);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已装好，但没有热加载：${detail}`);
+    deps.logger?.warn?.(`[dsh-workbench] ${pkg} 已安装，但没有热加载：${detail}`);
     return { applied: false };
   }
 }

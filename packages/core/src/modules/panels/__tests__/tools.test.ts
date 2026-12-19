@@ -118,7 +118,7 @@ describe('workbench_panels_*：一个动词一把工具', () => {
 
     expect(result.units).toHaveLength(2);
     expect(result.text).toContain('issues');
-    expect(result.text).toContain('未启用');
+    expect(result.text).toContain('已停用');
     expect(panelsUnit.tools.find((tool) => tool.name === PANELS_LIST_TOOL)?.writes).toBe(false);
   });
 
@@ -244,7 +244,7 @@ describe('workbench_panels_*：scope（机器级默认板的写者）', () => {
       text: string;
     };
     expect(hidden.text).toContain('「不要」标记');
-    expect(hidden.text).toContain('从名单中清除');
+    expect(hidden.text).toContain('从已启用列表中清除');
     expect(shown.text).toContain('清除默认值中的「不要」标记');
     expect(JSON.parse(fs.readFileSync(machineConfig(store), 'utf8'))).toEqual({ shown: [], hidden: ['ci'] });
 
@@ -293,9 +293,9 @@ describe('workbench_panels_hide = "这个工作区明确不要它"（B-7）', ()
     const reset = toolOf(registered, PANELS_RESET_TOOL).description;
 
     expect(hide).toContain('当前工作区明确不要该模块');
-    expect(hide).toContain('机器级默认值中已启用的模块也同样停用');
-    expect(hide).toContain('优先级高于名单');
-    expect(show).toContain('恢复此前隐藏的项');
+    expect(hide).toContain('机器级默认启用的模块也同样停用');
+    expect(hide).toContain('优先于已启用列表');
+    expect(show).toContain('恢复此前停用的项');
     expect(show).toContain('并清除机器级默认值中的禁用记录');
     expect(reset).toContain('清除当前工作区修改过的行');
   });

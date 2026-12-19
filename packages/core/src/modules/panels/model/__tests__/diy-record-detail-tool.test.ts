@@ -20,7 +20,7 @@ describe('detail 那一拍的入口：形状对得上注册表，缺参数时说
     expect(tool.parameters.additionalProperties).toBe(false);
     expect(tool.output).toBeDefined();
     expect(tool.description).toContain('key 或 index');
-    expect(tool.description).toContain('结束后只认 key');
+    expect(tool.description).toContain('结束要 unit + key');
   });
 
   it('★★ 没给 key 也没给 index：说清要哪一个，而不是空跑一趟', async () => {

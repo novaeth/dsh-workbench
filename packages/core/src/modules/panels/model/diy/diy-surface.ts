@@ -51,7 +51,7 @@ export function platformTextOf(facts: PlatformFacts): string {
   const { capabilities } = facts;
   return [
     `deployment: ${facts.deployment}（${facts.runtime}；profile ${facts.profile}）`,
-    '宿主能力（不返回 OS）：',
+    '运行平台能力（不返回 OS）：',
     `fileManager: ${capabilities.fileManager}`,
     `pageDebug: ${String(capabilities.pageDebug)}`,
     `recording: ${String(capabilities.recording)}`,
@@ -69,7 +69,7 @@ export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
   return {
     name: DIY_SURFACE_TOOL,
     description:
-      '查工作台已有的件与运行时事实：kit 组件、公开类型、原语、令牌、deps 与平台能力。写界面前按名字查组件声明与 JSDoc（props、默认值、边界），配色前查令牌（连浅深值），用 deps 前查成员。',
+      '查工作台提供的 kit 组件、公开类型、原语、令牌、deps 与平台能力。写界面前按名字查组件声明与 JSDoc（props、默认值、边界），配色前查令牌（连浅深值），用 deps 前查成员。',
     parameters: {
       type: 'object',
       properties: {

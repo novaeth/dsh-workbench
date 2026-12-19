@@ -34,7 +34,7 @@ const face: UnitModuleFace = {
     const storeAt = (workspace: string) => deps.store.for(UNIT_ID, workspace === '' ? null : workspace);
     const registry = deps.ctx.get<ToolRegistry>('tools');
     if (registry === undefined) {
-      deps.logger?.warn?.(`[${UNIT_ID}] 外壳没有提供 tools 服务：这两把工具注册不进去`);
+      deps.logger?.warn?.(`[${UNIT_ID}] 工作台没有提供 tools 服务：这两把工具注册不进去`);
     }
     const defined = defineTools([sample.runTool, notes.tool], {
       register: (tool) => (registry === undefined ? () => {} : registry.register(tool)),

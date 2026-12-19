@@ -40,7 +40,7 @@ export const face: UnitModuleFace = {
 - **数据步骤**：`{ id, title?, data: RequestPlan, when?, retry? }`，内联 plan；结果摊平为 `{ key, rows }` 挂到 `steps.<id>`，失败时 `failedStep` 指向该步。不支持 `poll` / `forEach`；`plan` 失败即该步失败，auth 自动进 `needs-human`（带登录链接）并在原地重试。plan 写法见 [DATASOURCE.md](DATASOURCE.md)；分页、HTML 表格写在 plan 里。
 - **等人可以自动继续**：动作里 `await waitForHuman(context, intervention, { check })`（`@dsh-workbench/shared/host`）；`check` 返回「处理完了没有」，只给它就按默认节奏复查；要回执就用 `fields` + `answer`（此时不跑自动探测）。不在长任务桥下的裸 run、`forEach` 步骤、节点已结束都立即抛错；干预只有 `title` 也直接抛。
 
-可运行样板：`dsh-wb-module init --template diy` 生成的模块里那把 `__UNIT___run`（`createFlowTask` 把工具 + 长任务 + 动作通道收成一份实现）。
+可运行样板：`dsh-wb-module init --template diy` 生成的模块里那把 `__UNIT___run`（`createFlowTask` 把工具 + 长任务 + 动作路由收成一份实现）。
 
 ### v0.1 能用的形状
 
@@ -65,7 +65,7 @@ export const face: UnitModuleFace = {
   required: ['verdict'] } } }
 ```
 
-- **什么时候用**：这次能不能发、构建为什么失败、这批工单怎么分诊、变更有没有风险、起草评论或发布说明。判据：**这步做错了，用户要「重新执行」还是「说明原因」**——后者才是 agent；要「代为执行」就用动作步骤 + 审批。
+- **什么时候用**：这次能不能发、构建为什么失败、这批工单怎么分诊、变更有没有风险、起草评论或发布说明。判断依据：**这步做错了，用户要「重新执行」还是「说明原因」**——后者才是 agent；要「代为执行」就用动作步骤 + 审批。
 - **结果进 `steps.<id>`**：没 `schema` 是一段文本（最后一条回复），有 `schema` 是那个对象；后续用 `$ref: steps.review.verdict` 取。`ok` 行带摘要（结果首行，≤40 字）。
 - **输入**：`prompt` 是值表达式，从 `in` / 前面 `steps` / `forEach` 的 `item` 取；子 agent 是全新会话，看不到聊天记录，**prompt 必须自包含**。
 - **不能做**：不写平台（`writes: true` 的工具它调不了）、不问人、不委派、不排日程、不等轮询；要人处理就让结论进 `when`，下一步在动作里 `ctx.need(intervention)` 停住。`provider` / `model` / `preset` 可单步覆盖；`name` 给子会话起名（`forEach` 里别写，会撞名）；一条 run 默认最多 16 次 agent 调用（`forEach` 与重试都算），超了该步失败。

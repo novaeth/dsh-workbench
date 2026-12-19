@@ -30,7 +30,7 @@ export function shippedAdapterSetSpec(moduleUrl: string): string {
   };
   const spec = read.workbench?.adapterSet;
   if (typeof spec !== 'string' || spec.trim() === '')
-    throw new Error('package.json 没写 workbench.adapterSet：外壳不知道该装哪份适配器集合');
+    throw new Error('package.json 没写 workbench.adapterSet：工作台不知道该装哪份适配器集合');
   return spec.trim();
 }
 

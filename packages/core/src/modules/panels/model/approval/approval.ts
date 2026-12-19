@@ -57,7 +57,7 @@ function missingSourceVerdict(id: string | undefined): ApprovalVerdict {
     reason:
       id === undefined
         ? '这台机器上还没有选中的模块来源。先在「模块市场 → 发现」中添加并选中一个。'
-        : `没有这个模块来源：${id}`,
+        : `没有这个模块来源：${id}；先看可用的模块来源（模块市场 → 发现），再重试。`,
   };
 }
 
@@ -287,14 +287,14 @@ export function approvalVerdict(
       return askOf(
         `${PANELS_HIDE_TOOL} ${id ?? ''} takes a workbench module row off this project's board`,
         pair(
-          `会把${row.zh}从${board.zh}上移除，允许吗？`,
-          `it takes ${row.en} off ${board.en} — its card and its tools go too. Allow?`,
+          `会把${row.zh}从${board.zh}上停用，连同它的卡片与工具，允许吗？`,
+          `it disables ${row.en} on ${board.en} — its card and its tools go too. Allow?`,
         ),
         pair(
-          `agent 想移除${row.zh}，允许吗？`,
-          `The agent wants to take ${row.en} off the board. Allow?`,
+          `agent 想停用${row.zh}，允许吗？`,
+          `The agent wants to disable ${row.en}. Allow?`,
         ),
-        panelHeadline('移除', 'Remove', id),
+        panelHeadline('停用', 'Disable', id),
       );
     }
     case PANELS_MOVE_TOOL: {
@@ -416,7 +416,7 @@ export function approvalVerdict(
       if (marketSource !== undefined && source === undefined) return missingSourceVerdict(id);
       if (source !== undefined && source.policy === 'artifacts-in-repo') return { kind: 'allow' };
       if (source !== undefined && source.kind === 'http') {
-        return { kind: 'deny', reason: 'HTTP 模块来源只能读取，不能作为发布目的地。' };
+        return { kind: 'deny', reason: 'HTTP 模块来源只能读取，不能作为发布目的地；换成可发布的模块来源（git 或产出随仓库发布）再重试。' };
       }
       const where =
         source === undefined

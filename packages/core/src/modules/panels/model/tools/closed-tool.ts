@@ -11,15 +11,15 @@ export function packClosedReason(tool: string, pack: PackEntry): string {
   const summary = pack.hint.replace(/[。；，、]+$/, '');
   const what = summary === '' ? '' : `（${summary}）`;
   return (
-    `${tool} 属于 ${pack.id} 工具包${what}，当前未启用。` +
+    `${tool} 属于 ${pack.id} 工具包${what}，当前未开启。` +
     `先调用 ${TOOLBOX_OPEN_TOOL}（targets: ["${pack.id}"]）再重试；不确定包时先调用 ${TOOLBOX_LIST_TOOL}。`
   );
 }
 
 export function diyManageAbsentReason(tool: string): string {
   return (
-    `${tool} 在 DIY 会话里不提供：manage 工具包只给普通会话，无法在这里开启，不要尝试开启。` +
-    'DIY 会话的管理工具分布在 diy-flow 与 diy-build：查看已安装模块、隐藏面板、安装模块、安装模块包、卸载模块、查看或停止长任务。' +
+    `${tool} 在 DIY 会话里不提供：manage 工具包只给普通会话，无法在这里开启。` +
+    'DIY 会话的管理工具分布在 diy-flow 与 diy-build：查看已安装模块、停用面板模块、安装模块、安装模块包、卸载模块、查看或停止长任务。' +
     '更新模块、更换实现、安装或卸载插件、配置模块来源、调整面板顺序，在普通会话中操作。'
   );
 }

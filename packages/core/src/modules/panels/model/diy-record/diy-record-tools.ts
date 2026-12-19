@@ -28,6 +28,9 @@ import {
   probeCommandOf,
   recordPageOf,
   type RecordPageRead,
+  recordReadNextTextOf,
+  recordSegmentCapTextOf,
+  recordStepRefusalText,
   recordTalkOf,
   renderRecordRead,
 } from './diy-record-text';
@@ -95,23 +98,25 @@ export function registerRecordTools(
   const prepareTool: DshToolDefinition = {
     name: DIY_RECORD_PREPARE_TOOL,
     description:
-      '打开浏览器窗口并置于前台，让用户录制一次真实写入（需批准）；同一时刻只允许一场。' +
-      `再次调用开始下一段，不用先调 ${DIY_RECORD_STOP_TOOL}；用 ${DIY_RECORD_READ_TOOL} 读本段，` +
-      `整场只在流程「完成」那一步调用 ${DIY_RECORD_STOP_TOOL}。录制条的「截图」无需批准。`,
+      '打开置前的浏览器窗口录制一次真实写入（需批准）；同一时刻只允许一场。' +
+      `上一段结束后再次调用开始下一段，不用先调 ${DIY_RECORD_STOP_TOOL}；用 ${DIY_RECORD_READ_TOOL} 读本段，` +
+      `整场只在「完成」步调 ${DIY_RECORD_STOP_TOOL}。录制条的「截图」无需批准。`,
     parameters: RECORD_PREPARE_PARAMS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
       const sessionId = sessionIdOf(exec) ?? '';
-      if (flow !== undefined && flow.flowOf(sessionId) === null) flow.start(sessionId);
-      const atStep = writeFlowOf(sessionId);
-      if (atStep !== null && atStep.id !== 'record' && atStep.id !== 'supplement') {
-        throw new Error(
-          `当前停在「${atStep.title ?? atStep.id}」这一步。需要补充时，先用 workbench_diy_step 推进流程，不要开始新的一段。`,
-        );
+      const activeFlow = flow?.flowOf(sessionId) ?? null;
+      if (activeFlow !== null && activeFlow.id !== RECORD_FLOW_ID) {
+        throw new Error(`当前有别的 DIY 流程在运行（${activeFlow.id}）；先调用 ${DIY_STEP_TOOL}（cancel: true，附 reason）终止它，再开始录制。`);
       }
-      const used = segments.get(sessionId) ?? 0;
+      const atStep = writeFlowOf(sessionId);
+      if (atStep !== null) {
+        const refusal = recordStepRefusalText(atStep);
+        if (refusal !== null) throw new Error(refusal);
+      }
+      let used = segments.get(sessionId) ?? 0;
       if (atStep !== null && used >= RECORD_SEGMENT_CAP) {
-        throw new Error(`本场已录制 ${String(RECORD_SEGMENT_CAP)} 段，达到上限。结束整场，并把缺口写入交代。`);
+        throw new Error(recordSegmentCapTextOf(atStep, RECORD_SEGMENT_CAP));
       }
       const { root } = await workspaceOf(ctx, exec);
       const artifactsDir = artifactsDirOf(root);
@@ -154,6 +159,11 @@ export function registerRecordTools(
         }),
         held,
       );
+      if (flow === undefined ? held === null : flow.flowOf(sessionId) === null) {
+        segments.delete(sessionId);
+        flow?.start(sessionId);
+        used = 0;
+      }
 
       rememberWorkbenchApp(await frontAppNow(ctx));
       await closeLeftoverTabOf(seam, command, url, wire);
@@ -216,7 +226,7 @@ export function registerRecordTools(
           size: page.calls.length,
           talk,
           text: capture
-            ? `${talk}（上一个窗口已收起，这是新的一段）· 第 ${String(used + 1)} 段`
+            ? `${talk}（上一段已结束，这是新的一段）· 第 ${String(used + 1)} 段`
             : `${talk}（捕获未启动，本次只有页面钩子）`,
         });
       } catch (error) {
@@ -323,21 +333,13 @@ export function registerRecordTools(
         ? ['用户按「结束录制」后已停止采集，录制窗口暂时保留（结束时关闭）。下面是捕获文件中该段的清单。']
         : [];
       let atStep = writeFlowOf(sessionId);
-      if (flow !== undefined && over && materials.missing.length === 0 && atStep !== null) {
+      if (flow !== undefined && over && atStep !== null) {
         if (atStep.id === 'record' || atStep.id === 'supplement') {
           await flow.advance(sessionId, { rows: bundle.rows }).catch(() => undefined);
           atStep = writeFlowOf(sessionId);
         }
       }
-      const nextStep = over
-        ? materials.missing.length > 0
-          ? `还缺 ${materials.missing.join(' / ')}。让用户补录：再次调用 ${DIY_RECORD_PREPARE_TOOL}（会收起上一个窗口，打开新窗口），不要调用 ${DIY_RECORD_STOP_TOOL}。`
-          : atStep?.id === 'scan'
-            ? `材料已齐全。下一步：检查录制结果（${DIY_STEP_TOOL} · needsSupplement / gaps）；完成后到「完成」再调用 ${DIY_RECORD_STOP_TOOL}。`
-            : atStep?.id === 'supplement'
-              ? `材料已齐全。若无需补录，把缺口清零并推进流程，然后到「完成」再调用 ${DIY_RECORD_STOP_TOOL}。`
-              : `材料已齐全。要结束整场才调用 ${DIY_RECORD_STOP_TOOL}（会关闭窗口）；要补录就调用 ${DIY_RECORD_PREPARE_TOOL}（会收起上一个窗口，打开新窗口）。`
-        : '';
+      const nextStep = recordReadNextTextOf(atStep, over, materials.missing);
       const said = stepOk
         ? [readText, ...materialsTextOf(materials), nextStep, timedOut ? `仍在录制。等用户按「结束录制」；需要等待时传入 waitMs，上限 ${String(WAIT_CAP_MS / 60000)} 分钟。` : '']
         : ['该页面已无法读取（录制窗口可能已关闭）。状态记录与捕获文件中的该段清单仍然保留：', readText];
@@ -374,22 +376,25 @@ export function registerRecordTools(
   const stopTool: DshToolDefinition = {
     name: DIY_RECORD_STOP_TOOL,
     description:
-      '结束整场：移除录制条、停止捕获、关闭标签页、清除状态。只在流程「完成」那一步可用。' +
-      '写请求缺少入参或出参时不会结束，返回里列出缺口；无法补齐才传 force 与 forceWhy。',
+      '结束整场：移除录制条、停止捕获、关闭标签页、清除状态。只在「完成」步可用。' +
+      '材料不全不会结束，返回列出缺口；补不齐才传 force 与 forceWhy。',
     parameters: RECORD_STOP_PARAMS,
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
       const session = sessionIdOf(exec) ?? '';
       const atStep = writeFlowOf(session);
       if (atStep !== null && atStep.id !== 'finish') {
+        const title = atStep.title ?? atStep.id;
         const hint =
           atStep.id === 'scan'
             ? `先用 ${DIY_STEP_TOOL} 提交录制结果检查（needsSupplement / gaps）并推进流程，再到「完成」结束整场。`
-            : `要补录就调用 ${DIY_RECORD_PREPARE_TOOL}（会收起上一个窗口，打开新窗口），不要调用 ${DIY_RECORD_STOP_TOOL}。`;
+            : atStep.id === 'supplement'
+              ? `要补录就等上一段结束后调用 ${DIY_RECORD_PREPARE_TOOL} 开始下一段，用户操作后再调 ${DIY_RECORD_READ_TOOL} 读取并推进。`
+              : `让用户完成操作后调用 ${DIY_RECORD_READ_TOOL} 读取清单并推进流程；要补录或重录再调 ${DIY_RECORD_PREPARE_TOOL}。`;
         return plainJson({
           ok: false,
           code: 'flow-step',
-          text: `尚未到结束整场的步骤（当前停在「${atStep.title ?? atStep.id}」）。${hint}`,
+          text: `尚未到结束整场的步骤（当前停在「${title}」）。${hint}`,
         });
       }
       const openGaps = flow === undefined ? [] : flow.gaps(session);
@@ -398,8 +403,8 @@ export function registerRecordTools(
           ok: false,
           code: 'gaps-open',
           text:
-            `本场还有未补齐的缺口：${openGaps.join(' / ')}。要补录就调用 ${DIY_RECORD_PREPARE_TOOL}；` +
-            '无法补齐才传 force 与 forceWhy，并把缺口如实写入交代。',
+            `本场还有未补齐的缺口：${openGaps.join(' / ')}。当前已到「完成」步，不能再补录；` +
+            '确实无法补齐时传 force: true 与 forceWhy，并把缺口如实写入交代。',
         });
       }
       const { seam, wire, sessionId, held, command } = doorOf(ctx, store, exec, '本机没有 shell 服务，无法结束录制');
@@ -420,7 +425,7 @@ export function registerRecordTools(
           text: [
             `暂不结束：本段还缺 ${materials.missing.join(' / ')}。`,
             ...materialsTextOf(materials),
-            '用户补齐这些后再调用；确实无法补齐时，才传 force: true 与 forceWhy（写清原因，会留痕）。',
+            '已到「完成」步，无法再补录；确实无法补齐时才传 force: true 与 forceWhy（写清原因，会留痕），并把缺口如实写入交代。',
           ].join('\n'),
         });
       }

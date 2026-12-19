@@ -10,8 +10,8 @@
 dsh-wb-module init <unit> --dir <目录>              # 生成这份骨架（只有这一个模板）
 dsh-wb-module build     # 生成 dist/host.js 与带加载器包装的 client.js，并推送给运行中的工作台
 dsh-wb-module build --watch   # 常驻：修改 src/** 后自动重建并推送（按 Ctrl-C 退出）
-dsh-wb-module check     # 十四条判据：契约 / 声明协议 / 产物边界 / 源码边界 / 执行缝 / 架构 / dsh 原语 / kit 面 / 卡片渲染 / 独立构建 / 内部标识 / 样式归属 / 不指工作台 / 代码卫生（eslint）
-dsh-wb-module check --only cards   # 十四条可以单独运行
+dsh-wb-module check     # 十五条判据：契约 / 声明协议 / 装载边界 / 产物边界 / 源码边界 / 执行缝 / 架构 / dsh 原语 / kit 面 / 卡片渲染 / 独立构建 / 内部标识 / 样式归属 / 不指工作台 / 代码卫生（eslint）
+dsh-wb-module check --only cards   # 十五条可以单独运行
 ```
 
 包自带十个脚本（`build` / `typecheck` / `test` / `selfcheck` 是 `check` 的契约判据要求的四个；`check` 运行全部判据，`lint` 只运行源码卫生那一条，`check:duplication` 使用 jscpd 检查重复代码）：
@@ -104,7 +104,7 @@ pnpm prepack                 # 打包前构建（npm pack / publish 自动触发
   `dsh.workbench.tools` 完全一致。`__UNIT___run` 启动一次流程，传入 `runId` 则只查看同一次运行。
 - **长任务**：`deps.longTasks.define({ key, stoppable, stages })` 声明阶段树，每个阶段只写执行体；
   阶段里要调 flow 就用 `flowInto(ctx, flow, { actions, host })`，flow 的步骤自动成为该阶段的子节点。
-  列表、卡片和详情由外壳从树派生，模块不写 `view`，也不需要在客户端渲染长任务。
+  列表、卡片和详情由工作台从树派生，模块不写 `view`，也不需要在客户端渲染长任务。
 - **写通道 + 审批**：`__UNIT___add_note` 在清单中写 `writes: true`，`mount()` 返回 `needsApproval`
   （本次需要批准）与 `headline`（具体标题）；客户端提交 `approval.plan`（对象 / 修改后 / 目标位置 / 影响范围
   四行，可加 extra），`approvalDetail` 可省。agent 调用前，工作台会拦截一次。卡片上的按钮走动作通道

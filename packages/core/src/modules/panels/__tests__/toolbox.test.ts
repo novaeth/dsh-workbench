@@ -298,7 +298,7 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     const again = await call(registered, TOOLBOX_OPEN_TOOL, { targets: ['manage'] }, 's-1');
 
     expect(again['newly']).toEqual([]);
-    expect(String(again['text'])).toContain('原本已启用');
+    expect(String(again['text'])).toContain('原本已开启');
   });
 
   it('收包：立刻从清单里收回，不需要审批', async () => {
@@ -414,12 +414,12 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     expect(deniedOf(mounted, 's-1', 'workbench-diy')).toContain('workbench_diy_install');
   });
 
-  it('★ 工坊那条会话是先建会话、再 select DIY：header 上没有 preset，list 也要说已启用', async () => {
+  it('★ 工坊那条会话是先建会话、再 select DIY：header 上没有 preset，list 也要说已开启', async () => {
     const { mounted, registered } = mount([], [], () => 'workbench-diy');
 
     const listed = await call(registered, TOOLBOX_LIST_TOOL, {}, 's-1');
 
-    expect(String(listed['text'])).toContain('当前已启用：diy-flow');
+    expect(String(listed['text'])).toContain('当前已开启：diy-flow');
     expect(String(listed['text'])).not.toContain('manage');
     const flow = new Set<string>(DIY_FLOW_TOOLS);
     const notBorrowed = MANAGE_TOOLS.filter((one) => one !== MODULES_LIST_TOOL);
@@ -492,7 +492,7 @@ describe('工具箱：默认只留控制面，按会话开包', () => {
     }
     expect(text).toContain('unit:board-x');
     expect(text).toContain('面板 · 安装 / 卸载 / 更新模块 · 模块市场 · 长任务');
-    expect(text).toContain('创建 / 安装 · 发布 / 显示 / 隐藏 / 长任务');
+    expect(text).toContain('创建 / 安装 · 发布 / 启用 / 停用 / 长任务');
     expect(text).toContain('board_x_list · board_x_do');
   });
 
@@ -574,6 +574,15 @@ describe('收起的工具：拒绝理由指回包与下一步', () => {
     for (const name of [TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL, TOOLBOX_CLOSE_TOOL]) {
       expect(reasonOf(mounted, name, 's-1')).toBeUndefined();
     }
+  });
+
+  it('★★ DIY 会话：借用的工具随 DIY 子包收着时，理由指向那个子包，不说 manage 不提供', () => {
+    const box = createToolbox({ manifests: () => [] });
+    box.close('s-1', ['diy-flow'], 'workbench-diy');
+
+    const pack = box.closedPackOf(MODULES_LIST_TOOL, { workspace: dir, preset: 'workbench-diy', session: 's-1' });
+
+    expect(pack?.id).toBe('diy-flow');
   });
 
   it('旧 dsh 没有会话 id：包全开，不给理由', () => {

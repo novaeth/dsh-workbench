@@ -257,7 +257,7 @@ export const checks = [
   {
 
     title:
-      '结构棘轮：CHECKS 里每个判据名在仓库根 package.json 里都有一条 check:<名> 脚本（加第十四条判据时先被它咬到）',
+      '结构棘轮：CHECKS 里每个判据名在仓库根 package.json 里都有一条 check:<名> 脚本（加新判据时先被它咬到）',
     run(_ctx, report) {
       const scripts = JSON.parse(read(join(REPO_ROOT, 'package.json'))).scripts ?? {};
       const names = Object.keys(CHECKS);

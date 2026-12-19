@@ -52,9 +52,9 @@ const commands = { build, check, init, 'market-init': marketInit, design, migrat
 
 const CHECK_HELP = `
 查询口：
-  check --only kit [--file <名字>]                      这份外壳的 kit 里有什么
+  check --only kit [--file <名字>]                      这份工作台的 kit 里有什么
   check --only primitives [--all|--files|--json] [--file <名字>]
-                                                        这份外壳的 dsh 原语里有什么
+                                                        这份工作台的 dsh 原语里有什么
   check --list [--json|--markdown]                      只列判据元数据
 
 范围：
@@ -103,7 +103,7 @@ release --changelog-note "当前版本改了什么"（文件不存在时会先�
 
 const COMMANDS = {
   build: '生成 dist/host.js（单文件 ESM）与 client.js（带加载器包装）；--watch 常驻，修改 src/** 后自动重建并推送到运行中的工作台；--no-push 只出产物（投放交给调用方）',
-  check: '十四条判据；--only 单独运行，也作为查询入口；--list 只列出判据元数据',
+  check: '十五条判据；--only 单独运行，也作为查询入口；--list 只列出判据元数据',
   init: '创建模块骨架（--dir / --template diy / --description；只有 diy 一个模板）',
   'market-init': '初始化市场索引仓库（写 market/ 与 README，推首个 commit）',
   design: '设计记录：init 填写 / migrate 拆分旧 README / check 检查空白 / render 生成 README 与 DEVELOPING / accept 勾选',

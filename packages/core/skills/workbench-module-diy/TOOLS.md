@@ -1,6 +1,6 @@
 # agent 能力：划分、入参返回、审批
 
-步骤 2 的参考。
+三张表里「2 agent」那一张的参考。
 
 ## 1 能力划分
 
@@ -49,12 +49,11 @@
 第一步在对话里这样展示（第二步由审批屏标题与四行回答，按钮承担「拒绝 / 允许一次」，见 [DESIGN.md](DESIGN.md)「3 用 ASCII 沟通」）：
 
 ```
-┌─ 将要提交 ─────────────────────────────────┐
-│ 修改项   #2024-0815                        │
-│ 修改后   已通过                            │
-│ 目标位置 订单平台 · 预发环境                │
-│ 影响范围 1 单；可撤销（撤回审核）           │
-└────────────────────────────────────────────┘
+┌─ 将要提交
+│ 修改项   #2024-0815
+│ 修改后   已通过
+│ 目标位置 订单平台 · 预发环境
+│ 影响范围 1 单；可撤销（撤回审核）
 ```
 
 - 值现读；读不到写「读不到」并说明还差什么，不猜、不写 0。
@@ -64,16 +63,16 @@
 
 ## 6 审批范围
 
-命中任一就审批：① 改平台；② 改本机（安装 / 卸载 / 更新）；③ 改面板（添加 / 收起 / 排序 / 清空）。审批内容必须是本次具体后果：对象、值 / 版本、环境、影响数量；不写"会写数据"。说不出后果就停止，把原因交给 agent。
+命中任一就审批：① 改平台；② 改本机（安装 / 卸载 / 更新）；③ 改面板（添加 / 停用 / 排序 / 清空）。审批内容必须是本次具体后果：对象、值 / 版本、环境、影响数量；不写"会写数据"。说不出后果就停止，把原因交给 agent。
 
-### 6.1 声明写法（缺一个 `contracts` 判据红）
+### 6.1 声明写法（缺一个 `contracts` 检查项就红）
 
 清单 `tools[]` 一条（`writes: true` + `key`），宿主面用 `writeTool({ approval, parse, run })` 声明，客户端给 `approval.plan`。
 
 - `key` 用 lowerCamelCase；`dsh-wb-module sync` 生成 `src/declared-tools.ts`，代码里用 `DECLARED_TOOLS.rebuild.name`。工具名字面量只在清单一处；键名错误编译失败，生成物过期或又出现字面量也失败。
 - `parse` 先判参数：缺字段 / 值不对就 `deny`，**不弹卡**；`run` 只拿 `parse` 的结果。
 - `approval`：`read` 不问；`ask` 给 `headline`（动作 + 对象，≤15 字，无「允许吗」）与 `question` / `fallback`（zh / en，缺省取 `headline` 那一对）；`deny` 给理由。`writes: true` 未认领 = deny。
-- 写工具只有 `writeTool` 这一条路：旧声明运行时仍装着、能跑，但 `@dsh-workbench/module-tools@1.7.0` 起判据失败（发不了新版本），按上面重写后才能发。
+- 写工具只有 `writeTool` 这一条路：旧声明运行时仍装着、能跑，但 `@dsh-workbench/module-tools@1.7.0` 起这条检查项（判据）失败（发不了新版本），按上面重写后才能发。
 - `approval.plan` 四行：`object` / `change` / `target` / `impact`，其余见 `ApprovalPlanData`；说不清就 `null` + `deny`。`approval.render` 可选（接管详情区，空 / 抛错退回四行表）。`approvalDetail` 只给无 `headline` 的旧模块；缺材料返回 `{ blocked }`。
 
 ## 7 审批全场景
@@ -97,11 +96,11 @@
 
 耗时几十秒以上做长任务：`deps.longTasks.define`、`start`、`ctx.need`、停止与派生规则见 [LONG-TASK.md](LONG-TASK.md)。多步、要等待 / 重试 / 取消、以后还要运行 → 先按 [WORKFLOW.md](WORKFLOW.md) 问用户是否固化；节点与实现见 [LONG-TASK.md](LONG-TASK.md)「多步流程（workflow）」。
 
-## 12 按工作区 / 模式收窄工具
+## 10 按工作区 / 模式收窄工具
 
-工具是机器级的；不同项目需要不同工具。不要运行时返回"此项目不可用"—— 从清单移除。`gate: { deniedTools(context), subscribe(listener) }` 挂进 `mount` 返回值：
+工具是机器级的；不同项目需要不同工具。不要运行时返回"此项目不可用"—— 从清单移除。`gate: { deniedTools(context), denyReason?(name, context), subscribe(listener) }` 挂进 `mount` 返回值（`gate` 可选）：
 
-- `deniedTools({ workspace, preset })` 返回该会话不存在的工具名（与 `registerTools()` 一致，可为 `null`）；`subscribe` 在状态变化时通知重算，不接则等重启。
+- `deniedTools({ workspace, preset })` 返回该会话不存在的工具名（与 `registerTools()` 一致）；`denyReason` 可选，给被拒的调用一句理由；`subscribe` 在状态变化时通知重算，不接则等重启。
 - 两轴：`workspace` = 用户在看哪个项目；`preset` = 该会话被授权做什么。模块工具按工作区是否有该模块收窄；DIY 族按模式收窄。工作台双重执行：清单不出现 + 调用时拒。
 
-"哪些工作区出现"由用户用 `workbench_panels_show` / `panels_hide` 控制，卡片与工具同判；`deniedTools` 可选。
+"哪些工作区出现"由用户用 `workbench_panels_show` / `panels_hide` 控制，卡片与工具同判；不接 `gate` 就不收窄。

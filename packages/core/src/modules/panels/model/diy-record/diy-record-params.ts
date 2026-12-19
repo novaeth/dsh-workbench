@@ -32,7 +32,7 @@ export const RECORD_READ_PARAMS = {
 export const RECORD_STOP_PARAMS = {
   type: 'object',
   properties: {
-    force: { type: 'boolean', description: '材料不全时也结束录制。' },
+    force: { type: 'boolean', description: '缺写请求、入参、出参、必填信息或未补录缺口时也结束。' },
     forceWhy: { type: 'string', description: '使用 force 的原因；会留痕。' },
   },
   additionalProperties: false,

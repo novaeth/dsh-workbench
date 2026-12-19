@@ -99,7 +99,7 @@ export async function runSurfaceQuery(
     `工具链的 \`check --only ${only} --json\` 没回 JSON：${result.stdout.trim().split('\n').slice(-2).join(' | ')}` +
       (retry === undefined
         ? ` —— 这份工具链可能太旧（没有 --json）：在 ${root} 里把 @dsh-workbench/module-tools 升到 ^0.3.4（pnpm install）`
-        : ' —— 连跑着的那份外壳自带的工具链也没回 JSON，这条得问人'),
+        : ' —— 连跑着的那份工作台自带的工具链也没回 JSON，这条得问人'),
   );
 }
 
@@ -331,7 +331,7 @@ export function renderSurfaceText(
       .filter((one): one is string => typeof one === 'string');
     if (version === null) {
       const want = asText(recordOf(recordOf(query.primitives['snippet'])['devDependency'])['version']);
-      lines.push(`原语：没装 —— devDependencies 加 "${PRIMITIVES_PKG}": "${want === '' ? '<外壳钉的那版>' : want}" 再 pnpm install`);
+      lines.push(`原语：没装 —— devDependencies 加 "${PRIMITIVES_PKG}": "${want === '' ? '<工作台钉的那版>' : want}" 再 pnpm install`);
     } else if (focused) {
       lines.push(`原语 ${version}${only.length === 0 ? '' : `：只有它有 ${only.map((one) => `${one.bucket} ${one.names.length}`).join(' · ')}`}`);
       const matched = only.filter((one) => matchesBucket(one.bucket, bucket));
@@ -394,7 +394,7 @@ function installSnippetOf(query: SurfaceQuery): string {
   const dependency = recordOf(recordOf(query.primitives?.['snippet'])['devDependency']);
   const name = asText(dependency['name']) || PRIMITIVES_PKG;
   const version = asText(dependency['version']);
-  return `devDependencies 加 "${name}": "${version === '' ? '<外壳钉的那版>' : version}" 再 pnpm install`;
+  return `devDependencies 加 "${name}": "${version === '' ? '<工作台钉的那版>' : version}" 再 pnpm install`;
 }
 
 export function kitTypeHintOf(
@@ -433,11 +433,11 @@ export function renderNameText(
       primitives === 'unreadable'
         ? `${installSnippetOf(query)}，才敢说它在不在。`
         : kit === 'unreadable'
-          ? '需要先安装这份外壳（使 client.js 可读取），再重试。'
+          ? '需要先安装这份工作台（使 client.js 可读取），再重试。'
           : '不给 scope 就都查。';
     const lines = [
       ...(listed
-        ? [`「${name}」在清单里（${String(every.length)} 个名字里有它），但扫不到它的类型文件 —— 类型面读不到，或这代外壳的声明形状变了。`]
+        ? [`「${name}」在清单里（${String(every.length)} 个名字里有它），但扫不到它的类型文件 —— 类型面读不到，或这代工作台的声明形状变了。`]
         : kit === 'ok' && primitives === 'ok'
           ? [`没有「${name}」这个东西（kit 与原语里都没有）。`]
               : said.length > 0
@@ -460,11 +460,11 @@ export function renderNameText(
   const docs = 'KIT.md（组件怎么拼）· LINKAGE.md / PANEL.md / TOOLS.md（取数 / 写 / 长任务）';
   const second =
     skillDir === null
-      ? '这份外壳连指引也没装 —— 升级它。'
+      ? '这份工作台连指引也没装 —— 升级它。'
       : `跨件的口径看 ${docs}。`;
   const missing =
     found.from === 'kit'
-    ? `（声明没说明文字（没有 JSDoc）—— kit 的每个成员都该有，selfcheck 里有一条自检钉着；通常是你手上这份外壳比工具旧，升级外壳与工坊工具链再看。${second}）`
+    ? `（声明没说明文字（没有 JSDoc）—— kit 的每个成员都该有，selfcheck 里有一条自检钉着；通常是你手上这份工作台比工具旧，升级工作台与工坊工具链再看。${second}）`
       : `（声明没说明文字（没有 JSDoc）—— 装机那份原语本该自带；升级它再看。${second}）`;
   return [head, '', body, ...(hint === '' ? [] : ['', hint]), '', missing].join('\n');
 }

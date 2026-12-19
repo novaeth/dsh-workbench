@@ -105,7 +105,7 @@ describe('createContextInjector', () => {
       content: { text: string }[];
     };
 
-    expect(message.content[0]?.text).toContain('渲染不出来');
+    expect(message.content[0]?.text).toContain('渲染失败');
     expect(warn).toHaveBeenCalled();
   });
 

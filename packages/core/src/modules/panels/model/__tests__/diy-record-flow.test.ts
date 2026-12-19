@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { heldStore, URL } from '../../__tests__/record-fixtures';
+import { armProbe, ARM_OK, heldStore, URL } from '../../__tests__/record-fixtures';
 import type { RecordFlowPort } from '../diy-record/diy-record-tools';
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 
@@ -57,7 +57,18 @@ describe('录一次写：窗口与段归流程管，不归 agent 记', () => {
     expect(built.record.live(Date.now())).not.toBeNull();
   });
 
-  it('★ 还没有流程：prepare 先把这条流程起起来', async () => {
+  it('★ 停在「完成」：不能再 prepare —— 指到 record_stop 结束流程', async () => {
+    rig.scaffold('demo');
+    const { port } = portOf({ id: 'finish', title: '完成' });
+    const built = rig.harness({ withTools: true, pact: false, record: heldStore(null), recordFlow: port });
+
+    await expect(
+      built.tool(DIY_RECORD_PREPARE_TOOL).execute({ unit: 'demo', url: URL, doing: '发布' }, rig.diyExec()),
+    ).rejects.toThrow(/当前停在「完成」.*workbench_diy_record_stop/);
+    expect(built.commands).toHaveLength(0);
+  });
+
+  it('★ 校验失败（没有 shell 能力）：先不起流程，免得留下空流程', async () => {
     rig.scaffold('demo');
     const started: string[] = [];
     const port: RecordFlowPort = {
@@ -71,6 +82,42 @@ describe('录一次写：窗口与段归流程管，不归 agent 记', () => {
       gaps: () => [],
     };
     const built = rig.harness({ withTools: true, pact: false, record: heldStore(null), recordFlow: port });
+
+    await built
+      .tool(DIY_RECORD_PREPARE_TOOL)
+      .execute({ unit: 'demo', url: URL, doing: '发布' }, rig.diyExec())
+      .catch(() => undefined);
+
+    expect(started).toHaveLength(0);
+  });
+
+  it('★ 还没有流程且校验通过：prepare 把录制流程起起来', async () => {
+    rig.scaffold('demo');
+    const started: string[] = [];
+    const port: RecordFlowPort = {
+      flowOf: () => null,
+      stepOf: () => null,
+      start: (session) => {
+        started.push(session);
+      },
+      advance: async () => undefined,
+      finish: async () => undefined,
+      gaps: () => [],
+    };
+    const built = rig.harness({
+      withTools: true,
+      pact: false,
+      recordFlow: port,
+      probe: [
+        { stdout: '' },
+        { stdout: '[]' },
+        { stdout: JSON.stringify({ page: 'p1', url: URL }) },
+        { stdout: '{}' },
+        { stdout: JSON.stringify({ href: URL }) },
+        ...armProbe({}, true),
+        { stdout: ARM_OK() },
+      ],
+    });
 
     await built
       .tool(DIY_RECORD_PREPARE_TOOL)

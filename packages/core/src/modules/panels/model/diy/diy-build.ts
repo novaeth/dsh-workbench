@@ -47,7 +47,7 @@ export function tailOf(result: RunEnd): string {
 export function failedRunText(result: RunEnd, label: string, hint = ''): string | undefined {
   if (result.exitCode === 0) return undefined;
   const tail = tailOf(result);
-  return `${label}没走通（exit ${String(result.exitCode)}）${tail === '' ? '' : `：${tail}`}${hint}`;
+  return `${label}未完成（exit ${String(result.exitCode)}）${tail === '' ? '' : `：${tail}`}${hint}`;
 }
 
 export function buildScopeOf(input: {
@@ -155,7 +155,7 @@ const BUILD_SPEC: UnitCliToolSpec = {
       const pushed = writeBuildPush(workbenchRoot(), buildPushRecordOf({ unit: found.unit, dir: found.dir, files }));
       const text = [
         `${found.unit}：已构建（${files.map((one) => one.path).join('、')}）`,
-        '投放已交给宿主侧：看板里的模块界面会自动热换；改了 client.js 就刷新一次页面。',
+        '投放已交给宿主侧：宿主侧秒级热换；改了 client.js 就刷新一次页面。',
       ].join('\n');
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, files, pushed, text });
     },

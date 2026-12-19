@@ -107,6 +107,25 @@ function validatedApproval(value: unknown): PlanApproval | undefined {
   };
 }
 
+const APPROVAL_WORD = /审批|批准/gu;
+const NEGATION_BEFORE = /(?:不需要|不需|无需|不用|不必|免于|免除|不要|跳过|免|不|没|无)(?:用户|再次|二次|人工|额外|单独|再)?$/u;
+const PRECONDITION_AFTER = /^(?:就|则|时|前|后|不得|不许|不能|不可)/u;
+
+function approvalMentioned(item: string): boolean {
+  for (const match of item.matchAll(APPROVAL_WORD)) {
+    const at = match.index ?? 0;
+    const before = item.slice(Math.max(0, at - 8), at);
+    const after = item.slice(at + match[0].length, at + match[0].length + 2);
+    if (NEGATION_BEFORE.test(before) && !PRECONDITION_AFTER.test(after)) continue;
+    return true;
+  }
+  return false;
+}
+
+function mentionsApprovalOf(sections: PlanSections): boolean {
+  return Object.values(sections).some((items) => items.some(approvalMentioned));
+}
+
 function validatedPresentation(
   destination: Destination,
   sections: PlanSections,
@@ -117,9 +136,7 @@ function validatedPresentation(
   if (!hasVisual && destination === 'board') throw new Error('invalid plan: 给一张卡片图，图里用真实文案');
   if (!hasVisual && destination === 'tweak') throw new Error('invalid plan: 给一张改之后的图，图里用真实文案');
   const approvalShots = shots.filter((shot) => shot.kind === 'approval');
-  const mentionsApproval = Object.values(sections).some((items) =>
-    items.some((item) => item.includes('审批')),
-  );
+  const mentionsApproval = mentionsApprovalOf(sections);
   if (!mentionsApproval && (approval !== undefined || approvalShots.length > 0)) {
     throw new Error('invalid plan: 四段没写需要审批的写工具；删掉审批图与审批四格，或在 agent 段写清写操作');
   }

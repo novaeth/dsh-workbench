@@ -70,6 +70,27 @@ describe('录制那一档：已经活着的一场录制，再 prepare 连问都�
     expect(policy(call('s1'))?.kind).toBe('ask');
   });
 
+  it('★★ 停在「检查录制结果」/「完成」：prepare 当场拒，不先弹审批再报错', () => {
+    for (const step of [
+      { id: 'scan', title: '检查录制结果' },
+      { id: 'finish', title: '完成' },
+    ]) {
+      const policy = panelsApprovalFor(undefined, () => null, undefined, undefined, () => step);
+      const verdict = policy(call('s1'));
+      expect(verdict?.kind).toBe('deny');
+      expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain(step.title);
+    }
+    const atRecord = panelsApprovalFor(undefined, () => null, undefined, undefined, () => ({ id: 'record', title: '录制' }));
+    expect(atRecord(call('s1'))?.kind).toBe('ask');
+  });
+
+  it('★ 别的 DIY 流程在跑：prepare 直接拒，不把录制挤进别的流程', () => {
+    const policy = panelsApprovalFor(undefined, () => null, undefined, undefined, () => ({ id: 'probe', title: '查看数据来源' }));
+    const verdict = policy(call('s1'));
+    expect(verdict?.kind).toBe('deny');
+    expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('cancel: true');
+  });
+
   it('★ 只认这一把：录制活着时，别的面板写工具照旧问 / 照旧放行', () => {
     const store = heldStore(null);
     const policy = panelsApprovalFor(undefined, () => store.live(Date.now()));

@@ -34,7 +34,7 @@ describe('workbench_diy_surface · 令牌清单', () => {
   it('默认只给来源、族与计数，外加下一次怎么问（不铺名字）', () => {
     const text = renderTokensText(set, { name: '', bucket: '', all: false, searched });
     expect(text).toContain('--dsw-* 6 个（dsh 主题 0.2.1-rc.2）');
-    expect(text).toContain('--wb-* 2 个（外壳 0.3.11）');
+    expect(text).toContain('--wb-* 2 个（工作台 0.3.11）');
     expect(text).toContain('按族：alias 3');
     expect(text).toContain('bucket=alias');
     expect(text).toContain('bucket=wb');
@@ -50,7 +50,7 @@ describe('workbench_diy_surface · 令牌清单', () => {
     const once = renderTokensText(set, { name: '--dsw-radius-md', bucket: '', all: false, searched });
     expect(once).toContain('值 12px');
     const wb = renderTokensText(set, { name: '--wb-len-16', bucket: '', all: false, searched });
-    expect(wb).toContain('--wb-len-16 在清单里（外壳 0.3.11）');
+    expect(wb).toContain('--wb-len-16 在清单里（工作台 0.3.11）');
     expect(wb).toContain('值 16px');
   });
 

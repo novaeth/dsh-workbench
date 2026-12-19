@@ -1,6 +1,6 @@
 # schema 卡：模块只交 view model（可选）
 
-卡片可以是一整块 React（`card`），也可以改交一条 `view`（`CardView` v1）。后者由工作台画卡头、五态、阻断、刷新、状态点、动作排法与通用 section，模块只给读口、归一化模型与文案键。契约在 `@dsh-workbench/core/contract` 的 `CardView`；`apiVersion` 仍是 3，`card` 原样保留；schema-only 模块要在 peer 里抬到认识 `view` 的工作台版本。
+卡片可以是一整块 React（`card`），也可以改交一条 `view`（`CardView` v1）。后者由工作台画卡头、五种状态（五态）、阻断、刷新、状态点、动作排法与通用 section，模块只给读口、归一化模型与文案键。契约在 `@dsh-workbench/core/contract` 的 `CardView`；`apiVersion` 仍是 3，`card` 原样保留；schema-only 模块要在 peer 里抬到认识 `view` 的工作台版本。
 
 - 卡头补充可由 `meta(model, t)` 给（如「共 N 条」）；`read` 的 `idleKey` 管没选工作区那一屏。
 - 加载中默认画 2 行骨架；卡片本来只有一行就给 `loadingRows: 1`（只认 1 到 12），免得读到数时高度跳一下。

@@ -322,7 +322,7 @@ describe('renderList', () => {
     const text = renderList('/w', [
       { unit: 'demo', name: 'demo', description: '', installed: true, dir: '/w/demo' },
     ]);
-    expect(text).toContain('不要再次安装');
+    expect(text).toContain('均已安装过');
     expect(text).toContain('demo · 已安装');
   });
 

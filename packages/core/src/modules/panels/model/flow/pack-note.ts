@@ -19,5 +19,5 @@ export function packNoteOf(ctx: DshHostContext, exec: DshToolRunContext, step: s
   const open = port.packsOf(session, context.preset);
   const missing = flowPacksOf(step).filter((pack) => !open.has(pack));
   if (missing.length === 0) return '';
-  return `这一步需要工具包 ${missing.join(' / ')}，当前未启用。先调用 workbench_toolbox_open（targets: ${JSON.stringify(missing)}），再继续。`;
+  return `这一步需要工具包 ${missing.join(' / ')}，当前未开启。先调用 workbench_toolbox_open（targets: ${JSON.stringify(missing)}），再继续。`;
 }

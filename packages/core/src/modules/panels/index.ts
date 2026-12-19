@@ -20,6 +20,7 @@ import { stopObservers, withObserverCleanup } from './model/diy-browser/diy-obse
 import { diyDebugRoutes } from './model/diy-browser/diy-debug-routes';
 import { diyRecordRoutes } from './model/diy-record/diy-record-routes';
 import { registerRecordTools, type RecordFlowPort } from './model/diy-record/diy-record-tools';
+import { recordOpenGapsOf } from './model/diy-record/diy-record-text';
 import type { DiyFlowRuns } from './model/flow/runs';
 import { releaseQuietly } from './model/diy-record/diy-record';
 import { createMarketService } from './model/market-routes/market';
@@ -95,11 +96,7 @@ function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
     finish: async (session) => {
       await runs.advance(session, { done: true });
     },
-    gaps: (session) => {
-      const scan = runs.valuesOf(session)['scan'];
-      const gaps = typeof scan === 'object' && scan !== null ? (scan as Record<string, unknown>)['gaps'] : undefined;
-      return Array.isArray(gaps) ? gaps.filter((one): one is string => typeof one === 'string') : [];
-    },
+    gaps: (session) => recordOpenGapsOf(runs.valuesOf(session)),
   };
 }
 
@@ -456,6 +453,7 @@ export const panelsHost: UnitOwnedFace = {
         (session) => diyRuns.stepOf(session),
         publishPreflight,
         approvalProbes,
+        (session) => diyRuns.inputOf(session),
       ),
       gate: {
         deniedTools: (context) => {

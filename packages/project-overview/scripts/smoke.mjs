@@ -65,7 +65,7 @@ function moduleRequire(name) {
   }
   if (name === '@dsh-workbench/core/client') return { kit: fakeKit() };
   if (externals.has(name)) return anyStub(`require(${name})`);
-  throw new Error(`模块包不该 require ${JSON.stringify(name)}：模块表里只有外壳的 seed 词与外部声明`);
+  throw new Error(`模块包不该 require ${JSON.stringify(name)}：模块表里只有工作台的 seed 词与外部声明`);
 }
 
 let boot = null;
@@ -88,7 +88,7 @@ if (boot === null) {
 
 const pluginExports = boot.factory(moduleRequire);
 check(
-  '注入 workbenchUnits（外壳交出来的那个服务名）',
+  '注入 workbenchUnits（工作台交出来的那个服务名）',
   Array.isArray(pluginExports.inject) && pluginExports.inject.includes('workbenchUnits'),
   String(pluginExports.inject),
 );
@@ -111,11 +111,11 @@ const ctx = {
 };
 
 pluginExports.apply(ctx);
-check('卡片真的注册进了外壳', faces.length === 1, `注册了 ${faces.length} 个`);
+check('卡片真的注册进了工作台', faces.length === 1, `注册了 ${faces.length} 个`);
 check(`注册的是 ${UNIT_ID} 单元`, faces[0]?.unit === UNIT_ID, faces[0]?.unit);
 check('卡片是个能画的组件', typeof faces[0]?.card === 'function');
 check(
-  '面只交 unit（标题与顺序住在 package.json 的 dsh.workbench 里，由外壳按 unit 交给浏览器）',
+  '面只交 unit（标题与顺序住在 package.json 的 dsh.workbench 里，由工作台按 unit 交给浏览器）',
   faces[0]?.manifest === undefined,
   JSON.stringify(faces[0]?.manifest),
 );
@@ -136,7 +136,7 @@ pluginExports.apply({
 console.warn = realWarn;
 
 check(
-  '负例：外壳没交服务时必须报出来（不许静默通过）',
+  '负例：工作台没交服务时必须报出来（不许静默通过）',
   warnings.some((line) => line.includes('workbenchUnits')),
   warnings.join(' | '),
 );
@@ -165,7 +165,7 @@ hostExports.apply({
   logger: { warn: () => {} },
 });
 
-check('宿主面注册进了外壳', hostFaces.length === 1, `注册了 ${hostFaces.length} 个`);
+check('宿主面注册进了工作台', hostFaces.length === 1, `注册了 ${hostFaces.length} 个`);
 const registeredTools = [];
 const moduleFiles = new Map();
 function moduleStore(workspace) {

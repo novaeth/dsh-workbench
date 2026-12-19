@@ -28,7 +28,7 @@ describe('发布审批：坐标先判后问', () => {
     );
     expect(verdict.kind).toBe('deny');
     const reason = verdict.kind === 'deny' ? verdict.reason : '';
-    expect(reason).toContain('坐标没定全');
+    expect(reason).toContain('发布坐标未定全');
     expect(reason).toContain('还没进审批');
     expect(reason).toContain('version 也没给');
     expect(reason).toContain('target=market');
@@ -98,7 +98,7 @@ describe('发布审批：坐标先判后问', () => {
     );
     expect(verdict.kind).toBe('deny');
     const reason = verdict.kind === 'deny' ? verdict.reason : '';
-    expect(reason).toContain('version=0.1.2 不行');
+    expect(reason).toContain('version=0.1.2 不可用');
     expect(reason).toContain('下一个可用的是 0.1.3');
     expect(reason).toContain('patch / minor / major');
   });
@@ -130,13 +130,13 @@ describe('门禁凭据开关关着：发布卡照问，并说明为什么这次�
     const verdict = publishVerdict(ask, previewOf(PREVIEW), undefined, () => ({ enabled: false, source: 'env' }));
     expect(verdict.kind).toBe('ask');
     const reason = verdict.kind === 'ask' ? verdict.reason : '';
-    expect(reason).toContain('门禁凭据开关关着');
-    expect(reason).toContain('发布时会再运行自动检查');
+    expect(reason).toContain('自动检查凭据已关闭');
+    expect(reason).toContain('发布时仍会运行自动检查');
   });
 
   it('开着时不加这句：卡片只说这次发什么', () => {
     const verdict = publishVerdict(ask, previewOf(PREVIEW), undefined, () => ({ enabled: true, source: 'default' }));
     const reason = verdict.kind === 'ask' ? verdict.reason : '';
-    expect(reason).not.toContain('门禁凭据开关关着');
+    expect(reason).not.toContain('自动检查凭据已关闭');
   });
 });

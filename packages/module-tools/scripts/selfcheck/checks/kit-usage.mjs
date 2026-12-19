@@ -82,10 +82,10 @@ export const checks = [
   },
   {
     title:
-      'kit 的样式不进产物：从 shared 根入口取运行期值 → 产物 0 条外壳规则、判据绿；手喂一条 .wb-activityBlock → 红并点名；干净产物 → 绿',
+      'kit 的样式不进产物：从 shared 根入口取运行期值 → 产物 0 条工作台规则、判据绿；手喂一条 .wb-activityBlock → 红并点名；干净产物 → 绿',
     run(ctx, report) {
       const title =
-        'kit 的样式不进产物：从 shared 根入口取运行期值 → 产物 0 条外壳规则、判据绿；手喂一条 .wb-activityBlock → 红并点名；干净产物 → 绿';
+        'kit 的样式不进产物：从 shared 根入口取运行期值 → 产物 0 条工作台规则、判据绿；手喂一条 .wb-activityBlock → 红并点名；干净产物 → 绿';
 
       const workspace = mkdtempSync(join(tmpdir(), 'dsh-wb-kitcss-'));
       const probe = join(workspace, 'packages', 'kitcss-module');
@@ -159,12 +159,12 @@ export const checks = [
           return report(
             title,
             false,
-            `kit 的 CSS 没拦住：产物里内联了 ${inlined.length} 条外壳规则（${inlined.slice(0, 3).join(' · ')}）`,
+            `kit 的 CSS 没拦住：产物里内联了 ${inlined.length} 条工作台规则（${inlined.slice(0, 3).join(' · ')}）`,
           );
         }
         const builtGreen = check();
         if (builtGreen.failed) {
-          return report(title, false, `真造出来的产物被误报（外壳规则一条没有却判红）：${tail(builtGreen.out)}`);
+          return report(title, false, `真造出来的产物被误报（工作台规则一条没有却判红）：${tail(builtGreen.out)}`);
         }
 
         writeFileSync(
@@ -182,7 +182,7 @@ export const checks = [
 
         writeFileSync(clientFile, artifact('._a1b2c3_row {\n  color: red;\n}\n'));
         const good = check();
-        if (good.failed) return report(title, false, `不含外壳规则的产物被误报了：${tail(good.out)}`);
+        if (good.failed) return report(title, false, `不含工作台规则的产物被误报了：${tail(good.out)}`);
         report(title, true);
       } finally {
         rmSync(workspace, { recursive: true, force: true });

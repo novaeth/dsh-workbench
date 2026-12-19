@@ -38,7 +38,7 @@ function listed(entries: readonly PanelEntry[]): string {
   return entries
     .map(
       (entry, index) =>
-        `${index + 1}. ${entry.id} · ${entry.shown ? '已启用' : '未启用'}` +
+        `${index + 1}. ${entry.id} · ${entry.shown ? '已启用' : '已停用'}` +
         `${entry.hasCard ? '' : '（无模块界面）'}${entry.source === 'user' ? ' · 用户改过' : ''}`,
     )
     .join('\n');
@@ -139,7 +139,7 @@ export function registerPanelTools(
 
   const showTool = toggleTool({
     name: PANELS_SHOW_TOOL,
-    description: '启用该模块：恢复此前隐藏的项，启用模块界面与 agent 工具，并清除机器级默认值中的禁用记录。',
+    description: '启用该模块：恢复此前停用的项，启用模块界面与 agent 工具，并清除机器级默认值中的禁用记录。',
     apply: (id, workspace, scope) => panels.show(id, workspace, scope),
     text: ({ id, units, workspace, scope }) =>
       scope === 'machine'
@@ -150,12 +150,12 @@ export function registerPanelTools(
   const hideTool = toggleTool({
     name: PANELS_HIDE_TOOL,
     description:
-      '当前工作区明确不要该模块：模块界面与 agent 工具同时停用，机器级默认值中已启用的模块也同样停用；' +
-      '其他项目不受影响，恢复用 workbench_panels_show。scope=machine 写入「不要」标记，优先级高于名单。',
+      '当前工作区明确不要该模块：模块界面与 agent 工具同时停用，机器级默认启用的模块也同样停用；' +
+      '其他项目不受影响，恢复用 workbench_panels_show。scope=machine 写入「不要」标记，优先于已启用列表。',
     apply: (id, workspace, scope) => panels.hide(id, workspace, scope),
     text: ({ id, units, workspace, scope }) =>
       scope === 'machine'
-        ? `已把 ${id} 写入机器级默认值的「不要」标记（并从名单中清除）。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
+        ? `已把 ${id} 写入机器级默认值的「不要」标记（并从已启用列表中清除）。${MACHINE_CAVEAT}\n${render(units, workspace, scope)}`
         : `已停用 ${id}：当前工作区明确不要它。\n${render(units, workspace, scope)}`,
   });
 

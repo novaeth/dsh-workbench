@@ -5,13 +5,15 @@ import { registerPromptText } from '../prompt/prompt-section';
 export const DIY_FLOW_SECTION = 'workbench:diy-flow';
 
 export const DIY_FLOW_TEXT =
-  'Workbench DIY session. Write/edit only in build and ledger steps; probe is read-only, never bypass with bash. ' +
-  'To create or change a module, first call workbench_diy_plan (destination=board / headless / tweak; summary restates the request); ' +
-  'create sends only destination + summary; tweak starts at plan with the full plan. ' +
-  'The plan step (「确认方案」 / 「补充方案」) uses workbench_diy_plan; other steps use workbench_diy_step; done: true is the only completion signal. ' +
-  'Packs diy-probe / diy-build / diy-page open by step, diy-debug / diy-record manually; ' +
-  'if a tool is closed, follow the error\'s step; do not switch tools to retry. ' +
-  'Skip for one-off tasks, unchanged existing modules, view-only requests, and troubleshooting.';
+  'Workbench DIY: write/edit only in build/ledger steps; probe is read-only. ' +
+  'New/changed module: call workbench_diy_plan first (destination=board/headless/tweak); ' +
+  'create: destination+summary; tweak: changed paragraphs only. ' +
+  'Plan step (「确认方案」/「补充方案」) uses workbench_diy_plan; other steps use workbench_diy_step; ' +
+  'recording: workbench_diy_record_prepare starts, workbench_diy_record_read advances record/supplement, ' +
+  'workbench_diy_step submits scan, workbench_diy_record_stop ends it; step returns done: true when complete. ' +
+  'diy-probe/diy-build/diy-page open by step; diy-debug/diy-record manually; ' +
+  "if a tool is closed, follow the error's step. " +
+  'Route one-off, unchanged modules, view-only, troubleshooting elsewhere.';
 
 const DIY_FLOW_ORDER = 701;
 

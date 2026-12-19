@@ -2,6 +2,8 @@
 
 耗时几十秒以上做成长任务：`mount(deps)` 的 `longTasks` 是宿主给的入口。
 
+六种状态（六态）：运行中 / 停止中 / 待处理 / 已停止 / 已完成 / 失败（`needs-human` 是待处理）。
+
 `deps.longTasks.define({ key, stoppable, stages })` 声明任务；每个 stage 写 `{ id, title, run }`：`run` 的 resolve = 完成、throw = 失败、`ctx.need(intervention)` = 等人、`ctx.skip()` = 跳过。`ctx.child(id, title)` 挂自定义子阶段；要调 flow 就用 `flowInto(ctx, flow, { actions, host: deps.flow })`，flow 的步骤自动成为该阶段的子节点。`start({ workspace, target, payload?, session? })` 起一趟；快照从注册表的 `snapshot` / `current` / `recent` 读。
 
 - 产出、链接、日志、干预都挂在产生它的阶段上：`ctx.artifact` / `ctx.link` / `ctx.log` / `ctx.need`。
@@ -9,8 +11,8 @@
 - 没有整趟级写入口（无 `ctx.root`）：要「整趟的结果」就挂最后一步。回执值只回给模块，不进快照。
 - 干预必须有 `hint` / `actions` / `fields` 之一（只有 `title` 抛错）；旧路径用 `ctx.need(intervention, { recheck })`。
 - 等待可自动继续：`waitForHuman(ctx, intervention, { check })`；入口、默认值与三种等待见 [WAIT.md](WAIT.md)。
-- 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；外壳只对声明可停的任务画停止钮，agent 工具也据此拒绝。
-- 列表 / 卡片 / 详情都由外壳从阶段树派生：模块不写 `view`、不轮询。
+- 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；工作台只对声明可停的任务画停止钮，agent 工具也据此拒绝。
+- 列表 / 卡片 / 详情都由工作台从阶段树派生：模块不写 `view`、不轮询。
 - `contracts` 查 `define` 的 key / stoppable / stages；`workbench_long_tasks_list` 与 stop 仍共用宿主那一份读口。左栏点与「工作台任务」也读阶段树；结束的行被看到后调 `seen`。
 
 ## 多步流程（workflow）

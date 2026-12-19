@@ -9,6 +9,7 @@ import { panelsParseTable } from '../tools/parse-table';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import type { RecordListRow } from '../diy-record/diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
+import type { RecordFlowPort } from '../diy-record/diy-record-tools';
 
 const table = panelsParseTable();
 
@@ -71,6 +72,33 @@ describe('录制交接：prepare / read / stop 三把', () => {
     expect(built.commands.some((one) => one.includes("'network' '--follow'"))).toBe(true);
     expect(built.commands.some((one) => one.includes('kill -0') || one.includes('pkill'))).toBe(false);
     expect(out.capture).toBe(true);
+  });
+
+  it('★★ 段数只数本场：上一场结束后重开，从第 1 段起（不沿用旧计数）', async () => {
+    const plan = () => [
+      { stdout: '' },
+      { stdout: '[]' },
+      { stdout: JSON.stringify({ page: 'p1', url: URL }) },
+      { stdout: '{}' },
+      { stdout: JSON.stringify({ href: URL }) },
+      ...armProbe({}, true),
+      { stdout: ARM_OK() },
+    ];
+    const built = rig.harness({ withTools: true, pact: false, probe: [...plan(), ...plan()] });
+
+    const first = (await built.tool(DIY_RECORD_PREPARE_TOOL).execute(
+      { unit: 'demo', url: URL, doing: '发布' },
+      rig.diyExec(),
+    )) as { segment: number };
+    expect(first.segment).toBe(1);
+
+    built.record.stop('s1', Date.now());
+
+    const second = (await built.tool(DIY_RECORD_PREPARE_TOOL).execute(
+      { unit: 'demo', url: URL, doing: '发布' },
+      rig.diyExec(),
+    )) as { segment: number };
+    expect(second.segment).toBe(1);
   });
 
   it('★★★ 写请求缺「必填信息」先不结束：把缺什么回给你，窗口也不关', async () => {
@@ -308,6 +336,57 @@ describe('录制交接：prepare / read / stop 三把', () => {
     expect(out.noBody).toBe(false);
     expect(out.nav).toBe(false);
     expect(record.live(Date.now())?.t1).toBe(20);
+  });
+
+  it('★★ 材料缺「必填信息」也推进到检查步：不在「录制」步卡死', async () => {
+    const capture = captureAt(rig);
+    writeCapture(capture, [line('POST', `${URL}/api/publish`, 15)].join('\n') + '\n');
+    writeCapture(`${capture}.first`, 'ok');
+    const record = heldStore({ method: 'POST', urlContains: '/api/publish' }, capture);
+    const now = Date.now();
+    record.started('s1', now, now);
+    record.finished('s1', now, now);
+    let stepId = 'record';
+    const advances: unknown[] = [];
+    const port: RecordFlowPort = {
+      flowOf: () => ({ id: 'diy-write-record' }),
+      stepOf: () => (stepId === 'record' ? { id: 'record', title: '录制' } : { id: 'scan', title: '检查录制结果' }),
+      start: () => undefined,
+      advance: async (_session, value) => {
+        advances.push(value);
+        stepId = 'scan';
+      },
+      finish: async () => undefined,
+      gaps: () => [],
+    };
+    const built = rig.harness({
+      withTools: true,
+      pact: false,
+      record,
+      recordFlow: port,
+      probe: [
+        ...armProbe({ phase: 'finished' }),
+        {
+          stdout: JSON.stringify({
+            ok: true,
+            phase: 'finished',
+            t0: 10,
+            t1: 20,
+            href: URL,
+            here: URL,
+            dropped: 0,
+            calls: [POST()],
+          }),
+        },
+      ],
+    });
+
+    const out = (await built.tool(DIY_RECORD_READ_TOOL).execute({}, rig.diyExec())) as { text: string; phase: string };
+
+    expect(out.phase).toBe('finished');
+    expect(advances).toHaveLength(1);
+    expect(out.text).toContain('还缺');
+    expect(out.text).toContain('检查录制结果');
   });
 
   it('★ read：那一页上没钩子时如实说（不假装"没有请求"）', async () => {

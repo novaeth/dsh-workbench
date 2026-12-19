@@ -24,7 +24,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 （使用仓库声明的默认分支；无法读取时用 `--ref` 指定）。在工作台里配了可写模块来源之后，
 `release` 的默认发布出口是 `market`：产物与索引一起进入该仓库。
 发布过程中每一步都写进 `$DSH_WORKBENCH_HOME/releases/<unit>.json`（默认 `~/.dsh/workbench`）；中断后带 `--resume` 继续发布
-（记录只给阶段；这次的 `--target` / `--version`（市场还要 `--index-source`）仍要显式带上，
+（记录只给阶段；`--target` / `--version` 仍要显式带上，市场发布还要 `--index-source`；
 与记录不一致会被拒绝；批准不沿用，会重新审批，自动检查照跑）。
 该版本在 `CHANGELOG.md` 中没有记录时，带 `--changelog-note "当前版本改了什么"`
 （`--changelog-type` 选择分类，缺省 changed）发布一次即可写入；文件不存在时会先创建；
@@ -113,7 +113,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 
 - 旧声明形式**运行时仍能安装、仍能运行**，升级工作台不会打断已在运行的模块；
 - 本工具链自 `1.7.0` 起把旧写法**判定失败**：旧模块发不了新版本，迁移后才能发；
-- 判据跟着工具链走，不比版本号：装上这一版，旧写法就判不过；
+- 判据跟着工具链走，不比版本号：安装当前版本后，旧写法就判不过；
 - 回滚只有一条路：发一个 patch 让判据重新接受旧写法，不提供运行时开关。
 
 工作台里有两个工具与此配套：`workbench_diy_gate` 只运行自动检查、不发布、不推送，结果在宿主内存里
@@ -158,7 +158,7 @@ import { moduleArch } from '@dsh-workbench/module-tools/arch';
 export default moduleArch();
 ```
 
-方言只有一份，随工具链与工作台同代，不要求每个模块复制一份。层序：
+规则集只有一份，随工具链与工作台同代，不要求每个模块复制一份。层序：
 
 | 落点 | 层 | 是什么 |
 |---|---|---|
@@ -217,14 +217,24 @@ export default [
 ];
 ```
 
-指纹逐块比对整份方言：方言的 8 个块在模块配置中必须全部存在且逐项一致；缺少一块、同名两次、
+指纹逐块比对整份规则集：规则集的 8 个块在模块配置中必须全部存在且逐项一致；缺少一块、同名两次、
 删除一条规则或修改一个值都会判定失败。只写一个同名块、`export default []`、语法错误的配置都会判定失败。
 `scripts/**` 与 `*.config.*` 不判 `no-console`（脚本打印属于其职责）。
 
 `dsh-wb-module lint --fix` 先写回文件再运行一次，查看剩余问题。**`check` 从不修改文件**：
 门禁是判据，不负责修复。
 
-模板生成三份文档：`readme.json` 是终端用户文案源（标题、简介、卡片布局草图 `shots[]`、会看到什么、能做什么、agent 能做什么、数据从哪来、排障、FAQ，后五段是短条目），`README.md` 只由它生成；`DEVELOPING.md` 是作者文档（实现、路由、判据、数据源与三张表），由 `design.json` 生成。`design render` 刷新这两份；`design check` 拦截空文案、占位符、技术词、缺绑定、缺审批图与标题不一致，全部按错误处理。`agent[]` 绑 `capabilities[].name`、`do[]` 绑 `config[].key`、`trouble[]` 绑 `states[]`，`shots[]` 用 `kind` 标卡片与审批；有写工具就必须有审批图。`release` 在 `check` 之后直接运行 `design check`。旧模块先运行 `design migrate`，它把旧 `README.md` 原样保存为 `DEVELOPING.md`，再生成 `readme.json` 与用户 README；已有 `readme.json` 的模块按上面的绑定补齐。
+模板生成三份文档：
+
+- `readme.json`：终端用户文案源（标题、简介、卡片布局草图 `shots[]`、会看到什么、能做什么、agent 能做什么、数据从哪来、排障、FAQ；后五段是短条目）。
+- `README.md`：只由 `readme.json` 生成。
+- `DEVELOPING.md`：作者文档（实现、路由、判据、数据源与三张表），由 `design.json` 生成。
+
+`design render` 刷新这两份；`design check` 拦截空文案、占位符、技术词、缺绑定、缺审批图与标题不一致，全部按错误处理。
+
+绑定对账：`agent[]` 绑 `capabilities[].name`、`do[]` 绑 `config[].key`、`trouble[]` 绑 `states[]`；`shots[]` 用 `kind` 标卡片与审批；有写工具就必须有审批图。
+
+`release` 在 `check` 之后直接运行 `design check`。旧模块先运行 `design migrate`：它把旧 `README.md` 原样保存为 `DEVELOPING.md`，再生成 `readme.json` 与用户 README；已有 `readme.json` 的模块按上面的绑定补齐。
 
 ## `design.json`：三张设计表
 
@@ -289,7 +299,7 @@ export default [
 - `design check` 校验配方与批量：枚举、`origin` / `path`、`request.headers` 中不得写入凭据头、
   `maxBytes`、`GET` 不带 body；`calls` 非空、≤ 8 条、逐项使用同一套校验，且必须配 `recipe`。
   生成物过期会被 `contracts` 指出，运行 `sync` 刷新。
-- 形状与六种配方见模块 DIY 的 [`DATASOURCE.md`](../core/skills/workbench-module-diy/DATASOURCE.md)。
+- 形状与配方见模块 DIY 的 [`DATASOURCE.md`](../core/skills/workbench-module-diy/DATASOURCE.md)。
 
 ```bash
 dsh-wb-module design check    # 逐格列出空白项，并检查能力 / 配置 / 状态覆盖、审批图、标题，以及 README / DEVELOPING 是否过期
@@ -346,7 +356,7 @@ dsh-wb-module design accept   # 在真实卡片上逐条验证后勾选
 ## 模板
 
 只有**一个**模板（`diy`，也是默认）：一份可直接运行的样板 —— 宿主侧三条只读路由实际读取磁盘、卡片五种状态（五态）与写失败提示、
-预置占位（`（待填）`）的 `design.json`（填写完成后 `design check` 才能通过），外加一条可运行的长任务、两个工具（一个只读、一个可写）、动作通道与 prefs。维护两份模板的成本过高，因此不再提供 `minimal` 空模板；需要空骨架时，从 `diy` 中删除数据源相关段落。
+开箱带 `（待填）` 占位的 `design.json`（填完 `design check` 才通过），外加一条可运行的长任务、两个工具（一个只读、一个可写）、动作路由与 prefs。维护两份模板的成本过高，因此不再提供 `minimal` 空模板；需要空骨架时，从 `diy` 中删除数据源相关段落。
 
 它是**分层多文件**骨架：纯逻辑位于 `src/model/**`、视图件与同目录样式位于 `src/components/**`、
 文案位于 `src/messages.ts`，测试位于被测代码同目录的 `__tests__/`，两个面只保留注册与传递 props；宿主侧内部实现位于 `src/host/**`
@@ -368,7 +378,7 @@ node scripts/selfcheck/index.mjs --shards
 
 `--shards` 把判据按序号轮转切成几片并行执行，片数默认取 `min(4, CPU 核数 / 2)`；`--shards 1` 走单进程，
 `--shards 8` 指定片数。`--timing` 在每条判据后打印耗时。分片各自使用独立临时目录；`packages/` 下 `.init-*`
-残留那条判据固定留到父进程收尾时执行。
+残留那条判据固定留到父进程完成时执行。
 
 工具箱的回归测试：模板 `init` 一遍、运行全套（含生成的 `.gitignore`）；判据的正例与负例都要通过；打包清单不含
 `.tpl` 残留、模板里没有 npm 打包会排除的点文件；`design` 的空格、README / DEVELOPING 同步、`accept`；`publish` 的清单；`release` 的验收门禁、

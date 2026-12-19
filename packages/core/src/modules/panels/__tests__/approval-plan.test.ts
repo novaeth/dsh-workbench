@@ -36,19 +36,19 @@ const call = (destination: string, extra: Record<string, unknown> = {}) => ({
 });
 
 describe('三个计划去向都在方案提交时问一句', () => {
-  it('★★ 标题带上这次复述', () => {
+  it('★★ 标题带上这次复述，且不超过十五个字', () => {
     const verdict = panelsApprovalFor()(call('board'));
 
     expect(verdict?.kind).toBe('ask');
     const question = verdict?.kind === 'ask' ? verdict.question.zh : '';
-    expect(question).toBe('盯库存低于 10 的的方案');
+    expect(question).toBe('批准方案：盯库存低于 10 的');
   });
 
   it('★ 标题超过十五个字会截断', () => {
     const verdict = panelsApprovalFor()(call('board', { summary: '一二三四五六七八九十甲乙丙丁戊己' }));
     const question = verdict?.kind === 'ask' ? verdict.question.zh : '';
 
-    expect(question).toBe('一二三四五六七八九十甲乙丙丁戊…的方案');
+    expect(question).toBe('批准方案：一二三四五六七八九…');
   });
 
   it('★ 不认可的去向不弹审批：解析表在审批前拒', () => {
@@ -65,7 +65,7 @@ describe('三个计划去向都在方案提交时问一句', () => {
     const question = verdict?.kind === 'ask' ? verdict.question.zh : '';
 
     expect(verdict?.kind).toBe('ask');
-    expect(question).toBe('盯库存低于 10 的的方案');
+    expect(question).toBe('批准方案：盯库存低于 10 的');
   });
 
   it('★ 没有复述就不问（问也没内容给她看）', () => {
@@ -121,6 +121,59 @@ describe('审批只问会真正记下的那一次', () => {
 
   it('★★ 改模块第一步就是确认方案：第一次带方案也要问', () => {
     const verdict = at(null)(call('tweak', TWEAK_PLAN));
+
+    expect(verdict?.kind).toBe('ask');
+  });
+
+  it('★★ 复述变了没带 restart：审批前就拒，不弹那张注定被拒的卡', () => {
+    const policy = panelsApprovalFor(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => ({ id: 'plan', title: '确认方案' }),
+      undefined,
+      undefined,
+      () => ({ destination: 'board', summary: '旧复述' }),
+    );
+
+    const verdict = policy(call('board', { shots: [CARD] }));
+
+    expect(verdict?.kind).toBe('deny');
+    expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('restart: true');
+  });
+
+  it('★ 去向变了：审批前就拒，不弹卡', () => {
+    const policy = panelsApprovalFor(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => ({ id: 'plan', title: '确认方案' }),
+      undefined,
+      undefined,
+      () => ({ destination: 'headless', summary: '盯库存低于 10 的' }),
+    );
+
+    const verdict = policy(call('board', { shots: [CARD] }));
+
+    expect(verdict?.kind).toBe('deny');
+    expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('去向已锁定');
+  });
+
+  it('★ 复述变了但带 restart: true：照常弹卡', () => {
+    const policy = panelsApprovalFor(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => ({ id: 'plan', title: '确认方案' }),
+      undefined,
+      undefined,
+      () => ({ destination: 'board', summary: '旧复述' }),
+    );
+
+    const verdict = policy(call('board', { shots: [CARD], restart: true }));
 
     expect(verdict?.kind).toBe('ask');
   });

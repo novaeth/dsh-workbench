@@ -246,7 +246,7 @@ describe('审批详情座：外壳自己的族也画同一件 ApprovalPlan', () 
     expect(rows.map((row) => [row.label, row.value])).toEqual([
       ['站点', SITE],
       ['录制内容', '「发布」'],
-      ['保存到', 'shots/rec-demo.jsonl'],
+      ['保存到', 'artifacts/<工作区名>-<8 位哈希>/rec-demo.jsonl'],
     ]);
   });
 

@@ -7,11 +7,11 @@ import { declaration, manifestOf, read, runCheck, scaffoldModule, BIN, PACKAGES_
 
 export const checks = [
   {
-    title: '契约随外壳出货：模块仓里读到它 → 绿；缺 board.css → 红并点名；完全没有外壳 → skip（不抛）',
+    title: '契约随工作台出货：模块仓里读到它 → 绿；缺 board.css → 红并点名；完全没有工作台 → skip（不抛）',
     run(_ctx, report) {
 
       const title =
-        '契约随外壳出货：模块仓里读到它 → 绿；缺 board.css → 红并点名；完全没有外壳 → skip（不抛）';
+        '契约随工作台出货：模块仓里读到它 → 绿；缺 board.css → 红并点名；完全没有工作台 → skip（不抛）';
       const problems = [];
       const fake = mkdtempSync(join(tmpdir(), 'wb-module-repo-'));
       const toolDir = join(fake, 'node_modules', '@dsh-workbench', 'module-tools');
@@ -61,7 +61,7 @@ export const checks = [
         rmSync(coreBoard);
         const withoutBoard = run();
         if (!withoutBoard.failed) {
-          problems.push('外壳那份 board.css 不在，借 wb-iconButton 居然没红（真误报就没人管了）');
+          problems.push('工作台那份 board.css 不在，借 wb-iconButton 居然没红（真误报就没人管了）');
         } else if (!withoutBoard.out.includes('wb-iconButton')) {
           problems.push(`红是红了，但没点明是哪个类：${tail(withoutBoard.out)}`);
         }

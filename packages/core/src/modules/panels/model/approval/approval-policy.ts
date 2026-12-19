@@ -7,7 +7,7 @@ import type {
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { DIY_PLAN_TOOL, DIY_PUBLISH_TOOL, DIY_RECORD_PREPARE_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import type { LongTaskRunsLookup } from '../tools/long-task-tools';
-import { recordRefusalText } from '../diy-record/diy-record-text';
+import { recordRefusalText, recordStepRefusalText } from '../diy-record/diy-record-text';
 import {
   approvalVerdict,
   publishVerdictFor,
@@ -17,7 +17,7 @@ import {
   type PublishPreviewAsk,
   type PublishPreviewLookup,
 } from './approval';
-import { confirmVerdictFor, type PlanFlowStepOf } from './approval-plan';
+import { confirmVerdictFor, type PlanFlowInputOf, type PlanFlowStepOf } from './approval-plan';
 import type { PanelApprovalProbes } from './approval-prechecks';
 
 export const panelsApproval: ApprovalPolicy = (call) => approvalVerdict(call);
@@ -34,6 +34,17 @@ function recordHeldVerdict(
   return { kind: 'deny', reason: recordRefusalText(code, held) };
 }
 
+function recordStepVerdict(
+  call: ApprovalCall,
+  planStepOf: PlanFlowStepOf | undefined,
+): ApprovalVerdict | undefined {
+  if (call.name !== DIY_RECORD_PREPARE_TOOL || planStepOf === undefined || call.session === undefined) return undefined;
+  const step = planStepOf(call.session);
+  if (step === null) return undefined;
+  const refusal = recordStepRefusalText(step);
+  return refusal === null ? undefined : { kind: 'deny', reason: refusal };
+}
+
 export function panelsApprovalFor(
   longTaskRuns?: LongTaskRunsLookup | undefined,
   recording?: (() => RecordState | null) | undefined,
@@ -42,6 +53,7 @@ export function panelsApprovalFor(
   planStepOf?: PlanFlowStepOf | undefined,
   publishPreflight?: PublishPreflightLookup | undefined,
   probes?: PanelApprovalProbes | undefined,
+  planInputOf?: PlanFlowInputOf | undefined,
 ): ApprovalPolicy {
   const sourceOf: MarketSourceLookup | undefined =
     marketSources === undefined
@@ -53,8 +65,12 @@ export function panelsApprovalFor(
         };
   return (call) => {
     if (call.name === LONG_TASKS_STOP_TOOL) return stopVerdictFor(call, longTaskRuns);
-    if (call.name === DIY_PLAN_TOOL) return confirmVerdictFor(call, planStepOf);
+    if (call.name === DIY_PLAN_TOOL) return confirmVerdictFor(call, planStepOf, planInputOf);
     if (call.name === DIY_PUBLISH_TOOL) return publishVerdictFor(call, publishPreview, publishPreflight);
-    return recordHeldVerdict(call, recording) ?? approvalVerdict(call, sourceOf, probes);
+    return (
+      recordStepVerdict(call, planStepOf) ??
+      recordHeldVerdict(call, recording) ??
+      approvalVerdict(call, sourceOf, probes)
+    );
   };
 }

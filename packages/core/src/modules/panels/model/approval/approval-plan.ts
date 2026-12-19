@@ -2,6 +2,7 @@ import type { ApprovalCall, ApprovalVerdict } from '@dsh-workbench/shared/host';
 import { DIY_PLAN_TOOL } from '../../unit';
 import { argsOf, askOf, pair } from './approval';
 import { hasPlanContent } from '../flow/plan-draft';
+import { planFlowProblemOf, planStepMismatchText, type Destination } from '../flow/plan-step';
 
 export interface PlanFlowStep {
   readonly id: string;
@@ -10,16 +11,23 @@ export interface PlanFlowStep {
 
 export type PlanFlowStepOf = (session: string) => PlanFlowStep | null;
 
+export type PlanFlowInputOf = (session: string) => Readonly<Record<string, unknown>>;
+
+const PLAN_HEADLINE_MAX = 15;
+const PLAN_HEADLINE_PREFIX = '批准方案：';
+
 function planAskVerdict(summary: string): ApprovalVerdict {
+  const room = PLAN_HEADLINE_MAX - [...PLAN_HEADLINE_PREFIX].length;
   const chars = [...summary];
-  const short = chars.length > 15 ? `${chars.slice(0, 15).join('')}…` : summary;
-  const title = pair(`${short}的方案`, `Plan: ${short}`);
-  return askOf('diy plan: build a board card once the user approves the plan', title, title);
+  const short = chars.length > room ? `${chars.slice(0, room - 1).join('')}…` : summary;
+  const title = pair(`${PLAN_HEADLINE_PREFIX}${short}`, `Approve plan: ${short}`);
+  return askOf('diy plan: create or change a module once the user approves the plan', title, title);
 }
 
 export function confirmVerdictFor(
   call: ApprovalCall,
   flowStepOf?: PlanFlowStepOf,
+  flowInputOf?: PlanFlowInputOf,
 ): ApprovalVerdict | undefined {
   if (call.name !== DIY_PLAN_TOOL) return undefined;
   const raw = argsOf(call);
@@ -28,21 +36,11 @@ export function confirmVerdictFor(
   if (summary === '' || !hasPlanContent(raw)) return { kind: 'allow' };
   const step = call.session === undefined || flowStepOf === undefined ? undefined : flowStepOf(call.session);
   if (step === undefined) return planAskVerdict(summary);
-  if (step === null) {
-    if (raw['destination'] !== 'tweak') {
-      return {
-        kind: 'deny',
-        reason:
-          '现在还没到「确认方案」：先只提交去向与一句话复述；查看数据来源提交完后，在「确认方案」那一步再提交四段与界面预览。',
-      };
-    }
-    return planAskVerdict(summary);
-  }
-  if (step.id !== 'plan') {
-    return {
-      kind: 'deny',
-      reason: `现在停在「${step.title ?? step.id}」；这一步用 workbench_diy_step 提交，方案四段与界面预览只在方案那一步提交。`,
-    };
-  }
+  const destination = (typeof raw['destination'] === 'string' ? raw['destination'].trim() : '') as Destination;
+  const mismatch = planStepMismatchText(step, destination);
+  if (mismatch !== undefined) return { kind: 'deny', reason: mismatch };
+  const input = call.session === undefined || flowInputOf === undefined ? null : flowInputOf(call.session);
+  const problem = planFlowProblemOf(input, destination, summary, raw['restart'] === true);
+  if (problem !== undefined) return { kind: 'deny', reason: problem };
   return planAskVerdict(summary);
 }

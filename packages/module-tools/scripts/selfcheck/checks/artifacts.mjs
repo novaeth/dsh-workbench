@@ -102,7 +102,7 @@ export const checks = [
         if (built.includes('.panelTitle {')) placement.push('未哈希的类名还留在产物里');
 
         if (!built.includes('.wb-cardBody')) placement.push(':global(...) 里的类名被哈希了');
-        if (built.includes(':global(')) placement.push('产物里还留着 :global( 外壳，浏览器不认');
+        if (built.includes(':global(')) placement.push('产物里还留着 :global( 工作台，浏览器不认');
         report(PLACEMENT_TITLE, placement.length === 0, placement.join(' · '));
 
         try {
@@ -134,10 +134,10 @@ export const checks = [
     },
   },
   {
-    title: '外壳 kit 面的负例与正例都对（旧外壳上没有的成员、peer 下限比 devDep 旧都判红）',
+    title: '工作台 kit 面的负例与正例都对（旧工作台上没有的成员、peer 下限比 devDep 旧都判红）',
     run(_ctx, report) {
 
-      const title = '外壳 kit 面的负例与正例都对（旧外壳上没有的成员、peer 下限比 devDep 旧都判红）';
+      const title = '工作台 kit 面的负例与正例都对（旧工作台上没有的成员、peer 下限比 devDep 旧都判红）';
       const shop = mkdtempSync(join(tmpdir(), 'dsh-wb-kit-'));
       const dir = join(shop, 'packages', 'kit-module');
       const shell = join(shop, 'fake-shell', 'client.js');
@@ -189,7 +189,7 @@ export const checks = [
         };
 
         const red = runKit(true);
-        if (!red.failed) throw new Error('负例没被判红：产物取了假外壳里没有的 kit.components.StateBlock');
+        if (!red.failed) throw new Error('负例没被判红：产物取了假工作台里没有的 kit.components.StateBlock');
         if (!red.out.includes('kit.components.StateBlock')) throw new Error(`判红了但没说清缺哪个成员：\n${red.out}`);
 
         const redJson = runKit(true, true);
@@ -216,14 +216,14 @@ export const checks = [
         writeFileSync(join(dir, 'client.js'), kitArtifact('useUnitBoard', 'hooks'));
         for (const [label, withShell] of [
           ['面够用 + peer 同档', true],
-          ['没装外壳时不误报（面差跳过、下限自洽）', false],
+          ['没装工作台时不误报（面差跳过、下限自洽）', false],
         ]) {
           const green = runKit(withShell);
           if (green.failed) throw new Error(`修好之后还是红的（${label}）：\n${green.out}`);
         }
         report(title, true);
       } catch (error) {
-        report(title, false, `外壳 kit 面夹具坏了：${error.message}`);
+        report(title, false, `工作台 kit 面夹具坏了：${error.message}`);
       } finally {
         rmSync(shop, { recursive: true, force: true });
       }

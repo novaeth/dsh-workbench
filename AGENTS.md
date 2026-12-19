@@ -16,7 +16,7 @@ profile**（插件页一条龙，见 ADR-0037）。
 |---|---|
 | **`packages/core/`** | **工作台**（发布为 `@dsh-workbench/core`）。`src/**`、`scripts/**`、`bin/**`、`arch.config.mjs` 都指这个包里；下面的命令也在这个包目录里跑 |
 | `packages/shared/` | 共享包（`@dsh-workbench/shared`，三个入口：`@dsh-workbench/shared`（浏览器侧）/ `@dsh-workbench/shared/host`（宿主侧）/ `@dsh-workbench/shared/testing`（测试）；另有 `@dsh-workbench/shared/contract/*` 类型子路径）：契约类型 · 纯 lib · i18n · 哑组件 · 平台解析 · host 工厂。收录判据三条（无模块级可变状态 / 不依赖工作台运行时 / 不产生全局副作用），自带 `check-state` 判据 |
-| `packages/module-tools/` | 模块工具包（`@dsh-workbench/module-tools`）：`build` · `check`（十四条判据，`--only <name>` 单跑）· `lint` · `init`，以及 `arch` / `lint` 两个规则入口 |
+| `packages/module-tools/` | 模块工具包（`@dsh-workbench/module-tools`）：`build` · `check`（十五条判据，`--only <name>` 单跑）· `lint` · `init`，以及 `arch` / `lint` 两个规则入口 |
 | `packages/module-hello/` | 最小可安装模块样本（`@dsh-workbench/module-hello`），同时是模块包模板 |
 | `packages/project-overview/` | 模块作者视角跑通的整条链路样本：`init` 建出、`design` / `readme` 填满、卡片与工具在面板上验证过、发布到测试市场；私有，不发布 |
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader |
@@ -123,7 +123,7 @@ pnpm run check                        # 门禁：整仓那一套（= `pnpm -w ru
 | 改 npm 包页内容（README）、随包出货清单（`files`） | [`packages/core/README.md`](packages/core/README.md) · [`ARCHITECTURE.md`](ARCHITECTURE.md) §9.1 |
 | 起进程 / 跑 shell 命令（选执行缝还是具名例外） | [`docs/agents/command-execution.md`](docs/agents/command-execution.md) |
 | 给模块作者：加一个模块 / 过门禁 / 发布 | [`packages/core/skills/workbench-module-diy/`](packages/core/skills/workbench-module-diy/SKILL.md) |
-| 模块的构建、十四条判据、模板、设计底稿 | [`packages/module-tools/README.md`](packages/module-tools/README.md) |
+| 模块的构建、十五条判据、模板、设计底稿 | [`packages/module-tools/README.md`](packages/module-tools/README.md) |
 | 共享契约、哑组件、宿主工具、收录判据 | [`packages/shared/README.md`](packages/shared/README.md) |
 | 最小可安装模块样本 | [`packages/module-hello/README.md`](packages/module-hello/README.md) |
 | 改跨层的东西：接缝、能力口、包依赖方向、某段命令或格式归谁 | [`DESIGN-BOUNDARIES.md`](DESIGN-BOUNDARIES.md)：§2 接缝 · §5 改动落哪 · §6 守卫 |

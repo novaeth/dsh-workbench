@@ -46,15 +46,14 @@
 ### 审批屏（有写工具就画）
 
 ```
-┌─ card（dsh 的壳）─────────────────────────────────────────┐
-│ ● 等待审批                                                 │ ← dsh 画
-├───────────────────────────────────────────────────────────┤
-│ <标题：动作 + 对象，一句，≤15 字；不带「允许吗」>            │ ← headline
-│ <详情：四行 + 可选 extra / warn>                            │ ← approval.plan
-│  修改项 / 修改后 / 目标位置 / 影响范围                      │
-├───────────────────────────────────────────────────────────┤
-│                                  [ 拒绝 ]  [ 允许一次 ]    │
-└───────────────────────────────────────────────────────────┘
+┌─ card（dsh 的工作台）
+│ ● 等待审批                                   ← dsh 画
+├──────────────────────────────────────────
+│ <标题：动作 + 对象，一句，≤15 字；不带「允许吗」>   ← headline
+│ <详情：四行 + 可选 extra / warn>                 ← approval.plan
+│  修改项 / 修改后 / 目标位置 / 影响范围
+├──────────────────────────────────────────
+│                           [ 拒绝 ]  [ 允许一次 ]
 ```
 
 1. 标题写「动作 + 对象」的陈述句（例如「解决缺陷 #136」），≤15 字，不以「允许吗」结尾；问题由两个按钮承担。
@@ -73,7 +72,7 @@
 - **全部走通后才** `design accept` 打勾；走不通就记「未验」，不要打勾。
 - 验收默认只读取证；确需真实交互才申请页面调试，并说清占用范围与大概多久（[SYMPTOM.md](SYMPTOM.md)）。
 - 需用户批准的写能力留给用户实际使用一次，清单标「需要你实际使用一次」。
-- 门禁绿；`design.json` 保留，后续改动走 [FLOW.md](FLOW.md) 的 `diy-tweak`，先复述再问。
+- 自动检查（门禁）通过；`design.json` 保留，后续改动走 [FLOW.md](FLOW.md) 的 `diy-tweak`，先复述再问。
 
 ## 5 design.json
 
@@ -87,7 +86,7 @@ pnpm exec dsh-wb-module design render    # 重生成 README 与 DEVELOPING.md
 pnpm exec dsh-wb-module design accept    # 逐条走通后打勾
 ```
 
-字段：`unit` / `name` / `oneLine` + `panel[]`（这一格 / 结论 / 去哪）+ `states[]`（五态必填，key 固定
+字段：`unit` / `name` / `oneLine` + `panel[]`（这一格 / 结论 / 去哪）+ `states[]`（五种状态必填，key 固定
 `idle|loading|ready|empty|unreadable`）+ `config[]` + `capabilities[]` + `linkage[]` +
 `datasource{}`（一条读）或 `reads[]`（多条，一条一行；每条可带 `key` + `recipe`，见
 [DATASOURCE.md](DATASOURCE.md)「配方」）+ `writes[]`（写通道；单条可写 `write{}`；没有就不写）+
@@ -97,7 +96,7 @@ pnpm exec dsh-wb-module design accept    # 逐条走通后打勾
 `capabilities` 为空时 `states[].agentCan` 可省。`link` 等可选格留空渲染 `—`。
 
 `design.json` 只写用户能读懂的内容。模块**不声明**"在哪些工作区出现"—— 用户用 `workbench_panels_show` / `panels_hide` 决定
-（[TOOLS.md](TOOLS.md)「12 按工作区 / 模式收窄工具」）。`contracts` 只对键名。
+（[TOOLS.md](TOOLS.md)「10 按工作区 / 模式收窄工具」）。`contracts` 只对键名。
 
 ## 6 readme.json
 

@@ -65,7 +65,7 @@ export function recordApprovalRows(
     },
     {
       label: t('approval.record.lands'),
-      value: unit === '' ? t('approval.record.landsUnknown') : `shots/rec-${unit}.jsonl`,
+      value: unit === '' ? t('approval.record.landsUnknown') : `artifacts/<工作区名>-<8 位哈希>/rec-${unit}.jsonl`,
     },
   ];
 }

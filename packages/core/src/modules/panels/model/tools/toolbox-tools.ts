@@ -42,7 +42,7 @@ function catalogText(
       .map((pack) => (pack.hint === '' ? `- ${pack.id}` : `- ${pack.id} — ${pack.hint}`)),
   ];
   const open = [...toolbox.packsOf(session, preset)];
-  lines.push(open.length === 0 ? '当前已启用：无' : `当前已启用：${open.join('、')}`);
+  lines.push(open.length === 0 ? '当前已开启：无' : `当前已开启：${open.join('、')}`);
   return lines.join('\n');
 }
 
@@ -71,22 +71,30 @@ function targetPlan(
       error: `一次最多 ${String(PACK_TARGET_LIMIT)} 个工具包；当前给了 ${String(targets.length)} 个。分批调用。`,
     };
   }
-  if (targets.length === 0) return { error: `需要提供 targets（可多个）。${errorText(toolbox, workspace, [])}` };
+  if (targets.length === 0) return { error: `需要提供 targets（可多个）。${errorText(toolbox, workspace, preset, [])}` };
   const { packs, unknown, hidden } = toolbox.resolve(targets, allowHidden ? undefined : workspace);
-  if (unknown.length > 0) return { error: errorText(toolbox, workspace, unknown) };
+  if (unknown.length > 0) return { error: errorText(toolbox, workspace, preset, unknown) };
   if (!allowHidden && hidden.length > 0) return { error: hiddenText(hidden) };
   if (preset === DIY_PRESET_ID && packs.includes('manage')) {
     return {
       error:
-        'DIY 模式下不提供 manage 工具包：查看已安装模块、隐藏面板、安装模块、安装模块包、卸载模块、查看或停止长任务，用 diy-flow 与 diy-build；' +
+        'DIY 模式下不提供 manage 工具包：查看已安装模块、停用面板模块、安装模块、安装模块包、卸载模块、查看或停止长任务，用 diy-flow 与 diy-build；' +
         '当前可用的包见 workbench_toolbox_list。',
     };
   }
   return { session, packs };
 }
 
-function errorText(toolbox: Toolbox, workspace: string | null, unknown: readonly string[]): string {
-  const available = toolbox.catalog(workspace).map((pack) => pack.id);
+function errorText(
+  toolbox: Toolbox,
+  workspace: string | null,
+  preset: string | null,
+  unknown: readonly string[],
+): string {
+  const available = toolbox
+    .catalog(workspace)
+    .filter((pack) => !(preset === DIY_PRESET_ID && pack.id === 'manage'))
+    .map((pack) => pack.id);
   const named = unknown.length === 0 ? '' : `没有这些工具包：${unknown.join('、')}。`;
   return `${named}可用：${available.join(' / ')}；先调用 workbench_toolbox_list 查看用途。`;
 }
@@ -99,8 +107,8 @@ function openedText(toolbox: Toolbox, session: string, preset: string | null, ne
   const open = [...toolbox.packsOf(session, preset)];
   const already = open.filter((pack) => !newly.includes(pack));
   const parts = [
-    newly.length === 0 ? '这些工具包原本已启用。' : `已开启：${newly.join('、')}`,
-    already.length === 0 ? '' : `原本已启用：${already.join('、')}`,
+    newly.length === 0 ? '这些工具包原本已开启。' : `已开启：${newly.join('、')}`,
+    already.length === 0 ? '' : `原本已开启：${already.join('、')}`,
     '下一次调用即可使用。相关事项完成或后续不再需要时，调用 workbench_toolbox_close 关闭。',
   ];
   return parts.filter((line) => line !== '').join('\n');
@@ -109,8 +117,8 @@ function openedText(toolbox: Toolbox, session: string, preset: string | null, ne
 function closedText(toolbox: Toolbox, session: string, preset: string | null, closed: readonly PackId[]): string {
   const open = [...toolbox.packsOf(session, preset)];
   const parts = [
-    closed.length === 0 ? '这些工具包原本未启用。' : `已关闭：${closed.join('、')}`,
-    open.length === 0 ? '当前没有已启用的工具包。' : `仍在启用：${open.join('、')}`,
+    closed.length === 0 ? '这些工具包原本未开启。' : `已关闭：${closed.join('、')}`,
+    open.length === 0 ? '当前没有已开启的工具包。' : `仍已开启：${open.join('、')}`,
   ];
   return parts.join('\n');
 }
@@ -118,7 +126,7 @@ function closedText(toolbox: Toolbox, session: string, preset: string | null, cl
 export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Array<() => void> {
   const listTool = readOnlyToolOf(
     TOOLBOX_LIST_TOOL,
-    '列出工作台工具包与当前已启用的包。不确定开哪个包时先调用。',
+    '列出工作台工具包与当前已开启的包。不确定开哪个包时先调用。',
     OUTPUT,
     async (_raw: unknown, exec: DshToolRunContext) => {
       const session = sessionIdOf(exec) ?? null;
@@ -151,8 +159,8 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
   const openTool = targetTool(
     TOOLBOX_OPEN_TOOL,
     '开启工作台工具包；开启后其中的工具才进入上下文。' +
-      'manage（面板 / 模块 / 市场 / 长任务，DIY 不提供）、diagnose、diy-flow（默认）、diy-build、diy-page、diy-record；' +
-      '其余见 workbench_toolbox_list；MCP 用 mcp:<server>，模块用 unit:<id>。',
+      '包 id 与用途见 workbench_toolbox_list；MCP 用 mcp:<server>，模块用 unit:<id>。' +
+      'DIY 模式默认开启 diy-flow，且不提供 manage。',
     false,
     (plan, exec) => {
       const newly = toolbox.open(plan.session, plan.packs, presetOf(ctx, exec));

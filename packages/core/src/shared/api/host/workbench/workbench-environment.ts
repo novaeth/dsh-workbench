@@ -12,7 +12,7 @@ const DESKTOP_TEXT =
 
 const WEB_TEXT =
   'This workbench runs under dsh web. Page debugging and the console-log family are available after ' +
-  'workbench_diy_debug_start is approved once; page tools refuse until then.';
+  'workbench_diy_debug_start is approved once; page tools without read=<url> refuse until then.';
 
 export function environmentTextOf(deployment: 'desktop' | 'web'): string {
   return deployment === 'desktop' ? DESKTOP_TEXT : WEB_TEXT;

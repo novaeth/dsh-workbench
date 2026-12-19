@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createFlowHost, README_SOURCE_FILE } from '@dsh-workbench/shared/host';
 import type { DshToolRunContext } from '@dsh-workbench/shared/host';
-import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW, type DiyFlow } from '../model/flow/definitions';
+import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW, DIY_WRITE_RECORD_FLOW, type DiyFlow } from '../model/flow/definitions';
+import { nextStepTextOf } from '../model/flow/next-step';
 import { createDiyFlowRuns } from '../model/flow/runs';
 import { registerDiyStepTool } from '../model/flow/step-tool';
 
@@ -172,17 +173,60 @@ describe('流程递交工具', () => {
     expect(runs.stepOf('s-1')?.id).toBe('probe');
   });
 
-  it('★ schema 收下 done；下一步提示点名要交的字段', async () => {
+  it('★ schema 不收 done（录制完成由 record_stop 结束流程）；下一步提示点名要交的字段', async () => {
     const definition = rig().tool as unknown as {
       parameters: { properties: Record<string, { type?: string }> };
     };
-    expect(definition.parameters.properties['done']?.type).toBe('boolean');
+    expect(definition.parameters.properties['done']).toBeUndefined();
 
     const { runs, tool } = rig();
     runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });
     const out = (await tool.execute({ sites: [] }, exec)) as { text: string };
 
     expect(out.text).toContain('{ see, do, agent, data }');
+  });
+
+  it('★★ 完成步不用 workbench_diy_step：只能由 record_stop 结束流程', async () => {
+    const record = rig(undefined, DIY_WRITE_RECORD_FLOW);
+    record.runs.start('s-1', { destination: 'write-record' });
+    record.runs.provide('s-1', { rows: [] });
+    await tick();
+    expect(record.runs.stepOf('s-1')?.id).toBe('scan');
+    record.runs.provide('s-1', { needsSupplement: false, gaps: [] });
+    await tick();
+    expect(record.runs.stepOf('s-1')?.id).toBe('finish');
+
+    await expect(record.tool.execute({}, exec)).rejects.toThrow(/当前停在「完成」.*workbench_diy_record_stop/);
+    await expect(record.tool.execute({ done: true }, exec)).rejects.toThrow(/当前停在「完成」.*workbench_diy_record_stop/);
+  });
+
+  it('★★ 录制步、补录步不能用 workbench_diy_step：指到真正推进它的工具', async () => {
+    const record = rig(undefined, DIY_WRITE_RECORD_FLOW);
+    record.runs.start('s-1', { destination: 'write-record' });
+
+    await expect(record.tool.execute({}, exec)).rejects.toThrow(/当前停在「录制」.*workbench_diy_record_read/);
+
+    record.runs.provide('s-1', { rows: [] });
+    await tick();
+    record.runs.provide('s-1', { needsSupplement: true, gaps: ['缺少请求体'] });
+    await tick();
+    expect(record.runs.stepOf('s-1')?.id).toBe('supplement');
+
+    await expect(record.tool.execute({}, exec)).rejects.toThrow(/当前停在「补录」.*workbench_diy_record_prepare/);
+  });
+
+  it('★★ 下一步文案只有一份：方案与字段、改模块变化、查组件都同一句', () => {
+    expect(nextStepTextOf('plan', 'board')).toContain('{ see, do, agent, data }');
+    expect(nextStepTextOf('plan', 'headless')).toContain('输出 / 触发 / 批准 / 数据');
+    expect(nextStepTextOf('plan', 'tweak')).toContain('新增 / 删除 / 修改');
+    expect(nextStepTextOf('build', 'board')).toContain('workbench_diy_surface');
+    expect(nextStepTextOf('build', 'board')).toContain('{ unit }');
+    expect(nextStepTextOf('install', 'board')).toContain('{ unit, installed }');
+    expect(nextStepTextOf('install', 'tweak')).toContain('不重复安装');
+    expect(nextStepTextOf('supplement', 'write-record')).toContain('workbench_diy_record_prepare');
+    expect(nextStepTextOf('supplement', 'write-record')).not.toContain('workbench_diy_step');
+    expect(nextStepTextOf('finish', 'write-record')).toContain('workbench_diy_record_stop');
+    expect(nextStepTextOf('finish', 'write-record')).not.toContain('workbench_diy_step');
   });
 });
 

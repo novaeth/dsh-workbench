@@ -35,7 +35,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
     throw new Error(`读不到这份工作台配置中安装的 ${target}，无法判断安装的是哪一份，更新无法进行。`);
   }
   if (read.local === true) {
-    throw new Error('这份工作台是从源码目录装进来的（开发副本），不从源上更新。');
+    throw new Error('这份工作台是从源码目录安装的（开发副本），不从源上更新。');
   }
   const seam = deps.seam;
   const registry = read.registry ?? (await deps.profileRegistry?.());
@@ -85,7 +85,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
     }
     if (check.unconfirmed.length > 0) {
       throw new Error(
-        `源上已有 ${read.pkg}@${askedLatest}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表没铺开）。先不更新，稍后再试；模块市场页的「重新检查」会重新探测。`,
+        `源上已有 ${read.pkg}@${askedLatest}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表源上尚未发布完整）。先不更新，稍后再试；模块市场页的「重新检查」会重新探测。`,
       );
     }
   }

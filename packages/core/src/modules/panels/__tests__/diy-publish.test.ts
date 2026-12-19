@@ -593,7 +593,7 @@ describe('workbench_diy_publish · 推断的署名就是发布用的署名', () 
       text: string;
     };
 
-    expect(result.text).toContain('更新日志：这一版已有（0.1.0），没动');
+    expect(result.text).toContain('更新日志：当前版本已有（0.1.0），保持不变');
   });
 
   it('★ 把标签原样传给 release，结果里说清打了哪几个', async () => {
@@ -1105,6 +1105,8 @@ describe('workbench_diy_publish · 真发', () => {
     };
     expect(result.text).toContain('中断在第 index 步');
     expect(result.text).toContain('resume=true');
+    expect(result.text).toContain('target / version');
+    expect(result.text).toContain('source');
     expect(commands[0]).toContain("'--resume'");
   });
 

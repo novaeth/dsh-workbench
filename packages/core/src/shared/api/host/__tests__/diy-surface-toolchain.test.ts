@@ -98,7 +98,7 @@ describe('workbench_diy_surface · 工具链回话不对的时候', () => {
 
     await expect(
       runSurfaceQuery(fakeSeamOf(fake.shell), '/w/old/dsh-wb-module', 'kit', '/w/root', '/w/new/dsh-wb-module'),
-    ).rejects.toThrow(/连跑着的那份外壳自带的工具链也没回 JSON/);
+    ).rejects.toThrow(/连跑着的那份工作台自带的工具链也没回 JSON/);
     expect(fake.calls).toHaveLength(2);
   });
 });

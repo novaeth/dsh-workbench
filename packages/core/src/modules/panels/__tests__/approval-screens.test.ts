@@ -63,7 +63,7 @@ function box(title: string, body: readonly string[]): readonly string[] {
 
 function planLines(plan: ApprovalPlanView | undefined): readonly string[] {
   if (plan === undefined) return ['详情座：（无 —— 谁都没认领，参数里的 command 兜底还能画）'];
-  if (plan.rows.length === 0) return ['详情座：外壳认领了，不画（agent 塞的 command 进不来）'];
+  if (plan.rows.length === 0) return ['详情座：工作台认领了，不画（agent 塞的 command 进不来）'];
   const label = Math.max(...plan.rows.map((row) => displayWidth(row.label)));
   return [
     ...plan.rows.flatMap((row) => {
@@ -203,7 +203,7 @@ async function document(): Promise<string> {
     '# 审批屏清单（黄金文件）',
     '',
     '每一族上屏长什么样：dsh 那条「等待审批」· 我们的标题（`displayReason`）· 详情座',
-    '（外壳那张表或模块自己的 renderer 画的 `ApprovalPlan`）· 按钮。标题 ≤15 字，',
+    '（工作台那张表或模块自己的 renderer 画的 `ApprovalPlan`）· 按钮。标题 ≤15 字，',
     '写动作 + 对象类别；具体模块 / 插件 / 依赖名放详情第一行。',
     '',
     '**这一份只许手改**：门禁只比对、不写它。改文案或排版 ⇒ 这一条判据红 ⇒ 说明为什么，',
@@ -221,10 +221,10 @@ async function document(): Promise<string> {
     '',
     '',
     '**2026-10-28 加 opencli 插件命令那一屏**：标题是 `执行插件命令`；参数与 agent 那句话全进详情座 ——',
-    '外壳按清单里那条工具的 `opencli` 那一格认领，画 插件 / 命令 / `agent 说` / 参数各一行。',
+    '工作台按清单里那条工具的 `opencli` 那一格认领，画 插件 / 命令 / `agent 说` / 参数各一行。',
     '',
     '**2026-11-08 加 `modules_install` / `modules_update` 那一屏的详情座**：标题是',
-    '`安装模块依赖` / `更新模块依赖`，具体清单进详情座 —— 外壳按浏览器侧已有的清单画',
+    '`安装模块依赖` / `更新模块依赖`，具体清单进详情座 —— 工作台按浏览器侧已有的清单画',
     '模块 / 插件 / 库 各一行（来源是 `needs` 里的 extension 与 lib）；没有声明就写"没有声明"，',
     '清单没读回来就写"读不到"。',
     '',

@@ -1,6 +1,6 @@
 # 面板：内容、配置、状态、样式
 
-步骤 1 的参考。
+三张表里「1 面板」那一张的参考。
 
 ## 1 只放四类东西
 
@@ -33,17 +33,17 @@
 
 同列卡片结构保持一致（标题、刷新、设置的「去平台」位置）。每个数字都要能由某个 agent 能力取到；每个按钮都要有等价的一句话。
 
-正文里的操作按钮统一放**右下角**：`StateBlock.actions`、`BlockerState` 的 notice / inline 用同一套排法（标题 12.5/600、提示 11.5/17、动作右对齐）；`重试` 是 outline，一个 primary 只留给真正的推进动作（安装 / 登录 / 打开）。整张卡片替换的阻断屏（图标 + 话 + 按钮）居中，是唯一例外；卡头只放刷新 / 设置图标钮。
+正文里的操作按钮排法（右下角、`重试` 用 outline、只留一个 primary、阻断屏居中、卡头只放刷新 / 设置）见 [KIT.md](KIT.md)「1 卡片」；这里只补字号：动作区标题 12.5/600、提示 11.5/17、动作右对齐。
 
 ## 5 配置清单
 
-每项七栏：管什么 / 默认 / 候选（只列现存） / 选错（拒绝并列出仍可选项，不静默替换） / 记录范围（按项目，换项目不串；换仓库或对象时作废旧选择并要求重选） / 生效（保存后生效，成功返回看板并刷新，失败留在原地说原因） / 清除（用户显式清；收起或卸载面板不删）。
+每项七栏：管什么 / 默认 / 候选（只列现存） / 选错（拒绝并列出仍可选项，不静默替换） / 记录范围（按项目，换项目不串；换仓库或对象时作废旧选择并要求重选） / 生效（保存后生效，成功返回看板并刷新，失败留在原地说原因） / 清除（用户显式清；停用或卸载面板不删）。
 
 ### 5.1 persistence：`view` 还是 `prefs`
 
 | 写法 | 场景 | 刷新后 | 实现 |
 |---|---|---|---|
-| `view` | 卡片底部一次性选择（口径、天数） | 回默认 | 作 route 参数传给只读口；非法值写进 `wrongChoice` |
+| `view` | 卡片底部一次性选择（口径、天数） | 回默认 | 作 route 参数传给只读口；非法值的处理写进 `wrongChoice`（列出仍可选项） |
 | `prefs` | 配一次长期有效（环境、忽略项、超时） | 保留 | `mount` 返回 `prefs: { resource, handle }`，`handle` 用 `deps.store` 写入 |
 
 宿主侧：
@@ -74,10 +74,10 @@ write.send({ ignored, timeoutSeconds, workspace });   // 控件：Field + TextFi
 
 - 有默认可读的数据就直接显示，不先弹设置；只有分不清时才提供选择。候选 ≤3 个时平铺，不放进下拉。
 - 历史、明细默认折叠，露出最近一条；只有一条时不给折叠控件。状态点只有四种含义：进行中 / 已完成 / 出错 / 未运行。
-- 外链一律 `Link`（`h(Link, { href }, 文案)`）：新窗口 + `rel` + 箭头，唯一形态，没有 `icon` 口子；文案不自带箭头。手写 `<a>` / `h('a')` 被 `style` 判据判失败；例外仅三类非正文链接：图标链、按钮样式链、整行链（放宽走 `ANCHOR_EXEMPT`，只减不加）。
+- 外链一律 `Link`，写法与三类例外见 [KIT.md](KIT.md)「6 其他」。
 - 跳整张卡对应的系统 → 卡头 `CardHead.platformHref`；跳具体页面 / 记录 → `Link`；触发动作 → dsh `Button` 或阻断屏 `action`。标签 + 输入框用 `Field` + `TextField`，不自写 CSS；组件选型照 [KIT.md](KIT.md)。
 - **字号与重点**：走刻度，不让整张卡片同一字号 —— 刻度以 `--dsw-font-*` 定义为准，不背数字（读令牌声明，按 `font` 族现查）；最重点数字用最大一档，旁注用最小一档；刻度外字面值需在 `DEVELOPING.md` 说明。成列数字加 `font-variant-numeric: tabular-nums`。
-- 颜色与间距走令牌，名字现查不猜：读令牌声明（按族、按名连浅 / 深值）。写进 CSS 的令牌名由 `check --only style` 对现读清单验，拼错判失败。自写 CSS 只写布局（flex / grid / gap / 对齐）。
+- 颜色与间距走令牌，名字现查不猜：读令牌声明（按族、按名连浅 / 深值）。写进 CSS 的令牌名由 `check --only style` 对现读清单验，拼错判失败。
 
 ## 7 状态矩阵
 
@@ -85,7 +85,7 @@ write.send({ ignored, timeoutSeconds, workspace });   // 控件：Field + TextFi
 
 每格三列：看到什么（哪句话、哪个画面、哪个状态点）/ 能做什么（去哪补、点哪里、重试）/ agent 能接着做什么（可照做的一句）。
 
-规则：每句可照做；平台没给的格不留占位；读不到就说读不到并给原因，不显示 0；有确定答案就不打扰。真机无法构造的状态也要在设计里画出来；卡片五态测试在 `src/components/__tests__/OverviewCard.test.ts`（`check --only cards` 用八种工作台侧输入各跑一次，只判"是否干净退化"，不判画的是哪一态）。
+规则：每句可照做；平台没给的格不留占位；读不到就说读不到并给原因，不显示 0；有确定答案就不打扰。真机无法构造的状态也要在设计里画出来；卡片五种状态（五态）测试在 `src/components/__tests__/OverviewCard.test.ts`（`check --only cards` 用八种工作台侧输入各运行一次，只判"是否干净退化"，不判画的是哪一态）。
 
 ### 7.1 图例
 
@@ -95,12 +95,12 @@ write.send({ ignored, timeoutSeconds, workspace });   // 控件：Field + TextFi
 
 ## 8 范例
 
-`template-diy/`（唯一模板：真数据源 + 五态卡 + 可运行流程 / 工具样板）。
+`template-diy/`（唯一模板：真数据源 + 五种状态卡片 + 可运行流程 / 工具样板）。
 
 ## 9 kit 不够时
 
-先查 kit（`check --only kit`）。确无且需要标准控件时可引 dsh 客户端原语（清单：`check --only primitives`）：只在浏览器侧引（`src/client.tsx`、`src/components/**`）；`dsh.client.external` 声明 `@deepseek-ai/dsh-client-ui-primitives`，`devDependencies` 用与工作台一致的精确版，改完 `pnpm install`。宿主侧不引（`source` 判据失败；宿主 import `src/components/**` 还会被 `arch` 的 S23 判失败）。kit 优先：kit 跟随工作台主题与语言。
+引 dsh 客户端原语的步骤与边界见 [KIT.md](KIT.md)「8 需要 kit 没有的标准控件」：kit 优先，kit 跟随工作台主题与语言。
 
 ## 10 schema 卡（可选）
 
-模块可改交 `CardView` v1，由工作台画卡头、五态、阻断、刷新、状态点与动作；写法与能力见 [VIEW.md](VIEW.md)。
+模块可改交 `CardView` v1，由工作台画卡头、五种状态、阻断、刷新、状态点与动作；写法与能力见 [VIEW.md](VIEW.md)。

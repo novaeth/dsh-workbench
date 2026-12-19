@@ -56,7 +56,7 @@ export function gateStateOf(scope: GateScope, now: number): GateState {
     if (state.kind === 'missing') {
       return {
         state: 'none',
-        problem: '未跑 —— 先调 workbench_diy_gate（unit=…）；15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行',
+        problem: '未运行 —— 先调 workbench_diy_gate（unit=…）；15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行',
       };
     }
     if (state.kind === 'expired') {
@@ -67,7 +67,7 @@ export function gateStateOf(scope: GateScope, now: number): GateState {
       };
     }
     if (state.kind === 'other-scope') {
-      return { state: 'other', problem: '上次是在另一个工作区 / 模块上跑的 —— 重新运行' };
+      return { state: 'other', problem: '上次是在另一个工作区 / 模块上运行的 —— 重新运行' };
     }
     const at = state.pass?.issuedAt;
     if (state.kind === 'stale-source') return stale('源码在检查之后改过 —— 重新运行 workbench_diy_gate', at);

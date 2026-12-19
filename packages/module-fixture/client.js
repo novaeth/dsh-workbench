@@ -66,7 +66,7 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       const api = unitApiOf(ctx);
       if (api === void 0) {
-        console.warn("[fixture] \u5916\u58F3\u6CA1\u6709\u63D0\u4F9B workbenchUnits \u670D\u52A1");
+        console.warn("[fixture] \u5DE5\u4F5C\u53F0\u6CA1\u6709\u63D0\u4F9B workbenchUnits \u670D\u52A1");
         return;
       }
       ctx.effect(() => api.registerUnit(fixtureClient), "module-fixture: \u6CE8\u518C fixture");

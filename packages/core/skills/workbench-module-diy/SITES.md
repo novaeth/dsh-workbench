@@ -7,7 +7,7 @@
 
 按这张清单探，探完一项填一格：
 
-| 项 | 填进 | 探完的判据 |
+| 项 | 填进 | 探完的判断依据 |
 |---|---|---|
 | origin | `sites.<短名>.origin` | 能解析出 http(s) 站点根（不带 path / query / hash） |
 | 登录页 | `sites.<短名>.loginUrl` | 未登录时用户被带到哪个绝对地址 |
@@ -45,5 +45,5 @@
 { "key": "balance", "recipe": { "origin": "https://x.example.com", "request": { "method": "GET", "path": "/api/balance" }, "response": { "kind": "json", "path": "data" } } }
 ```
 
-清单里没有 `host.sites` 时：`sync` 不生成 `src/sites.ts`，生成物与旧写法一致；判据不检查站点引用。
+清单里没有 `host.sites` 时：`sync` 不生成 `src/sites.ts`，生成物与旧写法一致；检查项（判据）不检查站点引用。
 一旦模块声明了站点表，新配方应写 `site`，不要再复制 origin。

@@ -59,7 +59,7 @@ function declarationOnly(file, start, end) {
       meaningful.every(
         (line) =>
           /^(export|import)\b/.test(line) ||
-          /^[\w$]+,?$/.test(line) ||
+          /^[\w$]+(?:\s*,\s*[\w$]+)*,?$/.test(line) ||
           /^const\s+[\w$]+\s*=\s*\[/.test(line) ||
           /^\]\s*;?\s*$/.test(line) ||
           /^}\s*from\s+['"]/.test(line),

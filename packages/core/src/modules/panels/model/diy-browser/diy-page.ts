@@ -99,7 +99,7 @@ export function boardGateText(
   const where = title === '' ? '该场调试所在的工作区' : `「${title}」`;
   if (situation === 'off-workspace') {
     return (
-      `用户当前不在${where}，外壳选中的是 ${page.where || '（无法确定）'}。` +
+      `用户当前不在${where}，工作台选中的是 ${page.where || '（无法确定）'}。` +
       `${where}的面板未显示在页面上，看不到 ${unit} 的模块界面，也不会以其他面板为目标。` +
       `让用户在左栏切回${where}；在此之前可以继续修改源码、执行 build 或运行门禁。`
     );

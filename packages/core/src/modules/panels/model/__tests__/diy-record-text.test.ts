@@ -7,8 +7,10 @@ import {
   filterTextOf,
   listRowsOf,
   probeCommandOf,
+  recordOpenGapsOf,
   recordPageOf,
   recordRefusalText,
+  recordStepRefusalText,
   recordTalkOf,
   renderRecordDetail,
   renderRecordRead,
@@ -369,6 +371,15 @@ describe('录制交接：清单一条都不删、原文按 key 取（纯函数�
     }
   });
 
+  it('★★ 同会话再 prepare：先等用户按「结束录制」，不指去提前调用 record_stop', () => {
+    const text = recordRefusalText('already-held');
+
+    expect(text).toContain('本会话已有一场录制');
+    expect(text).toContain('结束录制');
+    expect(text).toContain('workbench_diy_record_prepare');
+    expect(text).not.toContain('先调用 workbench_diy_record_stop');
+  });
+
   it('★ 三段脚本都在：浮条三态 + sessionStorage 落盘 + 卸钩子', () => {
     expect(RECORD_ARM_SCRIPT).toContain('结束录制');
     expect(RECORD_ARM_SCRIPT).toContain('结束录制');
@@ -398,5 +409,21 @@ describe('录制交接：expect 那一路的形状（别把 RecordExpect 忘了�
     const empty: RecordExpect = { method: '', urlContains: '' };
     expect(filterTextOf(empty)).toBe('');
     expect(listRowsOf([GET()], empty)[0]?.marked).toBe(false);
+  });
+});
+
+describe('录制流程：缺口与步骤拒绝文案（纯函数）', () => {
+  it('★ 补录提交过就清掉扫描步的旧缺口；没补录时保留缺口挡 stop', () => {
+    expect(recordOpenGapsOf({ scan: { needsSupplement: false, gaps: ['缺少请求体'] } })).toEqual(['缺少请求体']);
+    expect(recordOpenGapsOf({ scan: { needsSupplement: true, gaps: ['缺少请求体'] }, supplement: { rows: [] } })).toEqual([]);
+    expect(recordOpenGapsOf({})).toEqual([]);
+  });
+
+  it('★ 准备录制只允许在录制 / 补录步；其它步指到该用的工具', () => {
+    expect(recordStepRefusalText({ id: 'record', title: '录制' })).toBeNull();
+    expect(recordStepRefusalText({ id: 'supplement', title: '补录' })).toBeNull();
+    expect(recordStepRefusalText({ id: 'scan', title: '检查录制结果' })).toContain('workbench_diy_step');
+    expect(recordStepRefusalText({ id: 'finish', title: '完成' })).toContain('workbench_diy_record_stop');
+    expect(recordStepRefusalText({ id: 'probe', title: '查看数据来源' })).toContain('cancel: true');
   });
 });

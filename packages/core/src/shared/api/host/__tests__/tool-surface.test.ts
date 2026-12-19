@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { createRecordStore } from '@dsh-workbench/shared/host';
+import { createFlowHost, createRecordStore } from '@dsh-workbench/shared/host';
 import { registerPanelTools } from '@/modules/panels/model/tools/tools';
 import { registerMarketTools } from '@/modules/panels/model/market-routes/market-tools';
 import { registerDiyTools } from '@/modules/panels/model/diy/diy-tools';
 import { registerRecordTools } from '@/modules/panels/model/diy-record/diy-record-tools';
 import { registerLongTaskTools } from '@/modules/panels/model/tools/long-task-tools';
+import { registerDiyPlanTool } from '@/modules/panels/model/flow/plan-tool';
+import { registerDiyStepTool } from '@/modules/panels/model/flow/step-tool';
+import { createDiyFlowRuns } from '@/modules/panels/model/flow/runs';
+import { DIY_BOARD_FLOW } from '@/modules/panels/model/flow/definitions';
 import { registerToolboxTools } from '@/modules/panels/model/tools/toolbox-tools';
 import { registerDiagTools } from '@/modules/panels/model/tools/diag-tool';
 import { registerLogTools } from '@/modules/panels/model/tools/log-tool';
@@ -14,6 +18,7 @@ import {
   DIY_BUILD_TOOLS,
   DIY_DEBUG_TOOLS,
   DIY_FLOW_TOOLS,
+  DIY_PACK_TOOLS,
   DIY_PAGE_TOOLS,
   DIY_PROBE_TOOLS,
   DIY_RECORD_TOOLS,
@@ -24,16 +29,16 @@ import {
 const TOOLBOX_CHAR_BUDGET = 259;
 const DIAGNOSE_CHAR_BUDGET = 370;
 const MANAGE_CHAR_BUDGET = 1590;
-const DIY_CHAR_BUDGET = 4586;
+const DIY_CHAR_BUDGET = 5900;
 const DIY_PACK_BUDGETS = {
-  'diy-flow': 397,
+  'diy-flow': 1140,
   'diy-probe': 252,
-  'diy-build': 855,
+  'diy-build': 1440,
   'diy-page': 2197,
   'diy-debug': 185,
   'diy-record': 700,
 } as const;
-const DIY_PACK_TOOLS = {
+const DIY_PACK_NAMES = {
   'diy-flow': DIY_FLOW_TOOLS,
   'diy-probe': DIY_PROBE_TOOLS,
   'diy-build': DIY_BUILD_TOOLS,
@@ -73,9 +78,16 @@ function registered(surface: Surface): DshToolDefinition[] {
     registerLogTools(ctx);
     return seen;
   }
+  const runs = createDiyFlowRuns({ host: createFlowHost(), flow: DIY_BOARD_FLOW, onEnd: () => {} });
   registerDiyTools(ctx, none, none, none);
   registerRecordTools(ctx, createRecordStore());
-  return seen;
+  registerDiyPlanTool(ctx, runs);
+  registerDiyStepTool(ctx, runs);
+  registerPanelTools(ctx, none);
+  registerMarketTools(ctx, none, none);
+  registerLongTaskTools(ctx, undefined);
+  const family = new Set<string>(DIY_PACK_TOOLS);
+  return seen.filter((tool) => family.has(tool.name));
 }
 
 function promptTextOf(tool: DshToolDefinition): string {
@@ -160,7 +172,7 @@ describe('工具面是常驻上下文：话要一句顶一句', () => {
     );
   });
 
-  it('★ manage 包：面板 6 + 模块 9 + 市场 3 + 长任务 2，共 21 把；开包才付这份钱（2026-11-08 实测 1687）', () => {
+  it('★ manage 包：面板 6 + 模块 9 + 市场 3 + 长任务 2，共 21 把；开包才付这份钱', () => {
     const tools = registered('manage');
     const total = tools.reduce((sum, tool) => sum + promptTextOf(tool).length, 0);
 
@@ -170,24 +182,30 @@ describe('工具面是常驻上下文：话要一句顶一句', () => {
     );
   });
 
-  it('★ 拆包前的 DIY 族（可注册子集）：34 把；现在默认只付 diy-flow 这份', () => {
+  it('★ 拆包前的 DIY 族全量：44 把（含 plan / step 与借自 manage 的 7 把）；现在默认只付 diy-flow 这份', () => {
     const tools = registered('diy');
     const total = tools.reduce((sum, tool) => sum + promptTextOf(tool).length, 0);
 
-    expect(tools).toHaveLength(35);
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...DIY_PACK_TOOLS].sort());
     expect(total, `${TOTAL_OF('diy')} / 预算 ${String(DIY_CHAR_BUDGET)}`).toBeLessThanOrEqual(
       DIY_CHAR_BUDGET,
     );
   });
 
-  it('★ 每个 DIY 子包各有预算；默认面只有 diy-flow，明显小于拆包前', () => {
+  it('★ 每个 DIY 子包各有预算；每个包声明的工具都真的注册到了（漏注册 = 预算没约束到真实面）', () => {
     const tools = registered('diy');
+    const present = new Set(tools.map((tool) => tool.name));
+    const packed = new Set(Object.values(DIY_PACK_NAMES).flat());
+    expect([...DIY_PACK_TOOLS].filter((name) => !packed.has(name)), '有 DIY 工具没归到任何子包').toEqual([]);
 
-    for (const [id, budget] of Object.entries(DIY_PACK_BUDGETS)) {
-      const names = new Set<string>(DIY_PACK_TOOLS[id as keyof typeof DIY_PACK_TOOLS]);
-      const packTools = tools.filter((tool) => names.has(tool.name));
+    for (const id of Object.keys(DIY_PACK_NAMES) as Array<keyof typeof DIY_PACK_NAMES>) {
+      const budget = DIY_PACK_BUDGETS[id];
+      expect(budget, `${id} 没有预算`).toBeDefined();
+      const names: readonly string[] = DIY_PACK_NAMES[id];
+      expect(names.filter((name) => !present.has(name)), `${id} 有工具没注册到`).toEqual([]);
+      const packTools = tools.filter((tool) => names.includes(tool.name));
       const total = packTools.reduce((sum, tool) => sum + promptTextOf(tool).length, 0);
-      expect(total, `${id} / 预算 ${String(budget)}`).toBeLessThanOrEqual(budget);
+      expect(total, `${id} / 预算 ${String(budget)}`).toBeLessThanOrEqual(budget as number);
     }
 
     const flowNames = new Set<string>(DIY_FLOW_TOOLS);

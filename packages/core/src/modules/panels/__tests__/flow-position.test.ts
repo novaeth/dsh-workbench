@@ -24,6 +24,7 @@ describe('第几步与还剩几步', () => {
     const flow = flowFor('write-record');
 
     expect(flow.id).toBe('diy-write-record');
+    expect(visibleStepsOf(flow, 'write-record', {}).map((one) => one.id)).toEqual(['record', 'scan', 'finish']);
     expect(visibleStepsOf(flow, 'write-record', { scan: { needsSupplement: false } }).map((one) => one.id)).toEqual([
       'record',
       'scan',

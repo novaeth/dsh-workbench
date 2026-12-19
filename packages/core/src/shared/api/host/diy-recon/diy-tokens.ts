@@ -45,14 +45,14 @@ function sourceText(set: TokenSet, searched: readonly string[]): string {
       : `--dsw-* ${dsw.entries.length} 个（dsh 主题 ${dsw.version ?? '版本未知'}）`;
   const wbPart =
     wb === null
-      ? '--wb-* 没读到（外壳的 client.js 不在）'
-      : `--wb-* ${wb.entries.length} 个（外壳 ${wb.version ?? '版本未知'}）`;
+      ? '--wb-* 没读到（工作台的 client.js 不在）'
+      : `--wb-* ${wb.entries.length} 个（工作台 ${wb.version ?? '版本未知'}）`;
   return `${dswPart} · ${wbPart}`;
 }
 
 function briefSource(set: TokenSet): string {
   const dsw = set.dsw === null ? 'dsh 主题没读到' : `dsh 主题 ${set.dsw.version ?? '版本未知'}`;
-  const wb = set.wb === null ? '外壳没读到' : `外壳 ${set.wb.version ?? '版本未知'}`;
+  const wb = set.wb === null ? '工作台没读到' : `工作台 ${set.wb.version ?? '版本未知'}`;
   return `现读 ${dsw} + ${wb}`;
 }
 
@@ -63,7 +63,7 @@ function tokenNameText(set: TokenSet, name: string, searched: readonly string[])
   const inWb = wb?.entries.find((one) => one.name === name);
   const found = inDsw ?? inWb;
   if (found !== undefined) {
-    const where = inDsw === undefined ? (wb === null ? '清单' : `外壳 ${wb.version ?? ''}`.trim()) : `dsh 主题 ${dsw?.version ?? ''}`.trim();
+    const where = inDsw === undefined ? (wb === null ? '清单' : `工作台 ${wb.version ?? ''}`.trim()) : `dsh 主题 ${dsw?.version ?? ''}`.trim();
     return `${name} 在清单里（${where}）· ${truncatedValue(found)}`;
   }
   const names = [...(dsw?.entries ?? []), ...(wb?.entries ?? [])].map((one) => one.name);
@@ -79,8 +79,8 @@ function tokenNameText(set: TokenSet, name: string, searched: readonly string[])
 function tokenBucketText(set: TokenSet, bucket: string): string {
   const wanted = bucket.trim().toLowerCase();
   if (wanted === TOKEN_WB) {
-    if (set.wb === null) return '--wb-* 没读到（外壳的 client.js 不在）。';
-    return `--wb-* ${set.wb.entries.length} 个（外壳 ${set.wb.version ?? '版本未知'}）：\n${set.wb.entries.map((one) => one.name).join(' ')}`;
+    if (set.wb === null) return '--wb-* 没读到（工作台的 client.js 不在）。';
+    return `--wb-* ${set.wb.entries.length} 个（工作台 ${set.wb.version ?? '版本未知'}）：\n${set.wb.entries.map((one) => one.name).join(' ')}`;
   }
   const groups = set.dsw === null ? [] : familyNamesOf(set.dsw.entries);
   const matched = groups.find((one) => one.family === wanted);

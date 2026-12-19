@@ -17,9 +17,12 @@ const STATUS_WORDS: Readonly<Record<string, string>> = {
 
 const NO_WORKSPACE = '读不到当前会话所在的工作区。长任务按工作区记录，无法读取。';
 
-const NO_RUNS = '当前工作区没有运行中的长任务，也没有十分钟内刚结束的。';
+const NO_RUNS =
+  '当前工作区没有运行中的长任务，也没有十分钟内刚结束的。' +
+  '要起一趟长任务，调对应模块的工具。';
 
-const NO_RUN = '没有这条长任务，unit 与 id 不匹配。';
+const NO_ARGS = '需要 unit 与 id（都从 workbench_long_tasks_list 取）。';
+const NO_RUN = '没有这条长任务：unit 与 id 不匹配；先用 workbench_long_tasks_list 核对。';
 
 const LIST_OUTPUT: DshToolOutputDefinition = {
   schema: {
@@ -184,7 +187,7 @@ export function registerLongTaskTools(
     async execute(raw: unknown, exec: DshToolRunContext) {
       const unit = arg(raw, 'unit');
       const id = arg(raw, 'id');
-      if (unit === '' || id === '') return { text: NO_RUN, stopped: false };
+      if (unit === '' || id === '') return { text: NO_ARGS, stopped: false };
       const facade = longTaskRuns?.().get(unit);
       const run = facade?.snapshot(id) ?? null;
       if (facade === undefined || run === null) return { text: NO_RUN, stopped: false };
@@ -192,10 +195,10 @@ export function registerLongTaskTools(
         return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
       }
       if (run.status === 'stopping') {
-        return { text: '这条长任务已经在停（' + unit + ' · ' + run.target + '）；完成后状态变为已停止，无需重复调用。', stopped: false };
+        return { text: '这条长任务正在停止（' + unit + ' · ' + run.target + '）；完成后状态变为已停止，无需重复调用。', stopped: false };
       }
       if (!facade.stoppableOf(id)) {
-        return { text: '这条长任务停不了：模块没有接中断信号，只能等它自己结束。', stopped: false };
+        return { text: '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。', stopped: false };
       }
       if (!facade.stop(id, sessionIdOf(exec) ?? undefined)) {
         return { text: '这条长任务已不在运行（' + statusWord(run.status) + '），未重复执行。', stopped: false };

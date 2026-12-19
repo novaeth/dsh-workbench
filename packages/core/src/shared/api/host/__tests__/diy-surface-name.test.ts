@@ -58,7 +58,7 @@ describe('workbench_diy_surface · kit 那批的说明文字', () => {
     try {
       const text = renderNameText('useVisibleBusy', { file: bare, from: 'kit' }, { primitives, kit });
       expect(text).toContain('声明没说明文字（没有 JSDoc）');
-    expect(text).toContain('通常是你手上这份外壳比工具旧');
+    expect(text).toContain('通常是你手上这份工作台比工具旧');
       expect(text).toContain('KIT.md');
       expect(text).not.toContain('指引里没有专门讲');
     } finally {

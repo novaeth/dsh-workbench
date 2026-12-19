@@ -224,14 +224,14 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
   it('★ 空态：这个工作区一趟都没有（也没有十分钟内刚收尾的）', async () => {
     const result = await run(LONG_TASKS_LIST_TOOL, seeded([]), {}, execAt('/w/x', 's1'));
 
-    expect(result['text']).toBe('当前工作区没有运行中的长任务，也没有十分钟内刚结束的。');
+    expect(result['text']).toBe('当前工作区没有运行中的长任务，也没有十分钟内刚结束的。要起一趟长任务，调对应模块的工具。');
     expect(result['runs']).toEqual([]);
   });
 
   it('★ 没有注册表（老外壳）也回那句空态，不炸', async () => {
     const result = await run(LONG_TASKS_LIST_TOOL, undefined, {}, execAt('/w/x', 's1'));
 
-    expect(result['text']).toBe('当前工作区没有运行中的长任务，也没有十分钟内刚结束的。');
+    expect(result['text']).toBe('当前工作区没有运行中的长任务，也没有十分钟内刚结束的。要起一趟长任务，调对应模块的工具。');
   });
 
   it('★ 不知道工作区：这条读不了（长任务按工作区记）', async () => {
@@ -325,7 +325,7 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     ]);
     const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
-    expect(result['text']).toBe('这条长任务停不了：模块没有接中断信号，只能等它自己结束。');
+    expect(result['text']).toBe('这条长任务无法停止：模块没有接中断信号，只能等它运行结束。');
     expect(result['stopped']).toBe(false);
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
   });
@@ -334,23 +334,31 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     const runs = inventory('stopping');
     const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
-    expect(result['text']).toBe('这条长任务已经在停（inventory · env-prod）；完成后状态变为已停止，无需重复调用。');
+    expect(result['text']).toBe('这条长任务正在停止（inventory · env-prod）；完成后状态变为已停止，无需重复调用。');
     expect(result['stopped']).toBe(false);
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('stopping');
   });
 
-  it('★ 不认识的 id / 空 id / 空 unit / 没这一格：都回"没有这一趟 —— unit/id 对不上"', async () => {
+  it('★ 不认识的 id / 没这一格：回"没有这一趟 —— unit/id 对不上"并指到 list', async () => {
     const runs = inventory('running');
 
     for (const args of [
       { unit: 'inventory', id: 'run-9' },
       { unit: 'demo', id: 'run-1' },
-      { unit: 'inventory' },
-      { id: 'run-1' },
-      {},
     ]) {
       const result = await run(LONG_TASKS_STOP_TOOL, runs, args, execAt('/w/x', 's1'));
-      expect(result['text'], JSON.stringify(args)).toBe('没有这条长任务，unit 与 id 不匹配。');
+      expect(result['text'], JSON.stringify(args)).toBe('没有这条长任务：unit 与 id 不匹配；先用 workbench_long_tasks_list 核对。');
+      expect(result['stopped'], JSON.stringify(args)).toBe(false);
+    }
+    expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
+  });
+
+  it('★ 缺 unit / id：说清要补什么，不把缺参当"查无此任务"', async () => {
+    const runs = inventory('running');
+
+    for (const args of [{ unit: 'inventory' }, { id: 'run-1' }, {}]) {
+      const result = await run(LONG_TASKS_STOP_TOOL, runs, args, execAt('/w/x', 's1'));
+      expect(result['text'], JSON.stringify(args)).toBe('需要 unit 与 id（都从 workbench_long_tasks_list 取）。');
       expect(result['stopped'], JSON.stringify(args)).toBe(false);
     }
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
@@ -376,7 +384,7 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
   it('★ 没有注册表 → 没有这一趟', async () => {
     const none = await run(LONG_TASKS_STOP_TOOL, undefined, { unit: 'inventory', id: 'run-1' }, execAt('/w/x', 's1'));
 
-    expect(none['text']).toBe('没有这条长任务，unit 与 id 不匹配。');
+    expect(none['text']).toBe('没有这条长任务：unit 与 id 不匹配；先用 workbench_long_tasks_list 核对。');
   });
 
   it('★ 两把工具都进注册表（`writes` 分类只有清单那处真相：stop 在 `WRITE_TOOLS` 里，扫全表那套判据在 approval.test.ts）', () => {

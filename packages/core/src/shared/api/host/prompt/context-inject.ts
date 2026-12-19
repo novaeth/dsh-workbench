@@ -107,7 +107,7 @@ export function createContextInjector(options: {
           text = await render(ref);
         } catch (error) {
           options.logger?.warn?.(`[dsh-workbench] 渲染对话引用失败：${String(error)}`);
-          text = `看板引用了一条内容（${encodeRef(ref)}），但当前渲染不出来（项目未选中或数据源不可用）。`;
+          text = `工作台引用（${encodeRef(ref)}）渲染失败：${String(error)}。先确认左栏已选中项目后重试；仍失败就把这条错误原样转给用户。`;
         }
         if (text !== '') texts.push(text);
       }

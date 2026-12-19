@@ -51,4 +51,4 @@ const out = await data.plan({
 - **循环 / HTML**：`repeat: { over: '1..{{total}}', max: 20 }`（`total` 是前面某步名）；`while: { path: 'hasNext', equals: false, max: 20 }`；`response: { kind: 'html', selector: 'table tr', fields: { title: 'td' } }`。
 - **写计划**：`submitPlan(plan, { idempotencyKey, confirm })`；`confirm(step, index)` 返回 true 才写（长任务传 `() => true`）；GET / 分页不收，失败不重试；幂等键要非空字符串。二进制解析、重编码图片、复杂 DOM 仍归 `custom`。
 
-`opencli` 只用于探测；日常读应是一条固定、低成本、可解释的调用（配方就是那条，`eval` 只在探测与 `custom` 里出现）。配方执行体由壳决定：凭据来源是 `cookie` / `cookieValue` 时，壳可能用宿主侧公共通道（Node fetch + 浏览器 cookie jar）而不是页面脚本；两者形状、错误码、三态一样。
+`opencli` 只用于探测；日常读应是一条固定、低成本、可解释的调用（配方就是那条，`eval` 只在探测与 `custom` 里出现）。配方执行体由工作台决定：凭据来源是 `cookie` / `cookieValue` 时，工作台可能用宿主侧公共通道（Node fetch + 浏览器 cookie jar）而不是页面脚本；两者形状、错误码、三态一样。

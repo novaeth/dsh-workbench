@@ -72,7 +72,8 @@ function resumablePayload(payload: Record<string, unknown>, unit: string): Recor
     ...payload,
     text: [
       `发布中断在第 ${asText(resumeInfo['phase'])} 步：${asText(payload['text'])}`,
-      `再调一次 workbench_diy_publish（unit=${unit}, resume=true）：接续状态、不接续批准，会重新审批、自动检查重新运行。`,
+      `再调一次 workbench_diy_publish（unit=${unit}，resume=true，并带上同样的 target / version；发市场还要 source）：` +
+        '接续状态、不接续批准，会重新审批、自动检查重新运行。',
     ].join('\n'),
   });
 }
@@ -89,7 +90,7 @@ function outcomeOf(result: ShellResult, unit: string): PublishOutcome {
   if (result.exitCode === 4 && payload !== undefined) return { kind: 'resumable', payload: resumablePayload(payload, unit) };
   if (result.exitCode !== 0 || payload === undefined) {
     const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-6).join(' | ');
-    return { kind: 'failed', error: new Error(`发布没走通（exit ${String(result.exitCode)}）${tail === '' ? '' : `：${tail}`}`) };
+    return { kind: 'failed', error: new Error(`发布未完成（exit ${String(result.exitCode)}）${tail === '' ? '' : `：${tail}`}`) };
   }
   return { kind: 'done', payload };
 }
@@ -101,7 +102,7 @@ function publishProblemOf(payload: Record<string, unknown>): string | undefined 
   }
   if (asText(payload['target']) !== 'market') return undefined;
   if (asText(asRecord(payload['market'])['url']) !== '' && asText(payload['install']) !== '') return undefined;
-  return '市场索引这一步没给出市场地址或安装命令 —— 这次没发出去。重发一次；再这样先把本地索引镜像同步到 origin 再发。';
+  return '市场索引这一步没给出市场地址或安装命令 —— 本次未发布。重发一次；仍失败先把本地索引镜像同步到 origin 再发。';
 }
 
 function versionProblemOf(payload: Record<string, unknown>, asked: string): string | undefined {
@@ -148,7 +149,7 @@ function successPayloadOf(
                   '已从索引仓库侧核过产物。',
                 ].join('\n')
               : targetOfPayload === 'local'
-                ? '没发，留在本机。'
+                ? '未发布：产物保留在本机。'
                 : [
                     `已发布 ${name}@${released} → ${registry}`,
                     `换台机器安装：${install}`,
@@ -159,7 +160,7 @@ function successPayloadOf(
     asText(changelog['action']) === 'written'
       ? `更新日志：已写进 ${CHANGELOG_FILE} 的 ${asText(changelog['version'])}`
       : asText(changelog['action']) === 'kept'
-        ? `更新日志：这一版已有（${asText(changelog['version'])}），没动`
+        ? `更新日志：当前版本已有（${asText(changelog['version'])}），保持不变`
         : '';
   const labelList = Array.isArray(payload['labels'])
     ? (payload['labels'] as readonly unknown[]).map((one) => asText(one)).filter((one) => one !== '')
@@ -209,7 +210,7 @@ export function registerPublishTool(
   const publishTool: DshToolDefinition = {
     name: DIY_PUBLISH_TOOL,
     description:
-      '用户明确要求后发布模块。发布前先跑 workbench_diy_gate；target / source 照 status 的「坐标」。',
+      '用户明确要求后发布模块；先跑 workbench_diy_gate，target / source 照 status 的「坐标」。',
     parameters: {
       type: 'object',
       properties: {
@@ -237,11 +238,11 @@ export function registerPublishTool(
           type: 'string',
           enum: [...RELEASE_TARGETS],
           description:
-            '发布出口：团队源 / 公共 npm / 安装包 / git / 模块市场索引；不填看 status 的坐标。',
+            '发布出口：团队源 / 公共 npm / 安装包 / git / 市场；不填看 status 的坐标。',
         },
         version: {
           type: 'string',
-          description: 'patch / minor / major 或 x.y.z；不低于 status 下限。',
+          description: 'patch / minor / major 或 x.y.z；不低于 status 下限；不填会被拒。',
         },
         source: textField('来源 id（见「可发布的来源」）；不填用唯一可发布的源。'),
         verify: boolField('只核验已发布的包（交接验证码后），不再发布；无需批准。'),

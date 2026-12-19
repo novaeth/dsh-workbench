@@ -45,11 +45,16 @@ describe('DIY 流程入口：写进系统提示词', () => {
     expect(DIY_FLOW_TEXT.length).toBeLessThanOrEqual(720);
     expect(DIY_FLOW_TEXT).not.toContain('第一次不审批');
     expect(DIY_FLOW_TEXT).toContain('「补充方案」');
-    expect(DIY_FLOW_TEXT).toContain('Write/edit only in build and ledger steps');
-    expect(DIY_FLOW_TEXT).toContain('unchanged existing modules');
-    expect(DIY_FLOW_TEXT).not.toContain('one-off tasks, existing modules');
+    expect(DIY_FLOW_TEXT).toContain('write/edit only in build/ledger steps');
+    expect(DIY_FLOW_TEXT).toContain('unchanged modules');
     expect(DIY_FLOW_TEXT).toContain('diy-probe');
     expect(DIY_FLOW_TEXT).toContain('if a tool is closed');
+    expect(DIY_FLOW_TEXT).toContain('workbench_diy_record_prepare starts');
+    expect(DIY_FLOW_TEXT).toContain('workbench_diy_record_read advances record/supplement');
+    expect(DIY_FLOW_TEXT).toContain('workbench_diy_record_stop ends it');
+    expect(DIY_FLOW_TEXT).toContain('step returns done: true when complete');
+    expect(DIY_FLOW_TEXT).toContain('tweak: changed paragraphs only');
+    expect(DIY_FLOW_TEXT).not.toContain('/ _record_prepare');
   });
 
   it('★ 非 DIY 会话与 flow 子 agent 都不给', () => {

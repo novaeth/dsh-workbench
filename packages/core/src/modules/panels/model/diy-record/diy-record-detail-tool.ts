@@ -28,8 +28,8 @@ export function recordDetailToolOf(ctx: DshHostContext, store: RecordStore): Dsh
 return {
   name: DIY_RECORD_DETAIL_TOOL,
   description:
-    `读取本段录制中某条请求的原文。先用 ${DIY_RECORD_READ_TOOL} 取清单，再选一条；清单不会删除条目。` +
-    'key 或 index 至少给一个；结束后只认 key。',
+    `读本段录制中某条请求的原文。先用 ${DIY_RECORD_READ_TOOL} 取清单，选一条；清单不删条目。` +
+    'key 或 index 至少一个；结束要 unit + key。',
   parameters: {
     type: 'object',
     properties: {
@@ -70,7 +70,7 @@ return {
       held !== null ? held.captureFile : unit === '' ? '' : lastCaptureFileOf(captureFileOf(artifactsDir, unit));
     if (file === '') {
       throw new Error(
-        `本次录制已不存在（已结束、已过期，或不属于当前会话）。提供 unit（从取证目录读取 rec-<unit>.jsonl.last），或重新调用 ${DIY_RECORD_PREPARE_TOOL} 开始一场。`,
+        `本次录制已不存在（已结束、已过期，或不属于当前会话）。提供 unit（从取证目录的 artifacts/<工作区>-<hash>/ 读取 rec-<unit>.jsonl.last），或重新调用 ${DIY_RECORD_PREPARE_TOOL} 开始一场。`,
       );
     }
     const command = cliCommandOf(ctx);

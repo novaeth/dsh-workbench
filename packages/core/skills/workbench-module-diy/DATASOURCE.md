@@ -9,7 +9,7 @@
 | 用户已在浏览器登录过该系统 | DIY：用 opencli 复用登录探（下文五步） |
 | 要新凭据（账号 / 密钥 / token） | 工程：停，说清谁配什么 |
 
-判据是"要不要新凭据"，不是"要不要接新平台"。其余去向见 [SKILL.md](SKILL.md) 的分诊表。
+判断依据是"要不要新凭据"，不是"要不要接新平台"。其余去向见 [SKILL.md](SKILL.md) 的分诊表。
 
 ## 第 0 段：站点表
 
@@ -37,7 +37,7 @@
 
 3. **试一条最小读**：先证明能拿到，再写模块。记录：结构化字段结构；未登录时的返回结构；超时 / 网络不可达的结构。产出必须是一条可重复的命令或请求。
 
-4. **落配方**：把探明结果填成 `design.json` 里这条读的 `recipe`：`site`（短名）、`request`、`auth`、`response`（json / text，取哪一格）。站点事实从站点表来，信封见 [SITES.md](SITES.md)；`key` 用 lowerCamelCase。配方与「哪条读 / 参数 / 凭据 / 未登录 / 超时 / 当时调用原文」并存：前两格给人看，后一格给壳用。形状见下面「配方」。
+4. **落配方**：把探明结果填成 `design.json` 里这条读的 `recipe`：`site`（短名）、`request`、`auth`、`response`（json / text，取哪一格）。站点事实从站点表来，信封见 [SITES.md](SITES.md)；`key` 用 lowerCamelCase。配方与「哪条读 / 参数 / 凭据 / 未登录 / 超时 / 当时调用原文」并存：前两格给人看，后一格给工作台用。形状见下面「配方」。
 
 5. **固化进模块**：运行 `dsh-wb-module sync`，生成 `src/datasource.ts` 与 `src/sites.ts`；宿主半侧 `mount({ data })` 只写一行 `data.request(DATASOURCE.<key>, overrides?)`（读）或 `data.submit(...)`（写，在工具里）。路由把 `DataResult` 摊平成 `{ ok: true, ...data }` / `{ ok: false, error }`，卡片只依赖这条路由。写操作走 [WRITES.md](WRITES.md)。
 
@@ -70,7 +70,7 @@ routes: {
 }
 ```
 
-六种配方：
+配方（后两种不写 recipe）：
 
 | 配方 | 什么时候用 | `auth` |
 |---|---|---|
@@ -111,7 +111,7 @@ routes: {
 
 字段：`message` 标题、`hint` 可照做、`detail` 折叠原文。
 
-## 门禁
+## 自动检查（门禁）
 
 - 数据源在宿主半侧；卡片只消费返回。
 - 只读路由错误返回 `{ ok: false, error: { code, message, hint? } }`（HTTP 200，工作台转发）。

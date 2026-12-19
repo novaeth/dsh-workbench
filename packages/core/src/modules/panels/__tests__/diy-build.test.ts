@@ -53,7 +53,7 @@ describe('workbench_diy_build · 构建与投放', () => {
     withBin();
     const { tool } = rig.harness({ probe: [{ exitCode: 2, stderr: '找不到入口' }] });
 
-    await expect(tool(DIY_BUILD_TOOL).execute({ unit: 'demo' }, rig.diyExec())).rejects.toThrow(/构建没走通/);
+    await expect(tool(DIY_BUILD_TOOL).execute({ unit: 'demo' }, rig.diyExec())).rejects.toThrow(/构建未完成/);
     expect(fs.existsSync(outboxFile())).toBe(false);
   });
 

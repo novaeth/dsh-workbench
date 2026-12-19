@@ -21,12 +21,12 @@ describe('module-hello 的面', () => {
     expect(name).toBe('@dsh-workbench/module-hello');
   });
 
-  it('两侧都只注入外壳交出来的那个服务', () => {
+  it('两侧都只注入工作台交出来的那个服务', () => {
     expect(inject).toEqual(['workbenchUnits']);
     expect(injectClient).toEqual(['workbenchUnits']);
   });
 
-  it('宿主半侧把自己的面注册进外壳', () => {
+  it('宿主半侧把自己的面注册进工作台', () => {
     const { ctx, faces } = fakeCtx({
       register: (face: unknown) => {
         faces.push(face);
@@ -38,7 +38,7 @@ describe('module-hello 的面', () => {
     expect((faces[0] as { unit: string }).unit).toBe('hello');
   });
 
-  it('浏览器半侧把自己的卡片注册进外壳', () => {
+  it('浏览器半侧把自己的卡片注册进工作台', () => {
     const { ctx, faces } = fakeCtx({
       registerUnit: (face: unknown) => {
         faces.push(face);

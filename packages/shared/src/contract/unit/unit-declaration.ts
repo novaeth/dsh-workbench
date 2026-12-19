@@ -10,7 +10,7 @@ import { originProblemsOf, siteOf, sitesProblemsOf } from './unit-site.js';
 export const WORKBENCH_API_VERSION = 3;
 
 /**
- * 外壳愿意认的协议版本；不在表里的模块当场被拒，不猜语义。
+ * 工作台愿意认的协议版本；不在表里的模块当场被拒，不猜语义。
  */
 export const SUPPORTED_API_VERSIONS: readonly number[] = [WORKBENCH_API_VERSION];
 
@@ -123,7 +123,7 @@ export function declarationProblemsOf(subject: string, raw: unknown): readonly s
   if (version === undefined) {
     return [
       `${subject}: dsh.workbench 没有 apiVersion —— 协议从 v${WORKBENCH_API_VERSION} 起，` +
-        `写 \`"apiVersion": ${WORKBENCH_API_VERSION}\`。缺它 = 外壳不认这个模块` +
+        `写 \`"apiVersion": ${WORKBENCH_API_VERSION}\`。缺它 = 工作台不认这个模块` +
         '（`dsh-wb-module migrate` 能自动补这一项）',
     ];
   }
@@ -257,8 +257,8 @@ export function declarationProblemsOf(subject: string, raw: unknown): readonly s
       }
       if (host.inject === undefined) {
         problems.push(
-          `${subject}: dsh.workbench.host.inject 没写 —— 它声明这个模块要外壳的哪几个服务，` +
-            `外壳靠它判"能不能挂"。一个都不要也要写 \`"inject": []\``,
+          `${subject}: dsh.workbench.host.inject 没写 —— 它声明这个模块要工作台的哪几个服务，` +
+            `工作台靠它判"能不能挂"。一个都不要也要写 \`"inject": []\``,
         );
       } else {
         problems.push(...stringArrayProblems(`${subject}: dsh.workbench.host.inject`, host.inject));
