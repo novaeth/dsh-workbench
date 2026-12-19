@@ -231,7 +231,6 @@ export interface ModulesPageProps {
   readonly failed?: boolean;
   readonly detail?: string | null;
   readonly code?: string | null;
-  readonly stale?: boolean;
   readonly onRetry: () => void;
   readonly onOpenMarket: () => void;
   readonly own?: boolean;
@@ -247,7 +246,6 @@ export function ModulesPage({
   failed = false,
   detail = null,
   code = null,
-  stale = false,
   onRetry,
   onOpenMarket,
   own = false,
@@ -296,11 +294,6 @@ export function ModulesPage({
   return (
     <>
       {ghost}
-      {stale ? (
-        <p className="wb-panelStale" role="note">
-          {t('panels.staleNote')}
-        </p>
-      ) : null}
       {empty ? <PanelEmpty t={t} onOpenMarket={onOpenMarket} /> : null}
 
       {carded.length === 0 ? null : (

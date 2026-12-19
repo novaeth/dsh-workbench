@@ -83,7 +83,6 @@ export function MarketBody({
   pluginList,
   installedList,
   unreadable = [],
-  readStale = false,
   pending,
   failed,
   notice,
@@ -141,7 +140,6 @@ export function MarketBody({
           ) : null}
         </div>
       ) : null}
-      {readStale ? <div className={styles.marketNote}>{t('panels.staleNote')}</div> : null}
       <MarketSection
         {...common}
         rows={self === undefined ? [] : [self]}

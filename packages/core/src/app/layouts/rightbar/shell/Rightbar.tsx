@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
 import { Tip } from '@/shared/components/Tip';
+import { StaleMark } from '@/shared/components/StaleMark';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type {
   SessionsSnapshot,
@@ -88,6 +89,7 @@ interface PanelHeaderProps
   readonly refreshing: boolean;
   readonly at: number | null;
   readonly refreshEnabled: boolean;
+  readonly readStale: boolean;
   readonly onRefresh: () => void;
   readonly modulesOpen: boolean;
   readonly onModulesOpenChange: (open: boolean) => void;
@@ -103,6 +105,7 @@ function PanelHeader({
   refreshing,
   at,
   refreshEnabled,
+  readStale,
   onRefresh,
   modulesOpen,
   onModulesOpenChange,
@@ -121,6 +124,13 @@ function PanelHeader({
           <Breadcrumbs trail={trail} onGoTo={onGoTo} titleKeyOf={titleKeyOf} t={t} detail={detail} />
           <span className="wb-stripFill" />
           <div className="wb-stripChrome">
+            {readStale ? (
+              <StaleMark
+                label={t('panels.refreshFailed')}
+                disabled={refreshing || !refreshEnabled}
+                onRetry={onRetryRead}
+              />
+            ) : null}
             <Tip
               label={
                 refreshing
@@ -192,7 +202,6 @@ function BoardContent({
   manifestsFailed,
   readDetail,
   readCode,
-  readStale,
   onRetryRead,
   t,
 }: {
@@ -212,7 +221,6 @@ function BoardContent({
   manifestsFailed: boolean;
   readDetail: string | null;
   readCode?: string | null | undefined;
-  readStale?: boolean | undefined;
   onRetryRead: () => void;
   t: Translate;
 }) {
@@ -276,11 +284,6 @@ function BoardContent({
       ) : null}
       {view.kind === 'cards' ? (
         <>
-          {readStale === true ? (
-            <p className="wb-panelStale" role="note">
-              {t('panels.staleNote')}
-            </p>
-          ) : null}
           <BoardGrid
             entries={view.modules}
             panelWidth={panelWidth}
@@ -380,6 +383,7 @@ export function Rightbar(props: RightbarProps) {
         titleKeyOf={titleKeyOf}
         refreshing={summary.refreshing}
         refreshEnabled={feedEnabled}
+        readStale={panelRead.stale || units.manifestReadFailure() !== null}
         at={summary.at}
         onRefresh={refreshPanel}
         modulesOpen={modulesOpen}
@@ -417,7 +421,6 @@ export function Rightbar(props: RightbarProps) {
           manifestsFailed: units.manifestReadFailure() !== null,
           readDetail: units.manifestReadFailure() ?? panelRead.detail,
           readCode: panelRead.code,
-          readStale: panelRead.stale || units.manifestReadFailure() !== null,
           onRetryRead: retryBoardRead,
           t: props.t,
         }}

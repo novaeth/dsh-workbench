@@ -26,6 +26,8 @@ test('市场中间态验收 / 发现页刷新失败要显示 stale 提示', asyn
     faults: { 'panels/market-discover': { kind: 'http', status: 503, times: 1 } },
   });
   await appPage.getByRole('button', { name: copyFirst('panels.discover.refresh'), exact: true }).first().evaluate((node) => (node as HTMLElement).click());
-  await expect(appPage.getByText(copyFirst('panels.discover.stale')).first()).toBeVisible({ timeout: 20_000 });
+  await expect(
+    appPage.getByRole('button', { name: copyFirst('panels.refreshFailed'), exact: true }).first(),
+  ).toBeVisible({ timeout: 20_000 });
   await expect(appPage.getByText('argocd（发现页）').first()).toBeVisible({ timeout: 10_000 });
 });

@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { DiscoverSourceRow } from '@/kernel/contract/market-index';
+import { StaleMark } from '@/shared/components/StaleMark';
 import {
   Button,
   IconChevronDownOutlineRegular,
@@ -27,6 +28,7 @@ export interface DiscoverToolbarProps {
   readonly selectedLabels: readonly string[];
   readonly sort: DiscoverSort;
   readonly loading: boolean;
+  readonly readStale: boolean;
   readonly onQuery: (value: string) => void;
   readonly onCategory: (value: string | null) => void;
   readonly onToggleLabel: (label: string) => void;
@@ -154,6 +156,9 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
             </Button>
           }
         />
+        {props.readStale ? (
+          <StaleMark label={t('panels.refreshFailed')} disabled={props.loading} onRetry={props.onRefresh} />
+        ) : null}
         <Tooltip label={t('panels.discover.refresh')} side="bottom" portal delayMs={500} focusDelayMs={500}>
           <Button
             type="button"

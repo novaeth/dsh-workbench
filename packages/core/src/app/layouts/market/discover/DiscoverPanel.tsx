@@ -38,18 +38,6 @@ export function staleHintOf(input: {
   return input.failure !== null && input.readFailed === null;
 }
 
-export function DiscoverStaleNotice({ t, detail }: { readonly t: Translate; readonly detail: string }) {
-  return (
-    <Fragment>
-      <p className={styles.discoverNotice} role="note">
-        <IconWarningOutlineRegular size={14} aria-hidden="true" />
-        <span>{t('panels.discover.stale')}</span>
-      </p>
-      {detail === '' ? null : <p className={styles.discoverMuted}>{detail}</p>}
-    </Fragment>
-  );
-}
-
 export interface DiscoverPanelProps {
   readonly t: Translate;
   readonly active: boolean;
@@ -67,6 +55,13 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
   const marketLabel =
     d.selected === null ? '' : (sourceLabelsOf(d.sources).get(d.selected) ?? '');
 
+  const payloadFailed = d.payload !== null && (d.payload.state === 'invalid' || d.payload.state === 'unreadable');
+  const readFailedNow = d.payload === null ? null : readFailureOf(d, t, payloadFailed);
+  const staleNow =
+    d.payload === null
+      ? false
+      : staleHintOf({ payload: d.payload, loading: d.loading, failure: d.failure, readFailed: readFailedNow });
+
   const toolbar = (
     <DiscoverToolbar
       key={d.selected ?? 'none'}
@@ -80,6 +75,7 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
       selectedLabels={d.selectedLabels}
       sort={d.sort}
       loading={d.loading}
+      readStale={staleNow}
       onQuery={d.setQuery}
       onCategory={d.setCategory}
       onToggleLabel={d.toggleLabel}
@@ -116,11 +112,8 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
   } else if (d.payload.state === 'no-source') {
     body = <DiscoverNoSource t={t} onAdd={() => d.setManageOpen(true)} />;
   } else {
-    const failed = d.payload.state === 'invalid' || d.payload.state === 'unreadable';
-    const readFailed = readFailureOf(d, t, failed);
-    const staleDetail =
-      d.payload.stale === true && !failed ? (d.problem?.detail.trim() ?? '') : '';
-    const stale = staleHintOf({ payload: d.payload, loading: d.loading, failure: d.failure, readFailed });
+    const failed = payloadFailed;
+    const readFailed = readFailedNow;
     const uninitialized = d.loading ? null : d.uninitialized;
     const retrying = d.loading && failed;
     const emptyText = unfiltered({ query: d.query, category: d.category, labels: d.selectedLabels })
@@ -131,7 +124,6 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
         {d.detailEntry === null ? toolbar : null}
         {d.loading && !d.manageOpen ? <DiscoverLoading label={t('panels.discover.loading')} /> : null}
         {slowHint}
-        {stale ? <DiscoverStaleNotice t={t} detail={staleDetail} /> : null}
         {uninitialized === null ? (
           readFailed === null ? null : (
             <DiscoverReadFailure

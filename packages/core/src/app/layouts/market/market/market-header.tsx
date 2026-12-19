@@ -1,5 +1,6 @@
 import { Fragment, createElement as h, useMemo } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
+import { StaleMark } from '@/shared/components/StaleMark';
 import {
   Button,
   IconPlusOutlineRegular,
@@ -30,6 +31,7 @@ export interface MarketHeaderProps {
   readonly busy: boolean;
   readonly checking: boolean;
   readonly checkTimedOut: boolean;
+  readonly readStale?: boolean | undefined;
   readonly checkProgress?: { readonly done: number; readonly total: number } | undefined;
   readonly onTab: (tab: MarketTab) => void;
   readonly onReload: () => void;
@@ -46,6 +48,7 @@ export function MarketHeader({
   busy,
   checking,
   checkTimedOut,
+  readStale = false,
   checkProgress,
   onTab,
   onReload,
@@ -104,6 +107,8 @@ export function MarketHeader({
                 <span className={styles.marketPageProgress} role="status">
                   {t('panels.market.checkFailed')}
                 </span>
+              ) : readStale ? (
+                <StaleMark label={t('panels.market.checkFailedShort')} disabled={busy || checking} onRetry={onReload} />
               ) : null}
               {checking && checkProgress !== undefined && checkProgress.total > 0 ? (
                 <span className={styles.marketPageProgress} aria-live="polite">

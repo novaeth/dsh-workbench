@@ -90,7 +90,6 @@ export function PanelModules({
               failed={boardRead.failed}
               detail={boardRead.detail}
               code={boardRead.code}
-              stale={boardRead.stale}
               onRetry={onRetryRead}
               own={board?.own === true}
               onOpenMarket={onOpenMarket}

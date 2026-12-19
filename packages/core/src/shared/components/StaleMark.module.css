@@ -1,0 +1,9 @@
+.seat {
+  display: flex;
+  align-items: center;
+}
+
+.mark {
+  flex: none;
+  color: var(--dsw-alias-state-warn-primary);
+}

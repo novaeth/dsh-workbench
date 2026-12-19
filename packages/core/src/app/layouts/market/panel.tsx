@@ -193,6 +193,7 @@ function MarketPanel({
           busy={headerBusy}
           checking={checkedOut ? false : checking || versionsAllChecking}
           checkTimedOut={checkedOut}
+          readStale={versionsStale}
           {...(checkProgress === undefined || checkedOut ? {} : { checkProgress })}
           onTab={setTab}
           onReload={recheck}
@@ -231,7 +232,6 @@ function MarketPanel({
           refusals={units.refusals()}
           unreadable={unreadable}
           readProblems={readProblems}
-          readStale={versionsStale}
           installedRead={installedRead}
           workbench={workbench}
           selfUpdate={selfUpdate}

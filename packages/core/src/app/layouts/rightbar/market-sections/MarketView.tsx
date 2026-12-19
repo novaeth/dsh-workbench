@@ -69,7 +69,6 @@ export interface MarketViewProps {
   readonly refusals?: readonly MarketRefusal[] | undefined;
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;
   readonly readProblems?: MarketReadProblems | undefined;
-  readonly readStale?: boolean | undefined;
   readonly installedRead?: boolean | undefined;
   readonly workbench?: WorkbenchVersion | null | undefined;
   readonly selfUpdate?: WorkbenchSelfUpdate | null | undefined;
@@ -318,7 +317,6 @@ export function MarketView(props: MarketViewProps) {
     t,
     runtimePluginMarket,
     unreadable = [],
-    readStale,
     onBuildModule,
     installedRead,
     onChanged,
@@ -339,7 +337,6 @@ export function MarketView(props: MarketViewProps) {
       pluginList={pluginList}
       installedList={installedList}
       unreadable={unreadable}
-      readStale={readStale}
       pending={pending}
       failed={failed}
       notice={displayNotice ?? notice}
