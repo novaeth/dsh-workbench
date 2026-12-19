@@ -63,27 +63,7 @@ export function DiscoverPanel({ t, active, onShowInstalled, onAddModule, onDetai
       : staleHintOf({ payload: d.payload, loading: d.loading, failure: d.failure, readFailed: readFailedNow });
 
   const toolbar = (
-    <DiscoverToolbar
-      key={d.selected ?? 'none'}
-      t={t}
-      sources={d.sources}
-      selected={d.selected}
-      categories={d.categories}
-      labels={d.labels}
-      query={d.query}
-      category={d.category}
-      selectedLabels={d.selectedLabels}
-      sort={d.sort}
-      loading={d.loading}
-      readStale={staleNow}
-      onQuery={d.setQuery}
-      onCategory={d.setCategory}
-      onToggleLabel={d.toggleLabel}
-      onSort={d.setSort}
-      onRefresh={d.reload}
-      onSelect={d.selectSource}
-      onManage={() => d.setManageOpen(true)}
-    />
+    <DiscoverToolbar key={d.selected ?? 'none'} t={t} readStale={staleNow} d={d} />
   );
 
   const dialogs = <DiscoverDialogs t={t} d={d} />;

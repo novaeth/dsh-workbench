@@ -219,7 +219,7 @@ export function byLocationOf(payload: SurfacePayload): readonly { readonly where
   for (const [name, file] of Object.entries(filesOf(payload))) {
     const root = roots.find((one) => file === one || file.startsWith(`${one}/`));
     const rest = root === undefined ? file.split('/').slice(-2).join('/') : file.slice(root.length + 1);
-    const where = rest.split('/').slice(0, -1).join('/') || '.';
+    const where = componentRootOf(rest.split('/').slice(0, -1).join('/') || '.');
     const bucket = groups.get(where);
     if (bucket === undefined) groups.set(where, [name]);
     else bucket.push(name);
@@ -227,6 +227,12 @@ export function byLocationOf(payload: SurfacePayload): readonly { readonly where
   return [...groups.entries()]
     .map(([where, names]) => ({ where, names: [...names].sort() }))
     .sort((left, right) => right.names.length - left.names.length || left.where.localeCompare(right.where));
+}
+
+function componentRootOf(where: string): string {
+  const parts = where.split('/');
+  const at = parts.lastIndexOf('components');
+  return at <= 0 ? where : parts.slice(0, at + 1).join('/');
 }
 
 function isComponents(where: string): boolean {

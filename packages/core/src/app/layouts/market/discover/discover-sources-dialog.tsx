@@ -1,6 +1,5 @@
 import { Fragment, createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { DiscoverSourceRow } from '@/kernel/contract/market-index';
 import {
   Button,
   IconPlusOutlineRegular,
@@ -10,39 +9,41 @@ import {
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { sameSourceUrl, sourceFromUrl } from './discover-view';
+import type { DiscoverController } from './use-discover';
 import { DiscoverLoading } from './discover-states';
 import { DiscoverSourceConfirm, DiscoverSourceItem } from './discover-source-item';
 import styles from '../MarketPage.module.css';
 
 export interface DiscoverSourcesDialogProps {
   readonly t: Translate;
-  readonly open: boolean;
-  readonly sources: readonly DiscoverSourceRow[];
-  readonly selected: string | null;
-  readonly loading: boolean;
-  readonly slow: boolean;
-  readonly problem: { readonly id: string; readonly detail: string } | null;
-  readonly failure: string | null;
-  readonly busy: boolean;
-  readonly adding: boolean;
-  readonly pendingSourceId: string | null;
-  readonly onClose: () => void;
-  readonly onAdd: (url: string) => void;
-  readonly onRemove: (id: string) => void;
-  readonly onSelect: (id: string) => void;
-  readonly onEnable: (id: string) => void;
-  readonly onReadOnly: (id: string) => void;
+  readonly d: DiscoverController;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 
 type UrlProblem = 'invalid' | 'duplicate';
 
 export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
-  const { t } = props;
+  const { t, d } = props;
   const [url, setUrl] = useState('');
   const [problem, setProblem] = useState<UrlProblem | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const pending = props.busy || props.adding || props.pendingSourceId !== null;
-  const selectedVisible = props.sources.some((source) => source.id === props.selected);
+  const pending = d.busy || d.addingSource || d.pendingSourceId !== null;
+  const selectedVisible = d.sources.some((source) => source.id === d.selected);
   const add = (): void => {
     if (pending) return;
     const parsed = sourceFromUrl(url);
@@ -50,22 +51,22 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
       setProblem('invalid');
       return;
     }
-    if (props.sources.some((source) => sameSourceUrl(source.url, parsed.source.url))) {
+    if (d.sources.some((source) => sameSourceUrl(source.url, parsed.source.url))) {
       setProblem('duplicate');
       return;
     }
     setProblem(null);
     setUrl('');
-    props.onAdd(url);
+    d.addSource(url);
   };
   return (
     <Modal
-      open={props.open}
+      open={d.manageOpen}
       onClose={() => {
         setUrl('');
         setProblem(null);
         setRemoving(null);
-        props.onClose();
+        (() => d.setManageOpen(false))();
       }}
       title={t('panels.discover.sourcesTitle')}
       closeLabel={t('panels.discover.close')}
@@ -73,8 +74,8 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
       className={styles.discoverDialog}
     >
       <div className={styles.discoverDialogBody}>
-        {props.loading && !selectedVisible ? (
-          props.slow ? (
+        {d.loading && !selectedVisible ? (
+          d.slow ? (
             <p className={styles.discoverNotice} role="note">
               <IconWarningOutlineRegular size={14} aria-hidden="true" />
               <span>{t('panels.discover.slowHint')}</span>
@@ -83,25 +84,25 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
             <DiscoverLoading label={t('panels.discover.loading')} />
           )
         ) : null}
-        {props.sources.length === 0 ? null : (
+        {d.sources.length === 0 ? null : (
           <ul className={styles.discoverSourceList} aria-label={t('panels.discover.sourcesLabel')}>
-            {props.sources.map((source) => (
+            {d.sources.map((source) => (
               <Fragment key={source.id}>
                 <DiscoverSourceItem
                   t={t}
                   source={source}
-                  selected={source.id === props.selected}
-                  loading={props.loading}
-                  slow={props.slow}
-                  problem={!props.loading && props.problem?.id === source.id ? props.problem.detail : null}
+                  selected={source.id === d.selected}
+                  loading={d.loading}
+                  slow={d.slow}
+                  problem={!d.loading && d.problem?.id === source.id ? d.problem.detail : null}
                   pending={pending}
                   enable={source.kind === 'git' && source.policy !== 'artifacts-in-repo'}
                   disable={source.kind === 'git' && source.policy === 'artifacts-in-repo'}
-                  working={source.id === props.pendingSourceId}
-                  onSelect={() => props.onSelect(source.id)}
+                  working={source.id === d.pendingSourceId}
+                  onSelect={() => d.selectSource(source.id)}
                   onRemove={() => setRemoving(source.id)}
-                  onEnable={() => props.onEnable(source.id)}
-                  onReadOnly={() => props.onReadOnly(source.id)}
+                  onEnable={() => d.enableSource(source.id)}
+                  onReadOnly={() => d.readOnlySource(source.id)}
                 />
                 {removing === source.id ? (
                   <DiscoverSourceConfirm
@@ -109,7 +110,7 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
                     label={source.label}
                     onCancel={() => setRemoving(null)}
                     onConfirm={() => {
-                      props.onRemove(source.id);
+                      d.removeSourceById(source.id);
                       setRemoving(null);
                     }}
                   />
@@ -141,16 +142,16 @@ export function DiscoverSourcesDialog(props: DiscoverSourcesDialogProps) {
             type="submit"
             variant="primary"
             size="sm"
-            aria-busy={props.adding}
-            icon={props.adding ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={13} />}
+            aria-busy={d.addingSource}
+            icon={d.addingSource ? <StateDot state="ongoing" /> : <IconPlusOutlineRegular size={13} />}
             disabled={pending || url.trim() === ''}
           >
-            {props.adding ? t('panels.discover.addingSource') : t('panels.discover.addSource')}
+            {d.addingSource ? t('panels.discover.addingSource') : t('panels.discover.addSource')}
           </Button>
         </form>
-        {props.failure === null ? null : (
+        {d.writeFailed === null ? null : (
           <p className={styles.discoverError} role="alert">
-            {props.failure}
+            {d.writeFailed}
           </p>
         )}
         {problem === null ? null : (

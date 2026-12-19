@@ -13,25 +13,7 @@ export interface DiscoverDialogsProps {
 export function DiscoverDialogs({ t, d }: DiscoverDialogsProps) {
   return (
     <Fragment>
-      <DiscoverSourcesDialog
-        t={t}
-        open={d.manageOpen}
-        sources={d.sources}
-        selected={d.selected}
-        loading={d.loading}
-        slow={d.slow}
-        problem={d.problem}
-        failure={d.writeFailed}
-        busy={d.busy}
-        adding={d.addingSource}
-        pendingSourceId={d.pendingSourceId}
-        onClose={() => d.setManageOpen(false)}
-        onAdd={d.addSource}
-        onRemove={d.removeSourceById}
-        onSelect={d.selectSource}
-        onEnable={d.enableSource}
-        onReadOnly={d.readOnlySource}
-      />
+      <DiscoverSourcesDialog t={t} d={d} />
       <DiscoverConfirm
         t={t}
         locale={d.locale}
