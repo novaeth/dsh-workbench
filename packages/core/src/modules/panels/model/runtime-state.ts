@@ -1,26 +1,77 @@
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
+import { createHeldNotices, hostHeldNotices, type HeldNotices } from '@/shared/api/host/diy/held-notices';
+import { createWaitNoticers, type WaitNoticers } from '@/shared/api/host/unit/long-task-notice';
+import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { createGatePassStore, type GatePassStore } from './diy/diy-gate';
 import { createRecordSession, type RecordSession } from './diy-record/diy-record-tab';
 
-export interface DiyState {
+export const WORKBENCH_STATE = 'workbenchRuntimeState';
+
+export interface WorkbenchState {
   readonly gates: GatePassStore;
   readonly live: LiveCaptures;
   readonly record: RecordSession;
+  readonly held: HeldNotices;
+  readonly noticers: WaitNoticers;
   dispose(): void;
 }
 
-export function createDiyState(): DiyState {
+export interface WorkbenchStateOptions {
+  readonly logger?: { warn?(message: string): void } | undefined;
+}
+
+export function createWorkbenchState(options: WorkbenchStateOptions = {}): WorkbenchState {
   const gates = createGatePassStore();
   const live = createLiveCaptures();
   const record = createRecordSession();
+  const held = createHeldNotices();
+  const noticers = createWaitNoticers(held);
+  let disposed = false;
+  const quiet = (what: string, run: () => void): void => {
+    try {
+      run();
+    } catch (error) {
+      options.logger?.warn?.(`[dsh-workbench] 卸载时${what}失败：${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
   return {
     gates,
     live,
     record,
+    held,
+    noticers,
     dispose(): void {
-      live.stopAll();
-      record.forget();
-      gates.clear();
+      if (disposed) return;
+      disposed = true;
+      quiet('停掉 live capture', () => {
+        live.stopAll();
+      });
+      quiet('释放录制句柄', () => {
+        record.forget();
+      });
+      quiet('转交待投递通知', () => {
+        held.flushInto(hostHeldNotices());
+      });
+      quiet('清空长任务提醒', () => {
+        noticers.clear();
+      });
+      quiet('清空发布门禁', () => {
+        gates.clear();
+      });
     },
   };
+}
+
+export type DiyState = WorkbenchState;
+
+export const createDiyState = createWorkbenchState;
+
+export function mountWorkbenchState(
+  ctx: DshHostContext,
+  options: WorkbenchStateOptions = {},
+): WorkbenchState {
+  const state = createWorkbenchState(options);
+  ctx.provide(WORKBENCH_STATE, state);
+  ctx.effect(() => () => state.dispose(), 'dsh-workbench: 卸载时收起插件实例状态');
+  return state;
 }

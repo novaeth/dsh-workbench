@@ -8,6 +8,7 @@ import {
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup } from '@/shared/api/host/diy/diy-debug-act';
+import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { appendCaptureLine, readCaptureRound, readCaptureText, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-environment';
 import { captureEntriesOf, captureLineOf, segmentOf } from './diy-record-capture';
@@ -41,6 +42,7 @@ export interface WatchFinishDeps {
   readonly captureFile: string;
   readonly wire?: Wire;
   readonly deployment?: 'web' | 'desktop';
+  readonly held?: HeldNotices | undefined;
 }
 
 async function releaseLeftoversOf(input: WatchFinishDeps): Promise<void> {
@@ -193,6 +195,7 @@ export async function watchFinishStepOf(
         summary,
       ),
       'wake',
+      input.held,
     );
     return { stop: true, delivered: true };
   }

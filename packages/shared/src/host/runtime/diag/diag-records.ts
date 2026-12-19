@@ -76,7 +76,7 @@ export interface DiagRecorderOptions {
   readonly cap?: number | undefined;
   readonly sinks?: readonly DiagSink[] | undefined;
   readonly level?: DiagLevel | undefined;
-  readonly host?: DiagHost | undefined;
+  readonly host?: DiagHost | (() => DiagHost | undefined) | undefined;
 }
 
 export interface DiagSinkStatus {
@@ -142,7 +142,7 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
   const countsByCode = new Map<string, DiagCount>();
   const ring: DiagRecord[] = [];
   const threshold = options.level ?? defaultLevel();
-  const host = options.host;
+  const hostOf = typeof options.host === 'function' ? options.host : () => options.host as DiagHost | undefined;
 
   const emit = (record: DiagRecord): void => {
     ring.push(record);
@@ -175,7 +175,7 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
       class: spec.class,
       area: input.area ?? spec.area,
       ...(input.subject === undefined ? {} : { subject: input.subject }),
-      ...(host === undefined ? {} : { host }),
+      ...(hostOf() === undefined ? {} : { host: hostOf() }),
       corrId: input.corrId ?? nextCorrId(),
       cause: unknown
         ? { code: input.code, message: input.cause?.message ?? input.code }
@@ -215,7 +215,7 @@ export function createDiagRecorder(options: DiagRecorderOptions = {}): DiagRecor
           class: 'bug',
           area: 'diag',
           corrId: clean.corrId,
-          ...(host === undefined ? {} : { host }),
+          ...(hostOf() === undefined ? {} : { host: hostOf() }),
           cause: { message },
           detail: { sink: index },
         });

@@ -2,6 +2,7 @@ import type { PostResource, RecordIntent, RecordState, RecordStore } from '@dsh-
 import { parseRecordIntent } from '@dsh-workbench/shared/host';
 import { now as clockNow } from '@dsh-workbench/shared/host';
 import { deliverDebugNotice, noticeMessage, type AgentsLookup, type NoticeMessage } from '../diy/diy-debug-act';
+import type { HeldNotices } from '../diy/held-notices';
 
 export const RECORD_NOTICE_KIND = 'workbench-diy-record';
 
@@ -51,12 +52,13 @@ const NOTICE_MODE: Readonly<Record<RecordIntent, 'wake' | 'hold' | 'drop'>> = {
 const REFUSAL = '当前没有正在进行的录制，无法查看结果或结束。';
 
 export interface RecordActDeps {
-  readonly store: () => RecordStore | undefined;
-  readonly agents: () => AgentsLookup | undefined;
   readonly now?: (() => number) | undefined;
   readonly notice?:
     | ((intent: RecordIntent, state: RecordState) => { message: NoticeMessage; summary: string })
     | undefined;
+  readonly held?: HeldNotices | undefined;
+  readonly agents: () => AgentsLookup | undefined;
+  readonly store: () => RecordStore | undefined;
 }
 
 async function releaseHeld(
@@ -85,13 +87,13 @@ export function recordActResource(deps: RecordActDeps): PostResource {
 
       const notice = deps.notice?.(intent, held) ?? recordNotice(intent, held);
       if (intent !== 'stop') {
-        const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent]);
+        const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent], deps.held);
         return { ok: true, intent, delivered, summary: notice.summary, state: store.live(now()) };
       }
 
       const cleaned = await releaseHeld(store, held);
       const move = store.stop(held.sessionId, at);
-      const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent]);
+      const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent], deps.held);
       return {
         ok: true,
         intent,

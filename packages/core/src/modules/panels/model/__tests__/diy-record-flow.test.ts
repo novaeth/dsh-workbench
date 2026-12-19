@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, ARM_OK, heldStore, URL } from '../../__tests__/record-fixtures';
-import type { RecordFlowPort } from '../diy-record/diy-record-tools';
+import type { RecordFlowPort } from '../diy-record/record-flow-port';
+import { recordFlowOf } from '../flow/record-flow';
+import type { DiyFlowRuns } from '../flow/runs';
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 
 function portOf(
@@ -125,6 +127,32 @@ describe('录一次写：窗口与段归流程管，不归 agent 记', () => {
       .catch(() => undefined);
 
     expect(started).toHaveLength(1);
+  });
+
+  it('★ 录制端口只做转发：流程跑什么，它就答什么', async () => {
+    const calls: unknown[] = [];
+    const runs = {
+      flowOf: () => null,
+      stepOf: () => ({ id: 'record', title: '录制' }),
+      start: (session: string, value: unknown) => {
+        calls.push(['start', session, value]);
+      },
+      advance: async (session: string, value: unknown) => {
+        calls.push(['advance', session, value]);
+      },
+      valuesOf: () => ({}),
+    } as unknown as DiyFlowRuns;
+    const port = recordFlowOf(runs);
+
+    expect(port.flowOf('s1')).toBeNull();
+    expect(port.stepOf('s1')).toEqual({ id: 'record', title: '录制' });
+    port.start('s1');
+    await port.finish('s1');
+    expect(calls).toEqual([
+      ['start', 's1', { destination: 'write-record' }],
+      ['advance', 's1', { done: true }],
+    ]);
+    expect(Array.isArray(port.gaps('s1'))).toBe(true);
   });
 });
 

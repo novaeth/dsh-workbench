@@ -76,8 +76,8 @@ function journaledRegistry(
 ): DshToolRegistry {
   return {
     register(definition: DshToolDefinition) {
-      names?.add(definition.name);
       const registered = registry.register(parseRecheck(definition, parses));
+      names?.add(definition.name);
       journal.push(registered);
       if (declaresNote(definition)) declaredNotes.add(definition.name);
       return registered;

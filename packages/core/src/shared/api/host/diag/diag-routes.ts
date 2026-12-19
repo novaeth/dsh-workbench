@@ -5,6 +5,7 @@ import type { DiagFileSink, DiagHost, DiagRecorder, DiagReadResult, DshHostConte
 import { createDiagFileSink, createDiagRecorder, hostSurface, now, originsOf } from '@dsh-workbench/shared/host';
 import { DIAG_AREAS, DIAG_CLASSES, diagMatches, param } from '@dsh-workbench/shared/host';
 import type { DiagArea, DiagClass } from '@dsh-workbench/shared/host';
+import { setHeldNoticesDiag } from '../diy/held-notices';
 dayjs.extend(utc);
 
 export const DIAG_RECORDS_ROUTE = 'diag/records';
@@ -19,6 +20,7 @@ export interface DiagRoutesDeps {
   readonly readDisk?: ((day: string) => DiagReadResult) | undefined;
   readonly clock?: (() => number) | undefined;
   readonly host?: DiagHost | undefined;
+  readonly hostOf?: (() => DiagHost) | undefined;
 }
 
 export function diagHostOf(ctx: DshHostContext): DiagHost {
@@ -83,8 +85,10 @@ function queryOf(search: URLSearchParams): DiagQuery | string {
 export function diagRecordsHandler(deps: DiagRoutesDeps): RouteHandler {
   const clock = deps.clock ?? now;
   const dirOf = deps.dirOf ?? (() => null);
-  const current = deps.host?.profile ?? 'unknown';
+  const hostNow = (): DiagHost => deps.hostOf?.() ?? deps.host ?? { profile: 'unknown', deployment: 'unknown', pid: process.pid };
   return (search) => {
+    const host = hostNow();
+    const current = host.profile;
     const query = queryOf(search);
     if (typeof query === 'string') {
       deps.recorder.record({ code: 'DIAG_BAD_PARAM', cause: { message: query } });
@@ -118,8 +122,8 @@ export function diagRecordsHandler(deps: DiagRoutesDeps): RouteHandler {
         node: process.versions.node,
         profile: current,
         profileDir: dirOf(),
-        deployment: deps.host?.deployment ?? 'unknown',
-        pid: deps.host?.pid ?? process.pid,
+        deployment: host.deployment,
+        pid: host.pid,
       },
       hosts,
       counts: [...deps.recorder.counts().entries()].map(([code, one]) => ({ code, count: one.count, at: one.at })),
@@ -127,19 +131,35 @@ export function diagRecordsHandler(deps: DiagRoutesDeps): RouteHandler {
   };
 }
 
-const BY_ROOT = new Map<string, DiagRoutesDeps>();
+interface DiagEntry {
+  readonly deps: DiagRoutesDeps;
+  readonly box: { host: DiagHost };
+}
+
+const BY_ROOT = new Map<string, DiagEntry>();
+
+export function resetDiagRoutes(): void {
+  BY_ROOT.clear();
+}
 
 export function diagRoutesOf(root: string, host?: DiagHost): DiagRoutesDeps {
   const effective: DiagHost = host ?? { profile: 'unknown', deployment: 'unknown', pid: process.pid };
   const hit = BY_ROOT.get(root);
-  if (hit !== undefined) return hit;
-  const files = createDiagFileSink({ dir: join(root, 'diagnostics', 'records'), profile: effective.profile });
+  if (hit !== undefined) {
+    if (host !== undefined) hit.box.host = host;
+    return hit.deps;
+  }
+  const box = { host: effective };
+  const files = createDiagFileSink({ dir: join(root, 'diagnostics', 'records'), profile: () => box.host.profile });
+  const recorder = createDiagRecorder({ sinks: [files.sink], host: () => box.host });
+  setHeldNoticesDiag(recorder);
   const made: DiagRoutesDeps = {
-    recorder: createDiagRecorder({ sinks: [files.sink], host: effective }),
+    recorder,
     readDisk: (day) => files.readDay(day),
     host: effective,
+    hostOf: () => box.host,
     sink: files,
   };
-  BY_ROOT.set(root, made);
+  BY_ROOT.set(root, { deps: made, box });
   return made;
 }

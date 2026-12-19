@@ -22,7 +22,8 @@ import {
   type RecordStore,
 } from '@dsh-workbench/shared/host';
 import { registerDiyTools } from '../model/diy/diy-tools';
-import { registerRecordTools, type RecordFlowPort } from '../model/diy-record/diy-record-tools';
+import { registerRecordTools } from '../model/diy-record/diy-record-tools';
+import type { RecordFlowPort } from '../model/diy-record/record-flow-port';
 import { createDiyState, type DiyState } from '../model/runtime-state';
 import { stopObservers, withObserverCleanup } from '../model/diy-browser/diy-observers';
 import type { BundleInstallOutcome } from '../model/market-routes/market';

@@ -16,14 +16,8 @@ export interface GitRunOptions {
 
 export type GitRunner = (args: readonly string[], options?: GitRunOptions) => Promise<GitRunResult>;
 
-let gitSeam: Seam | undefined;
-
 function promptlessEnv(): Readonly<Record<string, string>> {
   return gitNoPromptProcessEnv();
-}
-
-export function provideGitProcessSeam(seam: Seam | undefined): void {
-  gitSeam = seam;
 }
 
 function resultOf(outcome: Awaited<ReturnType<Seam['run']>>): GitRunResult {
@@ -51,9 +45,6 @@ export function createGitRunner(seam: Seam): GitRunner {
     );
 }
 
-export const runGitProcess: GitRunner = async (args, options = {}) => {
-  if (gitSeam === undefined) {
-    throw new Error('git 命令还没接上执行缝（宿主域）—— 这个进程里没有可用的 shell 服务。');
-  }
-  return createGitRunner(gitSeam)(args, options);
+export const runGitProcess: GitRunner = async () => {
+  throw new Error('git 命令还没接上执行缝（宿主域）—— 这个进程里没有可用的 shell 服务。');
 };

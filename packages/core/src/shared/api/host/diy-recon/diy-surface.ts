@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { editDistance, noWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
@@ -55,6 +55,11 @@ export function toolchainBinAmong(root: string, dirs: readonly string[]): string
 
 export function toolchainArgvOf(bin: string): readonly string[] {
   return bin.endsWith('.mjs') ? [process.execPath, bin] : [bin];
+}
+
+export function toolchainStampOf(bin: string): string {
+  const stat = statSync(bin, { throwIfNoEntry: false });
+  return stat === undefined ? 'missing' : `${String(stat.mtimeMs)}:${String(stat.size)}`;
 }
 
 export function queryCommandOf(bin: string, only: 'kit' | 'primitives'): string {

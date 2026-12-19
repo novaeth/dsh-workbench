@@ -4,12 +4,12 @@ import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-
 import type { RecordExpect, RecordStore } from '@dsh-workbench/shared/host';
 import { sessionIdOf, seamOf } from '@dsh-workbench/shared/host';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
-
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { closeLeftoverTabOf } from './diy-record';
 import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { holdNotice, noticeMessage } from '@/shared/api/host/diy/diy-debug-act';
+import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import { plainLine, wireOf } from '../diy-browser/diy-browser';
 import { actBrowser } from '../diy-browser/diy-browser-act';
@@ -38,6 +38,7 @@ import { materialsOf, materialsTextOf, netFactsOf } from './diy-record-materials
 import { createRecordSession, recordEval, saveSnapFile, snapViewOf, type RecordSession } from './diy-record-tab';
 import { readFormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { watchRecordFinish } from './diy-record-watch';
+import { RECORD_FLOW_ID, RECORD_SEGMENT_CAP, type RecordFlowPort } from './record-flow-port';
 import {
   DIY_RECORD_DETAIL_TOOL,
   DIY_RECORD_PREPARE_TOOL,
@@ -59,19 +60,6 @@ import {
   startRecordCapture,
   waitOf,
 } from './diy-record';
-
-export interface RecordFlowPort {
-  readonly flowOf: (session: string) => { readonly id: string } | null;
-  readonly stepOf: (session: string) => { readonly id: string; readonly title?: string | undefined } | null;
-  readonly start: (session: string) => void;
-  readonly advance: (session: string, value: unknown) => Promise<void>;
-  readonly finish: (session: string) => Promise<void>;
-  readonly gaps: (session: string) => readonly string[];
-}
-
-export const RECORD_FLOW_ID = 'diy-write-record';
-export const RECORD_SEGMENT_CAP = 3;
-
 export function registerRecordTools(
   ctx: DshHostContext,
   store: RecordStore,
@@ -79,6 +67,7 @@ export function registerRecordTools(
   record: RecordSession = createRecordSession(),
   flow?: RecordFlowPort,
   deployment: 'web' | 'desktop' = 'desktop',
+  notices?: HeldNotices | undefined,
 ): readonly (() => void)[] {
   const segments = new Map<string, number>();
   const writeFlowOf = (session: string): { readonly id: string; readonly title?: string | undefined } | null => {
@@ -87,7 +76,6 @@ export function registerRecordTools(
   };
   const tools = toolRegistryOf(ctx, '跳过录制交接工具注册');
   if (tools === undefined) return [];
-
   const prepareTool: DshToolDefinition = {
     name: DIY_RECORD_PREPARE_TOOL,
     description:
@@ -207,7 +195,7 @@ export function registerRecordTools(
           surfaceOf(ctx)?.background ?? plainLine,
         );
         record.watch(
-          watchRecordFinish({ ctx, live, record, seam, command, sessionId, store, url, captureFile, wire, deployment }),
+          watchRecordFinish({ ctx, live, record, seam, command, sessionId, store, url, captureFile, wire, deployment, held: notices }),
         );
         const talk = recordTalkOf();
         segments.set(sessionId, used + 1);
@@ -301,6 +289,7 @@ export function registerRecordTools(
             `这一段录制尚未结束（已等待约 ${waited} 秒）。用户按「结束录制」后再调用 read。`,
             `工作台 DIY：录制尚未结束（已等待约 ${waited} 秒）`,
           ),
+          notices,
         );
       }
       const state = store.live(Date.now()) ?? held;

@@ -2,27 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { DebugIntent, DebugMove, DebugState, DebugStore, PostResource } from '@dsh-workbench/shared/host';
 import { now as clockNow } from '@dsh-workbench/shared/host';
 import { parseDebugIntent } from '@dsh-workbench/shared/host';
+import { hostHeldNotices, type HeldNotices, type NoticeMessage, type NoticeSource } from './held-notices';
 
+export type { NoticeMessage } from './held-notices';
 
 export const DEBUG_NOTICE_KIND = 'workbench-diy';
-
-export interface NoticeTextBlock {
-  readonly type: 'text';
-  readonly text: string;
-}
-
-export interface NoticeSource {
-  readonly kind: string;
-  readonly form: 'notice';
-  readonly summary: string;
-}
-
-export interface NoticeMessage {
-  readonly role: 'user';
-  readonly id: string;
-  readonly content: readonly NoticeTextBlock[];
-  readonly source: NoticeSource;
-}
 
 export function noticeMessage(text: string, summary: string, kind: string = DEBUG_NOTICE_KIND): NoticeMessage {
   return {
@@ -108,19 +92,13 @@ const NOTICE_MODE: Readonly<Record<DebugIntent, NoticeMode>> = {
 
 export type NoticeDelivery = 'followup' | 'inject' | 'held' | 'none' | 'skipped-idle';
 
-const held = new Map<string, NoticeMessage[]>();
-
-export function holdNotice(sessionId: string, message: NoticeMessage): void {
+export function holdNotice(sessionId: string, message: NoticeMessage, held: HeldNotices = hostHeldNotices()): void {
   const checked = requireNoticeMessage(message);
-  const list = held.get(sessionId);
-  if (list === undefined) held.set(sessionId, [checked]);
-  else list.push(checked);
+  held.hold(sessionId, checked);
 }
 
-export function takeHeldNotices(sessionId: string): NoticeMessage[] {
-  const list = held.get(sessionId) ?? [];
-  held.delete(sessionId);
-  return list;
+export function takeHeldNotices(sessionId: string, held: HeldNotices = hostHeldNotices()): NoticeMessage[] {
+  return held.take(sessionId);
 }
 
 export function deliverDebugNotice(
@@ -128,12 +106,13 @@ export function deliverDebugNotice(
   sessionId: string,
   message: NoticeMessage,
   mode: NoticeMode = 'wake',
+  held: HeldNotices = hostHeldNotices(),
 ): NoticeDelivery {
   const notice = requireNoticeMessage(message);
   const agent = agents?.get(sessionId);
   if (agent === undefined) {
     if (mode === 'drop') return 'none';
-    holdNotice(sessionId, notice);
+    holdNotice(sessionId, notice, held);
     return 'held';
   }
   if (agent.status !== 'idle') {
@@ -145,7 +124,7 @@ export function deliverDebugNotice(
     return 'followup';
   }
   if (mode === 'hold') {
-    holdNotice(sessionId, notice);
+    holdNotice(sessionId, notice, held);
     return 'held';
   }
   return 'skipped-idle';
@@ -161,6 +140,7 @@ const REFUSAL: Readonly<Record<string, string>> = {
 export interface DebugActDeps {
   readonly store: () => DebugStore | undefined;
   readonly agents: () => AgentsLookup | undefined;
+  readonly held?: HeldNotices | undefined;
   readonly now?: (() => number) | undefined;
   readonly notice?: ((intent: DebugIntent, state: DebugState) => { message: NoticeMessage; summary: string }) | undefined;
 }
@@ -201,7 +181,7 @@ export function debugActResource(deps: DebugActDeps): PostResource {
       if (!move.ok) return { ok: false, text: REFUSAL[move.code] ?? `按不动：${move.code}` };
 
       const notice = deps.notice?.(intent, move.state) ?? debugNotice(intent, move.state);
-      const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent]);
+      const delivered = deliverDebugNotice(deps.agents(), held.sessionId, notice.message, NOTICE_MODE[intent], deps.held);
       if (intent !== 'stop') return settled(intent, delivered, notice.summary, store.live(now()));
       return (store.settle?.() ?? Promise.resolve()).then(() =>
         settled(intent, delivered, notice.summary, store.live(now())),

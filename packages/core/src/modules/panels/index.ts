@@ -19,9 +19,7 @@ import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/
 import { stopObservers, withObserverCleanup } from './model/diy-browser/diy-observers';
 import { diyDebugRoutes } from './model/diy-browser/diy-debug-routes';
 import { diyRecordRoutes } from './model/diy-record/diy-record-routes';
-import { registerRecordTools, type RecordFlowPort } from './model/diy-record/diy-record-tools';
-import { recordOpenGapsOf } from './model/diy-record/diy-record-text';
-import type { DiyFlowRuns } from './model/flow/runs';
+import { registerRecordTools } from './model/diy-record/diy-record-tools';
 import { releaseQuietly } from './model/diy-record/diy-record';
 import { createMarketService } from './model/market-routes/market';
 import { createProfileReconcile } from './model/market-update/market-reconcile';
@@ -30,6 +28,8 @@ import { marketDiscoverRoutes } from './model/market-routes/market-discover-rout
 import { marketInstalledPortsOf, marketInstalledRoutes, transportOfSpec } from './model/market-install/market-installed';
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
 import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
+import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';
+import { toolchainStampOf } from '@/shared/api/host/diy-recon/diy-surface';
 import { markSourceReadOnly, marketSourcesAction, marketSourcesRoutes } from './model/market-routes/market-sources-act';
 import { publishPreviewRoutes } from './model/publish/publish-preview-routes';
 import { createPublishPreflight } from './model/publish/publish-preflight';
@@ -65,6 +65,7 @@ import { BEFORE_FLOW, deniedAtStep } from './model/flow/gate';
 import { registerDiyPlanTool } from './model/flow/plan-tool';
 import { registerDiyStepTool } from './model/flow/step-tool';
 import { createDiyFlowRuns } from './model/flow/runs';
+import { recordFlowOf } from './model/flow/record-flow';
 import { diyFlowRoutes } from './model/flow/routes';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from './model/tools/closed-tool';
@@ -75,39 +76,19 @@ import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api
 import { registerUnitSkills } from './model/unit/unit-skills';
 import { unitSkillsDepsOf } from './model/unit/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
-import { createDiyState } from './model/runtime-state';
+import { createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE, type WorkbenchState } from './model/runtime-state';
 
-function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
-  return {
-    flowOf: (session) => {
-      const flow = runs.flowOf(session);
-      return flow === null ? null : { id: flow.id };
-    },
-    stepOf: (session) => {
-      const step = runs.stepOf(session);
-      return step === null ? null : { id: step.id, ...(step.title === undefined ? {} : { title: step.title }) };
-    },
-    start: (session) => {
-      if (runs.flowOf(session) !== null) return;
-      runs.start(session, { destination: 'write-record' });
-    },
-    advance: async (session, value) => {
-      await runs.advance(session, value);
-    },
-    finish: async (session) => {
-      await runs.advance(session, { done: true });
-    },
-    gaps: (session) => recordOpenGapsOf(runs.valuesOf(session)),
-  };
-}
-
+export const workbenchStateHost = { mount: mountWorkbenchState };
 export const panelsHost: UnitOwnedFace = {
   unit: panelsUnit.id,
   manifest: panelsUnit,
   mount({ ctx: moduleCtx, logger, manifests, ownedUnits, installable, probe, store, values, bumpFacts, longTasks, longTaskRuns }) {
     const ctx = moduleCtx as unknown as DshHostContext;
-    const diyState = createDiyState();
-    ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
+    const providedState = ctx.get(WORKBENCH_STATE) as WorkbenchState | undefined;
+    const diyState = providedState ?? createWorkbenchState({ ...(logger === undefined ? {} : { logger }) });
+    if (providedState === undefined) {
+      ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
+    }
     const supply = supplyPortOf(ctx);
     const runtimeLabel = adaptersOf(ctx).runtime.profile?.(ctx)?.label ?? '';
     const runtimeField = supply.pluginRuntimeField?.() ?? '';
@@ -215,6 +196,8 @@ export const panelsHost: UnitOwnedFace = {
       (ctx.get(WORKBENCH_SETTINGS_SERVICE) as WorkbenchSettingsStore | undefined)?.read().prereleaseChannels ?? [];
     const reconcile = createProfileReconcile(ctx);
     const seam = seamOf(ctx);
+    const git = seam === undefined ? runGitProcess : createGitRunner(seam);
+    const inferredAuthor = (root: string, unit: string) => inferredAuthorOf(root, unit, git);
     const moduleManifests = (): readonly UnitManifest[] => {
       const list = manifests();
       if (installable === undefined) return list.filter((manifest) => supplyNeedsOf(manifest).length > 0);
@@ -272,7 +255,7 @@ export const panelsHost: UnitOwnedFace = {
       readSources: () => marketSources.read(), cached: (source) => marketIndex.cached(source)?.index,
       dependencyOf: dependencyReader(profileDir), isNewer: supply.isNewerVersion,
       preferred: (host) => marketSources.read().transports?.[host],
-      probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000 }).then((one) => one.status),
+      probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: git }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
       plugins: () => installedPlugins({ ledger, check: false, supply, ...(seam === undefined ? {} : { seam }) }),
       selfUpdate: () => adaptersOf(ctx).profile.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
@@ -280,9 +263,9 @@ export const panelsHost: UnitOwnedFace = {
     const marketLanding = createMarketLanding(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets));
     ctx.effect?.(() => marketLanding.start(), 'panels: 市场落地读按退避调度');
     const marketSources = createMarketSourcesStore({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
-    const marketIndex = createMarketIndexReader({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
-    const marketDocs = createMarketDocReader({ root: marketRoot, ...(logger === undefined ? {} : { logger }) });
-    const marketInit = createMarketSourceInitializer({ root: marketRoot, store: marketSources });
+    const marketIndex = createMarketIndexReader({ root: marketRoot, runGit: git, ...(logger === undefined ? {} : { logger }) });
+    const marketDocs = createMarketDocReader({ root: marketRoot, runGit: git, ...(logger === undefined ? {} : { logger }) });
+    const marketInit = createMarketSourceInitializer({ root: marketRoot, store: marketSources, runGit: git });
     const discover = createMarketDiscover({
       store: marketSources,
       reader: marketIndex,
@@ -303,9 +286,10 @@ export const panelsHost: UnitOwnedFace = {
 
     const publishPreflight = createPublishPreflight(ctx, {
       gates: diyState.gates,
+      toolchainStampOf,
       root: (workspace) => (workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace)),
       previewOf: publishPreviewOf,
-      inferredAuthorOf,
+      inferredAuthorOf: inferredAuthor,
     });
     const approvalProbes: PanelApprovalProbes = {
       switchDenyOf: (id) => panels.switchDenyOf(id),
@@ -384,7 +368,7 @@ export const panelsHost: UnitOwnedFace = {
         ...installedPackageRoutes((pkg) => installedPackages.info(pkg)),
         ...publishPreviewRoutes(
           { registered: (workspace) => registeredWorkspacePathOf(ctx, workspace) },
-          inferredAuthorOf,
+          inferredAuthor,
         ),
       },
       registerTools: () => [
@@ -407,13 +391,13 @@ export const panelsHost: UnitOwnedFace = {
           panels,
           debug,
           publishPreviewOf,
-          inferredAuthorOf,
+          inferredAuthor,
           diyState,
           installRuns,
         ),
         ...registerDiyPlanTool(ctx, diyRuns),
         ...registerDiyStepTool(ctx, diyRuns),
-        ...registerRecordTools(ctx, record, diyState.live, diyState.record, recordFlowOf(diyRuns), deployment),
+        ...registerRecordTools(ctx, record, diyState.live, diyState.record, recordFlowOf(diyRuns), deployment, diyState.held),
         ...registerLongTaskTools(ctx, longTaskRuns),
         ...registerUnitSkills(
           unitSkillsDepsOf({

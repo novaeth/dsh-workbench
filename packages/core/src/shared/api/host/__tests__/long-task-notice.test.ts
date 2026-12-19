@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { LongTaskStageWait, LongTaskTreeChange } from '@dsh-workbench/shared/host';
-import { longTaskStopNotice, longTaskWaitNotice, notifyLongTaskTreeChange } from '../unit/long-task-notice';
+import {
+  createWaitNoticers,
+  longTaskStopNotice,
+  longTaskWaitNotice,
+  notifyLongTaskTreeChange,
+} from '../unit/long-task-notice';
 import { snapshotOf, stageOf } from './long-task-fixtures';
 
 function changeOf(over: Partial<LongTaskTreeChange>): LongTaskTreeChange {
@@ -80,8 +85,9 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(longTaskWaitNotice('demo', changeOf({ kind: 'settle', snapshot }))).toBeNull();
     const seen: string[] = [];
     const agents = agentsOf(seen);
-    notifyLongTaskTreeChange(agents, 'demo', change);
-    notifyLongTaskTreeChange(agents, 'demo', change);
+    const noticers = createWaitNoticers();
+    notifyLongTaskTreeChange(agents, 'demo', change, { noticers });
+    notifyLongTaskTreeChange(agents, 'demo', change, { noticers });
     expect(seen).toHaveLength(1);
   });
 
@@ -101,7 +107,7 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     expect(autoBlock?.type === 'text' ? autoBlock.text : '').toContain('处理完不用回工作台操作');
     expect(autoBlock?.type === 'text' ? autoBlock.text : '').not.toContain('按「我已处理」');
     const seenWait: string[] = [];
-    notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change);
+    notifyLongTaskTreeChange(agentsOf(seenWait), 'demo-wait', change, { noticers: createWaitNoticers() });
     expect(seenWait).toHaveLength(1);
 
     const legacy = stageOf({
@@ -115,7 +121,27 @@ describe('长任务通知：停止与等待都从阶段树取', () => {
     const legacyChange = changeOf({ kind: 'stage', snapshot: legacySnapshot, stageId: 'legacy' });
     expect(longTaskWaitNotice('demo', legacyChange)).not.toBeNull();
     const seenLegacy: string[] = [];
-    notifyLongTaskTreeChange(agentsOf(seenLegacy), 'demo-legacy', legacyChange);
+    notifyLongTaskTreeChange(agentsOf(seenLegacy), 'demo-legacy', legacyChange, { noticers: createWaitNoticers() });
     expect(seenLegacy).toHaveLength(1);
+  });
+
+  it('★★ 新一代允许同一等待再提醒一次：跨代沉默不算去重', () => {
+    const waiting = stageOf({
+      id: 'gray',
+      title: '灰度',
+      state: 'waiting',
+      intervention: { title: '确认发布' },
+      progress: { done: 0, total: 1 },
+    });
+    const snapshot = snapshotOf({ status: 'needs-human', session: 's1', stages: [waiting] });
+    const change = changeOf({ kind: 'stage', snapshot, stageId: 'gray' });
+    const seen: string[] = [];
+    const first = createWaitNoticers();
+    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: first });
+    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: first });
+    expect(seen).toHaveLength(1);
+
+    notifyLongTaskTreeChange(agentsOf(seen), 'demo', change, { noticers: createWaitNoticers() });
+    expect(seen).toHaveLength(2);
   });
 });

@@ -17,6 +17,10 @@ export function check(title, run) {
   return { title, run };
 }
 
+export function reportFindings(report, title, findings, okText) {
+  report(title, findings.length === 0, findings.length === 0 ? okText : findings.slice(0, 8).join('；'));
+}
+
 export function posixProbeOf(script) {
   return bashProbeOf([script]);
 }

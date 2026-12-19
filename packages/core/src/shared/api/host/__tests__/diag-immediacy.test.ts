@@ -6,7 +6,7 @@ import type { DshHostContext, DshRequest, DshToolDefinition, DshToolRegistry, Ds
 import { API_PREFIX, registerApi, workbenchRoot } from '@dsh-workbench/shared/host';
 import { registerDiagTools } from '@/modules/panels/model/tools/diag-tool';
 import { diagClientAction } from '../diag/diag-client-act';
-import { diagHostOf, diagRoutesOf } from '../diag/diag-routes';
+import { diagHostOf, diagRecordsHandler, diagRoutesOf, resetDiagRoutes } from '../diag/diag-routes';
 
 function fakeCtx(): { ctx: DshHostContext; routes: DshWebRoute[]; tools: DshToolDefinition[] } {
   const routes: DshWebRoute[] = [];
@@ -104,5 +104,29 @@ describe('诊断即时性：一次路由失败，一次工具调用', () => {
     expect(records[0]?.subject).toEqual({ route: '面板', unit: 'suite' });
     expect((result['headline'] as { corrId: string }).corrId).toBe('beef1234');
     expect(result['sink']).toMatchObject({ ok: true, file: { capped: false } });
+  });
+
+  it('★★ 重挂之后记录用这一代的 host 元数据，宿主 recorder 不被插件关掉', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'wb-diag-remount-'));
+    resetDiagRoutes();
+    try {
+      const first = diagRoutesOf(root, { profile: 'one', deployment: 'web', pid: 111 });
+      first.recorder.record({ code: 'READ_FAILED', cause: { message: '先这一代' } });
+
+      const again = diagRoutesOf(root, { profile: 'two', deployment: 'desktop', pid: 222 });
+      again.recorder.record({ code: 'READ_FAILED', cause: { message: '后这一代' } });
+      const untouched = diagRoutesOf(root);
+
+      expect(again).toBe(first);
+      expect(untouched).toBe(first);
+      expect(again.recorder.recent().map((one) => one.host?.pid)).toEqual([111, 222]);
+      const payload = (await diagRecordsHandler(again)(new URLSearchParams())) as {
+        host: { pid: number; profile: string; deployment: string };
+      };
+      expect(payload.host).toMatchObject({ pid: 222, profile: 'two', deployment: 'desktop' });
+    } finally {
+      resetDiagRoutes();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

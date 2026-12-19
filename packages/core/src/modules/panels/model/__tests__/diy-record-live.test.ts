@@ -175,6 +175,23 @@ describe('轮询排拍', () => {
       vi.useRealTimers();
     }
   });
+
+  it('★★ stopAll 是卸载路径：定时器清掉，之后 start 直接报已卸载', async () => {
+    vi.useFakeTimers();
+    try {
+      const { seam, lines } = fakeShell([{ stdout: 'armed\n' }, { stdout: '' }]);
+      await live.start({ seam, command: 'opencli', session: 'sess', file });
+      const ticks = (): number => lines.filter((one) => one.includes("'network' '--all' '--raw'")).length;
+
+      expect(live.stopAll()).toBe(1);
+      await vi.advanceTimersByTimeAsync(LIVE_POLL_MS * 3);
+
+      expect(ticks()).toBe(0);
+      await expect(live.start({ seam, command: 'opencli', session: 'sess', file })).rejects.toThrow('已卸载');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('读侧：行数 / 轮次 / 尾部 / 按 key', () => {

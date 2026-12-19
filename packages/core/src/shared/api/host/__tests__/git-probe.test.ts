@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GitRunner } from '../git/git-process';
-import { probeGitAddress, classifyGitProbe } from '../git/git-probe';
+import { probeGitAddress, classifyGitProbe, probeGitAddressCached, resetGitProbeCache } from '../git/git-probe';
 
 function gitOf(result: { exitCode: number | null; stderr?: string; stdout?: string; timedOut?: boolean }): {
   readonly runGit: GitRunner;
@@ -58,5 +58,23 @@ describe('装之前的 git 体检', () => {
     expect(classifyGitProbe('', true)).toBe('unreachable');
     expect(classifyGitProbe('Permission denied (publickey).', false)).toBe('auth');
     expect(classifyGitProbe('Connection refused', false)).toBe('unreachable');
+  });
+
+  it('探针缓存有上限：最早的键被挤掉，重新探时不让缓存无限长', async () => {
+    resetGitProbeCache();
+    let calls = 0;
+    const runGit: GitRunner = async () => {
+      calls += 1;
+      return { exitCode: 0, timedOut: false, stdout: '', stderr: '' };
+    };
+    for (let index = 0; index < 101; index += 1) {
+      await probeGitAddressCached(`https://host/${String(index)}`, { runGit });
+    }
+    const before = calls;
+
+    await probeGitAddressCached('https://host/0', { runGit });
+    await probeGitAddressCached('https://host/100', { runGit });
+
+    expect(calls).toBe(before + 1);
   });
 });

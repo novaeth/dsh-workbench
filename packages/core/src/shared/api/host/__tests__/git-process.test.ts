@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeam, type Seam } from '@dsh-workbench/shared/host';
 import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import type { FakeProcessReply } from '@dsh-workbench/shared/testing';
-import { createGitRunner, provideGitProcessSeam, runGitProcess } from '../git/git-process';
+import { createGitRunner, runGitProcess } from '../git/git-process';
 
 function seamWith(replies: readonly FakeProcessReply[]): {
   readonly seam: Seam;
@@ -19,7 +19,6 @@ function seamWith(replies: readonly FakeProcessReply[]): {
 }
 
 afterEach(() => {
-  provideGitProcessSeam(undefined);
   vi.useRealTimers();
 });
 
@@ -69,11 +68,12 @@ describe('市场 git 一级命令：走执行缝的宿主域', () => {
     await expect(runGitProcess(['status'])).rejects.toThrow(/执行缝/);
   });
 
-  it('接上执行缝后默认 runner 走同一条路', async () => {
+  it('默认 runner 不读模块级变量：显式建出来的 runner 才走执行缝', async () => {
     const { seam, calls } = seamWith([{ stdout: 'ok' }]);
-    provideGitProcessSeam(seam);
+    const runner = createGitRunner(seam);
 
-    await expect(runGitProcess(['status'])).resolves.toMatchObject({ exitCode: 0, stdout: 'ok' });
+    await expect(runGitProcess(['status'])).rejects.toThrow(/执行缝/);
+    await expect(runner(['status'])).resolves.toMatchObject({ exitCode: 0, stdout: 'ok' });
     expect(calls[0]?.args).toEqual(['status']);
   });
 });

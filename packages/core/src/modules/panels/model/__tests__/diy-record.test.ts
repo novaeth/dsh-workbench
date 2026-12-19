@@ -9,7 +9,7 @@ import { panelsParseTable } from '../tools/parse-table';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import type { RecordListRow } from '../diy-record/diy-record-text';
 import { DIY_RECORD_DETAIL_TOOL, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_READ_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
-import type { RecordFlowPort } from '../diy-record/diy-record-tools';
+import type { RecordFlowPort } from '../diy-record/record-flow-port';
 
 const table = panelsParseTable();
 const diyState = createDiyState();

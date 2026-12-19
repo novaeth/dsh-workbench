@@ -7,6 +7,7 @@ import {
   type NoticeDelivery,
   type NoticeMessage,
 } from '../diy/diy-debug-act';
+import type { HeldNotices } from '../diy/held-notices';
 
 export const LONG_TASK_NOTICE_KIND = 'workbench-long-task';
 
@@ -88,11 +89,13 @@ export function longTaskWaitNotice(unit: string, change: LongTaskTreeChange): Lo
   return { session, summary, message: noticeMessage(text, summary, LONG_TASK_WAIT_NOTICE_KIND) };
 }
 
-export function createLongTaskWaitNotifier(): (
+export type LongTaskWaitNotifier = (
   agents: AgentsLookup | undefined,
   unit: string,
   change: LongTaskTreeChange,
-) => NoticeDelivery | null {
+) => NoticeDelivery | null;
+
+export function createLongTaskWaitNotifier(held?: HeldNotices | undefined): LongTaskWaitNotifier {
   const seen = new Set<string>();
   return (agents, unit, change) => {
     const notice = longTaskWaitNotice(unit, change);
@@ -107,23 +110,39 @@ export function createLongTaskWaitNotifier(): (
       (waiting?.wait === undefined ? '' : ':' + String(waiting.waitSeq ?? 0));
     if (seen.has(key)) return null;
     seen.add(key);
-    return deliverDebugNotice(agents, notice.session, notice.message, 'hold');
+    return deliverDebugNotice(agents, notice.session, notice.message, 'hold', held);
   };
 }
 
-const WAIT_NOTICERS = new Map<string, ReturnType<typeof createLongTaskWaitNotifier>>();
+export interface WaitNoticers {
+  forUnit(unit: string): LongTaskWaitNotifier;
+  clear(): void;
+}
+
+export function createWaitNoticers(held?: HeldNotices | undefined): WaitNoticers {
+  const noticers = new Map<string, LongTaskWaitNotifier>();
+  return {
+    forUnit(unit: string): LongTaskWaitNotifier {
+      let wait = noticers.get(unit);
+      if (wait === undefined) {
+        wait = createLongTaskWaitNotifier(held);
+        noticers.set(unit, wait);
+      }
+      return wait;
+    },
+    clear(): void {
+      noticers.clear();
+    },
+  };
+}
 
 export function notifyLongTaskTreeChange(
   agents: AgentsLookup | undefined,
   unit: string,
   change: LongTaskTreeChange,
+  deps: { readonly noticers: WaitNoticers; readonly held?: HeldNotices | undefined },
 ): void {
-  let wait = WAIT_NOTICERS.get(unit);
-  if (wait === undefined) {
-    wait = createLongTaskWaitNotifier();
-    WAIT_NOTICERS.set(unit, wait);
-  }
   const stop = longTaskStopNotice(unit, change);
-  if (stop !== null) deliverDebugNotice(agents, stop.session, stop.message, 'drop');
-  wait(agents, unit, change);
+  if (stop !== null) deliverDebugNotice(agents, stop.session, stop.message, 'drop', deps.held);
+  deps.noticers.forUnit(unit)(agents, unit, change);
 }

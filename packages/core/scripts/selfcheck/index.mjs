@@ -30,6 +30,7 @@ import * as seamIntent from './checks/seam-intent.mjs';
 import * as toolOutput from './checks/tool-output.mjs';
 import * as faultExits from './checks/fault-exits.mjs';
 import * as sidebarContract from './checks/sidebar-contract.mjs';
+import * as hostState from './checks/host-state.mjs';
 
 const ENTRY_CHECKS = [
   host,
@@ -68,6 +69,7 @@ const SYSTEM_CHECKS = [
   faultExits,
   sidebarContract,
   toolOutput,
+  hostState,
 ];
 
 const MODULES = [...ENTRY_CHECKS, ...PANEL_CHECKS, ...SYSTEM_CHECKS];

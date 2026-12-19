@@ -23,12 +23,21 @@ const PROBE_TIMEOUT_MS = 20 * 1000;
 
 const supported = new Map<string, true>();
 
+function supportedKeyOf(bin: string, stampOf: (bin: string) => string): string {
+  return [bin, process.env['PATH'] ?? '', process.env['DSH_WB_TOOLCHAIN'] ?? '', stampOf(bin)].join('\u0000');
+}
+
+export function resetSupportedCache(): void {
+  supported.clear();
+}
+
 export interface PublishPreflightDeps {
   readonly gates: GatePassStore;
   readonly root: (workspace: string | undefined) => string | null;
   readonly previewOf: PublishPreviewOf;
   readonly inferredAuthorOf: PublishAuthorHint;
   readonly gateSwitch?: () => GateCredentialSwitch;
+  readonly toolchainStampOf?: ((bin: string) => string) | undefined;
 }
 
 export interface PublishPreflightAsk {
@@ -60,8 +69,14 @@ function needsExtraOf(needs: NeedsUser): readonly string[] {
   return [`命令：${needs.command}`];
 }
 
-async function preflightSupported(seam: Seam, bin: string, root: string): Promise<boolean> {
-  if (supported.has(bin)) return true;
+async function preflightSupported(
+  seam: Seam,
+  bin: string,
+  root: string,
+  stampOf: (bin: string) => string,
+): Promise<boolean> {
+  const key = supportedKeyOf(bin, stampOf);
+  if (supported.has(key)) return true;
   const probe = await seam.run({
     command: [...toolchainArgvOf(bin), 'release', '--help'].map(quoteShellArg).join(' '),
     intent: noWrite(),
@@ -69,7 +84,7 @@ async function preflightSupported(seam: Seam, bin: string, root: string): Promis
     timeoutMs: PROBE_TIMEOUT_MS,
   });
   const found = `${probe.stdout}\n${probe.stderr}`.includes('--preflight');
-  if (found) supported.set(bin, true);
+  if (found) supported.set(key, true);
   return found;
 }
 
@@ -128,7 +143,7 @@ async function preflight(
     );
     if (passProblem !== undefined) return reasonOf(passProblem, ask.unit);
   }
-  if (!(await preflightSupported(seam, bin, root))) return undefined;
+  if (!(await preflightSupported(seam, bin, root, deps.toolchainStampOf ?? (() => '')))) return undefined;
   const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, ask.unit);
   const argv = releaseArgvOf(bin, fact.dir, request, author, 'preflight');
   const result = await seam.run({

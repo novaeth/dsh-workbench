@@ -137,6 +137,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'diag.code.configCorrupt': 'The config file could not be read; the original has been backed up.',
   'diag.code.moduleUnreadable': 'The module is installed but cannot be read.',
   'diag.code.manifestsGaveUp': 'The module list failed to load repeatedly; the board will stay empty.',
+  'diag.code.heldNoticeDropped': 'Pending notices piled up; the oldest one was dropped.',
   'diag.code.selfUpdateFailed': 'The update did not finish.',
   'diag.code.supplyInstallFailed': 'Install or update did not finish.',
   'diag.code.badParam': 'The diagnostic request has an invalid parameter.',

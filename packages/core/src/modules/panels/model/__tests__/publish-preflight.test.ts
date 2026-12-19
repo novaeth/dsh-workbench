@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, Seam, SeamOutcome } from '@dsh-workbench/shared/host';
 import { WORKBENCH_SEAM } from '@dsh-workbench/shared/host';
-import { createPublishPreflight, type PublishPreflightAsk } from '../publish/publish-preflight';
+import { createPublishPreflight, resetSupportedCache, type PublishPreflightAsk } from '../publish/publish-preflight';
 import { createGatePassStore, GATE_COMMANDS } from '../diy/diy-gate';
 import { commandsDigestOf, gatePassKeyOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
@@ -102,6 +102,8 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
 
   afterEach(() => {
     gates.clear();
+    resetSupportedCache();
+    vi.unstubAllEnvs();
     fs.rmSync(root, { recursive: true, force: true });
   });
 
@@ -153,6 +155,28 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     expect(run).toContain('--preflight');
     expect(run).not.toContain('--yes');
     expect(rig.requests[1]?.intent).toEqual({ kind: 'none' });
+  });
+
+  it('★★ 工具链能力缓存认 PATH：PATH 变了就重新判一次', async () => {
+    withBin(root);
+    withGatePass(root, dir);
+    const rig: Rig = { root, requests: [] };
+    const preflight = preflightWithGates(
+      withSeam(rig, [
+        { match: '--help', exitCode: 0, stdout: '--preflight --json' },
+        { match: '--preflight', exitCode: 0, stdout: '{"ok":true,"preflight":true}' },
+      ]),
+      { root: () => root, previewOf: () => null, inferredAuthorOf: async () => 'Ada' },
+    );
+    const helps = (): number => rig.requests.filter((one) => one.command.includes('--help')).length;
+
+    vi.stubEnv('PATH', '/first/bin');
+    expect(await preflight(ASK)).toBeUndefined();
+    expect(helps()).toBe(1);
+
+    vi.stubEnv('PATH', '/second/bin');
+    expect(await preflight(ASK)).toBeUndefined();
+    expect(helps()).toBe(2);
   });
 
   it('★ needsUser：把还差哪一步与命令原样带回来，并说清下一步', async () => {

@@ -119,6 +119,7 @@ export const DIAG_CODES: readonly DiagCodeSpec[] = [
   userOf('CONFIG_CORRUPT', 'settings', 'open-settings'),
   userOf('MODULE_UNREADABLE', 'market', 'open-settings'),
   envOf('MANIFESTS_GAVE_UP', 'panels'),
+  envOf('HELD_NOTICE_DROPPED', 'diag'),
   envOf('SELF_UPDATE_FAILED', 'self-update'),
   envOf('SUPPLY_INSTALL_FAILED', 'supply'),
   envOf('PREFLIGHT_DIY_ROW_BROKEN', 'preflight', true),

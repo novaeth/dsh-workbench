@@ -6,7 +6,7 @@ import { bootChores, seedRuntime } from '@/shared/api/host/host/boot-chores';
 import { diagnoseModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { bootOkAction } from '@/shared/api/host/host/boot-ok';
 import { diagClientAction } from '@/shared/api/host/diag/diag-client-act';
-import { provideGitProcessSeam } from '@/shared/api/host/git/git-process';
+import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';
 import { browserExtensionInputOf, shippedAdapterSet } from '@/shared/api/host/workbench/shipped-adapter-set';
 import { createHostRoutes } from '@/shared/api/host/host/host-routes';
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
@@ -26,7 +26,7 @@ import { mountModuleModels } from '@/shared/api/host/module/module-model';
 import { basename } from 'node:path';
 import { registerFactStream } from '@/shared/api/host/host/events';
 import { registerWorkshopSession } from '@/shared/api/host/workbench/workshop-session';
-import { WORKBENCH_ADAPTERS, needsOf, resolveAdapterSet, type AdapterSet, type NeedProbeInput, type PluginRowsSource, type PluginUnitsPort, type WorkbenchConfig } from '@dsh-workbench/shared/host';
+import { WORKBENCH_ADAPTERS, needsOf, resolveAdapterSet, type AdapterSet, type NeedProbeInput, type WorkbenchConfig } from '@dsh-workbench/shared/host';
 import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
 import { LONG_TASKS_ROUTE } from '@/kernel/contract/long-tasks';
 import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
@@ -60,13 +60,16 @@ import { mountDiyPreset } from '@/shared/api/host/diy-preset/diy-preset-host';
 import { createFlowAgentGateway, FLOW_CHILD_HIDDEN_TOOLS, flowChildHiddenNames } from '@/shared/api/host/flow/agent';
 import { notifyLongTaskTreeChange } from '@/shared/api/host/unit/long-task-notice';
 import { installToolResultEffects, provideToolNames } from '@/shared/api/host/tool/tool-result-effects';
+import { workbenchStateHost } from '@/modules/panels';
+import { mountPluginTools } from './units/host-plugin-tools';
 export const name = 'dsh-workbench';
 interface ReleasedLookup { isReleased(id: string): boolean }
 export const inject = ['webServer'];
 export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Promise<void> {
   const reinstallDeadline = await waitOutReinstall((message) => warn(ctx, message));
   const seam = provideWorkbenchSeam(ctx);
-  if (seam !== undefined) provideGitProcessSeam(seam);
+  const workbenchState = workbenchStateHost.mount(ctx, { ...(ctx.logger === undefined ? {} : { logger: ctx.logger }) });
+  const runGit = seam === undefined ? runGitProcess : createGitRunner(seam);
   registerBootThemeGuard(ctx);
   const flowAgents = createFlowAgentGateway(ctx);
   const facts = createFactLog();
@@ -103,6 +106,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     profile: adapters.profile,
     journal: () => ctx.get(MARKET_JOURNAL_SERVICE) as MarketJournal | undefined,
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
+    runGit,
   });
   const diagRecorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;
   const baseHealth = routes.health;
@@ -203,16 +207,9 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     () => units.subscribe(() => toolScope.reapply()),
     `${PLUGIN_ID}: 单元清单变了就把工具面重新收一遍`,
   );
-  const pluginTools: PluginUnitsPort | undefined =
-    seam === undefined
-      ? undefined
-      : adapters.plugins.createUnits({
-          registry: units,
-          rows: () => (ctx.get(PANELS_SERVICE) as PluginRowsSource | undefined)?.listPlugins(null) ?? [],
-          declared: (plugin) => adapters.probe.declaredPluginCommands(profileDir).get(plugin) ?? new Set<string>(),
-          toolNames: () => new Set(unitsOfTool().keys()),
-          logger: ctx.logger,
-        });
+  const pluginTools = mountPluginTools({
+    ctx, seam, adapters, units, routes, profileDir, unitsOfTool,
+  });
   interface Mounted {
     readonly result: UnitMountResult;
     readonly plan: UnitsPlan;
@@ -302,7 +299,10 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
           scope: process.env['DSH_HOME'] ?? '',
           bump: (names) => facts.bump([...names, LONG_TASKS_ROUTE]),
           notifyTree: (change) =>
-            notifyLongTaskTreeChange(ctx.get('agents') as AgentsLookup | undefined, host.unit, change),
+            notifyLongTaskTreeChange(ctx.get('agents') as AgentsLookup | undefined, host.unit, change, {
+              noticers: workbenchState.noticers,
+              held: workbenchState.held,
+            }),
         },
         longTaskRuns, agents: flowAgents.port, ai: flowAgents.ai,
       });
@@ -421,27 +421,6 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
 
   sync();
 
-  if (pluginTools !== undefined) {
-    const health = routes.health;
-    routes.health = async (search) => ({
-      ...((await health?.(search)) as Record<string, unknown>),
-      pluginTools: pluginTools.report(),
-    });
-    ctx.effect(() => {
-      void pluginTools.refresh().catch((error: unknown) => {
-        warn(ctx, `探插件命令面时抛了错：${String(error)}`);
-      });
-      return () => pluginTools.dispose();
-    }, `${PLUGIN_ID}: 已安装且显示在面板上的插件各合成一个单元（工具面照旧由面板那道闸收窄）`);
-    ctx.effect(() => {
-      const panels = ctx.get(PANELS_SERVICE) as
-        | (PluginRowsSource & { subscribe?(listener: () => void): () => void })
-        | undefined;
-      const off = panels?.subscribe?.(() => pluginTools.touch());
-      return () => off?.();
-    }, `${PLUGIN_ID}: 面板配置变化后重新探测插件命令面（安装 / 收起都在同一条链上）`);
-  }
-
   ctx.effect(() => () => {
     for (const id of [...mounted.keys()]) unmountUnit(id);
     postChannels.dispose();
@@ -493,12 +472,15 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         ctx,
         injector,
         apply: (agent) => toolScope.apply(agent),
-        held: (agentId) => takeHeldNotices(agentId),
+        held: (agentId) => [...workbenchState.held.take(agentId), ...takeHeldNotices(agentId)],
       }),
     `${PLUGIN_ID}: 对话引用注入`,
   );
   ctx.effect(() => registerFactStream(ctx, facts), `${PLUGIN_ID}: 变更流`);
   ctx.effect(() => registerPanelState(ctx, panelState, diagRecorder), `${PLUGIN_ID}: 面板运行态上报（浏览器半侧报自己的取数与渲染完成）`);
-  ctx.effect(() => registerDiyActs(ctx, { bump: (names) => facts.bump(names) }, diagRecorder), `${PLUGIN_ID}: DIY 的两族键（用户按的）`);
+  ctx.effect(
+    () => registerDiyActs(ctx, { bump: (names) => facts.bump(names) }, diagRecorder, workbenchState.held),
+    `${PLUGIN_ID}: DIY 的两族键（用户按的）`,
+  );
   ctx.effect(() => registerApi(ctx, routes, diagRecorder), `${PLUGIN_ID}: HTTP 投影`);
 }

@@ -136,6 +136,7 @@ export const zh = {
   'diag.code.configCorrupt': '配置文件读坏了，原文件已经备份。',
   'diag.code.moduleUnreadable': '模块已经安装，但读不出来。',
   'diag.code.manifestsGaveUp': '模块清单多次读取都失败，面板会一直是空的。',
+  'diag.code.heldNoticeDropped': '待投递通知积压，最早的一条被丢弃。',
   'diag.code.selfUpdateFailed': '更新没有完成。',
   'diag.code.supplyInstallFailed': '安装或更新没有完成。',
   'diag.code.badParam': '诊断请求的参数不正确。',

@@ -21,7 +21,7 @@ export interface DiagFileSinkOptions {
   readonly dayBytes?: number | undefined;
   readonly clock?: (() => number) | undefined;
   readonly pid?: number | undefined;
-  readonly profile?: string | undefined;
+  readonly profile?: string | (() => string | undefined) | undefined;
 }
 
 export interface DiagReadResult {
@@ -64,7 +64,8 @@ export function createDiagFileSink(options: DiagFileSinkOptions): DiagFileSink {
   const capBytes = options.dayBytes ?? DIAG_DAY_BYTES;
   const clock = options.clock ?? now;
   const pid = options.pid ?? process.pid;
-  const profile = profileOf(options.profile);
+  const profileNow = (): string | undefined =>
+    profileOf(typeof options.profile === 'function' ? options.profile() : options.profile);
   let day = '';
   let path = '';
   let bytes = 0;
@@ -73,7 +74,7 @@ export function createDiagFileSink(options: DiagFileSinkOptions): DiagFileSink {
   const pathOf = (at: string): string =>
     join(
       options.dir,
-      `${DIAG_FILE_PREFIX}${at}-${String(pid)}${profile === undefined ? '' : `-${profile}`}.jsonl`,
+      `${DIAG_FILE_PREFIX}${at}-${String(pid)}${profileNow() === undefined ? '' : `-${profileNow()}`}.jsonl`,
     );
 
   const cleanup = (): number => {
