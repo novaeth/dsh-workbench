@@ -19,7 +19,7 @@
 | `markers` | 私有源 / 私网地址 / 内网域名进入公开包。修：不进包；配置落模块配置面；组织词表由 `DSH_WB_INTERNAL_MARKERS` 提供 |
 | `alias` | `@/` 指向工作台源码。修：`@/` 只指自己 `src/` |
 | `style` | 模块定义 `.wb-*`；手写行 / 操作区 / 表单（F1–F4）；`--dsw-*` / `--wb-*` 不在现读令牌清单。修：样式走 `*.module.css`（无 `wb-` 前缀）；借工作台类用 `:global(.wb-…)`；行 / 操作区用 `FormRow(s)` / `FormActions`，表单用 `Form`（[KIT.md](KIT.md)「5 表单三层：面 → 行 → 控件」）；F4：裸 `<form` 或手写 `wb-formRow` / `wb-formRows` / `wb-field`；令牌名读令牌声明 |
-| `arch` | 结构：巨文件 / 反向依赖 / 跨运行时 / 表外目录 / 模型无测试 / 测试住 `__tests__`；依赖白名单（含 execa / which / proper-lockfile / write-file-atomic / dayjs / zod）+ `shell-quote` / `shelljs` / `zx` deny；能力首选 dayjs / structuredClone / URLSearchParams / zod（日期已是硬门禁）。修：见「第十二条」 |
+| `arch` | 结构：巨文件 / 反向依赖 / 跨运行时 / 表外目录 / 模型无测试 / 测试住 `__tests__`；覆盖率（M03–M06）恒开启，缺基线即红；依赖白名单（含 execa / which / proper-lockfile / write-file-atomic / dayjs / zod）+ `shell-quote` / `shelljs` / `zx` deny；能力首选 dayjs / structuredClone / URLSearchParams / zod（日期已是硬门禁）。修：见「第十二条」 |
 | `lint` | 语法：`as any` / `console` / `debugger` / 颜色字面量 / `!important` / 直接读 `process.platform` / `versions.electron` / `dshDesktop` / `navigator.userAgent` / react-hooks。修：见「第十三条」 |
 
 ## 运行范围
@@ -35,7 +35,7 @@ import { moduleArch } from '@dsh-workbench/module-tools/arch';
 export default moduleArch();
 ```
 
-报错 `<包名>: <文件>:<行> <说明>（<规则>）—— <hint>`；仅 `error` 阻断（`warn` 提示），配置 import / 语法错也红。规则（`S01` 表外目录、`S21` 反向依赖、`S23` 跨运行时、`S16` 超长、`S84` 测试不在 `__tests__`、`M08` 无测试、`D12` 刻度外值、`D09` `!important`、`D17` 未使用类）与修法以报错行尾 hint 为准。放宽：`moduleArch({ fileLines, deps, layers, roles, structure, exceptions })`，`exceptions` 每条带 `reason`；层序表与 `dsh.workbenchFaces` 所指两个面不可调。
+报错 `<包名>: <文件>:<行> <说明>（<规则>）—— <hint>`；仅 `error` 阻断（`warn` 提示），配置 import / 语法错也红。规则（`S01` 表外目录、`S21` 反向依赖、`S23` 跨运行时、`S16` 超长、`S84` 测试不在 `__tests__`、`M08` 无测试、`M03` 零覆盖、`M04` 覆盖率、`M05` 改动文件有覆盖、`M06` 报告新鲜、`D12` 刻度外值、`D09` `!important`、`D17` 未使用类）与修法以报错行尾 hint 为准。覆盖率恒开启（`coverage: false` 被忽略），非 `moduleArch()` 配置与缺基线同红；基线用 `check --only arch --update-coverage` 抬高；`exceptions` 每条带 `reason`；层序表与 `dsh.workbenchFaces` 所指两个面不可调。
 
 ## 第十三条 `lint`
 

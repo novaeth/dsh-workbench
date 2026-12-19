@@ -17,7 +17,7 @@
   "scripts": {
     "build": "dsh-wb-module build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "selfcheck": "dsh-wb-module build && dsh-wb-module design check && node scripts/smoke.mjs",
     "check": "dsh-wb-module check",
     "check:duplication": "jscpd src scripts",
@@ -69,7 +69,7 @@
     }
   },
   "dependencies": {
-    "@dsh-workbench/shared": "^1.7.2"
+    "@dsh-workbench/shared": "workspace:*"
   },
   "peerDependencies": {
     "@dsh-workbench/core": "^1.7.2",
@@ -82,12 +82,13 @@
   },
   "devDependencies": {
     "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
-    "@dsh-workbench/core": "^1.7.2",
-    "@dsh-workbench/module-tools": "^1.7.2",
+    "@dsh-workbench/core": "workspace:*",
+    "@dsh-workbench/module-tools": "workspace:*",
     "@types/node": "^24.19.0",
     "@types/react": "^19.3.0",
     "jscpd": "5.4.2",
     "react": "^19.3.0",
+    "@vitest/coverage-v8": "^5.0.2",
     "typescript": "5.9",
     "vitest": "^5.0.2"
   },

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { runCheck, BIN, linkToolchain } from '../lib.mjs';
+import { runCheck, BIN, linkToolchain, writeCoverageReport } from '../lib.mjs';
 
 export const checks = [
   {
@@ -17,6 +17,7 @@ export const checks = [
           stdio: 'pipe',
         });
         linkToolchain(ctx.toolchain, join(probe, 'node_modules'));
+        writeCoverageReport(probe);
 
         const expectGreen = (what) => {
           const result = runCheck(probe, 'arch', workspace);
@@ -31,22 +32,57 @@ export const checks = [
           }
         };
 
+        const probeRed = (file, source, what, needles) => {
+          const target = join(probe, file);
+          writeFileSync(target, source);
+          expectRed(what, needles);
+          rmSync(target, { force: true });
+        };
+
         expectGreen('模板骨架的架构');
 
-        const modelProbe = join(probe, 'src', 'model', 'Bad.ts');
-        writeFileSync(modelProbe, "import { kit } from '@dsh-workbench/core/client';\nexport const probe = kit;\n");
-        expectRed('模型层 import kit', ['S81', '模块核心']);
-        rmSync(modelProbe, { force: true });
+        const configFile = join(probe, 'arch.config.mjs');
+        const configOriginal = readFileSync(configFile, 'utf8');
+        const baselineFile = join(probe, 'arch.coverage.json');
+        const baselineOriginal = readFileSync(baselineFile, 'utf8');
 
-        const viewProbe = join(probe, 'src', 'components', 'Bad.tsx');
-        writeFileSync(viewProbe, "import { browserRead } from '@dsh-workbench/shared/host';\nexport const probe = browserRead;\n");
-        expectRed('视图 import 宿主', ['S82', '模块视图']);
-        rmSync(viewProbe, { force: true });
+        writeFileSync(
+          configFile,
+          "import { moduleArch } from '@dsh-workbench/module-tools/arch';\nexport default moduleArch({ coverage: false });\n",
+        );
+        expectGreen('coverage:false 被忽略，覆盖率规则照常开启');
 
-        const protocolProbe = join(probe, 'src', 'components', 'ProtocolBad.ts');
-        writeFileSync(protocolProbe, 'interface UnitModuleFace { readonly unit: string; }\n');
-        expectRed('本地重声明协议', ['S83', '本地声明']);
-        rmSync(protocolProbe, { force: true });
+        writeFileSync(configFile, configOriginal);
+
+        rmSync(baselineFile, { force: true });
+        expectRed('没有覆盖率基线', ['M04', '缺少基线']);
+
+        writeFileSync(baselineFile, '{}\n');
+        expectRed('覆盖率基线被清空', ['覆盖率基线', 'update-coverage']);
+
+        writeFileSync(baselineFile, baselineOriginal);
+        expectGreen('配置与基线恢复后');
+
+        probeRed(
+          'src/model/Bad.ts',
+          "import { kit } from '@dsh-workbench/core/client';\nexport const probe = kit;\n",
+          '模型层 import kit',
+          ['S81', '模块核心'],
+        );
+
+        probeRed(
+          'src/components/Bad.tsx',
+          "import { browserRead } from '@dsh-workbench/shared/host';\nexport const probe = browserRead;\n",
+          '视图 import 宿主',
+          ['S82', '模块视图'],
+        );
+
+        probeRed(
+          'src/components/ProtocolBad.ts',
+          'interface UnitModuleFace { readonly unit: string; }\n',
+          '本地重声明协议',
+          ['S83', '本地声明'],
+        );
 
         const manifestFile = join(probe, 'package.json');
         const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
@@ -132,8 +168,8 @@ export const checks = [
         report(
           '第十二条判据（arch）的正负例都对',
           true,
-          '正例 5（模板骨架 / sync 生成的 declared-tools.ts / __tests__ 下的后缀式测试文件 / __tests__ 下的脚手架 / 平台种子词进 dependencies）' +
-            '+ 负例 11（S01 / S16 / 改名成产品代码仍 S16 / S23 / M08 / S81 / S82 / S83 / S84 / 非种子第三方依赖 P01 / deny 库 P02）+ 无配置的「不适用」都对',
+          '正例 7（模板骨架 / coverage:false 被忽略 / 配置与基线恢复后 / sync 生成的 declared-tools.ts / __tests__ 下的后缀式测试文件 / __tests__ 下的脚手架 / 平台种子词进 dependencies）' +
+            '+ 负例 13（S01 / S16 / 改名成产品代码仍 S16 / S23 / M08 / S81 / S82 / S83 / S84 / 非种子第三方依赖 P01 / deny 库 P02 / 没有覆盖率基线 / 覆盖率基线被清空）+ 无配置的「不适用」都对',
         );
       } finally {
         rmSync(workspace, { recursive: true, force: true });

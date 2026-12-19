@@ -1,5 +1,8 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { builtinSourceForms, runGuard } from '@arch-guard/core';
 import { moduleTargets } from '../support/scope.mjs';
+import { flagsOf } from '../support/check-flags.mjs';
 
 export const title = '模块架构（分层 / 边界 / 设计系统）';
 
@@ -26,7 +29,17 @@ function lineOf(name, finding) {
   return `${where} ${finding.text}（${finding.rule}）${hint}`;
 }
 
+function baselineOf(path) {
+  if (!existsSync(path)) return { snapshot: null };
+  try {
+    return { snapshot: JSON.parse(readFileSync(path, 'utf8')) };
+  } catch (error) {
+    return { snapshot: null, reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 export async function run(options = {}) {
+  const updateCoverage = flagsOf().includes('--update-coverage');
   const targets = moduleTargets(options, CONFIG_FILE, HOW_TO_JOIN, EMPTY_REASON, MISSING_REASON);
   if (targets.skip !== undefined) return targets.skip;
   const { modulePackages, declared } = targets;
@@ -49,6 +62,7 @@ export async function run(options = {}) {
         cache: false,
         quiet: true,
         format: 'json',
+        ...(updateCoverage ? { updateCoverage: true } : {}),
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -62,6 +76,22 @@ export async function run(options = {}) {
     files += result.cache.misses;
     for (const stat of result.stats) ranRules.add(stat.rule);
     const index = severityIndex(result.config.rules);
+    const coverage = result.config.adapters?.metrics?.coverage;
+    if (!coverage || coverage.ratchet !== true || typeof coverage.report !== 'string' || coverage.report.trim() === '') {
+      problems.push(`${name}: 覆盖率规则必须开启（用 moduleArch()，不要绕过）`);
+    } else if (!updateCoverage) {
+      const baselinePath = join(pkg.dir, coverage.baselineFile ?? 'arch.coverage.json');
+      const baseline = baselineOf(baselinePath);
+      const snapshot = baseline.snapshot;
+      if (
+        existsSync(baselinePath) &&
+        !['lines', 'branches', 'functions'].every((key) => typeof snapshot?.[key] === 'number' && Number.isFinite(snapshot[key]))
+      ) {
+        problems.push(
+          `${name}: 覆盖率基线不可用：${coverage.baselineFile ?? 'arch.coverage.json'}${baseline.reason === undefined ? '' : `（${baseline.reason}）`}（重新运行 check --only arch --update-coverage）`,
+        );
+      }
+    }
     for (const finding of result.active) {
       if (severityOf(finding, index) === 'error') problems.push(lineOf(name, finding));
       else warnings += 1;

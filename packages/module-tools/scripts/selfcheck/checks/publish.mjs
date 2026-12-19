@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BIN, PACKAGES_DIR, fillPendingDesign, linkToolchain } from '../lib.mjs';
+import { BIN, PACKAGES_DIR, fillPendingDesign, linkToolchain, writeCoverageReport } from '../lib.mjs';
 
 export const checks = [
   {
@@ -20,6 +20,7 @@ export const checks = [
         execFileSync(process.execPath, [BIN, 'design', 'accept', '--cwd', probe], { stdio: 'pipe', env });
         linkToolchain(ctx.toolchain, join(probe, 'node_modules'));
         symlinkSync(join(PACKAGES_DIR, 'shared'), join(probe, 'node_modules', '@dsh-workbench', 'shared'), 'junction');
+        writeCoverageReport(probe);
         execFileSync(process.execPath, [BIN, 'publish', '--cwd', probe], { stdio: 'pipe', env });
 
         const manifest = JSON.parse(readFileSync(join(probe, 'package.json'), 'utf8'));

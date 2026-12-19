@@ -19,9 +19,9 @@ dsh-wb-module check --only cards   # 十五条可以单独运行
 ```bash
 pnpm build        # 构建产物
 pnpm typecheck    # tsc --noEmit
-pnpm test         # vitest：路由实际读取 + 卡片五态 + 长任务/工具契约
+pnpm test         # vitest run --coverage：路由实际读取 + 卡片五态 + 长任务/工具契约，并生成 coverage/coverage-summary.json
 pnpm selfcheck    # 构建 + 将 client.js 作为浏览器加载器运行一次 + 实际运行一次流程 + 执行 scripts/smoke.assert.mjs
-pnpm check        # dsh-wb-module check
+pnpm check        # vitest run --coverage && dsh-wb-module check（先刷新覆盖率，再跑十五条判据）
 pnpm lint         # dsh-wb-module lint（`--fix` 直接写回文件；`check` 不修改文件）
 pnpm run check:duplication   # jscpd 扫描 src / scripts，存在克隆即判定失败
 pnpm run duplication:report  # 完整报告输出到 coverage/duplication/
@@ -56,7 +56,8 @@ pnpm prepack                 # 打包前构建（npm pack / publish 自动触发
 | 文件 | 是什么 | 层 |
 |---|---|---|
 | `package.json` | 自述清单：`dsh.workbench.unit` = `__UNIT__`、两个面（`src/host.ts` / `src/client.tsx`）、十个脚本、peer 版本下限 | — |
-| `arch.config.mjs` | 本模块的架构方言：`moduleArch()`（`src/host/**` 默认在层序中）—— 层序表、两个运行时与阈值只由 `@dsh-workbench/module-tools/arch` 提供，随工具链同代 | — |
+| `arch.config.mjs` | 本模块的架构方言：`moduleArch()`（覆盖率规则不可关闭）（`src/host/**` 默认在层序中）—— 层序表、两个运行时、阈值与覆盖率规则只由 `@dsh-workbench/module-tools/arch` 提供，随工具链同代 | — |
+| `arch.coverage.json` | 覆盖率棘轮基线：`pnpm check` 产出的覆盖率不得低于它；提高覆盖率后运行 `pnpm exec dsh-wb-module check --only arch --update-coverage` 抬高基线 | — |
 | `eslint.config.mjs` | 本模块的**语法卫生方言**，同样两行：`moduleLint()` —— 规则表只由 `@dsh-workbench/module-tools/lint` 提供（`console` / `as any` / hooks 相关规则 / 手写颜色值与 `!important`）；需要例外时使用 `moduleLint({ rules })` | — |
 | `.jscpd.json` | 重复代码：扫描 `src` / `scripts` 的 TS / JS（不含测试与产物），阈值为 0 —— 存在克隆即判定失败；`pnpm run duplication:report` 输出完整报告 | — |
 | `.gitignore` | 依赖（`node_modules/`）、构建产物（`dist/`、`client.js`）、`coverage/` 与本地生成的安装包；发布时 `release` 用 `git add -f` 单独添加要发布的产物 | — |

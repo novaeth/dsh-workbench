@@ -179,3 +179,27 @@ export function fillPendingDesign(dir) {
     writeFileSync(sourceFile, `${JSON.stringify(source, null, 2)}\n`);
   }
 }
+
+export function writeCoverageReport(dir) {
+  const src = join(dir, 'src');
+  const output = [];
+  const walk = (folder, prefix) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const next = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+      if (entry.isDirectory()) walk(join(folder, entry.name), next);
+      else output.push(next);
+    }
+  };
+  walk(src, '');
+  const rels = output
+    .filter((rel) => /\.(ts|tsx)$/.test(rel) && !rel.includes('__tests__/') && !/\.(test|spec)\./.test(rel))
+    .sort();
+  const metric = { total: 1, covered: 1, skipped: 0, pct: 100 };
+  const report = { total: { lines: metric, statements: metric, functions: metric, branches: metric, branchesTrue: metric } };
+  for (const rel of rels) {
+    report[join(src, rel)] = { lines: metric, statements: metric, functions: metric, branches: metric };
+  }
+  mkdirSync(join(dir, 'coverage'), { recursive: true });
+  writeFileSync(join(dir, 'coverage', 'coverage-summary.json'), JSON.stringify(report));
+  return rels.length;
+}

@@ -15,7 +15,7 @@
   "scripts": {
     "build": "dsh-wb-module build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --testTimeout=20000",
+    "test": "vitest run --coverage --testTimeout=20000",
     "check": "dsh-wb-module check",
     "selfcheck": "dsh-wb-module build && node scripts/smoke.mjs",
     "arch": "node ../module-tools/bin/dsh-wb-module.mjs check --only arch",
@@ -64,6 +64,7 @@
     "typescript": "5.9",
     "vitest": "^5.0.2",
     "react": "^19.3.1",
+    "@vitest/coverage-v8": "^5.0.2",
     "@types/react": "^19.3.0"
   },
   "peerDependenciesMeta": {

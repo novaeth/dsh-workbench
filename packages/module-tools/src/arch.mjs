@@ -26,6 +26,27 @@ const SITES_ROLE = { id: 'lib:sites', pattern: SITES_FILE, layer: 1 };
 
 const DEFAULT_THRESHOLDS = { fileLines: 200, viewLines: 200, functionLines: 80 };
 
+const DEFAULT_COVERAGE = {
+  report: 'coverage/coverage-summary.json',
+  mustCover: ['src/model/**', 'src/host/**', 'src/components/**'],
+  ratchet: true,
+  baselineFile: 'arch.coverage.json',
+  zeroAllow: [],
+};
+
+function coverageOptions(value) {
+  const asked = value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const text = (next, fallback) => (typeof next === 'string' && next.trim() !== '' ? next : fallback);
+  return {
+    ...asked,
+    report: text(asked.report, DEFAULT_COVERAGE.report),
+    mustCover: Array.isArray(asked.mustCover) && asked.mustCover.length > 0 ? asked.mustCover : DEFAULT_COVERAGE.mustCover,
+    baselineFile: text(asked.baselineFile, DEFAULT_COVERAGE.baselineFile),
+    zeroAllow: Array.isArray(asked.zeroAllow) ? asked.zeroAllow : DEFAULT_COVERAGE.zeroAllow,
+    ratchet: true,
+  };
+}
+
 const TESTS_DIR_ROLE = {
   id: 'lib:tests-dir',
   pattern: 'src/**/__tests__/**',
@@ -203,6 +224,7 @@ export function moduleArch(options = {}) {
     layers = {},
     structure,
     exceptions = [],
+    coverage = true,
   } = options;
 
   const thresholds = {
@@ -247,6 +269,7 @@ export function moduleArch(options = {}) {
           testGlobs: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'src/**/__tests__/**'],
           checkChain: { script: 'check', require: [] },
         },
+        coverage: coverageOptions(coverage),
       }),
 
 

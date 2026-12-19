@@ -59,7 +59,8 @@ const CHECK_HELP = `
 
 范围：
   check --package <包名|unit>                           只检查这个模块 + 工作区级不变量（release / publish 用这一档）
-                                                        整仓状态与 CI 不要带 --package`;
+                                                        整仓状态与 CI 不要带 --package
+  check --only arch --update-coverage                   把当前覆盖率写成棘轮基线（arch.coverage.json）`;
 
 const MIGRATE_HELP = `
 用法：

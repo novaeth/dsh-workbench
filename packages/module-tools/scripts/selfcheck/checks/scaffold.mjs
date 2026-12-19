@@ -54,6 +54,14 @@ export const checks = [
             throw new Error('init 生成的骨架构建出来的 client.js 不像模块产物');
           }
 
+          for (const script of ['typecheck', 'test']) {
+            execFileSync('pnpm', ['--config.verify-deps-before-run=false', 'run', '--silent', script], {
+              cwd: scaffold,
+              stdio: 'pipe',
+              env,
+            });
+          }
+
           execFileSync(process.execPath, [BIN, 'check', '--cwd', scaffold], { stdio: 'pipe', env });
 
           if (template === 'diy') {
@@ -73,7 +81,7 @@ export const checks = [
             execFileSync(process.execPath, [BIN, 'design', 'render', '--cwd', scaffold], { stdio: 'pipe', env });
           }
 
-          for (const script of ['typecheck', 'test', 'selfcheck']) {
+          for (const script of ['selfcheck']) {
             execFileSync('pnpm', ['--config.verify-deps-before-run=false', 'run', '--silent', script], {
               cwd: scaffold,
               stdio: 'pipe',

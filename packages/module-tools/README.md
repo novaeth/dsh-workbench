@@ -175,6 +175,20 @@ export default moduleArch();
 文件与视图各 200 行、函数 80 行；`src/model/**` 有文件就必须有测试（`__tests__/` 下 —— M08），
 测试文件不在 `__tests__/` 中会触发 S84。
 
+覆盖率配置通过 `moduleArch({ coverage: { ... } })` 传入，支持：
+
+| 配置 | 默认值 | 说明 |
+|---|---|---|
+| `report` | `coverage/coverage-summary.json` | 覆盖率报告路径 |
+| `mustCover` | `['src/model/**', 'src/host/**', 'src/components/**']` | 改动文件必须覆盖的范围 |
+| `perDirMin` | 无 | 目录级覆盖率下限，如 `{ 'src/model/**': 90 }` |
+| `zeroAllow` | `[]` | 允许 0% 覆盖的文件，每项 `{ file, reason }` |
+| `baselineFile` | `arch.coverage.json` | 棘轮基线路径 |
+
+`ratchet` 固定开启；基线缺失或损坏时判红。模板的 `pnpm test` 与 `pnpm check` 会先跑
+`vitest run --coverage`；抬高基线用 `dsh-wb-module check --only arch --update-coverage`。
+`dsh-wb-module check` 本身不跑测试。
+
 需要例外时**通过参数配置**（不要修改判据；每个例外都有名称，评审可追溯）：
 
 ```js
