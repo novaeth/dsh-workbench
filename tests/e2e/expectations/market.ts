@@ -12,7 +12,7 @@ function market(...texts: readonly string[]) {
 
 export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'market-ok': { run: market('argocd1.1.10', '已安装', '卸载') },
-  'panel-manifests-failed': { run: market('无法读取安装清单', '模块清单没读出来') },
+  'panel-manifests-failed': { run: market('无法读取安装清单', '已安装列表可能不完整') },
 
   'market-read-http': {
     allowConsole: [/503/u],
