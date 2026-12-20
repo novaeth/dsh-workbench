@@ -138,7 +138,7 @@ describe('快照读失败卡', () => {
 
   it('★ 超时与回了错误各有自己的第一行', () => {
     const timeout = snapshotReadCardOf(t, { reason: 'timeout', busy: false, error: { code: 'timeout', message: 'aborted' } });
-    expect(timeout.output.split('\n')[0]).toBe('工作台没有响应');
+    expect(timeout.output.split('\n')[0]).toBe('工作台无响应');
 
     const http = snapshotReadCardOf(t, { reason: 'http', busy: false, error: { code: 'http', message: '宿主返回 HTTP 500' } });
     expect(http.output.split('\n')[0]).toBe('工作台返回错误');

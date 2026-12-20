@@ -405,7 +405,7 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
           finalInspection = {
             status: 'refused',
             problem: 'module-builtin-missing',
-            reason: `这个模块声明的依赖有问题：需要模块作者修复（或等模块更新）。缺少：${missing.join('、')}`,
+            reason: `这个模块有一个依赖不可用：缺少 ${missing.join('、')}。需要模块作者修复，或等待模块更新。`,
           };
         }
       }

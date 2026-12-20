@@ -45,7 +45,7 @@ describe('面板配置浮层 · 读数的中间态', () => {
   it('★ 读失败：出失败卡与重试，不退回「暂无可用模块」', () => {
     const html = render({ failed: true, detail: 'EACCES: /x/panels.json', code: null, loading: false });
 
-    expect(html).toContain('面板配置没读出来');
+    expect(html).toContain('无法读取面板配置');
     expect(html).toContain('重试');
     expect(html).not.toContain('暂无可用模块');
   });
@@ -70,7 +70,7 @@ describe('面板配置浮层 · 读数的中间态', () => {
 
     expect(html).toContain('暂无可用模块');
     expect(html).not.toContain('wb-skeleton');
-    expect(html).not.toContain('面板配置没读出来');
+    expect(html).not.toContain('无法读取面板配置');
   });
 
   it('★ 读数从 useEnabledUnitsState 一路接到浮层：Rightbar 传整份读数，PanelModules 把失败/详情/码/旧值/重试都交下去', () => {

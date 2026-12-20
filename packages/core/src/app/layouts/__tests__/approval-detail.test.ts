@@ -581,11 +581,11 @@ describe('模块外部供给审批：要装的插件与库摆进详情座', () =
   it('没声明就没有；清单没读回来就说读不到 —— 不猜、不写空行', () => {
     expect(moduleSupplyRows({ ...unit, needs: [] }, 'inventory', t)).toEqual([
       { label: '模块', value: 'inventory' },
-      { label: '需要安装的内容', value: '这个模块没有声明插件与库' },
+      { label: '需要安装的内容', value: '这个模块不需要插件或库' },
     ]);
     expect(moduleSupplyRows(undefined, 'inventory', t)[1]).toEqual({
       label: '需要安装的内容',
-      value: '无法读取这个模块的依赖声明',
+      value: '无法读取这个模块的依赖信息',
     });
   });
 

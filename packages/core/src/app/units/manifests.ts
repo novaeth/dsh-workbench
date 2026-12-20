@@ -15,7 +15,7 @@ function failureTextOf(response: unknown): string {
   const message = error?.message;
   return typeof message === 'string' && message !== ''
     ? message
-    : '模块清单没读出来（宿主没有返回清单）';
+    : '无法读取模块清单（宿主没有返回清单）';
 }
 
 function timeoutTextOf(timeoutMs: number): string {

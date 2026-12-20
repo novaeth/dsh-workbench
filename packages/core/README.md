@@ -63,7 +63,7 @@ Chrome / Edge / Brave / Chromium / Vivaldi 都支持。请从
 | 内容 | 位置 |
 |---|---|
 | dsh 的设置与插件（模型、主题、已启用插件） | `~/.dsh/profiles/<名字>`；Desktop 下就是 Desktop 那份 |
-| 工作台自己的开关（MCP 按需加载、尝鲜版本、模块模型、DIY 模式继承自） | `~/.dsh/workbench/settings.json` |
+| 工作台自己的开关（MCP 按需加载、预发布通道、模块模型、DIY 模式继承自） | `~/.dsh/workbench/settings.json` |
 | 左栏档位偏好（官方 / 自定义） | `~/.dsh/profiles/<名字>/.dsh-workbench-sidebar-edition.json`；随工作台配置保存 |
 | 会话、项目列表、附件 | `~/.dsh/{sessions,storages,attachments}`；与 Desktop **共用一份** |
 | 工作台自己的运行数据（opencli 隔离运行时、工坊、模块市场、自更新日志） | `~/.dsh/workbench/**` |

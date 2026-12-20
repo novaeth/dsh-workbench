@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COLLOQUIAL, INTERNAL_UI, TERMINOLOGY, matches } from './copy-terms.mjs';
+import { COLLOQUIAL, INTERNAL_UI, TERMINOLOGY, UI_COLLOQUIAL, matches } from './copy-terms.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FAIL_ON_RED = process.argv.includes('--fail-on-red');
@@ -30,7 +30,12 @@ function addFinding(file, line, severity, term, replacement, context) {
 }
 
 function scanValue(file, line, severity, context, mode) {
-  const rules = mode === 'ui' ? [...COLLOQUIAL, ...INTERNAL_UI] : mode === 'tool' ? [...COLLOQUIAL, ...TERMINOLOGY] : COLLOQUIAL;
+  const rules =
+    mode === 'ui'
+      ? [...COLLOQUIAL, ...UI_COLLOQUIAL, ...INTERNAL_UI]
+      : mode === 'tool'
+        ? [...COLLOQUIAL, ...TERMINOLOGY]
+        : COLLOQUIAL;
   const searchable = context.replace(/\{[^}]*\}/g, '');
   for (const [term, replacement] of rules) {
     if (!matches(term, searchable)) continue;

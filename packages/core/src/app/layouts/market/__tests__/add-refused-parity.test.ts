@@ -11,7 +11,7 @@ const PROBLEM_TEXT: Readonly<Record<BundleInspectProblem, string>> = {
   'not-a-bundle': '这个包无法安装到这里',
   'not-a-module-or-plugin': '既不是工作台模块，也不是',
   'not-a-workbench-module': '这个包与当前工作台不匹配',
-  'module-builtin-missing': '这个模块声明的依赖有问题',
+  'module-builtin-missing': '这个模块有一个依赖不可用',
   network: '无法连接模块来源',
   unknown: '无法获取模块信息',
 };

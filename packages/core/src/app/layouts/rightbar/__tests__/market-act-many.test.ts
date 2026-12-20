@@ -323,6 +323,6 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
     const html = renderToStaticMarkup(
       h(MarketRowFailure, { t: zh, failure: failed ?? null, onRecheck: () => undefined, rechecking: false }),
     );
-    expect(html).toContain('没更新成功');
+    expect(html).toContain('未能更新');
   });
 });
