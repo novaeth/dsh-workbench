@@ -155,7 +155,7 @@ export const ADD_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
         spec: 'acme-plugin-inventory',
         check: '插件名：inventory',
         install: true,
-        installText: '这不是工作台模块',
+        installText: '这个包不是工作台模块',
         done: '模块已安装',
       }),
   },
@@ -173,7 +173,7 @@ export const ADD_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
       addCheck(page, {
         check: '版本 0.1.2',
         install: true,
-        installText: '这不是工作台模块',
+        installText: '这个包不是工作台模块',
         remove: true,
         done: '模块已移除',
       }),
@@ -193,7 +193,7 @@ export const ADD_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
       addCheck(page, {
         check: '版本 0.1.2',
         install: true,
-        installText: '这不是工作台模块',
+        installText: '这个包不是工作台模块',
         remove: true,
         done: '模块已移除',
       }),
