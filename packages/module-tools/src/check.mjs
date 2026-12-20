@@ -1,110 +1,31 @@
 import { discoverPackages } from './support/discover.mjs';
 
-export const CHECKS = {
-  contracts: {
-    title: '模块契约',
-    summary: '单元 id、两个面、四个脚本、peer 依赖存在，以及清单与代码注册对账；站点表引用 / 未用 / origins / 信封',
-    layer: 'manifest',
-    load: () => import('./checks/contracts.mjs'),
-  },
-  protocol: {
-    title: '模块声明协议',
-    summary: 'dsh.workbench 的 apiVersion、静态半形状与未知键',
-    layer: 'manifest',
-    load: () => import('./checks/protocol.mjs'),
-  },
-  combo: {
-    title: '工作台模块不声明 dsh.bundle',
-    summary: '声明了 dsh.workbench 的模块不要声明 dsh.bundle（装载只走 profile 依赖 + wb 行）；私有包跳过',
-    layer: 'manifest',
-    load: () => import('./checks/combo.mjs'),
-  },
-  bundles: {
-    title: '模块产物边界',
-    summary: '宿主产物不含浏览器侧、浏览器产物不内联工作台 CSS 与夹具',
-    layer: 'build',
-    load: () => import('./checks/bundles.mjs'),
-  },
-  source: {
-    title: '模块源码边界与零注释',
-    summary: '零注释、包与运行时入口分开、不手写进程/锁/原子写',
-    layer: 'source',
-    load: () => import('./checks/source.mjs'),
-  },
-  wording: {
-    title: '模块文案',
-    summary: 'messages 的上屏文案没有口语词与内部词，也不是空话',
-    layer: 'source',
-    load: () => import('./checks/wording.mjs'),
-  },
-  seam: {
-    title: '模块执行缝（写入域）',
-    summary: '子进程只通过 deps.seam 门面；不直接取原始 shell / 不直接使用 child_process；清单 writes 与请求一致',
-    layer: 'source',
-    load: () => import('./checks/seam.mjs'),
-  },
-  arch: {
-    title: '模块架构（分层 / 边界 / 设计系统）',
-    summary: '模块自己的层序、运行时边界与设计系统配置',
-    layer: 'source',
-    load: () => import('./checks/arch.mjs'),
-  },
-  lint: {
-    title: '模块代码卫生（eslint）',
-    summary: '模块自己的 eslint.config.mjs 与规则集',
-    layer: 'source',
-    load: () => import('./checks/lint.mjs'),
-  },
-  duplicates: {
-    title: '模块重复代码',
-    summary: '模块自己的 check:duplication 通过（jscpd 配置在模块里）',
-    layer: 'source',
-    load: () => import('./checks/duplicates.mjs'),
-  },
-  primitives: {
-    title: 'dsh 原语只从模块表获取',
-    summary: 'dsh 包只从 kit 取，模块自己声明 external',
-    layer: 'build',
-    load: () => import('./checks/primitives.mjs'),
-  },
-  kit: {
-    title: '工作台 kit 面',
-    summary: '模块产物对得上所装工作台的 kit 面与 peer 下限',
-    layer: 'build',
-    load: () => import('./checks/kit.mjs'),
-  },
-  cards: {
-    title: '卡片渲染',
-    summary: '八态 × zh/en 渲染：不抛出异常、不空白、不显示裸键名',
-    layer: 'render',
-    load: () => import('./checks/cards.mjs'),
-  },
-  standalone: {
-    title: '独立构建',
-    summary: '工作台源码不在场时仍能 build + typecheck',
-    layer: 'build',
-    load: () => import('./checks/standalone.mjs'),
-  },
-  markers: {
-    title: '公开包无内部标识',
-    summary: '公开包不含私有源、私网 IP、内部域名后缀',
-    layer: 'meta',
-    load: () => import('./checks/markers.mjs'),
-  },
-  style: {
-    title: '样式归属',
-    summary: '不定义 wb-* 规则；裸标签控件改用 kit；令牌名对当前读取的清单校验',
-    layer: 'source',
-    load: () => import('./checks/style.mjs'),
-  },
-  alias: {
-    title: '模块不指向工作台',
-    summary: '模块源码中没有指向工作台的 @/ 引用',
-    layer: 'source',
-    load: () => import('./checks/alias.mjs'),
-  },
-};
+const SPECS = [
+  { name: 'contracts', title: '模块契约', summary: '单元 id、两个面、四个脚本、peer 依赖存在，以及清单与代码注册对账；站点表引用 / 未用 / origins / 信封', layer: 'manifest' },
+  { name: 'protocol', title: '模块声明协议', summary: 'dsh.workbench 的 apiVersion、静态半形状与未知键', layer: 'manifest' },
+  { name: 'combo', title: '工作台模块不声明 dsh.bundle', summary: '声明了 dsh.workbench 的模块不要声明 dsh.bundle（装载只走 profile 依赖 + wb 行）；私有包跳过', layer: 'manifest' },
+  { name: 'bundles', title: '模块产物边界', summary: '宿主产物不含浏览器侧、浏览器产物不内联工作台 CSS 与夹具', layer: 'build' },
+  { name: 'source', title: '模块源码边界与零注释', summary: '零注释、包与运行时入口分开、不手写进程/锁/原子写', layer: 'source' },
+  { name: 'wording', title: '模块文案', summary: 'messages 的上屏文案没有口语词与内部词，也不是空话', layer: 'source' },
+  { name: 'seam', title: '模块执行缝（写入域）', summary: '子进程只通过 deps.seam 门面；不直接取原始 shell / 不直接使用 child_process；清单 writes 与请求一致', layer: 'source' },
+  { name: 'arch', title: '模块架构（分层 / 边界 / 设计系统）', summary: '模块自己的层序、运行时边界与设计系统配置', layer: 'source' },
+  { name: 'lint', title: '模块代码卫生（eslint）', summary: '模块自己的 eslint.config.mjs 与规则集', layer: 'source' },
+  { name: 'duplicates', title: '模块重复代码', summary: '模块自己的 check:duplication 通过（jscpd 配置在模块里）', layer: 'source' },
+  { name: 'primitives', title: 'dsh 原语只从模块表获取', summary: 'dsh 包只从 kit 取，模块自己声明 external', layer: 'build' },
+  { name: 'kit', title: '工作台 kit 面', summary: '模块产物对得上所装工作台的 kit 面与 peer 下限', layer: 'build' },
+  { name: 'cards', title: '卡片渲染', summary: '八态 × zh/en 渲染：不抛出异常、不空白、不显示裸键名', layer: 'render' },
+  { name: 'standalone', title: '独立构建', summary: '工作台源码不在场时仍能 build + typecheck', layer: 'build' },
+  { name: 'markers', title: '公开包无内部标识', summary: '公开包不含私有源、私网 IP、内部域名后缀', layer: 'meta' },
+  { name: 'style', title: '样式归属', summary: '不定义 wb-* 规则；裸标签控件改用 kit；令牌名对当前读取的清单校验', layer: 'source' },
+  { name: 'alias', title: '模块不指向工作台', summary: '模块源码中没有指向工作台的 @/ 引用', layer: 'source' },
+];
 
+export const CHECKS = Object.fromEntries(
+  SPECS.map(({ name, title, summary, layer }) => [
+    name,
+    { title, summary, layer, load: () => import('./checks/' + name + '.mjs') },
+  ]),
+);
 export function checkList() {
   return Object.entries(CHECKS).map(([name, entry]) => ({
     name,

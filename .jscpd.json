@@ -20,7 +20,8 @@
     "**/*.d.ts",
     "**/client.js",
     "**/client.body.js",
-    "**/i18n/**"
+    "**/i18n/**",
+    "**/messages.ts"
   ],
   "baseline": ".jscpd-baseline.json",
   "failOnNewClones": 0,

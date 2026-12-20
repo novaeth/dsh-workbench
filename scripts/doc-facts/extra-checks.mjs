@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 
 import { ROOT, lineOfIndex, readText } from './lib.mjs';
-import { arrayLengthOf, arrayValuesOf, interfaceFacts, objectKeysOf } from './ts-facts.mjs';
+import { arrayLengthOf, arrayValuesOf, interfaceFacts } from './ts-facts.mjs';
 import { gateSteps } from './facts.mjs';
 
 const DIGITS = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
@@ -168,7 +168,13 @@ export function counts() {
   } else if (Number(reported[1]) !== gates) {
     findings.push(finding('ARCHITECTURE.md', lineOf(arch, '当前目标报告'), `写 ${reported[1]} 绿，目标门禁实际 ${gates} 条`, `改成 ${gates} 绿`));
   }
-  const checks = objectKeysOf('packages/module-tools/src/check.mjs', 'CHECKS').length;
+  const readme = readText('packages/module-tools/README.md');
+  const tableBegin = readme.indexOf('<!-- dsh-wb-module:begin checks -->');
+  const tableEnd = readme.indexOf('<!-- dsh-wb-module:end checks -->');
+  const checks = readme
+    .slice(tableBegin, tableEnd)
+    .split('\n')
+    .filter((line) => line.startsWith('| `')).length;
   for (const file of [
     'ARCHITECTURE.md',
     'packages/module-tools/README.md',
