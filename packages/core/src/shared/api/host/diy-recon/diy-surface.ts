@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DSH_UI_SPECIFIER, RELEASE_CONTRACT, editDistance, noWrite, quoteShellArg, type Seam } from '@dsh-workbench/shared/host';
+import { DSH_UI_SPECIFIER, RELEASE_CONTRACT, editDistance, noWrite, quoteShellArg, runtimeNodePath, type Seam } from '@dsh-workbench/shared/host';
 import { declaredTypeIn, publicTypeOf } from './diy-types';
 
 export const SURFACE_TIMEOUT_MS = 30000;
@@ -54,7 +54,7 @@ export function toolchainBinAmong(root: string, dirs: readonly string[]): string
 }
 
 export function toolchainArgvOf(bin: string): readonly string[] {
-  return bin.endsWith('.mjs') ? [process.execPath, bin] : [bin];
+  return bin.endsWith('.mjs') ? [runtimeNodePath(), bin] : [bin];
 }
 
 export function toolchainStampOf(bin: string): string {

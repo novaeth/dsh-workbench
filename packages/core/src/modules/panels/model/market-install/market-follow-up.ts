@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { PLUGIN_ID } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, runtimeNodePath } from '@dsh-workbench/shared/host';
 import type { ProfilePackage, Seam } from '@dsh-workbench/shared/host';
 import {
   migrateWorkbench,
@@ -30,7 +30,7 @@ export function createWorkbenchFollowUps(deps: WorkbenchFollowUpDeps): Workbench
       const seam = deps.seam;
       if (seam === undefined) throw new Error('本机没有 shell 服务，无法执行迁移。');
       const outcome = await seam.run({
-        argv: [process.execPath, input.script, '--migrate', '--force'],
+        argv: [runtimeNodePath(), input.script, '--migrate', '--force'],
         intent: { kind: 'host' },
         env: { ELECTRON_RUN_AS_NODE: '1', ...input.env },
         timeoutMs: MIGRATION_TIMEOUT_MS,

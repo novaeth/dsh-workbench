@@ -6,6 +6,7 @@ import { hostSurface } from '../platform/integration/host-surface.js';
 export interface PnpmProcess {
   readonly versions: { readonly electron?: string | undefined; readonly node?: string | undefined };
   readonly resourcesPath?: string | undefined;
+  readonly execPath?: string | undefined;
 }
 
 export function desktopResourcesDir(proc: PnpmProcess = process): string | undefined {
@@ -42,6 +43,10 @@ export function desktopNodeExecutable(
   if (resources === undefined) return undefined;
   const bin = join(resources, 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin');
   return ['node.exe', 'node'].map((name) => join(bin, name)).find((path) => exists(path));
+}
+
+export function runtimeNodePath(proc: PnpmProcess = process): string {
+  return desktopNodeExecutable(proc) ?? proc.execPath ?? process.execPath;
 }
 
 export function desktopRuntimeEnvPath(

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { parse } from 'yaml';
 import { splitShellLine } from '../platform/ops/shell-text.js';
 import { readJsonObject } from '../runtime/fs/read-json.js';
+import { runtimeNodePath } from '../runtime/desktop-runtime.js';
 
 export interface PnpmCommand {
   readonly command: string;
@@ -58,8 +59,9 @@ export function profilePnpmCommand(profileDir: string, env: NodeJS.ProcessEnv = 
   const version = manager.startsWith('pnpm@') ? manager.slice('pnpm@'.length) : '';
   const corepackHome = env.COREPACK_HOME?.trim() || join(homedir(), '.cache', 'node', 'corepack');
   const cached = version === '' ? undefined : join(corepackHome, 'v1', 'pnpm', version, 'bin', 'pnpm.cjs');
-  const pnpmCjs = (cached !== undefined && existsSync(cached) ? cached : undefined) ?? bundledPnpmOf(process.execPath, version);
-  if (pnpmCjs !== undefined) return withStore({ command: process.execPath, args: [pnpmCjs] });
+  const node = runtimeNodePath();
+  const pnpmCjs = (cached !== undefined && existsSync(cached) ? cached : undefined) ?? bundledPnpmOf(node, version);
+  if (pnpmCjs !== undefined) return withStore({ command: node, args: [pnpmCjs] });
   if (configured !== undefined) return withStore(fallback);
   return withStore({ command: 'corepack', args: [manager] });
 }

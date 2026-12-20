@@ -1,7 +1,7 @@
 import { toolchainManifestOf, toolchainNpmrcOf } from '@dsh-workbench/adapter-runtime';
 import { createRequire } from 'node:module';
 
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
@@ -212,14 +212,8 @@ export async function seedWorkbenchToolchain(
   }
   const toolchain = ensureToolchain({ root, log, platform });
   for (const file of toolchain.files) log(`工具链写下 ${file}`);
-  if (toolchain.pathDir !== undefined && prependPath(toolchain.pathDir)) {
-    log(`PATH 前插 ${toolchain.pathDir}`);
-  }
-  if (toolchain.npmDir !== undefined) {
-    if (prependPath(toolchain.npmDir)) log(`PATH 前插 ${toolchain.npmDir}`);
-    if (process.env.npm_config_cache === undefined) {
-      process.env.npm_config_cache = localNpmCache(root);
-    }
+  if (toolchain.npmDir !== undefined && process.env.npm_config_cache === undefined) {
+    process.env.npm_config_cache = localNpmCache(root);
   }
   if (hostLine !== '') {
     process.env.DSH_WB_PNPM = hostLine;
@@ -247,12 +241,11 @@ export function seedRuntimeFiles(options: RuntimeSeedOptions): readonly string[]
       writeTextFile(npmrc, toolchainNpmrcOf());
       done.push(npmrc);
     }
-    const nodeShim = join(paths.opencliRoot, 'bin', 'desktop', cmdNameOf('node', platform));
     const wanted = opencliWrapperScript(
       options.packageRoot,
       options.home,
       platform,
-      existsSync(nodeShim) ? nodeShim : undefined,
+      desktopNodeExecutable(),
     );
     if (readText(paths.opencliBin) !== wanted) {
       writeTextFile(paths.opencliBin, wanted, { mode: 0o755 });
