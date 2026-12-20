@@ -26,7 +26,7 @@
 
 ## 运行范围
 
-用 `pnpm exec dsh-wb-module …`；命令、`--only` 判据名与模板参数看 `--help` / `check --list`。`check` 不跑 `pnpm test`，状态、换算与边界测试自行运行。`duplicates` 判据代跑模块的 `check:duplication`；`duplication:report` 出到 `coverage/duplication/`。「不适用」不等于「通过」；汇总行列未检查项。没装 node 时 `test` 与 `standalone` 不检查（内置运行时跑不了原生绑定）。站点审查：字面 origin 应放进 `host.sites`（`contracts` 只警告）；站点表与配方一一对应；安装预览站点即模块实际读写站点。
+用 `pnpm exec dsh-wb-module …`；命令、`--only` 判据名与模板参数看 `--help` / `check --list`。`check` 不跑 `pnpm test`，状态、换算与边界测试自行运行。`duplicates` 判据代跑模块的 `check:duplication`；`duplication:report` 出到 `coverage/duplication/`。「不适用」不等于「通过」；汇总行列未检查项。没装 node / pnpm 时 `test` 与 `standalone` 不检查（内置运行时跑不了原生绑定）。站点审查：字面 origin 应放进 `host.sites`（`contracts` 只警告）；站点表与配方一一对应；安装预览站点即模块实际读写站点。
 
 ## 第十二条 `arch`
 

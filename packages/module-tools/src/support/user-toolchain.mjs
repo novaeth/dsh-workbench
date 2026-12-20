@@ -1,5 +1,7 @@
 import { execaSync } from 'execa';
 
+const REQUIRED = ['node', 'pnpm'];
+
 function answers(bin) {
   try {
     execaSync(bin, ['--version'], { stdio: 'pipe', timeout: 15_000 });
@@ -9,20 +11,10 @@ function answers(bin) {
   }
 }
 
-export function userNodeAvailable() {
-  return answers('node');
-}
-
-export function pnpmRunnerOf() {
-  if (answers('pnpm')) return { file: 'pnpm', args: [] };
-  const cjs = process.env.DSH_WB_PNPM_CJS?.trim() ?? '';
-  return cjs === '' ? undefined : { file: 'node', args: [cjs] };
-}
-
 export function canRunModuleScripts() {
-  return userNodeAvailable() && pnpmRunnerOf() !== undefined;
+  return REQUIRED.every((bin) => answers(bin));
 }
 
 export function userToolchainHint() {
-  return '这台机器上没有单独安装 node（内置运行时跑不了测试要用的原生绑定）';
+  return '这台机器上没有整套的 node / pnpm（内置运行时跑不了测试要用的原生绑定）';
 }

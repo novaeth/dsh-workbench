@@ -6,7 +6,7 @@ import semver from 'semver';
 
 import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
-import { canRunModuleScripts, pnpmRunnerOf } from '../support/user-toolchain.mjs';
+import { canRunModuleScripts } from '../support/user-toolchain.mjs';
 import {
   advanceRun,
   artifactFingerprintOf,
@@ -143,9 +143,8 @@ function runCliStage(exec, root, argv, options) {
 }
 
 function runScriptStage(exec, root, script, options) {
-  const runner = options.runner ?? { file: packageManagerOf(root), args: [] };
-  const pm = [runner.file, ...runner.args].join(' ');
-  const result = exec(runner.file, [...runner.args, 'run', script], { cwd: root, capture: options.capture, allowFailure: true });
+  const pm = packageManagerOf(root);
+  const result = exec(pm, ['run', script], { cwd: root, capture: options.capture, allowFailure: true });
   if (result.status === 0) return result;
   if (options.capture) {
     const text = `${result.stdout}\n${result.stderr}`.trim();
@@ -184,13 +183,12 @@ function runGate(exec, root, options) {
   runCliStage(exec, root, ['build', '--no-push'], options);
   const skipped = [];
   const tools = canRunModuleScripts();
-  const runner = pnpmRunnerOf();
   for (const script of SCRIPTS) {
     if (!tools && OPTIONAL_SCRIPTS.has(script)) {
       skipped.push(script);
       continue;
     }
-    runScriptStage(exec, root, script, { ...options, runner, engineProblem });
+    runScriptStage(exec, root, script, { ...options, engineProblem });
   }
   return skipped;
 }

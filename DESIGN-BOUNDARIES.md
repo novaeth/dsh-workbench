@@ -71,7 +71,7 @@
 | 模块 test | 用户 node | 用户 node |
 | 没有用户 node | typecheck / test / selfcheck 标「不适用」；build / check / design 照常 | 同左，且没有内置运行时兜底 |
 
-内置运行时只在 seam 内部按 `intent: { kind: 'host' }` 注入，调用方不拼 PATH；判定落在 `hostToolchainEnvOf()` 与 `desktopBundledBins()`（`shared/host/runtime/desktop-runtime.ts`）。有用户 node 但没有 pnpm 时，用用户 node 跑内置的 `pnpm.cjs`，不算缺失。
+内置运行时只在 seam 内部按 `intent: { kind: 'host' }` 注入，调用方不拼 PATH；判定落在 `hostToolchainEnvOf()` 与 `desktopBundledBins()`（`shared/host/runtime/desktop-runtime.ts`）。node 与 pnpm 必须来自同一套：host 用内置那一套，workspace 用用户那一套，缺任一半就跳过——混搭会撞上两者的版本约束。
 
 ## 3. 层的附属物
 

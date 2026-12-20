@@ -185,7 +185,6 @@ export async function seedWorkbenchToolchain(
   const bundledPnpm = desktopPnpmPath();
   const bundledNode = desktopNodeExecutable();
   if (bundledNode !== undefined) process.env.DSH_WB_NODE = bundledNode;
-  if (bundledPnpm !== undefined) process.env.DSH_WB_PNPM_CJS = bundledPnpm;
   const nodePrefix = bundledNode === undefined ? 'node' : quoteShellArgFor(bundledNode, platform);
   const bundledMajor = Number(desktopPnpmVersion()?.split('.')[0] ?? '0');
   const bundledLine =
