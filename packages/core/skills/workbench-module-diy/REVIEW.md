@@ -1,6 +1,6 @@
 # 自动检查（门禁）
 
-`check` 只看十六条判据（不含构建与测试）；发布前的自动检查（`workbench_diy_gate` → `release --gate`）是构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查六项，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。
+`check` 只看十七条判据（不含构建与测试）；发布前的自动检查（`workbench_diy_gate` → `release --gate`）是构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查六项，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。
 
 `release` / `publish` 用 `check --package <本包>`：单模块检查项只跑本包，兄弟模块问题不挡；模块标识重复、供应来源冲突、工作台源码点名模块仍按全工作区校验。整仓状态用仓库根不带 `--package` 的 `check`。
 
@@ -25,7 +25,7 @@
 
 ## 运行范围
 
-用 `pnpm exec dsh-wb-module …`；命令、`--only` 判据名与模板参数看 `--help` / `check --list`。`check` 不跑 `pnpm test`，状态、换算与边界测试自行运行。`check:duplication` 用 jscpd 扫 `src` / `scripts`（配置 `.jscpd.json`），不在 `check` 链里，改源码后单独运行；`duplication:report` 把 HTML / JSON 出到 `coverage/duplication/`。「不适用」不等于「通过」（`standalone` 需要工作台源码在场，`markers` 只扫公开包）；汇总行列未检查项。站点审查：字面 origin 应放进 `host.sites`（`contracts` 只警告）；站点表与配方一一对应；安装预览站点即模块实际读写站点。
+用 `pnpm exec dsh-wb-module …`；命令、`--only` 判据名与模板参数看 `--help` / `check --list`。`check` 不跑 `pnpm test`，状态、换算与边界测试自行运行。`check:duplication` 用 jscpd 扫 `src` / `scripts`（配置 `.jscpd.json`），`duplicates` 判据在 `check` 里运行它；`duplication:report` 把 HTML / JSON 出到 `coverage/duplication/`。「不适用」不等于「通过」（`standalone` 需要工作台源码在场，`markers` 只扫公开包）；汇总行列未检查项。站点审查：字面 origin 应放进 `host.sites`（`contracts` 只警告）；站点表与配方一一对应；安装预览站点即模块实际读写站点。
 
 ## 第十二条 `arch`
 

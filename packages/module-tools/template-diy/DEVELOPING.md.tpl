@@ -10,7 +10,7 @@
 dsh-wb-module init <unit> --dir <目录>              # 生成这份骨架（只有这一个模板）
 dsh-wb-module build     # 生成 dist/host.js 与带加载器包装的 client.js，并推送给运行中的工作台
 dsh-wb-module build --watch   # 常驻：修改 src/** 后自动重建并推送（按 Ctrl-C 退出）
-dsh-wb-module check     # 十六条判据：契约 / 声明协议 / 装载边界 / 产物边界 / 源码边界 / 执行缝 / 架构 / dsh 原语 / kit 面 / 卡片渲染 / 独立构建 / 内部标识 / 样式归属 / 不指工作台 / 代码卫生（eslint）
+dsh-wb-module check     # 十七条判据：契约 / 声明协议 / 装载边界 / 产物边界 / 源码边界 / 执行缝 / 架构 / dsh 原语 / kit 面 / 卡片渲染 / 独立构建 / 内部标识 / 样式归属 / 不指工作台 / 代码卫生（eslint）
 dsh-wb-module check --only cards   # 十五条可以单独运行
 ```
 
@@ -21,9 +21,9 @@ pnpm build        # 构建产物
 pnpm typecheck    # tsc --noEmit
 pnpm test         # vitest run --coverage：路由实际读取 + 卡片五态 + 长任务/工具契约，并生成 coverage/coverage-summary.json
 pnpm selfcheck    # 构建 + 将 client.js 作为浏览器加载器运行一次 + 实际运行一次流程 + 执行 scripts/smoke.assert.mjs
-pnpm check        # vitest run --coverage && dsh-wb-module check（先刷新覆盖率，再跑十六条判据）
+pnpm check        # vitest run --coverage && dsh-wb-module check（先刷新覆盖率，再跑十七条判据）
 pnpm lint         # dsh-wb-module lint（`--fix` 直接写回文件；`check` 不修改文件）
-pnpm run check:duplication   # jscpd 扫描 src / scripts，存在克隆即判定失败
+pnpm run check:duplication   # jscpd 扫描 src / scripts，存在克隆即判定失败（`duplicates` 判据在 check 里也会运行它）
 pnpm run duplication:report  # 完整报告输出到 coverage/duplication/
 pnpm design check            # 设计底稿：check / render / accept
 pnpm prepack                 # 打包前构建（npm pack / publish 自动触发）

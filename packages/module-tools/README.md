@@ -8,7 +8,7 @@
 ```bash
 pnpm exec dsh-wb-module init my-unit                    # 创建骨架（唯一模板，已默认）
 pnpm build        # 生成 dist/host.js 与带加载器包装的 client.js
-pnpm check        # 十六条检查项（判据）
+pnpm check        # 十七条检查项（判据）
 pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 / 配置 / 状态 / 审批，以及两份文档是否过期
 ```
 
@@ -45,7 +45,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 同一个市场里，一个模块 id（`dsh.workbench.unit`）只能被一个条目使用；产物目录按包名走
 （`artifacts/<包名>/`）：更换包名但沿用旧 unit，或两个条目使用同一个标识或目录，都会被拒绝。
 
-骨架自带脚本，日常无需记长命令：`build` · `typecheck` · `test` · `selfcheck` · `check` · `check:duplication` · `duplication:report` · `lint` · `design`。
+骨架自带脚本，日常无需记长命令：`build` · `typecheck` · `test` · `selfcheck` · `check` · `check:duplication` · `duplication:report` · `lint` · `design`。`check:duplication` 由 `duplicates` 判据在 `check` 里运行，不必单独跑。
 
 ## 命令
 
@@ -56,7 +56,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 | `dsh-wb-module build` | 生成 `dist/host.js`（单文件 ESM）与 `client.js`（带加载器包装），并推送给运行中的工作台 |
 | `dsh-wb-module build --watch` | 常驻：修改 `src/**` 后自动重建并推送；按 `Ctrl-C` 退出 |
 | `dsh-wb-module build --no-push` | 只出产物，不写投放目录：给宿主侧代跑（`workbench_diy_build`）与 CI 用 |
-| `dsh-wb-module check [--only <判据>] [--package <包名或 unit>]` | 十六条检查项（判据）；`--only` 单独运行，也作为查询入口；`--package` 只检查这个模块 + 工作区级不变量（见下）；`--list [--json\|--markdown]` 只列判据元数据 |
+| `dsh-wb-module check [--only <判据>] [--package <包名或 unit>]` | 十七条检查项（判据）；`--only` 单独运行，也作为查询入口；`--package` 只检查这个模块 + 工作区级不变量（见下）；`--list [--json\|--markdown]` 只列判据元数据 |
 | `dsh-wb-module lint [--fix]` | 使用模块自己的 `eslint.config.mjs`；`--fix` 直接修改文件 |
 | `dsh-wb-module sync` | 按清单生成 `src/declared-tools.ts` 与 `src/sites.ts`（清单有站点表时），按 `design.json` 的 `key + recipe` 生成 `src/datasource.ts` |
 | `dsh-wb-module design <init\|migrate\|check\|render\|accept>` | 设计底稿：填写、拆分旧 README、检查空白、生成 README 与 DEVELOPING、验收勾选 |
@@ -76,9 +76,9 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 要列整仓状态（CI、批量发版前）在仓库根跑不带 `--package` 的 `check`。
 要让判据只检查一个包、且不跑工作区级不变量，用环境变量 `DSH_WB_ROOT=<包目录>`（工具链自己的自检就是这么隔离的）。
 
-## 十六条判据
+## 十七条判据
 
-`dsh-wb-module check` 一次运行完成十六条检查项（判据），三态输出：`✔ 通过` / `○ 不适用` / `✖ 未通过`；存在未通过项时退出码为 1。
+`dsh-wb-module check` 一次运行完成十七条检查项（判据），三态输出：`✔ 通过` / `○ 不适用` / `✖ 未通过`；存在未通过项时退出码为 1。
 
 表由 `dsh-wb-module check --list --markdown` 生成；`层` 是 manifest / source / build / render / meta。
 
@@ -94,6 +94,7 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 | `seam` | source | 子进程只通过 deps.seam 门面；不直接取原始 shell / 不直接使用 child_process；清单 writes 与请求一致 |
 | `arch` | source | 模块自己的层序、运行时边界与设计系统配置 |
 | `lint` | source | 模块自己的 eslint.config.mjs 与规则集 |
+| `duplicates` | source | 模块自己的 check:duplication 通过（jscpd 配置在模块里） |
 | `primitives` | build | dsh 包只从 kit 取，模块自己声明 external |
 | `kit` | build | 模块产物对得上所装工作台的 kit 面与 peer 下限 |
 | `cards` | render | 八态 × zh/en 渲染：不抛出异常、不空白、不显示裸键名 |

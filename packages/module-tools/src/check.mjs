@@ -55,6 +55,12 @@ export const CHECKS = {
     layer: 'source',
     load: () => import('./checks/lint.mjs'),
   },
+  duplicates: {
+    title: '模块重复代码',
+    summary: '模块自己的 check:duplication 通过（jscpd 配置在模块里）',
+    layer: 'source',
+    load: () => import('./checks/duplicates.mjs'),
+  },
   primitives: {
     title: 'dsh 原语只从模块表获取',
     summary: 'dsh 包只从 kit 取，模块自己声明 external',
