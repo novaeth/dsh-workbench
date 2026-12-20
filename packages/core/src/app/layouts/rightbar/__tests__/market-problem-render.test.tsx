@@ -503,7 +503,7 @@ describe('市场页上的失败卡（渲染）', () => {
 
     const html = section(reinstall === undefined ? [] : [reinstall]);
 
-    expect(html).toContain('更新已完成，依赖没有重新安装');
+    expect(html).toContain('更新已完成，依赖未重新安装');
     expect(html).toContain('请重启工作台后重试');
     expect(html).toContain('依赖重新安装失败');
   });
