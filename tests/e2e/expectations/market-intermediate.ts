@@ -25,7 +25,7 @@ const manifestsHang = async (page: Page): Promise<void> => {
   await openMarketPanel(page);
   await stripOverlays(page);
   await expectBodyText(page, copyFirst('panels.market.problem.manifestsTimeoutTitle'), 40_000);
-  await expectBodyNotText(page, '正在读取模块清单');
+  await expectBodyNotText(page, '正在读取安装清单');
   await expect.poll(() => retryEnabled(page), { timeout: 10_000 }).toBe(true);
 };
 

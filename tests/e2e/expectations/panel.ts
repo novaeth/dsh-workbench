@@ -24,7 +24,7 @@ export const PANEL_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
       await expectBodyText(page, '进入详情');
     },
   },
-  'panel-manifests-reading': { run: async (page) => expectBodyText(page, '正在读取模块清单…', 10_000) },
+  'panel-manifests-reading': { run: async (page) => expectBodyText(page, '正在读取安装清单…', 10_000) },
   'panel-card-crash': {
     allowConsole: [/夹具：这张卡片故意渲染失败/u, /fixture-crash/u],
     run: async (page) => {
