@@ -85,6 +85,15 @@ current adapter implements it. Use `fakeAdapterSet()` from `@dsh-workbench/share
 adapter package that owns them. Test files live in a `__tests__/` folder next to the code
 they cover — never scattered next to it (S73).
 
+Assert **which key** the code used, not how the sentence reads. A UI assertion
+should read the text from the dictionary (`dictionaries.zh['panels.market.…']`, or
+`zh['env.bridge.…']`) or assert the key itself through a pass-through `t`; a bare
+Chinese literal breaks every time the wording changes, and it does not prove the
+copy is right either. Wording quality is covered once, in `packages/shared/src/i18n`
+(keys aligned in both languages, no empty value, placeholders match) and by the
+`wording` check for modules. Old test files migrate when a wording change touches
+them — there is no bulk rewrite.
+
 ## Before you open a pull request
 
 - Keep the change to one concern. A refactor and a behaviour change in one PR

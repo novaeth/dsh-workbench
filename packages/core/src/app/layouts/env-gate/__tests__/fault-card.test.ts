@@ -108,7 +108,7 @@ describe('启动门故障卡：确定性卡与兜底卡', () => {
     const card = bridgeFallbackOf(snapshot, GATE, t);
 
     expect(card?.mode).toBe('fallback');
-    expect(card?.facts.join('\n')).toContain('无法识别是哪一类');
+    expect(card?.facts.join('\n')).toContain(zh['env.bridge.unknown']);
     expect(card?.prompt).toContain('未能识别的问题：Something unexpected');
     expect(bridgeFallbackOf(snapshotOf({ bridgeIssues: ['extension'] }), GATE, t)).toBeUndefined();
   });
