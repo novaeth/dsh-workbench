@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import type { ModuleVersionsPayload } from '@/kernel/contract/bundle-install';
-import { readInstalledPlugins, readModuleVersions } from '@/shared/hooks/data/bundle-queries';
+import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import {
   bumpModuleVersionsEpoch,
@@ -10,11 +10,13 @@ import {
   resetModuleVersions,
   runInstalledRead,
   runModuleVersionsRead,
+  runWorkbenchVersionCheck,
 } from '../market/use-module-versions';
 
 vi.mock('@/shared/hooks/data/bundle-queries', () => ({
   readModuleVersions: vi.fn(),
   readInstalledPlugins: vi.fn(),
+  readWorkbenchVersion: vi.fn(),
 }));
 
 vi.mock('@/shared/hooks/data/market-queries', () => ({
@@ -48,6 +50,72 @@ beforeEach(() => {
   vi.mocked(readMarketInstalled).mockResolvedValue({ ok: true, modules: [] });
   vi.mocked(readMarketInstalled).mockClear();
   vi.mocked(readModuleVersions).mockReset();
+  vi.mocked(readWorkbenchVersion).mockReset();
+});
+
+describe('工作台单独检查', () => {
+  it('★ 只问工作台：不动模块，也不点亮模块那条检查的转圈', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    await runInstalledRead();
+    vi.mocked(readModuleVersions).mockClear();
+    const read = deferred<ApiResponse<ModuleVersionsPayload>>();
+    vi.mocked(readWorkbenchVersion).mockReturnValueOnce(read.promise);
+
+    const run = runWorkbenchVersionCheck(true);
+    expect(moduleVersionsValue().workbenchCheck.checking).toBe(true);
+    expect(moduleVersionsValue().modulesCheck.checking).toBe(false);
+    expect(moduleVersionsValue().allChecking).toBe(false);
+
+    read.resolve({
+      ok: true,
+      modules: [],
+      workbench: { pkg: '@dsh-workbench/core', installed: '1.5.6', latest: '1.5.7' },
+    });
+    await run;
+
+    expect(readWorkbenchVersion).toHaveBeenCalledWith(true);
+    expect(readModuleVersions).not.toHaveBeenCalled();
+    expect(moduleVersionsValue().workbench?.latest).toBe('1.5.7');
+    expect(moduleVersionsValue().modules?.[0]?.installed).toBe('0.1.0');
+    expect(moduleVersionsValue().workbenchCheck).toMatchObject({ checking: false, failed: false });
+  });
+
+  it('★ 失败只落在工作台那颗钮上，不把整页的版本读标成失败', async () => {
+    vi.mocked(readWorkbenchVersion).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'read', message: '工作台版本没问出来' },
+    });
+
+    await runWorkbenchVersionCheck(true);
+
+    expect(moduleVersionsValue().workbenchCheck).toMatchObject({ checking: false, failed: true });
+    expect(moduleVersionsValue().readFailure).toBeNull();
+  });
+
+  it('★ 旧的工作台读晚回来不许盖掉新的', async () => {
+    const oldRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    const newRead = deferred<ApiResponse<ModuleVersionsPayload>>();
+    vi.mocked(readWorkbenchVersion)
+      .mockReturnValueOnce(oldRead.promise)
+      .mockReturnValueOnce(newRead.promise);
+
+    const before = runWorkbenchVersionCheck(true);
+    const after = runWorkbenchVersionCheck(true);
+    newRead.resolve({
+      ok: true,
+      modules: [],
+      workbench: { pkg: '@dsh-workbench/core', installed: '1.5.6', latest: '1.5.8' },
+    });
+    await after;
+    oldRead.resolve({
+      ok: true,
+      modules: [],
+      workbench: { pkg: '@dsh-workbench/core', installed: '1.5.6', latest: '1.5.7' },
+    });
+    await before;
+
+    expect(moduleVersionsValue().workbench?.latest).toBe('1.5.8');
+  });
 });
 
 describe('版本读数在写完之后不许被旧的在飞读取盖回去', () => {

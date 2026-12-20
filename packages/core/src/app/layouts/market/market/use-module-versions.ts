@@ -8,7 +8,7 @@ import type {
 } from '@/kernel/contract/bundle-install';
 import type { MarketInstalledPayload, MarketInstalledModule } from '@/kernel/contract/market-index';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
-import { readInstalledPlugins, readModuleVersions } from '@/shared/hooks/data/bundle-queries';
+import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';
 import { useFactRevision } from '@/shared/hooks/data/use-facts';
@@ -39,6 +39,7 @@ export interface ModuleVersionsState {
   readonly marketProblem: MarketInstalledPayload['problem'] | null;
   readonly modulesCheck: VersionsCheck;
   readonly pluginsCheck: VersionsCheck;
+  readonly workbenchCheck: VersionsCheck;
 }
 
 export interface ModuleVersionsRead {
@@ -74,6 +75,7 @@ const NOT_READ: ModuleVersionsState = {
   marketProblem: null,
   modulesCheck: IDLE,
   pluginsCheck: IDLE,
+  workbenchCheck: IDLE,
 };
 
 let state: ModuleVersionsState = NOT_READ;
@@ -85,6 +87,7 @@ const newestForceSeq: Record<VersionsPart, number> = { modules: -1, plugins: -1 
 const newestDataSeq: Record<VersionsPart, number> = { modules: -1, plugins: -1 };
 let epoch = 0;
 let checkAllSeq = 0;
+let workbenchCheckSeq = 0;
 const marketInstalledInFlight = new Map<string, Promise<ApiResponse<MarketInstalledPayload>>>();
 
 export function bumpModuleVersionsEpoch(): void {
@@ -98,6 +101,7 @@ export function moduleVersionsValue(): ModuleVersionsState {
 export function resetModuleVersions(): void {
   state = NOT_READ;
   checkAllSeq = 0;
+  workbenchCheckSeq = 0;
   listeners.clear();
   inFlight.clear();
   seq.modules = 0;
@@ -478,6 +482,35 @@ export function runModuleVersionsRead(
 
 export function runInstalledRead(options: InstalledReadOptions = {}): Promise<void> {
   return runRead({ kind: 'data', force: false, fresh: options.fresh === true, scope: 'all' });
+}
+
+export function runWorkbenchVersionCheck(force = true): Promise<void> {
+  const ticket = (workbenchCheckSeq += 1);
+  publish({ ...state, workbenchCheck: { ...state.workbenchCheck, checking: true } });
+  const failed = (): void => {
+    if (ticket !== workbenchCheckSeq) return;
+    publish({
+      ...state,
+      workbenchCheck: { checking: false, failed: true, checkedAt: state.workbenchCheck.checkedAt },
+    });
+  };
+  return readWorkbenchVersion(force).then(
+    (response) => {
+      if (ticket !== workbenchCheckSeq) return;
+      if (response.ok !== true) {
+        failed();
+        return;
+      }
+      publish({
+        ...state,
+        read: true,
+        ...(response.workbench === undefined ? {} : { workbench: response.workbench }),
+        ...(response.selfUpdate === undefined ? {} : { selfUpdate: response.selfUpdate }),
+        workbenchCheck: { checking: false, failed: false, checkedAt: Date.now() },
+      });
+    },
+    failed,
+  );
 }
 
 export function useModuleVersions(): ModuleVersionsView {

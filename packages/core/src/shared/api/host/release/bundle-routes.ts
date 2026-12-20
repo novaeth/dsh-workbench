@@ -112,134 +112,137 @@ export function moduleVersionsHandler(
     );
     const force = param(search, 'force') === '1';
     const check = param(search, 'check') !== '0';
+    const workbenchOnly = param(search, 'scope') === 'workbench';
     const fallback = (await manager.registries())?.resolved ?? undefined;
     const dependencyOf = dependencyReader(dir);
     const tracked =
-      check && journal !== undefined
+      check && !workbenchOnly && journal !== undefined
         ? checkReadProgressOf(
             journal,
             found.filter((module) => probeableModuleOf(module, seam, fallback)).length,
           )
         : undefined;
     try {
-      const modules: ModuleVersion[] = await Promise.all(
-        found.map(async (module) => {
-          const local = module.local === true;
-          const fromRegistry = module.fromRegistry !== false;
-          const registry = fromRegistry ? (module.registry ?? fallback) : undefined;
-          const spec = dependencyOf(module.pkg);
-          const probeable = check && probeableModuleOf(module, seam, fallback);
-          const probed =
-            !probeable || seam === undefined || registry === undefined
-              ? undefined
-              : await supply.latestVersion({
-                  seam,
-                  name: module.pkg,
-                  registry,
-                  force,
-                  prereleaseChannels: channelsNow,
-                });
-          if (probeable) tracked?.advance();
-          const list =
-            !local &&
-            fromRegistry &&
-            check &&
-            seam !== undefined &&
-            registry !== undefined &&
-            probed !== undefined &&
-            supply.isNewerVersion(probed, module.version) &&
-            manager.listVersions !== undefined
-              ? await manager.listVersions(module.pkg, registry).catch(() => null)
-              : null;
-          const listed = list?.status === 'listed' ? list.versions : [];
-          const visible = visibleVersions(listed, channelsNow);
-          const newest = visible[0]?.version;
-          const candidate =
-            newest === undefined
-              ? probed
-              : probed === undefined || supply.isNewerVersion(newest, probed)
-                ? newest
-                : probed;
-          const latest =
-            candidate !== undefined && !supply.isNewerVersion(module.version, candidate) ? candidate : undefined;
-          const raw = supply.moduleDeclarationOf(dir, module.pkg);
-          const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
-          const title = titleOf(raw);
-          const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
-          const latestRaw =
-            latest === undefined || latest === module.version || seam === undefined || registry === undefined
-              ? undefined
-              : await supply.registryDeclarationOf({ seam, name: module.pkg, registry, force });
-          const latestManifest =
-            latest === undefined || latest === module.version || seam === undefined || registry === undefined
-              ? undefined
-              : await supply.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
-          const peerBlocked =
-            latestRaw === undefined
-              ? undefined
-              : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
-          const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
-          const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
-          const installedIncompatible = moduleRuntimeIncompatibleOf({
-            profileDir: dir,
-            pkg: module.pkg,
-            ...(dshVersion === undefined ? {} : { dshVersion }),
-          });
-          const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
-          const installedPeer = moduleCorePeerOf(dir, module.pkg);
-          const installedBlocked =
-            corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
-            installedPeer !== undefined &&
-            running !== undefined
-              ? {
-                  kind: 'needs-workbench' as const,
-                  requirements: { [PLUGIN_ID]: installedPeer },
-                  runtimeVersion: running,
+      const modules: ModuleVersion[] = workbenchOnly
+        ? []
+        : await Promise.all(
+            found.map(async (module) => {
+              const local = module.local === true;
+              const fromRegistry = module.fromRegistry !== false;
+              const registry = fromRegistry ? (module.registry ?? fallback) : undefined;
+              const spec = dependencyOf(module.pkg);
+              const probeable = check && probeableModuleOf(module, seam, fallback);
+              const probed =
+                !probeable || seam === undefined || registry === undefined
+                  ? undefined
+                  : await supply.latestVersion({
+                      seam,
+                      name: module.pkg,
+                      registry,
+                      force,
+                      prereleaseChannels: channelsNow,
+                    });
+              if (probeable) tracked?.advance();
+              const list =
+                !local &&
+                fromRegistry &&
+                check &&
+                seam !== undefined &&
+                registry !== undefined &&
+                probed !== undefined &&
+                supply.isNewerVersion(probed, module.version) &&
+                manager.listVersions !== undefined
+                  ? await manager.listVersions(module.pkg, registry).catch(() => null)
+                  : null;
+              const listed = list?.status === 'listed' ? list.versions : [];
+              const visible = visibleVersions(listed, channelsNow);
+              const newest = visible[0]?.version;
+              const candidate =
+                newest === undefined
+                  ? probed
+                  : probed === undefined || supply.isNewerVersion(newest, probed)
+                    ? newest
+                    : probed;
+              const latest =
+                candidate !== undefined && !supply.isNewerVersion(module.version, candidate) ? candidate : undefined;
+              const raw = supply.moduleDeclarationOf(dir, module.pkg);
+              const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
+              const title = titleOf(raw);
+              const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
+              const latestRaw =
+                latest === undefined || latest === module.version || seam === undefined || registry === undefined
+                  ? undefined
+                  : await supply.registryDeclarationOf({ seam, name: module.pkg, registry, force });
+              const latestManifest =
+                latest === undefined || latest === module.version || seam === undefined || registry === undefined
+                  ? undefined
+                  : await supply.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
+              const peerBlocked =
+                latestRaw === undefined
+                  ? undefined
+                  : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
+              const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
+              const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
+              const installedIncompatible = moduleRuntimeIncompatibleOf({
+                profileDir: dir,
+                pkg: module.pkg,
+                ...(dshVersion === undefined ? {} : { dshVersion }),
+              });
+              const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
+              const installedPeer = moduleCorePeerOf(dir, module.pkg);
+              const installedBlocked =
+                corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
+                installedPeer !== undefined &&
+                running !== undefined
+                  ? {
+                      kind: 'needs-workbench' as const,
+                      requirements: { [PLUGIN_ID]: installedPeer },
+                      runtimeVersion: running,
+                    }
+                  : undefined;
+              if (refused === undefined) {
+                refusalLog.delete(module.pkg);
+              } else {
+                const line = refused.join('；');
+                if (refusalLog.get(module.pkg) !== line) {
+                  refusalLog.set(module.pkg, line);
+                  ctx.logger?.warn?.(`[dsh-workbench] ${module.pkg} 已安装但不可用：${line}`);
                 }
-              : undefined;
-          if (refused === undefined) {
-            refusalLog.delete(module.pkg);
-          } else {
-            const line = refused.join('；');
-            if (refusalLog.get(module.pkg) !== line) {
-              refusalLog.set(module.pkg, line);
-              ctx.logger?.warn?.(`[dsh-workbench] ${module.pkg} 已安装但不可用：${line}`);
-            }
-          }
-          return {
-            unit: module.unit,
-            pkg: module.pkg,
-            installed: module.version,
-            ...(title === undefined ? {} : { title }),
-            ...(latest === undefined ? {} : { latest }),
-            ...(latestBlocked === undefined && installedBlocked === undefined
-              ? {}
-              : {
-                  ...(latestBlocked === undefined ? {} : { latestBlocked }),
-                  ...(installedBlocked === undefined ? {} : { installedBlocked }),
-                }),
-            ...(local
-              ? { local: true, latestUnavailable: 'local' as const }
-              : latest !== undefined
-                ? {}
-                : !fromRegistry
-                  ? { latestUnavailable: 'not-registry' as const }
-                  : registry === undefined
-                    ? { latestUnavailable: 'no-registry' as const }
-                    : check
-                      ? { latestUnavailable: 'probe-failed' as const }
-                      : {}),
-            ...(refused === undefined ? {} : { refused }),
-            ...(installedIncompatible === undefined
-              ? {}
-              : { incompatible: { kind: 'incompatible' as const, ...installedIncompatible } }),
-            ...(list === null ? {} : { versions: list }),
-            ...(spec === undefined ? {} : { spec }),
-            ...(spec !== undefined && isValidVersion(spec) ? { declared: spec.trim() } : {}),
-            ...(registry === undefined ? {} : { registry }),
-          };
-        }),
-      );
+              }
+              return {
+                unit: module.unit,
+                pkg: module.pkg,
+                installed: module.version,
+                ...(title === undefined ? {} : { title }),
+                ...(latest === undefined ? {} : { latest }),
+                ...(latestBlocked === undefined && installedBlocked === undefined
+                  ? {}
+                  : {
+                      ...(latestBlocked === undefined ? {} : { latestBlocked }),
+                      ...(installedBlocked === undefined ? {} : { installedBlocked }),
+                    }),
+                ...(local
+                  ? { local: true, latestUnavailable: 'local' as const }
+                  : latest !== undefined
+                    ? {}
+                    : !fromRegistry
+                      ? { latestUnavailable: 'not-registry' as const }
+                      : registry === undefined
+                        ? { latestUnavailable: 'no-registry' as const }
+                        : check
+                          ? { latestUnavailable: 'probe-failed' as const }
+                          : {}),
+                ...(refused === undefined ? {} : { refused }),
+                ...(installedIncompatible === undefined
+                  ? {}
+                  : { incompatible: { kind: 'incompatible' as const, ...installedIncompatible } }),
+                ...(list === null ? {} : { versions: list }),
+                ...(spec === undefined ? {} : { spec }),
+                ...(spec !== undefined && isValidVersion(spec) ? { declared: spec.trim() } : {}),
+                ...(registry === undefined ? {} : { registry }),
+              };
+            }),
+          );
       const selfUpdateNow = selfUpdate?.();
       const profile = dir === null ? '' : basename(dir);
       const home = dir === null ? undefined : dirname(dirname(dir));

@@ -145,6 +145,13 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
 
+  it('★ 能当场检查更新：没有主按钮时留着检查钮，本地源码装不给', () => {
+    expect(workbenchRow({ pkg: CORE, installed: '0.1.19', latest: '0.1.19' })?.canCheckUpdate).toBe(true);
+    expect(workbenchRow({ pkg: CORE, installed: '0.1.19' })?.canCheckUpdate).toBe(true);
+    expect(workbenchRow({ pkg: CORE, installed: '0.1.18', local: true })?.canCheckUpdate).toBeUndefined();
+    expect(workbenchRow({ pkg: CORE, installed: '', broken: true })?.canCheckUpdate).toBeUndefined();
+  });
+
   it('③ 本仓那份（link: 装的）→ 不给更新，打「本地」标（源上有新版本也不比）', () => {
     const row = workbenchRow({ pkg: CORE, installed: '0.1.18', latest: '0.1.19', local: true });
 

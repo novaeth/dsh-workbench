@@ -22,6 +22,7 @@ import {
   selfUpdateStepText,
 } from '../market-rows/market-progress-text';
 import { MarketRiskConfirm } from '../market-detail/market-risk-confirm';
+import { MarketRowCheck, type MarketRowCheckControl } from './market-row-check';
 import {
   UPDATE_ACTIONS,
   actionLabelKey,
@@ -137,6 +138,7 @@ export function MarketRowControls({
   boardBusy,
   onRequest,
   onRetry,
+  check,
   onDefault,
   compact = false,
 }: {
@@ -147,6 +149,7 @@ export function MarketRowControls({
   readonly boardBusy?: boolean | undefined;
   readonly onRequest: (action: MarketRowAction) => void;
   readonly onRetry?: (() => void) | undefined;
+  readonly check?: MarketRowCheckControl | undefined;
   readonly onDefault?: ((next: boolean) => void) | undefined;
   readonly compact?: boolean | undefined;
 }) {
@@ -198,7 +201,9 @@ export function MarketRowControls({
         <Button type="button" size="sm" variant="outline" disabled={locked} onClick={onRetry}>
           {t('panels.market.retry')}
         </Button>
-      ) : actions.length === 0 ? null : (
+      ) : actions.length === 0 ? (
+        <MarketRowCheck t={t} row={row} control={check} locked={locked} />
+      ) : (
         <span className={styles.marketActions}>
           {actions.map((action) => {
             if (action === 'ask-agent') {
@@ -281,6 +286,7 @@ function MarketLine({
   onApprove,
   onDefault,
   onOpenDetail,
+  check,
   boardBusy,
   onRecheck,
   rechecking,
@@ -296,6 +302,7 @@ function MarketLine({
   onApprove?: (() => void) | undefined;
   onDefault?: ((next: boolean) => void) | undefined;
   onOpenDetail?: ((id: string) => void) | undefined;
+  check?: MarketRowCheckControl | undefined;
   boardBusy?: boolean | undefined;
   onRecheck: () => void;
   rechecking: boolean;
@@ -373,6 +380,7 @@ function MarketLine({
           pending={pending}
           progress={progress}
           boardBusy={boardBusy}
+          check={check}
           onDefault={(next) => onDefault?.(next)}
           onRequest={(action) => onAct(action)}
           onRetry={onRecheck}
@@ -412,6 +420,7 @@ export function MarketSection({
   onConfirming,
   onDefault,
   onOpenDetail,
+  check,
   boardBusy,
   headAction,
   titleNote,
@@ -431,6 +440,7 @@ export function MarketSection({
   readonly act: (id: string, action: MarketRowAction, options?: { approvedBuilds?: readonly string[] | undefined }) => Promise<void>;
   readonly onDefault?: ((id: string, next: boolean) => void) | undefined;
   readonly onOpenDetail?: ((id: string) => void) | undefined;
+  readonly check?: MarketRowCheckControl | undefined;
   readonly boardBusy?: boolean | undefined;
   readonly confirmActions: readonly MarketRowAction[];
   readonly onConfirming: (id: string | null) => void;
@@ -481,6 +491,7 @@ export function MarketSection({
               }}
               onDefault={(next) => onDefault?.(row.id, next)}
               onOpenDetail={onOpenDetail}
+              check={check}
               boardBusy={boardBusy}
               onRecheck={onRecheck}
               rechecking={rechecking}

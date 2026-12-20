@@ -63,6 +63,8 @@ export interface MarketViewProps {
   readonly updates?: ModuleUpdateMap | undefined;
   readonly modulesCheck?: VersionsCheck | undefined;
   readonly pluginsCheck?: VersionsCheck | undefined;
+  readonly workbenchCheck?: VersionsCheck | undefined;
+  readonly onCheckWorkbench?: (() => void) | undefined;
   readonly marketProblem?: boolean | undefined;
   readonly onCheck?: ((part: VersionsPart) => void) | undefined;
   readonly installed?: readonly InstalledWorkbenchModule[] | undefined;
@@ -350,6 +352,8 @@ export function MarketView(props: MarketViewProps) {
       setDefault={setDefault}
       boardBusy={boardBusy}
       checks={checks}
+      workbenchCheck={props.workbenchCheck}
+      onCheckWorkbench={props.onCheckWorkbench}
       onRecheck={recheck}
       rechecking={checkingShown}
       onOpenDetail={setDetailId}

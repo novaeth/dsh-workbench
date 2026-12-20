@@ -156,6 +156,7 @@ export function workbenchRow(
           }),
     canInstall: false,
     canUpdate: !swapping && !busy && blocking === undefined && (update !== undefined || retry),
+    ...(local ? {} : { canCheckUpdate: true }),
     canUninstall: false,
     ...(local ? { local: true } : {}),
     ...(stale || followUpState || blockedHint === undefined ? {} : { hint: blockedHint }),

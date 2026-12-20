@@ -8,6 +8,7 @@ import type {
   MarketRow,
   Pending,
   SharedRow,
+  VersionsCheck,
   VersionsPart,
 } from './market-body-types';
 
@@ -33,6 +34,8 @@ export interface MarketBodyProps {
   readonly setDefault: (id: string, next: boolean) => Promise<void>;
   readonly boardBusy: boolean;
   readonly checks: Readonly<Record<VersionsPart, ReactNode>>;
+  readonly workbenchCheck?: VersionsCheck | undefined;
+  readonly onCheckWorkbench?: (() => void) | undefined;
   readonly onRecheck: () => void;
   readonly rechecking: boolean;
 }

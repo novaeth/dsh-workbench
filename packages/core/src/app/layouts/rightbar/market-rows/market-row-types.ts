@@ -160,6 +160,7 @@ export interface MarketRow {
   readonly missingCommands?: readonly string[];
   readonly canInstall: boolean;
   readonly canUpdate: boolean;
+  readonly canCheckUpdate?: boolean;
   readonly canUninstall: boolean;
   readonly plugin?: boolean;
   readonly workbench?: boolean;

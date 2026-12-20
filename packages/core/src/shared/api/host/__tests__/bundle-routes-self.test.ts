@@ -149,6 +149,39 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
     cleanup();
   });
 
+  it('★ scope=workbench 只问工作台自己的新版本，已装模块一条都不探', async () => {
+    const { dir, cleanup } = coreProfile({});
+    const file = path.join(dir, 'package.json');
+    const profile = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      dsh: { profile: { bundles: string[] } };
+      dependencies: Record<string, string>;
+    };
+    profile.dsh.profile.bundles.push('@a/mod');
+    profile.dependencies['@a/mod'] = '^0.1.2';
+    fs.writeFileSync(file, JSON.stringify(profile), 'utf8');
+    const modDir = path.join(dir, 'node_modules', '@a', 'mod');
+    fs.mkdirSync(modDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(modDir, 'package.json'),
+      JSON.stringify({
+        name: '@a/mod',
+        version: '0.1.2',
+        dsh: { workbench: { unit: 'mod', card: { order: 10 }, tools: [], host: { inject: [] } } },
+      }),
+      'utf8',
+    );
+    const { seam, commands } = shellWith({ ...released('0.1.19'), '@a/mod': ['0.2.0'] });
+
+    const result = (await moduleVersionsHandler(fakeContext({ ...MANAGER }, dir), seam)(
+      new URLSearchParams({ scope: 'workbench' }),
+    )) as { modules: unknown[]; workbench?: Record<string, unknown> };
+
+    expect(result.modules).toEqual([]);
+    expect(result.workbench).toMatchObject({ pkg: CORE, installed: '0.1.18', latest: '0.1.19' });
+    expect(commands().some((line) => line.includes('@a/mod'))).toBe(false);
+    cleanup();
+  });
+
   it('★ 版本表拒答（link 装法）时自己问这一版的 engines：不兼容就拦住，不用等更新失败', async () => {
     const { dir, cleanup } = coreProfile({});
     const { seam } = shellWith(released('0.1.19'), {

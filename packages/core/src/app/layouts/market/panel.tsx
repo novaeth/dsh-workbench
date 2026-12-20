@@ -22,7 +22,7 @@ import { DiscoverPanel } from './discover/DiscoverPanel';
 import { MarketHeader } from './market/market-header';
 import { useMarketTab } from './market/market-tab';
 import { useEnabledUnits } from '../rightbar/shell/use-panels';
-import { moduleVersionsCheckedAt, runInstalledRead, useModuleVersions, type ModuleVersionsView } from './market/use-module-versions';
+import { moduleVersionsCheckedAt, runInstalledRead, runWorkbenchVersionCheck, useModuleVersions, type ModuleVersionsView } from './market/use-module-versions';
 import { useMarketReload } from './market/use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/hooks/use-market-snapshot';
 import { useMarketCheckSummary } from '../rightbar/hooks/use-market-check-summary';
@@ -157,6 +157,7 @@ function MarketPanel({
     allChecking: versionsAllChecking,
     modulesCheck,
     pluginsCheck,
+    workbenchCheck,
     marketProblem,
     read: installedRead,
   } = versions;
@@ -174,6 +175,7 @@ function MarketPanel({
   const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
 
   const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
+  const checkWorkbench = useCallback((): void => void runWorkbenchVersionCheck(true), []);
 
   const freshness: MarketFreshness = { loaded: capabilities !== null, checking: checking || versionsChecking, checkedAt };
   const checkedOut = useCheckingOverBudget(freshness.checking);
@@ -226,6 +228,8 @@ function MarketPanel({
           updates={updates}
           modulesCheck={modulesCheck}
           pluginsCheck={pluginsCheck}
+          workbenchCheck={workbenchCheck}
+          onCheckWorkbench={checkWorkbench}
           marketProblem={marketProblem !== null}
           onCheck={checkPart}
           installed={installed}

@@ -96,6 +96,8 @@ export function MarketBody({
   setDefault,
   boardBusy,
   checks,
+  workbenchCheck,
+  onCheckWorkbench,
   onRecheck,
   rechecking,
   runtimePluginMarket,
@@ -149,6 +151,15 @@ export function MarketBody({
           return selfRowFailure !== null && id === selfRowFailure.id ? selfRowFailure : null;
         }}
         rechecking={selfRowFailure === null ? rechecking : snapshotRetrying}
+        check={
+          onCheckWorkbench === undefined
+            ? undefined
+            : {
+                onCheck: onCheckWorkbench,
+                checking: workbenchCheck?.checking === true,
+                failed: workbenchCheck?.failed === true,
+              }
+        }
       />
       {self === undefined && noticeCard !== undefined && onSnapshotRetry !== undefined
         ? failureSeat(t, noticeCard, onSnapshotRetry, snapshotRetrying)

@@ -29,6 +29,13 @@ export function readModuleVersions(force = false, check = true): Promise<ApiResp
   });
 }
 
+export function readWorkbenchVersion(force = false): Promise<ApiResponse<ModuleVersionsPayload>> {
+  return apiGet<ModuleVersionsPayload>(MODULE_VERSIONS_ROUTE, {
+    scope: 'workbench',
+    ...(force ? { force: '1' } : {}),
+  });
+}
+
 export function readInstalledPlugins(force = false, check = true): Promise<ApiResponse<InstalledPluginsPayload>> {
   return apiGet<InstalledPluginsPayload>(INSTALLED_PLUGINS_ROUTE, {
     ...(force ? { force: '1' } : {}),
