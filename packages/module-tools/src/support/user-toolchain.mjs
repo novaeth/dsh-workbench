@@ -3,12 +3,8 @@ import { execaSync } from 'execa';
 const REQUIRED = ['node', 'pnpm'];
 
 function answers(bin) {
-  try {
-    execaSync(bin, ['--version'], { stdio: 'pipe', timeout: 15_000 });
-    return true;
-  } catch {
-    return false;
-  }
+  const result = execaSync(bin, ['--version'], { stdio: 'pipe', timeout: 15_000, reject: false });
+  return result.exitCode === 0;
 }
 
 export function canRunModuleScripts() {
