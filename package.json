@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/core-workspace",
-  "version": "1.7.2",
+  "version": "1.7.3-rc.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -67,7 +67,7 @@
     "release:fast": "node scripts/release.mjs --skip-gate --skip-rehearsal",
     "check:style": "node packages/module-tools/bin/dsh-wb-module.mjs check --only style",
     "check:seam": "node packages/module-tools/bin/dsh-wb-module.mjs check --only seam",
-   "check:wording": "node packages/module-tools/bin/dsh-wb-module.mjs check --only wording",
+    "check:wording": "node packages/module-tools/bin/dsh-wb-module.mjs check --only wording",
     "check:duplicates": "node packages/module-tools/bin/dsh-wb-module.mjs check --only duplicates",
     "check:arch": "pnpm run coverage:modules && node packages/module-tools/bin/dsh-wb-module.mjs check --only arch",
     "coverage:modules": "pnpm --filter @dsh-workbench/module-hello --filter @dsh-workbench/module-fixture --filter @dsh-workbench/module-project-overview run test",
