@@ -18,6 +18,7 @@
 | 预发布通道 / prerelease channel | 预发布通道 | 界面 | rc / beta / alpha；都不选时只提示正式版 |
 | 正式版 / stable | 正式版 | 界面 | 与预发布相对；新文案统一写「正式版」，历史更新日志不改 |
 | 索引源 / 索引 / source | 模块来源 | 界面；detail 可写索引文件 | |
+| registry / npm registry | 包注册表 | 界面 | 从哪个 npm 注册表取版本；从注册表装时它就是安装源 |
 | 适配器集合 / adapter set | 后台适配组件 | 高级页 | 首次出现括注「适配器集合」 |
 | 模块 id / unit id | 模块标识 | 界面；技术页可括注 unit | |
 | 产物目录 / artifacts | 打包文件位置 | 界面；技术页可写产物目录 | |

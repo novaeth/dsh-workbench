@@ -9,6 +9,7 @@ import { hostLabel } from '../../host-requirement';
 import { updateBlockHintOf } from './market-update-block';
 import { noticeKeyOf } from './market-level';
 import type { MarketHint, MarketNote, MarketRow } from './market-row-types';
+import { moduleSourceFields } from './market-source-fields';
 
 export interface InstalledWorkbenchModule {
   readonly unit: string;
@@ -28,6 +29,7 @@ export interface InstalledWorkbenchModule {
   readonly spec?: string | undefined;
   readonly declared?: string | undefined;
   readonly registry?: string | undefined;
+  readonly registryManaged?: boolean | undefined;
 }
 
 export function withClientRefusals(
@@ -305,8 +307,7 @@ export function installedRows(
           }
         : {}),
       pkg: module.pkg,
-      ...(module.spec === undefined ? {} : { spec: module.spec }),
-      ...(module.registry === undefined ? {} : { registry: module.registry }),
+      ...moduleSourceFields(module),
       removeViaBundle: true,
       canInstall: decision?.fix.action === 'install',
       canUpdate: (outdated || drifted) && (blocked === undefined || blocked.kind === 'unverified'),

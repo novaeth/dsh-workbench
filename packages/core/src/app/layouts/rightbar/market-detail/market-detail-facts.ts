@@ -20,6 +20,14 @@ export interface MarketDetailFact {
   readonly code?: boolean;
   readonly link?: boolean;
   readonly tags?: readonly string[];
+  readonly action?: {
+    readonly labelKey: string;
+    readonly onClick: () => void;
+  };
+}
+
+export interface MarketDetailFactsOptions {
+  readonly onEditRegistry?: (() => void) | undefined;
 }
 
 const DIRECT_SOURCE = /^(?:git\+|git:|github:|gitlab:|bitbucket:|https?:|ssh:|file:|link:|workspace:|\.{0,2}\/|\/)/i;
@@ -44,12 +52,13 @@ export function installSourceOf(
   row: MarketRow,
   t: Translate,
 ): { readonly text: string; readonly code: boolean } {
-  if (row.local === true) {
+  const spec = row.spec?.trim() ?? '';
+  const linked = /^(?:link:|file:)/i.test(spec);
+  if (row.local === true || linked) {
     const path = localPathOf(row);
     if (path !== undefined) return { text: path, code: false };
     return { text: t('panels.market.detailLocalDirectory'), code: false };
   }
-  const spec = row.spec?.trim() ?? '';
   if (spec !== '' && isDirectSourceSpec(spec)) return { text: spec, code: true };
   const registry = row.registry?.trim() ?? '';
   if (registry !== '') return { text: registry, code: true };
@@ -64,6 +73,22 @@ function addFact(
 ): void {
   if (typeof value !== 'string' || value.trim() === '') return;
   facts.push({ labelKey, value, ...(code ? { code: true } : {}) });
+}
+
+function addRegistryFact(
+  facts: MarketDetailFact[],
+  value: string,
+  onEdit: (() => void) | undefined,
+): void {
+  if (value.trim() === '') return;
+  facts.push({
+    labelKey: 'panels.market.detailRegistry',
+    value,
+    code: true,
+    ...(onEdit === undefined
+      ? {}
+      : { action: { labelKey: 'panels.market.registryEdit', onClick: onEdit } }),
+  });
 }
 
 function httpUrlOf(value: string): string | undefined {
@@ -98,10 +123,16 @@ export function marketDetailFacts(
   t: Translate,
   info?: InstalledPackageInfo | null,
   runtime?: MarketRuntimeFact | undefined,
+  options?: MarketDetailFactsOptions | undefined,
 ): readonly MarketDetailFact[] {
   const facts: MarketDetailFact[] = infoFactsOf(info);
   const source = installSourceOf(row, t);
-  addFact(facts, 'panels.market.detailSource', source.text, source.code);
+  const managed = row.plugin !== true && row.registryManaged === true;
+  const registry = row.registry?.trim() ?? '';
+  const unknownSource = source.text === t('panels.market.detailUnknown');
+  if (!(managed && (source.text === registry || (registry === '' && unknownSource)))) {
+    addFact(facts, 'panels.market.detailSource', source.text, source.code);
+  }
   if (row.plugin === true) {
     addFact(facts,
       'panels.market.detailPluginName',
@@ -109,7 +140,7 @@ export function marketDetailFacts(
     );
     addFact(facts,
       'panels.market.detailRegistry',
-      row.registry !== undefined && source.text !== row.registry ? row.registry : undefined,
+      registry !== '' && source.text !== registry ? registry : undefined,
       true,
     );
     addFact(facts,
@@ -128,11 +159,16 @@ export function marketDetailFacts(
       );
     }
   } else {
-    addFact(facts,
-      'panels.market.detailRegistry',
-      row.registry !== undefined && source.text !== row.registry ? row.registry : undefined,
-      true,
-    );
+    if (managed) {
+      if (registry !== '') addRegistryFact(facts, registry, options?.onEditRegistry);
+      else if (options?.onEditRegistry !== undefined) {
+        facts.push({
+          labelKey: 'panels.market.detailRegistry',
+          value: t('panels.market.registryFollow'),
+          action: { labelKey: 'panels.market.registryEdit', onClick: options.onEditRegistry },
+        });
+      }
+    }
     addFact(facts,
       'panels.market.detailSpec',
       row.spec !== undefined && source.text !== row.spec ? row.spec : undefined,

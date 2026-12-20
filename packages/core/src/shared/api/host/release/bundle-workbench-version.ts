@@ -111,6 +111,7 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
   return {
     pkg: read.pkg,
     installed: read.version,
+    ...(read.local !== true ? { registryManaged: true } : {}),
     ...(latest === undefined ? {} : { latest }),
     ...(blocked === undefined ? {} : { latestBlocked: blocked }),
     ...(input.running === undefined ? {} : { running: input.running }),

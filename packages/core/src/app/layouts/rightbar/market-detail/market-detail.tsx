@@ -66,6 +66,7 @@ export interface MarketDetailProps extends InstalledDetailTabProps, InstalledDet
   readonly dependencies?: readonly DetailDependency[] | undefined;
   readonly depsUnknown?: boolean | undefined;
   readonly runtime?: MarketRuntimeFact | undefined;
+  readonly onEditRegistry?: (() => void) | undefined;
 }
 
 export function MarketDetail({
@@ -89,10 +90,13 @@ export function MarketDetail({
   dependencies = [],
   depsUnknown = false,
   runtime,
+  onEditRegistry,
 }: MarketDetailProps) {
   const activeTab = tab ?? 'overview';
   const title = marketRowTitle(row, t);
-  const facts = marketDetailFacts(row, t, info, runtime);
+  const facts = marketDetailFacts(row, t, info, runtime, {
+    ...(onEditRegistry === undefined ? {} : { onEditRegistry }),
+  });
   const version = row.version?.installed;
   const stateText = row.state === 'installed' ? undefined : t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const terminalText = terminalTextOf(stateText, terminal, t);

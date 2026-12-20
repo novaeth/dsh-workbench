@@ -213,6 +213,7 @@ export function moduleVersionsHandler(
                 unit: module.unit,
                 pkg: module.pkg,
                 installed: module.version,
+                registryManaged: fromRegistry && !local,
                 ...(title === undefined ? {} : { title }),
                 ...(latest === undefined ? {} : { latest }),
                 ...(latestBlocked === undefined && installedBlocked === undefined

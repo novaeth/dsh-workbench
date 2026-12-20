@@ -184,6 +184,7 @@ export function workbenchRow(
     pkg: version.pkg,
     ...(version.spec === undefined ? {} : { spec: version.spec }),
     ...(version.registry === undefined ? {} : { registry: version.registry }),
+    ...(version.registryManaged === true ? { registryManaged: true } : {}),
     ...(progress === undefined
       ? {}
       : { selfUpdateProgress: { ...progress, ...(slow ? { slow: true as const } : {}) } }),

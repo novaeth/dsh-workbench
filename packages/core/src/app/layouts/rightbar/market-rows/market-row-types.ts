@@ -135,6 +135,7 @@ export interface ModuleUpdate {
   readonly pkg?: string;
   readonly spec?: string;
   readonly registry?: string;
+  readonly registryManaged?: boolean;
 }
 
 export interface MarketFollowUp {
@@ -181,6 +182,7 @@ export interface MarketRow {
   readonly followUp?: MarketFollowUp;
   readonly spec?: string;
   readonly registry?: string;
+  readonly registryManaged?: boolean;
   readonly reinstall?: string;
   readonly installedAt?: string;
   readonly runtimeProblem?:

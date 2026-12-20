@@ -8,6 +8,7 @@ import { dshRequirementsOf, dshUnsatisfiedOf } from '../../runtime/version/dsh-c
 import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { isGenerationPointerSpec } from '../release/generation-pointer.js';
 import { packageSourceOf } from './installed-sources.js';
+import { userRegistryOf } from './user-registries.js';
 import { lockEntryMapOf, type LockEntry } from './pnpm-lock.js';
 import { npmrcEntries } from '../npm/npmrc.js';
 import { scopeOf } from '../../adapters/adapter-types.js';
@@ -221,6 +222,8 @@ function registryOf(
   manifest: Readonly<Record<string, unknown>>,
   lock?: ReadonlyMap<string, LockEntry> | undefined,
 ): string | undefined {
+  const user = userRegistryOf(profileDir, pkg);
+  if (user !== undefined) return user;
   const declared = asText(asRecord(manifest.publishConfig)?.registry);
   if (declared !== '') return declared;
   const recorded = packageSourceOf(profileDir, pkg);

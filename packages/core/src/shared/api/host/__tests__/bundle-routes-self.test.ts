@@ -144,6 +144,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       latest: '0.1.19',
       latestBlocked: { kind: 'unverified' },
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     cleanup();
@@ -264,6 +265,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
         runtimeVersion: '0.2.2-rc.1',
       },
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     cleanup();
@@ -291,12 +293,14 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       pkg: CORE,
       installed: '0.1.18',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     expect(second.workbench).toEqual({
       pkg: CORE,
       installed: '0.1.18',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     expect(after).toBe(1);
@@ -326,6 +330,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       pkg: CORE,
       installed: '0.1.18',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     expect(warned.join(' ')).toContain('没探通');
@@ -355,6 +360,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       pkg: CORE,
       installed: '0.1.18',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     expect(after.workbench).toEqual({
@@ -363,6 +369,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       latest: '0.1.19',
       latestBlocked: { kind: 'unverified' },
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     cleanup();
@@ -381,6 +388,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       pkg: CORE,
       installed: '0.1.19',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     cleanup();
@@ -399,6 +407,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       installed: '0.1.19',
       running: '0.1.19',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
 
@@ -411,6 +420,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       installed: '0.1.19',
       running: '0.1.18',
       spec: '^0.1.18',
+      registryManaged: true,
       registry: 'https://self.example/',
     });
     cleanup();
@@ -428,6 +438,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
       'installed',
       'pkg',
       'registry',
+      'registryManaged',
       'spec',
     ]);
     cleanup();

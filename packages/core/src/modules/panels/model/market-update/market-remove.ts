@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host';
-import { forgetPackageSource, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
+import { forgetPackageSource, forgetUserRegistry, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
 import { retryLocalSubdep } from '../market-install/market-install-lines';
 import { retryAfterRegistryFix, type RegistryFixDeps } from './market-registry';
 import type { SyncRowsSnapshot } from '../market-routes/market-route';
@@ -32,6 +32,7 @@ function forgetSource(options: RemoveBundleOptions): void {
   if (dir === undefined || dir === null) return;
   try {
     forgetPackageSource(dir, options.pkg);
+    forgetUserRegistry(dir, options.pkg);
   } catch (error) {
     options.logger?.warn?.(`[dsh-workbench] 清 ${options.pkg} 的来源记录失败：${String(error)}`);
   }

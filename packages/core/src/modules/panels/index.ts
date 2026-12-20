@@ -31,6 +31,7 @@ import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
 import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';
 import { toolchainStampOf } from '@/shared/api/host/diy-recon/diy-surface';
 import { markSourceReadOnly, marketSourcesAction, marketSourcesRoutes } from './model/market-routes/market-sources-act';
+import { packageRegistryAction } from './model/market-routes/package-registry-act';
 import { publishPreviewRoutes } from './model/publish/publish-preview-routes';
 import { createPublishPreflight } from './model/publish/publish-preflight';
 import { createMarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
@@ -464,7 +465,23 @@ export const panelsHost: UnitOwnedFace = {
           };
         },
       },
-      actions: [marketSourcesAction(marketSources, marketInit)],
+      actions: [
+        marketSourcesAction(marketSources, marketInit),
+        packageRegistryAction({
+          profileDir,
+          specOf: (pkg) => dependencyReader(profileDir)(pkg),
+          installed: (pkg) => {
+            const found = supply.readInstalledModule(profileDir, pkg);
+            return found.kind === 'module' ? found : undefined;
+          },
+          workbench: (pkg) => supply.readProfilePackage(profileDir, pkg),
+          effective: (pkg) => {
+            const found = supply.readInstalledModule(profileDir, pkg);
+            if (found.kind === 'module') return found.registry;
+            return supply.readProfilePackage(profileDir, pkg)?.registry;
+          },
+        }),
+      ],
       prefs: { resource: PANELS_PREF_RESOURCE, handle: (payload: unknown) => applyPanelsPref(panels, payload) },
       provision: {
         handle: async (request) => {

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { rememberPackageSource } from '@dsh-workbench/shared/host';
+import { forgetUserRegistry, rememberPackageSource, setUserRegistry } from '@dsh-workbench/shared/host';
 import { isRegistryDependencySpec, readInstalledModule, readProfilePackage } from '../index.js';
 
 const dirs: string[] = [];
@@ -138,5 +138,39 @@ describe('按包记录的来源（install 时写下，检查更新只认它）',
     rememberPackageSource(root, pkg, { version: '0.3.1', registry: 'https://r1.example/' });
 
     expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://declared.example/' });
+  });
+});
+
+describe('用户在详情里改的包注册表', () => {
+  const pkg = '@x/a';
+
+  it('★ 用户覆盖压过 publishConfig 和安装记录', () => {
+    const root = profileWith(pkg, moduleManifest(pkg, { publishConfig: { registry: 'https://declared.example/' } }));
+    rememberPackageSource(root, pkg, { version: '0.3.1', registry: 'https://recorded.example/' });
+    setUserRegistry(root, pkg, 'https://mine.example/');
+
+    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://mine.example/' });
+  });
+
+  it('★ 清除用户覆盖后回到包自己声明的那份', () => {
+    const root = profileWith(pkg, moduleManifest(pkg, { publishConfig: { registry: 'https://declared.example/' } }));
+    setUserRegistry(root, pkg, 'https://mine.example/');
+    forgetUserRegistry(root, pkg);
+
+    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://declared.example/' });
+  });
+
+  it('★ 工作台自己也认这份覆盖', () => {
+    const root = profileWith('@dsh-workbench/core', { name: '@dsh-workbench/core', version: '1.1.4' });
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({ name: 'p', dsh: { profile: { bundles: ['@dsh-workbench/core'] } } }),
+      'utf8',
+    );
+    setUserRegistry(root, '@dsh-workbench/core', 'https://mine.example/');
+
+    expect(readProfilePackage(root, '@dsh-workbench/core')).toMatchObject({
+      registry: 'https://mine.example/',
+    });
   });
 });

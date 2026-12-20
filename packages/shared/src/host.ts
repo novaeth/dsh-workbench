@@ -150,6 +150,7 @@ export * from './host/shell/tokens.js';
 export * from './host/supply/install/install-failure.js';
 export * from './host/supply/install/installed-module.js';
 export * from './host/supply/install/installed-sources.js';
+export * from './host/supply/install/user-registries.js';
 export * from './host/supply/install/lib-capabilities.js';
 export * from './host/supply/install/lib-install.js';
 export * from './host/supply/install/lib-runners.js';

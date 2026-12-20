@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { installSourceOf, isDirectSourceSpec, marketDetailFacts } from '../market-detail/market-detail-facts';
 
@@ -22,6 +23,16 @@ function factsOf(row: MarketRow): Readonly<Record<string, string>> {
 }
 
 describe('安装源那一格：认得出写死的来源，也认得出注册表', () => {
+  it('★ 安装源和包注册表用两个标题，不并成同一个', () => {
+    for (const locale of [dictionaries.zh, dictionaries.en]) {
+      const labels = new Set([
+        (locale as Record<string, string>)['panels.market.detailSource'],
+        (locale as Record<string, string>)['panels.market.detailRegistry'],
+      ]);
+      expect(labels.size).toBe(2);
+    }
+  });
+
   it('★ 带协议前缀的 spec 就是安装源本身（Git / 本地目录 / 压缩包）', () => {
     for (const spec of [
       'github:acme/mod#abc123',
@@ -37,16 +48,18 @@ describe('安装源那一格：认得出写死的来源，也认得出注册表'
     expect(isDirectSourceSpec('latest')).toBe(false);
   });
 
-  it('★ 注册表来源的版本范围：安装源说注册表，依赖声明另起一行', () => {
+  it('★ 注册表来源的版本范围：只留包注册表，依赖声明另起一行', () => {
     const row = rowOf({
       pkg: '@a/hello',
       spec: '^0.1.2',
       registry: 'https://r.example/team/',
+      registryManaged: true,
       version: { installed: '0.1.2', latest: '0.2.0' },
     });
     const facts = factsOf(row);
 
-    expect(facts['panels.market.detailSource']).toBe('https://r.example/team/');
+    expect(facts['panels.market.detailSource']).toBeUndefined();
+    expect(facts['panels.market.detailRegistry']).toBe('https://r.example/team/');
     expect(facts['panels.market.detailSpec']).toBe('^0.1.2');
     expect(facts['panels.market.detailUnit']).toBe('hello');
     expect(facts['panels.market.detailVersion']).toBe('0.1.2');
@@ -63,7 +76,7 @@ describe('安装源那一格：认得出写死的来源，也认得出注册表'
     const facts = factsOf(
       rowOf({ pkg: '@a/hello', spec: 'github:acme/mod#abc123', registry: 'https://r.example/' }),
     );
-    expect(facts['panels.market.detailRegistry']).toBe('https://r.example/');
+    expect(facts['panels.market.detailRegistry']).toBeUndefined();
     expect(facts['panels.market.detailSpec']).toBeUndefined();
   });
 
@@ -104,6 +117,66 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
 
     expect(facts['panels.market.detailSource']).toBe('/Users/me/diy/packages/hello');
     expect(facts['panels.market.detailSpec']).toBe('link:/Users/me/diy/packages/hello');
+  });
+
+  it('★ 没标 local 的 link: 也按本地路径给安装源，link: 留在依赖写法', () => {
+    const facts = factsOf(
+      rowOf({
+        pkg: '@a/hello',
+        spec: 'link:.dsh-workbench/current/node_modules/@a/hello',
+        registry: 'https://r.example/',
+      }),
+    );
+
+    expect(facts['panels.market.detailSource']).toBe('.dsh-workbench/current/node_modules/@a/hello');
+    expect(facts['panels.market.detailSpec']).toBe('link:.dsh-workbench/current/node_modules/@a/hello');
+    expect(facts['panels.market.detailRegistry']).toBeUndefined();
+  });
+
+  it('★ 托管 link 真的用注册表更新时：路径和包注册表都摆出来', () => {
+    const facts = factsOf(
+      rowOf({
+        pkg: '@a/hello',
+        spec: 'link:.dsh-workbench/current/node_modules/@a/hello',
+        registry: 'https://r.example/',
+        registryManaged: true,
+      }),
+    );
+
+    expect(facts['panels.market.detailSource']).toBe('.dsh-workbench/current/node_modules/@a/hello');
+    expect(facts['panels.market.detailSpec']).toBe('link:.dsh-workbench/current/node_modules/@a/hello');
+    expect(facts['panels.market.detailRegistry']).toBe('https://r.example/');
+  });
+
+  it('★ 可编辑的包注册表带「修改」动作', () => {
+    let opened = 0;
+    const facts = marketDetailFacts(
+      rowOf({ pkg: '@a/hello', spec: '^0.1.2', registry: 'https://r.example/', registryManaged: true }),
+      t,
+      null,
+      undefined,
+      { onEditRegistry: () => (opened += 1) },
+    );
+    const registry = facts.find((fact) => fact.labelKey === 'panels.market.detailRegistry');
+
+    expect(registry?.action?.labelKey).toBe('panels.market.registryEdit');
+    registry?.action?.onClick();
+    expect(opened).toBe(1);
+  });
+
+  it('★ 还没读到 registry 也留一个「跟随默认」入口', () => {
+    const facts = marketDetailFacts(
+      rowOf({ pkg: '@a/hello', spec: '^0.1.2', registryManaged: true }),
+      t,
+      null,
+      undefined,
+      { onEditRegistry: () => undefined },
+    );
+    const registry = facts.find((fact) => fact.labelKey === 'panels.market.detailRegistry');
+
+    expect(facts.find((fact) => fact.labelKey === 'panels.market.detailSource')).toBeUndefined();
+    expect(registry?.value).toBe('panels.market.registryFollow');
+    expect(registry?.action?.labelKey).toBe('panels.market.registryEdit');
   });
 
   it('★ 本地装但拿不到目录：才退回「本机目录」', () => {

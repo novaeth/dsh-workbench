@@ -258,8 +258,13 @@ export function registryName(option: RegistryOption, t: Translate): string {
   return option.host ?? t('panels.market.add.registryDefault');
 }
 
-export function optionLabel(option: RegistryOption, t: Translate): string {
+export function optionLabel(option: RegistryOption, t: Translate, followLabelKey?: string): string {
   if (option.choice.kind === 'custom') return t('panels.market.add.registryCustom');
+  if (option.choice.kind === 'default' && followLabelKey !== undefined) {
+    return option.host === undefined
+      ? t(followLabelKey)
+      : t('panels.market.add.registryWithHost', { name: t(followLabelKey), host: option.host });
+  }
   if (option.host === undefined) return t('panels.market.add.registryDefault');
   return option.nameKey === undefined
     ? option.host

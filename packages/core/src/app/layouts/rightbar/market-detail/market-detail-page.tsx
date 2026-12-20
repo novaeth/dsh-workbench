@@ -7,6 +7,8 @@ import { targetIdOfRow } from '../market-rows/market-display';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { MarketDetail } from './market-detail';
 import { UninstallConfirm } from './market-uninstall';
+import { PackageRegistryDialog } from '../../market/registry/PackageRegistryDialog';
+import { pushMarketToast } from '../market-state/market-action-runtime';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
@@ -59,6 +61,17 @@ export function MarketDetailPage({
   readonly depsUnknown?: boolean | undefined;
 }) {
   const [tab, setTab] = useState<DetailTab>('overview');
+  const [registryOpen, setRegistryOpen] = useState(false);
+  const [saved, setSaved] = useState<
+    { readonly rowId: string; readonly from: string | undefined; readonly registry: string | null } | null
+  >(null);
+  const savedRegistry =
+    saved !== null && saved.rowId === row.id && saved.from === row.registry ? saved.registry : undefined;
+  const displayRow = savedRegistry === undefined ? row : { ...row, registry: savedRegistry ?? undefined };
+  const onEditRegistry =
+    displayRow.registryManaged === true && displayRow.pkg !== undefined
+      ? () => setRegistryOpen(true)
+      : undefined;
   const retryAction = failure?.action;
   const retryBuilds = failure?.pendingBuilds;
   const onApproveBuilds =
@@ -78,7 +91,7 @@ export function MarketDetailPage({
     <>
       <MarketDetail
         t={t}
-        row={row}
+        row={displayRow}
         pending={pending}
         {...(progress === undefined ? {} : { progress })}
         {...(terminal === undefined ? {} : { terminal })}
@@ -99,6 +112,7 @@ export function MarketDetailPage({
         dependencies={dependencies}
         {...(depsUnknown === undefined ? {} : { depsUnknown })}
         runtime={runtime}
+        {...(onEditRegistry === undefined ? {} : { onEditRegistry })}
       />
       <UninstallConfirm
         t={t}
@@ -108,6 +122,19 @@ export function MarketDetailPage({
         act={onAct}
         rowById={rowById}
       />
+      {registryOpen && displayRow.pkg !== undefined && displayRow.pkg !== '' ? (
+        <PackageRegistryDialog
+          t={t}
+          pkg={displayRow.pkg}
+          current={displayRow.registry}
+          onClose={() => setRegistryOpen(false)}
+          onSaved={(registry) => {
+            setRegistryOpen(false);
+            setSaved({ rowId: row.id, from: row.registry, registry });
+            pushMarketToast(t('panels.market.registrySaved'));
+          }}
+        />
+      ) : null}
     </>
   );
 }

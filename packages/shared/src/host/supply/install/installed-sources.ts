@@ -1,6 +1,6 @@
-import fs from 'node:fs';
 import path from 'node:path';
-import { writeTextFile } from '../../runtime/fs/fs-write.js';
+import { text } from '../../../contract/guards.js';
+import { readPackageRecords, writePackageRecords } from './source-record.js';
 
 export interface InstalledSource {
   readonly version: string;
@@ -12,34 +12,17 @@ export type InstalledSourceMap = Readonly<Record<string, InstalledSource>>;
 const FILE_NAME = '.dsh-workbench-sources.json';
 const FILE_VERSION = 1;
 
-function asRecord(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : undefined;
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 export function installedSourcesFile(profileDir: string): string {
   return path.join(profileDir, FILE_NAME);
 }
 
 export function readInstalledSources(profileDir: string | null): InstalledSourceMap {
   if (profileDir === null) return {};
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fs.readFileSync(installedSourcesFile(profileDir), 'utf8'));
-  } catch {
-    return {};
-  }
-  const packages = asRecord(asRecord(parsed)?.packages);
-  if (packages === undefined) return {};
+  const packages = readPackageRecords(installedSourcesFile(profileDir));
   const found: Record<string, InstalledSource> = {};
-  for (const [pkg, value] of Object.entries(packages)) {
-    const record = asRecord(value);
-    if (record === undefined) continue;
-    const version = asText(record.version);
-    const registry = asText(record.registry);
+  for (const [pkg, record] of Object.entries(packages)) {
+    const version = text(record['version']);
+    const registry = text(record['registry']);
     if (pkg === '' || version === '' || registry === '') continue;
     found[pkg] = { version, registry };
   }
@@ -51,9 +34,7 @@ export function packageSourceOf(profileDir: string | null, pkg: string): Install
 }
 
 function writeInstalledSources(profileDir: string, sources: InstalledSourceMap): void {
-  writeTextFile(installedSourcesFile(profileDir), `${JSON.stringify({ version: FILE_VERSION, packages: sources }, null, 2)}\n`, {
-    mode: 0o600,
-  });
+  writePackageRecords(installedSourcesFile(profileDir), FILE_VERSION, sources);
 }
 
 export function rememberPackageSource(profileDir: string, pkg: string, source: InstalledSource): void {

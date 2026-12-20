@@ -24,6 +24,7 @@ import {
 import type { NeedState, SupplySource, Translate, UnitManifest } from '@dsh-workbench/shared';
 import { depOnlyOutdated, supplyNeedsOf } from '@dsh-workbench/shared';
 import { isOnMachine } from '../market-state/market-state';
+import { moduleSourceFields } from './market-source-fields';
 import type {
   MarketHint,
   MarketNote,
@@ -262,8 +263,7 @@ export function marketUpdatesOf(
       ...(module.declared === undefined ? {} : { declared: module.declared }),
       ...(local || module.market === undefined ? {} : { market: module.market }),
       pkg: module.pkg,
-      ...(module.spec === undefined ? {} : { spec: module.spec }),
-      ...(module.registry === undefined ? {} : { registry: module.registry }),
+      ...moduleSourceFields(module),
     };
   }
   return next;
@@ -437,8 +437,7 @@ export function marketRows(
           ? {}
           : { pkg: entry.market.pkg }
         : { pkg: entry.pkg }),
-      ...(entry?.spec === undefined ? {} : { spec: entry.spec }),
-      ...(entry?.registry === undefined ? {} : { registry: entry.registry }),
+      ...(entry === undefined ? {} : moduleSourceFields(entry)),
       ...(entry?.market === undefined ? {} : { removeViaBundle: true }),
       ...(drifted && entry?.declared !== undefined && driftPkg !== undefined
         ? { reinstall: `${driftPkg}@${entry.declared}` }

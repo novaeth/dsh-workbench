@@ -7,6 +7,12 @@ export const BUNDLE_INSPECT_ROUTE = 'bundle-inspect';
 
 export const BUNDLE_REGISTRY_DEFAULT = 'default';
 export const MODULE_VERSIONS_ROUTE = 'module-versions';
+export const PACKAGE_REGISTRY_RESOURCE = 'package-registry';
+
+export interface PackageRegistryPayload {
+  readonly ok: true;
+  readonly registry: string | null;
+}
 
 export type BundleRegistry = string | null;
 
@@ -312,6 +318,7 @@ export interface ModuleVersion {
   readonly unit: string;
   readonly pkg: string;
   readonly installed: string;
+  readonly registryManaged?: boolean;
   readonly title?: UnitTitle;
   readonly latest?: string;
   readonly latestBlocked?: ModuleUpdateBlock;
@@ -330,6 +337,7 @@ export interface ModuleVersion {
 export interface WorkbenchVersion {
   readonly pkg: string;
   readonly installed: string;
+  readonly registryManaged?: boolean;
   readonly latest?: string;
   readonly latestBlocked?: ModuleUpdateBlock;
   readonly running?: string;
