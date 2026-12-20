@@ -51,6 +51,26 @@ the type surface, so editors and a per-package `typecheck` work right after
 install; running one package's tests before any build does not, so run
 `pnpm run build` once if you go that way.
 
+### Tests fail to start with `Cannot find native binding`
+
+`vitest` loads a native `@rolldown/binding-*` module. A Node binary built with the
+hardened runtime and library validation (common for Node bundled inside a desktop app)
+refuses to load it, because the module is only ad-hoc signed:
+
+```text
+mapping process and mapped file (non-platform) have different Team IDs
+```
+
+Use an official Node build instead of the bundled one — install Node 22+ and put it
+first on `PATH`, or fetch one without touching the repo:
+
+```bash
+npx --yes --cache /tmp/wb-npm-cache node@24 -p "process.execPath"
+```
+
+Prepend that path's directory to `PATH` for the test command. Do not re-sign Node or
+the binding to work around this.
+
 Internal maintainers: the design docs and ADRs live in the private `private-docs/`
 repo, cloned into the repo root as `private-docs/` (gitignored; ask a maintainer
 for access). Public builds and the gate do not need it. The full command list is in
