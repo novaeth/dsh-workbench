@@ -49,7 +49,7 @@ export function detailFacts({
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 className={styles.discoverFactAction}
                 onClick={fact.action.onClick}
               >
