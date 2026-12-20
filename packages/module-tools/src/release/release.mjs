@@ -6,6 +6,7 @@ import semver from 'semver';
 
 import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
+import { canRunModuleScripts, pnpmRunnerOf } from '../support/user-toolchain.mjs';
 import {
   advanceRun,
   artifactFingerprintOf,
@@ -80,6 +81,7 @@ export { cardTitleFromMessages };
 
 const CLI = fileURLToPath(new URL('../../bin/dsh-wb-module.mjs', import.meta.url));
 const SCRIPTS = ['typecheck', 'test', 'selfcheck'];
+const OPTIONAL_SCRIPTS = new Set(['typecheck', 'test', 'selfcheck']);
 
 function readManifest(root) {
   const file = join(root, 'package.json');
@@ -141,8 +143,9 @@ function runCliStage(exec, root, argv, options) {
 }
 
 function runScriptStage(exec, root, script, options) {
-  const pm = options.pm ?? packageManagerOf(root);
-  const result = exec(pm, ['run', script], { cwd: root, capture: options.capture, allowFailure: true });
+  const runner = options.runner ?? { file: packageManagerOf(root), args: [] };
+  const pm = [runner.file, ...runner.args].join(' ');
+  const result = exec(runner.file, [...runner.args, 'run', script], { cwd: root, capture: options.capture, allowFailure: true });
   if (result.status === 0) return result;
   if (options.capture) {
     const text = `${result.stdout}\n${result.stderr}`.trim();
@@ -177,10 +180,19 @@ function engineProblemOf(root) {
 }
 
 function runGate(exec, root, options) {
-  const pm = packageManagerOf(root);
   const engineProblem = engineProblemOf(root);
   runCliStage(exec, root, ['build', '--no-push'], options);
-  for (const script of SCRIPTS) runScriptStage(exec, root, script, { ...options, pm, engineProblem });
+  const skipped = [];
+  const tools = canRunModuleScripts();
+  const runner = pnpmRunnerOf();
+  for (const script of SCRIPTS) {
+    if (!tools && OPTIONAL_SCRIPTS.has(script)) {
+      skipped.push(script);
+      continue;
+    }
+    runScriptStage(exec, root, script, { ...options, runner, engineProblem });
+  }
+  return skipped;
 }
 
 function runChecks(exec, root, options) {
@@ -389,8 +401,9 @@ export async function runRelease({
       throw new ReleaseError('没有 design.json：门禁固定六项，缺一项不能算通过', 2);
     }
     const clean = prepareCleanBuild(root);
+    let skipped;
     try {
-      runGate(exec, root, { cwd: root, capture: true, err });
+      skipped = runGate(exec, root, { cwd: root, capture: true, err });
       runChecks(exec, root, { cwd: root, capture: true, err });
       clean.done();
     } catch (error) {
@@ -399,7 +412,17 @@ export async function runRelease({
       if (json) out(JSON.stringify({ ok: false, gate: true, name: manifest.name, unit, reason }));
       throw new ReleaseError(reason, 1);
     }
-    const summary = { ok: true, gate: true, name: manifest.name, unit, version: manifest.version };
+    if (skipped !== undefined && skipped.length > 0 && !json) {
+      out(`这台机器上没有单独安装 node / pnpm：${skipped.join(' / ')} 跳过，其余步骤已通过。`);
+    }
+    const summary = {
+      ok: true,
+      gate: true,
+      name: manifest.name,
+      unit,
+      version: manifest.version,
+      ...(skipped === undefined || skipped.length === 0 ? {} : { skipped }),
+    };
     if (json) out(JSON.stringify(summary));
     return summary;
   }

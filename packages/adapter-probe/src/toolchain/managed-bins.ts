@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { desktopBundledBins } from '../runtime/desktop-runtime.js';
 import { runtimeSeedPaths } from './runtime-seed.js';
 import { localNpmBin, localNpmCommand, toolchainBinDir } from './toolchain.js';
 
@@ -17,7 +16,6 @@ export function managedBinDirsOf(
     join(paths.opencliLibs, 'node_modules', '.bin'),
     toolchainBinDir(root),
     ...(npmDir === undefined ? [] : [npmDir]),
-    ...desktopBundledBins(),
   ];
 }
 

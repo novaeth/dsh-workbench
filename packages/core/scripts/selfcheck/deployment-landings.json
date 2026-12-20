@@ -45,7 +45,7 @@
       }
     },
     "runtime.desktop-paths": {
-      "path": "packages/adapter-probe/src/runtime/desktop-runtime.ts",
+      "path": "packages/shared/src/host/runtime/desktop-runtime.ts",
       "reason": "Desktop 自带 runtime 的 node/pnpm 路径只从桌面包的 resourcesPath 取",
       "tests": {
         "web": [

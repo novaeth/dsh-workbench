@@ -516,6 +516,9 @@ rm -f "$ENTRY_DIR/dsh-wb-module"
 cat >"$ENTRY_DIR/dsh-wb-module" <<EOF
 #!/bin/sh
 BIN="$WORKBENCH_HOME/diy/node_modules/.bin/dsh-wb-module"
+MJS="$WORKBENCH_HOME/diy/node_modules/@dsh-workbench/module-tools/bin/dsh-wb-module.mjs"
+NODE="${DSH_WB_NODE:-}"
+if [ -n "\$NODE" ] && [ -x "\$NODE" ] && [ -f "\$MJS" ]; then exec "\$NODE" "\$MJS" "\$@"; fi
 if [ -x "\$BIN" ]; then exec "\$BIN" "\$@"; fi
 if command -v pnpm >/dev/null 2>&1; then
   exec pnpm --dir "$WORKBENCH_HOME/diy" exec dsh-wb-module "\$@"

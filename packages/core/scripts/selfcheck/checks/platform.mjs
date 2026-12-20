@@ -20,7 +20,7 @@ const PATH_SPLIT_OWN = 'packages/core/scripts/selfcheck/checks/platform.mjs';
 const PATH_WRITE_OWN = 'packages/core/scripts/selfcheck/checks/platform.mjs';
 const PATH_WRITE_ALLOWED = new Map([
   [
-    'packages/adapter-probe/src/runtime/desktop-runtime.ts',
+    'packages/shared/src/host/runtime/desktop-runtime.ts',
     '给子进程新建的 env 对象：故意归一成 PATH 并删掉原键，消费方读 .PATH',
   ],
   [

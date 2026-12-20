@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { execaSync } from 'execa';
 import { discoverPackages } from '../support/discover.mjs';
 import { modulePackagesOf, skipReport } from '../support/scope.mjs';
+import { canRunModuleScripts, userToolchainHint } from '../support/user-toolchain.mjs';
 
 const SHELL = '@dsh-workbench/core';
 
@@ -13,6 +14,9 @@ export function signalsOf(platform) {
 }
 
 export async function run(options = {}) {
+  if (!canRunModuleScripts()) {
+    return skipReport(`${userToolchainHint()} —— 独立构建无从验证`);
+  }
   const shell = discoverPackages({ root: process.cwd() }).find((pkg) => pkg.manifest.name === SHELL);
   const visible = shell === undefined ? undefined : join(shell.dir, 'src');
 

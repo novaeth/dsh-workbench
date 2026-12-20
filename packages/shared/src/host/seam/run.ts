@@ -12,6 +12,8 @@ import { runFactOf } from './facts.js';
 import { abortedResult, errorHookOf, killHookOf, killTreeOf } from './handles.js';
 import { seamProductEnv } from './env.js';
 import { definedEnvOf, hostEnvOf } from './host-env.js';
+import { desktopBundledBins } from '../runtime/desktop-runtime.js';
+import { pathKeyOf, pathWithBinsOf } from '../platform/integration/env-policy.js';
 import type {
   ChannelHandle,
   ExecIntent,
@@ -126,6 +128,16 @@ function displayOf(target: SeamTarget): string {
   return 'argv' in target ? quotedArgvLine(target.argv) : target.line;
 }
 
+function hostToolchainEnvOf(
+  env: Readonly<Record<string, string | undefined>> | undefined,
+): Record<string, string | undefined> {
+  const merged = hostEnvOf(env);
+  const bins = desktopBundledBins();
+  if (bins.length === 0) return merged;
+  const key = pathKeyOf(merged);
+  return { ...merged, [key]: pathWithBinsOf(merged[key], bins) };
+}
+
 function targetInvocationOf(target: SeamTarget, shellKind: SeamShellKind | undefined): { file: string; args: readonly string[] } {
   if ('argv' in target) {
     const [file, ...args] = target.argv;
@@ -199,20 +211,28 @@ export function createSeam(ports: SeamPorts): Seam {
     return undefined;
   }
 
-  async function runHost(request: SeamRequest, target: SeamTarget): Promise<ShellResult> {
-    const signal = request.signal;
-    if (signal?.aborted === true) return abortedResult();
-    const invocation = targetInvocationOf(target, request.shellKind);
-    const child = processes.spawn({
+  function pipeSpawn(
+    invocation: { file: string; args: readonly string[] },
+    env: Readonly<Record<string, string | undefined>> | undefined,
+    cwd: string | undefined,
+  ): ProcessChild {
+    return processes.spawn({
       file: invocation.file,
       args: invocation.args,
-      env: hostEnvOf(request.env),
-      ...(request.workdir === undefined ? {} : { cwd: request.workdir }),
+      env: hostToolchainEnvOf(env),
+      ...(cwd === undefined ? {} : { cwd }),
       detached: false,
       killTree: true,
       stdio: 'pipe',
       windowsHide: true,
     });
+  }
+
+  async function runHost(request: SeamRequest, target: SeamTarget): Promise<ShellResult> {
+    const signal = request.signal;
+    if (signal?.aborted === true) return abortedResult();
+    const invocation = targetInvocationOf(target, request.shellKind);
+    const child = pipeSpawn(invocation, request.env, request.workdir);
     const state = { stdout: '', stderr: '', truncated: false };
     const append = (which: 'stdout' | 'stderr', chunk: string): void => {
       const total = state.stdout.length + state.stderr.length;
@@ -283,7 +303,7 @@ export function createSeam(ports: SeamPorts): Seam {
     const child = processes.spawn({
       file: invocation.file,
       args: invocation.args,
-      env: hostEnvOf(request.env),
+      env: hostToolchainEnvOf(request.env),
       ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
       detached: true,
       killTree: true,
@@ -337,16 +357,7 @@ export function createSeam(ports: SeamPorts): Seam {
 
   function openHost(request: OpenRequest): ChannelHandle {
     const invocation = targetInvocationOf(request.target, undefined);
-    const child: ProcessChild = processes.spawn({
-      file: invocation.file,
-      args: invocation.args,
-      env: hostEnvOf(request.env),
-      ...(request.cwd === undefined ? {} : { cwd: request.cwd }),
-      detached: false,
-      killTree: true,
-      stdio: 'pipe',
-      windowsHide: true,
-    });
+    const child: ProcessChild = pipeSpawn(invocation, request.env, request.cwd);
     record({
       at: now(),
       verb: 'open',

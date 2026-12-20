@@ -8,7 +8,7 @@
 
 1. `pnpm build`：生成 `dist/host.js` 与带加载器包装的 `client.js`。
 2. `pnpm check`：先运行 `vitest run --coverage` 生成新的覆盖率报告，再运行十七条检查项（判据）；`arch` 的覆盖率规则不可关闭、不可绕过：报告必须存在且不旧、没有 0% 文件、改过的文件有覆盖、覆盖率相对 `arch.coverage.json` 不倒退；基线缺失或损坏直接判红。单独运行某个判据时使用 `pnpm check --only <判据名>`；全部通过才算完成。如何解读失败、常见失败原因见 `@dsh-workbench/core/skills/workbench-module-diy/REVIEW.md`。
-3. `pnpm test`：运行 `src/**/__tests__/` 下与被测代码同目录的 `*.test.ts` 并产出覆盖率报告（`vitest run --coverage`）；新增逻辑需要补充测试用例，全部通过才算完成。覆盖率提高后需要抬高棘轮基线时运行 `pnpm exec dsh-wb-module check --only arch --update-coverage`。
+3. `pnpm test`：运行 `src/**/__tests__/` 下与被测代码同目录的 `*.test.ts` 并产出覆盖率报告（`vitest run --coverage`）；新增逻辑需要补充测试用例，全部通过才算完成。覆盖率提高后需要抬高棘轮基线时运行 `pnpm exec dsh-wb-module check --only arch --update-coverage`。没装 Node 时这步跳过，交付时说明。
 4. 重复代码：`dsh-wb-module check` 的 `duplicates` 判据会运行模块自己的 `check:duplication`（jscpd 扫 `src` 与 `scripts`），所以 `pnpm check` 已经包含它；要看成因用 `pnpm run duplication:report`，输出到 `coverage/duplication/`。
 
 `pnpm selfcheck` 依次执行 build、`design check` 与 smoke；`design.json` 与 `readme.json` 中的占位内容填写完成后才会通过。

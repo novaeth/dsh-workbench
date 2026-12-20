@@ -7,7 +7,6 @@ import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
 import {
-  desktopBundledBins,
   desktopNodeExecutable,
   desktopPnpmPath,
   desktopPnpmVersion,
@@ -183,11 +182,10 @@ export async function seedWorkbenchToolchain(
   platform?: NodeJS.Platform,
   answers?: ((line: string) => Promise<boolean>) | undefined,
 ): Promise<void> {
-  for (const dir of desktopBundledBins()) {
-    if (prependPath(dir)) log(`PATH 前插 Desktop 自带 ${dir}`);
-  }
   const bundledPnpm = desktopPnpmPath();
   const bundledNode = desktopNodeExecutable();
+  if (bundledNode !== undefined) process.env.DSH_WB_NODE = bundledNode;
+  if (bundledPnpm !== undefined) process.env.DSH_WB_PNPM_CJS = bundledPnpm;
   const nodePrefix = bundledNode === undefined ? 'node' : quoteShellArgFor(bundledNode, platform);
   const bundledMajor = Number(desktopPnpmVersion()?.split('.')[0] ?? '0');
   const bundledLine =

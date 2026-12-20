@@ -110,6 +110,7 @@ export * from './host/profile/profile-registries.js';
 export * from './host/runtime/boot-record.js';
 export * from './host/runtime/cli/cli-error.js';
 export * from './host/runtime/cli/cli.js';
+export * from './host/runtime/desktop-runtime.js';
 export * from './host/runtime/diag/diag-records.js';
 export * from './host/runtime/diag/diag-sink.js';
 export * from './host/runtime/diag/diag-summary.js';
