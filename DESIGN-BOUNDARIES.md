@@ -52,6 +52,27 @@
 | 平台事实 ↔ 业务 | L1/L2/L3 内部横切 | [`PLATFORM-BOUNDARIES.md`](PLATFORM-BOUNDARIES.md) 的 `HostFacts` / `HostOps` / `HostIntegration` | 业务源码读 `process.platform`、写 OS 字面量、手拼平台命令 |
 | 发布 ↔ 运行时 | L7 ↔ L1/L4 | 已安装的包产物、清单、索引 | 运行时依赖发布脚本；发布脚本改运行时行为 |
 
+### 2.1 运行时与工具链的归属
+
+「这段代码用哪份 node」不看调用方，看**它会不会加载第三方 `.node`**：
+
+| 会不会加载 | 用什么 | 例子 |
+|---|---|---|
+| 不会 | 内置 node（Desktop 自带，绝对路径） | 工作台自举、工坊依赖安装、`dsh-wb-module` 的 build / check / design |
+| 会 | 用户的 node | 模块的 `pnpm test`（vitest → vite → rolldown）、用户项目里的任何命令 |
+
+按部署形态：
+
+| 场景 | Desktop | Web |
+|---|---|---|
+| seam 的 host 意图 | 补内置 node / pnpm | 不补，回落用户 PATH |
+| seam 的 workspace / product 意图 | 原样，不碰 PATH | 原样 |
+| 工坊入口 `dsh-wb-module` | 内置 node 跑工具链 | `.bin/node` 或 PATH |
+| 模块 test | 用户 node | 用户 node |
+| 没有用户 node | typecheck / test / selfcheck 标「不适用」；build / check / design 照常 | 同左，且没有内置运行时兜底 |
+
+内置运行时只在 seam 内部按 `intent: { kind: 'host' }` 注入，调用方不拼 PATH；判定落在 `hostToolchainEnvOf()` 与 `desktopBundledBins()`（`shared/host/runtime/desktop-runtime.ts`）。有用户 node 但没有 pnpm 时，用用户 node 跑内置的 `pnpm.cjs`，不算缺失。
+
 ## 3. 层的附属物
 
 每一层自带文档、测试、配置、文案；它们跟着层走：
