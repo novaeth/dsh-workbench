@@ -342,7 +342,7 @@ packages/core/src/
 | S79 | 工作台插件包名用 PLUGIN_ID |
 <!-- doc-facts:end arch-rules -->
 
-模块包不在 core 层表里；它们由模块工具链的十五条判据与各自 `check` 守。
+模块包不在 core 层表里；它们由模块工具链的十六条判据与各自 `check` 守。
 模块包方言使用独立号段 **S81–S84**（model / components / protocol / tests），不与上表 core 的 S71–S74 重号；shared 的服务名规则（S80）与工具链包自身的单源规则（S85–S87）也在同号段，`ARCH-IDs` 目标判据会检查跨方言的 ID 唯一。
 
 ### 3.4 脚本与 bin 也进 arch
@@ -1102,7 +1102,7 @@ app/client.tsx
 
 ```text
 dsh-wb-module build     构建宿主面 / 浏览器面
-dsh-wb-module check     十五条判据
+dsh-wb-module check     十六条判据
 dsh-wb-module lint      lint
 dsh-wb-module init      从模板建模块
 ```

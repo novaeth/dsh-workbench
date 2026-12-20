@@ -31,6 +31,12 @@ export const CHECKS = {
     layer: 'source',
     load: () => import('./checks/source.mjs'),
   },
+  wording: {
+    title: '模块文案',
+    summary: 'messages 的上屏文案没有口语词与内部词，也不是空话',
+    layer: 'source',
+    load: () => import('./checks/wording.mjs'),
+  },
   seam: {
     title: '模块执行缝（写入域）',
     summary: '子进程只通过 deps.seam 门面；不直接取原始 shell / 不直接使用 child_process；清单 writes 与请求一致',

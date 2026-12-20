@@ -53,5 +53,5 @@ pnpm selfcheck # build + 冒烟校验清单
 | 最小可安装模块样本 | [module-hello](../module-hello/DEVELOPING.md) |
 | 模块怎么写、怎么装、怎么验收 | [DIY 指引](../core/skills/workbench-module-diy/SKILL.md) |
 | 构建、接线、注册的细节 | [BUILD.md](../core/skills/workbench-module-diy/BUILD.md) · [WIRING.md](../core/skills/workbench-module-diy/WIRING.md) |
-| 十五条检查项、模板、设计记录（底稿） | [module-tools](../module-tools/README.md) |
+| 十六条检查项、模板、设计记录（底稿） | [module-tools](../module-tools/README.md) |
 | 接口约定类型与共享组件 | [shared](../shared/README.md) |

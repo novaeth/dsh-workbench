@@ -40,7 +40,7 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 3. **定下一步** —— agent 能说出下一次调什么；用户能说出点哪；开发能说出看哪条。
 4. **先写句，再查词** —— 按意思写整句，再查 [TERMS.md](TERMS.md)；不要逐词替换。表里没有的概念先补表。
 5. **放回位置** —— 描述进 `description`，参数进 schema，界面进 `messages.ts`，拒绝理由进 `reason`，日志进 logger。
-6. **验** —— 按各文件末节；跑 `check:copy`。
+6. **验** —— 按各文件末节；工作台文案跑 `check:copy`，模块文案跑 `dsh-wb-module check --only wording`。
 
 ## 覆盖矩阵
 
@@ -94,7 +94,7 @@ description: 写或改任何文案时用：界面、agent 工具面、日志/CLI
 1. 每条文本都在覆盖矩阵里有一行。
 2. 混合场景都有界面句 + 技术细节，且两条标准都过。
 3. 按读者验过：agent 侧真调；用户侧真界面；开发侧原文可 grep。
-4. `check:copy` 绿；allowlist 外没有内部词、口语词、裸键、0 冒充空值。
+4. `check:copy` 绿；模块再跑 `dsh-wb-module check --only wording`；allowlist 外没有内部词、口语词、裸键、0 冒充空值。
 5. 黄金屏走查：启动页、模块市场、审批、侧栏状态、录制各看一遍。
 
 ## 非目标

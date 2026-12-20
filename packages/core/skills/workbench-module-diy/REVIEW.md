@@ -1,6 +1,6 @@
 # 自动检查（门禁）
 
-`check` 只看十五条判据（不含构建与测试）；发布前的自动检查（`workbench_diy_gate` → `release --gate`）是构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查六项，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。
+`check` 只看十六条判据（不含构建与测试）；发布前的自动检查（`workbench_diy_gate` → `release --gate`）是构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查六项，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。
 
 `release` / `publish` 用 `check --package <本包>`：单模块检查项只跑本包，兄弟模块问题不挡；模块标识重复、供应来源冲突、工作台源码点名模块仍按全工作区校验。整仓状态用仓库根不带 `--package` 的 `check`。
 
@@ -11,6 +11,7 @@
 | `combo` | 工作台模块声明了 `dsh.bundle`（私有包跳过）。修：删 `dsh.bundle`；装载只走 profile 依赖 + `wb-<unit>` 行 |
 | `bundles` | 运行时互串：浏览器产物含 node 内置 / 宿主产物含 DOM、react。修：不 import 对方那侧 |
 | `source` | 非种子 `@deepseek-ai/*`；宿主碰 dsh 浏览器包；`@/` 指工作台；根入口取运行值；客户端引 `/host`；手写进程 / PATH / 文件锁 / 状态原子写（import 首选库放行）。修：宿主只用 Node 侧；种子词仅在 client 可达文件；`@/` 只指自己 `src/`；运行值浏览器走 `kit`、宿主走 `shared/host`；进程 / 锁 / 状态写交工作台 |
+| `wording` | `messages` 的上屏文案含口语词（看看 / 弄得 / 没能…）、内部词（声明 / 宿主 / 投影 / 探测…），或整句是空话（操作成功 / 请稍后重试）。修：按 [COPY.md](COPY.md) 的「原因写什么」改写；词表在 `@dsh-workbench/module-tools` 的 `src/copy-terms.mjs`，判据只读构建产物，改完先 build |
 | `seam` | 子进程绕过 `deps.seam` / 直接用 `child_process`；清单 `writes` 与请求不一致。修：走 `deps.seam.run({ scope: 'unit' \| 'workspace', command })`；清单补 `host.writes` |
 | `primitives` | 声明 `external` 但产物无物证（原语被内联）。修：`dsh.client.external` 声明；devDependency 精确版对齐；产物中为 `require(...)` |
 | `kit` | 用了 peer 下限工作台没有的成员（首帧 `Element type is invalid`）。修：只用 peer 范围内成员；下限抬到实际使用版 |

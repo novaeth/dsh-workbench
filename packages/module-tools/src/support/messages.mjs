@@ -29,6 +29,13 @@ export function cardTitleFromMessages(root, unit) {
   }
   return undefined;
 }
+export function moduleMessagesOf(dir, unit) {
+  const at = join(dir, 'client.js');
+  if (!existsSync(at) || typeof unit !== 'string' || unit === '') return undefined;
+  const face = loadRegisteredClientFace(at);
+  return face?.messages;
+}
+
 export function messagesProblemsOf(dir, unit) {
   const at = join(dir, 'client.js');
   if (!existsSync(at) || typeof unit !== 'string' || unit === '') return [];
