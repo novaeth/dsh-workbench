@@ -1,9 +1,41 @@
 import type { ProgressReport, ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 
 export interface CheckProgress {
   readonly modules?: ProgressReport;
   readonly plugins?: ProgressReport;
   readonly all?: ProgressReport;
+}
+
+export function workbenchCountedOf(workbench: WorkbenchVersion | null | undefined): boolean {
+  return (
+    workbench !== null &&
+    workbench !== undefined &&
+    workbench.installed !== '' &&
+    workbench.local !== true &&
+    workbench.broken !== true
+  );
+}
+
+export function checkTotalOf(
+  modules: readonly ModuleVersion[] | null | undefined,
+  plugins: readonly InstalledPlugin[] | null | undefined,
+  workbench: WorkbenchVersion | null | undefined,
+): number {
+  return (
+    (modules ?? []).filter((one) => one.local !== true).length +
+    (plugins ?? []).filter((one) => one.local !== true).length +
+    (workbenchCountedOf(workbench) ? 1 : 0)
+  );
+}
+
+export function checkDoneOf(
+  done: number,
+  workbench: WorkbenchVersion | null | undefined,
+  modulesChecking: boolean,
+): number {
+  return workbenchCountedOf(workbench) && !modulesChecking ? done + 1 : done;
 }
 
 export function checkProgressOf(reads: readonly ReadEntry[], serverNow: number): CheckProgress {

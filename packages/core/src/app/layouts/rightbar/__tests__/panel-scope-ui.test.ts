@@ -248,6 +248,7 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     expect(header).toContain('<MarketRefreshButton');
     expect(header).toContain("t('panels.market.checkAll')");
     expect(page).toContain('checking={checkedOut ? false : checking || versionsAllChecking}');
+    expect(page).toContain('useMarketCheckSummary(modules, plugins, workbench, modulesCheck.checking)');
     expect(page).toContain('useMarketReload({');
     expect(page).toContain('onReload={recheck}');
     expect(reload).toContain('check: true,');
@@ -259,5 +260,6 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     expect(seats).toContain('part={part}');
     expect(section).toContain('latestCheck={latest}');
     expect(versions).toContain("export type VersionsScope = 'all' | 'modules' | 'plugins';");
+    expect(versions).toContain('workbenchCheck: workbenchCheckOf(value),');
   });
 });

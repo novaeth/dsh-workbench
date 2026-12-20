@@ -11,6 +11,7 @@ import {
   runInstalledRead,
   runModuleVersionsRead,
   runWorkbenchVersionCheck,
+  workbenchCheckOf,
 } from '../market/use-module-versions';
 
 vi.mock('@/shared/hooks/data/bundle-queries', () => ({
@@ -115,6 +116,19 @@ describe('工作台单独检查', () => {
     await before;
 
     expect(moduleVersionsValue().workbench?.latest).toBe('1.5.8');
+  });
+});
+
+describe('工作台那颗「检查更新」与模块检查共用同一段时间', () => {
+  it('★ 模块检查在飞时，工作台的钮也算在检查中；只查插件不算', () => {
+    const base = moduleVersionsValue();
+    const modulesChecking = { ...base, modulesCheck: { checking: true, failed: false, checkedAt: null } };
+    const pluginsChecking = { ...base, pluginsCheck: { checking: true, failed: false, checkedAt: null } };
+    const workbenchChecking = { ...base, workbenchCheck: { checking: true, failed: false, checkedAt: null } };
+
+    expect(workbenchCheckOf(modulesChecking).checking).toBe(true);
+    expect(workbenchCheckOf(pluginsChecking).checking).toBe(false);
+    expect(workbenchCheckOf(workbenchChecking).checking).toBe(true);
   });
 });
 

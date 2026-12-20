@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { checkProgressOf } from '../market-sections/market-check-progress';
+import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { InstalledPlugin } from '@/shared/api/installed-plugins';
+import { checkDoneOf, checkProgressOf, checkTotalOf } from '../market-sections/market-check-progress';
 
 const read = (over: Partial<ReadEntry>): ReadEntry =>
   ({
@@ -12,7 +14,37 @@ const read = (over: Partial<ReadEntry>): ReadEntry =>
     ...over,
   }) as ReadEntry;
 
+const module = (over: Partial<ModuleVersion> = {}): ModuleVersion => ({
+  unit: 'm',
+  pkg: '@a/m',
+  installed: '1.0.0',
+  ...over,
+});
+
+const plugin = (over: Partial<InstalledPlugin> = {}): InstalledPlugin => ({ pkg: '@a/p', ...over });
+
+const workbench = (over: Partial<WorkbenchVersion> = {}): WorkbenchVersion => ({
+  pkg: '@dsh-workbench/core',
+  installed: '1.0.0',
+  ...over,
+});
+
 describe('检查进度聚合', () => {
+  it('分母把工作台也算一格；本地或坏掉的工作台不算', () => {
+    expect(checkTotalOf([module(), module({ local: true })], [plugin(), plugin({ local: true })], workbench())).toBe(3);
+    expect(checkTotalOf([], [], undefined)).toBe(0);
+    expect(checkTotalOf([], [], workbench({ local: true }))).toBe(0);
+    expect(checkTotalOf([], [], workbench({ broken: true, installed: '' }))).toBe(0);
+    expect(checkTotalOf([], [], workbench({ installed: '' }))).toBe(0);
+  });
+
+  it('工作台探完才记一格；模块那趟还在飞时不提前加', () => {
+    expect(checkDoneOf(4, workbench(), true)).toBe(4);
+    expect(checkDoneOf(4, workbench(), false)).toBe(5);
+    expect(checkDoneOf(4, workbench({ local: true }), false)).toBe(4);
+    expect(checkDoneOf(4, undefined, false)).toBe(4);
+  });
+
   it('模块/插件各取最新一条，合计是两段之和', () => {
     const progress = checkProgressOf(
       [

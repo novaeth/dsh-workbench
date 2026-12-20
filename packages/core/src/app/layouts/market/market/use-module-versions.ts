@@ -209,6 +209,13 @@ export function moduleVersionsChecking(value: ModuleVersionsState): boolean {
   return value.allChecking || value.modulesCheck.checking || value.pluginsCheck.checking;
 }
 
+export function workbenchCheckOf(value: ModuleVersionsState): VersionsCheck {
+  return {
+    ...value.workbenchCheck,
+    checking: value.workbenchCheck.checking || value.modulesCheck.checking,
+  };
+}
+
 function publish(next: ModuleVersionsState): void {
   state = next;
   for (const listener of [...listeners]) listener();
@@ -532,6 +539,7 @@ export function useModuleVersions(): ModuleVersionsView {
   return {
     ...value,
     checking: moduleVersionsChecking(value),
+    workbenchCheck: workbenchCheckOf(value),
     reload,
   };
 }

@@ -184,7 +184,7 @@ function MarketPanel({
   const addEntry = useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null });
   const readProblems = useMarketReadProblems(capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure);
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
-  const checkProgress = useMarketCheckSummary(modules, plugins);
+  const checkProgress = useMarketCheckSummary(modules, plugins, workbench, modulesCheck.checking);
   return (
     <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'}>
       {detailOpen ? null : (

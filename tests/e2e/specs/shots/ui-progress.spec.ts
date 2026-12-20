@@ -31,7 +31,7 @@ test('截图 · 检查分区进度', async ({ setScene, appPage }) => {
     { timeout: 20_000 },
   );
   await checkAll.evaluate((node) => (node as HTMLElement).click());
-  await appPage.getByText('正在检查 0/4').first().waitFor();
+  await appPage.getByText('正在检查 0/5').first().waitFor();
   await appPage.getByText('正在检查 0/2').first().waitFor();
   await stripOverlays(appPage);
   mkdirSync(SHOTS, { recursive: true });
