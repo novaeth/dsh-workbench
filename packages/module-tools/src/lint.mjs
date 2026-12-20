@@ -113,14 +113,14 @@ export function moduleLint(options = {}) {
       files: SRC_FILES,
       rules: {
 
-        'no-empty': ['error', { allowEmptyCatch: true }],
+        'no-empty': 'error',
         'prefer-const': 'error',
 
         '@typescript-eslint/no-explicit-any': 'error',
 
         '@typescript-eslint/no-unused-vars': [
           'error',
-          { args: 'after-used', argsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true },
+          { args: 'after-used', argsIgnorePattern: '^_', caughtErrors: 'all', ignoreRestSiblings: true },
         ],
 
         'no-console': ['error', { allow: ['warn', 'error'] }],

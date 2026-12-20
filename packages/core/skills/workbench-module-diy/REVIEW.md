@@ -21,7 +21,7 @@
 | `alias` | `@/` 指向工作台源码。修：`@/` 只指自己 `src/` |
 | `style` | 模块定义 `.wb-*`；手写行 / 操作区 / 表单（F1–F4）；`--dsw-*` / `--wb-*` 不在现读令牌清单。修：样式走 `*.module.css`（无 `wb-` 前缀）；借工作台类用 `:global(.wb-…)`；行 / 操作区用 `FormRow(s)` / `FormActions`，表单用 `Form`（[KIT.md](KIT.md)「5 表单三层：面 → 行 → 控件」）；F4：裸 `<form` 或手写 `wb-formRow` / `wb-formRows` / `wb-field`；令牌名读令牌声明 |
 | `arch` | 结构：巨文件 / 反向依赖 / 跨运行时 / 表外目录 / 模型无测试 / 测试住 `__tests__`；覆盖率（M03–M06）恒开启，缺基线即红；依赖白名单（含 execa / which / proper-lockfile / write-file-atomic / dayjs / zod）+ `shell-quote` / `shelljs` / `zx` deny；能力首选 dayjs / structuredClone / URLSearchParams / zod（日期已是硬门禁）。修：见「第十二条」 |
-| `lint` | 语法：`as any` / `console` / `debugger` / 颜色字面量 / `!important` / 直接读 `process.platform` / `versions.electron` / `dshDesktop` / `navigator.userAgent` / react-hooks。修：见「第十三条」 |
+| `lint` | 语法：`as any` / `console` / `debugger` / 颜色字面量 / `!important` / 直接读 `process.platform` / `versions.electron` / `dshDesktop` / `navigator.userAgent` / react-hooks / 空 catch / 未使用的 catch 参数。修：见「第十三条」；确实要忽略的写在那一行 `// eslint-disable-next-line no-empty` 并说明原因 |
 
 ## 运行范围
 
