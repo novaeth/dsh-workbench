@@ -11,6 +11,7 @@ export interface PackageRegistryDeps {
   readonly specOf: (pkg: string) => string | undefined;
   readonly installed: (pkg: string) => { readonly version: string } | undefined;
   readonly workbench: (pkg: string) => { readonly version: string; readonly local?: boolean } | undefined;
+  readonly plugin?: (pkg: string) => { readonly local?: boolean; readonly registry?: string } | undefined;
   readonly effective: (pkg: string) => string | undefined;
 }
 
@@ -52,14 +53,20 @@ export function packageRegistryAction(deps: PackageRegistryDeps): {
       if (profileDir === null) throw new Error('没有可写的 profile');
       const workbench = pkg === PLUGIN_ID ? deps.workbench(pkg) : undefined;
       const installed = deps.installed(pkg);
-      if (workbench === undefined && installed === undefined) {
+      const plugin = deps.plugin?.(pkg);
+      if (workbench === undefined && installed === undefined && plugin === undefined) {
         throw new Error('这个包还没安装完成，刷新后再试');
       }
-      const managed = workbench !== undefined ? workbench.local !== true : isRegistryDependencySpec(deps.specOf(pkg) ?? '');
+      const managed =
+        workbench !== undefined
+          ? workbench.local !== true
+          : plugin !== undefined
+            ? plugin.local !== true
+            : isRegistryDependencySpec(deps.specOf(pkg) ?? '');
       if (!managed) throw new Error('这个包从 Git 或本地安装，更新不经过包注册表');
       if (registry === null) forgetUserRegistry(profileDir, pkg);
       else setUserRegistry(profileDir, pkg, registry);
-      return { ok: true, registry: deps.effective(pkg) ?? null };
+      return { ok: true, registry: registry ?? deps.effective(pkg) ?? null };
     },
   };
 }

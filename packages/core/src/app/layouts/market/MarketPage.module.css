@@ -955,6 +955,11 @@
   gap: var(--wb-len-8);
 }
 
+.discoverFactAction {
+  flex: none;
+  white-space: nowrap;
+}
+
 .discoverCode {
   padding: var(--wb-len-2) var(--wb-len-6);
   border-radius: var(--wb-radius-6);

@@ -35,11 +35,8 @@ interface PluginCheckRead {
   fail(): void;
 }
 
-function pluginProbeable(
-  entry: { readonly local?: boolean | undefined; readonly registry?: string | undefined },
-  seam: Seam | undefined,
-): boolean {
-  return seam !== undefined && entry.local !== true && entry.registry !== undefined;
+function pluginProbeable(local: boolean | undefined, registry: string | undefined, seam: Seam | undefined): boolean {
+  return seam !== undefined && local !== true && registry !== undefined;
 }
 
 function beginPluginCheck(journal: MarketJournal, total: number): PluginCheckRead {
@@ -75,6 +72,7 @@ export async function installedPlugins(options: {
   readonly check?: boolean;
   readonly prereleaseChannels?: readonly string[];
   readonly supply?: SupplyPort | undefined;
+  readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly onProgress?: ((progress: PluginCheckProgress) => void) | undefined;
 }): Promise<readonly InstalledPlugin[]> {
   const { ledger, seam, force = false, check = true, prereleaseChannels = [] } = options;
@@ -96,7 +94,9 @@ export async function installedPlugins(options: {
       : undefined;
   };
   const entries = ledger.list();
-  const probeable = entries.filter((entry) => pluginProbeable(entry, seam));
+  const registryOf = (entry: { readonly package: string; readonly registry?: string | undefined }): string | undefined =>
+    options.readRegistry?.(entry.package) ?? entry.registry;
+  const probeable = entries.filter((entry) => pluginProbeable(entry.local, registryOf(entry), seam));
   const total = probeable.length;
   let done = 0;
   const complete = (): void => {
@@ -105,12 +105,13 @@ export async function installedPlugins(options: {
   };
   const rows = await mapWithLimit(entries, PLUGIN_PROBE_CONCURRENCY, async (entry) => {
     const runtimeProblem = runtimeProblemOf(entry);
-    const probe = pluginProbeable(entry, seam);
+    const registry = registryOf(entry);
+    const probe = pluginProbeable(entry.local, registry, seam);
     const release = probe
       ? await supply.probeRelease({
           seam: seam as Seam,
           package: entry.package,
-          registry: entry.registry,
+          registry: registry as string,
           force,
           check,
           prereleaseChannels,
@@ -127,7 +128,7 @@ export async function installedPlugins(options: {
             ...(release.latest === undefined ? {} : { latest: release.latest }),
           }),
       ...(entry.local === true ? { local: true } : {}),
-      ...(entry.registry === undefined ? {} : { registry: entry.registry }),
+      ...(registry === undefined ? {} : { registry }),
       ...(entry.installedAt === undefined ? {} : { installedAt: entry.installedAt }),
       ...(pluginOnDisk(entry, ledger.pluginFiles) ? {} : { broken: true }),
       ...(runtimeProblem === undefined ? {} : { runtimeProblem }),
@@ -143,6 +144,7 @@ type PluginRoutesOptions = {
   readonly seam?: Seam | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
   readonly supply?: SupplyPort | undefined;
+  readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly journal?: MarketJournal | undefined;
 };
 
@@ -154,6 +156,7 @@ function pluginsReadOptions(
 ): Parameters<typeof installedPlugins>[0] {
   const base = {
     ledger: options.ledger,
+    ...(options.readRegistry === undefined ? {} : { readRegistry: options.readRegistry }),
     force: param(search, 'force') === '1',
     check,
     prereleaseChannels: options.prereleaseChannels?.() ?? [],
@@ -177,7 +180,13 @@ export function pluginRoutes(options: PluginRoutesOptions): RouteTable {
         check && journal !== undefined
           ? beginPluginCheck(
               journal,
-              options.ledger.list().filter((entry) => pluginProbeable(entry, options.seam)).length,
+              options.ledger.list().filter((entry) =>
+                pluginProbeable(
+                  entry.local,
+                  options.readRegistry?.(entry.package) ?? entry.registry,
+                  options.seam,
+                ),
+              ).length,
             )
           : undefined;
       const onProgress =

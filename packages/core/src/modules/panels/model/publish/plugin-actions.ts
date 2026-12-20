@@ -72,6 +72,7 @@ export function createPluginActions(options: {
   readonly references?: (() => PluginReferences) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   readonly supply?: SupplyPort | undefined;
+  readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
 }): PluginActions {
   const { ledger, seam, command, runAll, logger } = options;
@@ -133,14 +134,15 @@ export function createPluginActions(options: {
   return {
     async update(pkg, updateOptions) {
       const { entry } = requireHeld(pkg);
-      if (entry.local === true || entry.registry === undefined) {
+      const registry = options.readRegistry?.(entry.package) ?? entry.registry;
+      if (entry.local === true || registry === undefined) {
         throw new Error(`「${entry.package}」从本地安装，没有可查询的新版本。`);
       }
       if (seam === undefined) throw new Error('本机没有 shell 服务，无法更新。');
       const latest = await supply.latestVersion({
         seam,
         name: entry.package,
-        registry: entry.registry,
+        registry,
         force: true,
         prereleaseChannels: options.prereleaseChannels?.() ?? [],
       });
@@ -148,7 +150,7 @@ export function createPluginActions(options: {
       const plan = supply.pluginInstallPlan({
         spec: `${entry.package}@${latest}`,
         command,
-        registry: entry.registry,
+        registry,
         ...(entry.name === undefined ? {} : { pluginName: entry.name }),
       });
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));

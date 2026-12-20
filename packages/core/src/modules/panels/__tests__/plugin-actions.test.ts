@@ -99,6 +99,24 @@ describe('用户持有的 opencli 插件：更新与卸载（台账那一笔说�
     expect(ledger.read(PKG)).toMatchObject({ package: PKG, registry: REGISTRY });
   });
 
+  it('★ 用户给这一笔换了源：查新版和安装都走覆盖源', async () => {
+    const ledger = ledgerAt(dirOf('store'));
+    ledger.intend({ package: PKG, registry: REGISTRY });
+    const fake = createFakeShell([{ stdout: '1.0.25\n' }, { stdout: '' }, { stdout: '' }]);
+    const actions = createPluginActions({
+      ledger,
+      seam: fakeSeamOf(fake.shell),
+      command: 'opencli',
+      runAll: async () => {},
+      supply: supplyAt(dirOf('supply')),
+      readRegistry: () => 'https://new.example/',
+    });
+
+    await actions.update(PKG);
+
+    expect(fake.commands().some((line) => line.includes(`npm view '${PKG}' version --registry 'https://new.example/'`))).toBe(true);
+  });
+
   it('本地装的那一笔更新不了，说的是人话（没地方查新版）', async () => {
     const ledger = ledgerAt(dirOf('store'));
     ledger.intend({ package: '/Users/me/my-plugin', local: true });

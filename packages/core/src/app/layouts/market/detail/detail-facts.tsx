@@ -46,7 +46,13 @@ export function detailFacts({
           ) : (
             <span className={styles.discoverFactEnd}>
               <span className={styles.discoverFactValue}>{valueOf(fact)}</span>
-              <Button type="button" size="sm" variant="ghost" onClick={fact.action.onClick}>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className={styles.discoverFactAction}
+                onClick={fact.action.onClick}
+              >
                 {t(fact.action.labelKey)}
               </Button>
             </span>

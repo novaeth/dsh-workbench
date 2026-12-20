@@ -200,6 +200,31 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
     expect(facts['panels.market.detailRegistry']).toBeUndefined();
   });
 
+  it('★ 插件也能改包注册表：带「修改」动作，安装源不再重复', () => {
+    let opened = 0;
+    const facts = marketDetailFacts(
+      rowOf({
+        id: 'plugin:opencli-plugin-inventory',
+        pkg: 'opencli-plugin-inventory',
+        label: 'inventory',
+        plugin: true,
+        registry: 'https://r.example/team/',
+        registryManaged: true,
+      }),
+      t,
+      null,
+      undefined,
+      { onEditRegistry: () => (opened += 1) },
+    );
+    const registry = facts.find((fact) => fact.labelKey === 'panels.market.detailRegistry');
+
+    expect(facts.find((fact) => fact.labelKey === 'panels.market.detailSource')).toBeUndefined();
+    expect(registry?.value).toBe('https://r.example/team/');
+    expect(registry?.action?.labelKey).toBe('panels.market.registryEdit');
+    registry?.action?.onClick();
+    expect(opened).toBe(1);
+  });
+
   it('★ 索引给的新版：索引源 + 新版来源；npm 版本和「可用版本」一样时不另起一行', () => {
     const facts = factsOf(
       rowOf({

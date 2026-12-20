@@ -24,6 +24,7 @@ describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更�
     expect(row?.label).toBe('inventory');
     expect(row?.pkg).toBe('opencli-plugin-inventory');
     expect(row?.plugin).toBe(true);
+    expect(row?.registryManaged).toBe(true);
     expect(row?.state).toBe('outdated');
     expect(row?.version).toEqual({ installed: '1.0.24', latest: '1.0.25' });
     expect(marketActions(row as never)).toEqual(['update-plugin', 'uninstall-plugin']);
@@ -51,6 +52,7 @@ describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更�
 
     expect(marketActions(row as never)).toEqual(['uninstall-plugin']);
     expect(row?.local).toBe(true);
+    expect(row?.registryManaged).toBeUndefined();
     expect(row?.note).toBeUndefined();
     expect(row?.version).toBeUndefined();
   });

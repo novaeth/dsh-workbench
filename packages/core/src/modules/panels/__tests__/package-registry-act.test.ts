@@ -114,4 +114,37 @@ describe('包注册表写入的边界', () => {
 
     expect(result).toEqual({ ok: true, registry: 'https://new.example/' });
   });
+
+  it('★ registry 装的插件：允许写入覆盖，回的是这次写的源', async () => {
+    const root = tempProfile();
+    const action = packageRegistryAction({
+      profileDir: root,
+      specOf: () => undefined,
+      installed: () => undefined,
+      workbench: () => undefined,
+      plugin: () => ({ registry: 'https://old.example/' }),
+      effective: (pkg) => readUserRegistries(root)[pkg],
+    });
+
+    const result = await action.handle({ pkg: 'opencli-plugin-inventory', registry: 'https://new.example' });
+
+    expect(readUserRegistries(root)).toEqual({ 'opencli-plugin-inventory': 'https://new.example/' });
+    expect(result).toEqual({ ok: true, registry: 'https://new.example/' });
+  });
+
+  it('本地插件：拒绝改注册表', async () => {
+    const root = tempProfile();
+    const action = packageRegistryAction({
+      profileDir: root,
+      specOf: () => undefined,
+      installed: () => undefined,
+      workbench: () => undefined,
+      plugin: () => ({ local: true }),
+      effective: () => undefined,
+    });
+
+    await expect(
+      action.handle({ pkg: 'opencli-plugin-local', registry: 'https://new.example' }),
+    ).rejects.toThrow('更新不经过包注册表');
+  });
 });

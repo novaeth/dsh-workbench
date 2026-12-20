@@ -89,12 +89,14 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
     };
   }, [current]);
 
-  const wanted = choice.kind === 'default' ? null : registryOf(choice, custom) ?? null;
+  const wanted = choice.kind === 'default' ? resolvedRegistry : registryOf(choice, custom) ?? null;
   const valid = choice.kind !== 'custom' || customRegistryAllowed(custom);
   const unchanged =
-    wanted === null
-      ? current === undefined || current.trim() === ''
-      : current !== undefined && sameRegistry(current, wanted);
+    choice.kind === 'default'
+      ? current === undefined ||
+        current.trim() === '' ||
+        (resolvedRegistry !== null && sameRegistry(current, resolvedRegistry))
+      : current !== undefined && sameRegistry(current, wanted ?? '');
   const canSave = loaded && valid && !unchanged && !write.busy && !checking;
 
   const save = (): void => {

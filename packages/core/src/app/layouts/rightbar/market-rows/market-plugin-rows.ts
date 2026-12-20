@@ -35,6 +35,7 @@ export function installedPluginRows(
       canUpdate: outdated,
       canUninstall: true,
       ...(plugin.local === true ? { local: true } : {}),
+      ...(plugin.installed !== undefined && plugin.local !== true ? { registryManaged: true } : {}),
       ...(plugin.broken === true ? { broken: true } : {}),
       defaultShown: defaults.has(id),
       defaultChanged: changed[id] ?? 0,

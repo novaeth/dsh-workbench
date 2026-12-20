@@ -91,6 +91,24 @@ function addRegistryFact(
   });
 }
 
+function addManagedRegistry(
+  facts: MarketDetailFact[],
+  t: Translate,
+  registry: string,
+  onEdit: (() => void) | undefined,
+): void {
+  if (registry !== '') {
+    addRegistryFact(facts, registry, onEdit);
+    return;
+  }
+  if (onEdit === undefined) return;
+  facts.push({
+    labelKey: 'panels.market.detailRegistry',
+    value: t('panels.market.registryFollow'),
+    action: { labelKey: 'panels.market.registryEdit', onClick: onEdit },
+  });
+}
+
 function httpUrlOf(value: string): string | undefined {
   try {
     const url = new URL(value);
@@ -127,7 +145,7 @@ export function marketDetailFacts(
 ): readonly MarketDetailFact[] {
   const facts: MarketDetailFact[] = infoFactsOf(info);
   const source = installSourceOf(row, t);
-  const managed = row.plugin !== true && row.registryManaged === true;
+  const managed = row.registryManaged === true;
   const registry = row.registry?.trim() ?? '';
   const unknownSource = source.text === t('panels.market.detailUnknown');
   if (!(managed && (source.text === registry || (registry === '' && unknownSource)))) {
@@ -138,11 +156,15 @@ export function marketDetailFacts(
       'panels.market.detailPluginName',
       row.label !== undefined && row.label !== row.pkg ? row.label : undefined,
     );
-    addFact(facts,
-      'panels.market.detailRegistry',
-      registry !== '' && source.text !== registry ? registry : undefined,
-      true,
-    );
+    if (managed) {
+      addManagedRegistry(facts, t, registry, options?.onEditRegistry);
+    } else {
+      addFact(facts,
+        'panels.market.detailRegistry',
+        registry !== '' && source.text !== registry ? registry : undefined,
+        true,
+      );
+    }
     addFact(facts,
       'panels.market.detailInstalledAt',
       row.installedAt === undefined ? undefined : row.installedAt.slice(0, 10),
@@ -160,14 +182,7 @@ export function marketDetailFacts(
     }
   } else {
     if (managed) {
-      if (registry !== '') addRegistryFact(facts, registry, options?.onEditRegistry);
-      else if (options?.onEditRegistry !== undefined) {
-        facts.push({
-          labelKey: 'panels.market.detailRegistry',
-          value: t('panels.market.registryFollow'),
-          action: { labelKey: 'panels.market.registryEdit', onClick: options.onEditRegistry },
-        });
-      }
+      addManagedRegistry(facts, t, registry, options?.onEditRegistry);
     }
     addFact(facts,
       'panels.market.detailSpec',

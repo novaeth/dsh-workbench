@@ -13,7 +13,7 @@ import type {
 import type { RegistryNotebook } from '@dsh-workbench/shared/host';
 import { hasModuleRow, requireSupply, type SupplyPort, type UnitMountDeps } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
-import { runningVersionOf } from '@dsh-workbench/shared/host';
+import { runningVersionOf, userRegistryOf } from '@dsh-workbench/shared/host';
 import { dshVersionIn } from '@dsh-workbench/shared/host';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-install/market-install-run';
@@ -278,6 +278,8 @@ export function createMarketService(options: {
     ...(references === undefined ? {} : { references }),
     ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
     ...(logger === undefined ? {} : { logger }),
+    readRegistry: (pkg) =>
+      profileDir === undefined || profileDir === null ? undefined : userRegistryOf(profileDir, pkg),
     supply,
   });
 

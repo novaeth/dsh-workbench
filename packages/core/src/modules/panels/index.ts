@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, supplyPortOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, supplyPortOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import type { McpToolsPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
@@ -258,7 +258,7 @@ export const panelsHost: UnitOwnedFace = {
       preferred: (host) => marketSources.read().transports?.[host],
       probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: git }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
-      plugins: () => installedPlugins({ ledger, check: false, supply, ...(seam === undefined ? {} : { seam }) }),
+      plugins: () => installedPlugins({ ledger, check: false, supply, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
       selfUpdate: () => adaptersOf(ctx).profile.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
     });
     const marketLanding = createMarketLanding(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets));
@@ -306,7 +306,8 @@ export const panelsHost: UnitOwnedFace = {
           const known = ledger.list().map((one) => one.name ?? one.package);
           return `插件记录中没有「${name}」（包名与插件名均可）；已安装插件：${known.join('、') || '（空）'}`;
         }
-        if (updating && (entry.local === true || entry.registry === undefined)) {
+        const registry = userRegistryOf(profileDir, entry.package) ?? entry.registry;
+        if (updating && (entry.local === true || registry === undefined)) {
           return `「${entry.package}」从本地安装，没有可查询的新版本。`;
         }
         return undefined;
@@ -346,15 +347,7 @@ export const panelsHost: UnitOwnedFace = {
     return {
       routes: {
         ...panelRoutes(panels, values),
-        ...pluginRoutes({
-          ledger,
-          ...(runtimeLabel === '' ? {} : { runtimeLabel }),
-          ...(runtimeField === '' ? {} : { runtimeField }),
-          supply,
-          journal: marketJournal,
-          ...(seam === undefined ? {} : { seam }),
-          prereleaseChannels,
-        }),
+        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(runtimeLabel === '' ? {} : { runtimeLabel }), ...(runtimeField === '' ? {} : { runtimeField }), supply, journal: marketJournal, ...(seam === undefined ? {} : { seam }), prereleaseChannels }),
         ...diyDebugRoutes(debug),
         ...diyFlowRoutes(diyRuns),
         ...diyRecordRoutes(record),
@@ -474,8 +467,11 @@ export const panelsHost: UnitOwnedFace = {
             const found = supply.readInstalledModule(profileDir, pkg);
             return found.kind === 'module' ? found : undefined;
           },
+          plugin: (pkg) => ledger.read(pkg),
           workbench: (pkg) => supply.readProfilePackage(profileDir, pkg),
           effective: (pkg) => {
+            const plugin = ledger.read(pkg);
+            if (plugin !== undefined) return userRegistryOf(profileDir, pkg) ?? plugin.registry;
             const found = supply.readInstalledModule(profileDir, pkg);
             if (found.kind === 'module') return found.registry;
             return supply.readProfilePackage(profileDir, pkg)?.registry;
