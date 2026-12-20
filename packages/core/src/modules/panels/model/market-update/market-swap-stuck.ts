@@ -16,6 +16,7 @@ export interface ExternalSwapInput {
   readonly from: string;
   readonly to: string;
   readonly pinned: boolean;
+  readonly registry?: string | undefined;
 }
 
 const DEFAULT_POLL_MS = 400;
@@ -45,6 +46,7 @@ export async function swapExternally(
         pkg: input.pkg,
         from: input.from,
         to: input.to,
+        ...(input.registry === undefined ? {} : { registry: input.registry }),
         pinned: input.pinned,
       },
       (message) => deps.logger?.warn?.(`[dsh-workbench] ${message}`),

@@ -79,6 +79,7 @@ export interface SelfUpdateRequest {
   readonly running?: string | undefined;
   readonly dshVersion?: string | undefined;
   readonly pinned: boolean;
+  readonly registry?: string | undefined;
 }
 
 export interface SelfUpdateStart {

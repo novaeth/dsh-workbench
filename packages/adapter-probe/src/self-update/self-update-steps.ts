@@ -165,7 +165,16 @@ export function selfUpdateStepsOf(
     logPath: paths.log,
     marker: selfUpdateMarker(request, 'running', request.from, options.at ?? new Date().toISOString()),
     steps: [
-      { kind: 'version', project: versionProjectFiles({ profileDir, versionsDir: paths.versionsDir, version, packages }) },
+      {
+        kind: 'version',
+        project: versionProjectFiles({
+          profileDir,
+          versionsDir: paths.versionsDir,
+          version,
+          packages,
+          ...(request.registry === undefined ? {} : { registry: request.registry }),
+        }),
+      },
       installStep(versionDir, options),
       { kind: 'verify', versionDir, version, packages },
       {

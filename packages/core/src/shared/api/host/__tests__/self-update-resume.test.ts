@@ -36,7 +36,14 @@ describe('宿主起来时把上次排队那条接着排', () => {
 
   it('★ 上次排着队但脚本没了（pid 已死）→ 重新起一个，参数照 marker 回填', () => {
     const { root, marker, profileDir } = fresh();
-    writer(marker, { pkg: '@dsh-workbench/core', state: 'queued', from: '1.2.2', to: '1.2.3', pid: 999_999 });
+    writer(marker, {
+      pkg: '@dsh-workbench/core',
+      state: 'queued',
+      from: '1.2.2',
+      to: '1.2.3',
+      pid: 999_999,
+      registry: 'https://mine.example/',
+    });
     const seen: SelfUpdateRequest[] = [];
 
     const started = resumeQueuedSelfUpdate(ctx, { supply: supplyWith(seen), home: root, profileDir });
@@ -49,6 +56,7 @@ describe('宿主起来时把上次排队那条接着排', () => {
       pkg: '@dsh-workbench/core',
       from: '1.2.2',
       to: '1.2.3',
+      registry: 'https://mine.example/',
     });
   });
 

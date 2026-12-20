@@ -33,6 +33,19 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
     expect((payload.change as { application?: string }).application).toBe('restart-required');
   });
 
+  it('★ 工作台有按包注册表：自更新请求带上它', async () => {
+    const h = harness({
+      manifests: [],
+      bundles: fakeBundles(),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://mine.example/' }),
+      npmLatest: '0.1.19',
+    });
+
+    await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {});
+
+    expect(h.selfUpdates[0]).toMatchObject({ registry: 'https://mine.example/' });
+  });
+
   it('★ 这一跳永远是"要重启一次"：换的是自己这块地板，重启归用户', async () => {
     const h = harness({
       manifests: [],
@@ -152,6 +165,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         pkg: '@dsh-workbench/core',
         from: '0.1.18',
         to: '0.1.19',
+        registry: 'https://r.example/',
         pinned: true,
       },
     ]);
@@ -177,6 +191,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         pkg: '@dsh-workbench/core',
         from: '0.1.18',
         to: '0.1.21-rc.0',
+        registry: 'https://r.example/',
         pinned: true,
       },
     ]);
@@ -202,6 +217,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         pkg: '@dsh-workbench/core',
         from: '0.1.18',
         to: '0.1.19',
+        registry: 'https://r.example/',
         pinned: true,
       },
     ]);

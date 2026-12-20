@@ -7,6 +7,7 @@ export interface SelfUpdateMarkerRead {
   readonly to?: string | undefined;
   readonly at?: string | undefined;
   readonly pid?: number | undefined;
+  readonly registry?: string | undefined;
 }
 
 export function readSelfUpdateMarker(file: string): SelfUpdateMarkerRead {
@@ -19,6 +20,7 @@ export function readSelfUpdateMarker(file: string): SelfUpdateMarkerRead {
       ...(typeof raw.to === 'string' ? { to: raw.to } : {}),
       ...(typeof raw.at === 'string' ? { at: raw.at } : {}),
       ...(typeof raw.pid === 'number' && Number.isInteger(raw.pid) ? { pid: raw.pid } : {}),
+      ...(typeof raw.registry === 'string' ? { registry: raw.registry } : {}),
     };
   } catch {
     return {};

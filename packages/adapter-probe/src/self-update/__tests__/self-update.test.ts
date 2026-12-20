@@ -97,6 +97,17 @@ describe('自更新：现场落在哪里', () => {
     expect(plan.marker.state).toBe('running');
     expect(plan.marker.at).toBe('2026-11-10T12:00:00.000Z');
   });
+
+  it('★ 请求带 registry：版本项目的 .npmrc 用这个源', () => {
+    const plan = planSelfUpdate(
+      request({ registry: 'https://mine.example/' }),
+      new Date('2026-11-10T12:00:00.000Z'),
+    );
+    const step = plan.steps.steps[0];
+    expect(step?.kind).toBe('version');
+    if (step?.kind !== 'version') throw new Error('第一步不是版本目录');
+    expect(step.project.npmrc).toContain('@dsh-workbench:registry=https://mine.example/');
+  });
 });
 
 describe('desktop：保留 profile 只认 Desktop 自带的那份 CLI', () => {

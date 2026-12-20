@@ -112,6 +112,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       to: askedLatest ?? '',
       ...(deps.running === undefined ? {} : { running: deps.running }),
       ...(dshVersion === undefined || dshVersion === '' ? {} : { dshVersion }),
+      ...(registry === undefined ? {} : { registry }),
       pinned: askedLatest !== undefined,
     },
     (message: string) => {

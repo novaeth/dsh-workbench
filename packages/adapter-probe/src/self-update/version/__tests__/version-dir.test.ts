@@ -91,6 +91,19 @@ describe('版本目录：项目文件从 profile 搬过来', () => {
     expect(projectAt(profileWith(PROFILE_WORKSPACE)).npmrc).toBeUndefined();
   });
 
+  it('★ 给了 registry：只改 @dsh-workbench scope，其他 npmrc 行原样保留', () => {
+    const npmrc = '@dsh-workbench:registry=https://old.example/\n//old.example/:_authToken=secret\n';
+    const project = versionProjectFiles({
+      profileDir: profileWith(PROFILE_WORKSPACE, npmrc),
+      versionsDir: join(ROOT, 'versions'),
+      version: VERSION,
+      registry: 'https://new.example/',
+    });
+    expect(project.npmrc).toContain('@dsh-workbench:registry=https://new.example/');
+    expect(project.npmrc).not.toContain('@dsh-workbench:registry=https://old.example/');
+    expect(project.npmrc).toContain('//old.example/:_authToken=secret');
+  });
+
   it('落盘：三个文件都在、内容与返回值一致、重复写幂等', () => {
     const project = projectAt(profileWith(PROFILE_WORKSPACE, '@scope:registry=https://example.test/\n'), ['@dsh-workbench/core']);
     writeVersionProject(project);

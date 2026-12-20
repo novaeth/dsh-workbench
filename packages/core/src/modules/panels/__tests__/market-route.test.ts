@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { pendingBuildsOf, profileModules, recordPendingBuilds } from '@dsh-workbench/shared/host';
+import { pendingBuildsOf, profileModules, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from './seam-fake';
 import type { DshShell } from '@dsh-workbench/shared/host';
@@ -559,6 +559,32 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
 
     expect(reconcile).toHaveBeenCalledWith(['wb-a']);
     expect(outcome.change.application).toBe('applied');
+  });
+
+  it('★ replaceBundle 没带 registry：读这个包的按包注册表', async () => {
+    const dir = profileWithModule();
+    setUserRegistry(dir, '@t/module-a', 'https://mine.example/');
+    const { manager, install } = bundlesOf();
+    const market = createMarketService({
+      command: 'opencli',
+      manifests: [
+        { id: 'a', titleKey: 'dsh-workbench.unit.a.title', card: { order: 10 }, tools: [], host: { inject: [] } },
+      ],
+      seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell, { allowHost: true }),
+      bundles: manager,
+      supply: {
+        ...pluginSupply(() => ({ kind: 'dsh-bundle' })),
+        moduleDeclarationOf: () => declarationOfModule(),
+      } as unknown as SupplyPort,
+      profileDir: dir,
+      modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+      installed: () => ({ kind: 'module', pkg: '@t/module-a', unit: 'a', version: '1.2.0' }),
+      reconcile: async () => ({ applied: true }),
+    });
+
+    await market.replaceBundle('@t/module-a@1.2.0');
+
+    expect(install).toHaveBeenCalledWith(expect.objectContaining({ registry: 'https://mine.example/' }));
   });
 
   it('★ dsh 说要重启 → 照实报 restart-required，不装作已经换上', async () => {

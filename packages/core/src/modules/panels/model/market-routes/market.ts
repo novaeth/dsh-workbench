@@ -13,7 +13,7 @@ import type {
 import type { RegistryNotebook } from '@dsh-workbench/shared/host';
 import { hasModuleRow, requireSupply, type SupplyPort, type UnitMountDeps } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
-import { runningVersionOf, userRegistryOf } from '@dsh-workbench/shared/host';
+import { marketSpecPackage, runningVersionOf, splitNpmSpec, userRegistryOf } from '@dsh-workbench/shared/host';
 import { dshVersionIn } from '@dsh-workbench/shared/host';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-install/market-install-run';
@@ -352,7 +352,14 @@ export function createMarketService(options: {
 
     async replaceBundle(spec, options) {
       const manager = requireBundles();
-      const registry = options?.registry ?? (await manager.registries().catch(() => null))?.resolved ?? undefined;
+      const pkg = marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? '';
+      const module = pkg === '' ? undefined : installed?.(pkg);
+      const registry =
+        options?.registry ??
+        (pkg === '' || profileDir === undefined || profileDir === null ? undefined : userRegistryOf(profileDir, pkg)) ??
+        (module?.kind === 'module' ? module.registry : undefined) ??
+        (await manager.registries().catch(() => null))?.resolved ??
+        undefined;
       const outcome = await replaceRouted(routeDeps(manager), spec, {
         ...(options === undefined ? {} : options),
         ...(registry === undefined ? {} : { registry }),

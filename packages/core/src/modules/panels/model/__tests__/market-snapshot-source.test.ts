@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setUserRegistry } from '@dsh-workbench/shared/host';
 import { createMarketSnapshotSource } from '../market-update/market-snapshot-source';
 
 const deps = {
@@ -44,5 +48,49 @@ describe('市场 snapshot 事实源', () => {
       { target: versioned, installed: true, usable: true },
       { target: missing, installed: false, usable: true },
     ]);
+  });
+
+  it('★ 改过按包注册表的模块：索引那条不再覆盖它', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-snapshot-registry-'));
+    setUserRegistry(dir, 'pkg-a', 'https://mine.example/');
+    const source = {
+      id: 's1',
+      label: 's1',
+      kind: 'git' as const,
+      url: 'https://host/org/repo.git',
+      ref: 'main',
+    };
+    const index = {
+      format: 1 as const,
+      plugins: ['pkg-a', 'pkg-b'].map((name) => ({
+        name,
+        versions: [
+          {
+            version: '1.2.0',
+            source: {
+              type: 'git' as const,
+              url: 'https://host/org/repo.git',
+              commit: 'a'.repeat(40),
+              path: `packages/${name}`,
+            },
+          },
+        ],
+      })),
+    };
+
+    const facts = await createMarketSnapshotSource({
+      ...deps,
+      profileDir: dir,
+      modules: () => [
+        { pkg: 'pkg-a', unit: 'a', version: '1.0.0', fromRegistry: true },
+        { pkg: 'pkg-b', unit: 'b', version: '1.0.0', fromRegistry: true },
+      ],
+      readSources: () => ({ sources: [source], selected: null, transports: {} }),
+      cached: () => index,
+      isNewer: (latest, installed) => latest !== installed,
+    }).facts();
+
+    expect(facts.installed.map((row) => row.pkg)).toEqual(['pkg-b']);
+    rmSync(dir, { recursive: true, force: true });
   });
 });

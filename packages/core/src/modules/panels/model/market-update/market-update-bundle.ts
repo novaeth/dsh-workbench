@@ -239,7 +239,13 @@ export async function updateModuleBundle(
             deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs },
             deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs },
           ),
-          { pkg, from: before, to: latest ?? '', pinned: latest !== undefined },
+          {
+            pkg,
+            from: before,
+            to: latest ?? '',
+            pinned: latest !== undefined,
+            ...(registry === undefined ? {} : { registry }),
+          },
         )
       : undefined;
   if (swap !== undefined) {

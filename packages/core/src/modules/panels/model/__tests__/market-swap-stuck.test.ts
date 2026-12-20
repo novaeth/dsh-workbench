@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
-import type { InstalledModule } from '@dsh-workbench/shared/host';
+import type { InstalledModule, SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { swapExternally } from '../market-update/market-swap-stuck';
 
 const PKG = '@a/mod';
@@ -54,5 +54,26 @@ describe('swapExternally：进程内换不掉时，从外部进程换一份', ()
     const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
     const after = await swapExternally({ ...base, supply, installed }, { pkg: PKG, from: '0.1.0', to: '0.1.1', pinned: true });
     expect(after).toBeUndefined();
+  });
+
+  it('★ 请求带 registry → 原样传给外部换版', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-swap-'));
+    const marker = join(dir, 'self-update.json');
+    let seen: SelfUpdateRequest | undefined;
+    const supply = {
+      startSelfUpdate: (request: SelfUpdateRequest) => {
+        seen = request;
+        writeFileSync(marker, JSON.stringify({ pkg: PKG, state: 'ok', version: '0.1.1' }));
+        return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
+      },
+    } as unknown as Pick<SupplyPort, 'startSelfUpdate'>;
+    const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
+
+    await swapExternally(
+      { ...base, supply, installed },
+      { pkg: PKG, from: '0.1.0', to: '0.1.1', pinned: true, registry: 'https://mine.example/' },
+    );
+
+    expect(seen?.registry).toBe('https://mine.example/');
   });
 });

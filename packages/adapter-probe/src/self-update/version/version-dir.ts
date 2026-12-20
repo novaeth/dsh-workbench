@@ -9,6 +9,7 @@ import {
   moveDir,
   relinkTo,
   removePath,
+  replaceScopeRegistry,
   withReleaseAge,
   writeGenerationPointer,
   writeJsonFile,
@@ -55,16 +56,21 @@ export function versionProjectFiles(input: {
   readonly versionsDir: string;
   readonly version: string;
   readonly packages?: readonly string[] | undefined;
+  readonly registry?: string | undefined;
 }): VersionProject {
   const packages = input.packages ?? SELF_UPDATE_PACKAGES;
   const workspacePath = join(input.profileDir, 'pnpm-workspace.yaml');
   const npmrcPath = join(input.profileDir, '.npmrc');
   const workspace = existsSync(workspacePath) ? readFileSync(workspacePath, 'utf8') : DEFAULT_WORKSPACE;
+  const npmrc = existsSync(npmrcPath) ? readFileSync(npmrcPath, 'utf8') : undefined;
   return {
     dir: versionDirOf(input.versionsDir, input.version),
     manifest: `${JSON.stringify(manifestOf(packages, input.version), null, 2)}\n`,
     workspace: withReleaseAge(input.version, packages, workspace),
-    npmrc: existsSync(npmrcPath) ? readFileSync(npmrcPath, 'utf8') : undefined,
+    npmrc:
+      input.registry === undefined
+        ? npmrc
+        : replaceScopeRegistry(npmrc ?? '', '@dsh-workbench', input.registry),
   };
 }
 

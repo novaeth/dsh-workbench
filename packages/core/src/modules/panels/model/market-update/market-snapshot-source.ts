@@ -5,7 +5,7 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { sharedNameOfTarget } from '@dsh-workbench/shared/host';
+import { readUserRegistries, sharedNameOfTarget } from '@dsh-workbench/shared/host';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from '../market-install/market-installed';
@@ -61,10 +61,18 @@ function specInstalled(target: string, modules: readonly ProfileModule[]): boole
 export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): MarketSnapshotSource {
   const installedOptions = () => {
     const read = deps.readSources();
+    const dir = deps.profileDir;
+    const own = dir === null ? {} : readUserRegistries(dir);
     return {
       sources: read.sources,
       cached: deps.cached,
-      modules: deps.modules(),
+      modules: deps.modules().filter(
+        (one) =>
+          dir === null ||
+          one.fromRegistry === false ||
+          one.local === true ||
+          own[one.pkg] === undefined,
+      ),
       dependencyOf: deps.dependencyOf,
       isNewer: deps.isNewer,
       preferred: deps.preferred,
