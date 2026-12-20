@@ -4,11 +4,10 @@ import { Note } from '@dsh-workbench/shared';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { PackageRegistryPayload } from '@/kernel/contract/bundle-install';
 import { PACKAGE_REGISTRY_RESOURCE } from '@/kernel/contract/bundle-install';
-import { readBundleRegistries } from '@/shared/hooks/data/bundle-queries';
+import { readBundleRegistries, readPackageRegistryProbe } from '@/shared/hooks/data/bundle-queries';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import {
   customRegistryAllowed,
-  hostOf,
   registryOf,
   registryOptions,
   type RegistryChoice,
@@ -49,20 +48,6 @@ function initialChoiceOf(
   return { choice: { kind: 'custom', value: '' }, custom: value };
 }
 
-function currentOption(
-  options: readonly RegistryOption[],
-  current: string | undefined,
-  resolved: string | null,
-): readonly RegistryOption[] {
-  const value = current?.trim() ?? '';
-  if (value === '') return options;
-  if (resolved !== null && sameRegistry(resolved, value)) return options;
-  if (options.some((option) => option.choice.kind !== 'custom' && sameRegistry(option.choice.value || '', value))) {
-    return options;
-  }
-  return [{ choice: { kind: 'url', value }, host: hostOf(value) }, ...options];
-}
-
 export interface PackageRegistryDialogProps {
   readonly t: Translate;
   readonly pkg: string;
@@ -75,6 +60,9 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
   const [options, setOptions] = useState<readonly RegistryOption[]>([]);
   const [choice, setChoice] = useState<RegistryChoice>({ kind: 'default', value: '' });
   const [custom, setCustom] = useState('');
+  const [resolvedRegistry, setResolvedRegistry] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [probeError, setProbeError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const write = useHostWrite<PackageRegistryPayload>({
     channel: 'actions',
@@ -88,11 +76,12 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
       if (!alive) return;
       const found = response.ok ? response.registries : null;
       const resolved = found?.resolved ?? null;
-      const next = currentOption(registryOptions(found), current, resolved);
+      const next = registryOptions(found);
       const initial = initialChoiceOf(current, next, resolved);
       setOptions(next);
       setChoice(initial.choice);
       setCustom(initial.custom);
+      setResolvedRegistry(resolved);
       setLoaded(true);
     });
     return () => {
@@ -106,20 +95,47 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
     wanted === null
       ? current === undefined || current.trim() === ''
       : current !== undefined && sameRegistry(current, wanted);
-  const canSave = loaded && valid && !unchanged && !write.busy;
+  const canSave = loaded && valid && !unchanged && !write.busy && !checking;
 
   const save = (): void => {
     if (!canSave) return;
-    void write.send({ pkg, registry: wanted }).then((outcome) => {
-      if (outcome.ok) onSaved(outcome.value.registry);
-    });
+    const probeTarget = wanted ?? resolvedRegistry;
+    if (probeTarget === null) {
+      setProbeError(t('panels.market.registryCheckUnavailable'));
+      return;
+    }
+    setProbeError(null);
+    setChecking(true);
+    void readPackageRegistryProbe(pkg, normalized(probeTarget)).then(
+      (result) => {
+        if (!result.ok || result.status !== 'found') {
+          setChecking(false);
+          setProbeError(t(
+            result.ok && result.status === 'not-found'
+              ? 'panels.market.registryCheckNotFound'
+              : result.ok && result.status === 'unreachable'
+                ? 'panels.market.registryCheckUnreachable'
+                : 'panels.market.registryCheckUnavailable',
+          ));
+          return;
+        }
+        void write.send({ pkg, registry: wanted }).then((outcome) => {
+          setChecking(false);
+          if (outcome.ok) onSaved(outcome.value.registry);
+        });
+      },
+      () => {
+        setChecking(false);
+        setProbeError(t('panels.market.registryCheckUnreachable'));
+      },
+    );
   };
 
   return (
     <Modal
       open
       onClose={() => {
-        if (!write.busy) onClose();
+        if (!write.busy && !checking) onClose();
       }}
       title={t('panels.market.registryTitle')}
       description={t('panels.market.registryDescription')}
@@ -127,7 +143,7 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
       className={styles.dialog}
       footer={
         <Fragment>
-          <Button type="button" variant="outline" size="md" disabled={write.busy} onClick={onClose}>
+          <Button type="button" variant="outline" size="md" disabled={write.busy || checking} onClick={onClose}>
             {t('panels.market.confirmNo')}
           </Button>
           <Button
@@ -135,10 +151,16 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
             variant="primary"
             size="md"
             disabled={!canSave}
-            aria-busy={write.busy}
+            aria-busy={write.busy || checking}
             onClick={save}
           >
-            {t(write.busy ? 'panels.market.registrySaving' : 'panels.market.registrySave')}
+            {t(
+              checking
+                ? 'panels.market.registryChecking'
+                : write.busy
+                  ? 'panels.market.registrySaving'
+                  : 'panels.market.registrySave',
+            )}
           </Button>
         </Fragment>
       }
@@ -152,15 +174,21 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
             options={options}
             choice={choice}
             custom={custom}
-            disabled={write.busy}
-            followLabelKey="panels.market.registryFollow"
-            onChoice={setChoice}
-            onCustom={setCustom}
+            disabled={write.busy || checking}
+            onChoice={(next) => {
+              setProbeError(null);
+              setChoice(next);
+            }}
+            onCustom={(value) => {
+              setProbeError(null);
+              setCustom(value);
+            }}
           />
         ) : (
           <p className={styles.status}>{t('panels.market.registryDescription')}</p>
         )}
         {write.failed === null ? null : <Note tone="problem">{write.failed}</Note>}
+        {probeError === null ? null : <Note tone="problem">{probeError}</Note>}
       </div>
     </Modal>
   );

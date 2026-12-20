@@ -6,6 +6,7 @@ import type { PluginRelease } from '../../../contract/unit.js';
 import { RELEASE_PACKAGES } from '../release-packages.generated.js';
 import {
   LEDGER_READ_TIMEOUT_MS,
+  REGISTRY_PROBE_TIMEOUT_MS,
   VERSION_CHECK_FAILURE_TTL_MS,
   VERSION_CHECK_TIMEOUT_MS,
   VERSION_CHECK_TTL_MS,
@@ -73,7 +74,7 @@ function absentIn(text: string): boolean {
   return ABSENT_MARKERS.some((marker) => text.includes(marker));
 }
 
-async function viewOnce(seam: Seam, commands: readonly string[]): Promise<ViewRead> {
+async function viewOnce(seam: Seam, commands: readonly string[], timeoutMs = VERSION_CHECK_TIMEOUT_MS): Promise<ViewRead> {
   let absent = false;
   for (const command of commands) {
     const result = await seam
@@ -81,7 +82,7 @@ async function viewOnce(seam: Seam, commands: readonly string[]): Promise<ViewRe
         command,
         intent: productWrite(),
         retry: 'safe',
-        timeoutMs: VERSION_CHECK_TIMEOUT_MS,
+        timeoutMs,
         bestEffort: true,
       })
       .catch(() => undefined);
@@ -187,6 +188,27 @@ function viewCommandOf(input: {
   const tail = `--registry ${quoteShellArg(input.registry)}${cacheFlag(input.cacheDir)}`;
   const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
   return [`npm view ${target} ${tail}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${target} ${tail}`];
+}
+
+export type RegistryPackageProbe =
+  | { readonly status: 'found'; readonly version?: string }
+  | { readonly status: 'not-found' }
+  | { readonly status: 'unreachable' };
+
+export async function probeRegistryPackage(input: {
+  readonly seam: Seam;
+  readonly name: string;
+  readonly registry: string;
+  readonly cacheDir?: string | undefined;
+}): Promise<RegistryPackageProbe> {
+  const read = await viewOnce(
+    input.seam,
+    viewCommandOf({ name: input.name, registry: input.registry, channels: [], cacheDir: input.cacheDir }).slice(0, 1),
+    REGISTRY_PROBE_TIMEOUT_MS,
+  );
+  if (!read.ok) return { status: read.reason === 'absent' ? 'not-found' : 'unreachable' };
+  const version = parseVersion(read.stdout);
+  return { status: 'found', ...(version === undefined ? {} : { version }) };
 }
 
 type ReadyOf = (call: {
@@ -439,5 +461,3 @@ async function probeOf(
     ...(newer === undefined ? {} : { latest: newer }),
   };
 }
-
-

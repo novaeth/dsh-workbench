@@ -8,6 +8,7 @@ import {
   corePeerVerdictOf,
   declarationProblemsOf,
   moduleCorePeerOf,
+  probeRegistryPackage,
   moduleRuntimeIncompatibleOf,
   PLUGIN_ID,
   readDeclaration,
@@ -59,6 +60,16 @@ export function bundleRegistriesHandler(ctx: DshHostContext): RouteHandler {
         ? { available: false, registries: null }
         : { available: true, registries: await manager.registries() };
     return { ok: true, ...payload };
+  };
+}
+
+export function packageRegistryProbeHandler(seam: Seam | undefined): RouteHandler {
+  return async (search) => {
+    const pkg = (param(search, 'pkg') ?? '').trim();
+    const registry = (param(search, 'registry') ?? '').trim();
+    if (pkg === '' || registry === '' || seam === undefined) return { ok: true, status: 'unavailable' as const };
+    const probe = await probeRegistryPackage({ seam, name: pkg, registry });
+    return { ok: true, ...probe };
   };
 }
 

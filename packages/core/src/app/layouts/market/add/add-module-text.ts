@@ -265,6 +265,12 @@ export function optionLabel(option: RegistryOption, t: Translate, followLabelKey
       ? t(followLabelKey)
       : t('panels.market.add.registryWithHost', { name: t(followLabelKey), host: option.host });
   }
+  if (option.choice.kind === 'default' && option.nameKey === undefined && option.host !== undefined) {
+    return t('panels.market.add.registryWithHost', {
+      name: t('panels.market.add.registryDefault'),
+      host: option.host,
+    });
+  }
   if (option.host === undefined) return t('panels.market.add.registryDefault');
   return option.nameKey === undefined
     ? option.host

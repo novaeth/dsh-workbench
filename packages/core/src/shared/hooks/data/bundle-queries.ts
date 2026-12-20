@@ -4,9 +4,11 @@ import {
   BUNDLE_INSPECT_ROUTE,
   BUNDLE_REGISTRIES_ROUTE,
   MODULE_VERSIONS_ROUTE,
+  PACKAGE_REGISTRY_PROBE_ROUTE,
   type BundleInspectionPayload,
   type BundleRegistriesPayload,
   type ModuleVersionsPayload,
+  type PackageRegistryProbePayload,
 } from '@/kernel/contract/bundle-install';
 import {
   INSTALLED_PLUGINS_ROUTE,
@@ -27,6 +29,10 @@ export function readModuleVersions(force = false, check = true): Promise<ApiResp
     ...(force ? { force: '1' } : {}),
     ...(check ? {} : { check: '0' }),
   });
+}
+
+export function readPackageRegistryProbe(pkg: string, registry: string): Promise<ApiResponse<PackageRegistryProbePayload>> {
+  return apiGet<PackageRegistryProbePayload>(PACKAGE_REGISTRY_PROBE_ROUTE, { pkg, registry });
 }
 
 export function readWorkbenchVersion(force = false): Promise<ApiResponse<ModuleVersionsPayload>> {

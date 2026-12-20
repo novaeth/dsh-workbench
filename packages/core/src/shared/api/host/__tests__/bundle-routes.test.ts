@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { rememberPackageSource } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from './seam-fake';
 import { BUNDLE_REGISTRY_DEFAULT } from '@/kernel/contract/bundle-install';
@@ -10,6 +10,7 @@ import {
   bundleInspectHandler,
   bundleRegistriesHandler,
   moduleVersionsHandler,
+  packageRegistryProbeHandler,
   resetRefusalLog,
 } from '../release/bundle-routes';
 
@@ -192,6 +193,58 @@ describe('bundle 只读路由：源清单与装前预检', () => {
       ok: false,
       error: { code: 'workbench/bad-inspection' },
     });
+  });
+});
+
+describe('包注册表探测：找到 / 没找到 / 连不上 分开说', () => {
+  function seamOf(exitCode: number, stdout: string, stderr: string): Seam {
+    return {
+      run: async () => ({
+        exitCode,
+        timedOut: false,
+        aborted: false,
+        stdout,
+        stderr,
+      }),
+    } as unknown as Seam;
+  }
+
+  it('源上有这个包：带最新版本', async () => {
+    expect(
+      await packageRegistryProbeHandler(seamOf(0, '1.2.3', ''))(
+        new URLSearchParams('pkg=@a/b&registry=https://r.example/'),
+      ),
+    ).toEqual({ ok: true, status: 'found', version: '1.2.3' });
+  });
+
+  it('源上没有：not-found，不冒充网络失败', async () => {
+    expect(
+      await packageRegistryProbeHandler(seamOf(1, '', 'npm error code E404'))(
+        new URLSearchParams('pkg=@a/b&registry=https://r.example/'),
+      ),
+    ).toEqual({ ok: true, status: 'not-found' });
+  });
+
+  it('网络失败 / 抛错：unreachable', async () => {
+    expect(
+      await packageRegistryProbeHandler(seamOf(1, '', 'ETIMEDOUT'))(
+        new URLSearchParams('pkg=@a/b&registry=https://r.example/'),
+      ),
+    ).toEqual({ ok: true, status: 'unreachable' });
+
+    const broken = { run: async () => Promise.reject(new Error('boom')) } as unknown as Seam;
+    expect(
+      await packageRegistryProbeHandler(broken)(new URLSearchParams('pkg=@a/b&registry=https://r.example/')),
+    ).toEqual({ ok: true, status: 'unreachable' });
+  });
+
+  it('没有 seam 或参数不全：unavailable，不抛', async () => {
+    expect(
+      await packageRegistryProbeHandler(undefined)(new URLSearchParams('pkg=@a/b&registry=https://r.example/')),
+    ).toEqual({ ok: true, status: 'unavailable' });
+    expect(
+      await packageRegistryProbeHandler(seamOf(0, '1.2.3', ''))(new URLSearchParams('pkg=@a/b')),
+    ).toEqual({ ok: true, status: 'unavailable' });
   });
 });
 

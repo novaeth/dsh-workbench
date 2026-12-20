@@ -9,6 +9,7 @@ import {
   bundleInspectHandler,
   bundleRegistriesHandler,
   moduleVersionsHandler,
+  packageRegistryProbeHandler,
 } from '@/shared/api/host/release/bundle-routes';
 import { gitProbeHandler } from '@/shared/api/host/git/git-routes';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
@@ -17,6 +18,7 @@ import {
   BUNDLE_INSPECT_ROUTE,
   BUNDLE_REGISTRIES_ROUTE,
   MODULE_VERSIONS_ROUTE,
+  PACKAGE_REGISTRY_PROBE_ROUTE,
 } from '@/kernel/contract/bundle-install';
 import { MARKET_GIT_PROBE_ROUTE } from '@/kernel/contract/market-index';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
@@ -38,6 +40,7 @@ export function createHostRoutes(input: {
     changes: changesHandler(facts),
     [DSH_PLUGINS_ROUTE]: profile.dshPlugins(ctx),
     [BUNDLE_REGISTRIES_ROUTE]: bundleRegistriesHandler(ctx),
+    [PACKAGE_REGISTRY_PROBE_ROUTE]: packageRegistryProbeHandler(seamOf(ctx)),
     [BUNDLE_INSPECT_ROUTE]: bundleInspectHandler(ctx),
     [MARKET_GIT_PROBE_ROUTE]: gitProbeHandler(input.runGit === undefined ? {} : { runGit: input.runGit }),
     ...(diag === undefined

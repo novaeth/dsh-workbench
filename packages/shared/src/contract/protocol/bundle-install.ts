@@ -8,10 +8,19 @@ export const BUNDLE_INSPECT_ROUTE = 'bundle-inspect';
 export const BUNDLE_REGISTRY_DEFAULT = 'default';
 export const MODULE_VERSIONS_ROUTE = 'module-versions';
 export const PACKAGE_REGISTRY_RESOURCE = 'package-registry';
+export const PACKAGE_REGISTRY_PROBE_ROUTE = 'package-registry-probe';
 
 export interface PackageRegistryPayload {
   readonly ok: true;
   readonly registry: string | null;
+}
+
+export type PackageRegistryProbeStatus = 'found' | 'not-found' | 'unreachable' | 'unavailable';
+
+export interface PackageRegistryProbePayload {
+  readonly status: PackageRegistryProbeStatus;
+  readonly version?: string;
+  readonly reason?: string;
 }
 
 export type BundleRegistry = string | null;

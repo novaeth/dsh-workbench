@@ -115,6 +115,8 @@ export const PREFLIGHT_INSTALL_TIMEOUT_MS = 120_000;
 /** 查 registry 版本那一次请求的超时（毫秒）：慢私有源单次十几到几十秒是常态，按公网定的 10 秒会把答案砍在到达前。 */
 export const VERSION_CHECK_TIMEOUT_MS = 45_000;
 
+export const REGISTRY_PROBE_TIMEOUT_MS = 8_000;
+
 /** 读本地账本那条命令（`npm ls`）的超时（毫秒）：不联网，按 10 秒收。 */
 export const LEDGER_READ_TIMEOUT_MS = 10_000;
 
