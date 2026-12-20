@@ -12,6 +12,7 @@ import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';
 import { useFactRevision } from '@/shared/hooks/data/use-facts';
+import { workbenchCheckOf } from './workbench-check';
 
 export type VersionsScope = 'all' | 'modules' | 'plugins';
 export type VersionsPart = Exclude<VersionsScope, 'all'>;
@@ -207,13 +208,6 @@ export function moduleVersionsCheckedAt(now: ModuleVersionsState): number | null
 
 export function moduleVersionsChecking(value: ModuleVersionsState): boolean {
   return value.allChecking || value.modulesCheck.checking || value.pluginsCheck.checking;
-}
-
-export function workbenchCheckOf(value: ModuleVersionsState): VersionsCheck {
-  return {
-    ...value.workbenchCheck,
-    checking: value.workbenchCheck.checking || value.modulesCheck.checking,
-  };
 }
 
 function publish(next: ModuleVersionsState): void {

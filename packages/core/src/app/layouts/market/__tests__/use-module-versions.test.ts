@@ -11,8 +11,8 @@ import {
   runInstalledRead,
   runModuleVersionsRead,
   runWorkbenchVersionCheck,
-  workbenchCheckOf,
 } from '../market/use-module-versions';
+import { workbenchCheckOf } from '../market/workbench-check';
 
 vi.mock('@/shared/hooks/data/bundle-queries', () => ({
   readModuleVersions: vi.fn(),
