@@ -68,8 +68,18 @@ export function toneOfLevel(level: MarketLevel): MarketTone {
   return LEVEL_LOOK[level].tone;
 }
 
-export function toneOfState(state: MarketState): MarketTone {
-  return toneOfLevel(levelOfState(state, state === 'missing'));
+export function toneOfDot(dot: MarketDot): MarketTone {
+  switch (dot) {
+    case 'done':
+      return 'success';
+    case 'warning':
+      return 'warning';
+    case 'error':
+      return 'danger';
+    case 'ongoing':
+    case 'idle':
+      return 'neutral';
+  }
 }
 
 export function toneOfShared(state: SharedState): MarketTone {

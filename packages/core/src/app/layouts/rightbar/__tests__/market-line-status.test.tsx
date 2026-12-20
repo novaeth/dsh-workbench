@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Translate } from '@dsh-workbench/shared';
+import { dictionaries } from '@dsh-workbench/shared';
+import type { MarketRow } from '../market-rows/market-row-types';
+import { MarketLineStatus } from '../market-sections/market-line-status';
+
+const t: Translate = (key, params) => {
+  const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
+  if (params === undefined) return text;
+  return Object.keys(params).reduce(
+    (out, name) => out.replaceAll(`{${name}}`, String(params[name])),
+    text,
+  );
+};
+
+const ROW: MarketRow = {
+  id: 'fixture',
+  titleKey: 'fixture.title',
+  state: 'unknown',
+  canInstall: false,
+  canUpdate: false,
+  canUninstall: true,
+};
+
+describe('市场行：状态行', () => {
+  it('★ unconfirmed + unknown 只留一句状态词', () => {
+    const html = renderToStaticMarkup(
+      h(MarketLineStatus, { t, row: { ...ROW, state: 'unknown' }, quiet: false, terminal: 'unconfirmed' }),
+    );
+
+    expect(html.match(/状态未知/g)?.length).toBe(1);
+  });
+
+  it('★ unknown + unknown 也只剩一句状态词', () => {
+    const html = renderToStaticMarkup(
+      h(MarketLineStatus, { t, row: { ...ROW, state: 'unknown' }, quiet: false, terminal: 'unknown' }),
+    );
+
+    expect(html.match(/状态未知/g)?.length).toBe(1);
+  });
+
+  it('★ 未生效和重启后生效是两句话，不误去重', () => {
+    const html = renderToStaticMarkup(
+      h(MarketLineStatus, { t, row: { ...ROW, state: 'inactive' }, quiet: false, terminal: 'restart-required' }),
+    );
+
+    expect(html).toContain(t('panels.market.notActive'));
+    expect(html).toContain(t('panels.market.terminalRestart'));
+  });
+
+  it('★ 其他终态原因照旧显示', () => {
+    const html = renderToStaticMarkup(
+      h(MarketLineStatus, { t, row: { ...ROW, state: 'installed' }, quiet: false, terminal: 'probe-timeout' }),
+    );
+
+    expect(html).toContain(t('panels.market.installed'));
+    expect(html).toContain(t('panels.market.terminalTimeout'));
+  });
+
+});

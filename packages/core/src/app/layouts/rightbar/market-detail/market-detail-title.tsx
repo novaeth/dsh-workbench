@@ -2,7 +2,7 @@ import { createElement as h, type ReactNode } from 'react';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Translate } from '@dsh-workbench/shared';
 import type { TerminalState } from '../market-rows/market-display';
-import { TERMINAL_KEY } from '../market-sections/market-line-status';
+import { TERMINAL_KEY, toneOfTerminal } from '../market-state/market-terminal';
 import styles from '../../market/MarketPage.module.css';
 
 export function marketDetailTitle({
@@ -26,7 +26,7 @@ export function marketDetailTitle({
       {version === undefined ? null : <Tag tone="neutral">{version}</Tag>}
       {state}
       {terminal === undefined || TERMINAL_KEY[terminal] === undefined ? null : (
-        <Tag tone={terminal === 'restart-required' ? 'warning' : 'danger'}>
+        <Tag tone={toneOfTerminal(terminal)}>
           {t(TERMINAL_KEY[terminal] ?? '')}
         </Tag>
       )}

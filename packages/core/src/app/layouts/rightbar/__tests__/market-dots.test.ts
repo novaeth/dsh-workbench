@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MarketState } from '../market-rows/market-row-types';
 import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf } from '../market-rows/market-rows';
+import { toneOfDot } from '../market-rows/market-level';
 
 const ALL_STATES: Readonly<Record<MarketState, true>> = {
   checking: true,
@@ -22,6 +23,14 @@ const ALL_STATES: Readonly<Record<MarketState, true>> = {
 };
 
 describe('marketRows：状态点', () => {
+  it('★ 标签色只由行点那一档决定', () => {
+    expect(toneOfDot('done')).toBe('success');
+    expect(toneOfDot('warning')).toBe('warning');
+    expect(toneOfDot('error')).toBe('danger');
+    expect(toneOfDot('idle')).toBe('neutral');
+    expect(toneOfDot('ongoing')).toBe('neutral');
+  });
+
   it('★ 有新版仍是绿点（能用），等重启才是黄点——未装不许是黄的', () => {
     expect(MARKET_DOT.outdated).toBe('done');
     expect(MARKET_DOT['pending-followup']).toBe('warning');

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
+import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
+import type { TerminalState } from '../market-rows/market-display';
 import { MarketDetail } from '../market-detail/market-detail';
 
 const t = ((key: string) => key) as Translate;
@@ -66,7 +68,78 @@ function notesOf(node: unknown, out: string[] = []): string[] {
   return out;
 }
 
+function tagsOf(node: unknown, out: { readonly text: string; readonly tone: unknown }[] = []): typeof out {
+  if (node === null || node === undefined || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const item of node) tagsOf(item, out);
+    return out;
+  }
+  const element = node as { type?: unknown; props?: Record<string, unknown> };
+  if (element.type === Tag) {
+    const children = element.props?.['children'];
+    out.push({ text: typeof children === 'string' ? children : '', tone: element.props?.['tone'] });
+  }
+  for (const value of Object.values(element.props ?? {})) tagsOf(value, out);
+  return out;
+}
+
+function detailOf(row: MarketRow, terminal?: TerminalState, translate: Translate = t): unknown {
+  return MarketDetail({
+    t: translate,
+    row,
+    pending: null,
+    failure: null,
+    notice: null,
+    onBack: () => undefined,
+    onRequest: () => undefined,
+    onRecheck: () => undefined,
+    rechecking: false,
+    ...(terminal === undefined ? {} : { terminal }),
+  });
+}
+
+function toneOfTag(tree: unknown, text: string): unknown {
+  return tagsOf(tree).find((tag) => tag.text === text)?.tone;
+}
+
 describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · 标题 · 包名 · 来源信息）', () => {
+  it('★ 状态标签的颜色跟行上的 level 走，不按 state 重新算', () => {
+    const needsUpdate = detailOf({
+      ...ROW,
+      state: 'needs-update',
+      stateKey: 'panels.market.needsUpdate',
+      level: 'attention',
+    });
+    expect(toneOfTag(needsUpdate, 'panels.market.needsUpdate')).toBe('warning');
+
+    const absent = detailOf({ ...ROW, state: 'missing', version: undefined });
+    expect(toneOfTag(absent, 'panels.market.missing')).toBe('neutral');
+
+    const removed = detailOf({ ...ROW, state: 'missing', version: { installed: '0.1.2' } });
+    expect(toneOfTag(removed, 'panels.market.missing')).toBe('danger');
+  });
+
+  it('★ 终态标签：只有操作失败是红，其余是黄；状态未知不再重复', () => {
+    expect(toneOfTag(detailOf(ROW, 'failed'), 'panels.market.terminalFailed')).toBe('danger');
+    expect(toneOfTag(detailOf(ROW, 'probe-timeout'), 'panels.market.terminalTimeout')).toBe('warning');
+    const stateT = ((key: string) =>
+      key === 'panels.market.unchecked' ||
+      key === 'panels.market.terminalUnconfirmed' ||
+      key === 'panels.market.terminalUnknown'
+        ? '状态未知'
+        : key) as Translate;
+    const unconfirmed = tagsOf(detailOf({ ...ROW, state: 'unknown' }, 'unconfirmed', stateT));
+    expect(unconfirmed.filter((tag) => tag.text === '状态未知')).toHaveLength(1);
+    expect(unconfirmed.find((tag) => tag.text === '状态未知')?.tone).toBe('neutral');
+
+    const unknown = tagsOf(detailOf({ ...ROW, state: 'unknown' }, 'unknown', stateT));
+    expect(unknown.filter((tag) => tag.text === '状态未知')).toHaveLength(1);
+
+    const restart = detailOf({ ...ROW, state: 'inactive' }, 'restart-required');
+    expect(toneOfTag(restart, 'panels.market.notActive')).toBe('warning');
+    expect(toneOfTag(restart, 'panels.market.terminalRestart')).toBe('warning');
+  });
+
   it('★ 标题、包名、状态、来源与版本都摆得出来', () => {
     const tree = MarketDetail({
       t,

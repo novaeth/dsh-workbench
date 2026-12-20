@@ -1,11 +1,11 @@
 import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
-import { toneOfState } from '../market-rows/market-level';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
-import { MARKET_STATE_KEY, marketRowTitle } from '../market-rows/market-rows';
+import { MARKET_STATE_KEY, marketRowTitle, marketToneOf } from '../market-rows/market-rows';
 import { marketRowKind, packageIcon } from '../market-rows/market-row-icon';
 import type { Pending } from '../market-rows/market-view-text';
+import { terminalTextOf } from '../market-state/market-terminal';
 import type { SharedState } from './market-shared-rows';
 import type { PackageKind } from '../market-rows/market-row-icon';
 import { MarketRowControls, MarketRowFailure } from '../market-sections/market-section';
@@ -94,6 +94,8 @@ export function MarketDetail({
   const title = marketRowTitle(row, t);
   const facts = marketDetailFacts(row, t, info, runtime);
   const version = row.version?.installed;
+  const stateText = row.state === 'installed' ? undefined : t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
+  const terminalText = terminalTextOf(stateText, terminal, t);
   const problemModel = row.problem === undefined ? undefined : rowProblemCardOf(t, row);
   const hiddenNote = problemModel !== undefined && problemCardCarriesNote(row.problem);
   const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
@@ -128,9 +130,9 @@ export function MarketDetail({
       ...(version === undefined ? {} : { version }),
       state:
         row.state === 'installed' ? undefined : (
-          <Tag tone={toneOfState(row.state)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
+          <Tag tone={marketToneOf(row)}>{t(row.stateKey ?? MARKET_STATE_KEY[row.state])}</Tag>
         ),
-      ...(terminal === undefined ? {} : { terminal }),
+      ...(terminalText === undefined ? {} : { terminal }),
       mark: row['local'],
     }),
     name: row.pkg,

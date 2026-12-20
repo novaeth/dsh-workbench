@@ -6,15 +6,8 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display';
 import { MARKET_STATE_KEY, marketDotOf } from '../market-rows/market-rows';
 import { problemCardCarriesNote } from '../failure/market-problem-card';
+import { terminalTextOf } from '../market-state/market-terminal';
 import styles from '../../market/MarketPage.module.css';
-
-export const TERMINAL_KEY: Partial<Record<TerminalState, string>> = {
-  failed: 'panels.market.terminalFailed',
-  unknown: 'panels.market.terminalUnknown',
-  'probe-timeout': 'panels.market.terminalTimeout',
-  'restart-required': 'panels.market.terminalRestart',
-  unconfirmed: 'panels.market.terminalUnconfirmed',
-};
 
 function Reason({ children }: { readonly children: ReactNode }) {
   return (
@@ -49,6 +42,7 @@ export function MarketLineStatus({
     snapshotLoading === true && (row.state === 'missing' || row.stateKey === 'panels.market.removed');
   if (quiet || busy || holdRemoved) return null;
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
+  const terminalText = terminalTextOf(stateText, terminal, t);
   const hiddenNote = problemCardCarriesNote(row.problem);
   const noteText =
     row.note === undefined || hiddenNote || row.note.detailOnly === true
@@ -62,11 +56,7 @@ export function MarketLineStatus({
         <StateDot state={marketDotOf(row)} size={9} />
       )}
       <span className={styles.marketStateText}>{stateText}</span>
-      {terminal === undefined ||
-      TERMINAL_KEY[terminal] === undefined ||
-      (terminal === 'unconfirmed' && row.state === 'unknown') ? null : (
-        <Reason>{t(TERMINAL_KEY[terminal] ?? '')}</Reason>
-      )}
+      {terminalText === undefined ? null : <Reason>{terminalText}</Reason>}
       {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
       {row.rowHint === undefined ? null : (
         <Reason>{t(row.rowHint.key, row.rowHint.params)}</Reason>

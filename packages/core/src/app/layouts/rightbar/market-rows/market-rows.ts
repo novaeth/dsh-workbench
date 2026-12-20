@@ -11,7 +11,16 @@ export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-inst
 import type { ModuleVersion } from '@/kernel/contract/bundle-install';
 import { hostLabel } from '../../host-requirement';
 import { marketBlockedOf, marketStatus } from '@dsh-workbench/shared';
-import { dotOfLevel, dotOfState, dotTable, levelOfState, noticeKeyOf, type MarketDot } from './market-level';
+import {
+  dotOfLevel,
+  dotOfState,
+  dotTable,
+  levelOfState,
+  noticeKeyOf,
+  toneOfDot,
+  type MarketDot,
+  type MarketTone,
+} from './market-level';
 import type { NeedState, SupplySource, Translate, UnitManifest } from '@dsh-workbench/shared';
 import { depOnlyOutdated, supplyNeedsOf } from '@dsh-workbench/shared';
 import { isOnMachine } from '../market-state/market-state';
@@ -87,6 +96,10 @@ export function marketDotOf(row: MarketRow): MarketDot {
   if (row.level !== undefined && row.state !== 'checking') return dotOfLevel(row.level);
   if (row.state === 'missing' && row.version?.installed !== undefined) return 'error';
   return dotOfState(row.state);
+}
+
+export function marketToneOf(row: MarketRow): MarketTone {
+  return toneOfDot(marketDotOf(row));
 }
 
 export function marketSwitchLocked(row: MarketRow): boolean {
