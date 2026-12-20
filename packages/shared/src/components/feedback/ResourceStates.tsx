@@ -5,7 +5,7 @@ import './ResourceStates.css';
 
 /** 骨架屏的约定：只差行数。 */
 export interface SkeletonRowsProps {
-  /** 画几行骨架（默认 4）；整块 `aria-hidden`，不读给读屏。 */
+  /** 画几行骨架（默认 2）；整块 `aria-hidden`，不读给读屏。 */
   readonly rows?: number | undefined;
 }
 
@@ -13,7 +13,7 @@ export interface SkeletonRowsProps {
  * 骨架屏：读数期间已经知道大概形状时用它（连形状都不知道就用 `CenteredState` 那句"正在读"）。
  * @returns 一叠占位条。
  */
-export function SkeletonRows({ rows = 4 }: SkeletonRowsProps) {
+export function SkeletonRows({ rows = 2 }: SkeletonRowsProps) {
   return (
     <div className="wb-skeleton" aria-hidden="true">
       {Array.from({ length: rows }, (_, index) => (
