@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import type { ToastItem } from '../market-state/market-toast';
+import { currentToast, type ToastItem } from '../market-state/market-toast';
 import {
+  consumeMarketToast,
   dequeueMarketToast,
   marketActionRuntime,
   marketToasts,
@@ -14,6 +15,13 @@ export function useMarketToasts(): {
   readonly done: () => void;
 } {
   const toasts = useSyncExternalStore(subscribeMarketToasts, marketToasts);
+  const currentId = currentToast(toasts)?.id;
+  useEffect(() => {
+    if (currentId === undefined) return undefined;
+    return () => {
+      consumeMarketToast(currentId);
+    };
+  }, [currentId]);
   useEffect(() => {
     marketActionRuntime()?.reconcile();
   }, []);

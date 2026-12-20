@@ -28,3 +28,8 @@ export function dequeueMarketToast(): void {
   toastQueue = toastQueue.slice(1);
   emitToasts();
 }
+
+export function consumeMarketToast(id: number): void {
+  if (toastQueue[0]?.id !== id) return;
+  dequeueMarketToast();
+}

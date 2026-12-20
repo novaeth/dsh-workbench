@@ -38,7 +38,7 @@ export type {
 export { actionToastOf, addTaskTextsOf };
 export { adoptableAddOf, adoptableActionsOf };
 export { pushMarketToast };
-export { dequeueMarketToast, marketToasts, subscribeMarketToasts } from './market-action-toast';
+export { consumeMarketToast, dequeueMarketToast, marketToasts, subscribeMarketToasts } from './market-action-toast';
 
 export interface MarketActionBegin {
   readonly requestId: string;

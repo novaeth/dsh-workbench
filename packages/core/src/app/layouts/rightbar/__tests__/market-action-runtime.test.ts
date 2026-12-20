@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MarketActionPayload } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
+  consumeMarketToast,
   createMarketActionRuntime,
   dequeueMarketToast,
   marketToasts,
@@ -243,6 +244,20 @@ describe('提示队列：页面卸载期间也在，按入队顺序播', () => {
     expect(currentToast(marketToasts())?.text).toBe('B');
     expect(seen).toEqual([1, 2, 1]);
     off();
+    while (marketToasts().length > 0) dequeueMarketToast();
+  });
+
+  it('离开面板时只消费正在展示的那条，没轮到的和离开期间新来的都留着', () => {
+    while (marketToasts().length > 0) dequeueMarketToast();
+    pushMarketToast('A');
+    pushMarketToast('B');
+    const shown = currentToast(marketToasts());
+    consumeMarketToast(shown?.id ?? -1);
+    expect(currentToast(marketToasts())?.text).toBe('B');
+    consumeMarketToast(shown?.id ?? -1);
+    expect(currentToast(marketToasts())?.text).toBe('B');
+    pushMarketToast('C');
+    expect(marketToasts().map((one) => one.text)).toEqual(['B', 'C']);
     while (marketToasts().length > 0) dequeueMarketToast();
   });
 });

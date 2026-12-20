@@ -2,11 +2,13 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../../fixtures/index.js';
 import { openMarketPanel } from '../../lib/assertions.js';
 import { copyFirst } from '../../lib/copy.js';
+import { hostLabel } from '../../lib/host-label.js';
 import { readCatalog } from '../../lib/scenes.js';
 import { clickShown } from '../../lib/verify.js';
 
 const scenes = readCatalog();
 const TOAST = copyFirst('panels.market.toastUpdated').replace('{name}', 'cmdb');
+const SELF_UPDATE_TOAST = copyFirst('panels.market.selfUpdatePendingRestart').replace('{host}', hostLabel());
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled', 'overridden', 'unconfirmed']);
 
 interface JournalEntry {
@@ -108,4 +110,23 @@ test('市场更新在跑时切走，回来只提示一次并显示新版本', as
 
   await expect(appPage.getByText('1.1.12').first()).toBeVisible({ timeout: 20_000 });
   await expect(appPage.getByText('操作失败')).toHaveCount(0);
+});
+
+test('自更新 toast 已经弹过：切走再回来不重播', async ({ setScene, appPage }) => {
+  test.setTimeout(120_000);
+  const scene = scenes.find((one) => one.id === 'audit-self-update-swap');
+  test.skip(scene === undefined, '缺场景 audit-self-update-swap');
+  if (scene === undefined) return;
+
+  await setScene(scene);
+  await openMarketPanel(appPage);
+  await closeWelcome(appPage);
+  await clickShown(appPage.getByRole('button', { name: copyFirst('panels.market.update'), exact: true }).first());
+  await expect(appPage.getByRole('alert').filter({ hasText: SELF_UPDATE_TOAST }).first()).toBeVisible({ timeout: 20_000 });
+
+  await switchAway(appPage);
+  await closeWelcome(appPage);
+  await clickShown(appPage.getByRole('button', { name: /工作台模块市场|模块市场/u }).first());
+  await appPage.waitForTimeout(1_200);
+  expect(await appPage.getByRole('alert').filter({ hasText: SELF_UPDATE_TOAST }).count()).toBe(0);
 });
