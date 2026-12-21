@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import type { ModuleVersionsPayload } from '@/kernel/contract/bundle-install';
+import type { MarketInstalledModule } from '@/kernel/contract/market-index';
 import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import {
   bumpModuleVersionsEpoch,
   moduleVersionsValue,
+  refreshMarketSource,
   resetModuleVersions,
   runInstalledRead,
   runModuleVersionsRead,
@@ -23,6 +25,20 @@ vi.mock('@/shared/hooks/data/bundle-queries', () => ({
 vi.mock('@/shared/hooks/data/market-queries', () => ({
   readMarketInstalled: vi.fn(),
 }));
+
+const marketRowOf = (sourceId: string, version: string): MarketInstalledModule => ({
+  pkg: '@a/m',
+  unit: 'm',
+  version,
+  sourceId,
+  sourceLabel: sourceId,
+  source: {
+    type: 'git',
+    url: `https://${sourceId}.example/repo.git`,
+    commit: 'a'.repeat(40),
+    path: 'packages/@a/m',
+  },
+});
 
 const versions = (installed: string): ApiResponse<ModuleVersionsPayload> => ({
   ok: true,
@@ -769,5 +785,72 @@ describe('市场源拉不下来', () => {
     await runInstalledRead();
 
     expect(moduleVersionsValue().marketProblem?.kind).toBe('git-missing');
+  });
+});
+
+describe('切换市场来源：清掉旧结论并按新来源重算', () => {
+  it('★ 切换来源时先同步作废旧来源的市场更新，再用新来源结论替换', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s1', '0.1.2')],
+    });
+    await runInstalledRead();
+    expect(moduleVersionsValue().modules?.[0]).toMatchObject({ latest: '0.1.2', market: { sourceId: 's1' } });
+
+    const reading = deferred<ApiResponse<ModuleVersionsPayload>>();
+    vi.mocked(readModuleVersions).mockReturnValueOnce(reading.promise);
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s2', '0.1.3')],
+    });
+    const run = refreshMarketSource();
+
+    expect(moduleVersionsValue().modules?.[0]?.latest).toBeUndefined();
+    expect(moduleVersionsValue().modules?.[0]?.market).toBeUndefined();
+    reading.resolve(versions('0.1.0'));
+    await run;
+
+    expect(moduleVersionsValue().modules?.[0]).toMatchObject({ latest: '0.1.3', market: { sourceId: 's2' } });
+  });
+
+  it('★ 新来源没有更新时旧来源的更新结论不残留', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s1', '0.1.2')],
+    });
+    await runInstalledRead();
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({ ok: true, modules: [] });
+    await refreshMarketSource();
+
+    const module = moduleVersionsValue().modules?.[0];
+    expect(module?.installed).toBe('0.1.0');
+    expect(module).not.toHaveProperty('latest');
+    expect(module).not.toHaveProperty('market');
+  });
+
+  it('★ 新来源读取失败时旧来源结论仍清空，只留新来源的问题', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s1', '0.1.2')],
+    });
+    await runInstalledRead();
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'net', message: '新来源连不上' },
+    });
+    await refreshMarketSource();
+
+    const module = moduleVersionsValue().modules?.[0];
+    expect(module).not.toHaveProperty('latest');
+    expect(module).not.toHaveProperty('market');
+    expect(moduleVersionsValue().readFailureSource).toBe('market');
+    expect(moduleVersionsValue().readFailure).toBe('新来源连不上');
   });
 });

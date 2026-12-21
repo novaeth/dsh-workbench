@@ -61,7 +61,7 @@ function readPayload(path: string, logger?: { warn?(message: string): void }): M
   const selected =
     typeof selectedRaw === 'string' && sources.some((source) => source.id === selectedRaw)
       ? selectedRaw
-      : (sources[0]?.id ?? null);
+      : null;
   return { sources, selected, transports: transportsOf(record['transports']) };
 }
 
@@ -105,7 +105,7 @@ export function createMarketSourcesStore(options: MarketSourcesStoreOptions): Ma
     }
     if (action.action === 'remove') {
       const sources = current.sources.filter((source) => source.id !== action.id);
-      const selected = current.selected === action.id ? (sources[0]?.id ?? null) : current.selected;
+      const selected = current.selected === action.id ? null : current.selected;
       const payload: MarketSourcesPayload = { sources, selected };
       await writePayload(path, payload);
       return payload;

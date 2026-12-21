@@ -150,12 +150,10 @@ export function marketInstalledPortsOf(deps: {
   return {
     refresh: async ({ force }) => {
       const read = deps.sources.read();
-      const reads = await Promise.all(
-        read.sources.map((source) => deps.index.read(source, force ? { force: true } : {})),
-      );
-      for (const one of reads) {
-        if (!one.ok) return one.problem;
-      }
+      const selected = read.sources.find((source) => source.id === read.selected);
+      if (selected === undefined) return undefined;
+      const one = await deps.index.read(selected, force ? { force: true } : {});
+      if (!one.ok) return one.problem;
       return undefined;
     },
     read: async () => {

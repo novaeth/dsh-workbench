@@ -389,13 +389,51 @@ describe('createMarketSourcesStore', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('删掉选中项后自动落到下一个', async () => {
+  it('★ 删掉当前选中项后清空选中，不自动落到下一个', async () => {
     const root = tempRoot();
     const store = createMarketSourcesStore({ root });
     await store.apply({ action: 'save', source: httpSource() });
     await store.apply({ action: 'save', source: { ...gitSource(), id: 'mirror' } });
     const removed = await store.apply({ action: 'remove', id: 'team' });
-    expect(removed.selected).toBe('mirror');
+    expect(removed.selected).toBeNull();
+    expect(store.read().selected).toBeNull();
+    expect(store.read().sources.map((source) => source.id)).toEqual(['mirror']);
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('来源还在但选中项缺失或失效时读回未选中', () => {
+    const root = tempRoot();
+    mkdirSync(join(root, 'market-index'), { recursive: true });
+    writeFileSync(
+      join(root, 'market-index', 'sources.json'),
+      JSON.stringify({ sources: [{ ...httpSource(), id: 'team' }, { ...httpSource(), id: 'mirror' }] }),
+      { encoding: 'utf8', flag: 'w' },
+    );
+    const store = createMarketSourcesStore({ root });
+    expect(store.read().selected).toBeNull();
+    writeFileSync(
+      join(root, 'market-index', 'sources.json'),
+      JSON.stringify({ sources: [{ ...httpSource(), id: 'team' }], selected: 'gone' }),
+      { encoding: 'utf8', flag: 'w' },
+    );
+    expect(store.read().selected).toBeNull();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('没有选中项时保存新来源仍会选中它；删除未选中来源保留当前选中项', async () => {
+    const root = tempRoot();
+    const store = createMarketSourcesStore({ root });
+    const first = await store.apply({ action: 'save', source: httpSource() });
+    expect(first.selected).toBe('team');
+    await store.apply({ action: 'save', source: { ...gitSource(), id: 'mirror' } });
+    await store.apply({ action: 'select', id: null });
+    expect(store.read().selected).toBeNull();
+    await store.apply({ action: 'remove', id: 'mirror' });
+    expect(store.read().selected).toBeNull();
+    const added = await store.apply({ action: 'save', source: { ...gitSource(), id: 'third' } });
+    expect(added.selected).toBe('third');
+    const kept = await store.apply({ action: 'remove', id: 'team' });
+    expect(kept.selected).toBe('third');
     rmSync(root, { recursive: true, force: true });
   });
 

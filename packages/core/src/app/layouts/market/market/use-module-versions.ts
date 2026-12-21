@@ -146,10 +146,11 @@ function withPreviousLatest(
     const old = byPkg.get(module.pkg);
     if (old === undefined) return module;
     const sameInstalled = old.installed === module.installed;
+    const carried = module.latest === undefined && sameInstalled && old.latest !== undefined;
     return {
       ...module,
-      ...(module.latest === undefined && sameInstalled && old.latest !== undefined
-        ? { latest: old.latest }
+      ...(carried
+        ? { latest: old.latest, ...(old.market === undefined ? {} : { market: old.market }) }
         : {}),
       ...(module.latestBlocked === undefined && sameInstalled && old.latestBlocked !== undefined
         ? { latestBlocked: old.latestBlocked }
@@ -227,6 +228,18 @@ function checking(scope: VersionsScope): ModuleVersionsState {
     modulesCheck: scope === 'plugins' ? state.modulesCheck : mark(state.modulesCheck),
     pluginsCheck: scope === 'modules' ? state.pluginsCheck : mark(state.pluginsCheck),
   };
+}
+
+function withoutMarketUpdate(module: ModuleVersion): ModuleVersion {
+  if (module.market === undefined) return module;
+  const {
+    latest: _latest,
+    latestBlocked: _latestBlocked,
+    latestUnavailable: _latestUnavailable,
+    market: _market,
+    ...rest
+  } = module;
+  return rest;
 }
 
 function landed(seat: VersionsCheck, ticket: number, latest: number, ok: boolean, at: number): VersionsCheck {
@@ -483,6 +496,17 @@ export function runModuleVersionsRead(
 
 export function runInstalledRead(options: InstalledReadOptions = {}): Promise<void> {
   return runRead({ kind: 'data', force: false, fresh: options.fresh === true, scope: 'all' });
+}
+
+export function refreshMarketSource(): Promise<void> {
+  bumpModuleVersionsEpoch();
+  if (state.modules !== null) {
+    const modules = state.modules.map(withoutMarketUpdate);
+    if (modules.some((module, index) => module !== state.modules?.[index])) {
+      publish({ ...state, modules });
+    }
+  }
+  return runRead({ kind: 'data', force: false, fresh: true, scope: 'modules' });
 }
 
 export function runWorkbenchVersionCheck(force = true): Promise<void> {

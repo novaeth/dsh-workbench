@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
@@ -47,6 +47,7 @@ function setup(options: {
   readonly installed?: readonly { pkg: string; unit: string; version: string }[];
   readonly sources?: readonly MarketSourceConfig[];
   readonly selected?: string | null;
+  readonly read?: MarketIndexReader['read'];
   readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
   readonly seam?: Seam | undefined;
   readonly repoDir?: string | undefined;
@@ -63,7 +64,7 @@ function setup(options: {
     rememberTransport: async () => undefined,
   };
   const reader: MarketIndexReader = {
-    read: async () => ({ ok: true, index: options.index, fetchedAt: 1000 }),
+    read: options.read ?? (async () => ({ ok: true, index: options.index, fetchedAt: 1000 })),
     cached: () => undefined,
     pathOf: () => options.repoDir ?? '/tmp/none',
   };
@@ -147,6 +148,22 @@ describe('发现域', () => {
   it('没有索引源时是 no-source', async () => {
     const discover = setup({ index: indexOf([]), sources: [], selected: null });
     expect((await discover.snapshot()).state).toBe('no-source');
+  });
+
+  it('★ 有来源但没选中时仍是 no-source，来源行全在，且不读索引', async () => {
+    const read = vi.fn(async (): Promise<Awaited<ReturnType<MarketIndexReader['read']>>> => ({
+      ok: true,
+      index: indexOf([entry('@a/x', '0.1.0')]),
+      fetchedAt: 1000,
+    }));
+    const mirror: MarketSourceConfig = { ...SOURCE, id: 'mirror', label: '镜像' };
+    const discover = setup({ index: indexOf([]), sources: [SOURCE, mirror], selected: null, read });
+    const payload = await discover.snapshot();
+
+    expect(payload.state).toBe('no-source');
+    expect(payload.selected).toBeNull();
+    expect(payload.sources.map((one) => one.id)).toEqual(['team', 'mirror']);
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('安装目标从条目 source 拼', async () => {

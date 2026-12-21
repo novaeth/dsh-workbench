@@ -63,8 +63,9 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
     const read = deps.readSources();
     const dir = deps.profileDir;
     const own = dir === null ? {} : readUserRegistries(dir);
+    const selected = read.sources.find((source) => source.id === read.selected);
     return {
-      sources: read.sources,
+      sources: selected === undefined ? [] : [selected],
       cached: deps.cached,
       modules: deps.modules().filter(
         (one) =>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
-import { installedFromIndexes } from '../market-install/market-installed';
+import type { IndexRead } from '@/shared/api/host/market/market-index-fetch';
+import { installedFromIndexes, marketInstalledPortsOf } from '../market-install/market-installed';
 
 const source = (id: string, url = 'https://host/org/repo.git'): MarketSourceConfig => ({
   id,
@@ -190,5 +191,69 @@ describe('已安装页问索引：谁有新版本', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.version).toBe('2.0.0');
     expect(rows[0]?.sourceId).toBe('s1');
+  });
+});
+
+describe('刷新来源：只问当前选中的来源', () => {
+  const ok = (): IndexRead => ({ ok: true, index: indexOf([]), fetchedAt: 1 });
+
+  it('★ 只刷新当前选中的来源，未选中来源有错也不碰', async () => {
+    const sources = [source('s1'), source('s2')];
+    let selected: string | null = 's2';
+    const calls: string[] = [];
+    const ports = marketInstalledPortsOf({
+      sources: { read: () => ({ sources, selected, transports: {} }) },
+      index: {
+        read: async (one, options) => {
+          calls.push(`${one.id}:${options?.force === true ? 'force' : 'ttl'}`);
+          if (one.id === 's1') {
+            return { ok: false, problem: { kind: 'git-network', detail: 's1 down' } };
+          }
+          return ok();
+        },
+      },
+      snapshot: { installed: async () => [] },
+    });
+
+    await expect(ports.refresh({ check: true, force: false })).resolves.toBeUndefined();
+    expect(calls).toEqual(['s2:ttl']);
+    calls.length = 0;
+    await expect(ports.refresh({ check: true, force: true })).resolves.toBeUndefined();
+    expect(calls).toEqual(['s2:force']);
+    selected = 's1';
+    calls.length = 0;
+    await expect(ports.refresh({ check: true, force: false })).resolves.toEqual({
+      kind: 'git-network',
+      detail: 's1 down',
+    });
+    expect(calls).toEqual(['s1:ttl']);
+  });
+
+  it('没有当前来源时不读任何索引，也没有来源问题', async () => {
+    const calls: string[] = [];
+    const ports = marketInstalledPortsOf({
+      sources: { read: () => ({ sources: [source('s1')], selected: null, transports: {} }) },
+      index: {
+        read: async (one) => {
+          calls.push(one.id);
+          return ok();
+        },
+      },
+      snapshot: { installed: async () => [] },
+    });
+
+    await expect(ports.refresh({ check: true, force: true })).resolves.toBeUndefined();
+    expect(calls).toEqual([]);
+  });
+
+  it('当前来源自己失败时返回它的问题', async () => {
+    const problem = { kind: 'git-network' as const, detail: 's2 down' };
+    const ports = marketInstalledPortsOf({
+      sources: { read: () => ({ sources: [source('s1'), source('s2')], selected: 's2', transports: {} }) },
+      index: { read: async () => ({ ok: false, problem }) },
+      snapshot: { installed: async () => [] },
+    });
+
+    await expect(ports.refresh({ check: true, force: false })).resolves.toEqual(problem);
   });
 });

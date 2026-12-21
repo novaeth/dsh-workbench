@@ -3,7 +3,38 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setUserRegistry } from '@dsh-workbench/shared/host';
+import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { createMarketSnapshotSource } from '../market-update/market-snapshot-source';
+
+const sourceOf = (id: string): MarketSourceConfig => ({
+  id,
+  label: id,
+  kind: 'git',
+  url: 'https://host/org/repo.git',
+  ref: 'main',
+});
+
+function indexOf(version: string): MarketIndex {
+  return {
+    format: 1,
+    plugins: [
+      {
+        name: 'pkg-a',
+        versions: [
+          {
+            version,
+            source: {
+              type: 'git',
+              url: 'https://host/org/repo.git',
+              commit: 'a'.repeat(40),
+              path: 'packages/pkg-a',
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
 
 const deps = {
   profileDir: null,
@@ -85,12 +116,79 @@ describe('市场 snapshot 事实源', () => {
         { pkg: 'pkg-a', unit: 'a', version: '1.0.0', fromRegistry: true },
         { pkg: 'pkg-b', unit: 'b', version: '1.0.0', fromRegistry: true },
       ],
-      readSources: () => ({ sources: [source], selected: null, transports: {} }),
+      readSources: () => ({ sources: [source], selected: 's1', transports: {} }),
       cached: () => index,
       isNewer: (latest, installed) => latest !== installed,
     }).facts();
 
     expect(facts.installed.map((row) => row.pkg)).toEqual(['pkg-b']);
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('★ 只检查当前选中的来源，未选中来源更高版本也不认', async () => {
+    const calls: string[] = [];
+    const facts = await createMarketSnapshotSource({
+      ...deps,
+      readSources: () => ({ sources: [sourceOf('s1'), sourceOf('s2')], selected: 's2', transports: {} }),
+      cached: (source) => {
+        calls.push(source.id);
+        return indexOf(source.id === 's1' ? '9.0.0' : '1.2.0');
+      },
+      isNewer: (latest, installed) => latest !== installed,
+    }).facts();
+
+    expect(facts.installed).toHaveLength(1);
+    expect(facts.installed[0]).toMatchObject({ pkg: 'pkg-a', version: '1.2.0', sourceId: 's2' });
+    expect(calls).toEqual(['s2']);
+  });
+
+  it('当前选中来源没有更新时，未选中来源有更新也不算', async () => {
+    const calls: string[] = [];
+    const source = (id: string): MarketSourceConfig => ({ ...sourceOf(id), url: `https://${id}.example/repo.git` });
+    const facts = await createMarketSnapshotSource({
+      ...deps,
+      modules: () => [{ pkg: 'pkg-a', unit: 'a', version: '1.0.0' }],
+      readSources: () => ({ sources: [source('s1'), source('s2')], selected: 's2', transports: {} }),
+      cached: (one) => {
+        calls.push(one.id);
+        return one.id === 's1' ? indexOf('2.0.0') : indexOf('1.0.0');
+      },
+      isNewer: (latest, installed) => latest !== installed,
+    }).facts();
+
+    expect(facts.installed).toEqual([]);
+    expect(calls).toEqual(['s2']);
+  });
+
+  it('没有当前来源时不检查，也不读任何来源缓存', async () => {
+    const calls: string[] = [];
+    const facts = await createMarketSnapshotSource({
+      ...deps,
+      modules: () => [{ pkg: 'pkg-a', unit: 'a', version: '1.0.0' }],
+      readSources: () => ({ sources: [sourceOf('s1'), sourceOf('s2')], selected: null, transports: {} }),
+      cached: (source) => {
+        calls.push(source.id);
+        return indexOf('2.0.0');
+      },
+      isNewer: (latest, installed) => latest !== installed,
+    }).facts();
+
+    expect(facts.installed).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it('★ 切换当前来源后立即按新来源重算', async () => {
+    let selected = 's1';
+    const snapshot = createMarketSnapshotSource({
+      ...deps,
+      modules: () => [{ pkg: 'pkg-a', unit: 'a', version: '1.0.0' }],
+      readSources: () => ({ sources: [sourceOf('s1'), sourceOf('s2')], selected, transports: {} }),
+      cached: (source) => indexOf(source.id === 's1' ? '1.2.0' : '1.3.0'),
+      isNewer: (latest, installed) => latest > installed,
+    });
+
+    expect((await snapshot.facts()).installed[0]).toMatchObject({ version: '1.2.0', sourceId: 's1' });
+    selected = 's2';
+    expect((await snapshot.facts()).installed[0]).toMatchObject({ version: '1.3.0', sourceId: 's2' });
   });
 });

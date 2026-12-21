@@ -24,6 +24,7 @@ import {
   type DiscoverSort,
 } from './discover-view';
 import type { AddModulePreset } from '../add/use-add-module';
+import { refreshMarketSource } from '../market/use-module-versions';
 
 interface InstallTarget {
   readonly entry: DiscoverEntry;
@@ -318,14 +319,18 @@ export function useDiscover(
     setAddingSource(true);
     void sources
       .send({ action: 'save', source: { ...parsed.source, id } })
-      .then((outcome) => {
+      .then(async (outcome) => {
         if (!outcome.ok) return;
         const value =
           typeof outcome.value === 'object' && outcome.value !== null
             ? (outcome.value as Readonly<Record<string, unknown>>)
             : undefined;
         void loadSources();
-        if (value?.['selected'] === id) void load(true);
+        if (value?.['selected'] === id) {
+          void refreshMarketSource();
+          await load(true);
+          await refreshMarketSource();
+        }
       })
       .finally(() => setAddingSource(false));
   };
@@ -342,9 +347,13 @@ export function useDiscover(
         setSelectedLabels([]);
         setSort('default');
         setDetail(null);
+        void refreshMarketSource();
       }
       await loadSources();
-      if (wasSelected) await load(true);
+      if (wasSelected) {
+        await load(true);
+        await refreshMarketSource();
+      }
     });
   };
 
@@ -368,8 +377,10 @@ export function useDiscover(
         void loadSources();
         return;
       }
+      void refreshMarketSource();
       await loadSources();
       await load(true);
+      await refreshMarketSource();
     });
   };
 
