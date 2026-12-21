@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/core-workspace",
-  "version": "1.7.4",
+  "version": "1.7.5-rc.0",
   "private": true,
   "type": "module",
   "scripts": {
