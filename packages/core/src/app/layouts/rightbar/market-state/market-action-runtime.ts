@@ -205,11 +205,14 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
     deps.refresh();
     const texts = addTexts;
     if (texts === null) return;
+    const cancelled = outcome?.change.application === 'cancelled';
+    const failed = phase === 'failed' || outcome?.change.application === 'failed';
     if (addViewing) {
-      if (phase === 'settled') deps.toast(texts.viewDone);
+      if (phase === 'settled' && !cancelled && !failed) deps.toast(texts.viewDone);
       return;
     }
-    deps.toast(phase === 'settled' ? texts.done : texts.failed);
+    if (cancelled) return;
+    deps.toast(failed ? texts.failed : texts.done);
   }
 
   function clearPendingOf(group: ActionGroup): void {
@@ -341,7 +344,7 @@ export function createMarketActionRuntime(deps: MarketActionRuntimeDeps): Market
       }
     },
     beginAdd(input) {
-      if (disposed || addTask !== null) return false;
+      if (disposed || (addTask !== null && addTask.phase === 'installing')) return false;
       addTexts = {
         done: input.doneText,
         failed: input.failedText,

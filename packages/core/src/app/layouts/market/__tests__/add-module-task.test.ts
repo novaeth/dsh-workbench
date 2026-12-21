@@ -14,6 +14,7 @@ import {
   type MarketAddTaskOutcome,
 } from '../../rightbar/market-state/market-action-runtime';
 import { marketTransientFacts, resetMarketTransient } from '../../rightbar/market-state/market-transient-state';
+import { addTaskStatusOf } from '../add/use-add-task';
 
 const OUTCOME: MarketAddTaskOutcome = {
   change: { application: 'applied', stage: 'install', changed: true, target: '@acme/widgets' },
@@ -110,6 +111,31 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     expect(runtime.addTask()?.requestId).toBe(BEGIN.requestId);
   });
 
+  it('★ 上一个任务已落定或失败时，新的安装可以直接开始并替换它', () => {
+    const { runtime } = runtimeOf(never);
+    runtime.beginAdd(BEGIN);
+    runtime.settleAdd(BEGIN.requestId, OUTCOME);
+
+    expect(
+      runtime.beginAdd({ ...BEGIN, requestId: 'req-add-2', spec: '@acme/other' }),
+    ).toBe(true);
+    expect(runtime.addTask()).toMatchObject({
+      requestId: 'req-add-2',
+      spec: '@acme/other',
+      phase: 'installing',
+    });
+
+    runtime.failAdd('req-add-2', { message: '失败' });
+    expect(
+      runtime.beginAdd({ ...BEGIN, requestId: 'req-add-3', spec: '@acme/third' }),
+    ).toBe(true);
+    expect(runtime.addTask()).toMatchObject({
+      requestId: 'req-add-3',
+      spec: '@acme/third',
+      phase: 'installing',
+    });
+  });
+
   it('★ 刷新后认领在途安装：任务回来，落定补一条完成提示', async () => {
     const { runtime, toasts, refresh } = runtimeOf(async () => settledPayload());
 
@@ -176,6 +202,68 @@ describe('添加模块：安装任务进市场动作运行时', () => {
     });
     expect(marketTransientFacts().pending).toBeNull();
     expect(toasts).toEqual([BEGIN.failedText]);
+  });
+
+  it('★ 取消安装落定 → 结果留在任务里，不弹「模块已安装」', () => {
+    const { runtime, toasts } = runtimeOf(never);
+    runtime.beginAdd(BEGIN);
+    runtime.viewAdd(BEGIN.requestId);
+
+    runtime.settleAdd(BEGIN.requestId, {
+      ...OUTCOME,
+      change: {
+        application: 'cancelled',
+        stage: 'install',
+        changed: false,
+        target: '@acme/widgets',
+      },
+    });
+
+    expect(runtime.addTask()).toMatchObject({
+      phase: 'settled',
+      outcome: { change: { application: 'cancelled' } },
+    });
+    expect(toasts).toEqual([]);
+  });
+
+  it('★ 失败结果落定 → 不弹「模块已安装」，不在结果屏前时弹失败提示', () => {
+    const failedOutcome: MarketAddTaskOutcome = {
+      ...OUTCOME,
+      change: {
+        application: 'failed',
+        stage: 'install',
+        changed: false,
+        target: '@acme/widgets',
+      },
+    };
+    const viewing = runtimeOf(never);
+    viewing.runtime.beginAdd(BEGIN);
+    viewing.runtime.viewAdd(BEGIN.requestId);
+    viewing.runtime.settleAdd(BEGIN.requestId, failedOutcome);
+    expect(viewing.toasts).toEqual([]);
+
+    const away = runtimeOf(never);
+    away.runtime.beginAdd(BEGIN);
+    away.runtime.settleAdd(BEGIN.requestId, failedOutcome);
+    expect(away.toasts).toEqual([BEGIN.failedText]);
+  });
+
+  it('★ 任务状态按结果分：成功、失败、取消不都算已完成', () => {
+    expect(addTaskStatusOf({ phase: 'installing' } as never)).toBe('installing');
+    expect(addTaskStatusOf({ phase: 'failed' } as never)).toBe('failed');
+    expect(addTaskStatusOf({ phase: 'settled', outcome: OUTCOME } as never)).toBe('settled');
+    expect(
+      addTaskStatusOf({
+        phase: 'settled',
+        outcome: { ...OUTCOME, change: { ...OUTCOME.change, application: 'failed' } },
+      } as never),
+    ).toBe('failed');
+    expect(
+      addTaskStatusOf({
+        phase: 'settled',
+        outcome: { ...OUTCOME, change: { ...OUTCOME.change, application: 'cancelled' } },
+      } as never),
+    ).toBe('cancelled');
   });
 
   it('★ 人正看着任务时落定就不弹迟到提示', () => {

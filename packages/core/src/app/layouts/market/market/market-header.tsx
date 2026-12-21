@@ -8,6 +8,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { MarketRefreshButton } from './market-check';
 import { MarketTaskPill } from './market-task-pill';
+import type { AddTaskStatus } from '../add/use-add-task';
 import styles from '../MarketPage.module.css';
 
 type SegmentedTabsProps<Value extends string> = Parameters<typeof SegmentedTabs<Value>>[0];
@@ -22,6 +23,7 @@ const ADD_STATUS_KEYS = {
   installing: 'panels.market.add.taskInstalling',
   settled: 'panels.market.add.taskSettled',
   failed: 'panels.market.add.taskFailed',
+  cancelled: 'panels.market.add.taskCancelled',
 } as const;
 
 export interface MarketHeaderProps {
@@ -37,7 +39,7 @@ export interface MarketHeaderProps {
   readonly onReload: () => void;
   readonly onAdd: () => void;
   readonly addLabel: string;
-  readonly addStatus?: 'installing' | 'settled' | 'failed' | undefined;
+  readonly addStatus?: AddTaskStatus | undefined;
   readonly addDisabled: boolean;
 }
 

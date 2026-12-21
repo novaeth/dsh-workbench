@@ -12,7 +12,10 @@ const t = ((key: string, params?: Readonly<Record<string, string>>) => {
   return text;
 }) as unknown as Translate;
 
-const holder = vi.hoisted(() => ({ state: undefined as unknown as AddModuleState }));
+const holder = vi.hoisted(() => ({
+  state: undefined as unknown as AddModuleState,
+  task: null as MarketAddTask | null,
+}));
 const toastSpy = vi.hoisted(() => vi.fn());
 
 vi.mock('../../rightbar/market-state/market-action-runtime', async (importOriginal) => {
@@ -25,7 +28,7 @@ vi.mock('../add/use-add-module', () => ({
   useAddModule: () => holder.state,
 }));
 
-vi.mock('../add/use-add-task', () => ({ useAddTask: () => null }));
+vi.mock('../add/use-add-task', () => ({ useAddTask: () => holder.task }));
 
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;
@@ -107,6 +110,16 @@ function screenOf(state: AddModuleState, onClose: () => void): { body: string; b
   const modal = invoke(content);
   const props = (modal as unknown as { props: { children?: unknown; footer?: unknown } }).props;
   return { body: texts(props.children).join('|'), buttons: buttonsOf(props.footer) };
+}
+
+function taskModalBody(input: {
+  readonly task: MarketAddTask;
+  readonly state: AddModuleState;
+}): string {
+  const modal = invoke(
+    AddModuleTaskModal({ t, task: input.task, state: input.state, onClose: () => undefined }),
+  ) as unknown as { props: { readonly children?: unknown } };
+  return texts(modal.props.children).join('|');
 }
 
 describe('添加模块：宿主只回了一句话时那一屏（原本正文全空、只剩关闭）', () => {
@@ -201,10 +214,7 @@ describe('添加模块：失败屏的详情', () => {
   const idleState = { cancelling: false, cancelInstall: () => undefined } as unknown as AddModuleState;
 
   function bodyOf(task: MarketAddTask): string {
-    const modal = invoke(AddModuleTaskModal({ t, task, state: idleState, onClose: () => undefined })) as unknown as {
-      props: { readonly children?: unknown };
-    };
-    return texts(modal.props.children).join('|');
+    return taskModalBody({ task, state: idleState });
   }
 
   it('★ 失败屏画的是「命令 + 原始输出」，不是只有命令', () => {
@@ -244,5 +254,38 @@ describe('添加模块：失败屏的详情', () => {
     } as unknown as MarketAddTask);
 
     expect(body).toContain('宿主原文：ERR_X 这一行只在 detail 里');
+  });
+});
+
+describe('添加模块：安装任务落定后不回到「正在检查」', () => {
+  it('★ 取消安装的任务仍显示「已取消」结果屏', () => {
+    const cancelled = stateOf('cancelled');
+    holder.state = { ...cancelled, phase: 'inspecting', requestId: 'r-cancel' } as AddModuleState;
+    holder.task = {
+      requestId: 'r-cancel',
+      spec: cancelled.spec,
+      phase: 'settled',
+      since: 1,
+      outcome: cancelled.outcome,
+      failure: null,
+      late: null,
+    } as unknown as MarketAddTask;
+
+    const content = invoke(
+      AddModuleDialog({
+        t,
+        open: true,
+        onClose: () => undefined,
+        onInstalled: () => undefined,
+        preset: { spec: cancelled.spec },
+      }),
+    );
+    const modal = invoke(content);
+    const props = (modal as unknown as { props: { children?: unknown } }).props;
+    const body = texts(props.children).join('|');
+
+    expect(body).toContain(zh['panels.market.add.cancelledTitle']);
+    expect(body).not.toContain(zh['panels.market.add.checking']);
+    holder.task = null;
   });
 });

@@ -46,12 +46,14 @@ function AddModuleContent({
     }
     onClose();
   };
-  if (task !== null) {
+  if (
+    task !== null &&
+    (task.phase === 'installing' || task.requestId === state.requestId || preset === undefined)
+  ) {
     return (
       <AddModuleTaskModal
         t={t}
         task={task}
-        preset={preset}
         state={state}
         onClose={onClose}
       />

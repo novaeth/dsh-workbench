@@ -2,7 +2,6 @@ import { Fragment, createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
-import styles from './AddModule.module.css';
 import { AddModuleModal } from './AddModuleShell';
 import {
   AddModuleFailure,
@@ -11,7 +10,7 @@ import {
   AddModuleResult,
   type AddModuleResultView,
 } from './AddModuleStages';
-import type { AddModuleInstallTarget, AddModulePreset, AddModuleState } from './use-add-module';
+import type { AddModuleInstallTarget, AddModuleState } from './use-add-module';
 import {
   clearMarketAddTask,
   pushMarketToast,
@@ -51,15 +50,12 @@ function viewOf(task: MarketAddTask): AddModuleResultView {
 function AddModuleTaskBody({
   t,
   task,
-  preset,
 }: {
   readonly t: Translate;
   readonly task: MarketAddTask;
-  readonly preset?: AddModulePreset | undefined;
 }) {
   return (
     <Fragment>
-      {preset === undefined ? null : <p className={styles.note}>{t('panels.market.add.taskBusy')}</p>}
       {task.phase === 'installing' ? (
         <AddModulePendingLive t={t} requestId={task.requestId} />
       ) : task.phase === 'settled' ? (
@@ -161,13 +157,11 @@ function AddModuleTaskFooter({
 export function AddModuleTaskModal({
   t,
   task,
-  preset,
   state,
   onClose,
 }: {
   readonly t: Translate;
   readonly task: MarketAddTask;
-  readonly preset?: AddModulePreset | undefined;
   readonly state: AddModuleState;
   readonly onClose: () => void;
 }) {
@@ -221,7 +215,7 @@ export function AddModuleTaskModal({
         />
       }
     >
-      <AddModuleTaskBody t={t} task={task} preset={preset} />
+      <AddModuleTaskBody t={t} task={task} />
     </AddModuleModal>
   );
 }
