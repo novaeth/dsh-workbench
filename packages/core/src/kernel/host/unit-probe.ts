@@ -1,4 +1,12 @@
-import type { Need, NeedProbeInput, RuntimePeerReport, Seam, UnitCapability } from '@dsh-workbench/shared/host';
+import { needsOf } from '@dsh-workbench/shared/host';
+import type {
+  Need,
+  NeedProbeInput,
+  RuntimePeerReport,
+  Seam,
+  UnitCapability,
+  UnitManifest,
+} from '@dsh-workbench/shared/host';
 
 export interface UnitProbeOptions {
   readonly seam: Seam;
@@ -17,6 +25,13 @@ export interface UnitProbeDeps {
   readonly probe: (options: UnitProbeOptions) => Promise<readonly UnitCapability[]>;
 }
 
+export function probeRosterOf(
+  manifests: readonly UnitManifest[],
+  installed: ReadonlySet<string>,
+): readonly UnitManifest[] {
+  return manifests.filter((manifest) => installed.has(manifest.id) || needsOf(manifest).length > 0);
+}
+
 export function createUnitProbe(deps: UnitProbeDeps) {
   return async (unit: string, force = false, needs?: readonly Need[]): Promise<UnitCapability | undefined> => {
     const { seam, runtimeReport } = deps;
@@ -24,7 +39,7 @@ export function createUnitProbe(deps: UnitProbeDeps) {
     const listed = deps.inputs();
     const row = listed.find((input) => input.unit === unit);
     const declared = needs ?? row?.needs;
-    if (declared === undefined || declared.length === 0) return undefined;
+    if (declared === undefined) return undefined;
     const units =
       needs === undefined
         ? listed

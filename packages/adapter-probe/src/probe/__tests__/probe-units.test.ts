@@ -81,6 +81,12 @@ async function probeOne(
 }
 
 describe('probeUnits：extension 一类', () => {
+  it('★ 没声明 needs 的单元也给结论（ok / 空 needs）—— 详情页据此说「没有其他依赖」', async () => {
+    const { capability } = await probeOne([]);
+
+    expect(capability).toMatchObject({ unit: 'u', status: 'ok', needs: [] });
+  });
+
   it('命令齐了 → need ok、unit ok', async () => {
     const { capability } = await probeOne(
       [extensionNeedOf('demo', { commands: ['issues', 'issue-detail'] })],

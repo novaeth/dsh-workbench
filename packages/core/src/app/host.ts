@@ -33,7 +33,7 @@ import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/prompt/context-inject';
 import type { DshHostContext, LongTaskTreeRuns, UnitCall, UnitMountResult, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { applyPlanFailures, declaredNotesOf, mountUnits, failureReasonOf, type UnitsPlan } from '@/kernel/host/mount-units';
-import { createUnitProbe } from '@/kernel/host/unit-probe';
+import { createUnitProbe, probeRosterOf } from '@/kernel/host/unit-probe';
 import { createUnitRegistry, installableUnitsOf, type HostUnit } from '@/kernel/host/unit-registry';
 import { createProfileApply } from '@/shared/api/host/workbench/profile-apply';
 import { mountBuildPush } from '@/shared/api/host/unit/build-push';
@@ -171,8 +171,8 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   assembleHostUnits(units);
   mountBuildPush({ ctx, units, apply: applyProfile, profileDir });
   const liveManifests = (): readonly UnitManifest[] => units.manifests();
-  const hasEnvNeeds = (manifest: UnitManifest): boolean => needsOf(manifest).length > 0;
-  const declaredNow = (): readonly UnitManifest[] => liveManifests().filter(hasEnvNeeds);
+  const probeRoster = (): readonly UnitManifest[] =>
+    probeRosterOf(liveManifests(), new Set(installableUnitsOf(units)));
   const probeInput = (manifest: UnitManifest): NeedProbeInput => ({ unit: manifest.id,
     needs: needsOf(manifest),
   });
@@ -182,7 +182,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     ...(seam === undefined ? {} : { seam }),
     runtimeCommands,
     ...(runtimeReport === undefined ? {} : { runtimeReport }),
-    inputs: () => declaredNow().map(probeInput),
+    inputs: () => probeRoster().map(probeInput),
     released: releasedOf,
     probe: (options) => adapters.probe.probeUnits(options),
   });
@@ -408,7 +408,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
           runtimeReport,
           force,
         };
-        const found = await adapters.probe.probeUnits({ ...common, units: declaredNow().map(probeInput) });
+        const found = await adapters.probe.probeUnits({ ...common, units: probeRoster().map(probeInput) });
         return { units: found.map((item) => ({ ...item, released: releasedOf(item.unit) })) };
       }
       const failure = mountFailures.get(unit);

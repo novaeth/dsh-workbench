@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Need, Seam, UnitCapability } from '@dsh-workbench/shared/host';
+import type { Need, Seam, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host';
 import type { UnitProbeOptions } from '../unit-probe';
-import { createUnitProbe } from '../unit-probe';
+import { createUnitProbe, probeRosterOf } from '../unit-probe';
 
 const extension: Need = { kind: 'extension', runtime: 'opencli', name: 'demo', purpose: '测试' };
 
@@ -10,6 +10,53 @@ const seam = {} as unknown as Seam;
 function capabilityOf(unit: string): UnitCapability {
   return { unit, status: 'missing', needs: [] };
 }
+
+function manifestOf(id: string, needs: readonly Need[] = []): UnitManifest {
+  return {
+    id,
+    titleKey: `${id}.title`,
+    card: null,
+    tools: [],
+    host: { inject: [] },
+    ...(needs.length === 0 ? {} : { needs }),
+  };
+}
+
+describe('能力读的名单：已装模块一律给结论', () => {
+  it('★ 已装但没声明 needs 的模块也进名单 —— 不进的话详情页永远说「暂时读不到依赖」', () => {
+    const roster = probeRosterOf(
+      [manifestOf('zentao-bugs'), manifestOf('panels'), manifestOf('argocd', [extension])],
+      new Set(['zentao-bugs', 'argocd']),
+    );
+
+    expect(roster.map((manifest) => manifest.id)).toEqual(['zentao-bugs', 'argocd']);
+  });
+
+  it('没装但声明了 needs 的单元照旧进名单（按插件合成 / 工作台自有单元的探法不变）', () => {
+    const roster = probeRosterOf([manifestOf('plugin:demo', [extension])], new Set());
+
+    expect(roster.map((manifest) => manifest.id)).toEqual(['plugin:demo']);
+  });
+
+  it('★ 名单里、needs 为空 → 照样探，给 ok 结论（不再早退成「没有结论」）', async () => {
+    const probe = vi.fn(async (_options: UnitProbeOptions) => [
+      { unit: 'zentao-bugs', status: 'ok' as const, needs: [] },
+    ]);
+    const probeOne = createUnitProbe({
+      seam,
+      runtimeCommands: {},
+      inputs: () => [{ unit: 'zentao-bugs', needs: [] }],
+      released: () => false,
+      probe,
+    });
+
+    const found = await probeOne('zentao-bugs');
+
+    expect(probe).toHaveBeenCalledTimes(1);
+    expect(probe.mock.calls[0]?.[0]?.units).toEqual([{ unit: 'zentao-bugs', needs: [] }]);
+    expect(found).toEqual({ unit: 'zentao-bugs', status: 'ok', needs: [], released: false });
+  });
+});
 
 describe('单元探针：按声明探，不要求单元已经注册', () => {
   it('★ 单元不在注册表里、但给了声明：照探，并把结论挂上 released', async () => {
