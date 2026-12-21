@@ -129,6 +129,7 @@ pnpm run check                        # 门禁：整仓那一套（= `pnpm -w ru
 | 改跨层的东西：接缝、能力口、包依赖方向、某段命令或格式归谁 | [`DESIGN-BOUNDARIES.md`](DESIGN-BOUNDARIES.md)：§2 接缝 · §5 改动落哪 · §6 守卫 |
 | 模块能不能用的判定、六处显示面（看板 / 卡片 / 配置行 / 市场行 / 详情 / 徽标）、副注与按钮词表 | [`MARKET-STATE-MATRIX.md`](MARKET-STATE-MATRIX.md) |
 | 加平台分支 / 处理 Windows、macOS、Linux 差异 | [`PLATFORM-BOUNDARIES.md`](PLATFORM-BOUNDARIES.md)：固定落点、`HostFacts` / `HostOps` / `HostIntegration`、selfcheck 平台判据 |
+| 升级 dsh、查已知缺陷与本地补丁 | [`docs/agents/dsh-upstream-gaps.md`](docs/agents/dsh-upstream-gaps.md) |
 | 改文档站、加一页、换配色 | [`packages/docs/README.md`](packages/docs/README.md) |
 | 对某个术语拿不准 | [`CONTEXT.md`](CONTEXT.md) |
 | 想知道某个选择为什么是这样 | `private-docs/docs/adr/`（需要私有仓权限） |

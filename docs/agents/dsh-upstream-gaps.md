@@ -1,0 +1,116 @@
+# dsh 升级关注：已知缺陷与本地补丁
+
+记录会影响工作台的 dsh 行为、我们按它做的本地补丁，以及升级 dsh 时要重新确认的点。只写公开信息：不写内部主机名、私有源地址、个人路径或凭据。
+
+**基线（2026-12-21）**：dsh `0.3.0-rc.4`，`@dsh-workbench/core` `1.7.4-rc.4`。
+
+| 项 | 状态 | 本地补丁 |
+|---|---|---|
+| U1 卸载不能按包指定源 | 上游未修；本地补丁缓解 | profile `.npmrc` + 来源记录 + `swapScope` |
+| U2 工作台自更新源 | 已由本地补丁覆盖 | 自更新 registry 贯穿 |
+| U3 安装/更新跨源 | 部分缓解；dsh 全局 `--registry` 未改 | 市场索引 detach + replace 回退 |
+
+## U1 卸载不能按包指定源
+
+**影响**：私有源、企业内网源的用户可能卸载失败；工作台的卸载兜底就是为它。
+
+**现象**
+
+`@deepseek-ai/dsh-plugin-manager` 的 `removeBundle(name)` 只接收包名。它用当前进程内 `installedFrom` 记录的源，否则用 `configuredRegistries.registry`，再给 `pnpm remove` 加 `--config.registry`。`installedFrom` 不持久化，`removeBundle` 也没有使用安装路径的 `registryPlan`。结果是：私有源 profile 卸载时，pnpm 用单一源重新解析整份 lockfile，公共依赖可能被送到私有源而 404；重启后则可能回退到默认源，私有包 404。
+
+**本地补丁**
+
+- 安装/记录来源时，把 `@scope:registry` 追加到 profile `.npmrc`（[profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts)），把按包来源写进 `.dsh-workbench-sources.json`。
+- 卸载前用 `swapScope` 临时把 scope 指到按包来源，结束后恢复（[market-remove.ts](../../packages/core/src/modules/panels/model/market-update/market-remove.ts)）。
+- 卸载撞源时按 lockfile 补 scope 再重试一次（[market-registry.ts](../../packages/core/src/modules/panels/model/market-update/market-registry.ts)）。
+
+**边界**
+
+- `.npmrc` 只能按 scope；同一个 scope 下不同源靠按包来源记录。
+- 本地补丁不能阻止 dsh 给 `pnpm remove` 加单一 `--config.registry`；若私有源不代理公共依赖，卸载仍可能因无关包失败。真失败时：停插件、退出 Host，在 profile 目录直接 `pnpm remove <pkg>`，不要附加 `--config.registry`。
+
+**升级时看**
+
+- `removeBundle` 是否接受 registry 参数、是否改用 `registryPlan`、是否持久化 `installedFrom`、是否处理 `minimumReleaseAge`。
+- 若上游修了，评估删除 `swapScope` 与 `.npmrc` 记录；至少保留 scope 映射给 pnpm 其他操作。
+
+## U2 工作台自更新不带按包源
+
+**影响**：工作台检查更新用按包注册表，自更新却复制 profile `.npmrc` 按旧 scope 下载；两边可能不一致。
+
+**本地补丁（`8f840f3a`）**
+
+- `SelfUpdateRequest` 增加 `registry`（[adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts)）；工作台更新把有效源传进自更新（[market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-update/market-workbench-update.ts)）。
+- 队列恢复、外部换版、marker 都带这个值（[self-update-resume.ts](../../packages/core/src/shared/api/host/release/self-update-resume.ts)、[market-swap-stuck.ts](../../packages/core/src/modules/panels/model/market-update/market-swap-stuck.ts)）。
+- 生成版本目录时用 `replaceScopeRegistry` 只改 `@dsh-workbench` 这一行，其他行和凭据保留（[version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts)）。
+
+**现状**：已由本地补丁覆盖；升级时确认补丁仍匹配 dsh 的接口。
+
+**边界**
+
+- 只覆盖 `@dsh-workbench` scope；整组包必须都在这个源。
+- 手动 CLI 和失败时的 rescue 命令仍走 profile `.npmrc`。
+
+**升级时看**
+
+- `SelfUpdateRequest`、marker 解析、`versionProjectFiles` 是否改；跑相关测试。
+- 真机看 marker 的 `registry` 与新版本目录 `.npmrc` 的 `@dsh-workbench` 行。
+
+## U3 安装/更新时全局 --registry 造成跨源
+
+**影响**：已有私有包或公共包在安装另一个包时可能被送到错误源而 404；市场索引的 npm 模块检查和更新也可能不一致。
+
+**本地补丁**
+
+- 市场索引里 npm 来源的模块一旦有按包源，不再被索引覆盖（[market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts)）。
+- replace/重装按「按包注册表 → 已装有效源 → profile 默认」回退（[market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts)）。
+- 没有改 dsh 的全局 `--registry`。
+
+**升级时看**
+
+- install/update 是否改成按 scope 或按包传源。
+- 市场索引 API 是否变；跑 `market-route` 和 `market-snapshot-source` 测试。
+
+## 本地补丁索引
+
+| 补丁 | 代码 | 测试 |
+|---|---|---|
+| 按包源记录、profile `.npmrc`、`swapScope` | [profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts) · [market-remove.ts](../../packages/core/src/modules/panels/model/market-update/market-remove.ts) · [market-registry.ts](../../packages/core/src/modules/panels/model/market-update/market-registry.ts) | [profile-registries.test.ts](../../packages/adapter-profile/src/__tests__/profile-registries.test.ts) · [market-swap-stuck.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-swap-stuck.test.ts) |
+| 自更新 registry 贯穿 | [adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts) · [market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-update/market-workbench-update.ts) · [version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts) | [version-dir.test.ts](../../packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts) · [self-update.test.ts](../../packages/adapter-probe/src/self-update/__tests__/self-update.test.ts) · [self-update-resume.test.ts](../../packages/core/src/shared/api/host/__tests__/self-update-resume.test.ts) · [market-workbench-update.test.ts](../../packages/core/src/modules/panels/__tests__/market-workbench-update.test.ts) |
+| 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
+
+## 升级 dsh 的检查清单
+
+1. **记基线**：dsh 版本、`@deepseek-ai/dsh-plugin-manager` 版本、`@dsh-workbench/core` 版本；写回本文件。
+2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化。
+3. **跑回归**：
+
+   ```bash
+   cd packages/core
+   pnpm exec vitest run \
+     src/modules/panels/model/__tests__/market-swap-stuck.test.ts \
+     src/modules/panels/__tests__/market-workbench-update.test.ts \
+     src/modules/panels/__tests__/market-route.test.ts \
+     src/modules/panels/model/__tests__/market-snapshot-source.test.ts \
+     src/shared/api/host/__tests__/self-update-resume.test.ts
+
+   cd ../adapter-probe
+   pnpm exec vitest run src/self-update/version/__tests__/version-dir.test.ts src/self-update/__tests__/self-update.test.ts
+   ```
+
+   升级 dsh 属于跨层改动，最后跑整条 `pnpm -w run check`，不要只跑 focused tests。
+4. **真机/隔离 profile**：
+   - 设一个非默认源，检查更新和自更新各一次；看 marker 的 `registry` 与版本目录 `.npmrc` 的 `@dsh-workbench` 行。
+   - 卸载一个来自非默认源的包；确认没有把无关公共包送错源。失败时按 U1 的绕过方式。
+5. **处理上游修复**：
+   - 已修：删除或缩小本地补丁，保留回归用例，更新本文状态。
+   - 接口变了：改 wrapper 与测试，不要把旧 API 的兼容层留在业务代码里。
+6. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
+
+## 维护规则
+
+- 每次升级 dsh 都先读本文，升级完更新基线与状态。
+- 只记录会影响工作台的行为和我们的补丁，不跟踪上游讨论串。
+- 新影响加 U 项，写清影响、现象、补丁、边界和升级信号。
+- 只写公开信息；不写内部源、主机名、凭据或个人路径。
+- 本地补丁必须带测试；上游修复后先补回归，再删补丁。
