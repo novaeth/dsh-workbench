@@ -263,16 +263,20 @@ export function useDiscover(
 
   const currentSelected = (): string | null => payload?.selected ?? knownSources?.selected ?? null;
 
-  const enableSource = (id: string): void => {
+  const runSourceAction = (
+    id: string,
+    request: Record<string, unknown>,
+    noticeKey: 'panels.discover.sourceEnabled' | 'panels.discover.sourceReadOnly',
+  ): void => {
     const before = currentSelected();
     setNotice(null);
     setPendingSourceId(id);
     void sources
-      .send({ action: 'init', id, stampOnly: true })
+      .send(request)
       .then(async (outcome) => {
         if (!outcome.ok) return;
         const label = payload?.sources.find((one) => one.id === id)?.label ?? id;
-        setNotice(t('panels.discover.sourceEnabled', { label }));
+        setNotice(t(noticeKey, { label }));
         await afterMarketSourceWrite(before, outcome, async () => {
           await loadSources();
           await load(true);
@@ -281,22 +285,12 @@ export function useDiscover(
       .finally(() => setPendingSourceId(null));
   };
 
+  const enableSource = (id: string): void => {
+    runSourceAction(id, { action: 'init', id, stampOnly: true }, 'panels.discover.sourceEnabled');
+  };
+
   const readOnlySource = (id: string): void => {
-    const before = currentSelected();
-    setNotice(null);
-    setPendingSourceId(id);
-    void sources
-      .send({ action: 'read-only', id })
-      .then(async (outcome) => {
-        if (!outcome.ok) return;
-        const label = payload?.sources.find((one) => one.id === id)?.label ?? id;
-        setNotice(t('panels.discover.sourceReadOnly', { label }));
-        await afterMarketSourceWrite(before, outcome, async () => {
-          await loadSources();
-          await load(true);
-        });
-      })
-      .finally(() => setPendingSourceId(null));
+    runSourceAction(id, { action: 'read-only', id }, 'panels.discover.sourceReadOnly');
   };
 
   const initialize = (branch: string): void => {

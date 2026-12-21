@@ -6,13 +6,22 @@ import type {
   WorkbenchSelfUpdate,
   WorkbenchVersion,
 } from '@/kernel/contract/bundle-install';
-import type { MarketInstalledPayload, MarketInstalledModule } from '@/kernel/contract/market-index';
+import type { MarketInstalledPayload } from '@/kernel/contract/market-index';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';
 import { useFactRevision } from '@/shared/hooks/data/use-facts';
 import { workbenchCheckOf } from './workbench-check';
+import {
+  withMarketUpdates,
+  withPreviousLatest,
+  withPreviousPluginLatest,
+  withPreviousWorkbenchLatest,
+  withoutMarketUpdate,
+} from './market-version-merge';
+
+export { withMarketUpdates };
 
 export type VersionsScope = 'all' | 'modules' | 'plugins';
 export type VersionsPart = Exclude<VersionsScope, 'all'>;
@@ -119,87 +128,7 @@ export function resetModuleVersions(): void {
 
 export function subscribeModuleVersions(listener: () => void): () => void {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function withMarketUpdates(
-  modules: readonly ModuleVersion[],
-  rows: readonly MarketInstalledModule[],
-): readonly ModuleVersion[] {
-  if (rows.length === 0) return modules;
-  const byPkg = new Map(rows.map((row) => [row.pkg, row] as const));
-  return modules.map((module) => {
-    const row = byPkg.get(module.pkg);
-    return row === undefined ? module : { ...module, latest: row.version, market: row };
-  });
-}
-
-function withPreviousLatest(
-  modules: readonly ModuleVersion[],
-  previous: readonly ModuleVersion[],
-): readonly ModuleVersion[] {
-  if (previous.length === 0) return modules;
-  const byPkg = new Map(previous.map((module) => [module.pkg, module] as const));
-  return modules.map((module) => {
-    const old = byPkg.get(module.pkg);
-    if (old === undefined) return module;
-    const sameInstalled = old.installed === module.installed;
-    const carriedLatest = module.latest === undefined && sameInstalled && old.latest !== undefined;
-    const carriedUnavailable = module.latest === undefined && sameInstalled && old.latestUnavailable !== undefined;
-    return {
-      ...module,
-      ...(carriedLatest
-        ? {
-            latest: old.latest,
-            ...(old.market === undefined ? {} : { market: old.market }),
-            ...(old.latestBlocked === undefined ? {} : { latestBlocked: old.latestBlocked }),
-          }
-        : {}),
-      ...(module.latestUnavailable === undefined && carriedUnavailable
-        ? { latestUnavailable: old.latestUnavailable }
-        : {}),
-    };
-  });
-}
-
-function withPreviousPluginLatest(
-  plugins: readonly InstalledPlugin[],
-  previous: readonly InstalledPlugin[],
-): readonly InstalledPlugin[] {
-  if (previous.length === 0) return plugins;
-  const byPkg = new Map(previous.map((plugin) => [plugin.pkg, plugin] as const));
-  return plugins.map((plugin) => {
-    const old = byPkg.get(plugin.pkg);
-    if (old === undefined || plugin.latest !== undefined || old.latest === undefined) return plugin;
-    if (plugin.installed === undefined || old.installed === undefined) return plugin;
-    if (plugin.installed !== old.installed) return plugin;
-    return { ...plugin, latest: old.latest };
-  });
-}
-
-function withPreviousWorkbenchLatest(
-  next: WorkbenchVersion | null,
-  previous: WorkbenchVersion | null,
-): WorkbenchVersion | null {
-  if (next === null || previous === null || next.pkg !== previous.pkg) return next;
-  if (next.latest === undefined) {
-    if (previous.latest === undefined) return next;
-    return {
-      ...next,
-      latest: previous.latest,
-      ...(previous.latestBlocked === undefined ? {} : { latestBlocked: previous.latestBlocked }),
-    };
-  }
-  if (
-    next.latestBlocked === undefined &&
-    previous.latestBlocked !== undefined &&
-    next.latest === previous.latest
-  ) {
-    return { ...next, latestBlocked: previous.latestBlocked };
-  }
-  return next;
+  return () => void listeners.delete(listener);
 }
 
 export function moduleVersionsCheckedAt(now: ModuleVersionsState): number | null {
@@ -230,18 +159,6 @@ function checking(scope: VersionsScope): ModuleVersionsState {
     modulesCheck: scope === 'plugins' ? state.modulesCheck : mark(state.modulesCheck),
     pluginsCheck: scope === 'modules' ? state.pluginsCheck : mark(state.pluginsCheck),
   };
-}
-
-function withoutMarketUpdate(module: ModuleVersion): ModuleVersion {
-  if (module.market === undefined) return module;
-  const {
-    latest: _latest,
-    latestBlocked: _latestBlocked,
-    latestUnavailable: _latestUnavailable,
-    market: _market,
-    ...rest
-  } = module;
-  return rest;
 }
 
 function landed(seat: VersionsCheck, ticket: number, latest: number, ok: boolean, at: number): VersionsCheck {
