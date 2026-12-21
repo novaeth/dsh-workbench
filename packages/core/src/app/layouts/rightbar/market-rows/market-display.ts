@@ -395,7 +395,9 @@ export function buildMarketDisplay(
     }
   }
   const checkProgress = checkProgressOf(snapshot.reads, snapshot.serverNow);
-  const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal);
+  const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal).filter(
+    (row) => !(terminal.get(targetIdOfRow(row)) === 'removed' && row.version?.installed !== undefined),
+  );
   const mainRows = displayRows.filter((row) => row.plugin !== true && row.workbench !== true);
   aliasSpecProgress(progress, mainRows);
   const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));

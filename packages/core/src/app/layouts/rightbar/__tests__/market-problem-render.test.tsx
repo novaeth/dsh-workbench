@@ -228,6 +228,33 @@ describe('市场页上的进行中分组（渲染）', () => {
     expect(html).toContain('操作失败');
   });
 
+  it('★ 更新进行中：行上只显示正在更新，不露出旧快照的「有新版本」', () => {
+    const row = {
+      id: 'a',
+      titleKey: 'A',
+      state: 'outdated',
+      stateKey: 'panels.market.moduleOutdated',
+      canInstall: false,
+      canUpdate: true,
+      canUninstall: true,
+    } as MarketRow;
+    const html = renderToStaticMarkup(
+      h(MarketSection, {
+        t,
+        rows: [row],
+        pending: { id: 'a', action: 'update' },
+        failureOf: () => null,
+        act,
+        confirmActions: [],
+        onConfirming: () => undefined,
+        onRecheck: () => undefined,
+        rechecking: false,
+      }),
+    );
+    expect(html).toMatch(/正在更新/);
+    expect(html).not.toContain(t('panels.market.moduleOutdated'));
+  });
+
   it('★ 装依赖进行中写「正在安装依赖」，不退回「正在安装」', () => {
     const row = {
       id: 'a',

@@ -72,6 +72,15 @@ describe('市场行只有一份来源', () => {
     expect(scene.installedList.map((row) => row.id)).toEqual(['cmdb']);
   });
 
+  it('★ 卸载的释放标记先到、已装清单还没刷新：不再画出一行「已卸载」', () => {
+    const scene = marketSceneRowsOf({
+      manifests: [],
+      capabilities: { cmdb: { ...capability('cmdb', 'missing'), released: true } },
+      installed: [{ unit: 'cmdb', pkg: '@p/cmdb', installed: '1.1.14' }],
+    });
+    expect(scene.installedList).toEqual([]);
+  });
+
   it('已经出过行的模块不重复进拒绝行', () => {
     const scene = marketSceneRowsOf({
       manifests: [manifest('zd')],

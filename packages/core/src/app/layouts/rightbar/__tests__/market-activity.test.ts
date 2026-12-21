@@ -1165,6 +1165,16 @@ describe('spec 上的安装挂回模块行', () => {
     expect(display.marketRows[0]?.stateKey).toBe('panels.market.removed');
   });
 
+  it('★ 卸载成功但旧版本还在行上：带已装版本的行直接消失，不闪「已卸载」', () => {
+    const display = buildMarketDisplay(
+      run({ activity: [removal(20)] }),
+      client(0),
+      [{ ...row(), version: { installed: '1.2.2' } }],
+    );
+
+    expect(display.marketRows).toEqual([]);
+  });
+
   it('★ 重装还在跑：先别报「已卸载」，跟着进度走', () => {
     const display = buildMarketDisplay(
       run({

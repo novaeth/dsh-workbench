@@ -308,6 +308,7 @@ function MarketLine({
   rechecking: boolean;
 }) {
   const title = marketRowTitle(row, t);
+  const running = pending !== null && pending.id === row.id;
   const quiet =
     row.workbench === true &&
     row.state === 'installed' &&
@@ -367,6 +368,7 @@ function MarketLine({
           t={t}
           row={row}
           quiet={quiet}
+          running={running}
           terminal={terminal}
           progress={progress}
           snapshotLoading={snapshotLoading}

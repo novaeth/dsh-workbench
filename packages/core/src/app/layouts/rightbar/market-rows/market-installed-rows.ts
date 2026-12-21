@@ -152,6 +152,7 @@ export function installedRows(
     const refused = refusalReasons(module.refused, module.clientRefused);
     const missingRoster = !loaded && refused.length === 0;
     const capability = capabilities?.[module.unit];
+    if (capability?.released === true) continue;
     const unresolved = capability === undefined ? missingRoster : capability.status === 'unchecked';
     const titleKey = titles.get(module.unit);
     const remembered = titleKey === undefined ? names?.get(module.unit) : undefined;
@@ -208,7 +209,6 @@ export function installedRows(
               : { installedBlocked: marketBlockedOf(module.installedBlocked) }),
             ...(refused.length === 0 ? {} : { refused: true }),
             ...(capabilities?.[module.unit] === undefined ? {} : { capability: capabilities[module.unit] }),
-            ...(capabilities?.[module.unit]?.released === true ? { released: true } : {}),
             ...(module.spec === undefined ? {} : { spec: module.spec }),
             pkg: module.pkg,
           });

@@ -338,6 +338,14 @@ describe('marketRows：卸载过的模块（released）', () => {
     expect(row?.canInstall).toBe(false);
     expect(row?.note?.key).toBe('panels.market.needEnv');
   });
+
+  it('★ 卸载的释放标记先到、已装清单还没刷新：不把还在清单里的模块标成「已卸载」', () => {
+    const rows = marketRows([unit('issues')], releasedOk, {
+      issues: { installed: '0.1.0', pkg: '@acme/module-issues' },
+    });
+
+    expect(rows).toEqual([]);
+  });
 });
 
 describe('版本不一致（配置声明的版本与装上的不同）', () => {

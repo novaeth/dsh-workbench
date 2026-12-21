@@ -22,6 +22,7 @@ export function MarketLineStatus({
   t,
   row,
   quiet,
+  running = false,
   terminal,
   progress,
   snapshotLoading,
@@ -29,18 +30,20 @@ export function MarketLineStatus({
   readonly t: Translate;
   readonly row: MarketRow;
   readonly quiet: boolean;
+  readonly running?: boolean | undefined;
   readonly terminal?: TerminalState | undefined;
   readonly progress?: MarketProgress | undefined;
   readonly snapshotLoading?: boolean | undefined;
 }) {
   const busy =
     progress !== undefined &&
-    progress.kind !== 'checking' &&
-    progress.phase !== 'interrupted' &&
-    terminal === undefined;
+      progress.kind !== 'checking' &&
+      progress.phase !== 'interrupted' &&
+      terminal === undefined;
   const holdRemoved =
     snapshotLoading === true && (row.state === 'missing' || row.stateKey === 'panels.market.removed');
   if (quiet || busy || holdRemoved) return null;
+  if (running && row.workbench !== true) return null;
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const terminalText = terminalTextOf(stateText, terminal, t);
   const hiddenNote = problemCardCarriesNote(row.problem);
@@ -50,19 +53,23 @@ export function MarketLineStatus({
       : t(row.note.key, row.note.params);
   return (
     <span className={styles.marketStatus} data-terminal={terminal}>
-      {row.state === 'checking' ? (
-        <Spinner size={14} />
-      ) : (
-        <StateDot state={marketDotOf(row)} size={9} />
-      )}
-      <span className={styles.marketStateText}>{stateText}</span>
-      {terminalText === undefined ? null : <Reason>{terminalText}</Reason>}
-      {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
-      {row.rowHint === undefined ? null : (
-        <Reason>{t(row.rowHint.key, row.rowHint.params)}</Reason>
-      )}
-      {row.hint === undefined || row.hint.detailOnly === true ? null : (
-        <Reason>{t(row.hint.key, row.hint.params)}</Reason>
+      {running ? null : (
+        <>
+          {row.state === 'checking' ? (
+            <Spinner size={14} />
+          ) : (
+            <StateDot state={marketDotOf(row)} size={9} />
+          )}
+          <span className={styles.marketStateText}>{stateText}</span>
+          {terminalText === undefined ? null : <Reason>{terminalText}</Reason>}
+          {row.noticeKey === undefined ? null : <Reason>{t(row.noticeKey, row.noticeParams)}</Reason>}
+          {row.rowHint === undefined ? null : (
+            <Reason>{t(row.rowHint.key, row.rowHint.params)}</Reason>
+          )}
+          {row.hint === undefined || row.hint.detailOnly === true ? null : (
+            <Reason>{t(row.hint.key, row.hint.params)}</Reason>
+          )}
+        </>
       )}
       {noteText === null ? null : <Reason>{noteText}</Reason>}
     </span>

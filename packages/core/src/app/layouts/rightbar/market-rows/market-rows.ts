@@ -286,6 +286,7 @@ export function marketRows(
       (need) => need.provision === 'not-declared' && (need.kind === 'extension' || need.kind === 'lib'),
     );
     const entry = updates[manifest.id];
+    if (capability?.released === true && entry !== undefined) continue;
     const local = entry?.local === true;
     const state: MarketState =
       capabilities === null
