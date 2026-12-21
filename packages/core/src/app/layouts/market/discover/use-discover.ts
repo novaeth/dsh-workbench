@@ -24,7 +24,7 @@ import {
   type DiscoverSort,
 } from './discover-view';
 import type { AddModulePreset } from '../add/use-add-module';
-import { refreshMarketSource } from '../market/use-module-versions';
+import { afterMarketSourceWrite } from './source-refresh';
 
 interface InstallTarget {
   readonly entry: DiscoverEntry;
@@ -261,7 +261,10 @@ export function useDiscover(
 
   const defaultBranch = payload?.problem?.branch ?? selectedSource?.ref ?? 'main';
 
+  const currentSelected = (): string | null => payload?.selected ?? knownSources?.selected ?? null;
+
   const enableSource = (id: string): void => {
+    const before = currentSelected();
     setNotice(null);
     setPendingSourceId(id);
     void sources
@@ -270,13 +273,16 @@ export function useDiscover(
         if (!outcome.ok) return;
         const label = payload?.sources.find((one) => one.id === id)?.label ?? id;
         setNotice(t('panels.discover.sourceEnabled', { label }));
-        await loadSources();
-        await load(true);
+        await afterMarketSourceWrite(before, outcome, async () => {
+          await loadSources();
+          await load(true);
+        });
       })
       .finally(() => setPendingSourceId(null));
   };
 
   const readOnlySource = (id: string): void => {
+    const before = currentSelected();
     setNotice(null);
     setPendingSourceId(id);
     void sources
@@ -285,8 +291,10 @@ export function useDiscover(
         if (!outcome.ok) return;
         const label = payload?.sources.find((one) => one.id === id)?.label ?? id;
         setNotice(t('panels.discover.sourceReadOnly', { label }));
-        await loadSources();
-        await load(true);
+        await afterMarketSourceWrite(before, outcome, async () => {
+          await loadSources();
+          await load(true);
+        });
       })
       .finally(() => setPendingSourceId(null));
   };
@@ -294,6 +302,7 @@ export function useDiscover(
   const initialize = (branch: string): void => {
     if (payload === null || payload.selected === null) return;
     const id = payload.selected;
+    const before = currentSelected();
     setNotice(null);
     void sources.send({ action: 'init', id, ref: branch }).then(async (outcome) => {
       if (!outcome.ok) return;
@@ -305,14 +314,17 @@ export function useDiscover(
       setInitOpen(false);
       setNotice(t('panels.discover.initDone', { branch: done }));
       beginSwitch();
-      await loadSources();
-      await load(true);
+      await afterMarketSourceWrite(before, outcome, async () => {
+        await loadSources();
+        await load(true);
+      });
     });
   };
 
   const addSource = (url: string): void => {
     const parsed = sourceFromUrl(url);
     if (!parsed.ok) return;
+    const before = currentSelected();
     setNotice(null);
     setInitOpen(false);
     const id = `source-${globalThis.crypto.randomUUID()}`;
@@ -321,44 +333,37 @@ export function useDiscover(
       .send({ action: 'save', source: { ...parsed.source, id } })
       .then(async (outcome) => {
         if (!outcome.ok) return;
-        const value =
-          typeof outcome.value === 'object' && outcome.value !== null
-            ? (outcome.value as Readonly<Record<string, unknown>>)
-            : undefined;
-        void loadSources();
-        if (value?.['selected'] === id) {
-          void refreshMarketSource();
-          await load(true);
-          await refreshMarketSource();
-        }
+        await afterMarketSourceWrite(before, outcome, async (changed) => {
+          await loadSources();
+          if (changed) await load(true);
+        });
       })
       .finally(() => setAddingSource(false));
   };
 
   const removeSourceById = (id: string): void => {
+    const before = currentSelected();
     setNotice(null);
     setInitOpen(false);
-    const wasSelected = (payload?.selected ?? knownSources?.selected ?? null) === id;
     void sources.send({ action: 'remove', id }).then(async (outcome) => {
       if (!outcome.ok) return;
-      if (wasSelected) {
-        setQuery('');
-        setCategory(null);
-        setSelectedLabels([]);
-        setSort('default');
-        setDetail(null);
-        void refreshMarketSource();
-      }
-      await loadSources();
-      if (wasSelected) {
-        await load(true);
-        await refreshMarketSource();
-      }
+      await afterMarketSourceWrite(before, outcome, async (changed) => {
+        if (changed) {
+          setQuery('');
+          setCategory(null);
+          setSelectedLabels([]);
+          setSort('default');
+          setDetail(null);
+        }
+        await loadSources();
+        if (changed) await load(true);
+      });
     });
   };
 
   const selectSource = (id: string): void => {
     if (payload?.selected === id) return;
+    const before = currentSelected();
     setNotice(null);
     setInitOpen(false);
     setQuery('');
@@ -377,10 +382,10 @@ export function useDiscover(
         void loadSources();
         return;
       }
-      void refreshMarketSource();
-      await loadSources();
-      await load(true);
-      await refreshMarketSource();
+      await afterMarketSourceWrite(before, outcome, async () => {
+        await loadSources();
+        await load(true);
+      });
     });
   };
 

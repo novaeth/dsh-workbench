@@ -1,5 +1,6 @@
 import type { createMarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
+import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
 import {
   flag,
   gitAddressOf,
@@ -150,7 +151,7 @@ export function marketInstalledPortsOf(deps: {
   return {
     refresh: async ({ force }) => {
       const read = deps.sources.read();
-      const selected = read.sources.find((source) => source.id === read.selected);
+      const selected = selectedMarketSource(read);
       if (selected === undefined) return undefined;
       const one = await deps.index.read(selected, force ? { force: true } : {});
       if (!one.ok) return one.problem;

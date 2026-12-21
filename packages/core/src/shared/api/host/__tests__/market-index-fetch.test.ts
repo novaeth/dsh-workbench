@@ -389,7 +389,7 @@ describe('createMarketSourcesStore', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('★ 删掉当前选中项后清空选中，不自动落到下一个', async () => {
+  it('★ 删掉当前选中的模块来源后清空选中，不自动落到下一个', async () => {
     const root = tempRoot();
     const store = createMarketSourcesStore({ root });
     await store.apply({ action: 'save', source: httpSource() });
@@ -401,7 +401,7 @@ describe('createMarketSourcesStore', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('来源还在但选中项缺失或失效时读回未选中', () => {
+  it('模块来源还在但选中项缺失或失效时读回未选中', () => {
     const root = tempRoot();
     mkdirSync(join(root, 'market-index'), { recursive: true });
     writeFileSync(
@@ -420,7 +420,7 @@ describe('createMarketSourcesStore', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('没有选中项时保存新来源仍会选中它；删除未选中来源保留当前选中项', async () => {
+  it('没有选中项时保存新模块来源仍会选中它；删除未选中模块来源保留当前选中项', async () => {
     const root = tempRoot();
     const store = createMarketSourcesStore({ root });
     const first = await store.apply({ action: 'save', source: httpSource() });
@@ -434,6 +434,16 @@ describe('createMarketSourcesStore', () => {
     expect(added.selected).toBe('third');
     const kept = await store.apply({ action: 'remove', id: 'team' });
     expect(kept.selected).toBe('third');
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('显式选择不存在的模块来源不改动当前选中项', async () => {
+    const root = tempRoot();
+    const store = createMarketSourcesStore({ root });
+    await store.apply({ action: 'save', source: httpSource() });
+    const kept = await store.apply({ action: 'select', id: 'gone' });
+    expect(kept.selected).toBe('team');
+    expect(store.read().selected).toBe('team');
     rmSync(root, { recursive: true, force: true });
   });
 

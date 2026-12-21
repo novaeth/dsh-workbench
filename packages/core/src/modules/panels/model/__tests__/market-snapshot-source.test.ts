@@ -125,7 +125,7 @@ describe('市场 snapshot 事实源', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('★ 只检查当前选中的来源，未选中来源更高版本也不认', async () => {
+  it('★ 只检查当前模块来源，未选中模块来源更高版本也不认', async () => {
     const calls: string[] = [];
     const facts = await createMarketSnapshotSource({
       ...deps,
@@ -142,7 +142,7 @@ describe('市场 snapshot 事实源', () => {
     expect(calls).toEqual(['s2']);
   });
 
-  it('当前选中来源没有更新时，未选中来源有更新也不算', async () => {
+  it('当前模块来源没有更新时，未选中模块来源有更新也不算', async () => {
     const calls: string[] = [];
     const source = (id: string): MarketSourceConfig => ({ ...sourceOf(id), url: `https://${id}.example/repo.git` });
     const facts = await createMarketSnapshotSource({
@@ -160,7 +160,7 @@ describe('市场 snapshot 事实源', () => {
     expect(calls).toEqual(['s2']);
   });
 
-  it('没有当前来源时不检查，也不读任何来源缓存', async () => {
+  it('没有当前模块来源时不检查，也不读任何模块来源缓存', async () => {
     const calls: string[] = [];
     const facts = await createMarketSnapshotSource({
       ...deps,
@@ -177,7 +177,7 @@ describe('市场 snapshot 事实源', () => {
     expect(calls).toEqual([]);
   });
 
-  it('★ 切换当前来源后立即按新来源重算', async () => {
+  it('★ 切换当前模块来源后立即按新模块来源重算', async () => {
     let selected = 's1';
     const snapshot = createMarketSnapshotSource({
       ...deps,

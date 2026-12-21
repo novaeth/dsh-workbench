@@ -180,24 +180,12 @@ describe('已安装页问索引：谁有新版本', () => {
     expect(rows).toEqual([]);
   });
 
-  it('同一个包在两个索引里都有，只认先找到的那一个', async () => {
-    const rows = await installedFromIndexes({
-      sources: [source('s1'), source('s2')],
-      cached: (one) => indexOf([{ name: '@t/a', version: one.id === 's1' ? '2.0.0' : '3.0.0' }]),
-      modules: [moduleOf('@t/a', '1.0.0')],
-      dependencyOf: () => undefined,
-      isNewer: newer,
-    });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.version).toBe('2.0.0');
-    expect(rows[0]?.sourceId).toBe('s1');
-  });
 });
 
-describe('刷新来源：只问当前选中的来源', () => {
+describe('刷新模块来源：只问当前模块来源', () => {
   const ok = (): IndexRead => ({ ok: true, index: indexOf([]), fetchedAt: 1 });
 
-  it('★ 只刷新当前选中的来源，未选中来源有错也不碰', async () => {
+  it('★ 只刷新当前模块来源，未选中模块来源有错也不碰', async () => {
     const sources = [source('s1'), source('s2')];
     let selected: string | null = 's2';
     const calls: string[] = [];
@@ -229,7 +217,7 @@ describe('刷新来源：只问当前选中的来源', () => {
     expect(calls).toEqual(['s1:ttl']);
   });
 
-  it('没有当前来源时不读任何索引，也没有来源问题', async () => {
+  it('没有当前模块来源时不读任何索引，也没有模块来源问题', async () => {
     const calls: string[] = [];
     const ports = marketInstalledPortsOf({
       sources: { read: () => ({ sources: [source('s1')], selected: null, transports: {} }) },
@@ -246,7 +234,7 @@ describe('刷新来源：只问当前选中的来源', () => {
     expect(calls).toEqual([]);
   });
 
-  it('当前来源自己失败时返回它的问题', async () => {
+  it('当前模块来源自己失败时返回它的问题', async () => {
     const problem = { kind: 'git-network' as const, detail: 's2 down' };
     const ports = marketInstalledPortsOf({
       sources: { read: () => ({ sources: [source('s1'), source('s2')], selected: 's2', transports: {} }) },

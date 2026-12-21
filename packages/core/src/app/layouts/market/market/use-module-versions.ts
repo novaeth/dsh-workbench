@@ -146,16 +146,18 @@ function withPreviousLatest(
     const old = byPkg.get(module.pkg);
     if (old === undefined) return module;
     const sameInstalled = old.installed === module.installed;
-    const carried = module.latest === undefined && sameInstalled && old.latest !== undefined;
+    const carriedLatest = module.latest === undefined && sameInstalled && old.latest !== undefined;
+    const carriedUnavailable = module.latest === undefined && sameInstalled && old.latestUnavailable !== undefined;
     return {
       ...module,
-      ...(carried
-        ? { latest: old.latest, ...(old.market === undefined ? {} : { market: old.market }) }
+      ...(carriedLatest
+        ? {
+            latest: old.latest,
+            ...(old.market === undefined ? {} : { market: old.market }),
+            ...(old.latestBlocked === undefined ? {} : { latestBlocked: old.latestBlocked }),
+          }
         : {}),
-      ...(module.latestBlocked === undefined && sameInstalled && old.latestBlocked !== undefined
-        ? { latestBlocked: old.latestBlocked }
-        : {}),
-      ...(module.latestUnavailable === undefined && old.latestUnavailable !== undefined
+      ...(module.latestUnavailable === undefined && carriedUnavailable
         ? { latestUnavailable: old.latestUnavailable }
         : {}),
     };
@@ -290,10 +292,14 @@ function settledOf<T>(
   );
 }
 
-async function readModulesOnce(force: boolean, check: boolean): Promise<ModulesReadResult> {
+async function readModulesOnce(
+  force: boolean,
+  check: boolean,
+  marketCheck: boolean,
+): Promise<ModulesReadResult> {
   const [versions, market] = await Promise.all([
     settledOf(readModuleVersions(force, check)),
-    settledOf(readMarketInstalledShared(force, check)),
+    settledOf(readMarketInstalledShared(force, marketCheck)),
   ]);
   if (!versions.ok) return { ok: false, source: 'versions', message: failureTextOf(versions.reason) };
   if (!market.ok) return { ok: false, source: 'market', message: failureTextOf(market.reason) };
@@ -308,7 +314,7 @@ function readPluginsOnce(force: boolean, check: boolean): Promise<PluginsReadRes
 }
 
 interface ReadRun {
-  readonly kind: 'data' | 'check';
+  readonly kind: 'data' | 'check' | 'source';
   readonly force: boolean;
   readonly fresh: boolean;
   readonly scope: VersionsScope;
@@ -319,7 +325,7 @@ function readKey(run: ReadRun): string {
 }
 
 function superseded(run: ReadRun, part: VersionsPart, ticket: number): boolean {
-  if (run.kind === 'data') return ticket < newestDataSeq[part];
+  if (run.kind !== 'check') return ticket < newestDataSeq[part];
   return !run.force && ticket < newestForceSeq[part];
 }
 
@@ -329,6 +335,7 @@ function runRead(run: ReadRun): Promise<void> {
   const running = inFlight.get(key);
   if (!run.fresh && running !== undefined && running.epoch === at) return running.promise;
   const check = run.kind === 'check';
+  const marketCheck = check || run.kind === 'source';
   const checkAllTicket = check && run.scope === 'all' ? (checkAllSeq += 1) : checkAllSeq;
   const tickets = new Map<VersionsPart, number>();
   const checkTickets = new Map<VersionsPart, number>();
@@ -380,7 +387,7 @@ function runRead(run: ReadRun): Promise<void> {
   const modulesRead =
     modulesTicket === undefined
       ? null
-      : readModulesOnce(run.force, check).then((response) => {
+      : readModulesOnce(run.force, check, marketCheck).then((response) => {
           if (dropped('modules', modulesTicket, modulesCheckTicket)) return;
           if (!response.ok) {
             publishReadFailure(response);
@@ -404,7 +411,7 @@ function runRead(run: ReadRun): Promise<void> {
             readFailure: marketFailure,
             readFailureSource: marketFailure === null ? null : 'market',
             stale: payload === null && moduleVersionsValue().modules !== null,
-            ...(check && market.ok === true ? { marketProblem: market.problem ?? null } : {}),
+            ...(marketCheck && market.ok === true ? { marketProblem: market.problem ?? null } : {}),
             unreadable: check ? (payload?.unreadable ?? []) : state.unreadable,
             modules: shown ?? state.modules,
             workbench:
@@ -498,15 +505,32 @@ export function runInstalledRead(options: InstalledReadOptions = {}): Promise<vo
   return runRead({ kind: 'data', force: false, fresh: options.fresh === true, scope: 'all' });
 }
 
-export function refreshMarketSource(): Promise<void> {
+export function invalidateMarketSource(): void {
   bumpModuleVersionsEpoch();
-  if (state.modules !== null) {
-    const modules = state.modules.map(withoutMarketUpdate);
-    if (modules.some((module, index) => module !== state.modules?.[index])) {
-      publish({ ...state, modules });
-    }
+  const modules = state.modules === null ? null : state.modules.map(withoutMarketUpdate);
+  const modulesChanged =
+    modules !== null && modules.some((module, index) => module !== state.modules?.[index]);
+  if (
+    modulesChanged ||
+    state.marketProblem !== null ||
+    state.readFailure !== null ||
+    state.readFailureSource !== null ||
+    state.stale
+  ) {
+    publish({
+      ...state,
+      ...(modules === null ? {} : { modules }),
+      marketProblem: null,
+      readFailure: null,
+      readFailureSource: null,
+      stale: false,
+    });
   }
-  return runRead({ kind: 'data', force: false, fresh: true, scope: 'modules' });
+}
+
+export function refreshMarketSource(): Promise<void> {
+  invalidateMarketSource();
+  return runRead({ kind: 'source', force: false, fresh: true, scope: 'modules' });
 }
 
 export function runWorkbenchVersionCheck(force = true): Promise<void> {

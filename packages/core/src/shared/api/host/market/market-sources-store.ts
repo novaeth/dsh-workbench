@@ -25,6 +25,10 @@ export interface MarketSourcesStoreOptions {
   readonly logger?: { warn?(message: string): void } | undefined;
 }
 
+export function selectedMarketSource(payload: MarketSourcesPayload): MarketSourceConfig | undefined {
+  return payload.sources.find((source) => source.id === payload.selected);
+}
+
 function fileOf(root: string): string {
   return join(root, 'market-index', 'sources.json');
 }

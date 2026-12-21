@@ -150,7 +150,7 @@ describe('发现域', () => {
     expect((await discover.snapshot()).state).toBe('no-source');
   });
 
-  it('★ 有来源但没选中时仍是 no-source，来源行全在，且不读索引', async () => {
+  it('★ 有模块来源但没选中时仍是 no-source，来源行全在，且不读索引', async () => {
     const read = vi.fn(async (): Promise<Awaited<ReturnType<MarketIndexReader['read']>>> => ({
       ok: true,
       index: indexOf([entry('@a/x', '0.1.0')]),
@@ -164,6 +164,28 @@ describe('发现域', () => {
     expect(payload.selected).toBeNull();
     expect(payload.sources.map((one) => one.id)).toEqual(['team', 'mirror']);
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it('★ 选中某个模块来源后只读取并展示它', async () => {
+    const mirror: MarketSourceConfig = {
+      ...SOURCE,
+      id: 'mirror',
+      label: '镜像',
+      url: 'https://mirror.example/market.git',
+    };
+    const read = vi.fn(async (source: MarketSourceConfig) => ({
+      ok: true as const,
+      index: indexOf([entry(`@a/${source.id}`, '0.1.0')]),
+      fetchedAt: 1000,
+    }));
+    const discover = setup({ index: indexOf([]), sources: [SOURCE, mirror], selected: 'mirror', read });
+    const payload = await discover.snapshot();
+
+    expect(payload.state).toBe('ready');
+    expect(payload.selected).toBe('mirror');
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read.mock.calls[0]?.[0].id).toBe('mirror');
+    expect(payload.entries.map((one) => one.name)).toEqual(['@a/mirror']);
   });
 
   it('安装目标从条目 source 拼', async () => {

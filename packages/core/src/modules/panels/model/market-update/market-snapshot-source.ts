@@ -9,6 +9,7 @@ import { readUserRegistries, sharedNameOfTarget } from '@dsh-workbench/shared/ho
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from '../market-install/market-installed';
+import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
 
 type Workbench = NonNullable<MarketSnapshotFacts['workbenchVersion']>;
 type Capabilities = NonNullable<MarketSnapshotFacts['capabilities']>;
@@ -63,7 +64,7 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
     const read = deps.readSources();
     const dir = deps.profileDir;
     const own = dir === null ? {} : readUserRegistries(dir);
-    const selected = read.sources.find((source) => source.id === read.selected);
+    const selected = selectedMarketSource(read);
     return {
       sources: selected === undefined ? [] : [selected],
       cached: deps.cached,

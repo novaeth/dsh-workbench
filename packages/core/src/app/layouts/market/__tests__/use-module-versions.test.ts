@@ -788,8 +788,8 @@ describe('市场源拉不下来', () => {
   });
 });
 
-describe('切换市场来源：清掉旧结论并按新来源重算', () => {
-  it('★ 切换来源时先同步作废旧来源的市场更新，再用新来源结论替换', async () => {
+describe('切换当前模块来源：清掉旧结论并按新模块来源重算', () => {
+  it('★ 切换模块来源时先同步作废旧结论，再用新模块来源结论替换并按 TTL 检查它', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,
@@ -808,13 +808,15 @@ describe('切换市场来源：清掉旧结论并按新来源重算', () => {
 
     expect(moduleVersionsValue().modules?.[0]?.latest).toBeUndefined();
     expect(moduleVersionsValue().modules?.[0]?.market).toBeUndefined();
+    expect(readMarketInstalled).toHaveBeenLastCalledWith({ check: true, force: false });
+    expect(readModuleVersions).toHaveBeenLastCalledWith(false, false);
     reading.resolve(versions('0.1.0'));
     await run;
 
     expect(moduleVersionsValue().modules?.[0]).toMatchObject({ latest: '0.1.3', market: { sourceId: 's2' } });
   });
 
-  it('★ 新来源没有更新时旧来源的更新结论不残留', async () => {
+  it('★ 新模块来源没有更新时旧模块来源的更新结论不残留', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,
@@ -832,7 +834,7 @@ describe('切换市场来源：清掉旧结论并按新来源重算', () => {
     expect(module).not.toHaveProperty('market');
   });
 
-  it('★ 新来源读取失败时旧来源结论仍清空，只留新来源的问题', async () => {
+  it('★ 新模块来源读取失败时旧模块来源结论仍清空，只留新模块来源的问题', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,
@@ -852,5 +854,68 @@ describe('切换市场来源：清掉旧结论并按新来源重算', () => {
     expect(module).not.toHaveProperty('market');
     expect(moduleVersionsValue().readFailureSource).toBe('market');
     expect(moduleVersionsValue().readFailure).toBe('新来源连不上');
+  });
+
+  it('★ 切换模块来源时旧来源的问题清掉，新来源的索引问题只留新来源的', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s1', '0.1.2')],
+      problem: { kind: 'git-network', detail: '旧来源连不上' },
+    });
+    await runModuleVersionsRead(true, true);
+    expect(moduleVersionsValue().modules?.[0]?.latest).toBe('0.1.2');
+    expect(moduleVersionsValue().marketProblem?.kind).toBe('git-network');
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [],
+      problem: { kind: 'git-missing', detail: '新来源缺索引' },
+    });
+    await refreshMarketSource();
+
+    expect(moduleVersionsValue().modules?.[0]?.latest).toBeUndefined();
+    expect(moduleVersionsValue().marketProblem).toEqual({
+      kind: 'git-missing',
+      detail: '新来源缺索引',
+    });
+  });
+
+  it('★ 删除当前模块来源清空后，旧更新结论和旧来源问题都不残留', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s1', '0.1.2')],
+      problem: { kind: 'git-network', detail: '旧来源连不上' },
+    });
+    await runModuleVersionsRead(true, true);
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({ ok: true, modules: [] });
+    await refreshMarketSource();
+
+    const module = moduleVersionsValue().modules?.[0];
+    expect(module).not.toHaveProperty('latest');
+    expect(module).not.toHaveProperty('market');
+    expect(moduleVersionsValue().marketProblem).toBeNull();
+  });
+
+  it('★ 当前模块来源读取失败时保留它自己的上次结论', async () => {
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockResolvedValueOnce({
+      ok: true,
+      modules: [marketRowOf('s1', '0.1.2')],
+    });
+    await runInstalledRead();
+    expect(moduleVersionsValue().modules?.[0]).toMatchObject({ latest: '0.1.2', market: { sourceId: 's1' } });
+
+    vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
+    vi.mocked(readMarketInstalled).mockRejectedValueOnce(new Error('源连不上'));
+    await runInstalledRead();
+
+    expect(moduleVersionsValue().modules?.[0]).toMatchObject({ latest: '0.1.2', market: { sourceId: 's1' } });
+    expect(moduleVersionsValue().readFailureSource).toBe('market');
+    expect(moduleVersionsValue().readFailure).toBe('源连不上');
   });
 });
