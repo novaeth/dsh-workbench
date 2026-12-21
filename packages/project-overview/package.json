@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/module-project-overview",
-  "version": "1.7.4-rc.4",
+  "version": "1.7.4-rc.5",
   "private": true,
   "description": "项目概览：文件数、目录数、最大的几个文件，外加一句笔记。",
   "type": "module",
