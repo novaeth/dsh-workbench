@@ -845,7 +845,7 @@ describe('切换当前模块来源：清掉旧结论并按新模块来源重算'
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: false,
-      error: { code: 'net', message: '新来源连不上' },
+      error: { code: 'net', message: '新模块来源连不上' },
     });
     await refreshMarketSource();
 
@@ -853,15 +853,15 @@ describe('切换当前模块来源：清掉旧结论并按新模块来源重算'
     expect(module).not.toHaveProperty('latest');
     expect(module).not.toHaveProperty('market');
     expect(moduleVersionsValue().readFailureSource).toBe('market');
-    expect(moduleVersionsValue().readFailure).toBe('新来源连不上');
+    expect(moduleVersionsValue().readFailure).toBe('新模块来源连不上');
   });
 
-  it('★ 切换模块来源时旧来源的问题清掉，新来源的索引问题只留新来源的', async () => {
+  it('★ 切换模块来源时旧模块来源的问题清掉，新模块来源的索引问题只留新模块来源的', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,
       modules: [marketRowOf('s1', '0.1.2')],
-      problem: { kind: 'git-network', detail: '旧来源连不上' },
+      problem: { kind: 'git-network', detail: '旧模块来源连不上' },
     });
     await runModuleVersionsRead(true, true);
     expect(moduleVersionsValue().modules?.[0]?.latest).toBe('0.1.2');
@@ -871,23 +871,23 @@ describe('切换当前模块来源：清掉旧结论并按新模块来源重算'
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,
       modules: [],
-      problem: { kind: 'git-missing', detail: '新来源缺索引' },
+      problem: { kind: 'git-missing', detail: '新模块来源缺索引' },
     });
     await refreshMarketSource();
 
     expect(moduleVersionsValue().modules?.[0]?.latest).toBeUndefined();
     expect(moduleVersionsValue().marketProblem).toEqual({
       kind: 'git-missing',
-      detail: '新来源缺索引',
+      detail: '新模块来源缺索引',
     });
   });
 
-  it('★ 删除当前模块来源清空后，旧更新结论和旧来源问题都不残留', async () => {
+  it('★ 删除当前模块来源清空后，旧更新结论和旧模块来源问题都不残留', async () => {
     vi.mocked(readModuleVersions).mockResolvedValueOnce(versions('0.1.0'));
     vi.mocked(readMarketInstalled).mockResolvedValueOnce({
       ok: true,
       modules: [marketRowOf('s1', '0.1.2')],
-      problem: { kind: 'git-network', detail: '旧来源连不上' },
+      problem: { kind: 'git-network', detail: '旧模块来源连不上' },
     });
     await runModuleVersionsRead(true, true);
 
