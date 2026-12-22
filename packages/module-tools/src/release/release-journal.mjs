@@ -2,19 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { workbenchRootOf } from './release-util.mjs';
-
-const FINGERPRINT_FILES = [
-  'package.json',
-  'design.json',
-  'readme.json',
-  'dist/host.js',
-  'client.js',
-  'cordis.patch.yml',
-  'README.md',
-  'DEVELOPING.md',
-  'CHANGELOG.md',
-];
+import { localPackOf } from '../support/pack-files.mjs';
+import { ReleaseError, workbenchRootOf } from './release-util.mjs';
 
 function statePathOf(home, unit) {
   return join(workbenchRootOf(home), 'releases', `${unit}.json`);
@@ -44,9 +33,10 @@ export function removeState(home, unit) {
   }
 }
 
-export function artifactFingerprintOf(root) {
+export function artifactFingerprintOf(root, exec) {
+  const files = localPackOf(exec, root, (message) => new ReleaseError(message)).files;
   const hash = createHash('sha256');
-  for (const rel of FINGERPRINT_FILES) {
+  for (const rel of files) {
     hash.update(`${rel}:`);
     try {
       hash.update(readFileSync(join(root, rel)));

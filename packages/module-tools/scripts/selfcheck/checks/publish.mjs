@@ -9,17 +9,11 @@ function runPublish(probe, env) {
   return { ok: (result.status ?? 1) === 0, out: `${result.stdout ?? ''}${result.stderr ?? ''}` };
 }
 
-function withProbe(ctx, report, title, body) {
+function withTempProbe(report, title, prepare, body) {
   const probe = mkdtempSync(join(PACKAGES_DIR, '.pub-'));
   const env = { ...process.env, DSH_WB_ROOT: probe };
   try {
-    execFileSync(process.execPath, [BIN, 'init', 'demo', '--dir', probe, '--template', 'diy'], { stdio: 'pipe' });
-    fillPendingDesign(probe);
-    execFileSync(process.execPath, [BIN, 'design', 'render', '--cwd', probe], { stdio: 'pipe', env });
-    execFileSync(process.execPath, [BIN, 'design', 'accept', '--cwd', probe], { stdio: 'pipe', env });
-    linkToolchain(ctx.toolchain, join(probe, 'node_modules'));
-    symlinkSync(join(PACKAGES_DIR, 'shared'), join(probe, 'node_modules', '@dsh-workbench', 'shared'), 'junction');
-    writeCoverageReport(probe);
+    prepare(probe, env);
     body({ probe, env });
     report(title, true);
   } catch (error) {
@@ -27,6 +21,27 @@ function withProbe(ctx, report, title, body) {
   } finally {
     rmSync(probe, { recursive: true, force: true });
   }
+}
+
+function prepareModule(ctx) {
+  return (probe, env) => {
+    execFileSync(process.execPath, [BIN, 'init', 'demo', '--dir', probe, '--template', 'diy'], { stdio: 'pipe' });
+    fillPendingDesign(probe);
+    execFileSync(process.execPath, [BIN, 'design', 'render', '--cwd', probe], { stdio: 'pipe', env });
+    execFileSync(process.execPath, [BIN, 'design', 'accept', '--cwd', probe], { stdio: 'pipe', env });
+    linkToolchain(ctx.toolchain, join(probe, 'node_modules'));
+    symlinkSync(join(PACKAGES_DIR, 'shared'), join(probe, 'node_modules', '@dsh-workbench', 'shared'), 'junction');
+    writeCoverageReport(probe);
+  };
+}
+
+function preparePlain(probe) {
+  writeFileSync(
+    join(probe, 'package.json'),
+    JSON.stringify({ name: '@demo/plain', version: '0.1.0', private: true, files: [] }, null, 2),
+  );
+  mkdirSync(join(probe, 'template-a'), { recursive: true });
+  writeFileSync(join(probe, 'template-a', 'keep.txt'), 'x\n');
 }
 
 function editManifest(probe, edit) {
@@ -50,11 +65,11 @@ function outputTail(text, count = 3) {
   return String(text).trim().split('\n').slice(-count).join(' | ');
 }
 
-function publishCase(title, body) {
+function publishCase(title, body, prepare) {
   return {
     title,
     run(ctx, report) {
-      withProbe(ctx, report, title, body);
+      withTempProbe(report, title, prepare ?? prepareModule(ctx), body);
     },
   };
 }
@@ -95,4 +110,25 @@ export const checks = [
       throw new Error(`模块包带了模板目录但没说清：${outputTail(result.out)}`);
     }
   }),
+  publishCase('publish：files 声明了清单里没有的路径就失败并点名', ({ probe, env }) => {
+    editManifest(probe, (manifest) => {
+      manifest.files = [...manifest.files, 'assets/missing.txt'];
+    });
+    const result = runPublish(probe, env);
+    if (result.ok) throw new Error('files 声明项缺失居然没报');
+    if (!result.out.includes('assets/missing.txt')) {
+      throw new Error(`files 声明项缺失但没说清：${outputTail(result.out)}`);
+    }
+  }),
+  publishCase(
+    'publish：普通非模块包的模板目录不在 files 里也失败',
+    ({ probe, env }) => {
+      const result = runPublish(probe, env);
+      if (result.ok) throw new Error('普通包的模板目录没进 files 居然没报');
+      if (!result.out.includes('template-a')) {
+        throw new Error(`普通包模板目录未声明但没说清：${outputTail(result.out)}`);
+      }
+    },
+    preparePlain,
+  ),
 ];

@@ -230,13 +230,7 @@ function gitInfoOf(root, manifest, args, exec) {
   });
   if (status.status !== 0) throw new ReleaseError(`无法读取 git 状态：${tailOf(status.stderr)}`);
   const prefix = packagePath === '.' ? '' : `${packagePath}/`;
-  let allowed;
-  try {
-    allowed = localPackOf(exec, root).files;
-  } catch (error) {
-    if (error instanceof ReleaseError) throw error;
-    throw new ReleaseError(error instanceof Error ? error.message : String(error));
-  }
+  const allowed = localPackOf(exec, root, (message) => new ReleaseError(message)).files;
   const dirty = status.stdout
     .trim()
     .split('\n')

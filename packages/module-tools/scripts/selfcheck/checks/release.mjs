@@ -1025,6 +1025,9 @@ export const checks = [
       if (result.preflight !== true || result.target !== 'team' || result.version !== '0.1.0') {
         throw new Error(`预检结果不对：${JSON.stringify(result)}`);
       }
+      if (!Array.isArray(result.files) || !result.files.includes('dist/host.js')) {
+        throw new Error(`预检没给出打包清单：${JSON.stringify(result.files)}`);
+      }
       if (readFileSync(join(dir, 'package.json'), 'utf8') !== before) throw new Error('预检改了 package.json');
       if (readFileSync(join(dir, 'CHANGELOG.md'), 'utf8') !== changelogBefore) throw new Error('预检改了 CHANGELOG.md');
       if (hasCall(fake.calls, process.execPath, 'build')) throw new Error('预检跑了 build');
@@ -1168,6 +1171,16 @@ export const checks = [
     { probe: { manifest: assetManifest() } },
     async ({ dir, home, fake }) => {
       await expectReleaseFailure(dir, home, fake, [...TEAM_ARGS, '--preflight', '--json'], 'assets', '预检没核对声明项');
+    },
+  ),
+  releaseCase(
+    'release：实际发布前也核对打包清单，缺声明项不发布也不改 package.json',
+    { probe: { manifest: assetManifest() } },
+    async ({ dir, home, fake }) => {
+      const before = readFileSync(join(dir, 'package.json'), 'utf8');
+      await expectReleaseFailure(dir, home, fake, [...TEAM_ARGS, '--yes', '--json'], 'assets', '实际发布没核对清单');
+      if (hasCall(fake.calls, 'npm', 'publish')) throw new Error('缺声明项还跑了 npm publish');
+      if (readFileSync(join(dir, 'package.json'), 'utf8') !== before) throw new Error('缺声明项改了 package.json');
     },
   ),
   releaseCase(

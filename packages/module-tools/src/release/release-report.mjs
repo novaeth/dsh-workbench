@@ -53,6 +53,7 @@ export function emit(out, json, value) {
 export function human(out, summary) {
   if (summary.preflight === true) {
     out(`✔ 发布前检查通过：${summary.name}@${summary.version} → ${summary.target}（未写入任何内容）`);
+    if (summary.files !== undefined) out(`  包内容：${summary.files.join(' · ')}`);
     return;
   }
   if (summary.target === 'local') {

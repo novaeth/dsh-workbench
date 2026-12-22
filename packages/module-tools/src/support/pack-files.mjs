@@ -21,7 +21,15 @@ export function isWorkbenchModule(manifest) {
   return typeof manifest?.dsh?.workbench?.unit === 'string' && manifest.dsh.workbench.unit !== '';
 }
 
-function tailOfText(text) {
+export function missingRequiredModuleFiles(files) {
+  return REQUIRED_MODULE_FILES.filter((one) => !files.includes(one));
+}
+
+export function moduleBundleFileMissing(manifest, files) {
+  return manifest?.dsh?.bundle !== undefined && !files.includes('cordis.patch.yml');
+}
+
+export function tailOfText(text) {
   return String(text ?? '')
     .trim()
     .split('\n')
@@ -31,19 +39,19 @@ function tailOfText(text) {
     .join(' | ');
 }
 
-export function packResultOf(stdout) {
+export function packResultOf(stdout, fail = (message) => new Error(message)) {
   const raw = String(stdout ?? '');
   const start = raw.search(/[[{]/);
-  if (start === -1) throw new Error(`npm pack 没有输出 JSON：${raw.slice(0, 200)}`);
+  if (start === -1) throw fail(`npm pack 没有输出 JSON：${raw.slice(0, 200)}`);
   let parsed;
   try {
     parsed = JSON.parse(raw.slice(start));
   } catch {
-    throw new Error(`npm pack 输出不是合法 JSON：${raw.slice(start, start + 200)}`);
+    throw fail(`npm pack 输出不是合法 JSON：${raw.slice(start, start + 200)}`);
   }
   const first = Array.isArray(parsed) ? parsed[0] : parsed;
   const files = Array.isArray(first?.files) ? first.files.map((one) => normalizePackPath(one?.path ?? one)) : [];
-  if (files.length === 0) throw new Error('npm pack 未列出包内容');
+  if (files.length === 0) throw fail('npm pack 未列出包内容');
   return {
     files,
     entryCount: typeof first.entryCount === 'number' ? first.entryCount : files.length,
@@ -52,16 +60,16 @@ export function packResultOf(stdout) {
   };
 }
 
-export function localPackOf(exec, root) {
+export function localPackOf(exec, root, fail = (message) => new Error(message)) {
   const result = exec('npm', [...PACK_ARGS, '--cache', join(tmpdir(), 'dsh-wb-npm-cache')], {
     cwd: root,
     capture: true,
     allowFailure: true,
   });
   if (result.status !== 0) {
-    throw new Error(`无法核对本地包内容：${tailOfText(`${result.stdout}\n${result.stderr}`)}`);
+    throw fail(`无法核对本地包内容：${tailOfText(`${result.stdout}\n${result.stderr}`)}`);
   }
-  return packResultOf(result.stdout);
+  return packResultOf(result.stdout, fail);
 }
 
 function declaredFilesOf(manifest) {
@@ -110,9 +118,9 @@ function leakedModuleFilesOf(files) {
 
 function moduleGuardProblemsOf(manifest, files) {
   const problems = [];
-  const missing = REQUIRED_MODULE_FILES.filter((one) => !files.includes(one));
+  const missing = missingRequiredModuleFiles(files);
   if (missing.length > 0) problems.push(`包中缺少 ${missing.join(' / ')} ；安装后无法启动`);
-  if (manifest?.dsh?.bundle !== undefined && !files.includes('cordis.patch.yml')) {
+  if (moduleBundleFileMissing(manifest, files)) {
     problems.push('cordis.patch.yml 不在包中 —— 声明了 dsh.bundle 的包依靠它接入 dsh 组合');
   }
   const leaked = leakedModuleFilesOf(files);
@@ -143,10 +151,11 @@ function templateDirProblemsOf(templateDirs, declared) {
 
 export function publishPackProblems({ root, manifest, files }) {
   const templateDirs = templateDirsOf(root);
-  const problems = [...unsafePathProblemsOf(files)];
+  const problems = [];
   if (isWorkbenchModule(manifest)) {
     problems.push(...modulePackProblems(manifest, files));
   } else {
+    problems.push(...unsafePathProblemsOf(files));
     problems.push(...exportProblemsOf(manifest, files));
     problems.push(...templateDirProblemsOf(templateDirs, declaredFilesOf(manifest)));
     problems.push(...declaredProblemsOf(manifest, files));

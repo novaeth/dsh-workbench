@@ -5,6 +5,8 @@ import { execaSync } from 'execa';
 import semver from 'semver';
 import { dshHomeOf as dshHomeFrom, workbenchRootOf as workbenchRootFrom } from '@dsh-workbench/shared/host';
 
+import { tailOfText as tailOf } from '../support/pack-files.mjs';
+
 export class ReleaseError extends Error {
   constructor(message, code = 1) {
     super(message);
@@ -45,14 +47,7 @@ export class NeedsUser extends Error {
   }
 }
 
-export function tailOf(text) {
-  return String(text ?? '')
-    .trim()
-    .split('\n')
-    .filter((one) => one.trim() !== '')
-    .slice(-6)
-    .join(' | ');
-}
+export { tailOf };
 
 export function argValue(args, flag) {
   const at = args.indexOf(flag);

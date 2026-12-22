@@ -592,11 +592,7 @@ function artifactFilesOf(exec, root, manifest, provided) {
   if (Array.isArray(provided)) {
     files = provided.map((one) => normalizePackPath(one));
   } else {
-    try {
-      files = localPackOf(exec, root).files;
-    } catch (error) {
-      throw new MarketIndexError(error instanceof Error ? error.message : String(error), 'artifacts');
-    }
+    files = localPackOf(exec, root, (message) => new MarketIndexError(message, 'artifacts')).files;
   }
   const problems = modulePackProblems(manifest, files);
   if (problems.length > 0) throw new MarketIndexError(problems.join('；'), 'artifacts');
@@ -623,7 +619,7 @@ function artifactSourcesOf(root, files) {
     if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
       throw new MarketIndexError(`产物文件链接越出包根：${safe}`, 'artifacts');
     }
-    sources.push({ rel: safe, src: real, mode: stat.mode & 0o777, directory: stat.isDirectory() });
+    sources.push({ rel: safe, src: real, mode: stat.mode & 0o777 });
   }
   return sources;
 }
@@ -638,10 +634,6 @@ function copyArtifacts(workdir, name, manifest, sources) {
   mkdirSync(dest, { recursive: true });
   for (const one of sources) {
     const target = join(dest, one.rel);
-    if (one.directory) {
-      mkdirSync(target, { recursive: true });
-      continue;
-    }
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(one.src, target);
     chmodSync(target, one.mode);

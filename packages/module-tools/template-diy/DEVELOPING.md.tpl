@@ -193,3 +193,5 @@ GET /api/__UNIT__/overview?path=<绝对路径>&limit=<1..50>
 
 发布（维护者确认后）：`dsh-wb-module release --target team|public|tarball|git`；
 `--dry-run` 只预览，`--verify` 只核对已发布的包。
+
+包要发什么只看 `package.json` 的 `files`（唯一入口，目录递归、npm 默认必带项同样生效）：团队源、公网 npm、tarball、市场与 `git` 出口以及 `publish` / `release` 的预检、核对都按同一份 `npm pack` 清单。模块包必须包含 `dist/host.js`、`client.js`、`package.json`、`CHANGELOG.md`；声明 `dsh.bundle` 的还必须包含 `cordis.patch.yml`；`src/`、`template*`、`.npmrc`、`.env` 会被拒绝。`files` 声明项没命中清单或必需文件缺失会在写入产物或索引前失败并列出名称；额外运行期资源写进 `files`（或放进已声明的 `dist/`）。市场产物里的 `package.json` 仍按现有规则脱敏（去掉 `scripts` 与 `workspace:` 依赖、保留 `private`）。

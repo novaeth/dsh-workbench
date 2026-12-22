@@ -2,6 +2,8 @@
 
 默认 `private: true`，不发布到任何来源。用户说「帮我发布」或更新已发布信息时走 `workbench_diy_publish`（`unit=…`），不手动改 `package.json`，也不让用户直接操作 npm。
 
+发布只认 `files`（唯一入口）：各出口与预检、核对共用 `npm pack` 清单，缺声明项先报错；模块必需 `dist/host.js`、`client.js`、`package.json`、`CHANGELOG.md`，禁 `src/`、`template*`、`.npmrc`、`.env`。
+
 1. 先跑 `workbench_diy_gate`（`unit=…`）：六项自动检查，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。`workbench_diy_status` 的「发布前置」写明自动检查、验收、更新日志与分类齐不齐。
    - 真卡片逐条验过后 `design accept`；缺更新日志时写 `changelogNote`（一行一条，`changelogType` 缺省 `changed`），发布时写入 `CHANGELOG.md`（不存在先建）；审批屏展示将写入的段落，批准后才写。
    - `target` / `source` 照 status 的「坐标」；`version` 自己定：`patch` / `minor` / `major` 让工具链按变更算，或写不低于 status 下限的绝对版本；省略 `version` 会被审批拒；用户点名别的出口才改 `target`。

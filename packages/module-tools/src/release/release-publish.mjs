@@ -1,7 +1,13 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { localPackOf, modulePackProblems, REQUIRED_MODULE_FILES } from '../support/pack-files.mjs';
+import {
+  localPackOf,
+  missingRequiredModuleFiles,
+  moduleBundleFileMissing,
+  modulePackProblems,
+  packResultOf,
+} from '../support/pack-files.mjs';
 import { NeedsUser, ReleaseError, publishTagOf, tailOf } from './release-util.mjs';
 import { npmrcArgs } from './release-target.mjs';
 
@@ -22,12 +28,7 @@ function quote(value) {
 }
 
 export function localFiles(exec, root) {
-  try {
-    return localPackOf(exec, root).files;
-  } catch (error) {
-    if (error instanceof ReleaseError) throw error;
-    throw new ReleaseError(error instanceof Error ? error.message : String(error));
-  }
+  return localPackOf(exec, root, (message) => new ReleaseError(message)).files;
 }
 
 export function checkPublished(files, manifest = {}) {
@@ -36,8 +37,8 @@ export function checkPublished(files, manifest = {}) {
 }
 
 export function checkGitFiles(files, manifest = {}) {
-  const missing = REQUIRED_MODULE_FILES.filter((one) => !files.includes(one));
-  if (manifest?.dsh?.bundle !== undefined && !files.includes('cordis.patch.yml')) {
+  const missing = missingRequiredModuleFiles(files);
+  if (moduleBundleFileMissing(manifest, files)) {
     missing.push('cordis.patch.yml');
   }
   if (missing.length > 0) throw new ReleaseError(`tag 中缺少 ${missing.join(' / ')} ；安装后无法启动`);
@@ -136,10 +137,7 @@ export function verifyRegistry(exec, info, name, version, manifest) {
     { capture: true, allowFailure: true },
   );
   if (packed.status !== 0) throw new ReleaseError(`已发布，但无法核对包：${tailOf(`${packed.stdout}\n${packed.stderr}`)}`);
-  const parsed = parseJson(packed.stdout);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const files = Array.isArray(first?.files) ? first.files.map((one) => String(one.path ?? one)) : [];
-  if (files.length === 0) throw new ReleaseError('已发布，但 npm pack 未列出包内容');
+  const files = packResultOf(packed.stdout, (message) => new ReleaseError(`已发布，但 ${message}`)).files;
   checkPublished(files, manifest);
   return files;
 }

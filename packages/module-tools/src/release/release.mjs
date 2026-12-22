@@ -6,7 +6,7 @@ import semver from 'semver';
 
 import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
-import { normalizePackPath } from '../support/pack-files.mjs';
+import { isWorkbenchModule, normalizePackPath } from '../support/pack-files.mjs';
 import { canRunModuleScripts } from '../support/user-toolchain.mjs';
 import {
   advanceRun,
@@ -197,7 +197,7 @@ function runGate(exec, root, options) {
 function runChecks(exec, root, options) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   const name = typeof manifest.name === 'string' ? manifest.name : '';
-  const isModule = typeof manifest.dsh?.workbench?.unit === 'string' && manifest.dsh.workbench.unit !== '';
+  const isModule = isWorkbenchModule(manifest);
   runCliStage(exec, root, isModule && name !== '' ? ['check', '--package', name] : ['check'], options);
   if (existsSync(join(root, DESIGN_FILE))) runCliStage(exec, root, ['design', 'check'], options);
 }
@@ -210,7 +210,7 @@ function beginVersion(exec, root, context) {
     advanceRun(context.home, context.unit, {
       phase: 'version',
       version: context.version,
-      fingerprint: artifactFingerprintOf(root),
+      fingerprint: artifactFingerprintOf(root, exec),
     });
   }
   writeStateKeepingRun(context.home, context.unit, stateOf(context.info, next, context.version, 'intent'));
@@ -233,6 +233,10 @@ function checkedLocalFiles(exec, root, manifest) {
   const files = localFiles(exec, root);
   checkPublished(files, manifest);
   return files;
+}
+
+function manifestForVersion(manifest, version) {
+  return version === manifest.version ? manifest : { ...manifest, files: undefined, exports: undefined };
 }
 
 function verifiedSummaryOf(target, manifest, version, fields) {
@@ -280,11 +284,11 @@ function artifactReleaseOf(exec, root, manifest, version, dryRun, target, change
   };
 }
 
-function settleRegistry(exec, home, unit, tracking, info, manifest, version, target, changes, changelogReport, market) {
+function settleRegistry(exec, home, unit, tracking, info, manifest, version, target, changes, changelogReport, marketOf) {
   const files = verifyRegistry(exec, info, manifest.name, version, manifest);
   writeState(home, unit, stateOf(info, manifest, version, 'verified'));
   if (tracking) finishRun(home, unit, { version });
-  return registryVerifiedSummaryOf({ target, manifest, version, info, files, changes, changelogReport, market });
+  return registryVerifiedSummaryOf({ target, manifest, version, info, files, changes, changelogReport, market: marketOf() });
 }
 
 function applyGitChecked(indexOf, summary, next, version, info, checked) {
@@ -695,10 +699,10 @@ export async function runRelease({
       version: releaseVersion,
     });
   }
-  const fingerprint = artifactFingerprintOf(root);
+  const tracking = !verify && !dryRun && !preflight;
+  const fingerprint = resume || tracking ? artifactFingerprintOf(root, exec) : '';
   const resumeMatchesTree =
     resume && frozenVersion !== undefined && (indexOnly || journal?.run?.fingerprint === fingerprint);
-  const tracking = !verify && !dryRun && !preflight;
   if (tracking && !indexOnly) {
     startRun(home, unit, {
       target,
@@ -779,7 +783,7 @@ export async function runRelease({
       } catch (error) {
         throw new ReleaseError(error instanceof Error ? error.message : String(error));
       }
-      checkPublished(checked.files, manifest);
+      checkPublished(checked.files, manifestForVersion(manifest, version));
       const summary = verifiedSummaryOf(target, manifest, version, {
         files: checked.files,
         market: {
@@ -799,7 +803,7 @@ export async function runRelease({
       return summary;
     }
     if (info.kind === 'registry') {
-      const files = verifyRegistry(exec, info, manifest.name, version, manifest);
+      const files = verifyRegistry(exec, info, manifest.name, version, manifestForVersion(manifest, version));
       const summary = registryVerifiedSummaryOf({ target, manifest, version, info, files, changes: [] });
       return reportVerified(out, json, home, unit, info, manifest, version, summary);
     }
@@ -846,7 +850,7 @@ export async function runRelease({
       target,
       [],
       undefined,
-      indexOf(manifest, version, { registry: info.registry }),
+      () => indexOf(manifest, version, { registry: info.registry }),
     );
     emit(out, json, summary);
     return summary;
@@ -904,7 +908,7 @@ export async function runRelease({
   if (preflight) {
     const files = localFiles(exec, root);
     checkPublished(files, manifest);
-    const summary = { ok: true, preflight: true, target, name: manifest.name, version: releaseVersion };
+    const summary = { ok: true, preflight: true, target, name: manifest.name, version: releaseVersion, files };
     emit(out, json, summary);
     return summary;
   }
@@ -966,7 +970,7 @@ export async function runRelease({
     const titled = cardTitle === undefined ? next : { ...next, title: cardTitle };
     if (workspaceOnly) {
       writeManifest(root, next);
-      if (tracking) advanceRun(home, unit, { phase: 'workspace', fingerprint: artifactFingerprintOf(root) });
+      if (tracking) advanceRun(home, unit, { phase: 'workspace', fingerprint: artifactFingerprintOf(root, exec) });
       const stopSummary = stopSummaryOf(target, next, version, changesOf(version), changelogReport, labels, categoryForIndex);
       emit(out, json, stopSummary);
       return stopSummary;
@@ -1193,8 +1197,9 @@ export async function runRelease({
     emit(out, json, summary);
     return summary;
   }
+  checkedLocalFiles(exec, root, next);
   if (!indexOnly) writeManifest(root, next);
-  if (tracking) advanceRun(home, unit, { phase: 'version', version, fingerprint: artifactFingerprintOf(root) });
+  if (tracking) advanceRun(home, unit, { phase: 'version', version, fingerprint: artifactFingerprintOf(root, exec) });
   let published = false;
   try {
     if (!resumeMatchesTree) runChecks(exec, root, stageOptions);
@@ -1217,7 +1222,7 @@ export async function runRelease({
       target,
       changes,
       changelogReport,
-      indexOf(next, version, { registry: info.registry }),
+      () => indexOf(next, version, { registry: info.registry }),
     );
     emit(out, json, summary);
     return summary;
