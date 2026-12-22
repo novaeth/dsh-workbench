@@ -10,6 +10,13 @@ export function normalizePackPath(value) {
   return String(value).trim().replace(/^\.\//, '').replace(/\/+$/, '');
 }
 
+export function safePackPath(value) {
+  const one = normalizePackPath(value);
+  if (one === '' || one.startsWith('/') || one.includes('\\') || /^[a-zA-Z]:/.test(one)) return undefined;
+  if (one.split('/').some((part) => part === '' || part === '.' || part === '..')) return undefined;
+  return one;
+}
+
 export function isWorkbenchModule(manifest) {
   return typeof manifest?.dsh?.workbench?.unit === 'string' && manifest.dsh.workbench.unit !== '';
 }

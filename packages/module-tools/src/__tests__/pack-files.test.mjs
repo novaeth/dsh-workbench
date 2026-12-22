@@ -8,6 +8,7 @@ import {
   modulePackProblems,
   packResultOf,
   publishPackProblems,
+  safePackPath,
 } from '../support/pack-files.mjs';
 
 const roots = [];
@@ -77,6 +78,16 @@ describe('pack-files', () => {
 
     const exportBroken = manifestOf({ exports: { '.': './dist/host.js', './x': './missing.js' } });
     expect(modulePackProblems(exportBroken, files).join('；')).toContain('exports 中的 missing.js');
+  });
+
+  it('拒绝越出包根的清单路径', () => {
+    expect(safePackPath('dist/host.js')).toBe('dist/host.js');
+    expect(safePackPath('./client.js')).toBe('client.js');
+    expect(safePackPath('../x.txt')).toBeUndefined();
+    expect(safePackPath('/abs/x.txt')).toBeUndefined();
+    expect(safePackPath('assets//x.txt')).toBeUndefined();
+    expect(safePackPath('assets\\x.txt')).toBeUndefined();
+    expect(safePackPath('C:/x.txt')).toBeUndefined();
   });
 
   it('普通包保留模板目录检查；模块包把模板判为泄漏', () => {

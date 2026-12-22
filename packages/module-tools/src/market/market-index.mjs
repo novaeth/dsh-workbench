@@ -1,5 +1,15 @@
-import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contract/protocol/market-index';
 
@@ -20,12 +30,12 @@ import {
   workbenchRootOf,
 } from '@dsh-workbench/shared/host';
 
+import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
+
 const MARKET_DIR = MARKET_INDEX_DIR;
 const LEGACY_FILE = MARKET_INDEX_PATH;
 const SAFE_PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const WORKSPACE_PREFIX = 'workspace:';
-const ARTIFACT_DIRS = ['dist'];
-const ARTIFACT_FILES = ['client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md'];
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
 export class MarketIndexError extends Error {
@@ -577,7 +587,48 @@ function remoteHeadOf(exec, workdir, branch) {
   return line.split(/\s+/)[0] ?? '';
 }
 
-function copyArtifacts(root, workdir, name, manifest) {
+function artifactFilesOf(exec, root, manifest, provided) {
+  let files;
+  if (Array.isArray(provided)) {
+    files = provided.map((one) => normalizePackPath(one));
+  } else {
+    try {
+      files = localPackOf(exec, root).files;
+    } catch (error) {
+      throw new MarketIndexError(error instanceof Error ? error.message : String(error), 'artifacts');
+    }
+  }
+  const problems = modulePackProblems(manifest, files);
+  if (problems.length > 0) throw new MarketIndexError(problems.join('；'), 'artifacts');
+  return files;
+}
+
+function artifactSourcesOf(root, files) {
+  const rootReal = realpathSync(root);
+  const sources = [];
+  for (const one of files) {
+    const rel = normalizePackPath(one);
+    if (rel === 'package.json') continue;
+    const safe = safePackPath(rel);
+    if (safe === undefined) {
+      throw new MarketIndexError(`npm pack 清单包含不安全的路径：${rel}`, 'artifacts');
+    }
+    const src = join(root, safe);
+    if (!existsSync(src)) {
+      throw new MarketIndexError(`npm pack 列出的文件不在包目录中：${safe}`, 'artifacts');
+    }
+    const stat = statSync(src);
+    const real = realpathSync(src);
+    const inside = relative(rootReal, real);
+    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
+      throw new MarketIndexError(`产物文件链接越出包根：${safe}`, 'artifacts');
+    }
+    sources.push({ rel: safe, src: real, mode: stat.mode & 0o777, directory: stat.isDirectory() });
+  }
+  return sources;
+}
+
+function copyArtifacts(workdir, name, manifest, sources) {
   if (!SAFE_PACKAGE_NAME.test(name)) {
     throw new MarketIndexError(`包名不是合法的 npm 名称，无法作为产物路径：${JSON.stringify(name)}`, 'index-write');
   }
@@ -585,13 +636,15 @@ function copyArtifacts(root, workdir, name, manifest) {
   const dest = join(workdir, path);
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
-  for (const dir of ARTIFACT_DIRS) {
-    const src = join(root, dir);
-    if (existsSync(src)) cpSync(src, join(dest, dir), { recursive: true });
-  }
-  for (const file of ARTIFACT_FILES) {
-    const src = join(root, file);
-    if (existsSync(src)) copyFileSync(src, join(dest, file));
+  for (const one of sources) {
+    const target = join(dest, one.rel);
+    if (one.directory) {
+      mkdirSync(target, { recursive: true });
+      continue;
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(one.src, target);
+    chmodSync(target, one.mode);
   }
   writeFileSync(join(dest, 'package.json'), `${JSON.stringify(sanitizeManifest(manifest), null, 2)}\n`);
   return path;
@@ -701,11 +754,13 @@ export function updateMarketIndex(options) {
     let artifactSha = '';
     let indexSha = '';
     if (plan.policy === 'artifacts-in-repo') {
+      const artifactFiles = artifactFilesOf(exec, root, manifest, options.files);
+      const sources = artifactSourcesOf(root, artifactFiles);
       report({ phase: 'artifacts' });
       const done = replicatePush(exec, workdir, branch, baseSha, () => {
         ensureClaimFree(workdir, dir, claimInput);
         migrateLegacyIndex(workdir, dir);
-        artifactPath = copyArtifacts(root, workdir, manifest.name, manifest);
+        artifactPath = copyArtifacts(workdir, manifest.name, manifest, sources);
         report({ phase: 'artifacts-copied' });
         artifactSha = commitOf(exec, workdir, `chore(release): ${entryName}`, identityOf(manifest));
         report({ phase: 'artifacts-committed', artifactCommit: artifactSha });
@@ -994,4 +1049,3 @@ export function verifyMarketArtifact({ plan, exec, home, name, path, commit }) {
     .map((one) => one.slice(prefix.length));
   return { path: artifactPath, files };
 }
-

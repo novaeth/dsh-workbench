@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -40,7 +40,7 @@ const MANIFEST = {
   },
 };
 
-const FILES = ['client.js', 'cordis.patch.yml', 'README.md', 'dist/host.js'];
+const FILES = ['client.js', 'cordis.patch.yml', 'README.md', 'dist/host.js', 'CHANGELOG.md'];
 
 function ok(stdout = '') {
   return { status: 0, stdout, stderr: '' };
@@ -56,6 +56,13 @@ function fakeExec(results = {}) {
   const state = { remoteHead: results.remoteHead ?? results.commit ?? COMMIT };
   const exec = (command, argv, options = {}) => {
     calls.push({ command, argv, options });
+    if (command === 'npm') {
+      if (argv[0] === 'pack') {
+        const files = results.files ?? [...FILES, 'package.json'];
+        return ok(JSON.stringify([{ files: files.map((path) => ({ path })) }]));
+      }
+      return ok();
+    }
     if (command !== 'git') return ok();
     const base = argv[0] === '-C' ? 2 : -1;
     const verb = base === 2 ? argv[2] : argv[0];
@@ -284,6 +291,83 @@ export const checks = [
         const commits = fake.calls.filter((one) => one.argv.includes('commit')).length;
         if (commits !== 2) throw new Error(`应该两个 commit，实际 ${commits}`);
         if (fake.calls.filter((one) => one.argv.includes('push')).length !== 2) throw new Error('应该推两次');
+      });
+    },
+  },
+  {
+    title: 'market-index：市场产物按 npm pack 清单复制，files 里的额外资源进入产物',
+    async run(_ctx, report) {
+      const title = 'market-index：市场产物按 npm pack 清单复制，files 里的额外资源进入产物';
+      const manifest = { ...MANIFEST, files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] };
+      const root = moduleDir(manifest);
+      mkdirSync(join(root, 'assets'), { recursive: true });
+      writeFileSync(join(root, 'assets', 'note.txt'), 'note\n');
+      chmodSync(join(root, 'assets', 'note.txt'), 0o755);
+      const repo = marketDir('{"format":1,"plugins":[]}\n');
+      await withCleanup(title, report, [root, repo], async () => {
+        const fake = fakeExec({ files: [...FILES, 'package.json', 'assets/note.txt'] });
+        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
+        const market = updateMarketIndex({
+          plan,
+          root,
+          manifest,
+          unit: 'probe',
+          version: '0.1.0',
+          publish: {},
+          exec: fake.exec,
+          home: tmpdir(),
+          now: () => 1760000000000,
+        });
+        if (market.updated !== true) throw new Error(`没更新：${market.reason}`);
+        const shipped = join(repo, 'artifacts', '@demo', 'market-probe');
+        if (!existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('files 里的额外资源没进产物');
+        if ((statSync(join(shipped, 'assets', 'note.txt')).mode & 0o111) === 0) throw new Error('可执行位没保留');
+        if (!existsSync(join(shipped, 'CHANGELOG.md'))) throw new Error('CHANGELOG.md 没进产物');
+        const nextManifest = { ...manifest, version: '0.2.0', files: ['dist', 'client.js', 'CHANGELOG.md'] };
+        const nextFake = fakeExec();
+        const second = updateMarketIndex({
+          plan: { ...plan },
+          root,
+          manifest: nextManifest,
+          unit: 'probe',
+          version: '0.2.0',
+          publish: {},
+          exec: nextFake.exec,
+          home: tmpdir(),
+          now: () => 1760000100000,
+        });
+        if (second.updated !== true) throw new Error(`第二版没更新：${second.reason}`);
+        if (existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('从 files 移除的旧文件还残留在产物里');
+      });
+    },
+  },
+  {
+    title: 'market-index：files 声明项缺失时不写产物目录与索引',
+    async run(_ctx, report) {
+      const title = 'market-index：files 声明项缺失时不写产物目录与索引';
+      const manifest = { ...MANIFEST, files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] };
+      const root = moduleDir(manifest);
+      const repo = marketDir('{"format":1,"plugins":[]}\n');
+      await withCleanup(title, report, [root, repo], async () => {
+        const fake = fakeExec();
+        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
+        const market = updateMarketIndex({
+          plan,
+          root,
+          manifest,
+          unit: 'probe',
+          version: '0.1.0',
+          publish: {},
+          exec: fake.exec,
+          home: tmpdir(),
+          now: () => 1760000000000,
+        });
+        if (market.updated !== false || !String(market.reason).includes('assets')) {
+          throw new Error(`缺声明项没拦住：${JSON.stringify(market)}`);
+        }
+        if (existsSync(join(repo, 'artifacts')) || existsSync(join(repo, 'market'))) {
+          throw new Error('校验失败却写了产物或索引');
+        }
       });
     },
   },

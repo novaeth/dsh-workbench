@@ -714,6 +714,7 @@ export async function runRelease({
       } catch (error) {
         throw new ReleaseError(error instanceof Error ? error.message : String(error));
       }
+      checkPublished(checked.files, manifest);
       const summary = {
         ok: true,
         verified: true,
@@ -957,6 +958,7 @@ export async function runRelease({
       plan: indexPlan,
       root,
       manifest: titled,
+      files,
       unit,
       version,
       publish: {},

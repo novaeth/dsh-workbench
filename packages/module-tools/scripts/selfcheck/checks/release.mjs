@@ -80,6 +80,10 @@ function designOf(checked) {
 
 function probeOf({ checked = true, manifest = packageOf(), changelog = CHANGELOG } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'wb-rel-'));
+  mkdirSync(join(dir, 'dist'), { recursive: true });
+  writeFileSync(join(dir, 'dist', 'host.js'), 'built');
+  writeFileSync(join(dir, 'client.js'), 'built');
+  writeFileSync(join(dir, 'README.md'), '# probe\n');
   writeFileSync(join(dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   writeFileSync(join(dir, 'design.json'), `${JSON.stringify(designOf(checked), null, 2)}\n`);
   writeFileSync(join(dir, 'cordis.patch.yml'), '- id: probe\n');
