@@ -1198,4 +1198,50 @@ export const checks = [
       if (result.git?.commit === undefined) throw new Error(`tag 核对没通过：${JSON.stringify(result)}`);
     },
   ),
+  releaseCase(
+    'release：registry 与 tarball 预检用同一份打包清单，files 的额外文件都在',
+    {
+      probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) },
+      plan: { files: [...FILES, { path: 'assets/note.txt', size: 10 }] },
+    },
+    async ({ dir, home, fake }) => {
+      mkdirSync(join(dir, 'assets'), { recursive: true });
+      writeFileSync(join(dir, 'assets', 'note.txt'), 'note\n');
+      const team = await releaseIn(dir, home, fake, [
+        '--target',
+        'team',
+        '--registry',
+        'https://npm.demo.test/',
+        '--dry-run',
+        '--json',
+      ]);
+      const tarball = await releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']);
+      for (const result of [team, tarball]) {
+        if (!Array.isArray(result.files) || !result.files.includes('assets/note.txt')) {
+          throw new Error(`${result.target} 清单缺额外文件：${JSON.stringify(result.files)}`);
+        }
+      }
+    },
+  ),
+  releaseCase(
+    'release：--verify 的 registry 包也套同一套声明项检查',
+    { probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) } },
+    async ({ dir, home, fake }) => {
+      const error = await failureOf(
+        releaseIn(dir, home, fake, [
+          '--verify',
+          '--target',
+          'team',
+          '--registry',
+          'https://npm.demo.test/',
+          '--version',
+          '0.1.0',
+          '--json',
+        ]),
+      );
+      if (!(error instanceof ReleaseError) || !error.message.includes('assets')) {
+        throw new Error(`核对没套声明项策略：${error?.message ?? error}`);
+      }
+    },
+  ),
 ];

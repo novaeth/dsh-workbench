@@ -31,6 +31,13 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 未提供 note 且没有记录时，`release` 会在运行任何门禁之前停止。
 更新日志在确认后写入；发布失败不回滚：该版本已经记录，下一次发布直接使用。
 `package.json` 缺 `files` 里的 `CHANGELOG.md` 同样会阻止发布；`author` 未填写时从本机 `git config` 补齐到 `package.json`，索引与产物都会包含。
+发布产物统一以 `npm pack` 清单为准：`files` 是唯一声明入口（目录递归、npm 默认必带项与忽略规则同样生效），
+团队源、公网 npm、tarball、市场与 `git` 出口以及 `publish` / `release` 的预检、`--verify` 都读同一份清单。
+模块包（带 `dsh.workbench.unit`）必须包含 `dist/host.js`、`client.js`、`package.json`、`CHANGELOG.md`；
+声明了 `dsh.bundle` 的还必须包含 `cordis.patch.yml`；`src/`、`template*`、`.npmrc`、`.env` 会被拒绝。
+`files` 声明项未命中清单或必需文件缺失会在写入产物或索引之前失败并列出名称；模板默认的 `files` 已覆盖必需文件，
+额外运行期资源写进 `files`（或放进已声明的 `dist/`）。市场产物里的 `package.json` 仍按现有规则脱敏
+（去掉 `scripts` 与 `workspace:` 依赖、保留 `private`）。
 标签只写在模块市场条目上（`metadata.labels`），**不写进 `package.json`**：清单的键是协议定死的
 （`apiVersion` / `unit` / `title` / `card` / `tools` / `host` / `needs`），写入协议未定义的键会被 check 判定失败。
 标签可选：`--label <短词>`（可重复，最多两个）并进索引条目的 `metadata.labels`；
