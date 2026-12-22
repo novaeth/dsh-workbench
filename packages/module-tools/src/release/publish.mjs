@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execaSync } from 'execa';
 
 import { DESIGN_FILE } from '../contract/design.mjs';
-import { publishTagOf } from './release-util.mjs';
+import { isWorkbenchModule, localPackOf, publishPackProblems } from '../support/pack-files.mjs';
+import { defaultExec, publishTagOf } from './release-util.mjs';
 
 const CLI = fileURLToPath(new URL('../../bin/dsh-wb-module.mjs', import.meta.url));
 
@@ -22,32 +22,15 @@ function readManifest(root) {
   return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 }
 
-function packList(root) {
-  const cache = join(tmpdir(), 'dsh-wb-pack-cache');
-
-  const raw = execaSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts', '--cache', cache], {
-    cwd: root,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).stdout;
-  const start = raw.search(/[[{]/);
-  if (start === -1) throw new Error(`npm pack 没有输出 JSON：${raw.slice(0, 200)}`);
-  const parsed = JSON.parse(raw.slice(start));
-  return Array.isArray(parsed) ? parsed[0] : parsed;
-}
-
-const normalize = (one) => String(one).replace(/^\.\//, '');
-
 export async function publish({ root }) {
   if (!existsSync(join(root, 'package.json'))) {
     console.error(`✖ ${root} 中没有 package.json —— 该目录不是包目录`);
     process.exit(2);
   }
   const manifest = readManifest(root);
-  const unit = manifest?.dsh?.workbench?.unit;
-  const isModule = typeof unit === 'string' && unit !== '';
+  const isModule = isWorkbenchModule(manifest);
 
   if (isModule) {
-
     runCli(root, ['build']);
     const name = typeof manifest.name === 'string' ? manifest.name : '';
     runCli(root, name === '' ? ['check'] : ['check', '--package', name]);
@@ -57,41 +40,12 @@ export async function publish({ root }) {
     console.log('○ 该包不是 wb 模块包（没有 dsh.workbench.unit）—— 跳过判据，仅检查打包清单');
   }
 
-  const packed = packList(root);
-  const paths = (packed.files ?? []).map((one) => normalize(one.path));
-  const declared = Array.isArray(manifest.files) ? manifest.files.map(normalize) : [];
-  const problems = [];
+  const packed = localPackOf(defaultExec, root);
+  const paths = packed.files;
+  const problems = publishPackProblems({ root, manifest, files: paths });
 
-  const artifacts = Object.values(manifest.exports ?? {})
-    .filter((one) => typeof one === 'string')
-    .map(normalize)
-    .filter((one) => one !== '' && !one.endsWith('.css'));
-  for (const one of artifacts) {
-    if (!paths.includes(one)) problems.push(`exports 中的 ${one} 不在包中（files 未包含它）`);
-  }
-
-  if (isModule && manifest.dsh?.bundle !== undefined && !paths.includes('cordis.patch.yml')) {
-    problems.push('cordis.patch.yml 不在包中 —— 声明了 dsh.bundle 的包依靠它接入 dsh 组合');
-  }
-
-  const templateDirs = readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith('template'))
-    .map((entry) => entry.name);
-  for (const one of templateDirs) {
-    if (!declared.includes(one)) problems.push(`模板目录 ${one}/ 不在 files 中（init --template 会立即找不到它）`);
-  }
-
-  const readmeOnDisk = existsSync(join(root, 'README.md'));
-  if (readmeOnDisk && !paths.includes('README.md')) problems.push('README.md 已存在于项目目录但未进入包中');
-  if (!readmeOnDisk) console.log('○ 包根目录没有 README.md —— 发布后的包在源上会显示为空白，建议补充一份');
-
-  const inTemplate = (one) => templateDirs.some((dir) => one.startsWith(`${dir}/`));
-  const leftovers = paths.filter((one) => !inTemplate(one) && (one.endsWith('.tpl') || one.includes('.init-')));
-  if (leftovers.length > 0) problems.push(`包中包含了不应发布的文件：${leftovers.slice(0, 3).join('、')}`);
-
-  for (const one of declared) {
-    const hit = paths.some((path0) => path0 === one || path0.startsWith(`${one}/`));
-    if (!hit) problems.push(`files 中声明了 ${one}，但包中没有它（声明与产物不一致）`);
+  if (!existsSync(join(root, 'README.md'))) {
+    console.log('○ 包根目录没有 README.md —— 发布后的包在源上会显示为空白，建议补充一份');
   }
 
   const listed = packed.entryCount ?? paths.length;

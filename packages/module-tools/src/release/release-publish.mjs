@@ -1,11 +1,9 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { localPackOf, modulePackProblems, REQUIRED_MODULE_FILES } from '../support/pack-files.mjs';
 import { NeedsUser, ReleaseError, publishTagOf, tailOf } from './release-util.mjs';
 import { npmrcArgs } from './release-target.mjs';
-
-const REQUIRED_FILES = ['dist/host.js', 'client.js', 'package.json', 'CHANGELOG.md'];
 
 function parseJson(text) {
   const raw = String(text ?? '');
@@ -24,30 +22,21 @@ function quote(value) {
 }
 
 export function localFiles(exec, root) {
-  const result = exec(
-    'npm',
-    ['pack', '--dry-run', '--json', '--ignore-scripts', '--cache', join(tmpdir(), 'dsh-wb-npm-cache')],
-    { cwd: root, capture: true, allowFailure: true },
-  );
-  if (result.status !== 0) throw new ReleaseError(`无法核对本地包内容：${tailOf(`${result.stdout}\n${result.stderr}`)}`);
-  const parsed = parseJson(result.stdout);
-  const first = Array.isArray(parsed) ? parsed[0] : parsed;
-  const files = Array.isArray(first?.files) ? first.files.map((one) => String(one.path ?? one)) : [];
-  if (files.length === 0) throw new ReleaseError('npm pack 未列出包内容');
-  return files;
+  try {
+    return localPackOf(exec, root).files;
+  } catch (error) {
+    if (error instanceof ReleaseError) throw error;
+    throw new ReleaseError(error instanceof Error ? error.message : String(error));
+  }
 }
 
-export function checkPublished(files) {
-  const missing = REQUIRED_FILES.filter((one) => !files.includes(one));
-  if (missing.length > 0) throw new ReleaseError(`包中缺少 ${missing.join(' / ')} ；安装后无法启动`);
-  const leaked = files.filter(
-    (one) => one.startsWith('src/') || one.endsWith('.npmrc') || one.startsWith('template') || one.includes('.env'),
-  );
-  if (leaked.length > 0) throw new ReleaseError(`包中包含了不应发布的文件：${leaked.slice(0, 3).join('、')}`);
+export function checkPublished(files, manifest = {}) {
+  const problems = modulePackProblems(manifest, files);
+  if (problems.length > 0) throw new ReleaseError(problems.join('；'));
 }
 
 export function checkGitFiles(files) {
-  const missing = REQUIRED_FILES.filter((one) => !files.includes(one));
+  const missing = REQUIRED_MODULE_FILES.filter((one) => !files.includes(one));
   if (missing.length > 0) throw new ReleaseError(`tag 中缺少 ${missing.join(' / ')} ；安装后无法启动`);
   const leaked = files.filter((one) => one.endsWith('.npmrc') || one.includes('.env'));
   if (leaked.length > 0) throw new ReleaseError(`tag 中包含了凭据文件：${leaked.slice(0, 3).join('、')}`);
@@ -129,7 +118,7 @@ export function publishRegistry(exec, root, info, manifest, version) {
   throw new ReleaseError(`npm publish 失败：${tailOf(text)}`);
 }
 
-export function verifyRegistry(exec, info, name, version) {
+export function verifyRegistry(exec, info, name, version, manifest) {
   const view = exec(
     'npm',
     ['view', `${name}@${version}`, 'version', 'dist.tarball', '--json', '--registry', info.registry, ...npmrcArgs(info.npmrc)],
@@ -148,7 +137,7 @@ export function verifyRegistry(exec, info, name, version) {
   const first = Array.isArray(parsed) ? parsed[0] : parsed;
   const files = Array.isArray(first?.files) ? first.files.map((one) => String(one.path ?? one)) : [];
   if (files.length === 0) throw new ReleaseError('已发布，但 npm pack 未列出包内容');
-  checkPublished(files);
+  checkPublished(files, manifest);
   return files;
 }
 

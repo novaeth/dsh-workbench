@@ -738,7 +738,7 @@ export async function runRelease({
       return summary;
     }
     if (info.kind === 'registry') {
-      const files = verifyRegistry(exec, info, manifest.name, version);
+      const files = verifyRegistry(exec, info, manifest.name, version, manifest);
       const summary = {
         ok: true,
         verified: true,
@@ -800,7 +800,7 @@ export async function runRelease({
     existing.version === manifest.version
   ) {
     const version = manifest.version;
-    const files = verifyRegistry(exec, info, manifest.name, version);
+    const files = verifyRegistry(exec, info, manifest.name, version, manifest);
     writeState(home, unit, stateOf(info, manifest, version, 'verified'));
     if (tracking) finishRun(home, unit, { version });
     const summary = {
@@ -874,6 +874,8 @@ export async function runRelease({
   const earlyLicense = info.kind === 'registry' ? licenseOf(root, manifest, target, args) : undefined;
   if (info.kind === 'registry') checkLogin(exec, info);
   if (preflight) {
+    const files = localFiles(exec, root);
+    checkPublished(files, manifest);
     const summary = { ok: true, preflight: true, target, name: manifest.name, version: releaseVersion };
     emit(out, json, summary);
     return summary;
@@ -920,7 +922,7 @@ export async function runRelease({
   if (info.kind === 'market') {
     const version = releaseVersion;
     const files = localFiles(exec, root);
-    checkPublished(files);
+    checkPublished(files, manifest);
     const summary = {
       ok: true,
       dryRun,
@@ -1022,7 +1024,7 @@ export async function runRelease({
   if (info.kind === 'tarball') {
     const version = releaseVersion;
     const files = localFiles(exec, root);
-    checkPublished(files);
+    checkPublished(files, manifest);
     const summary = {
       ok: true,
       dryRun,
@@ -1051,7 +1053,7 @@ export async function runRelease({
       packed = true;
       writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'published'), file });
       const packedFiles = localFiles(exec, root);
-      checkPublished(packedFiles);
+      checkPublished(packedFiles, next);
       writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'verified'), file });
       if (tracking) finishRun(home, unit, { version });
       summary.file = file;
@@ -1075,7 +1077,7 @@ export async function runRelease({
   if (info.kind === 'git') {
     const version = releaseVersion;
     const files = localFiles(exec, root);
-    checkPublished(files);
+    checkPublished(files, manifest);
     const summary = {
       ok: true,
       dryRun,
@@ -1186,7 +1188,7 @@ export async function runRelease({
   if (dryRun) {
     if (!resumeMatchesTree) runChecks(exec, root, stageOptions);
     const files = localFiles(exec, root);
-    checkPublished(files);
+    checkPublished(files, next);
     const summary = {
       ok: true,
       dryRun: true,
@@ -1215,7 +1217,7 @@ export async function runRelease({
     }
     publishRegistry(exec, root, info, next, version);
     published = true;
-    const files = verifyRegistry(exec, info, next.name, version);
+    const files = verifyRegistry(exec, info, next.name, version, next);
     writeState(home, unit, stateOf(info, next, version, 'verified'));
     if (tracking) finishRun(home, unit, { version });
     const summary = {

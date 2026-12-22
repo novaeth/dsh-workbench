@@ -1072,4 +1072,91 @@ export const checks = [
       if (entry.versions.length !== 1) throw new Error(`预检就加了版本：${JSON.stringify(entry.versions.map((one) => one.version))}`);
     },
   ),
+  releaseCase(
+    'release：files 声明项没命中 npm pack 清单就失败（不允许静默丢文件）',
+    { probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets', 'images/**/*.png'] }) } },
+    async ({ dir, home, fake }) => {
+      const error = await failureOf(releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']));
+      if (!(error instanceof ReleaseError)) throw new Error(`没拦住：${error?.message ?? error}`);
+      if (!error.message.includes('assets') || !error.message.includes('images/**/*.png')) {
+        throw new Error(`缺什么没说清：${error.message}`);
+      }
+    },
+  ),
+  releaseCase(
+    'release：files 的目录与 glob 命中 npm pack 清单就放行',
+    {
+      probe: {
+        manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets', 'images/**/*.png'] }),
+      },
+      plan: {
+        files: [
+          ...FILES,
+          { path: 'assets/a.txt', size: 10 },
+          { path: 'images/logo.png', size: 10 },
+        ],
+      },
+    },
+    async ({ dir, home, fake }) => {
+      const result = await releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']);
+      if (result.dryRun !== true) throw new Error(`没放行：${JSON.stringify(result)}`);
+      if (!result.files.includes('assets/a.txt') || !result.files.includes('images/logo.png')) {
+        throw new Error(`清单没列出额外资源：${JSON.stringify(result.files)}`);
+      }
+    },
+  ),
+  releaseCase(
+    'release：声明 dsh.bundle 的模块缺 cordis.patch.yml 在写入前失败',
+    {
+      probe: {
+        manifest: packageOf({
+          dsh: {
+            workbench: { unit: 'probe' },
+            bundle: { patch: './cordis.patch.yml' },
+            workbenchFaces: { host: 'src/host.ts', client: 'src/client.tsx' },
+          },
+        }),
+      },
+      plan: { files: FILES.filter((one) => one.path !== 'cordis.patch.yml') },
+    },
+    async ({ dir, home, fake }) => {
+      const error = await failureOf(releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']));
+      if (!(error instanceof ReleaseError) || !error.message.includes('cordis.patch.yml')) {
+        throw new Error(`没拦住缺 cordis.patch.yml：${error?.message ?? error}`);
+      }
+    },
+  ),
+  releaseCase(
+    'release：--preflight 也核对打包清单，缺声明项先报缺什么',
+    { probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) } },
+    async ({ dir, home, fake }) => {
+      const error = await failureOf(
+        releaseIn(dir, home, fake, ['--target', 'team', '--registry', 'https://npm.demo.test/', '--preflight', '--json']),
+      );
+      if (!(error instanceof ReleaseError) || !error.message.includes('assets')) {
+        throw new Error(`预检没核对声明项：${error?.message ?? error}`);
+      }
+    },
+  ),
+  releaseCase(
+    'release：市场写产物前就拦住缺声明项，不留产物目录与索引',
+    {
+      probe: {
+        manifest: packageOf({
+          author: 'Probe <probe@example.com>',
+          files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'],
+        }),
+      },
+      repo: 'wb-rel-pack-deny-',
+    },
+    async ({ dir, home, fake, repo }) => {
+      const error = await failureOf(releaseIn(dir, home, fake, ['--index', repo, '--dry-run', '--json']));
+      if (!(error instanceof ReleaseError) || !error.message.includes('assets')) {
+        throw new Error(`没拦住：${error?.message ?? error}`);
+      }
+      if (existsSync(join(repo, 'artifacts')) || indexExists(repo)) {
+        throw new Error('校验失败却写了市场产物或索引');
+      }
+    },
+  ),
 ];

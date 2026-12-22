@@ -1,0 +1,148 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, matchesGlob } from 'node:path';
+
+export const REQUIRED_MODULE_FILES = ['dist/host.js', 'client.js', 'package.json', 'CHANGELOG.md'];
+const GLOB_CHARS = /[*?[\]{}]/;
+const PACK_ARGS = ['pack', '--dry-run', '--json', '--ignore-scripts'];
+
+export function normalizePackPath(value) {
+  return String(value).trim().replace(/^\.\//, '').replace(/\/+$/, '');
+}
+
+export function isWorkbenchModule(manifest) {
+  return typeof manifest?.dsh?.workbench?.unit === 'string' && manifest.dsh.workbench.unit !== '';
+}
+
+function tailOfText(text) {
+  return String(text ?? '')
+    .trim()
+    .split('\n')
+    .map((one) => one.trim())
+    .filter((one) => one !== '')
+    .slice(-6)
+    .join(' | ');
+}
+
+export function packResultOf(stdout) {
+  const raw = String(stdout ?? '');
+  const start = raw.search(/[[{]/);
+  if (start === -1) throw new Error(`npm pack 没有输出 JSON：${raw.slice(0, 200)}`);
+  let parsed;
+  try {
+    parsed = JSON.parse(raw.slice(start));
+  } catch {
+    throw new Error(`npm pack 输出不是合法 JSON：${raw.slice(start, start + 200)}`);
+  }
+  const first = Array.isArray(parsed) ? parsed[0] : parsed;
+  const files = Array.isArray(first?.files) ? first.files.map((one) => normalizePackPath(one?.path ?? one)) : [];
+  if (files.length === 0) throw new Error('npm pack 未列出包内容');
+  return {
+    files,
+    entryCount: typeof first.entryCount === 'number' ? first.entryCount : files.length,
+    size: typeof first.size === 'number' ? first.size : 0,
+    unpackedSize: typeof first.unpackedSize === 'number' ? first.unpackedSize : 0,
+  };
+}
+
+export function localPackOf(exec, root) {
+  const result = exec('npm', [...PACK_ARGS, '--cache', join(tmpdir(), 'dsh-wb-npm-cache')], {
+    cwd: root,
+    capture: true,
+    allowFailure: true,
+  });
+  if (result.status !== 0) {
+    throw new Error(`无法核对本地包内容：${tailOfText(`${result.stdout}\n${result.stderr}`)}`);
+  }
+  return packResultOf(result.stdout);
+}
+
+function declaredFilesOf(manifest) {
+  if (!Array.isArray(manifest?.files)) return [];
+  return manifest.files
+    .map((one) => normalizePackPath(one))
+    .filter((one) => one !== '');
+}
+
+function declaredEntryHit(entry, files) {
+  if (entry.startsWith('!')) return true;
+  if (GLOB_CHARS.test(entry)) return files.some((file) => matchesGlob(file, entry));
+  return files.some((file) => file === entry || file.startsWith(`${entry}/`));
+}
+
+function declaredProblemsOf(manifest, files) {
+  return declaredFilesOf(manifest)
+    .filter((one) => !declaredEntryHit(one, files))
+    .map((one) => `files 中声明了 ${one}，但包中没有它（声明与产物不一致）`);
+}
+
+function exportProblemsOf(manifest, files) {
+  const entries = Object.values(manifest?.exports ?? {})
+    .filter((one) => typeof one === 'string')
+    .map((one) => normalizePackPath(one))
+    .filter((one) => one !== '' && !one.endsWith('.css'));
+  return entries
+    .filter((one) => !files.includes(one))
+    .map((one) => `exports 中的 ${one} 不在包中（files 未包含它）`);
+}
+
+function leakedModuleFilesOf(files) {
+  return files.filter(
+    (one) =>
+      one.startsWith('src/') ||
+      one.startsWith('template') ||
+      one.endsWith('.npmrc') ||
+      one.includes('.env'),
+  );
+}
+
+function moduleGuardProblemsOf(manifest, files) {
+  const problems = [];
+  const missing = REQUIRED_MODULE_FILES.filter((one) => !files.includes(one));
+  if (missing.length > 0) problems.push(`包中缺少 ${missing.join(' / ')} ；安装后无法启动`);
+  if (manifest?.dsh?.bundle !== undefined && !files.includes('cordis.patch.yml')) {
+    problems.push('cordis.patch.yml 不在包中 —— 声明了 dsh.bundle 的包依靠它接入 dsh 组合');
+  }
+  const leaked = leakedModuleFilesOf(files);
+  if (leaked.length > 0) problems.push(`包中包含了不应发布的文件：${leaked.slice(0, 3).join('、')}`);
+  return problems;
+}
+
+export function modulePackProblems(manifest, files) {
+  return [
+    ...exportProblemsOf(manifest, files),
+    ...moduleGuardProblemsOf(manifest, files),
+    ...declaredProblemsOf(manifest, files),
+  ];
+}
+
+function templateDirsOf(root) {
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith('template'))
+    .map((entry) => entry.name);
+}
+
+function templateDirProblemsOf(templateDirs, declared) {
+  return templateDirs
+    .filter((one) => !declared.includes(one))
+    .map((one) => `模板目录 ${one}/ 不在 files 中（init --template 会立即找不到它）`);
+}
+
+export function publishPackProblems({ root, manifest, files }) {
+  const templateDirs = templateDirsOf(root);
+  const problems = [];
+  if (isWorkbenchModule(manifest)) {
+    problems.push(...modulePackProblems(manifest, files));
+  } else {
+    problems.push(...exportProblemsOf(manifest, files));
+    problems.push(...templateDirProblemsOf(templateDirs, declaredFilesOf(manifest)));
+    problems.push(...declaredProblemsOf(manifest, files));
+  }
+  if (existsSync(join(root, 'README.md')) && !files.includes('README.md')) {
+    problems.push('README.md 已存在于项目目录但未进入包中');
+  }
+  const inTemplate = (one) => templateDirs.some((dir) => one.startsWith(`${dir}/`));
+  const leftovers = files.filter((one) => !inTemplate(one) && (one.endsWith('.tpl') || one.includes('.init-')));
+  if (leftovers.length > 0) problems.push(`包中包含了不应发布的文件：${leftovers.slice(0, 3).join('、')}`);
+  return problems;
+}
