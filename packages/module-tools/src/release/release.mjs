@@ -6,6 +6,7 @@ import semver from 'semver';
 
 import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
+import { normalizePackPath } from '../support/pack-files.mjs';
 import { canRunModuleScripts } from '../support/user-toolchain.mjs';
 import {
   advanceRun,
@@ -216,11 +217,9 @@ function beginVersion(exec, root, context) {
   return next;
 }
 
-function gitPathsOf(info) {
+function gitPathsOf(info, files) {
   const prefix = info.packagePath === '.' ? '' : `${info.packagePath}/`;
-  return ['dist', 'client.js', 'cordis.patch.yml', 'package.json', 'README.md', 'DEVELOPING.md', 'CHANGELOG.md', 'design.json', 'readme.json']
-    .map((one) => `${prefix}${one}`)
-    .filter((one) => existsSync(join(info.toplevel, one)));
+  return [...new Set(files.map((one) => `${prefix}${normalizePackPath(one)}`))];
 }
 
 function writeStateKeepingRun(home, unit, value) {
@@ -245,8 +244,8 @@ function stopSummaryOf(target, manifest, version, changes, changelog, labels, ca
   };
 }
 
-function gitCommitOf(exec, info, version, capture, progress = {}, identity) {
-  const add = exec('git', ['-C', info.toplevel, 'add', '-f', '--', ...gitPathsOf(info)], {
+function gitCommitOf(exec, info, version, capture, progress = {}, identity, files = []) {
+  const add = exec('git', ['-C', info.toplevel, 'add', '-f', '--', ...gitPathsOf(info, files)], {
     capture,
     allowFailure: true,
   });
@@ -296,7 +295,7 @@ function gitPushOf(exec, info, version, capture) {
   }
 }
 
-function verifyGit(exec, info, version) {
+function verifyGit(exec, info, version, manifest) {
   const commit = exec('git', ['-C', info.toplevel, 'rev-parse', `${info.tagOf(version)}^{commit}`], {
     capture: true,
     allowFailure: true,
@@ -313,7 +312,7 @@ function verifyGit(exec, info, version) {
     .map((one) => one.trim())
     .filter((one) => one !== '' && one.startsWith(prefix))
     .map((one) => one.slice(prefix.length));
-  checkGitFiles(files);
+  checkGitFiles(files, manifest);
   return { commit: commit.stdout.trim(), files };
 }
 
@@ -773,7 +772,7 @@ export async function runRelease({
       emit(out, json, summary);
       return summary;
     }
-    const checked = verifyGit(exec, info, version);
+    const checked = verifyGit(exec, info, version, manifest);
     const summary = {
       ok: true,
       verified: true,
@@ -830,7 +829,7 @@ export async function runRelease({
   ) {
     const version = String(existing.version);
     gitPushOf(exec, info, version, json);
-    const checked = verifyGit(exec, info, version);
+    const checked = verifyGit(exec, info, version, manifest);
     writeState(home, unit, { ...stateOf(info, manifest, version, 'verified'), commit: checked.commit });
     if (tracking) finishRun(home, unit, { version });
     const summary = {
@@ -1100,7 +1099,7 @@ export async function runRelease({
     const next = startVersion(version);
     if (indexOnly) {
       const state = readState(home, unit);
-      const checked = verifyGit(exec, info, version);
+      const checked = verifyGit(exec, info, version, next);
       summary.files = checked.files;
       summary.git.commit = checked.commit;
       summary.market = indexOf(next, version, {
@@ -1118,10 +1117,10 @@ export async function runRelease({
     }
     const progress = { committed: false };
     try {
-      const commit = gitCommitOf(exec, info, version, capture, progress, identityOf(next));
+      const commit = gitCommitOf(exec, info, version, capture, progress, identityOf(next), files);
       writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'committed'), commit });
       gitPushOf(exec, info, version, capture);
-      const checked = verifyGit(exec, info, version);
+      const checked = verifyGit(exec, info, version, next);
       writeStateKeepingRun(home, unit, {
         ...stateOf(info, next, version, 'verified'),
         commit: checked.commit,

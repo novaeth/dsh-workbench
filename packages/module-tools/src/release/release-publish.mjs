@@ -35,8 +35,11 @@ export function checkPublished(files, manifest = {}) {
   if (problems.length > 0) throw new ReleaseError(problems.join('；'));
 }
 
-export function checkGitFiles(files) {
+export function checkGitFiles(files, manifest = {}) {
   const missing = REQUIRED_MODULE_FILES.filter((one) => !files.includes(one));
+  if (manifest?.dsh?.bundle !== undefined && !files.includes('cordis.patch.yml')) {
+    missing.push('cordis.patch.yml');
+  }
   if (missing.length > 0) throw new ReleaseError(`tag 中缺少 ${missing.join(' / ')} ；安装后无法启动`);
   const leaked = files.filter((one) => one.endsWith('.npmrc') || one.includes('.env'));
   if (leaked.length > 0) throw new ReleaseError(`tag 中包含了凭据文件：${leaked.slice(0, 3).join('、')}`);

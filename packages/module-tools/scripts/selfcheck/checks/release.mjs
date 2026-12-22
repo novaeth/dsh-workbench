@@ -1163,4 +1163,39 @@ export const checks = [
       }
     },
   ),
+  releaseCase(
+    'release：git 发布按打包清单暂存，files 里的额外资源进提交，不删已跟踪源码',
+    {
+      probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) },
+      plan: {
+        files: [...FILES, { path: 'assets/note.txt', size: 10 }],
+        dirty: '?? assets/note.txt',
+      },
+    },
+    async ({ dir, home, fake }) => {
+      mkdirSync(join(dir, 'assets'), { recursive: true });
+      writeFileSync(join(dir, 'assets', 'note.txt'), 'note\n');
+      const result = await releaseIn(dir, home, fake, ['--target', 'git', '--yes', '--json']);
+      if (result.target !== 'git' || result.git?.commit === undefined) {
+        throw new Error(`git 发布没完成：${JSON.stringify(result)}`);
+      }
+      const add = fake.calls.find((one) => one.command === 'git' && one.argv.includes('add'));
+      if (add === undefined) throw new Error('没有 git add');
+      if (!add.argv.includes('assets/note.txt')) throw new Error(`额外资源没进暂存：${add.argv.join(' ')}`);
+      if (add.argv.includes('notes.txt')) throw new Error('未声明的文件进了暂存');
+      if (fake.calls.some((one) => one.command === 'git' && (one.argv.includes('rm') || one.argv.includes('reset')))) {
+        throw new Error('发布删除了已有文件');
+      }
+    },
+  ),
+  releaseCase(
+    'release：git tag 里带着仓库源码（src/）也不算产物泄漏',
+    {
+      plan: { gitFiles: [...FILES.map((one) => one.path), 'src/host.ts'] },
+    },
+    async ({ dir, home, fake }) => {
+      const result = await releaseIn(dir, home, fake, ['--target', 'git', '--yes', '--json']);
+      if (result.git?.commit === undefined) throw new Error(`tag 核对没通过：${JSON.stringify(result)}`);
+    },
+  ),
 ];

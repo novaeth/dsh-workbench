@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
+import { localPackOf } from '../support/pack-files.mjs';
 import {
   NeedsUser,
   ReleaseError,
@@ -229,7 +230,13 @@ function gitInfoOf(root, manifest, args, exec) {
   });
   if (status.status !== 0) throw new ReleaseError(`无法读取 git 状态：${tailOf(status.stderr)}`);
   const prefix = packagePath === '.' ? '' : `${packagePath}/`;
-  const allowed = ['dist', 'client.js', 'cordis.patch.yml', 'package.json', 'README.md', 'DEVELOPING.md', 'CHANGELOG.md', 'design.json', 'readme.json'];
+  let allowed;
+  try {
+    allowed = localPackOf(exec, root).files;
+  } catch (error) {
+    if (error instanceof ReleaseError) throw error;
+    throw new ReleaseError(error instanceof Error ? error.message : String(error));
+  }
   const dirty = status.stdout
     .trim()
     .split('\n')
@@ -238,7 +245,7 @@ function gitInfoOf(root, manifest, args, exec) {
     .filter((path) => {
       if (!path.startsWith(prefix)) return true;
       const rel = path.slice(prefix.length);
-      return !allowed.some((one) => rel === one || rel.startsWith(`${one}/`));
+      return !allowed.includes(rel);
     });
   if (dirty.length > 0) {
     throw new NeedsUser(

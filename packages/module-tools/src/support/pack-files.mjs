@@ -93,6 +93,11 @@ function exportProblemsOf(manifest, files) {
     .map((one) => `exports 中的 ${one} 不在包中（files 未包含它）`);
 }
 
+function unsafePathProblemsOf(files) {
+  const unsafe = files.filter((one) => safePackPath(one) === undefined);
+  return unsafe.length === 0 ? [] : [`包中包含了不安全的路径：${unsafe.slice(0, 3).join('、')}`];
+}
+
 function leakedModuleFilesOf(files) {
   return files.filter(
     (one) =>
@@ -117,6 +122,7 @@ function moduleGuardProblemsOf(manifest, files) {
 
 export function modulePackProblems(manifest, files) {
   return [
+    ...unsafePathProblemsOf(files),
     ...exportProblemsOf(manifest, files),
     ...moduleGuardProblemsOf(manifest, files),
     ...declaredProblemsOf(manifest, files),
@@ -137,7 +143,7 @@ function templateDirProblemsOf(templateDirs, declared) {
 
 export function publishPackProblems({ root, manifest, files }) {
   const templateDirs = templateDirsOf(root);
-  const problems = [];
+  const problems = [...unsafePathProblemsOf(files)];
   if (isWorkbenchModule(manifest)) {
     problems.push(...modulePackProblems(manifest, files));
   } else {
