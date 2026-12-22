@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { flush, makeHarness, readPage, runScript, type FakeStorage, type Harness } from '../../__tests__/record-page-harness';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { POST, URL, armProbe, decodedLineOf, heldStore } from '../../__tests__/record-fixtures';
+import { POST, URL, armProbe, captureFixture, decodedLineOf, heldStore } from '../../__tests__/record-fixtures';
 import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record/diy-record-scripts';
 import { watchRoundOf } from '../diy-record/diy-record-watch';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
@@ -78,7 +78,7 @@ describe('宿主守夜时发现文档被换掉：自己把浮条装回去，不�
     sessionId: 's1',
     store: record,
     url: URL,
-    captureFile: '/w/shots/rec-demo.jsonl',
+    captureFile: captureFixture(),
   });
 
   const stalePage = (): string =>

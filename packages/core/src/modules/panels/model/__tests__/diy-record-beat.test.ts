@@ -4,7 +4,7 @@ import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { POST, URL, heldStore } from '../../__tests__/record-fixtures';
+import { POST, URL, captureFixture, heldStore } from '../../__tests__/record-fixtures';
 import { STATIC_URL_PATTERN } from '../diy-record/diy-record';
 import { watchRecordFinish, watchRoundOf } from '../diy-record/diy-record-watch';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
@@ -34,7 +34,7 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
     sessionId: 's1',
     store: record,
     url: URL,
-    captureFile: '/w/shots/rec-demo.jsonl',
+    captureFile: captureFixture(),
   });
 
   const settle = async (): Promise<void> => {
@@ -99,7 +99,7 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out.stop).toBe(false);

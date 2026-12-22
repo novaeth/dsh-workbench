@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRecordStore } from '@dsh-workbench/shared/host';
+import { captureFixture } from '../../__tests__/record-fixtures';
 import { diyRecordRoutes } from '../diy-record/diy-record-routes';
 
 describe('录制交接那条只读路由：让用户那一屏自己知道该画什么', () => {
@@ -24,7 +25,7 @@ describe('录制交接那条只读路由：让用户那一屏自己知道该画�
       title: '',
       action: '发布',
       expect: { method: 'POST', urlContains: '/api/publish' },
-      captureFile: '/w/diy/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
       now: Date.now(),
     });
 
@@ -50,7 +51,7 @@ describe('录制交接那条只读路由：让用户那一屏自己知道该画�
       title: '',
       action: '发布',
       expect: null,
-      captureFile: '/w/diy/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
       now: Date.now(),
     });
     store.stop('s1', Date.now());

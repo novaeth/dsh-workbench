@@ -10,7 +10,7 @@ import { createRecordSession } from '../diy-record/diy-record-tab';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import type { ProbeStep } from '../../__tests__/diy-harness';
-import { ARM_OK, POST, URL, decodedLineOf, heldStore, line } from '../../__tests__/record-fixtures';
+import { ARM_OK, POST, URL, captureFixture, decodedLineOf, heldStore, line } from '../../__tests__/record-fixtures';
 import { RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
 import { releaseRecord, rememberWorkbenchApp } from '../diy-record/diy-record';
 import { watchFinishStepOf } from '../diy-record/diy-record-watch';
@@ -124,7 +124,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -165,7 +165,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out).toEqual({ stop: false, delivered: false });
@@ -194,7 +194,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out.stop).toBe(true);
@@ -270,7 +270,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -304,7 +304,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       command: '',
       session: BROWSER_RECORD_SESSION,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
       tab: 'p1',
     });
 
@@ -346,7 +346,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: held(),
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(boom).toEqual({ stop: true, delivered: true });
@@ -397,7 +397,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -436,7 +436,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out).toEqual({ stop: true, delivered: true });
@@ -461,7 +461,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       sessionId: 's1',
       store: record,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(out).toEqual({ stop: true, delivered: false });
@@ -516,7 +516,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       command: '',
       session: BROWSER_RECORD_SESSION,
       url: URL,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(cleaned).toEqual({ tab: true, capture: false });

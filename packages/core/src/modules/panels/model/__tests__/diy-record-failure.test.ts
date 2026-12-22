@@ -9,7 +9,7 @@ import type { Seam } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { armProbe, GET, POST, heldStore, line } from '../../__tests__/record-fixtures';
+import { armProbe, captureFixture, GET, POST, heldStore, line } from '../../__tests__/record-fixtures';
 import { foreignDomainText, releaseQuietly } from '../diy-record/diy-record';
 import { watchFinishStepOf } from '../diy-record/diy-record-watch';
 import { RECORD_ARM_SCRIPT } from '../diy-record/diy-record-scripts';
@@ -221,7 +221,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
         command: 'opencli',
         session: BROWSER_RECORD_SESSION,
         url: 'https://inventory.example.com/env',
-        captureFile: '/w/workbench/diy/shots/rec-demo.jsonl',
+        captureFile: captureFixture(),
       }),
     ).resolves.toEqual({ tab: false, capture: false });
   });
@@ -349,6 +349,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
 
   it('★★ 他按了「结束录制」⇒ 宿主自己看出来并叫醒 agent（不用他再说一句"好了"）', async () => {
     const record = heldStore(null);
+    const captureFile = captureFixture();
     const at = Date.now();
     record.started('s1', at, at);
     const built = rig.harness({
@@ -373,7 +374,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       sessionId: 's1',
       store: record,
       url: URL2,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile,
     });
     const done = await watchFinishStepOf({
       live: diyState.live,
@@ -384,7 +385,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       sessionId: 's1',
       store: record,
       url: URL2,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile,
     });
 
     expect(waiting.stop).toBe(false);
@@ -418,7 +419,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       sessionId: 's1',
       store: record,
       url: URL2,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(record.live(Date.now())).toBeNull();
@@ -446,7 +447,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       sessionId: 's9',
       store: record,
       url: URL2,
-      captureFile: '/w/shots/rec-demo.jsonl',
+      captureFile: captureFixture(),
     });
 
     expect(step.stop).toBe(true);

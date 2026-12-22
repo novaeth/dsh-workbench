@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { RecordExpect } from '@dsh-workbench/shared/host';
 import { createRecordStore } from '@dsh-workbench/shared/host';
 import type { RecordCall } from '../model/diy-record/diy-record-text';
@@ -81,7 +84,10 @@ export const armProbe = (
   { stdout: ARM_OK(extra) },
 ];
 
-export const heldStore = (expect: RecordExpect | null, captureFile = '/w/shots/rec-demo.jsonl') => {
+export const captureFixture = (name = 'rec-demo.jsonl'): string =>
+  join(mkdtempSync(join(tmpdir(), 'wb-capture-')), name);
+
+export const heldStore = (expect: RecordExpect | null, captureFile = captureFixture()) => {
   const store = createRecordStore();
   const move = store.begin({
     sessionId: 's1',

@@ -4,6 +4,7 @@ import { openRecordPage, samePageOf } from '../diy-record/diy-record-open';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { captureFixture } from '../../__tests__/record-fixtures';
 
 const WANT = 'https://tracker.example.com/p/DEMO/assignments/issues';
 
@@ -83,7 +84,7 @@ const call = (shell: DshShell) =>
     command: '',
     session: 'workbench-rec',
     url: WANT,
-    captureFile: '/w/shots/rec-demo.jsonl',
+    captureFile: captureFixture(),
     wire: { read: wireRead },
   });
 

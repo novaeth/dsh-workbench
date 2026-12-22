@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { createDiyRig } from '../../__tests__/diy-harness';
-import { POST, URL, heldStore } from '../../__tests__/record-fixtures';
+import { POST, URL, captureFixture, heldStore } from '../../__tests__/record-fixtures';
 import { watchRoundOf } from '../diy-record/diy-record-watch';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
@@ -25,7 +25,7 @@ describe('他自己按「截图」：一次按一次落图，不按不落', () =
     sessionId: 's1',
     store: record,
     url: URL,
-    captureFile: '/w/diy/shots/rec-demo.jsonl',
+    captureFile: captureFixture(),
   });
 
   it('★★ 计数涨了 ⇒ 一条 `screenshot` 落成 rec-shot-<unit>-<n>.png，记账跟到那一个数', async () => {
