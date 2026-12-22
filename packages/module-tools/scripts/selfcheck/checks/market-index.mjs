@@ -103,6 +103,25 @@ function marketDir(text) {
   return dir;
 }
 
+function marketUpdateOf({ root, repo, manifest, version = '0.1.0', exec, now = () => 1760000000000 }) {
+  const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec });
+  return updateMarketIndex({ plan, root, manifest, unit: 'probe', version, publish: {}, exec, home: tmpdir(), now });
+}
+
+const ASSET_MARKET_FILES = ['dist', 'client.js', 'CHANGELOG.md', 'assets'];
+
+function assetMarketCase(title, body) {
+  return {
+    title,
+    async run(_ctx, report) {
+      const manifest = { ...MANIFEST, files: ASSET_MARKET_FILES };
+      const root = moduleDir(manifest);
+      const repo = marketDir('{"format":1,"plugins":[]}\n');
+      await withCleanup(title, report, [root, repo], () => body({ manifest, root, repo }));
+    },
+  };
+}
+
 function indexTextOf(dir) {
   const root = join(dir, 'market');
   if (!existsSync(root)) return readFileSync(join(dir, 'market.json'), 'utf8');
@@ -291,83 +310,6 @@ export const checks = [
         const commits = fake.calls.filter((one) => one.argv.includes('commit')).length;
         if (commits !== 2) throw new Error(`应该两个 commit，实际 ${commits}`);
         if (fake.calls.filter((one) => one.argv.includes('push')).length !== 2) throw new Error('应该推两次');
-      });
-    },
-  },
-  {
-    title: 'market-index：市场产物按 npm pack 清单复制，files 里的额外资源进入产物',
-    async run(_ctx, report) {
-      const title = 'market-index：市场产物按 npm pack 清单复制，files 里的额外资源进入产物';
-      const manifest = { ...MANIFEST, files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] };
-      const root = moduleDir(manifest);
-      mkdirSync(join(root, 'assets'), { recursive: true });
-      writeFileSync(join(root, 'assets', 'note.txt'), 'note\n');
-      chmodSync(join(root, 'assets', 'note.txt'), 0o755);
-      const repo = marketDir('{"format":1,"plugins":[]}\n');
-      await withCleanup(title, report, [root, repo], async () => {
-        const fake = fakeExec({ files: [...FILES, 'package.json', 'assets/note.txt'] });
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
-          root,
-          manifest,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
-        });
-        if (market.updated !== true) throw new Error(`没更新：${market.reason}`);
-        const shipped = join(repo, 'artifacts', '@demo', 'market-probe');
-        if (!existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('files 里的额外资源没进产物');
-        if ((statSync(join(shipped, 'assets', 'note.txt')).mode & 0o111) === 0) throw new Error('可执行位没保留');
-        if (!existsSync(join(shipped, 'CHANGELOG.md'))) throw new Error('CHANGELOG.md 没进产物');
-        const nextManifest = { ...manifest, version: '0.2.0', files: ['dist', 'client.js', 'CHANGELOG.md'] };
-        const nextFake = fakeExec();
-        const second = updateMarketIndex({
-          plan: { ...plan },
-          root,
-          manifest: nextManifest,
-          unit: 'probe',
-          version: '0.2.0',
-          publish: {},
-          exec: nextFake.exec,
-          home: tmpdir(),
-          now: () => 1760000100000,
-        });
-        if (second.updated !== true) throw new Error(`第二版没更新：${second.reason}`);
-        if (existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('从 files 移除的旧文件还残留在产物里');
-      });
-    },
-  },
-  {
-    title: 'market-index：files 声明项缺失时不写产物目录与索引',
-    async run(_ctx, report) {
-      const title = 'market-index：files 声明项缺失时不写产物目录与索引';
-      const manifest = { ...MANIFEST, files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] };
-      const root = moduleDir(manifest);
-      const repo = marketDir('{"format":1,"plugins":[]}\n');
-      await withCleanup(title, report, [root, repo], async () => {
-        const fake = fakeExec();
-        const plan = resolveIndexPlan({ args: ['--index', repo], home: tmpdir(), exec: fake.exec });
-        const market = updateMarketIndex({
-          plan,
-          root,
-          manifest,
-          unit: 'probe',
-          version: '0.1.0',
-          publish: {},
-          exec: fake.exec,
-          home: tmpdir(),
-          now: () => 1760000000000,
-        });
-        if (market.updated !== false || !String(market.reason).includes('assets')) {
-          throw new Error(`缺声明项没拦住：${JSON.stringify(market)}`);
-        }
-        if (existsSync(join(repo, 'artifacts')) || existsSync(join(repo, 'market'))) {
-          throw new Error('校验失败却写了产物或索引');
-        }
       });
     },
   },
@@ -797,4 +739,36 @@ export const checks = [
     },
   },
 
+  assetMarketCase('market-index：市场产物按 npm pack 清单复制，files 里的额外资源进入产物', async ({ manifest, root, repo }) => {
+    mkdirSync(join(root, 'assets'), { recursive: true });
+    writeFileSync(join(root, 'assets', 'note.txt'), 'note\n');
+    chmodSync(join(root, 'assets', 'note.txt'), 0o755);
+    const fake = fakeExec({ files: [...FILES, 'package.json', 'assets/note.txt'] });
+    const market = marketUpdateOf({ root, repo, manifest, exec: fake.exec });
+    if (market.updated !== true) throw new Error(`没更新：${market.reason}`);
+    const shipped = join(repo, 'artifacts', '@demo', 'market-probe');
+    if (!existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('files 里的额外资源没进产物');
+    if ((statSync(join(shipped, 'assets', 'note.txt')).mode & 0o111) === 0) throw new Error('可执行位没保留');
+    if (!existsSync(join(shipped, 'CHANGELOG.md'))) throw new Error('CHANGELOG.md 没进产物');
+    const nextManifest = { ...manifest, version: '0.2.0', files: ['dist', 'client.js', 'CHANGELOG.md'] };
+    const second = marketUpdateOf({
+      root,
+      repo,
+      manifest: nextManifest,
+      version: '0.2.0',
+      exec: fakeExec().exec,
+      now: () => 1760000100000,
+    });
+    if (second.updated !== true) throw new Error(`第二版没更新：${second.reason}`);
+    if (existsSync(join(shipped, 'assets', 'note.txt'))) throw new Error('从 files 移除的旧文件还残留在产物里');
+  }),
+  assetMarketCase('market-index：files 声明项缺失时不写产物目录与索引', async ({ manifest, root, repo }) => {
+    const market = marketUpdateOf({ root, repo, manifest, exec: fakeExec().exec });
+    if (market.updated !== false || !String(market.reason).includes('assets')) {
+      throw new Error(`缺声明项没拦住：${JSON.stringify(market)}`);
+    }
+    if (existsSync(join(repo, 'artifacts')) || existsSync(join(repo, 'market'))) {
+      throw new Error('校验失败却写了产物或索引');
+    }
+  }),
 ];

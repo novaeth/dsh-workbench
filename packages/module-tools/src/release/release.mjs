@@ -229,6 +229,72 @@ function writeStateKeepingRun(home, unit, value) {
   writeState(home, unit, run === undefined ? value : { ...value, run });
 }
 
+function checkedLocalFiles(exec, root, manifest) {
+  const files = localFiles(exec, root);
+  checkPublished(files, manifest);
+  return files;
+}
+
+function verifiedSummaryOf(target, manifest, version, fields) {
+  return { ok: true, verified: true, target, name: manifest.name, version, ...fields };
+}
+
+function registryVerifiedSummaryOf({ target, manifest, version, info, files, changes, changelogReport, market }) {
+  return verifiedSummaryOf(target, manifest, version, {
+    registry: info.registry,
+    changes,
+    files,
+    ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
+    install: installOf(info, manifest.name, version),
+    ...(market === undefined ? {} : { market }),
+  });
+}
+
+function reportVerified(out, json, home, unit, info, manifest, version, summary) {
+  writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
+  emit(out, json, summary);
+  return summary;
+}
+
+function artifactSummaryOf({ dryRun, target, manifest, version, files, changes, changelogReport }) {
+  return {
+    ok: true,
+    dryRun,
+    target,
+    name: manifest.name,
+    version,
+    files,
+    changes,
+    ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
+  };
+}
+
+function artifactReleaseOf(exec, root, manifest, version, dryRun, target, changes, changelogReport, extra) {
+  const files = checkedLocalFiles(exec, root, manifest);
+  return {
+    files,
+    summary: {
+      ...artifactSummaryOf({ dryRun, target, manifest, version, files, changes, changelogReport }),
+      ...extra,
+    },
+  };
+}
+
+function settleRegistry(exec, home, unit, tracking, info, manifest, version, target, changes, changelogReport, market) {
+  const files = verifyRegistry(exec, info, manifest.name, version, manifest);
+  writeState(home, unit, stateOf(info, manifest, version, 'verified'));
+  if (tracking) finishRun(home, unit, { version });
+  return registryVerifiedSummaryOf({ target, manifest, version, info, files, changes, changelogReport, market });
+}
+
+function applyGitChecked(indexOf, summary, next, version, info, checked) {
+  summary.files = checked.files;
+  summary.git.commit = checked.commit;
+  summary.market = indexOf(next, version, {
+    git: { url: info.url, commit: checked.commit, path: info.packagePath },
+  });
+}
+
 function stopSummaryOf(target, manifest, version, changes, changelog, labels, category = '') {
   return {
     ok: true,
@@ -714,12 +780,7 @@ export async function runRelease({
         throw new ReleaseError(error instanceof Error ? error.message : String(error));
       }
       checkPublished(checked.files, manifest);
-      const summary = {
-        ok: true,
-        verified: true,
-        target,
-        name: manifest.name,
-        version,
+      const summary = verifiedSummaryOf(target, manifest, version, {
         files: checked.files,
         market: {
           kind: 'git',
@@ -732,61 +793,35 @@ export async function runRelease({
         },
         changes: [],
         install: marketInstallOf(indexPlan.source.url, commit, checked.path),
-      };
+      });
       writeState(home, unit, { ...state, status: 'verified' });
       emit(out, json, summary);
       return summary;
     }
     if (info.kind === 'registry') {
       const files = verifyRegistry(exec, info, manifest.name, version, manifest);
-      const summary = {
-        ok: true,
-        verified: true,
-        target,
-        name: manifest.name,
-        version,
-        registry: info.registry,
-        files,
-        changes: [],
-        install: installOf(info, manifest.name, version),
-      };
-      writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
-      emit(out, json, summary);
-      return summary;
+      const summary = registryVerifiedSummaryOf({ target, manifest, version, info, files, changes: [] });
+      return reportVerified(out, json, home, unit, info, manifest, version, summary);
     }
     if (info.kind === 'tarball') {
       const file = state?.file ?? info.fileOf(version);
       if (!existsSync(file)) throw new ReleaseError(`找不到安装包 ${file}`);
-      const summary = {
-        ok: true,
-        verified: true,
-        target,
-        name: manifest.name,
-        version,
+      const summary = verifiedSummaryOf(target, manifest, version, {
         file,
         files: [],
         changes: [],
         install: installOf(info, manifest.name, version),
-      };
-      writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
-      emit(out, json, summary);
-      return summary;
+      });
+      return reportVerified(out, json, home, unit, info, manifest, version, summary);
     }
     const checked = verifyGit(exec, info, version, manifest);
-    const summary = {
-      ok: true,
-      verified: true,
-      target,
-      name: manifest.name,
-      version,
+    const summary = verifiedSummaryOf(target, manifest, version, {
       files: checked.files,
       git: { url: info.url, tag: info.tagOf(version), commit: checked.commit },
       changes: [],
       install: installOf(info, manifest.name, version),
-    };
-    writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
-    emit(out, json, summary);
-    return summary;
+    });
+    return reportVerified(out, json, home, unit, info, manifest, version, summary);
   }
   const existing = earlyState;
   if (
@@ -800,21 +835,19 @@ export async function runRelease({
     existing.version === manifest.version
   ) {
     const version = manifest.version;
-    const files = verifyRegistry(exec, info, manifest.name, version, manifest);
-    writeState(home, unit, stateOf(info, manifest, version, 'verified'));
-    if (tracking) finishRun(home, unit, { version });
-    const summary = {
-      ok: true,
-      verified: true,
-      target,
-      name: manifest.name,
+    const summary = settleRegistry(
+      exec,
+      home,
+      unit,
+      tracking,
+      info,
+      manifest,
       version,
-      registry: info.registry,
-      changes: [],
-      files,
-      install: installOf(info, manifest.name, version),
-      market: indexOf(manifest, version, { registry: info.registry }),
-    };
+      target,
+      [],
+      undefined,
+      indexOf(manifest, version, { registry: info.registry }),
+    );
     emit(out, json, summary);
     return summary;
   }
@@ -832,12 +865,7 @@ export async function runRelease({
     const checked = verifyGit(exec, info, version, manifest);
     writeState(home, unit, { ...stateOf(info, manifest, version, 'verified'), commit: checked.commit });
     if (tracking) finishRun(home, unit, { version });
-    const summary = {
-      ok: true,
-      verified: true,
-      target,
-      name: manifest.name,
-      version,
+    const summary = verifiedSummaryOf(target, manifest, version, {
       files: checked.files,
       changes: [],
       git: { url: info.url, tag: info.tagOf(version), commit: checked.commit },
@@ -845,7 +873,7 @@ export async function runRelease({
       market: indexOf(manifest, version, {
         git: { url: info.url, commit: checked.commit, path: info.packagePath },
       }),
-    };
+    });
     emit(out, json, summary);
     return summary;
   }
@@ -921,22 +949,12 @@ export async function runRelease({
 
   if (info.kind === 'market') {
     const version = releaseVersion;
-    const files = localFiles(exec, root);
-    checkPublished(files, manifest);
-    const summary = {
-      ok: true,
-      dryRun,
-      target,
-      name: manifest.name,
-      version,
-      files,
-      changes: changesOf(version),
+    const { files, summary } = artifactReleaseOf(exec, root, manifest, version, dryRun, target, changesOf(version), changelogReport, {
       ...(labels.length === 0 ? {} : { labels }),
       ...(categoryForIndex === '' ? {} : { category: categoryForIndex }),
-      ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
       install: '',
       market: indexPreviewOf(manifest.name, version),
-    };
+    });
     if (dryRun) {
       emit(out, json, summary);
       return summary;
@@ -1024,20 +1042,10 @@ export async function runRelease({
 
   if (info.kind === 'tarball') {
     const version = releaseVersion;
-    const files = localFiles(exec, root);
-    checkPublished(files, manifest);
-    const summary = {
-      ok: true,
-      dryRun,
-      target,
-      name: manifest.name,
-      version,
+    const { summary } = artifactReleaseOf(exec, root, manifest, version, dryRun, target, changesOf(version), changelogReport, {
       file: info.fileOf(version),
-      files,
-      changes: changesOf(version),
-      ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
       install: installOf(info, manifest.name, version),
-    };
+    });
     if (dryRun) {
       emit(out, json, summary);
       return summary;
@@ -1053,8 +1061,7 @@ export async function runRelease({
       const file = packTarball(exec, info, version);
       packed = true;
       writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'published'), file });
-      const packedFiles = localFiles(exec, root);
-      checkPublished(packedFiles, next);
+      const packedFiles = checkedLocalFiles(exec, root, next);
       writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'verified'), file });
       if (tracking) finishRun(home, unit, { version });
       summary.file = file;
@@ -1077,21 +1084,11 @@ export async function runRelease({
 
   if (info.kind === 'git') {
     const version = releaseVersion;
-    const files = localFiles(exec, root);
-    checkPublished(files, manifest);
-    const summary = {
-      ok: true,
-      dryRun,
-      target,
-      name: manifest.name,
-      version,
-      files,
-      changes: changesOf(version),
-      ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
+    const { files, summary } = artifactReleaseOf(exec, root, manifest, version, dryRun, target, changesOf(version), changelogReport, {
       git: { url: info.url, tag: info.tagOf(version) },
       install: installOf(info, manifest.name, version),
       ...(dryRun ? { market: indexPreviewOf(manifest.name, version) } : {}),
-    };
+    });
     if (dryRun) {
       emit(out, json, summary);
       return summary;
@@ -1100,11 +1097,7 @@ export async function runRelease({
     if (indexOnly) {
       const state = readState(home, unit);
       const checked = verifyGit(exec, info, version, next);
-      summary.files = checked.files;
-      summary.git.commit = checked.commit;
-      summary.market = indexOf(next, version, {
-        git: { url: info.url, commit: checked.commit, path: info.packagePath },
-      });
+      applyGitChecked(indexOf, summary, next, version, info, checked);
       writeStateKeepingRun(home, unit, {
         ...stateOf(info, next, version, 'verified'),
         commit: checked.commit,
@@ -1135,11 +1128,7 @@ export async function runRelease({
         return stopSummary;
       }
       if (tracking) finishRun(home, unit, { version });
-      summary.files = checked.files;
-      summary.git.commit = checked.commit;
-      summary.market = indexOf(next, version, {
-        git: { url: info.url, commit: checked.commit, path: info.packagePath },
-      });
+      applyGitChecked(indexOf, summary, next, version, info, checked);
       emit(out, json, summary);
       return summary;
     } catch (error) {
@@ -1188,8 +1177,7 @@ export async function runRelease({
   if (changelogChange !== undefined) changes.push(changelogChange);
   if (dryRun) {
     if (!resumeMatchesTree) runChecks(exec, root, stageOptions);
-    const files = localFiles(exec, root);
-    checkPublished(files, next);
+    const files = checkedLocalFiles(exec, root, next);
     const summary = {
       ok: true,
       dryRun: true,
@@ -1218,22 +1206,19 @@ export async function runRelease({
     }
     publishRegistry(exec, root, info, next, version);
     published = true;
-    const files = verifyRegistry(exec, info, next.name, version, next);
-    writeState(home, unit, stateOf(info, next, version, 'verified'));
-    if (tracking) finishRun(home, unit, { version });
-    const summary = {
-      ok: true,
-      verified: true,
-      target,
-      name: next.name,
+    const summary = settleRegistry(
+      exec,
+      home,
+      unit,
+      tracking,
+      info,
+      next,
       version,
-      registry: info.registry,
+      target,
       changes,
-      files,
-      ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
-      install: installOf(info, next.name, version),
-      market: indexOf(next, version, { registry: info.registry }),
-    };
+      changelogReport,
+      indexOf(next, version, { registry: info.registry }),
+    );
     emit(out, json, summary);
     return summary;
   } catch (error) {

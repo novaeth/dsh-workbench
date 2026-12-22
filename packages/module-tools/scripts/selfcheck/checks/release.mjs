@@ -59,6 +59,32 @@ function packageOf(overrides = {}) {
   };
 }
 
+const ASSET_FILES = ['dist', 'client.js', 'CHANGELOG.md', 'assets'];
+const DECLARED_ASSET_FILES = [...ASSET_FILES, 'images/**/*.png'];
+const PACKED_ASSET_FILES = [...FILES, { path: 'assets/note.txt', size: 10 }];
+const TEAM_ARGS = ['--target', 'team', '--registry', 'https://npm.demo.test/'];
+
+function assetManifest(extra = {}) {
+  return packageOf({ files: ASSET_FILES, ...extra });
+}
+
+function writeAsset(dir) {
+  mkdirSync(join(dir, 'assets'), { recursive: true });
+  writeFileSync(join(dir, 'assets', 'note.txt'), 'note\n');
+}
+
+function expectReleaseError(error, needles, hint) {
+  if (!(error instanceof ReleaseError)) throw new Error(`${hint}：${error?.message ?? error}`);
+  for (const needle of Array.isArray(needles) ? needles : [needles]) {
+    if (!error.message.includes(needle)) throw new Error(`${hint}：${error.message}`);
+  }
+}
+
+async function expectReleaseFailure(dir, home, fake, args, needles, hint) {
+  const error = await failureOf(releaseIn(dir, home, fake, args));
+  expectReleaseError(error, needles, hint);
+}
+
 function designOf(checked) {
   return {
     unit: 'probe',
@@ -1078,20 +1104,23 @@ export const checks = [
   ),
   releaseCase(
     'release：files 声明项没命中 npm pack 清单就失败（不允许静默丢文件）',
-    { probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets', 'images/**/*.png'] }) } },
+    { probe: { manifest: packageOf({ files: DECLARED_ASSET_FILES }) } },
     async ({ dir, home, fake }) => {
-      const error = await failureOf(releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']));
-      if (!(error instanceof ReleaseError)) throw new Error(`没拦住：${error?.message ?? error}`);
-      if (!error.message.includes('assets') || !error.message.includes('images/**/*.png')) {
-        throw new Error(`缺什么没说清：${error.message}`);
-      }
+      await expectReleaseFailure(
+        dir,
+        home,
+        fake,
+        ['--target', 'tarball', '--dry-run', '--json'],
+        ['assets', 'images/**/*.png'],
+        '缺什么没说清',
+      );
     },
   ),
   releaseCase(
     'release：files 的目录与 glob 命中 npm pack 清单就放行',
     {
       probe: {
-        manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets', 'images/**/*.png'] }),
+        manifest: packageOf({ files: DECLARED_ASSET_FILES }),
       },
       plan: {
         files: [
@@ -1124,40 +1153,33 @@ export const checks = [
       plan: { files: FILES.filter((one) => one.path !== 'cordis.patch.yml') },
     },
     async ({ dir, home, fake }) => {
-      const error = await failureOf(releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']));
-      if (!(error instanceof ReleaseError) || !error.message.includes('cordis.patch.yml')) {
-        throw new Error(`没拦住缺 cordis.patch.yml：${error?.message ?? error}`);
-      }
+      await expectReleaseFailure(
+        dir,
+        home,
+        fake,
+        ['--target', 'tarball', '--dry-run', '--json'],
+        'cordis.patch.yml',
+        '没拦住缺 cordis.patch.yml',
+      );
     },
   ),
   releaseCase(
     'release：--preflight 也核对打包清单，缺声明项先报缺什么',
-    { probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) } },
+    { probe: { manifest: assetManifest() } },
     async ({ dir, home, fake }) => {
-      const error = await failureOf(
-        releaseIn(dir, home, fake, ['--target', 'team', '--registry', 'https://npm.demo.test/', '--preflight', '--json']),
-      );
-      if (!(error instanceof ReleaseError) || !error.message.includes('assets')) {
-        throw new Error(`预检没核对声明项：${error?.message ?? error}`);
-      }
+      await expectReleaseFailure(dir, home, fake, [...TEAM_ARGS, '--preflight', '--json'], 'assets', '预检没核对声明项');
     },
   ),
   releaseCase(
     'release：市场写产物前就拦住缺声明项，不留产物目录与索引',
     {
       probe: {
-        manifest: packageOf({
-          author: 'Probe <probe@example.com>',
-          files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'],
-        }),
+        manifest: assetManifest({ author: 'Probe <probe@example.com>' }),
       },
       repo: 'wb-rel-pack-deny-',
     },
     async ({ dir, home, fake, repo }) => {
-      const error = await failureOf(releaseIn(dir, home, fake, ['--index', repo, '--dry-run', '--json']));
-      if (!(error instanceof ReleaseError) || !error.message.includes('assets')) {
-        throw new Error(`没拦住：${error?.message ?? error}`);
-      }
+      await expectReleaseFailure(dir, home, fake, ['--index', repo, '--dry-run', '--json'], 'assets', '没拦住');
       if (existsSync(join(repo, 'artifacts')) || indexExists(repo)) {
         throw new Error('校验失败却写了市场产物或索引');
       }
@@ -1166,15 +1188,11 @@ export const checks = [
   releaseCase(
     'release：git 发布按打包清单暂存，files 里的额外资源进提交，不删已跟踪源码',
     {
-      probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) },
-      plan: {
-        files: [...FILES, { path: 'assets/note.txt', size: 10 }],
-        dirty: '?? assets/note.txt',
-      },
+      probe: { manifest: assetManifest() },
+      plan: { files: PACKED_ASSET_FILES, dirty: '?? assets/note.txt' },
     },
     async ({ dir, home, fake }) => {
-      mkdirSync(join(dir, 'assets'), { recursive: true });
-      writeFileSync(join(dir, 'assets', 'note.txt'), 'note\n');
+      writeAsset(dir);
       const result = await releaseIn(dir, home, fake, ['--target', 'git', '--yes', '--json']);
       if (result.target !== 'git' || result.git?.commit === undefined) {
         throw new Error(`git 发布没完成：${JSON.stringify(result)}`);
@@ -1201,20 +1219,12 @@ export const checks = [
   releaseCase(
     'release：registry 与 tarball 预检用同一份打包清单，files 的额外文件都在',
     {
-      probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) },
-      plan: { files: [...FILES, { path: 'assets/note.txt', size: 10 }] },
+      probe: { manifest: assetManifest() },
+      plan: { files: PACKED_ASSET_FILES },
     },
     async ({ dir, home, fake }) => {
-      mkdirSync(join(dir, 'assets'), { recursive: true });
-      writeFileSync(join(dir, 'assets', 'note.txt'), 'note\n');
-      const team = await releaseIn(dir, home, fake, [
-        '--target',
-        'team',
-        '--registry',
-        'https://npm.demo.test/',
-        '--dry-run',
-        '--json',
-      ]);
+      writeAsset(dir);
+      const team = await releaseIn(dir, home, fake, [...TEAM_ARGS, '--dry-run', '--json']);
       const tarball = await releaseIn(dir, home, fake, ['--target', 'tarball', '--dry-run', '--json']);
       for (const result of [team, tarball]) {
         if (!Array.isArray(result.files) || !result.files.includes('assets/note.txt')) {
@@ -1225,23 +1235,16 @@ export const checks = [
   ),
   releaseCase(
     'release：--verify 的 registry 包也套同一套声明项检查',
-    { probe: { manifest: packageOf({ files: ['dist', 'client.js', 'CHANGELOG.md', 'assets'] }) } },
+    { probe: { manifest: assetManifest() } },
     async ({ dir, home, fake }) => {
-      const error = await failureOf(
-        releaseIn(dir, home, fake, [
-          '--verify',
-          '--target',
-          'team',
-          '--registry',
-          'https://npm.demo.test/',
-          '--version',
-          '0.1.0',
-          '--json',
-        ]),
+      await expectReleaseFailure(
+        dir,
+        home,
+        fake,
+        [...TEAM_ARGS, '--verify', '--version', '0.1.0', '--json'],
+        'assets',
+        '核对没套声明项策略',
       );
-      if (!(error instanceof ReleaseError) || !error.message.includes('assets')) {
-        throw new Error(`核对没套声明项策略：${error?.message ?? error}`);
-      }
     },
   ),
 ];
