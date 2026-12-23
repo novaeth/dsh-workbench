@@ -102,11 +102,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh label create compat --color B60205 --description "上游兼容性" 2>/dev/null || true
-          number=$(gh issue list --label compat --state open --json number --jq '.[0].number')
+          gh label create compat -R "$GITHUB_REPOSITORY" --color B60205 --description "上游兼容性" 2>/dev/null || true
+          number=$(gh issue list -R "$GITHUB_REPOSITORY" --label compat --state open --json number --jq '.[0].number')
           body="latest smoke 失败：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ -n "$number" ]; then
-            gh issue comment "$number" --body "$body"
+            gh issue comment "$number" -R "$GITHUB_REPOSITORY" --body "$body"
             exit 0
           fi
-          gh issue create --title "compat: latest smoke 失败" --label compat --body "$body"
+          gh issue create -R "$GITHUB_REPOSITORY" --title "compat: latest smoke 失败" --label compat --body "$body"
