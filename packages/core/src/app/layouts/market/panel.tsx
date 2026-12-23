@@ -126,6 +126,26 @@ function useMarketReadProblems(
   );
 }
 
+function useMarketPanelDerived(input: {
+  readonly t: Translate;
+  readonly units: ClientUnitRegistry;
+  readonly buildModule: (prompt?: string) => void;
+  readonly modules: ModuleVersionsView['modules'];
+  readonly versions: ModuleVersionsView;
+  readonly forceProbe: () => void;
+  readonly reloadCapability: () => void;
+  readonly setAdding: (next: AddModulePreset | null) => void;
+}) {
+  const { t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding } = input;
+  const openAddModule = useCallback((): void => setAdding({ spec: '' }), [setAdding]);
+  const onBuildModule = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
+  const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
+  const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
+  const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
+  const checkWorkbench = useCallback((): void => void runWorkbenchVersionCheck(true), []);
+  return { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench };
+}
+
 function MarketPanel({
   t,
   units,
@@ -169,13 +189,7 @@ function MarketPanel({
 
   const { tab, setTab } = useMarketTab();
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
-  const openAddModule = useCallback((): void => setAdding({ spec: '' }), []);
-  const onBuildModule = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
-  const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
-  const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
-
-  const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
-  const checkWorkbench = useCallback((): void => void runWorkbenchVersionCheck(true), []);
+  const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding });
 
   const freshness: MarketFreshness = { loaded: capabilities !== null, checking: checking || versionsChecking, checkedAt };
   const checkedOut = useCheckingOverBudget(freshness.checking);

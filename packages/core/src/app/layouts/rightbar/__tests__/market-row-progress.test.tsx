@@ -7,7 +7,7 @@ import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-view-text';
 import { MarketSection } from '../market-sections/market-section';
-import { emptyMarketSnapshot } from '../market-rows/market-empty-snapshot';
+import { emptyMarketSnapshot } from '../display/market-empty-snapshot';
 import { buildMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 
