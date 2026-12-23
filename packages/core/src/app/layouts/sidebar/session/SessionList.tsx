@@ -139,6 +139,11 @@ export function SessionList({
     const active = element.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]');
     active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [currentId, search.searching, workspaceId]);
+  useEffect(() => {
+    if (!search.searching) return;
+    const element = listRef.current;
+    if (element !== null) element.scrollTop = 0;
+  }, [search.searching, query]);
 
   if (workspace === null) return <div className="wb-empty">{t('session.noProject')}</div>;
   if (rows.length === 0 && !search.searching) return <div className="wb-empty">{t('session.empty')}</div>;

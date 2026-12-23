@@ -71,4 +71,10 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(LIST).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
     expect(LIST).toContain('[currentId, search.searching, workspaceId]');
   });
+
+  it('★ 进入搜索或改查询时滚动位置回到顶部', () => {
+    expect(LIST).toContain('if (!search.searching) return;');
+    expect(LIST).toContain('element.scrollTop = 0;');
+    expect(LIST).toContain('[search.searching, query]');
+  });
 });
