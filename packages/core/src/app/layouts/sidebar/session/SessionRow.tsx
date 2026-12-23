@@ -134,18 +134,22 @@ export function SessionRow({
               <span className={styles.meta}>{meta}</span>
             </span>
           ) : (
-            <>
-              <span className={styles.title} ref={titleRef}>{label}</span>
+            <span className={styles.title} ref={titleRef}>{label}</span>
+          )}
 
-              {node.blank ? null : (
-                <span
-                  className={styles.time}
-                  aria-hidden={trailing === undefined ? undefined : true}
-                >
-                  {trailing ?? relativeTimeCompact(node.updatedAt, t)}
-                </span>
-              )}
-            </>
+          {node.blank ? null : (
+            <span
+              className={styles.time}
+              aria-hidden={trailing === undefined ? undefined : true}
+            >
+              {trailing ?? relativeTimeCompact(node.updatedAt, t)}
+            </span>
+          )}
+
+          {node.blank ? null : (
+            <span className={styles.trailing}>
+              {renderSlot('sidebar.session.row.trailing', { sessionId: node.id as SessionId })}
+            </span>
           )}
 
           {node.pinned ? (

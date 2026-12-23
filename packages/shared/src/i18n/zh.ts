@@ -54,7 +54,7 @@ export const zh = {
   'session.copy': '复制',
   'session.pinned': '已置顶',
   'session.actions': '{name} 的操作',
-  'session.expand': '展开其余 {n} 个会话',
+  'session.expand': '加载更多',
   'session.collapse': '收起',
   'session.search.label': '搜索会话',
   'session.search.results': '搜索结果',
@@ -1114,7 +1114,7 @@ export const zh = {
   'sidebarEdition.failed': '保存失败，请重试。',
 
   'recent.limit.nav': '最近分组条数',
-  'recent.limit.lead': '自定义左栏顶部「最近」默认显示几条会话；展开其余时每次也按这个数叠加。默认 3，范围 1–20。',
+  'recent.limit.lead': '自定义左栏顶部「最近」默认显示几条会话；点「加载更多」时每次也按这个数叠加。默认 3，范围 1–20。',
   'recent.limit.label': '最近分组默认条数',
 
 

@@ -294,7 +294,7 @@ export const checks = [
       }
       report('★ 我们摸的两个 dsh 类名在已装的 dsh 里都还在（工作区钮 / 底栏；dsh 一改当场红）', ok, lines.join(' · '));
     }),
-  check('重新声明了这九个座位（session.menu.item 归 dsh 的 workspace 声明）', (ctx, report) => {
+  check('重新声明了这十个座位（session.menu.item 归 dsh 的 workspace 声明）', (ctx, report) => {
       const { sidebar } = ctx;
       const children = Object.keys(sidebar?.options.children ?? {});
       ctx.children = children;
@@ -308,10 +308,11 @@ export const checks = [
         'sidebar.footer.action',
         'sidebar.workspaces.session.row.action',
         'sidebar.session.row.leading',
+        'sidebar.session.row.trailing',
         'sidebar.session.row.hover',
       ];
       report(
-        '重新声明了这九个座位（session.menu.item 归 dsh 的 workspace 声明）',
+        '重新声明了这十个座位（session.menu.item 归 dsh 的 workspace 声明）',
         SEATS.every((seat) => children.includes(seat)),
         SEATS.filter((seat) => !children.includes(seat)).join('、') || children.join(','),
       );
@@ -333,6 +334,10 @@ export const checks = [
   childrenCheck('★ 声明了 sidebar.session.row.hover 就必须真渲染它', (children) =>
     children.includes('sidebar.session.row.hover') &&
     read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx')).includes("renderSlot('sidebar.session.row.hover'"),
+  ),
+  childrenCheck('★ 声明了 sidebar.session.row.trailing 就必须真渲染它', (children) =>
+    children.includes('sidebar.session.row.trailing') &&
+    read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx')).includes("renderSlot('sidebar.session.row.trailing'"),
   ),
   childrenCheck('★ 声明了 sidebar.panellist.actions 就必须真渲染它（官方的「更多」菜单靠它）', (children) =>
     !children.includes('sidebar.panellist.actions') ||

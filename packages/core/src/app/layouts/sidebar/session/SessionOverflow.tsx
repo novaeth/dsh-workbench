@@ -4,7 +4,6 @@ import type { Translate } from '@dsh-workbench/shared';
 import styles from './SessionOverflow.module.css';
 
 export interface SessionOverflowProps {
-  readonly hiddenCount: number;
   readonly expanded: boolean;
   readonly onExpand: () => void;
   readonly onCollapse: () => void;
@@ -12,7 +11,6 @@ export interface SessionOverflowProps {
 }
 
 export function SessionOverflow({
-  hiddenCount,
   expanded,
   onExpand,
   onCollapse,
@@ -25,7 +23,7 @@ export function SessionOverflow({
       aria-expanded={expanded}
       onClick={expanded ? onCollapse : onExpand}
     >
-      {expanded ? t('session.collapse') : t('session.expand', { n: hiddenCount })}
+      {expanded ? t('session.collapse') : t('session.expand')}
     </button>
   );
 }

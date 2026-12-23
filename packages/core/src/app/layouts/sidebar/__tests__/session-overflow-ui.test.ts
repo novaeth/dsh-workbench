@@ -15,7 +15,7 @@ function rule(selector: string): string {
   return ROW_CSS.slice(start, ROW_CSS.indexOf('}', start));
 }
 
-describe('会话列表的「展开其余 N 个会话」', () => {
+describe('会话列表的「加载更多」', () => {
   it('★ 默认露出 10 条，每点一次再多 10 条，最后一步直接全开', () => {
     expect(WATERMARK).toContain('const VISIBLE_SESSIONS = 10;');
     expect(WATERMARK).toContain('watermark + VISIBLE_SESSIONS');
@@ -33,7 +33,7 @@ describe('会话列表的「展开其余 N 个会话」', () => {
     expect(OVERFLOW).toContain('<button');
     expect(OVERFLOW).toContain('type="button"');
     expect(OVERFLOW).toContain('aria-expanded={expanded}');
-    expect(OVERFLOW).toContain("t('session.expand', { n: hiddenCount })");
+    expect(OVERFLOW).toContain("t('session.expand')");
     expect(OVERFLOW).toContain("t('session.collapse')");
   });
 

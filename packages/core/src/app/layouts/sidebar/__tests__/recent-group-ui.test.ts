@@ -44,8 +44,7 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(GROUP).toContain('<SessionRow');
     expect(GROUP).not.toContain('HoverCard');
     expect(GROUP).not.toContain('StateDot');
-    expect(GROUP).toContain('relativeTimeCompact(entry.row.updatedAt, t)');
-    expect(GROUP).toContain('entry.workspace');
+    expect(GROUP).toContain('meta={entry.workspace}');
     expect(GROUP).toContain('active={entry.row.id === currentId}');
     expect(GROUP).toContain('openSession={openSession}');
     expect(GROUP).toContain('openSessionMenu={openSessionMenu}');
@@ -63,10 +62,12 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(ROW).toContain('readonly meta?: string | undefined;');
   });
 
-  it('★ 两行变体：标题在上、工作区 · 时间在下；时间不再占右格，行高固定', () => {
+  it('★ 两行变体：标题在上、工作区名在下；时间统一放在右侧格，行高固定', () => {
     expect(ROW).toContain('styles.rowMeta');
     expect(ROW).toContain('styles.body');
     expect(ROW).toContain('styles.meta');
+    expect(ROW).toContain('styles.time');
+    expect(ROW.indexOf('styles.time')).toBeGreaterThan(ROW.indexOf('styles.meta'));
     expect(ROW).toContain('const twoLine = meta !== undefined;');
     expect(ROW).toContain('twoLine ?');
     expect(ROW_CSS).toContain('.rowMeta');
@@ -149,7 +150,6 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('const [revealed, setRevealed] = useState<number | null>(null)');
     expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed)');
     expect(GROUP).toContain('<SessionOverflow');
-    expect(GROUP).toContain('hiddenCount={window.hiddenCount}');
     expect(GROUP).toContain('expanded={window.expandedAll}');
     expect(GROUP).toContain('onExpand={expand}');
     expect(GROUP).toContain('onCollapse={collapse}');
@@ -157,10 +157,13 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('setRevealed(null)');
   });
 
-  it('★ 展开区有界：用设计令牌封顶并有自己的滚动，不挤走项目切换器与工作区列表', () => {
+  it('★ 高度固定为三条两行行高；加载更多只在列表内部滚动，不改变分组高度', () => {
     const list = ruleOf(GROUP_CSS, '.list');
-    expect(list).toContain('var(--wb-len-240)');
+    expect(list).toContain('box-sizing: border-box');
+    expect(list).toContain('height: calc(var(--wb-len-132) + var(--wb-len-4) + var(--wb-len-1))');
     expect(list).toContain('overflow-y: auto');
+    expect(list).toContain('padding-bottom: var(--wb-len-1)');
+    expect(list).not.toContain('max-height');
     expect(GROUP).toContain('id="wb-recent-list"');
   });
 

@@ -38,9 +38,16 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
   });
 
   it('★ 空白会话不给时间与 ⋯，悬停卡里也不给时间（dsh 那三处都是 `!row.blank &&`）', () => {
-    expect(VIEW.match(/node\.blank \? null : \(/g)).toHaveLength(3);
+    expect(VIEW.match(/node\.blank \? null : \(/g)).toHaveLength(4);
     expect(VIEW.match(/className=\{styles\.time\}/g)).toHaveLength(1);
     expect(VIEW.match(/className=\{styles\.rowActions\}/g)).toHaveLength(1);
+  });
+
+  it('★ 行尾图标走 dsh 标准席 sidebar.session.row.trailing：时间之后、置顶之前，空会话不渲染', () => {
+    expect(VIEW).toContain("renderSlot('sidebar.session.row.trailing', { sessionId: node.id as SessionId })");
+    expect(VIEW.indexOf("renderSlot('sidebar.session.row.trailing'")).toBeGreaterThan(VIEW.indexOf('styles.time'));
+    expect(VIEW.indexOf("renderSlot('sidebar.session.row.trailing'")).toBeLessThan(VIEW.indexOf('styles.pin'));
+    expect(ROW_CSS).toContain('.trailing');
   });
 
   it('★ 整行套 dsh 的 HoverCard：800ms、可复制，悬停槽只在卡里渲染', () => {

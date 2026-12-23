@@ -6,7 +6,6 @@ import {
   recentSessionsWindow,
   sessionNode,
 } from '@/modules/sessions';
-import { relativeTimeCompact } from '@dsh-workbench/shared';
 import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { SessionOverflow } from '../session/SessionOverflow';
 import { SessionRow } from '../session/SessionRow';
@@ -85,7 +84,7 @@ export function RecentGroup({
                   key={entry.row.id}
                   node={node}
                   active={entry.row.id === currentId}
-                  meta={`${entry.workspace} · ${relativeTimeCompact(entry.row.updatedAt, t)}`}
+                  meta={entry.workspace}
                   openSession={openSession}
                   openSessionMenu={openSessionMenu}
                   useContextMenu={useContextMenu}
@@ -98,7 +97,6 @@ export function RecentGroup({
           </div>
           {window.hasOverflow ? (
             <SessionOverflow
-              hiddenCount={window.hiddenCount}
               expanded={window.expandedAll}
               onExpand={expand}
               onCollapse={collapse}

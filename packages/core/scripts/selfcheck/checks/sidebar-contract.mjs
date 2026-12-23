@@ -20,14 +20,23 @@ function packageDir(name) {
   return null;
 }
 
-function upstreamPackage() {
-  const dir = packageDir('@deepseek-ai/dsh-client-ui-sidebar');
+function upstreamFile(name) {
+  const dir = packageDir(name);
   if (dir === null) return null;
   for (const rel of ['src/client/index.ts', 'lib/client.js']) {
     const path = join(dir, rel);
     if (existsSync(path)) return { path, text: readFileSync(path, 'utf8') };
   }
   return null;
+}
+
+function driftProblems(drift, extra = []) {
+  return [
+    drift.missing.length > 0 ? `缺座：${drift.missing.join('、')}` : '',
+    drift.shape.length > 0 ? `形状变了：${drift.shape.join('；')}` : '',
+    drift.factories.length > 0 ? `缺工厂或工厂子座：${drift.factories.join('、')}` : '',
+    ...extra,
+  ].filter((one) => one !== '');
 }
 
 function registered(ctx, name) {
@@ -38,7 +47,7 @@ export const checks = [
   {
     title: '★ 上游左栏声明的每个座，自定义档都声明了（接口约定对照）',
     run(ctx, report) {
-      const upstream = upstreamPackage();
+      const upstream = upstreamFile('@deepseek-ai/dsh-client-ui-sidebar');
       if (upstream === null) {
         report('★ 上游左栏声明的每个座，自定义档都声明了（接口约定对照）', true, '未验证：没装上游左栏包');
         return;
@@ -49,15 +58,46 @@ export const checks = [
         return;
       }
       const drift = diffSidebarContract(parsed, OURS, SNAPSHOT.waivers ?? []);
-      const problems = [
-        drift.missing.length > 0 ? `缺座：${drift.missing.join('、')}` : '',
-        drift.shape.length > 0 ? `形状变了：${drift.shape.join('；')}` : '',
-        drift.factories.length > 0 ? `缺工厂或工厂子座：${drift.factories.join('、')}` : '',
-      ].filter((one) => one !== '');
+      const problems = driftProblems(drift);
       report(
         '★ 上游左栏声明的每个座，自定义档都声明了（接口约定对照）',
         problems.length === 0,
         problems.length === 0 ? `工作台额外声明的座：${drift.extra.join('、') || '无'}` : problems.join(' · '),
+      );
+    },
+  },
+  {
+    title: '★ 上游工作区左栏声明的每个行座，自定义档都声明了（接口约定对照）',
+    run(ctx, report) {
+      const upstream = upstreamFile('@deepseek-ai/dsh-client-ui-workspace');
+      if (upstream === null) {
+        report('★ 上游工作区左栏声明的每个行座，自定义档都声明了（接口约定对照）', true, '未验证：没装上游工作区包');
+        return;
+      }
+      const parsed = parseSidebarContract(upstream.text, 'sidebar.workspaces');
+      if (parsed === null) {
+        report(
+          '★ 上游工作区左栏声明的每个行座，自定义档都声明了（接口约定对照）',
+          true,
+          `${upstream.path} 解析不出声明面（未验证）`,
+        );
+        return;
+      }
+      const waivers = SNAPSHOT.workspaceWaivers ?? [];
+      const drift = diffSidebarContract(parsed, OURS, waivers);
+      const expectedBorrowed = Object.keys(parsed.root)
+        .filter((key) => !waivers.includes(key))
+        .sort();
+      const recordedBorrowed = [...(SNAPSHOT.borrowed ?? [])].sort();
+      const problems = driftProblems(drift, [
+        expectedBorrowed.join(',') === recordedBorrowed.join(',')
+          ? ''
+          : `借用清单过期：上游 ${expectedBorrowed.join('、') || '无'} / 快照 ${recordedBorrowed.join('、') || '无'}`,
+      ]);
+      report(
+        '★ 上游工作区左栏声明的每个行座，自定义档都声明了（接口约定对照）',
+        problems.length === 0,
+        problems.length === 0 ? `借用行座：${expectedBorrowed.join('、') || '无'}` : problems.join(' · '),
       );
     },
   },

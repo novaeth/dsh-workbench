@@ -50,6 +50,22 @@ describe('左栏契约', () => {
     expect(parseSidebarContract('const a = 1;')).toBeNull();
   });
 
+  it('按 owner 读嵌套注册的子座（工作区浏览区）', () => {
+    const workspace = [
+      "ctx.slots.register({",
+      "  name: 'sidebar.workspaces',",
+      "  children: {",
+      "    'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },",
+      "    'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },",
+      "    'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },",
+      "  },",
+      "}, WorkspaceBrowser)",
+    ].join('');
+    const parsed = parseSidebarContract(workspace, 'sidebar.workspaces');
+    expect(parsed?.root['sidebar.session.row.trailing']).toEqual({ kind: 'list', scope: 'root', inline: true });
+    expect(parsed?.factories).toEqual({});
+  });
+
   it('缺座与多出来的座分开放', () => {
     const drift = diffSidebarContract(parseSidebarContract(UPSTREAM)!, parseSidebarContract(OURS)!);
     expect(drift.missing).toEqual(['sidebar.brand.mark', 'sidebar.workspaces']);

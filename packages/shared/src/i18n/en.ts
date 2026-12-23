@@ -55,7 +55,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'session.copy': 'Copy',
   'session.pinned': 'Pinned',
   'session.actions': 'Actions for {name}',
-  'session.expand': 'Show {n} more sessions',
+  'session.expand': 'Load more',
   'session.collapse': 'Show less',
   'session.search.label': 'Search sessions',
   'session.search.results': 'Search results',
@@ -1121,7 +1121,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'sidebarEdition.failed': 'Could not save. Try again.',
 
   'recent.limit.nav': 'Recent group size',
-  'recent.limit.lead': 'How many sessions the Recent group at the top of the custom sidebar shows by default; each expand adds the same number. Default 3, range 1–20.',
+  'recent.limit.lead': 'How many sessions the Recent group at the top of the custom sidebar shows by default; each Load more adds the same number. Default 3, range 1–20.',
   'recent.limit.label': 'Default sessions in Recent',
 
 
