@@ -7,6 +7,9 @@ import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-view-text';
 import { MarketSection } from '../market-sections/market-section';
+import { emptyMarketSnapshot } from '../market-rows/market-empty-snapshot';
+import { buildMarketDisplay, type MarketProgress } from '../market-rows/market-display';
+import { workbenchRow } from '../market-rows/market-workbench-row';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -31,7 +34,11 @@ const WORKBENCH: MarketRow = {
   note: { key: 'panels.market.selfUpdatePendingRestart', params: { host: 'dsh' }, tone: 'plain' },
 };
 
-function section(row: MarketRow, pending: Pending | null): string {
+function section(
+  row: MarketRow,
+  pending: Pending | null,
+  progressOf?: (row: MarketRow) => MarketProgress | undefined,
+): string {
   return renderToStaticMarkup(
     h(MarketSection, {
       t,
@@ -43,6 +50,7 @@ function section(row: MarketRow, pending: Pending | null): string {
       onConfirming: () => undefined,
       onRecheck: () => undefined,
       rechecking: false,
+      ...(progressOf === undefined ? {} : { progressOf }),
     }),
   );
 }
@@ -79,6 +87,89 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
     );
 
     expect(html).toContain('正在更新…');
+  });
+
+  it('★ 自更新已落盘、行上的版本读数还没追上 → 只留「正在更新…」，不闪一下「有新版本」', () => {
+    const stale = workbenchRow(
+      { pkg: '@dsh-workbench/core', installed: '1.6.5', latest: '1.6.6' },
+      {
+        state: 'running',
+        busy: true,
+        from: '1.6.5',
+        to: '1.6.6',
+        at: '2026-12-08T06:27:00.000Z',
+        progress: { done: 6, total: 8, step: 'expect-boot' },
+      },
+    ) as MarketRow;
+    const base = emptyMarketSnapshot();
+    const snapshot = {
+      ...base,
+      activity: [
+        {
+          requestId: 'r-wb',
+          target: 'workbench:self',
+          kind: 'updating' as const,
+          status: 'awaiting-landing' as const,
+          landing: 'workbench' as const,
+          startedAt: 10,
+        },
+      ],
+      facts: {
+        ...base.facts,
+        selfUpdate: {
+          state: 'pending-restart' as const,
+          committed: true,
+          version: '1.6.6',
+          at: '2026-12-08T06:27:00.000Z',
+        },
+      },
+    };
+    const display = buildMarketDisplay(
+      snapshot,
+      { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
+      [stale],
+    );
+    const html = section(stale, null, (row) => display.progress.get(row.id));
+
+    expect(html).toContain(t('panels.market.updating'));
+    expect(html).not.toContain(t('panels.market.moduleOutdated'));
+  });
+
+  it('★ 自更新 journal 已结算成功、行上读数仍落后 → 同样只留「正在更新…」，不闪「有新版本」', () => {
+    const stale = workbenchRow(
+      { pkg: '@dsh-workbench/core', installed: '1.6.5', latest: '1.6.6' },
+      {
+        state: 'running',
+        busy: true,
+        from: '1.6.5',
+        to: '1.6.6',
+        at: '2026-12-08T06:27:00.000Z',
+        progress: { done: 6, total: 8, step: 'expect-boot' },
+      },
+    ) as MarketRow;
+    const snapshot = {
+      ...emptyMarketSnapshot(),
+      activity: [
+        {
+          requestId: 'r-wb',
+          target: 'workbench:self',
+          kind: 'updating' as const,
+          status: 'succeeded' as const,
+          result: 'installed' as const,
+          landing: 'workbench' as const,
+          startedAt: 10,
+        },
+      ],
+    };
+    const display = buildMarketDisplay(
+      snapshot,
+      { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
+      [stale],
+    );
+    const html = section(stale, null, (row) => display.progress.get(row.id));
+
+    expect(html).toContain(t('panels.market.updating'));
+    expect(html).not.toContain(t('panels.market.moduleOutdated'));
   });
 });
 

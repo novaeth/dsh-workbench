@@ -183,6 +183,35 @@ function workbenchUpdateLanded(facts: MarketSnapshotFacts): boolean {
   return state === 'ok' || state === 'pending-restart';
 }
 
+function workbenchRowStale(rows: readonly MarketRow[]): boolean {
+  const row = rows.find((one) => one.workbench === true);
+  return row !== undefined && (row.state === 'outdated' || row.selfUpdateProgress !== undefined);
+}
+
+function holdWorkbenchProgress(input: {
+  readonly rows: readonly MarketRow[];
+  readonly facts: MarketSnapshotFacts;
+  readonly entry: ActivityEntry | undefined;
+  readonly progress: Map<string, MarketProgress>;
+}): void {
+  const { rows, facts, entry, progress } = input;
+  const landed = workbenchUpdateLanded(facts);
+  const ownedByUpdate = entry === undefined || entry.kind === 'updating';
+  if (!workbenchRowStale(rows)) {
+    if (landed && ownedByUpdate) progress.delete(WORKBENCH_ROW_ID);
+    return;
+  }
+  if (progress.has(WORKBENCH_ROW_ID)) return;
+  const succeeded = entry?.kind === 'updating' && entry.status === 'succeeded';
+  if (!landed && !succeeded) return;
+  progress.set(WORKBENCH_ROW_ID, {
+    requestId: entry?.requestId ?? WORKBENCH_ROW_ID,
+    kind: 'updating',
+    phase: 'awaiting-landing',
+    slow: false,
+  });
+}
+
 function withChecking(rows: readonly MarketRow[], checking: boolean): MarketRow[] {
   if (!checking) return [...rows];
   return rows.map((row): MarketRow =>
@@ -293,9 +322,12 @@ export function buildMarketDisplay(
     terminal.set(unitTarget, state);
     terminalAt.set(unitTarget, spec.startedAt);
   }
-  if (workbenchUpdateLanded(snapshot.facts) && latest.get(WORKBENCH_ROW_ID)?.kind === 'updating') {
-    progress.delete(WORKBENCH_ROW_ID);
-  }
+  holdWorkbenchProgress({
+    rows,
+    facts: snapshot.facts,
+    entry: latest.get(WORKBENCH_ROW_ID),
+    progress,
+  });
   for (const record of snapshot.restartRequired) {
     if (progress.has(record.target)) continue;
     const existing = terminal.get(record.target);
