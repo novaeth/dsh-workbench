@@ -35,6 +35,7 @@ import type { PanelHint } from '../../panel-hint';
 import { MARKET_STATE_KEY } from './market-rows';
 import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketRow } from './market-row-types';
+import type { Pending } from './market-view-text';
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { marketSections } from '../market-sections/market-sections';
 import { newestSpecEntryOf, terminalOfEntry } from '../market-state/market-terminal';
@@ -62,6 +63,13 @@ function noticeReasonOf(code: string): MarketNoticeReason {
   if (code === 'timeout') return 'timeout';
   if (code === 'network') return 'network';
   return 'http';
+}
+
+function pendingSupersedesEntry(entry: ActivityEntry, pending: Pending | null | undefined): boolean {
+  if (pending === null || pending === undefined) return false;
+  if (rowIdOfTarget(originTargetOf(entry) ?? entry.target) !== pending.id) return false;
+  if (pending.requestId !== undefined && entry.requestId === pending.requestId) return false;
+  return pending.requestIds?.includes(entry.requestId) !== true;
 }
 
 function marketUnitUsable(
@@ -409,6 +417,7 @@ export function buildMarketDisplay(
       (entry) => rowIdOfTarget(originTargetOf(entry) ?? entry.target),
       snapshot.facts.capabilities,
     )
+      .filter((entry) => !pendingSupersedesEntry(entry, clientFacts.pending))
       .sort((left, right) => right.startedAt - left.startedAt)
       .map((entry) => {
         const retry = retryOf(entry);

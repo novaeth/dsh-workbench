@@ -9,6 +9,7 @@ import type { MarketProblems } from './market-read-problems';
 import type { MarketSection } from '../market-sections/market-sections';
 import type { PanelHint } from '../../panel-hint';
 import type { MarketFailure, MarketRow } from './market-row-types';
+import type { Pending } from './market-view-text';
 
 export type MarketProgressPhase =
   | 'queued'
@@ -81,6 +82,7 @@ export interface MarketDisplayState {
 
 export interface ClientFacts {
   readonly clientSessionStartedAt: number;
+  readonly pending?: Pending | null | undefined;
   readonly lastConclusions?: ReadonlySet<string>;
   readonly rowTargets?: ReadonlySet<string>;
   readonly snapshotError?: ApiError;

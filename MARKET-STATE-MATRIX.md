@@ -101,6 +101,8 @@
 - 看板不撤卡、配置行不亮红标；
 - 只有宿主 journal 的终态（succeeded / failed / cancelled / unconfirmed / overridden）或一次真实读取结果，才能结束进度；`interrupted` 不算结束，它仍是进度（「上次操作中断，正在确认」）。
 
+客户端刚发起、宿主 journal 快照还没追上的动作：`ClientFacts.pending` 进入 `buildMarketDisplay`，按 `requestId` 把同一行更早的失败活动从 `failures` 里压掉，行上只留进行中；本次请求自己的失败与别的行的失败不压。快照追上后仍以宿主 journal 为准。
+
 慢不等于未知，慢也不等于失败。以下时间只影响文案，不改变状态：
 
 | 时间 | 允许做什么 |

@@ -6,6 +6,7 @@ import { buildMarketDisplay } from '../market-rows/market-display';
 import { emptyMarketSnapshot } from '../market-rows/market-display';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from '../market-detail/market-shared-rows';
+import type { Pending } from '../market-rows/market-view-text';
 import { marketSessionStartedAt, useMarketSnapshot } from './use-market-snapshot';
 import { marketTargetsOf, useMarketConclusions } from './use-market-conclusions';
 import { mergeMarketSnapshot } from '../market-state/market-snapshot-merge';
@@ -17,10 +18,11 @@ export interface MarketProjectionInput {
   readonly shared: readonly SharedRow[];
   readonly checking: boolean;
   readonly readState?: MarketReadState | undefined;
+  readonly pending?: Pending | null | undefined;
 }
 
 export function useMarketProjection(input: MarketProjectionInput): MarketDisplayState {
-  const { snapshotRead, journalRead, rows, shared, checking, readState } = input;
+  const { snapshotRead, journalRead, rows, shared, checking, readState, pending } = input;
   const targets = useMemo(() => marketTargetsOf(rows, shared), [rows, shared]);
   const conclusions = useMarketConclusions(snapshotRead.value, targets, marketSessionStartedAt());
   return useMemo(() => {
@@ -29,6 +31,7 @@ export function useMarketProjection(input: MarketProjectionInput): MarketDisplay
       snapshot,
       {
         clientSessionStartedAt: marketSessionStartedAt(),
+        pending,
         rowTargets: targets,
         lastConclusions: conclusions,
         ...(snapshotRead.error === undefined ? {} : { snapshotError: snapshotRead.error }),
@@ -51,6 +54,7 @@ export function useMarketProjection(input: MarketProjectionInput): MarketDisplay
     conclusions,
     checking,
     readState,
+    pending,
   ]);
 }
 
@@ -60,7 +64,8 @@ export function useMarketDisplay(
   checking = false,
   readState?: MarketReadState | undefined,
   journalRead?: ResourceState<MarketJournalSnapshot> | undefined,
+  pending?: Pending | null | undefined,
 ): MarketDisplayState {
   const snapshotRead = useMarketSnapshot(0);
-  return useMarketProjection({ snapshotRead, journalRead, rows, shared, checking, readState });
+  return useMarketProjection({ snapshotRead, journalRead, rows, shared, checking, readState, pending });
 }

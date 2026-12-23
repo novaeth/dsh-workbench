@@ -181,7 +181,7 @@ function useMarketViewLive(input: {
   );
   const [journalTick, setJournalTick] = useState(0);
   const journalRead = useMarketJournal(journalTick);
-  const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead);
+  const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead, input.pending);
   useEffect(() => {
     const journalTimer = setInterval(() => {
       setJournalTick((value) => value + 1);

@@ -21,6 +21,7 @@ export const DisclosureRow = element;
 export const HoverCard = element;
 export const Tag = element;
 export const Modal = element;
+export const RiskConfirmation = element;
 export const Switch = element;
 export const StateDot = element;
 export const IconCheckOutlineRegular = icon('IconCheckOutlineRegular');
