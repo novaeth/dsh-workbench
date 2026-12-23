@@ -64,12 +64,6 @@ export function opencliHandshakeNote(report: OpencliVersionReport):
       en: `${pluginRangesOf(report)} only accept another runtime version; this build is ${report.pin} — try again after those plugins update`,
     };
   }
-  if (!report.compatible) {
-    return {
-      zh: `插件只认 ${report.peer}，这个版本用的是 ${report.pin} —— 换兼容的插件，或重装工作台`,
-      en: `the plugin only accepts ${report.peer} but this build uses ${report.pin} — switch to a compatible plugin, or reinstall the workbench`,
-    };
-  }
   if (report.cli === undefined) {
     return {
       zh: `运行环境里还没有 ${report.pin} —— 重启一次 dsh；还不行就重装工作台`,
@@ -80,6 +74,12 @@ export function opencliHandshakeNote(report: OpencliVersionReport):
     return {
       zh: `装的是 ${report.cli}，这段只认 ${report.range} —— 重启一次 dsh；还不行就重装工作台`,
       en: `installed ${report.cli} but this build accepts ${report.range} — restart dsh; if it persists, reinstall the workbench`,
+    };
+  }
+  if (!report.compatible) {
+    return {
+      zh: `插件只认 ${report.peer}，这个版本用的是 ${report.pin} —— 换兼容的插件，或重装工作台`,
+      en: `the plugin only accepts ${report.peer} but this build uses ${report.pin} — switch to a compatible plugin, or reinstall the workbench`,
     };
   }
   return undefined;
@@ -101,10 +101,8 @@ export function opencliHandshakeText(report: OpencliVersionReport): string {
   if (report.peerProblems.length > 0) {
     return `${pluginRangesOf(report)}不认当前版本的 ${report.pin}`;
   }
-  if (!report.compatible) {
-    return `通道插件只接受 ${report.peer}，当前版本固定 ${report.pin}`;
-  }
   if (report.cli === undefined) return `隔离运行时里还没有 ${report.pin}`;
   if (checkVersionRange(report.range, report.cli) === 'unsatisfied') return `已装 ${report.cli}，这段认 ${report.range}`;
+  if (!report.compatible) return `通道插件只接受 ${report.peer}，当前版本固定 ${report.pin}`;
   return `${report.cli} · 通道插件 ${report.channel ?? '未装'}`;
 }

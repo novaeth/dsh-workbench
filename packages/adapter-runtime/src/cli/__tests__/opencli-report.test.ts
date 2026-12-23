@@ -81,7 +81,26 @@ describe('opencli 版本握手', () => {
 
     expect(opencliHandshakeOk(report)).toBe(false);
     expect(opencliHandshakeText(report)).toContain('3.0.0');
-    expect(opencliHandshakeText(report)).toContain('>=1.8.0 <3.0.0');
+    expect(opencliHandshakeText(report)).toContain('>=1.8.0 <2.2.0');
+  });
+
+  it('★ 盘上是 2.2.0（删了 plugin 命令）：握手不通过，话里点出范围与实装', async () => {
+    const home = tempHome();
+    vi.stubEnv('DSH_HOME', home);
+    const root = join(home, 'workbench', 'opencli');
+    writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
+      version: '2.2.0',
+    });
+
+    const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText, opencliHandshakeNote } =
+      await load();
+    const report = opencliVersionReport();
+
+    expect(opencliHandshakeOk(report)).toBe(false);
+    expect(opencliHandshakeText(report)).toContain('2.2.0');
+    expect(opencliHandshakeText(report)).toContain('>=1.8.0 <2.2.0');
+    expect(opencliHandshakeNote(report)?.zh).toContain('2.2.0');
+    expect(opencliHandshakeNote(report)?.zh).toContain('>=1.8.0 <2.2.0');
   });
 
   it('灰度：DSH_WB_OPENCLI_PIN 一设，钉的版本跟着走', async () => {
