@@ -28,7 +28,6 @@ import { SessionOverflow } from './SessionOverflow';
 import { SessionRow } from './SessionRow';
 import { useSessionSearch } from './use-session-search';
 import { useSessionWatermark } from './use-session-watermark';
-import { SessionSearchResult } from './SessionSearchResult';
 import { SessionSearchSkeleton } from './SessionSearchSkeleton';
 
 const REST_EDGES: ScrollEdges = { canScrollUp: false, canScrollDown: false };
@@ -157,7 +156,7 @@ export function SessionList({
     >
       {search.searching
         ? search.hits.hits.map((hit) => (
-            <SessionSearchResult
+            <SessionRow
               key={hit.row.id}
               node={sessionNode(
                 hit.row,
@@ -168,9 +167,13 @@ export function SessionList({
                 longTasks.bySession,
                 longTasks.waitingBySession,
               )}
-              snippet={hit.snippet}
+              meta={hit.snippet === undefined || hit.snippet === '' ? undefined : hit.snippet}
               active={hit.row.id === currentId}
-              onOpen={onOpenSearchResult}
+              openSession={onOpenSearchResult}
+              openSessionMenu={openSessionMenu}
+              useContextMenu={useContextMenu}
+              useSessionMenuTarget={useSessionMenuTarget}
+              renderSlot={renderSlot}
               t={t}
             />
           ))
