@@ -1,45 +1,56 @@
-import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { orderByRecency } from './session-node';
+import { workspaceSessionCandidates, type WorkspaceSessionCandidate } from './workspace-sessions';
 
-export const RECENT_SESSION_LIMIT = 5;
-
-export interface RecentSessionRow {
-  readonly row: SessionSummary;
-  readonly workspaceId: string;
-  readonly workspace: string;
-}
+export type RecentSessionRow = WorkspaceSessionCandidate;
 
 export interface RecentSessionsInput {
   readonly workspaces: readonly WorkspaceView[];
   readonly list: SessionsSnapshot;
   readonly archivedIds: ReadonlySet<string>;
-  readonly visibleCount?: number;
 }
 
-export interface RecentSessions {
-  readonly rows: readonly RecentSessionRow[];
+export interface RecentSessionsWindow {
   readonly visible: readonly RecentSessionRow[];
   readonly hiddenCount: number;
+  readonly hasOverflow: boolean;
+  readonly expandedAll: boolean;
 }
 
-export function recentSessions(input: RecentSessionsInput): RecentSessions {
-  const seen = new Set<string>();
-  const entries: RecentSessionRow[] = [];
-  for (const workspace of input.workspaces) {
-    const label = workspace.title === '' ? workspace.path : workspace.title;
-    for (const id of workspace.sessionIds) {
-      if (seen.has(id) || input.archivedIds.has(id)) continue;
-      const row = input.list.byId[id];
-      if (row === undefined || row.origin === 'subagent' || row.blank) continue;
-      seen.add(id);
-      entries.push({ row, workspaceId: workspace.workspaceId, workspace: label });
-    }
-  }
-  const entryById = new Map(entries.map((entry) => [entry.row.id, entry]));
-  const rows = orderByRecency(entries.map((entry) => entry.row))
-    .map((row) => entryById.get(row.id))
-    .filter((entry): entry is RecentSessionRow => entry !== undefined);
-  const count = Math.max(0, input.visibleCount ?? RECENT_SESSION_LIMIT);
-  const visible = rows.slice(0, count);
-  return { rows, visible, hiddenCount: rows.length - visible.length };
+export const RECENT_REVEAL_ALL = Number.POSITIVE_INFINITY;
+
+export function recentSessions(input: RecentSessionsInput): readonly RecentSessionRow[] {
+  const candidates = workspaceSessionCandidates(input);
+  const byId = new Map(candidates.map((candidate) => [candidate.row.id, candidate]));
+  return orderByRecency(candidates.map((candidate) => candidate.row))
+    .map((row) => byId.get(row.id))
+    .filter((candidate): candidate is RecentSessionRow => candidate !== undefined);
+}
+
+export function recentSessionsWindow(
+  rows: readonly RecentSessionRow[],
+  limit: number,
+  revealed: number | null,
+): RecentSessionsWindow {
+  const visibleCount =
+    revealed === null
+      ? limit
+      : revealed === RECENT_REVEAL_ALL
+        ? rows.length
+        : Math.max(limit, revealed);
+  const visible = rows.slice(0, visibleCount);
+  const hiddenCount = rows.length - visible.length;
+  const hasOverflow = rows.length > limit;
+  const expandedAll = hasOverflow && revealed !== null && hiddenCount === 0;
+  return { visible, hiddenCount, hasOverflow, expandedAll };
+}
+
+export function nextRecentReveal(
+  rows: readonly RecentSessionRow[],
+  limit: number,
+  revealed: number | null,
+): number {
+  const window = recentSessionsWindow(rows, limit, revealed);
+  if (window.hiddenCount <= limit) return RECENT_REVEAL_ALL;
+  return window.visible.length + limit;
 }

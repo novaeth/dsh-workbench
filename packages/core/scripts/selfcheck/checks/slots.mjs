@@ -170,12 +170,12 @@ export const checks = [
   check('★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）', (_ctx, report) => {
       const clientEntry = read(pkg('src/app/client.tsx'));
       const seats = read(pkg('src/app/layouts/sidebar/sidebar-inject.ts'));
-      const sessionList = read(pkg('src/app/layouts/sidebar/session/SessionList.tsx'));
+      const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
       const rides = clientEntry.includes('...sessionMenuSeat(ctx)') &&
         seats.includes("ctx.get('contextMenus')") &&
         seats.includes('hooks: {');
-      const opens = sessionList.includes('openSessionMenu(node.id, node.title, {');
-      const ownMenu = /<Menu\b/.test(sessionList);
+      const opens = sessionRow.includes('openSessionMenu(node.id, node.title, {');
+      const ownMenu = /<Menu\b/.test(sessionRow);
       const why = ownMenu
         ? '自定义左栏又自己开了 Menu —— 0.2.2 起会话菜单项不在槽里，点开只会是空菜单'
         : !rides
@@ -190,12 +190,12 @@ export const checks = [
       );
     }),
   check('★ 会话行的右键 / Shift+F10 走同一把共享菜单（行上铺 dsh 标准道具 useContextMenu 的 getTriggerProps）', (_ctx, report) => {
-      const sessionList = read(pkg('src/app/layouts/sidebar/session/SessionList.tsx'));
+      const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
       const sidebar = read(pkg('src/app/layouts/sidebar/Sidebar.tsx'));
-      const bound = sessionList.includes('...menuTrigger.getTriggerProps(') &&
-        sessionList.includes('const menuTrigger = useContextMenu()');
+      const bound = sessionRow.includes('...menuTrigger.getTriggerProps(') &&
+        sessionRow.includes('const menuTrigger = useContextMenu()');
       const threaded = sidebar.includes('useContextMenu: DshUseContextMenu');
-      const inert = /\bonContextMenu=/.test(sessionList);
+      const inert = /\bonContextMenu=/.test(sessionRow);
       const why = [
         inert && '行上自己写了 onContextMenu —— 右键那一条该归 dsh 的手势绑定',
         !threaded && 'SidebarProps 没声明 useContextMenu（标准道具传不下去）',
@@ -332,7 +332,7 @@ export const checks = [
   childrenCheck('★ 刻意不声明 sidebar.workspaces（自带会话区因此不会挂载）', (children) => !children.includes('sidebar.workspaces')),
   childrenCheck('★ 声明了 sidebar.session.row.hover 就必须真渲染它', (children) =>
     children.includes('sidebar.session.row.hover') &&
-    read(pkg('src/app/layouts/sidebar/session/SessionList.tsx')).includes("renderSlot('sidebar.session.row.hover'"),
+    read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx')).includes("renderSlot('sidebar.session.row.hover'"),
   ),
   childrenCheck('★ 声明了 sidebar.panellist.actions 就必须真渲染它（官方的「更多」菜单靠它）', (children) =>
     !children.includes('sidebar.panellist.actions') ||

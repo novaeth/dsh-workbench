@@ -1,5 +1,6 @@
 import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { orderByRecency } from './session-node';
+import { workspaceSessionCandidates } from './workspace-sessions';
 
 export interface SessionSearchItem {
   readonly sessionId: string;
@@ -38,16 +39,16 @@ export function sessionSearchHits(input: SessionSearchInput): SessionSearchHits 
   const needle = input.query.trim().toLowerCase();
   if (needle === '') return { hits: [], hasMore: false };
 
-  const candidates = new Map<string, { readonly row: SessionSummary; readonly workspace: string }>();
-  for (const workspace of input.workspaces) {
-    const label = workspace.title === '' ? workspace.path : workspace.title;
-    for (const id of workspace.sessionIds) {
-      if (input.archivedIds.has(id)) continue;
-      const row = input.list.byId[id];
-      if (row === undefined || row.blank || row.origin === 'subagent') continue;
-      if (!candidates.has(row.id)) candidates.set(row.id, { row, workspace: label });
-    }
-  }
+  const candidates = new Map(
+    workspaceSessionCandidates({
+      workspaces: input.workspaces,
+      list: input.list,
+      archivedIds: input.archivedIds,
+    }).map((candidate) => [
+      candidate.row.id,
+      { row: candidate.row, workspace: candidate.workspace },
+    ]),
+  );
 
   const local = orderByRecency(
     [...candidates.values()]

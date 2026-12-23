@@ -8,11 +8,11 @@ const VIEW = read('session/SessionList.tsx');
 const OVERFLOW = read('session/SessionOverflow.tsx');
 const WATERMARK = read('session/use-session-watermark.ts');
 const OVERFLOW_CSS = read('session/SessionOverflow.module.css');
-const SIDEBAR_CSS = read('../../../shared/styles/sidebar-app.css');
+const ROW_CSS = read('session/SessionRow.module.css');
 
 function rule(selector: string): string {
-  const start = SIDEBAR_CSS.indexOf(`${selector} {`);
-  return SIDEBAR_CSS.slice(start, SIDEBAR_CSS.indexOf('}', start));
+  const start = ROW_CSS.indexOf(`${selector} {`);
+  return ROW_CSS.slice(start, ROW_CSS.indexOf('}', start));
 }
 
 describe('会话列表的「展开其余 N 个会话」', () => {
@@ -38,9 +38,9 @@ describe('会话列表的「展开其余 N 个会话」', () => {
   });
 
   it('★ 展开行的文字压在会话标题那条左边线上：行内边距 8 + 前导槽 16 + 标题外边距 4', () => {
-    expect(rule('.wb-sessionRow')).toMatch(/padding:\s*0 var\(--wb-len-8\)/);
-    expect(rule('.wb-sessionLeading')).toMatch(/width:\s*var\(--wb-len-16\)/);
-    expect(rule('.wb-sessionTitle')).toMatch(/margin:\s*0 var\(--wb-len-6\) 0 var\(--wb-len-4\)/);
+    expect(rule('.row')).toMatch(/padding:\s*0 var\(--wb-len-8\)/);
+    expect(rule('.leading')).toMatch(/width:\s*var\(--wb-len-16\)/);
+    expect(rule('.title')).toMatch(/margin:\s*0 var\(--wb-len-6\) 0 var\(--wb-len-4\)/);
     expect(OVERFLOW_CSS).toContain(
       'calc(var(--wb-len-8) + var(--wb-len-16) + var(--wb-len-4))',
     );

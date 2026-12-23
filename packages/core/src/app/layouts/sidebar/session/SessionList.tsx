@@ -171,7 +171,7 @@ export function SessionList({
                 key={row.id}
                 node={node}
                 active={row.id === currentId}
-                onOpen={onOpen}
+                openSession={onOpen}
                 openSessionMenu={openSessionMenu}
                 useContextMenu={useContextMenu}
                 useSessionMenuTarget={useSessionMenuTarget}

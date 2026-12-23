@@ -8,10 +8,11 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const VIEW = `${read('session/SessionList.tsx')}\n${read('session/SessionRow.tsx')}`;
 const MARQUEE = read('../../../../../shared/src/components/card/frame/use-text-marquee.ts');
 const CSS = read('../../../shared/styles/sidebar-app.css');
+const ROW_CSS = read('session/SessionRow.module.css');
 
-function rule(selector: string): string {
-  const start = CSS.indexOf(`${selector} {`);
-  return CSS.slice(start, CSS.indexOf('}', start));
+function ruleOf(source: string, selector: string): string {
+  const start = source.indexOf(`${selector} {`);
+  return source.slice(start, source.indexOf('}', start));
 }
 
 describe('会话列表行的状态点：尺寸跟 dsh 官方那一行一致', () => {
@@ -21,7 +22,7 @@ describe('会话列表行的状态点：尺寸跟 dsh 官方那一行一致', ()
   });
 
   it('★ 槽位尺寸与 dsh 官方 Rows.module.css 里那条 slot 一致（16×20，行高 32）', () => {
-    const slot = rule('.wb-sessionLeading');
+    const slot = ruleOf(ROW_CSS, '.leading');
 
     expect(slot).toMatch(/width:\s*var\(--wb-len-16\)/);
     expect(slot).toMatch(/height:\s*var\(--wb-len-20\)/);
@@ -38,8 +39,8 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
 
   it('★ 空白会话不给时间与 ⋯，悬停卡里也不给时间（dsh 那三处都是 `!row.blank &&`）', () => {
     expect(VIEW.match(/node\.blank \? null : \(/g)).toHaveLength(3);
-    expect(VIEW.match(/className="wb-sessionTime"/g)).toHaveLength(1);
-    expect(VIEW.match(/className="wb-rowActions"/g)).toHaveLength(1);
+    expect(VIEW.match(/className=\{styles\.time\}/g)).toHaveLength(1);
+    expect(VIEW.match(/className=\{styles\.rowActions\}/g)).toHaveLength(1);
   });
 
   it('★ 整行套 dsh 的 HoverCard：800ms、可复制，悬停槽只在卡里渲染', () => {
@@ -52,10 +53,10 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
   });
 
   it('★ 悬停卡里是各行自己的状态行：StateDot + 那句完整的话', () => {
-    expect(VIEW).toContain('className="wb-sessionHoverStatus"');
-    expect(rule('.wb-sessionHoverTitle')).toContain('--dsw-static-neutral-bluish-00');
-    expect(rule('.wb-sessionHoverTime')).toContain('--dsw-static-neutral-bluish-300');
-    expect(rule('.wb-sessionHoverStatus')).toContain('--dsw-static-neutral-bluish-400');
+    expect(VIEW).toContain('className={styles.hoverStatus}');
+    expect(ruleOf(ROW_CSS, '.hoverTitle')).toContain('--dsw-static-neutral-bluish-00');
+    expect(ruleOf(ROW_CSS, '.hoverTime')).toContain('--dsw-static-neutral-bluish-300');
+    expect(ruleOf(ROW_CSS, '.hoverStatus')).toContain('--dsw-static-neutral-bluish-400');
   });
 
   it('★ 等交互时尾格换成人话「待审批」，且那一格 aria-hidden（播报交给状态点）', () => {
@@ -64,21 +65,21 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
   });
 
   it('★ 置顶排在时间之后，且是实心针（dsh：time → PinnedIndicator，IconPinFillRegular 14）', () => {
-    expect(VIEW.indexOf('wb-sessionTime')).toBeGreaterThan(-1);
-    expect(VIEW.indexOf('wb-sessionTime')).toBeLessThan(VIEW.indexOf('wb-sessionPin'));
+    expect(VIEW.indexOf('styles.time')).toBeGreaterThan(-1);
+    expect(VIEW.indexOf('styles.time')).toBeLessThan(VIEW.indexOf('styles.pin'));
     expect(VIEW).toContain('<IconPinFillRegular size={14} />');
     expect(VIEW).not.toContain('IconPinOutlineRegular');
-    expect(rule('.wb-sessionPin')).toMatch(/color:\s*var\(--dsw-alias-label-caption\)/);
+    expect(ruleOf(ROW_CSS, '.pin')).toMatch(/color:\s*var\(--dsw-alias-label-caption\)/);
   });
 
   it('★ 行内动作排是 dsh 那一排：gap 15、⋯ 16×16 / radius xs / tertiary → 悬停 primary', () => {
-    expect(rule('.wb-rowActions')).toMatch(/gap:\s*var\(--wb-len-15\)/);
-    const button = rule('.wb-rowActions .wb-iconButton');
+    expect(ruleOf(ROW_CSS, '.rowActions')).toMatch(/gap:\s*var\(--wb-len-15\)/);
+    const button = ruleOf(ROW_CSS, '.actionButton');
     expect(button).toMatch(/width:\s*var\(--wb-len-16\)/);
     expect(button).toMatch(/height:\s*var\(--wb-len-16\)/);
     expect(button).toMatch(/border-radius:\s*var\(--dsw-radius-xs\)/);
     expect(button).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\)/);
-    expect(rule('.wb-rowActions .wb-iconButton:hover')).toMatch(
+    expect(ruleOf(ROW_CSS, '.actionButton:hover')).toMatch(
       /color:\s*var\(--dsw-alias-label-primary\)/,
     );
   });
@@ -88,17 +89,17 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
     expect(MARQUEE).toContain('requestAnimationFrame');
     expect(MARQUEE).toContain("title.scrollTo({ left, behavior: 'instant' })");
     expect(MARQUEE).toContain('prefers-reduced-motion: reduce');
-    expect(CSS).toContain('.wb-sessionTitle[data-scrolled] {');
-    expect(CSS).toContain('.wb-sessionTitle[data-clipped] {');
-    expect(CSS).toContain('.wb-sessionTitle[data-scrolled][data-clipped] {');
-    expect(CSS).toMatch(
-      /@media \(hover: hover\) \{\s*\.wb-sessionRow:hover \.wb-sessionTitle,[\s\S]*?text-overflow: clip;/,
+    expect(ROW_CSS).toContain('.title[data-scrolled] {');
+    expect(ROW_CSS).toContain('.title[data-clipped] {');
+    expect(ROW_CSS).toContain('.title[data-scrolled][data-clipped] {');
+    expect(ROW_CSS).toMatch(
+      /@media \(hover: hover\) \{\s*\.row:hover \.title,[\s\S]*?text-overflow: clip;/,
     );
   });
 
   it('★ 行仍然不被压缩：flex 列里的每一项（HoverCard 的壳）都是 flex: none', () => {
-    expect(rule('.wb-sessions > *')).toMatch(/flex:\s*none/);
-    expect(rule('.wb-sessionRow')).toMatch(/flex:\s*none/);
+    expect(ruleOf(CSS, '.wb-sessions > *')).toMatch(/flex:\s*none/);
+    expect(ruleOf(ROW_CSS, '.row')).toMatch(/flex:\s*none/);
   });
 });
 
@@ -111,10 +112,10 @@ describe('会话行的「更多」：交给 dsh 的共享上下文菜单，自�
     expect(VIEW).toContain('data-context-menu-trigger=""');
   });
 
-  it('★ 开合态取自 dsh 的在场目标（useSessionMenuTarget），行仍挂 wb-menuOpen', () => {
+  it('★ 开合态取自 dsh 的在场目标（useSessionMenuTarget），行仍挂 menuOpen', () => {
     expect(VIEW).toContain('useSessionMenuTarget(');
     expect(VIEW).toContain("target?.kind === 'session' && target.value.sessionId === node.id");
-    expect(VIEW).toContain("menuOpen && 'wb-menuOpen'");
+    expect(VIEW).toContain('menuOpen && styles.menuOpen');
     expect(VIEW).toContain('aria-expanded={menuOpen}');
     expect(VIEW).toContain('disabled={menuOpen}');
   });
@@ -143,9 +144,9 @@ describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px ma
   });
 
   it('★ mask 三条齐（只上 / 只下 / 两端都有），淡出宽度 24px，不透明端用 --wb-static-mask-opaque', () => {
-    const top = rule('.wb-sessions.wb-fadeTop');
-    const bottom = rule('.wb-sessions.wb-fadeBottom');
-    const both = rule('.wb-sessions.wb-fadeTop.wb-fadeBottom');
+    const top = ruleOf(CSS, '.wb-sessions.wb-fadeTop');
+    const bottom = ruleOf(CSS, '.wb-sessions.wb-fadeBottom');
+    const both = ruleOf(CSS, '.wb-sessions.wb-fadeTop.wb-fadeBottom');
 
     expect(top).toContain('transparent 0');
     expect(top).toMatch(/var\(--wb-static-mask-opaque\) var\(--wb-len-24\)/);
@@ -158,7 +159,7 @@ describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px ma
   });
 
   it('★ 两端都没得滚时列表上没有 mask 类（内容短于视口 = 一点淡出都不该有）', () => {
-    expect(rule('.wb-sessions')).not.toContain('mask-image');
+    expect(ruleOf(CSS, '.wb-sessions')).not.toContain('mask-image');
     expect(scrollEdgesOf({ scrollTop: 0, scrollHeight: 200, clientHeight: 300 })).toEqual({
       canScrollUp: false,
       canScrollDown: false,

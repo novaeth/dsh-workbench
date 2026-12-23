@@ -649,10 +649,9 @@ export const checks = [
   },
   {
     title: '★ 会话行不被压缩（滚动 flex 列里的行必须 flex: none）',
-    run(ctx, report) {
-
-      const css = injectedCss(ctx.injectedStyles);
-      const rowRule = css.slice(css.indexOf('.wb-sessionRow {'), css.indexOf('}', css.indexOf('.wb-sessionRow {')));
+    run(_ctx, report) {
+      const rowCss = read(join(SRC, 'app/layouts/sidebar/session/SessionRow.module.css'));
+      const rowRule = rowCss.slice(rowCss.indexOf('.row {'), rowCss.indexOf('}', rowCss.indexOf('.row {')));
       const rowPinned = /flex:\s*none/.test(rowRule);
       report(
         '★ 会话行不被压缩（滚动 flex 列里的行必须 flex: none）',

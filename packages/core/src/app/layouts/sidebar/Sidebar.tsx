@@ -174,19 +174,12 @@ export function Sidebar(props: SidebarProps) {
 
       {wide && search.query.trim() === '' ? (
         <RecentGroup
-          workspaces={items}
-          sessions={sessions}
-          statusById={statusById}
-          archivedIds={archivedSet}
-          pinnedIds={pinnedIds}
-          longTasks={longTasks}
+          workspaces={items} sessions={sessions} statusById={statusById}
+          archivedIds={archivedSet} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
-          openSession={props.openSession}
-          openSessionMenu={props.openSessionMenu}
-          useContextMenu={props.useContextMenu}
-          useSessionMenuTarget={props.useSessionMenuTarget}
-          renderSlot={renderSlot}
-          t={t}
+          openSession={props.openSession} openSessionMenu={props.openSessionMenu}
+          useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
+          renderSlot={renderSlot} t={t}
         />
       ) : null}
 
@@ -225,23 +218,14 @@ export function Sidebar(props: SidebarProps) {
       <div className="wb-regionArea">
         {wide ? (
           <SessionList
-            workspace={current}
-            workspaces={items}
-            pinnedIds={pinnedIds}
-            archived={archived}
-            panelActive={activePanelId !== null}
-            longTasks={longTasks}
-            query={search.query}
-            searchSessions={props.searchSessions}
-            useSessions={props.useSessions}
-            useSessionStatus={props.useSessionStatus}
-            onOpen={props.openSession}
-            onOpenSearchResult={search.openResult}
-            openSessionMenu={props.openSessionMenu}
-            useContextMenu={props.useContextMenu}
-            useSessionMenuTarget={props.useSessionMenuTarget}
-            renderSlot={renderSlot}
-            t={t}
+            workspace={current} workspaces={items} pinnedIds={pinnedIds}
+            archived={archived} panelActive={activePanelId !== null}
+            longTasks={longTasks} query={search.query}
+            searchSessions={props.searchSessions} useSessions={props.useSessions}
+            useSessionStatus={props.useSessionStatus} onOpen={props.openSession}
+            onOpenSearchResult={search.openResult} openSessionMenu={props.openSessionMenu}
+            useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
+            renderSlot={renderSlot} t={t}
           />
         ) : null}
       </div>

@@ -1120,6 +1120,10 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'sidebarEdition.saving': 'Saving; the page reloads after.',
   'sidebarEdition.failed': 'Could not save. Try again.',
 
+  'recent.limit.nav': 'Recent group size',
+  'recent.limit.lead': 'How many sessions the Recent group at the top of the custom sidebar shows by default; each expand adds the same number. Default 3, range 1–20.',
+  'recent.limit.label': 'Default sessions in Recent',
+
 
   'debug.workspace': 'this workspace',
   'debug.status': 'Debugging “{title}”',

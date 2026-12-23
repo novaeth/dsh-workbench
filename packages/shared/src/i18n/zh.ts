@@ -1113,6 +1113,10 @@ export const zh = {
   'sidebarEdition.saving': '保存中，随后刷新页面…',
   'sidebarEdition.failed': '保存失败，请重试。',
 
+  'recent.limit.nav': '最近分组条数',
+  'recent.limit.lead': '自定义左栏顶部「最近」默认显示几条会话；展开其余时每次也按这个数叠加。默认 3，范围 1–20。',
+  'recent.limit.label': '最近分组默认条数',
+
 
   'debug.workspace': '这个工作区',
   'debug.status': '「{title}」调试中',

@@ -1,14 +1,6 @@
 import { Fragment, createElement as h, useRef } from 'react';
 import { Tip } from '@/shared/components/Tip';
-import type {
-  DshContextMenuTarget,
-  DshMenuPoint,
-  DshUseContextMenu,
-  RenderSlot,
-  SessionId,
-  SnapshotSelectorHook,
-  Translate,
-} from '@dsh-workbench/shared';
+import type { RenderSlot, SessionId, Translate } from '@dsh-workbench/shared';
 import { sessionStatuses, type SessionNode, type SessionStatusDot } from '@/modules/sessions';
 import { cx, relativeTimeAgo, relativeTimeCompact, useTextMarquee } from '@dsh-workbench/shared';
 import {
@@ -17,6 +9,7 @@ import {
   IconPinFillRegular,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
+import type { SessionRowActionProps } from './session-row-props';
 import styles from './SessionRow.module.css';
 
 function SessionLeading({
@@ -57,14 +50,14 @@ function SessionHoverContent({
   t: Translate;
 }) {
   return (
-    <div className="wb-sessionHover">
-      <div className="wb-sessionHoverTitle">{node.blank ? t('session.new') : node.title}</div>
+    <div className={styles.hover}>
+      <div className={styles.hoverTitle}>{node.blank ? t('session.new') : node.title}</div>
       {node.blank ? null : (
-        <div className="wb-sessionHoverTime">{relativeTimeAgo(node.updatedAt, t)}</div>
+        <div className={styles.hoverTime}>{relativeTimeAgo(node.updatedAt, t)}</div>
       )}
       {renderSlot('sidebar.session.row.hover', { sessionId: node.id as SessionId })}
       {statuses.map((status) => (
-        <div className="wb-sessionHoverStatus" key={status.label}>
+        <div className={styles.hoverStatus} key={status.label}>
           <StateDot state={status.state} />
           <span>{status.label}</span>
         </div>
@@ -73,23 +66,17 @@ function SessionHoverContent({
   );
 }
 
-export interface SessionRowProps {
+export interface SessionRowProps extends SessionRowActionProps {
   readonly node: SessionNode;
   readonly active: boolean;
   readonly meta?: string | undefined;
-  readonly onOpen: (sessionId: string) => void;
-  readonly openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint) => void;
-  readonly useContextMenu: DshUseContextMenu;
-  readonly useSessionMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
-  readonly renderSlot: RenderSlot;
-  readonly t: Translate;
 }
 
 export function SessionRow({
   node,
   active,
   meta,
-  onOpen,
+  openSession,
   openSessionMenu,
   useContextMenu,
   useSessionMenuTarget,
@@ -115,21 +102,21 @@ export function SessionRow({
       anchor={
         <div
           className={cx(
-            'wb-sessionRow',
+            styles.row,
             twoLine && styles.rowMeta,
-            active && 'wb-selected',
-            menuOpen && 'wb-menuOpen',
+            active && styles.selected,
+            menuOpen && styles.menuOpen,
           )}
           role="treeitem"
           aria-selected={active}
           tabIndex={0}
-          onClick={() => onOpen(node.id)}
+          onClick={() => openSession(node.id)}
           {...menuTrigger.getTriggerProps(node.blank ? undefined : menuTarget, {
             onKeyDown: (event) => {
               if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
               if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               event.preventDefault();
-              onOpen(node.id);
+              openSession(node.id);
             },
           })}
           onPointerEnter={marquee.enter}
@@ -137,22 +124,22 @@ export function SessionRow({
             if (!menuOpen) marquee.leave();
           }}
         >
-          <span className="wb-sessionLeading">
+          <span className={styles.leading}>
             <SessionLeading node={node} statuses={statuses} renderSlot={renderSlot} />
           </span>
 
           {twoLine ? (
             <span className={styles.body}>
-              <span className={cx('wb-sessionTitle', styles.title)} ref={titleRef}>{label}</span>
+              <span className={cx(styles.title)} ref={titleRef}>{label}</span>
               <span className={styles.meta}>{meta}</span>
             </span>
           ) : (
             <>
-              <span className="wb-sessionTitle" ref={titleRef}>{label}</span>
+              <span className={styles.title} ref={titleRef}>{label}</span>
 
               {node.blank ? null : (
                 <span
-                  className="wb-sessionTime"
+                  className={styles.time}
                   aria-hidden={trailing === undefined ? undefined : true}
                 >
                   {trailing ?? relativeTimeCompact(node.updatedAt, t)}
@@ -164,7 +151,7 @@ export function SessionRow({
           {node.pinned ? (
             <Tip label={t('session.pinned')}>
               <span
-                className="wb-sessionPin"
+                className={styles.pin}
                 role="img"
                 aria-label={t('session.pinned')}
               >
@@ -174,10 +161,10 @@ export function SessionRow({
           ) : null}
 
           {node.blank ? null : (
-            <span className="wb-rowActions" onClick={(event) => event.stopPropagation()}>
+            <span className={styles.rowActions} onClick={(event) => event.stopPropagation()}>
               <button
                 type="button"
-                className="wb-iconButton"
+                className={styles.actionButton}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-label={t('session.actions', { name: label })}

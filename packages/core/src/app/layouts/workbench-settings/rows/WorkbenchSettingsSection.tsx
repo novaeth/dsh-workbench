@@ -4,6 +4,7 @@ import { clientSurface } from '@/shared/api/platform/client';
 import { ConfigSyncItem } from '../items/ConfigSyncItem';
 import { McpOnDemandItem } from '../items/McpOnDemandItem';
 import { NewWorkbenchItem } from '../items/NewWorkbenchItem';
+import { RecentLimitItem } from '../items/RecentLimitItem';
 import { SidebarEditionItem } from '../items/SidebarEditionItem';
 import { settingsPickRows } from '../options/settings-picks';
 import { UpdatePrereleaseItem } from '../items/UpdatePrereleaseItem';
@@ -27,6 +28,7 @@ export function WorkbenchSettingsSection({
       </header>
       <div className={styles.rows}>
         <SidebarEditionItem t={t} />
+        <RecentLimitItem t={t} />
         {settingsPickRows(t, official)}
         <McpOnDemandItem t={t} />
         <UpdatePrereleaseItem t={t} />

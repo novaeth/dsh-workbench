@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STORAGE_KEY_RECENT_COLLAPSED, en, zh } from '@dsh-workbench/shared';
+import { en, zh } from '@dsh-workbench/shared';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
@@ -8,15 +8,25 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const SIDEBAR = read('Sidebar.tsx');
 const GROUP = read('recent/RecentGroup.tsx');
 const GROUP_CSS = read('recent/RecentGroup.module.css');
+const PREFS = read('recent/recent-prefs.ts');
 const ROW = read('session/SessionRow.tsx');
 const ROW_CSS = read('session/SessionRow.module.css');
 const LIST = read('session/SessionList.tsx');
+const SETTINGS_SECTION = read('../workbench-settings/rows/WorkbenchSettingsSection.tsx');
+const LIMIT_ITEM = read('../workbench-settings/items/RecentLimitItem.tsx');
+
+function ruleOf(source: string, selector: string): string {
+  const start = source.indexOf(`${selector} {`);
+  return source.slice(start, source.indexOf('}', start));
+}
 
 describe('最近分组首屏：跨工作区按会话活跃时间', () => {
-  it('★ 放在面板列表之后、项目切换器之前', () => {
+  it('★ 放在面板列表之后、项目切换器之前；宽态且没有搜索词才出现', () => {
     expect(SIDEBAR).toContain("import { RecentGroup } from './recent/RecentGroup'");
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeGreaterThan(SIDEBAR.indexOf('<PanelList'));
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeLessThan(SIDEBAR.indexOf('<ProjectSwitcher'));
+    expect(SIDEBAR).toContain("wide && search.query.trim() === '' ? (");
+    expect(SIDEBAR.match(/<RecentGroup/g)).toHaveLength(1);
   });
 
   it('★ 数据只从全量会话快照派生，不读状态；空成员整组不渲染', () => {
@@ -25,8 +35,8 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(GROUP).toContain('list: sessions,');
     expect(GROUP).toContain('archivedIds,');
     expect(GROUP).not.toContain('useSessionStatus');
-    expect(GROUP).toContain('recent.rows.length === 0');
-    expect(GROUP).toContain('recent.visible');
+    expect(GROUP).toContain('rows.length === 0');
+    expect(GROUP).toContain('recentSessionsWindow(');
   });
 
   it('★ 行复用现有会话行：交两行 meta、选中态与打开/菜单回调，不另写一套行', () => {
@@ -37,12 +47,12 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(GROUP).toContain('relativeTimeCompact(entry.row.updatedAt, t)');
     expect(GROUP).toContain('entry.workspace');
     expect(GROUP).toContain('active={entry.row.id === currentId}');
-    expect(GROUP).toContain('onOpen={openSession}');
+    expect(GROUP).toContain('openSession={openSession}');
     expect(GROUP).toContain('openSessionMenu={openSessionMenu}');
     expect(GROUP).toContain('useContextMenu={useContextMenu}');
     expect(GROUP).toContain('useSessionMenuTarget={useSessionMenuTarget}');
     expect(GROUP).toContain('renderSlot={renderSlot}');
-    expect(GROUP).toContain("role=\"tree\"");
+    expect(GROUP).toContain('role="tree"');
     expect(GROUP).toContain("aria-label={t('recent.list.label')}");
   });
 
@@ -66,71 +76,93 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(ROW_CSS).not.toMatch(/\.meta[^{]*\{[^}]*display:\s*none/);
   });
 
-  it('★ 分组自己的样式：可折叠标题、有自己外壳、没有字面色值', () => {
+  it('★ 标题钮用 dsh 的 Button（不手搓按钮材质）；分组自己的样式没有字面色值', () => {
+    expect(GROUP).toContain("from '@deepseek-ai/dsh-client-ui-primitives'");
+    expect(GROUP).toContain('<Button');
+    expect(GROUP).toContain('variant="ghost"');
+    expect(GROUP).toContain('size="md"');
+    expect(GROUP).toContain('IconChevronDownOutlineRegular');
     expect(GROUP_CSS).toContain('.group');
     expect(GROUP_CSS).toContain('.head');
     expect(GROUP_CSS).toContain('var(--dsw-alias-label-tertiary)');
     expect(GROUP_CSS).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(GROUP_CSS).not.toContain('.head:hover');
+    expect(GROUP_CSS).not.toContain('outline-offset');
   });
 
-  it('★ 中英文案齐全', () => {
-    expect(zh['recent.title']).toBe('最近');
-    expect(en['recent.title']).toBe('Recent');
-    expect(zh['recent.list.label']).toBe('最近会话');
-    expect(en['recent.list.label']).toBe('Recent sessions');
+  it('★ 最近条数可配置：默认 3、设置页有入口、读写走最近分组的偏好仓库', () => {
+    expect(PREFS).toContain('export const RECENT_LIMIT_DEFAULT = 3;');
+    expect(PREFS).toContain('export const RECENT_LIMIT_MIN = 1;');
+    expect(PREFS).toContain('export const RECENT_LIMIT_MAX = 20;');
+    expect(PREFS).toContain('STORAGE_KEY_RECENT_LIMIT');
+    expect(PREFS).toContain('STORAGE_KEY_RECENT_COLLAPSED');
+    expect(SETTINGS_SECTION).toContain("import { RecentLimitItem } from '../items/RecentLimitItem'");
+    expect(SETTINGS_SECTION).toContain('<RecentLimitItem t={t} />');
+    expect(LIMIT_ITEM).toContain("type=\"number\"");
+    expect(LIMIT_ITEM).toContain('min={RECENT_LIMIT_MIN}');
+    expect(LIMIT_ITEM).toContain('max={RECENT_LIMIT_MAX}');
+    expect(LIMIT_ITEM).toContain('recentPrefsStore.setLimit');
+    expect(GROUP).toContain('useSyncExternalStore(recentPrefsStore.subscribe, recentPrefsStore.getSnapshot)');
+    expect(GROUP).toContain('prefs.limit');
+  });
+
+  it('★ 文案用键：组件与设置项引用的键在中英词表里都有，不锁句子', () => {
+    for (const key of [
+      'recent.title',
+      'recent.list.label',
+      'recent.expand',
+      'recent.collapse',
+      'recent.limit.nav',
+      'recent.limit.lead',
+      'recent.limit.label',
+    ]) {
+      expect(key in zh).toBe(true);
+      expect(key in en).toBe(true);
+    }
+    expect(GROUP).toContain("t('recent.title')");
+    expect(GROUP).toContain("t('recent.list.label')");
+    expect(GROUP).toContain("t(prefs.collapsed ? 'recent.expand' : 'recent.collapse')");
+    expect(LIMIT_ITEM).toContain("t('recent.limit.nav')");
+    expect(LIMIT_ITEM).toContain("t('recent.limit.lead')");
+    expect(LIMIT_ITEM).toContain("t('recent.limit.label')");
   });
 });
 
 describe('最近分组：展开其余、折叠与收起条件', () => {
-  it('★ 标题是折叠钮：aria 状态齐全；默认展开，折叠偏好读写自 localStorage', () => {
-    expect(GROUP).toContain('STORAGE_KEY_RECENT_COLLAPSED');
-    expect(GROUP).toContain('readText(STORAGE_KEY_RECENT_COLLAPSED)');
-    expect(GROUP).toContain('writeText(STORAGE_KEY_RECENT_COLLAPSED');
-    expect(GROUP).toContain('const [collapsed, setCollapsed] = useState(');
-    expect(GROUP).toContain('aria-expanded={!collapsed}');
+  it('★ 标题是折叠钮：aria 状态齐全，折叠偏好存进仓库并可刷新保持', () => {
+    expect(GROUP).toContain('aria-expanded={!prefs.collapsed}');
     expect(GROUP).toContain('aria-controls="wb-recent-list"');
-    expect(GROUP).toContain("t(collapsed ? 'recent.expand' : 'recent.collapse')");
-    expect(GROUP).toContain('IconChevronDownOutlineRegular');
-    expect(GROUP).toContain('collapsed ? null :');
+    expect(GROUP).toContain('recentPrefsStore.setCollapsed(!prefs.collapsed)');
+    expect(GROUP).toContain('prefs.collapsed ? null :');
     expect(GROUP_CSS).toContain("aria-expanded='false'");
     expect(GROUP_CSS).toContain('rotate(-90deg)');
-    expect(STORAGE_KEY_RECENT_COLLAPSED).toBe('dsh-workbench.recent.collapsed');
   });
 
-  it('★ 前 5 条之外走现有「展开其余」：每点一次多 10 条，最后一步全开；收起回 5 条，滚动区有界', () => {
+  it('★ 展开其余按配置的条数叠加：每点一次多 limit 条，最后一步全开；收起回默认条数', () => {
     expect(GROUP).toContain("import { SessionOverflow } from '../session/SessionOverflow'");
-    expect(GROUP).toContain('const RECENT_EXPAND_STEP = 10;');
-    expect(GROUP).toContain('const ALL_RECENT = Number.POSITIVE_INFINITY;');
-    expect(GROUP).toContain('const [revealed, setRevealed] = useState(RECENT_SESSION_LIMIT);');
-    expect(GROUP).toContain('revealed === RECENT_SESSION_LIMIT');
-    expect(GROUP).toContain('recent.visible');
-    expect(GROUP).toContain('recent.rows.slice(0, revealed)');
-    expect(GROUP).toContain('const hiddenCount = recent.rows.length - visibleRows.length;');
-    expect(GROUP).toContain('const expandedAll = revealed === ALL_RECENT;');
-    expect(GROUP).toContain('hiddenCount <= RECENT_EXPAND_STEP ? ALL_RECENT');
-    expect(GROUP).toContain('revealed + RECENT_EXPAND_STEP');
-    expect(GROUP).toContain('setRevealed(RECENT_SESSION_LIMIT)');
-    expect(GROUP).toContain('expandedAll || hiddenCount > 0');
+    expect(GROUP).not.toContain('RECENT_EXPAND_STEP');
+    expect(GROUP).toContain('const [revealed, setRevealed] = useState<number | null>(null)');
+    expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed)');
     expect(GROUP).toContain('<SessionOverflow');
-    expect(GROUP).toContain('hiddenCount={hiddenCount}');
-    expect(GROUP).toContain('expanded={expandedAll}');
+    expect(GROUP).toContain('hiddenCount={window.hiddenCount}');
+    expect(GROUP).toContain('expanded={window.expandedAll}');
     expect(GROUP).toContain('onExpand={expand}');
     expect(GROUP).toContain('onCollapse={collapse}');
-    expect(GROUP).toContain('revealed > RECENT_SESSION_LIMIT && styles.scroll');
+    expect(GROUP).toContain('window.hasOverflow');
+    expect(GROUP).toContain('setRevealed(null)');
+  });
+
+  it('★ 展开区有界：用设计令牌封顶并有自己的滚动，不挤走项目切换器与工作区列表', () => {
+    const list = ruleOf(GROUP_CSS, '.list');
+    expect(list).toContain('var(--wb-len-240)');
+    expect(list).toContain('overflow-y: auto');
     expect(GROUP).toContain('id="wb-recent-list"');
-    expect(GROUP_CSS).toContain('max-height: 40vh');
-    expect(GROUP_CSS).toContain('overflow-y: auto');
   });
 
-  it('★ 搜索词非空时整组不渲染；只有宽态位置', () => {
-    expect(SIDEBAR).toContain("wide && search.query.trim() === '' ? (");
-    expect(SIDEBAR.indexOf("wide && search.query.trim() === '' ? (")).toBeLessThan(SIDEBAR.indexOf('<RecentGroup'));
-  });
-
-  it('★ 展开与收起标题两句文案，中英齐', () => {
-    expect(zh['recent.expand']).toBe('展开最近分组');
-    expect(en['recent.expand']).toBe('Expand recent sessions');
-    expect(zh['recent.collapse']).toBe('收起最近分组');
-    expect(en['recent.collapse']).toBe('Collapse recent sessions');
+  it('★ 搜索词非空时整组不渲染；只宽态位置；折叠 rail 不渲染', () => {
+    expect(SIDEBAR.indexOf("wide && search.query.trim() === '' ? (")).toBeLessThan(
+      SIDEBAR.indexOf('<RecentGroup'),
+    );
+    expect(SIDEBAR).not.toContain('collapsed ? <RecentGroup');
   });
 });
