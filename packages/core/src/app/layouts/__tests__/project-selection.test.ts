@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { selectProject, selectedProjectId, subscribeProject } from '../project-selection';
+import { selectProject, selectProjectForSession, selectedProjectId, subscribeProject } from '../project-selection';
 
 function stubStorage(): Map<string, string> {
   const store = new Map<string, string>();
@@ -81,5 +81,37 @@ describe('当前项目（project-selection）', () => {
 
     expect(selectedProjectId()).toBeNull();
     expect(() => selectProject('ws-a')).not.toThrow();
+  });
+
+  it('★ 打开会话时把当前项目跟到会话的工作区，看板才能切到对应工作区', () => {
+    const items = [
+      { workspaceId: 'ws-a', path: '/a', title: 'A', sessionIds: ['sa'], createdAt: 1, updatedAt: 1 },
+      { workspaceId: 'ws-b', path: '/b', title: 'B', sessionIds: ['sb'], createdAt: 1, updatedAt: 1 },
+    ];
+    selectProject('ws-a');
+    const seen: Array<string | null> = [];
+    const off = subscribeProject(() => seen.push(selectedProjectId()));
+    selectProjectForSession(items, 'sb');
+    off();
+
+    expect(selectedProjectId()).toBe('ws-b');
+    expect(seen).toEqual(['ws-b']);
+  });
+
+  it('当前项目已经是会话工作区就不重复通知；无工作区会话不改变当前项目', () => {
+    const items = [
+      { workspaceId: 'ws-b', path: '/b', title: 'B', sessionIds: ['sb'], createdAt: 1, updatedAt: 1 },
+    ];
+    selectProject('ws-b');
+    let hits = 0;
+    const off = subscribeProject(() => {
+      hits += 1;
+    });
+    selectProjectForSession(items, 'sb');
+    selectProjectForSession(items, 'orphan');
+    off();
+
+    expect(hits).toBe(0);
+    expect(selectedProjectId()).toBe('ws-b');
   });
 });

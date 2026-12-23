@@ -1,5 +1,7 @@
+import type { WorkspaceView } from '@dsh-workbench/shared';
 import { STORAGE_KEY_PROJECT } from '@dsh-workbench/shared';
 import { readText, writeText } from '@dsh-workbench/shared';
+import { workspaceOfSession } from '@/modules/sessions';
 
 const listeners = new Set<() => void>();
 
@@ -15,6 +17,13 @@ export function selectProject(workspaceId: string): void {
       listener();
     } catch {
     }
+  }
+}
+
+export function selectProjectForSession(items: readonly WorkspaceView[], sessionId: string | undefined): void {
+  const workspace = workspaceOfSession(items, sessionId);
+  if (workspace !== null && selectedProjectId() !== workspace.workspaceId) {
+    selectProject(workspace.workspaceId);
   }
 }
 

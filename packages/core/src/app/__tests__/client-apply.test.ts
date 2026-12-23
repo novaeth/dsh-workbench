@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { apply } from '../client';
 import { entryIssues, resetEntryIssues } from '@/shared/hooks/runtime/entry-report';
 
@@ -60,6 +61,14 @@ function fakeCtx(
 }
 
 describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', () => {
+  it('★ 左栏打开会话前先同步当前项目（跨工作区最近分组/搜索结果打开后看板跟过去）', () => {
+    const source = readFileSync(new URL('../client.tsx', import.meta.url), 'utf8');
+    expect(source).toContain('selectProjectForSession(ctx.workspaces.list.getSnapshot().items, sessionId);');
+    expect(source.indexOf('selectProjectForSession(ctx.workspaces.list.getSnapshot().items, sessionId);')).toBeLessThan(
+      source.indexOf('ctx.uiWorkspace.openSession(sessionId as SessionTarget);'),
+    );
+  });
+
   it('★ 正常环境：入口跑完、槽都注册上，没有任何跳过记录', () => {
     resetEntryIssues();
     const { ctx, seen } = fakeCtx();

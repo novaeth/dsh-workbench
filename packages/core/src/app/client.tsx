@@ -18,7 +18,7 @@ import { registerFooterActions } from '@/app/layouts/sidebar/footer/footer-actio
 import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/workspace-state/long-task-workspace';
 import { clientSurface } from '@/shared/api/platform/client';
 import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/options/register';
-import { selectProject, selectedProjectId } from '@/app/layouts/project-selection';
+import { selectProject, selectProjectForSession } from '@/app/layouts/project-selection';
 import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions, isWorkshopPath } from '@/shared/api/diy';
 import { installWorkshopPreset } from '@/app/layouts/sidebar/workshop-preset';
 import type { MessagesContribution } from '@dsh-workbench/shared';
@@ -388,7 +388,10 @@ function mount(ctx: DshClientContext): void {
             },
             createWorkspace: (path: string) => ctx.workspaces.create({ path }),
             pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
-            openSession: (sessionId: string) => ctx.uiWorkspace.openSession(sessionId as SessionTarget),
+            openSession: (sessionId: string) => {
+              selectProjectForSession(ctx.workspaces.list.getSnapshot().items, sessionId);
+              ctx.uiWorkspace.openSession(sessionId as SessionTarget);
+            },
             startSession: startSessionIn,
             toggleSidebar: () => ctx.layout.toggleSidebar(),
             selectPanel: (panelId: string | null) => ctx.layout.selectPanel(panelId as MainPanelId | null),
@@ -420,9 +423,7 @@ function mount(ctx: DshClientContext): void {
       const sessions = ctx.get('sessions');
       if (sessions === undefined) return;
       const current = currentSessionId(sessions.list.getSnapshot(), false);
-      const workspace = workspaceOfSession(ctx.workspaces.list.getSnapshot().items, current);
-      if (workspace === null) return;
-      if (selectedProjectId() !== workspace.workspaceId) selectProject(workspace.workspaceId);
+      selectProjectForSession(ctx.workspaces.list.getSnapshot().items, current);
     };
     const sessions = ctx.get('sessions');
     const offWorkspaces = ctx.workspaces.list.subscribe(mirror);
