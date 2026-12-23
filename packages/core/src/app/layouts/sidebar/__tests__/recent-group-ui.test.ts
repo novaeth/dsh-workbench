@@ -21,11 +21,11 @@ function ruleOf(source: string, selector: string): string {
 }
 
 describe('最近分组首屏：跨工作区按会话活跃时间', () => {
-  it('★ 放在面板列表之后、项目切换器之前；宽态且没有搜索词才出现', () => {
+  it('★ 放在面板列表之后、项目切换器之前；宽态一直出现', () => {
     expect(SIDEBAR).toContain("import { RecentGroup } from './recent/RecentGroup'");
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeGreaterThan(SIDEBAR.indexOf('<PanelList'));
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeLessThan(SIDEBAR.indexOf('<ProjectSwitcher'));
-    expect(SIDEBAR).toContain("wide && search.query.trim() === '' ? (");
+    expect(SIDEBAR).not.toContain("wide && search.query.trim() === '' ? (");
     expect(SIDEBAR.match(/<RecentGroup/g)).toHaveLength(1);
   });
 
@@ -170,10 +170,10 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('id="wb-recent-list"');
   });
 
-  it('★ 搜索词非空时整组不渲染；只宽态位置；折叠 rail 不渲染', () => {
-    expect(SIDEBAR.indexOf("wide && search.query.trim() === '' ? (")).toBeLessThan(
-      SIDEBAR.indexOf('<RecentGroup'),
-    );
+  it('★ 搜索时最近分组仍显示；从最近打开会收起搜索；折叠 rail 不渲染', () => {
+    expect(SIDEBAR).toContain('const openRecentSession = (sessionId: string) => {');
+    expect(SIDEBAR).toContain('search.onClose();');
+    expect(SIDEBAR).toContain('openSession={openRecentSession}');
     expect(SIDEBAR).not.toContain('collapsed ? <RecentGroup');
   });
 

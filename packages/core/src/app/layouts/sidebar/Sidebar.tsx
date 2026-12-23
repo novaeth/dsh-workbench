@@ -138,6 +138,11 @@ export function Sidebar(props: SidebarProps) {
     openPickedProject({ workspaceId, items, sessions, statusById, archivedIds: archivedSet, longTasks, openSession, startSession });
   };
 
+  const openRecentSession = (sessionId: string) => {
+    search.onClose();
+    props.openSession(sessionId);
+  };
+
   const addProject = () => {
     addWorkspace({
       add: props.pickDirectory,
@@ -173,12 +178,12 @@ export function Sidebar(props: SidebarProps) {
         t={t}
       />
 
-      {wide && search.query.trim() === '' ? (
+      {wide ? (
         <RecentGroup
           workspaces={items} sessions={sessions} statusById={statusById}
           archivedIds={archivedSet} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
-          openSession={props.openSession} openSessionMenu={props.openSessionMenu}
+          openSession={openRecentSession} openSessionMenu={props.openSessionMenu}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
           renderSlot={renderSlot} t={t}
         />
