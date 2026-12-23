@@ -90,6 +90,7 @@ describe('诊断工具：常驻且只读', () => {
   });
 
   it('★ 注册出 workbench_diag，执行两次结果一致（不写记录）', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
     const registered: DshToolDefinition[] = [];
     const tools = {
       register: (tool: DshToolDefinition) => {
@@ -109,6 +110,7 @@ describe('诊断工具：常驻且只读', () => {
     expect(Array.isArray((first as { records: unknown[] }).records)).toBe(true);
     expect((first as { shown: number }).shown).toBe(0);
     expect(second).toEqual(first);
+    clock.mockRestore();
   });
 });
 
@@ -381,4 +383,3 @@ describe('诊断工具：按关联号与最近窗口取', () => {
     expect((result['history'] as { records: unknown[] }).records).toHaveLength(1);
   });
 });
-
