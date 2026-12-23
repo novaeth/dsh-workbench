@@ -19,8 +19,8 @@ describe('自定义左栏品牌区对齐官方 macOS 适配', () => {
   it('★ 原生全屏时折叠钮回到左侧，普通态右移 4px 与官方同位', () => {
     expect(CSS).toContain(":global(html[data-fullscreen]) .topStrip");
     expect(CSS).toMatch(/\[data-fullscreen\]\) \.topStrip \{[^}]*justify-content: flex-start/);
-    expect(CSS).toContain(":global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip :global(.wb-toggle)");
-    expect(CSS).toMatch(/\.wb-toggle\) \{[^}]*transform: translateX\(var\(--wb-len-4\)\)/);
+    expect(CSS).toContain(":global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip [class~='wb-toggle']");
+    expect(CSS).toMatch(/\[class~='wb-toggle'\] \{[^}]*transform: translateX\(var\(--wb-len-4\)\)/);
   });
 
   it('★★ macOS 品牌区与顶部条都是窗口拖拽区，品牌在 macOS 上是 span 不挖掉拖拽面', () => {

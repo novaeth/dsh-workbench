@@ -9,7 +9,7 @@
   padding: 0 var(--wb-len-12) var(--wb-len-2);
 }
 
-:global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip :global(.wb-toggle) {
+:global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip [class~='wb-toggle'] {
   transform: translateX(var(--wb-len-4));
 }
 

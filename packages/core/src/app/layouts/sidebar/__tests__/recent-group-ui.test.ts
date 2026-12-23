@@ -171,9 +171,7 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
   });
 
   it('★ 搜索时最近分组仍显示；从最近打开会收起搜索；折叠 rail 不渲染', () => {
-    expect(SIDEBAR).toContain('const openRecentSession = (sessionId: string) => {');
-    expect(SIDEBAR).toContain('search.onClose();');
-    expect(SIDEBAR).toContain('openSession={openRecentSession}');
+    expect(SIDEBAR).toContain('openSession={search.openResult}');
     expect(SIDEBAR).not.toContain('collapsed ? <RecentGroup');
   });
 
