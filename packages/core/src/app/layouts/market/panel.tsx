@@ -186,7 +186,7 @@ function MarketPanel({
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
   const checkProgress = useMarketCheckSummary(modules, plugins, workbench, modulesCheck.checking);
   return (
-    <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'}>
+    <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'} data-window-drag>
       {detailOpen ? null : (
         <MarketHeader
           t={t}
@@ -210,6 +210,7 @@ function MarketPanel({
         ref={installedPanel}
         role="tabpanel"
         className={styles.marketPanel}
+        data-window-drag-exclude
         hidden={tab !== 'installed'}
         onScroll={trackInstalledScroll}
       >
@@ -261,6 +262,7 @@ function MarketPanel({
         ref={discoverPanel}
         role="tabpanel"
         className={styles.marketPanel}
+        data-window-drag-exclude
         hidden={tab !== 'discover'}
         onScroll={trackDiscoverScroll}
       >

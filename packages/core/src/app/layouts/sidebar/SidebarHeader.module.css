@@ -1,0 +1,24 @@
+.topStrip {
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--wb-len-52);
+  margin: calc(-1 * var(--wb-len-6)) calc(-1 * var(--dsh-sidebar-inline-padding)) 0;
+  padding: 0 var(--wb-len-12) var(--wb-len-2);
+}
+
+:global(html[data-platform='darwin']:not([data-fullscreen])) .topStrip :global(.wb-toggle) {
+  transform: translateX(var(--wb-len-4));
+}
+
+:global(html[data-fullscreen]) .topStrip {
+  justify-content: flex-start;
+}
+
+.topStrip + .logoRow {
+  margin-top: calc(-1 * var(--wb-len-12));
+  margin-bottom: 0;
+  padding-left: var(--wb-len-8);
+}

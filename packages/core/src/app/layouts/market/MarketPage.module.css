@@ -310,9 +310,11 @@
   padding-top: var(--wb-len-28);
 }
 
-:global(html[data-platform='darwin']) :global([data-sidebar-collapsed]) .marketPageHead,
-:global(html[data-platform='darwin']) :global([data-sidebar-collapsed]) .marketPage[data-detail='true'] {
-  padding-top: max(var(--wb-len-28), calc(var(--dsh-frame-top-clearance, 0px) + var(--wb-len-8)));
+:global(html[data-platform='darwin']) :global([data-sidebar-collapsed]) .marketPage {
+  padding-left: max(
+    clamp(var(--wb-len-24), 4vw, var(--wb-len-48)),
+    var(--dsh-frame-leading-clearance, 0px)
+  );
 }
 
 .marketPageTitle {

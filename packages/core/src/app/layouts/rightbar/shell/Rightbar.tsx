@@ -119,7 +119,7 @@ function PanelHeader({
   detail,
 }: PanelHeaderProps) {
   return (
-      <header className="wb-panelHeader" data-window-drag>
+      <header className={`wb-panelHeader ${styles.panelHeader}`} data-window-drag>
         <div className={`wb-tabStrip ${styles.tabStrip}`}>
           <Breadcrumbs trail={trail} onGoTo={onGoTo} titleKeyOf={titleKeyOf} t={t} detail={detail} />
           <span className="wb-stripFill" />

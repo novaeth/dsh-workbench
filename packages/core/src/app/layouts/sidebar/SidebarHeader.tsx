@@ -1,10 +1,11 @@
-import { createElement as h } from 'react';
+import { Fragment, createElement as h, useEffect, useState } from 'react';
 import type { RenderSlot, Translate } from '@dsh-workbench/shared';
 
 import { IconBrandMark } from '@dsh-workbench/shared';
-import { IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconPanelLeftOutlineRegular, isDarwinDesktop } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
 import type { WorkspaceAttention } from '@/modules/sessions';
+import styles from './SidebarHeader.module.css';
 
 export interface SidebarHeaderProps {
   readonly collapsed: boolean;
@@ -16,46 +17,77 @@ export interface SidebarHeaderProps {
   readonly onSelectPanel: (panelId: string | null) => void;
 }
 
+function useDarwinDesktop(): boolean {
+  const [darwin, setDarwin] = useState(() => isDarwinDesktop());
+  useEffect(() => {
+    const sync = (): void => setDarwin(isDarwinDesktop());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true });
+    return () => observer.disconnect();
+  }, []);
+  return darwin;
+}
+
 export function SidebarHeader(props: SidebarHeaderProps) {
   const { collapsed, wide, attention, t, renderSlot } = props;
+  const darwin = useDarwinDesktop();
+
+  const identity = (
+    <span className="wb-brandIdentity">
+      <span className="wb-brandMark">
+        {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
+      </span>
+      <span className="wb-brandName">
+        {renderSlot('sidebar.brand.name', {}, { fallback: t('brand.name') })}
+      </span>
+    </span>
+  );
+
+  const toggle = (
+    <button
+      type="button"
+      className="wb-iconButton wb-toggle"
+      aria-label={t(collapsed ? 'toggle.open' : 'toggle.collapse')}
+      onClick={props.onToggle}
+    >
+      {!wide ? (
+        <span className="wb-railMark" aria-hidden="true">
+          {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
+        </span>
+      ) : null}
+      <span className="wb-panelIcon">
+        <IconPanelLeftOutlineRegular size={wide ? 16 : 18} />
+      </span>
+      {!wide ? renderSlot('sidebar.toggle.badge', { attention }) : null}
+    </button>
+  );
 
   return (
-    <div className="wb-logoRow">
-      {wide ? (
-        <Tip label={t('panel.conversation')}>
-        <button
-          type="button"
-          className="wb-brand"
-          onClick={() => props.onSelectPanel(null)}
-        >
-          <span className="wb-brandIdentity">
-            <span className="wb-brandMark">
-              {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
-            </span>
-            <span className="wb-brandName">
-              {renderSlot('sidebar.brand.name', {}, { fallback: t('brand.name') })}
-            </span>
-          </span>
-        </button>
-        </Tip>
+    <>
+      {darwin ? (
+        <div className={styles.topStrip} data-window-drag>
+          {toggle}
+        </div>
       ) : null}
-
-      <button
-        type="button"
-        className="wb-iconButton wb-toggle"
-        aria-label={t(collapsed ? 'toggle.open' : 'toggle.collapse')}
-        onClick={props.onToggle}
-      >
-        {!wide ? (
-          <span className="wb-railMark" aria-hidden="true">
-            {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
-          </span>
+      <div className={`wb-logoRow ${styles.logoRow}`} data-window-drag>
+        {wide ? (
+          darwin ? (
+            <span className="wb-brand">{identity}</span>
+          ) : (
+            <Tip label={t('panel.conversation')}>
+              <button
+                type="button"
+                className="wb-brand"
+                onClick={() => props.onSelectPanel(null)}
+              >
+                {identity}
+              </button>
+            </Tip>
+          )
         ) : null}
-        <span className="wb-panelIcon">
-          <IconPanelLeftOutlineRegular size={wide ? 16 : 18} />
-        </span>
-        {!wide ? renderSlot('sidebar.toggle.badge', { attention }) : null}
-      </button>
-    </div>
+        {!darwin ? toggle : null}
+      </div>
+    </>
   );
 }

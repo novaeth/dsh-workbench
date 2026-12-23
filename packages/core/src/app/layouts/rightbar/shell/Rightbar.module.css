@@ -46,15 +46,33 @@
   }
 }
 
+.panelHeader {
+  box-sizing: border-box;
+}
+
 .tabStrip {
-  padding-left: var(--wb-len-10);
+  box-sizing: border-box;
+}
+
+:global(html[data-platform='darwin']) .panel[data-fullscreen] .panelHeader {
+  height: var(--wb-len-48);
 }
 
 :global(html[data-platform='darwin']) .panel[data-fullscreen] .tabStrip {
+  height: var(--wb-len-48);
+  padding-top: var(--wb-len-10);
+  padding-bottom: var(--wb-len-10);
   padding-left: calc(var(--wb-len-72) + var(--wb-len-16));
 }
 
+:global(html[data-platform='darwin'][data-fullscreen]) .panel[data-fullscreen] .panelHeader {
+  height: var(--wb-len-38);
+}
+
 :global(html[data-platform='darwin'][data-fullscreen]) .panel[data-fullscreen] .tabStrip {
+  height: var(--wb-len-38);
+  padding-top: var(--wb-len-5);
+  padding-bottom: var(--wb-len-5);
   padding-left: var(--wb-len-10);
 }
 
