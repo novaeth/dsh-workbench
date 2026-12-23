@@ -8,10 +8,14 @@
   position: sticky;
   top: 0;
   z-index: var(--wb-z-10);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--wb-len-8);
+  width: 100%;
+  max-width: calc(var(--wb-len-560) + var(--wb-len-32));
   min-width: 0;
+  margin-inline: auto;
   padding: var(--wb-len-16) var(--wb-len-16) var(--wb-len-12);
   background: var(--dsw-alias-bg-base);
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
@@ -182,4 +186,18 @@
   margin: 0;
   color: var(--dsw-alias-state-error-label);
   font-size: var(--dsw-font-xxs-12-font-size);
+}
+
+@container (max-width: 420px) {
+  .head {
+    padding-inline: var(--wb-len-12);
+  }
+
+  .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 }

@@ -1,7 +1,11 @@
 .tree {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: calc(var(--wb-len-560) + var(--wb-len-32));
   min-width: 0;
+  margin-inline: auto;
   padding: var(--wb-len-12) var(--wb-len-16) var(--wb-len-16);
   font-size: var(--dsw-font-xxs-12-font-size);
   line-height: var(--wb-line-18);
@@ -467,6 +471,12 @@
 
   100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 0%, transparent);
+  }
+}
+
+@container (max-width: 420px) {
+  .tree {
+    padding-inline: var(--wb-len-12);
   }
 }
 
