@@ -8,7 +8,7 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-view-text';
 import { MarketSection } from '../market-sections/market-section';
 import { emptyMarketSnapshot } from '../market-rows/market-empty-snapshot';
-import { buildMarketDisplay, type MarketProgress } from '../market-rows/market-display';
+import { buildMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 
 const t: Translate = (key, params) => {
@@ -38,6 +38,7 @@ function section(
   row: MarketRow,
   pending: Pending | null,
   progressOf?: (row: MarketRow) => MarketProgress | undefined,
+  terminalOf?: (row: MarketRow) => TerminalState | undefined,
 ): string {
   return renderToStaticMarkup(
     h(MarketSection, {
@@ -51,6 +52,7 @@ function section(
       onRecheck: () => undefined,
       rechecking: false,
       ...(progressOf === undefined ? {} : { progressOf }),
+      ...(terminalOf === undefined ? {} : { terminalOf }),
     }),
   );
 }
@@ -129,7 +131,12 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
       { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
       [stale],
     );
-    const html = section(stale, null, (row) => display.progress.get(row.id));
+    const html = section(
+      stale,
+      null,
+      (row) => display.progress.get(row.id),
+      (row) => display.terminal.get(row.id),
+    );
 
     expect(html).toContain(t('panels.market.updating'));
     expect(html).not.toContain(t('panels.market.moduleOutdated'));
@@ -166,10 +173,55 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
       { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
       [stale],
     );
-    const html = section(stale, null, (row) => display.progress.get(row.id));
+    const html = section(
+      stale,
+      null,
+      (row) => display.progress.get(row.id),
+      (row) => display.terminal.get(row.id),
+    );
 
     expect(html).toContain(t('panels.market.updating'));
     expect(html).not.toContain(t('panels.market.moduleOutdated'));
+  });
+
+  it('★ 只是检测到有新版本（上一次自更新早就 ok）→ 仍显示「有新版本」，不自己变成「正在更新…」', () => {
+    const row = workbenchRow(
+      { pkg: '@dsh-workbench/core', installed: '1.7.6', latest: '1.7.7' },
+      { state: 'ok', at: '2026-12-23T07:22:21.662Z' },
+    ) as MarketRow;
+    const base = emptyMarketSnapshot();
+    const snapshot = {
+      ...base,
+      activity: [
+        {
+          requestId: 'r-old',
+          target: 'workbench:self',
+          kind: 'updating' as const,
+          status: 'succeeded' as const,
+          result: 'installed' as const,
+          landing: 'workbench' as const,
+          startedAt: 10,
+        },
+      ],
+      facts: {
+        ...base.facts,
+        selfUpdate: { state: 'ok' as const, version: '1.7.6', at: '2026-12-23T07:22:21.662Z' },
+      },
+    };
+    const display = buildMarketDisplay(
+      snapshot,
+      { clientSessionStartedAt: 0, rowTargets: new Set(['workbench:self']) },
+      [row],
+    );
+    const html = section(
+      row,
+      null,
+      (one) => display.progress.get(one.id),
+      (one) => display.terminal.get(one.id),
+    );
+
+    expect(html).toContain(t('panels.market.moduleOutdated'));
+    expect(html).not.toContain(t('panels.market.updating'));
   });
 });
 
