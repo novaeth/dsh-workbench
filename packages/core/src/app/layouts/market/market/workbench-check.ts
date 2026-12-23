@@ -6,10 +6,10 @@ interface CheckState {
 
 export function workbenchCheckOf(value: {
   readonly workbenchCheck: CheckState;
-  readonly modulesCheck: Pick<CheckState, 'checking'>;
+  readonly allChecking: boolean;
 }): CheckState {
   return {
     ...value.workbenchCheck,
-    checking: value.workbenchCheck.checking || value.modulesCheck.checking,
+    checking: value.workbenchCheck.checking || value.allChecking,
   };
 }
