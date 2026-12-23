@@ -15,6 +15,11 @@
   flex: none;
 }
 
+.compact {
+  min-height: var(--wb-len-36);
+  justify-content: center;
+}
+
 .result:hover,
 .selected {
   background: var(--dsw-alias-interactive-bg-hover);
@@ -61,23 +66,12 @@
   margin-left: calc(var(--wb-len-16) + var(--wb-len-6));
 }
 
-.workspace,
 .snippet {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--dsw-font-xxs-12-font-size);
   line-height: var(--wb-line-17);
-}
-
-.workspace {
-  flex: none;
-  max-width: 40%;
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.workspace:only-child {
-  max-width: 100%;
 }
 
 .snippet {

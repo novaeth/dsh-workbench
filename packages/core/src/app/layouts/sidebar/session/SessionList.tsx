@@ -156,7 +156,6 @@ export function SessionList({
                 longTasks.bySession,
                 longTasks.waitingBySession,
               )}
-              workspace={hit.workspace}
               snippet={hit.snippet}
               active={hit.row.id === currentId}
               onOpen={onOpenSearchResult}

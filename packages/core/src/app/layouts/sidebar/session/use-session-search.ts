@@ -61,16 +61,20 @@ export function useSessionSearch(input: SessionSearchInput): SessionSearchView {
   const searching = normalizedQuery !== '';
   const searchPage = remote.query === normalizedQuery ? remote.page : null;
   const pending = searching && remote.query !== normalizedQuery;
+  const scopedWorkspaces = useMemo(
+    () => (workspaceId === undefined ? [] : workspaces.filter((workspace) => workspace.workspaceId === workspaceId)),
+    [workspaces, workspaceId],
+  );
   const hits = useMemo(
     () =>
       sessionSearchHits({
-        workspaces,
+        workspaces: scopedWorkspaces,
         list,
         archivedIds: archivedSet,
         query: normalizedQuery,
         page: searchPage,
       }),
-    [workspaces, list, archivedSet, normalizedQuery, searchPage],
+    [scopedWorkspaces, list, archivedSet, normalizedQuery, searchPage],
   );
   const rows = useMemo(() => hits.hits.map((hit) => hit.row), [hits]);
 

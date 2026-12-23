@@ -7,11 +7,12 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const SIDEBAR = read('Sidebar.tsx');
 const SIDEBAR_SEARCH = read('session/use-sidebar-search.ts');
 const LIST = read('session/SessionList.tsx');
+const RESULT = read('session/SessionSearchResult.tsx');
 const SEARCH = read('session/SessionSearch.tsx');
 const SEARCH_HOOK = read('session/use-session-search.ts');
 const SEARCH_CSS = read('session/SessionSearch.module.css');
 
-describe('会话搜索：照 dsh 官方的搜索框，搜全部工作区的会话', () => {
+describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的会话', () => {
   it('★ 搜索框照官方：常驻输入框、展开动画、Esc 收起、叉号常显且点它清空', () => {
     expect(SEARCH_CSS).toContain('transition:');
     expect(SEARCH_CSS).toContain('max-width: var(--wb-len-28)');
@@ -48,11 +49,19 @@ describe('会话搜索：照 dsh 官方的搜索框，搜全部工作区的会�
     expect(LIST).toContain("aria-label={t('session.search.pending')}");
   });
 
-  it('★ 搜索时直接平铺命中行：跨工作区、带摘要，不再套水位、也不出「展开其余」那一行', () => {
+  it('★ 搜索时直接平铺命中行：当前工作区、带摘要，不再套水位、也不出「展开其余」那一行', () => {
     expect(LIST).toContain('const shownRows = search.searching ? search.rows : watermark.visible.rows');
     expect(LIST).toContain('<SessionSearchResult');
-    expect(LIST).toContain('workspace={hit.workspace}');
     expect(LIST).toContain('snippet={hit.snippet}');
+    expect(LIST).not.toContain('workspace={hit.workspace}');
     expect(LIST).toContain(') : watermark.expandedAll || watermark.visible.hiddenCount > 0 ? (');
+  });
+
+  it('★ 搜索候选只取当前工作区；结果第二行只放摘要，不再写工作区名', () => {
+    expect(SEARCH_HOOK).toContain("workspaceId === undefined ? [] : workspaces.filter((workspace) => workspace.workspaceId === workspaceId)");
+    expect(RESULT).not.toContain('workspace');
+    expect(RESULT).toContain('const hasSnippet = snippet !== undefined && snippet !== \'\';');
+    expect(RESULT).toContain('{hasSnippet ? (');
+    expect(RESULT).toContain('styles.snippet');
   });
 });

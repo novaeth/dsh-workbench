@@ -8,7 +8,6 @@ import styles from './SessionSearchResult.module.css';
 
 export interface SessionSearchResultProps {
   readonly node: SessionNode;
-  readonly workspace: string;
   readonly snippet?: string | undefined;
   readonly active: boolean;
   readonly onOpen: (sessionId: string) => void;
@@ -17,7 +16,6 @@ export interface SessionSearchResultProps {
 
 export function SessionSearchResult({
   node,
-  workspace,
   snippet,
   active,
   onOpen,
@@ -25,10 +23,11 @@ export function SessionSearchResult({
 }: SessionSearchResultProps) {
   const statuses = sessionStatuses(node, t);
   const primary = statuses[0];
+  const hasSnippet = snippet !== undefined && snippet !== '';
 
   return (
     <div
-      className={cx(styles.result, active && styles.selected)}
+      className={cx(styles.result, !hasSnippet && styles.compact, active && styles.selected)}
       role="treeitem"
       aria-selected={active}
       tabIndex={0}
@@ -54,12 +53,11 @@ export function SessionSearchResult({
         </span>
         <span className={styles.title}>{node.title}</span>
       </span>
-      <span className={styles.meta}>
-        <span className={styles.workspace}>{workspace}</span>
-        {snippet === undefined || snippet === '' ? null : (
+      {hasSnippet ? (
+        <span className={styles.meta}>
           <span className={styles.snippet}>{snippet}</span>
-        )}
-      </span>
+        </span>
+      ) : null}
     </div>
   );
 }
