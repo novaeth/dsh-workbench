@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { en, zh } from '@dsh-workbench/shared';
+import { STORAGE_KEY_RECENT_COLLAPSED, en, zh } from '@dsh-workbench/shared';
 
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
@@ -78,5 +78,59 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(en['recent.title']).toBe('Recent');
     expect(zh['recent.list.label']).toBe('最近会话');
     expect(en['recent.list.label']).toBe('Recent sessions');
+  });
+});
+
+describe('最近分组：展开其余、折叠与收起条件', () => {
+  it('★ 标题是折叠钮：aria 状态齐全；默认展开，折叠偏好读写自 localStorage', () => {
+    expect(GROUP).toContain('STORAGE_KEY_RECENT_COLLAPSED');
+    expect(GROUP).toContain('readText(STORAGE_KEY_RECENT_COLLAPSED)');
+    expect(GROUP).toContain('writeText(STORAGE_KEY_RECENT_COLLAPSED');
+    expect(GROUP).toContain('const [collapsed, setCollapsed] = useState(');
+    expect(GROUP).toContain('aria-expanded={!collapsed}');
+    expect(GROUP).toContain('aria-controls="wb-recent-list"');
+    expect(GROUP).toContain("t(collapsed ? 'recent.expand' : 'recent.collapse')");
+    expect(GROUP).toContain('IconChevronDownOutlineRegular');
+    expect(GROUP).toContain('collapsed ? null :');
+    expect(GROUP_CSS).toContain("aria-expanded='false'");
+    expect(GROUP_CSS).toContain('rotate(-90deg)');
+    expect(STORAGE_KEY_RECENT_COLLAPSED).toBe('dsh-workbench.recent.collapsed');
+  });
+
+  it('★ 前 5 条之外走现有「展开其余」：每点一次多 10 条，最后一步全开；收起回 5 条，滚动区有界', () => {
+    expect(GROUP).toContain("import { SessionOverflow } from '../session/SessionOverflow'");
+    expect(GROUP).toContain('const RECENT_EXPAND_STEP = 10;');
+    expect(GROUP).toContain('const ALL_RECENT = Number.POSITIVE_INFINITY;');
+    expect(GROUP).toContain('const [revealed, setRevealed] = useState(RECENT_SESSION_LIMIT);');
+    expect(GROUP).toContain('revealed === RECENT_SESSION_LIMIT');
+    expect(GROUP).toContain('recent.visible');
+    expect(GROUP).toContain('recent.rows.slice(0, revealed)');
+    expect(GROUP).toContain('const hiddenCount = recent.rows.length - visibleRows.length;');
+    expect(GROUP).toContain('const expandedAll = revealed === ALL_RECENT;');
+    expect(GROUP).toContain('hiddenCount <= RECENT_EXPAND_STEP ? ALL_RECENT');
+    expect(GROUP).toContain('revealed + RECENT_EXPAND_STEP');
+    expect(GROUP).toContain('setRevealed(RECENT_SESSION_LIMIT)');
+    expect(GROUP).toContain('expandedAll || hiddenCount > 0');
+    expect(GROUP).toContain('<SessionOverflow');
+    expect(GROUP).toContain('hiddenCount={hiddenCount}');
+    expect(GROUP).toContain('expanded={expandedAll}');
+    expect(GROUP).toContain('onExpand={expand}');
+    expect(GROUP).toContain('onCollapse={collapse}');
+    expect(GROUP).toContain('revealed > RECENT_SESSION_LIMIT && styles.scroll');
+    expect(GROUP).toContain('id="wb-recent-list"');
+    expect(GROUP_CSS).toContain('max-height: 40vh');
+    expect(GROUP_CSS).toContain('overflow-y: auto');
+  });
+
+  it('★ 搜索词非空时整组不渲染；只有宽态位置', () => {
+    expect(SIDEBAR).toContain("wide && search.query.trim() === '' ? (");
+    expect(SIDEBAR.indexOf("wide && search.query.trim() === '' ? (")).toBeLessThan(SIDEBAR.indexOf('<RecentGroup'));
+  });
+
+  it('★ 展开与收起标题两句文案，中英齐', () => {
+    expect(zh['recent.expand']).toBe('展开最近分组');
+    expect(en['recent.expand']).toBe('Expand recent sessions');
+    expect(zh['recent.collapse']).toBe('收起最近分组');
+    expect(en['recent.collapse']).toBe('Collapse recent sessions');
   });
 });

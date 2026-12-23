@@ -46,6 +46,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'session.new': 'New session',
   'recent.title': 'Recent',
   'recent.list.label': 'Recent sessions',
+  'recent.expand': 'Expand recent sessions',
+  'recent.collapse': 'Collapse recent sessions',
   'session.new.label': 'Start a session in the current project',
   'session.empty': 'No sessions in this project yet.',
   'session.noProject': 'Add a project first.',

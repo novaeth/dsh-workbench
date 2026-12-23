@@ -45,6 +45,8 @@ export const zh = {
   'session.new': '新会话',
   'recent.title': '最近',
   'recent.list.label': '最近会话',
+  'recent.expand': '展开最近分组',
+  'recent.collapse': '收起最近分组',
   'session.new.label': '在当前项目新建会话',
   'session.empty': '这个项目还没有会话。',
   'session.noProject': '先添加一个项目。',

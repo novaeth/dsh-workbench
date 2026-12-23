@@ -172,7 +172,7 @@ export function Sidebar(props: SidebarProps) {
         t={t}
       />
 
-      {wide ? (
+      {wide && search.query.trim() === '' ? (
         <RecentGroup
           workspaces={items}
           sessions={sessions}

@@ -168,6 +168,9 @@ export const STORAGE_KEY_MARKET_REGISTRY_CUSTOM = "dsh-workbench.market.registry
 /** 记住左栏面板入口取消固定（收起进「更多」）名单的 localStorage 键。 */
 export const STORAGE_KEY_PANEL_PINS = "dsh-workbench.panels.unpinned";
 
+/** 记住最近分组折叠与否的 localStorage 键。 */
+export const STORAGE_KEY_RECENT_COLLAPSED = "dsh-workbench.recent.collapsed";
+
 /** 右栏宽度达到或超过多少像素就按全屏对待（阈值，像素）。 */
 export const RIGHTBAR_FULLSCREEN_WIDTH = 768;
 
