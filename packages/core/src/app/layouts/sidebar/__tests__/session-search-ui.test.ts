@@ -26,11 +26,14 @@ describe('会话搜索：照 dsh 官方的搜索框，搜全部工作区的会�
     expect(SEARCH_CSS).toMatch(/background: var\(--dsw-alias-interactive-bg-hover\)/);
   });
 
-  it('★ 查询状态归左栏：搜索是跨工作区的，换项目不丢查询', () => {
+  it('★ 查询状态归左栏：切换工作区时收起并清空搜索', () => {
     expect(SIDEBAR_SEARCH).toContain('const [query, setQuery] = useState');
     expect(SIDEBAR).not.toContain('currentProjectId');
     expect(SIDEBAR).toContain('query={search.query}');
     expect(SIDEBAR).toContain('searchSessions={props.searchSessions}');
+    const start = SIDEBAR.indexOf('const pickProject =');
+    const block = SIDEBAR.slice(start, SIDEBAR.indexOf('\n  };', start));
+    expect(block).toContain('search.onClose();');
   });
 
   it('★ 内容搜索按官方的节奏：250ms 防抖 + 取消上一次请求', () => {

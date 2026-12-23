@@ -131,6 +131,7 @@ export function Sidebar(props: SidebarProps) {
   );
 
   const pickProject = (workspaceId: string) => {
+    search.onClose();
     setStoredId(workspaceId);
     selectProject(workspaceId);
     const { openSession, startSession } = props;
