@@ -33,7 +33,6 @@ import {
 } from '../market-rows/market-view-text';
 import { CopyAgentButton } from '../market-detail/market-copy-button';
 import { packageIcon, marketRowKind } from '../market-rows/market-row-icon';
-import type { MarketSectionIcon } from './market-section-icon';
 import { BuildApproval } from '../failure/BuildApproval';
 import { FailureCard } from '../failure/FailureCard';
 import { failureCardOf, failureCodeTitleOf } from '../failure/failure-card-text';
@@ -411,7 +410,6 @@ export function MarketSection({
   t,
   snapshotLoading,
   titleKey,
-  icon,
   rows,
   pending,
   progressOf,
@@ -433,7 +431,6 @@ export function MarketSection({
   readonly t: Translate;
   readonly snapshotLoading?: boolean | undefined;
   readonly titleKey?: string;
-  readonly icon?: MarketSectionIcon;
   readonly rows: readonly MarketRow[];
   readonly pending: Pending | null;
   readonly progressOf?: ((row: MarketRow) => MarketProgress | undefined) | undefined;
@@ -461,11 +458,7 @@ export function MarketSection({
     <section className={styles.marketSection}>
       {titleKey === undefined ? null : (
         <div className={styles.marketSectionHead}>
-          <span className={styles.marketSectionIcon} aria-hidden="true">
-            {icon}
-          </span>
           <h2 className={styles.marketSectionTitle}>{t(titleKey)}</h2>
-          <span className={styles.marketSectionCount}>{rows.length}</span>
           {titleNote === undefined ? null : titleNote}
           {headAction === undefined ? null : (
             <span className={styles.marketSectionAction}>{headAction}</span>

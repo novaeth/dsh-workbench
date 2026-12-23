@@ -45,7 +45,7 @@ const pluginsFail = async (page: Page): Promise<void> => {
   await openMarketPanel(page);
   await stripOverlays(page);
   await expectBodyText(page, copyFirst('panels.market.problem.pluginsTitle'), 20_000);
-  await expectBodyText(page, '已安装的插件', 10_000);
+  await expectBodyText(page, '已安装插件', 10_000);
   await expect.poll(() => retryEnabled(page), { timeout: 10_000 }).toBe(true);
 };
 

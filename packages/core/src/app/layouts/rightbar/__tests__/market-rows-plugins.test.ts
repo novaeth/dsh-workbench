@@ -31,7 +31,7 @@ describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更�
     expect(marketRowTitle(row as never, KEY_PASS)).toBe('inventory');
   });
 
-  it('★ 行上没有「谁在用」、也没有重启提示（关系只在「共用依赖」那一处）', () => {
+  it('★ 行上没有「谁在用」、也没有重启提示', () => {
     const rows = installedPluginRows([
       { pkg: 'opencli-plugin-inventory', name: 'inventory', installed: '1.0.24', latest: '1.0.25' },
       { pkg: 'opencli-plugin-local', name: 'local', local: true },
@@ -40,7 +40,6 @@ describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更�
     for (const row of rows) {
       expect(row.hint).toBeUndefined();
       const text = JSON.stringify(row);
-      expect(text).not.toContain('sharedUsedBy');
       expect(text).not.toContain('usedBy');
       expect(text).not.toContain('moduleRestartHint');
       expect(text).not.toContain('restart');

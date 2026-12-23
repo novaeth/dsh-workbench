@@ -4,7 +4,6 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import {
   holdOf,
   pendingRowOf,
-  marketFootVisible,
   pinnedRowOf,
   removingIdOf,
   withPinnedRow,
@@ -75,17 +74,6 @@ describe('点下去那一行：从点下去到真的安定，只有右边在变'
 
     expect(shown).toEqual(list);
     expect(shown).not.toBe(list);
-  });
-});
-
-describe('市场里那句"装好后到那个项目的面板页勾选它"', () => {
-  it('★ 一个模块都没有（只有工作台自己那一行）→ 不摆这句话', () => {
-    expect(marketFootVisible([], [])).toBe(false);
-  });
-
-  it('★ 有模块（装了或可装）→ 摆出来', () => {
-    expect(marketFootVisible([row()], [])).toBe(true);
-    expect(marketFootVisible([], [row({ id: 'inventory' })])).toBe(true);
   });
 });
 

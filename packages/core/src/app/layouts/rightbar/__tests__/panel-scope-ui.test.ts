@@ -151,11 +151,10 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
     expect(row).not.toContain('marketIconAction');
   });
 
-  it('★ 共用依赖行跟模块行同一套：黄点 + 黄「更新」钮，字还是那颗灰字（用户口径 2026-11-10）', () => {
-    const shared = read('shell/SharedSection.tsx');
+  it('★ 共用依赖详情页的「更新」钮跟模块行同一套：黄「更新」钮，字还是那颗灰字（用户口径 2026-11-10）', () => {
+    const shared = read('shell/shared-actions.tsx');
 
     expect(read('market-sections/market-line-status.tsx')).toMatch(/<StateDot state=\{marketDotOf\(row\)\} size=\{9\} \/>/);
-    expect(shared).toContain('<DependencyLine');
     expect(read('board/dependency-line.tsx')).toMatch(/<StateDot state=\{SHARED_DOT\[state\]\} size=\{9\} \/>/);
     expect(shared).toMatch(/UPDATE_ACTIONS\.includes\(action\) \? styles\.marketUpdateAction : undefined/);
     expect(read('board/dependency-line.tsx')).toContain('{stateText ?? t(SHARED_STATE_KEY[state])}');

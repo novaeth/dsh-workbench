@@ -6,7 +6,7 @@ import type { MarketFailure, MarketRowAction } from '../market-rows/market-row-t
 import { SHARED_STATE_KEY, sharedActions, type SharedRow } from '../market-rows/market-rows';
 import { packageIcon, sharedRowKind } from '../market-rows/market-row-icon';
 import { MarketRowFailure } from '../market-sections/market-section';
-import { SharedActions } from '../shell/SharedSection';
+import { SharedActions } from '../shell/shared-actions';
 import { sharedDetailFacts } from './market-detail-facts';
 import type { Pending } from '../market-rows/market-view-text';
 import { targetIdOfId } from '../market-rows/market-display';

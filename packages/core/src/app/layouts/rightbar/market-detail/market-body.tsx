@@ -6,18 +6,15 @@ import { MarketEmpty } from '../market-sections/MarketStates';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
 import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
 import type { MarketBodyExtras, MarketBodyProps } from './market-body-props';
-import { marketFootVisible } from '../market-rows/market-view-text';
 import { marketRowTitle, updatablePlugins } from '../market-rows/market-rows';
 import { marketOrder, marketSections } from '../market-sections/market-sections';
 import { MarketSection } from '../market-sections/market-section';
 import { MarketUnreadableBadge } from '../market-sections/market-unreadable-badge';
 import { problemCardOf } from '../failure/market-problem-card';
 import { UpdateAllPlugins } from '../shell/UpdateAllPlugins';
-import { marketSectionIcon } from '../market-sections/market-section-icon';
 import { CONFIRM_ACTIONS } from '../market-state/market-actions';
 import { targetIdOfRow, type MarketDisplayState } from '../market-rows/market-display';
 import { failureForId } from '../failure/market-failure-pick';
-import { PanelFoot } from '@/shared/components/PanelFoot';
 import styles from '../../market/MarketPage.module.css';
 
 const NO_ROWS: readonly MarketRow[] = [];
@@ -41,19 +38,10 @@ function marketBodyFacts(input: {
   readonly shown: readonly MarketRow[];
   readonly installedList: readonly MarketRow[];
   readonly pluginList: readonly MarketRow[];
-  readonly readFailure: string | null;
   readonly problems: MarketDisplayState['problems'] | null;
 }) {
-  const { t, display, readFailure, problems } = input;
+  const { t, display, problems } = input;
   const pluginRows = display === undefined ? input.pluginList : display.pluginList;
-  const shownInstalled = display === undefined ? input.installedList : display.installedList;
-  const shownRows = display === undefined ? input.shown : display.marketRows;
-  const foot =
-    readFailure === null &&
-    marketFootVisible(
-      shownRows.filter((row) => row.plugin !== true),
-      shownInstalled,
-    );
   const sections =
     display === undefined
       ? marketSections(marketOrder([...input.shown, ...input.installedList], (row) => marketRowTitle(row, t)))
@@ -66,7 +54,6 @@ function marketBodyFacts(input: {
   const pluginsProblem = problems?.plugins ?? null;
   return {
     pluginRows,
-    foot,
     installedRows,
     pendingSection: sections.find((section) => section.id === 'not-installed'),
     pluginSection: sections.find((section) => section.id === 'plugin'),
@@ -106,8 +93,8 @@ export function MarketBody({
 }: MarketBodyProps & MarketBodyExtras) {
   const failureOf = (id: string): MarketFailure | null => failureForId(display, failed, id);
   const readFailure = display?.readFailure ?? null;
-  const { pluginRows, foot, installedRows, pendingSection, pluginSection, listCard, pluginsCard } =
-    marketBodyFacts({ t, display, shown, installedList, pluginList, readFailure, problems: display?.problems ?? null });
+  const { pluginRows, installedRows, pendingSection, pluginSection, listCard, pluginsCard } =
+    marketBodyFacts({ t, display, shown, installedList, pluginList, problems: display?.problems ?? null });
   const selfFailure: MarketFailure | null =
     noticeCard === undefined || onSnapshotRetry === undefined || self === undefined
       ? null
@@ -164,15 +151,11 @@ export function MarketBody({
       {self === undefined && noticeCard !== undefined && onSnapshotRetry !== undefined
         ? failureSeat(t, noticeCard, onSnapshotRetry, snapshotRetrying)
         : null}
-      {self === undefined ? null : (
-        <div className={styles.marketSelfDivider} aria-hidden="true" />
-      )}
       {listCard === undefined ? null : failureSeat(t, listCard, onRecheck, rechecking)}
       {readFailure !== null && installedRows.length === 0 ? null : (
         <MarketSection
           {...common}
           titleKey="panels.market.sectionInstalled"
-          icon={marketSectionIcon('installed')}
           rows={installedRows}
           keepHead
           titleNote={h(MarketUnreadableBadge, { t, rows: unreadable })}
@@ -188,7 +171,6 @@ export function MarketBody({
         <MarketSection
           {...common}
           titleKey={pendingSection.titleKey}
-          icon={marketSectionIcon('pending')}
           rows={pendingSection.rows}
         />
       )}
@@ -196,7 +178,6 @@ export function MarketBody({
         <MarketSection
           {...common}
           titleKey="panels.market.sectionPlugins"
-          icon={marketSectionIcon('plugins')}
           rows={pluginSection?.rows ?? pluginRows}
           keepHead={pluginsCard !== undefined}
           headAction={
@@ -208,8 +189,6 @@ export function MarketBody({
         />
       )}
       {pluginsCard === undefined ? null : failureSeat(t, pluginsCard, onRecheck, rechecking)}
-
-      {foot ? <PanelFoot size="md" text={t('panels.market.foot')} /> : null}
     </>
   );
 }

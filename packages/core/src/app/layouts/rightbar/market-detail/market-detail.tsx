@@ -12,7 +12,7 @@ import { MarketRowControls, MarketRowFailure } from '../market-sections/market-s
 import { marketDetailTitle } from './market-detail-title';
 import { FailureCard } from '../failure/FailureCard';
 import { problemActionOf, problemCardCarriesNote, rowProblemCardOf } from '../failure/market-problem-card';
-import { SharedActions } from '../shell/SharedSection';
+import { SharedActions } from '../shell/shared-actions';
 import { marketDetailFacts, type MarketRuntimeFact } from './market-detail-facts';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display';
 import { dependencyRowActions, type DetailDependency } from './market-detail-deps';

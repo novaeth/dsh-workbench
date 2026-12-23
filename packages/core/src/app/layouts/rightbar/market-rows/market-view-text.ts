@@ -201,13 +201,6 @@ export function withPinnedRow(
   return rows.map((row) => (row.id === pinned.id ? pinned : row));
 }
 
-export function marketFootVisible(
-  shown: readonly MarketRow[],
-  installed: readonly MarketRow[],
-): boolean {
-  return shown.length > 0 || installed.length > 0;
-}
-
 export function marketRowMap(
   shown: readonly MarketRow[],
   self: MarketRow | undefined,
@@ -289,4 +282,3 @@ export function pendingRowOf(input: {
     ...(pending.version === undefined ? {} : { version: { installed: pending.version } }),
   };
 }
-
