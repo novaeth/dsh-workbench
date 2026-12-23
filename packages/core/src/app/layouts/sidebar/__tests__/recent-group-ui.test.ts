@@ -176,4 +176,13 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     );
     expect(SIDEBAR).not.toContain('collapsed ? <RecentGroup');
   });
+
+  it('★ 工作区选择器在工作区行下面，仍在会话列表上面', () => {
+    const header = SIDEBAR.indexOf('<WorkspaceSection');
+    const switcher = SIDEBAR.indexOf('<ProjectSwitcher');
+    const region = SIDEBAR.indexOf('className="wb-regionArea"');
+    expect(header).toBeGreaterThan(-1);
+    expect(switcher).toBeGreaterThan(header);
+    expect(switcher).toBeLessThan(region);
+  });
 });

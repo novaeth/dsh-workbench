@@ -183,6 +183,17 @@ export function Sidebar(props: SidebarProps) {
         />
       ) : null}
 
+      <WorkspaceSection
+        t={t}
+        wide={wide}
+        search={search}
+        canCreateSession={canCreateSession}
+        renderSlot={renderSlot}
+        onNewSession={() => {
+          const { openSession, startSession } = props;
+          openNewSession({ workspace: current, sessions, archivedIds: archivedSet, openSession, startSession });
+        }}
+      />
       <ProjectSwitcher
         items={items}
         current={current}
@@ -204,17 +215,6 @@ export function Sidebar(props: SidebarProps) {
         </p>
       ) : null}
       {wide && createFailed ? <p className="wb-workspaceError">{t('project.add.failed')}</p> : null}
-      <WorkspaceSection
-        t={t}
-        wide={wide}
-        search={search}
-        canCreateSession={canCreateSession}
-        renderSlot={renderSlot}
-        onNewSession={() => {
-          const { openSession, startSession } = props;
-          openNewSession({ workspace: current, sessions, archivedIds: archivedSet, openSession, startSession });
-        }}
-      />
       <div className="wb-regionArea">
         {wide ? (
           <SessionList
