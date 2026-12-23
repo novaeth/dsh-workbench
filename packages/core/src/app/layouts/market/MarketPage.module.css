@@ -16,6 +16,7 @@
 }
 
 .marketListFlat > .marketRow {
+  margin-inline: 0;
   padding-inline: 0;
 }
 
@@ -26,8 +27,9 @@
   align-items: center;
   column-gap: var(--wb-len-14);
   row-gap: var(--wb-len-4);
-  padding: var(--wb-len-8) 0;
-  border-radius: var(--dsw-radius-lg);
+  margin: 0 calc(0px - var(--wb-len-8));
+  padding: var(--wb-len-8);
+  border-radius: var(--dsw-radius-xl);
 }
 
 .marketRow[data-open='true']:hover {
