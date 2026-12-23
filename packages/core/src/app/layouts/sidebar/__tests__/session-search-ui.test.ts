@@ -64,4 +64,11 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(RESULT).toContain('{hasSnippet ? (');
     expect(RESULT).toContain('styles.snippet');
   });
+
+  it('★ 从搜索结果打开会话后，列表恢复时把当前会话滚进视野', () => {
+    expect(LIST).toContain("if (search.searching) return;");
+    expect(LIST).toContain("element.querySelector<HTMLElement>('[role=\"treeitem\"][aria-selected=\"true\"]')");
+    expect(LIST).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
+    expect(LIST).toContain('[currentId, search.searching, workspaceId]');
+  });
 });
