@@ -97,10 +97,12 @@ export function RecentGroup({
           </div>
           {window.hasOverflow ? (
             <SessionOverflow
+              hiddenCount={window.hiddenCount}
               expanded={window.expandedAll}
               onExpand={expand}
               onCollapse={collapse}
               t={t}
+              variant="recent"
             />
           ) : null}
         </>

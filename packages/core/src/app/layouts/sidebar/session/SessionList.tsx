@@ -196,6 +196,7 @@ export function SessionList({
         </>
       ) : watermark.expandedAll || watermark.visible.hiddenCount > 0 ? (
         <SessionOverflow
+          hiddenCount={watermark.visible.hiddenCount}
           expanded={watermark.expandedAll}
           onExpand={watermark.expand}
           onCollapse={watermark.collapse}

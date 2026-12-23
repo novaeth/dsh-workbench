@@ -30,10 +30,12 @@ describe('会话列表的「加载更多」', () => {
 
   it('★ 展开行是独立组件：按钮语义、开合态与两句文案都走词表', () => {
     expect(VIEW).toContain('<SessionOverflow');
+    expect(VIEW).toContain('hiddenCount={watermark.visible.hiddenCount}');
     expect(OVERFLOW).toContain('<button');
     expect(OVERFLOW).toContain('type="button"');
     expect(OVERFLOW).toContain('aria-expanded={expanded}');
-    expect(OVERFLOW).toContain("t('session.expand')");
+    expect(OVERFLOW).toContain("t('session.expand', { n: hiddenCount })");
+    expect(OVERFLOW).toContain("t('recent.loadMore')");
     expect(OVERFLOW).toContain("t('session.collapse')");
   });
 

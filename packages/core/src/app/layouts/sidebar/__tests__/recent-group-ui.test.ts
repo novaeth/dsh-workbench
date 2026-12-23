@@ -118,6 +118,7 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
       'recent.list.label',
       'recent.expand',
       'recent.collapse',
+      'recent.loadMore',
       'recent.limit.nav',
       'recent.limit.lead',
       'recent.limit.label',
@@ -150,6 +151,8 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('const [revealed, setRevealed] = useState<number | null>(null)');
     expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed)');
     expect(GROUP).toContain('<SessionOverflow');
+    expect(GROUP).toContain('hiddenCount={window.hiddenCount}');
+    expect(GROUP).toContain('variant="recent"');
     expect(GROUP).toContain('expanded={window.expandedAll}');
     expect(GROUP).toContain('onExpand={expand}');
     expect(GROUP).toContain('onCollapse={collapse}');
