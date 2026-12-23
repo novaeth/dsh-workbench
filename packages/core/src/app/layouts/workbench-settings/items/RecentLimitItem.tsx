@@ -2,6 +2,7 @@ import { createElement as h, useState, useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { TextField } from '@dsh-workbench/shared';
 import { SettingsRow } from '../rows/SettingsRow';
+import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
 import {
   RECENT_LIMIT_MAX,
   RECENT_LIMIT_MIN,
@@ -14,7 +15,8 @@ export interface RecentLimitItemProps {
   readonly t: Translate;
 }
 
-export function RecentLimitItem({ t }: RecentLimitItemProps): JSX.Element {
+export function RecentLimitItem({ t }: RecentLimitItemProps): JSX.Element | null {
+  const edition = useRuntimeSidebarEdition();
   const limit = useSyncExternalStore(
     recentPrefsStore.subscribe,
     () => recentPrefsStore.getSnapshot().limit,
@@ -31,6 +33,8 @@ export function RecentLimitItem({ t }: RecentLimitItemProps): JSX.Element {
     recentPrefsStore.setLimit(next);
     setDraft(String(next));
   };
+
+  if (edition === 'official') return null;
 
   return (
     <SettingsRow

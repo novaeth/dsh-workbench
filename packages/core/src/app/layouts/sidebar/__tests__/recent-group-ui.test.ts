@@ -106,6 +106,11 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(GROUP).toContain('prefs.limit');
   });
 
+  it('★ 官方档不显示条数设置，只有自定义左栏才显示', () => {
+    expect(LIMIT_ITEM).toContain('useRuntimeSidebarEdition()');
+    expect(LIMIT_ITEM).toContain("if (edition === 'official') return null;");
+  });
+
   it('★ 文案用键：组件与设置项引用的键在中英词表里都有，不锁句子', () => {
     for (const key of [
       'recent.title',
