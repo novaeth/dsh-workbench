@@ -1,0 +1,27 @@
+.rowMeta {
+  height: var(--wb-len-44);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 var(--wb-len-6) 0 var(--wb-len-4);
+}
+
+.rowMeta .title {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+}
+
+.meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--wb-font-10);
+  line-height: var(--wb-line-16);
+  color: var(--dsw-alias-label-tertiary);
+}

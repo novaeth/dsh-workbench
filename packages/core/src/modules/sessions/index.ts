@@ -27,6 +27,13 @@ export {
   type SessionSearchPage,
 } from './model/session-search';
 export {
+  RECENT_SESSION_LIMIT,
+  recentSessions,
+  type RecentSessionRow,
+  type RecentSessions,
+  type RecentSessionsInput,
+} from './model/recent-sessions';
+export {
   attentionLabel,
   attentionListRank,
   attentionOf,

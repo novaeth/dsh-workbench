@@ -44,6 +44,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'project.delete.failed': 'Could not delete. Try again.',
   'project.reveal.failed': 'Could not show the folder location. Try again.',
   'session.new': 'New session',
+  'recent.title': 'Recent',
+  'recent.list.label': 'Recent sessions',
   'session.new.label': 'Start a session in the current project',
   'session.empty': 'No sessions in this project yet.',
   'session.noProject': 'Add a project first.',

@@ -30,6 +30,7 @@ import { PanelList } from './panel/PanelNav';
 import { usePlatform } from '@/shared/hooks/runtime/use-platform';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
 import { SessionList } from './session/SessionList';
+import { RecentGroup } from './recent/RecentGroup';
 
 export interface SidebarActions {
   listPanels: () => PanelEntry[];
@@ -170,6 +171,24 @@ export function Sidebar(props: SidebarProps) {
         renderFactorySlot={renderFactorySlot}
         t={t}
       />
+
+      {wide ? (
+        <RecentGroup
+          workspaces={items}
+          sessions={sessions}
+          statusById={statusById}
+          archivedIds={archivedSet}
+          pinnedIds={pinnedIds}
+          longTasks={longTasks}
+          panelActive={activePanelId !== null}
+          openSession={props.openSession}
+          openSessionMenu={props.openSessionMenu}
+          useContextMenu={props.useContextMenu}
+          useSessionMenuTarget={props.useSessionMenuTarget}
+          renderSlot={renderSlot}
+          t={t}
+        />
+      ) : null}
 
       <ProjectSwitcher
         items={items}
