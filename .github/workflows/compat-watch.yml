@@ -27,6 +27,7 @@ jobs:
       desktopDrift: ${{ steps.watch.outputs.desktopDrift }}
       chromeDrift: ${{ steps.watch.outputs.chromeDrift }}
       title: ${{ steps.watch.outputs.title }}
+      deferred: ${{ steps.defer.outputs.deferred }}
     env:
       HUSKY: 0
     steps:
@@ -41,6 +42,19 @@ jobs:
           node scripts/ci/compat-watch.mjs --json > compat.json
           node -e "const j=require('./compat.json'); console.log('changed='+j.changed); console.log('desktopChanged='+j.desktopChanged); console.log('browserChanged='+j.browserChanged); console.log('chromeChanged='+j.chromeChanged); console.log('cliChanged='+j.cliChanged); console.log('cliLatest='+j.cli.latestVersion); console.log('desktopDrift='+j.drift.desktop); console.log('chromeDrift='+j.drift.chrome); console.log('title='+j.title)" >> "$GITHUB_OUTPUT"
           node scripts/ci/compat-watch.mjs
+      - name: Check deferred compat issue
+        id: defer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create compat-deferred -R "$GITHUB_REPOSITORY" --color FBCA04 --description "暂缓跟进的上游兼容性漂移" 2>/dev/null || true
+          count=$(gh issue list -R "$GITHUB_REPOSITORY" --label compat --state open --json labels --jq '[.[] | select(.labels | map(.name) | index("compat-deferred") != null)] | length')
+          if [ "${count:-0}" -gt 0 ]; then
+            echo "deferred=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deferred=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Open compat issue
         if: steps.watch.outputs.changed == 'true'
         shell: bash
@@ -66,7 +80,7 @@ jobs:
 
   desktop-latest:
     needs: watch
-    if: needs.watch.outputs.desktopChanged == 'true' && needs.watch.outputs.desktopDrift != 'ahead'
+    if: needs.watch.outputs.desktopChanged == 'true' && needs.watch.outputs.desktopDrift != 'ahead' && needs.watch.outputs.deferred != 'true'
     uses: ./.github/workflows/desktop-smoke.yml
     with:
       desktopMode: latest
@@ -74,7 +88,7 @@ jobs:
 
   browser-latest:
     needs: watch
-    if: needs.watch.outputs.chromeChanged == 'true' && needs.watch.outputs.chromeDrift != 'ahead'
+    if: needs.watch.outputs.chromeChanged == 'true' && needs.watch.outputs.chromeDrift != 'ahead' && needs.watch.outputs.deferred != 'true'
     uses: ./.github/workflows/desktop-smoke.yml
     with:
       desktopMode: pinned
@@ -82,7 +96,7 @@ jobs:
 
   opencli-latest:
     needs: watch
-    if: needs.watch.outputs.cliChanged == 'true'
+    if: needs.watch.outputs.cliChanged == 'true' && needs.watch.outputs.deferred != 'true'
     uses: ./.github/workflows/desktop-smoke.yml
     with:
       desktopMode: pinned

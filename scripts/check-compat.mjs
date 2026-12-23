@@ -63,7 +63,7 @@ let issues;
 try {
   const result = execaSync(
     'gh',
-    ['issue', 'list', ...repoArgs, '--label', 'compat', '--state', 'open', '--json', 'number,title,url'],
+    ['issue', 'list', ...repoArgs, '--label', 'compat', '--state', 'open', '--json', 'number,title,url,labels'],
     { encoding: 'utf8', env: { GH_TOKEN: token } },
   );
   issues = JSON.parse(result.stdout);
@@ -72,12 +72,19 @@ try {
   process.exit(1);
 }
 
-if (issues.length === 0) {
-  console.log('✅ 没有未解决的 compat issue');
+const deferred = issues.filter((issue) =>
+  (issue.labels ?? []).some((label) => label.name === 'compat-deferred'),
+);
+const pending = issues.filter((issue) => !deferred.includes(issue));
+
+for (const issue of deferred) console.log(`  ⏸ 暂缓：#${issue.number} ${issue.title} ${issue.url}`);
+
+if (pending.length === 0) {
+  console.log(`✅ 没有未解决的 compat issue${deferred.length > 0 ? `（${deferred.length} 条已暂缓）` : ''}`);
   process.exit(0);
 }
 
-for (const issue of issues) console.error(`  #${issue.number} ${issue.title} ${issue.url}`);
+for (const issue of pending) console.error(`  #${issue.number} ${issue.title} ${issue.url}`);
 if (waiver !== '') {
   console.warn(`⚠ 兼容性豁免：${waiver}`);
   process.exit(0);

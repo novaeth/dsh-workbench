@@ -144,12 +144,14 @@ after the release build, `packages/core/CHANGELOG.md` (shipped with
 `pnpm release` 的 preflight 会跑 `pnpm run check:compat`：有未解决的 `compat` issue 就停。凭据先取
 `GH_TOKEN` / `GITHUB_TOKEN`，都没有就回落 `gh auth token`；再取不到时终端能交互就当场跑 `gh auth login`，
 非交互环境直接 fail-closed，不会静默放行。确需豁免时先跑 `pnpm run check:compat -- --waiver "原因"`，把理由记进发布记录。
+要暂缓处理某条漂移，就在那条 compat issue 上加 `compat-deferred` 标签并写明原因：
+`check:compat` 跳过它，`compat-watch` 也不再跑 latest canary。决定恢复时摘掉标签。
 
 `compat-watch` 每 6 小时看三样，漂了会开 `compat` issue：Desktop / Chrome for Testing 的 latest
 与 `scripts/desktop-smoke/fixture.json` 的固定版本；opencli CLI 的 latest（npm）与 `OPENCLI_PIN`。
 方向也判：fixture / pin 比上游新就是上游回退，issue 标题带「回退」，这一档不跑 latest canary，
 处理方式是把 fixture 退回去。
-CLI 是**跟最新**的——漂了先跑 `opencli-latest` canary（最新 CLI + 钉住的扩展），绿了就抬
+CLI 默认**跟最新**——漂了先跑 `opencli-latest` canary（最新 CLI + 钉住的扩展），绿了就抬
 `OPENCLI_PIN`。扩展是另一条规矩：随包副本停在 fixture 那一版，**不跟上游**，只要扩展的
 `compatRange` 认新 CLI 就不动——浏览器里装的比随包新也不提示，比随包旧才提示更新；只有
 `compatRange` 不认最新 CLI 时才抬扩展 pin（`compat-watch` 会从 vendor 的 `background.js` 里读这段范围）。
