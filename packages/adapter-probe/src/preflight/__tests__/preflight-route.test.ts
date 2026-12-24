@@ -113,13 +113,13 @@ describe('registerPreflight（把启动体检接上 preflight 路由）', () => 
     const runningDir = join(HOME, 'runtime', 'dsh');
     mkdirSync(runningDir, { recursive: true });
     const running = join(runningDir, 'package.json');
-    writeFileSync(running, JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.3.0-rc.1' }), 'utf8');
+    writeFileSync(running, JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.4.0-alpha.1' }), 'utf8');
 
     const { handler } = wire(BROKEN, profileDir, undefined, running);
     const answer = await settled(handler);
 
     expect(answer.hostGap).toBeUndefined();
-    expect(answer.hostFacts).toMatchObject({ version: '0.3.0-rc.1', from: running, profileDir });
+    expect(answer.hostFacts).toMatchObject({ version: '0.4.0-alpha.1', from: running, profileDir });
   });
 
   it('挂得起来 → 不带 gap（门照常放行）', async () => {

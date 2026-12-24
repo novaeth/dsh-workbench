@@ -1,7 +1,7 @@
 import semver from 'semver';
 import type { PreflightHostGap } from '../../supply/install/preflight.js';
 
-export const VERIFIED_DSH = '0.3.0-rc.1';
+export const VERIFIED_DSH = '0.4.0-alpha.1';
 
 export const DSH_UI_SPECIFIER = '@deepseek-ai/dsh-client-ui-primitives';
 

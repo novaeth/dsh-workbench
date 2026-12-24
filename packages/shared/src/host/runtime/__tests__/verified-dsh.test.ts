@@ -26,8 +26,8 @@ describe('运行中的 dsh 与验证过的 dsh 分档', () => {
   });
 
   it('★ 缺省以常量为准：它必须和 engines.dsh 一致（由自动检查钉住）', () => {
-    expect(VERIFIED_DSH).toBe('0.3.0-rc.1');
-    expect(dshTierOf('0.3.2')).toBe('ok');
+    expect(VERIFIED_DSH).toBe('0.4.0-alpha.1');
+    expect(dshTierOf('0.4.2')).toBe('ok');
   });
 });
 

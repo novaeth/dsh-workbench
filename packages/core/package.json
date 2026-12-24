@@ -87,12 +87,12 @@
     }
   },
   "engines": {
-    "dsh": ">=0.3.0-rc.1"
+    "dsh": ">=0.4.0-alpha.1"
   },
   "peerDependencies": {
     "react": "*",
     "react-dom": "*",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1"
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-alpha.1"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -101,7 +101,7 @@
   },
   "devDependencies": {
     "@arch-guard/core": "^0.15.0",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.4.0-alpha.1",
     "@types/node": "^24.19.0",
     "@types/proper-lockfile": "^4.1.4",
     "@types/react": "^19.3.0",
