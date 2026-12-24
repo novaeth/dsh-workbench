@@ -35,7 +35,7 @@ import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
 import { createDshColumnSource } from '@/app/layouts/rightbar/board/dsh-column-source';
 import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
-import { createRightbarTrack } from '@/app/layouts/rightbar/board/rightbar-track';
+import { createPanelActiveSource, createRightbarTrack } from '@/app/layouts/rightbar/board/rightbar-track';
 import { Tip } from '@/shared/components/Tip';
 import { dockSessionId } from '@/app/layouts/flow/dock-session';
 import { FlowProgress } from '@/app/layouts/flow/FlowProgress';
@@ -250,6 +250,9 @@ function mount(ctx: DshClientContext): void {
     toggleRightbar: () => {
       store.toggleExpanded();
     },
+    setExpanded: (expanded: boolean) => {
+      store.setExpanded(expanded);
+    },
     openPanel: (step: PanelStep) => store.open(step),
     goToPanel: (index: number) => store.goTo(index),
     closeDetail: () => store.closeDetail(),
@@ -268,7 +271,7 @@ function mount(ctx: DshClientContext): void {
     workbenchColumnArmed = true;
     disposeWorkbenchColumn = ctx.slots.inject('rightbar', () =>
       ctx.slots.register(
-        { name: 'rightbar', priority: -1, locale: LOCALE_NS, inject: () => ({ ...rightbarActions, ...rightbarHooks, units }) },
+        { name: 'rightbar', priority: -1, locale: LOCALE_NS, inject: () => ({ ...rightbarActions, hooks: { rightbar: observable, panelActive: createPanelActiveSource(ctx.layout.panelInfo) }, units }) },
         boundaryOf('rightbar', Rightbar),
       ),
     );

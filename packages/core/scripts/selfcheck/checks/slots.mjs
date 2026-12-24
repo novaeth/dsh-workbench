@@ -383,11 +383,11 @@ export const checks = [
         `priority=${String(rightbar?.options.priority)}`,
       );
     }),
-  check('rightbar inject 提供四个能力', (ctx, report) => {
+  check('rightbar inject 提供五个能力', (ctx, report) => {
       const { rightbar } = ctx;
-      const RIGHTBAR_CAPS = ['applyRightbar', 'toggleRightbar', 'openPanel', 'goToPanel'];
+      const RIGHTBAR_CAPS = ['applyRightbar', 'toggleRightbar', 'setExpanded', 'openPanel', 'goToPanel'];
       report(
-        'rightbar inject 提供四个能力',
+        'rightbar inject 提供五个能力',
         RIGHTBAR_CAPS.every((name) => typeof rightbar?.options.inject?.()?.[name] === 'function'),
         RIGHTBAR_CAPS.filter((name) => typeof rightbar?.options.inject?.()?.[name] !== 'function').join(
           '、',
@@ -399,6 +399,14 @@ export const checks = [
       report(
         'rightbar 把状态以 hooks.rightbar 交出去（绑成 useRightbar）',
         typeof rightbar?.options.inject?.()?.hooks?.rightbar?.getSnapshot === 'function',
+      );
+    }),
+  check('★ 工作台看板在主面板页让位（hook 提供主面板激活态）', (ctx, report) => {
+      const { rightbar } = ctx;
+      const panelActive = rightbar?.options.inject?.()?.hooks?.panelActive;
+      report(
+        '★ 工作台看板在主面板页让位（hook 提供主面板激活态）',
+        typeof panelActive?.getSnapshot === 'function' && typeof panelActive?.subscribe === 'function',
       );
     }),
   check('★ 切列入口注册进对话头部右上角（与出厂 ExpandButton 同座位）', (ctx, report) => {

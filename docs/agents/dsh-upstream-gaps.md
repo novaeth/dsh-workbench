@@ -110,6 +110,7 @@
 - 有更好方式就迁移，并删除或缩小轨道守护与对应测试；没有就保持当前方案，按新版本适配并保留回归测试。
 - 同时核对 `rightbar` 槽的 kind/scope、`sidebar-right` 的全局同步触发条件、`ctx.layout.panelInfo` 的通知范围，以及 `conversation.session.header.corner` 的覆盖关系。
 - 回归要覆盖：刷新、切换会话、切换主面板、收起/展开工作台看板、切到官方列再切回；每步确认主内容列宽缩到剩余空间、右栏不覆盖正文。
+- 展示规则对齐官方：`<768` 窄屏自动全屏；`≥768` 且 `canShow=false` 时看板自动收起，不占轨也不全屏（[presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/presentation.ts)、[Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx)）。再点打开时由 layout 按 `openRightbar` 规则自动收起左栏并占回普通列。切到插件页/模块市场等主面板时看板暂不显示，回到对话按原展开状态恢复。
 
 ## 已移除的本地补丁（0.4 起）
 

@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type RefObject } from 'react';
+import { Fragment, createElement as h, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import { StaleMark } from '@/shared/components/StaleMark';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
@@ -20,7 +20,6 @@ import { IconBrandMark } from '@dsh-workbench/shared';
 import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 
 import { Breadcrumbs, type BreadcrumbDetail, type StepTitleKeyOf } from '../board/Breadcrumbs';
-import { publishBoardProbe, BOARD_PROBE_UNKNOWN } from '../board/board-fact';
 import { BoardEmpty } from '../board/BoardEmpty';
 import { BoardReadFailed } from '../board/BoardReadFailed';
 import { PanelModules, type PanelModulesProps } from './PanelModules';
@@ -31,9 +30,10 @@ import { BoardGrid, ModuleHost, workspacePathOf } from '../board/BoardGrid';
 import { LongTaskDetailSeat } from './LongTaskDetailSeat';
 import type { BoardRegistry } from '@/kernel/client/board-registry';
 import type { RightbarState } from './store';
-import { rightbarPresentation } from './presentation';
+import { rightbarPresentation, rightbarShown } from './presentation';
 import { createSuiteWorld } from './suite-world';
 import { useBoardWorkspace, useEnabledUnitsState } from './use-panels';
+import { useBoardProbePublish } from '../board/use-board-probe';
 import { reportPanelCrash, setPanelWorkspace } from '@/shared/hooks/runtime/panel-state-report';
 import { Button, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives';
 import styles from './Rightbar.module.css';
@@ -44,6 +44,7 @@ export interface RightbarProps extends RightbarActions {
   readonly width: number;
   readonly viewportWidth: number;
   readonly canShow: boolean;
+  readonly usePanelActive: SnapshotSelectorHook<boolean>;
   readonly useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   readonly useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
   readonly useRightbar: SnapshotSelectorHook<RightbarState>;
@@ -53,6 +54,7 @@ export interface RightbarActions {
   applyRightbar: (presentation: { shown: boolean; track: boolean; fullscreen: boolean }) => void;
   releaseRightbar: () => void;
   toggleRightbar: () => void;
+  setExpanded: (expanded: boolean) => void;
   openPanel: (step: PanelStep) => void;
   goToPanel: (index: number) => void;
   closeDetail: () => void;
@@ -312,6 +314,8 @@ export function Rightbar(props: RightbarProps) {
   const enabledUnits = panelBoard?.units ?? null;
   const [modulesOpen, setModulesOpen] = useState(false);
   const asideRef = useRef<HTMLElement | null>(null);
+  const { setExpanded } = props;
+  const mainPanelActive = props.usePanelActive((active) => active);
 
   const { unitUsable } = useMarketDisplay([], []);
   const visibleModules = selectBoardModules(enabledUnits, (id) => modules.byId(id), unitUsable);
@@ -350,17 +354,24 @@ export function Rightbar(props: RightbarProps) {
   );
   const feedEnabled = shownModules.length > 0 || view.kind === 'reading-config';
 
-  const shown = state.expanded;
+  const shown = rightbarShown(state.expanded, mainPanelActive);
   useBoardProbePublish({ asideRef, boardWorkspace, shown });
   const presentation = rightbarPresentation({
     shown,
     viewportWidth: props.viewportWidth,
     canShow: props.canShow,
   });
-  const { fullscreen } = presentation;
+  const { fullscreen, collapse } = presentation;
+  useLayoutEffect(() => {
+    if (collapse) setExpanded(false);
+  }, [collapse, setExpanded]);
   const panelWidth = fullscreen ? '100vw' : props.width > 0 ? `${props.width}px` : '100%';
   const panelPixels = fullscreen ? props.viewportWidth : props.width > 0 ? props.width : 0;
-  useRightbarPresentation(props.applyRightbar, props.releaseRightbar, { shown, ...presentation });
+  useRightbarPresentation(props.applyRightbar, props.releaseRightbar, {
+    shown,
+    track: presentation.track,
+    fullscreen: presentation.fullscreen,
+  });
 
   const top = state.trail[state.trail.length - 1] ?? { kind: 'board' };
   const detail = state.detail;
@@ -457,40 +468,6 @@ function PanelBody({
       )}
     </div>
   );
-}
-
-function useBoardProbePublish(input: {
-  readonly asideRef: RefObject<HTMLElement | null>;
-  readonly boardWorkspace: string | null;
-  readonly shown: boolean;
-}) {
-  const { asideRef, boardWorkspace, shown } = input;
-  useLayoutEffect(() => {
-    const el = asideRef.current;
-    const drawnNow = (): boolean => {
-      if (el === null) return false;
-      const style = getComputedStyle(el);
-      const box = el.getBoundingClientRect();
-      return style.visibility !== 'hidden' && style.display !== 'none' && box.width > 0 && box.height > 0;
-    };
-    const publish = (): void => {
-      publishBoardProbe({
-        workbench: true,
-        where: boardWorkspace ?? '',
-        bar: true,
-        board: boardWorkspace ?? '',
-        open: shown,
-        drawn: drawnNow(),
-      });
-    };
-    publish();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
-    if (observer !== null && el !== null) observer.observe(el);
-    return () => {
-      observer?.disconnect();
-      publishBoardProbe(BOARD_PROBE_UNKNOWN);
-    };
-  }, [asideRef, boardWorkspace, shown]);
 }
 
 function useRightbarWiring(props: RightbarProps) {

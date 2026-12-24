@@ -82,3 +82,12 @@ export function createRightbarTrack(layout: RightbarTrackLayout): RightbarTrack 
     },
   };
 }
+
+export function createPanelActiveSource(
+  panelInfo: { getSnapshot(): { readonly activePanelId: unknown }; subscribe(listener: () => void): () => void } | undefined,
+): { getSnapshot(): boolean; subscribe(listener: () => void): () => void } {
+  return {
+    getSnapshot: () => panelInfo !== undefined && panelInfo.getSnapshot().activePanelId !== null,
+    subscribe: (listener) => panelInfo?.subscribe(listener) ?? (() => undefined),
+  };
+}
