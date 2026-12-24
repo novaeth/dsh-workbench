@@ -59,4 +59,37 @@ describe('市场行：状态行', () => {
     expect(html).toContain(t('panels.market.terminalTimeout'));
   });
 
+  it('★ 工作台更新中且没有备注时不渲染空状态行，避免步骤出现时再挪一次', () => {
+    const html = renderToStaticMarkup(
+      h(MarketLineStatus, {
+        t,
+        row: { ...ROW, id: 'workbench:self', titleKey: 'panels.market.workbenchName', workbench: true, state: 'outdated' },
+        quiet: false,
+        running: true,
+      }),
+    );
+
+    expect(html).toBe('');
+  });
+
+  it('★ 工作台更新中仍保留备注那一句', () => {
+    const html = renderToStaticMarkup(
+      h(MarketLineStatus, {
+        t,
+        row: {
+          ...ROW,
+          id: 'workbench:self',
+          titleKey: 'panels.market.workbenchName',
+          workbench: true,
+          state: 'outdated',
+          note: { key: 'panels.market.selfUpdatePendingRestart', params: { host: 'dsh' }, tone: 'plain' },
+        },
+        quiet: false,
+        running: true,
+      }),
+    );
+
+    expect(html).toContain('新版本已就绪，重启 dsh 后生效。');
+  });
+
 });

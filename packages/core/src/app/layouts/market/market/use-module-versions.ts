@@ -450,23 +450,37 @@ export function refreshMarketSource(): Promise<void> {
   return runRead({ kind: 'source', force: false, fresh: true, scope: 'modules' });
 }
 
-export function runWorkbenchVersionCheck(force = true): Promise<void> {
+function workbenchHasUpdate(workbench: WorkbenchVersion | null | undefined): boolean {
+  if (workbench === null || workbench === undefined || workbench.local === true) return false;
+  const older = workbench.diskOlder === true && workbench.running !== undefined;
+  const latestBlocking =
+    workbench.latestBlocked === undefined || workbench.latestBlocked.kind === 'unverified'
+      ? undefined
+      : workbench.latestBlocked;
+  const target = older
+    ? workbench.latest !== undefined && latestBlocking === undefined
+      ? workbench.latest
+      : workbench.running
+    : workbench.latest;
+  return target !== undefined && target !== workbench.installed;
+}
+
+export function runWorkbenchVersionCheck(force = true): Promise<boolean | null> {
   const ticket = (workbenchCheckSeq += 1);
   publish({ ...state, workbenchCheck: { ...state.workbenchCheck, checking: true } });
-  const failed = (): void => {
-    if (ticket !== workbenchCheckSeq) return;
+  const failed = (): null => {
+    if (ticket !== workbenchCheckSeq) return null;
     publish({
       ...state,
       workbenchCheck: { checking: false, failed: true, checkedAt: state.workbenchCheck.checkedAt },
     });
+    return null;
   };
   return readWorkbenchVersion(force).then(
     (response) => {
-      if (ticket !== workbenchCheckSeq) return;
-      if (response.ok !== true) {
-        failed();
-        return;
-      }
+      if (ticket !== workbenchCheckSeq) return null;
+      if (response.ok !== true) return failed();
+      const workbench = response.workbench ?? state.workbench;
       publish({
         ...state,
         read: true,
@@ -474,6 +488,7 @@ export function runWorkbenchVersionCheck(force = true): Promise<void> {
         ...(response.selfUpdate === undefined ? {} : { selfUpdate: response.selfUpdate }),
         workbenchCheck: { checking: false, failed: false, checkedAt: Date.now() },
       });
+      return workbenchHasUpdate(workbench);
     },
     failed,
   );

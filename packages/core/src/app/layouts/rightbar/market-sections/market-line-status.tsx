@@ -51,6 +51,7 @@ export function MarketLineStatus({
     row.note === undefined || hiddenNote || row.note.detailOnly === true
       ? null
       : t(row.note.key, row.note.params);
+  if (running && noteText === null) return null;
   return (
     <span className={styles.marketStatus} data-terminal={terminal}>
       {running ? null : (

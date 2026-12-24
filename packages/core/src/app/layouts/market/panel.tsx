@@ -135,14 +135,19 @@ function useMarketPanelDerived(input: {
   readonly forceProbe: () => void;
   readonly reloadCapability: () => void;
   readonly setAdding: (next: AddModulePreset | null) => void;
+  readonly notify: (text: string) => void;
 }) {
-  const { t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding } = input;
+  const { t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify } = input;
   const openAddModule = useCallback((): void => setAdding({ spec: '' }), [setAdding]);
   const onBuildModule = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
   const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
   const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
   const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
-  const checkWorkbench = useCallback((): void => void runWorkbenchVersionCheck(true), []);
+  const checkWorkbench = useCallback((): void => {
+    void runWorkbenchVersionCheck(true).then((hasUpdate) => {
+      if (hasUpdate === false) notify(t('panels.market.toastAlreadyLatest'));
+    });
+  }, [notify, t]);
   return { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench };
 }
 
@@ -189,7 +194,7 @@ function MarketPanel({
 
   const { tab, setTab } = useMarketTab();
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
-  const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding });
+  const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify });
 
   const freshness: MarketFreshness = { loaded: capabilities !== null, checking: checking || versionsChecking, checkedAt };
   const checkedOut = useCheckingOverBudget(freshness.checking);

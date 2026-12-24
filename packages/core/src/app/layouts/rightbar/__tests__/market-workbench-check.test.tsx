@@ -98,11 +98,11 @@ describe('工作台那一行右侧的「检查更新」', () => {
     expect(section(WORKBENCH, undefined)).not.toContain('检查更新');
   });
 
-  it('★ 检查中换成「正在检查…」并禁用', () => {
+  it('★ 检查中按「正在更新」的样子显示进度，不再挂按钮', () => {
     const html = section(WORKBENCH, () => undefined, true);
 
-    expect(html).toContain('正在检查…');
-    expect(html).toContain('disabled');
+    expect(html).toContain('正在检查更新…');
+    expect(html).not.toContain('<button');
   });
 
   it('★ 检查失败后按钮变成「重试」，再点一次就重查', () => {

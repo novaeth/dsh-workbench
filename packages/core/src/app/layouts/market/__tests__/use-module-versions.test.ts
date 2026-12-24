@@ -88,12 +88,23 @@ describe('工作台单独检查', () => {
       modules: [],
       workbench: { pkg: '@dsh-workbench/core', installed: '1.5.6', latest: '1.5.7' },
     });
-    await run;
+    expect(await run).toBe(true);
 
     expect(readWorkbenchVersion).toHaveBeenCalledWith(true);
     expect(readModuleVersions).not.toHaveBeenCalled();
     expect(moduleVersionsValue().workbench?.latest).toBe('1.5.7');
     expect(moduleVersionsValue().modules?.[0]?.installed).toBe('0.1.0');
+    expect(moduleVersionsValue().workbenchCheck).toMatchObject({ checking: false, failed: false });
+  });
+
+  it('★ 问完发现就是最新 → 返回 false，让面板提示已是最新版', async () => {
+    vi.mocked(readWorkbenchVersion).mockResolvedValueOnce({
+      ok: true,
+      modules: [],
+      workbench: { pkg: '@dsh-workbench/core', installed: '1.5.7', latest: '1.5.7' },
+    });
+
+    expect(await runWorkbenchVersionCheck(true)).toBe(false);
     expect(moduleVersionsValue().workbenchCheck).toMatchObject({ checking: false, failed: false });
   });
 
@@ -103,7 +114,7 @@ describe('工作台单独检查', () => {
       error: { code: 'read', message: '工作台版本没问出来' },
     });
 
-    await runWorkbenchVersionCheck(true);
+    expect(await runWorkbenchVersionCheck(true)).toBeNull();
 
     expect(moduleVersionsValue().workbenchCheck).toMatchObject({ checking: false, failed: true });
     expect(moduleVersionsValue().readFailure).toBeNull();
