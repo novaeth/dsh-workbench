@@ -85,8 +85,8 @@ describe('当前项目（project-selection）', () => {
 
   it('★ 打开会话时把当前项目跟到会话的工作区，看板才能切到对应工作区', () => {
     const items = [
-      { workspaceId: 'ws-a', path: '/a', title: 'A', sessionIds: ['sa'], createdAt: 1, updatedAt: 1 },
-      { workspaceId: 'ws-b', path: '/b', title: 'B', sessionIds: ['sb'], createdAt: 1, updatedAt: 1 },
+      { workspaceId: 'ws-a', defaultEnvironmentId: 'env-a', path: '/a', title: 'A', sessionIds: ['sa'], createdAt: 1, updatedAt: 1 },
+      { workspaceId: 'ws-b', defaultEnvironmentId: 'env-b', path: '/b', title: 'B', sessionIds: ['sb'], createdAt: 1, updatedAt: 1 },
     ];
     selectProject('ws-a');
     const seen: Array<string | null> = [];
@@ -100,7 +100,7 @@ describe('当前项目（project-selection）', () => {
 
   it('当前项目已经是会话工作区就不重复通知；无工作区会话不改变当前项目', () => {
     const items = [
-      { workspaceId: 'ws-b', path: '/b', title: 'B', sessionIds: ['sb'], createdAt: 1, updatedAt: 1 },
+      { workspaceId: 'ws-b', defaultEnvironmentId: 'env-b', path: '/b', title: 'B', sessionIds: ['sb'], createdAt: 1, updatedAt: 1 },
     ];
     selectProject('ws-b');
     let hits = 0;

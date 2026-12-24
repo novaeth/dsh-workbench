@@ -17,42 +17,68 @@ function tempRoot(): string {
   return dir;
 }
 
+interface FakeWorkspace {
+  readonly record: DshWorkspaceRecord;
+  readonly path: string;
+}
+
+function fakeWorkspace(path: string, title = '演示工作区', id = 'w1'): FakeWorkspace {
+  return {
+    path,
+    record: { id, defaultEnvironmentId: `${id}-env`, title } as unknown as DshWorkspaceRecord,
+  };
+}
+
+function environmentsOf(items: readonly FakeWorkspace[]): DshWorkspaceRegistry['environments'] {
+  const paths = new Map<string, string>(items.map((item) => [String(item.record.defaultEnvironmentId), item.path]));
+  return {
+    mainDirectory: (id: string) => {
+      const path = paths.get(id);
+      if (path === undefined) throw new Error(`unknown environment ${id}`);
+      return path;
+    },
+  } as unknown as DshWorkspaceRegistry['environments'];
+}
+
 function ctxFor(registry: DshWorkspaceRegistry | undefined): DshHostContext {
   return { get: (name: string) => (name === 'workspaceRegistry' ? registry : undefined) } as unknown as DshHostContext;
 }
 
-function looseRegistry(...records: DshWorkspaceRecord[]): DshWorkspaceRegistry {
+function looseRegistry(...items: FakeWorkspace[]): DshWorkspaceRegistry {
   return {
     get: () => undefined,
     create: async () => undefined,
-    resolveByPath: async (dir: string) => records.find((record) => record.path === dir),
+    resolveByPath: async (dir: string) => items.find((item) => item.path === dir)?.record,
+    environments: environmentsOf(items),
   } as unknown as DshWorkspaceRegistry;
 }
 
-function listRegistry(...records: DshWorkspaceRecord[]): DshWorkspaceRegistry {
+function listRegistry(...items: FakeWorkspace[]): DshWorkspaceRegistry {
   return {
-    list: () => records,
+    list: () => items.map((item) => item.record),
     create: async () => undefined,
     resolveByPath: async () => undefined,
+    environments: environmentsOf(items),
   } as unknown as DshWorkspaceRegistry;
 }
 
-function strictRegistry(seen: string[], record: DshWorkspaceRecord): DshWorkspaceRegistry {
+function strictRegistry(seen: string[], item: FakeWorkspace): DshWorkspaceRegistry {
   return {
     get: () => undefined,
     create: async () => undefined,
     resolveByPath: async (dir: string) => {
       seen.push(dir);
-      if (dir === record.path) return record;
+      if (dir === item.path) return item.record;
       throw new Error(`ENOENT: ${dir}`);
     },
+    environments: environmentsOf([item]),
   } as unknown as DshWorkspaceRegistry;
 }
 
 describe('sessionWorkspaceOf（会话的登记工作区）', () => {
   it('cwd 就是登记工作区的根：直接命中', async () => {
     const root = tempRoot();
-    const workspace = { id: 'w1', path: root, title: '演示工作区' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(root);
 
     expect(await sessionWorkspaceOf(ctxFor(looseRegistry(workspace)), root)).toEqual({
       root,
@@ -62,7 +88,7 @@ describe('sessionWorkspaceOf（会话的登记工作区）', () => {
 
   it('★ cwd 在它的子目录里：逐级向上，命中登记的根（板与模块都按工作区根算）', async () => {
     const root = tempRoot();
-    const workspace = { id: 'w1', path: root, title: '演示工作区' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(root);
 
     expect(await sessionWorkspaceOf(ctxFor(looseRegistry(workspace)), join(root, 'modules-repo', 'packages', 'x'))).toEqual({
       root,
@@ -88,7 +114,7 @@ describe('sessionWorkspaceOf（会话的登记工作区）', () => {
 
   it('★ resolveByPath 抛（路径不存在 / realpath 失败）就跳过这一级，继续向上', async () => {
     const root = tempRoot();
-    const workspace = { id: 'w1', path: root, title: '登记名' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(root, '登记名');
     const seen: string[] = [];
     const deep = join(root, 'a', 'b', 'c');
 
@@ -101,7 +127,7 @@ describe('sessionWorkspaceOf（会话的登记工作区）', () => {
 
   it('★ 走到文件系统根就停下（不无限循环），没命中回 null', async () => {
     const root = tempRoot();
-    const workspace = { id: 'w1', path: join(root, 'elsewhere'), title: '别处' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(join(root, 'elsewhere'), '别处');
     const seen: string[] = [];
     const deep = join(root, 'x', 'y', 'z');
 
@@ -113,7 +139,7 @@ describe('sessionWorkspaceOf（会话的登记工作区）', () => {
 describe('registeredWorkspacePathOf（同步版：审批与预览要的那一格）', () => {
   it('cwd 在登记工作区的子目录里：向上命中登记的根', () => {
     const root = tempRoot();
-    const workspace = { id: 'w1', path: root, title: '演示工作区' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(root);
 
     expect(registeredWorkspacePathOf(ctxFor(listRegistry(workspace)), join(root, 'packages', 'a'))).toBe(root);
     expect(registeredWorkspacePathOf(ctxFor(listRegistry(workspace)), root)).toBe(root);
@@ -121,7 +147,7 @@ describe('registeredWorkspacePathOf（同步版：审批与预览要的那一格
 
   it('★★ 登记表里没有 ⇒ null —— 不扫"像工作区的目录"，也不拿工坊顶替', () => {
     const root = tempRoot();
-    const other = { id: 'w2', path: join(root, 'elsewhere'), title: '别处' } as unknown as DshWorkspaceRecord;
+    const other = fakeWorkspace(join(root, 'elsewhere'), '别处', 'w2');
 
     expect(registeredWorkspacePathOf(ctxFor(listRegistry(other)), join(root, 'nowhere', 'deeper'))).toBeNull();
   });
@@ -147,14 +173,14 @@ describe('registeredWorkspacePathOf（同步版：审批与预览要的那一格
     const link = join(root, 'link');
     symlinkSync(root, link);
     const real = realpathSync(root);
-    const workspace = { id: 'w1', path: real, title: '演示工作区' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(real);
 
     expect(registeredWorkspacePathOf(ctxFor(listRegistry(workspace)), join(link, 'packages', 'a'))).toBe(real);
   });
 
   it('★ 目录带尾斜杠也认得出登记的那个根', () => {
     const root = tempRoot();
-    const workspace = { id: 'w1', path: root, title: '演示工作区' } as unknown as DshWorkspaceRecord;
+    const workspace = fakeWorkspace(root);
 
     expect(registeredWorkspacePathOf(ctxFor(listRegistry(workspace)), `${root}/`)).toBe(root);
   });

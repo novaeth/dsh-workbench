@@ -26,6 +26,7 @@ function session(id: string, patch: Partial<SessionsSnapshot['byId'][string]> = 
 
 const workspace: WorkspaceView = {
   workspaceId: 'w1',
+  defaultEnvironmentId: 'env-1',
   path: '/tmp/demo',
   title: 'DEMO',
   sessionIds: ['s-old', 's-new'],

@@ -22,7 +22,7 @@ const t: Translate = (key, params) =>
   params === undefined ? key : `${key}:${String(params.n ?? '')}`;
 
 function workspace(id: string, sessionIds: readonly string[]): WorkspaceView {
-  return { workspaceId: id, path: `/w/${id}`, title: id, sessionIds, createdAt: 1, updatedAt: 1 };
+  return { workspaceId: id, defaultEnvironmentId: `env-${id}`, path: `/w/${id}`, title: id, sessionIds, createdAt: 1, updatedAt: 1 };
 }
 
 function summary(id: string, patch: Partial<SessionSummary> = {}): SessionSummary {

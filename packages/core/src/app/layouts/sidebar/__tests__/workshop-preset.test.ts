@@ -34,6 +34,7 @@ function harness(
     items: [
       {
         workspaceId: 'w-diy',
+        defaultEnvironmentId: 'env-diy',
         path: input.path ?? WORKSHOP_PATH,
         title: '工作台DIY',
         sessionIds: ['s1'],

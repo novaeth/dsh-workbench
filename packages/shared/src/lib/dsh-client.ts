@@ -124,9 +124,10 @@ type ListRoot = { kind: 'list'; scope: 'root' };
  */
 export type WorkspaceView = Omit<
   OfficialWorkspaceView,
-  'workspaceId' | 'sessionIds' | 'createdAt' | 'updatedAt'
+  'workspaceId' | 'defaultEnvironmentId' | 'sessionIds' | 'createdAt' | 'updatedAt'
 > & {
   readonly workspaceId: string;
+  readonly defaultEnvironmentId: string;
   readonly sessionIds: readonly string[];
   readonly createdAt: number | string;
   readonly updatedAt: number | string;
@@ -211,14 +212,14 @@ export type DshSessionStartOptions = Pick<
 export type DshWorkspaceWritten = Pick<OfficialWorkspaceView, 'workspaceId' | 'title'>;
 
 /**
- * dsh 远端会话写口（`remote.session`）：建会话。
+ * dsh 远端会话写口（`remote:session`）：建会话。
  */
 export type DshSessionsRemote = Pick<DshClientRemoteSession, 'create'>;
 
 type DshClientRemoteSession = import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['session'];
 
 /**
- * dsh 远端桌面写口（`remote.desktopFiles`）：把宿主上的路径交给桌面（打开或定位）。
+ * dsh 远端桌面写口（`remote:desktopFiles`）：把宿主上的路径交给桌面（打开或定位）。
  */
 export type DshDesktopFilesRemote = Pick<
   import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['desktopFiles'],
@@ -226,7 +227,7 @@ export type DshDesktopFilesRemote = Pick<
 >;
 
 /**
- * remote.agentPresets 写口：给还没开跑的会话挑模式，读名册里的默认模式。
+ * remote:agentPresets 写口：给还没开跑的会话挑模式，读名册里的默认模式。
  */
 export type DshAgentPresetsRemote = Pick<
   import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['agentPresets'],

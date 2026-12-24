@@ -29,7 +29,10 @@ describe('workbench_diy_surface · 工具形状', () => {
     const ctx = {
       get: (key: string) =>
         key === 'workspaceRegistry'
-          ? { resolveByPath: async () => ({ path: process.cwd(), title: 'x' }) }
+          ? {
+              resolveByPath: async () => ({ defaultEnvironmentId: process.cwd(), title: 'x' }),
+              environments: { mainDirectory: (id: string) => id },
+            }
           : undefined,
     } as never;
     const exec = { agent: { session: { header: { cwd: process.cwd() } } } } as never;

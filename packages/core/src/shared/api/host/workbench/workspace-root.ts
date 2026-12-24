@@ -15,6 +15,10 @@ async function resolveAt(registry: DshWorkspaceRegistry, dir: string): Promise<D
   }
 }
 
+function workspacePathOf(registry: DshWorkspaceRegistry, record: DshWorkspaceRecord): string {
+  return registry.environments.mainDirectory(record.defaultEnvironmentId);
+}
+
 function parentsOf(workspace: string | null | undefined): readonly string[] {
   const start = typeof workspace === 'string' ? workspace.trim() : '';
   if (start === '') return [];
@@ -37,14 +41,14 @@ export async function sessionWorkspaceOf(
   if (registry === undefined) return null;
   for (const dir of parentsOf(workspace)) {
     const hit = await resolveAt(registry, dir);
-    if (hit !== undefined) return { root: hit.path, title: hit.title };
+    if (hit !== undefined) return { root: workspacePathOf(registry, hit), title: hit.title };
   }
   return null;
 }
 
 function knownPathsOf(registry: DshWorkspaceRegistry): ReadonlySet<string> | null {
   try {
-    return new Set(registry.list().map((one) => one.path));
+    return new Set(registry.list().map((one) => workspacePathOf(registry, one)));
   } catch {
     return null;
   }

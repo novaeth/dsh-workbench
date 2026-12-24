@@ -2,13 +2,17 @@
 
 记录会影响工作台的 dsh 行为、我们按它做的本地补丁，以及升级 dsh 时要重新确认的点。只写公开信息：不写内部主机名、私有源地址、个人路径或凭据。
 
-**基线（2026-12-21）**：dsh `0.3.0-rc.4`，`@dsh-workbench/core` `1.7.4-rc.4`。
+**基线（2026-12-24）**：dsh `0.4.0-alpha.1`，`@deepseek-ai/dsh-plugin-manager` `0.4.0-alpha.1`，`@dsh-workbench/core` `1.7.8`。
+
+**2026-12-24 复核（dsh 0.4.0-alpha.1）**：U1 的 `removeBundle` 仍只接收包名，来源仍是进程内 `installedFrom` 与配置源回退；U2 的自更新接口与运行器未见影响；U3 的安装/更新仍走全局 `--config.registry`。三项本地补丁均继续保留。
+
+**未验证（2026-12-24）**：本次不升级本机 Desktop、不做真机验证；Desktop smoke 的固定版本仍是稳定通道的 `0.3.0-rc.5`。`0.4.0-alpha.1` 的桌面安装包 URL / ETag 未确认，待安装 alpha 后补真机与下载元数据验证。
 
 | 项 | 状态 | 本地补丁 |
 |---|---|---|
-| U1 卸载不能按包指定源 | 上游未修；本地补丁缓解 | profile `.npmrc` + 来源记录 + `swapScope` |
-| U2 工作台自更新源 | 已由本地补丁覆盖 | 自更新 registry 贯穿 |
-| U3 安装/更新跨源 | 部分缓解；dsh 全局 `--registry` 未改 | 市场索引 detach + replace 回退 |
+| U1 卸载不能按包指定源 | 0.4.0-alpha.1 复核仍未修；本地补丁缓解 | profile `.npmrc` + 来源记录 + `swapScope` |
+| U2 工作台自更新源 | 0.4.0-alpha.1 复核无影响；已由本地补丁覆盖 | 自更新 registry 贯穿 |
+| U3 安装/更新跨源 | 0.4.0-alpha.1 复核仍部分缓解；dsh 全局 `--registry` 未改 | 市场索引 detach + replace 回退 |
 
 ## U1 卸载不能按包指定源
 

@@ -112,9 +112,10 @@ describe('DIY 落在这条会话登记的工作区上（不猜、不回落到工
         name === 'workspaceRegistry'
           ? {
               resolveByPath: async (dir: string) => {
-                if (record !== undefined && dir === record.path) return record;
+                if (record !== undefined && dir === record.defaultEnvironmentId) return record;
                 throw new Error(`ENOENT: ${dir}`);
               },
+              environments: { mainDirectory: (id: string) => id },
             }
           : undefined,
     } as unknown as DshHostContext;
@@ -125,7 +126,7 @@ describe('DIY 落在这条会话登记的工作区上（不猜、不回落到工
   }
 
   it('★★ 取会话登记的根 —— cwd 在子目录里也落到工作区根', async () => {
-    const ctx = ctxOf({ id: 'w1', path: root, title: 'modules-repo' } as unknown as DshWorkspaceRecord);
+    const ctx = ctxOf({ id: 'w1', defaultEnvironmentId: root, title: 'modules-repo' } as unknown as DshWorkspaceRecord);
 
     expect(await workspaceOf(ctx, execAt(`${root}/packages/module-inventory`))).toEqual({ root, title: 'modules-repo' });
   });

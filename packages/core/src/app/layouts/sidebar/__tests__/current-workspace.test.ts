@@ -5,6 +5,7 @@ import { resolveCurrentWorkspace } from '../workspace-state/current-workspace';
 function workspace(id: string, sessionIds: readonly string[]): WorkspaceView {
   return {
     workspaceId: id,
+    defaultEnvironmentId: `env-${id}`,
     path: `/w/${id}`,
     title: id,
     sessionIds,

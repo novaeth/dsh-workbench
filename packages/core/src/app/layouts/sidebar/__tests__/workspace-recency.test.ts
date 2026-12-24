@@ -3,7 +3,7 @@ import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workb
 import { workspaceRecencyOf } from '../workspace-state/workspace-recency';
 
 function workspace(id: string, sessionIds: readonly string[], updatedAt: number | string = 1): WorkspaceView {
-  return { workspaceId: id, path: `/w/${id}`, title: id, sessionIds, createdAt: 1, updatedAt };
+  return { workspaceId: id, defaultEnvironmentId: `env-${id}`, path: `/w/${id}`, title: id, sessionIds, createdAt: 1, updatedAt };
 }
 
 function summary(id: string, patch: Partial<SessionSummary> = {}): SessionSummary {

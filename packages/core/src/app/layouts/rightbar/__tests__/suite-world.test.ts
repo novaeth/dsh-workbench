@@ -21,6 +21,7 @@ const workspaces: WorkspaceSnapshot = {
   items: [
     {
       workspaceId: 'w1',
+      defaultEnvironmentId: 'env-1',
       path: '/tmp/demo',
       title: 'DEMO-PROJ',
       sessionIds: ['s1'],
@@ -29,6 +30,7 @@ const workspaces: WorkspaceSnapshot = {
     },
     {
       workspaceId: 'w2',
+      defaultEnvironmentId: 'env-2',
       path: '/tmp/empty',
       title: 'EMPTY-PROJ',
       sessionIds: [],

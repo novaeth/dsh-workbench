@@ -250,7 +250,7 @@ describe('写口接线：删除走 dsh 的 workspaces.delete，打开位置走�
   });
 
   it('★ 在文件夹里显示：remote.desktopFiles + action reveal，失败走共享提示', () => {
-    expect(CLIENT).toContain("'remote.desktopFiles'");
+    expect(CLIENT).toContain("'remote:desktopFiles'");
     expect(WRITES).toContain('ctx.remote.desktopFiles');
     expect(WRITES).toContain("open({ path, action: 'reveal' })");
     expect(WRITES).toContain("ctx.get('contextMenus')");
