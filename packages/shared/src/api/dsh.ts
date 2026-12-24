@@ -85,7 +85,9 @@ export type DshShell = Pick<ShellExecutor, 'resolve' | 'execute'>;
 export type { Workspace as DshWorkspaceRecord };
 
 /** 宿主侧的工作区登记处（服务名 `workspaceRegistry`）：工作区记录与默认环境目录。 */
-export type DshWorkspaceRegistry = Pick<WorkspaceRegistry, 'create' | 'list' | 'resolveByPath' | 'environments'>;
+export type DshWorkspaceRegistry = Pick<WorkspaceRegistry, 'create' | 'list' | 'resolveByPath'> & {
+  readonly environments: Pick<WorkspaceRegistry['environments'], 'mainDirectory'>;
+};
 
 /** agent preset 名册里的一行：id、显示名与 dsh 自己给的挂起原因。 */
 export type { AgentPreset as DshAgentPresetRow } from '@deepseek-ai/dsh-agent-preset-registry';

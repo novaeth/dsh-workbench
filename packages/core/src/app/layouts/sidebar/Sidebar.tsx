@@ -16,12 +16,12 @@ import type {
 } from '@dsh-workbench/shared';
 import { selectProject, selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
 import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
-import type { SessionSearch } from '@/modules/sessions';
-import { openNewSession, openPickedProject } from './session/session-pick';
+import type { LongTaskPresence, SessionSearch } from '@/modules/sessions';
+import { openAddedProject, openNewSession, openPickedProject } from './session/session-pick';
 import { SidebarHeader } from './SidebarHeader';
 import { WorkspaceSection } from './workspace/WorkspaceSection';
 import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
-import { useSidebarSearch } from './session/use-sidebar-search';
+import { useSidebarSearch, type SidebarSearch } from './session/use-sidebar-search';
 import { usePanelEntries } from './panel/use-panel-entries';
 import { workspaceRecencyOf } from './workspace-state/workspace-recency';
 import { cx } from '@dsh-workbench/shared';
@@ -64,49 +64,21 @@ export type SidebarProps = SidebarActions & {
   searchSessions: SessionSearch;
 };
 
-function addWorkspace(input: {
-  readonly add: SidebarActions['pickDirectory'];
-  readonly create: SidebarActions['createWorkspace'];
-  readonly onBusy: (busy: boolean) => void;
-  readonly onFailed: (failed: boolean) => void;
-  readonly onCreated: (workspaceId: string) => void;
-}): void {
-  void input
-    .add()
-    .catch(() => null)
-    .then((path) => {
-      if (path === null || path === '') return;
-      input.onBusy(true);
-      input.onFailed(false);
-      void input
-        .create(path)
-        .catch(() => undefined)
-        .then((view) => {
-          input.onBusy(false);
-          if (view?.workspaceId === undefined) {
-            input.onFailed(true);
-            return;
-          }
-          input.onCreated(view.workspaceId);
-        });
-    });
-}
-
 function useWorkspaceAdd(input: {
   readonly createWorkspace: SidebarActions['createWorkspace'];
   readonly pickDirectory: SidebarActions['pickDirectory'];
-  readonly onCreated: (workspaceId: string) => void;
+  readonly onPicked: (workspaceId: string) => void;
+  readonly onAdopted: (workspaceId: string) => void;
 }) {
-  const [creating, setCreating] = useState(false);
+  const [stage, setStageState] = useState<'idle' | 'picking' | 'creating'>('idle');
   const [createFailed, setCreateFailed] = useState(false);
-  const creatingRef = useRef(false);
-  const setBusy = (busy: boolean) => {
-    creatingRef.current = busy;
-    setCreating(busy);
+  const stageRef = useRef<'idle' | 'picking' | 'creating'>('idle');
+  const setStage = (next: 'idle' | 'picking' | 'creating') => {
+    stageRef.current = next;
+    setStageState(next);
   };
-  const adoptWorkspace = async (path: string): Promise<boolean> => {
-    if (path === '' || creatingRef.current) return false;
-    setBusy(true);
+  const createAt = async (path: string, onCreated: (workspaceId: string) => void): Promise<boolean> => {
+    setStage('creating');
     setCreateFailed(false);
     try {
       const view = await input.createWorkspace(path);
@@ -114,26 +86,80 @@ function useWorkspaceAdd(input: {
         setCreateFailed(true);
         return false;
       }
-      input.onCreated(view.workspaceId);
+      onCreated(view.workspaceId);
       return true;
     } catch (error) {
       console.warn('[dsh-workbench] 工作区添加失败', error);
       setCreateFailed(true);
       return false;
     } finally {
-      setBusy(false);
+      setStage('idle');
+    }
+  };
+  const adoptWorkspace = async (path: string): Promise<boolean> => {
+    if (path === '' || stageRef.current !== 'idle') return false;
+    return createAt(path, input.onAdopted);
+  };
+  const pickAndAdd = async (): Promise<void> => {
+    try {
+      const path = await input.pickDirectory();
+      if (path === null || path === '') {
+        setStage('idle');
+        return;
+      }
+      await createAt(path, input.onPicked);
+    } catch (error) {
+      console.warn('[dsh-workbench] 目录选择失败', error);
+      setStage('idle');
     }
   };
   const addProject = () => {
-    addWorkspace({
-      add: input.pickDirectory,
-      create: input.createWorkspace,
-      onBusy: setBusy,
-      onFailed: setCreateFailed,
-      onCreated: input.onCreated,
+    if (stageRef.current !== 'idle') return;
+    setStage('picking');
+    setCreateFailed(false);
+    void pickAndAdd();
+  };
+  return { creating: stage === 'creating', busy: stage !== 'idle', createFailed, adoptWorkspace, addProject };
+}
+
+function useProjectOpen(input: {
+  readonly items: WorkspaceSnapshot['items'];
+  readonly sessions: SessionsSnapshot;
+  readonly statusById: SessionStatusSnapshot;
+  readonly archivedIds: ReadonlySet<string>;
+  readonly longTasks: LongTaskPresence;
+  readonly search: SidebarSearch;
+  readonly openSession: SidebarActions['openSession'];
+  readonly startSession: SidebarActions['startSession'];
+  readonly onSelected: (workspaceId: string) => void;
+}) {
+  const pickProject = (workspaceId: string) => {
+    input.onSelected(workspaceId);
+    openPickedProject({
+      workspaceId,
+      items: input.items,
+      sessions: input.sessions,
+      statusById: input.statusById,
+      archivedIds: input.archivedIds,
+      longTasks: input.longTasks,
+      openSession: input.openSession,
+      startSession: input.startSession,
     });
   };
-  return { creating, createFailed, adoptWorkspace, addProject };
+  const openAdopted = (workspaceId: string) => {
+    openAddedProject({
+      workspaceId,
+      items: input.items,
+      sessions: input.sessions,
+      statusById: input.statusById,
+      archivedIds: input.archivedIds,
+      longTasks: input.longTasks,
+      openSession: input.openSession,
+      startSession: input.startSession,
+      onSelected: input.onSelected,
+    });
+  };
+  return { pickProject, openAdopted };
 }
 
 export function Sidebar(props: SidebarProps) {
@@ -172,18 +198,22 @@ export function Sidebar(props: SidebarProps) {
     [items, sessions, archivedSet],
   );
 
-  const pickProject = (workspaceId: string) => {
-    search.onClose();
-    setStoredId(workspaceId);
-    selectProject(workspaceId);
-    const { openSession, startSession } = props;
-    openPickedProject({ workspaceId, items, sessions, statusById, archivedIds: archivedSet, longTasks, openSession, startSession });
-  };
+  const { pickProject, openAdopted } = useProjectOpen({
+    items, sessions, statusById, archivedIds: archivedSet, longTasks, search,
+    openSession: props.openSession,
+    startSession: props.startSession,
+    onSelected: (workspaceId) => {
+      search.onClose();
+      setStoredId(workspaceId);
+      selectProject(workspaceId);
+    },
+  });
 
-  const { creating, createFailed, adoptWorkspace, addProject } = useWorkspaceAdd({
+  const { creating, busy, createFailed, adoptWorkspace, addProject } = useWorkspaceAdd({
     createWorkspace: props.createWorkspace,
     pickDirectory: props.pickDirectory,
-    onCreated: pickProject,
+    onPicked: pickProject,
+    onAdopted: openAdopted,
   });
 
   const wide = !collapsed;
@@ -227,7 +257,7 @@ export function Sidebar(props: SidebarProps) {
         wide={wide}
         search={search}
         canCreateSession={canCreateSession}
-        busy={creating}
+        busy={busy}
         addWorkspace={adoptWorkspace}
         renderSlot={renderSlot}
         onNewSession={() => {

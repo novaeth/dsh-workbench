@@ -27,6 +27,26 @@ export function openPickedProject(input: PickProjectInput): void {
   else input.openSession(picked);
 }
 
+export interface AddedProjectInput extends PickProjectInput {
+  readonly onSelected: (workspaceId: string) => void;
+}
+
+export function openAddedProject(input: AddedProjectInput): void {
+  input.onSelected(input.workspaceId);
+  const target = input.items.find((item) => item.workspaceId === input.workspaceId) ?? null;
+  if (target === null) {
+    input.startSession(input.workspaceId);
+    return;
+  }
+  openNewSession({
+    workspace: target,
+    sessions: input.sessions,
+    archivedIds: input.archivedIds,
+    openSession: input.openSession,
+    startSession: input.startSession,
+  });
+}
+
 export function openWorkspaceByPath(
   items: readonly WorkspaceView[],
   path: string,

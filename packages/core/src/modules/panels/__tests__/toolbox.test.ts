@@ -139,7 +139,7 @@ function mount(
                   ? skillRegistry
                   : undefined
                 : key === 'workspaceRegistry'
-                  ? { list: () => [{ defaultEnvironmentId: dir, path: dir, title: 'workspace' }], environments: { mainDirectory: (id: string) => id } }
+                  ? { list: () => [{ defaultEnvironmentId: dir, title: 'workspace' }], environments: { mainDirectory: (id: string) => id } }
                   : undefined,
     on: (event: string, handler: (payload: unknown) => void) => {
       handlers.set(event, handler);

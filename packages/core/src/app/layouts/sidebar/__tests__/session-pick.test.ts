@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionStatus, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import type { LongTaskPresence } from '@/modules/sessions';
-import { blankSessionIdOf, firstSessionIdOf, openNewSession, openPickedProject } from '../session/session-pick';
+import { blankSessionIdOf, firstSessionIdOf, openAddedProject, openNewSession, openPickedProject } from '../session/session-pick';
 
 const NO_LONG_TASKS: LongTaskPresence = {
   bySession: new Set(),
@@ -337,5 +337,68 @@ describe('工坊里的「新会话」：不自己挑空白，交给 dsh 的 star
     });
 
     expect(calls).toEqual(['open:s-blank']);
+  });
+});
+
+describe('外部添加入口：选中后走新会话语义，不打开历史首条', () => {
+  const blank = session('s-blank', { blank: true });
+  const withBlank: SessionsSnapshot = {
+    byId: { 's-blank': blank, ...sessions.byId },
+    projectionsBySession: {},
+  };
+
+  it('★ 已有工作区且有空会话 → 先选中，再打开空会话（保住草稿）', () => {
+    const calls: string[] = [];
+    const ws: WorkspaceView = { ...workspace, sessionIds: ['s-blank', 's-old', 's-new'] };
+
+    openAddedProject({
+      workspaceId: 'w1',
+      items: [ws],
+      sessions: withBlank,
+      statusById: new Map(),
+      archivedIds: new Set(),
+      longTasks: NO_LONG_TASKS,
+      openSession: (id) => calls.push(`open:${id}`),
+      startSession: (id) => calls.push(`new:${id}`),
+      onSelected: (id) => calls.push(`select:${id}`),
+    });
+
+    expect(calls).toEqual(['select:w1', 'open:s-blank']);
+  });
+
+  it('★ 已有工作区但没有空会话 → 选中后 startSession，不打开历史首条', () => {
+    const calls: string[] = [];
+
+    openAddedProject({
+      workspaceId: 'w1',
+      items: [workspace],
+      sessions,
+      statusById: new Map(),
+      archivedIds: new Set(),
+      longTasks: NO_LONG_TASKS,
+      openSession: (id) => calls.push(`open:${id}`),
+      startSession: (id) => calls.push(`new:${id}`),
+      onSelected: (id) => calls.push(`select:${id}`),
+    });
+
+    expect(calls).toEqual(['select:w1', 'new:w1']);
+  });
+
+  it('★ 刚创建的工作区还不在快照里 → 也选中并 startSession', () => {
+    const calls: string[] = [];
+
+    openAddedProject({
+      workspaceId: 'w-new',
+      items: [workspace],
+      sessions,
+      statusById: new Map(),
+      archivedIds: new Set(),
+      longTasks: NO_LONG_TASKS,
+      openSession: (id) => calls.push(`open:${id}`),
+      startSession: (id) => calls.push(`new:${id}`),
+      onSelected: (id) => calls.push(`select:${id}`),
+    });
+
+    expect(calls).toEqual(['select:w-new', 'new:w-new']);
   });
 });
