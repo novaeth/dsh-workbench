@@ -6,6 +6,8 @@
 
 **2026-12-24 复核（dsh 0.4.0-alpha.1）**：U1 的 `removeBundle` 仍只接收包名，来源仍是进程内 `installedFrom` 与配置源回退；U2 的自更新接口与运行器未见影响；U3 的安装/更新每轮仍只带单一 `--registry`，`removeBundle` 仍用 `--config.registry`，上游新增的 `registryPlan` 多源重试/回滚只覆盖安装路径。三项本地补丁均继续保留。同轮验收发现并新增 U4：官方 `sidebar-right` 的每会话同步会覆盖工作台占用的右栏轨道。
 
+**2026-12-25 左栏复核（dsh 0.4.0-alpha.1）**：工作区菜单改接官方 `contextMenus` 的 `workspace` target，编辑/归档走官方动作与对话框；新建会话收敛到 `uiWorkspace.startSession`；New Session 与侧栏折叠从官方命令目录取键位。实测发现官方删除确认框只挂在官方 `WorkspaceBrowser` 内，自定义左栏需本地兜底；`session.search` / `workspace.add` 快捷键的落点也在官方浏览器，自定义档不生效。新增 U5。
+
 **未验证（2026-12-24）**：本次不升级本机 Desktop、不做真机/隔离 profile 验证；`0.4.0-alpha.1` 的桌面安装包 URL / ETag 未确认。Desktop smoke 与 e2e Desktop 腿仍固定稳定通道 `0.3.0-rc.5`，低于新下限 `>=0.4.0-alpha.1`，这两条腿会在版本门停住；待安装 alpha 并取得可验证的下载元数据后更新 fixture，再补真机验证。
 
 | 项 | 状态 | 本地补丁 |
@@ -14,6 +16,7 @@
 | U2 工作台自更新源 | 0.4.0-alpha.1 复核无影响；已由本地补丁覆盖 | 自更新 registry 贯穿 |
 | U3 安装/更新跨源 | 0.4.0-alpha.1 复核仍部分缓解；安装仍逐次单源（`registryPlan` 只做多源重试/回滚） | 市场索引 detach + replace 回退 |
 | U4 右栏单插槽的官方自动同步 | 0.4.0-alpha.1 验收发现；工作台覆盖根槽时需守轨道 | 右栏轨道守护 + 切换列/卸载时释放 |
+| U5 左栏自定义档依赖官方菜单/对话框/快捷键挂载面 | 0.4.0-alpha.1 验收发现；删除确认框与搜索/添加快捷键有上游缺口 | 官方 `contextMenus` + `startSession` + 命令目录提示 + 删除确认兜底 |
 
 ## U1 卸载不能按包指定源
 
@@ -112,6 +115,35 @@
 - 回归要覆盖：刷新、切换会话、切换主面板、收起/展开工作台看板、切到官方列再切回；每步确认主内容列宽缩到剩余空间、右栏不覆盖正文。
 - 展示规则对齐官方：`<768` 窄屏自动全屏；`≥768` 且 `canShow=false` 时看板自动收起，不占轨也不全屏（[presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/presentation.ts)、[Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx)）。再点打开时由 layout 按 `openRightbar` 规则自动收起左栏并占回普通列。切到插件页/模块市场等主面板时看板暂不显示，回到对话按原展开状态恢复。
 
+## U5 左栏自定义档依赖官方菜单/对话框/快捷键挂载面
+
+**影响**：自定义档整条替换官方左栏（默认档仍整条官方）；若升级后官方把动作、对话框或快捷键落点绑在官方 `WorkspaceBrowser` / `ui-sidebar` 内部，自定义左栏会静默少动作，或点击只关菜单不弹框。
+
+**现状（0.4.0-alpha.1）**
+
+- **整条二选一**：默认走官方 `ui-sidebar` + `ui-workspace`；自定义档在 profile 写 `ui-sidebar disabled: true`，由工作台以 priority `-1` 占 `sidebar` 根槽并声明契约子座/工厂，切换需刷新。
+- **工作区菜单接官方 `contextMenus` 的 `workspace` target**：`ui-workspace`、`ui-open-in-app`、第三方贡献自动进入菜单；「编辑工作区…」走官方 `uiWorkspace.editProject()`（`shell.overlay`），「归档所有会话」走官方 `uiWorkspace.archiveAllSessions()` 与官方提示；本机目录项由官方贡献带出。工作台只负责触发器、坐标与关闭选择器（[sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts)、[ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx)）。
+- **新建会话走官方 `uiWorkspace.startSession()`**：无当前工作区时也交官方回落；工作台只叠加工坊的 DIY preset 选项，不再本地挑空白会话（[session-pick.ts](../../packages/core/src/app/layouts/sidebar/session/session-pick.ts)、[client.tsx](../../packages/core/src/app/client.tsx)）。
+- **快捷键提示读官方命令目录**：New Session、侧栏折叠从 `ctx.shortcuts.catalog` 取当前生效键位，供 tooltip 与 `aria-keyshortcuts`；`shortcuts` 经 `ctx.get` 可选读取，不列为硬注入（[sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts)、[Sidebar.tsx](../../packages/core/src/app/layouts/sidebar/Sidebar.tsx)、[SidebarHeader.tsx](../../packages/core/src/app/layouts/sidebar/SidebarHeader.tsx)、[WorkspaceSection.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceSection.tsx)）。
+- **上游缺口 · 删除工作区确认框**：官方 `workspace.delete` 贡献只把请求写进 `ui-workspace` 私有的 `workspaceActionRequest`，确认框由官方 `WorkspaceBrowser` 内的 `WorkspaceDialogs` 消费；自定义档不渲染 `sidebar.workspaces`，点「删除工作区」原本只关菜单、不弹框。本地兜底在捕获阶段按官方 `workspace` locale 的 `delete.workspace` 文案识别删除项，关闭官方菜单，再按官方规则复查工作区仍存在且 `workspace/delete` 有权限，随后打开工作台确认框（文案对齐官方，失败留在框内）；确认写口走 `workspaces.delete`。其他菜单项仍走官方动作（[sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts)、[ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx)、[WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx)）。
+- **上游缺口 · 搜索/添加工作区快捷键**：`session.search` / `workspace.add` 注册在 `ui-workspace`，但请求只由官方 `WorkspaceBrowser` 消费；自定义档不渲染该槽，这两个快捷键不会打开工作台搜索/添加。本轮未接管，待上游提供公开控制口或可复用状态；New Session（`session.new`）与侧栏折叠（`sidebar.left.toggle`）正常。
+- **保留自研（升级时不要误当回归删掉）**：工作区下拉与当前工作区视角、当前工作区范围内搜索、最近分组、工作区注意力聚合、长任务呈现、工作台入口与工坊、自定义外壳视觉、**面板固定状态本地持久化**（`dsh-workbench.panels.unpinned`；官方为内存态、重载重置，属有意差异）。
+- **声明面契约**：仍由 `sidebar-contract` 与 selfcheck 对照官方包（[sidebar-contract.ts](../../packages/shared/src/lib/sidebar-contract.ts)、[slots.mjs](../../packages/core/scripts/selfcheck/checks/slots.mjs)）。
+
+**升级时看**
+
+- 官方 `ui-sidebar` / `ui-workspace` 的 slot 声明面、`sidebar.workspaces` 与 `sidebar.session.row.*`；工作台契约快照/selfcheck 是否报差异。
+- `contextMenus` 的 `workspace` target 贡献与 `workspace.delete` 的 locale 键、权限动作、删除前检查；确认官方是否把删除确认框搬到 `shell.overlay` 或暴露公开打开口。若已搬，删除本地兜底（[ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx) 的捕获拦截与 [WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx)）。
+- `session.search`、`workspace.add` 是否提供可复用的公开触发口；若有则把工作台搜索/添加接上，删掉未接管说明。
+- `session.new`、`sidebar.left.toggle` 的命令 id 与 catalog 形状（`keys` / `aria`）；`ctx.shortcuts.catalog` 是否仍经 `ctx.get` 可取。
+- `uiWorkspace.startSession` / `editProject` / `archiveAllSessions` 签名与默认工作区、空白会话复用、preset 规则；确认工作台没有残留自选空白或自写写口。
+- 面板 Pin 持久化继续保留；若官方也改持久化或提供偏好接口，再评估是否切换并保留用户旧值。
+
+**回归**
+
+- 聚焦：`workspace-menu.test.ts`、`session-pick.test.ts`、`panel-pins.test.ts`、`panel-nav.test.ts`、`async-feedback.test.ts`、`client-apply.test.ts`。
+- 实测：工作区菜单出现官方三项与本机目录项（装了 `ui-open-in-app` 时）；「编辑工作区…」弹官方对话框；「删除工作区」弹确认框，取消不改数据；New Session 与折叠钮 `aria-keyshortcuts` 有值（键盘绑定存在时），tooltip 显示当前键位；官方档切回时整条官方左栏正常。
+
 ## 已移除的本地补丁（0.4 起）
 
 - **右栏宽度记忆交回 dsh 原生**：0.4 的 layout 已把 `sidebar` / `rightbar` 宽度持久化到 `dsh.layout.widths`（`saveLayoutWidths`），原先把 `ctx.layout.panels.setRightbar` 包一层并双写 `dsh-workbench.rightbar.width` 的补丁已移除。工作台只在原生没有宽度记录时，于右栏首次打开后 seed 一次：旧键值优先，否则 420 默认；原生记下后删掉旧键（[rightbar-width.ts](../../packages/core/src/app/layouts/rightbar/shell/rightbar-width.ts)）。升级时确认 `dsh.layout.widths` 的键与形状、`saveLayoutWidths` 的首开不落盘语义，以及 `ctx.layout.panels.setRightbar` 是否仍可作 seed 写口。
@@ -124,11 +156,12 @@
 | 自更新 registry 贯穿 | [adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts) · [market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-update/market-workbench-update.ts) · [version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts) | [version-dir.test.ts](../../packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts) · [self-update.test.ts](../../packages/adapter-probe/src/self-update/__tests__/self-update.test.ts) · [self-update-resume.test.ts](../../packages/core/src/shared/api/host/__tests__/self-update-resume.test.ts) · [market-workbench-update.test.ts](../../packages/core/src/modules/panels/__tests__/market-workbench-update.test.ts) |
 | 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
 | 右栏轨道守护与官方面板列协调 | [rightbar-track.ts](../../packages/core/src/app/layouts/rightbar/board/rightbar-track.ts) · [client.tsx](../../packages/core/src/app/client.tsx) · [Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx) · [use-rightbar-presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/use-rightbar-presentation.ts) · [client-teardown.ts](../../packages/core/src/app/layouts/client-teardown.ts) | [rightbar-track.test.ts](../../packages/core/src/app/layouts/rightbar/__tests__/rightbar-track.test.ts) · [client-apply.test.ts](../../packages/core/src/app/__tests__/client-apply.test.ts) |
+| 左栏官方菜单/新建会话/快捷键对齐与删除确认兜底 | [sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts) · [ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx) · [WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx) · [session-pick.ts](../../packages/core/src/app/layouts/sidebar/session/session-pick.ts) · [Sidebar.tsx](../../packages/core/src/app/layouts/sidebar/Sidebar.tsx) · [SidebarHeader.tsx](../../packages/core/src/app/layouts/sidebar/SidebarHeader.tsx) · [WorkspaceSection.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceSection.tsx) | [workspace-menu.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/workspace-menu.test.ts) · [session-pick.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/session-pick.test.ts) · [panel-pins.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/panel-pins.test.ts) |
 
 ## 升级 dsh 的检查清单
 
 1. **记基线**：dsh 版本、`@deepseek-ai/dsh-plugin-manager` 版本、`@dsh-workbench/core` 版本；写回本文件。
-2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面；核对 layout 的 `dsh.layout.widths` / `saveLayoutWidths` 是否仍原生记忆宽度。
+2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面；核对 layout 的 `dsh.layout.widths` / `saveLayoutWidths` 是否仍原生记忆宽度；按 U5 核对左栏官方菜单/删除确认/快捷键挂载面与 `sidebar` 声明面。
 3. **重新评估 U4 的右栏接入方式**：每次升级都要判断上游是否提供了比“工作台覆盖根槽 + 轨道守护”更合适的官方接入方式。有就迁移并删除或缩小本地补丁与测试；没有就保持当前方案，按新版本适配。
 4. **跑回归**：
 
@@ -153,16 +186,24 @@
      src/app/layouts/rightbar/__tests__/presentation.test.ts \
      src/app/layouts/rightbar/__tests__/column-switch.test.ts \
      src/app/layouts/rightbar/__tests__/dsh-borrow.test.ts
+
+   pnpm exec vitest run \
+     src/app/layouts/sidebar/__tests__/workspace-menu.test.ts \
+     src/app/layouts/sidebar/__tests__/session-pick.test.ts \
+     src/app/layouts/sidebar/__tests__/panel-pins.test.ts \
+     src/app/layouts/sidebar/__tests__/panel-nav.test.ts \
+     src/app/layouts/__tests__/async-feedback.test.ts
    ```
 
    升级 dsh 属于跨层改动，最后跑整条 `pnpm -w run check`，不要只跑 focused tests。
-5. **真机/隔离 profile**：
+5. **左栏 U5 实机核对**：按 U5 的实测项走一遍工作区菜单、编辑工作区、删除工作区（取消不改数据）、New Session 与折叠钮的快捷键提示；确认自定义档与官方档都不丢菜单项或弹框。
+6. **真机/隔离 profile**：
    - 设一个非默认源，检查更新和自更新各一次；看 marker 的 `registry` 与版本目录 `.npmrc` 的 `@dsh-workbench` 行。
    - 卸载一个来自非默认源的包；确认没有把无关公共包送错源。失败时按 U1 的绕过方式。
-6. **处理上游修复**：
+7. **处理上游修复**：
    - 已修：删除或缩小本地补丁，保留回归用例，更新本文状态。
    - 接口变了：改 wrapper 与测试，不要把旧 API 的兼容层留在业务代码里。
-7. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
+8. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
 
 ## 维护规则
 

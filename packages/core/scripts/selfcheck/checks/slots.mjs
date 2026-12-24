@@ -171,7 +171,8 @@ export const checks = [
       const clientEntry = read(pkg('src/app/client.tsx'));
       const seats = read(pkg('src/app/layouts/sidebar/sidebar-inject.ts'));
       const sessionRow = read(pkg('src/app/layouts/sidebar/session/SessionRow.tsx'));
-      const rides = clientEntry.includes('...sessionMenuSeat(ctx)') &&
+      const rides = clientEntry.includes('sessionMenuSeat(ctx)') &&
+        clientEntry.includes('...sessionMenu') &&
         seats.includes("ctx.get('contextMenus')") &&
         seats.includes('hooks: {');
       const opens = sessionRow.includes('openSessionMenu(node.id, node.title, {');
@@ -343,7 +344,7 @@ export const checks = [
     !children.includes('sidebar.panellist.actions') ||
     read(pkg('src/app/layouts/sidebar/panel/PanelNav.tsx')).includes("renderSlot('sidebar.panellist.actions'"),
   ),
-  check('左栏 inject 提供十六个能力', (ctx, report) => {
+  check('左栏 inject 提供十七个能力', (ctx, report) => {
       const { sidebar } = ctx;
 
       ctx.injected =
@@ -353,10 +354,11 @@ export const checks = [
         'listPanels',
         'hasPanelActions',
         'subscribePanels',
-        'editWorkspace',
-        'archiveAllSessions',
+        'openWorkspaceMenu',
+        'canDeleteWorkspace',
         'deleteWorkspace',
-        'workspaceAccess',
+        'closeWorkspaceMenu',
+        'deleteWorkspaceLabel',
         'openWorkspace',
         'createWorkspace',
         'pickDirectory',
@@ -368,7 +370,7 @@ export const checks = [
         'searchSessions',
       ];
       report(
-        '左栏 inject 提供十六个能力',
+        '左栏 inject 提供十七个能力',
         SIDEBAR_CAPS.every((name) => typeof injected?.[name] === 'function'),
         SIDEBAR_CAPS.filter((name) => typeof injected?.[name] !== 'function').join('、') ||
           SIDEBAR_CAPS.join(','),

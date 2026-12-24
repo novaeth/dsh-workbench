@@ -1,5 +1,5 @@
 import { Fragment, createElement as h, useEffect, useState } from 'react';
-import type { RenderSlot, Translate } from '@dsh-workbench/shared';
+import type { DshShortcutEntry, RenderSlot, Translate } from '@dsh-workbench/shared';
 
 import { IconBrandMark } from '@dsh-workbench/shared';
 import { IconPanelLeftOutlineRegular, isDarwinDesktop } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -12,6 +12,7 @@ export interface SidebarHeaderProps {
   readonly wide: boolean;
   readonly attention: WorkspaceAttention | null;
   readonly t: Translate;
+  readonly toggleShortcut?: DshShortcutEntry;
   readonly renderSlot: RenderSlot;
   readonly onToggle: () => void;
   readonly onSelectPanel: (panelId: string | null) => void;
@@ -44,23 +45,27 @@ export function SidebarHeader(props: SidebarHeaderProps) {
     </span>
   );
 
+  const toggleLabel = t(collapsed ? 'toggle.open' : 'toggle.collapse');
   const toggle = (
-    <button
-      type="button"
-      className="wb-iconButton wb-toggle"
-      aria-label={t(collapsed ? 'toggle.open' : 'toggle.collapse')}
-      onClick={props.onToggle}
-    >
-      {!wide ? (
-        <span className="wb-railMark" aria-hidden="true">
-          {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
+    <Tip label={toggleLabel} shortcutKeys={props.toggleShortcut?.keys}>
+      <button
+        type="button"
+        className="wb-iconButton wb-toggle"
+        aria-label={toggleLabel}
+        aria-keyshortcuts={props.toggleShortcut?.aria}
+        onClick={props.onToggle}
+      >
+        {!wide ? (
+          <span className="wb-railMark" aria-hidden="true">
+            {renderSlot('sidebar.brand.mark', { size: 24 }, { fallback: <IconBrandMark size={24} /> })}
+          </span>
+        ) : null}
+        <span className="wb-panelIcon">
+          <IconPanelLeftOutlineRegular size={wide ? 16 : 18} />
         </span>
-      ) : null}
-      <span className="wb-panelIcon">
-        <IconPanelLeftOutlineRegular size={wide ? 16 : 18} />
-      </span>
-      {!wide ? renderSlot('sidebar.toggle.badge', { attention }) : null}
-    </button>
+        {!wide ? renderSlot('sidebar.toggle.badge', { attention }) : null}
+      </button>
+    </Tip>
   );
 
   return (

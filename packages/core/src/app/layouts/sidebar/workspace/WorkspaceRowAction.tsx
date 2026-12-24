@@ -2,9 +2,14 @@ import { createElement as h } from 'react';
 import type { Translate, WorkspaceView } from '@dsh-workbench/shared';
 
 import { IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { WorkspaceMenuOpen } from './WorkspaceRowMenu';
 import { displayNameOf } from '../workspace-state/workspace-name';
 import styles from './ProjectSwitcher.module.css';
+
+export interface WorkspaceMenuOpen {
+  readonly point: { readonly x: number; readonly y: number };
+  readonly align: 'start' | 'end';
+  readonly mode: 'toggle' | 'open';
+}
 
 export interface WorkspaceRowActionProps {
   readonly workspace: WorkspaceView;

@@ -1,5 +1,11 @@
 import { Fragment, createElement as h } from 'react';
-import type { SelectFieldOption, Translate, WorkspaceView } from '@dsh-workbench/shared';
+import type {
+  DshContextMenuTarget,
+  SelectFieldOption,
+  SnapshotSelectorHook,
+  Translate,
+  WorkspaceView,
+} from '@dsh-workbench/shared';
 import type { Attention } from '@/modules/sessions';
 import styles from './ProjectSwitcher.module.css';
 import { SelectField, cx } from '@dsh-workbench/shared';
@@ -7,9 +13,8 @@ import { IconFolderCloseRegular, IconPlusOutlineRegular } from '@deepseek-ai/dsh
 import { Tip } from '@/shared/components/Tip';
 import { WorkspaceAttentionDot } from './WorkspaceAttentionDot';
 import { WorkspaceAttentionTag } from './WorkspaceAttentionTag';
+import { WorkspaceRowAction, type WorkspaceMenuOpen } from './WorkspaceRowAction';
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
-import { WorkspaceRowMenu, nextWorkspaceMenu, type WorkspaceMenuAccess } from './WorkspaceRowMenu';
-import { WorkspaceRowAction } from './WorkspaceRowAction';
 import { matchWorkspaces } from '../workspace-state/workspace-name';
 import { useProjectSwitcherState } from '../workspace-state/use-project-switcher-state';
 
@@ -19,37 +24,66 @@ export interface ProjectSwitcherProps {
   attention: Attention;
   recency: ReadonlyMap<string, number>;
   compact?: boolean;
-  archivedIds: ReadonlySet<string>;
   onPick: (workspaceId: string) => void;
   onAdd: () => void;
-  onEdit: (workspaceId: string) => void;
-  onArchiveAll: (workspaceId: string) => void;
-  onDelete: (workspaceId: string) => Promise<boolean>;
-  workspaceAccess: WorkspaceMenuAccess;
+  openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
+  deleteWorkspace: (workspaceId: string) => Promise<boolean>;
+  deleteWorkspaceLabel: () => string;
+  canDeleteWorkspace: (workspaceId: string) => boolean;
+  closeWorkspaceMenu: () => void;
+  useWorkspaceMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
   t: Translate;
 }
 
 export function ProjectSwitcher(props: ProjectSwitcherProps) {
-  const { current, attention, recency, compact = false, archivedIds, onPick, onAdd, onEdit, onArchiveAll, onDelete, workspaceAccess, t } = props;
+  const {
+    items,
+    current,
+    attention,
+    recency,
+    compact = false,
+    onPick,
+    onAdd,
+    openWorkspaceMenu,
+    deleteWorkspace,
+    deleteWorkspaceLabel,
+    canDeleteWorkspace,
+    closeWorkspaceMenu,
+    useWorkspaceMenuTarget,
+    t,
+  } = props;
+  const menuWorkspaceId = useWorkspaceMenuTarget((target) =>
+    target?.kind === 'workspace' ? target.value.workspaceId : null,
+  );
   const {
     open,
     setOpen,
     setTriggerHover,
     setFrozenOrder,
     triggerAreaRef,
-    menu,
-    setMenu,
-    deleting,
-    setDeleting,
     currentId,
     byId,
     options,
     valueNodes,
     revealId,
+    deleting,
+    setDeleting,
     triggerWorkspace,
     triggerMenuOpen,
     triggerActionActive,
-  } = useProjectSwitcherState(props);
+  } = useProjectSwitcherState({
+    items,
+    current,
+    attention,
+    recency,
+    compact,
+    t,
+    menuWorkspaceId,
+    openWorkspaceMenu,
+    canDeleteWorkspace,
+    closeWorkspaceMenu,
+    deleteWorkspaceLabel,
+  });
 
   return (
     <div className={cx(styles.root, compact && styles.rail)}>
@@ -67,13 +101,11 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
                 if (node instanceof Element && node.closest('[role="menu"]') !== null) return;
                 event.preventDefault();
                 event.stopPropagation();
-                setMenu((previous) =>
-                  nextWorkspaceMenu(previous, current, {
-                    point: { x: event.clientX, y: event.clientY },
-                    align: 'start',
-                    mode: 'open',
-                  }),
-                );
+                openWorkspaceMenu(current, {
+                  point: { x: event.clientX, y: event.clientY },
+                  align: 'start',
+                  mode: 'open',
+                });
               }
         }
       >
@@ -131,37 +163,18 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
               workspace={triggerWorkspace}
               t={t}
               menuOpen={triggerMenuOpen}
-              onMenu={(next) => setMenu((previous) => nextWorkspaceMenu(previous, triggerWorkspace, next))}
+              onMenu={(next) => openWorkspaceMenu(triggerWorkspace, next)}
             />
           </span>
         )}
       </div>
-      <WorkspaceRowMenu
-        target={menu}
-        t={t}
-        onClose={() => setMenu(null)}
-        onEdit={(workspace) => {
-          setOpen(false);
-          onEdit(workspace.workspaceId);
-        }}
-        onArchiveAll={(workspace) => {
-          setOpen(false);
-          onArchiveAll(workspace.workspaceId);
-        }}
-        onDelete={(workspace) => {
-          setOpen(false);
-          setDeleting(workspace);
-        }}
-        workspaceAccess={workspaceAccess}
-        archivedIds={archivedIds}
-      />
       {deleting === null ? null : (
         <WorkspaceDeleteDialog
           key={deleting.workspaceId}
           workspace={deleting}
           t={t}
           onClose={() => setDeleting(null)}
-          onConfirm={() => onDelete(deleting.workspaceId)}
+          onConfirm={() => deleteWorkspace(deleting.workspaceId)}
         />
       )}
     </div>

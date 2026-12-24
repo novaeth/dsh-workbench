@@ -6,7 +6,7 @@ import { IconFolderOpenRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { WorkspaceSectionPlan } from './workspace-groups';
 import { WorkspaceRowAction } from '../workspace/WorkspaceRowAction';
 import { WorkspaceRowLabel } from '../workspace/WorkspaceRowLabel';
-import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowMenu';
+import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
 import { WorkspaceAttentionDot } from '../workspace/WorkspaceAttentionDot';
 
 export interface WorkspaceItemsOptions {

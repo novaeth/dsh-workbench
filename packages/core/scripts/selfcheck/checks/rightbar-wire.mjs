@@ -57,11 +57,11 @@ export const checks = [
     },
   },
   {
-    title: '★ 工作区菜单动作接进左栏 inject：编辑 / 归档全部 / 删除 / 权限',
+    title: '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
     run(ctx, report) {
-      const caps = ['editWorkspace', 'archiveAllSessions', 'deleteWorkspace', 'workspaceAccess'];
+      const caps = ['openSessionMenu', 'openWorkspaceMenu', 'deleteWorkspace', 'closeWorkspaceMenu'];
       report(
-        '★ 工作区菜单动作接进左栏 inject：编辑 / 归档全部 / 删除 / 权限',
+        '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
         caps.every((name) => typeof ctx.injected?.[name] === 'function'),
         caps.filter((name) => typeof ctx.injected?.[name] !== 'function').join('、') || caps.join(','),
       );

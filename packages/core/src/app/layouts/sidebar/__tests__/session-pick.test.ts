@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionStatus, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import type { LongTaskPresence } from '@/modules/sessions';
-import { blankSessionIdOf, firstSessionIdOf, openAddedProject, openNewSession, openPickedProject } from '../session/session-pick';
+import { firstSessionIdOf, openAddedProject, openPickedProject } from '../session/session-pick';
 
 const NO_LONG_TASKS: LongTaskPresence = {
   bySession: new Set(),
@@ -235,168 +235,26 @@ describe('firstSessionIdOf（切项目打开哪条会话）', () => {
   });
 });
 
-describe('点「新会话」：有空白就打开它，不新建（防"攒垃圾会话"）', () => {
-  const blank = session('s-blank', { blank: true });
-  const sessionsWithBlank: SessionsSnapshot = {
-    byId: { 's-blank': blank, 's-real': session('s-real') },
-    projectionsBySession: {},
-  };
-
-  it('★ 已经有空白会话 → `openSession(它)`（**不进** dsh 的新建路径，那个"写锁被占用就新建"的例外也就没机会）', () => {
-    const calls: string[] = [];
-    const ws: WorkspaceView = { ...workspace, sessionIds: ['s-real', 's-blank'] };
-
-    openNewSession({
-      workspace: ws,
-      sessions: sessionsWithBlank,
-      archivedIds: new Set(),
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-    });
-
-    expect(calls).toEqual(['open:s-blank']);
-  });
-
-  it('一条空白都没有 → 才 `startSession`（dsh 自己会先尝试复用）', () => {
-    const calls: string[] = [];
-    const ws: WorkspaceView = { ...workspace, sessionIds: ['s-real'] };
-
-    openNewSession({
-      workspace: ws,
-      sessions: sessionsWithBlank,
-      archivedIds: new Set(),
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-    });
-
-    expect(calls).toEqual([`new:${ws.workspaceId}`]);
-  });
-
-  it('归档过的空白不算（与 dsh 的 reuseOrCreateBlank 一致）；工作区是 null 时什么都不做', () => {
-    const ws: WorkspaceView = { ...workspace, sessionIds: ['s-blank'] };
-    expect(blankSessionIdOf(ws, sessionsWithBlank, new Set(['s-blank']))).toBeNull();
-
-    const calls: string[] = [];
-    openNewSession({
-      workspace: null,
-      sessions: sessionsWithBlank,
-      archivedIds: new Set(),
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-    });
-    expect(calls).toEqual([]);
-  });
-});
-
-describe('工坊里的「新会话」：不自己挑空白，交给 dsh 的 startSession', () => {
-  const blank = session('s-blank', { blank: true });
-  const sessionsWithBlank: SessionsSnapshot = {
-    byId: { 's-blank': blank, 's-real': session('s-real') },
-    projectionsBySession: {},
-  };
-  const workshop: WorkspaceView = { ...workspace, path: '/Users/you/.dsh/workbench/diy' };
-
-  it('★ 有空白也走 `startSession` —— 那条路会把复用到的空白**切到 DIY preset**，自己在客户端开空白就切不过去了', () => {
-    const calls: string[] = [];
-    const ws: WorkspaceView = { ...workshop, sessionIds: ['s-real', 's-blank'] };
-
-    openNewSession({
-      workspace: ws,
-      sessions: sessionsWithBlank,
-      archivedIds: new Set(),
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-    });
-
-    expect(calls).toEqual([`new:${ws.workspaceId}`]);
-  });
-
-  it('一条会话都没有时同一条路（所以工坊永远只有"带 preset 的 startSession"这一个出口）', () => {
-    const calls: string[] = [];
-
-    openNewSession({
-      workspace: { ...workshop, sessionIds: [] },
-      sessions: sessionsWithBlank,
-      archivedIds: new Set(),
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-    });
-
-    expect(calls).toEqual([`new:${workshop.workspaceId}`]);
-  });
-
-  it('形近的路径不算工坊（`…/workbench`、`…/diyy` 照旧走"捞空白"那条）', () => {
-    const calls: string[] = [];
-
-    openNewSession({
-      workspace: { ...workshop, path: '/Users/you/.dsh/workbench', sessionIds: ['s-blank'] },
-      sessions: sessionsWithBlank,
-      archivedIds: new Set(),
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-    });
-
-    expect(calls).toEqual(['open:s-blank']);
-  });
-});
-
-describe('外部添加入口：选中后走新会话语义，不打开历史首条', () => {
-  const blank = session('s-blank', { blank: true });
-  const withBlank: SessionsSnapshot = {
-    byId: { 's-blank': blank, ...sessions.byId },
-    projectionsBySession: {},
-  };
-
-  it('★ 已有工作区且有空会话 → 先选中，再打开空会话（保住草稿）', () => {
-    const calls: string[] = [];
-    const ws: WorkspaceView = { ...workspace, sessionIds: ['s-blank', 's-old', 's-new'] };
-
-    openAddedProject({
-      workspaceId: 'w1',
-      items: [ws],
-      sessions: withBlank,
-      statusById: new Map(),
-      archivedIds: new Set(),
-      longTasks: NO_LONG_TASKS,
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-      onSelected: (id) => calls.push(`select:${id}`),
-    });
-
-    expect(calls).toEqual(['select:w1', 'open:s-blank']);
-  });
-
-  it('★ 已有工作区但没有空会话 → 选中后 startSession，不打开历史首条', () => {
+describe('外部添加入口：选中后直接走官方 startSession', () => {
+  it('★ 先选中，再 startSession（空白复用与 preset 交给官方）', () => {
     const calls: string[] = [];
 
     openAddedProject({
       workspaceId: 'w1',
-      items: [workspace],
-      sessions,
-      statusById: new Map(),
-      archivedIds: new Set(),
-      longTasks: NO_LONG_TASKS,
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-      onSelected: (id) => calls.push(`select:${id}`),
+      onSelected: (id) => calls.push('select:' + id),
+      startSession: (id) => calls.push('new:' + id),
     });
 
     expect(calls).toEqual(['select:w1', 'new:w1']);
   });
 
-  it('★ 刚创建的工作区还不在快照里 → 也选中并 startSession', () => {
+  it('★ 新工作区还没进快照也照样选中并 startSession（由官方决定复用哪条空白）', () => {
     const calls: string[] = [];
 
     openAddedProject({
       workspaceId: 'w-new',
-      items: [workspace],
-      sessions,
-      statusById: new Map(),
-      archivedIds: new Set(),
-      longTasks: NO_LONG_TASKS,
-      openSession: (id) => calls.push(`open:${id}`),
-      startSession: (id) => calls.push(`new:${id}`),
-      onSelected: (id) => calls.push(`select:${id}`),
+      onSelected: (id) => calls.push('select:' + id),
+      startSession: (id) => calls.push('new:' + id),
     });
 
     expect(calls).toEqual(['select:w-new', 'new:w-new']);

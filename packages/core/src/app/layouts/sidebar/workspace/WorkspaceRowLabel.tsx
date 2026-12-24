@@ -4,7 +4,7 @@ import styles from './ProjectSwitcher.module.css';
 
 import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { displayNameOf } from '../workspace-state/workspace-name';
-import type { WorkspaceMenuOpen } from './WorkspaceRowMenu';
+import type { WorkspaceMenuOpen } from './WorkspaceRowAction';
 
 export interface WorkspaceRowLabelProps {
   readonly workspace: WorkspaceView;

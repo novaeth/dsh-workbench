@@ -3,6 +3,7 @@ import { Spinner } from '@dsh-workbench/shared';
 import type {
   DshContextMenuTarget,
   DshMenuPoint,
+  DshShortcutEntry,
   DshUseContextMenu,
   PanelEntry,
   PanelInfo,
@@ -13,11 +14,12 @@ import type {
   SnapshotSelectorHook,
   Translate,
   WorkspaceSnapshot,
+  WorkspaceView,
 } from '@dsh-workbench/shared';
 import { selectProject, selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
 import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import type { LongTaskPresence, SessionSearch } from '@/modules/sessions';
-import { openAddedProject, openNewSession, openPickedProject } from './session/session-pick';
+import { openAddedProject, openPickedProject } from './session/session-pick';
 import { SidebarHeader } from './SidebarHeader';
 import { WorkspaceSection } from './workspace/WorkspaceSection';
 import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
@@ -28,7 +30,7 @@ import { cx } from '@dsh-workbench/shared';
 
 import { PanelList } from './panel/PanelNav';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
-import type { WorkspaceMenuAccess } from './workspace/WorkspaceRowMenu';
+import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
 import { SessionList } from './session/SessionList';
 import { RecentGroup } from './recent/RecentGroup';
 
@@ -36,15 +38,16 @@ export interface SidebarActions {
   listPanels: () => PanelEntry[];
   hasPanelActions: () => boolean;
   subscribePanels: (callback: () => void) => () => void;
-  editWorkspace: (workspaceId: string) => void;
-  archiveAllSessions: (workspaceId: string) => void;
+  openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
+  canDeleteWorkspace: (workspaceId: string) => boolean;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
-  workspaceAccess: WorkspaceMenuAccess;
+  closeWorkspaceMenu: () => void;
+  deleteWorkspaceLabel: () => string;
   openWorkspace: (workspaceId: string) => void;
   createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
   pickDirectory: () => Promise<string | null>;
   openSession: (sessionId: string) => void;
-  startSession: (workspaceId: string) => void;
+  startSession: (workspaceId?: string) => void;
   toggleSidebar: () => void;
   selectPanel: (panelId: string | null) => void;
   openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint) => void;
@@ -61,6 +64,8 @@ export type SidebarProps = SidebarActions & {
   useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   useSessionStatus: SnapshotSelectorHook<SessionStatusSnapshot>;
   useSessionMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
+  useWorkspaceMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
+  useShortcuts: SnapshotSelectorHook<readonly DshShortcutEntry[]>;
   useContextMenu: DshUseContextMenu;
   searchSessions: SessionSearch;
 };
@@ -150,14 +155,8 @@ function useProjectOpen(input: {
   const openAdopted = (workspaceId: string) => {
     openAddedProject({
       workspaceId,
-      items: input.items,
-      sessions: input.sessions,
-      statusById: input.statusById,
-      archivedIds: input.archivedIds,
-      longTasks: input.longTasks,
-      openSession: input.openSession,
-      startSession: input.startSession,
       onSelected: input.onSelected,
+      startSession: input.startSession,
     });
   };
   return { pickProject, openAdopted };
@@ -166,10 +165,11 @@ function useProjectOpen(input: {
 export function Sidebar(props: SidebarProps) {
   const { collapsed, renderSlot, renderFactorySlot, t, useWorkspaces, usePanelInfo } = props;
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
+  const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
+  const toggleShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
 
   const items = useWorkspaces((state) => state.items);
   const archived = useWorkspaces((state) => state.archivedSessionIds);
-  const allArchivedIds = useMemo(() => new Set(archived), [archived]);
   const pinnedIds = useWorkspaces((state) => state.pinnedSessionIds);
   const activePanelId = usePanelInfo((state) => state.activePanelId);
   const sessions = props.useSessions((state) => state);
@@ -226,6 +226,7 @@ export function Sidebar(props: SidebarProps) {
         wide={wide}
         attention={attention.overall}
         t={t}
+        toggleShortcut={toggleShortcut}
         renderSlot={renderSlot}
         onToggle={props.toggleSidebar}
         onSelectPanel={props.selectPanel}
@@ -258,12 +259,12 @@ export function Sidebar(props: SidebarProps) {
         wide={wide}
         search={search}
         canCreateSession={canCreateSession}
+        newShortcut={newShortcut}
         busy={busy}
         addWorkspace={adoptWorkspace}
         renderSlot={renderSlot}
         onNewSession={() => {
-          const { openSession, startSession } = props;
-          openNewSession({ workspace: current, sessions, archivedIds: archivedSet, openSession, startSession });
+          props.startSession(current?.workspaceId);
         }}
       />
       <ProjectSwitcher
@@ -272,13 +273,14 @@ export function Sidebar(props: SidebarProps) {
         attention={attention}
         recency={recency}
         compact={!wide}
-        archivedIds={allArchivedIds}
         onPick={pickProject}
         onAdd={addProject}
-        onEdit={props.editWorkspace}
-        onArchiveAll={props.archiveAllSessions}
-        onDelete={props.deleteWorkspace}
-        workspaceAccess={props.workspaceAccess}
+        openWorkspaceMenu={props.openWorkspaceMenu}
+        canDeleteWorkspace={props.canDeleteWorkspace}
+        deleteWorkspace={props.deleteWorkspace}
+        closeWorkspaceMenu={props.closeWorkspaceMenu}
+        deleteWorkspaceLabel={props.deleteWorkspaceLabel}
+        useWorkspaceMenuTarget={props.useWorkspaceMenuTarget}
         t={t}
       />
       {wide && creating ? (

@@ -10,7 +10,7 @@ import type {
 } from '@dsh-workbench/shared';
 import { LOCALE_NS, UNITS_SERVICE } from '@dsh-workbench/shared';
 import { sidebarChildren } from '@/app/layouts/sidebar/children';
-import { readPanels, sessionMenuSeat, workspaceWrites } from '@/app/layouts/sidebar/sidebar-inject';
+import { readPanels, sessionMenuSeat, shortcutSeat, workspaceMenuSeat } from '@/app/layouts/sidebar/sidebar-inject';
 import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel';
 import { startMarketAutoCheck } from '@/app/layouts/market/market/market-auto-check';
 import { startMarketActionRuntime } from '@/app/layouts/rightbar/market-state/market-action-runtime';
@@ -213,9 +213,10 @@ function mount(ctx: DshClientContext): void {
   const workshopWorkspace = () =>
     ctx.workspaces.list.getSnapshot().items.find((item) => isWorkshopPath(item.path));
 
-  const startSessionIn = (workspaceId: string, prompt?: string): void => {
-    const options = diyDraftOptions(workspaceId, workshopWorkspace()?.workspaceId, prompt);
-    if (options === undefined) ctx.uiWorkspace.startSession(workspaceId as WorkspaceId);
+  const startSessionIn = (workspaceId: string | undefined, prompt?: string): void => {
+    const options = workspaceId === undefined ? undefined : diyDraftOptions(workspaceId, workshopWorkspace()?.workspaceId, prompt);
+    if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);
+    else if (options === undefined) ctx.uiWorkspace.startSession(workspaceId as WorkspaceId);
     else ctx.uiWorkspace.startSession(workspaceId as WorkspaceId, options);
   };
 
@@ -362,6 +363,7 @@ function mount(ctx: DshClientContext): void {
   const registerOwnSidebar = (): void => {
     if (ownSidebarRegistered) return;
     ownSidebarRegistered = true;
+    const sessionMenu = sessionMenuSeat(ctx), workspaceMenu = workspaceMenuSeat(ctx), shortcuts = shortcutSeat(ctx);
     ctx.slots.inject('sidebar', function* () {
       yield* sidebarFactories(ctx);
       yield ctx.slots.register(
@@ -371,7 +373,9 @@ function mount(ctx: DshClientContext): void {
           locale: LOCALE_NS,
           children: sidebarChildren(),
           inject: () => ({
-            ...sessionMenuSeat(ctx),
+            ...sessionMenu,
+            ...workspaceMenu,
+            hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks },
             listPanels: () => readPanels(ctx),
             hasPanelActions: () => ctx.slots.entriesOfSlot('sidebar.panellist.actions').length > 0,
             subscribePanels: (callback: () => void) => {
@@ -382,7 +386,6 @@ function mount(ctx: DshClientContext): void {
                 offActions();
               };
             },
-            ...workspaceWrites(ctx),
             openWorkspace: (workspaceId: string) => {
               void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);
             },
@@ -404,12 +407,7 @@ function mount(ctx: DshClientContext): void {
   };
   attemptEntry('sidebar', () => bootSidebarEdition(ctx, registerOwnSidebar));
   attemptEntry('shell-leading', () => {
-    registerLeadingSeat(ctx, {
-      startSession: (workspaceId) => {
-        if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);
-        else startSessionIn(workspaceId);
-      },
-    });
+    registerLeadingSeat(ctx, { startSession: (workspaceId) => startSessionIn(workspaceId) });
   });
   attemptEntry('sidebar.session.row.leading', () => ctx.slots.inject('sidebar.session.row.leading', () =>
     ctx.slots.register(longTaskEntry('sidebar.session.row.leading'), boundaryOf('sidebar.session.row.leading', LongTaskDot)),

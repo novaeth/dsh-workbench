@@ -1,5 +1,5 @@
 import { Fragment, createElement as h } from 'react';
-import type { RenderSlot, Translate } from '@dsh-workbench/shared';
+import type { DshShortcutEntry, RenderSlot, Translate } from '@dsh-workbench/shared';
 import { cx } from '@dsh-workbench/shared';
 import { Tip } from '@/shared/components/Tip';
 
@@ -11,23 +11,26 @@ import styles from './WorkspaceSection.module.css';
 
 function NewSessionButton({
   t,
+  newShortcut,
   onNewSession,
   hidden,
   wide,
   renderSlot,
 }: {
   readonly t: Translate;
+  readonly newShortcut?: DshShortcutEntry;
   readonly onNewSession: () => void;
   readonly hidden?: boolean;
   readonly wide: boolean;
   readonly renderSlot: RenderSlot;
 }) {
   return renderSlot('sidebar.session.action', { wide }, { children: (
-    <Tip label={t('session.new.label')}>
+    <Tip label={t('session.new.label')} shortcutKeys={newShortcut?.keys}>
       <button
         type="button"
         className={cx('wb-iconButton', styles.newSession, hidden === true && styles.newSessionHidden)}
         aria-label={t('session.new')}
+        aria-keyshortcuts={newShortcut?.aria}
         onClick={onNewSession}
       >
         <IconNewChatOutlineRegular size={16} />
@@ -43,11 +46,12 @@ export interface WorkspaceSectionProps {
   readonly search: SidebarSearch;
   readonly renderSlot: RenderSlot;
   readonly canCreateSession: boolean;
+  readonly newShortcut?: DshShortcutEntry;
   readonly busy: boolean;
   readonly addWorkspace: (path: string) => Promise<boolean>;
 }
 
-export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, busy, addWorkspace }: WorkspaceSectionProps) {
+export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, newShortcut, busy, addWorkspace }: WorkspaceSectionProps) {
   return (
     <div className="wb-wsSection">
       <div className="wb-sectionHeader">
@@ -66,14 +70,27 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
               t={t}
             />
               {canCreateSession ? (
-                <NewSessionButton t={t} onNewSession={onNewSession} hidden={search.open} wide={wide} renderSlot={renderSlot} />
+                <NewSessionButton
+                  t={t}
+                  newShortcut={newShortcut}
+                  onNewSession={onNewSession}
+                  hidden={search.open}
+                  wide={wide}
+                  renderSlot={renderSlot}
+                />
               ) : null}
               {renderSlot('sidebar.workspaces.header.action', { busy, addWorkspace })}
             </div>
           </>
         ) : (
           canCreateSession ? (
-            <NewSessionButton t={t} onNewSession={onNewSession} wide={wide} renderSlot={renderSlot} />
+            <NewSessionButton
+              t={t}
+              newShortcut={newShortcut}
+              onNewSession={onNewSession}
+              wide={wide}
+              renderSlot={renderSlot}
+            />
           ) : null
         )}
       </div>

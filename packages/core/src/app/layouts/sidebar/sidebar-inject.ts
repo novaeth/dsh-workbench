@@ -5,15 +5,22 @@ import type {
   DshMenuPoint,
   DshObservable,
   DshRemoteAccess,
+  DshShortcutEntry,
   PanelEntry,
   SessionId,
   WorkspaceId,
+  WorkspaceView,
 } from '@dsh-workbench/shared';
-import { LOCALE_NS } from '@dsh-workbench/shared';
-import type { WorkspaceMenuAccessAction } from './workspace/WorkspaceRowMenu';
+import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
+import { displayNameOf } from './workspace-state/workspace-name';
 
 const NO_MENU_TARGET: DshObservable<DshContextMenuTarget | null> = {
   getSnapshot: () => null,
+  subscribe: () => () => undefined,
+};
+
+const NO_SHORTCUTS: DshObservable<readonly DshShortcutEntry[]> = {
+  getSnapshot: () => [],
   subscribe: () => () => undefined,
 };
 
@@ -46,20 +53,35 @@ export function sessionMenuSeat(ctx: DshClientContext) {
   };
 }
 
-export function workspaceWrites(ctx: DshClientContext) {
-  const t = ctx.locale.bind(LOCALE_NS);
-  const notify = (text: string, success: boolean): void => {
-    contextMenusOf(ctx)?.notify(text, success);
-  };
+export function workspaceMenuSeat(ctx: DshClientContext) {
+  const menus = (): DshContextMenus | undefined => contextMenusOf(ctx);
   return {
-    workspaceAccess: (workspaceId: string, action: WorkspaceMenuAccessAction): boolean => {
-      const access = remoteAccessOf(ctx);
-      return access === undefined ? true : access.source('workspace', workspaceId, action).getSnapshot();
+    openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen): void => {
+      const live = menus();
+      if (live === undefined) return;
+      const active = live.active.getSnapshot();
+      if (
+        open.mode === 'toggle' &&
+        active?.kind === 'workspace' &&
+        active.value.workspaceId === workspace.workspaceId
+      ) {
+        live.close();
+        return;
+      }
+      const { dir, name } = displayNameOf(workspace);
+      live.open(
+        {
+          kind: 'workspace',
+          value: {
+            workspaceId: workspace.workspaceId as WorkspaceId,
+            path: workspace.path,
+            displayTitle: name === '' ? dir : name,
+          },
+        },
+        open.point,
+      );
     },
-    editWorkspace: (workspaceId: string): void => {
-      ctx.uiWorkspace.editProject(workspaceId as WorkspaceId);
-    },
-    deleteWorkspace: async (workspaceId: string) => {
+    deleteWorkspace: async (workspaceId: string): Promise<boolean> => {
       try {
         await ctx.workspaces.delete(workspaceId as WorkspaceId);
         return true;
@@ -67,36 +89,27 @@ export function workspaceWrites(ctx: DshClientContext) {
         return false;
       }
     },
-    archiveAllSessions: (workspaceId: string): void => {
-      void ctx.uiWorkspace.archiveAllSessions(workspaceId as WorkspaceId).then((archived) => {
-        const n = archived.length;
-        notify(t(n === 1 ? 'project.archive.done.one' : 'project.archive.done.other', { n }), true);
-      }).catch((reason: unknown) => {
-        const failure = archiveFailureOf(reason);
-        if (failure?.code === 'workspace/sessions-active') {
-          const n = failure.count;
-          notify(t(n === 1 ? 'project.archive.active.one' : 'project.archive.active.other', { n }), false);
-          return;
-        }
-        console.warn('workspace sessions archive rejected:', reason);
-        notify(t('project.archive.failed'), false);
-      });
+    canDeleteWorkspace: (workspaceId: string): boolean => {
+      const workspace = ctx.workspaces.list.getSnapshot().items.find((row) => row.workspaceId === workspaceId);
+      if (workspace === undefined) return false;
+      const access = remoteAccessOf(ctx);
+      return access === undefined || access.source('workspace', workspaceId as WorkspaceId, 'workspace/delete').getSnapshot();
     },
+    closeWorkspaceMenu: (): void => {
+      menus()?.close();
+    },
+    deleteWorkspaceLabel: (): string => ctx.locale.bind('workspace')('delete.workspace'),
+    hooks: { workspaceMenuTarget: menus()?.active ?? NO_MENU_TARGET },
+  };
+}
+
+export function shortcutSeat(ctx: DshClientContext) {
+  return {
+    hooks: { shortcuts: ctx.get('shortcuts')?.catalog ?? NO_SHORTCUTS },
   };
 }
 
 function remoteAccessOf(ctx: DshClientContext): DshRemoteAccess | undefined {
   const access: DshRemoteAccess | undefined = ctx.get('remoteAccess');
   return access;
-}
-
-function archiveFailureOf(reason: unknown): { readonly code: string; readonly count: number } | undefined {
-  if (!(reason instanceof Error) || reason.name !== 'WorkspaceArchiveError') return undefined;
-  const rpc: unknown = Reflect.get(reason, 'rpcError');
-  if (typeof rpc !== 'object' || rpc === null) return undefined;
-  const code: unknown = Reflect.get(rpc, 'code');
-  if (typeof code !== 'string') return undefined;
-  const details: unknown = Reflect.get(rpc, 'details');
-  const sessions: unknown = typeof details === 'object' && details !== null ? Reflect.get(details, 'sessions') : undefined;
-  return { code, count: Array.isArray(sessions) ? sessions.length : 0 };
 }
