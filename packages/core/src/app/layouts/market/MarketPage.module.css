@@ -164,13 +164,6 @@
   gap: var(--wb-len-10);
 }
 
-.marketSwitchSeat::before {
-  content: '';
-  width: 0;
-  height: var(--wb-len-14);
-  border-left: 0.5px solid var(--dsw-alias-border-l3);
-}
-
 .marketActions {
   flex: none;
   display: flex;

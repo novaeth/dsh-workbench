@@ -158,7 +158,7 @@ describe('插件行上那颗「默认启用」：与模块行同一笔账', () =
 
     expect(source).not.toContain('defaultLabel');
     expect(source).not.toContain('changedBy');
-    expect(section).toContain("t('panels.market.defaultLabel')");
+    expect(section).toContain("'panels.market.defaultLabel'");
     expect(section).not.toContain('changedBy');
   });
 

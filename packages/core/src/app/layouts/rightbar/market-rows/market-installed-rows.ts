@@ -140,6 +140,9 @@ export function installedRows(
   const titles = new Map(
     manifests.map((manifest) => [manifest.id, manifest.titleKey] as const),
   );
+  const backgroundUnits = new Set(
+    manifests.filter((manifest) => manifest.card === null).map((manifest) => manifest.id),
+  );
   const rows: MarketRow[] = [];
   for (const module of modules) {
     if (listed.has(module.unit)) continue;
@@ -330,6 +333,7 @@ export function installedRows(
         : {}),
       ...(module.market === undefined ? {} : { market: module.market }),
       defaultShown: defaults.has(module.unit),
+      defaultKind: backgroundUnits.has(module.unit) ? 'background' : 'panel',
       defaultChanged: changed[module.unit] ?? 0,
     });
   }

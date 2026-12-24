@@ -107,12 +107,15 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
     const row = read('market-sections/market-section.tsx');
     const view = read('market-sections/MarketView.tsx');
     const seat = read('hooks/use-market-default.ts');
+    const switchSeat = read('market-sections/MarketDefaultSwitch.tsx');
 
-    expect(row).toMatch(/shownDefault === undefined \? null : \(/);
-    expect(row).toContain("t('panels.market.defaultLabel')");
+    expect(row).toContain('<MarketDefaultSwitch');
+    expect(switchSeat).toContain('if (shownDefault === undefined) return null;');
+    expect(row).toContain("'panels.market.defaultLabel'");
+    expect(row).toContain("'panels.market.defaultBackgroundLabel'");
     expect(row).toContain('marketRowTitle(row, t)');
     expect(row).not.toContain('marketDefaultLabel');
-    expect(row).toContain('marketSwitchSeat');
+    expect(switchSeat).toContain('marketSwitchSeat');
     expect(seat).toContain("scope: 'machine'");
     expect(view).toContain('useMarketDefault(');
   });
@@ -129,17 +132,17 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
       .not.toContain('marketDefaultNote');
   });
 
-  it('★ 行尾那一列：动作钮在前、开关在最右，中间一条竖线、左右间距一样', () => {
+  it('★ 行尾那一列：动作钮在前、开关在最右，不画分割线、左右间距一样', () => {
     const row = read('market-sections/market-section.tsx');
     const css = readFileSync(new URL('../../market/MarketPage.module.css', import.meta.url), 'utf8');
     const ruleOf = (name: string): string => new RegExp(`\\.${name}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
     const gapOf = (body: string): string => /gap:\s*var\((--wb-len-\d+)\)/.exec(body)?.[1] ?? '';
-    const divider = new RegExp('\\.marketSwitchSeat::before\\s*\\{([^}]*)\\}').exec(css)?.[1] ?? '';
 
-    expect(row.indexOf('marketSwitchSeat')).toBeGreaterThan(row.indexOf('marketActions'));
+    expect(row.indexOf('<MarketDefaultSwitch')).toBeGreaterThan(row.indexOf('marketActions'));
     expect(gapOf(ruleOf('marketEnd'))).not.toBe('');
     expect(gapOf(ruleOf('marketSwitchSeat'))).toBe(gapOf(ruleOf('marketEnd')));
-    expect(divider).toContain('border-left: 0.5px solid var(--dsw-alias-border-l3)');
+    expect(css).not.toContain('marketSwitchDivider');
+    expect(css).not.toMatch(/\.marketSwitchSeat::before/);
   });
 
   it('★ 行尾那列：正经动作与危险动作都是**带字的钮**（卸载不摆光秃秃一个垃圾桶）', () => {

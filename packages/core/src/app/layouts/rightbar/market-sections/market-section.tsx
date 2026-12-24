@@ -1,11 +1,9 @@
-import { Fragment, createElement as h, useEffect, useState } from 'react';
+import { Fragment, createElement as h, useState } from 'react';
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
-import { Tip } from '@/shared/components/Tip';
 import {
   Button,
   IconTrashOutlineRegular,
-  Switch,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display';
@@ -22,6 +20,7 @@ import {
   selfUpdateStepText,
 } from '../market-rows/market-progress-text';
 import { MarketRiskConfirm } from '../market-detail/market-risk-confirm';
+import { MarketDefaultSwitch } from './MarketDefaultSwitch';
 import { MarketRowCheck, type MarketRowCheckControl } from './market-row-check';
 import {
   UPDATE_ACTIONS,
@@ -156,16 +155,14 @@ export function MarketRowControls({
   const running = pending !== null && pending.id === row.id ? pending : null;
   const locked = pending !== null || progress !== undefined;
   const allActions = marketActions(row);
-  const actions = compact ? allActions.slice(0, 1) : allActions;
+  const listActions = allActions.filter(
+    (action) => !(CONFIRM_ACTIONS as readonly MarketRowAction[]).includes(action),
+  );
+  const actions = compact ? listActions.slice(0, 1) : allActions;
   const switchLocked = marketSwitchLocked(row);
   const depsLocked = row.state === 'missing' && row.version?.installed !== undefined;
   const [confirm, setConfirm] = useState<'migration' | 'dismiss' | null>(null);
-  const [lastDefault, setLastDefault] = useState(row.defaultShown);
-  useEffect(() => {
-    if (row.defaultShown !== undefined) setLastDefault(row.defaultShown);
-  }, [row.defaultShown]);
-  const shownDefault =
-    row.defaultShown ?? (progress !== undefined || running !== null ? lastDefault : undefined);
+  const defaultBackground = row.defaultKind === 'background';
   const stepText = progressRowStepText(t, progress);
   const selfProgress = row.selfUpdateProgress;
   const selfStep =
@@ -234,26 +231,22 @@ export function MarketRowControls({
           })}
         </span>
       )}
-      {shownDefault === undefined ? null : (
-        <Tip
-          label={t(
-            depsLocked
-              ? 'panels.market.defaultNeedsDeps'
-              : switchLocked
-                ? 'panels.market.defaultLocked'
-                : 'panels.market.defaultHint',
-          )}
-        >
-          <span className={styles.marketSwitchSeat}>
-            <Switch
-              checked={shownDefault}
-              disabled={boardBusy === true || locked || switchLocked}
-              label={`${marketRowTitle(row, t)} · ${t('panels.market.defaultLabel')}`}
-              onChange={(next) => onDefault?.(next)}
-            />
-          </span>
-        </Tip>
-      )}
+      <MarketDefaultSwitch
+        t={t}
+        name={marketRowTitle(row, t)}
+        label={t(defaultBackground ? 'panels.market.defaultBackgroundLabel' : 'panels.market.defaultLabel')}
+        hint={t(
+          depsLocked
+            ? 'panels.market.defaultNeedsDeps'
+            : switchLocked
+              ? 'panels.market.defaultLocked'
+              : 'panels.market.defaultHint',
+        )}
+        defaultShown={row.defaultShown}
+        fallbackDefault={progress !== undefined || running !== null}
+        disabled={boardBusy === true || locked || switchLocked}
+        onDefault={onDefault}
+      />
       {confirm === null ? null : (
         <MarketRiskConfirm
           t={t}

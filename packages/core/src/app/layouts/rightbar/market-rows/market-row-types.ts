@@ -176,6 +176,7 @@ export interface MarketRow {
   readonly local?: boolean;
   readonly versionLabel?: string;
   readonly defaultShown?: boolean;
+  readonly defaultKind?: 'panel' | 'background';
   readonly defaultChanged?: number;
   readonly broken?: boolean;
   readonly problem?: MarketProblem;

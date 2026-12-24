@@ -455,6 +455,7 @@ export function marketRows(
         : {}),
       ...(local ? { local: true } : {}),
       defaultShown: defaults.has(manifest.id),
+      defaultKind: manifest.card === null ? 'background' : 'panel',
       defaultChanged: changed[manifest.id] ?? 0,
     });
   }

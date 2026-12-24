@@ -38,6 +38,7 @@ export function installedPluginRows(
       ...(plugin.installed !== undefined && plugin.local !== true ? { registryManaged: true } : {}),
       ...(plugin.broken === true ? { broken: true } : {}),
       defaultShown: defaults.has(id),
+      defaultKind: 'background',
       defaultChanged: changed[id] ?? 0,
       ...(note === undefined ? {} : { note }),
       ...(plugin.registry === undefined ? {} : { registry: plugin.registry }),
