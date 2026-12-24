@@ -6,6 +6,7 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const VIEW = `${read('session/SessionList.tsx')}\n${read('session/SessionRow.tsx')}`;
+const SCROLL_EDGES = read('session/use-scroll-edges.ts');
 const MARQUEE = read('../../../../../shared/src/components/card/frame/use-text-marquee.ts');
 const CSS = read('../../../shared/styles/sidebar-app.css');
 const ROW_CSS = read('session/SessionRow.module.css');
@@ -137,7 +138,7 @@ describe('会话行的「更多」：交给 dsh 的共享上下文菜单，自�
 
 describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px mask', () => {
   it('★ 两端状态由滚动量算（scrollEdgesOf），挂在**滚动容器自己**的类上', () => {
-    expect(VIEW).toContain('scrollEdgesOf');
+    expect(SCROLL_EDGES).toContain('scrollEdgesOf');
     expect(VIEW).toContain('const edges = useScrollEdges(listRef, shownRows)');
     expect(VIEW).toContain("edges.canScrollUp && 'wb-fadeTop'");
     expect(VIEW).toContain("edges.canScrollDown && 'wb-fadeBottom'");
@@ -145,9 +146,9 @@ describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px ma
   });
 
   it('★ 滚动、容器尺寸、行数变化都要重算（否则到头了还挂着一层淡出）', () => {
-    expect(VIEW).toContain("element.addEventListener('scroll', sync, { passive: true })");
-    expect(VIEW).toContain('new ResizeObserver(sync)');
-    expect(VIEW).toContain('}, [list, rows]);');
+    expect(SCROLL_EDGES).toContain("element.addEventListener('scroll', sync, { passive: true })");
+    expect(SCROLL_EDGES).toContain('new ResizeObserver(sync)');
+    expect(SCROLL_EDGES).toContain('}, [list, rows]);');
   });
 
   it('★ mask 三条齐（只上 / 只下 / 两端都有），淡出宽度 24px，不透明端用 --wb-static-mask-opaque', () => {

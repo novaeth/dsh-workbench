@@ -170,6 +170,19 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('id="wb-recent-list"');
   });
 
+  it('★ 滚动区两端淡出与会话列表同一套：useScrollEdges + 24px mask，没得滚时不挂 mask', () => {
+    expect(GROUP).toContain("import { useScrollEdges } from '../session/use-scroll-edges'");
+    expect(GROUP).toContain('ref={listRef}');
+    expect(GROUP).toContain('edges.canScrollUp && styles.fadeTop');
+    expect(GROUP).toContain('edges.canScrollDown && styles.fadeBottom');
+    expect(ruleOf(GROUP_CSS, '.list')).not.toContain('mask-image');
+    expect(ruleOf(GROUP_CSS, '.fadeTop')).toMatch(/var\(--dsw-alias-label-primary\) var\(--wb-len-24\)/);
+    expect(ruleOf(GROUP_CSS, '.fadeBottom')).toMatch(/calc\(100% - var\(--wb-len-24\)\)/);
+    const both = ruleOf(GROUP_CSS, '.fadeTop.fadeBottom');
+    expect(both).toContain('transparent 0');
+    expect(both).toContain('transparent 100%');
+  });
+
   it('★ 搜索时最近分组仍显示；从最近打开会收起搜索；折叠 rail 不渲染', () => {
     expect(SIDEBAR).toContain('openSession={search.openResult}');
     expect(SIDEBAR).not.toContain('collapsed ? <RecentGroup');

@@ -56,3 +56,31 @@
   height: calc(var(--wb-len-132) + var(--wb-len-4) + var(--wb-len-1));
   overflow-y: auto;
 }
+
+.fadeTop {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--dsw-alias-label-primary) var(--wb-len-24),
+    var(--dsw-alias-label-primary) 100%
+  );
+}
+
+.fadeBottom {
+  mask-image: linear-gradient(
+    to bottom,
+    var(--dsw-alias-label-primary) 0,
+    var(--dsw-alias-label-primary) calc(100% - var(--wb-len-24)),
+    transparent 100%
+  );
+}
+
+.fadeTop.fadeBottom {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--dsw-alias-label-primary) var(--wb-len-24),
+    var(--dsw-alias-label-primary) calc(100% - var(--wb-len-24)),
+    transparent 100%
+  );
+}

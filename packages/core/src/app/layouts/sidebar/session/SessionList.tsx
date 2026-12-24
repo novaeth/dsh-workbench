@@ -1,61 +1,31 @@
-import { Fragment, createElement as h, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  DshContextMenuTarget,
-  DshMenuPoint,
-  DshUseContextMenu,
-  RenderSlot,
-  SessionStatusSnapshot,
-  SessionsSnapshot,
-  SnapshotSelectorHook,
-  Translate,
-  WorkspaceView,
+import { Fragment, createElement as h, useEffect, useMemo, useRef } from 'react';
+import {
+  cx,
+  type DshContextMenuTarget,
+  type DshMenuPoint,
+  type DshUseContextMenu,
+  type RenderSlot,
+  type SessionStatusSnapshot,
+  type SessionsSnapshot,
+  type SnapshotSelectorHook,
+  type Translate,
+  type WorkspaceView,
 } from '@dsh-workbench/shared';
+import { SessionOverflow } from './SessionOverflow';
+import { SessionRow } from './SessionRow';
 import {
   SESSION_SEARCH_RESULT_LIMIT,
   currentSessionId,
   orderSessionRows,
-  scrollEdgesOf,
   sessionNode,
   sessionRows,
   type LongTaskPresence,
-  type ScrollEdges,
   type SessionSearch,
 } from '@/modules/sessions';
-
-import { cx } from '@dsh-workbench/shared';
-
-import { SessionOverflow } from './SessionOverflow';
-import { SessionRow } from './SessionRow';
+import { useScrollEdges } from './use-scroll-edges';
 import { useSessionSearch } from './use-session-search';
 import { useSessionWatermark } from './use-session-watermark';
 import { SessionSearchSkeleton } from './SessionSearchSkeleton';
-
-const REST_EDGES: ScrollEdges = { canScrollUp: false, canScrollDown: false };
-
-function useScrollEdges(list: { readonly current: HTMLElement | null }, rows: readonly unknown[]): ScrollEdges {
-  const [edges, setEdges] = useState<ScrollEdges>(REST_EDGES);
-  useEffect(() => {
-    const element = list.current;
-    if (element === null) return;
-    const sync = (): void => {
-      const next = scrollEdgesOf(element);
-      setEdges((current) =>
-        current.canScrollUp === next.canScrollUp && current.canScrollDown === next.canScrollDown
-          ? current
-          : next,
-      );
-    };
-    sync();
-    element.addEventListener('scroll', sync, { passive: true });
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
-    observer?.observe(element);
-    return () => {
-      element.removeEventListener('scroll', sync);
-      observer?.disconnect();
-    };
-  }, [list, rows]);
-  return edges;
-}
 
 export interface SessionListProps {
   workspace: WorkspaceView | null;

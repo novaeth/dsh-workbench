@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useMemo, useState, useSyncExternalStore } from 'react';
+import { Fragment, createElement as h, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   currentSessionId,
   nextRecentReveal,
@@ -7,8 +7,10 @@ import {
   sessionNode,
 } from '@/modules/sessions';
 import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { cx } from '@dsh-workbench/shared';
 import { SessionOverflow } from '../session/SessionOverflow';
 import { SessionRow } from '../session/SessionRow';
+import { useScrollEdges } from '../session/use-scroll-edges';
 import { recentPrefsStore } from './recent-prefs';
 import type { RecentGroupProps } from './recent-group-props';
 import styles from './RecentGroup.module.css';
@@ -36,10 +38,11 @@ export function RecentGroup({
   const currentId = currentSessionId(sessions, panelActive);
   const prefs = useSyncExternalStore(recentPrefsStore.subscribe, recentPrefsStore.getSnapshot);
   const [revealed, setRevealed] = useState<number | null>(null);
+  const window = recentSessionsWindow(rows, prefs.limit, revealed);
+  const listRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(listRef, prefs.collapsed ? [] : window.visible);
 
   if (rows.length === 0) return null;
-
-  const window = recentSessionsWindow(rows, prefs.limit, revealed);
   const toggleCollapsed = (): void => recentPrefsStore.setCollapsed(!prefs.collapsed);
   const expand = (): void => setRevealed(nextRecentReveal(rows, prefs.limit, revealed));
   const collapse = (): void => setRevealed(null);
@@ -64,8 +67,13 @@ export function RecentGroup({
       {prefs.collapsed ? null : (
         <>
           <div
+            ref={listRef}
             id="wb-recent-list"
-            className={styles.list}
+            className={cx(
+              styles.list,
+              edges.canScrollUp && styles.fadeTop,
+              edges.canScrollDown && styles.fadeBottom,
+            )}
             role="tree"
             aria-label={t('recent.list.label')}
           >
