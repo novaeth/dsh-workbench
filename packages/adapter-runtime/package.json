@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/adapter-runtime",
-  "version": "1.7.7",
+  "version": "1.7.8-alpha.0",
   "description": "Opencli, browser and data runtime adapters.",
   "type": "module",
   "exports": {
