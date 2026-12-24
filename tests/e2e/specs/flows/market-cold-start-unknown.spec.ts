@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../../fixtures/index.js';
-import { openMarketPanel } from '../../lib/assertions.js';
+import { openMarketDetail, openMarketPanel } from '../../lib/assertions.js';
 import { copyFirst } from '../../lib/copy.js';
 import { clickThrough, stripOverlays } from '../../lib/overlays.js';
 import { readCatalog } from '../../lib/scenes.js';
@@ -46,6 +46,7 @@ test('回归：冷启动首探未探通后自动补探（宿主恢复就自己�
   });
 
   await clickThrough(appPage, 'button', copyFirst('panels.market.checkAll'));
+  await openMarketDetail(appPage, 'argocd');
   await expect(appPage.getByRole('button', { name: '卸载 argocd', exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(appPage.getByText('暂时读不到状态')).toHaveCount(0);
 });

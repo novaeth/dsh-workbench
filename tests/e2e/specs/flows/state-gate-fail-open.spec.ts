@@ -1,5 +1,5 @@
 import { test, expect, reloadWorkbench } from '../../fixtures/index.js';
-import { openMarketPanel } from '../../lib/assertions.js';
+import { openMarketDetail, openMarketPanel } from '../../lib/assertions.js';
 import { bootGate, stripOverlays } from '../../lib/overlays.js';
 import { readCatalog } from '../../lib/scenes.js';
 
@@ -21,6 +21,7 @@ test('场景复现（中间态复现 / 启动页读失败）：preflight 失败�
   await expect(gate).toBeHidden({ timeout: 30_000 });
   await openMarketPanel(appPage);
   await stripOverlays(appPage);
+  await openMarketDetail(appPage, 'argocd');
   await expect(appPage.getByRole('button', { name: '卸载 argocd', exact: true })).toBeVisible({
     timeout: 20_000,
   });

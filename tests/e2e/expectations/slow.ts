@@ -14,7 +14,7 @@ export const SLOW_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'slow-install-working': { run: slow('正在安装…', '仍在进行，可能较慢') },
   'slow-live': {
     run: async (page) => {
-      await slow('有新版本', '更新', 'jenkins', '卸载')(page);
+      await slow('有新版本', '更新', 'jenkins')(page);
       await page.clock.install();
       await clickShown(page.getByRole('listitem').filter({ hasText: 'cmdb' }).first().getByRole('button', { name: '更新', exact: true }));
       await page.clock.fastForward(16_000);

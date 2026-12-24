@@ -1,6 +1,6 @@
 import { expect, type ConsoleMessage as PwConsoleMessage, type Locator, type Page } from '@playwright/test';
 import { copyFirst } from './copy.js';
-import { stripOverlays } from './overlays.js';
+import { clickThrough, stripOverlays } from './overlays.js';
 import type { ConsoleMessage, SceneInfo } from './types.js';
 
 const CONTINUE_KEYS = ['env.failed.continue', 'env.bridge.continue', 'env.diy.continue'] as const;
@@ -84,6 +84,11 @@ export async function openMarketPanel(page: Page): Promise<void> {
     await page.waitForTimeout(200);
   }
   await stripOverlays(page);
+}
+
+export async function openMarketDetail(page: Page, name: string): Promise<void> {
+  await clickThrough(page, 'button', copyFirst('panels.market.openDetail').replace('{name}', name));
+  await expect(page.locator('[data-market-detail]').first()).toBeVisible({ timeout: 15_000 });
 }
 
 export async function openAddDialog(page: Page): Promise<void> {

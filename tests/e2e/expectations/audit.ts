@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { dismissOnboarding, openAddDialog, openMarketPanel, reloadApp } from '../lib/assertions.js';
+import { dismissOnboarding, openAddDialog, openMarketDetail, openMarketPanel, reloadApp } from '../lib/assertions.js';
 import { copyFirst } from '../lib/copy.js';
 import { hostLabel } from '../lib/host-label.js';
 import { addCheck, clickShown, expectBodyNotText, expectBodyText } from '../lib/verify.js';
@@ -161,6 +161,7 @@ export const AUDIT_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'audit-uninstall-lock': {
     run: async (page) => {
       await openAudit(page);
+      await openMarketDetail(page, 'jenkins');
       const uninstall = copyFirst('panels.market.uninstallLabel').replace('{name}', 'jenkins');
       await clickShown(page.getByRole('button', { name: uninstall }));
       const dialog = page.locator('[role="dialog"]').last();

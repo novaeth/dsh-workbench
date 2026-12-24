@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { openMarketPanel } from '../lib/assertions.js';
+import { openMarketDetail, openMarketPanel } from '../lib/assertions.js';
 import { stripOverlays } from '../lib/overlays.js';
 import { expectBodyText } from '../lib/verify.js';
 
@@ -9,7 +9,10 @@ const recoverInstalled = async (page: Page): Promise<void> => {
   await stripOverlays(page);
   await expectBodyText(page, 'argocd1.1.10', 20_000);
   await expectBodyText(page, '已安装', 20_000);
-  await expectBodyText(page, '卸载', 20_000);
+  await openMarketDetail(page, 'argocd');
+  await expect(page.getByRole('button', { name: '卸载 argocd', exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
 };
 
 const manifestFailed = async (page: Page): Promise<void> => {

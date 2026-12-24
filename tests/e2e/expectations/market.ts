@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { SceneExpectation } from '../lib/types.js';
-import { openMarketPanel } from '../lib/assertions.js';
+import { openMarketDetail, openMarketPanel } from '../lib/assertions.js';
 import { clickShown, expectBodyText } from '../lib/verify.js';
 
 function market(...texts: readonly string[]) {
@@ -11,7 +11,7 @@ function market(...texts: readonly string[]) {
 }
 
 export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
-  'market-ok': { run: market('argocd1.1.10', '已安装', '卸载') },
+  'market-ok': { run: market('argocd1.1.10', '已安装') },
   'panel-manifests-failed': { run: market('无法读取安装清单', '已安装列表可能不完整') },
 
   'market-read-http': {
@@ -31,7 +31,8 @@ export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'market-failed': {
     allowConsole: [/Failed to load resource: the server responded with a status of 500/u],
     run: async (page) => {
-      await market('argocd1.1.10', '已安装', '卸载')(page);
+      await market('argocd1.1.10', '已安装')(page);
+      await openMarketDetail(page, 'argocd');
       await clickShown(page.getByRole('button', { name: '卸载 argocd', exact: true }).first());
       const dialog = page.getByRole('dialog', { name: '卸载「argocd」？' });
       await dialog.getByRole('checkbox').check();
@@ -50,7 +51,8 @@ export const MARKET_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'market-long-error': {
     allowConsole: [/Failed to load resource: the server responded with a status of 500/u],
     run: async (page) => {
-      await market('argocd1.1.10', '已安装', '卸载')(page);
+      await market('argocd1.1.10', '已安装')(page);
+      await openMarketDetail(page, 'argocd');
       await clickShown(page.getByRole('button', { name: '卸载 argocd', exact: true }).first());
       const dialog = page.getByRole('dialog', { name: '卸载「argocd」？' });
       await dialog.getByRole('checkbox').check();

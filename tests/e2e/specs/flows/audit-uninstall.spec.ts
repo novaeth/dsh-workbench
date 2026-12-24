@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/index.js';
-import { dismissOnboarding, openMarketPanel } from '../../lib/assertions.js';
+import { dismissOnboarding, openMarketDetail, openMarketPanel } from '../../lib/assertions.js';
 import { copyFirst } from '../../lib/copy.js';
 import { clickShown } from '../../lib/verify.js';
 import { readCatalog } from '../../lib/scenes.js';
@@ -14,6 +14,7 @@ test('audit-uninstall-lock 卸载 jenkins 后落地', async ({ setScene, appPage
   await openMarketPanel(appPage);
   await expect(appPage.getByText('jenkins').first()).toBeVisible({ timeout: 20_000 });
   await dismissOnboarding(appPage);
+  await openMarketDetail(appPage, 'jenkins');
   const uninstallName = copyFirst('panels.market.uninstallLabel').replace('{name}', 'jenkins');
   await clickShown(appPage.getByRole('button', { name: uninstallName }));
   const dialog = appPage.locator('[role="dialog"]').last();

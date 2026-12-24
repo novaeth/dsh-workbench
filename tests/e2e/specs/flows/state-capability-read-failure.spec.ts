@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures/index.js';
-import { openMarketPanel } from '../../lib/assertions.js';
+import { openMarketDetail, openMarketPanel } from '../../lib/assertions.js';
 import { stripOverlays } from '../../lib/overlays.js';
 import { readCatalog } from '../../lib/scenes.js';
 
@@ -15,6 +15,7 @@ test('场景复现（中间态复现 / 能力读数失败一次）：读失败�
   await setScene(sceneOf('state-capability-failed-once'));
   await openMarketPanel(appPage);
   await stripOverlays(appPage);
+  await openMarketDetail(appPage, 'argocd');
   await expect(appPage.getByRole('button', { name: '卸载 argocd', exact: true })).toBeVisible({
     timeout: 30_000,
   });
