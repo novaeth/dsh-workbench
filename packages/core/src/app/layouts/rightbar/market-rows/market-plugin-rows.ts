@@ -24,6 +24,13 @@ export function installedPluginRows(
     const outdated =
       plugin.installed !== undefined && plugin.latest !== undefined && plugin.latest !== plugin.installed;
     const note = noteOf(plugin);
+    const version =
+      plugin.installed === undefined
+        ? undefined
+        : {
+            installed: plugin.installed,
+            ...(plugin.latest === undefined ? {} : { latest: plugin.latest }),
+          };
     return {
       id,
       titleKey: plugin.pkg,
@@ -44,18 +51,8 @@ export function installedPluginRows(
       ...(plugin.registry === undefined ? {} : { registry: plugin.registry }),
       ...(plugin.installedAt === undefined ? {} : { installedAt: plugin.installedAt }),
       ...(plugin.runtimeProblem === undefined ? {} : { runtimeProblem: plugin.runtimeProblem }),
-      ...(plugin.installed === undefined
-        ? {}
-        : { versionLabel: `${plugin.pkg}@${plugin.installed}` }),
       pkg: plugin.pkg,
-      ...(plugin.installed === undefined
-        ? {}
-        : {
-            version: {
-              installed: plugin.installed,
-              ...(plugin.latest === undefined ? {} : { latest: plugin.latest }),
-            },
-          }),
+      ...(version === undefined ? {} : { version }),
     };
   });
 }

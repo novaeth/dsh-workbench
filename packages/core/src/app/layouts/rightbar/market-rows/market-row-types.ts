@@ -174,7 +174,6 @@ export interface MarketRow {
   readonly market?: MarketInstalledModule;
   readonly pkg?: string;
   readonly local?: boolean;
-  readonly versionLabel?: string;
   readonly defaultShown?: boolean;
   readonly defaultKind?: 'panel' | 'background';
   readonly defaultChanged?: number;

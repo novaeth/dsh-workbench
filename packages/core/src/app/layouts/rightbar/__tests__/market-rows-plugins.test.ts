@@ -56,12 +56,12 @@ describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更�
     expect(row?.version).toBeUndefined();
   });
 
-it('★ 插件名 ≠ 包名 → 标题给插件名、版本号那格给「包名@版本」，不再单独一句说明', () => {
+it('★ 插件名 ≠ 包名 → 标题给插件名，版本号只给版本不带包名，不再单独一句说明', () => {
     const rows = installedPluginRows([
       { pkg: 'opencli-plugin-dashboards', name: 'dashboards', installed: '1.0.16' } as never,
     ]);
 
-    expect(rows[0]?.versionLabel).toBe('opencli-plugin-dashboards@1.0.16');
+    expect(rows[0]?.version).toEqual({ installed: '1.0.16' });
     expect(rows[0]?.note).toBeUndefined();
   });
 

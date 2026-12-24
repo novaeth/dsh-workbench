@@ -117,7 +117,7 @@
 }
 
 .marketName .marketVersion {
-  margin-left: var(--wb-len-6);
+  margin-left: var(--wb-len-8);
   font-size: var(--dsw-font-xxs-12-font-size);
   font-weight: 400;
   line-height: var(--wb-line-18);
@@ -126,16 +126,6 @@
 .marketVersion {
   font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-caption);
-}
-
-.marketVersion::before {
-  content: '';
-  display: inline-block;
-  width: var(--wb-len-1);
-  height: var(--wb-len-10);
-  margin: 0 var(--wb-len-8) 0 var(--wb-len-2);
-  vertical-align: -1px;
-  background: var(--dsw-alias-border-l2);
 }
 
 .marketLocalTag {

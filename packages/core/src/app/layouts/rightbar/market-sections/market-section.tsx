@@ -338,10 +338,7 @@ function MarketLine({
           ) : (
             title
           )}
-          {row.versionLabel === undefined ? null : (
-            <span className={styles.marketVersion}>{row.versionLabel}</span>
-          )}
-          {row.version === undefined || row.versionLabel !== undefined ? null : (
+          {row.version === undefined ? null : (
             <span className={styles.marketVersion}>
               {row.version.installed !== undefined &&
               row.version.latest !== undefined &&
