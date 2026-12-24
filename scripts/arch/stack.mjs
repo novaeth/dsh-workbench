@@ -7,7 +7,10 @@ function softCapability(preferred, softSyntax, apiNames, hint) {
 
 export const DEPENDENCY_ALLOWLIST = [
   '@deepseek-ai/cordis',
+  '@deepseek-ai/cordis-plugin-group',
+  '@deepseek-ai/cordis-plugin-include',
   '@deepseek-ai/cordis-plugin-loader',
+  '@deepseek-ai/cordis-plugin-timer',
   '@dsh-workbench/adapters-default',
   '@dsh-workbench/shared',
   '@playwright/test',
