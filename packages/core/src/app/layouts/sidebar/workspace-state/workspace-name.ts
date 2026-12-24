@@ -1,9 +1,5 @@
 import { DEFAULT_WORKSPACE_TITLE, pathBase } from '@dsh-workbench/shared';
 
-export const WORKSPACE_NAME_MAX = 20;
-
-export const WORKSPACE_NAME_INPUT_MAX = WORKSPACE_NAME_MAX * 2;
-
 export interface WorkspaceDisplayName {
   readonly dir: string;
   readonly name: string;
@@ -32,14 +28,4 @@ export function matchWorkspaces<T extends Named>(items: readonly T[], query: str
     const { dir, name } = displayNameOf(workspace);
     return `${dir} ${name} ${workspace.path}`.toLowerCase().includes(needle);
   });
-}
-
-export function titleFor(workspace: Named, draft: string): string {
-  const trimmed = draft.trim();
-  if (trimmed === '') return basenameOf(workspace.path) || workspace.path;
-  return trimmed;
-}
-
-export function nameTooLong(draft: string): boolean {
-  return draft.trim().length > WORKSPACE_NAME_MAX;
 }

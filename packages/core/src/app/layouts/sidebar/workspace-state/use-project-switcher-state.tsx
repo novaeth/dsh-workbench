@@ -35,7 +35,6 @@ export function useProjectSwitcherState({
   const [triggerHover, setTriggerHover] = useState(false);
   const [frozenOrder, setFrozenOrder] = useState<WorkspaceOrderSnapshot | null>(null);
   const [menu, setMenu] = useState<WorkspaceMenuTarget | null>(null);
-  const [naming, setNaming] = useState<WorkspaceView | null>(null);
   const [deleting, setDeleting] = useState<WorkspaceView | null>(null);
   const triggerAreaRef = useRef<HTMLDivElement | null>(null);
 
@@ -120,8 +119,6 @@ export function useProjectSwitcherState({
     setFrozenOrder,
     menu,
     setMenu,
-    naming,
-    setNaming,
     deleting,
     setDeleting,
     currentId,

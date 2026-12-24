@@ -16,7 +16,8 @@ export interface WorkspaceDeleteDialogProps {
 export function WorkspaceDeleteDialog({ workspace, t, onClose, onConfirm }: WorkspaceDeleteDialogProps) {
   const { busy, failed, submit } = useWorkspaceWrite(onConfirm, onClose);
 
-  const dir = displayNameOf(workspace).dir;
+  const { dir, name } = displayNameOf(workspace);
+  const displayTitle = name === '' ? dir : name;
 
   return (
     <Modal
@@ -24,8 +25,8 @@ export function WorkspaceDeleteDialog({ workspace, t, onClose, onConfirm }: Work
       onClose={() => {
         if (!busy) onClose();
       }}
-      title={t('project.delete.title', { name: dir })}
-      description={t('project.delete.description')}
+      title={t('project.delete.title')}
+      description={t('project.delete.description', { name: displayTitle })}
       closeLabel={t('project.delete.cancel')}
       className={styles.dialog}
       footer={

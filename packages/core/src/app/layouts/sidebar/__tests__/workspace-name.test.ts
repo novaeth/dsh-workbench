@@ -3,9 +3,6 @@ import {
   basenameOf,
   displayNameOf,
   matchWorkspaces,
-  nameTooLong,
-  titleFor,
-  WORKSPACE_NAME_MAX,
 } from '../workspace-state/workspace-name';
 
 const at = (path: string, title?: string) => ({ path, title: title ?? basenameOf(path) });
@@ -91,33 +88,5 @@ describe('matchWorkspaces', () => {
 
   it('不返回新对象（保 identity，列表行才不白重画）', () => {
     expect(matchWorkspaces(items, '工作台')[0]).toBe(items[0]);
-  });
-});
-
-describe('titleFor', () => {
-  it('留空 = 恢复成目录名', () => {
-    expect(titleFor(at('/a/dsh-workbench', '工作台外壳'), '  ')).toBe('dsh-workbench');
-  });
-
-  it('填了就trim后用作 title', () => {
-    expect(titleFor(at('/a/dsh-workbench'), ' 工作台外壳 ')).toBe('工作台外壳');
-  });
-
-  it('根路径留空时回落到路径自己', () => {
-    expect(titleFor({ path: '/', title: '/' }, '')).toBe('/');
-  });
-});
-
-describe('nameTooLong', () => {
-  it('正好到上限可以通过', () => {
-    expect(nameTooLong('x'.repeat(WORKSPACE_NAME_MAX))).toBe(false);
-  });
-
-  it('多一个字就不行', () => {
-    expect(nameTooLong('x'.repeat(WORKSPACE_NAME_MAX + 1))).toBe(true);
-  });
-
-  it('首尾空白不算长度', () => {
-    expect(nameTooLong(`  ${'x'.repeat(WORKSPACE_NAME_MAX)}  `)).toBe(false);
   });
 });

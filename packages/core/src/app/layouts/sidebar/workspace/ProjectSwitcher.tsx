@@ -7,9 +7,8 @@ import { IconFolderCloseRegular, IconPlusOutlineRegular } from '@deepseek-ai/dsh
 import { Tip } from '@/shared/components/Tip';
 import { WorkspaceAttentionDot } from './WorkspaceAttentionDot';
 import { WorkspaceAttentionTag } from './WorkspaceAttentionTag';
-import { WorkspaceAliasDialog } from './WorkspaceAliasDialog';
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
-import { WorkspaceRowMenu, nextWorkspaceMenu } from './WorkspaceRowMenu';
+import { WorkspaceRowMenu, nextWorkspaceMenu, type WorkspaceMenuAccess } from './WorkspaceRowMenu';
 import { WorkspaceRowAction } from './WorkspaceRowAction';
 import { matchWorkspaces } from '../workspace-state/workspace-name';
 import { useProjectSwitcherState } from '../workspace-state/use-project-switcher-state';
@@ -20,17 +19,18 @@ export interface ProjectSwitcherProps {
   attention: Attention;
   recency: ReadonlyMap<string, number>;
   compact?: boolean;
+  archivedIds: ReadonlySet<string>;
   onPick: (workspaceId: string) => void;
   onAdd: () => void;
-  onAlias: (workspaceId: string, title: string) => Promise<boolean>;
+  onEdit: (workspaceId: string) => void;
+  onArchiveAll: (workspaceId: string) => void;
   onDelete: (workspaceId: string) => Promise<boolean>;
-  onReveal: (path: string) => void;
-  fileManager: 'finder' | 'explorer' | 'none';
+  workspaceAccess: WorkspaceMenuAccess;
   t: Translate;
 }
 
 export function ProjectSwitcher(props: ProjectSwitcherProps) {
-  const { current, attention, recency, compact = false, onPick, onAdd, onAlias, onDelete, onReveal, fileManager, t } = props;
+  const { current, attention, recency, compact = false, archivedIds, onPick, onAdd, onEdit, onArchiveAll, onDelete, workspaceAccess, t } = props;
   const {
     open,
     setOpen,
@@ -39,8 +39,6 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     triggerAreaRef,
     menu,
     setMenu,
-    naming,
-    setNaming,
     deleting,
     setDeleting,
     currentId,
@@ -142,29 +140,21 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
         target={menu}
         t={t}
         onClose={() => setMenu(null)}
-        onAlias={(workspace) => {
+        onEdit={(workspace) => {
           setOpen(false);
-          setNaming(workspace);
+          onEdit(workspace.workspaceId);
+        }}
+        onArchiveAll={(workspace) => {
+          setOpen(false);
+          onArchiveAll(workspace.workspaceId);
         }}
         onDelete={(workspace) => {
           setOpen(false);
           setDeleting(workspace);
         }}
-        onReveal={(path) => {
-          setOpen(false);
-          onReveal(path);
-        }}
-        fileManager={fileManager}
+        workspaceAccess={workspaceAccess}
+        archivedIds={archivedIds}
       />
-      {naming === null ? null : (
-        <WorkspaceAliasDialog
-          key={naming.workspaceId}
-          workspace={naming}
-          t={t}
-          onClose={() => setNaming(null)}
-          onSubmit={(title) => onAlias(naming.workspaceId, title)}
-        />
-      )}
       {deleting === null ? null : (
         <WorkspaceDeleteDialog
           key={deleting.workspaceId}

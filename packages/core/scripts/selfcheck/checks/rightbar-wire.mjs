@@ -57,15 +57,13 @@ export const checks = [
     },
   },
   {
-    title: '★ renameWorkspace 把 dsh 那一次写翻成布尔（resolve→true / reject→false）',
-    async run(ctx, report) {
-
-      const renamed = await ctx.injected?.renameWorkspace('w-ok', '工作台外壳');
-      const refused = await ctx.injected?.renameWorkspace('w-no', '');
+    title: '★ 工作区菜单动作接进左栏 inject：编辑 / 归档全部 / 删除 / 权限',
+    run(ctx, report) {
+      const caps = ['editWorkspace', 'archiveAllSessions', 'deleteWorkspace', 'workspaceAccess'];
       report(
-        '★ renameWorkspace 把 dsh 那一次写翻成布尔（resolve→true / reject→false）',
-        renamed === true && refused === false,
-        `成功=${String(renamed)} 失败=${String(refused)}`,
+        '★ 工作区菜单动作接进左栏 inject：编辑 / 归档全部 / 删除 / 权限',
+        caps.every((name) => typeof ctx.injected?.[name] === 'function'),
+        caps.filter((name) => typeof ctx.injected?.[name] !== 'function').join('、') || caps.join(','),
       );
     },
   },

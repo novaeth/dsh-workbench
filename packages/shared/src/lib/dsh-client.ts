@@ -46,13 +46,16 @@ export type { ObservableSnapshot as DshObservable } from '@deepseek-ai/dsh-clien
 export type { SnapshotSelectorHook, Translate } from '@deepseek-ai/dsh-client-ui-slots';
 export type { LocaleRuntime as DshLocale } from '@deepseek-ai/dsh-client-locale/client';
 export type { ILayout as DshLayout, PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client';
+export type { ClientRemoteAccess as DshRemoteAccess } from '@deepseek-ai/dsh-api-remote-access/client';
 export type { Shortcuts as DshShortcutCatalog } from '@deepseek-ai/dsh-client-shortcuts/client';
 export type { SlotRegistry as DshSlots } from '@deepseek-ai/dsh-client-ui-renderer/client';
-export type { UiWorkspace as DshUiWorkspace } from '@deepseek-ai/dsh-client-ui-workspace/client';
-export type { StartSessionOptions } from '@deepseek-ai/dsh-client-ui-workspace/client';
-export type { IConversation as DshConversationService } from '@deepseek-ai/dsh-client-ui-conversation/client';
-export type { ReferenceInsert as DshReferenceInsert, SessionInput } from '@deepseek-ai/dsh-client-ui-conversation/client';
-export type { TokenSpan as DshTokenSpan } from '@deepseek-ai/dsh-client-ui-conversation/client';
+export type { StartSessionOptions, UiWorkspace as DshUiWorkspace } from '@deepseek-ai/dsh-client-ui-workspace/client';
+export type {
+  IConversation as DshConversationService,
+  ReferenceInsert as DshReferenceInsert,
+  SessionInput,
+  TokenSpan as DshTokenSpan,
+} from '@deepseek-ai/dsh-client-ui-conversation/client';
 export type { InputTriggerServiceContract as DshInputTriggers } from '@deepseek-ai/dsh-client-ui-input-trigger/client';
 export type { ISidebarRight as DshSidebarRight } from '@deepseek-ai/dsh-client-ui-sidebar-right/client';
 export type { RemoteResult as DshRemoteOutcome } from '@deepseek-ai/dsh-typert-protocol';
@@ -217,14 +220,6 @@ export type DshWorkspaceWritten = Pick<OfficialWorkspaceView, 'workspaceId' | 't
 export type DshSessionsRemote = Pick<DshClientRemoteSession, 'create'>;
 
 type DshClientRemoteSession = import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['session'];
-
-/**
- * dsh 远端桌面写口（`remote:desktopFiles`）：把宿主上的路径交给桌面（打开或定位）。
- */
-export type DshDesktopFilesRemote = Pick<
-  import('@deepseek-ai/dsh-api-gateway/client').ClientRemote['desktopFiles'],
-  'open'
->;
 
 /**
  * remote:agentPresets 写口：给还没开跑的会话挑模式，读名册里的默认模式。

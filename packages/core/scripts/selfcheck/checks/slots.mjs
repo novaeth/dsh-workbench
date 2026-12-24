@@ -343,7 +343,7 @@ export const checks = [
     !children.includes('sidebar.panellist.actions') ||
     read(pkg('src/app/layouts/sidebar/panel/PanelNav.tsx')).includes("renderSlot('sidebar.panellist.actions'"),
   ),
-  check('左栏 inject 提供十三个能力', (ctx, report) => {
+  check('左栏 inject 提供十六个能力', (ctx, report) => {
       const { sidebar } = ctx;
 
       ctx.injected =
@@ -353,6 +353,10 @@ export const checks = [
         'listPanels',
         'hasPanelActions',
         'subscribePanels',
+        'editWorkspace',
+        'archiveAllSessions',
+        'deleteWorkspace',
+        'workspaceAccess',
         'openWorkspace',
         'createWorkspace',
         'pickDirectory',
@@ -360,12 +364,11 @@ export const checks = [
         'startSession',
         'toggleSidebar',
         'selectPanel',
-        'renameWorkspace',
         'openSessionMenu',
         'searchSessions',
       ];
       report(
-        '左栏 inject 提供十三个能力',
+        '左栏 inject 提供十六个能力',
         SIDEBAR_CAPS.every((name) => typeof injected?.[name] === 'function'),
         SIDEBAR_CAPS.filter((name) => typeof injected?.[name] !== 'function').join('、') ||
           SIDEBAR_CAPS.join(','),

@@ -12,7 +12,6 @@ const ITEMS = read('workspace-state/workspace-items.tsx');
 const SWITCHER = `${read('workspace/ProjectSwitcher.tsx')}\n${read('workspace-state/use-project-switcher-state.tsx')}`;
 const SIDEBAR = read('Sidebar.tsx');
 const MENU = read('workspace/WorkspaceRowMenu.tsx');
-const ALIAS = read('workspace/WorkspaceAliasDialog.tsx');
 const DELETE = read('workspace/WorkspaceDeleteDialog.tsx');
 const WRITE = read('workspace-state/use-workspace-write.ts');
 const WRITES = read('sidebar-inject.ts');
@@ -53,12 +52,12 @@ describe('工作区行的三点菜单：悬停换图标、点开是菜单', () =
   });
 
   it('★ 选中一项之后才把选择器收起来（三个动作都收）', () => {
-    const branch = SWITCHER.slice(SWITCHER.indexOf('<WorkspaceRowMenu'), SWITCHER.indexOf('{naming === null'));
+    const branch = SWITCHER.slice(SWITCHER.indexOf('<WorkspaceRowMenu'), SWITCHER.indexOf('{deleting === null'));
 
     expect(branch.match(/setOpen\(false\)/g)).toHaveLength(3);
-    expect(branch).toContain('setNaming(workspace)');
+    expect(branch).toContain('onEdit(workspace.workspaceId)');
+    expect(branch).toContain('onArchiveAll(workspace.workspaceId)');
     expect(branch).toContain('setDeleting(workspace)');
-    expect(branch).toContain('onReveal(path)');
   });
 
   it('★ 菜单本体挂在开关上（SelectField 的兄弟），两条路都只认坐标：锚在元素上会在选择器一关时被人连锚点一起收走', () => {
@@ -180,44 +179,52 @@ describe('右键工作区那一项：跟 dsh 官方同一套（指针位置开�
   });
 });
 
-describe('菜单里的三项：设置别名 / 在 Finder 中显示 / 删除项目', () => {
-  it('★ 顺序固定，删除那一项是危险色，且与上面两项之间有线', () => {
-    const alias = MENU.indexOf("id: 'alias'");
-    const reveal = MENU.indexOf("id: 'reveal'");
+describe('菜单里的三项对齐官方：编辑工作区 / 归档所有会话 / 删除工作区', () => {
+  it('★ 顺序固定：编辑、归档所有会话、分隔线、危险色删除', () => {
+    const edit = MENU.indexOf("id: 'edit'");
+    const archive = MENU.indexOf("id: 'archiveAllSessions'");
     const remove = MENU.indexOf("id: 'delete'");
 
-    expect(alias).toBeGreaterThan(-1);
-    expect(reveal).toBeGreaterThan(alias);
-    expect(remove).toBeGreaterThan(reveal);
+    expect(edit).toBeGreaterThan(-1);
+    expect(archive).toBeGreaterThan(edit);
+    expect(remove).toBeGreaterThan(archive);
     expect(MENU).toContain("{ type: 'separator', id: 'workspace-menu-separator' }");
     expect(MENU.slice(remove)).toContain('danger: true');
     expect(MENU).toContain('IconTrashOutlineRegular');
     expect(MENU).toContain('IconEditOutlineRegular');
+    expect(MENU).toContain('IconArchiveOutlineRegular');
+    expect(MENU).not.toContain("id: 'alias'");
+    expect(MENU).not.toContain("id: 'reveal'");
   });
 
-  it('★ 打开位置的文案按宿主系统选：macOS 说 Finder，别处说文件夹', () => {
-    expect(MENU).toContain("fileManager === 'finder'");
-    expect(MENU).not.toContain('hostOs');
-    expect(MENU).toContain("'project.menu.reveal.finder'");
-    expect(MENU).toContain("'project.menu.reveal.folder'");
-    expect(dictionaries.zh['project.menu.reveal.finder']).toBe('在 Finder 中显示');
-    expect(dictionaries.zh['project.menu.reveal.folder']).toBe('在文件夹中显示');
-    expect(dictionaries.en['project.menu.reveal.finder']).toBe('Show in Finder');
+  it('★ 文案跟官方 workspace 菜单一致，不再有别名与打开位置', () => {
+    expect(MENU).toContain("t('project.menu.edit')");
+    expect(MENU).toContain("t('project.menu.archiveAllSessions')");
+    expect(MENU).toContain("t('project.menu.delete')");
+    expect(dictionaries.zh['project.menu.edit']).toBe('编辑工作区…');
+    expect(dictionaries.en['project.menu.edit']).toBe('Edit workspace…');
+    expect(dictionaries.zh['project.menu.archiveAllSessions']).toBe('归档所有会话');
+    expect(dictionaries.en['project.menu.archiveAllSessions']).toBe('Archive all sessions');
+    expect(dictionaries.zh['project.menu.delete']).toBe('删除工作区');
+    expect(dictionaries.en['project.menu.delete']).toBe('Delete workspace');
+    expect(SWITCHER).not.toContain('WorkspaceAliasDialog');
+    expect(MENU).not.toContain('fileManager');
   });
 
-  it('★ 别名那一项只是换了个说法：仍写工作区 title，键与文案都落在 alias 名下', () => {
-    expect(ALIAS).toContain("t('project.alias.title'");
-    expect(ALIAS).toContain("t('project.alias.field')");
-    expect(ALIAS).toContain('titleFor(workspace, draft)');
-    expect(ALIAS).not.toContain('project.rename.');
-    expect(dictionaries.zh['project.menu.alias']).toBe('设置别名');
-    expect(dictionaries.en['project.menu.alias']).toBe('Set alias');
+  it('★ 三项按官方 workspace 权限显隐；归档所有会话在全部已归档时禁用', () => {
+    expect(MENU).toContain("workspaceAccess(workspace.workspaceId, 'workspace/rename')");
+    expect(MENU).toContain("workspaceAccess(workspace.workspaceId, 'workspace/archiveAllSessions')");
+    expect(MENU).toContain("workspaceAccess(workspace.workspaceId, 'workspace/delete')");
+    expect(MENU).toContain('workspace.sessionIds.every((id) => archivedIds.has(id))');
+    expect(SIDEBAR).toContain('allArchivedIds');
+    expect(SIDEBAR).toContain('archivedIds={allArchivedIds}');
+    expect(SIDEBAR).toContain('workspaceAccess={props.workspaceAccess}');
   });
 });
 
-describe('删除项目：点菜单不删，二次确认之后才删', () => {
+describe('删除工作区：点菜单不删，二次确认之后才删', () => {
   it('★ 菜单那一项只把目标交给开关，绝不直接删', () => {
-    const branch = MENU.slice(MENU.indexOf("if (id === 'delete')"), MENU.indexOf('onReveal(workspace.path)'));
+    const branch = MENU.slice(MENU.indexOf("if (id === 'delete')"), MENU.indexOf('items={items}'));
 
     expect(branch).toContain('onDelete(workspace)');
     expect(branch).not.toContain('workspaces.delete');
@@ -229,6 +236,7 @@ describe('删除项目：点菜单不删，二次确认之后才删', () => {
   it('★ 确认在对话框里：模态 + 一颗危险色确认键 + 取消键', () => {
     expect(DELETE).toContain('<Modal');
     expect(DELETE).toContain("t('project.delete.title'");
+    expect(DELETE).toContain("t('project.delete.description'");
     expect(DELETE).toContain("'project.delete.confirm'");
     expect(DELETE).toContain("'project.delete.cancel'");
     expect(DELETE).toContain('className="wb-dangerAction"');
@@ -243,18 +251,35 @@ describe('删除项目：点菜单不删，二次确认之后才删', () => {
   });
 });
 
-describe('写口接线：删除走 dsh 的 workspaces.delete，打开位置走后端的 reveal', () => {
-  it('★ 删完才算：deleteWorkspace 只认“不抛错”这一种成功', () => {
+describe('写口接线：编辑走 uiWorkspace.editProject，归档走 archiveAllSessions，删除走 workspaces.delete', () => {
+  it('★ 编辑工作区打开官方编辑对话框，不改本地别名', () => {
     expect(CLIENT).toContain('...workspaceWrites(ctx)');
+    expect(WRITES).toContain('ctx.uiWorkspace.editProject(workspaceId as WorkspaceId)');
+    expect(WRITES).not.toContain('renameWorkspace');
+  });
+
+  it('★ 归档所有会话调用官方写口，成功/有任务/失败各有提示', () => {
+    expect(WRITES).toContain('ctx.uiWorkspace.archiveAllSessions(workspaceId as WorkspaceId)');
+    expect(WRITES).toContain("'project.archive.done.one'");
+    expect(WRITES).toContain("'project.archive.active.one'");
+    expect(WRITES).toContain("notify(t('project.archive.failed'), false)");
+    expect(dictionaries.zh['project.archive.done.one']).toBe('已归档 {n} 个会话');
+    expect(dictionaries.en['project.archive.done.other']).toBe('Archived {n} sessions');
+    expect(dictionaries.zh['project.archive.failed']).toBe('归档失败，请稍后重试');
+  });
+
+  it('★ 三项权限读 dsh 的 remoteAccess，不自己猜', () => {
+    expect(WRITES).toContain("ctx.get('remoteAccess')");
+    expect(WRITES).toContain("access.source('workspace', workspaceId, action).getSnapshot()");
+  });
+
+  it('★ 删完才算：deleteWorkspace 只认“不抛错”这一种成功', () => {
     expect(WRITES).toContain('await ctx.workspaces.delete(workspaceId as WorkspaceId)');
   });
 
-  it('★ 在文件夹里显示：remote:desktopFiles + action reveal，失败走共享提示', () => {
-    expect(CLIENT).toContain("'remote:desktopFiles'");
-    expect(WRITES).toContain('ctx.remote.desktopFiles');
-    expect(WRITES).toContain("open({ path, action: 'reveal' })");
-    expect(WRITES).toContain("ctx.get('contextMenus')");
-    expect(WRITES).toContain("notify(t('project.reveal.failed'), false)");
-    expect(dictionaries.zh['project.reveal.failed']).toBe('无法显示文件夹位置，请重试。');
+  it('★ 打开位置已移除：不再依赖 remote:desktopFiles 与 reveal 写口', () => {
+    expect(CLIENT).not.toContain("'remote:desktopFiles'");
+    expect(WRITES).not.toContain('revealWorkspace');
+    expect(WRITES).not.toContain('desktopFiles');
   });
 });

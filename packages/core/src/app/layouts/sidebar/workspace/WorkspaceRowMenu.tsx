@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import type { Translate, WorkspaceView } from '@dsh-workbench/shared';
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
 import {
+  IconArchiveOutlineRegular,
   IconEditOutlineRegular,
-  IconFolderOpenOutlineRegular,
   IconTrashOutlineRegular,
   Menu,
 } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -12,6 +12,10 @@ import { shouldToggleWorkspaceMenu } from '../workspace-state/workspace-menu-tog
 import styles from './WorkspaceRowMenu.module.css';
 
 export const WORKSPACE_MENU_TRIGGER = 'data-workspace-menu-trigger';
+
+export type WorkspaceMenuAccessAction = 'workspace/rename' | 'workspace/archiveAllSessions' | 'workspace/delete';
+
+export type WorkspaceMenuAccess = (workspaceId: string, action: WorkspaceMenuAccessAction) => boolean;
 
 export interface WorkspaceMenuAnchor {
   readonly point: { readonly x: number; readonly y: number };
@@ -40,35 +44,53 @@ export interface WorkspaceRowMenuProps {
   readonly target: WorkspaceMenuTarget | null;
   readonly t: Translate;
   readonly onClose: () => void;
-  readonly onAlias: (workspace: WorkspaceView) => void;
+  readonly onEdit: (workspace: WorkspaceView) => void;
+  readonly onArchiveAll: (workspace: WorkspaceView) => void;
   readonly onDelete: (workspace: WorkspaceView) => void;
-  readonly onReveal: (path: string) => void;
-  readonly fileManager: 'finder' | 'explorer' | 'none';
+  readonly workspaceAccess: WorkspaceMenuAccess;
+  readonly archivedIds: ReadonlySet<string>;
 }
 
-export function WorkspaceRowMenu({ target, t, onClose, onAlias, onDelete, onReveal, fileManager }: WorkspaceRowMenuProps) {
+export function WorkspaceRowMenu({
+  target,
+  t,
+  onClose,
+  onEdit,
+  onArchiveAll,
+  onDelete,
+  workspaceAccess,
+  archivedIds,
+}: WorkspaceRowMenuProps) {
   const items = useMemo((): readonly MenuEntry[] => {
     if (target === null) return [];
-    return [
-      {
-        id: 'alias',
-        label: t('project.menu.alias'),
+    const workspace = target.workspace;
+    const entries: MenuEntry[] = [];
+    if (workspaceAccess(workspace.workspaceId, 'workspace/rename')) {
+      entries.push({
+        id: 'edit',
+        label: t('project.menu.edit'),
         icon: <IconEditOutlineRegular size={14} />,
-      },
-      {
-        id: 'reveal',
-        label: t(fileManager === 'finder' ? 'project.menu.reveal.finder' : 'project.menu.reveal.folder'),
-        icon: <IconFolderOpenOutlineRegular size={14} />,
-      },
-      { type: 'separator', id: 'workspace-menu-separator' },
-      {
+      });
+    }
+    if (workspaceAccess(workspace.workspaceId, 'workspace/archiveAllSessions')) {
+      entries.push({
+        id: 'archiveAllSessions',
+        label: t('project.menu.archiveAllSessions'),
+        icon: <IconArchiveOutlineRegular size={14} />,
+        disabled: workspace.sessionIds.every((id) => archivedIds.has(id)),
+      });
+    }
+    if (workspaceAccess(workspace.workspaceId, 'workspace/delete')) {
+      if (entries.length > 0) entries.push({ type: 'separator', id: 'workspace-menu-separator' });
+      entries.push({
         id: 'delete',
         label: t('project.menu.delete'),
-        icon: <IconTrashOutlineRegular size={14} />,
         danger: true,
-      },
-    ];
-  }, [target, t, fileManager]);
+        icon: <IconTrashOutlineRegular size={14} />,
+      });
+    }
+    return entries;
+  }, [target, t, workspaceAccess, archivedIds]);
   const open = target !== null;
   const point = target?.point;
 
@@ -105,15 +127,15 @@ export function WorkspaceRowMenu({ target, t, onClose, onAlias, onDelete, onReve
         const workspace = target?.workspace;
         onClose();
         if (workspace === undefined) return;
-        if (id === 'alias') {
-          onAlias(workspace);
+        if (id === 'edit') {
+          onEdit(workspace);
           return;
         }
-        if (id === 'delete') {
-          onDelete(workspace);
+        if (id === 'archiveAllSessions') {
+          onArchiveAll(workspace);
           return;
         }
-        onReveal(workspace.path);
+        if (id === 'delete') onDelete(workspace);
       }}
       items={items}
       anchor={null}

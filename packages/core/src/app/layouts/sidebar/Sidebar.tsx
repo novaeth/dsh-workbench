@@ -27,8 +27,8 @@ import { workspaceRecencyOf } from './workspace-state/workspace-recency';
 import { cx } from '@dsh-workbench/shared';
 
 import { PanelList } from './panel/PanelNav';
-import { usePlatform } from '@/shared/hooks/runtime/use-platform';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
+import type { WorkspaceMenuAccess } from './workspace/WorkspaceRowMenu';
 import { SessionList } from './session/SessionList';
 import { RecentGroup } from './recent/RecentGroup';
 
@@ -36,9 +36,10 @@ export interface SidebarActions {
   listPanels: () => PanelEntry[];
   hasPanelActions: () => boolean;
   subscribePanels: (callback: () => void) => () => void;
-  renameWorkspace: (workspaceId: string, title: string) => Promise<boolean>;
+  editWorkspace: (workspaceId: string) => void;
+  archiveAllSessions: (workspaceId: string) => void;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
-  revealWorkspace: (path: string) => void;
+  workspaceAccess: WorkspaceMenuAccess;
   openWorkspace: (workspaceId: string) => void;
   createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
   pickDirectory: () => Promise<string | null>;
@@ -164,11 +165,11 @@ function useProjectOpen(input: {
 
 export function Sidebar(props: SidebarProps) {
   const { collapsed, renderSlot, renderFactorySlot, t, useWorkspaces, usePanelInfo } = props;
-  const platform = usePlatform();
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
 
   const items = useWorkspaces((state) => state.items);
   const archived = useWorkspaces((state) => state.archivedSessionIds);
+  const allArchivedIds = useMemo(() => new Set(archived), [archived]);
   const pinnedIds = useWorkspaces((state) => state.pinnedSessionIds);
   const activePanelId = usePanelInfo((state) => state.activePanelId);
   const sessions = props.useSessions((state) => state);
@@ -271,12 +272,13 @@ export function Sidebar(props: SidebarProps) {
         attention={attention}
         recency={recency}
         compact={!wide}
+        archivedIds={allArchivedIds}
         onPick={pickProject}
         onAdd={addProject}
-        onAlias={props.renameWorkspace}
+        onEdit={props.editWorkspace}
+        onArchiveAll={props.archiveAllSessions}
         onDelete={props.deleteWorkspace}
-        onReveal={props.revealWorkspace}
-        fileManager={platform.host?.capabilities.fileManager ?? 'none'}
+        workspaceAccess={props.workspaceAccess}
         t={t}
       />
       {wide && creating ? (
