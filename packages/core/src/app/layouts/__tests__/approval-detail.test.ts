@@ -519,6 +519,14 @@ describe('审批屏：代码块头部跟着内容走，不悬浮', () => {
     expect(css).toContain('position: static;');
     expect(css).toContain('z-index: auto;');
   });
+
+  it('★ 审批屏里代码块的头部背景统一跟卡片走', () => {
+    const css = read('approval-detail.module.css');
+
+    expect(css).toContain(':global([data-approval-scroll]) :global([data-code-block-banner])');
+    expect(css).toContain('background: var(--dsw-alias-markdown-code-block);');
+    expect(css).not.toContain('.planShots');
+  });
 });
 
 describe('索引源审批：把源的名字、地址、操作与当前状态摆出来', () => {

@@ -30,7 +30,7 @@
   margin: 0;
 }
 
-.planShots :global([data-code-block-banner]) {
+:global([data-approval-scroll]) :global([data-code-block-banner]) {
   background: var(--dsw-alias-markdown-code-block);
 }
 

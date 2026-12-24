@@ -77,15 +77,13 @@ export function PlanCard({
     <>
       {summary === '' ? null : <p className={styles.planSummary}>{summary}</p>}
       {shotsText === '' ? null : (
-        <div className={styles.planShots}>
-          <MarkdownText
-            text={shotsText}
-            labels={{
-              code: { copyLabel: t('markdown.copy'), copiedLabel: t('markdown.copied') },
-              footnotes: t('markdown.footnotes'),
-            }}
-          />
-        </div>
+        <MarkdownText
+          text={shotsText}
+          labels={{
+            code: { copyLabel: t('markdown.copy'), copiedLabel: t('markdown.copied') },
+            footnotes: t('markdown.footnotes'),
+          }}
+        />
       )}
       {sections.map((section) => (
         <div className={styles.shot} key={section.label}>
