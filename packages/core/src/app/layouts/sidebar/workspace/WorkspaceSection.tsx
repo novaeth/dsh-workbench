@@ -43,9 +43,11 @@ export interface WorkspaceSectionProps {
   readonly search: SidebarSearch;
   readonly renderSlot: RenderSlot;
   readonly canCreateSession: boolean;
+  readonly busy: boolean;
+  readonly addWorkspace: (path: string) => Promise<boolean>;
 }
 
-export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession }: WorkspaceSectionProps) {
+export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, busy, addWorkspace }: WorkspaceSectionProps) {
   return (
     <div className="wb-wsSection">
       <div className="wb-sectionHeader">
@@ -66,6 +68,7 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
               {canCreateSession ? (
                 <NewSessionButton t={t} onNewSession={onNewSession} hidden={search.open} wide={wide} renderSlot={renderSlot} />
               ) : null}
+              {renderSlot('sidebar.workspaces.header.action', { busy, addWorkspace })}
             </div>
           </>
         ) : (

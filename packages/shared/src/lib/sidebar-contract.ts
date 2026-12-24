@@ -12,7 +12,7 @@ const HOC = { kind: 'hoc', scope: 'root' } as const;
 export const SIDEBAR_CHILD_SLOTS = {
   'sidebar.brand.mark': SINGLE, 'sidebar.brand.name': SINGLE, 'sidebar.toggle.badge': SINGLE,
   'sidebar.panellist.actions': LIST, 'sidebar.settings': SINGLE, 'sidebar.footer.action': LIST,
-  'sidebar.workspaces.session.row.action': LIST, 'sidebar.session.row.leading': LIST_INLINE,
+  'sidebar.workspaces.header.action': LIST, 'sidebar.workspaces.session.row.action': LIST, 'sidebar.session.row.leading': LIST_INLINE,
   'sidebar.session.row.trailing': LIST_INLINE,
   'sidebar.session.row.hover': LIST, 'sidebar.session.action': HOC,
 } as const;

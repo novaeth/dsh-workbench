@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo, useState } from 'react';
+import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import { Spinner } from '@dsh-workbench/shared';
 import type {
   DshContextMenuTarget,
@@ -108,6 +108,7 @@ export function Sidebar(props: SidebarProps) {
   const [storedId, setStoredId] = useState(() => selectedProjectId());
   const [panelEntries, hasPanelActions] = usePanelEntries(props);
   const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
   const [createFailed, setCreateFailed] = useState(false);
 
   useEffect(() => subscribeProject(() => setStoredId(selectedProjectId())), []);
@@ -138,11 +139,36 @@ export function Sidebar(props: SidebarProps) {
     openPickedProject({ workspaceId, items, sessions, statusById, archivedIds: archivedSet, longTasks, openSession, startSession });
   };
 
+  const setBusy = (busy: boolean) => {
+    creatingRef.current = busy;
+    setCreating(busy);
+  };
+
+  const adoptWorkspace = async (path: string): Promise<boolean> => {
+    if (path === '' || creatingRef.current) return false;
+    setBusy(true);
+    setCreateFailed(false);
+    try {
+      const view = await props.createWorkspace(path);
+      if (view?.workspaceId === undefined) {
+        setCreateFailed(true);
+        return false;
+      }
+      pickProject(view.workspaceId);
+      return true;
+    } catch {
+      setCreateFailed(true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const addProject = () => {
     addWorkspace({
       add: props.pickDirectory,
       create: props.createWorkspace,
-      onBusy: setCreating,
+      onBusy: setBusy,
       onFailed: setCreateFailed,
       onCreated: pickProject,
     });
@@ -189,6 +215,8 @@ export function Sidebar(props: SidebarProps) {
         wide={wide}
         search={search}
         canCreateSession={canCreateSession}
+        busy={creating}
+        addWorkspace={adoptWorkspace}
         renderSlot={renderSlot}
         onNewSession={() => {
           const { openSession, startSession } = props;
