@@ -4,15 +4,15 @@
 
 **基线（2026-12-24）**：dsh `0.4.0-alpha.1`，`@deepseek-ai/dsh-plugin-manager` `0.4.0-alpha.1`，`@dsh-workbench/core` `1.7.8`。
 
-**2026-12-24 复核（dsh 0.4.0-alpha.1）**：U1 的 `removeBundle` 仍只接收包名，来源仍是进程内 `installedFrom` 与配置源回退；U2 的自更新接口与运行器未见影响；U3 的安装/更新仍走全局 `--config.registry`。三项本地补丁均继续保留。
+**2026-12-24 复核（dsh 0.4.0-alpha.1）**：U1 的 `removeBundle` 仍只接收包名，来源仍是进程内 `installedFrom` 与配置源回退；U2 的自更新接口与运行器未见影响；U3 的安装/更新每轮仍只带单一 `--registry`，`removeBundle` 仍用 `--config.registry`，上游新增的 `registryPlan` 多源重试/回滚只覆盖安装路径。三项本地补丁均继续保留。
 
-**未验证（2026-12-24）**：本次不升级本机 Desktop、不做真机验证；Desktop smoke 的固定版本仍是稳定通道的 `0.3.0-rc.5`。`0.4.0-alpha.1` 的桌面安装包 URL / ETag 未确认，待安装 alpha 后补真机与下载元数据验证。
+**未验证（2026-12-24）**：本次不升级本机 Desktop、不做真机/隔离 profile 验证；`0.4.0-alpha.1` 的桌面安装包 URL / ETag 未确认。Desktop smoke 与 e2e Desktop 腿仍固定稳定通道 `0.3.0-rc.5`，低于新下限 `>=0.4.0-alpha.1`，这两条腿会在版本门停住；待安装 alpha 并取得可验证的下载元数据后更新 fixture，再补真机验证。
 
 | 项 | 状态 | 本地补丁 |
 |---|---|---|
 | U1 卸载不能按包指定源 | 0.4.0-alpha.1 复核仍未修；本地补丁缓解 | profile `.npmrc` + 来源记录 + `swapScope` |
 | U2 工作台自更新源 | 0.4.0-alpha.1 复核无影响；已由本地补丁覆盖 | 自更新 registry 贯穿 |
-| U3 安装/更新跨源 | 0.4.0-alpha.1 复核仍部分缓解；dsh 全局 `--registry` 未改 | 市场索引 detach + replace 回退 |
+| U3 安装/更新跨源 | 0.4.0-alpha.1 复核仍部分缓解；安装仍逐次单源（`registryPlan` 只做多源重试/回滚） | 市场索引 detach + replace 回退 |
 
 ## U1 卸载不能按包指定源
 
@@ -64,11 +64,15 @@
 
 **影响**：已有私有包或公共包在安装另一个包时可能被送到错误源而 404；市场索引的 npm 模块检查和更新也可能不一致。
 
+**现象（0.4.0-alpha.1）**
+
+`installBundle` 每次调用 pnpm 只传一个 `--registry=<url>`；它按 `registryPlan` 在候选源之间重试，失败时先回滚已写文件再换下一个源。`removeBundle` 仍用单一 `--config.registry`。因此跨源安装/更新与卸载不会按 scope 或按包传源，市场侧仍需保持自己的来源选择。
+
 **本地补丁**
 
 - 市场索引里 npm 来源的模块一旦有按包源，不再被索引覆盖（[market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts)）。
 - replace/重装按「按包注册表 → 已装有效源 → profile 默认」回退（[market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts)）。
-- 没有改 dsh 的全局 `--registry`。
+- 没有改 dsh 的逐次 `--registry` 或 `registryPlan` 重试/回滚；0.4 的多源重试由上游负责。
 
 **升级时看**
 
