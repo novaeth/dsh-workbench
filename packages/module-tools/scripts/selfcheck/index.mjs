@@ -38,6 +38,7 @@ import * as sites from './checks/sites.mjs';
 import * as docs from './checks/docs.mjs';
 import * as migrate from './checks/migrate.mjs';
 import * as marketIndex from './checks/market-index.mjs';
+import * as tooltipGate from './checks/tooltip-gate.mjs';
 
 const MODULES = [
   golden,
@@ -72,6 +73,7 @@ const MODULES = [
   docs,
   migrate,
   marketIndex,
+  tooltipGate,
 ];
 
 const SELF = fileURLToPath(new URL('index.mjs', import.meta.url));

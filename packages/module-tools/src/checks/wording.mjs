@@ -1,7 +1,10 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { moduleMessagesOf } from '../support/messages.mjs';
 import { discoverModulePackages } from '../support/discover.mjs';
 import { scopedPackages } from '../support/scope.mjs';
 import { COLLOQUIAL, INTERNAL_UI, UI_COLLOQUIAL, matches } from '../copy-terms.mjs';
+import { tooltipLengthFindings } from '../tooltip-length.mjs';
 
 const EMPTY_PHRASES = [/^操作成功[。！]?$/, /^请稍后(?:再)?试[。！]?$/];
 
@@ -12,6 +15,18 @@ function findingsIn(value, rules) {
 
 function label(left, right) {
   return right === '' ? `删掉「${left}」` : `把「${left}」改成「${right}」`;
+}
+
+function sourceFilesOf(dir) {
+  const out = [];
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...sourceFilesOf(full));
+    else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.[tj]sx?$/.test(entry.name)) out.push(full);
+  }
+  return out;
 }
 
 export const title = '模块文案';
@@ -49,6 +64,16 @@ export async function run(options = {}) {
         problems.push(`${pkg.manifest.name}: messages.zh.${key} ${label(term, replacement)}（内部词不上屏）`);
       }
     }
+    for (const file of sourceFilesOf(join(pkg.dir, 'src'))) {
+      const sourceText = readFileSync(file, 'utf8');
+      const fileName = relative(pkg.dir, file);
+      for (const item of tooltipLengthFindings({ sourceText, fileName, zh, en: messages.en ?? {} })) {
+        const unitLabel = item.lang === 'zh' ? '字' : '字符';
+        problems.push(
+          `${pkg.manifest.name}: ${fileName}:${item.line} Tooltip ${item.lang} 文案超长（${item.length}${unitLabel} > ${item.limit}${unitLabel}）：「${item.text}」—— 压成 ${item.limit}${unitLabel}以内的短语`,
+        );
+      }
+    }
   }
 
   if (problems.length > 0) return { status: 'fail', notes: [], problems };
@@ -59,7 +84,7 @@ export async function run(options = {}) {
       problems: [],
     };
   }
-  const notes = [`${checked} 个模块的 messages（zh）没有口语词与内部词`];
+  const notes = [`${checked} 个模块的 messages（zh）没有口语词与内部词，Tooltip 文案不超长度上限`];
   if (skipped.length > 0) notes.push(`没带 messages 的模块：${skipped.join(' / ')}`);
   return { status: 'pass', notes, problems: [] };
 }

@@ -1,7 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { COLLOQUIAL, INTERNAL_UI, TERMINOLOGY, UI_COLLOQUIAL, matches } from './copy-terms.mjs';
+import { tooltipLengthFindings } from '../packages/module-tools/src/tooltip-length.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FAIL_ON_RED = process.argv.includes('--fail-on-red');
@@ -88,6 +90,58 @@ function scanSource(file) {
     skip: /\blogger\b|\bconsole\.|\bhistory\.|\blocalStorage\./,
   });
 }
+function stringDictOf(file, exportName) {
+  const text = readFileSync(join(ROOT, file), 'utf8');
+  const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const out = {};
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+    for (const decl of stmt.declarationList.declarations) {
+      if (decl.name.getText(sourceFile) !== exportName) continue;
+      let init = decl.initializer;
+      while (init !== undefined && (ts.isAsExpression(init) || ts.isSatisfiesExpression(init) || ts.isParenthesizedExpression(init))) init = init.expression;
+      if (init === undefined || !ts.isObjectLiteralExpression(init)) continue;
+      for (const prop of init.properties) {
+        if (!ts.isPropertyAssignment(prop)) continue;
+        if (!ts.isStringLiteral(prop.name) && !ts.isIdentifier(prop.name)) continue;
+        if (ts.isStringLiteral(prop.initializer) || ts.isNoSubstitutionTemplateLiteral(prop.initializer)) {
+          out[prop.name.text] = prop.initializer.text;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function workbenchDictionaries() {
+  const i18n = 'packages/shared/src/i18n';
+  return {
+    zh: {
+      ...stringDictOf(`${i18n}/settings.ts`, 'zhSettings'),
+      ...stringDictOf(`${i18n}/zh.ts`, 'zh'),
+      ...stringDictOf(`${i18n}/need-text.ts`, 'zhNeedText'),
+    },
+    en: {
+      ...stringDictOf(`${i18n}/settings.ts`, 'enSettings'),
+      ...stringDictOf(`${i18n}/en.ts`, 'en'),
+      ...stringDictOf(`${i18n}/need-text.ts`, 'enNeedText'),
+    },
+  };
+}
+
+function scanTooltips() {
+  const { zh, en } = workbenchDictionaries();
+  const files = [...walk('packages/core/src', new Set(['__tests__', 'node_modules'])), ...walk('packages/shared/src', new Set(['__tests__', 'node_modules']))]
+    .filter((file) => file.endsWith('.tsx'));
+  for (const file of files) {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    for (const item of tooltipLengthFindings({ sourceText: text, fileName: file, zh, en, extraTargets: { MarketDefaultSwitch: ['hint'] } })) {
+      const unit = item.lang === 'zh' ? '字' : '字符';
+      addFinding(file, item.line, 'error', `tooltip-${item.lang}超长`, `${item.limit}${unit}以内`, `${item.text}（当前 ${item.length}${unit}）`);
+    }
+  }
+}
+
 function walk(dir, skip) {
   const out = [];
   for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
@@ -129,6 +183,7 @@ const DOCS = [
 ];
 
 if (SCOPE === 'all' || SCOPE === 'ui') I18N.forEach(scanI18n);
+if (SCOPE === 'all' || SCOPE === 'ui') scanTooltips();
 if (SCOPE === 'all' || SCOPE === 'tools') TOOLS.forEach((file) => scanCode(file));
 if (SCOPE === 'all' || SCOPE === 'tools') MODULE_TOOLS.forEach((file) => scanCode(file));
 if (SCOPE === 'all' || SCOPE === 'src') SRC.forEach(scanSource);

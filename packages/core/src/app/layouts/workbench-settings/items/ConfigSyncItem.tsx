@@ -50,11 +50,7 @@ function SourcePicker({
           size="sm"
           className={profile.name === source ? styles.sourceOn : undefined}
           aria-pressed={profile.name === source}
-          title={
-            profile.readable
-              ? t('configSync.sourceRows', { name: profile.name, count: profile.candidates })
-              : t('configSync.sourceBroken')
-          }
+          title={profile.readable ? t('configSync.sourceRows') : t('configSync.sourceBroken')}
           onClick={() => onPick(profile.name)}
         >
           {profile.name}

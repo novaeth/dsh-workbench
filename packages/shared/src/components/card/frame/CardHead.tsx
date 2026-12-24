@@ -30,7 +30,7 @@ export interface CardHeadProps {
   readonly gearOpen?: boolean | undefined;
   /** 点齿轮钮的回调。 */
   readonly onToggleGear?: (() => void) | undefined;
-  /** 整张卡对应系统的地址：给了就画那颗 ↗（新窗口），tooltip 用 `platformTitle`，缺了退化用 `platform`。 */
+  /** 整张卡对应系统的地址：给了就画那颗 ↗（新窗口），tooltip 用 `platformTitle`，缺了退化用 `platform`；tooltip 写短语，中文不超过 15 字、英文不超过 40 字符。 */
   readonly platformHref?: string | undefined;
   /** 整张卡对应系统的名字；`platformTitle` 不给时当 tooltip。 */
   readonly platform?: string | undefined;

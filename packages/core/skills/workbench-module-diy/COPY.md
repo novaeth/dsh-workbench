@@ -120,4 +120,4 @@
 
 写工具描述、错误与日志文案、验收文案的细则见 [COPY-REF.md](COPY-REF.md)。
 
-模块的 `messages` 由 `check --only wording` 判：口语词、内部词、空话各自报行；词表随 `@dsh-workbench/module-tools` 发布，判据只读构建产物，改完先 build。
+模块由 `check --only wording` 判：`messages` 口语词、内部词、空话，以及 Tooltip 长度（中文 ≤15 字、英文 ≤40 字符，含字面量）；词表读 `client.js`，改完先 build。

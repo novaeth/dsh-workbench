@@ -61,7 +61,7 @@ export function ActivityLine({ dot, text, at, actions }: ActivityLineProps) {
 export interface ActivityActionProps {
   /** 读屏名，也是 `hint` 不给时的 tooltip 文案。 */
   readonly label: string;
-  /** tooltip 上那句更细的说明；不给退化成 `label`。 */
+  /** tooltip 上那句更细的说明；不给退化成 `label`。写短语，中文不超过 15 字、英文不超过 40 字符。 */
   readonly hint?: string | undefined;
   /** 那颗图标。 */
   readonly icon: ReactNode;
