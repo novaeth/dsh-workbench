@@ -37,6 +37,7 @@ import { useBoardWorkspace, useEnabledUnitsState } from './use-panels';
 import { reportPanelCrash, setPanelWorkspace } from '@/shared/hooks/runtime/panel-state-report';
 import { Button, IconPanelLeftOutlineRegular, IconRefreshOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives';
 import styles from './Rightbar.module.css';
+import { useRightbarPresentation } from './use-rightbar-presentation';
 
 export interface RightbarProps extends RightbarActions {
   readonly t: Translate;
@@ -50,6 +51,7 @@ export interface RightbarProps extends RightbarActions {
 
 export interface RightbarActions {
   applyRightbar: (presentation: { shown: boolean; track: boolean; fullscreen: boolean }) => void;
+  releaseRightbar: () => void;
   toggleRightbar: () => void;
   openPanel: (step: PanelStep) => void;
   goToPanel: (index: number) => void;
@@ -358,10 +360,7 @@ export function Rightbar(props: RightbarProps) {
   const { fullscreen } = presentation;
   const panelWidth = fullscreen ? '100vw' : props.width > 0 ? `${props.width}px` : '100%';
   const panelPixels = fullscreen ? props.viewportWidth : props.width > 0 ? props.width : 0;
-  const applyRightbar = props.applyRightbar;
-  useLayoutEffect(() => {
-    applyRightbar({ shown, track: presentation.track, fullscreen: presentation.fullscreen });
-  }, [applyRightbar, shown, presentation.track, presentation.fullscreen]);
+  useRightbarPresentation(props.applyRightbar, props.releaseRightbar, { shown, ...presentation });
 
   const top = state.trail[state.trail.length - 1] ?? { kind: 'board' };
   const detail = state.detail;

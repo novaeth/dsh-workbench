@@ -35,6 +35,7 @@ import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
 import { createDshColumnSource, DSH_COLUMN_POLL_MS } from '@/app/layouts/rightbar/board/dsh-column-source';
 import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
+import { createRightbarTrack } from '@/app/layouts/rightbar/board/rightbar-track';
 import { Tip } from '@/shared/components/Tip';
 import { dockSessionId } from '@/app/layouts/flow/dock-session';
 import { FlowProgress } from '@/app/layouts/flow/FlowProgress';
@@ -231,6 +232,8 @@ function mount(ctx: DshClientContext): void {
 
   const layoutPanels = (ctx.layout as typeof ctx.layout & { readonly panels?: DshLayoutPanels }).panels;
   attemptEntry('rightbar-width', () => restoreRightbarWidth(layoutPanels));
+  const rightbarTrack = createRightbarTrack(ctx.layout);
+  ctx.effect(() => () => rightbarTrack.dispose(), 'dsh-workbench: 右栏轨道守护');
   let rightbarWidthSeeded = false;
   const seedWidthOnce = (): void => {
     if (rightbarWidthSeeded) return;
@@ -242,21 +245,12 @@ function mount(ctx: DshClientContext): void {
   const rightbarActions = {
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     applyRightbar: ({ shown, track, fullscreen }: { shown: boolean; track: boolean; fullscreen: boolean }) => {
-      if (shown) {
-        seedWidthOnce();
-        ctx.layout.openRightbar(track, fullscreen);
-      } else {
-        ctx.layout.closeRightbar();
-      }
+      if (shown) seedWidthOnce();
+      rightbarTrack.apply({ shown, track, fullscreen });
     },
+    releaseRightbar: () => rightbarTrack.release(),
     toggleRightbar: () => {
       store.toggleExpanded();
-      if (!store.getSnapshot().expanded) {
-        ctx.layout.closeRightbar();
-        return;
-      }
-      seedWidthOnce();
-      ctx.layout.openRightbar(true, false);
     },
     openPanel: (step: PanelStep) => store.open(step),
     goToPanel: (index: number) => store.goTo(index),
@@ -291,6 +285,7 @@ function mount(ctx: DshClientContext): void {
   const borrow = createDshBorrow({
     official: sidebarRight,
     yieldColumn: () => {
+      rightbarTrack.release();
       store.setColumn('dsh');
       ctx.layout.closeRightbar();
       releaseWorkbenchColumn();
@@ -321,14 +316,13 @@ function mount(ctx: DshClientContext): void {
   };
 
   ctx.effect(() => () => borrow.dispose(), 'dsh-workbench: 官方椅面订阅与借道');
-  mountClientTeardown(ctx, store);
+  mountClientTeardown(ctx, store, rightbarTrack);
 
   const openLongTaskDetail = (unit: string, id: string): void => {
     borrow.back();
     store.openDetail(unit, id);
     store.setExpanded(true);
     seedWidthOnce();
-    ctx.layout.openRightbar(true, false);
   };
   setLongTaskDetailOpener(openLongTaskDetail);
   connectLongTaskWorkspace(ctx);

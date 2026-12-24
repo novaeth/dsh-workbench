@@ -5,10 +5,12 @@ import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
 import { setRuntimeSidebarEdition } from './sidebar/edition';
 import type { RightbarStore } from './rightbar/shell/store';
+import type { RightbarTrack } from './rightbar/board/rightbar-track';
 
-export function mountClientTeardown(ctx: DshClientContext, store: RightbarStore): void {
+export function mountClientTeardown(ctx: DshClientContext, store: RightbarStore, rightbarTrack: RightbarTrack): void {
   ctx.effect(() => () => {
     try {
+      rightbarTrack.release();
       if (store.getSnapshot().column === 'workbench') ctx.layout.closeRightbar();
     } catch (error) {
       console.warn('[dsh-workbench] 卸载时收起右栏失败：', error);

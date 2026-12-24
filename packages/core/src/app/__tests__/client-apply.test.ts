@@ -7,14 +7,27 @@ interface Recorder {
   readonly injected: string[];
   readonly registered: string[];
   readonly cleanups: Map<string, () => void>;
+  readonly openRightbar: ReturnType<typeof vi.fn>;
   readonly closeRightbar: ReturnType<typeof vi.fn>;
+  rightbarInject?: () => Record<string, unknown>;
 }
 
 function fakeCtx(
   options: { throwOn?: string; withoutTriggerSource?: boolean } = {},
 ): { ctx: Parameters<typeof apply>[0]; seen: Recorder } {
+  const openRightbar = vi.fn();
   const closeRightbar = vi.fn();
-  const seen: Recorder = { injected: [], registered: [], cleanups: new Map(), closeRightbar };
+  const layoutListeners = new Set<() => void>();
+  const layoutChanged = (): void => {
+    for (const listener of [...layoutListeners]) listener();
+  };
+  openRightbar.mockImplementation(() => {
+    layoutChanged();
+  });
+  closeRightbar.mockImplementation(() => {
+    layoutChanged();
+  });
+  const seen: Recorder = { injected: [], registered: [], cleanups: new Map(), openRightbar, closeRightbar };
   const noop = (): void => undefined;
   const unsubscribe = (): (() => void) => () => undefined;
   const base = {
@@ -36,14 +49,27 @@ function fakeCtx(
         seen.injected.push(name);
         return callback();
       },
-      register: (config: { name: string }) => {
+      register: (config: { name: string; inject?: () => Record<string, unknown> }) => {
         seen.registered.push(config.name);
+        if (config.name === 'rightbar' && config.inject !== undefined) seen.rightbarInject = config.inject;
         return () => undefined;
       },
       entriesOfSlot: () => [],
       subscribe: unsubscribe,
     },
-    layout: { selectPanel: noop, toggleSidebar: noop, openRightbar: noop, closeRightbar },
+    layout: {
+      selectPanel: noop,
+      toggleSidebar: noop,
+      openRightbar,
+      closeRightbar,
+      panelInfo: {
+        getSnapshot: () => ({ activePanelId: null }),
+        subscribe: (listener: () => void) => {
+          layoutListeners.add(listener);
+          return () => layoutListeners.delete(listener);
+        },
+      },
+    },
     uiWorkspace: { startSession: noop, openWorkspace: noop, openSession: noop, pickDirectory: noop },
     workspaces: {
       list: { getSnapshot: () => ({ items: [] }), subscribe: unsubscribe },
@@ -105,5 +131,31 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     expect(cleanup).toBeDefined();
     cleanup?.();
     expect(seen.closeRightbar).toHaveBeenCalledTimes(1);
+  });
+
+  it('★ 工作台占着右栏时，上游关掉轨道后按工作台展示重新撑开；交还后不再抢', async () => {
+    resetEntryIssues();
+    const { ctx, seen } = fakeCtx();
+    apply(ctx);
+    expect(seen.rightbarInject).toBeTypeOf('function');
+    const injected = seen.rightbarInject?.() as {
+      applyRightbar: (presentation: { shown: boolean; track: boolean; fullscreen: boolean }) => void;
+      releaseRightbar: () => void;
+    };
+
+    injected.applyRightbar({ shown: true, track: true, fullscreen: false });
+    expect(seen.openRightbar).toHaveBeenCalledTimes(1);
+
+    ctx.layout.closeRightbar();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(seen.openRightbar).toHaveBeenCalledTimes(2);
+    expect(seen.openRightbar).toHaveBeenLastCalledWith(true, false);
+
+    injected.releaseRightbar();
+    ctx.layout.closeRightbar();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(seen.openRightbar).toHaveBeenCalledTimes(2);
   });
 });

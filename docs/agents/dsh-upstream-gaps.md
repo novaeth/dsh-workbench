@@ -4,7 +4,7 @@
 
 **基线（2026-12-24）**：dsh `0.4.0-alpha.1`，`@deepseek-ai/dsh-plugin-manager` `0.4.0-alpha.1`，`@dsh-workbench/core` `1.7.8`。
 
-**2026-12-24 复核（dsh 0.4.0-alpha.1）**：U1 的 `removeBundle` 仍只接收包名，来源仍是进程内 `installedFrom` 与配置源回退；U2 的自更新接口与运行器未见影响；U3 的安装/更新每轮仍只带单一 `--registry`，`removeBundle` 仍用 `--config.registry`，上游新增的 `registryPlan` 多源重试/回滚只覆盖安装路径。三项本地补丁均继续保留。
+**2026-12-24 复核（dsh 0.4.0-alpha.1）**：U1 的 `removeBundle` 仍只接收包名，来源仍是进程内 `installedFrom` 与配置源回退；U2 的自更新接口与运行器未见影响；U3 的安装/更新每轮仍只带单一 `--registry`，`removeBundle` 仍用 `--config.registry`，上游新增的 `registryPlan` 多源重试/回滚只覆盖安装路径。三项本地补丁均继续保留。同轮验收发现并新增 U4：官方 `sidebar-right` 的每会话同步会覆盖工作台占用的右栏轨道。
 
 **未验证（2026-12-24）**：本次不升级本机 Desktop、不做真机/隔离 profile 验证；`0.4.0-alpha.1` 的桌面安装包 URL / ETag 未确认。Desktop smoke 与 e2e Desktop 腿仍固定稳定通道 `0.3.0-rc.5`，低于新下限 `>=0.4.0-alpha.1`，这两条腿会在版本门停住；待安装 alpha 并取得可验证的下载元数据后更新 fixture，再补真机验证。
 
@@ -13,6 +13,7 @@
 | U1 卸载不能按包指定源 | 0.4.0-alpha.1 复核仍未修；本地补丁缓解 | profile `.npmrc` + 来源记录 + `swapScope` |
 | U2 工作台自更新源 | 0.4.0-alpha.1 复核无影响；已由本地补丁覆盖 | 自更新 registry 贯穿 |
 | U3 安装/更新跨源 | 0.4.0-alpha.1 复核仍部分缓解；安装仍逐次单源（`registryPlan` 只做多源重试/回滚） | 市场索引 detach + replace 回退 |
+| U4 右栏单插槽的官方自动同步 | 0.4.0-alpha.1 验收发现；工作台覆盖根槽时需守轨道 | 右栏轨道守护 + 切换列/卸载时释放 |
 
 ## U1 卸载不能按包指定源
 
@@ -79,6 +80,37 @@
 - install/update 是否改成按 scope 或按包传源。
 - 市场索引 API 是否变；跑 `market-route` 和 `market-snapshot-source` 测试。
 
+## U4 右栏单插槽的官方自动同步
+
+**影响**：工作台占着右栏时，切换会话或主面板可能把右栏轨道关成 0，而工作台面板仍绝对定位显示，覆盖并裁切对话正文。
+
+**现象（0.4.0-alpha.1）**
+
+- layout 的 `rightbar` 槽仍是 root 级单插槽；官方 `sidebar-right` 占着它，并在下面挂了 session 级的 `rightbar.session` 单插槽，展开按钮搬到 `conversation.session.header.corner`。
+- 右栏轨道由占位者通过 `ctx.layout.openRightbar(track, fullscreen)` / `closeRightbar()` 上报，`AppFrame` 据此分配第三列。工作台仍以 priority `-1` 覆盖 `rightbar` 根槽。
+- 官方 `sidebar-right` 还有一条插件级全局副作用：切换会话或主面板时，按它自己记录的每会话 `expanded` 状态调用 `openRightbar(..., true)` / `closeRightbar(true)`。工作台覆盖后官方 UI 不再渲染，这条副作用仍执行；多数会话的官方记录是收起，于是它在工作台撑开轨道后立刻调用 `closeRightbar(true)`。
+- 结果是第三列变成 `0px`，工作台 `<aside>` 仍保持 `position: absolute` 和 409px 宽，悬在正文上方；表现为 `data-rightbar-collapsed="true"`、`data-rightbar-instant="true"`，正文右侧被裁切。
+
+**本地补丁**
+
+- 保留“工作台覆盖 `rightbar` 根槽”的接入方式，由工作台在占用期间作为轨道状态的唯一来源（[rightbar-track.ts](../../packages/core/src/app/layouts/rightbar/board/rightbar-track.ts)）。
+- 订阅 `ctx.layout.panelInfo` 接收布局变更通知；该 observable 在 0.4 实际订阅整个 layout store，因此也能收到右栏轨道变化。工作台记录自己的 `shown/track/fullscreen`，在非自身写入导致的布局变化后重新上报；自身上报期间若嵌套触发了上游覆盖，再补报一次。
+- `Rightbar` 在展示状态变化或卸载时先释放再重报/收起（[use-rightbar-presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/use-rightbar-presentation.ts)、[Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx)）；切换到官方右栏列时先释放再关闭并让位（[client.tsx](../../packages/core/src/app/client.tsx)）；工作台卸载时同样先释放再收轨（[client-teardown.ts](../../packages/core/src/app/layouts/client-teardown.ts)）。
+- 工作台在 `conversation.session.header.corner` 以 priority `-1` 覆盖官方展开按钮，列切换仍由工作台自己的两个按钮负责。
+
+**边界**
+
+- 只在工作台列占用 `rightbar` 时生效；切到官方右栏列后守护释放，轨道交回官方。
+- 依赖 `ctx.layout.panelInfo.subscribe` 在右栏轨道变化时也会通知；若上游把它收窄成只在主面板变化时通知，需要补上会话切换或右栏轨道变化的订阅。
+- 没有改变官方 `sidebar-right` 的每会话记录，也没有停用它的全局同步；工作台列与官方列的右栏开合状态各自独立。
+
+**升级时看**
+
+- 每次升级都要重新评估是否有更好的官方接入方式：官方是否提供“覆盖根槽时停用 `sidebar-right` 自动同步”的开关、多占位者协商、可观察的右栏轨道状态/事件，或让工作台看板作为 tab/页面挂进官方 `sidebar-right` 且不损失列切换与现有界面。
+- 有更好方式就迁移，并删除或缩小轨道守护与对应测试；没有就保持当前方案，按新版本适配并保留回归测试。
+- 同时核对 `rightbar` 槽的 kind/scope、`sidebar-right` 的全局同步触发条件、`ctx.layout.panelInfo` 的通知范围，以及 `conversation.session.header.corner` 的覆盖关系。
+- 回归要覆盖：刷新、切换会话、切换主面板、收起/展开工作台看板、切到官方列再切回；每步确认主内容列宽缩到剩余空间、右栏不覆盖正文。
+
 ## 本地补丁索引
 
 | 补丁 | 代码 | 测试 |
@@ -86,12 +118,14 @@
 | 按包源记录、profile `.npmrc`、`swapScope` | [profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts) · [market-remove.ts](../../packages/core/src/modules/panels/model/market-update/market-remove.ts) · [market-registry.ts](../../packages/core/src/modules/panels/model/market-update/market-registry.ts) | [profile-registries.test.ts](../../packages/adapter-profile/src/__tests__/profile-registries.test.ts) · [market-swap-stuck.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-swap-stuck.test.ts) |
 | 自更新 registry 贯穿 | [adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts) · [market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-update/market-workbench-update.ts) · [version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts) | [version-dir.test.ts](../../packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts) · [self-update.test.ts](../../packages/adapter-probe/src/self-update/__tests__/self-update.test.ts) · [self-update-resume.test.ts](../../packages/core/src/shared/api/host/__tests__/self-update-resume.test.ts) · [market-workbench-update.test.ts](../../packages/core/src/modules/panels/__tests__/market-workbench-update.test.ts) |
 | 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
+| 右栏轨道守护与官方面板列协调 | [rightbar-track.ts](../../packages/core/src/app/layouts/rightbar/board/rightbar-track.ts) · [client.tsx](../../packages/core/src/app/client.tsx) · [Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx) · [use-rightbar-presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/use-rightbar-presentation.ts) · [client-teardown.ts](../../packages/core/src/app/layouts/client-teardown.ts) | [rightbar-track.test.ts](../../packages/core/src/app/layouts/rightbar/__tests__/rightbar-track.test.ts) · [client-apply.test.ts](../../packages/core/src/app/__tests__/client-apply.test.ts) |
 
 ## 升级 dsh 的检查清单
 
 1. **记基线**：dsh 版本、`@deepseek-ai/dsh-plugin-manager` 版本、`@dsh-workbench/core` 版本；写回本文件。
-2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化。
-3. **跑回归**：
+2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面。
+3. **重新评估 U4 的右栏接入方式**：每次升级都要判断上游是否提供了比“工作台覆盖根槽 + 轨道守护”更合适的官方接入方式。有就迁移并删除或缩小本地补丁与测试；没有就保持当前方案，按新版本适配。
+4. **跑回归**：
 
    ```bash
    cd packages/core
@@ -104,16 +138,24 @@
 
    cd ../adapter-probe
    pnpm exec vitest run src/self-update/version/__tests__/version-dir.test.ts src/self-update/__tests__/self-update.test.ts
+
+   cd ../core
+   pnpm exec vitest run \
+     src/app/layouts/rightbar/__tests__/rightbar-track.test.ts \
+     src/app/__tests__/client-apply.test.ts \
+     src/app/layouts/rightbar/__tests__/presentation.test.ts \
+     src/app/layouts/rightbar/__tests__/column-switch.test.ts \
+     src/app/layouts/rightbar/__tests__/dsh-borrow.test.ts
    ```
 
    升级 dsh 属于跨层改动，最后跑整条 `pnpm -w run check`，不要只跑 focused tests。
-4. **真机/隔离 profile**：
+5. **真机/隔离 profile**：
    - 设一个非默认源，检查更新和自更新各一次；看 marker 的 `registry` 与版本目录 `.npmrc` 的 `@dsh-workbench` 行。
    - 卸载一个来自非默认源的包；确认没有把无关公共包送错源。失败时按 U1 的绕过方式。
-5. **处理上游修复**：
+6. **处理上游修复**：
    - 已修：删除或缩小本地补丁，保留回归用例，更新本文状态。
    - 接口变了：改 wrapper 与测试，不要把旧 API 的兼容层留在业务代码里。
-6. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
+7. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
 
 ## 维护规则
 
