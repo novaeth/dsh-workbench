@@ -130,7 +130,7 @@ describe('会话行的「更多」：交给 dsh 的共享上下文菜单，自�
 
   it('★ 行级手势也跟官方一样铺 getTriggerProps：右键 / Shift+F10 开同一把菜单，Enter/Space 开会话', () => {
     expect(VIEW).toContain('const menuTrigger = useContextMenu()');
-    expect(VIEW).toContain('...menuTrigger.getTriggerProps(node.blank ? undefined : menuTarget, {');
+    expect(VIEW).toContain('...menuTrigger.getTriggerProps(actions && !node.blank ? menuTarget : undefined, {');
     expect(VIEW).toContain("event.key !== 'Enter' && event.key !== ' '");
     expect(VIEW).toContain('tabIndex={0}');
   });

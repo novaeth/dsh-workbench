@@ -93,6 +93,7 @@ export function RecentGroup({
                   node={node}
                   active={entry.row.id === currentId}
                   meta={entry.workspace}
+                  actions={false}
                   openSession={openSession}
                   openSessionMenu={openSessionMenu}
                   useContextMenu={useContextMenu}

@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useRef } from 'react';
+import { Fragment, createElement as h, useRef, type KeyboardEvent } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { RenderSlot, SessionId, Translate } from '@dsh-workbench/shared';
 import { sessionStatuses, type SessionNode, type SessionStatusDot } from '@/modules/sessions';
@@ -11,6 +11,10 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { SessionRowActionProps } from './session-row-props';
 import styles from './SessionRow.module.css';
+
+function blockNativeContextMenu(event: { preventDefault(): void }): void {
+  event.preventDefault();
+}
 
 function SessionLeading({
   node,
@@ -70,6 +74,7 @@ export interface SessionRowProps extends SessionRowActionProps {
   readonly node: SessionNode;
   readonly active: boolean;
   readonly meta?: string | undefined;
+  readonly actions?: boolean;
 }
 
 export function SessionRow({
@@ -82,11 +87,13 @@ export function SessionRow({
   useSessionMenuTarget,
   renderSlot,
   t,
+  actions = true,
 }: SessionRowProps) {
   const menuTrigger = useContextMenu();
-  const menuOpen = useSessionMenuTarget(
+  const menuTargetOpen = useSessionMenuTarget(
     (target) => target?.kind === 'session' && target.value.sessionId === node.id,
   );
+  const menuOpen = actions && menuTargetOpen;
   const statuses = sessionStatuses(node, t);
   const label = node.blank ? t('session.new') : node.title;
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -96,6 +103,12 @@ export function SessionRow({
 
   const owner = { sessionId: node.id as SessionId, displayTitle: node.title };
   const menuTarget = { kind: 'session', value: owner } as const;
+  const openOnRowKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    openSession(node.id);
+  };
 
   return (
     <HoverCard
@@ -111,13 +124,9 @@ export function SessionRow({
           aria-selected={active}
           tabIndex={0}
           onClick={() => openSession(node.id)}
-          {...menuTrigger.getTriggerProps(node.blank ? undefined : menuTarget, {
-            onKeyDown: (event) => {
-              if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
-              if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-              event.preventDefault();
-              openSession(node.id);
-            },
+          {...menuTrigger.getTriggerProps(actions && !node.blank ? menuTarget : undefined, {
+            onKeyDown: openOnRowKey,
+            ...(actions ? {} : { onContextMenu: blockNativeContextMenu }),
           })}
           onPointerEnter={marquee.enter}
           onPointerLeave={() => {
@@ -152,7 +161,7 @@ export function SessionRow({
             </span>
           )}
 
-          {node.pinned ? (
+          {actions && node.pinned ? (
             <Tip label={t('session.pinned')}>
               <span
                 className={styles.pin}
@@ -164,28 +173,30 @@ export function SessionRow({
             </Tip>
           ) : null}
 
-          {node.blank ? null : (
-            <span className={styles.rowActions} onClick={(event) => event.stopPropagation()}>
-              <button
-                type="button"
-                className={styles.actionButton}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-label={t('session.actions', { name: label })}
-                data-context-menu-trigger=""
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  event.currentTarget.focus({ preventScroll: true });
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  openSessionMenu(node.id, node.title, { x: rect.left, y: rect.bottom });
-                }}
-              >
-                <IconEllipsisOutlineRegular size={16} />
-              </button>
-              {renderSlot('sidebar.workspaces.session.row.action', owner)}
-            </span>
-          )}
+          {actions ? (
+            node.blank ? null : (
+              <span className={styles.rowActions} onClick={(event) => event.stopPropagation()}>
+                <button
+                  type="button"
+                  className={styles.actionButton}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  aria-label={t('session.actions', { name: label })}
+                  data-context-menu-trigger=""
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    event.currentTarget.focus({ preventScroll: true });
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    openSessionMenu(node.id, node.title, { x: rect.left, y: rect.bottom });
+                  }}
+                >
+                  <IconEllipsisOutlineRegular size={16} />
+                </button>
+                {renderSlot('sidebar.workspaces.session.row.action', owner)}
+              </span>
+            )
+          ) : null}
         </div>
       }
       content={
@@ -193,7 +204,7 @@ export function SessionRow({
       }
       openDelayMs={800}
       disabled={menuOpen}
-      copyText={node.blank || node.title === '' ? undefined : node.title}
+      copyText={actions && !node.blank && node.title !== '' ? node.title : undefined}
       copyLabel={t('session.copy')}
       copiedLabel={t('hover.copied')}
     />

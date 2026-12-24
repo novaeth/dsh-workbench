@@ -197,3 +197,18 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(switcher).toBeLessThan(region);
   });
 });
+
+describe('最近会话只做导航：所有操作都不出现', () => {
+  it('★ 最近行传 actions=false：快捷操作、⋯、图钉、右键菜单、复制都不出现；工作区列表照旧', () => {
+    expect(GROUP).toContain('actions={false}');
+    expect(LIST).not.toContain('actions={false}');
+    expect(ROW).toContain('readonly actions?: boolean;');
+    expect(ROW).toContain('const menuOpen = actions && menuTargetOpen;');
+    expect(ROW).toContain('actions && !node.blank ? menuTarget : undefined');
+    expect(ROW).toContain('...(actions ? {} : { onContextMenu: blockNativeContextMenu })');
+    expect(ROW).toContain('{actions && node.pinned ? (');
+    expect(ROW).toContain('{actions ? (');
+    expect(ROW).toContain('node.blank ? null : (');
+    expect(ROW).toContain("copyText={actions && !node.blank && node.title !== '' ? node.title : undefined}");
+  });
+});
