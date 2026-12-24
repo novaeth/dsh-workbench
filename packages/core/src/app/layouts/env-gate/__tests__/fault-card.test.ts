@@ -18,7 +18,7 @@ const ten = translatorOf(en as Record<string, string>);
 
 const PATHS = { workbenchRoot: '/tmp/wb', dshHome: '/tmp/home' };
 
-const OLDER = { tier: 'older' as const, runtime: '0.2.2-rc.5', verified: '0.2.3-alpha.2' };
+const OLDER = { tier: 'older' as const, runtime: '0.3.0-rc.5', verified: '0.4.0-alpha.1' };
 
 const GATE: GateFacts = { deployment: 'web', retried: 0, host: 'dsh' };
 
@@ -29,10 +29,10 @@ function snapshotOf(extra: Partial<PreflightSnapshot> = {}): PreflightSnapshot {
     at: 1,
     paths: PATHS,
     hostFacts: {
-      version: '0.2.2-rc.5',
+      version: '0.3.0-rc.5',
       from: 'DSH_VERSION',
       profileDir: '/tmp/home/profiles/workbench',
-      verified: '0.2.3-alpha.2',
+      verified: '0.4.0-alpha.1',
     },
     ...extra,
   };
@@ -48,8 +48,8 @@ describe('启动门故障卡：确定性卡与兜底卡', () => {
 
     expect(card?.mode).toBe('deterministic');
     if (card?.mode !== 'deterministic') return;
-    expect(card.why).toContain('0.2.2-rc.5');
-    expect(card.why).toContain('0.2.3-alpha.2');
+    expect(card.why).toContain('0.3.0-rc.5');
+    expect(card.why).toContain('0.4.0-alpha.1');
     expect(card.step).toContain('升级 dsh');
     expect(card.command).toBe('npm i -g @deepseek-ai/dsh@latest');
   });
@@ -132,7 +132,7 @@ describe('提示词：空的整行省略，值原样', () => {
         screen: '启动检查',
         step: '检查 DIY 模式',
         problem: { why: 'tool-schedule: never started' },
-        host: { label: 'dsh', version: '0.2.2-rc.5', verified: '0.2.3-alpha.2' },
+        host: { label: 'dsh', version: '0.3.0-rc.5', verified: '0.4.0-alpha.1' },
         context: {
           deployment: '网页版',
           configDir: '/tmp/home/profiles/workbench',
@@ -144,7 +144,7 @@ describe('提示词：空的整行省略，值原样', () => {
     );
 
     expect(prompt).toContain('已经试过：重试 2 次。');
-    expect(prompt).toContain('当前 dsh：0.2.2-rc.5；工作台适配到 0.2.3-alpha.2。');
+    expect(prompt).toContain('当前 dsh：0.3.0-rc.5；工作台适配到 0.4.0-alpha.1。');
     expect(prompt).toContain('工作台配置目录：/tmp/home/profiles/workbench');
     expect(prompt).toContain('证据文件：/tmp/wb/preflight.json');
   });

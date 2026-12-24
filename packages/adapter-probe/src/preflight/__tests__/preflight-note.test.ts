@@ -31,7 +31,7 @@ describe('启动检查停住：按症状记一条，重试后同症状不重复'
 
     notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'broken-row', rows: ['a', 'b'], detail: 'never started' } }));
     notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'preset-missing', rows: [], detail: '没有这一行' } }));
-    notePreflightHold(diag, snapshotOf({ hostGap: { tier: 'older', runtime: '0.2.2-rc.5', verified: '0.2.3-alpha.2' } }));
+    notePreflightHold(diag, snapshotOf({ hostGap: { tier: 'older', runtime: '0.3.0-rc.5', verified: '0.4.0-alpha.1' } }));
     notePreflightHold(diag, snapshotOf({ bridgeIssues: ['extension'] }));
     notePreflightHold(diag, snapshotOf({ diyGap: { kind: 'broken-row', rows: ['a', 'b'], detail: 'never started' } }));
 
@@ -48,8 +48,8 @@ describe('启动检查停住：按症状记一条，重试后同症状不重复'
     });
     expect(diag.recent({ code: 'PREFLIGHT_HOST_OLDER' })[0]?.detail).toMatchObject({
       tier: 'older',
-      runtime: '0.2.2-rc.5',
-      verified: '0.2.3-alpha.2',
+      runtime: '0.3.0-rc.5',
+      verified: '0.4.0-alpha.1',
     });
     expect(diag.recent({ code: 'PREFLIGHT_BRIDGE_HOLD' })[0]?.detail).toMatchObject({ issues: 'extension' });
   });
@@ -59,7 +59,7 @@ describe('启动检查停住：按症状记一条，重试后同症状不重复'
     notePreflightHold(
       diag,
       snapshotOf({
-        hostGap: { tier: 'newer', runtime: '0.3.0-rc.1', verified: '0.2.3-alpha.2' },
+        hostGap: { tier: 'newer', runtime: '0.5.0', verified: '0.4.0-alpha.1' },
         diyGap: { kind: 'older-dsh', rows: [], detail: 'x' },
       }),
     );

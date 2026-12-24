@@ -15,13 +15,13 @@ describe('启动检查读运行中的 dsh 版本', () => {
     const preflight = createPreflight({
       seam: seamFor(fake.shell),
       capabilities: NO_CLI,
-      probeHost: () => ({ tier: 'ok', log: ['profile: /tmp/wb', 'dsh: 0.2.3-alpha.2'] }),
+      probeHost: () => ({ tier: 'ok', log: ['profile: /tmp/wb', 'dsh: 0.4.0-alpha.1'] }),
     });
 
     const snapshot = await preflight.run();
     const step = snapshot.steps.find((item) => item.id === 'host');
     expect(step?.status).toBe('ok');
-    expect(step?.log).toContain('dsh: 0.2.3-alpha.2');
+    expect(step?.log).toContain('dsh: 0.4.0-alpha.1');
     expect(snapshot.hostGap).toBeUndefined();
     expect(snapshot.phase).toBe('ready');
   });
@@ -33,19 +33,19 @@ describe('启动检查读运行中的 dsh 版本', () => {
       capabilities: NO_CLI,
       probeHost: () => ({
         tier: 'newer',
-        runtime: '0.3.0-rc.1',
-        verified: '0.2.3-alpha.2',
-        log: ['profile: /tmp/wb', 'dsh: 0.3.0-rc.1', 'from: /tmp/wb/node_modules/@deepseek-ai/dsh/package.json'],
+        runtime: '0.5.0',
+        verified: '0.4.0-alpha.1',
+        log: ['profile: /tmp/wb', 'dsh: 0.5.0', 'from: /tmp/wb/node_modules/@deepseek-ai/dsh/package.json'],
       }),
     });
 
     const snapshot = await preflight.run();
     const step = snapshot.steps.find((item) => item.id === 'host');
     expect(step?.status).toBe('warn');
-    expect(step?.detail).toBe('0.3.0-rc.1');
-    expect(step?.log).toContain('dsh: 0.3.0-rc.1');
+    expect(step?.detail).toBe('0.5.0');
+    expect(step?.log).toContain('dsh: 0.5.0');
     expect(step?.log?.join('\n')).toContain('@deepseek-ai/dsh/package.json');
-    expect(snapshot.hostGap).toMatchObject({ tier: 'newer', runtime: '0.3.0-rc.1', verified: '0.2.3-alpha.2' });
+    expect(snapshot.hostGap).toMatchObject({ tier: 'newer', runtime: '0.5.0', verified: '0.4.0-alpha.1' });
     expect(snapshot.phase).toBe('ready');
   });
 
@@ -56,8 +56,8 @@ describe('启动检查读运行中的 dsh 版本', () => {
       capabilities: NO_CLI,
       probeHost: () => ({
         tier: 'older',
-        runtime: '0.2.2-rc.5',
-        verified: '0.2.3-alpha.2',
+        runtime: '0.3.0-rc.5',
+        verified: '0.4.0-alpha.1',
         command: 'npm i -g @deepseek-ai/dsh@latest',
       }),
     });
@@ -78,13 +78,13 @@ describe('启动检查读运行中的 dsh 版本', () => {
       probeHost: () => ({
         tier: 'ok',
         log: [],
-        facts: { version: '0.2.3-alpha.2', from: 'DSH_CLIENT_VERSION', profileDir: '/tmp/wb' },
+        facts: { version: '0.4.0-alpha.1', from: 'DSH_CLIENT_VERSION', profileDir: '/tmp/wb' },
       }),
     });
 
     const snapshot = await preflight.run();
     expect(snapshot.hostFacts).toEqual({
-      version: '0.2.3-alpha.2',
+      version: '0.4.0-alpha.1',
       from: 'DSH_CLIENT_VERSION',
       profileDir: '/tmp/wb',
     });
@@ -93,7 +93,7 @@ describe('启动检查读运行中的 dsh 版本', () => {
   it('★ 重来一轮：上一轮的运行时事实不留在快照上', async () => {
     const fake = createFakeShell([]);
     let facts: { version?: string; from?: string; profileDir?: string } | undefined = {
-      version: '0.2.3-alpha.2',
+      version: '0.4.0-alpha.1',
       from: 'DSH_CLIENT_VERSION',
       profileDir: '/tmp/wb',
     };

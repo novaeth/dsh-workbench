@@ -122,9 +122,9 @@ describe('启动体检把 DIY 那一行接进来', () => {
     const { preflight } = buildPreflight(async () => diyPresetVerdictOf(BROKEN), {
       probeHost: () => ({
         tier: 'older',
-        runtime: '0.2.2-rc.5',
-        verified: '0.2.3-alpha.2',
-        facts: { version: '0.2.2-rc.5', profileDir: '/tmp/wb' },
+        runtime: '0.3.0-rc.5',
+        verified: '0.4.0-alpha.1',
+        facts: { version: '0.3.0-rc.5', profileDir: '/tmp/wb' },
       }),
     });
     const snapshot = await preflight.run();
@@ -132,7 +132,7 @@ describe('启动体检把 DIY 那一行接进来', () => {
     expect(snapshot.hostGap?.tier).toBe('older');
     expect(snapshot.diyGap?.kind).toBe('older-dsh');
     expect(snapshot.diyGap?.command).toBe('npm i -g @deepseek-ai/dsh@latest');
-    expect(snapshot.hostFacts).toMatchObject({ version: '0.2.2-rc.5', profileDir: '/tmp/wb' });
+    expect(snapshot.hostFacts).toMatchObject({ version: '0.3.0-rc.5', profileDir: '/tmp/wb' });
   });
 
   it('挂得起来 → 步骤行 ok、不带 gap（门照常放行）', async () => {

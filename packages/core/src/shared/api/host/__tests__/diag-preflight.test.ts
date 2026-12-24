@@ -42,8 +42,8 @@ describe('启动检查摘要（给 agent 的症状，不带日志）', () => {
           { id: 'diy', status: 'warn', detail: 'never started', command: 'npm i -g x', log: ['log'] },
         ],
         diyGap: { kind: 'broken-row', rows: ['tool-schedule'], detail: 'never started' },
-        hostGap: { tier: 'older', runtime: '0.2.2', verified: '0.2.3' },
-        hostFacts: { version: '0.2.2', verified: '0.2.3' },
+        hostGap: { tier: 'older', runtime: '0.3.0-rc.5', verified: '0.4.0-alpha.1' },
+        hostFacts: { version: '0.3.0-rc.5', verified: '0.4.0-alpha.1' },
         paths: { workbenchRoot: '/tmp/wb', dshHome: '/tmp/home' },
         bridgeIssues: ['extension'],
       },
@@ -56,7 +56,7 @@ describe('启动检查摘要（给 agent 的症状，不带日志）', () => {
     ]);
     expect(evidence?.diy).toMatchObject({ kind: 'broken-row' });
     expect(evidence?.host).toMatchObject({ tier: 'older' });
-    expect(evidence?.facts).toMatchObject({ version: '0.2.2' });
+    expect(evidence?.facts).toMatchObject({ version: '0.3.0-rc.5' });
     expect(evidence?.paths).toMatchObject({ workbenchRoot: '/tmp/wb' });
     expect(evidence?.bridgeIssues).toEqual(['extension']);
     expect(evidence?.evidence).toBe(path.join('/tmp/wb', 'preflight.json'));
