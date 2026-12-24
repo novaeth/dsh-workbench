@@ -29,7 +29,11 @@ vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
 
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
-const t: Translate = (key) => (dictionaries.zh as Record<string, string>)[key] ?? key;
+const t: Translate = (key, params) => {
+  let text = (dictionaries.zh as Record<string, string>)[key] ?? key;
+  for (const [name, value] of Object.entries(params ?? {})) text = text.replaceAll('{' + name + '}', String(value));
+  return text;
+};
 
 const unit: UnitManifest = {
   id: 'issues',
@@ -109,12 +113,22 @@ describe('行内只留一颗主按钮', () => {
     const html = renderToStaticMarkup(
       h(MarketDefaultConfirm, {
         t,
+        name: '示例模块',
         onCancel: () => undefined,
         onConfirm: () => undefined,
       }),
     );
-    expect(html).toContain('提示');
-    expect(html).toContain('是否确认在所有工作区中启用？');
+    expect(html).toContain('所有工作区中启用「示例模块」模块？');
+    const pluginHtml = renderToStaticMarkup(
+      h(MarketDefaultConfirm, {
+        t,
+        name: '示例插件',
+        plugin: true,
+        onCancel: () => undefined,
+        onConfirm: () => undefined,
+      }),
+    );
+    expect(pluginHtml).toContain('所有工作区中启用「示例插件」插件？');
     expect(html).toContain('如果只需在指定的工作区启用，请在「工作区配置」中设置。');
     expect(html).toContain('所有工作区启用');
 

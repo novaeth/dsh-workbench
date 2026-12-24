@@ -40,6 +40,7 @@ packages/shared/src/components/feedback/Note.tsx|NoteProps=all
 packages/shared/src/components/feedback/ResourceStates.tsx|SkeletonRowsProps=all|CenteredStateProps=all|EmptyStateProps=all
 packages/shared/src/components/feedback/Spinner.tsx|SpinnerProps=all
 packages/shared/src/components/feedback/StateBlock.tsx|StateBlockProps=all
+packages/shared/src/components/feedback/WarningConfirm.tsx|WarningConfirmProps=all
 packages/shared/src/components/layout/Link.tsx|LinkProps=all
 packages/shared/src/components/layout/Rows.tsx|RowsProps=all|RowProps=all
 packages/shared/src/components/layout/SettingsSection.tsx|SettingsSectionProps=all

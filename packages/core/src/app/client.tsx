@@ -84,7 +84,7 @@ import {
 import {
   longTaskIsLive,
   MIN_BUSY_MS, Note, Row, Rows, SaveBar, SelectField, SettingsSection, SetupShell, SkeletonRows, Spinner, Stack,
-  StateBlock, TextField, apiGet, apiPost, blockerOf, blockerOfCapability, blockerOfError, cardIdOf, cx,
+  StateBlock, TextField, WarningConfirm, apiGet, apiPost, blockerOf, blockerOfCapability, blockerOfError, cardIdOf, cx,
   defaultSelectFilter, dictionaries, duplicateKeysOf, errorReasonOf, excerpt, factOfRoute, filterSelectOptions,
   firstProblemOf, formFirstProblemOf, formValuesOf, holdBusy, mergeMessagesSkipping, parseJsonLoose,
   parseLocalTimestamp, pathBase, readText, relativeTime, relativeTimeAgo, relativeTimeBucket, relativeTimeCompact,
@@ -103,7 +103,7 @@ const cardComponents = {
 };
 
 const stateComponents = {
-  SaveBar, SelectField, SettingsSection, SetupShell, SkeletonRows, Spinner, Stack, StateBlock, TextField,
+  SaveBar, SelectField, SettingsSection, SetupShell, SkeletonRows, Spinner, Stack, StateBlock, TextField, WarningConfirm,
 };
 
 export const kit = {

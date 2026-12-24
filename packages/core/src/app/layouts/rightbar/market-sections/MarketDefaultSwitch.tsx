@@ -8,6 +8,7 @@ import { MarketDefaultConfirm } from './MarketDefaultConfirm';
 export function MarketDefaultSwitch({
   t,
   name,
+  plugin = false,
   label,
   hint,
   defaultShown,
@@ -17,6 +18,7 @@ export function MarketDefaultSwitch({
 }: {
   readonly t: Translate;
   readonly name: string;
+  readonly plugin?: boolean | undefined;
   readonly label: string;
   readonly hint: string;
   readonly defaultShown: boolean | undefined;
@@ -49,6 +51,8 @@ export function MarketDefaultSwitch({
       {confirmDefaultOn ? (
         <MarketDefaultConfirm
           t={t}
+          name={name}
+          plugin={plugin}
           onCancel={() => setConfirmDefaultOn(false)}
           onConfirm={() => {
             setConfirmDefaultOn(false);

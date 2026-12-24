@@ -26,7 +26,9 @@ api.factOfRoute
 hooks.usePlatform
 lib.pathBase
 lib.blockerOf
-`.trim().split('\n').map((key) => ({ key, why: 'named' }));
+`.trim().split('\n').map((key) => ({ key, why: 'named' })).concat([
+  { key: 'components.WarningConfirm', why: 'parked', note: '免勾选警示确认公共组件已封装上架，随包指引待精简腾字数后点名' },
+]);
 
 
 function sourceFilesUnder(dir, out = []) {

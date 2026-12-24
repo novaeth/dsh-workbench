@@ -23,6 +23,7 @@ export * from './components/feedback/ProgressBar.js';
 export * from './components/feedback/ResourceStates.js';
 export * from './components/feedback/Spinner.js';
 export * from './components/feedback/StateBlock.js';
+export * from './components/feedback/WarningConfirm.js';
 export * from './components/form/field/ChoiceGroup.js';
 export * from './components/form/field/Field.js';
 export * from './components/form/field/SelectField.js';

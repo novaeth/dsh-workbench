@@ -234,6 +234,7 @@ export function MarketRowControls({
       <MarketDefaultSwitch
         t={t}
         name={marketRowTitle(row, t)}
+        plugin={row.plugin === true}
         label={t(defaultBackground ? 'panels.market.defaultBackgroundLabel' : 'panels.market.defaultLabel')}
         hint={t(
           depsLocked
