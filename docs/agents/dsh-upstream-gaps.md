@@ -111,6 +111,10 @@
 - 同时核对 `rightbar` 槽的 kind/scope、`sidebar-right` 的全局同步触发条件、`ctx.layout.panelInfo` 的通知范围，以及 `conversation.session.header.corner` 的覆盖关系。
 - 回归要覆盖：刷新、切换会话、切换主面板、收起/展开工作台看板、切到官方列再切回；每步确认主内容列宽缩到剩余空间、右栏不覆盖正文。
 
+## 已移除的本地补丁（0.4 起）
+
+- **右栏宽度记忆交回 dsh 原生**：0.4 的 layout 已把 `sidebar` / `rightbar` 宽度持久化到 `dsh.layout.widths`（`saveLayoutWidths`），原先把 `ctx.layout.panels.setRightbar` 包一层并双写 `dsh-workbench.rightbar.width` 的补丁已移除。工作台只在原生没有宽度记录时，于右栏首次打开后 seed 一次：旧键值优先，否则 420 默认；原生记下后删掉旧键（[rightbar-width.ts](../../packages/core/src/app/layouts/rightbar/shell/rightbar-width.ts)）。升级时确认 `dsh.layout.widths` 的键与形状、`saveLayoutWidths` 的首开不落盘语义，以及 `ctx.layout.panels.setRightbar` 是否仍可作 seed 写口。
+
 ## 本地补丁索引
 
 | 补丁 | 代码 | 测试 |
@@ -123,7 +127,7 @@
 ## 升级 dsh 的检查清单
 
 1. **记基线**：dsh 版本、`@deepseek-ai/dsh-plugin-manager` 版本、`@dsh-workbench/core` 版本；写回本文件。
-2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面。
+2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面；核对 layout 的 `dsh.layout.widths` / `saveLayoutWidths` 是否仍原生记忆宽度。
 3. **重新评估 U4 的右栏接入方式**：每次升级都要判断上游是否提供了比“工作台覆盖根槽 + 轨道守护”更合适的官方接入方式。有就迁移并删除或缩小本地补丁与测试；没有就保持当前方案，按新版本适配。
 4. **跑回归**：
 
@@ -142,6 +146,8 @@
    cd ../core
    pnpm exec vitest run \
      src/app/layouts/rightbar/__tests__/rightbar-track.test.ts \
+     src/app/layouts/rightbar/__tests__/rightbar-width.test.ts \
+     src/app/layouts/rightbar/__tests__/dsh-column-source.test.ts \
      src/app/__tests__/client-apply.test.ts \
      src/app/layouts/rightbar/__tests__/presentation.test.ts \
      src/app/layouts/rightbar/__tests__/column-switch.test.ts \

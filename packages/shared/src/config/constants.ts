@@ -156,7 +156,7 @@ export const STORAGE_KEY_RIGHTBAR = "dsh-workbench.rightbar.expanded";
 /** 记住右栏当前列的 localStorage 键。 */
 export const STORAGE_KEY_RIGHTBAR_COLUMN = "dsh-workbench.rightbar.column";
 
-/** 记住右栏宽度（像素数字的字符串）的 localStorage 键。 */
+/** 旧版工作台记住右栏宽度的 localStorage 键（迁移用；0.4 起宽度由 dsh 原生记忆）。 */
 export const STORAGE_KEY_RIGHTBAR_WIDTH = "dsh-workbench.rightbar.width";
 
 /** 记住「添加模块」浮层选过的安装源的 localStorage 键。 */

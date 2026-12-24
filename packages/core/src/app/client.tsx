@@ -33,7 +33,7 @@ import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
 import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
-import { createDshColumnSource, DSH_COLUMN_POLL_MS } from '@/app/layouts/rightbar/board/dsh-column-source';
+import { createDshColumnSource } from '@/app/layouts/rightbar/board/dsh-column-source';
 import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
 import { createRightbarTrack } from '@/app/layouts/rightbar/board/rightbar-track';
 import { Tip } from '@/shared/components/Tip';
@@ -47,8 +47,7 @@ import { currentSessionId, workspaceOfSession, type SessionSearch } from '@/modu
 import type { DshSidebarRight } from '@dsh-workbench/shared';
 import { createRightbarStore, type RightbarColumn, type RightbarState } from '@/app/layouts/rightbar/shell/store';
 import {
-  releaseRightbarWidthMemory,
-  restoreRightbarWidth,
+  adoptRightbarWidth,
   seedRightbarWidth,
 } from '@/app/layouts/rightbar/shell/rightbar-width';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
@@ -231,7 +230,7 @@ function mount(ctx: DshClientContext): void {
   };
 
   const layoutPanels = (ctx.layout as typeof ctx.layout & { readonly panels?: DshLayoutPanels }).panels;
-  attemptEntry('rightbar-width', () => restoreRightbarWidth(layoutPanels));
+  attemptEntry('rightbar-width', () => adoptRightbarWidth());
   const rightbarTrack = createRightbarTrack(ctx.layout);
   ctx.effect(() => () => rightbarTrack.dispose(), 'dsh-workbench: 右栏轨道守护');
   let rightbarWidthSeeded = false;
@@ -240,13 +239,12 @@ function mount(ctx: DshClientContext): void {
     rightbarWidthSeeded = true;
     seedRightbarWidth(layoutPanels);
   };
-  ctx.effect(() => () => releaseRightbarWidthMemory(layoutPanels), 'dsh-workbench: 记住右栏宽度');
 
   const rightbarActions = {
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     applyRightbar: ({ shown, track, fullscreen }: { shown: boolean; track: boolean; fullscreen: boolean }) => {
-      if (shown) seedWidthOnce();
       rightbarTrack.apply({ shown, track, fullscreen });
+      if (shown) seedWidthOnce();
     },
     releaseRightbar: () => rightbarTrack.release(),
     toggleRightbar: () => {
@@ -297,7 +295,13 @@ function mount(ctx: DshClientContext): void {
     },
   });
 
-  const dshColumn = createDshColumnSource(() => borrow.open(), DSH_COLUMN_POLL_MS);
+  const dshColumn = createDshColumnSource(() => borrow.open(), [
+    ctx.layout.panelInfo,
+    {
+      subscribe: (listener) => sidebarRight()?.mounted.subscribe(listener) ?? (() => undefined),
+    },
+    { subscribe: (listener) => store.subscribe(listener) },
+  ]);
 
   const selectColumn = (column: RightbarColumn): void => {
     if (store.getSnapshot().column === column) {
@@ -322,7 +326,6 @@ function mount(ctx: DshClientContext): void {
     borrow.back();
     store.openDetail(unit, id);
     store.setExpanded(true);
-    seedWidthOnce();
   };
   setLongTaskDetailOpener(openLongTaskDetail);
   connectLongTaskWorkspace(ctx);

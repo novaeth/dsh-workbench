@@ -72,7 +72,7 @@ export type SessionSummary = Omit<OfficialSessionSummary, 'id'> & {
 };
 
 /**
- * 右栏宽度的写口；dsh 没给这一位时右栏宽度就只是内存态，属于外壳自己的扩展位。
+ * 工作台首开默认或旧键迁移时 seed 一次右栏宽度用的写口；持久化由 dsh layout 自己负责。
  */
 export type DshLayoutPanels = {
   setRightbar?(px: number): void;

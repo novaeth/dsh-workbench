@@ -1,69 +1,78 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createDshColumnSource } from '../board/dsh-column-source';
 
-describe('createDshColumnSource', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
+function fakeWatch() {
+  const listeners = new Set<() => void>();
+  return {
+    watch: {
+      subscribe(listener: () => void) {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    },
+    emit() {
+      for (const listener of [...listeners]) listener();
+    },
+    count: () => listeners.size,
+  };
+}
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('起手读一次；订阅后按节拍复查，值变了才通知', () => {
+describe('createDshColumnSource（官方列开合：事件驱动，不轮询）', () => {
+  it('起手读一次；源一响才复查，值变了才通知', () => {
     let open = true;
-    const source = createDshColumnSource(() => open, 400);
+    const layout = fakeWatch();
+    const mounted = fakeWatch();
+    const source = createDshColumnSource(() => open, [layout.watch, mounted.watch]);
     expect(source.getSnapshot()).toBe(true);
+    expect(layout.count()).toBe(0);
+    expect(mounted.count()).toBe(0);
 
     let notified = 0;
     const off = source.subscribe(() => {
       notified += 1;
     });
-
-    vi.advanceTimersByTime(1200);
-    expect(notified).toBe(0);
+    expect(layout.count()).toBe(1);
+    expect(mounted.count()).toBe(1);
 
     open = false;
-    vi.advanceTimersByTime(400);
+    layout.emit();
     expect(source.getSnapshot()).toBe(false);
     expect(notified).toBe(1);
 
-    vi.advanceTimersByTime(800);
+    mounted.emit();
     expect(notified).toBe(1);
-
     off();
   });
 
-  it('多个订阅者共用一条节拍（不是一人一条）', () => {
-    let reads = 0;
-    const source = createDshColumnSource(() => {
-      reads += 1;
-      return false;
-    }, 400);
-    const before = reads;
-
+  it('多个订阅者共用一组订阅；最后一个人走就全退', () => {
+    const layout = fakeWatch();
+    const source = createDshColumnSource(() => false, [layout.watch]);
     const offA = source.subscribe(() => {});
     const offB = source.subscribe(() => {});
-    vi.advanceTimersByTime(400);
-    expect(reads - before).toBe(1);
-
+    expect(layout.count()).toBe(1);
     offA();
+    expect(layout.count()).toBe(1);
     offB();
+    expect(layout.count()).toBe(0);
   });
 
-  it('没人订阅就停表（退订清掉定时器，不再读）', () => {
-    let reads = 0;
-    const source = createDshColumnSource(() => {
-      reads += 1;
-      return false;
-    }, 400);
-
+  it('没人订阅时发生变化，重新订阅会补读并通知', () => {
+    let open = true;
+    const layout = fakeWatch();
+    const source = createDshColumnSource(() => open, [layout.watch]);
     const off = source.subscribe(() => {});
-    vi.advanceTimersByTime(400);
-    const afterFirstTick = reads;
-
     off();
-    vi.advanceTimersByTime(2000);
-    expect(reads).toBe(afterFirstTick);
+    open = false;
+    expect(source.getSnapshot()).toBe(true);
+
+    let notified = 0;
+    const again = source.subscribe(() => {
+      notified += 1;
+    });
+    expect(source.getSnapshot()).toBe(false);
+    expect(notified).toBe(1);
+    again();
   });
 });

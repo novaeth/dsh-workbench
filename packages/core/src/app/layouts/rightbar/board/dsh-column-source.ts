@@ -3,18 +3,21 @@ export interface DshColumnSource {
   subscribe(listener: () => void): () => void;
 }
 
-export const DSH_COLUMN_POLL_MS = 400;
+export interface DshColumnWatch {
+  subscribe(listener: () => void): () => void;
+}
 
-export function createDshColumnSource(read: () => boolean, intervalMs: number): DshColumnSource {
+export function createDshColumnSource(read: () => boolean, watches: readonly DshColumnWatch[]): DshColumnSource {
   let value = read();
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let watching = false;
+  let stops: Array<() => void> = [];
   const listeners = new Set<() => void>();
 
   const sync = (): void => {
     const next = read();
     if (next === value) return;
     value = next;
-    for (const listener of listeners) listener();
+    for (const listener of [...listeners]) listener();
   };
 
   return {
@@ -22,12 +25,17 @@ export function createDshColumnSource(read: () => boolean, intervalMs: number): 
 
     subscribe(listener) {
       listeners.add(listener);
-      if (timer === undefined) timer = setInterval(sync, intervalMs);
+      if (!watching) {
+        watching = true;
+        stops = watches.map((watch) => watch.subscribe(sync));
+        sync();
+      }
       return () => {
         listeners.delete(listener);
-        if (listeners.size === 0 && timer !== undefined) {
-          clearInterval(timer);
-          timer = undefined;
+        if (listeners.size === 0 && watching) {
+          watching = false;
+          for (const stop of stops) stop();
+          stops = [];
         }
       };
     },
