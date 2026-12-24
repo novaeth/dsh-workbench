@@ -169,6 +169,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
       version: { installed: '0.1.19' },
     });
     expect(row?.hint).toBeUndefined();
+    expect(row?.canCheckUpdate).toBeUndefined();
     expect(MARKET_DOT['pending-restart']).toBe('warning');
     expect(MARKET_STATE_KEY['pending-restart']).toBe('panels.market.pendingRestart');
     expect(marketActions(row as MarketRow)).toEqual([]);

@@ -92,6 +92,9 @@ describe('工作台那一行右侧的「检查更新」', () => {
     expect(section({ ...WORKBENCH, problem: { kind: 'reinstall' } }, () => undefined)).not.toContain(
       '检查更新',
     );
+    expect(
+      section({ ...WORKBENCH, state: 'pending-restart', canCheckUpdate: false }, () => undefined),
+    ).not.toContain('检查更新');
   });
 
   it('★ 面板没接上检查入口时不画一颗点了没反应的钮', () => {
