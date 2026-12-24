@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/adapter-profile",
-  "version": "1.7.8-alpha.2",
+  "version": "1.7.8-alpha.3",
   "description": "Workbench profile adapter package.",
   "type": "module",
   "exports": {
