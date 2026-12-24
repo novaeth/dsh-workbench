@@ -2,7 +2,7 @@ import { Fragment, createElement as h, useEffect, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Note } from '@dsh-workbench/shared';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { PackageRegistryPayload } from '@/kernel/contract/bundle-install';
+import type { BundleRegistries, PackageRegistryPayload } from '@/kernel/contract/bundle-install';
 import { PACKAGE_REGISTRY_RESOURCE } from '@/kernel/contract/bundle-install';
 import { readBundleRegistries, readPackageRegistryProbe } from '@/shared/hooks/data/bundle-queries';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
@@ -48,6 +48,13 @@ function initialChoiceOf(
   return { choice: { kind: 'custom', value: '' }, custom: value };
 }
 
+function initialRegistryState(current: string | undefined, found: BundleRegistries | null) {
+  const resolved = found?.resolved ?? null;
+  const options = registryOptions(found);
+  const initial = initialChoiceOf(current, options, resolved);
+  return { options, choice: initial.choice, custom: initial.custom, resolvedRegistry: resolved };
+}
+
 export interface PackageRegistryDialogProps {
   readonly t: Translate;
   readonly pkg: string;
@@ -64,6 +71,7 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
   const [checking, setChecking] = useState(false);
   const [probeError, setProbeError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const write = useHostWrite<PackageRegistryPayload>({
     channel: 'actions',
     resource: PACKAGE_REGISTRY_RESOURCE,
@@ -72,18 +80,20 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
 
   useEffect(() => {
     let alive = true;
-    void readBundleRegistries().then((response) => {
+    const apply = (found: BundleRegistries | null, failed: boolean): void => {
       if (!alive) return;
-      const found = response.ok ? response.registries : null;
-      const resolved = found?.resolved ?? null;
-      const next = registryOptions(found);
-      const initial = initialChoiceOf(current, next, resolved);
-      setOptions(next);
-      setChoice(initial.choice);
-      setCustom(initial.custom);
-      setResolvedRegistry(resolved);
+      const next = initialRegistryState(current, found);
+      setOptions(next.options);
+      setChoice(next.choice);
+      setCustom(next.custom);
+      setResolvedRegistry(next.resolvedRegistry);
+      setLoadFailed(failed);
       setLoaded(true);
-    });
+    };
+    void readBundleRegistries().then(
+      (response) => apply(response.ok ? response.registries : null, false),
+      () => apply(null, true),
+    );
     return () => {
       alive = false;
     };
@@ -187,8 +197,9 @@ export function PackageRegistryDialog({ t, pkg, current, onClose, onSaved }: Pac
             }}
           />
         ) : (
-          <p className={styles.status}>{t('panels.market.registryDescription')}</p>
+          <p className={styles.status}>{t('panels.market.registryLoading')}</p>
         )}
+        {loadFailed ? <Note tone="problem">{t('panels.market.registryLoadFailed')}</Note> : null}
         {write.failed === null ? null : <Note tone="problem">{write.failed}</Note>}
         {probeError === null ? null : <Note tone="problem">{probeError}</Note>}
       </div>

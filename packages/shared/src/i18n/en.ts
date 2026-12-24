@@ -400,6 +400,8 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'panels.market.registryEdit': 'Edit',
   'panels.market.registryTitle': 'Package registry',
   'panels.market.registryDescription': 'The npm registry this package uses to check for and install updates.',
+  'panels.market.registryLoading': 'Loading…',
+  'panels.market.registryLoadFailed': 'Could not load registry options. Choose "Custom address" to enter one.',
   'panels.market.registryLegend': 'Package registry for checks and updates',
   'panels.market.registryFollow': 'Follow default',
   'panels.market.registrySave': 'Save',

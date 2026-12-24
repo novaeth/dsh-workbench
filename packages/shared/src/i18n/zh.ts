@@ -394,6 +394,8 @@ export const zh = {
   'panels.market.registryEdit': '修改',
   'panels.market.registryTitle': '包注册表',
   'panels.market.registryDescription': '这个包从哪个 npm 注册表取版本，检查和更新都使用它。',
+  'panels.market.registryLoading': '正在读取…',
+  'panels.market.registryLoadFailed': '注册表列表读取失败，可选「自定义地址」手动填写。',
   'panels.market.registryLegend': '检查和更新使用的包注册表',
   'panels.market.registryFollow': '跟随默认',
   'panels.market.registrySave': '保存',
