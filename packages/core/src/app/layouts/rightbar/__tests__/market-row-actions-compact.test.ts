@@ -115,7 +115,7 @@ describe('行内只留一颗主按钮', () => {
     );
     expect(html).toContain('提示');
     expect(html).toContain('是否确认在所有工作区中启用？');
-    expect(html).toContain('如果只需要在指定的工作区启用，请在「工作区配置」中启用。');
+    expect(html).toContain('如果只需在指定的工作区启用，请在「工作区配置」中设置。');
     expect(html).toContain('所有工作区启用');
 
     const carded = installedRows(

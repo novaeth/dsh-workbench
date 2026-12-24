@@ -110,7 +110,7 @@ export const zh = {
   'panels.market.defaultLabel': '全局默认显示',
   'panels.market.defaultConfirmTitle': '提示',
   'panels.market.defaultConfirmBody': '是否确认在所有工作区中启用？',
-  'panels.market.defaultConfirmGuide': '如果只需要在指定的工作区启用，请在「工作区配置」中启用。',
+  'panels.market.defaultConfirmGuide': '如果只需在指定的工作区启用，请在「工作区配置」中设置。',
   'panels.market.defaultConfirmYes': '所有工作区启用',
   'panels.market.defaultBackgroundLabel': '全局默认启用',
   'panels.market.defaultNeedsDeps': '安装依赖后才能启用',
