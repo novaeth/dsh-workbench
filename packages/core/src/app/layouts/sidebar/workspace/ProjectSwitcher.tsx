@@ -26,6 +26,7 @@ export interface ProjectSwitcherProps {
   recency: ReadonlyMap<string, number>;
   environments?: readonly EnvironmentView[] | undefined;
   compact?: boolean;
+  embedded?: boolean;
   onPick: (workspaceId: string) => void;
   onAdd: () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
@@ -45,6 +46,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     recency,
     environments = [],
     compact = false,
+    embedded = false,
     onPick,
     onAdd,
     openWorkspaceMenu,
@@ -91,7 +93,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
   });
 
   return (
-    <div className={cx(styles.root, compact && styles.rail)}>
+    <div className={cx(styles.root, embedded && styles.embedded, compact && styles.rail)}>
       <div
         ref={triggerAreaRef}
         className={cx(styles.triggerArea, triggerActionActive && styles.triggerAreaActive)}

@@ -1,5 +1,5 @@
 import { Fragment, createElement as h } from 'react';
-import type { DshShortcutEntry, RenderSlot, Translate } from '@dsh-workbench/shared';
+import type { DshShortcutEntry, ReactNode, RenderSlot, Translate } from '@dsh-workbench/shared';
 import { cx } from '@dsh-workbench/shared';
 import { Tip } from '@/shared/components/Tip';
 
@@ -49,50 +49,57 @@ export interface WorkspaceSectionProps {
   readonly newShortcut?: DshShortcutEntry;
   readonly busy: boolean;
   readonly addWorkspace: (path: string) => Promise<boolean>;
+  readonly switcher: ReactNode;
 }
 
-export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, newShortcut, busy, addWorkspace }: WorkspaceSectionProps) {
+export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, newShortcut, busy, addWorkspace, switcher }: WorkspaceSectionProps) {
+  if (!wide) {
+    return (
+      <>
+        <div className="wb-wsSection">
+          <div className="wb-sectionHeader">
+            {canCreateSession ? (
+              <NewSessionButton
+                t={t}
+                newShortcut={newShortcut}
+                onNewSession={onNewSession}
+                wide={wide}
+                renderSlot={renderSlot}
+              />
+            ) : null}
+          </div>
+        </div>
+        {switcher}
+      </>
+    );
+  }
   return (
     <div className="wb-wsSection">
-      <div className="wb-sectionHeader">
-        {wide ? (
-          <>
-            <span className={cx('wb-sectionLabel', styles.label, search.open && styles.labelHidden)}>
-              {t('workspace.section')}
-            </span>
-            <div className={cx(styles.actions, search.open && styles.actionsOpen)}>
-            <SessionSearch
-              open={search.open}
-              query={search.query}
-              onOpen={search.onOpen}
-              onClose={search.onClose}
-              onChange={search.onChange}
-              t={t}
-            />
-              {canCreateSession ? (
-                <NewSessionButton
-                  t={t}
-                  newShortcut={newShortcut}
-                  onNewSession={onNewSession}
-                  hidden={search.open}
-                  wide={wide}
-                  renderSlot={renderSlot}
-                />
-              ) : null}
-              {renderSlot('sidebar.workspaces.header.action', { busy, addWorkspace })}
-            </div>
-          </>
-        ) : (
-          canCreateSession ? (
+      <div className={cx(styles.bar, search.open && styles.barOpen)}>
+        <div className={cx(styles.switcher, search.open && styles.switcherHidden)}>
+          {switcher}
+        </div>
+        <div className={cx(styles.actions, search.open && styles.actionsOpen)}>
+          <SessionSearch
+            open={search.open}
+            query={search.query}
+            onOpen={search.onOpen}
+            onClose={search.onClose}
+            onChange={search.onChange}
+            t={t}
+          />
+          {canCreateSession ? (
             <NewSessionButton
               t={t}
               newShortcut={newShortcut}
               onNewSession={onNewSession}
+              hidden={search.open}
               wide={wide}
               renderSlot={renderSlot}
             />
-          ) : null
-        )}
+          ) : null}
+          {renderSlot('sidebar.workspaces.header.action', { busy, addWorkspace })}
+        </div>
       </div>
     </div>
   );

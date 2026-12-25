@@ -20,13 +20,6 @@
   border-radius: var(--dsw-radius-md);
   color: var(--dsw-alias-label-tertiary);
   overflow: hidden;
-}.wb-sectionLabel {
-  flex: none;
-  min-width: 0;
-  max-width: 45%;
-  overflow: hidden;
-  white-space: nowrap;
-  line-height: var(--wb-line-20);
 }.wb-collapsed .wb-wsSection {
   margin: 0 0 var(--wb-len-12);
   padding-right: 0;

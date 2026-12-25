@@ -26,7 +26,7 @@ function ruleOf(source: string, selector: string): string {
 }
 
 describe('最近分组首屏：跨工作区抢位顺序', () => {
-  it('★ 放在面板列表之后、项目切换器之前；宽态一直出现', () => {
+  it('★ 放在面板列表之后、工作区行之前；宽态一直出现', () => {
     expect(SIDEBAR).toContain("import { RecentGroup } from './recent/RecentGroup'");
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeGreaterThan(SIDEBAR.indexOf('<PanelList'));
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeLessThan(SIDEBAR.indexOf('<ProjectSwitcher'));
@@ -260,13 +260,14 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(SIDEBAR).not.toContain('collapsed ? <RecentGroup');
   });
 
-  it('★ 工作区选择器在工作区行下面，仍在会话列表上面', () => {
+  it('★ 工作区选择器并入工作区行托管，仍在会话列表上面', () => {
     const header = SIDEBAR.indexOf('<WorkspaceSection');
     const switcher = SIDEBAR.indexOf('<ProjectSwitcher');
     const region = SIDEBAR.indexOf('className="wb-regionArea"');
     expect(header).toBeGreaterThan(-1);
     expect(switcher).toBeGreaterThan(header);
     expect(switcher).toBeLessThan(region);
+    expect(SIDEBAR).toContain('switcher={(');
   });
 });
 

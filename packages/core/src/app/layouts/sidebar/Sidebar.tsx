@@ -266,31 +266,31 @@ export function Sidebar(props: SidebarProps) {
         busy={busy}
         addWorkspace={adoptWorkspace}
         renderSlot={renderSlot}
-        onNewSession={() => {
-          props.startSession(current?.workspaceId);
-        }}
-      />
-      <ProjectSwitcher
-        items={items}
-        current={current}
-        attention={attention}
-        recency={recency}
-        environments={environments}
-        compact={!wide}
-        onPick={pickProject}
-        onAdd={addProject}
-        openWorkspaceMenu={props.openWorkspaceMenu}
-        canDeleteWorkspace={props.canDeleteWorkspace}
-        deleteWorkspace={props.deleteWorkspace}
-        closeWorkspaceMenu={props.closeWorkspaceMenu}
-        deleteWorkspaceLabel={props.deleteWorkspaceLabel}
-        useWorkspaceMenuTarget={props.useWorkspaceMenuTarget}
-        t={t}
+        onNewSession={() => props.startSession(current?.workspaceId)}
+        switcher={(
+          <ProjectSwitcher
+            items={items}
+            current={current}
+            attention={attention}
+            recency={recency}
+            environments={environments}
+            compact={!wide}
+            embedded={wide}
+            onPick={pickProject}
+            onAdd={addProject}
+            openWorkspaceMenu={props.openWorkspaceMenu}
+            canDeleteWorkspace={props.canDeleteWorkspace}
+            deleteWorkspace={props.deleteWorkspace}
+            closeWorkspaceMenu={props.closeWorkspaceMenu}
+            deleteWorkspaceLabel={props.deleteWorkspaceLabel}
+            useWorkspaceMenuTarget={props.useWorkspaceMenuTarget}
+            t={t}
+          />
+        )}
       />
       {wide && creating ? (
         <p className="wb-workspaceBusy" role="status">
-          <Spinner size={12} />
-          {t('project.add.busy')}
+          <Spinner size={12} />{t('project.add.busy')}
         </p>
       ) : null}
       {wide && createFailed ? <p className="wb-workspaceError">{t('project.add.failed')}</p> : null}
