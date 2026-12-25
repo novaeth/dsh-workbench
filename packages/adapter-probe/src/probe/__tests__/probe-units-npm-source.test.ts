@@ -1,13 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { probeUnits } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
 import type { SupplySource } from '@dsh-workbench/shared/host';
 
+const ROOT = mkdtempSync(join(tmpdir(), 'wb-probe-npm-source-'));
+
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
-  return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
+  return createSeam({ shell, runtimeRoot: ROOT });
 }
 
+afterAll(() => rmSync(ROOT, { recursive: true, force: true }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -20,6 +26,7 @@ const pluginsOf = (plugins: Array<{ name: string; commands: string[] }>) => ({
 async function probeNpmSource(sources: readonly SupplySource[]) {
   const ENV = 'DSH_WB_TEST_NPM_REGISTRY_UNSET';
   vi.stubEnv(ENV, '');
+  vi.stubEnv('DSH_WORKBENCH_HOME', ROOT);
   const fake = createFakeShell([pluginsOf([{ name: 'other', commands: [] }])]);
 
   const [result] = await probeUnits({
