@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import type { RouteTable } from '@dsh-workbench/shared/host';
-import { OPENCLI_PIN, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, OPENCLI_PIN_ENV, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
 import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, migrateLegacyOpencliPlugins, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, toolchainDir } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
@@ -59,7 +59,7 @@ function describeNotReady(toolchain: string): string {
   const detail = opencliReadinessAt(toolchain).detail;
   const record = readInstallRecord(installRecordFile(toolchain));
   if (record === undefined) return detail;
-  return `${detail}；${describeInstallRecord(record, toolchain, OPENCLI_PIN)}`;
+  return `${detail}；${describeInstallRecord(record, toolchain, runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV))}`;
 }
 
 export function registerPreflight(input: {

@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { smokeInstalledCli, versionCommandLine } from '../install-smoke.js';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const DIR = '/wb/opencli/toolchain';
 
@@ -53,6 +57,18 @@ describe('smokeInstalledCli', () => {
     });
 
     expect(verdict.detail).toContain('没有输出');
+  });
+
+  it('★ 没给 pin 时认 DSH_WB_OPENCLI_PIN 的灰度值', async () => {
+    vi.stubEnv('DSH_WB_OPENCLI_PIN', '2.2.0');
+
+    const verdict = await smokeInstalledCli({
+      command: 'opencli',
+      dir: DIR,
+      run: runner({ ok: true, detail: '2.2.0' }),
+    });
+
+    expect(verdict).toEqual({ ok: true, detail: '2.2.0' });
   });
 });
 

@@ -1,4 +1,4 @@
-import { OPENCLI_PIN, quoteShellArgFor } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, OPENCLI_PIN_ENV, quoteShellArgFor, runtimePinOf } from '@dsh-workbench/shared/host';
 
 export interface InstallSmokeRun {
   readonly ok: boolean;
@@ -22,7 +22,7 @@ function versionOf(text: string): string | undefined {
 }
 
 export async function smokeInstalledCli(input: InstallSmokeInput): Promise<InstallSmokeRun> {
-  const pin = input.pin ?? OPENCLI_PIN;
+  const pin = input.pin ?? runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
   const line = versionCommandLine(input.command, input.platform);
   const result = await input.run(line);
   const text = result.detail.trim();
