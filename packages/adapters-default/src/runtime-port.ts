@@ -3,7 +3,13 @@ import { dirname, join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { RuntimePort } from '@dsh-workbench/shared/host';
 import { packageRootOf, seamOf } from '@dsh-workbench/shared/host';
-import { backgroundLine, browserExtensionOf, libsBinDir, type BrowserExtensionOptions } from '@dsh-workbench/adapter-runtime';
+import {
+  backgroundLine,
+  browserExtensionOf,
+  libsBinDir,
+  migrateLegacyOpencliPlugins,
+  type BrowserExtensionOptions,
+} from '@dsh-workbench/adapter-runtime';
 
 import { platformName } from '@dsh-workbench/adapter-probe';
 import { lastBridgeFacts, raiseBrowser, rememberFrontApp, restoreFocus } from '@dsh-workbench/adapter-probe';
@@ -221,6 +227,14 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       for (const file of seedRuntimeFiles({ root, home, packageRoot, log })) log(`自举写下 ${file}`);
       ensureLibsOpencliPeer();
       ensureVendorOpencliPeer();
+      try {
+        const migrated = migrateLegacyOpencliPlugins();
+        if (migrated.linked.length > 0) {
+          log(`[dsh-workbench] 旧插件已迁到用户 adapter 站点：${migrated.linked.join('、')}`);
+        }
+      } catch (error) {
+        log(`旧插件迁移没做成：${String(error)}`);
+      }
       for (const dir of prependRuntimePath(paths)) log(`PATH 前插 ${dir}`);
       void seedWorkbenchToolchain(root, log, seam).then(
         () => {
@@ -235,6 +249,10 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
         },
         (error: unknown) => log(`工具链没装成：${String(error)}`),
       );
+    },
+
+    migrateOpencliPlugins() {
+      migrateLegacyOpencliPlugins();
     },
   };
 }

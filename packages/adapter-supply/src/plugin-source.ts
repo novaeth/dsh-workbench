@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import type { SupplySource } from '@dsh-workbench/shared';
 import type {
@@ -133,7 +134,7 @@ function gitAdapterPlan(
   const dir = gitPluginDir(site);
   const wanted = ref?.trim() ?? '';
   const steps: PluginPlanStep[] = [];
-  if (options.mode === 'update') {
+  if (options.mode === 'update' && existsSync(dir)) {
     if (wanted === '') {
       steps.push({ kind: 'run', line: `git -C ${quoteShellArg(dir)} pull --ff-only`, category: 'install' });
     } else {

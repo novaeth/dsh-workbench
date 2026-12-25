@@ -36,11 +36,12 @@ interface AdapterSet {
   `versionManifestOf` 只读某一版的 `engines` / dsh peers —— 版本表拒答时（如 `link:` 装法）
   界面自己判兼容用。
 - `ModulePort` 是模块/profile/registry/自更新那一组；`supply` 与 `modules` 分开，
-  `supply` 只给探针与市场用。
+  `supply` 只给探针与市场用。可选 `installedPluginSites` 交出隔离运行时里已装的用户 adapter
+  站点（站名、版本、命令面），工坊 recon 与探针读同一份；旧插件模型不提供这个口。
 - `ProbePort`：`probeUnits` / `registerPreflight` / `declaredPluginCommands`。
 - `RuntimePort`：必需 `packageRoot` / `capabilities` / `commands` / `runners` / `health` / `seed`；
   可选 `profile` / `platformName` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
-  `versionReport` / `browserExtension`。
+  `versionReport` / `browserExtension` / `migrateOpencliPlugins`。
   `browserExtension` 给出浏览器扩展副本的目录、版本，以及来源是用户自备还是随包带的那份；
   适配器负责把它写入固定目录（只替换文件、路径不变），启动检查只读取这个值，工作台不自行拼接路径。
   `platformName` 回一个平台名（`darwin` / `win32` / `linux` / `other`），给诊断导出这类只需要
@@ -51,6 +52,8 @@ interface AdapterSet {
   拉回来用的就是这一对；平台分支住在适配器里，工作台只问。
   `raiseBrowser` 把浏览器整体抬到系统最前（录制的窗口只在 Chrome 内部置顶，系统级那一步归它）
   —— 录制开窗后立刻调一次，失败就静默跳过。
+  `migrateOpencliPlugins` 把旧插件布局迁成用户 adapter 站点链接，只在该版本的运行时模型下动手；
+  `seed` 会顺手调一次，失败只记日志、不阻塞启动。
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
 - `PluginSurface`：`declarationLookup` / `createUnits`。
 - `HostActions`：config sync 与 profile create 的 handler/action。

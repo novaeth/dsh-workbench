@@ -609,6 +609,7 @@ describe("resolvePluginSource：2.2.x 用户 adapter 站点", () => {
     expect(installed.steps).toContainEqual({ kind: "link", target: managed, path: site, category: "finish" });
     expect(installed.steps.some((step) => step.kind === "run" && /\bplugin (?:install|uninstall|update|list)\b/.test(step.line))).toBe(false);
 
+    mkdirSync(managed, { recursive: true });
     const updated = resolvePluginSource(source, {}, { plugin: "demo", mode: "update" });
     if (!updated.ok) throw new Error("应该解析得出");
     expect(

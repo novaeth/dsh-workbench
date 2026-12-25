@@ -1,0 +1,165 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSeam } from '@dsh-workbench/shared/host';
+import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { extensionNeedOf } from '@dsh-workbench/shared/testing';
+import { createAdapterSet } from '../index.js';
+
+const homes: string[] = [];
+
+const COOKIE = {
+  origin: 'https://x.example.com',
+  request: { method: 'GET' as const, path: '/api/balance' },
+  response: { kind: 'json' as const, path: 'data' },
+};
+
+function homeWithCli(version: string): string {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-migration-seam-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  const dir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version }), 'utf8');
+  return home;
+}
+
+function writeManifest(dir: string, name: string, version: string): void {
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'opencli-plugin.json'), JSON.stringify({ name, version }), 'utf8');
+}
+
+function linkSite(home: string, oldSite: string, target: string): void {
+  const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'plugins');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.symlinkSync(target, path.join(dir, oldSite), process.platform === 'win32' ? 'junction' : 'dir');
+}
+
+function newSite(home: string, site: string): string {
+  return path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', site);
+}
+
+function oldSite(home: string, site: string): string {
+  return path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'plugins', site);
+}
+
+function fixture(home: string): { readonly channelSource: string; readonly packageDir: string } {
+  const channelSource = path.join(
+    home,
+    'workbench',
+    'opencli',
+    'plugins-npm',
+    'plugins',
+    'opencli-plugin-workbench',
+  );
+  writeManifest(channelSource, 'workbench', '0.2.0');
+  linkSite(home, 'workbench', channelSource);
+  const packageDir = path.join(
+    home,
+    'workbench',
+    'opencli',
+    'plugins-npm',
+    'node_modules',
+    'opencli-plugin-demo',
+  );
+  writeManifest(packageDir, 'demo', '1.0.0');
+  fs.writeFileSync(path.join(packageDir, 'issues.js'), 'x', 'utf8');
+  linkSite(home, 'demo', packageDir);
+  return { channelSource, packageDir };
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
+});
+
+describe('AdapterSet · 旧插件自动迁移', () => {
+  it('★ 2.2.x 首次迁移出站点链接，旧布局保留；通道与扩展探测可用', async () => {
+    const home = homeWithCli('2.2.0');
+    const { channelSource, packageDir } = fixture(home);
+    const fake = createFakeShell((call) => {
+      if (call.command.endsWith(' list -f json')) {
+        return { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) };
+      }
+      if (call.command.includes('workbench') && call.command.includes('fetch')) {
+        return { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: { balance: 3 } } } }) };
+      }
+      return {};
+    });
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-migration-seam' });
+    const set = createAdapterSet({ get: () => undefined } as never, { seam });
+
+    set.runtime.migrateOpencliPlugins?.();
+
+    expect(fs.realpathSync(newSite(home, 'workbench'))).toBe(fs.realpathSync(channelSource));
+    expect(fs.realpathSync(newSite(home, 'demo'))).toBe(fs.realpathSync(packageDir));
+    expect(fs.existsSync(oldSite(home, 'workbench'))).toBe(true);
+    expect(fs.existsSync(oldSite(home, 'demo'))).toBe(true);
+
+    const result = await set.data.request(COOKIE);
+    expect(result).toEqual({ ok: true, data: { balance: 3 } });
+    const [capability] = await set.probe.probeUnits({
+      seam,
+      runtimeCommands: { 'fake-runtime': 'opencli' },
+      units: [{ unit: 'u', needs: [extensionNeedOf('demo', { commands: ['issues'] })] }],
+      force: true,
+    });
+    expect(capability?.needs.find((state) => state.name === 'demo')).toMatchObject({ status: 'ok' });
+    expect(fake.commands().join(' ')).not.toContain('plugin install');
+  });
+
+  it('★ 迁移幂等，旧布局内容不动', () => {
+    const home = homeWithCli('2.2.0');
+    const { channelSource, packageDir } = fixture(home);
+    const set = createAdapterSet({ get: () => undefined } as never);
+
+    set.runtime.migrateOpencliPlugins?.();
+    const before = {
+      channel: fs.readlinkSync(newSite(home, 'workbench')),
+      demo: fs.readlinkSync(newSite(home, 'demo')),
+    };
+    set.runtime.migrateOpencliPlugins?.();
+
+    expect(fs.readlinkSync(newSite(home, 'workbench'))).toBe(before.channel);
+    expect(fs.readlinkSync(newSite(home, 'demo'))).toBe(before.demo);
+    expect(fs.realpathSync(oldSite(home, 'workbench'))).toBe(fs.realpathSync(channelSource));
+    expect(fs.realpathSync(oldSite(home, 'demo'))).toBe(fs.realpathSync(packageDir));
+    expect(fs.readFileSync(path.join(packageDir, 'opencli-plugin.json'), 'utf8')).toContain('demo');
+  });
+
+  it('2.1.x 不触发迁移', () => {
+    const home = homeWithCli('2.1.0');
+    fixture(home);
+    const set = createAdapterSet({ get: () => undefined } as never);
+
+    set.runtime.migrateOpencliPlugins?.();
+
+    expect(fs.existsSync(newSite(home, 'workbench'))).toBe(false);
+    expect(fs.existsSync(newSite(home, 'demo'))).toBe(false);
+  });
+
+  it('坏掉的旧站点跳过且不阻塞，探测表现为缺失', async () => {
+    const home = homeWithCli('2.2.0');
+    const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'plugins');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.symlinkSync(
+      path.join(home, 'missing-target'),
+      path.join(dir, 'broken'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
+    const set = createAdapterSet({ get: () => undefined } as never);
+
+    expect(() => set.runtime.migrateOpencliPlugins?.()).not.toThrow();
+    expect(fs.existsSync(newSite(home, 'broken'))).toBe(false);
+
+    const probeFake = createFakeShell([{ stdout: '[]' }]);
+    const [capability] = await set.probe.probeUnits({
+      seam: createSeam({ shell: probeFake.shell, runtimeRoot: '/tmp/wb-migration-seam' }),
+      runtimeCommands: { 'fake-runtime': 'opencli' },
+      units: [{ unit: 'u', needs: [extensionNeedOf('broken', { commands: ['issues'] })] }],
+      force: true,
+    });
+    expect(capability?.needs.find((state) => state.name === 'broken')).toMatchObject({ status: 'missing' });
+  });
+});
