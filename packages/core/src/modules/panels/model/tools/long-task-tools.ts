@@ -96,20 +96,11 @@ async function effectiveWorkspaceOf(ctx: DshHostContext, exec: DshToolRunContext
   const cwd = sessionWorkspace(exec);
   const sessionId = sessionIdOf(exec) ?? undefined;
   if (cwd !== null) {
-    try {
-      const resolved = await sessionWorkspaceOf(ctx, cwd, sessionId);
-      if (resolved !== null) return resolved.root;
-    } catch {
-      return cwd;
-    }
-    return cwd;
+    const resolved = await sessionWorkspaceOf(ctx, cwd, sessionId);
+    return resolved?.root ?? cwd;
   }
   if (sessionId === undefined) return null;
-  try {
-    return (await sessionWorkspaceOf(ctx, null, sessionId))?.root ?? null;
-  } catch {
-    return null;
-  }
+  return (await sessionWorkspaceOf(ctx, null, sessionId))?.root ?? null;
 }
 
 function statusWord(status: string): string {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardSituation, insideWorkshop, type BoardProbe } from '../board-fact.js';
+import { boardSituation, insideWorkshop, type BoardProbe } from '../workspace/board-fact.js';
 
 const WORKSHOP = '/w/workbench/diy';
 const FL0XIN = '/w/floxin-app';

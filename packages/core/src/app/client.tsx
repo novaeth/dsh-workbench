@@ -513,49 +513,35 @@ function mount(ctx: DshClientContext): void {
     });
   };
 
-  attemptEntry('conversation.approval.detail', () => ctx.slots.inject('conversation.approval.detail', () =>
-    ctx.slots.register(
-      {
-        name: 'conversation.approval.detail',
-        priority: -1,
-        locale: LOCALE_NS,
-        inject: () => ({
-          t: ctx.locale.bind(LOCALE_NS),
-          units: units.all(),
-          renderShell: shellApprovalRenderer(units.declared, sessionWorkspacePath),
-        }),
-      },
-      boundaryOf('conversation.approval.detail', WorkbenchApprovalDetail),
-    ),
-  ));
+  const approvalDetailInject = () => ({
+    t: ctx.locale.bind(LOCALE_NS),
+    units: units.all(),
+    renderShell: shellApprovalRenderer(units.declared, sessionWorkspacePath),
+  });
+  const inputDockInject = (session: unknown) => ({
+    t: ctx.locale.bind(LOCALE_NS),
+    flowSessionId: dockSessionId(session),
+  });
+  const headerCornerInject = () => ({ selectColumn, dshColumn, ...rightbarHooks });
 
-  attemptEntry('conversation.input.dock', () => ctx.slots.inject('conversation.input.dock', () =>
-    ctx.slots.register(
-      {
-        name: 'conversation.input.dock',
-        id: 'workbench-flow',
-        order: 10,
-        locale: LOCALE_NS,
-        inject: (session: unknown) => ({
-          t: ctx.locale.bind(LOCALE_NS),
-          flowSessionId: dockSessionId(session),
-        }),
-      },
-      boundaryOf('conversation.input.dock', FlowProgress),
-    ),
-  ));
-
-  attemptEntry('conversation.session.header.corner', () => ctx.slots.inject('conversation.session.header.corner', () =>
-    ctx.slots.register(
-      {
-        name: 'conversation.session.header.corner',
-        priority: -1,
-        locale: LOCALE_NS,
-        inject: () => ({ selectColumn, dshColumn, ...rightbarHooks }),
-      },
-      boundaryOf('conversation.session.header.corner', ColumnSwitch),
-    ),
-  ));
+  const injectSeat = (
+    name: string,
+    component: unknown,
+    inject: (session: unknown) => Record<string, unknown>,
+    extra: { readonly id?: string; readonly order?: number; readonly priority?: number } = {},
+  ): void => {
+    attemptEntry(name, () =>
+      ctx.slots.inject(name as never, () =>
+        ctx.slots.register(
+          { name, locale: LOCALE_NS, ...extra, inject } as never,
+          component as never,
+        ),
+      ),
+    );
+  };
+  injectSeat('conversation.approval.detail', boundaryOf('conversation.approval.detail', WorkbenchApprovalDetail), approvalDetailInject, { priority: -1 });
+  injectSeat('conversation.input.dock', boundaryOf('conversation.input.dock', FlowProgress), inputDockInject, { id: 'workbench-flow', order: 10 });
+  injectSeat('conversation.session.header.corner', boundaryOf('conversation.session.header.corner', ColumnSwitch), headerCornerInject, { priority: -1 });
 }
 
 

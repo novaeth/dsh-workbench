@@ -14,6 +14,10 @@ interface EnvironmentFolders {
   readonly resources: readonly { readonly kind: string; readonly path: string }[];
 }
 
+function warnOf(ctx: DshHostContext, message: string, error: unknown): void {
+  ctx.logger?.warn?.(`[dsh-workbench] ${message}：${error instanceof Error ? error.message : String(error)}`);
+}
+
 function sessionIdParam(sessionId: string | null | undefined): RegisteredSessionId | undefined {
   const trimmed = typeof sessionId === 'string' ? sessionId.trim() : '';
   return trimmed === '' ? undefined : (trimmed as RegisteredSessionId);
@@ -35,22 +39,24 @@ function mainDirectoryOf(registry: DshWorkspaceRegistry, record: DshWorkspaceRec
   }
 }
 
-function environmentOf(registry: DshWorkspaceRegistry, record: DshWorkspaceRecord): EnvironmentFolders | null {
+function environmentOf(ctx: DshHostContext, registry: DshWorkspaceRegistry, record: DshWorkspaceRecord): EnvironmentFolders | null {
   try {
     const got = registry.environments.get(record.defaultEnvironmentId);
     if (got !== undefined) return got;
-  } catch {
+  } catch (error) {
+    warnOf(ctx, '读取工作区 environment 失败', error);
     return null;
   }
   try {
     return registry.environments.require(record.defaultEnvironmentId) ?? null;
-  } catch {
+  } catch (error) {
+    warnOf(ctx, '工作区 environment 读不出来', error);
     return null;
   }
 }
 
-function foldersOfRecord(registry: DshWorkspaceRegistry, record: DshWorkspaceRecord): readonly string[] {
-  const environment = environmentOf(registry, record);
+function foldersOfRecord(ctx: DshHostContext, registry: DshWorkspaceRegistry, record: DshWorkspaceRecord): readonly string[] {
+  const environment = environmentOf(ctx, registry, record);
   if (environment !== null) {
     const environmentId = String(record.defaultEnvironmentId);
     const folders = workspaceFoldersOf(
@@ -85,12 +91,13 @@ function canonicalOf(dir: string): string {
   }
 }
 
-function resolveSession(registry: DshWorkspaceRegistry, sessionId: string | null | undefined): DshWorkspaceRecord | undefined {
+function resolveSession(ctx: DshHostContext, registry: DshWorkspaceRegistry, sessionId: string | null | undefined): DshWorkspaceRecord | undefined {
   const param = sessionIdParam(sessionId);
   if (param === undefined) return undefined;
   try {
     return registry.resolveBySession(param);
-  } catch {
+  } catch (error) {
+    warnOf(ctx, '按会话反查工作区失败', error);
     return undefined;
   }
 }
@@ -109,37 +116,40 @@ function rootForCwd(folders: readonly string[], cwd: string): string {
 }
 
 function sessionHitOf(
+  ctx: DshHostContext,
   registry: DshWorkspaceRegistry,
   record: DshWorkspaceRecord,
   workspace: string | null | undefined,
 ): SessionWorkspace | null {
-  const folders = foldersOfRecord(registry, record);
+  const folders = foldersOfRecord(ctx, registry, record);
   const main = folders[0] ?? mainDirectoryOf(registry, record) ?? '';
   const root = rootForCwd(folders, typeof workspace === 'string' ? workspace : '') || main;
   return root === '' ? null : { root, title: record.title };
 }
 
-function recordsOf(registry: DshWorkspaceRegistry): readonly DshWorkspaceRecord[] | null {
+function recordsOf(ctx: DshHostContext, registry: DshWorkspaceRegistry): readonly DshWorkspaceRecord[] | null {
   try {
     return registry.list();
-  } catch {
+  } catch (error) {
+    warnOf(ctx, '读取工作区登记表失败', error);
     return null;
   }
 }
 
 function folderHitOf(
+  ctx: DshHostContext,
   registry: DshWorkspaceRegistry,
   workspace: string | null | undefined,
 ): SessionWorkspace | null {
   const trimmed = typeof workspace === 'string' ? workspace.trim() : '';
   if (trimmed === '') return null;
-  const records = recordsOf(registry);
+  const records = recordsOf(ctx, registry);
   if (records === null) return null;
   const candidates = [trimmed];
   const canonical = canonicalOf(trimmed);
   if (canonical !== trimmed) candidates.push(canonical);
   for (const record of records) {
-    const folders = foldersOfRecord(registry, record);
+    const folders = foldersOfRecord(ctx, registry, record);
     for (const candidate of candidates) {
       const matched = folderContainingPath(folders, candidate);
       if (matched !== null) return { root: matched, title: record.title };
@@ -155,21 +165,22 @@ export async function sessionWorkspaceOf(
 ): Promise<SessionWorkspace | null> {
   const registry = ctx.get('workspaceRegistry');
   if (registry === undefined) return null;
-  const bySession = resolveSession(registry, sessionId);
-  if (bySession !== undefined) return sessionHitOf(registry, bySession, workspace);
+  const bySession = resolveSession(ctx, registry, sessionId);
+  if (bySession !== undefined) return sessionHitOf(ctx, registry, bySession, workspace);
   for (const dir of parentsOf(workspace)) {
     const hit = await resolveAt(registry, dir);
     if (hit === undefined) continue;
     const main = mainDirectoryOf(registry, hit);
     if (main !== null) return { root: main, title: hit.title };
   }
-  return folderHitOf(registry, workspace);
+  return folderHitOf(ctx, registry, workspace);
 }
 
-function knownPathsOf(registry: DshWorkspaceRegistry): ReadonlySet<string> | null {
+function knownPathsOf(ctx: DshHostContext, registry: DshWorkspaceRegistry): ReadonlySet<string> | null {
   try {
     return new Set(registry.list().map((one) => registry.environments.mainDirectory(one.defaultEnvironmentId)));
-  } catch {
+  } catch (error) {
+    warnOf(ctx, '读取工作区主目录登记失败', error);
     return null;
   }
 }
@@ -181,18 +192,18 @@ export function registeredWorkspacePathOf(
 ): string | null {
   const registry = ctx.get('workspaceRegistry');
   if (registry === undefined) return null;
-  const bySession = resolveSession(registry, sessionId);
+  const bySession = resolveSession(ctx, registry, sessionId);
   if (bySession !== undefined) {
-    return sessionHitOf(registry, bySession, workspace)?.root ?? null;
+    return sessionHitOf(ctx, registry, bySession, workspace)?.root ?? null;
   }
   const dirs = parentsOf(workspace);
   if (dirs.length === 0) return null;
-  const known = knownPathsOf(registry);
+  const known = knownPathsOf(ctx, registry);
   if (known === null) return null;
   for (const dir of dirs) {
     if (known.has(dir)) return dir;
     const canonical = canonicalOf(dir);
     if (known.has(canonical)) return canonical;
   }
-  return folderHitOf(registry, workspace)?.root ?? null;
+  return folderHitOf(ctx, registry, workspace)?.root ?? null;
 }

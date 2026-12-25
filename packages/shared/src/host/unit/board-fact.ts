@@ -1,4 +1,4 @@
-import { insideWorkshop, type BoardFactState, type BoardProbe } from '../../lib/board-fact.js';
+import { insideWorkshop, type BoardFactState, type BoardProbe } from '../../lib/workspace/board-fact.js';
 
 /**
  * 把一次探针读数归成椅面归属。

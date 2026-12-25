@@ -191,6 +191,7 @@ export const checks = [
               .map((entry) => ({ options: entry.options })),
           register: recordEntry,
           registerFactory: recordEntry,
+          provideRoot: () => () => {},
         },
 
         shortcuts: { catalog: {} },
@@ -215,6 +216,10 @@ export const checks = [
 
           list: {
             getSnapshot: () => ({ items: [], archivedSessionIds: [], pinnedSessionIds: [] }),
+            subscribe: () => () => {},
+          },
+          environments: {
+            getSnapshot: () => [],
             subscribe: () => () => {},
           },
           create: async () => undefined,

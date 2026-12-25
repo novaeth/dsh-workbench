@@ -5,7 +5,7 @@ import {
   workspaceRootOf,
   type SessionDirectory,
   type WorkspaceEnvironmentFolders,
-} from '../workspace-folders';
+} from '../workspace/workspace-folders';
 
 const env = (environmentId: string, paths: readonly string[]): WorkspaceEnvironmentFolders => ({
   environmentId,

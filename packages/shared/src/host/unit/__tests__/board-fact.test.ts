@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BoardProbe } from '../../../lib/board-fact.js';
+import type { BoardProbe } from '../../../lib/workspace/board-fact.js';
 import { boardFactOf } from '../board-fact.js';
 
 const WORKSHOP = '/w/workbench/diy';
