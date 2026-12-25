@@ -16,6 +16,7 @@ describe('opencli 版本探针：跟着 pin 走', () => {
 
     expect(verdict.ok).toBe(true);
     expect(verdict.behind).toBeUndefined();
+    expect(verdict.installedVersion).toBe(OPENCLI_PIN);
     expect(verdict.detail).toBe(`opencli ${OPENCLI_PIN}`);
   });
 
@@ -25,16 +26,18 @@ describe('opencli 版本探针：跟着 pin 走', () => {
     expect(verdict.ok).toBe(false);
     expect(verdict.missing).toBe(false);
     expect(verdict.behind).toBe(true);
+    expect(verdict.installedVersion).toBe('2.3.0');
     expect(verdict.detail).toContain('2.3.0');
     expect(verdict.detail).toContain(OPENCLI_PIN);
   });
 
-  it('区间外 → missing（按缺失处理，照旧报只认哪个区间）', async () => {
+  it('区间外 → missing，但记着已装版本（界面按更新而不是首次安装）', async () => {
     const verdict = await probe('opencli 0.9.0\n');
 
     expect(verdict.ok).toBe(false);
     expect(verdict.missing).toBe(true);
     expect(verdict.behind).toBeUndefined();
+    expect(verdict.installedVersion).toBe('0.9.0');
   });
 
   it('读不出版本号 → 放行（不拿一行无关输出当版本）', async () => {

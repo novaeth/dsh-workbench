@@ -24,6 +24,7 @@ export interface OpencliVersionVerdict {
   readonly ok: boolean;
   readonly missing: boolean;
   readonly behind?: boolean | undefined;
+  readonly installedVersion?: string | undefined;
   readonly detail: string;
   readonly stalled: boolean;
 }
@@ -49,11 +50,11 @@ export async function probeOpencliVersion(input: VersionProbeInput): Promise<Ope
     const pin = runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
     if (version !== undefined && version !== pin) {
       if (checkVersionRange(OPENCLI_SUPPORTED_RANGE, version) === 'unsatisfied') {
-        return { ok: false, missing: true, detail: `装的是 ${version}，这段只认 ${OPENCLI_SUPPORTED_RANGE}`, stalled: false };
+        return { ok: false, missing: true, installedVersion: version, detail: `装的是 ${version}，这段只认 ${OPENCLI_SUPPORTED_RANGE}`, stalled: false };
       }
-      return { ok: false, missing: false, behind: true, detail: `装的是 ${version}，这段固定 ${pin}`, stalled: false };
+      return { ok: false, missing: false, behind: true, installedVersion: version, detail: `装的是 ${version}，这段固定 ${pin}`, stalled: false };
     }
-    return { ok: true, missing: false, detail, stalled: false };
+    return { ok: true, missing: false, ...(version === undefined ? {} : { installedVersion: version }), detail, stalled: false };
   }
   const onDisk = input.installed?.() === true;
   return {

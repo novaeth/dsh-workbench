@@ -62,6 +62,26 @@ describe('createPreflight', () => {
     ]);
   });
 
+  it('★ 装的是区间外的旧版本 → 仍按更新安装，不显示首次安装', async () => {
+    const { preflight } = build(
+      [{ stdout: '2.1.0\n' }, { stdout: `${OPENCLI_PIN}\n` }, { stdout: GOOD_BRIDGE_REPORT }],
+      async () => {
+        const during = preflight.snapshot();
+        expect(during.phase).toBe('installing');
+        expect(during.steps[0]?.task).toBe('update');
+        return { ok: true, detail: 'added 1 package' };
+      },
+      undefined,
+      () => true,
+    );
+
+    const snapshot = await preflight.run();
+
+    expect(snapshot.phase).toBe('ready');
+    expect(snapshot.steps[0]?.status).toBe('ok');
+    expect(snapshot.steps[0]?.detail).toBe(OPENCLI_PIN);
+  });
+
   it('★ 升不上去 → 不挡启动：cli 记 warn，按现有版本继续', async () => {
     const { preflight } = build(
       [{ stdout: '2.3.0\n' }, { stdout: GOOD_BRIDGE_REPORT }],

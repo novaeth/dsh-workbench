@@ -364,6 +364,7 @@ export function createPreflight(options: {
         return hostFailure(version.detail);
       }
       const behind = version.behind === true;
+      const replacing = version.installedVersion !== undefined || behind;
       if (!version.ok && !version.missing && !behind) {
         cliStep({ status: 'failed', detail: version.detail });
         return set({
@@ -400,7 +401,7 @@ export function createPreflight(options: {
           keepOld(detail);
         } else {
           set({ phase: 'installing' });
-          cliStep({ status: 'running', task: behind ? 'update' : 'install', command: installCommand });
+          cliStep({ status: 'running', task: replacing ? 'update' : 'install', command: installCommand });
           const installed = await installOpencli();
           if (!installed.ok) {
             if (!behind) {
