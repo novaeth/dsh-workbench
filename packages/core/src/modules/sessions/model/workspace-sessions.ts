@@ -12,6 +12,15 @@ export interface WorkspaceSessionsInput {
   readonly archivedIds: ReadonlySet<string>;
 }
 
+export function compareCandidatesByRecency(
+  left: WorkspaceSessionCandidate,
+  right: WorkspaceSessionCandidate,
+): number {
+  if (left.row.updatedAt !== right.row.updatedAt) return right.row.updatedAt - left.row.updatedAt;
+  if (left.row.id === right.row.id) return 0;
+  return left.row.id < right.row.id ? -1 : 1;
+}
+
 export function workspaceSessionCandidates(input: WorkspaceSessionsInput): WorkspaceSessionCandidate[] {
   const seen = new Map<string, WorkspaceSessionCandidate>();
   for (const workspace of input.workspaces) {

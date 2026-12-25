@@ -37,6 +37,13 @@ export {
   type RecentSessionsWindow,
 } from './model/recent-sessions';
 export {
+  EMPTY_RECENT_SEATS,
+  syncRecentSeats,
+  type RecentActivity,
+  type RecentSeatState,
+  type RecentSeatsInput,
+} from './model/recent-seats';
+export {
   attentionLabel,
   attentionListRank,
   attentionOf,

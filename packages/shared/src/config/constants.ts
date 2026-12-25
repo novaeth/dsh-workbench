@@ -174,6 +174,9 @@ export const STORAGE_KEY_RECENT_COLLAPSED = "dsh-workbench.recent.collapsed";
 /** 记住最近分组默认展示条数的 localStorage 键。 */
 export const STORAGE_KEY_RECENT_LIMIT = "dsh-workbench.recent.limit";
 
+/** 记住最近分组抢位顺序与已见状态的 localStorage 键。 */
+export const STORAGE_KEY_RECENT_SEATS = "dsh-workbench.recent.seats";
+
 /** 右栏宽度达到或超过多少像素就按全屏对待（阈值，像素）。 */
 export const RIGHTBAR_FULLSCREEN_WIDTH = 768;
 

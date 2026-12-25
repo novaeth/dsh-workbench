@@ -39,10 +39,10 @@ function workspace(id: string, title: string, sessionIds: string[]): WorkspaceVi
 const archivedIds = new Set(['archived']);
 
 describe('recentSessions', () => {
-  it('★ 跨所有工作区按会话活跃时间倒序合并；当前工作区与工坊工作区都算', () => {
+  it('★ 按抢位顺序返回；不在顺序里的候选按 updatedAt 降序、id 升序兜底；当前工作区与工坊工作区都算', () => {
     const list = snapshot([
-      row('alpha', { updatedAt: 30 }),
-      row('beta', { updatedAt: 10 }),
+      row('alpha', { updatedAt: 10 }),
+      row('beta', { updatedAt: 30 }),
       row('gamma', { updatedAt: 20 }),
     ]);
     const workspaces = [
@@ -50,10 +50,27 @@ describe('recentSessions', () => {
       workspace('w2', '工坊', ['gamma']),
     ];
 
-    const result = recentSessions({ workspaces, list, archivedIds });
+    const result = recentSessions({ workspaces, list, archivedIds, orderIds: ['gamma', 'alpha'] });
 
-    expect(result.map((entry) => entry.row.id)).toEqual(['alpha', 'gamma', 'beta']);
-    expect(result.map((entry) => entry.workspace)).toEqual(['工作台', '工坊', '工作台']);
+    expect(result.map((entry) => entry.row.id)).toEqual(['gamma', 'alpha', 'beta']);
+    expect(result.map((entry) => entry.workspace)).toEqual(['工坊', '工作台', '工作台']);
+  });
+
+  it('★ 没有抢位顺序时按 updatedAt 降序、id 升序铺底', () => {
+    const list = snapshot([
+      row('alpha', { updatedAt: 10 }),
+      row('beta', { updatedAt: 30 }),
+      row('gamma', { updatedAt: 20 }),
+      row('delta', { updatedAt: 30 }),
+    ]);
+    const workspaces = [
+      workspace('w1', '甲', ['alpha', 'beta', 'delta']),
+      workspace('w2', '乙', ['gamma']),
+    ];
+
+    const result = recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [] });
+
+    expect(result.map((entry) => entry.row.id)).toEqual(['beta', 'delta', 'gamma', 'alpha']);
   });
 
   it('★ 归档、子代理、空白、快照里不存在的会话都不进来；同一会话在两个工作区只出现一次', () => {
@@ -61,40 +78,43 @@ describe('recentSessions', () => {
       row('archived'),
       row('child', { origin: 'subagent' }),
       row('blank', { blank: true }),
-      row('dup', { updatedAt: 2 }),
+      row('dup'),
     ]);
     const workspaces = [
       workspace('w1', '甲', ['archived', 'child', 'blank', 'dup', 'missing']),
       workspace('w2', '乙', ['dup']),
     ];
 
-    const result = recentSessions({ workspaces, list, archivedIds });
+    const result = recentSessions({ workspaces, list, archivedIds, orderIds: [] });
 
     expect(result.map((entry) => entry.row.id)).toEqual(['dup']);
     expect(result[0]?.workspace).toBe('甲');
   });
 
-  it('★ 同值按 id 升序；运行中或未读不参与排序（只有更新时间和 id 说话）', () => {
-    const list = snapshot([
-      row('b', { updatedAt: 10, running: true }),
-      row('a', { updatedAt: 10, running: false }),
-      row('c', { updatedAt: 5, running: true }),
-    ]);
+  it('★ 顺序里的未知、重复、归档 id 被忽略；兜底项不重复', () => {
+    const list = snapshot([row('archived'), row('dup'), row('other')]);
+    const workspaces = [
+      workspace('w1', '甲', ['archived', 'dup', 'other']),
+      workspace('w2', '乙', ['dup']),
+    ];
     const result = recentSessions({
-      workspaces: [workspace('w1', '甲', ['b', 'a', 'c'])],
+      workspaces,
       list,
-      archivedIds: new Set(),
+      archivedIds,
+      orderIds: ['missing', 'dup', 'archived', 'dup'],
     });
 
-    expect(result.map((entry) => entry.row.id)).toEqual(['a', 'b', 'c']);
+    expect(result.map((entry) => entry.row.id)).toEqual(['dup', 'other']);
   });
 
   it('★ 没成员就返回空；标题为空时工作区名回落到路径（与现有跨工作区搜索同一口径）', () => {
     const list = snapshot([row('solo', { updatedAt: 1 })]);
     const workspaces = [workspace('w1', '', ['solo'])];
 
-    expect(recentSessions({ workspaces: [], list, archivedIds: new Set() })).toEqual([]);
-    expect(recentSessions({ workspaces, list, archivedIds: new Set() })[0]?.workspace).toBe(workspaces[0]?.path);
+    expect(recentSessions({ workspaces: [], list, archivedIds: new Set(), orderIds: [] })).toEqual([]);
+    expect(
+      recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [] })[0]?.workspace,
+    ).toBe(workspaces[0]?.path);
   });
 });
 
@@ -160,5 +180,30 @@ describe('recentSessionsWindow / nextRecentReveal', () => {
     expect(window.hiddenCount).toBe(0);
     expect(window.hasOverflow).toBe(false);
     expect(window.expandedAll).toBe(false);
+  });
+
+  it('★ 当前选中行在默认条数之外时自动露出到它，隐藏数照实算', () => {
+    const focused = recentSessionsWindow(rows, 3, null, 's3');
+    expect(focused.visible.map((entry) => entry.row.id)).toEqual(['s7', 's6', 's5', 's4', 's3']);
+    expect(focused.hiddenCount).toBe(3);
+    expect(focused.hasOverflow).toBe(true);
+    expect(focused.expandedAll).toBe(false);
+    expect(nextRecentReveal(rows, 3, null, 's3')).toBe(RECENT_REVEAL_ALL);
+  });
+
+  it('★ 当前行在默认条数内不改窗口；在末尾时全露出但不算已展开；找不到当前行照旧', () => {
+    expect(recentSessionsWindow(rows, 3, null, 's6').visible.map((entry) => entry.row.id)).toEqual([
+      's7',
+      's6',
+      's5',
+    ]);
+    const last = recentSessionsWindow(rows, 3, null, 's0');
+    expect(last.visible).toHaveLength(8);
+    expect(last.hiddenCount).toBe(0);
+    expect(last.expandedAll).toBe(false);
+    expect(recentSessionsWindow(rows, 3, null, 'missing').visible).toHaveLength(3);
+    const partial = recentSessionsWindow(rows, 3, null, 's4');
+    expect(partial.visible.map((entry) => entry.row.id)).toEqual(['s7', 's6', 's5', 's4']);
+    expect(nextRecentReveal(rows, 3, null, 's4')).toBe(7);
   });
 });

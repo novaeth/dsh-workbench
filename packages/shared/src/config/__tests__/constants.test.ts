@@ -13,6 +13,7 @@ import {
   STORAGE_KEY_PROJECT,
   STORAGE_KEY_RECENT_COLLAPSED,
   STORAGE_KEY_RECENT_LIMIT,
+  STORAGE_KEY_RECENT_SEATS,
   STORAGE_KEY_RIGHTBAR,
 } from '../constants.js';
 
@@ -36,7 +37,14 @@ describe('constants', () => {
   });
 
   it('存储键互不相同且非空', () => {
-    const keys = [STORAGE_KEY_PROJECT, STORAGE_KEY_RIGHTBAR, STORAGE_KEY_PANEL_PINS, STORAGE_KEY_RECENT_COLLAPSED, STORAGE_KEY_RECENT_LIMIT];
+    const keys = [
+      STORAGE_KEY_PROJECT,
+      STORAGE_KEY_RIGHTBAR,
+      STORAGE_KEY_PANEL_PINS,
+      STORAGE_KEY_RECENT_COLLAPSED,
+      STORAGE_KEY_RECENT_LIMIT,
+      STORAGE_KEY_RECENT_SEATS,
+    ];
     expect(new Set(keys).size).toBe(keys.length);
     for (const key of keys) expect(key.trim()).not.toBe('');
   });

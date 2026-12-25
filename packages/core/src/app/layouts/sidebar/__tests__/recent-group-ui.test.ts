@@ -9,9 +9,13 @@ const SIDEBAR = read('Sidebar.tsx');
 const GROUP = read('recent/RecentGroup.tsx');
 const GROUP_CSS = read('recent/RecentGroup.module.css');
 const PREFS = read('recent/recent-prefs.ts');
+const SEATS = read('recent/recent-seats.ts');
+const SEATS_HOOK = read('recent/use-recent-seats.ts');
+const SEAT_MODEL = read('../../../modules/sessions/model/recent-seats.ts');
 const ROW = read('session/SessionRow.tsx');
 const ROW_CSS = read('session/SessionRow.module.css');
 const LIST = read('session/SessionList.tsx');
+const SCROLL = read('session/scroll-active-row.ts');
 const SETTINGS_SECTION = read('../workbench-settings/rows/WorkbenchSettingsSection.tsx');
 const LIMIT_ITEM = read('../workbench-settings/items/RecentLimitItem.tsx');
 
@@ -20,7 +24,7 @@ function ruleOf(source: string, selector: string): string {
   return source.slice(start, source.indexOf('}', start));
 }
 
-describe('最近分组首屏：跨工作区按会话活跃时间', () => {
+describe('最近分组首屏：跨工作区抢位顺序', () => {
   it('★ 放在面板列表之后、项目切换器之前；宽态一直出现', () => {
     expect(SIDEBAR).toContain("import { RecentGroup } from './recent/RecentGroup'");
     expect(SIDEBAR.indexOf('<RecentGroup')).toBeGreaterThan(SIDEBAR.indexOf('<PanelList'));
@@ -29,14 +33,39 @@ describe('最近分组首屏：跨工作区按会话活跃时间', () => {
     expect(SIDEBAR.match(/<RecentGroup/g)).toHaveLength(1);
   });
 
-  it('★ 数据只从全量会话快照派生，不读状态；空成员整组不渲染', () => {
+  it('★ 成员只从全量会话快照派生，排序吃抢位顺序；不接长任务/置顶/选中；空成员整组不渲染', () => {
+    const start = GROUP.indexOf('recentSessions({');
+    const sortingCall = GROUP.slice(start, GROUP.indexOf('})', start));
     expect(GROUP).toContain('recentSessions({');
     expect(GROUP).toContain('workspaces,');
     expect(GROUP).toContain('list: sessions,');
     expect(GROUP).toContain('archivedIds,');
+    expect(sortingCall).toContain('orderIds');
+    expect(sortingCall).not.toContain('statusById');
+    expect(sortingCall).not.toContain('longTasks');
+    expect(sortingCall).not.toContain('pinnedIds');
+    expect(GROUP).toContain('[workspaces, sessions, archivedIds, orderIds],');
     expect(GROUP).not.toContain('useSessionStatus');
     expect(GROUP).toContain('rows.length === 0');
     expect(GROUP).toContain('recentSessionsWindow(');
+  });
+
+  it('★ 抢位顺序由独立状态机持久化，Sidebar 一直观察；长任务/置顶不参与', () => {
+    expect(SIDEBAR).toContain("import { useRecentSeats } from './recent/use-recent-seats'");
+    expect(SIDEBAR).toContain('useRecentSeats(items, sessions, statusById, archivedSet)');
+    expect(SIDEBAR).toContain('orderIds={recentSeats.order}');
+    expect(SIDEBAR.indexOf('useRecentSeats(')).toBeLessThan(SIDEBAR.indexOf('{wide ? ('));
+    expect(SEATS).toContain('STORAGE_KEY_RECENT_SEATS');
+    expect(SEATS).toContain('syncRecentSeats');
+    expect(SEATS).toContain('getSnapshot');
+    expect(SEATS).toContain('subscribe');
+    expect(SEATS).not.toContain('updatedAt');
+    expect(SEATS).not.toContain('longTasks');
+    expect(SEATS).not.toContain('pinnedIds');
+    expect(SEATS_HOOK).toContain('useSyncExternalStore(recentSeatsStore.subscribe, recentSeatsStore.getSnapshot)');
+    expect(SEATS_HOOK).toContain('recentSeatsStore.sync({ workspaces, list, statusById, archivedIds })');
+    expect(SEAT_MODEL).not.toContain('longTask');
+    expect(SEAT_MODEL).not.toContain('pinned');
   });
 
   it('★ 行复用现有会话行：交两行 meta、选中态与打开/菜单回调，不另写一套行', () => {
@@ -149,15 +178,25 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain("import { SessionOverflow } from '../session/SessionOverflow'");
     expect(GROUP).not.toContain('RECENT_EXPAND_STEP');
     expect(GROUP).toContain('const [revealed, setRevealed] = useState<number | null>(null)');
-    expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed)');
+    expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed, currentId)');
     expect(GROUP).toContain('<SessionOverflow');
     expect(GROUP).toContain('hiddenCount={window.hiddenCount}');
     expect(GROUP).toContain('variant="recent"');
     expect(GROUP).toContain('expanded={window.expandedAll}');
     expect(GROUP).toContain('onExpand={expand}');
     expect(GROUP).toContain('onCollapse={collapse}');
-    expect(GROUP).toContain('window.hasOverflow');
+    expect(GROUP).toContain('window.hiddenCount > 0 || window.expandedAll');
     expect(GROUP).toContain('setRevealed(null)');
+  });
+
+  it('★ 当前选中行必显：窗口带 currentId，顺序或选中变化时把当前行滚进可见区', () => {
+    expect(GROUP).toContain('recentSessionsWindow(rows, prefs.limit, revealed, currentId)');
+    expect(GROUP).toContain("import { scrollActiveRowIntoView } from '../session/scroll-active-row'");
+    expect(GROUP).toContain('scrollActiveRowIntoView(listRef.current)');
+    expect(SCROLL).toContain('querySelector<HTMLElement>');
+    expect(SCROLL).toContain('aria-selected="true"');
+    expect(SCROLL).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
+    expect(GROUP).toContain('[currentId, rows, prefs.collapsed]');
   });
 
   it('★ 高度固定为三条两行行高；加载更多只在列表内部滚动，不改变分组高度', () => {

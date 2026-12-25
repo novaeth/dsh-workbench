@@ -10,6 +10,7 @@ import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-u
 import { cx } from '@dsh-workbench/shared';
 import { SessionOverflow } from '../session/SessionOverflow';
 import { SessionRow } from '../session/SessionRow';
+import { scrollActiveRowIntoView } from '../session/scroll-active-row';
 import { useScrollEdges } from '../session/use-scroll-edges';
 import { recentPrefsStore } from './recent-prefs';
 import type { RecentGroupProps } from './recent-group-props';
@@ -44,6 +45,7 @@ export function RecentGroup({
   sessions,
   statusById,
   archivedIds,
+  orderIds,
   pinnedIds,
   longTasks,
   panelActive,
@@ -56,14 +58,14 @@ export function RecentGroup({
   t,
 }: RecentGroupProps) {
   const rows = useMemo(
-    () => recentSessions({ workspaces, list: sessions, archivedIds }),
-    [workspaces, sessions, archivedIds],
+    () => recentSessions({ workspaces, list: sessions, archivedIds, orderIds }),
+    [workspaces, sessions, archivedIds, orderIds],
   );
   const pinned = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const currentId = currentSessionId(sessions, panelActive);
   const prefs = useSyncExternalStore(recentPrefsStore.subscribe, recentPrefsStore.getSnapshot);
   const [revealed, setRevealed] = useState<number | null>(null);
-  const window = recentSessionsWindow(rows, prefs.limit, revealed);
+  const window = recentSessionsWindow(rows, prefs.limit, revealed, currentId);
   const listRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(listRef, prefs.collapsed ? [] : window.visible);
   const menuOpener = useSessionMenuOpener((value) => value);
@@ -74,9 +76,14 @@ export function RecentGroup({
     return focusRecentMenu();
   }, [menuOpener, recentMenuOpen]);
 
+  useEffect(() => {
+    if (prefs.collapsed) return;
+    scrollActiveRowIntoView(listRef.current);
+  }, [currentId, rows, prefs.collapsed]);
+
   if (rows.length === 0) return null;
   const toggleCollapsed = (): void => recentPrefsStore.setCollapsed(!prefs.collapsed);
-  const expand = (): void => setRevealed(nextRecentReveal(rows, prefs.limit, revealed));
+  const expand = (): void => setRevealed(nextRecentReveal(rows, prefs.limit, revealed, currentId));
   const collapse = (): void => setRevealed(null);
 
   return (
@@ -140,7 +147,7 @@ export function RecentGroup({
               );
             })}
           </div>
-          {window.hasOverflow ? (
+          {window.hiddenCount > 0 || window.expandedAll ? (
             <SessionOverflow
               hiddenCount={window.hiddenCount}
               expanded={window.expandedAll}

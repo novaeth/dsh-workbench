@@ -25,6 +25,7 @@ import {
 import { useScrollEdges } from './use-scroll-edges';
 import { useSessionSearch } from './use-session-search';
 import { useSessionWatermark } from './use-session-watermark';
+import { scrollActiveRowIntoView } from './scroll-active-row';
 import { SessionSearchSkeleton } from './SessionSearchSkeleton';
 
 export interface SessionListProps {
@@ -103,10 +104,7 @@ export function SessionList({
   const edges = useScrollEdges(listRef, shownRows);
   useEffect(() => {
     if (search.searching) return;
-    const element = listRef.current;
-    if (element === null) return;
-    const active = element.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]');
-    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    scrollActiveRowIntoView(listRef.current);
   }, [currentId, search.searching, workspaceId]);
   useEffect(() => {
     if (!search.searching) return;

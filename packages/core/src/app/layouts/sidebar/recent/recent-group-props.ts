@@ -12,6 +12,7 @@ export interface RecentGroupProps extends SessionRowActionProps {
   readonly sessions: SessionsSnapshot;
   readonly statusById: SessionStatusSnapshot;
   readonly archivedIds: ReadonlySet<string>;
+  readonly orderIds: readonly string[];
   readonly pinnedIds: readonly string[];
   readonly longTasks: LongTaskPresence;
   readonly panelActive: boolean;

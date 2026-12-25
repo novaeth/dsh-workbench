@@ -1,10 +1,8 @@
-import { readText, writeText, STORAGE_KEY_PANEL_PINS } from '@dsh-workbench/shared';
+import { STORAGE_KEY_PANEL_PINS } from '@dsh-workbench/shared';
 import { unpinnedFromText, withPanelPinned } from './panel-pins';
+import { createLocalSnapshotStore, type LocalSnapshotPersistence } from '../local-snapshot-store';
 
-export interface PanelPinsPersistence {
-  read(key: string): string | null;
-  write(key: string, value: string | null): void;
-}
+export type PanelPinsPersistence = LocalSnapshotPersistence;
 
 export interface PanelPinsStore {
   getSnapshot(): readonly string[];
@@ -12,30 +10,15 @@ export interface PanelPinsStore {
   setPinned(panelId: string, pinned: boolean): void;
 }
 
-const browserPersistence: PanelPinsPersistence = { read: readText, write: writeText };
-
 export function createPanelPinsStore(
-  persistence: PanelPinsPersistence = browserPersistence,
+  persistence?: PanelPinsPersistence,
 ): PanelPinsStore {
-  let unpinned = unpinnedFromText(persistence.read(STORAGE_KEY_PANEL_PINS));
-  const listeners = new Set<() => void>();
-
+  const base = createLocalSnapshotStore(STORAGE_KEY_PANEL_PINS, unpinnedFromText, persistence);
   return {
-    getSnapshot: () => unpinned,
-
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-
+    getSnapshot: base.getSnapshot,
+    subscribe: base.subscribe,
     setPinned(panelId, pinned) {
-      const next = withPanelPinned(unpinned, panelId, pinned);
-      if (next === unpinned) return;
-      unpinned = next;
-      persistence.write(STORAGE_KEY_PANEL_PINS, JSON.stringify(next));
-      for (const listener of listeners) listener();
+      base.setSnapshot(withPanelPinned(base.getSnapshot(), panelId, pinned));
     },
   };
 }

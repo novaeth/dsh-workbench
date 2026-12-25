@@ -7,6 +7,7 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const SIDEBAR = read('Sidebar.tsx');
 const SIDEBAR_SEARCH = read('session/use-sidebar-search.ts');
 const LIST = read('session/SessionList.tsx');
+const SCROLL = read('session/scroll-active-row.ts');
 const SEARCH = read('session/SessionSearch.tsx');
 const SEARCH_HOOK = read('session/use-session-search.ts');
 const SEARCH_CSS = read('session/SessionSearch.module.css');
@@ -65,8 +66,10 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
 
   it('★ 从搜索结果打开会话后，列表恢复时把当前会话滚进视野', () => {
     expect(LIST).toContain("if (search.searching) return;");
-    expect(LIST).toContain("element.querySelector<HTMLElement>('[role=\"treeitem\"][aria-selected=\"true\"]')");
-    expect(LIST).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
+    expect(LIST).toContain("import { scrollActiveRowIntoView } from './scroll-active-row'");
+    expect(LIST).toContain('scrollActiveRowIntoView(listRef.current)');
+    expect(SCROLL).toContain("list.querySelector<HTMLElement>('[role=\"treeitem\"][aria-selected=\"true\"]')");
+    expect(SCROLL).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
     expect(LIST).toContain('[currentId, search.searching, workspaceId]');
   });
 

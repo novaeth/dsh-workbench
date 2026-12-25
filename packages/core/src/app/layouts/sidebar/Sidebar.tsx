@@ -34,6 +34,7 @@ import { ProjectSwitcher } from './workspace/ProjectSwitcher';
 import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
 import { SessionList } from './session/SessionList';
 import { RecentGroup } from './recent/RecentGroup';
+import { useRecentSeats } from './recent/use-recent-seats';
 
 export interface SidebarActions {
   listPanels: () => PanelEntry[];
@@ -194,6 +195,7 @@ export function Sidebar(props: SidebarProps) {
     storedId,
     panelActive: activePanelId !== null,
   });
+  const recentSeats = useRecentSeats(items, sessions, statusById, archivedSet);
 
   const search = useSidebarSearch(props.openSession);
 
@@ -246,7 +248,7 @@ export function Sidebar(props: SidebarProps) {
       {wide ? (
         <RecentGroup
           workspaces={items} sessions={sessions} statusById={statusById}
-          archivedIds={archivedSet} pinnedIds={pinnedIds} longTasks={longTasks}
+          archivedIds={archivedSet} orderIds={recentSeats.order} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
           openSession={search.openResult} openSessionMenu={props.openSessionMenu}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
