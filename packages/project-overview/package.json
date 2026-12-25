@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/module-project-overview",
-  "version": "1.8.0-alpha.1",
+  "version": "1.8.0-alpha.2",
   "private": true,
   "description": "项目概览：文件数、目录数、最大的几个文件，外加一句笔记。",
   "type": "module",

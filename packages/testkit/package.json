@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/testkit",
-  "version": "1.8.0-alpha.1",
+  "version": "1.8.0-alpha.2",
   "private": true,
   "description": "Private test kit: world model, projections and fixture adapters for the workbench; never shipped.",
   "type": "module",
