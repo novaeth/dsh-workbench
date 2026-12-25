@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Need, NeedState } from '@dsh-workbench/shared';
+import type { Need, NeedState, PluginPlanStep } from '@dsh-workbench/shared';
 import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host';
 import { createNeedsRun } from '../model/market-update/market-needs-run';
 import type { MarketEntry } from '../model/market-update/market-types';
@@ -32,6 +32,7 @@ const capability = (status: UnitCapability['status'], needs: readonly NeedState[
 function depsOf(input: {
   readonly capabilityOf: (unit: string) => Promise<UnitCapability>;
   readonly looseEntry?: () => Promise<MarketEntry>;
+  readonly runAll?: (steps: readonly PluginPlanStep[]) => Promise<void>;
 }) {
   const lines: string[] = [];
   const libs: string[] = [];
@@ -49,7 +50,7 @@ function depsOf(input: {
     run: async (line: string) => {
       lines.push(line);
     },
-    runAll: async () => undefined,
+    runAll: input.runAll ?? (async () => undefined),
     beforeLib: () => libs.push('before'),
     afterLib: () => libs.push('after'),
     onInstalled: (unit: string) => installed.push(unit),
@@ -101,5 +102,28 @@ describe('按一份声明装 / 更新依赖', () => {
     const run = createNeedsRun(deps);
 
     await expect(run.update('gitops', [coding])).rejects.toThrow(/没有可执行的更新命令/);
+  });
+
+  it('★ 更新计划有多步时按步骤跑，不拼成一行', async () => {
+    const steps: readonly PluginPlanStep[] = [
+      { kind: 'remove', path: '/tmp/clis/demo' },
+      { kind: 'link', target: '/tmp/pkg/demo', path: '/tmp/clis/demo' },
+    ];
+    const outdated = capability('outdated', [
+      stateOf('extension', 'demo', 'outdated', { command: '旧命令', steps }),
+    ]);
+    const ran: (readonly PluginPlanStep[])[] = [];
+    const { deps, lines } = depsOf({
+      capabilityOf: async () => outdated,
+      runAll: async (value) => {
+        ran.push(value);
+      },
+    });
+    const run = createNeedsRun(deps);
+
+    await run.update('gitops', [coding]);
+
+    expect(ran).toEqual([steps]);
+    expect(lines).toEqual([]);
   });
 });

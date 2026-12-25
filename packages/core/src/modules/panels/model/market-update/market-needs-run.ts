@@ -85,22 +85,42 @@ export function createNeedsRun(deps: NeedsRunDeps) {
         (state.kind === 'extension' || state.kind === 'lib') &&
         (state.status === 'outdated' || state.status === 'unsatisfied'),
     );
-    const lineOf = (state: (typeof stale)[number]): string => {
-      if (state.command !== undefined) return state.command;
+    const stepOf = (
+      state: (typeof stale)[number],
+    ): { readonly command: string; readonly steps?: readonly PluginPlanStep[] } => {
+      if (state.command !== undefined) {
+        return {
+          command: state.command,
+          ...(state.steps === undefined ? {} : { steps: state.steps }),
+        };
+      }
       const plan = deps.pluginUpdatePlan(state.name);
       if (!plan.ok) throw new Error('没有可执行的更新命令（这份更新没声明可用的方式）');
-      return plan.line;
+      return { command: plan.line, steps: plan.steps };
     };
     const runGroup = async (states: readonly (typeof stale)[number][], withLibs: boolean): Promise<void> => {
       if (states.length === 0) return;
-      const lines = states.map((state) => lineOf(state));
-      const merged = mergeInstallCommands(lines);
+      const plans = states.map((state) => stepOf(state));
+      const singleRun = (plan: { readonly steps?: readonly PluginPlanStep[] }): boolean =>
+        plan.steps === undefined ||
+        (plan.steps.length === 1 && plan.steps[0]?.kind === 'run');
+      const merged = plans.every(singleRun)
+        ? mergeInstallCommands(plans.map((plan) => plan.command))
+        : undefined;
       if (withLibs) deps.beforeLib();
       try {
         if (merged !== undefined) {
           await runLine(merged);
         } else {
-          for (const line of lines) await runLine(line);
+          for (const plan of plans) {
+            if (plan.steps === undefined || plan.steps.length === 0) {
+              await runLine(plan.command);
+            } else if (singleRun(plan)) {
+              await runLine(plan.command);
+            } else {
+              await steps.run(plan.steps);
+            }
+          }
         }
       } finally {
         if (withLibs) deps.afterLib();

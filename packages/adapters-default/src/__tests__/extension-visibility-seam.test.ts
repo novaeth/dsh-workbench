@@ -214,4 +214,59 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     expect(fs.existsSync(site)).toBe(false);
     expect(fs.existsSync(packageDir)).toBe(false);
   });
+
+  it('★ 2.2.x 过期更新带着来源计划步骤，不只一行命令', async () => {
+    const home = homeWithCli('2.2.0');
+    writeSite(home, 'gitsite', '1.0.0');
+    writeSite(home, 'localsite', '1.0.0');
+    const fake = createFakeShell((call) =>
+      call.command.endsWith(' list --catalog -f json')
+        ? {
+            stdout: JSON.stringify([
+              { site: 'gitsite', name: 'issues' },
+              { site: 'localsite', name: 'issues' },
+            ]),
+          }
+        : {},
+    );
+    const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-update-seam' });
+    const set = createAdapterSet({ get: () => undefined } as never, { seam });
+    const [capability] = await set.probe.probeUnits({
+      seam,
+      runtimeCommands: { 'fake-runtime': 'opencli' },
+      units: [
+        {
+          unit: 'u',
+          needs: [
+            extensionNeedOf('gitsite', {
+              commands: ['issues', 'detail'],
+              sources: [{ kind: 'git', url: 'git@x:gitsite.git' }],
+            }),
+            extensionNeedOf('localsite', {
+              commands: ['issues', 'detail'],
+              sources: [{ kind: 'local', path: '/opt/localsite' }],
+            }),
+          ],
+        },
+      ],
+      force: true,
+    });
+    const stateOf = (name: string) =>
+      capability?.needs.find((state) => state.kind === 'extension' && state.name === name);
+    const gitState = stateOf('gitsite');
+    const localState = stateOf('localsite');
+
+    expect(gitState).toMatchObject({ status: 'outdated' });
+    expect(gitState?.steps?.some((step) => step.kind === 'run' && step.line.includes('git clone'))).toBe(true);
+    expect(gitState?.steps?.some((step) => step.kind === 'link')).toBe(true);
+    expect(localState).toMatchObject({ status: 'outdated' });
+    expect(localState?.steps).toEqual([
+      {
+        kind: 'link',
+        target: '/opt/localsite',
+        path: path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'localsite'),
+        category: 'finish',
+      },
+    ]);
+  });
 });

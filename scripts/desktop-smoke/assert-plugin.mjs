@@ -1,8 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { execa } from 'execa';
 import semver from 'semver';
+import {
+  OPENCLI_MANIFEST_FILE,
+  installModelOfVersion,
+  userAdapterSiteDir,
+} from '../../packages/adapter-runtime/dist/index.js';
+import { parseCommandRows, parsePluginRows } from '../../packages/adapter-supply/dist/index.js';
 
 const pkgName = (process.env.DESKTOP_SMOKE_PLUGIN ?? '').trim();
 const bin = (process.env.DESKTOP_SMOKE_OPENCLI ?? '').trim();
@@ -32,14 +37,6 @@ function fail(message) {
   throw new Error(message);
 }
 
-function rowsOfText(text) {
-  const parsed = JSON.parse(text);
-  if (Array.isArray(parsed)) return parsed;
-  if (Array.isArray(parsed?.data)) return parsed.data;
-  if (Array.isArray(parsed?.data?.data)) return parsed.data.data;
-  return [];
-}
-
 const versionRun = await raw(['--version']);
 const versionText = outputOf(versionRun).trim();
 const version = /\bv?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/u.exec(versionText)?.[1] ?? '';
@@ -47,14 +44,12 @@ if (versionRun.exitCode !== 0 || semver.valid(version) === null) {
   fail('opencli --version failed: ' + JSON.stringify({ exitCode: versionRun.exitCode, text: versionText }));
 }
 
-const adapterModel = semver.gte(version, '2.2.0');
+const adapterModel = installModelOfVersion(version) === 'adapter';
 console.log('opencli ' + version + ' · ' + (adapterModel ? 'user adapter model' : 'legacy plugin model'));
 
 if (adapterModel) {
-  const dshHome = (process.env.DSH_HOME ?? '').trim() || join(homedir(), '.dsh');
-  const workbenchHome = (process.env.DSH_WORKBENCH_HOME ?? '').trim() || join(dshHome, 'workbench');
-  const site = join(workbenchHome, 'opencli', 'home', '.opencli', 'clis', pluginId);
-  if (!existsSync(join(site, 'opencli-plugin.json'))) {
+  const site = userAdapterSiteDir(pluginId);
+  if (!existsSync(join(site, OPENCLI_MANIFEST_FILE))) {
     fail('adapter site is missing: ' + site);
   }
   console.log('adapter site present: ' + site);
@@ -64,13 +59,11 @@ if (adapterModel) {
   if (catalogRun.exitCode !== 0) {
     fail('opencli list --catalog failed: ' + catalogText.trim().slice(-1200));
   }
-  let catalogRows;
-  try {
-    catalogRows = rowsOfText(catalogText);
-  } catch {
-    fail('opencli list --catalog did not return JSON: ' + catalogText.trim().slice(-1200));
+  const catalogRows = parseCommandRows(catalogText);
+  if (catalogRows === undefined) {
+    fail('opencli list --catalog output did not parse: ' + catalogText.trim().slice(-1200));
   }
-  if (!catalogRows.some((row) => row && row.site === pluginId)) {
+  if (!catalogRows.some((row) => row.site === pluginId)) {
     fail('opencli catalog does not contain site ' + pluginId + ': ' + catalogText.trim().slice(-1200));
   }
   console.log('catalog lists site: ' + pluginId);
@@ -80,13 +73,11 @@ if (adapterModel) {
   if (listRun.exitCode !== 0) {
     fail('legacy plugin list failed: ' + listText.trim().slice(-1200));
   }
-  let rows;
-  try {
-    rows = rowsOfText(listText);
-  } catch {
-    fail('legacy plugin list did not return JSON: ' + listText.trim().slice(-1200));
+  const rows = parsePluginRows(listText);
+  if (rows === undefined) {
+    fail('legacy plugin list output did not parse: ' + listText.trim().slice(-1200));
   }
-  if (!rows.some((row) => row && row.name === pluginId)) {
+  if (!rows.some((row) => row.name === pluginId)) {
     fail('legacy plugin list does not contain ' + pluginId + ': ' + listText.trim().slice(-1200));
   }
   console.log('legacy plugin listed: ' + pluginId);

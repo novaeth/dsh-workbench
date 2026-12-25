@@ -8,7 +8,7 @@ import {
   type Seam,
 } from '@dsh-workbench/shared/host';
 import { currentInstallModel, installedUserAdapterSites, opencliResultOf } from '@dsh-workbench/adapter-runtime';
-import { pluginListInvocation } from './plugin-command.js';
+import { listInvocation, pluginListInvocation } from './plugin-command.js';
 
 export interface PluginCommandArg {
   readonly name: string;
@@ -305,8 +305,9 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
   }
 
   async function refresh(callOptions: { readonly force?: boolean } = {}): Promise<PluginCatalogSnapshot> {
+    const catalog = currentInstallModel() === 'adapter';
     let plugins: readonly PluginRow[];
-    if (currentInstallModel() === 'adapter') {
+    if (catalog) {
       plugins = installedUserAdapterSites().map((site) => ({
         name: site.name,
         version: site.version,
@@ -323,13 +324,12 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
     }
 
     const fingerprint = fingerprintOf(plugins);
-    if (!callOptions.force && heavy !== undefined && heavy.fingerprint === fingerprint) {
+    if (!catalog && !callOptions.force && heavy !== undefined && heavy.fingerprint === fingerprint) {
       current = { ok: true, at: now(), sets: heavy.sets, problems: heavy.problems };
       return current;
     }
 
-    const catalog = currentInstallModel() === 'adapter';
-    const listLine = `${options.command} list${catalog ? ' --catalog' : ''} -f json`;
+    const listLine = listInvocation(options.command, { catalog });
     const commandsRun = await read(listLine);
     if (!commandsRun.ok) return fail(commandsRun.problem);
     const direct = parseCommandRows(commandsRun.stdout);

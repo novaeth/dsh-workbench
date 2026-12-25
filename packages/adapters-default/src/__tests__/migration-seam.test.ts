@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSeam } from '@dsh-workbench/shared/host';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { extensionNeedOf } from '@dsh-workbench/shared/testing';
+import type { DshHostContext } from '@dsh-workbench/shared/host';
+import { WORKBENCH_SEAM, createSeam } from '@dsh-workbench/shared/host';
+import { createFakeProcesses, createFakeShell, extensionNeedOf } from '@dsh-workbench/shared/testing';
 import { createAdapterSet } from '../index.js';
 
 const homes: string[] = [];
+const ENV_KEYS = ['PATH', 'Path', 'DSH_WB_NODE', 'DSH_WB_PNPM', 'npm_config_cache'];
+const ENV_BEFORE = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 const COOKIE = {
   origin: 'https://x.example.com',
@@ -71,8 +73,34 @@ function fixture(home: string): { readonly channelSource: string; readonly packa
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  for (const key of ENV_KEYS) {
+    const value = ENV_BEFORE[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
+
+function hostSeamOf(fake: ReturnType<typeof createFakeShell>): ReturnType<typeof createSeam> {
+  const processes = createFakeProcesses(Array.from({ length: 8 }, () => ({})));
+  return createSeam({
+    shell: fake.shell,
+    runtimeRoot: '/tmp/wb-migration-seed',
+    allowHost: true,
+    processes: processes.host,
+  });
+}
+
+async function seedOf(
+  set: ReturnType<typeof createAdapterSet>,
+  seam: ReturnType<typeof createSeam>,
+): Promise<void> {
+  const ctx = {
+    get: (key: string) => (key === WORKBENCH_SEAM ? seam : undefined),
+  } as unknown as DshHostContext;
+  set.runtime.seed(ctx, { corePackageUrl: import.meta.url, log: () => {} });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+}
 
 describe('AdapterSet · 旧插件自动迁移', () => {
   it('★ 2.2.x 首次迁移出站点链接，旧布局保留；通道与扩展探测可用', async () => {
@@ -87,10 +115,10 @@ describe('AdapterSet · 旧插件自动迁移', () => {
       }
       return {};
     });
-    const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-migration-seam' });
+    const seam = hostSeamOf(fake);
     const set = createAdapterSet({ get: () => undefined } as never, { seam });
 
-    set.runtime.migrateOpencliPlugins?.();
+    await seedOf(set, seam);
 
     expect(fs.realpathSync(newSite(home, 'workbench'))).toBe(fs.realpathSync(channelSource));
     expect(fs.realpathSync(newSite(home, 'demo'))).toBe(fs.realpathSync(packageDir));
@@ -109,17 +137,18 @@ describe('AdapterSet · 旧插件自动迁移', () => {
     expect(fake.commands().join(' ')).not.toContain('plugin install');
   });
 
-  it('★ 迁移幂等，旧布局内容不动', () => {
+  it('★ 迁移幂等，旧布局内容不动', async () => {
     const home = homeWithCli('2.2.0');
     const { channelSource, packageDir } = fixture(home);
+    const seam = hostSeamOf(createFakeShell(() => ({})));
     const set = createAdapterSet({ get: () => undefined } as never);
 
-    set.runtime.migrateOpencliPlugins?.();
+    await seedOf(set, seam);
     const before = {
       channel: fs.readlinkSync(newSite(home, 'workbench')),
       demo: fs.readlinkSync(newSite(home, 'demo')),
     };
-    set.runtime.migrateOpencliPlugins?.();
+    await seedOf(set, seam);
 
     expect(fs.readlinkSync(newSite(home, 'workbench'))).toBe(before.channel);
     expect(fs.readlinkSync(newSite(home, 'demo'))).toBe(before.demo);
@@ -128,12 +157,13 @@ describe('AdapterSet · 旧插件自动迁移', () => {
     expect(fs.readFileSync(path.join(packageDir, 'opencli-plugin.json'), 'utf8')).toContain('demo');
   });
 
-  it('2.1.x 不触发迁移', () => {
+  it('2.1.x 不触发迁移', async () => {
     const home = homeWithCli('2.1.0');
     fixture(home);
+    const seam = hostSeamOf(createFakeShell(() => ({})));
     const set = createAdapterSet({ get: () => undefined } as never);
 
-    set.runtime.migrateOpencliPlugins?.();
+    await seedOf(set, seam);
 
     expect(fs.existsSync(newSite(home, 'workbench'))).toBe(false);
     expect(fs.existsSync(newSite(home, 'demo'))).toBe(false);
@@ -148,9 +178,10 @@ describe('AdapterSet · 旧插件自动迁移', () => {
       path.join(dir, 'broken'),
       process.platform === 'win32' ? 'junction' : 'dir',
     );
+    const seam = hostSeamOf(createFakeShell(() => ({})));
     const set = createAdapterSet({ get: () => undefined } as never);
 
-    expect(() => set.runtime.migrateOpencliPlugins?.()).not.toThrow();
+    await expect(seedOf(set, seam)).resolves.toBeUndefined();
     expect(fs.existsSync(newSite(home, 'broken'))).toBe(false);
 
     const probeFake = createFakeShell([{ stdout: '[]' }]);

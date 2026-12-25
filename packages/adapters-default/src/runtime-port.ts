@@ -251,8 +251,5 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       );
     },
 
-    migrateOpencliPlugins() {
-      migrateLegacyOpencliPlugins();
-    },
   };
 }

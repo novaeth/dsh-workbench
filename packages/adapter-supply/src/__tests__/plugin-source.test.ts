@@ -539,6 +539,40 @@ describe("resolvePluginSource：2.2.x 用户 adapter 站点", () => {
     expect(onlyLink.line).not.toMatch(/\bplugin (?:install|uninstall|update)\b/);
   });
 
+  it("remove 覆盖声明的全部来源，不按第一个来源猜", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    writeCli(home, '2.2.0');
+
+    const resolved = resolvePluginSource(undefined, {}, {
+      plugin: "demo",
+      mode: "remove",
+      sources: [
+        { kind: "npm", package: "opencli-plugin-demo" },
+        { kind: "git", url: "git@x:demo.git" },
+        { kind: "local", path: "/opt/local-plugin" },
+      ],
+    });
+    if (!resolved.ok) throw new Error("应该解析得出");
+    expect(resolved.steps).toEqual([
+      {
+        kind: "remove",
+        path: path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo"),
+        category: "finish",
+      },
+      {
+        kind: "remove",
+        path: path.join(home, "workbench", "opencli", "plugins-npm", "node_modules", "opencli-plugin-demo"),
+        category: "finish",
+      },
+      {
+        kind: "remove",
+        path: path.join(home, "workbench", "opencli", "plugins-git", "demo"),
+        category: "finish",
+      },
+    ]);
+  });
+
   it("update 无来源不再拼 plugin update；有 npm 来源会重装并重链", () => {
     const home = tempHome(undefined);
     vi.stubEnv("DSH_HOME", home);

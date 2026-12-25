@@ -4,11 +4,12 @@ import type {
   ExtensionNeed,
   Need,
   NeedState,
+  PluginPlanStep,
   PluginRelease,
   SupplySource,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
+import { binInstallCommand, currentInstallModel } from '@dsh-workbench/adapter-runtime';
 import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
 import { isNewerVersion } from '@dsh-workbench/adapter-profile';
@@ -28,6 +29,33 @@ export function pluginUpdateCommand(plugin: string | undefined): string | undefi
   return plan.ok ? plan.line : undefined;
 }
 
+interface UpdatePlan {
+  readonly command: string;
+  readonly steps: readonly PluginPlanStep[];
+}
+
+function sourceUpdatePlan(
+  need: ExtensionNeed,
+  command: string,
+  latest: string | undefined,
+  sources: readonly SupplySource[],
+): UpdatePlan | undefined {
+  for (const source of sources) {
+    const resolved = resolvePluginSource(source, process.env, {
+      command,
+      plugin: need.name,
+      ...(latest === undefined ? {} : { version: latest }),
+      mode: 'update',
+    });
+    if (resolved.ok) return { command: resolved.line, steps: resolved.steps };
+  }
+  return undefined;
+}
+
+function fallbackUpdatePlan(need: ExtensionNeed, command: string): UpdatePlan | undefined {
+  const plan = resolvePluginSource(undefined, {}, { command, plugin: need.name, mode: 'update' });
+  return plan.ok ? { command: plan.line, steps: plan.steps } : undefined;
+}
 
 export function upgradeLine(
   need: ExtensionNeed,
@@ -35,16 +63,7 @@ export function upgradeLine(
   latest: string,
   sources: readonly SupplySource[],
 ): string | undefined {
-  for (const source of sources) {
-    const resolved = resolvePluginSource(source, process.env, {
-      command,
-      plugin: need.name,
-      version: latest,
-      mode: 'update',
-    });
-    if (resolved.ok) return resolved.line;
-  }
-  return undefined;
+  return sourceUpdatePlan(need, command, latest, sources)?.command;
 }
 
 function firstResolvable(
@@ -112,10 +131,13 @@ export function extensionStateOf(options: {
     declared !== undefined &&
     installed !== undefined &&
     checkVersionRange(declared, installed) === 'unsatisfied';
-  const upgrade =
-    behind && release?.latest !== undefined
-      ? upgradeLine(options.need, options.command, release.latest, options.sources)
-      : undefined;
+  const update =
+    currentInstallModel() === 'adapter'
+      ? sourceUpdatePlan(options.need, options.command, release?.latest, options.sources) ??
+        fallbackUpdatePlan(options.need, options.command)
+      : (behind && release?.latest !== undefined
+          ? sourceUpdatePlan(options.need, options.command, release.latest, options.sources)
+          : undefined) ?? fallbackUpdatePlan(options.need, options.command);
   return {
     ...base,
     status: outdated ? 'outdated' : unmet ? 'unsatisfied' : 'ok',
@@ -131,8 +153,7 @@ export function extensionStateOf(options: {
     ...(release?.latest === undefined ? {} : { latest: release.latest }),
     ...(outdated || behind
       ? {
-          command:
-            upgrade ?? pluginUpdateCommand(options.need.name),
+          ...(update === undefined ? {} : { command: update.command, steps: update.steps }),
         }
       : {}),
   };

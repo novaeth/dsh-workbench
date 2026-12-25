@@ -1,4 +1,5 @@
 import type { ProgressCategory } from './protocol/progress-category.js';
+import type { SupplySource } from './needs.js';
 
 export type ProvisionProblem = 'not-declared' | 'env-missing' | 'malformed';
 
@@ -47,4 +48,5 @@ export interface PluginSourceOptions {
   readonly plugin?: string;
   readonly version?: string;
   readonly mode?: 'install' | 'update' | 'remove';
+  readonly sources?: readonly SupplySource[];
 }

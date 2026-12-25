@@ -201,6 +201,33 @@ describe('探测：只读、带超时、按插件版本缓存', () => {
     expect(fake.commands()).toEqual(['opencli list --catalog -f json']);
   });
 
+  it('★ 2.2.x：本地站点内容变了，下一次 refresh 仍重读命令面', async () => {
+    const home = adapterHome();
+    let round = 0;
+    const fake = createFakeShell((call) => {
+      if (!call.command.endsWith(' list --catalog -f json')) return {};
+      round += 1;
+      const inventory = round === 1 ? 'builds' : 'deploys';
+      return json([
+        { site: 'inventory', name: inventory },
+        { site: 'deploy', name: 'applications' },
+      ]);
+    });
+    const catalog = createPluginCatalog({ seam: seamFor(fake), command: 'opencli' });
+
+    const first = await catalog.refresh();
+    fs.writeFileSync(
+      path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'inventory', 'deploys.js'),
+      'x',
+      'utf8',
+    );
+    const second = await catalog.refresh();
+
+    expect(first.sets.find((set) => set.plugin === 'inventory')?.commands.map((one) => one.name)).toEqual(['builds']);
+    expect(second.sets.find((set) => set.plugin === 'inventory')?.commands.map((one) => one.name)).toEqual(['deploys']);
+    expect(fake.commands().filter((line) => line === 'opencli list --catalog -f json')).toHaveLength(2);
+  });
+
   it('★ 探到 ⇒ OK，命令面按插件清单归属', async () => {
     const fake = catalogShell(() => PLUGINS);
     const catalog = createPluginCatalog({ seam: seamFor(fake), command: 'opencli' });

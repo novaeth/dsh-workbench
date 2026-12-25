@@ -37,7 +37,12 @@ import type {
   SupplyIndex,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import { npmRegistryOf, parseCommandRows, pluginListInvocation } from '@dsh-workbench/adapter-supply';
+import {
+  listInvocation,
+  npmRegistryOf,
+  parseCommandRows,
+  pluginListInvocation,
+} from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
@@ -124,55 +129,14 @@ interface RuntimeProbe {
   readonly failure?: string | undefined;
 }
 
-async function runtimeList(options: {
-  seam: Seam;
-  command: string;
-  needsPlugins: boolean;
-  platform: HostOs;
-}): Promise<RuntimeProbe> {
-  if (!options.needsPlugins) return {};
-  if (currentInstallModel() === 'adapter') return adapterRuntimeList(options);
-  const result = await options.seam
+async function runRuntimeList(
+  seam: Seam,
+  line: string,
+  label: string,
+): Promise<{ readonly stdout: string } | { readonly failure: string }> {
+  const result = await seam
     .run({
-      command: pluginListInvocation(options.command, (value) => quoteShellArgFor(value, options.platform)),
-      intent: productWrite(),
-      retry: 'safe',
-      timeoutMs: OPENCLI_TIMEOUT_MS,
-    })
-    .then(
-    (value) => ({
-      ok: true as const,
-      exitCode: value.exitCode,
-      timedOut: value.timedOut,
-      stdout: value.stdout,
-      stderr: value.stderr,
-    }),
-    (error: unknown) => ({ ok: false as const, problem: String(error) }),
-  );
-  if (!result.ok) return { failure: `plugin list 没有启动：${result.problem}` };
-  if (result.timedOut) {
-    return { failure: `plugin list 超过 ${String(Math.round(OPENCLI_TIMEOUT_MS / 1000))} 秒没返回` };
-  }
-  if (result.exitCode !== 0) {
-    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
-    return {
-      failure: `plugin list 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
-    };
-  }
-  const list = parsePluginList(result.stdout);
-  return list === undefined ? { failure: 'plugin list 的输出读不懂（不是 JSON 数组）' } : { list };
-}
-
-async function adapterRuntimeList(options: {
-  seam: Seam;
-  command: string;
-  platform: HostOs;
-}): Promise<RuntimeProbe> {
-  const sites = installedUserAdapterSites();
-  if (sites.length === 0) return { list: [] };
-  const result = await options.seam
-    .run({
-      command: `${quoteShellArgFor(options.command, options.platform)} list --catalog -f json`,
+      command: line,
       intent: productWrite(),
       retry: 'safe',
       timeoutMs: OPENCLI_TIMEOUT_MS,
@@ -187,16 +151,53 @@ async function adapterRuntimeList(options: {
       }),
       (error: unknown) => ({ ok: false as const, problem: String(error) }),
     );
-  if (!result.ok) return { failure: `opencli list 没有启动：${result.problem}` };
+  if (!result.ok) return { failure: `${label} 没有启动：${result.problem}` };
   if (result.timedOut) {
-    return { failure: `opencli list 超过 ${String(Math.round(OPENCLI_TIMEOUT_MS / 1000))} 秒没返回` };
+    return { failure: `${label} 超过 ${String(Math.round(OPENCLI_TIMEOUT_MS / 1000))} 秒没返回` };
   }
   if (result.exitCode !== 0) {
     const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
     return {
-      failure: `opencli list 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
+      failure: `${label} 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
     };
   }
+  return { stdout: result.stdout };
+}
+
+async function runtimeList(options: {
+  seam: Seam;
+  command: string;
+  needsPlugins: boolean;
+  platform: HostOs;
+}): Promise<RuntimeProbe> {
+  if (!options.needsPlugins) return {};
+  if (currentInstallModel() === 'adapter') return adapterRuntimeList(options);
+  const result = await runRuntimeList(
+    options.seam,
+    pluginListInvocation(options.command, (value) => quoteShellArgFor(value, options.platform)),
+    'plugin list',
+  );
+  if ('failure' in result) return result;
+  const list = parsePluginList(result.stdout);
+  return list === undefined ? { failure: 'plugin list 的输出读不懂（不是 JSON 数组）' } : { list };
+}
+
+async function adapterRuntimeList(options: {
+  seam: Seam;
+  command: string;
+  platform: HostOs;
+}): Promise<RuntimeProbe> {
+  const sites = installedUserAdapterSites();
+  if (sites.length === 0) return { list: [] };
+  const result = await runRuntimeList(
+    options.seam,
+    listInvocation(options.command, {
+      catalog: true,
+      quote: (value) => quoteShellArgFor(value, options.platform),
+    }),
+    'opencli list',
+  );
+  if ('failure' in result) return result;
   const rows = parseCommandRows(result.stdout);
   if (rows === undefined) {
     return { failure: 'opencli list --catalog -f json 的输出读不懂（不是带 site / name 的命令）' };

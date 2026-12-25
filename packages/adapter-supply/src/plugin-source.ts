@@ -51,18 +51,25 @@ function adapterRemovePlan(
 ): ResolvedPluginSource {
   const site = plugin.trim();
   if (site === '') return { ok: false, problem: 'malformed' };
-  const steps: PluginPlanStep[] = [{ kind: 'remove', path: userAdapterSiteDir(site), category: 'finish' }];
-  if (source?.kind === 'npm') {
-    const pkg = options.package?.trim() || pluginPackageOf(source, site);
-    if (pkg !== '') {
-      steps.push({ kind: 'remove', path: join(vendorPrefix(), 'node_modules', pkg), category: 'finish' });
-    }
-  } else if (source?.kind === 'git') {
-    steps.push({ kind: 'remove', path: gitPluginDir(site), category: 'finish' });
-  } else if (source?.kind !== 'local') {
+  const steps: PluginPlanStep[] = [];
+  const seen = new Set<string>();
+  const removeAt = (path: string): void => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    steps.push({ kind: 'remove', path, category: 'finish' });
+  };
+  removeAt(userAdapterSiteDir(site));
+  const declared = options.sources ?? (source === undefined ? [] : [source]);
+  if (declared.length === 0) {
     const pkg = options.package?.trim() ?? '';
-    if (pkg !== '') {
-      steps.push({ kind: 'remove', path: join(vendorPrefix(), 'node_modules', pkg), category: 'finish' });
+    if (pkg !== '') removeAt(join(vendorPrefix(), 'node_modules', pkg));
+  }
+  for (const one of declared) {
+    if (one.kind === 'npm') {
+      const pkg = pluginPackageOf(one, site);
+      if (pkg !== '') removeAt(join(vendorPrefix(), 'node_modules', pkg));
+    } else if (one.kind === 'git') {
+      removeAt(gitPluginDir(site));
     }
   }
   return { ok: true, steps, line: planLineOf(steps) };
@@ -76,10 +83,6 @@ function pluginRemovePlan(
 ): ResolvedPluginSource {
   if (currentInstallModel() !== 'adapter') return pluginCommandPlan(command, 'uninstall', plugin);
   return adapterRemovePlan(plugin, options, source);
-}
-
-function pluginUpdateFallbackPlan(command: string, plugin: string): ResolvedPluginSource {
-  return pluginCommandPlan(command, 'update', plugin);
 }
 
 function pluginPackageOf(source: SupplySource, plugin: string): string {
@@ -248,7 +251,7 @@ export function resolvePluginSource(
   if (source === undefined) {
     if (options.mode === 'update') {
       if (currentInstallModel() === 'adapter') return { ok: false, problem: 'not-declared' };
-      return pluginUpdateFallbackPlan(command, options.plugin ?? '');
+      return pluginCommandPlan(command, 'update', options.plugin ?? '');
     }
     return { ok: false, problem: 'not-declared' };
   }
