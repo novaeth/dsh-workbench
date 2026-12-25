@@ -37,6 +37,15 @@ function fail(message) {
   throw new Error(message);
 }
 
+async function listRows(args, parse, label) {
+  const run = await raw(args);
+  const text = outputOf(run);
+  if (run.exitCode !== 0) fail(label + ' failed: ' + text.trim().slice(-1200));
+  const rows = parse(text);
+  if (rows === undefined) fail(label + ' output did not parse: ' + text.trim().slice(-1200));
+  return { rows, text };
+}
+
 const versionRun = await raw(['--version']);
 const versionText = outputOf(versionRun).trim();
 const version = /\bv?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/u.exec(versionText)?.[1] ?? '';
@@ -53,35 +62,30 @@ if (adapterModel) {
     fail('adapter site is missing: ' + site);
   }
   console.log('adapter site present: ' + site);
-
-  const catalogRun = await raw(['list', '--catalog', '-f', 'json']);
-  const catalogText = outputOf(catalogRun);
-  if (catalogRun.exitCode !== 0) {
-    fail('opencli list --catalog failed: ' + catalogText.trim().slice(-1200));
-  }
-  const catalogRows = parseCommandRows(catalogText);
-  if (catalogRows === undefined) {
-    fail('opencli list --catalog output did not parse: ' + catalogText.trim().slice(-1200));
-  }
-  if (!catalogRows.some((row) => row.site === pluginId)) {
-    fail('opencli catalog does not contain site ' + pluginId + ': ' + catalogText.trim().slice(-1200));
-  }
-  console.log('catalog lists site: ' + pluginId);
-} else {
-  const listRun = await raw(['plugin', 'list', '-f', 'json']);
-  const listText = outputOf(listRun);
-  if (listRun.exitCode !== 0) {
-    fail('legacy plugin list failed: ' + listText.trim().slice(-1200));
-  }
-  const rows = parsePluginRows(listText);
-  if (rows === undefined) {
-    fail('legacy plugin list output did not parse: ' + listText.trim().slice(-1200));
-  }
-  if (!rows.some((row) => row.name === pluginId)) {
-    fail('legacy plugin list does not contain ' + pluginId + ': ' + listText.trim().slice(-1200));
-  }
-  console.log('legacy plugin listed: ' + pluginId);
 }
+
+const listing = adapterModel
+  ? {
+      args: ['list', '--catalog', '-f', 'json'],
+      parse: parseCommandRows,
+      field: 'site',
+      label: 'opencli list --catalog',
+      missing: 'opencli catalog does not contain site ',
+      success: 'catalog lists site',
+    }
+  : {
+      args: ['plugin', 'list', '-f', 'json'],
+      parse: parsePluginRows,
+      field: 'name',
+      label: 'legacy plugin list',
+      missing: 'legacy plugin list does not contain ',
+      success: 'legacy plugin listed',
+    };
+const listed = await listRows(listing.args, listing.parse, listing.label);
+if (!listed.rows.some((row) => row[listing.field] === pluginId)) {
+  fail(listing.missing + pluginId + ': ' + listed.text.trim().slice(-1200));
+}
+console.log(listing.success + ': ' + pluginId);
 
 const commandRun = await raw([pluginId, 'hello']);
 const commandText = outputOf(commandRun);

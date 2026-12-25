@@ -1,11 +1,10 @@
-import { libsBinDir, opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { libsBinDir } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
 import { join } from 'node:path';
 import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.js';
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
-  OPENCLI_TIMEOUT_MS,
   PROBE_TTL_MS,
   binScopeOf,
   builtinCommandsOf,
@@ -15,8 +14,6 @@ import {
   hostOsOf,
   noWrite,
   npmSourceOf,
-  productWrite,
-  quoteShellArgFor,
   toolLookupOf,
   mapWithLimit,
   readJsonObject,
@@ -37,31 +34,21 @@ import type {
   SupplyIndex,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import {
-  listInvocation,
-  npmRegistryOf,
-  parseCommandRows,
-  pluginListInvocation,
-} from '@dsh-workbench/adapter-supply';
+import { npmRegistryOf } from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { releaseLatestOf } from './probe-release-bins.js';
-import { cliCatalogPath, currentInstallModel, installedUserAdapterSites } from '@dsh-workbench/adapter-runtime';
+import { cliCatalogPath, currentInstallModel } from '@dsh-workbench/adapter-runtime';
+import { runtimeList, type RuntimeProbe } from './runtime-list.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 
 export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host';
+export { parsePluginList } from './runtime-list.js';
 
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];
-
-export function parsePluginList(stdout: string): unknown[] | undefined {
-  const parsed = opencliResultOf(stdout);
-  if (Array.isArray(parsed)) return parsed;
-  if (typeof parsed === 'object' && parsed !== null && 'error' in parsed) return [];
-  return /no plugins? installed/i.test(stdout) ? [] : undefined;
-}
 
 function passedThrough<T extends object>(value: Record<string, unknown>): T {
   const out: Record<string, unknown> = {};
@@ -122,93 +109,6 @@ async function probeBinary(
     .map((line) => line.trim())
     .find((line) => line !== '');
   return { found: true, path: resolved };
-}
-
-interface RuntimeProbe {
-  readonly list?: readonly unknown[] | undefined;
-  readonly failure?: string | undefined;
-}
-
-async function runRuntimeList(
-  seam: Seam,
-  line: string,
-  label: string,
-): Promise<{ readonly stdout: string } | { readonly failure: string }> {
-  const result = await seam
-    .run({
-      command: line,
-      intent: productWrite(),
-      retry: 'safe',
-      timeoutMs: OPENCLI_TIMEOUT_MS,
-    })
-    .then(
-      (value) => ({
-        ok: true as const,
-        exitCode: value.exitCode,
-        timedOut: value.timedOut,
-        stdout: value.stdout,
-        stderr: value.stderr,
-      }),
-      (error: unknown) => ({ ok: false as const, problem: String(error) }),
-    );
-  if (!result.ok) return { failure: `${label} 没有启动：${result.problem}` };
-  if (result.timedOut) {
-    return { failure: `${label} 超过 ${String(Math.round(OPENCLI_TIMEOUT_MS / 1000))} 秒没返回` };
-  }
-  if (result.exitCode !== 0) {
-    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
-    return {
-      failure: `${label} 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
-    };
-  }
-  return { stdout: result.stdout };
-}
-
-async function runtimeList(options: {
-  seam: Seam;
-  command: string;
-  needsPlugins: boolean;
-  platform: HostOs;
-}): Promise<RuntimeProbe> {
-  if (!options.needsPlugins) return {};
-  if (currentInstallModel() === 'adapter') return adapterRuntimeList(options);
-  const result = await runRuntimeList(
-    options.seam,
-    pluginListInvocation(options.command, (value) => quoteShellArgFor(value, options.platform)),
-    'plugin list',
-  );
-  if ('failure' in result) return result;
-  const list = parsePluginList(result.stdout);
-  return list === undefined ? { failure: 'plugin list 的输出读不懂（不是 JSON 数组）' } : { list };
-}
-
-async function adapterRuntimeList(options: {
-  seam: Seam;
-  command: string;
-  platform: HostOs;
-}): Promise<RuntimeProbe> {
-  const sites = installedUserAdapterSites();
-  if (sites.length === 0) return { list: [] };
-  const result = await runRuntimeList(
-    options.seam,
-    listInvocation(options.command, {
-      catalog: true,
-      quote: (value) => quoteShellArgFor(value, options.platform),
-    }),
-    'opencli list',
-  );
-  if ('failure' in result) return result;
-  const rows = parseCommandRows(result.stdout);
-  if (rows === undefined) {
-    return { failure: 'opencli list --catalog -f json 的输出读不懂（不是带 site / name 的命令）' };
-  }
-  return {
-    list: sites.map((site) => ({
-      name: site.name,
-      version: site.version,
-      commands: rows.filter((row) => row.site === site.name).map((row) => row.name),
-    })),
-  };
 }
 
 function conflictOf(index: SupplyIndex, need: ExtensionNeed | LibNeed): string | undefined {

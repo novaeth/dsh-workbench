@@ -184,6 +184,17 @@ export function harness(options: {
         { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
       ],
     }),
+    resolvePluginSource: (
+      _source: SupplySource | undefined,
+      _env: Readonly<Record<string, string | undefined>>,
+      options?: { readonly command?: string; readonly plugin?: string; readonly mode?: string },
+    ) => {
+      if (options?.mode === 'remove') {
+        const line = `${quoteShellArg(options.command ?? 'opencli')} plugin uninstall ${quoteShellArg(options.plugin ?? '')}`;
+        return { ok: true, steps: [{ kind: 'run', line }], line };
+      }
+      return { ok: false, problem: 'not-declared' };
+    },
   } as unknown as SupplyPort;
   const market = createMarketService({
     supply,

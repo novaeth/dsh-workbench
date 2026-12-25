@@ -22,6 +22,7 @@ import { opencliInstallCommand } from '../install/install.js';
 import { startSelfUpdate } from '../self-update/self-update.js';
 import { selfUpdateCliFor } from '../self-update/self-update-cli.js';
 import { recoveryCommand, type SelfUpdateRequest } from '../self-update/self-update-plan.js';
+import { adapterPluginSitesOf } from '../probe/runtime-list.js';
 import {
   declarationGaps,
   declarationRefusalOf,
@@ -38,11 +39,12 @@ import {
   splitNpmSpec,
   unreadableModules,
 } from '@dsh-workbench/adapter-supply';
-import { PLUGIN_ID, readBundleManager, refusalReason } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, hostOsOf, readBundleManager, refusalReason } from '@dsh-workbench/shared/host';
 import { OPENCLI_MANIFEST_FILE, OPENCLI_RUNTIME_FIELD } from '@dsh-workbench/adapter-runtime';
 
 export interface ProbeSupplyOptions {
   readonly seam?: Seam | undefined;
+  readonly command?: string | undefined;
 }
 
 export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
@@ -59,14 +61,21 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
     pluginRuntimeField: () => OPENCLI_RUNTIME_FIELD,
     cliCatalogPath,
     vendorPluginsDir,
-    installedPluginSites: () =>
-      currentInstallModel() === 'adapter'
-        ? installedUserAdapterSites().map((site) => ({
-            name: site.name,
-            version: site.version,
-            commands: site.commands,
-          }))
-        : undefined,
+    installedPluginSites: async () => {
+      if (currentInstallModel() !== 'adapter') return undefined;
+      const fallback = installedUserAdapterSites().map((site) => ({
+        name: site.name,
+        version: site.version,
+        commands: site.commands,
+      }));
+      if (seam === undefined || fallback.length === 0) return fallback;
+      const listed = await adapterPluginSitesOf({
+        seam,
+        command: options.command ?? 'opencli',
+        platform: hostOsOf(),
+      });
+      return listed.ok ? listed.sites : fallback;
+    },
     buildPolicyDirs: () => [vendorPrefix(), libsPrefix()],
     runtimeInstallCommand: opencliInstallCommand,
     beforeLibInstall() {

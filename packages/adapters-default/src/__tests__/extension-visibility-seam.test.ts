@@ -81,19 +81,43 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     expect(fake.commands().join(' ')).not.toContain('plugin list');
   });
 
-  it('2.2.x 下供给口给出站点清单与命令，供工坊 recon 使用；2.1.x 不接管', () => {
+  it('2.2.x 下供给口按 CLI 目录给出站点清单与命令，供工坊 recon 使用；2.1.x 不接管', async () => {
     const home = homeWithCli('2.2.0');
     writeSite(home, 'demo', '1.0.0');
-    const set = createAdapterSet({ get: () => undefined } as never);
+    const fake = createFakeShell((call) =>
+      call.command.endsWith(' list --catalog -f json')
+        ? { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) }
+        : {},
+    );
+    const set = createAdapterSet({ get: () => undefined } as never, {
+      seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
+    });
 
-    expect(set.supply.installedPluginSites?.()).toEqual([
+    await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['issues'] },
     ]);
 
     writeSite(home, 'x', '1.0.0');
     const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
     fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.1.0' }), 'utf8');
-    expect(set.supply.installedPluginSites?.()).toBeUndefined();
+    await expect(set.supply.installedPluginSites?.()).resolves.toBeUndefined();
+  });
+
+  it('★ 2.2.x 供给口的命令名以 CLI 目录为准，不看站点文件名', async () => {
+    const home = homeWithCli('2.2.0');
+    writeSite(home, 'demo', '1.0.0');
+    const fake = createFakeShell((call) =>
+      call.command.endsWith(' list --catalog -f json')
+        ? { stdout: JSON.stringify([{ site: 'demo', name: 'builds' }]) }
+        : {},
+    );
+    const set = createAdapterSet({ get: () => undefined } as never, {
+      seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
+    });
+
+    await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
+      { name: 'demo', version: '1.0.0', commands: ['builds'] },
+    ]);
   });
 
   it('★ 2.2.x 安装计划真的落下包与站点链接，探针立刻看到命令', async () => {

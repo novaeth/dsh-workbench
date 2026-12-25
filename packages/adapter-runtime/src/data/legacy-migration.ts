@@ -10,47 +10,34 @@ export interface LegacyMigrationResult {
 }
 
 function existsAt(path: string): boolean {
-  try {
-    lstatSync(path);
-    return true;
-  } catch {
-    return false;
-  }
+  return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
 }
 
 function isDirectoryAt(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
+  return statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 }
 
 export function migrateLegacyOpencliPlugins(): LegacyMigrationResult {
   if (currentInstallModel() !== 'adapter') return { linked: [], skipped: [] };
   const oldSitesDir = join(isolatedHome(), '.opencli', 'plugins');
-  let entries: readonly string[];
-  try {
-    entries = readdirSync(oldSitesDir);
-  } catch {
-    return { linked: [], skipped: [] };
-  }
+  if (!existsSync(oldSitesDir)) return { linked: [], skipped: [] };
+  const entries = readdirSync(oldSitesDir);
   const linked: string[] = [];
-  const skipped: string[] = [];
+  const skippedProblems: string[] = [];
   for (const entry of entries) {
     if (entry.startsWith('.')) continue;
     const source = join(oldSitesDir, entry);
     const dest = userAdapterSiteDir(entry);
     try {
       if (existsAt(dest) || !existsSync(source) || !isDirectoryAt(source)) {
-        skipped.push(entry);
+        skippedProblems.push(entry);
         continue;
       }
       linkDir(realpathSync(source), dest);
       linked.push(entry);
     } catch {
-      skipped.push(entry);
+      skippedProblems.push(entry);
     }
   }
-  return { linked, skipped };
+  return { linked, skipped: skippedProblems };
 }

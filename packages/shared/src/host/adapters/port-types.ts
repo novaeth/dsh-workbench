@@ -129,7 +129,7 @@ export interface ModulePort {
   pluginRuntimeField?(): string;
   cliCatalogPath?(): string;
   vendorPluginsDir?(): string;
-  installedPluginSites?(): readonly InstalledPluginSite[] | undefined;
+  installedPluginSites?(): Promise<readonly InstalledPluginSite[] | undefined>;
   buildPolicyDirs?(): readonly string[];
   runtimeInstallCommand?(): string;
   beforeLibInstall(): void;

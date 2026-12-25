@@ -22,7 +22,7 @@
 2. **按四层找数据**：
    ① **opencli 自带侦察兵**：`workbench_diy_recon`（`keyword=…` 或 `url`）返回可用能力：站点、命令、`strategy`（PUBLIC / COOKIE / INTERCEPT / UI）、是否需要用户 Chrome 登录、可直接复用的命令。**命中即复用，不安装、不审批**。官方发现指引：`opencli skills read opencli-usage`。一个词可能带出多组（如 `arxiv` 带 `hf`、`semanticscholar`），逐一查看；优先 `public`，`cookie` / `ui` / `intercept` 先确认登录。一个模块可有多条读（可跨站点）：`design.json` 用 `reads[]` 一条一行，每条写参数 / 凭据 / 未登录 / 超时，卡片按条给失败态。
    ② **这台机器另外安装的插件**：recon 一并列出（隔离运行时 `~/.opencli/clis/` 的用户 adapter 站点；旧版仍是插件目录）；参数用 `--help` 或 `workbench_diy_spec`（`command='<site> <name>'`）取 `--help -f json` 原文。
-   ③ **官方有、这台机器没有** → 在模块清单 `needs` 里声明 `kind: "extension"`（2.1.x 走旧插件模型，2.2.x 起走用户 adapter 站点，都由工作台代管）；安装改这台机器且执行第三方代码 → 需审批，优先内网或官方源。不要手工拼旧插件命令。
+   ③ **官方有、这台机器没有** → 在模块清单 `needs` 里声明 `kind: "extension"`（2.1.x 旧插件、2.2.x 用户 adapter 站点，工作台代管）；安装改这台机器且执行第三方代码 → 需审批，优先内网或官方源。不要手工拼旧插件命令。
    ④ **都没有** → 开发：一次性探用下文 eval；长期使用则编写 adapter（`opencli skills read opencli-adapter-author`，失效用 `opencli-autofix`）。
 
    **探**：`workbench_diy_eval`（`read=<地址>, args=["<回 JSON 的脚本>"]`；无接口给 `css=<选择器>` 走固定 DOM 读，返回 `{entries:[{text}]}`）。它复用用户浏览器登录，失败归一成阻断屏错误码；两阶段流程、重启重试、平台码映射都在工具内。目标：找到承载数据的位置（列表页或其后的 XHR），记 URL、参数、凭据来源。

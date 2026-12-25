@@ -36,7 +36,7 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
   const logger = options.logger ?? ctx.logger;
   const runtime = createRuntimePort();
   const opencli = opencliCommandOf(ctx);
-  const supply = createSupplyPort(seam === undefined ? {} : { seam });
+  const supply = createSupplyPort({ ...(seam === undefined ? {} : { seam }), command: opencli.command });
   const attachments = ctx.get('attachments') as unknown as HostAttachmentStore | undefined;
   const saveBytes =
     attachments === undefined

@@ -243,7 +243,7 @@ export function registerDiyTools(
       }
       const pluginsDir = supply.vendorPluginsDir?.();
       const installed =
-        supply.installedPluginSites?.() ??
+        (await supply.installedPluginSites?.()) ??
         (pluginsDir === undefined ? [] : installedPluginsOf(pluginsDir, surface.pluginPrefix));
       const answer = reconOf(catalog, installed, keywords, surface);
       return plainJson({ ok: true, ...answer });

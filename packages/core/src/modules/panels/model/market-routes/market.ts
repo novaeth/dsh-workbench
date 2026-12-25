@@ -1,20 +1,33 @@
 import { basename } from 'node:path';
 import { definedOf } from '@/shared/api/host/market/market-journal-kit';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import { needsOf as needsOfManifest, readDeclaration } from '@dsh-workbench/shared/host';
-import type { BundleManager, BinNeed, UnitCapability } from '@dsh-workbench/shared/host';
+import {
+  dshVersionIn,
+  hasModuleRow,
+  marketSpecPackage,
+  needsOf as needsOfManifest,
+  readDeclaration,
+  requireSupply,
+  runningVersionOf,
+  splitNpmSpec,
+  userRegistryOf,
+} from '@dsh-workbench/shared/host';
 import type {
+  BinNeed,
+  BundleManager,
   InstalledModule,
   LibNeed,
   ProfileModule,
   ProfilePackage,
   ProfileReload,
+  RegistryNotebook,
+  Seam,
+  SelfUpdateRequest,
+  SelfUpdateStart,
+  SupplyPort,
+  UnitCapability,
+  UnitMountDeps,
 } from '@dsh-workbench/shared/host';
-import type { RegistryNotebook } from '@dsh-workbench/shared/host';
-import { hasModuleRow, requireSupply, type SupplyPort, type UnitMountDeps } from '@dsh-workbench/shared/host';
-import type { Seam } from '@dsh-workbench/shared/host';
-import { marketSpecPackage, runningVersionOf, splitNpmSpec, userRegistryOf } from '@dsh-workbench/shared/host';
-import { dshVersionIn } from '@dsh-workbench/shared/host';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-install/market-install-run';
 import { updateDependency } from '../market-install/market-bin-update';
@@ -23,15 +36,13 @@ import {
   findDependency,
   sharedDependencies,
   sourceProblemText,
-  type DependencyTarget,
-  type SharedDependency,
 } from '../market-install/market-dependency';
+import type { DependencyTarget, SharedDependency } from '../market-install/market-dependency';
 import { installRouted, replaceRouted, type ReplaceBundleDeps } from './market-route';
 import { updateModuleBundle } from '../market-update/market-update-bundle';
 import { removeDshBundle, removeWorkbenchModule } from '../market-update/market-remove';
 import { routeDepsOf, syncModuleRowsOf } from './market-route-deps';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf } from '../market-install/market-entry';
-import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import { updateWorkbenchOnce } from '../market-update/market-workbench-update';
 import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from '../market-install/market-follow-up';
 import { createEnvDropper } from '../market-install/market-env';

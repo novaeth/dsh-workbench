@@ -1,21 +1,31 @@
 import type { DshHostContext } from '../../api/dsh.js';
 import { adaptersOf } from './adapters.js';
-import type { SupplyPort } from './port-types.js';
+import type { ModulePort, SupplyPort } from './port-types.js';
 export type { SupplyPort } from './port-types.js';
 
+const OPTIONAL_MODULE_METHODS = [
+  'pluginPackagePrefix',
+  'pluginManifestFile',
+  'pluginRuntimeField',
+  'cliCatalogPath',
+  'vendorPluginsDir',
+  'installedPluginSites',
+  'runtimeInstallCommand',
+] as const;
+
+function optionalModuleMethods(modules: ModulePort): Partial<SupplyPort> {
+  const out: Record<string, unknown> = {};
+  for (const key of OPTIONAL_MODULE_METHODS) {
+    const method = modules[key];
+    if (typeof method === 'function') out[key] = method.bind(modules);
+  }
+  return out as Partial<SupplyPort>;
+}
 
 export function supplyPortOf(ctx: DshHostContext): SupplyPort {
   const set = adaptersOf(ctx);
   const env = set.supply;
   const modules = set.modules;
-  const pluginPackagePrefix = modules.pluginPackagePrefix;
-  const pluginManifestFile = modules.pluginManifestFile;
-  const pluginRuntimeField = modules.pluginRuntimeField;
-  const cliCatalogPath = modules.cliCatalogPath;
-  const vendorPluginsDir = modules.vendorPluginsDir;
-  const installedPluginSites = modules.installedPluginSites;
-  const buildPolicyDirs = modules.buildPolicyDirs;
-  const runtimeInstallCommand = modules.runtimeInstallCommand;
   return {
     env,
     modules,
@@ -31,16 +41,8 @@ export function supplyPortOf(ctx: DshHostContext): SupplyPort {
     splitNpmSpec: (spec) => env.splitNpmSpec(spec),
     isolatedRoot: () => modules.isolatedRoot(),
     isolatedHome: () => modules.isolatedHome(),
-    ...(pluginPackagePrefix === undefined ? {} : { pluginPackagePrefix: () => pluginPackagePrefix() }),
-    ...(pluginManifestFile === undefined ? {} : { pluginManifestFile: () => pluginManifestFile() }),
-    ...(pluginRuntimeField === undefined ? {} : { pluginRuntimeField: () => pluginRuntimeField() }),
-    ...(cliCatalogPath === undefined ? {} : { cliCatalogPath: () => cliCatalogPath() }),
-    ...(vendorPluginsDir === undefined ? {} : { vendorPluginsDir: () => vendorPluginsDir() }),
-    ...(installedPluginSites === undefined
-      ? {}
-      : { installedPluginSites: () => installedPluginSites() }),
-    buildPolicyDirs: () => buildPolicyDirs?.() ?? [],
-    ...(runtimeInstallCommand === undefined ? {} : { runtimeInstallCommand: () => runtimeInstallCommand() }),
+    ...optionalModuleMethods(modules),
+    buildPolicyDirs: () => modules.buildPolicyDirs?.() ?? [],
     beforeLibInstall: () => modules.beforeLibInstall(),
     afterLibInstall: () => modules.afterLibInstall(),
     profileDirOf: (context) => modules.profileDirOf(context),

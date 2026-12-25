@@ -7,9 +7,8 @@ import {
   logDirOf,
   logFilesOf,
   readLogOf,
-  type LogFileInfo,
-  type LogSource,
 } from '@/shared/api/host/diag/log-sources';
+import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
 import { OUTPUT } from '../diy/diy-context';
 import { readOnlyToolOf, registerTools } from './tool-registry-guard';
 import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
