@@ -229,7 +229,7 @@ export function createMarketService(options: {
     ...(references === undefined ? {} : { references }),
     run,
     removePlugin: async (need) => {
-      const source = (need.sources ?? []).find((one) => one.kind === 'npm');
+      const source = need.sources?.[0];
       const plan = supply.resolvePluginSource(source, process.env, { command, plugin: need.name, mode: 'remove' });
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
       await runAll(plan.steps);

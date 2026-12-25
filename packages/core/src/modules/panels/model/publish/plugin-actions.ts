@@ -181,7 +181,11 @@ export function createPluginActions(options: {
           kept: decision.kept,
         };
       }
-      await removeFiles(decision.plugin, entry.package, uninstallOptions?.report);
+      await removeFiles(
+        decision.plugin,
+        entry.local === true ? '' : entry.package,
+        uninstallOptions?.report,
+      );
       ledger.drop(key);
       logger?.info?.(`[dsh-workbench] ${pluginRemovedText(key)}`);
       return { removed: true, name: decision.plugin };
@@ -195,7 +199,7 @@ export function createPluginActions(options: {
         const decision = decide(entry, false, claimedBy);
         if (decision.act === 'keep') continue;
         try {
-          await removeFiles(decision.plugin, entry.package);
+          await removeFiles(decision.plugin, entry.local === true ? '' : entry.package);
         } catch (error) {
           logger?.warn?.(`[dsh-workbench] 清理 ${entry.package} 失败：${String(error)}`);
           continue;

@@ -563,6 +563,66 @@ describe("resolvePluginSource：2.2.x 用户 adapter 站点", () => {
       category: "finish",
     });
   });
+
+  it("local 直接链本地插件根目录，解除只删链接", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    writeCli(home, '2.2.0');
+    vi.stubEnv("DSH_WB_TEST_LOCAL", "/opt/local-plugin");
+
+    const resolved = resolvePluginSource(
+      { kind: "local", env: "DSH_WB_TEST_LOCAL" },
+      process.env,
+      { plugin: "demo" },
+    );
+
+    if (!resolved.ok) throw new Error("应该解析得出");
+    const site = path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo");
+    expect(resolved.steps).toEqual([
+      { kind: "link", target: "/opt/local-plugin", path: site, category: "finish" },
+    ]);
+    const removed = resolvePluginSource(
+      { kind: "local", env: "DSH_WB_TEST_LOCAL" },
+      process.env,
+      { plugin: "demo", mode: "remove" },
+    );
+    if (!removed.ok) throw new Error("应该解析得出");
+    expect(removed.steps).toEqual([{ kind: "remove", path: site, category: "finish" }]);
+  });
+
+  it("git 拉到托管目录并链成站点；更新用 fetch/checkout，ref 生效", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    writeCli(home, '2.2.0');
+    const source = { kind: "git" as const, url: "git@x:demo.git", ref: "v1" };
+    const site = path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo");
+    const managed = path.join(home, "workbench", "opencli", "plugins-git", "demo");
+
+    const installed = resolvePluginSource(source, {}, { plugin: "demo" });
+    if (!installed.ok) throw new Error("应该解析得出");
+    expect(installed.steps).toContainEqual({
+      kind: "run",
+      line: `git clone 'git@x:demo.git' '${managed}'`,
+      category: "install",
+    });
+    expect(installed.steps.some((step) => step.kind === "run" && step.line.includes("checkout 'v1'"))).toBe(true);
+    expect(installed.steps).toContainEqual({ kind: "link", target: managed, path: site, category: "finish" });
+    expect(installed.steps.some((step) => step.kind === "run" && /\bplugin (?:install|uninstall|update|list)\b/.test(step.line))).toBe(false);
+
+    const updated = resolvePluginSource(source, {}, { plugin: "demo", mode: "update" });
+    if (!updated.ok) throw new Error("应该解析得出");
+    expect(
+      updated.steps.some((step) => step.kind === "run" && step.line.includes(`git -C '${managed}' fetch origin 'v1'`)),
+    ).toBe(true);
+    expect(updated.steps).toContainEqual({ kind: "link", target: managed, path: site, category: "finish" });
+
+    const removed = resolvePluginSource(source, {}, { plugin: "demo", mode: "remove" });
+    if (!removed.ok) throw new Error("应该解析得出");
+    expect(removed.steps).toEqual([
+      { kind: "remove", path: site, category: "finish" },
+      { kind: "remove", path: managed, category: "finish" },
+    ]);
+  });
 });
 
 describe("resolvePluginSource：卸与无来源更新兜底", () => {

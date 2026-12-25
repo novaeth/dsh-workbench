@@ -1,13 +1,15 @@
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { SupplySource } from '@dsh-workbench/shared';
 import type {
   PluginPlanStep,
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
-import { hostCommandStep, npmRegistryOf, planLineOf, quoteShellArg } from '@dsh-workbench/shared/host';
+import { hostCommandStep, npmRegistryOf, planLineOf, pluginManifestOf, quoteShellArg } from '@dsh-workbench/shared/host';
 import {
+  OPENCLI_MANIFEST_FILE,
   currentInstallModel,
+  gitPluginDir,
   pnpmIsolationFlags,
   toolchainOpencliDir,
   userAdapterSiteDir,
@@ -43,14 +45,24 @@ function pluginCommandPlan(command: string, verb: string, plugin: string): Resol
 
 function adapterRemovePlan(
   plugin: string,
-  packageName: string | undefined,
+  options: PluginSourceOptions,
+  source: SupplySource | undefined,
 ): ResolvedPluginSource {
   const site = plugin.trim();
   if (site === '') return { ok: false, problem: 'malformed' };
   const steps: PluginPlanStep[] = [{ kind: 'remove', path: userAdapterSiteDir(site), category: 'finish' }];
-  const pkg = packageName?.trim() ?? '';
-  if (pkg !== '') {
-    steps.push({ kind: 'remove', path: join(vendorPrefix(), 'node_modules', pkg), category: 'finish' });
+  if (source?.kind === 'npm') {
+    const pkg = options.package?.trim() || pluginPackageOf(source, site);
+    if (pkg !== '') {
+      steps.push({ kind: 'remove', path: join(vendorPrefix(), 'node_modules', pkg), category: 'finish' });
+    }
+  } else if (source?.kind === 'git') {
+    steps.push({ kind: 'remove', path: gitPluginDir(site), category: 'finish' });
+  } else if (source?.kind !== 'local') {
+    const pkg = options.package?.trim() ?? '';
+    if (pkg !== '') {
+      steps.push({ kind: 'remove', path: join(vendorPrefix(), 'node_modules', pkg), category: 'finish' });
+    }
   }
   return { ok: true, steps, line: planLineOf(steps) };
 }
@@ -62,10 +74,7 @@ function pluginRemovePlan(
   source: SupplySource | undefined,
 ): ResolvedPluginSource {
   if (currentInstallModel() !== 'adapter') return pluginCommandPlan(command, 'uninstall', plugin);
-  const packageName =
-    options.package?.trim() ||
-    (source?.kind === 'npm' ? pluginPackageOf(source, plugin) : '');
-  return adapterRemovePlan(plugin, packageName);
+  return adapterRemovePlan(plugin, options, source);
 }
 
 function pluginUpdateFallbackPlan(command: string, plugin: string): ResolvedPluginSource {
@@ -80,6 +89,88 @@ function pluginPackageOf(source: SupplySource, plugin: string): string {
   }
   if (source.kind === 'git') return source.url.trim();
   return '';
+}
+
+function adapterSiteNameOf(plugin: string, packageName: string): string {
+  const explicit = plugin.trim();
+  if (explicit !== '') return explicit;
+  const base = packageName.startsWith('@') ? packageName.slice(packageName.lastIndexOf('/') + 1) : packageName;
+  return base.startsWith('opencli-plugin-') ? base.slice('opencli-plugin-'.length) : base;
+}
+
+function gitSiteNameOf(url: string, plugin: string): string {
+  const explicit = plugin.trim();
+  if (explicit !== '') return explicit;
+  const clean = url.trim().replace(/\.git$/i, '');
+  const last = Math.max(clean.lastIndexOf('/'), clean.lastIndexOf(':'));
+  return (last < 0 ? clean : clean.slice(last + 1)).trim();
+}
+
+function localSiteNameOf(localPath: string, plugin: string): string {
+  const explicit = plugin.trim();
+  if (explicit !== '') return explicit;
+  const manifest = pluginManifestOf(localPath, OPENCLI_MANIFEST_FILE);
+  const name = typeof manifest?.['name'] === 'string' ? manifest['name'].trim() : '';
+  return name !== '' ? name : basename(localPath);
+}
+
+function localAdapterPlan(localPath: string, options: PluginSourceOptions): ResolvedPluginSource {
+  const site = localSiteNameOf(localPath, options.plugin ?? '');
+  if (site === '') return { ok: false, problem: 'malformed' };
+  const steps: PluginPlanStep[] = [
+    { kind: 'link', target: localPath, path: userAdapterSiteDir(site), category: 'finish' },
+  ];
+  return { ok: true, steps, line: planLineOf(steps) };
+}
+
+function gitAdapterPlan(
+  url: string,
+  ref: string | undefined,
+  options: PluginSourceOptions,
+): ResolvedPluginSource {
+  const site = gitSiteNameOf(url, options.plugin ?? '');
+  if (site === '') return { ok: false, problem: 'malformed' };
+  const dir = gitPluginDir(site);
+  const wanted = ref?.trim() ?? '';
+  const steps: PluginPlanStep[] = [];
+  if (options.mode === 'update') {
+    if (wanted === '') {
+      steps.push({ kind: 'run', line: `git -C ${quoteShellArg(dir)} pull --ff-only`, category: 'install' });
+    } else {
+      steps.push({
+        kind: 'run',
+        line: `git -C ${quoteShellArg(dir)} fetch origin ${quoteShellArg(wanted)}`,
+        category: 'install',
+      });
+      steps.push({
+        kind: 'run',
+        line: `git -C ${quoteShellArg(dir)} checkout ${quoteShellArg(wanted)}`,
+        category: 'wire',
+      });
+      steps.push({
+        kind: 'run',
+        line: `git -C ${quoteShellArg(dir)} reset --hard FETCH_HEAD`,
+        category: 'wire',
+      });
+    }
+  } else {
+    steps.push({ kind: 'remove', path: dir, category: 'prepare' });
+    steps.push({ kind: 'mkdir', path: dirname(dir), category: 'prepare' });
+    steps.push({
+      kind: 'run',
+      line: `git clone ${quoteShellArg(url)} ${quoteShellArg(dir)}`,
+      category: 'install',
+    });
+    if (wanted !== '') {
+      steps.push({
+        kind: 'run',
+        line: `git -C ${quoteShellArg(dir)} checkout ${quoteShellArg(wanted)}`,
+        category: 'wire',
+      });
+    }
+  }
+  steps.push({ kind: 'link', target: dir, path: userAdapterSiteDir(site), category: 'finish' });
+  return { ok: true, steps, line: planLineOf(steps) };
 }
 
 function npmSource(
@@ -119,9 +210,7 @@ function npmSource(
   ];
 
   if (currentInstallModel() === 'adapter') {
-    const explicit = plugin.trim();
-    const base = name.startsWith('@') ? name.slice(name.lastIndexOf('/') + 1) : name;
-    const site = explicit !== '' ? explicit : base.startsWith('opencli-plugin-') ? base.slice('opencli-plugin-'.length) : base;
+    const site = adapterSiteNameOf(plugin, name);
     if (site === '') return { ok: false, problem: 'malformed' };
     steps.push({ kind: 'link', target: dirInPrefix, path: userAdapterSiteDir(site), category: 'finish' });
   } else if (mode === 'install') {
@@ -165,12 +254,15 @@ export function resolvePluginSource(
   if (source.kind === 'builtin') return { ok: false, problem: 'not-declared' };
   if (source.kind === 'git') {
     const url = source.url.trim();
-    return url === '' ? { ok: false, problem: 'malformed' } : installOne(command, url);
+    if (url === '') return { ok: false, problem: 'malformed' };
+    return currentInstallModel() === 'adapter' ? gitAdapterPlan(url, source.ref, options) : installOne(command, url);
   }
   if (source.kind === 'npm') return npmSource(source, env, options);
 
   const value = source.env === undefined ? { ok: false as const } : envValue(env, source.env);
-  if (value.ok) return installOne(command, value.value);
-  if (source.path !== undefined && source.path.trim() !== '') return installOne(command, source.path.trim());
+  const localPath = value.ok ? value.value : (source.path?.trim() ?? '');
+  if (localPath !== '') {
+    return currentInstallModel() === 'adapter' ? localAdapterPlan(localPath, options) : installOne(command, localPath);
+  }
   return { ok: false, problem: 'env-missing', env: source.env ?? '' };
 }

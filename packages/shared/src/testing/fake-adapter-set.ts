@@ -71,7 +71,7 @@ function legacyPluginPlan(
 
 export const EMPTY_ENV_SUPPLY: EnvSupplyPort = {
   resolvePluginSource: (source, _env, options) => {
-    if (source === undefined && options?.mode === 'remove') return legacyPluginPlan(options, 'uninstall');
+    if (options?.mode === 'remove') return legacyPluginPlan(options, 'uninstall');
     if (source === undefined && options?.mode === 'update') return legacyPluginPlan(options, 'update');
     return { ok: false, problem: 'not-declared' };
   },

@@ -85,7 +85,8 @@ export function fsSupply(options: {
       _env: unknown,
       planOptions?: { readonly command?: string; readonly plugin?: string; readonly mode?: string },
     ) => {
-      if (source !== undefined || (planOptions?.mode !== 'remove' && planOptions?.mode !== 'update')) {
+      const removePlan = planOptions?.mode === 'remove';
+      if (!removePlan && (source !== undefined || planOptions?.mode !== 'update')) {
         return { ok: false, problem: 'not-declared' } as never;
       }
       const plugin = planOptions.plugin?.trim() ?? '';

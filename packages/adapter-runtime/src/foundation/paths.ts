@@ -24,6 +24,14 @@ export function userAdapterSiteDir(site: string): string {
   return join(userAdapterSitesDir(), site);
 }
 
+export function gitPluginsDir(): string {
+  return join(isolatedRoot(), 'plugins-git');
+}
+
+export function gitPluginDir(site: string): string {
+  return join(gitPluginsDir(), site);
+}
+
 export function sessionStateDir(): string {
   return join(layout().root, 'state', 'sessions');
 }
