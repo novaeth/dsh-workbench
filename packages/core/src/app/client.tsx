@@ -31,7 +31,7 @@ import { createUnitManifestLoader } from '@/app/units/manifests';
 import type { UnitClientApi, UnitClientFace } from '@dsh-workbench/shared';
 import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate';
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
-import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
+import { releaseGate } from '@/app/layouts/env-gate/gate-release';
 import { shellApprovalRenderer, WorkbenchApprovalDetail } from '@/app/layouts/approval-detail';
 import { currentSessionIdOf, currentWorkspacePathOf } from '@/app/layouts/approval-workspace';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
@@ -491,7 +491,7 @@ function mount(ctx: DshClientContext): void {
   attemptEntry('env-gate', () => {
     let gate: BootGate | undefined;
     try {
-      gate = createBootGate(ctx, { onReleased: releaseCapability });
+      gate = createBootGate(ctx, { onReleased: () => releaseGate(ctx.layout) });
     } catch (error) {
       openDataReadGate();
       reportEntryFailure('env-gate', error);
