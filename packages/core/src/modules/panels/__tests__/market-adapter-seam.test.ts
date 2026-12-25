@@ -1,28 +1,22 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAdapterSet } from '@dsh-workbench/adapters-default';
-import type { Need, UnitManifest } from '@dsh-workbench/shared';
-import type { UnitCapability } from '@dsh-workbench/shared/host';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { UnitManifest } from '@dsh-workbench/shared';
+import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import { createSeam } from '@dsh-workbench/shared/host';
-import { createFakeShell, extensionNeedOf } from '@dsh-workbench/shared/testing';
+import { createFakeShell, extensionNeedOf, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { createMarketService } from '../model/market-routes/market';
 
 const homes: string[] = [];
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
 
-function homeWithCli(): string {
+function tempHome(): string {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-market-adapter-seam-'));
   homes.push(home);
-  vi.stubEnv('DSH_HOME', home);
-  const dir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: '2.2.0' }), 'utf8');
   return home;
 }
 
@@ -42,9 +36,9 @@ function unit(id: string): UnitManifest {
   };
 }
 
-describe('AdapterSet · 多模块共享一份 2.2 扩展', () => {
+describe('市场 · 多模块共享一份扩展', () => {
   it('★ 第一个模块放手不断言删除，最后一个放手才删站点与包', async () => {
-    const home = homeWithCli();
+    const home = tempHome();
     const packageDir = path.join(
       home,
       'workbench',
@@ -65,31 +59,40 @@ describe('AdapterSet · 多模块共享一份 2.2 扩展', () => {
     fs.symlinkSync(packageDir, site, 'dir');
 
     const manifests = [unit('issues'), unit('builds')];
-    const fake = createFakeShell((call) =>
-      call.command.endsWith(' list --catalog -f json')
-        ? { stdout: JSON.stringify([{ site: 'demo', name: 'x' }]) }
-        : {},
-    );
+    const fake = createFakeShell(() => ({}));
     const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-market-adapter-seam' });
-    const set = createAdapterSet({ get: () => undefined } as never, { seam });
-    const supply = { ...set.supply, ...set.modules, env: set.supply, modules: set.modules };
-    const runtimeCommands = { 'fake-runtime': 'opencli' };
-    const released = new Set<string>();
-    const probe = async (
-      unitId: string,
-      options?: { readonly force?: boolean | undefined; readonly needs?: readonly Need[] | undefined },
-    ): Promise<UnitCapability> => {
-      const manifest = manifests.find((one) => one.id === unitId);
-      if (manifest === undefined) throw new Error(`unknown unit: ${unitId}`);
-      const [capability] = await set.probe.probeUnits({
-        seam,
-        runtimeCommands,
-        units: [{ unit: manifest.id, needs: options?.needs ?? manifest.needs ?? [] }],
-        ...(options?.force === undefined ? {} : { force: options.force }),
-      });
-      if (capability === undefined) throw new Error(`probe failed: ${unitId}`);
-      return capability;
+    const set = fakeAdapterSet();
+    const supply: SupplyPort = {
+      ...set.supply,
+      ...set.modules,
+      env: set.supply,
+      modules: set.modules,
+      resolvePluginSource: (_source, _env, options) => {
+        if (options?.mode !== 'remove') return { ok: false, problem: 'not-declared' };
+        return {
+          ok: true,
+          line: 'remove demo',
+          steps: [
+            { kind: 'remove', path: site },
+            { kind: 'remove', path: packageDir },
+          ],
+        };
+      },
     };
+    const released = new Set<string>();
+    const probe = async (unitId: string): Promise<UnitCapability> => ({
+      unit: unitId,
+      status: 'ok',
+      needs: [
+        {
+          id: 'extension:demo',
+          kind: 'extension',
+          name: 'demo',
+          status: 'ok',
+          detail: '假探测',
+        },
+      ],
+    });
     const market = createMarketService({
       command: 'opencli',
       manifests,
