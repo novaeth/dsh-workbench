@@ -113,7 +113,7 @@ jobs:
             }
           }
           function Start-App([int]$port, [string]$log, [string]$logErr) {
-            Start-Process -FilePath $env:DESKTOP_EXE -ArgumentList "--remote-debugging-port=$port" -RedirectStandardOutput $log -RedirectStandardError $logErr -PassThru
+            Start-Process -FilePath $env:DESKTOP_EXE -ArgumentList "--remote-debugging-port=$port", '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows' -RedirectStandardOutput $log -RedirectStandardError $logErr -PassThru
           }
           function Invoke-Allowed([string]$label, [scriptblock]$what) {
             $log = Join-Path $env:RUNNER_TEMP "$label.log"

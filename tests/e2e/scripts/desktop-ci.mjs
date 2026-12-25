@@ -42,7 +42,7 @@ function writeLocale() {
 function start(port) {
   const out = openSync(appLog, 'a');
   const err = openSync(appErr, 'a');
-  const child = spawn(app, ['--remote-debugging-port', String(port), '--remote-allow-origins=*', '--lang=zh-CN'], {
+  const child = spawn(app, ['--remote-debugging-port', String(port), '--remote-allow-origins=*', '--lang=zh-CN', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'], {
     cwd: process.platform === 'win32' ? path.dirname(app) : '/',
     env: {
       ...process.env,

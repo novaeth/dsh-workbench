@@ -619,6 +619,29 @@ async function useDesktopViewport(cdp) {
   });
 }
 
+async function activatePage(cdp) {
+  const stateOf = async () => {
+    const result = await cdp.send('Runtime.evaluate', {
+      expression: `JSON.stringify({ visibility: document.visibilityState, focused: document.hasFocus() })`,
+      returnByValue: true,
+    });
+    return String(result.result?.value ?? '{}');
+  };
+  log(`page before activate: ${await stateOf()}`);
+  for (const [method, params] of [
+    ['Page.bringToFront', {}],
+    ['Emulation.setFocusEmulationEnabled', { enabled: true }],
+    ['Page.setWebLifecycleState', { state: 'active' }],
+  ]) {
+    try {
+      await cdp.send(method, params);
+    } catch (error) {
+      log(`${method} 没成（不影响）：${String(error?.message ?? error)}`);
+    }
+  }
+  log(`page after activate: ${await stateOf()}`);
+}
+
 async function enterWorkbenchIfGated(cdp) {
   const until = Date.now() + remaining('等体检或工作台', 60_000);
   while (Date.now() < until) {
@@ -1933,6 +1956,7 @@ async function main() {
   await cdp.send('Runtime.enable');
   await cdp.send('Log.enable');
   mark('cdp-connected');
+  await activatePage(cdp);
 
   if (disableWorkbenchFlow) {
     await finishProbeMode(cdp, disableWorkbenchViaPluginPage, { disabled: true });
