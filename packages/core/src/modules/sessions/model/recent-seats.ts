@@ -1,19 +1,14 @@
-import type {
-  SessionStatusSnapshot,
-  SessionSummary,
-  SessionsSnapshot,
-  WorkspaceView,
-} from '@dsh-workbench/shared';
-import { sessionNode } from './session-node';
-import {
-  compareCandidatesByRecency,
-  workspaceSessionCandidates,
-} from './workspace-sessions';
+import { compareByRecency } from './workspace-sessions';
 
 export interface RecentActivity {
   readonly pending: boolean;
   readonly unread: boolean;
   readonly running: boolean;
+}
+
+export interface RecentSeatCandidate {
+  readonly id: string;
+  readonly updatedAt: number;
 }
 
 export interface RecentSeatState {
@@ -22,28 +17,21 @@ export interface RecentSeatState {
 }
 
 export interface RecentSeatsInput {
-  readonly workspaces: readonly WorkspaceView[];
-  readonly list: SessionsSnapshot;
-  readonly statusById: SessionStatusSnapshot;
-  readonly archivedIds: ReadonlySet<string>;
+  readonly candidates: readonly RecentSeatCandidate[];
+  readonly active: Readonly<Record<string, RecentActivity>>;
 }
 
 export const EMPTY_RECENT_SEATS: RecentSeatState = { order: [], active: {} };
 
-const NO_IDS: ReadonlySet<string> = new Set();
 const NO_ACTIVITY: RecentActivity = { pending: false, unread: false, running: false };
 
-function activityOf(
-  row: SessionSummary,
-  statusById: SessionStatusSnapshot,
-  list: SessionsSnapshot,
-): RecentActivity {
-  const node = sessionNode(row, statusById, list, NO_IDS, NO_IDS);
-  return {
-    pending: node.pendingInteraction !== undefined,
-    unread: node.completed,
-    running: node.running || node.runningSubagentCount > 0,
-  };
+function uniqueCandidates(raw: readonly RecentSeatCandidate[]): RecentSeatCandidate[] {
+  const byId = new Map<string, RecentSeatCandidate>();
+  for (const candidate of raw) {
+    const existing = byId.get(candidate.id);
+    if (existing === undefined || candidate.updatedAt > existing.updatedAt) byId.set(candidate.id, candidate);
+  }
+  return [...byId.values()];
 }
 
 function bumpPriorityOf(previous: RecentActivity, next: RecentActivity): number | undefined {
@@ -57,7 +45,7 @@ function sameActivity(left: RecentActivity, right: RecentActivity): boolean {
   return left.pending === right.pending && left.unread === right.unread && left.running === right.running;
 }
 
-function sameOrder(left: readonly string[], right: readonly string[]): boolean {
+export function sameSeatOrder(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
@@ -85,8 +73,8 @@ function compareBumps(
 }
 
 export function syncRecentSeats(state: RecentSeatState, input: RecentSeatsInput): RecentSeatState {
-  const candidates = workspaceSessionCandidates(input);
-  const present = new Set(candidates.map((candidate) => candidate.row.id));
+  const candidates = uniqueCandidates(input.candidates);
+  const present = new Set(candidates.map((candidate) => candidate.id));
   const order: string[] = [];
   const placed = new Set<string>();
   for (const id of state.order) {
@@ -94,19 +82,17 @@ export function syncRecentSeats(state: RecentSeatState, input: RecentSeatsInput)
     order.push(id);
     placed.add(id);
   }
-  const append = candidates
-    .filter((candidate) => !placed.has(candidate.row.id))
-    .sort(compareCandidatesByRecency);
+  const append = candidates.filter((candidate) => !placed.has(candidate.id)).sort(compareByRecency);
   for (const candidate of append) {
-    order.push(candidate.row.id);
-    placed.add(candidate.row.id);
+    order.push(candidate.id);
+    placed.add(candidate.id);
   }
   const active: Record<string, RecentActivity> = {};
   const bumps: { readonly id: string; readonly priority: number }[] = [];
   for (const candidate of candidates) {
-    const id = candidate.row.id;
+    const id = candidate.id;
     const previous = state.active[id] ?? NO_ACTIVITY;
-    const next = activityOf(candidate.row, input.statusById, input.list);
+    const next = input.active[id] ?? NO_ACTIVITY;
     if (next.pending || next.unread || next.running) active[id] = next;
     const priority = bumpPriorityOf(previous, next);
     if (priority !== undefined) bumps.push({ id, priority });
@@ -117,6 +103,6 @@ export function syncRecentSeats(state: RecentSeatState, input: RecentSeatsInput)
     const front = [...bumps].sort(compareBumps).map((bump) => bump.id);
     nextOrder = [...front, ...order.filter((id) => !bumped.has(id))];
   }
-  if (sameOrder(state.order, nextOrder) && sameActive(state.active, active)) return state;
+  if (sameSeatOrder(state.order, nextOrder) && sameActive(state.active, active)) return state;
   return { order: nextOrder, active };
 }

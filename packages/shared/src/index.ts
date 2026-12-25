@@ -71,6 +71,7 @@ export * from './contract/protocol/platform.js';
 export * from './contract/protocol/preflight-wake.js';
 export * from './contract/protocol/profile-create.js';
 export * from './contract/protocol/progress-category.js';
+export * from './contract/protocol/recent-seats.js';
 export * from './contract/protocol/release.js';
 export * from './contract/protocol/services.js';
 export * from './contract/protocol/sidebar-edition.js';

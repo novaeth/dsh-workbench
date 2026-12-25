@@ -44,6 +44,7 @@ import { CONFIG_SYNC_ROUTE } from '@/kernel/contract/config-sync';
 import { PROFILE_CREATE_ROUTE } from '@/kernel/contract/profile-create';
 import { SIDEBAR_EDITION_ROUTE } from '@/kernel/contract/sidebar-edition';
 import { mountSidebarEdition, sidebarEditionAction, sidebarEditionHandler } from '@/shared/api/host/workbench/sidebar-edition';
+import { mountRecentSeats } from '@/modules/sessions/model/recent-seat-host';
 import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench/workbench-module-rows';
 import { createPresetScope } from '@/shared/api/host/prompt/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/tool/closed-tool-gate';
@@ -108,6 +109,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
     runGit,
   });
+  mountRecentSeats({ ctx, routes, bump: (names) => facts.bump(names) });
   const diagRecorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;
   const baseHealth = routes.health;
   const adapterFailure = loaded.ok || loaded.failure === 'not-configured' ? null : loaded.failure;

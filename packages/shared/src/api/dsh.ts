@@ -26,6 +26,8 @@ import type { ProfileContext } from '@deepseek-ai/dsh-app-boot';
 import type { IndexInjection, WebRoute } from '@deepseek-ai/dsh-host-webserver';
 import type { dshHomePath } from '@deepseek-ai/dsh-home-paths';
 import type { SessionController } from '@deepseek-ai/dsh-api-session-controller';
+import type { TypertGateway } from '@deepseek-ai/dsh-api-gateway/types';
+import type { SessionReadFrame, SessionStatusService } from '@deepseek-ai/dsh-client-ui-session-status';
 import type { PluginInstallRequestId, PluginManager } from '@deepseek-ai/dsh-plugin-manager';
 import type Hmr from '@deepseek-ai/dsh-hmr';
 import type { ApprovalService } from '@deepseek-ai/dsh-user-approval';
@@ -85,7 +87,7 @@ export type DshShell = Pick<ShellExecutor, 'resolve' | 'execute'>;
 export type { Workspace as DshWorkspaceRecord };
 
 /** 宿主侧的工作区登记处（服务名 `workspaceRegistry`）：工作区记录、按路径/会话反查，以及默认环境的目录读取。 */
-export type DshWorkspaceRegistry = Pick<WorkspaceRegistry, 'create' | 'list' | 'resolveByPath' | 'resolveBySession'> & {
+export type DshWorkspaceRegistry = Pick<WorkspaceRegistry, 'create' | 'list' | 'resolveByPath' | 'resolveBySession' | 'archivedSessionIds'> & {
   readonly environments: Pick<WorkspaceRegistry['environments'], 'mainDirectory' | 'get' | 'require'>;
 };
 
@@ -165,8 +167,17 @@ export type DshContentBlock = ContentBlock;
 /** 一条会话 id 的 branded 串（子 agent 可以预先指定）。 */
 export type DshSessionId = import('@deepseek-ai/dsh-session').SessionId;
 
-/** 宿主侧的会话控制器（服务名 `sessionController`）：这里只用建一条会话。 */
-export type DshSessionController = Pick<SessionController, 'create'>;
+/** 宿主侧的会话控制器（服务名 `sessionController`）：建一条会话与读会话列表基线。 */
+export type DshSessionController = Pick<SessionController, 'create' | 'list'>;
+
+/** 宿主 gateway（服务名 `typertGateway`）：读当前未结算的转发事件（会话级待处理）。 */
+export type DshTypertGateway = Pick<TypertGateway, 'getPendingRemoteEvents'>;
+
+/** 宿主会话阅读记录服务（服务名 `sessionStatus`）：跟读 baseline 与整条记录变化。 */
+export type DshSessionStatus = Pick<SessionStatusService, 'follow'>;
+
+/** 一帧宿主阅读记录（baseline 或单条变化）。 */
+export type DshSessionReadFrame = SessionReadFrame;
 
 /** 子 agent 结构化输出收的那份对象根 JSON Schema（dsh 的受支持子集）。 */
 export type DshObjectJsonSchema = import('@deepseek-ai/dsh-tools').ObjectJsonSchema;

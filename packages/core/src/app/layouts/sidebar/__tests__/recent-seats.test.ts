@@ -1,139 +1,165 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { SessionStatus, SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { STORAGE_KEY_RECENT_SEATS } from '@dsh-workbench/shared';
-import {
-  createRecentSeatsStore,
-  parseRecentSeatState,
-} from '../recent/recent-seats';
-import { EMPTY_RECENT_SEATS } from '@/modules/sessions';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
+import { createRecentSeatsClientStore } from '../recent/recent-seats';
 
-function row(id: string): SessionSummary {
-  return {
-    id,
-    displayTitle: id,
-    blank: false,
-    running: false,
-    updatedAt: 1,
-    retainedBy: {},
-  };
+function snapshot(order: readonly string[], epoch = 'e1'): RecentSeatsSnapshot {
+  return { epoch, order };
 }
 
-function snapshot(rows: readonly SessionSummary[]): SessionsSnapshot {
-  const byId: Record<string, SessionSummary> = {};
-  for (const item of rows) byId[item.id] = item;
-  return { byId, projectionsBySession: {} } as unknown as SessionsSnapshot;
+async function settle(): Promise<void> {
+  for (let index = 0; index < 4; index += 1) await Promise.resolve();
 }
 
-function workspace(ids: readonly string[]): WorkspaceView {
-  return {
-    workspaceId: 'w1',
-    path: '/work/w1',
-    title: '甲',
-    sessionIds: ids,
-    createdAt: '',
-    updatedAt: '',
-  } as unknown as WorkspaceView;
-}
-
-function inputOf(
-  rows: readonly SessionSummary[],
-  ids: readonly string[],
-  statusById: ReadonlyMap<string, SessionStatus> = new Map(),
-) {
-  return { workspaces: [workspace(ids)], list: snapshot(rows), statusById, archivedIds: new Set<string>() };
-}
-
-function storage(initial: Record<string, string> = {}) {
-  const map = new Map(Object.entries(initial));
-  let writes = 0;
-  const persistence = {
-    read: (key: string): string | null => map.get(key) ?? null,
-    write: (key: string, value: string | null): void => {
-      writes += 1;
-      if (value === null) map.delete(key);
-      else map.set(key, value);
-    },
-  };
-  return { map, writes: () => writes, persistence };
-}
-
-describe('最近分组的抢位顺序持久化', () => {
-  it('★ 读不懂、旧值或缺字段时回落空状态；顺序去重、活动位不合法条目丢掉', () => {
-    expect(parseRecentSeatState(null)).toBe(EMPTY_RECENT_SEATS);
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(parseRecentSeatState('not json')).toBe(EMPTY_RECENT_SEATS);
-    expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
-    expect(parseRecentSeatState('null')).toBe(EMPTY_RECENT_SEATS);
-    const parsed = parseRecentSeatState(
-      JSON.stringify({
-        order: ['a', 'a', 3, 'b'],
-        active: {
-          a: { pending: true, unread: false, running: false },
-          b: { pending: 'yes' },
-          c: null,
-        },
-      }),
-    );
-    expect(parsed.order).toEqual(['a', 'b']);
-    expect(parsed.active).toEqual({ a: { pending: true, unread: false, running: false } });
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
   });
+  return { promise, resolve };
+}
 
-  it('★ 同步后把座位与活动位写进 localStorage；没变化不重复写也不通知', () => {
-    const { map, writes, persistence } = storage();
-    const store = createRecentSeatsStore(persistence);
+function world(reads: readonly (RecentSeatsSnapshot | undefined | Promise<RecentSeatsSnapshot | undefined>)[] = []) {
+  const queue = [...reads];
+  let readCalls = 0;
+  let factListener: (() => void) | null = null;
+  let factStops = 0;
+  const store = createRecentSeatsClientStore({
+    read: async () => {
+      readCalls += 1;
+      const next = queue.shift();
+      return next === undefined ? undefined : await next;
+    },
+    subscribeFact: (listener) => {
+      factListener = listener;
+      return () => {
+        factListener = null;
+        factStops += 1;
+      };
+    },
+  });
+  return {
+    store,
+    readCalls: () => readCalls,
+    factStops: () => factStops,
+    fireFact: () => factListener?.(),
+    listening: () => factListener !== null,
+  };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
+  it('★ 订阅时读一次宿主快照并订阅事实；相同快照不重复通知', async () => {
+    const reads = [snapshot(['b', 'a']), snapshot(['b', 'a'])];
+    const w = world(reads);
     let notified = 0;
-    store.subscribe(() => {
+    const unsubscribe = w.store.subscribe(() => {
       notified += 1;
     });
-    const rows = [row('a'), row('b')];
-    store.sync(inputOf(rows, ['a', 'b'], new Map([['b', { completionUnread: true }]])));
-    expect(store.getSnapshot().order).toEqual(['b', 'a']);
-    expect(JSON.parse(map.get(STORAGE_KEY_RECENT_SEATS) ?? '{}')).toEqual(store.getSnapshot());
-    expect(writes()).toBe(1);
+    await settle();
+    expect(w.readCalls()).toBe(1);
+    expect(w.listening()).toBe(true);
+    expect(w.store.getSnapshot()).toEqual({ order: ['b', 'a'], epoch: 'e1', loaded: true });
+    expect(w.store.orderSnapshot()).toBe(w.store.getSnapshot().order);
     expect(notified).toBe(1);
 
-    store.sync(inputOf([row('a'), row('b')], ['a', 'b'], new Map([['b', { completionUnread: true }]])));
-    expect(writes()).toBe(1);
+    w.fireFact();
+    await settle();
+    expect(w.readCalls()).toBe(2);
     expect(notified).toBe(1);
+    unsubscribe();
   });
 
-  it('★ 刷新后恢复座位：已记录的活动位不重复抢位，关闭期间新出现的未读才抢位', () => {
-    const rows = [row('a'), row('b'), row('c')];
-    const ids = ['a', 'b', 'c'];
-    const { map, persistence } = storage();
-    const first = createRecentSeatsStore(persistence);
-    first.sync(inputOf(rows, ids));
-    first.sync(inputOf(rows, ids, new Map([['c', { completionUnread: true }]])));
-    expect(first.getSnapshot().order).toEqual(['c', 'a', 'b']);
-
-    const second = createRecentSeatsStore(persistence);
-    expect(second.getSnapshot()).toEqual(first.getSnapshot());
-    second.sync(
-      inputOf(
-        rows,
-        ids,
-        new Map<string, SessionStatus>([
-          ['b', { completionUnread: true }],
-          ['c', { completionUnread: true }],
-        ]),
-      ),
-    );
-    expect(second.getSnapshot().order).toEqual(['b', 'c', 'a']);
-    expect(JSON.parse(map.get(STORAGE_KEY_RECENT_SEATS) ?? '{}').order).toEqual(['b', 'c', 'a']);
+  it('★ 事实到达时重读并换成新顺序；epoch 变化也更新', async () => {
+    const w = world([snapshot(['b', 'a']), snapshot(['c', 'b', 'a']), snapshot(['c', 'b', 'a'], 'e2')]);
+    let notified = 0;
+    const unsubscribe = w.store.subscribe(() => {
+      notified += 1;
+    });
+    await settle();
+    w.fireFact();
+    await settle();
+    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], epoch: 'e1', loaded: true });
+    expect(notified).toBe(2);
+    w.fireFact();
+    await settle();
+    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], epoch: 'e2', loaded: true });
+    expect(notified).toBe(3);
+    unsubscribe();
   });
 
-  it('★ 刷新时关闭期间已处理掉的待处理不恢复，旧座位保持；新出现的待处理会抢位', () => {
-    const rows = [row('a'), row('b')];
-    const ids = ['a', 'b'];
-    const { persistence } = storage();
-    const first = createRecentSeatsStore(persistence);
-    first.sync(inputOf(rows, ids, new Map([['a', { pendingInteraction: { kind: 'approval' } }]])));
-    expect(first.getSnapshot().order).toEqual(['a', 'b']);
+  it('★ 过期的在途读取不覆盖较新的快照', async () => {
+    const first = deferred<RecentSeatsSnapshot | undefined>();
+    const second = deferred<RecentSeatsSnapshot | undefined>();
+    const w = world([first.promise, second.promise]);
+    const unsubscribe = w.store.subscribe(() => {});
+    w.fireFact();
+    second.resolve(snapshot(['new']));
+    await settle();
+    expect(w.store.orderSnapshot()).toEqual(['new']);
+    first.resolve(snapshot(['stale']));
+    await settle();
+    expect(w.store.orderSnapshot()).toEqual(['new']);
+    unsubscribe();
+  });
 
-    const second = createRecentSeatsStore(persistence);
-    second.sync(inputOf(rows, ids, new Map([['b', { pendingInteraction: { kind: 'question' } }]])));
-    expect(second.getSnapshot().order).toEqual(['b', 'a']);
-    expect(second.getSnapshot().active['a']).toBeUndefined();
+  it('★ 较早请求先返回也不会挡住较新请求的结果', async () => {
+    const first = deferred<RecentSeatsSnapshot | undefined>();
+    const second = deferred<RecentSeatsSnapshot | undefined>();
+    const w = world([first.promise, second.promise]);
+    const unsubscribe = w.store.subscribe(() => {});
+    w.fireFact();
+    first.resolve(snapshot(['old']));
+    await settle();
+    expect(w.store.orderSnapshot()).toEqual([]);
+    second.resolve(snapshot(['new']));
+    await settle();
+    expect(w.store.orderSnapshot()).toEqual(['new']);
+    unsubscribe();
+  });
+
+  it('★ 最后一个订阅者离开就退订事实；重新订阅再读一次并拿到新顺序', async () => {
+    const w = world([snapshot(['b', 'a']), snapshot(['c', 'b', 'a'])]);
+    const first = w.store.subscribe(() => {});
+    const second = w.store.subscribe(() => {});
+    await settle();
+    first();
+    expect(w.factStops()).toBe(0);
+    expect(w.listening()).toBe(true);
+    second();
+    expect(w.factStops()).toBe(1);
+    expect(w.listening()).toBe(false);
+    expect(w.store.orderSnapshot()).toEqual(['b', 'a']);
+
+    const again = w.store.subscribe(() => {});
+    await settle();
+    expect(w.readCalls()).toBe(2);
+    expect(w.listening()).toBe(true);
+    expect(w.store.orderSnapshot()).toEqual(['c', 'b', 'a']);
+    again();
+  });
+
+  it('★ 读取失败沿用旧顺序并按间隔重试；退订后不再重试', async () => {
+    vi.useFakeTimers();
+    const w = world([undefined, snapshot(['b', 'a'])]);
+    const unsubscribe = w.store.subscribe(() => {});
+    await settle();
+    expect(w.readCalls()).toBe(1);
+    expect(w.store.getSnapshot().loaded).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    await settle();
+    expect(w.readCalls()).toBe(2);
+    expect(w.store.orderSnapshot()).toEqual(['b', 'a']);
+    unsubscribe();
+
+    const failing = world([undefined]);
+    const stop = failing.store.subscribe(() => {});
+    await settle();
+    stop();
+    await vi.advanceTimersByTimeAsync(4000);
+    await settle();
+    expect(failing.readCalls()).toBe(1);
   });
 });

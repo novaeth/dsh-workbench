@@ -195,7 +195,7 @@ export function Sidebar(props: SidebarProps) {
     storedId,
     panelActive: activePanelId !== null,
   });
-  const recentSeats = useRecentSeats(items, sessions, statusById, archivedSet);
+  const recentSeats = useRecentSeats();
 
   const search = useSidebarSearch(props.openSession);
 
@@ -248,7 +248,7 @@ export function Sidebar(props: SidebarProps) {
       {wide ? (
         <RecentGroup
           workspaces={items} sessions={sessions} statusById={statusById}
-          archivedIds={archivedSet} orderIds={recentSeats.order} pinnedIds={pinnedIds} longTasks={longTasks}
+          archivedIds={archivedSet} orderIds={recentSeats} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
           openSession={search.openResult} openSessionMenu={props.openSessionMenu}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}

@@ -1,6 +1,6 @@
 import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import {
-  compareCandidatesByRecency,
+  compareByRecency,
   workspaceSessionCandidates,
   type WorkspaceSessionCandidate,
 } from './workspace-sessions';
@@ -36,7 +36,7 @@ export function recentSessions(input: RecentSessionsInput): readonly RecentSessi
   }
   const fallback = candidates
     .filter((candidate) => !seen.has(candidate.row.id))
-    .sort(compareCandidatesByRecency);
+    .sort((left, right) => compareByRecency(left.row, right.row));
   ordered.push(...fallback);
   return ordered;
 }

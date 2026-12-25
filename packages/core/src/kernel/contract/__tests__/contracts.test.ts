@@ -7,6 +7,7 @@ import { LONG_TASKS_ROUTE } from '../long-tasks';
 import type { HostSurface } from '../platform';
 import { WAKE_BROWSER_ROUTE } from '../preflight-wake';
 import { PROFILE_CREATE_ROUTE } from '../profile-create';
+import { RECENT_SEATS_ROUTE } from '../recent-seats';
 import { SIDEBAR_EDITION_ROUTE } from '../sidebar-edition';
 import { UNIT_MANIFESTS_ROUTE } from '../unit-manifests';
 
@@ -19,6 +20,7 @@ describe('kernel contract', () => {
       LONG_TASKS_ROUTE,
       WAKE_BROWSER_ROUTE,
       PROFILE_CREATE_ROUTE,
+      RECENT_SEATS_ROUTE,
       SIDEBAR_EDITION_ROUTE,
       UNIT_MANIFESTS_ROUTE,
     ]).toEqual([
@@ -28,6 +30,7 @@ describe('kernel contract', () => {
       'long-tasks',
       'wake-browser',
       'profile-create',
+      'recent-seats',
       'sidebar-edition',
       'unit-manifests',
     ]);

@@ -38,11 +38,33 @@ export {
 } from './model/recent-sessions';
 export {
   EMPTY_RECENT_SEATS,
+  sameSeatOrder,
   syncRecentSeats,
   type RecentActivity,
+  type RecentSeatCandidate,
   type RecentSeatState,
   type RecentSeatsInput,
 } from './model/recent-seats';
+export {
+  createRecentSeatStore,
+  type RecentSeatStore,
+  type RecentSeatStoreResult,
+} from './model/recent-seat-store';
+export {
+  recentSeatInput,
+  unreadSessions,
+  type RecentSeatObservation,
+  type RecentSeatReading,
+  type RecentSeatSummary,
+  type RecentSeatWorkspace,
+} from './model/recent-seat-observation';
+export {
+  compareByRecency,
+  recentCandidateEntries,
+  type CandidateEntry,
+  type CandidateWorkspace,
+  type RecencyKey,
+} from './model/workspace-sessions';
 export {
   attentionLabel,
   attentionListRank,

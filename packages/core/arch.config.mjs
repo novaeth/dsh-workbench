@@ -81,6 +81,7 @@ export default {
           'src/shared/hooks/runtime/use-capabilities.ts',
 
           'src/shared/hooks/runtime/sidebar-edition.ts',
+          'src/shared/hooks/runtime/recent-seats.ts',
           'src/app/layouts/rightbar/shell/use-panels.ts',
 
           'src/app/units/manifests.ts',

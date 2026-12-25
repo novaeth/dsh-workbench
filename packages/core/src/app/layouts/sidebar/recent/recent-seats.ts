@@ -1,74 +1,99 @@
-import { STORAGE_KEY_RECENT_SEATS } from '@dsh-workbench/shared';
-import {
-  EMPTY_RECENT_SEATS,
-  syncRecentSeats,
-  type RecentActivity,
-  type RecentSeatState,
-  type RecentSeatsInput,
-} from '@/modules/sessions';
-import { createLocalSnapshotStore, type LocalSnapshotPersistence } from '../local-snapshot-store';
+import { sameSeatOrder } from '@/modules/sessions';
+import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
+import { readRecentSeats } from '@/shared/hooks/runtime/recent-seats';
+import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
 
-export interface RecentSeatsStore {
-  getSnapshot(): RecentSeatState;
+export interface RecentSeatsClientState {
+  readonly order: readonly string[];
+  readonly epoch: string | null;
+  readonly loaded: boolean;
+}
+
+export interface RecentSeatsClientDeps {
+  readonly read: () => Promise<RecentSeatsSnapshot | undefined>;
+  readonly subscribeFact: (listener: () => void) => () => void;
+}
+
+export interface RecentSeatsClientStore {
   subscribe(listener: () => void): () => void;
-  sync(input: RecentSeatsInput): void;
+  getSnapshot(): RecentSeatsClientState;
+  orderSnapshot(): readonly string[];
+  refresh(): Promise<void>;
 }
 
-function activityOf(value: unknown): RecentActivity | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const record = value as Record<string, unknown>;
-  const { pending, unread, running } = record;
-  if (typeof pending !== 'boolean' || typeof unread !== 'boolean' || typeof running !== 'boolean') {
-    return undefined;
-  }
-  return { pending, unread, running };
-}
+const READ_RETRY_MS = 2000;
+const EMPTY_STATE: RecentSeatsClientState = { order: [], epoch: null, loaded: false };
 
-export function parseRecentSeatState(text: string | null): RecentSeatState {
-  if (text === null || text.trim() === '') return EMPTY_RECENT_SEATS;
-  let decoded: unknown;
-  try {
-    decoded = JSON.parse(text) as unknown;
-  } catch (error) {
-    console.warn('[dsh-workbench] 最近分组抢位记录读不出来，按空顺序重建', error);
-    return EMPTY_RECENT_SEATS;
-  }
-  if (typeof decoded !== 'object' || decoded === null) return EMPTY_RECENT_SEATS;
-  const record = decoded as { readonly order?: unknown; readonly active?: unknown };
-  const order: string[] = [];
-  const seen = new Set<string>();
-  if (Array.isArray(record.order)) {
-    for (const id of record.order) {
-      if (typeof id !== 'string' || seen.has(id)) continue;
-      seen.add(id);
-      order.push(id);
+export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): RecentSeatsClientStore {
+  let state = EMPTY_STATE;
+  let latest = 0;
+  let started = false;
+  let stopFact: (() => void) | null = null;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  const listeners = new Set<() => void>();
+
+  const clearRetry = (): void => {
+    if (retry === null) return;
+    clearTimeout(retry);
+    retry = null;
+  };
+
+  const applySnapshot = (answer: RecentSeatsSnapshot): void => {
+    if (state.loaded && state.epoch === answer.epoch && sameSeatOrder(state.order, answer.order)) return;
+    state = { order: answer.order, epoch: answer.epoch, loaded: true };
+    for (const listener of listeners) listener();
+  };
+
+  const refresh = async (): Promise<void> => {
+    const ticket = ++latest;
+    const answer = await deps.read();
+    if (ticket !== latest) return;
+    if (answer === undefined) {
+      if (started && retry === null) {
+        retry = setTimeout(() => {
+          retry = null;
+          if (started) void refresh();
+        }, READ_RETRY_MS);
+      }
+      return;
     }
-  }
-  const active: Record<string, RecentActivity> = {};
-  if (typeof record.active === 'object' && record.active !== null && !Array.isArray(record.active)) {
-    for (const [id, value] of Object.entries(record.active as Record<string, unknown>)) {
-      const flags = activityOf(value);
-      if (flags !== undefined) active[id] = flags;
-    }
-  }
-  return { order, active };
-}
+    clearRetry();
+    applySnapshot(answer);
+  };
 
-export function createRecentSeatsStore(
-  persistence?: LocalSnapshotPersistence,
-): RecentSeatsStore {
-  const base = createLocalSnapshotStore(
-    STORAGE_KEY_RECENT_SEATS,
-    parseRecentSeatState,
-    persistence,
-  );
+  const start = (): void => {
+    if (started) return;
+    started = true;
+    stopFact = deps.subscribeFact(() => {
+      void refresh();
+    });
+    void refresh();
+  };
+
+  const stop = (): void => {
+    if (!started) return;
+    started = false;
+    stopFact?.();
+    stopFact = null;
+    clearRetry();
+  };
+
   return {
-    getSnapshot: base.getSnapshot,
-    subscribe: base.subscribe,
-    sync(input) {
-      base.setSnapshot(syncRecentSeats(base.getSnapshot(), input));
+    subscribe(listener) {
+      listeners.add(listener);
+      start();
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) stop();
+      };
     },
+    getSnapshot: () => state,
+    orderSnapshot: () => state.order,
+    refresh,
   };
 }
 
-export const recentSeatsStore = createRecentSeatsStore();
+export const recentSeatsStore = createRecentSeatsClientStore({
+  read: readRecentSeats,
+  subscribeFact: (listener) => subscribeFactRevision(RECENT_SEATS_ROUTE, listener),
+});

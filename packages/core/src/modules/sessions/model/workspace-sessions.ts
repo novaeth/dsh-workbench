@@ -12,25 +12,61 @@ export interface WorkspaceSessionsInput {
   readonly archivedIds: ReadonlySet<string>;
 }
 
-export function compareCandidatesByRecency(
-  left: WorkspaceSessionCandidate,
-  right: WorkspaceSessionCandidate,
-): number {
-  if (left.row.updatedAt !== right.row.updatedAt) return right.row.updatedAt - left.row.updatedAt;
-  if (left.row.id === right.row.id) return 0;
-  return left.row.id < right.row.id ? -1 : 1;
+export interface CandidateWorkspace {
+  readonly workspaceId: string;
+  readonly label: string;
+  readonly sessionIds: readonly string[];
 }
 
-export function workspaceSessionCandidates(input: WorkspaceSessionsInput): WorkspaceSessionCandidate[] {
-  const seen = new Map<string, WorkspaceSessionCandidate>();
+export interface CandidateEntry {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly workspace: string;
+}
+
+export interface RecencyKey {
+  readonly id: string;
+  readonly updatedAt: number;
+}
+
+export function compareByRecency(left: RecencyKey, right: RecencyKey): number {
+  if (left.updatedAt !== right.updatedAt) return right.updatedAt - left.updatedAt;
+  if (left.id === right.id) return 0;
+  return left.id < right.id ? -1 : 1;
+}
+
+export function recentCandidateEntries(input: {
+  readonly workspaces: readonly CandidateWorkspace[];
+  readonly archivedIds: ReadonlySet<string>;
+  readonly admitted: (id: string) => boolean;
+}): CandidateEntry[] {
+  const seen = new Map<string, CandidateEntry>();
   for (const workspace of input.workspaces) {
-    const label = workspace.title === '' ? workspace.path : workspace.title;
     for (const id of workspace.sessionIds) {
-      if (input.archivedIds.has(id) || seen.has(id)) continue;
-      const row = input.list.byId[id];
-      if (row === undefined || row.origin === 'subagent' || row.blank) continue;
-      seen.set(id, { row, workspaceId: workspace.workspaceId, workspace: label });
+      if (input.archivedIds.has(id) || seen.has(id) || !input.admitted(id)) continue;
+      seen.set(id, { id, workspaceId: workspace.workspaceId, workspace: workspace.label });
     }
   }
   return [...seen.values()];
+}
+
+export function workspaceSessionCandidates(input: WorkspaceSessionsInput): WorkspaceSessionCandidate[] {
+  const entries = recentCandidateEntries({
+    workspaces: input.workspaces.map((workspace) => ({
+      workspaceId: workspace.workspaceId,
+      label: workspace.title === '' ? workspace.path : workspace.title,
+      sessionIds: workspace.sessionIds,
+    })),
+    archivedIds: input.archivedIds,
+    admitted: (id) => {
+      const row = input.list.byId[id];
+      return row !== undefined && row.origin !== 'subagent' && !row.blank;
+    },
+  });
+  const candidates: WorkspaceSessionCandidate[] = [];
+  for (const entry of entries) {
+    const row = input.list.byId[entry.id];
+    if (row !== undefined) candidates.push({ row, workspaceId: entry.workspaceId, workspace: entry.workspace });
+  }
+  return candidates;
 }
