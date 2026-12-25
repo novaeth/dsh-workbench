@@ -197,10 +197,7 @@ export function Sidebar(props: SidebarProps) {
 
   const search = useSidebarSearch(props.openSession);
 
-  const recency = useMemo(
-    () => workspaceRecencyOf({ items, sessions, archivedIds: archivedSet }),
-    [items, sessions, archivedSet],
-  );
+  const recency = useMemo(() => workspaceRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
 
   const { pickProject, openAdopted } = useProjectOpen({
     items, sessions, statusById, archivedIds: archivedSet, longTasks, search,

@@ -33,6 +33,7 @@ import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate'
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
 import { shellApprovalRenderer, WorkbenchApprovalDetail } from '@/app/layouts/approval-detail';
+import { currentWorkspacePathOf } from '@/app/layouts/approval-workspace';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
 import { createDshColumnSource } from '@/app/layouts/rightbar/board/dsh-column-source';
 import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
@@ -44,7 +45,7 @@ import { Rightbar } from '@/app/layouts/rightbar/shell/Rightbar';
 import { installContextChips } from '@/shared/api/context-chips';
 import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { reportBootOk } from '@/shared/hooks/runtime/boot-ok';
-import { currentSessionId, sessionDirectoryOf, workspaceOfSession, type SessionSearch } from '@/modules/sessions';
+import { currentSessionId, type SessionSearch } from '@/modules/sessions';
 import type { DshSidebarRight } from '@dsh-workbench/shared';
 import { createRightbarStore, type RightbarColumn, type RightbarState } from '@/app/layouts/rightbar/shell/store';
 import {
@@ -90,7 +91,7 @@ import {
   firstProblemOf, formFirstProblemOf, formValuesOf, holdBusy, mergeMessagesSkipping, parseJsonLoose,
   parseLocalTimestamp, pathBase, readText, relativeTime, relativeTimeAgo, relativeTimeBucket, relativeTimeCompact,
   revealFirstProblem, searchTextOf, selectCursorValue, selectEntries, shortenPath, stepSelectCursor,
-  workspaceRootOf, writeText,
+  writeText,
 } from '@dsh-workbench/shared';
 export { SchemaCardView as schemaCard } from '@/shared/components/SchemaCardView';
 import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/runtime/entry-report';
@@ -499,29 +500,12 @@ function mount(ctx: DshClientContext): void {
     ctx.effect(() => () => gate.close(), 'dsh-workbench: env gate');
   });
 
-  const sessionWorkspacePath = (): string | null => {
-    const sessions = ctx.get('sessions');
-    if (sessions === undefined) return null;
-    const snapshot = sessions.list.getSnapshot();
-    const current = currentSessionId(snapshot, false);
-    const workspace = workspaceOfSession(ctx.workspaces.list.getSnapshot().items, current);
-    if (workspace === null) return null;
-    return workspaceRootOf({
-      workspace,
-      session: sessionDirectoryOf(snapshot, current),
-      environments: ctx.workspaces.environments.getSnapshot(),
-    });
-  };
-
   const approvalDetailInject = () => ({
     t: ctx.locale.bind(LOCALE_NS),
     units: units.all(),
-    renderShell: shellApprovalRenderer(units.declared, sessionWorkspacePath),
+    renderShell: shellApprovalRenderer(units.declared, () => currentWorkspacePathOf(ctx)),
   });
-  const inputDockInject = (session: unknown) => ({
-    t: ctx.locale.bind(LOCALE_NS),
-    flowSessionId: dockSessionId(session),
-  });
+  const inputDockInject = (session: unknown) => ({ t: ctx.locale.bind(LOCALE_NS), flowSessionId: dockSessionId(session) });
   const headerCornerInject = () => ({ selectColumn, dshColumn, ...rightbarHooks });
 
   const injectSeat = (
