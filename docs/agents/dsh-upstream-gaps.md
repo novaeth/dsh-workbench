@@ -8,7 +8,7 @@
 
 **2026-12-25 左栏复核（dsh 0.4.0-alpha.1）**：工作区菜单改接官方 `contextMenus` 的 `workspace` target，编辑/归档走官方动作与对话框；新建会话收敛到 `uiWorkspace.startSession`；New Session 与侧栏折叠从官方命令目录取键位。实测发现官方删除确认框只挂在官方 `WorkspaceBrowser` 内，自定义左栏需本地兜底；`session.search` / `workspace.add` 快捷键的落点也在官方浏览器，自定义档不生效。新增 U5。
 
-**Desktop fixture（2026-12-25）**：本机 Desktop 已装 `0.4.0-alpha.1`；fixture 改钉官方 develop 通道的 `0.4.0-alpha.1` 安装包（`dsh-desk/bin/.../develop/...`，ETag 已核准），`compat-watch` 按 develop feed 跟版本，`latest` canary 也从同一 feed 取包。Desktop smoke 与 e2e Desktop 腿待 CI 真机复验；稳定通道仍是 `0.3.0-rc.5`，等稳定版到 0.4 再评估切回稳定通道。
+**Desktop fixture（2026-12-25）**：本机 Desktop 已装 `0.4.0-alpha.1`；fixture 改钉官方 develop 通道的 `0.4.0-alpha.1` 安装包（`dsh-desk/bin/.../develop/...`，ETag 已核准），`compat-watch` 按 develop feed 跟版本，`latest` canary 也从同一 feed 取包。CI 真机复验通过：desktop-smoke 三平台（win10 / win11 / macos arm64）与 e2e Desktop 腿都在 0.4.0-alpha.1 上走完装工作台、装市场模块、重启、自更新与停用；适配点见 U6 与桌面探针按安装对话框判定安装结果。稳定通道仍是 `0.3.0-rc.5`，等稳定版到 0.4 再评估切回稳定通道。
 
 | 项 | 状态 | 本地补丁 |
 |---|---|---|
@@ -17,6 +17,7 @@
 | U3 安装/更新跨源 | 0.4.0-alpha.1 复核仍部分缓解；安装仍逐次单源（`registryPlan` 只做多源重试/回滚） | 市场索引 detach + replace 回退 |
 | U4 右栏单插槽的官方自动同步 | 0.4.0-alpha.1 验收发现；工作台覆盖根槽时需守轨道 | 右栏轨道守护 + 切换列/卸载时释放 |
 | U5 左栏自定义档依赖官方菜单/对话框/快捷键挂载面 | 0.4.0-alpha.1 验收发现；删除确认框与搜索/添加快捷键有上游缺口 | 官方 `contextMenus` + `startSession` + 命令目录提示 + 删除确认兜底 |
+| U6 插件页是全局主面板 | 0.4.0-alpha.1 真机复验发现；启用插件后停在插件页，看板按规则不显示 | 启动页放行时切回对话（`releaseGate`） |
 
 ## U1 卸载不能按包指定源
 
@@ -146,6 +147,32 @@
 - 聚焦：`workspace-menu.test.ts`、`session-pick.test.ts`、`panel-pins.test.ts`、`panel-nav.test.ts`、`async-feedback.test.ts`、`client-apply.test.ts`。
 - 实测：工作区菜单出现官方三项与本机目录项（装了 `ui-open-in-app` 时）；「编辑工作区…」弹官方对话框；「删除工作区」弹确认框，取消不改数据；New Session 与折叠钮 `aria-keyshortcuts` 有值（键盘绑定存在时），tooltip 显示当前键位；最近列表行内有归档快捷钮与 ⋯、无置顶快捷钮与图钉；最近菜单无「置顶会话」、其余项与键盘焦点正常；工作区列表菜单仍有置顶、快捷操作完整；官方档切回时整条官方左栏正常。
 
+## U6 插件页是全局主面板，启用插件后停在插件页
+
+**影响**：0.4 起插件页是主面板（`activePanelId` 为 `plugins`），不再是 0.3 的覆盖层。用户从插件页安装并启用工作台后，页面仍停在插件详情；主面板激活时工作台看板按规则不显示，用户看不到“装完就能用”。
+
+**现状（0.4.0-alpha.1）**
+
+- 官方插件管理以 `main` 槽注册 `plugins` 面板；侧栏「插件」调用 `layout.selectPanel('plugins')`，`selectPanel(null)` 回到对话（工作台看板所在页）。
+- 工作台启动页 `createBootGate` 在体检就绪或用户选择先进入工作台时调用放行回调；旧回调只补读 capability，不切主面板，放行后仍停在插件页。
+- 工作台不接管插件页，也不在主面板激活时强行显示看板（`rightbarShown` 要求 `!mainPanelActive`，属既定展示规则）。
+
+**本地补丁**
+
+- `releaseGate`（[gate-release.ts](../../packages/core/src/app/layouts/env-gate/gate-release.ts)）在放行时先补读 capability，再在 `layout.panelInfo.activePanelId !== null` 时调用 `selectPanel(null)` 切回对话；本来就在对话时不切。client 经 `onReleased: () => releaseGate(ctx.layout)` 调用（[client.tsx](../../packages/core/src/app/client.tsx)）。
+- 回归：[gate-release.test.ts](../../packages/core/src/app/layouts/env-gate/__tests__/gate-release.test.ts)、[gate-ready-reread.test.ts](../../packages/core/src/app/layouts/env-gate/__tests__/gate-ready-reread.test.ts)。
+
+**边界**
+
+- 只在启动页放行那一刻切一次；用户之后主动打开插件页、模块市场等主面板不受影响。
+- 放行时只要 `activePanelId` 非空就统一切回对话，不区分是哪个主面板；若上游在启用完成后自己回到对话，可删掉这段。
+
+**升级时看**
+
+- 插件管理是否仍以 `main` 槽注册 `plugins` 面板；`layout.panelInfo.activePanelId` 与 `layout.selectPanel(null)` 的语义是否不变；插件页或安装流程是否又变回覆盖层或自动回到对话。
+- 启动页体检就绪后的落地页是否仍由调用方负责；若上游提供统一的放行后落地口，改接上游并删掉本地切页。
+- 桌面冒烟与 e2e Desktop 的安装探针：插件管理安装对话框的完成画面文案与按钮；探针按对话框文本判断安装结果，不看插件页的「Installed」分区。
+
 ## 已移除的本地补丁（0.4 起）
 
 - **右栏宽度记忆交回 dsh 原生**：0.4 的 layout 已把 `sidebar` / `rightbar` 宽度持久化到 `dsh.layout.widths`（`saveLayoutWidths`），原先把 `ctx.layout.panels.setRightbar` 包一层并双写 `dsh-workbench.rightbar.width` 的补丁已移除。工作台只在原生没有宽度记录时，于右栏首次打开后 seed 一次：旧键值优先，否则 420 默认；原生记下后删掉旧键（[rightbar-width.ts](../../packages/core/src/app/layouts/rightbar/shell/rightbar-width.ts)）。升级时确认 `dsh.layout.widths` 的键与形状、`saveLayoutWidths` 的首开不落盘语义，以及 `ctx.layout.panels.setRightbar` 是否仍可作 seed 写口。
@@ -159,11 +186,12 @@
 | 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
 | 右栏轨道守护与官方面板列协调 | [rightbar-track.ts](../../packages/core/src/app/layouts/rightbar/board/rightbar-track.ts) · [client.tsx](../../packages/core/src/app/client.tsx) · [Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx) · [use-rightbar-presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/use-rightbar-presentation.ts) · [client-teardown.ts](../../packages/core/src/app/layouts/client-teardown.ts) | [rightbar-track.test.ts](../../packages/core/src/app/layouts/rightbar/__tests__/rightbar-track.test.ts) · [client-apply.test.ts](../../packages/core/src/app/__tests__/client-apply.test.ts) |
 | 左栏官方菜单/新建会话/快捷键对齐与删除确认兜底 | [sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts) · [ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx) · [WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx) · [session-pick.ts](../../packages/core/src/app/layouts/sidebar/session/session-pick.ts) · [Sidebar.tsx](../../packages/core/src/app/layouts/sidebar/Sidebar.tsx) · [SidebarHeader.tsx](../../packages/core/src/app/layouts/sidebar/SidebarHeader.tsx) · [WorkspaceSection.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceSection.tsx) | [workspace-menu.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/workspace-menu.test.ts) · [session-pick.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/session-pick.test.ts) · [panel-pins.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/panel-pins.test.ts) |
+| 启动页放行后切回对话 | [gate-release.ts](../../packages/core/src/app/layouts/env-gate/gate-release.ts) · [client.tsx](../../packages/core/src/app/client.tsx) | [gate-release.test.ts](../../packages/core/src/app/layouts/env-gate/__tests__/gate-release.test.ts) · [gate-ready-reread.test.ts](../../packages/core/src/app/layouts/env-gate/__tests__/gate-ready-reread.test.ts) |
 
 ## 升级 dsh 的检查清单
 
 1. **记基线**：dsh 版本、`@deepseek-ai/dsh-plugin-manager` 版本、`@dsh-workbench/core` 版本；写回本文件。
-2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面；核对 layout 的 `dsh.layout.widths` / `saveLayoutWidths` 是否仍原生记忆宽度；按 U5 核对左栏官方菜单/删除确认/快捷键挂载面与 `sidebar` 声明面。
+2. **看 dsh 代码**：在安装包或对应 tag 里确认 `removeBundle`、`installedFrom`、`registryPlan`、`minimumReleaseAge`；确认自更新相关类型和 runner 是否变化；按 U4 核对 `rightbar` 槽、`sidebar-right` 的同步逻辑和 `ctx.layout` 的上报/通知面；核对 layout 的 `dsh.layout.widths` / `saveLayoutWidths` 是否仍原生记忆宽度；按 U5 核对左栏官方菜单/删除确认/快捷键挂载面与 `sidebar` 声明面；按 U6 核对插件页的 `main` 槽注册、`activePanelId` 与安装完成后的落地页。
 3. **重新评估 U4 的右栏接入方式**：每次升级都要判断上游是否提供了比“工作台覆盖根槽 + 轨道守护”更合适的官方接入方式。有就迁移并删除或缩小本地补丁与测试；没有就保持当前方案，按新版本适配。
 4. **跑回归**：
 
@@ -195,17 +223,22 @@
      src/app/layouts/sidebar/__tests__/panel-pins.test.ts \
      src/app/layouts/sidebar/__tests__/panel-nav.test.ts \
      src/app/layouts/__tests__/async-feedback.test.ts
+
+   pnpm exec vitest run \
+     src/app/layouts/env-gate/__tests__/gate-release.test.ts \
+     src/app/layouts/env-gate/__tests__/gate-ready-reread.test.ts
    ```
 
-   升级 dsh 属于跨层改动，最后跑整条 `pnpm -w run check`，不要只跑 focused tests。
+  升级 dsh 属于跨层改动，最后跑整条 `pnpm -w run check`，不要只跑 focused tests。
 5. **左栏 U5 实机核对**：按 U5 的实测项走一遍工作区菜单、编辑工作区、删除工作区（取消不改数据）、New Session 与折叠钮的快捷键提示；确认自定义档与官方档都不丢菜单项或弹框。
-6. **真机/隔离 profile**：
+6. **插件页 U6 实机核对**：在一个新 profile 里从插件页安装并启用工作台，确认启动页放行后回到对话并显示看板，而不是停在插件详情页；再手动打开插件页，确认看板按规则让位、回到对话后恢复。
+7. **真机/隔离 profile**：
    - 设一个非默认源，检查更新和自更新各一次；看 marker 的 `registry` 与版本目录 `.npmrc` 的 `@dsh-workbench` 行。
    - 卸载一个来自非默认源的包；确认没有把无关公共包送错源。失败时按 U1 的绕过方式。
-7. **处理上游修复**：
+8. **处理上游修复**：
    - 已修：删除或缩小本地补丁，保留回归用例，更新本文状态。
    - 接口变了：改 wrapper 与测试，不要把旧 API 的兼容层留在业务代码里。
-8. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
+9. **更新本文**：基线和日期、每个跟踪项的状态、新发现的影响项。
 
 ## 维护规则
 
