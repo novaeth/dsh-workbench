@@ -94,7 +94,7 @@ async function toolVersion(
         ? '（无）'
         : `mode=${fact.mode} root=${fact.workspaceRoot}${fact.denial === undefined ? '' : ` denial=${fact.denial.scope}`}`;
     return {
-      ok: result.exitCode === 0 && !result.timedOut,
+      ok: result.exitCode === 0,
       text,
       stalled: result.stalled,
       code: result.exitCode,

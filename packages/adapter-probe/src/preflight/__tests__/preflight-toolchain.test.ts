@@ -79,6 +79,21 @@ describe('Desktop 工具链步骤', () => {
     expect(report.detail).toContain('pnpm 11.28.5（PATH）');
   });
 
+  it('★ node 超过超时但最终 exit=0 → 仍算可用，不误报没装', async () => {
+    const fake = createFakeShell((call) => {
+      const command = String(call.command ?? '');
+      if (command.includes('npm')) return { exitCode: 127, stderr: 'npm: command not found\n' };
+      if (command.includes('pnpm')) return { stdout: '11.28.5\n' };
+      return { stdout: 'v24.21.0\n', timedOut: true };
+    });
+
+    const report = await probeDesktopToolchain(seamFor(fake.shell));
+
+    expect(report.ok).toBe(true);
+    expect(report.nodeMissing).toBe(false);
+    expect(report.detail).toContain('node v24.21.0');
+  });
+
   it('★ Desktop 自带的 pnpm 回了空话（真机：exit=1、stdout/stderr 全空）→ 落到显式指定，不判「缺」', async () => {
     vi.stubEnv('DSH_WB_PNPM', '/opt/wb/pnpm-10/node_modules/.bin/pnpm');
     const restore = useDesktop(fakeDesktop());
