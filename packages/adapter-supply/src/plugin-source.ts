@@ -7,8 +7,10 @@ import type {
 } from '@dsh-workbench/shared';
 import { hostCommandStep, npmRegistryOf, planLineOf, quoteShellArg } from '@dsh-workbench/shared/host';
 import {
+  currentInstallModel,
   pnpmIsolationFlags,
   toolchainOpencliDir,
+  userAdapterSiteDir,
   vendorPeerLink,
   vendorPrefix,
 } from '@dsh-workbench/adapter-runtime';
@@ -93,7 +95,13 @@ function npmSource(
     { kind: 'link', target: toolchainOpencliDir(), path: peer.dir, category: 'wire' },
   ];
 
-  if (mode === 'install') {
+  if (currentInstallModel() === 'adapter') {
+    const explicit = plugin.trim();
+    const base = name.startsWith('@') ? name.slice(name.lastIndexOf('/') + 1) : name;
+    const site = explicit !== '' ? explicit : base.startsWith('opencli-plugin-') ? base.slice('opencli-plugin-'.length) : base;
+    if (site === '') return { ok: false, problem: 'malformed' };
+    steps.push({ kind: 'link', target: dirInPrefix, path: userAdapterSiteDir(site), category: 'finish' });
+  } else if (mode === 'install') {
     if (plugin !== '') {
       steps.push(
         hostCommandStep({

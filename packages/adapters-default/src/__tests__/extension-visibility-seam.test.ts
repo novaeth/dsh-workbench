@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam, runPlan } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { extensionNeedOf } from '@dsh-workbench/shared/testing';
 import { createAdapterSet } from '../index.js';
@@ -94,5 +94,77 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
     fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.1.0' }), 'utf8');
     expect(set.supply.installedPluginSites?.()).toBeUndefined();
+  });
+
+  it('★ 2.2.x 安装计划真的落下包与站点链接，探针立刻看到命令', async () => {
+    const home = homeWithCli('2.2.0');
+    const packageDir = path.join(
+      home,
+      'workbench',
+      'opencli',
+      'plugins-npm',
+      'node_modules',
+      'opencli-plugin-demo',
+    );
+    fs.mkdirSync(packageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(packageDir, 'opencli-plugin.json'),
+      JSON.stringify({ name: 'demo', version: '1.0.0' }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(packageDir, 'issues.js'), 'x', 'utf8');
+    const installFake = createFakeShell(() => ({}));
+    const installSeam = createSeam({ shell: installFake.shell, runtimeRoot: '/tmp/wb-install-seam' });
+    const set = createAdapterSet({ get: () => undefined } as never, { seam: installSeam });
+    const plan = set.supply.pluginInstallPlan({
+      spec: 'opencli-plugin-demo@1.2.3',
+      command: 'opencli',
+      registry: 'https://registry.example.com',
+      pluginName: 'demo',
+    });
+    if (!plan.ok) throw new Error('应该解析得出');
+
+    await runPlan(plan.steps, { seam: installSeam, intent: { kind: 'product' } });
+
+    const site = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo');
+    expect(fs.lstatSync(site).isSymbolicLink()).toBe(true);
+    expect(fs.existsSync(path.join(site, 'opencli-plugin.json'))).toBe(true);
+    expect(installFake.commands().join(' ')).not.toMatch(/\bplugin (?:install|uninstall)\b/);
+    const probeFake = createFakeShell((call) =>
+      call.command.endsWith(' list -f json')
+        ? { stdout: JSON.stringify([{ site: 'demo', name: 'issues', access: 'read' }]) }
+        : {},
+    );
+    const [capability] = await set.probe.probeUnits({
+      seam: createSeam({ shell: probeFake.shell, runtimeRoot: '/tmp/wb-install-seam' }),
+      runtimeCommands: { 'fake-runtime': 'opencli' },
+      units: [
+        {
+          unit: 'u',
+          needs: [extensionNeedOf('demo', { commands: ['issues'] })],
+        },
+      ],
+      force: true,
+    });
+
+    expect(capability?.needs.find((state) => state.name === 'demo')).toMatchObject({ status: 'ok' });
+  });
+
+  it('装包失败 → 不留下半截站点链接', async () => {
+    const home = homeWithCli('2.2.0');
+    const failFake = createFakeShell([{ exitCode: 1, stderr: 'registry down' }]);
+    const seam = createSeam({ shell: failFake.shell, runtimeRoot: '/tmp/wb-install-seam' });
+    const set = createAdapterSet({ get: () => undefined } as never, { seam });
+    const plan = set.supply.pluginInstallPlan({
+      spec: 'opencli-plugin-demo@1.2.3',
+      command: 'opencli',
+      registry: 'https://registry.example.com',
+      pluginName: 'demo',
+    });
+    if (!plan.ok) throw new Error('应该解析得出');
+
+    await expect(runPlan(plan.steps, { seam, intent: { kind: 'product' } })).rejects.toThrow();
+    const site = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo');
+    expect(fs.existsSync(site)).toBe(false);
   });
 });

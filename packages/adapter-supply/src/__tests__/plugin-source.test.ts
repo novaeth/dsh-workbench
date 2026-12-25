@@ -59,6 +59,12 @@ function npmAt(dshHome: string): string {
   return runLineOf(resolved.steps[2]);
 }
 
+function writeCli(home: string, version: string): void {
+  const dir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version }), 'utf8');
+}
+
 function npm(
   options: {
     version?: string;
@@ -458,6 +464,52 @@ describe("pnpm 的 store 不再手写（同一个来源：执行缝 env）", () 
     const line = npmAt(home);
 
     expect(line).not.toContain('--store-dir');
+  });
+});
+
+describe("resolvePluginSource：2.2.x 用户 adapter 站点", () => {
+  it("★ npm 装包后链成站点，整份计划不出现 plugin 命令", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    vi.stubEnv(ENV, REGISTRY);
+    writeCli(home, '2.2.0');
+
+    const resolved = resolvePluginSource(
+      { kind: "npm", package: "opencli-plugin-demo", registryEnv: ENV },
+      process.env,
+      { plugin: "demo", version: "1.2.3" },
+    );
+
+    if (!resolved.ok) throw new Error("应该解析得出");
+    const site = path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo");
+    const target = path.join(home, "workbench", "opencli", "plugins-npm", "node_modules", "opencli-plugin-demo");
+    expect(resolved.steps.some((step) => step.kind === "run" && step.line.includes(" plugin "))).toBe(false);
+    expect(resolved.steps).toContainEqual({ kind: "link", target, path: site, category: "finish" });
+    const pnpmAt = resolved.steps.findIndex((step) => step.kind === "run" && step.line.includes("pnpm add"));
+    const linkAt = resolved.steps.findIndex((step) => step.kind === "link" && step.path === site);
+    expect(pnpmAt).toBeGreaterThanOrEqual(0);
+    expect(linkAt).toBeGreaterThan(pnpmAt);
+  });
+
+  it("没给站点名时按包名推，不瞎猜", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    vi.stubEnv(ENV, REGISTRY);
+    writeCli(home, '2.2.0');
+
+    const resolved = resolvePluginSource(
+      { kind: "npm", package: "@team/opencli-plugin-demo", registryEnv: ENV },
+      process.env,
+      { version: "1.2.3" },
+    );
+
+    if (!resolved.ok) throw new Error("应该解析得出");
+    expect(resolved.steps).toContainEqual({
+      kind: "link",
+      target: path.join(home, "workbench", "opencli", "plugins-npm", "node_modules", "@team", "opencli-plugin-demo"),
+      path: path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo"),
+      category: "finish",
+    });
   });
 });
 
