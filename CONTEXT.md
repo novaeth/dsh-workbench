@@ -96,7 +96,7 @@ _Avoid_: 健康、评分、质量分
 `design.json` 里的 `key + recipe` 由 `dsh-wb-module sync` 落成 `src/datasource.ts`。
 执行体有两种（壳决定，模块不用管）：默认把配方编译成页面脚本；`cookie` / `cookieValue` 两种来源
 也可能走**公共通道** —— 见下一条。
-_Avoid_: 脚本、数据源配置、adapter（那是 opencli 插件那一层）
+_Avoid_: 脚本、数据源配置、adapter、用户 adapter（那是插件那一层的上游机制）
 
 **读取计划（plan）**：一条读里按顺序打多次请求的那份声明 —— 后一跳用 `{{步骤名}}` / `{{步骤名.路径}}`
 引用前一跳的结果。一次 eval、多次 fetch，凭据仍只在页面里；每步一支结果，失败即停、后面的步标 skipped。
@@ -104,7 +104,8 @@ _Avoid_: 脚本、数据源配置、adapter（那是 opencli 插件那一层）
 _Avoid_: 多步配方（那是一条请求多格）、脚本、workflow
 
 **公共通道（channel）**：随壳出货的一个 opencli 插件（`workbench fetch` / `workbench send`），
-浏览器只当 cookie jar，请求在宿主进程里发。它只服务 `cookie` / `cookieValue` 两种凭据来源，
+浏览器只当 cookie jar，请求在宿主进程里发；opencli 2.2 起以用户 adapter 站点 `workbench`
+落在 `~/.opencli/clis/workbench`，2.1.x 仍是旧插件。它只服务 `cookie` / `cookieValue` 两种凭据来源，
 跑不起来就回落页面脚本。它是**传输换了个位置，不是新能力** —— `cookie` 来源页面脚本本来就全对。
 _Avoid_: 新接口、新端口、data.fetch
 
@@ -182,6 +183,12 @@ _Avoid_: 默认源、第一个源、当前市场、活跃源
 _Avoid_: 模块来源、市场源、包来源
 
 ## 运行时
+
+**插件（opencli 扩展）**：模块通过 `needs` 声明的、由工作台管理的 `opencli-plugin-*`
+命令包（如 `coding`）。用户可见仍叫「插件」；opencli 2.2 起它在上游叫用户 adapter，
+落成 `~/.opencli/clis/<site>` 的站点；2.1.x 仍是旧插件（`~/.opencli/plugins`）。
+工作台的 `needs` 契约与包名约定不随上游改名（ADR-0135）。
+_Avoid_: 模块、市场条目
 
 **profile**：dsh 的配置单位。工作台跑在自己的 `workbench` profile 里，设置与插件各一份；
 会话、项目、附件跟 `dsh web` / Desktop **共用一份**（都在 `~/.dsh` 下）。旧实例的旧数据

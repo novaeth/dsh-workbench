@@ -1,5 +1,5 @@
 import type { Need } from '@dsh-workbench/shared';
-import { quoteShellArg, type BinNeed, type PluginPlanStep, type UnitCapability } from '@dsh-workbench/shared/host';
+import type { BinNeed, PluginPlanStep, ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host';
 import type { InstallRunOptions, InstallRunner } from '../market-install/market-install-run';
 import { installableNeedsOf, probeBeforeInstall, type CapabilityProbe } from '../market-install/market-entry';
 import { installMissingNeed } from '../market-install/market-needs-install';
@@ -85,8 +85,12 @@ export function createNeedsRun(deps: NeedsRunDeps) {
         (state.kind === 'extension' || state.kind === 'lib') &&
         (state.status === 'outdated' || state.status === 'unsatisfied'),
     );
-    const lineOf = (state: (typeof stale)[number]): string =>
-      state.command ?? `${quoteShellArg(deps.command)} plugin update ${quoteShellArg(state.name)}`;
+    const lineOf = (state: (typeof stale)[number]): string => {
+      if (state.command !== undefined) return state.command;
+      const plan = deps.pluginUpdatePlan(state.name);
+      if (!plan.ok) throw new Error('没有可执行的更新命令（这份更新没声明可用的方式）');
+      return plan.line;
+    };
     const runGroup = async (states: readonly (typeof stale)[number][], withLibs: boolean): Promise<void> => {
       if (states.length === 0) return;
       const lines = states.map((state) => lineOf(state));
@@ -139,7 +143,7 @@ export interface NeedsRunDeps {
   }) => Promise<void>;
   readonly installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
   readonly buildPolicyDirs: () => readonly string[];
-  readonly command: string;
+  readonly pluginUpdatePlan: (plugin: string) => ResolvedPluginSource;
   readonly run: (line: string, quiet?: boolean) => Promise<unknown>;
   readonly runAll: InstallRunner['runAll'];
   readonly beforeLib: () => void;

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
-import { createReleaseProbe } from '@dsh-workbench/shared/host';
+import { createReleaseProbe, quoteShellArg } from '@dsh-workbench/shared/host';
 
 function readJson(at: string): Record<string, unknown> | undefined {
   try {
@@ -80,7 +80,20 @@ export function fsSupply(options: {
     packageRouteOf: async () => undefined,
     isNewerVersion: () => false,
     startSelfUpdate: () => ({}) as never,
-    resolvePluginSource: () => ({ ok: false, problem: 'not-declared' }) as never,
+    resolvePluginSource: (
+      source: unknown,
+      _env: unknown,
+      planOptions?: { readonly command?: string; readonly plugin?: string; readonly mode?: string },
+    ) => {
+      if (source !== undefined || (planOptions?.mode !== 'remove' && planOptions?.mode !== 'update')) {
+        return { ok: false, problem: 'not-declared' } as never;
+      }
+      const plugin = planOptions.plugin?.trim() ?? '';
+      if (plugin === '') return { ok: false, problem: 'malformed' } as never;
+      const verb = planOptions.mode === 'remove' ? 'uninstall' : 'update';
+      const line = `${quoteShellArg(planOptions.command ?? 'opencli')} plugin ${verb} ${quoteShellArg(plugin)}`;
+      return { ok: true, steps: [{ kind: 'run', line }], line } as never;
+    },
     libInstallCommand: () => '',
     latestVersion: release.latestVersion,
     missingReleaseParts: release.missingReleaseParts,

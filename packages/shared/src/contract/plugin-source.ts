@@ -45,5 +45,5 @@ export interface PluginSourceOptions {
   readonly command?: string;
   readonly plugin?: string;
   readonly version?: string;
-  readonly mode?: 'install' | 'update';
+  readonly mode?: 'install' | 'update' | 'remove';
 }

@@ -213,6 +213,7 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
     removeReleaseBin?: (name: string) => Promise<boolean>;
   }) {
     const runs: string[] = [];
+    const removedPlugins: string[] = [];
     const logs: string[] = [];
     const dropper = createEnvDropper({
       libUninstallCommand: (need) => `npm uninstall --prefix '/w/libs' '${need.name}'`,
@@ -220,26 +221,28 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
       catalog: () => options.catalog,
       isReleased: (id) => (options.released ?? []).includes(id),
       ...(options.references === undefined ? {} : { references: () => options.references as never }),
-      command: 'opencli',
+      removePlugin: async (plugin) => {
+        removedPlugins.push(plugin);
+      },
       run: async (line) => {
         runs.push(line);
       },
       logger: { info: (message) => logs.push(message) },
     });
-    return { dropper, runs, logs };
+    return { dropper, runs, logs, removedPlugins };
   }
 
   it('用户连一个主张者都没有、引用也可信 → 插件与共用库都真的清掉', async () => {
-    const { dropper, runs } = makeDropper({
+    const { dropper, runs, removedPlugins } = makeDropper({
       catalog: [unit('issues', 'demo')],
       references: { trustworthy: true, unreadable: [] },
     });
 
     const keptFor = await dropper.drop('issues', [DEMO, LODASH], capability);
 
-    expect(runs[0]).toBe("'opencli' plugin uninstall 'demo'");
-    expect(runs[1]).toContain('npm uninstall --prefix');
-    expect(runs[1]).toContain("'lodash'");
+    expect(removedPlugins).toEqual(['demo']);
+    expect(runs[0]).toContain('npm uninstall --prefix');
+    expect(runs[0]).toContain("'lodash'");
     expect(keptFor).toEqual([]);
   });
 
@@ -326,7 +329,9 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
       catalog: () => [unit('issues', 'demo')],
       ledger,
       references: () => ({ trustworthy: true, unreadable: [] }),
-      command: 'opencli',
+      removePlugin: async (plugin) => {
+        runs.push(`plugin:${plugin}`);
+      },
       run: async (line) => {
         runs.push(line);
       },
@@ -357,7 +362,9 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
       catalog: () => [unit('issues', 'demo')],
       ledger,
       references: () => ({ trustworthy: true, unreadable: [] }),
-      command: 'opencli',
+      removePlugin: async (plugin) => {
+        runs.push(`plugin:${plugin}`);
+      },
       run: async (line) => {
         runs.push(line);
       },
@@ -396,14 +403,15 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
 
   it('探不到它装没装（unknown）→ 交给 CLI 自己判断（这一格的口径没变）', async () => {
     const unknown: UnitCapability = { ...capability, needs: [] };
-    const { dropper, runs } = makeDropper({
+    const { dropper, runs, removedPlugins } = makeDropper({
       catalog: [unit('issues', 'demo')],
       references: { trustworthy: true, unreadable: [] },
     });
 
     await dropper.drop('issues', [DEMO], unknown);
 
-    expect(runs).toEqual(["'opencli' plugin uninstall 'demo'"]);
+    expect(removedPlugins).toEqual(['demo']);
+    expect(runs).toEqual([]);
   });
 });
 
@@ -537,7 +545,7 @@ describe('装 / 升 / 卸共用库：命令跑之前先拆 peer 链接，跑完�
       beforeLibCommand: () => order.push('detach'),
       afterLibCommand: () => order.push('attach'),
       catalog: () => [libUnit()],
-      command: 'opencli',
+      removePlugin: async () => undefined,
       run: async () => {
         order.push('remove');
         throw new Error('pnpm 中途挂了');

@@ -460,3 +460,46 @@ describe("pnpm 的 store 不再手写（同一个来源：执行缝 env）", () 
     expect(line).not.toContain('--store-dir');
   });
 });
+
+describe("resolvePluginSource：卸与无来源更新兜底", () => {
+  it("remove 给出旧插件模型的卸载计划", () => {
+    expect(
+      resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'remove' }),
+    ).toEqual({
+      ok: true,
+      steps: [{ kind: 'run', line: "'opencli' plugin uninstall 'demo'" }],
+      line: "'opencli' plugin uninstall 'demo'",
+    });
+  });
+
+  it("update 在没有来源时给出旧插件模型的更新兜底计划", () => {
+    expect(
+      resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'inventory', mode: 'update' }),
+    ).toEqual({
+      ok: true,
+      steps: [{ kind: 'run', line: "'opencli' plugin update 'inventory'" }],
+      line: "'opencli' plugin update 'inventory'",
+    });
+  });
+
+  it("没给插件名 → malformed（不许猜名字）", () => {
+    expect(resolvePluginSource(undefined, {}, { mode: 'remove' })).toEqual({ ok: false, problem: 'malformed' });
+    expect(resolvePluginSource(undefined, {}, { mode: 'update' })).toEqual({ ok: false, problem: 'malformed' });
+  });
+
+  it("命令用传进来的那个", () => {
+    expect(
+      resolvePluginSource(undefined, {}, { command: '/opt/wb/bin/opencli', plugin: 'demo', mode: 'remove' }),
+    ).toMatchObject({ ok: true, line: "'/opt/wb/bin/opencli' plugin uninstall 'demo'" });
+  });
+
+  it("有来源的 update 不变（照旧按来源生成计划）", () => {
+    const resolved = resolvePluginSource(
+      { kind: 'git', url: 'git@x:demo.git' },
+      {},
+      { plugin: 'demo', mode: 'update' },
+    );
+    if (!resolved.ok) throw new Error("应该解析得出");
+    expect(resolved.line).toBe("'opencli' plugin install 'git@x:demo.git'");
+  });
+});

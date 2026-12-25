@@ -37,7 +37,7 @@ import type {
   SupplyIndex,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import { npmRegistryOf } from '@dsh-workbench/adapter-supply';
+import { npmRegistryOf, pluginListInvocation } from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
@@ -133,7 +133,7 @@ async function runtimeList(options: {
   if (!options.needsPlugins) return {};
   const result = await options.seam
     .run({
-      command: `${quoteShellArgFor(options.command, options.platform)} plugin list -f json`,
+      command: pluginListInvocation(options.command, (value) => quoteShellArgFor(value, options.platform)),
       intent: productWrite(),
       retry: 'safe',
       timeoutMs: OPENCLI_TIMEOUT_MS,

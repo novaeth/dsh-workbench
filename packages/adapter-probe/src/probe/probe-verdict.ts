@@ -9,7 +9,7 @@ import type {
   UnitCapability,
 } from '@dsh-workbench/shared/host';
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { binScopeOf, checkVersionRange, needIdOf, quoteShellArg } from '@dsh-workbench/shared/host';
+import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
 import { isNewerVersion } from '@dsh-workbench/adapter-profile';
 import { currentHostOs } from '../runtime/platform.js';
@@ -23,9 +23,9 @@ const RANK: Readonly<Record<NeedState['status'], number>> = {
 };
 
 export function pluginUpdateCommand(plugin: string | undefined): string | undefined {
-  return plugin === undefined
-    ? undefined
-    : `${quoteShellArg('opencli')} plugin update ${quoteShellArg(plugin)}`;
+  if (plugin === undefined) return undefined;
+  const plan = resolvePluginSource(undefined, {}, { command: 'opencli', plugin, mode: 'update' });
+  return plan.ok ? plan.line : undefined;
 }
 
 

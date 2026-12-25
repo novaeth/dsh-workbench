@@ -82,6 +82,19 @@ export function installedOpencliVersion(): string | undefined {
   return packageVersionOf(join(opencliPackageDir(toolchainDir()), 'package.json'));
 }
 
+export type OpencliInstallModel = 'plugin' | 'adapter';
+
+const USER_ADAPTER_MODEL_SINCE = '2.2.0';
+
+export function installModelOfVersion(version: string | undefined): OpencliInstallModel {
+  if (version === undefined) return 'plugin';
+  return checkVersionRange(`>=${USER_ADAPTER_MODEL_SINCE}`, version) === 'satisfied' ? 'adapter' : 'plugin';
+}
+
+export function currentInstallModel(): OpencliInstallModel {
+  return installModelOfVersion(installedOpencliVersion());
+}
+
 export function isOpencliReady(): boolean {
   return isOpencliReadyAt(toolchainDir());
 }

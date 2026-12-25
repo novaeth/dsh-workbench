@@ -32,6 +32,21 @@ function installOne(command: string, spec: string): ResolvedPluginSource {
   return { ok: true, steps: [hostCommandStep({ kind: 'run', line, category: 'finish' })], line };
 }
 
+function pluginCommandPlan(command: string, verb: string, plugin: string): ResolvedPluginSource {
+  const name = plugin.trim();
+  if (name === '') return { ok: false, problem: 'malformed' };
+  const line = `${quoteShellArg(command)} plugin ${verb} ${quoteShellArg(name)}`;
+  return { ok: true, steps: [{ kind: 'run', line }], line };
+}
+
+function pluginRemovePlan(command: string, plugin: string): ResolvedPluginSource {
+  return pluginCommandPlan(command, 'uninstall', plugin);
+}
+
+function pluginUpdateFallbackPlan(command: string, plugin: string): ResolvedPluginSource {
+  return pluginCommandPlan(command, 'update', plugin);
+}
+
 function pluginPackageOf(source: SupplySource, plugin: string): string {
   if (source.kind === 'npm') {
     const pkg = source.package?.trim() ?? '';
@@ -107,9 +122,12 @@ export function resolvePluginSource(
   env: Readonly<Record<string, string | undefined>>,
   options: PluginSourceOptions = {},
 ): ResolvedPluginSource {
-  if (source === undefined) return { ok: false, problem: 'not-declared' };
-
   const command = options.command ?? 'opencli';
+  if (options.mode === 'remove') return pluginRemovePlan(command, options.plugin ?? '');
+  if (source === undefined) {
+    if (options.mode === 'update') return pluginUpdateFallbackPlan(command, options.plugin ?? '');
+    return { ok: false, problem: 'not-declared' };
+  }
   if (source.kind === 'builtin') return { ok: false, problem: 'not-declared' };
   if (source.kind === 'git') {
     const url = source.url.trim();

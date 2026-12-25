@@ -65,6 +65,17 @@ describe('默认适配器集合', () => {
     createAdapterSet({ get: () => undefined } as never);
     expect(readdirSync(home)).toEqual([]);
   });
+
+  it('供给口仍按旧插件模型给出卸与无来源更新的计划', () => {
+    const set = createAdapterSet({ get: () => undefined } as never);
+
+    expect(
+      set.supply.resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'remove' }),
+    ).toMatchObject({ ok: true, line: "'opencli' plugin uninstall 'demo'" });
+    expect(
+      set.supply.resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'update' }),
+    ).toMatchObject({ ok: true, line: "'opencli' plugin update 'demo'" });
+  });
 });
 
 describe('默认适配器 · 附件', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Need, NeedState } from '@dsh-workbench/shared';
-import type { UnitCapability } from '@dsh-workbench/shared/host';
+import type { ResolvedPluginSource, UnitCapability } from '@dsh-workbench/shared/host';
 import { createNeedsRun } from '../model/market-update/market-needs-run';
 import type { MarketEntry } from '../model/market-update/market-types';
 
@@ -42,7 +42,10 @@ function depsOf(input: {
     looseEntry: input.looseEntry ?? (async () => entry),
     probeSharing: async () => undefined,
     buildPolicyDirs: () => [] as string[],
-    command: 'opencli',
+    pluginUpdatePlan: (plugin: string): ResolvedPluginSource => {
+      const line = `'opencli' plugin update '${plugin}'`;
+      return { ok: true, steps: [{ kind: 'run', line }], line };
+    },
     run: async (line: string) => {
       lines.push(line);
     },

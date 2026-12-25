@@ -23,6 +23,8 @@ import {
 } from '../host/supply/install/installed-module.js';
 import { isNewerVersion } from '../host/runtime/version/version.js';
 import { refusalReason } from '../host/data/spec.js';
+import type { PluginSourceOptions, ResolvedPluginSource } from '../contract/plugin-source.js';
+import { quoteShellArg } from '../host/platform/ops/shell-text.js';
 import { PLUGIN_ID } from '../config/constants.js';
 import { declarationRefusalOf, pathDeclarationOf } from '../host/unit/face/local-declaration.js';
 import { createRegistryLookup } from '../host/supply/npm/registry-declaration.js';
@@ -57,8 +59,22 @@ const data: DataReader = {
   },
 };
 
+function legacyPluginPlan(
+  options: PluginSourceOptions | undefined,
+  verb: 'update' | 'uninstall',
+): ResolvedPluginSource {
+  const plugin = options?.plugin?.trim() ?? '';
+  if (plugin === '') return { ok: false, problem: 'malformed' };
+  const line = `${quoteShellArg(options?.command ?? 'opencli')} plugin ${verb} ${quoteShellArg(plugin)}`;
+  return { ok: true, steps: [{ kind: 'run', line }], line };
+}
+
 export const EMPTY_ENV_SUPPLY: EnvSupplyPort = {
-  resolvePluginSource: () => ({ ok: false, problem: 'not-declared' }),
+  resolvePluginSource: (source, _env, options) => {
+    if (source === undefined && options?.mode === 'remove') return legacyPluginPlan(options, 'uninstall');
+    if (source === undefined && options?.mode === 'update') return legacyPluginPlan(options, 'update');
+    return { ok: false, problem: 'not-declared' };
+  },
   libInstallCommand: () => '',
   libUninstallCommand: () => '',
   pluginInstallPlan: () => ({ ok: false, problem: 'not-declared' }),

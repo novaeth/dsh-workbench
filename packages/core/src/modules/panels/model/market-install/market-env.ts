@@ -1,5 +1,5 @@
 import type { Need, NeedState, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host';
-import { buildSupplyIndex, needsOf, pluginRetentionOf, quoteShellArg } from '@dsh-workbench/shared/host';
+import { buildSupplyIndex, needsOf, pluginRetentionOf } from '@dsh-workbench/shared/host';
 import { pluginKeptOf, pluginKeptText, type PluginKept, type PluginReferences } from '../publish/plugin-actions';
 import type { PluginLedger } from '../publish/plugin-ledger';
 
@@ -22,8 +22,8 @@ export function createEnvDropper(options: {
   readonly isReleased?: ((unit: string) => boolean) | undefined;
   readonly ledger?: PluginLedger | undefined;
   readonly references?: (() => PluginReferences) | undefined;
-  readonly command: string;
   readonly run: (line: string, optional?: boolean) => Promise<void>;
+  readonly removePlugin: (plugin: string) => Promise<void>;
   readonly libUninstallCommand: (need: Need) => string;
   readonly removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
   readonly beforeLibCommand?: (() => void) | undefined;
@@ -31,7 +31,7 @@ export function createEnvDropper(options: {
   readonly pluginPackagePrefix?: string | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
 }): EnvDropper {
-  const { catalog, isReleased, ledger, command, run, logger, libUninstallCommand, pluginPackagePrefix } = options;
+  const { catalog, isReleased, ledger, run, removePlugin, logger, libUninstallCommand, pluginPackagePrefix } = options;
 
   function referencesOf(): PluginReferences {
     return options.references?.() ?? { trustworthy: false, unreadable: [] };
@@ -101,7 +101,7 @@ export function createEnvDropper(options: {
         if (index.entryOf('extension', need.name)?.conflicted === true) {
           logger?.warn?.(`[dsh-workbench] ${need.name} 的来源声明有冲突，按插件名卸`);
         }
-        await run(`${quoteShellArg(command)} plugin uninstall ${quoteShellArg(need.name)}`);
+        await removePlugin(need.name);
       }
 
       const bins = (needs ?? []).filter(

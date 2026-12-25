@@ -22,6 +22,7 @@ import {
   affectedUnitsOf,
   findDependency,
   sharedDependencies,
+  sourceProblemText,
   type DependencyTarget,
   type SharedDependency,
 } from '../market-install/market-dependency';
@@ -174,7 +175,8 @@ export function createMarketService(options: {
     probeSharing,
     installRelease,
     buildPolicyDirs: () => supply.buildPolicyDirs?.() ?? [],
-    command,
+    pluginUpdatePlan: (plugin) =>
+      supply.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'update' }),
     run,
     runAll,
     beforeLib: () => supply.beforeLibInstall(),
@@ -225,8 +227,12 @@ export function createMarketService(options: {
     ...(isReleased === undefined ? {} : { isReleased }),
     ...(ledger === undefined ? {} : { ledger }),
     ...(references === undefined ? {} : { references }),
-    command,
     run,
+    removePlugin: async (plugin) => {
+      const plan = supply.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'remove' });
+      if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
+      await runAll(plan.steps);
+    },
     libUninstallCommand: (need) => supply.libUninstallCommand({ need: need as LibNeed }),
     ...(removeReleaseBin === undefined ? {} : { removeReleaseBin }),
     beforeLibCommand: () => supply.beforeLibInstall(),

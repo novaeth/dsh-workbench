@@ -1,4 +1,4 @@
-import { pluginRetentionOf, quoteShellArg, type PluginLedgerEntry } from '@dsh-workbench/shared/host';
+import { pluginRetentionOf, type PluginLedgerEntry } from '@dsh-workbench/shared/host';
 import type { ActivityKept } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { requireSupply, type PluginPlanStep, type Seam, type SupplyPort } from '@dsh-workbench/shared/host';
 import { sourceProblemText } from '../market-install/market-dependency';
@@ -125,10 +125,9 @@ export function createPluginActions(options: {
   async function removeFiles(plugin: string, report?: ActionProgressReport): Promise<void> {
     if (seam === undefined) throw new Error('本机没有 shell 服务，无法删除插件文件。');
     const options: InstallRunOptions | undefined = report === undefined ? undefined : { report, source: 'plugin-remove' };
-    await runAll(
-      [{ kind: 'run', line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(plugin)}` }],
-      options,
-    );
+    const plan = supply.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'remove' });
+    if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
+    await runAll(plan.steps, options);
   }
 
   return {

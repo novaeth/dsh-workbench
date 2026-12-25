@@ -8,6 +8,7 @@ import {
   type Seam,
 } from '@dsh-workbench/shared/host';
 import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { pluginListInvocation } from './plugin-command.js';
 
 export interface PluginCommandArg {
   readonly name: string;
@@ -304,7 +305,7 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
   }
 
   async function refresh(callOptions: { readonly force?: boolean } = {}): Promise<PluginCatalogSnapshot> {
-    const pluginsRun = await read(`${options.command} plugin list -f json`);
+    const pluginsRun = await read(pluginListInvocation(options.command));
     if (!pluginsRun.ok) return fail(pluginsRun.problem);
     const plugins = parsePluginRows(pluginsRun.stdout);
     if (plugins === undefined) {

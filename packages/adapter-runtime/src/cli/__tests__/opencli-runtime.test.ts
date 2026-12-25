@@ -1,4 +1,6 @@
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
 
@@ -74,5 +76,30 @@ describe('Desktop 无 npm 时的 pnpm 安装命令', () => {
     expect(command).toContain('--save-exact');
     expect(command).toContain('--config.update-notifier=false');
     expect(command).not.toContain('npm i');
+  });
+});
+
+describe('安装模型选路', () => {
+  it('2.2.0 起是用户 adapter 模型；更早和读不到版本仍是插件模型', async () => {
+    const runtime = await load('/tmp/dshhome', '/tmp/realhome');
+
+    expect(runtime.installModelOfVersion('2.1.0')).toBe('plugin');
+    expect(runtime.installModelOfVersion('2.2.0')).toBe('adapter');
+    expect(runtime.installModelOfVersion('2.10.0')).toBe('adapter');
+    expect(runtime.installModelOfVersion(undefined)).toBe('plugin');
+  });
+
+  it('currentInstallModel 按隔离运行时里实际装的版本判', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'wb-model-'));
+    try {
+      const manifest = join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json');
+      mkdirSync(dirname(manifest), { recursive: true });
+      writeFileSync(manifest, JSON.stringify({ version: '2.2.0' }), 'utf8');
+      const runtime = await load(home, '/tmp/realhome');
+
+      expect(runtime.currentInstallModel()).toBe('adapter');
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });
