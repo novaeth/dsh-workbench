@@ -194,7 +194,7 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain("import { SessionOverflow } from '../session/SessionOverflow'");
     expect(GROUP).not.toContain('RECENT_EXPAND_STEP');
     expect(GROUP).toContain('const [revealed, setRevealed] = useState<number | null>(null)');
-    expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed, currentId)');
+    expect(GROUP).toContain('nextRecentReveal(rows, prefs.limit, revealed)');
     expect(GROUP).toContain('<SessionOverflow');
     expect(GROUP).toContain('hiddenCount={window.hiddenCount}');
     expect(GROUP).toContain('variant="recent"');
@@ -205,20 +205,37 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('setRevealed(null)');
   });
 
-  it('★ 当前选中行必显：窗口带 currentId，顺序或选中变化时把当前行滚进可见区', () => {
-    expect(GROUP).toContain('recentSessionsWindow(rows, prefs.limit, revealed, currentId)');
-    expect(GROUP).toContain("import { scrollActiveRowIntoView } from '../session/scroll-active-row'");
-    expect(GROUP).toContain('scrollActiveRowIntoView(listRef.current)');
+  it('★ 可见条数只按配置条数与展开状态截断：当前会话只同步高亮，不撑开条数也不自动滚动', () => {
+    expect(GROUP).toContain('recentSessionsWindow(rows, prefs.limit, revealed)');
+    expect(GROUP).not.toContain('recentSessionsWindow(rows, prefs.limit, revealed, currentId)');
+    expect(GROUP).not.toContain('nextRecentReveal(rows, prefs.limit, revealed, currentId)');
+    expect(GROUP).not.toContain('scroll-active-row');
+    expect(GROUP).not.toContain('scrollActiveRowIntoView');
+    expect(GROUP).toContain('active={entry.row.id === currentId}');
     expect(SCROLL).toContain('querySelector<HTMLElement>');
     expect(SCROLL).toContain('aria-selected="true"');
     expect(SCROLL).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
-    expect(GROUP).toContain('[currentId, rows, prefs.collapsed]');
+    expect(LIST).toContain("import { scrollActiveRowIntoView } from './scroll-active-row'");
   });
 
-  it('★ 高度固定为三条两行行高；加载更多只在列表内部滚动，不改变分组高度', () => {
+  it('★ 加载更多与会话列表一样排在最后一项下面，放在滚动列表内部', () => {
+    const listStart = GROUP.indexOf('id="wb-recent-list"');
+    const rows = GROUP.indexOf('window.visible.map');
+    const overflow = GROUP.indexOf('<SessionOverflow');
+    const listEnd = GROUP.indexOf('</div>', overflow);
+    expect(listStart).toBeGreaterThan(-1);
+    expect(rows).toBeGreaterThan(listStart);
+    expect(overflow).toBeGreaterThan(rows);
+    expect(GROUP.slice(rows, overflow)).not.toContain('</div>');
+    expect(listEnd).toBeGreaterThan(overflow);
+    expect(GROUP.slice(overflow, listEnd)).toContain('onCollapse={collapse}');
+    expect(LIST.indexOf('<SessionOverflow')).toBeGreaterThan(LIST.indexOf('shownRows.map'));
+  });
+
+  it('★ 高度固定为三条两行行高加一行加载更多；加载更多只在列表内部滚动，不改变分组高度', () => {
     const list = ruleOf(GROUP_CSS, '.list');
     expect(list).toContain('box-sizing: border-box');
-    expect(list).toContain('height: calc(var(--wb-len-132) + var(--wb-len-4) + var(--wb-len-1))');
+    expect(list).toContain('height: calc(var(--wb-len-132) + var(--wb-len-6) + var(--wb-len-28) + var(--wb-len-1))');
     expect(list).toContain('overflow-y: auto');
     expect(list).toContain('padding-bottom: var(--wb-len-1)');
     expect(list).not.toContain('max-height');

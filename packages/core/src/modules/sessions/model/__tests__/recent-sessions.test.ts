@@ -182,28 +182,14 @@ describe('recentSessionsWindow / nextRecentReveal', () => {
     expect(window.expandedAll).toBe(false);
   });
 
-  it('★ 当前选中行在默认条数之外时自动露出到它，隐藏数照实算', () => {
-    const focused = recentSessionsWindow(rows, 3, null, 's3');
-    expect(focused.visible.map((entry) => entry.row.id)).toEqual(['s7', 's6', 's5', 's4', 's3']);
-    expect(focused.hiddenCount).toBe(3);
-    expect(focused.hasOverflow).toBe(true);
-    expect(focused.expandedAll).toBe(false);
-    expect(nextRecentReveal(rows, 3, null, 's3')).toBe(RECENT_REVEAL_ALL);
-  });
-
-  it('★ 当前行在默认条数内不改窗口；在末尾时全露出但不算已展开；找不到当前行照旧', () => {
-    expect(recentSessionsWindow(rows, 3, null, 's6').visible.map((entry) => entry.row.id)).toEqual([
-      's7',
-      's6',
-      's5',
-    ]);
-    const last = recentSessionsWindow(rows, 3, null, 's0');
-    expect(last.visible).toHaveLength(8);
-    expect(last.hiddenCount).toBe(0);
-    expect(last.expandedAll).toBe(false);
-    expect(recentSessionsWindow(rows, 3, null, 'missing').visible).toHaveLength(3);
-    const partial = recentSessionsWindow(rows, 3, null, 's4');
-    expect(partial.visible.map((entry) => entry.row.id)).toEqual(['s7', 's6', 's5', 's4']);
-    expect(nextRecentReveal(rows, 3, null, 's4')).toBe(7);
+  it('★ 窗口只由配置条数与展开数决定：当前选中不撑开可见条数', () => {
+    const one = recentSessionsWindow(rows, 1, null);
+    expect(one.visible.map((entry) => entry.row.id)).toEqual(['s7']);
+    expect(one.hiddenCount).toBe(7);
+    const four = recentSessionsWindow(rows, 3, 4);
+    expect(four.visible).toHaveLength(4);
+    expect(four.hiddenCount).toBe(4);
+    expect(four.expandedAll).toBe(false);
+    expect(nextRecentReveal(rows, 3, 4)).toBe(7);
   });
 });

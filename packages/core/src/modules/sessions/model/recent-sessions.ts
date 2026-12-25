@@ -41,17 +41,10 @@ export function recentSessions(input: RecentSessionsInput): readonly RecentSessi
   return ordered;
 }
 
-function focusedCountOf(rows: readonly RecentSessionRow[], focusId: string | undefined): number {
-  if (focusId === undefined) return 0;
-  const index = rows.findIndex((entry) => entry.row.id === focusId);
-  return index < 0 ? 0 : index + 1;
-}
-
 export function recentSessionsWindow(
   rows: readonly RecentSessionRow[],
   limit: number,
   revealed: number | null,
-  focusId?: string,
 ): RecentSessionsWindow {
   const baseCount =
     revealed === null
@@ -59,8 +52,7 @@ export function recentSessionsWindow(
       : revealed === RECENT_REVEAL_ALL
         ? rows.length
         : Math.max(limit, revealed);
-  const visibleCount = Math.max(baseCount, focusedCountOf(rows, focusId));
-  const visible = rows.slice(0, visibleCount);
+  const visible = rows.slice(0, baseCount);
   const hiddenCount = rows.length - visible.length;
   const hasOverflow = rows.length > limit;
   const expandedAll = hasOverflow && revealed !== null && hiddenCount === 0;
@@ -71,9 +63,8 @@ export function nextRecentReveal(
   rows: readonly RecentSessionRow[],
   limit: number,
   revealed: number | null,
-  focusId?: string,
 ): number {
-  const window = recentSessionsWindow(rows, limit, revealed, focusId);
+  const window = recentSessionsWindow(rows, limit, revealed);
   if (window.hiddenCount <= limit) return RECENT_REVEAL_ALL;
   return window.visible.length + limit;
 }

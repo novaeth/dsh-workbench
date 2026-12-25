@@ -10,7 +10,6 @@ import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-u
 import { cx } from '@dsh-workbench/shared';
 import { SessionOverflow } from '../session/SessionOverflow';
 import { SessionRow } from '../session/SessionRow';
-import { scrollActiveRowIntoView } from '../session/scroll-active-row';
 import { useScrollEdges } from '../session/use-scroll-edges';
 import { recentPrefsStore } from './recent-prefs';
 import type { RecentGroupProps } from './recent-group-props';
@@ -65,7 +64,7 @@ export function RecentGroup({
   const currentId = currentSessionId(sessions, panelActive);
   const prefs = useSyncExternalStore(recentPrefsStore.subscribe, recentPrefsStore.getSnapshot);
   const [revealed, setRevealed] = useState<number | null>(null);
-  const window = recentSessionsWindow(rows, prefs.limit, revealed, currentId);
+  const window = recentSessionsWindow(rows, prefs.limit, revealed);
   const listRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(listRef, prefs.collapsed ? [] : window.visible);
   const menuOpener = useSessionMenuOpener((value) => value);
@@ -76,14 +75,9 @@ export function RecentGroup({
     return focusRecentMenu();
   }, [menuOpener, recentMenuOpen]);
 
-  useEffect(() => {
-    if (prefs.collapsed) return;
-    scrollActiveRowIntoView(listRef.current);
-  }, [currentId, rows, prefs.collapsed]);
-
   if (rows.length === 0) return null;
   const toggleCollapsed = (): void => recentPrefsStore.setCollapsed(!prefs.collapsed);
-  const expand = (): void => setRevealed(nextRecentReveal(rows, prefs.limit, revealed, currentId));
+  const expand = (): void => setRevealed(nextRecentReveal(rows, prefs.limit, revealed));
   const collapse = (): void => setRevealed(null);
 
   return (
@@ -146,17 +140,17 @@ export function RecentGroup({
                 />
               );
             })}
+            {window.hiddenCount > 0 || window.expandedAll ? (
+              <SessionOverflow
+                hiddenCount={window.hiddenCount}
+                expanded={window.expandedAll}
+                onExpand={expand}
+                onCollapse={collapse}
+                t={t}
+                variant="recent"
+              />
+            ) : null}
           </div>
-          {window.hiddenCount > 0 || window.expandedAll ? (
-            <SessionOverflow
-              hiddenCount={window.hiddenCount}
-              expanded={window.expandedAll}
-              onExpand={expand}
-              onCollapse={collapse}
-              t={t}
-              variant="recent"
-            />
-          ) : null}
         </>
       )}
     </section>

@@ -53,7 +53,7 @@
   min-height: 0;
   margin-top: var(--wb-len-4);
   padding-bottom: var(--wb-len-1);
-  height: calc(var(--wb-len-132) + var(--wb-len-4) + var(--wb-len-1));
+  height: calc(var(--wb-len-132) + var(--wb-len-6) + var(--wb-len-28) + var(--wb-len-1));
   overflow-y: auto;
 }
 
