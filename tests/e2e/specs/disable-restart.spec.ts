@@ -98,7 +98,11 @@ function workbenchToggle(page: Page) {
 async function openPlugins(page: Page): Promise<void> {
   await dismissOverlays(page);
   if (!(await clickByText(page, PLUGINS_TAB))) throw new Error('侧栏找不到「插件」入口');
-  await expect(workbenchToggle(page)).toBeVisible({ timeout: 30_000 });
+  const toggle = workbenchToggle(page);
+  const installed = page.getByRole('button', { name: '@dsh-workbench/core', exact: true }).first();
+  await expect(installed.or(toggle)).toBeVisible({ timeout: 30_000 });
+  if (!(await toggle.isVisible().catch(() => false))) await installed.click();
+  await expect(toggle).toBeVisible({ timeout: 30_000 });
 }
 
 async function setWorkbenchEnabled(page: Page, enabled: boolean): Promise<void> {
@@ -246,4 +250,3 @@ test('issue #11：插件市场那种「只停 entry」的残留状态，重启�
     await browser.close();
   }
 });
-

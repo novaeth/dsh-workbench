@@ -8,7 +8,7 @@
 
 **2026-12-25 左栏复核（dsh 0.4.0-alpha.1）**：工作区菜单改接官方 `contextMenus` 的 `workspace` target，编辑/归档走官方动作与对话框；新建会话收敛到 `uiWorkspace.startSession`；New Session 与侧栏折叠从官方命令目录取键位。实测发现官方删除确认框只挂在官方 `WorkspaceBrowser` 内，自定义左栏需本地兜底；`session.search` / `workspace.add` 快捷键的落点也在官方浏览器，自定义档不生效。新增 U5。
 
-**未验证（2026-12-24）**：本次不升级本机 Desktop、不做真机/隔离 profile 验证；`0.4.0-alpha.1` 的桌面安装包 URL / ETag 未确认。Desktop smoke 与 e2e Desktop 腿仍固定稳定通道 `0.3.0-rc.5`，低于新下限 `>=0.4.0-alpha.1`，这两条腿会在版本门停住；待安装 alpha 并取得可验证的下载元数据后更新 fixture，再补真机验证。
+**Desktop fixture（2026-12-25）**：本机 Desktop 已装 `0.4.0-alpha.1`；fixture 改钉官方 develop 通道的 `0.4.0-alpha.1` 安装包（`dsh-desk/bin/.../develop/...`，ETag 已核准），`compat-watch` 按 develop feed 跟版本，`latest` canary 也从同一 feed 取包。Desktop smoke 与 e2e Desktop 腿待 CI 真机复验；稳定通道仍是 `0.3.0-rc.5`，等稳定版到 0.4 再评估切回稳定通道。
 
 | 项 | 状态 | 本地补丁 |
 |---|---|---|

@@ -93,7 +93,7 @@ jobs:
         shell: bash
         run: |
           if [ "${DESKTOP_SMOKE_DESKTOP_MODE:-pinned}" = "latest" ]; then
-            curl -fL --retry 2 -o "$RUNNER_TEMP/dsh-desktop-mac.dmg" "https://download.deepseek.com/desktop/dsh-latest-macos-arm64.dmg"
+            curl -fL --retry 2 -o "$RUNNER_TEMP/dsh-desktop-mac.dmg" "$(node scripts/desktop-smoke/latest-url.mjs --platform mac)"
           else
             url="$DESKTOP_SMOKE_DESKTOP_MAC_URL"
             expected="$DESKTOP_SMOKE_DESKTOP_MAC_ETAG"

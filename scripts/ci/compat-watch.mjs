@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { desktopUrlOf } from '../desktop-smoke/fixture.mjs';
+import { latestDesktopOf } from '../desktop-smoke/remote.mjs';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('../desktop-smoke/fixture.json', import.meta.url), 'utf8'));
 const CONSTANTS = readFileSync(new URL('../../packages/shared/src/config/constants.ts', import.meta.url), 'utf8');
@@ -38,18 +38,6 @@ function driftOf(pinned, latest) {
   return pinnedKey > latestKey ? 'ahead' : 'behind';
 }
 
-async function headDesktop(url) {
-  const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
-  if (!response.ok) throw new Error(`${url} -> ${response.status}`);
-  const disposition = response.headers.get('content-disposition') ?? '';
-  const version = /filename="deepseek-harness-([^"]+?)-(?:mac|win)-/u.exec(disposition)?.[1];
-  return {
-    url,
-    etag: (response.headers.get('etag') ?? '').replace(/^"|"$/gu, ''),
-    version: version ?? '',
-  };
-}
-
 const cftMeta = await fetch(
   'https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json',
 ).then((response) => response.json());
@@ -73,8 +61,8 @@ function extensionCompatOf() {
 const extensionCompat = extensionCompatOf();
 const extensionIncompatible = extensionCompat === 'unsatisfied';
 
-const desktopMac = await headDesktop(desktopUrlOf(FIXTURE.desktop.macosArm64.url));
-const desktopWin = await headDesktop(desktopUrlOf(FIXTURE.desktop.windowsX64.url));
+const desktopMac = await latestDesktopOf('mac');
+const desktopWin = await latestDesktopOf('win');
 const desktopVersion = desktopMac.version || desktopWin.version;
 const desktopVersionChanged = desktopVersion !== '' && desktopVersion !== FIXTURE.desktop.version;
 const desktopEtagChanged =

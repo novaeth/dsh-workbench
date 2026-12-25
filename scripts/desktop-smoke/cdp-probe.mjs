@@ -648,10 +648,12 @@ async function disableWorkbenchViaPluginPage(cdp) {
   await waitForBody(cdp, /Add plugin|添加插件|Loading plugins/u, 60_000, 'plugins-page');
 
   let before = 'missing';
+  let entered = false;
   const switchUntil = Date.now() + remaining('等工作台开关', 60_000);
   while (Date.now() < switchUntil) {
     before = await workbenchSwitchStateOf(cdp);
     if (before !== 'missing') break;
+    if (!entered) entered = (await click(cdp, ['@dsh-workbench/core'], 1000)) !== 'missing';
     await sleep(1000);
   }
   log(`workbench switch before: ${before}`);
