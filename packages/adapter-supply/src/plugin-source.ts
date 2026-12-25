@@ -41,8 +41,31 @@ function pluginCommandPlan(command: string, verb: string, plugin: string): Resol
   return { ok: true, steps: [{ kind: 'run', line }], line };
 }
 
-function pluginRemovePlan(command: string, plugin: string): ResolvedPluginSource {
-  return pluginCommandPlan(command, 'uninstall', plugin);
+function adapterRemovePlan(
+  plugin: string,
+  packageName: string | undefined,
+): ResolvedPluginSource {
+  const site = plugin.trim();
+  if (site === '') return { ok: false, problem: 'malformed' };
+  const steps: PluginPlanStep[] = [{ kind: 'remove', path: userAdapterSiteDir(site), category: 'finish' }];
+  const pkg = packageName?.trim() ?? '';
+  if (pkg !== '') {
+    steps.push({ kind: 'remove', path: join(vendorPrefix(), 'node_modules', pkg), category: 'finish' });
+  }
+  return { ok: true, steps, line: planLineOf(steps) };
+}
+
+function pluginRemovePlan(
+  command: string,
+  plugin: string,
+  options: PluginSourceOptions,
+  source: SupplySource | undefined,
+): ResolvedPluginSource {
+  if (currentInstallModel() !== 'adapter') return pluginCommandPlan(command, 'uninstall', plugin);
+  const packageName =
+    options.package?.trim() ||
+    (source?.kind === 'npm' ? pluginPackageOf(source, plugin) : '');
+  return adapterRemovePlan(plugin, packageName);
 }
 
 function pluginUpdateFallbackPlan(command: string, plugin: string): ResolvedPluginSource {
@@ -131,9 +154,12 @@ export function resolvePluginSource(
   options: PluginSourceOptions = {},
 ): ResolvedPluginSource {
   const command = options.command ?? 'opencli';
-  if (options.mode === 'remove') return pluginRemovePlan(command, options.plugin ?? '');
+  if (options.mode === 'remove') return pluginRemovePlan(command, options.plugin ?? '', options, source);
   if (source === undefined) {
-    if (options.mode === 'update') return pluginUpdateFallbackPlan(command, options.plugin ?? '');
+    if (options.mode === 'update') {
+      if (currentInstallModel() === 'adapter') return { ok: false, problem: 'not-declared' };
+      return pluginUpdateFallbackPlan(command, options.plugin ?? '');
+    }
     return { ok: false, problem: 'not-declared' };
   }
   if (source.kind === 'builtin') return { ok: false, problem: 'not-declared' };

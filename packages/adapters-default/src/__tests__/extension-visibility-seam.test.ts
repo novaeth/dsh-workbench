@@ -167,4 +167,51 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     const site = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo');
     expect(fs.existsSync(site)).toBe(false);
   });
+
+  it('★ 2.2.x 卸载先删站点链接不跟随目标，再按包名删包', async () => {
+    const home = homeWithCli('2.2.0');
+    const packageDir = path.join(
+      home,
+      'workbench',
+      'opencli',
+      'plugins-npm',
+      'node_modules',
+      'opencli-plugin-demo',
+    );
+    fs.mkdirSync(packageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(packageDir, 'opencli-plugin.json'),
+      JSON.stringify({ name: 'demo', version: '1.0.0' }),
+      'utf8',
+    );
+    const site = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo');
+    fs.mkdirSync(path.dirname(site), { recursive: true });
+    fs.symlinkSync(packageDir, site, 'junction');
+    const seam = createSeam({ shell: createFakeShell(() => ({})).shell, runtimeRoot: '/tmp/wb-remove-seam' });
+    const set = createAdapterSet({ get: () => undefined } as never, { seam });
+
+    const linkOnly = set.supply.resolvePluginSource(undefined, process.env, {
+      command: 'opencli',
+      plugin: 'demo',
+      mode: 'remove',
+    });
+    if (!linkOnly.ok) throw new Error('应该解析得出');
+    await runPlan(linkOnly.steps, { seam, intent: { kind: 'product' } });
+
+    expect(fs.existsSync(site)).toBe(false);
+    expect(fs.existsSync(path.join(packageDir, 'opencli-plugin.json'))).toBe(true);
+
+    fs.symlinkSync(packageDir, site, 'junction');
+    const withPackage = set.supply.resolvePluginSource(undefined, process.env, {
+      command: 'opencli',
+      plugin: 'demo',
+      package: 'opencli-plugin-demo',
+      mode: 'remove',
+    });
+    if (!withPackage.ok) throw new Error('应该解析得出');
+    await runPlan(withPackage.steps, { seam, intent: { kind: 'product' } });
+
+    expect(fs.existsSync(site)).toBe(false);
+    expect(fs.existsSync(packageDir)).toBe(false);
+  });
 });

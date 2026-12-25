@@ -122,10 +122,15 @@ export function createPluginActions(options: {
     return { act: 'keep', kept: pluginKeptOf(retention, { by, unreadable: refs.unreadable }), plugin };
   }
 
-  async function removeFiles(plugin: string, report?: ActionProgressReport): Promise<void> {
+  async function removeFiles(plugin: string, packageName: string, report?: ActionProgressReport): Promise<void> {
     if (seam === undefined) throw new Error('本机没有 shell 服务，无法删除插件文件。');
     const options: InstallRunOptions | undefined = report === undefined ? undefined : { report, source: 'plugin-remove' };
-    const plan = supply.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'remove' });
+    const plan = supply.resolvePluginSource(undefined, process.env, {
+      command,
+      plugin,
+      package: packageName,
+      mode: 'remove',
+    });
     if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
     await runAll(plan.steps, options);
   }
@@ -176,7 +181,7 @@ export function createPluginActions(options: {
           kept: decision.kept,
         };
       }
-      await removeFiles(decision.plugin, uninstallOptions?.report);
+      await removeFiles(decision.plugin, entry.package, uninstallOptions?.report);
       ledger.drop(key);
       logger?.info?.(`[dsh-workbench] ${pluginRemovedText(key)}`);
       return { removed: true, name: decision.plugin };
@@ -190,7 +195,7 @@ export function createPluginActions(options: {
         const decision = decide(entry, false, claimedBy);
         if (decision.act === 'keep') continue;
         try {
-          await removeFiles(decision.plugin);
+          await removeFiles(decision.plugin, entry.package);
         } catch (error) {
           logger?.warn?.(`[dsh-workbench] 清理 ${entry.package} 失败：${String(error)}`);
           continue;

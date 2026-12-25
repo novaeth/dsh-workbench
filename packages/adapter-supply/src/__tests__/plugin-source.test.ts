@@ -511,6 +511,58 @@ describe("resolvePluginSource：2.2.x 用户 adapter 站点", () => {
       category: "finish",
     });
   });
+
+  it("remove 只删站点链接；给了包名再删隔离前缀里的包", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    writeCli(home, '2.2.0');
+
+    const site = path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo");
+    const onlyLink = resolvePluginSource(undefined, {}, { plugin: "demo", mode: "remove" });
+    if (!onlyLink.ok) throw new Error("应该解析得出");
+    expect(onlyLink.steps).toEqual([{ kind: "remove", path: site, category: "finish" }]);
+
+    const withPackage = resolvePluginSource(undefined, {}, {
+      plugin: "demo",
+      package: "opencli-plugin-demo",
+      mode: "remove",
+    });
+    if (!withPackage.ok) throw new Error("应该解析得出");
+    expect(withPackage.steps).toEqual([
+      { kind: "remove", path: site, category: "finish" },
+      {
+        kind: "remove",
+        path: path.join(home, "workbench", "opencli", "plugins-npm", "node_modules", "opencli-plugin-demo"),
+        category: "finish",
+      },
+    ]);
+    expect(onlyLink.line).not.toMatch(/\bplugin (?:install|uninstall|update)\b/);
+  });
+
+  it("update 无来源不再拼 plugin update；有 npm 来源会重装并重链", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    vi.stubEnv(ENV, REGISTRY);
+    writeCli(home, '2.2.0');
+
+    expect(resolvePluginSource(undefined, {}, { plugin: "demo", mode: "update" })).toEqual({
+      ok: false,
+      problem: "not-declared",
+    });
+    const resolved = resolvePluginSource(
+      { kind: "npm", package: "opencli-plugin-demo", registryEnv: ENV },
+      process.env,
+      { plugin: "demo", version: "1.2.3", mode: "update" },
+    );
+    if (!resolved.ok) throw new Error("应该解析得出");
+    expect(resolved.steps.some((step) => step.kind === "run" && step.line.includes(" plugin "))).toBe(false);
+    expect(resolved.steps).toContainEqual({
+      kind: "link",
+      target: path.join(home, "workbench", "opencli", "plugins-npm", "node_modules", "opencli-plugin-demo"),
+      path: path.join(home, "workbench", "opencli", "home", ".opencli", "clis", "demo"),
+      category: "finish",
+    });
+  });
 });
 
 describe("resolvePluginSource：卸与无来源更新兜底", () => {

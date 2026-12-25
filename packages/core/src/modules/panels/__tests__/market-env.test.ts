@@ -221,8 +221,8 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
       catalog: () => options.catalog,
       isReleased: (id) => (options.released ?? []).includes(id),
       ...(options.references === undefined ? {} : { references: () => options.references as never }),
-      removePlugin: async (plugin) => {
-        removedPlugins.push(plugin);
+      removePlugin: async (need) => {
+        removedPlugins.push(need.name);
       },
       run: async (line) => {
         runs.push(line);
@@ -329,8 +329,8 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
       catalog: () => [unit('issues', 'demo')],
       ledger,
       references: () => ({ trustworthy: true, unreadable: [] }),
-      removePlugin: async (plugin) => {
-        runs.push(`plugin:${plugin}`);
+      removePlugin: async (need) => {
+        runs.push(`plugin:${need.name}`);
       },
       run: async (line) => {
         runs.push(line);
@@ -362,8 +362,8 @@ describe('放手那一格自己：谁在用、引用可不可信，两件事一�
       catalog: () => [unit('issues', 'demo')],
       ledger,
       references: () => ({ trustworthy: true, unreadable: [] }),
-      removePlugin: async (plugin) => {
-        runs.push(`plugin:${plugin}`);
+      removePlugin: async (need) => {
+        runs.push(`plugin:${need.name}`);
       },
       run: async (line) => {
         runs.push(line);

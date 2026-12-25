@@ -43,6 +43,7 @@ export type ResolvedPluginSource =
 
 export interface PluginSourceOptions {
   readonly command?: string;
+  readonly package?: string;
   readonly plugin?: string;
   readonly version?: string;
   readonly mode?: 'install' | 'update' | 'remove';

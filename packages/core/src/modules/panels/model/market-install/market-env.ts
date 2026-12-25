@@ -1,4 +1,4 @@
-import type { Need, NeedState, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host';
+import type { ExtensionNeed, Need, NeedState, UnitCapability, UnitManifest } from '@dsh-workbench/shared/host';
 import { buildSupplyIndex, needsOf, pluginRetentionOf } from '@dsh-workbench/shared/host';
 import { pluginKeptOf, pluginKeptText, type PluginKept, type PluginReferences } from '../publish/plugin-actions';
 import type { PluginLedger } from '../publish/plugin-ledger';
@@ -23,7 +23,7 @@ export function createEnvDropper(options: {
   readonly ledger?: PluginLedger | undefined;
   readonly references?: (() => PluginReferences) | undefined;
   readonly run: (line: string, optional?: boolean) => Promise<void>;
-  readonly removePlugin: (plugin: string) => Promise<void>;
+  readonly removePlugin: (need: ExtensionNeed) => Promise<void>;
   readonly libUninstallCommand: (need: Need) => string;
   readonly removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
   readonly beforeLibCommand?: (() => void) | undefined;
@@ -71,7 +71,7 @@ export function createEnvDropper(options: {
           .map((item) => ({ id: item.id, needs: needsOf(item) })),
         { env: process.env, ...(pluginPackagePrefix === undefined ? {} : { packagePrefix: pluginPackagePrefix }) },
       );
-      const extensions = (needs ?? []).filter((need) => need.kind === 'extension');
+      const extensions = (needs ?? []).filter((need): need is ExtensionNeed => need.kind === 'extension');
       const libs = (needs ?? []).filter((need) => need.kind === 'lib');
       const onMachine = new Set(
         before.needs
@@ -101,7 +101,7 @@ export function createEnvDropper(options: {
         if (index.entryOf('extension', need.name)?.conflicted === true) {
           logger?.warn?.(`[dsh-workbench] ${need.name} 的来源声明有冲突，按插件名卸`);
         }
-        await removePlugin(need.name);
+        await removePlugin(need);
       }
 
       const bins = (needs ?? []).filter(
