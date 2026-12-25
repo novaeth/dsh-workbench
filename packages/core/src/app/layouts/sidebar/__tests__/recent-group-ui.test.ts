@@ -198,17 +198,34 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
   });
 });
 
-describe('最近会话只做导航：所有操作都不出现', () => {
-  it('★ 最近行传 actions=false：快捷操作、⋯、图钉、右键菜单、复制都不出现；工作区列表照旧', () => {
-    expect(GROUP).toContain('actions={false}');
-    expect(LIST).not.toContain('actions={false}');
-    expect(ROW).toContain('readonly actions?: boolean;');
-    expect(ROW).toContain('const menuOpen = actions && menuTargetOpen;');
-    expect(ROW).toContain('actions && !node.blank ? menuTarget : undefined');
-    expect(ROW).toContain('...(actions ? {} : { onContextMenu: blockNativeContextMenu })');
-    expect(ROW).toContain('{actions && node.pinned ? (');
-    expect(ROW).toContain('{actions ? (');
-    expect(ROW).toContain('node.blank ? null : (');
-    expect(ROW).toContain("copyText={actions && !node.blank && node.title !== '' ? node.title : undefined}");
+describe('最近行只隐藏置顶：归档快捷钮、⋯ 与官方会话菜单保留', () => {
+  it('★ 最近行传 showPin=false：图钉不显示，置顶快捷钮用 CSS 按官方图标标记隐藏，其余行操作照常渲染', () => {
+    expect(GROUP).toContain('showPin={false}');
+    expect(GROUP).not.toContain('actions={false}');
+    expect(LIST).not.toContain('showPin={false}');
+    expect(GROUP).toContain('useSessionMenuOpener');
+    expect(GROUP).toContain("RECENT_MENU_OPENER_PREFIX = 'wb-recent:'");
+    expect(GROUP).toContain('menuOpener=');
+    expect(GROUP).toContain('entry.row.id');
+    expect(GROUP).toContain('focusRecentMenu');
+    expect(GROUP).toContain('recentMenuOpen && styles.recentMenuOpen');
+    expect(GROUP_CSS).toContain("body:has(.recentMenuOpen) [role='menu'][data-context-menu]");
+    expect(GROUP_CSS).toContain("div:has(> button[role='menuitem']");
+    expect(GROUP_CSS).toContain("svg[data-icon^='dsw-icon-pin-']");
+    expect(ROW).toContain('readonly showPin?: boolean;');
+    expect(ROW).toContain('readonly menuOpener?: string | undefined;');
+    expect(ROW).toContain('showPin = true');
+    expect(ROW).toContain('{showPin && node.pinned ? (');
+    expect(ROW).toContain('!showPin && styles.hidePin');
+    expect(ROW).toContain("renderSlot('sidebar.workspaces.session.row.action', owner)");
+    expect(ROW).not.toContain("only: 'archive'");
+    expect(ROW).toContain('...menuTrigger.getTriggerProps(node.blank ? undefined : menuTarget, {');
+    expect(ROW).toContain('}, menuOpener)}');
+    expect(ROW).toContain('openSessionMenu(node.id, node.title, { x: rect.left, y: rect.bottom }, menuOpener)');
+    expect(ROW).toContain("copyText={node.blank || node.title === '' ? undefined : node.title}");
+    expect(ROW).not.toContain('blockNativeContextMenu');
+    expect(ROW_CSS).toContain('.hidePin');
+    expect(ROW_CSS).toContain("[data-plugin='@deepseek-ai/dsh-client-ui-workspace']");
+    expect(ROW_CSS).toContain("button:has(> svg[data-icon^='dsw-icon-pin-'])");
   });
 });

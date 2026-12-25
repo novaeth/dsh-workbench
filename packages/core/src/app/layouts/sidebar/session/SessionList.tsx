@@ -42,7 +42,7 @@ export interface SessionListProps {
   useContextMenu: DshUseContextMenu;
   onOpen: (sessionId: string) => void;
   onOpenSearchResult: (sessionId: string) => void;
-  openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint) => void;
+  openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint, opener?: string) => void;
   renderSlot: RenderSlot;
   t: Translate;
 }

@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, createElement as h, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   currentSessionId,
   nextRecentReveal,
@@ -15,6 +15,30 @@ import { recentPrefsStore } from './recent-prefs';
 import type { RecentGroupProps } from './recent-group-props';
 import styles from './RecentGroup.module.css';
 
+const RECENT_MENU_OPENER_PREFIX = 'wb-recent:';
+
+function focusRecentMenu(): () => void {
+  let frame = 0;
+  let attempts = 0;
+  const focus = (): void => {
+    const menu = document.querySelector<HTMLElement>('[role="menu"][data-context-menu]');
+    if (menu !== null && !menu.contains(document.activeElement)) {
+      const first = [...menu.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]')].find(
+        (item) => item.getClientRects().length > 0,
+      );
+      if (first !== undefined) {
+        first.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (menu !== null || attempts >= 40) return;
+    attempts += 1;
+    frame = window.requestAnimationFrame(focus);
+  };
+  frame = window.requestAnimationFrame(focus);
+  return () => window.cancelAnimationFrame(frame);
+}
+
 export function RecentGroup({
   workspaces,
   sessions,
@@ -27,6 +51,7 @@ export function RecentGroup({
   openSessionMenu,
   useContextMenu,
   useSessionMenuTarget,
+  useSessionMenuOpener,
   renderSlot,
   t,
 }: RecentGroupProps) {
@@ -41,6 +66,13 @@ export function RecentGroup({
   const window = recentSessionsWindow(rows, prefs.limit, revealed);
   const listRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(listRef, prefs.collapsed ? [] : window.visible);
+  const menuOpener = useSessionMenuOpener((value) => value);
+  const recentMenuOpen = menuOpener?.startsWith(RECENT_MENU_OPENER_PREFIX) ?? false;
+
+  useEffect(() => {
+    if (!recentMenuOpen) return;
+    return focusRecentMenu();
+  }, [menuOpener, recentMenuOpen]);
 
   if (rows.length === 0) return null;
   const toggleCollapsed = (): void => recentPrefsStore.setCollapsed(!prefs.collapsed);
@@ -48,7 +80,10 @@ export function RecentGroup({
   const collapse = (): void => setRevealed(null);
 
   return (
-    <section className={styles.group} aria-label={t('recent.title')}>
+    <section
+      className={cx(styles.group, recentMenuOpen && styles.recentMenuOpen)}
+      aria-label={t('recent.title')}
+    >
       <Button
         type="button"
         variant="ghost"
@@ -93,7 +128,8 @@ export function RecentGroup({
                   node={node}
                   active={entry.row.id === currentId}
                   meta={entry.workspace}
-                  actions={false}
+                  showPin={false}
+                  menuOpener={`${RECENT_MENU_OPENER_PREFIX}${entry.row.id}`}
                   openSession={openSession}
                   openSessionMenu={openSessionMenu}
                   useContextMenu={useContextMenu}

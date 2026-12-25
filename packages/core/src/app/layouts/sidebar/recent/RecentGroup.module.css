@@ -84,3 +84,7 @@
     transparent 100%
   );
 }
+
+body:has(.recentMenuOpen) [role='menu'][data-context-menu] div:has(> button[role='menuitem'] [data-plugin='@deepseek-ai/dsh-client-ui-workspace'] svg[data-icon^='dsw-icon-pin-']) {
+  display: none;
+}

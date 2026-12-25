@@ -127,7 +127,7 @@
 - **快捷键提示读官方命令目录**：New Session、侧栏折叠从 `ctx.shortcuts.catalog` 取当前生效键位，供 tooltip 与 `aria-keyshortcuts`；`shortcuts` 经 `ctx.get` 可选读取，不列为硬注入（[sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts)、[Sidebar.tsx](../../packages/core/src/app/layouts/sidebar/Sidebar.tsx)、[SidebarHeader.tsx](../../packages/core/src/app/layouts/sidebar/SidebarHeader.tsx)、[WorkspaceSection.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceSection.tsx)）。
 - **上游缺口 · 删除工作区确认框**：官方 `workspace.delete` 贡献只把请求写进 `ui-workspace` 私有的 `workspaceActionRequest`，确认框由官方 `WorkspaceBrowser` 内的 `WorkspaceDialogs` 消费；自定义档不渲染 `sidebar.workspaces`，点「删除工作区」原本只关菜单、不弹框。本地兜底在捕获阶段按官方 `workspace` locale 的 `delete.workspace` 文案识别删除项，关闭官方菜单，再按官方规则复查工作区仍存在且 `workspace/delete` 有权限，随后打开工作台确认框（文案对齐官方，失败留在框内）；确认写口走 `workspaces.delete`。其他菜单项仍走官方动作（[sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts)、[ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx)、[WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx)）。
 - **上游缺口 · 搜索/添加工作区快捷键**：`session.search` / `workspace.add` 注册在 `ui-workspace`，但请求只由官方 `WorkspaceBrowser` 消费；自定义档不渲染该槽，这两个快捷键不会打开工作台搜索/添加。本轮未接管，待上游提供公开控制口或可复用状态；New Session（`session.new`）与侧栏折叠（`sidebar.left.toggle`）正常。
-- **保留自研（升级时不要误当回归删掉）**：工作区下拉与当前工作区视角、当前工作区范围内搜索、最近分组（纯导航，行内不出现快捷操作、⋯、右键菜单与图钉；工作区列表仍保留官方置顶/归档操作）、工作区注意力聚合、长任务呈现、工作台入口与工坊、自定义外壳视觉、**面板固定状态本地持久化**（`dsh-workbench.panels.unpinned`；官方为内存态、重载重置，属有意差异）。
+- **保留自研（升级时不要误当回归删掉）**：工作区下拉与当前工作区视角、当前工作区范围内搜索、最近分组（只隐藏置顶：快捷钮与图钉用 CSS 按官方 `data-plugin` / `dsw-icon-pin-*` 标记隐藏；最近行触发器带官方 `contextMenus.opener` 标识，菜单打开时用 `body:has(...)` 只在最近菜单里隐藏置顶项，并把焦点落到第一个可见项；归档快捷钮、⋯、右键菜单、悬停复制与第三方行快捷钮照常；工作区列表保留完整置顶/归档操作）、工作区注意力聚合、长任务呈现、工作台入口与工坊、自定义外壳视觉、**面板固定状态本地持久化**（`dsh-workbench.panels.unpinned`；官方为内存态、重载重置，属有意差异）。
 - **声明面契约**：仍由 `sidebar-contract` 与 selfcheck 对照官方包（[sidebar-contract.ts](../../packages/shared/src/lib/sidebar-contract.ts)、[slots.mjs](../../packages/core/scripts/selfcheck/checks/slots.mjs)）。
 
 **升级时看**
@@ -135,6 +135,8 @@
 - 官方 `ui-sidebar` / `ui-workspace` 的 slot 声明面、`sidebar.workspaces` 与 `sidebar.session.row.*`；工作台契约快照/selfcheck 是否报差异。
 - `contextMenus` 的 `workspace` target 贡献与 `workspace.delete` 的 locale 键、权限动作、删除前检查；确认官方是否把删除确认框搬到 `shell.overlay` 或暴露公开打开口。若已搬，删除本地兜底（[ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx) 的捕获拦截与 [WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx)）。
 - `session.search`、`workspace.add` 是否提供可复用的公开触发口；若有则把工作台搜索/添加接上，删掉未接管说明。
+- `sidebar.workspaces.session.row.action` 里官方置顶按钮的 DOM：`data-plugin="@deepseek-ai/dsh-client-ui-workspace"` 与 `svg[data-icon^="dsw-icon-pin-"]`；若标记或图标名变了，更新 [SessionRow.module.css](../../packages/core/src/app/layouts/sidebar/session/SessionRow.module.css) 的 `.hidePin` 选择器，或改回 `renderSlot(..., { only: 'archive' })`（会隐藏最近行的第三方行快捷钮）。
+- 最近菜单的 CSS 依赖 `contextMenus.opener`、`[role="menu"][data-context-menu]`、菜单项 `div > button[role="menuitem"]` 与图标标记；若结构变了，更新 [RecentGroup.module.css](../../packages/core/src/app/layouts/sidebar/recent/RecentGroup.module.css) 的 `body:has(.recentMenuOpen)` 选择器和 [RecentGroup.tsx](../../packages/core/src/app/layouts/sidebar/recent/RecentGroup.tsx) 的焦点落点逻辑，或改回自托管过滤菜单。
 - `session.new`、`sidebar.left.toggle` 的命令 id 与 catalog 形状（`keys` / `aria`）；`ctx.shortcuts.catalog` 是否仍经 `ctx.get` 可取。
 - `uiWorkspace.startSession` / `editProject` / `archiveAllSessions` 签名与默认工作区、空白会话复用、preset 规则；确认工作台没有残留自选空白或自写写口。
 - 面板 Pin 持久化继续保留；若官方也改持久化或提供偏好接口，再评估是否切换并保留用户旧值。
@@ -142,7 +144,7 @@
 **回归**
 
 - 聚焦：`workspace-menu.test.ts`、`session-pick.test.ts`、`panel-pins.test.ts`、`panel-nav.test.ts`、`async-feedback.test.ts`、`client-apply.test.ts`。
-- 实测：工作区菜单出现官方三项与本机目录项（装了 `ui-open-in-app` 时）；「编辑工作区…」弹官方对话框；「删除工作区」弹确认框，取消不改数据；New Session 与折叠钮 `aria-keyshortcuts` 有值（键盘绑定存在时），tooltip 显示当前键位；最近列表行内无按钮/图钉、右键不弹菜单，工作区列表仍保留快捷操作；官方档切回时整条官方左栏正常。
+- 实测：工作区菜单出现官方三项与本机目录项（装了 `ui-open-in-app` 时）；「编辑工作区…」弹官方对话框；「删除工作区」弹确认框，取消不改数据；New Session 与折叠钮 `aria-keyshortcuts` 有值（键盘绑定存在时），tooltip 显示当前键位；最近列表行内有归档快捷钮与 ⋯、无置顶快捷钮与图钉；最近菜单无「置顶会话」、其余项与键盘焦点正常；工作区列表菜单仍有置顶、快捷操作完整；官方档切回时整条官方左栏正常。
 
 ## 已移除的本地补丁（0.4 起）
 

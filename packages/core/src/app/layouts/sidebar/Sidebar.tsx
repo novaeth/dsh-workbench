@@ -50,7 +50,7 @@ export interface SidebarActions {
   startSession: (workspaceId?: string) => void;
   toggleSidebar: () => void;
   selectPanel: (panelId: string | null) => void;
-  openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint) => void;
+  openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint, opener?: string) => void;
 }
 
 export type SidebarProps = SidebarActions & {
@@ -64,6 +64,7 @@ export type SidebarProps = SidebarActions & {
   useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   useSessionStatus: SnapshotSelectorHook<SessionStatusSnapshot>;
   useSessionMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
+  useSessionMenuOpener: SnapshotSelectorHook<string | null>;
   useWorkspaceMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
   useShortcuts: SnapshotSelectorHook<readonly DshShortcutEntry[]>;
   useContextMenu: DshUseContextMenu;
@@ -167,7 +168,6 @@ export function Sidebar(props: SidebarProps) {
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
   const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
   const toggleShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
-
   const items = useWorkspaces((state) => state.items);
   const archived = useWorkspaces((state) => state.archivedSessionIds);
   const pinnedIds = useWorkspaces((state) => state.pinnedSessionIds);
@@ -250,6 +250,7 @@ export function Sidebar(props: SidebarProps) {
           panelActive={activePanelId !== null}
           openSession={search.openResult} openSessionMenu={props.openSessionMenu}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
+          useSessionMenuOpener={props.useSessionMenuOpener}
           renderSlot={renderSlot} t={t}
         />
       ) : null}

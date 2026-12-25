@@ -59,6 +59,10 @@
   display: none;
 }
 
+.hidePin [data-plugin='@deepseek-ai/dsh-client-ui-workspace'] button:has(> svg[data-icon^='dsw-icon-pin-']) {
+  display: none;
+}
+
 .row.menuOpen {
   background: var(--dsw-alias-interactive-bg-hover);
 }

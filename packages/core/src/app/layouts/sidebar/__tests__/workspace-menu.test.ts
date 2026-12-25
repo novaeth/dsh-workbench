@@ -52,6 +52,8 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(CLIENT).toContain('...workspaceMenu,');
     expect(CLIENT).toContain('hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks }');
     expect(INJECT).toContain('hooks: { workspaceMenuTarget: menus()?.active ?? NO_MENU_TARGET }');
+    expect(INJECT).toContain('sessionMenuOpener: menus()?.opener ?? NO_MENU_OPENER');
+    expect(INJECT).toContain('opener === undefined ? undefined : { opener }');
     expect(SIDEBAR).toContain('openWorkspaceMenu={props.openWorkspaceMenu}');
     expect(SIDEBAR).toContain('useWorkspaceMenuTarget={props.useWorkspaceMenuTarget}');
     expect(SWITCHER).not.toContain('WorkspaceRowMenu');

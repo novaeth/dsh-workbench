@@ -1,4 +1,5 @@
 import type {
+  SnapshotSelectorHook,
   SessionStatusSnapshot,
   SessionsSnapshot,
   WorkspaceView,
@@ -14,4 +15,5 @@ export interface RecentGroupProps extends SessionRowActionProps {
   readonly pinnedIds: readonly string[];
   readonly longTasks: LongTaskPresence;
   readonly panelActive: boolean;
+  readonly useSessionMenuOpener: SnapshotSelectorHook<string | null>;
 }
