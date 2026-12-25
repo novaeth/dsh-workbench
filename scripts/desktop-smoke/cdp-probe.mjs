@@ -573,24 +573,27 @@ async function installFromPluginPage(cdp) {
   mark('install-clicked');
 
   let installBody = '';
+  let installText = '';
   let installed = false;
   const installUntil = Date.now() + remaining('等插件安装', INSTALL_WAIT_MS);
   while (Date.now() < installUntil) {
     await sleep(POLL_MS);
     installBody = await bodyOf(cdp);
-    log(`install wait: ${tailBody(installBody, 200)}`);
-    if (/Installed|Enable now|重启 DSH|restart DSH/u.test(installBody)) {
+    installText = await dialogTextOf(cdp);
+    if (installText === '') installText = installBody;
+    log(`install wait: ${tailBody(installText, 200)}`);
+    if (/Installed|Enable now|重启 DSH|restart DSH/u.test(installText)) {
       installed = true;
       break;
     }
-    if (/failed|Failed|错误|失败|not found|refused/u.test(installBody)) break;
+    if (/failed|Failed|错误|失败|not found|refused/u.test(installText)) break;
   }
   if (!installed) {
     writeText(`${prefix}-install-body.txt`, installBody);
     await fail(cdp, 'workbench plugin install did not finish', installBody, await preflightOf(cdp));
   }
   mark('installed');
-  if (/Enable now/u.test(installBody)) await click(cdp, ['Enable now']);
+  if (/Enable now/u.test(installText)) await click(cdp, ['Enable now']);
   await pressEscape(cdp);
   await sleep(3000);
 }
@@ -803,22 +806,31 @@ async function installExtraFromPluginPage(cdp, spec) {
   }
   await clickWaiting(cdp, ['Install'], 60_000);
   let body = '';
+  let text;
   const until = Date.now() + remaining('等额外插件安装', INSTALL_WAIT_MS);
   while (Date.now() < until) {
     await sleep(POLL_MS);
     body = await bodyOf(cdp);
-    if (/Installed|Enable now|重启 DSH|restart DSH/u.test(body)) {
+    text = await dialogTextOf(cdp);
+    if (text === '') text = body;
+    log(`extra install wait: ${tailBody(text, 200)}`);
+    if (/Installed|Enable now|重启 DSH|restart DSH/u.test(text)) {
       log('额外插件：已安装');
-      if (/Enable now|启用/u.test(body)) {
+      if (/Enable now|启用/u.test(text)) {
         await click(cdp, ['Enable now', '启用']);
         log('额外插件：已点启用');
         await sleep(3000);
+        await pressEscape(cdp);
+        await sleep(2000);
+        return;
       }
-      await pressEscape(cdp);
-      await sleep(3000);
+      const done = await click(cdp, ['Done', '完成'], 1200, 'dialog');
+      log(`额外插件：已点 ${JSON.stringify(done)}`);
+      if (done === 'missing') await pressEscape(cdp);
+      await sleep(2000);
       return;
     }
-    if (/failed|Failed|错误|失败|not found|refused/u.test(body)) break;
+    if (/failed|Failed|错误|失败|not found|refused/u.test(text)) break;
   }
   writeText(`${prefix}-extra-plugin-body.txt`, body);
   await fail(cdp, '额外插件没装上', body, await preflightOf(cdp));
