@@ -8,8 +8,10 @@ import {
   runtimePinOf,
 } from '@dsh-workbench/shared/host';
 import { toolchainOpencliDir, vendorPluginsDir } from '../foundation/paths.js';
+import { channelAdapterSiteDir } from '../data/channel-plugin.js';
 import { pluginPeerProblems, type PluginPeerProblem } from './plugin-peers.js';
 import { jsonAt as jsonOf, textOf } from './json-file.js';
+import { currentInstallModel, installModelOfVersion, type OpencliInstallModel } from './opencli-runtime.js';
 
 export interface OpencliVersionReport {
   readonly pin: string;
@@ -24,7 +26,13 @@ export interface OpencliVersionReport {
 const CHANNEL_SOURCE = new URL('../../channel/opencli-plugin.json', import.meta.url);
 
 export function opencliChannelDir(): string {
-  return join(vendorPluginsDir(), 'opencli-plugin-workbench');
+  return channelDirOf(currentInstallModel());
+}
+
+function channelDirOf(model: OpencliInstallModel): string {
+  return model === 'adapter'
+    ? channelAdapterSiteDir()
+    : join(vendorPluginsDir(), 'opencli-plugin-workbench');
 }
 
 export function opencliPeerRange(): string {
@@ -34,9 +42,10 @@ export function opencliPeerRange(): string {
 export function opencliVersionReport(): OpencliVersionReport {
   const pin = runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
   const cli = textOf(jsonOf(join(toolchainOpencliDir(), 'package.json'))?.['version']);
-  const channel = textOf(jsonOf(join(opencliChannelDir(), 'opencli-plugin.json'))?.['version']);
+  const model = installModelOfVersion(cli);
+  const channel = textOf(jsonOf(join(channelDirOf(model), 'opencli-plugin.json'))?.['version']);
   const peer = opencliPeerRange();
-  const peerProblems = pluginPeerProblems(cli ?? pin);
+  const peerProblems = model === 'adapter' ? [] : pluginPeerProblems(cli ?? pin);
   return {
     pin,
     range: OPENCLI_SUPPORTED_RANGE,

@@ -1,9 +1,17 @@
 import { existsSync } from 'node:fs';
 import { jsonAt } from '../cli/json-file.js';
+import { currentInstallModel } from '../cli/opencli-runtime.js';
 import { join } from 'node:path';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host';
 import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host';
-import { isolatedHome, toolchainOpencliDir, vendorPeerLink, vendorPrefix, vendorPluginsDir } from '../foundation/paths.js';
+import {
+  isolatedHome,
+  toolchainOpencliDir,
+  userAdapterSiteDir,
+  vendorPeerLink,
+  vendorPrefix,
+  vendorPluginsDir,
+} from '../foundation/paths.js';
 
 
 export const CHANNEL_PLUGIN_NAME = 'opencli-plugin-workbench';
@@ -15,6 +23,10 @@ export function channelPluginDir(): string {
 
 export function legacyChannelPluginDir(): string {
   return join(vendorPluginsDir(), CHANNEL_PLUGIN_NAME);
+}
+
+export function channelAdapterSiteDir(): string {
+  return userAdapterSiteDir(CHANNEL_PLUGIN_SITE);
 }
 
 export interface ChannelPluginPlan {
@@ -40,6 +52,14 @@ export function channelPluginPlan(options: {
 }): ChannelPluginPlan | undefined {
   const version = channelVersionOf(options.channelDir);
   if (version === undefined) return undefined;
+  if (currentInstallModel() === 'adapter') {
+    const dest = channelAdapterSiteDir();
+    const steps: PluginPlanStep[] = [
+      { kind: 'copy', from: options.channelDir, to: dest },
+      { kind: 'remove', path: join(dest, '__tests__') },
+    ];
+    return { dest, version, steps, line: planLineOf(steps) };
+  }
   const command = options.command ?? 'opencli';
   const dest = channelPluginDir();
   const peer = vendorPeerLink();
@@ -60,9 +80,13 @@ export function channelPluginPlan(options: {
 }
 
 export function channelInstalledVersion(): string | undefined {
-  return channelVersionOf(channelPluginDir());
+  return channelVersionOf(currentInstallModel() === 'adapter' ? channelAdapterSiteDir() : channelPluginDir());
 }
 
 export function channelSiteInstalled(): boolean {
-  return existsSync(join(isolatedHome(), '.opencli', 'plugins', CHANNEL_PLUGIN_SITE));
+  return existsSync(
+    currentInstallModel() === 'adapter'
+      ? channelAdapterSiteDir()
+      : join(isolatedHome(), '.opencli', 'plugins', CHANNEL_PLUGIN_SITE),
+  );
 }

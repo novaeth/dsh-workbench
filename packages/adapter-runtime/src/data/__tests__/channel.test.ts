@@ -16,10 +16,9 @@ beforeEach(() => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-channel-home-'));
   homes.push(home);
   vi.stubEnv('DSH_HOME', home);
-  fs.mkdirSync(
-    path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli'),
-    { recursive: true },
-  );
+  const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  fs.mkdirSync(cliDir, { recursive: true });
+  fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.1.0' }), 'utf8');
 });
 
 afterEach(() => {
@@ -29,6 +28,18 @@ afterEach(() => {
 import type { RequestRecipe } from '@dsh-workbench/shared/host';
 import { createDataReader } from '../index.js';
 import { channelCallOf, channelUrlOf, wireBodyOf } from '../channel.js';
+
+function writeCli(version: string): void {
+  const home = process.env.DSH_HOME ?? '';
+  const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  fs.mkdirSync(cliDir, { recursive: true });
+  fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version }), 'utf8');
+}
+
+function channelSiteDir(): string {
+  const home = process.env.DSH_HOME ?? '';
+  return path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'workbench');
+}
 
 const COOKIE: RequestRecipe = {
   origin: 'https://x.example.com',
@@ -239,6 +250,27 @@ describe('channel · 端口怎么用', () => {
     expect(result).toEqual({ ok: true, data: { viaEval: true } });
     expect(fake.commands().filter((one) => one.includes('plugin install'))).toHaveLength(1);
     expect(fake.commands()[2]).toContain("'eval'");
+  });
+
+  it('★ 2.2.x：通道装成用户 adapter 站点，只留运行所需文件且不跑 plugin 命令', async () => {
+    writeCli('2.2.0');
+    const { reader, fake } = readerOf([
+      { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: { balance: 3 } } } }) },
+    ], true, false);
+
+    const result = await reader.request(COOKIE);
+
+    expect(result).toEqual({ ok: true, data: { balance: 3 } });
+    expect(fs.readdirSync(channelSiteDir()).sort()).toEqual([
+      'core.js',
+      'fetch.js',
+      'opencli-plugin.json',
+      'package.json',
+      'send.js',
+    ]);
+    expect(fake.commands()).toHaveLength(1);
+    expect(fake.commands()[0]).toContain("'workbench' 'fetch'");
+    expect(fake.commands().join(' ')).not.toContain('plugin ');
   });
 
   it('channel: false 时一条通道命令都不发', async () => {

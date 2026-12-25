@@ -16,6 +16,14 @@ export function isolatedHome(): string {
   return layout().home;
 }
 
+export function userAdapterSitesDir(): string {
+  return join(isolatedHome(), '.opencli', 'clis');
+}
+
+export function userAdapterSiteDir(site: string): string {
+  return join(userAdapterSitesDir(), site);
+}
+
 export function sessionStateDir(): string {
   return join(layout().root, 'state', 'sessions');
 }

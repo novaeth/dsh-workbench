@@ -24,8 +24,15 @@ function plan() {
   return resolved;
 }
 
+function writeCli(version: string): void {
+  const dir = path.join(ROOT, 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version }), 'utf8');
+}
+
 beforeEach(() => {
   vi.stubEnv('DSH_HOME', DSH_HOME);
+  writeCli('2.1.0');
   channelDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-channel-src-'));
   fs.writeFileSync(
     path.join(channelDir, 'opencli-plugin.json'),
@@ -105,5 +112,18 @@ describe('channelPluginPlan：有序步骤，不是一条 shell 行', () => {
     } finally {
       fs.rmSync(empty, { recursive: true, force: true });
     }
+  });
+
+  it('★ 2.2.x：通道落成用户 adapter 站点，计划里没有 plugin 命令', () => {
+    writeCli('2.2.0');
+
+    const built = plan();
+    const site = path.join(ROOT, 'home', '.opencli', 'clis', CHANNEL_PLUGIN_SITE);
+
+    expect(built.dest).toBe(site);
+    expect(built.steps.some((step) => step.kind === 'run')).toBe(false);
+    expect(built.steps).toContainEqual({ kind: 'copy', from: channelDir, to: site });
+    expect(built.steps).toContainEqual({ kind: 'remove', path: path.join(site, '__tests__') });
+    expect(built.line).not.toContain('plugin ');
   });
 });

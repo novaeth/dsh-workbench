@@ -175,19 +175,49 @@ describe('插件的 peer 范围也要进握手', () => {
     expect(opencliHandshakeNote(report).zh).toContain('opencli-plugin-demo');
   });
 
-  it('★ 盘上换成 3.x：原来合格的插件立刻算问题（换代时能被发现）', async () => {
+  it('★ 旧模型下盘上换成 1.9.0：原来合格的插件立刻算问题（换代时能被发现）', async () => {
     const home = tempHome();
     vi.stubEnv('DSH_HOME', home);
-    seed(home, '>=1.8.0 <3.0.0');
+    seed(home, '>=1.8.0 <1.9.0');
     const root = join(home, 'workbench', 'opencli');
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
-      version: '3.0.0',
+      version: '1.9.0',
     });
 
     const { opencliVersionReport } = await load();
 
     expect(opencliVersionReport().peerProblems).toEqual([
-      { name: 'opencli-plugin-demo', range: '>=1.8.0 <3.0.0' },
+      { name: 'opencli-plugin-demo', range: '>=1.8.0 <1.9.0' },
     ]);
+  });
+});
+
+describe('2.2.x 的用户 adapter 路径', () => {
+  it('★ 通道版本从 clis/workbench 读；扩展的旧 peer 范围不再进握手', async () => {
+    const home = tempHome();
+    vi.stubEnv('DSH_HOME', home);
+    const root = join(home, 'workbench', 'opencli');
+    writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
+      version: '2.2.0',
+    });
+    writeJson(join(root, 'home', '.opencli', 'clis', 'workbench', 'opencli-plugin.json'), {
+      name: 'workbench',
+      version: '0.3.0',
+    });
+    writeJson(join(root, 'plugins-npm', 'node_modules', 'opencli-plugin-workbench', 'opencli-plugin.json'), {
+      name: 'workbench',
+      version: '0.2.0',
+    });
+    writeJson(join(root, 'plugins-npm', 'node_modules', 'opencli-plugin-demo', 'package.json'), {
+      name: 'opencli-plugin-demo',
+      version: '1.0.0',
+      peerDependencies: { '@jackwener/opencli': '>=3.0.0' },
+    });
+
+    const { opencliVersionReport } = await load();
+    const report = opencliVersionReport();
+
+    expect(report.channel).toBe('0.3.0');
+    expect(report.peerProblems).toEqual([]);
   });
 });
