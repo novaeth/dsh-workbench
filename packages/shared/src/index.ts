@@ -117,3 +117,4 @@ export * from './lib/react-types.js';
 export * from './lib/sidebar-contract.js';
 export * from './lib/text.js';
 export * from './lib/ui.js';
+export * from './lib/workspace-folders.js';

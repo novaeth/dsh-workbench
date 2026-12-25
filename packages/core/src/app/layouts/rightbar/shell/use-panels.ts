@@ -9,8 +9,9 @@ import {
 } from '@dsh-workbench/shared/contract/protocol/panels';
 
 import { useFactRevision } from '@/shared/hooks/data/use-facts';
-import type { SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { currentSessionId, workspaceOfSession } from '@/modules/sessions';
+import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { workspaceRootOf } from '@dsh-workbench/shared';
+import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
 import { selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
 import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
 
@@ -108,11 +109,21 @@ export function useSelectedProjectId(): string | null {
 export function useBoardWorkspace(
   workspaces: WorkspaceSnapshot,
   sessions: SessionsSnapshot,
+  environments: readonly EnvironmentView[] = [],
 ): { readonly workspace: WorkspaceView | null; readonly path: string | null } {
   const projectId = useSelectedProjectId();
   const edition = useRuntimeSidebarEdition();
   const fromProject = workspaces.items.find((item) => item.workspaceId === projectId) ?? null;
-  const fromSession = workspaceOfSession(workspaces.items, currentSessionId(sessions, false));
+  const sessionId = currentSessionId(sessions, false);
+  const fromSession = workspaceOfSession(workspaces.items, sessionId);
   const workspace = edition === 'official' ? (fromSession ?? fromProject) : (fromProject ?? fromSession);
-  return { workspace, path: workspace?.path ?? null };
+  const path =
+    workspace === null
+      ? null
+      : workspaceRootOf({
+          workspace,
+          session: sessionDirectoryOf(sessions, sessionId),
+          environments,
+        });
+  return { workspace, path };
 }

@@ -1,6 +1,7 @@
 import { createElement as h, useState, useSyncExternalStore } from 'react';
 import type {
   BoardProbe,
+  EnvironmentView,
   SessionsSnapshot,
   SnapshotSelectorHook,
   Translate,
@@ -25,6 +26,7 @@ export interface DebugFooterActionProps {
   readonly t: Translate;
   readonly useWorkspaces?: SnapshotSelectorHook<WorkspaceSnapshot> | undefined;
   readonly useSessions?: SnapshotSelectorHook<SessionsSnapshot> | undefined;
+  readonly useEnvironments?: SnapshotSelectorHook<readonly EnvironmentView[]> | undefined;
 }
 
 export type DebugTrouble =
@@ -75,14 +77,16 @@ export function debugFooterView(
 
 const EMPTY_WORKSPACES: WorkspaceSnapshot = { items: [], archivedSessionIds: [], pinnedSessionIds: [] };
 const EMPTY_SESSIONS: SessionsSnapshot = { byId: {}, projectionsBySession: {} };
+const EMPTY_ENVIRONMENTS: readonly EnvironmentView[] = [];
 
-export function DebugFooterAction({ wide, t, useWorkspaces, useSessions }: DebugFooterActionProps) {
+export function DebugFooterAction({ wide, t, useWorkspaces, useSessions, useEnvironments }: DebugFooterActionProps) {
   const state = useDiyDebugState();
   const act = useDiyDebugAct();
   const probe = useSyncExternalStore(subscribeBoardProbe, boardProbe);
   const workspaces = useWorkspaces?.((snapshot) => snapshot) ?? EMPTY_WORKSPACES;
   const sessions = useSessions?.((snapshot) => snapshot) ?? EMPTY_SESSIONS;
-  const here = useBoardWorkspace(workspaces, sessions);
+  const environments = useEnvironments?.((snapshot) => snapshot) ?? EMPTY_ENVIRONMENTS;
+  const here = useBoardWorkspace(workspaces, sessions, environments);
   const [armed, setArmed] = useState(false);
 
   if (state === null) return null;

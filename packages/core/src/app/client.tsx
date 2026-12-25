@@ -19,7 +19,8 @@ import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/workspace-state/
 import { clientSurface } from '@/shared/api/platform/client';
 import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/options/register';
 import { selectProject, selectProjectForSession } from '@/app/layouts/project-selection';
-import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions, isWorkshopPath } from '@/shared/api/diy';
+import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions } from '@/shared/api/diy';
+import { findWorkshop } from '@/shared/api/workshop-state';
 import { installWorkshopPreset } from '@/app/layouts/sidebar/workshop-preset';
 import type { MessagesContribution } from '@dsh-workbench/shared';
 import { assembleClientUnits } from '@/app/units';
@@ -31,7 +32,7 @@ import type { UnitClientApi, UnitClientFace } from '@dsh-workbench/shared';
 import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate';
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
-import { shellApprovalRenderer } from '@/app/layouts/approval-detail';
+import { shellApprovalRenderer, WorkbenchApprovalDetail } from '@/app/layouts/approval-detail';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
 import { createDshColumnSource } from '@/app/layouts/rightbar/board/dsh-column-source';
 import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
@@ -43,7 +44,7 @@ import { Rightbar } from '@/app/layouts/rightbar/shell/Rightbar';
 import { installContextChips } from '@/shared/api/context-chips';
 import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { reportBootOk } from '@/shared/hooks/runtime/boot-ok';
-import { currentSessionId, workspaceOfSession, type SessionSearch } from '@/modules/sessions';
+import { currentSessionId, sessionDirectoryOf, workspaceOfSession, type SessionSearch } from '@/modules/sessions';
 import type { DshSidebarRight } from '@dsh-workbench/shared';
 import { createRightbarStore, type RightbarColumn, type RightbarState } from '@/app/layouts/rightbar/shell/store';
 import {
@@ -89,7 +90,7 @@ import {
   firstProblemOf, formFirstProblemOf, formValuesOf, holdBusy, mergeMessagesSkipping, parseJsonLoose,
   parseLocalTimestamp, pathBase, readText, relativeTime, relativeTimeAgo, relativeTimeBucket, relativeTimeCompact,
   revealFirstProblem, searchTextOf, selectCursorValue, selectEntries, shortenPath, stepSelectCursor,
-  writeText,
+  workspaceRootOf, writeText,
 } from '@dsh-workbench/shared';
 export { SchemaCardView as schemaCard } from '@/shared/components/SchemaCardView';
 import { attemptEntry, guardedEffect, reportEntryFailure } from '@/shared/hooks/runtime/entry-report';
@@ -187,6 +188,10 @@ function mount(ctx: DshClientContext): void {
     const snapshot = sessions?.list.getSnapshot();
     return snapshot === undefined ? undefined : currentSessionId(snapshot, false);
   };
+  ctx.effect(() => {
+    const dispose = ctx.slots.provideRoot({ hooks: { environments: ctx.workspaces.environments } });
+    return () => dispose();
+  }, 'dsh-workbench: environments hook');
   setWriteSessionSource(sessionNow);
   attemptEntry('context-chips', () => installContextChips(ctx, { currentSessionId: sessionNow }));
   ctx.effect(() => guardedEffect('dictionaries', () => {
@@ -210,24 +215,39 @@ function mount(ctx: DshClientContext): void {
     };
   }), 'dsh-workbench: dictionaries');
 
-  const workshopWorkspace = () =>
-    ctx.workspaces.list.getSnapshot().items.find((item) => isWorkshopPath(item.path));
+  const workshopOf = () =>
+    findWorkshop(
+      ctx.workspaces.list.getSnapshot().items,
+      ctx.workspaces.environments.getSnapshot(),
+    );
 
   const startSessionIn = (workspaceId: string | undefined, prompt?: string): void => {
-    const options = workspaceId === undefined ? undefined : diyDraftOptions(workspaceId, workshopWorkspace()?.workspaceId, prompt);
+    const workshop = workshopOf();
+    const options =
+      workspaceId === undefined
+        ? undefined
+        : diyDraftOptions(
+            workspaceId,
+            workshop?.state === 'ready' ? workshop.workspace.workspaceId : undefined,
+            prompt,
+          );
     if (workspaceId === undefined) ctx.uiWorkspace.startSession(undefined);
     else if (options === undefined) ctx.uiWorkspace.startSession(workspaceId as WorkspaceId);
     else ctx.uiWorkspace.startSession(workspaceId as WorkspaceId, options);
   };
 
   const buildModule = (prompt?: string): void => {
-    const workshop = workshopWorkspace();
-    if (workshop === undefined) {
+    const workshop = workshopOf();
+    if (workshop === null) {
       console.warn('[dsh-workbench] 工坊还没登记成工作区 —— 重启一次工作台');
       return;
     }
-    selectProject(workshop.workspaceId);
-    startSessionIn(workshop.workspaceId, prompt);
+    if (workshop.state !== 'ready') {
+      ctx.get('contextMenus')?.notify(ctx.locale.bind(LOCALE_NS)('project.workshop.notMain'), false);
+      return;
+    }
+    selectProject(workshop.workspace.workspaceId);
+    startSessionIn(workshop.workspace.workspaceId, prompt);
   };
 
   const layoutPanels = (ctx.layout as typeof ctx.layout & { readonly panels?: DshLayoutPanels }).panels;
@@ -449,7 +469,7 @@ function mount(ctx: DshClientContext): void {
   );
   attemptEntry('workbench-settings', () => registerWorkbenchSettings(ctx));
   ctx.effect(() => {
-    const workshop = workshopWorkspace();
+    const workshop = workshopOf()?.workspace;
     if (workshop === undefined) return () => undefined;
     const title = ctx.workspaces.list.getSnapshot().items.find((item) => item.workspaceId === workshop.workspaceId)?.title;
     if (title !== undefined && WORKSHOP_PAST_TITLES.includes(title) && title !== WORKSHOP_TITLE) {
@@ -482,8 +502,15 @@ function mount(ctx: DshClientContext): void {
   const sessionWorkspacePath = (): string | null => {
     const sessions = ctx.get('sessions');
     if (sessions === undefined) return null;
-    const current = currentSessionId(sessions.list.getSnapshot(), false);
-    return workspaceOfSession(ctx.workspaces.list.getSnapshot().items, current)?.path ?? null;
+    const snapshot = sessions.list.getSnapshot();
+    const current = currentSessionId(snapshot, false);
+    const workspace = workspaceOfSession(ctx.workspaces.list.getSnapshot().items, current);
+    if (workspace === null) return null;
+    return workspaceRootOf({
+      workspace,
+      session: sessionDirectoryOf(snapshot, current),
+      environments: ctx.workspaces.environments.getSnapshot(),
+    });
   };
 
   attemptEntry('conversation.approval.detail', () => ctx.slots.inject('conversation.approval.detail', () =>
@@ -498,7 +525,7 @@ function mount(ctx: DshClientContext): void {
           renderShell: shellApprovalRenderer(units.declared, sessionWorkspacePath),
         }),
       },
-      boundaryOf('conversation.approval.detail', ApprovalDetail),
+      boundaryOf('conversation.approval.detail', WorkbenchApprovalDetail),
     ),
   ));
 

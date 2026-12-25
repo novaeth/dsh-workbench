@@ -1,5 +1,6 @@
 export {
   currentSessionId,
+  sessionDirectoryOf,
   orderByRecency,
   requiredSessionWatermark,
   sessionNeedsAttention,

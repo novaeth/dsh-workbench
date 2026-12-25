@@ -32,6 +32,7 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(INJECT).toContain("kind: 'workspace'");
     expect(INJECT).toContain('workspaceId: workspace.workspaceId as WorkspaceId');
     expect(INJECT).toContain('path: workspace.path');
+    expect(INJECT).toContain("const { dir, name } = displayNameOf(workspace)");
     expect(INJECT).toContain("displayTitle: name === '' ? dir : name");
     expect(INJECT).toContain('open.point');
   });
@@ -213,5 +214,33 @@ describe('快捷键提示与无障碍：读官方命令目录，不写死键位'
     expect(HEADER).toContain('aria-keyshortcuts={props.toggleShortcut?.aria}');
     expect(HEADER).toContain('aria-label={toggleLabel}');
     expect(HEADER).toContain('<Tip label={toggleLabel}');
+  });
+});
+
+describe('工作区行标签、tooltip 与全文件夹搜索', () => {
+  it('行标签保持目录名主标签 + 别名备注，tooltip 列出文件夹并带工坊提示', () => {
+    expect(ROW_LABEL).toContain("<Tip label={tooltip} disabled={tooltip === ''} side=\"right\">");
+    expect(ROW_LABEL).toContain('const { dir, name } = displayNameOf(workspace)');
+    expect(ROW_LABEL).toContain('<span className={styles.dir}>{dir}</span>');
+    expect(ROW_LABEL).toContain("{name === '' ? null : <span className={styles.name}>{name}</span>}");
+    expect(ROW_LABEL).toContain('tooltip,');
+    expect(ITEMS).toContain('tooltip={tooltips.get(workspace.workspaceId) ?? \'\'}');
+    expect(ITEMS).toContain('workspace={workspace}');
+    expect(STATE).toContain('const { dir, name } = displayNameOf(workspace)');
+    expect(STATE).toContain('workspaceTooltipOf(workspace, environments, t)');
+    expect(STATE).toContain('triggerTooltip:');
+  });
+
+  it('触发器与删除确认沿用目录/别名口径，行菜单读屏用目录名', () => {
+    expect(SWITCHER).toContain('<Tip label={triggerTooltip} disabled={current === null}>');
+    expect(SWITCHER).toContain('<WorkspaceRowAction');
+    expect(SWITCHER).toContain('workspace={triggerWorkspace}');
+    expect(SWITCHER).toContain('workspace={deleting}');
+    expect(ROW_ACTION).toContain("aria-label={t('project.menu.row', { name: displayNameOf(workspace).dir })}");
+    expect(INJECT).toContain("displayTitle: name === '' ? dir : name");
+  });
+
+  it('搜索覆盖 environment 的全部文件夹（按工作区带的 environments 过滤）', () => {
+    expect(SWITCHER).toContain('matchWorkspaces([workspace], query, environments)');
   });
 });

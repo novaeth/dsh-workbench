@@ -72,9 +72,9 @@ export function ackableLongTaskRows(rows: readonly ShellLongTaskRow[]): ShellLon
 
 export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
   const rows = useShellLongTasks();
-  const openOf = (path: string): (() => void) => () => {
+  const openOf = (path: string, session?: string): (() => void) => () => {
     setOpen(false);
-    openLongTaskWorkspace(path);
+    openLongTaskWorkspace(path, session);
   };
   const external = useExternalActions(() => undefined);
   const [filter, setFilter] = useState<LongTaskGroup | null>(null);
@@ -295,7 +295,7 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
         contextActionLabel: t('longTask.list.openWorkspace', {
           name: pathBase(row.workspace) || row.workspace,
         }),
-        onContextPress: openOf(row.workspace),
+        onContextPress: openOf(row.workspace, row.session),
       ...wiringOf(row),
       t,
       onStop: (one: ShellLongTaskRow) => {

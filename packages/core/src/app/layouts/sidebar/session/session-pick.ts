@@ -1,4 +1,5 @@
-import type { SessionStatusSnapshot, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type { EnvironmentView, SessionStatusSnapshot, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { folderContainingPath, workspaceFoldersOf } from '@dsh-workbench/shared';
 import { attentionSessionIdOf, currentSessionId, sessionRows, type LongTaskPresence } from '@/modules/sessions';
 
 export interface PickProjectInput {
@@ -37,14 +38,33 @@ export function openAddedProject(input: AddedProjectInput): void {
   input.startSession(input.workspaceId);
 }
 
+export interface OpenWorkspacePathOptions {
+  readonly sessionId?: string | undefined;
+  readonly environments?: readonly EnvironmentView[] | undefined;
+}
+
 export function openWorkspaceByPath(
   items: readonly WorkspaceView[],
   path: string,
   pick: (workspaceId: string) => void,
+  options: OpenWorkspacePathOptions = {},
 ): void {
-  const target = items.find((one) => one.path === path);
-  if (target === undefined) return;
-  pick(target.workspaceId);
+  if (options.sessionId !== undefined) {
+    const bySession = items.find((one) => one.sessionIds.includes(options.sessionId as string));
+    if (bySession !== undefined) {
+      pick(bySession.workspaceId);
+      return;
+    }
+  }
+  const foldersOf = (item: WorkspaceView): readonly string[] =>
+    workspaceFoldersOf(item, options.environments);
+  const exact = items.find((one) => foldersOf(one).includes(path));
+  if (exact !== undefined) {
+    pick(exact.workspaceId);
+    return;
+  }
+  const containing = items.find((one) => folderContainingPath(foldersOf(one), path) !== null);
+  if (containing !== undefined) pick(containing.workspaceId);
 }
 
 export function firstSessionIdOf(

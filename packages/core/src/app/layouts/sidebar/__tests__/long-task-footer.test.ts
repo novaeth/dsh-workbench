@@ -95,17 +95,19 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
 
 
   it('★★ 工作区收进行内上下文：多工作区才显示并点着切过去，跳转由 client 统一接线（两种档位都在）', () => {
-    expect(ACTION).toContain('onContextPress: openOf(row.workspace)');
+    expect(ACTION).toContain('onContextPress: openOf(row.workspace, row.session)');
     expect(ACTION).toContain("t('longTask.list.openWorkspace', {");
     expect(ACTION).toContain('const contextOf = (row: ShellLongTaskRow): string =>');
     expect(ACTION).toContain('pathBase(row.workspace) || row.workspace} · ${row.unit}');
-    expect(ACTION).toContain('openLongTaskWorkspace(path)');
+    expect(ACTION).toContain('openLongTaskWorkspace(path, session)');
     expect(CLIENT).toContain('connectLongTaskWorkspace(ctx);');
-    expect(WORKSPACE).toContain('openWorkspaceByPath(ctx.workspaces.list.getSnapshot().items, path, (workspaceId) => {');
+    expect(WORKSPACE).toContain('openWorkspaceByPath(');
+    expect(WORKSPACE).toContain('environments: ctx.workspaces.environments.getSnapshot()');
+    expect(WORKSPACE).toContain('sessionId: session');
     expect(WORKSPACE).toContain('void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);');
     const pick = read('session/session-pick.ts');
-    expect(pick).toContain('const target = items.find((one) => one.path === path);');
-    expect(pick).toContain('pick(target.workspaceId);');
+    expect(pick).toContain('one.sessionIds.includes(');
+    expect(pick).toContain('folderContainingPath(foldersOf(one), path)');
   });
 
   it('★★ 收起态是一枚任务图标，状态点挂在它的右上角；全收尾就不挂点', () => {

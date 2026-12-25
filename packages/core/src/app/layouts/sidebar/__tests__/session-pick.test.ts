@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionStatus, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import type { LongTaskPresence } from '@/modules/sessions';
-import { firstSessionIdOf, openAddedProject, openPickedProject } from '../session/session-pick';
+import {
+  firstSessionIdOf,
+  openAddedProject,
+  openPickedProject,
+  openWorkspaceByPath,
+} from '../session/session-pick';
 
 const NO_LONG_TASKS: LongTaskPresence = {
   bySession: new Set(),
@@ -258,5 +263,99 @@ describe('外部添加入口：选中后直接走官方 startSession', () => {
     });
 
     expect(calls).toEqual(['select:w-new', 'new:w-new']);
+  });
+});
+
+describe('openWorkspaceByPath（长任务点工作区上下文切过去）', () => {
+  const second: WorkspaceView = {
+    workspaceId: 'w2',
+    defaultEnvironmentId: 'env-2',
+    path: '/tmp/other-main',
+    title: 'OTHER',
+    sessionIds: ['s-other'],
+    createdAt: 1,
+    updatedAt: 2,
+  };
+  const multi: WorkspaceView = {
+    ...workspace,
+    path: '/tmp/main',
+    sessionIds: ['s-old', 's-new'],
+  };
+  const environments = [
+    {
+      environmentId: 'env-1',
+      resources: [
+        { kind: 'dir' as const, path: '/tmp/main' },
+        { kind: 'dir' as const, path: '/tmp/extra' },
+      ],
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      environmentId: 'env-2',
+      resources: [{ kind: 'dir' as const, path: '/tmp/other-main' }],
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  it('有会话时优先按会话归属打开工作区', () => {
+    const calls: string[] = [];
+
+    openWorkspaceByPath([multi, second], '/tmp/other-main', (id) => calls.push(id), {
+      sessionId: 's-new',
+      environments,
+    });
+
+    expect(calls).toEqual(['w1']);
+  });
+
+  it('没有会话信息：按 environment 的全部文件夹匹配，不只认主文件夹', () => {
+    const calls: string[] = [];
+
+    openWorkspaceByPath([multi, second], '/tmp/extra', (id) => calls.push(id), { environments });
+
+    expect(calls).toEqual(['w1']);
+  });
+
+  it('路径在次要文件夹的子目录里：仍能打开所属工作区', () => {
+    const calls: string[] = [];
+
+    openWorkspaceByPath([multi, second], '/tmp/extra/packages/web', (id) => calls.push(id), {
+      environments,
+    });
+
+    expect(calls).toEqual(['w1']);
+  });
+
+  it('路径精确等于某个次要文件夹时优先精确匹配（不被更外层文件夹抢走）', () => {
+    const calls: string[] = [];
+    const outer: WorkspaceView = {
+      ...multi,
+      workspaceId: 'w-outer',
+      defaultEnvironmentId: 'env-outer',
+      path: '/tmp',
+    };
+    const outerEnv = {
+      environmentId: 'env-outer',
+      resources: [{ kind: 'dir' as const, path: '/tmp' }],
+      createdAt: '',
+      updatedAt: '',
+    };
+
+    openWorkspaceByPath([outer, multi], '/tmp/extra', (id) => calls.push(id), {
+      environments: [...environments, outerEnv],
+    });
+
+    expect(calls).toEqual(['w1']);
+  });
+
+  it('没有环境数据时仍按主文件夹匹配；找不到不打开', () => {
+    const calls: string[] = [];
+
+    openWorkspaceByPath([multi, second], '/tmp/other-main', (id) => calls.push(id));
+    openWorkspaceByPath([multi, second], '/tmp/none', (id) => calls.push(id));
+
+    expect(calls).toEqual(['w2']);
   });
 });

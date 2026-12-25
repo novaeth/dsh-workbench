@@ -19,6 +19,7 @@ export * from './contract/long-task/wait.js';
 export * from './lib/text.js';
 export * from './lib/market-shared-target.js';
 export * from './lib/ui.js';
+export * from './lib/workspace-folders.js';
 export * from './lib/board-fact.js';
 export * from './lib/concurrency.js';
 export * from './lib/sidebar-contract.js';

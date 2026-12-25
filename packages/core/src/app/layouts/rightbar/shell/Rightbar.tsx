@@ -4,6 +4,7 @@ import { Tip } from '@/shared/components/Tip';
 import { StaleMark } from '@/shared/components/StaleMark';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type {
+  EnvironmentView,
   SessionsSnapshot,
   SnapshotSelectorHook,
   Translate,
@@ -45,6 +46,7 @@ export interface RightbarProps extends RightbarActions {
   readonly viewportWidth: number;
   readonly canShow: boolean;
   readonly usePanelActive: SnapshotSelectorHook<boolean>;
+  readonly useEnvironments: SnapshotSelectorHook<readonly EnvironmentView[]>;
   readonly useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   readonly useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
   readonly useRightbar: SnapshotSelectorHook<RightbarState>;
@@ -307,7 +309,7 @@ function BoardContent({
 }
 
 export function Rightbar(props: RightbarProps) {
-  const { units, modules, manifests, titleKeyOf, state, sessions, workspaces, panelToken, refreshPanel, retryBoardRead, capabilities, board } = useRightbarWiring(props);
+  const { units, modules, manifests, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board } = useRightbarWiring(props);
   const boardWorkspace = board.path;
   const panelRead = useEnabledUnitsState(panelToken, boardWorkspace);
   const panelBoard = panelRead.board;
@@ -331,6 +333,7 @@ export function Rightbar(props: RightbarProps) {
   const world = createSuiteWorld({
     workspaces,
     sessions,
+    environments,
     manifests,
     units: enabledUnits,
     capabilities,
@@ -483,6 +486,7 @@ function useRightbarWiring(props: RightbarProps) {
   const state = props.useRightbar((snapshot) => snapshot);
   const sessions = props.useSessions((snapshot) => snapshot);
   const workspaces = props.useWorkspaces((snapshot) => snapshot);
+  const environments = props.useEnvironments((snapshot) => snapshot);
 
   const [panelToken, setPanelToken] = useState(0);
   const refreshPanel = useCallback(() => setPanelToken((value) => value + 1), []);
@@ -492,6 +496,6 @@ function useRightbarWiring(props: RightbarProps) {
     reloadManifests();
   }, [refreshPanel, reloadManifests]);
   const { capabilities } = useCapabilityMap(panelToken);
-  const board = useBoardWorkspace(workspaces, sessions);
-  return { units, subscribeUnits, unitsRevision, modules, manifests, titleKeyOf, state, sessions, workspaces, panelToken, refreshPanel, retryBoardRead, capabilities, board };
+  const board = useBoardWorkspace(workspaces, sessions, environments);
+  return { units, subscribeUnits, unitsRevision, modules, manifests, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board };
 }

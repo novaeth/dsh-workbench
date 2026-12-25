@@ -19,11 +19,13 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client';
 import type {} from '@deepseek-ai/dsh-subagent';
 import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type { SidebarRenderedSlot } from './sidebar-contract.js';
-import type { PropsRenderSlots, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots';
+import type { PropsRenderSlots, SlotLabel, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots';
 import type { SessionInput as OfficialSessionInput } from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type { SessionStatus as OfficialSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type { SessionSummary as OfficialSessionSummary } from '@deepseek-ai/dsh-api-session-controller/client';
 import type {
+  EnvironmentResource as OfficialEnvironmentResource,
+  EnvironmentView as OfficialEnvironmentView,
   WorkspaceSnapshot as OfficialWorkspaceSnapshot,
   WorkspaceView as OfficialWorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client';
@@ -145,6 +147,18 @@ export type WorkspaceSnapshot = Pick<
 > & {
   readonly items: readonly WorkspaceView[];
 };
+
+export type EnvironmentResource = OfficialEnvironmentResource;
+
+export type EnvironmentView = Omit<OfficialEnvironmentView, 'environmentId'> & {
+  readonly environmentId: string;
+};
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface GlobalStandardProps {
+    useEnvironments: SnapshotSelectorHook<readonly EnvironmentView[]>;
+  }
+}
 
 /**
  * 会话投影里的一条子代理目录项；外壳只认 id，其余字段随 dsh 变。

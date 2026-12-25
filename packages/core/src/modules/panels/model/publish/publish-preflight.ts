@@ -33,7 +33,7 @@ export function resetSupportedCache(): void {
 
 export interface PublishPreflightDeps {
   readonly gates: GatePassStore;
-  readonly root: (workspace: string | undefined) => string | null;
+  readonly root: (workspace: string | undefined, session?: string | undefined) => string | null;
   readonly previewOf: PublishPreviewOf;
   readonly inferredAuthorOf: PublishAuthorHint;
   readonly gateSwitch?: () => GateCredentialSwitch;
@@ -42,6 +42,7 @@ export interface PublishPreflightDeps {
 
 export interface PublishPreflightAsk {
   readonly workspace?: string | undefined;
+  readonly session?: string | undefined;
   readonly unit: string;
   readonly arguments?: unknown;
 }
@@ -102,7 +103,7 @@ async function preflight(
   deps: PublishPreflightDeps,
   ask: PublishPreflightAsk,
 ): Promise<string | undefined> {
-  const root = deps.root(ask.workspace);
+  const root = deps.root(ask.workspace, ask.session);
   if (root === null) return reasonOf('读不到这条会话的登记工作区。先在左栏选中这个项目。', ask.unit);
   const fact = moduleFactOf(root, ask.unit);
   if (fact === null) {

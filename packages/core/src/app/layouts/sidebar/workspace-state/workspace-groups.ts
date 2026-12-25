@@ -1,5 +1,6 @@
 import { DEFAULT_WORKSPACE_TITLE } from '@dsh-workbench/shared';
-import { isWorkshopPath } from '@/shared/api/diy';
+import type { WorkspaceEnvironmentFolders } from '@dsh-workbench/shared';
+import { workshopStateOf } from '@/shared/api/workshop-state';
 import { basenameOf } from './workspace-name';
 
 export type WorkspaceSectionId = 'workspaces' | 'defaultWorkspace' | 'workshop';
@@ -19,6 +20,7 @@ export interface WorkspaceSectionPlan<T> {
 export interface WorkspaceSectionOptions<T> {
   readonly rankOf?: ((item: T) => number | null) | undefined;
   readonly recencyOf?: ((item: T) => number) | undefined;
+  readonly environments?: readonly WorkspaceEnvironmentFolders[] | null | undefined;
 }
 
 const FLOATING_RANK = 0;
@@ -54,7 +56,13 @@ export function revealTargetOf<T>(
   return topRankedOf(sections, rankOf) ?? current;
 }
 
-export function workspaceSections<T extends { readonly path: string; readonly title: string }>(
+export function workspaceSections<
+  T extends {
+    readonly path: string;
+    readonly title: string;
+    readonly defaultEnvironmentId?: string | undefined;
+  },
+>(
   items: readonly T[],
   headings: WorkspaceHeadings,
   options: WorkspaceSectionOptions<T> = {},
@@ -63,7 +71,7 @@ export function workspaceSections<T extends { readonly path: string; readonly ti
   const defaults: T[] = [];
   const workshop: T[] = [];
   for (const item of items) {
-    if (isWorkshopPath(item.path)) workshop.push(item);
+    if (workshopStateOf(item, options.environments) !== 'none') workshop.push(item);
     else if (isDefaultWorkspace(item)) defaults.push(item);
     else workspaces.push(item);
   }

@@ -1,6 +1,15 @@
 import { Fragment, createElement as h, useEffect, useState } from 'react';
-import type { ApprovalInput, ReactNode, Translate, UnitManifest, UnitToolRuntime } from '@dsh-workbench/shared';
-import { ApprovalPlan } from '@dsh-workbench/shared';
+import type {
+  ApprovalDetailProps,
+  ApprovalInput,
+  EnvironmentView,
+  ReactNode,
+  SnapshotSelectorHook,
+  Translate,
+  UnitManifest,
+  UnitToolRuntime,
+} from '@dsh-workbench/shared';
+import { ApprovalDetail, ApprovalPlan } from '@dsh-workbench/shared';
 import {
   debugApprovalRows,
   moduleOperationRows,
@@ -411,6 +420,15 @@ export function shellApprovalRenderer(
     const list = manifests();
     return shellApprovalDetail(input, t, pluginToolIndexOf(list), list, workspaceOf?.() ?? undefined);
   };
+}
+
+export interface WorkbenchApprovalDetailProps extends ApprovalDetailProps {
+  readonly useEnvironments: SnapshotSelectorHook<readonly EnvironmentView[]>;
+}
+
+export function WorkbenchApprovalDetail(props: WorkbenchApprovalDetailProps) {
+  props.useEnvironments((snapshot) => snapshot);
+  return h(ApprovalDetail, props);
 }
 
 export function shellApprovalPlan(

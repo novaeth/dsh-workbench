@@ -5,6 +5,7 @@ import type {
   DshMenuPoint,
   DshShortcutEntry,
   DshUseContextMenu,
+  EnvironmentView,
   PanelEntry,
   PanelInfo,
   RenderFactorySlot,
@@ -60,6 +61,7 @@ export type SidebarProps = SidebarActions & {
   renderFactorySlot: RenderFactorySlot;
   t: Translate;
   useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
+  useEnvironments: SnapshotSelectorHook<readonly EnvironmentView[]>;
   usePanelInfo: SnapshotSelectorHook<PanelInfo>;
   useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   useSessionStatus: SnapshotSelectorHook<SessionStatusSnapshot>;
@@ -174,7 +176,8 @@ export function Sidebar(props: SidebarProps) {
   const activePanelId = usePanelInfo((state) => state.activePanelId);
   const sessions = props.useSessions((state) => state);
   const statusById = props.useSessionStatus((state) => state);
-  const board = useBoardWorkspace({ items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds }, sessions);
+  const environments = props.useEnvironments((state) => state);
+  const board = useBoardWorkspace({ items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds }, sessions, environments);
 
   const [storedId, setStoredId] = useState(() => selectedProjectId());
   const [panelEntries, hasPanelActions] = usePanelEntries(props);
@@ -273,6 +276,7 @@ export function Sidebar(props: SidebarProps) {
         current={current}
         attention={attention}
         recency={recency}
+        environments={environments}
         compact={!wide}
         onPick={pickProject}
         onAdd={addProject}

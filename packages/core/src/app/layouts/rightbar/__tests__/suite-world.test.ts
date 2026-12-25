@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionsSnapshot, WorkspaceSnapshot } from '@dsh-workbench/shared';
+import type { EnvironmentView, SessionsSnapshot, SessionSummary, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { createSuiteWorld } from '../shell/suite-world';
 import type { PanelUnit } from '../shell/use-panels';
 
@@ -40,6 +40,46 @@ const workspaces: WorkspaceSnapshot = {
   ],
   archivedSessionIds: [],
   pinnedSessionIds: [],
+};
+
+const environments: readonly EnvironmentView[] = [
+  {
+    environmentId: 'env-1',
+    resources: [
+      { kind: 'dir', path: '/tmp/main' },
+      { kind: 'dir', path: '/tmp/legacy' },
+      { kind: 'dir', path: '/tmp/extra' },
+    ],
+    createdAt: '',
+    updatedAt: '',
+  },
+  {
+    environmentId: 'env-2',
+    resources: [{ kind: 'dir', path: '/tmp/empty' }],
+    createdAt: '',
+    updatedAt: '',
+  },
+];
+
+function sessionsWithCwd(cwd: string | undefined, id = 's1'): SessionsSnapshot {
+  const row: SessionSummary = {
+    id,
+    displayTitle: '一条会话',
+    blank: false,
+    running: false,
+    updatedAt: 1,
+    retainedBy: { mainView: 1 },
+    ...(cwd === undefined ? {} : { cwd }),
+  };
+  return { byId: { [id]: row }, projectionsBySession: {} };
+}
+
+const switched: WorkspaceSnapshot = {
+  ...workspaces,
+  items: [
+    { ...workspaces.items[0]!, path: '/tmp/main' },
+    workspaces.items[1]!,
+  ],
 };
 
 const units: PanelUnit[] = [
@@ -125,5 +165,68 @@ describe('createSuiteWorld', () => {
 
     expect(world.capabilities).toBe(capabilities);
     expect(world.manifests).toBe(manifests);
+  });
+
+  it('★ 当前会话在次要文件夹里工件：看板根用那个文件夹，工作区身份不变', () => {
+    const world = createSuiteWorld({
+      workspaces: switched,
+      sessions: sessionsWithCwd('/tmp/extra/src'),
+      environments,
+      manifests: [],
+      units,
+      capabilities: null,
+    });
+
+    expect(world.current.workspace?.workspaceId).toBe('w1');
+    expect(world.current.workspace?.title).toBe('DEMO-PROJ');
+    expect(world.current.workspace?.sessionIds).toEqual(['s1']);
+    expect(world.current.workspace?.path).toBe('/tmp/extra');
+  });
+
+  it('★ 主文件夹改了：旧会话仍读旧目录，新会话从新主文件夹开始', () => {
+    const oldWorld = createSuiteWorld({
+      workspaces: switched,
+      sessions: sessionsWithCwd('/tmp/legacy'),
+      environments,
+      manifests: [],
+      units,
+      capabilities: null,
+    });
+    const newWorld = createSuiteWorld({
+      workspaces: switched,
+      sessions: sessionsWithCwd('/tmp/main'),
+      environments,
+      manifests: [],
+      units,
+      capabilities: null,
+    });
+
+    expect(oldWorld.current.workspace?.path).toBe('/tmp/legacy');
+    expect(newWorld.current.workspace?.path).toBe('/tmp/main');
+  });
+
+  it('cwd 不在任何已登记文件夹里：根回退 cwd', () => {
+    const world = createSuiteWorld({
+      workspaces: switched,
+      sessions: sessionsWithCwd('/tmp/elsewhere/work'),
+      environments,
+      manifests: [],
+      units,
+      capabilities: null,
+    });
+
+    expect(world.current.workspace?.path).toBe('/tmp/elsewhere/work');
+  });
+
+  it('没有 environment 数据且会话没有 cwd：回退主文件夹', () => {
+    const world = createSuiteWorld({
+      workspaces: switched,
+      sessions: sessionsWithCwd(undefined),
+      manifests: [],
+      units,
+      capabilities: null,
+    });
+
+    expect(world.current.workspace?.path).toBe('/tmp/main');
   });
 });

@@ -4,7 +4,7 @@ import { MARKET_PUBLISH_PREVIEW_ROUTE } from '@dsh-workbench/shared/contract/pro
 import { publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 
 export interface PublishPreviewRoots {
-  readonly registered: (workspace: string) => string | null;
+  readonly registered: (workspace: string, session?: string | undefined) => string | null;
 }
 
 export function publishPreviewRoutes(
@@ -19,9 +19,11 @@ export function publishPreviewRoutes(
       const changelog = param(search, 'changelog') ?? '';
       const changelogType = (param(search, 'changelogType') ?? '').trim();
       const workspace = (param(search, 'workspace') ?? '').trim();
+      const session = (param(search, 'session') ?? '').trim();
       const target = (param(search, 'target') ?? '').trim();
       const source = (param(search, 'source') ?? '').trim();
-      const root = workspace === '' ? null : roots.registered(workspace);
+      const root =
+        workspace === '' ? null : roots.registered(workspace, session === '' ? undefined : session);
       if (unit === '' || root === null) return { ok: true, preview: null };
       let preview = publishPreviewOf(root, unit, { version, author, changelog, changelogType, target, source });
       if (preview !== null && author === '' && (preview.author === undefined || preview.author === '')) {

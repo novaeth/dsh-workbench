@@ -1,3 +1,5 @@
+import { pathWithinFolder } from './workspace-folders.js';
+
 /**
  * 椅面（右栏那块画板）此刻归属哪一类：`workshop` 本工坊、`other` 别家、`hidden` 没画出来、`unknown` 探不到。
  */
@@ -29,11 +31,6 @@ export interface BoardProbe {
   readonly drawn: boolean;
 }
 
-function normalizePath(value: string): string {
-  const forward = value.replace(/\\/g, '/').replace(/\/+$/g, '');
-  return /^[A-Za-z]:\//.test(forward) || forward.startsWith('//') ? forward.toLowerCase() : forward;
-}
-
 /**
  * 判一个路径落不落在这个工作区里（按路径前缀比，不是字符串包含）。
  * @param root - 工作区根路径。
@@ -42,10 +39,7 @@ function normalizePath(value: string): string {
  *   盘符路径按大小写不敏感比；`root` 末尾带不带斜杠都认（`/a` 不匹配 `/ab`）。
  */
 export function insideWorkshop(root: string, target: string): boolean {
-  const base = normalizePath(root);
-  const real = normalizePath(target);
-  if (real === base) return true;
-  return real.startsWith(base === '' ? '/' : `${base}/`);
+  return pathWithinFolder(root, target);
 }
 
 /**

@@ -3,11 +3,13 @@ import type { ReactNode, WorkspaceView } from '@dsh-workbench/shared';
 import styles from './ProjectSwitcher.module.css';
 
 import { IconCheckOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { Tip } from '@/shared/components/Tip';
 import { displayNameOf } from '../workspace-state/workspace-name';
 import type { WorkspaceMenuOpen } from './WorkspaceRowAction';
 
 export interface WorkspaceRowLabelProps {
   readonly workspace: WorkspaceView;
+  readonly tooltip: string;
   readonly current: boolean;
   readonly reveal?: boolean;
   readonly action?: ReactNode;
@@ -15,7 +17,15 @@ export interface WorkspaceRowLabelProps {
   readonly onMenu?: (open: WorkspaceMenuOpen) => void;
 }
 
-export function WorkspaceRowLabel({ workspace, current, reveal = false, action, onHover, onMenu }: WorkspaceRowLabelProps) {
+export function WorkspaceRowLabel({
+  workspace,
+  tooltip,
+  current,
+  reveal = false,
+  action,
+  onHover,
+  onMenu,
+}: WorkspaceRowLabelProps) {
   const { dir, name } = displayNameOf(workspace);
   const hostRef = useRef<HTMLSpanElement | null>(null);
   const hoverRef = useRef(onHover);
@@ -65,21 +75,19 @@ export function WorkspaceRowLabel({ workspace, current, reveal = false, action, 
   }, []);
 
   return (
-    <span ref={hostRef} className={styles.row}>
-      <span className={styles.dir}>{dir}</span>
-      {name === '' ? null : (
-        <span className={styles.name} title={name}>
-          {name}
+    <Tip label={tooltip} disabled={tooltip === ''} side="right">
+      <span ref={hostRef} className={styles.row}>
+        <span className={styles.dir}>{dir}</span>
+        {name === '' ? null : <span className={styles.name}>{name}</span>}
+        <span className={styles.trailing}>
+          {action ??
+            (current ? (
+              <span className={styles.current}>
+                <IconCheckOutlineRegular size={12} />
+              </span>
+            ) : null)}
         </span>
-      )}
-      <span className={styles.trailing}>
-        {action ??
-          (current ? (
-            <span className={styles.current}>
-              <IconCheckOutlineRegular size={12} />
-            </span>
-          ) : null)}
       </span>
-    </span>
+    </Tip>
   );
 }

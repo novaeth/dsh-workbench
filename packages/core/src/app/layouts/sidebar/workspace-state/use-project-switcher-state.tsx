@@ -1,9 +1,9 @@
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
+import type { EnvironmentView, ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
 import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
 import styles from '../workspace/ProjectSwitcher.module.css';
-import { displayNameOf } from './workspace-name';
+import { displayNameOf, workspaceTooltipOf } from './workspace-name';
 import { workspaceSections, revealTargetOf } from './workspace-groups';
 import { workspaceOptions } from './workspace-items';
 
@@ -17,6 +17,7 @@ interface ProjectSwitcherStateInput {
   readonly current: WorkspaceView | null;
   readonly attention: Attention;
   readonly recency: ReadonlyMap<string, number>;
+  readonly environments?: readonly EnvironmentView[] | undefined;
   readonly compact?: boolean;
   readonly t: Translate;
   readonly menuWorkspaceId: string | null;
@@ -31,6 +32,7 @@ export function useProjectSwitcherState({
   current,
   attention,
   recency,
+  environments = [],
   compact = false,
   t,
   menuWorkspaceId,
@@ -81,6 +83,10 @@ export function useProjectSwitcherState({
     [frozenOrder, attention.byWorkspace, recency],
   );
   const byId = useMemo(() => new Map(items.map((workspace) => [workspace.workspaceId, workspace])), [items]);
+  const tooltips = useMemo(
+    () => new Map(items.map((workspace) => [workspace.workspaceId, workspaceTooltipOf(workspace, environments, t)])),
+    [items, environments, t],
+  );
   const sections = useMemo(
     () =>
       workspaceSections(
@@ -93,9 +99,10 @@ export function useProjectSwitcherState({
         {
           rankOf: (workspace) => attentionListRank(ordering.attention.get(workspace.workspaceId)),
           recencyOf: (workspace) => ordering.recency.get(workspace.workspaceId) ?? 0,
+          environments,
         },
       ),
-    [items, ordering, t],
+    [items, ordering, t, environments],
   );
   const revealId = useMemo(() => {
     const rankOf = (workspace: WorkspaceView): number => {
@@ -115,10 +122,11 @@ export function useProjectSwitcherState({
         openMenuId: menuWorkspaceId,
         t,
         attention: attention.byWorkspace,
+        tooltips,
         onHover: setHoverId,
         onMenu: openWorkspaceMenu,
       }),
-    [sections, currentId, revealId, hoverId, menuWorkspaceId, t, attention.byWorkspace, openWorkspaceMenu],
+    [sections, currentId, revealId, hoverId, menuWorkspaceId, t, attention.byWorkspace, tooltips, openWorkspaceMenu],
   );
   const valueNodes = useMemo(() => {
     const out = new Map<string, ReactNode>();
@@ -152,6 +160,7 @@ export function useProjectSwitcherState({
     byId,
     options,
     valueNodes,
+    triggerTooltip: current === null ? '' : (tooltips.get(current.workspaceId) ?? ''),
     revealId,
     deleting,
     setDeleting,

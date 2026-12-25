@@ -9,14 +9,25 @@ interface Recorder {
   readonly cleanups: Map<string, () => void>;
   readonly openRightbar: ReturnType<typeof vi.fn>;
   readonly closeRightbar: ReturnType<typeof vi.fn>;
+  readonly startSession: ReturnType<typeof vi.fn>;
+  readonly notify: ReturnType<typeof vi.fn>;
+  readonly updateEnvironment: ReturnType<typeof vi.fn>;
   rightbarInject?: () => Record<string, unknown>;
 }
 
 function fakeCtx(
-  options: { throwOn?: string; withoutTriggerSource?: boolean } = {},
+  options: {
+    throwOn?: string;
+    withoutTriggerSource?: boolean;
+    items?: readonly Record<string, unknown>[];
+    environments?: readonly Record<string, unknown>[];
+  } = {},
 ): { ctx: Parameters<typeof apply>[0]; seen: Recorder } {
   const openRightbar = vi.fn();
   const closeRightbar = vi.fn();
+  const startSession = vi.fn();
+  const notify = vi.fn();
+  const updateEnvironment = vi.fn();
   const layoutListeners = new Set<() => void>();
   const layoutChanged = (): void => {
     for (const listener of [...layoutListeners]) listener();
@@ -27,9 +38,19 @@ function fakeCtx(
   closeRightbar.mockImplementation(() => {
     layoutChanged();
   });
-  const seen: Recorder = { injected: [], registered: [], cleanups: new Map(), openRightbar, closeRightbar };
+  const seen: Recorder = {
+    injected: [],
+    registered: [],
+    cleanups: new Map(),
+    openRightbar,
+    closeRightbar,
+    startSession,
+    notify,
+    updateEnvironment,
+  };
   const noop = (): void => undefined;
   const unsubscribe = (): (() => void) => () => undefined;
+  const contextMenus = { notify };
   const base = {
     provide: () => () => undefined,
     effect: (fn: () => unknown, label?: string) => {
@@ -37,7 +58,7 @@ function fakeCtx(
       if (label !== undefined && typeof cleanup === 'function') seen.cleanups.set(label, cleanup as () => void);
       return () => undefined;
     },
-    get: () => undefined,
+    get: (name: string) => (name === 'contextMenus' ? contextMenus : undefined),
     logger: { warn: noop },
     locale: {
       bind: () => (key: string) => key,
@@ -56,6 +77,7 @@ function fakeCtx(
       },
       entriesOfSlot: () => [],
       subscribe: unsubscribe,
+      provideRoot: () => () => undefined,
     },
     layout: {
       selectPanel: noop,
@@ -70,17 +92,19 @@ function fakeCtx(
         },
       },
     },
-    uiWorkspace: { startSession: noop, openWorkspace: noop, openSession: noop, pickDirectory: noop },
+    uiWorkspace: { startSession, openWorkspace: noop, openSession: noop, pickDirectory: noop },
     workspaces: {
-      list: { getSnapshot: () => ({ items: [] }), subscribe: unsubscribe },
+      list: { getSnapshot: () => ({ items: options.items ?? [] }), subscribe: unsubscribe },
+      environments: { getSnapshot: () => options.environments ?? [], subscribe: unsubscribe },
       create: async () => undefined,
       rename: async () => undefined,
+      updateEnvironment,
     },
     sessions: { list: { getSnapshot: () => ({ items: [] }), subscribe: unsubscribe } },
     remote: { session: {}, agentPresets: {} },
     inputTriggers: options.withoutTriggerSource === true ? {} : { registerSource: () => () => undefined },
     conversation: {},
-    contextMenus: {},
+    contextMenus,
     shortcuts: {},
   };
   return { ctx: base as unknown as Parameters<typeof apply>[0], seen };
@@ -157,5 +181,78 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     await Promise.resolve();
     await Promise.resolve();
     expect(seen.openRightbar).toHaveBeenCalledTimes(2);
+  });
+
+  it('★ 工坊目录只是次要文件夹：构建模块只提示设为同一工作区主文件夹，不启动会话也不改 environment', () => {
+    resetEntryIssues();
+    const workshop = '/Users/you/.dsh/workbench/diy';
+    const items = [
+      {
+        workspaceId: 'w1',
+        defaultEnvironmentId: 'env-1',
+        path: '/Users/you/project',
+        title: '项目',
+        sessionIds: [],
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ];
+    const environments = [
+      {
+        environmentId: 'env-1',
+        resources: [
+          { kind: 'dir', path: '/Users/you/project' },
+          { kind: 'dir', path: workshop },
+        ],
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ];
+    const { ctx, seen } = fakeCtx({ items, environments });
+    apply(ctx);
+    const injected = seen.rightbarInject?.() as { buildModule: (prompt?: string) => void };
+
+    injected.buildModule('做一个模块');
+
+    expect(seen.startSession).not.toHaveBeenCalled();
+    expect(seen.notify).toHaveBeenCalledWith('project.workshop.notMain', false);
+    expect(seen.updateEnvironment).not.toHaveBeenCalled();
+  });
+
+  it('★ 工坊目录是主文件夹：构建模块照常带 DIY 预设启动会话', () => {
+    resetEntryIssues();
+    const workshop = '/Users/you/.dsh/workbench/diy';
+    const items = [
+      {
+        workspaceId: 'w1',
+        defaultEnvironmentId: 'env-1',
+        path: workshop,
+        title: '工坊',
+        sessionIds: [],
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ];
+    const environments = [
+      {
+        environmentId: 'env-1',
+        resources: [{ kind: 'dir', path: workshop }],
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ];
+    const { ctx, seen } = fakeCtx({ items, environments });
+    apply(ctx);
+    const injected = seen.rightbarInject?.() as { buildModule: (prompt?: string) => void };
+
+    injected.buildModule('做一个模块');
+
+    expect(seen.startSession).toHaveBeenCalledWith('w1', {
+      agentPreset: 'workbench-diy',
+      prompt: '做一个模块',
+      whenDraftExists: 'replace',
+    });
+    expect(seen.notify).not.toHaveBeenCalled();
+    expect(seen.updateEnvironment).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import {
   isWorkshopPath,
   workshopPresetUpgrade,
 } from '../diy';
+import { findWorkshop, workshopStateOf } from '../workshop-state';
 
 describe('DIY 这三个常量', () => {
   it('工坊的新名字不在"旧名字"名单里（否则每次启动都改名，永远改不干净）', () => {
@@ -48,6 +49,57 @@ describe('diyStartOptions（新会话往哪儿落）', () => {
 
   it('工坊还没登记成工作区时不猜（工坊不在列表里 → 谁都当普通工作区）', () => {
     expect(diyStartOptions('w-diy', undefined)).toBeUndefined();
+  });
+});
+
+describe('workshopStateOf / findWorkshop（多目录后工坊有没有、就绪没有）', () => {
+  const workshop = `/Users/you/.dsh/${WORKSHOP_RELATIVE}`;
+  const env = (id: string, folders: readonly string[]) => ({
+    environmentId: id,
+    resources: folders.map((path) => ({ kind: 'dir', path })),
+  });
+  const workspace = (id: string, main: string, environmentId: string, sessionIds: readonly string[] = []) => ({
+    workspaceId: id,
+    defaultEnvironmentId: environmentId,
+    path: main,
+    title: id,
+    sessionIds,
+  });
+
+  it('工坊目录是主文件夹：就绪', () => {
+    const item = workspace('w-diy', workshop, 'env-diy');
+
+    expect(workshopStateOf(item, [env('env-diy', [workshop, '/Users/you/项目/extra'])])).toBe('ready');
+  });
+
+  it('★ 工坊目录是次要文件夹：仍算工坊，但未就绪', () => {
+    const item = workspace('w-project', '/Users/you/项目/app', 'env-project');
+
+    expect(workshopStateOf(item, [env('env-project', ['/Users/you/项目/app', workshop])])).toBe(
+      'misconfigured',
+    );
+  });
+
+  it('没有工坊目录就是普通工作区；没有 environment 数据时按主文件夹判', () => {
+    expect(workshopStateOf(workspace('w-app', '/Users/you/项目/app', 'env-app'), [])).toBe('none');
+    expect(workshopStateOf(workspace('w-diy', workshop, 'env-diy'), undefined)).toBe('ready');
+  });
+
+  it('findWorkshop 认出含工坊目录的工作区与状态，忽略普通工作区', () => {
+    const normal = workspace('w-app', '/Users/you/项目/app', 'env-app');
+    const secondary = workspace('w-project', '/Users/you/项目/app', 'env-project');
+    const workshopItem = workspace('w-diy', workshop, 'env-diy');
+    const environments = [
+      env('env-app', ['/Users/you/项目/app']),
+      env('env-project', ['/Users/you/项目/app', workshop]),
+      env('env-diy', [workshop]),
+    ];
+
+    expect(findWorkshop([normal, secondary, workshopItem], environments)).toEqual({
+      workspace: secondary,
+      state: 'misconfigured',
+    });
+    expect(findWorkshop([normal], environments)).toBeNull();
   });
 });
 

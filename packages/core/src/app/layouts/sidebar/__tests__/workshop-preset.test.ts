@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DshClientContext, SessionsSnapshot, SessionSummary, WorkspaceSnapshot } from '@dsh-workbench/shared';
+import type {
+  DshClientContext,
+  EnvironmentView,
+  SessionsSnapshot,
+  SessionSummary,
+  WorkspaceSnapshot,
+} from '@dsh-workbench/shared';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { installWorkshopPreset } from '../workshop-preset';
 
 const WORKSHOP_PATH = '/Users/you/.dsh/workbench/diy';
 
-function sessionOf(input: { blank?: boolean; preset?: string | null }): SessionSummary {
+function sessionOf(input: { blank?: boolean; preset?: string | null; cwd?: string }): SessionSummary {
   return {
     id: 's1',
     displayTitle: '新会话',
@@ -14,12 +20,14 @@ function sessionOf(input: { blank?: boolean; preset?: string | null }): SessionS
     updatedAt: 1,
     retainedBy: { mainView: 1 },
     ...(input.preset === undefined ? {} : { projectionValues: { agentPreset: input.preset } }),
+    ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
   };
 }
 
 function harness(
   input: {
     path?: string;
+    environments?: readonly EnvironmentView[];
     session?: SessionSummary | null;
     presets?: boolean;
     defaultPreset?: string;
@@ -49,6 +57,20 @@ function harness(
     listeners.add(listener);
     return () => listeners.delete(listener);
   };
+  const environmentListeners = new Set<() => void>();
+  const initialPath = input.path ?? WORKSHOP_PATH;
+  let environments: readonly EnvironmentView[] = input.environments ?? [
+    {
+      environmentId: 'env-diy',
+      resources: [{ kind: 'dir', path: initialPath }],
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+  const environmentSubscribe = (listener: () => void) => {
+    environmentListeners.add(listener);
+    return () => environmentListeners.delete(listener);
+  };
   const sessions = {
     list: {
       getSnapshot: (): SessionsSnapshot => ({ byId, projectionsBySession: {} }),
@@ -71,7 +93,10 @@ function harness(
                 }),
             },
           },
-    workspaces: { list: { getSnapshot: () => workspaces, subscribe } },
+    workspaces: {
+      list: { getSnapshot: () => workspaces, subscribe },
+      environments: { getSnapshot: () => environments, subscribe: environmentSubscribe },
+    },
   } as unknown as DshClientContext;
   return {
     ctx,
@@ -79,6 +104,10 @@ function harness(
     appear(next: SessionSummary | null) {
       byId = next === null ? {} : { s1: next };
       for (const listener of listeners) listener();
+    },
+    setEnvironments(next: readonly EnvironmentView[]) {
+      environments = next;
+      for (const listener of environmentListeners) listener();
     },
   };
 }
@@ -131,6 +160,81 @@ describe('工坊空白会话补 DIY 模式', () => {
 
     const bare = harness({ presets: false });
     expect(() => installWorkshopPreset(bare.ctx)).not.toThrow();
+  });
+
+  it('★ 工坊目录是主文件夹、但当前会话 cwd 是旧目录：不套 DIY 预设', () => {
+    const legacy = '/Users/you/项目/legacy';
+    const { ctx, select } = harness({
+      environments: [
+        {
+          environmentId: 'env-diy',
+          resources: [
+            { kind: 'dir', path: WORKSHOP_PATH },
+            { kind: 'dir', path: legacy },
+          ],
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      session: sessionOf({ cwd: legacy }),
+    });
+
+    installWorkshopPreset(ctx);
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it('★ 工坊目录只是次要文件夹：归工坊但不就绪，不套 DIY 预设', () => {
+    const main = '/Users/you/项目/app';
+    const { ctx, select } = harness({
+      path: main,
+      environments: [
+        {
+          environmentId: 'env-diy',
+          resources: [
+            { kind: 'dir', path: main },
+            { kind: 'dir', path: WORKSHOP_PATH },
+          ],
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      session: sessionOf({ cwd: WORKSHOP_PATH }),
+    });
+
+    const off = installWorkshopPreset(ctx);
+    expect(select).not.toHaveBeenCalled();
+    off();
+  });
+
+  it('★ environment 变化后工坊目录变主文件夹：下一拍给空白会话补上 DIY；仍非主文件夹时不补', async () => {
+    const main = '/Users/you/项目/app';
+    const envOf = (folders: readonly string[]): readonly EnvironmentView[] => [
+      {
+        environmentId: 'env-diy',
+        resources: folders.map((path) => ({ kind: 'dir', path })),
+        createdAt: '',
+        updatedAt: '',
+      },
+    ];
+    const { ctx, select, setEnvironments } = harness({
+      path: main,
+      environments: envOf([main]),
+      session: sessionOf({ cwd: WORKSHOP_PATH }),
+    });
+
+    const off = installWorkshopPreset(ctx);
+    expect(select).not.toHaveBeenCalled();
+
+    setEnvironments(envOf([main, WORKSHOP_PATH]));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(select).not.toHaveBeenCalled();
+
+    setEnvironments(envOf([WORKSHOP_PATH, main]));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(select).toHaveBeenCalledWith('s1', DIY_PRESET_ID);
+    off();
   });
 
   it('dsh 晚一拍才把会话建出来：订阅到了也补', () => {

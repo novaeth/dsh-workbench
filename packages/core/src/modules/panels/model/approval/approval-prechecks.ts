@@ -17,10 +17,18 @@ export interface PanelApprovalProbes {
   readonly switchDenyOf?: ((id: string) => string | undefined) | undefined;
   readonly moduleDenyOf?: ((unit: string) => string | undefined) | undefined;
   readonly debugOf?: (() => DebugState | null) | undefined;
-  readonly debugUnitsOf?: ((workspace: string | undefined) => readonly string[]) | undefined;
+  readonly debugUnitsOf?: (
+    workspace: string | undefined,
+    session: string | undefined,
+  ) => readonly string[];
   readonly pluginDenyOf?: ((name: string, updating: boolean) => string | undefined) | undefined;
   readonly recordUrlDenyOf?:
-    | ((ask: { readonly unit: string; readonly url: string; readonly workspace?: string | undefined }) => string | undefined)
+    | ((ask: {
+        readonly unit: string;
+        readonly url: string;
+        readonly workspace?: string | undefined;
+        readonly session?: string | undefined;
+      }) => string | undefined)
     | undefined;
 }
 
@@ -37,7 +45,7 @@ function textOf(call: ApprovalCall, key: string): string {
 function debugUnitDenyOf(call: ApprovalCall, probes: PanelApprovalProbes): string | undefined {
   if (call.name !== DIY_DEBUG_START_TOOL || probes.debugUnitsOf === undefined) return undefined;
   if (textOf(call, 'unit') !== '') return undefined;
-  const units = probes.debugUnitsOf(call.workspace);
+  const units = probes.debugUnitsOf(call.workspace, call.session);
   if (units.length === 1) return undefined;
   return `需要一个 unit（已安装的：${units.join(', ') || '（空）'}）`;
 }
@@ -65,6 +73,7 @@ function recordDenyOf(call: ApprovalCall, probes: PanelApprovalProbes): string |
     unit,
     url: textOf(call, 'url'),
     ...(call.workspace === undefined ? {} : { workspace: call.workspace }),
+    ...(call.session === undefined ? {} : { session: call.session }),
   });
 }
 

@@ -288,7 +288,8 @@ export const panelsHost: UnitOwnedFace = {
     const publishPreflight = createPublishPreflight(ctx, {
       gates: diyState.gates,
       toolchainStampOf,
-      root: (workspace) => (workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace)),
+      root: (workspace, session) =>
+        workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session),
       previewOf: publishPreviewOf,
       inferredAuthorOf: inferredAuthor,
     });
@@ -312,12 +313,12 @@ export const panelsHost: UnitOwnedFace = {
         }
         return undefined;
       },
-      debugUnitsOf: (workspace) => {
-        const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace);
+      debugUnitsOf: (workspace, session) => {
+        const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session);
         return root === null ? [] : unitsOf(ctx, root).units.map((one) => one.unit);
       },
-      recordUrlDenyOf: ({ unit, url, workspace }) => {
-        const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace);
+      recordUrlDenyOf: ({ unit, url, workspace, session }) => {
+        const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session);
         if (root === null) return undefined;
         const found = unitsOf(ctx, root).units.find((one) => one.unit === unit);
         if (found === undefined || found.dir === '') return undefined;
@@ -361,7 +362,7 @@ export const panelsHost: UnitOwnedFace = {
         ),
         ...installedPackageRoutes((pkg) => installedPackages.info(pkg)),
         ...publishPreviewRoutes(
-          { registered: (workspace) => registeredWorkspacePathOf(ctx, workspace) },
+          { registered: (workspace, session) => registeredWorkspacePathOf(ctx, workspace, session) },
           inferredAuthor,
         ),
       },
@@ -409,8 +410,8 @@ export const panelsHost: UnitOwnedFace = {
       needsApproval: panelsApprovalFor(
         longTaskRuns,
         () => record.live(Date.now()),
-        ({ workspace, unit, author, source }) => {
-          const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace);
+        ({ workspace, session, unit, author, source }) => {
+          const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session);
           if (root === null) {
             return { ok: false, reason: '读不到这条会话的登记工作区，发布不会进行。先在左栏选中这个项目再重试；发布只会写当前工作区。' };
           }

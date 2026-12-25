@@ -1,5 +1,5 @@
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionWorkspace } from '@dsh-workbench/shared/host';
+import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
@@ -96,7 +96,7 @@ export async function workspaceOf(
   exec: DshToolRunContext,
 ): Promise<{ readonly root: string; readonly title: string }> {
   const session = sessionWorkspace(exec);
-  const found = await sessionWorkspaceOf(ctx, session);
+  const found = await sessionWorkspaceOf(ctx, session, sessionIdOf(exec));
   if (found === null) {
     throw new Error(
       `读不到当前会话的登记工作区（会话 cwd：${session ?? '(不知道)'}）。` +

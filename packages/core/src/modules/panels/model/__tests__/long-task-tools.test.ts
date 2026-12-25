@@ -92,7 +92,10 @@ function seeded(entries: ReadonlyArray<readonly [string, LongTaskTreeRuns]>): Lo
   return () => table;
 }
 
-function harness(runs: LongTaskRunsLookup | undefined): Map<string, DshToolDefinition> {
+function harness(
+  runs: LongTaskRunsLookup | undefined,
+  workspaceRegistry?: unknown,
+): Map<string, DshToolDefinition> {
   const seen = new Map<string, DshToolDefinition>();
   const registry = {
     register: (definition: DshToolDefinition) => {
@@ -101,7 +104,8 @@ function harness(runs: LongTaskRunsLookup | undefined): Map<string, DshToolDefin
     },
   };
   const ctx = {
-    get: (key: string) => (key === 'tools' ? registry : undefined),
+    get: (key: string) =>
+      key === 'tools' ? registry : key === 'workspaceRegistry' ? workspaceRegistry : undefined,
     logger: { info: () => {}, warn: () => {} },
   } as unknown as DshHostContext;
   registerLongTaskTools(ctx, runs);
@@ -124,8 +128,9 @@ async function run(
   runs: LongTaskRunsLookup | undefined,
   args: unknown,
   exec: DshToolRunContext,
+  workspaceRegistry?: unknown,
 ): Promise<Record<string, unknown>> {
-  const tool = harness(runs).get(name);
+  const tool = harness(runs, workspaceRegistry).get(name);
   expect(tool, name).toBeDefined();
   const execute = tool?.execute as unknown as (
     raw: unknown,
@@ -153,6 +158,55 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     expect(result['text']).toBe(
       '当前工作区：/w/x\n1. inventory · env-prod · 运行中 · 正在等新镜像部署到集群 · id=run-1 · 本会话发起',
     );
+  });
+
+  it('★ 按会话工作目录解析出的有效根列出与核对长任务（不拿原始 cwd 字符串硬比）', async () => {
+    const record = {
+      id: 'w1',
+      defaultEnvironmentId: 'env-1',
+      title: '多目录',
+      sessionIds: ['s1'],
+    };
+    const environment = {
+      id: 'env-1',
+      resources: [
+        { kind: 'dir', path: '/w/main' },
+        { kind: 'dir', path: '/w/x' },
+      ],
+      createdAt: '',
+      updatedAt: '',
+    };
+    const workspaceRegistry = {
+      list: () => [record],
+      resolveBySession: (sessionId: string) => (sessionId === 's1' ? record : undefined),
+      resolveByPath: async () => {
+        throw new Error('not main');
+      },
+      environments: {
+        mainDirectory: () => '/w/main',
+        get: (id: string) => (id === 'env-1' ? environment : undefined),
+        require: () => environment,
+      },
+    };
+    const runs = seeded([
+      [
+        'inventory',
+        registryOf({ id: 'run-1', target: 'env-prod', mode: 'running', workspace: '/w/x', session: 's1' }),
+      ],
+    ]);
+
+    const listing = await run(LONG_TASKS_LIST_TOOL, runs, {}, execAt('/w/x/deep', 's1'), workspaceRegistry);
+    expect(String(listing['text'])).toContain('当前工作区：/w/x');
+    expect(String(listing['text'])).toContain('id=run-1');
+
+    const stopping = await run(
+      LONG_TASKS_STOP_TOOL,
+      runs,
+      { unit: 'inventory', id: 'run-1' },
+      execAt('/w/x/deep', 's1'),
+      workspaceRegistry,
+    );
+    expect(stopping['stopped']).toBe(true);
   });
 
   it('★ 六种口径词一一对应六种态（running / stopping / needs-human / stopped / ok / failed）', async () => {

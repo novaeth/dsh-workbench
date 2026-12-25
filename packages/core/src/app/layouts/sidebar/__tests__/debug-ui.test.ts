@@ -194,7 +194,7 @@ describe('底部那一格：一行状态 + 一句指引', () => {
     expect(FOOTER).toContain('boardSituation(full, workspacePath)');
     expect(PAGE).toContain('boardFactOf(');
     expect(PAGE).toContain('boardSituation(');
-    expect(FOOTER).toContain('useBoardWorkspace(workspaces, sessions)');
+    expect(FOOTER).toContain('useBoardWorkspace(workspaces, sessions, environments)');
     expect(SIDEBAR).toContain('data-wb-where={board.path ?? undefined}');
     expect(SCRIPTS).toContain("getAttribute('data-wb-where')");
     expect(BOARD_FACT).toContain('publishBoardProbe');

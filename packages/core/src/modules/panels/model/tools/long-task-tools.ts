@@ -3,6 +3,7 @@ import type { DshHostContext, DshToolDefinition, DshToolOutputDefinition, DshToo
 import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
 import { longTaskDeepestStage, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
+import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 
 export type LongTaskRunsLookup = () => ReadonlyMap<string, LongTaskTreeRuns>;
 
@@ -91,6 +92,26 @@ function arg(raw: unknown, key: string): string {
   return str(typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)[key] : undefined);
 }
 
+async function effectiveWorkspaceOf(ctx: DshHostContext, exec: DshToolRunContext): Promise<string | null> {
+  const cwd = sessionWorkspace(exec);
+  const sessionId = sessionIdOf(exec) ?? undefined;
+  if (cwd !== null) {
+    try {
+      const resolved = await sessionWorkspaceOf(ctx, cwd, sessionId);
+      if (resolved !== null) return resolved.root;
+    } catch {
+      return cwd;
+    }
+    return cwd;
+  }
+  if (sessionId === undefined) return null;
+  try {
+    return (await sessionWorkspaceOf(ctx, null, sessionId))?.root ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function statusWord(status: string): string {
   return STATUS_WORDS[status] ?? status;
 }
@@ -162,7 +183,7 @@ export function registerLongTaskTools(
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: LIST_OUTPUT,
     async execute(_raw: unknown, exec: DshToolRunContext) {
-      const workspace = sessionWorkspace(exec);
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
       if (workspace === null) return { runs: [], text: NO_WORKSPACE };
       const runs = listed(longTaskRuns, workspace);
       return { runs, text: renderList(runs, workspace, sessionIdOf(exec)) };
@@ -191,7 +212,7 @@ export function registerLongTaskTools(
       const facade = longTaskRuns?.().get(unit);
       const run = facade?.snapshot(id) ?? null;
       if (facade === undefined || run === null) return { text: NO_RUN, stopped: false };
-      if (run.workspace !== sessionWorkspace(exec)) {
+      if (run.workspace !== (await effectiveWorkspaceOf(ctx, exec))) {
         return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
       }
       if (run.status === 'stopping') {

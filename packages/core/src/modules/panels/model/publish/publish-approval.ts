@@ -15,6 +15,7 @@ export type PublishApprovalPreview = PublishPreview;
 
 export interface PublishPreviewAsk {
   readonly workspace?: string | undefined;
+  readonly session?: string | undefined;
   readonly unit: string;
   readonly author?: string | undefined;
   readonly source?: string | undefined;
@@ -56,6 +57,7 @@ export type PublishPreviewLookup =
 
 export interface PublishPreflightAsk {
   readonly workspace?: string | undefined;
+  readonly session?: string | undefined;
   readonly unit: string;
   readonly arguments?: unknown;
 }
@@ -110,6 +112,7 @@ export function publishVerdict(
       ? undefined
       : preview?.({
           ...(call.workspace === undefined ? {} : { workspace: call.workspace }),
+          ...(call.session === undefined ? {} : { session: call.session }),
           unit,
           ...(askedAuthor === '' ? {} : { author: askedAuthor }),
           ...(textOf(raw, 'source') === '' ? {} : { source: textOf(raw, 'source') }),
@@ -243,6 +246,7 @@ export function publishVerdict(
           preflight: () =>
             preflight({
               ...(call.workspace === undefined ? {} : { workspace: call.workspace }),
+              ...(call.session === undefined ? {} : { session: call.session }),
               unit,
               arguments: call.arguments,
             }),

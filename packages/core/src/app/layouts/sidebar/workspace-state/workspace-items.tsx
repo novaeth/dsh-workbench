@@ -17,12 +17,13 @@ export interface WorkspaceItemsOptions {
   readonly openMenuId: string | null;
   readonly t: Translate;
   readonly attention: ReadonlyMap<string, WorkspaceAttention>;
+  readonly tooltips: ReadonlyMap<string, string>;
   readonly onHover: (workspaceId: string | null) => void;
   readonly onMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
 }
 
 export function workspaceOptions(options: WorkspaceItemsOptions): SelectFieldOption[] {
-  const { sections, currentId, revealId, hoverId, openMenuId, t, attention, onHover, onMenu } = options;
+  const { sections, currentId, revealId, hoverId, openMenuId, t, attention, tooltips, onHover, onMenu } = options;
   const rowOf = (workspace: WorkspaceView, group: string | undefined): SelectFieldOption => {
     const own = attention.get(workspace.workspaceId) ?? null;
     const openMenu = (open: WorkspaceMenuOpen): void => onMenu(workspace, open);
@@ -33,6 +34,7 @@ export function workspaceOptions(options: WorkspaceItemsOptions): SelectFieldOpt
       label: (
         <WorkspaceRowLabel
           workspace={workspace}
+          tooltip={tooltips.get(workspace.workspaceId) ?? ''}
           current={workspace.workspaceId === currentId}
           reveal={workspace.workspaceId === revealId}
           onHover={(hovering) => onHover(hovering ? workspace.workspaceId : null)}

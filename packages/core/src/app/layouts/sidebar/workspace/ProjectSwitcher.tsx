@@ -1,6 +1,7 @@
 import { Fragment, createElement as h } from 'react';
 import type {
   DshContextMenuTarget,
+  EnvironmentView,
   SelectFieldOption,
   SnapshotSelectorHook,
   Translate,
@@ -23,6 +24,7 @@ export interface ProjectSwitcherProps {
   current: WorkspaceView | null;
   attention: Attention;
   recency: ReadonlyMap<string, number>;
+  environments?: readonly EnvironmentView[] | undefined;
   compact?: boolean;
   onPick: (workspaceId: string) => void;
   onAdd: () => void;
@@ -41,6 +43,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     current,
     attention,
     recency,
+    environments = [],
     compact = false,
     onPick,
     onAdd,
@@ -65,6 +68,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     byId,
     options,
     valueNodes,
+    triggerTooltip,
     revealId,
     deleting,
     setDeleting,
@@ -76,6 +80,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     current,
     attention,
     recency,
+    environments,
     compact,
     t,
     menuWorkspaceId,
@@ -120,7 +125,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           }}
           initialSelectedId={revealId}
           icon={
-            <Tip label={current?.path ?? ''} disabled={current === null}>
+            <Tip label={triggerTooltip} disabled={current === null}>
               <span className={styles.glyphBox}>
                 <span className={cx(styles.glyph, styles.glyphActive)}>
                   <IconFolderCloseRegular size={16} />
@@ -152,7 +157,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           emptyText={(query) => t('project.search.empty', { query: query.trim() })}
           filter={(option, query) => {
             const workspace = byId.get(option.value);
-            return workspace !== undefined && matchWorkspaces([workspace], query).length > 0;
+            return workspace !== undefined && matchWorkspaces([workspace], query, environments).length > 0;
           }}
           footer={{ label: t('project.add'), icon: <IconPlusOutlineRegular size={14} /> }}
           onFooter={onAdd}

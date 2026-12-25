@@ -4,6 +4,7 @@ import type {
   SessionsSnapshot,
   Translate,
 } from '@dsh-workbench/shared';
+import type { SessionDirectory } from '@dsh-workbench/shared';
 
 export interface SessionNode {
   readonly id: string;
@@ -145,6 +146,15 @@ export function sessionStatuses(node: SessionNode, t: Translate): SessionStatusD
 export function currentSessionId(list: SessionsSnapshot, panelActive: boolean): string | undefined {
   if (panelActive) return undefined;
   return Object.values(list.byId).find((session) => (session.retainedBy?.mainView ?? 0) > 0)?.id;
+}
+
+export function sessionDirectoryOf(
+  list: SessionsSnapshot,
+  sessionId: string | undefined,
+): SessionDirectory | null {
+  if (sessionId === undefined) return null;
+  const row = list.byId[sessionId];
+  return row === undefined ? { id: sessionId } : { id: sessionId, cwd: row.cwd };
 }
 
 export function orderByRecency(rows: readonly SessionSummary[]): SessionSummary[] {

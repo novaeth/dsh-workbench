@@ -73,6 +73,38 @@ describe('workspaceSections', () => {
   it('没命中任何一条就是空（空态那句话说给调用点）', () => {
     expect(workspaceSections([], HEADINGS)).toEqual([]);
   });
+
+  it('★ 工坊目录只是次要文件夹：按 environment 仍归工坊那一组', () => {
+    const project = { ...at('/a/app', 'app'), workspaceId: 'w-app', defaultEnvironmentId: 'env-app' };
+    const secondary = {
+      ...at('/a/app', 'app'),
+      workspaceId: 'w-workshop',
+      defaultEnvironmentId: 'env-workshop',
+    };
+    const environments = [
+      {
+        environmentId: 'env-app',
+        resources: [{ kind: 'dir' as const, path: '/a/app' }],
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        environmentId: 'env-workshop',
+        resources: [
+          { kind: 'dir' as const, path: '/a/app' },
+          { kind: 'dir' as const, path: WORKSHOP.path },
+        ],
+        createdAt: '',
+        updatedAt: '',
+      },
+    ];
+
+    const sections = workspaceSections([secondary, project], HEADINGS, { environments });
+
+    expect(sections.map((section) => section.id)).toEqual(['workspaces', 'workshop']);
+    expect(sections[0]?.items).toEqual([project]);
+    expect(sections[1]?.items).toEqual([secondary]);
+  });
 });
 
 describe('workspaceSections：组内按「待审批 → 通知 → 在跑 → 无状态」排', () => {

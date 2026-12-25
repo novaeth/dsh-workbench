@@ -136,4 +136,35 @@ describe('DIY 落在这条会话登记的工作区上（不猜、不回落到工
 
     await expect(workspaceOf(ctx, execAt('/Users/x/项目/没登记'))).rejects.toThrow(/登记工作区[\s\S]*选择一个工作区/);
   });
+
+  it('★ 有会话 id：按会话归属解析，cwd 不在任何文件夹时回退会话工作目录', async () => {
+    const record = {
+      id: 'w1',
+      defaultEnvironmentId: 'env-1',
+      title: 'modules-repo',
+      sessionIds: ['s1'],
+    } as unknown as DshWorkspaceRecord;
+    const registry = {
+      list: () => [record],
+      resolveBySession: (sessionId: string) => (sessionId === 's1' ? record : undefined),
+      resolveByPath: async () => {
+        throw new Error('not a main directory');
+      },
+      environments: {
+        mainDirectory: () => '/Users/x/项目/main',
+        get: () => undefined,
+        require: () => {
+          throw new Error('no environment');
+        },
+      },
+    };
+    const ctx = {
+      get: (name: string) => (name === 'workspaceRegistry' ? registry : undefined),
+    } as unknown as DshHostContext;
+    const exec = {
+      agent: { session: { id: 's1', header: { cwd: '/Users/x/项目/legacy' } } },
+    } as unknown as DshToolRunContext;
+
+    expect(await workspaceOf(ctx, exec)).toEqual({ root: '/Users/x/项目/legacy', title: 'modules-repo' });
+  });
 });

@@ -1,6 +1,14 @@
-import type { DshClientContext, SessionId, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type {
+  DshClientContext,
+  EnvironmentView,
+  SessionId,
+  SessionsSnapshot,
+  WorkspaceView,
+} from '@dsh-workbench/shared';
+import { workspaceRootOf } from '@dsh-workbench/shared';
 import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
-import { currentSessionId, workspaceOfSession } from '@/modules/sessions';
+import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
+import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
 
 export function installWorkshopPreset(ctx: DshClientContext): () => void {
   const sessions = ctx.get('sessions');
@@ -17,8 +25,10 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
   let learnedDefault = false;
   let learning = false;
 
+  const environmentsOf = (): readonly EnvironmentView[] => ctx.workspaces.environments.getSnapshot();
+
   const workshopOf = (): WorkspaceView | undefined =>
-    ctx.workspaces.list.getSnapshot().items.find((item) => isWorkshopPath(item.path));
+    findWorkshop(ctx.workspaces.list.getSnapshot().items, environmentsOf())?.workspace;
 
   const reasonOf = (error: unknown): string =>
     error instanceof Error ? error.message : JSON.stringify(error) ?? String(error);
@@ -72,9 +82,20 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
     const workshop = workshopOf();
     if (workshop === undefined) return;
     if (presets === undefined) return;
+    const environments = environmentsOf();
+    if (workshopStateOf(workshop, environments) !== 'ready') return;
     const workspace = workspaceOfSession(ctx.workspaces.list.getSnapshot().items, sessionId);
+    const root =
+      workspace === null
+        ? null
+        : workspaceRootOf({
+            workspace,
+            session: sessionDirectoryOf(snapshot, sessionId),
+            environments,
+          });
     const preset = workshopPresetUpgrade({
-      workshop: workspace?.workspaceId === workshop.workspaceId,
+      workshop:
+        workspace?.workspaceId === workshop.workspaceId && root !== null && isWorkshopPath(root),
       blank: snapshot.byId[sessionId]?.blank === true,
       preset: snapshot.byId[sessionId]?.projectionValues?.agentPreset,
       ...(defaultPreset === undefined ? {} : { defaultPreset }),
@@ -103,10 +124,12 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
 
   const offSessions = sessions.list.subscribe?.(upgrade) ?? (() => {});
   const offWorkspaces = ctx.workspaces.list.subscribe(upgrade);
+  const offEnvironments = ctx.workspaces.environments.subscribe?.(upgrade) ?? (() => {});
   upgrade();
   return () => {
     offSessions();
     offWorkspaces();
+    offEnvironments();
     for (const timer of timers.values()) clearTimeout(timer);
     timers.clear();
     retryAt.clear();
