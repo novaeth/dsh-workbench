@@ -46,12 +46,12 @@ describe('opencliReadiness', () => {
     expect(verdict.detail).toContain('dist/src/main.js');
   });
 
-  it('★★ 版本在支持的范围内（1.8.8）→ 就绪：能用就不拦，对齐 pin 是另一回事', () => {
+  it('★★ 版本在支持的范围内（2.3.0）→ 就绪：能用就不拦，对齐 pin 是另一回事', () => {
     const root = homeOf();
-    seedCopy(root, '1.8.8', true);
+    seedCopy(root, '2.3.0', true);
     const verdict = opencliReadiness();
     expect(verdict.ready).toBe(true);
-    expect(verdict.detail).toBe('1.8.8');
+    expect(verdict.detail).toBe('2.3.0');
     expect(isOpencliAtPin()).toBe(false);
   });
 
@@ -68,7 +68,7 @@ describe('opencliReadiness', () => {
     const verdict = opencliReadiness();
     expect(verdict.ready).toBe(false);
     expect(verdict.detail).toContain('0.0.1');
-    expect(verdict.detail).toContain('>=1.8.0 <3.0.0');
+    expect(verdict.detail).toContain('>=2.2.0 <3.0.0');
   });
 
   it('★ 2.2.0 用户 adapter 模型在支持范围内 → 就绪', () => {

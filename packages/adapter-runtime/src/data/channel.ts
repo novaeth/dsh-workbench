@@ -141,7 +141,7 @@ export async function ensureChannel(
     state.value = 'ready';
     return true;
   }
-  const plan = channelPluginPlan({ channelDir: CHANNEL_DIR, command });
+  const plan = channelPluginPlan({ channelDir: CHANNEL_DIR });
   if (plan === undefined) {
     state.value = 'unavailable';
     return false;

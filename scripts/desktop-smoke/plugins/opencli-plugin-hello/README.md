@@ -14,9 +14,8 @@ that actually exists on the public npm registry. This is that package.
 
 It is deliberately tiny and deliberately not a fixture: CI installs it from the registry
 over the same code path a user would hit. The test asserts that the plugin is in place
-and that its command runs. The workbench chooses the legacy plugin layout on opencli
-2.1.x and the user adapter site on 2.2.x; either way a plugin that fails to load shows
-up as a missing command, not as a passing test.
+and that its command runs. The workbench installs it as a user adapter site; a plugin
+that fails to load shows up as a missing command, not as a passing test.
 
 Frozen interface (other tooling depends on these exact values):
 
@@ -31,9 +30,9 @@ Frozen interface (other tooling depends on these exact values):
 ## Install
 
 The normal path is the workbench market or a module's `needs` declaration: the workbench
-installs `opencli-plugin-*` packages for whichever opencli model is running.
+installs `opencli-plugin-*` packages and links them as user adapter sites.
 
-For a local checkout on opencli 2.2.x, link the package root as a user adapter site:
+For a local checkout, link the package root as a user adapter site:
 
 ```bash
 mkdir -p "$HOME/.opencli/clis"
@@ -41,9 +40,7 @@ ln -s "$PWD/scripts/desktop-smoke/plugins/opencli-plugin-hello" "$HOME/.opencli/
 opencli hello hello
 ```
 
-On opencli 2.1.x the workbench keeps the legacy plugin layout. The workbench reads the
-site manifest and `opencli list --catalog -f json` on 2.2.x; legacy discovery remains
-only for 2.1.x.
+The workbench reads the site manifest and `opencli list --catalog -f json`.
 
 ## Layout
 

@@ -9,7 +9,7 @@ import type {
   SupplySource,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import { binInstallCommand, currentInstallModel } from '@dsh-workbench/adapter-runtime';
+import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
 import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
 import { isNewerVersion } from '@dsh-workbench/adapter-profile';
@@ -22,12 +22,6 @@ const RANK: Readonly<Record<NeedState['status'], number>> = {
   unsatisfied: 3,
   missing: 4,
 };
-
-export function pluginUpdateCommand(plugin: string | undefined): string | undefined {
-  if (plugin === undefined) return undefined;
-  const plan = resolvePluginSource(undefined, {}, { command: 'opencli', plugin, mode: 'update' });
-  return plan.ok ? plan.line : undefined;
-}
 
 interface UpdatePlan {
   readonly command: string;
@@ -50,11 +44,6 @@ function sourceUpdatePlan(
     if (resolved.ok) return { command: resolved.line, steps: resolved.steps };
   }
   return undefined;
-}
-
-function fallbackUpdatePlan(need: ExtensionNeed, command: string): UpdatePlan | undefined {
-  const plan = resolvePluginSource(undefined, {}, { command, plugin: need.name, mode: 'update' });
-  return plan.ok ? { command: plan.line, steps: plan.steps } : undefined;
 }
 
 export function upgradeLine(
@@ -131,13 +120,12 @@ export function extensionStateOf(options: {
     declared !== undefined &&
     installed !== undefined &&
     checkVersionRange(declared, installed) === 'unsatisfied';
-  const update =
-    currentInstallModel() === 'adapter'
-      ? sourceUpdatePlan(options.need, options.command, release?.latest, options.sources) ??
-        fallbackUpdatePlan(options.need, options.command)
-      : (behind && release?.latest !== undefined
-          ? sourceUpdatePlan(options.need, options.command, release.latest, options.sources)
-          : undefined) ?? fallbackUpdatePlan(options.need, options.command);
+  const update = sourceUpdatePlan(
+    options.need,
+    options.command,
+    release?.latest,
+    options.sources,
+  );
   return {
     ...base,
     status: outdated ? 'outdated' : unmet ? 'unsatisfied' : 'ok',
@@ -223,7 +211,6 @@ export function aggregate(
   unit: string,
   needs: readonly Need[],
   states: readonly NeedState[],
-  runtimeProblem?: string | undefined,
 ): UnitCapability {
   const optional = new Set(
     needs.filter((need) => need.required === false).map((need) => needIdOf(need)),
@@ -231,9 +218,6 @@ export function aggregate(
   const marked = states.map((state) =>
     optional.has(state.id) ? { ...state, required: false } : state,
   );
-  if (runtimeProblem !== undefined) {
-    return { unit, status: 'unsupported', needs: marked, detail: runtimeProblem };
-  }
   const required = new Set(
     needs.filter((need) => need.required !== false).map((need) => needIdOf(need)),
   );

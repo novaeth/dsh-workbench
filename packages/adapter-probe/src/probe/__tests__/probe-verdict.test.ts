@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregate, binStateOf, extensionStateOf, pluginUpdateCommand } from '../../index.js';
+import { aggregate, binStateOf, extensionStateOf } from '../../index.js';
 import { extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
 
 
@@ -102,15 +102,14 @@ describe('extensionStateOf：装的时候按计划步骤跑', () => {
     const state = extensionStateOf({ need, command: 'opencli', sources: need.sources ?? [] });
 
     expect(state.status).toBe('missing');
-    expect(state.steps).toEqual([
-      { kind: 'run', line: "'opencli' plugin install 'git@x:demo.git'", host: true, category: 'finish' },
-    ]);
-    expect(state.command).toBe("'opencli' plugin install 'git@x:demo.git'");
+    expect(state.steps?.some((step) => step.kind === 'run' && step.line.includes("git clone 'git@x:demo.git'"))).toBe(true);
+    expect(state.command).toContain("git clone 'git@x:demo.git'");
+    expect(state.command).not.toContain('plugin install');
   });
 });
 
-describe('extensionStateOf：升级命令一律带引号', () => {
-  it('缺命令 → plugin update <名字>（引号是命令的一部分）', () => {
+describe('extensionStateOf：没有来源时不拼旧更新命令', () => {
+  it('缺命令且没有声明来源 → 不给命令', () => {
     const state = extensionStateOf({
       need: DEMO,
       hit: { commands: [] },
@@ -119,8 +118,7 @@ describe('extensionStateOf：升级命令一律带引号', () => {
     });
 
     expect(state.status).toBe('outdated');
-    expect(state.command).toBe(pluginUpdateCommand('inventory'));
-    expect(state.command).toBe("'opencli' plugin update 'inventory'");
+    expect(state.command).toBeUndefined();
   });
 });
 
@@ -217,14 +215,6 @@ describe('同一个名字被两个模块用不同要求声明 → 各判各的�
     expect(strict.detail).toContain('1.2.3');
   });
 });
-
-  it('★ 带着运行时问题进来 → 直接 unsupported，理由原样带出', () => {
-    const need = extensionNeedOf('inventory', { commands: ['envs'] });
-    const capability = aggregate('issues', [need], [needStateOf(need, 'ok')], '插件 inventory 只适配 <2.0.0');
-
-    expect(capability.status).toBe('unsupported');
-    expect(capability.detail).toContain('inventory');
-  });
 
   it('★ 没有问题进来 → 照旧按依赖算', () => {
     const need = extensionNeedOf('inventory', { commands: ['envs'] });

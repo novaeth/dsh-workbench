@@ -337,9 +337,9 @@ export function createPluginUnits(options: PluginUnitsOptions): PluginUnits {
     options.logger?.warn?.(`[dsh-workbench] opencli 插件命令面：\n${text}`);
   }
 
-  async function run(force: boolean): Promise<PluginUnitReport> {
+  async function run(_force: boolean): Promise<PluginUnitReport> {
     mountProblems.clear();
-    const probed = await options.catalog.refresh(force ? { force: true } : {});
+    const probed = await options.catalog.refresh();
     if (!probed.ok) {
       const problems = [
         ...probed.problems,

@@ -50,7 +50,6 @@ describe('npm 来源的源地址（环境变量压清单缺省）', () => {
 
     expect(result?.provision).toBe('ready');
     expect(result?.command).toContain(`--registry '${OWN}'`);
-    expect(result?.command).toContain(`NPM_CONFIG_REGISTRY='${OWN}'`);
   });
 
   it('★ 变量没设、清单也没给缺省地址 → env-missing，不给 fix（界面说"先设它"）', async () => {

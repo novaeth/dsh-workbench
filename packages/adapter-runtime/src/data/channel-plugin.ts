@@ -1,29 +1,12 @@
 import { existsSync } from 'node:fs';
 import { jsonAt } from '../cli/json-file.js';
-import { currentInstallModel } from '../cli/opencli-runtime.js';
 import { join } from 'node:path';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host';
-import { planLineOf, quoteShellArg } from '@dsh-workbench/shared/host';
-import {
-  isolatedHome,
-  toolchainOpencliDir,
-  userAdapterSiteDir,
-  vendorPeerLink,
-  vendorPrefix,
-  vendorPluginsDir,
-} from '../foundation/paths.js';
+import { planLineOf } from '@dsh-workbench/shared/host';
+import { userAdapterSiteDir } from '../foundation/paths.js';
 
 
-export const CHANNEL_PLUGIN_NAME = 'opencli-plugin-workbench';
 export const CHANNEL_PLUGIN_SITE = 'workbench';
-
-export function channelPluginDir(): string {
-  return join(vendorPrefix(), 'plugins', CHANNEL_PLUGIN_NAME);
-}
-
-export function legacyChannelPluginDir(): string {
-  return join(vendorPluginsDir(), CHANNEL_PLUGIN_NAME);
-}
 
 export function channelAdapterSiteDir(): string {
   return userAdapterSiteDir(CHANNEL_PLUGIN_SITE);
@@ -48,45 +31,21 @@ export function channelVersionOf(dir: string): string | undefined {
 
 export function channelPluginPlan(options: {
   readonly channelDir: string;
-  readonly command?: string;
 }): ChannelPluginPlan | undefined {
   const version = channelVersionOf(options.channelDir);
   if (version === undefined) return undefined;
-  if (currentInstallModel() === 'adapter') {
-    const dest = channelAdapterSiteDir();
-    const steps: PluginPlanStep[] = [
-      { kind: 'copy', from: options.channelDir, to: dest },
-      { kind: 'remove', path: join(dest, '__tests__') },
-    ];
-    return { dest, version, steps, line: planLineOf(steps) };
-  }
-  const command = options.command ?? 'opencli';
-  const dest = channelPluginDir();
-  const peer = vendorPeerLink();
+  const dest = channelAdapterSiteDir();
   const steps: PluginPlanStep[] = [
     { kind: 'copy', from: options.channelDir, to: dest },
-    { kind: 'remove', path: legacyChannelPluginDir() },
-    { kind: 'remove', path: peer.dir },
-    { kind: 'mkdir', path: peer.parent },
-    { kind: 'link', target: toolchainOpencliDir(), path: peer.dir },
-    {
-      kind: 'run',
-      line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(CHANNEL_PLUGIN_SITE)}`,
-      optional: true,
-    },
-    { kind: 'run', line: `${quoteShellArg(command)} plugin install ${quoteShellArg(dest)}` },
+    { kind: 'remove', path: join(dest, '__tests__') },
   ];
   return { dest, version, steps, line: planLineOf(steps) };
 }
 
 export function channelInstalledVersion(): string | undefined {
-  return channelVersionOf(currentInstallModel() === 'adapter' ? channelAdapterSiteDir() : channelPluginDir());
+  return channelVersionOf(channelAdapterSiteDir());
 }
 
 export function channelSiteInstalled(): boolean {
-  return existsSync(
-    currentInstallModel() === 'adapter'
-      ? channelAdapterSiteDir()
-      : join(isolatedHome(), '.opencli', 'plugins', CHANNEL_PLUGIN_SITE),
-  );
+  return existsSync(channelAdapterSiteDir());
 }

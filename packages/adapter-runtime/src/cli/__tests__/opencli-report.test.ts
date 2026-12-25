@@ -36,7 +36,7 @@ describe('opencli 版本握手', () => {
       name: '@jackwener/opencli',
       version: OPENCLI_PIN,
     });
-    writeJson(join(root, 'plugins-npm', 'node_modules', 'opencli-plugin-workbench', 'opencli-plugin.json'), {
+    writeJson(join(root, 'home', '.opencli', 'clis', 'workbench', 'opencli-plugin.json'), {
       name: 'workbench',
       version: '0.2.0',
     });
@@ -52,20 +52,20 @@ describe('opencli 版本握手', () => {
     expect(opencliHandshakeText(report)).toContain(OPENCLI_PIN);
   });
 
-  it('★★ 盘上是范围内的别的版本（1.8.8）：握手照样通过', async () => {
+  it('★★ 盘上是范围内的别的版本（2.3.0）：握手照样通过', async () => {
     const home = tempHome();
     vi.stubEnv('DSH_HOME', home);
     const root = join(home, 'workbench', 'opencli');
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
-      version: '1.8.8',
+      version: '2.3.0',
     });
 
     const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
     const report = opencliVersionReport();
 
-    expect(report.cli).toBe('1.8.8');
+    expect(report.cli).toBe('2.3.0');
     expect(opencliHandshakeOk(report)).toBe(true);
-    expect(opencliHandshakeText(report)).toContain('1.8.8');
+    expect(opencliHandshakeText(report)).toContain('2.3.0');
   });
 
   it('★ 盘上出了范围（3.0.0）：握手不通过，话里点出范围与实装', async () => {
@@ -81,24 +81,24 @@ describe('opencli 版本握手', () => {
 
     expect(opencliHandshakeOk(report)).toBe(false);
     expect(opencliHandshakeText(report)).toContain('3.0.0');
-    expect(opencliHandshakeText(report)).toContain('>=1.8.0 <3.0.0');
+    expect(opencliHandshakeText(report)).toContain('>=2.2.0 <3.0.0');
   });
 
-  it('★ 盘上是 2.2.0：支持范围放宽到两代，握手通过', async () => {
+  it('★ 盘上是 1.8.8：低于 2.2.0 支持范围，握手不通过', async () => {
     const home = tempHome();
     vi.stubEnv('DSH_HOME', home);
     const root = join(home, 'workbench', 'opencli');
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
-      version: '2.2.0',
+      version: '1.8.8',
     });
 
     const { opencliVersionReport, opencliHandshakeOk } = await load();
     const report = opencliVersionReport();
 
-    expect(report.cli).toBe('2.2.0');
-    expect(report.range).toBe('>=1.8.0 <3.0.0');
-    expect(report.compatible).toBe(true);
-    expect(opencliHandshakeOk(report)).toBe(true);
+    expect(report.cli).toBe('1.8.8');
+    expect(report.range).toBe('>=2.2.0 <3.0.0');
+    expect(report.compatible).toBe(false);
+    expect(opencliHandshakeOk(report)).toBe(false);
   });
 
   it('灰度：DSH_WB_OPENCLI_PIN 一设，钉的版本跟着走', async () => {
@@ -131,7 +131,7 @@ describe('opencli 版本握手', () => {
   });
 });
 
-describe('插件的 peer 范围也要进握手', () => {
+describe('扩展的旧 peer 声明不再进握手', () => {
   function seed(home: string, peer: string): void {
     const root = join(home, 'workbench', 'opencli');
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
@@ -145,52 +145,19 @@ describe('插件的 peer 范围也要进握手', () => {
     });
   }
 
-  it('★ 插件的范围容得下当前版本 → 不算问题', async () => {
-    const home = tempHome();
-    vi.stubEnv('DSH_HOME', home);
-    seed(home, '>=2.0.0 <3.0.0');
-
-    const { opencliVersionReport, opencliHandshakeOk } = await load();
-    const report = opencliVersionReport();
-
-    expect(report.peerProblems).toEqual([]);
-    expect(opencliHandshakeOk(report)).toBe(true);
-  });
-
-  it('★ 插件的范围容不下当前版本 → 握手不通过，点名是哪个插件、要哪一段', async () => {
+  it('★ 扩展声明了不兼容的 peer 也不阻断握手', async () => {
     const home = tempHome();
     vi.stubEnv('DSH_HOME', home);
     seed(home, '>=3.0.0');
 
-    const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText, opencliHandshakeNote } =
-      await load();
+    const { opencliVersionReport, opencliHandshakeOk } = await load();
     const report = opencliVersionReport();
 
-    expect(report.peerProblems).toEqual([{ name: 'opencli-plugin-demo', range: '>=3.0.0' }]);
-    expect(opencliHandshakeOk(report)).toBe(false);
-    expect(opencliHandshakeText(report)).toContain('opencli-plugin-demo');
-    expect(opencliHandshakeText(report)).toContain('>=3.0.0');
-    expect(opencliHandshakeNote(report).zh).toContain('opencli-plugin-demo');
-  });
-
-  it('★ 旧模型下盘上换成 1.9.0：原来合格的插件立刻算问题（换代时能被发现）', async () => {
-    const home = tempHome();
-    vi.stubEnv('DSH_HOME', home);
-    seed(home, '>=1.8.0 <1.9.0');
-    const root = join(home, 'workbench', 'opencli');
-    writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
-      version: '1.9.0',
-    });
-
-    const { opencliVersionReport } = await load();
-
-    expect(opencliVersionReport().peerProblems).toEqual([
-      { name: 'opencli-plugin-demo', range: '>=1.8.0 <1.9.0' },
-    ]);
+    expect(opencliHandshakeOk(report)).toBe(true);
   });
 });
 
-describe('2.2.x 的用户 adapter 路径', () => {
+describe('用户 adapter 路径', () => {
   it('★ 通道版本从 clis/workbench 读；扩展的旧 peer 范围不再进握手', async () => {
     const home = tempHome();
     vi.stubEnv('DSH_HOME', home);
@@ -216,6 +183,5 @@ describe('2.2.x 的用户 adapter 路径', () => {
     const report = opencliVersionReport();
 
     expect(report.channel).toBe('0.3.0');
-    expect(report.peerProblems).toEqual([]);
   });
 });

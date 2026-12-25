@@ -192,18 +192,24 @@ describe('按内容决定走哪条路', () => {
 });
 
 describe('插件的安装命令（复用 plugin-source 那两条既有分支）', () => {
-  it('★ 本地目录 → 一条 `plugin install <目录>`（与模块声明的 local 来源同形）', () => {
+  it('★ 本地目录 → 直接链成用户 adapter 站点（与模块声明的 local 来源同形）', () => {
+    vi.stubEnv('DSH_HOME', DSH_HOME);
     const plan = pluginInstallPlan({ spec: '/opt/plugin', command: 'opencli' });
 
-    expect(plan).toEqual({
-      ok: true,
-      steps: [{ kind: 'run', line: "'opencli' plugin install '/opt/plugin'", host: true, category: 'finish' }],
-      line: "'opencli' plugin install '/opt/plugin'",
-    });
+    if (!plan.ok) throw new Error('这条该装得上');
+    expect(plan.steps).toEqual([
+      {
+        kind: 'link',
+        target: '/opt/plugin',
+        path: path.join(DSH_HOME, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'plugin'),
+        category: 'finish',
+      },
+    ]);
+    expect(runLines(plan.steps).join(' ')).not.toContain('plugin install');
     expect(LOCAL_PLUGIN_ENV).toBe('DSH_WB_OPENCLI_PLUGIN_PATH');
   });
 
-  it('★ 源上的包 → plugin-source 的 npm 分支（装进我们的 plugins-npm，再让 opencli 认它）', () => {
+  it('★ 源上的包 → plugin-source 的 npm 分支（装进我们的 plugins-npm，再链成站点）', () => {
     vi.stubEnv('DSH_HOME', DSH_HOME);
     const plan = pluginInstallPlan({
       spec: 'opencli-plugin-demo@1.2.3',
@@ -217,14 +223,16 @@ describe('插件的安装命令（复用 plugin-source 那两条既有分支）'
     expect(runLineOf(plan.steps[2])).toBe(
       `pnpm add --dir '${PREFIX}' 'opencli-plugin-demo@1.2.3' --registry '${REGISTRY}' --config.cache-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-cache')}' --config.state-dir='${path.join(DSH_HOME, 'workbench', 'opencli', 'pnpm-state')}' --allow-build='opencli-plugin-demo'`,
     );
-    expect(plan.steps.map((step) => step.kind)).toEqual(['mkdir', 'remove', 'run', 'mkdir', 'link', 'run', 'run']);
-    expect(runLines(plan.steps).some((line) => line.includes("'opencli' plugin uninstall 'demo'"))).toBe(true);
-    expect(runLineOf(plan.steps.at(-1))).toContain(
-      `'opencli' plugin install '${path.join(PREFIX, 'node_modules', 'opencli-plugin-demo')}'`,
-    );
-    expect(plan.steps.at(-1)).toMatchObject({ env: { NPM_CONFIG_REGISTRY: REGISTRY } });
+    expect(plan.steps.map((step) => step.kind)).toEqual(['mkdir', 'remove', 'run', 'mkdir', 'link', 'link']);
+    expect(runLines(plan.steps).some((line) => line.includes('plugin uninstall'))).toBe(false);
+    expect(plan.steps.at(-1)).toEqual({
+      kind: 'link',
+      target: path.join(PREFIX, 'node_modules', 'opencli-plugin-demo'),
+      path: path.join(DSH_HOME, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo'),
+      category: 'finish',
+    });
     expect(JSON.stringify(plan.steps.filter((step) => step.kind === 'run'))).not.toContain('NPM_CONFIG_REGISTRY=');
-    expect(plan.line).toContain(`NPM_CONFIG_REGISTRY='${REGISTRY}'`);
+    expect(plan.line).not.toContain('plugin ');
   });
 
   it('★ 干净机器上 plugins-npm 还不存在：`pnpm add --dir` 前先 mkdir，别让它 ENOENT', () => {

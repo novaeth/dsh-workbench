@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { installedPluginsOf, reconCatalogOf } from '../diy-recon/diy-recon-fs';
+import { reconCatalogOf } from '../diy-recon/diy-recon-fs';
 
 const roots: string[] = [];
 
@@ -35,24 +35,5 @@ describe('读那份自带目录（真实文件）', () => {
     const path = join(dir, 'cli-manifest.json');
     writeFileSync(path, '{ 半个 json');
     expect(reconCatalogOf(path)).toEqual([]);
-  });
-});
-
-describe('看这台机器装了哪些插件', () => {
-  it('只认 opencli-plugin-*，命令取包里的 .js', () => {
-    const dir = tempDir();
-    mkdirSync(join(dir, 'opencli-plugin-inventory'));
-    writeFileSync(join(dir, 'opencli-plugin-inventory', 'envs.js'), '');
-    writeFileSync(join(dir, 'opencli-plugin-inventory', 'index.js'), '');
-    mkdirSync(join(dir, 'dayjs'));
-    writeFileSync(join(dir, 'dayjs', 'index.js'), '');
-
-    const plugins = installedPluginsOf(dir, 'opencli-plugin-');
-    expect(plugins.map((one) => one.name)).toEqual(['inventory']);
-    expect(plugins[0]?.commands).toEqual(['envs']);
-  });
-
-  it('目录不存在就回空数组（这台机器还没装任何插件）', () => {
-    expect(installedPluginsOf(join(tmpdir(), 'definitely-not-here'), 'opencli-plugin-')).toEqual([]);
   });
 });

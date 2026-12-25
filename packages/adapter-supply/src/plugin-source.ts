@@ -6,10 +6,9 @@ import type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
-import { hostCommandStep, npmRegistryOf, planLineOf, pluginManifestOf, quoteShellArg } from '@dsh-workbench/shared/host';
+import { npmRegistryOf, planLineOf, pluginManifestOf, quoteShellArg } from '@dsh-workbench/shared/host';
 import {
   OPENCLI_MANIFEST_FILE,
-  currentInstallModel,
   gitPluginDir,
   pnpmIsolationFlags,
   toolchainOpencliDir,
@@ -30,18 +29,6 @@ function envValue(
 ): { readonly ok: true; readonly value: string } | { readonly ok: false } {
   const value = env[name]?.trim();
   return value === undefined || value === '' ? { ok: false } : { ok: true, value };
-}
-
-function installOne(command: string, spec: string): ResolvedPluginSource {
-  const line = `${quoteShellArg(command)} plugin install ${quoteShellArg(spec)}`;
-  return { ok: true, steps: [hostCommandStep({ kind: 'run', line, category: 'finish' })], line };
-}
-
-function pluginCommandPlan(command: string, verb: string, plugin: string): ResolvedPluginSource {
-  const name = plugin.trim();
-  if (name === '') return { ok: false, problem: 'malformed' };
-  const line = `${quoteShellArg(command)} plugin ${verb} ${quoteShellArg(name)}`;
-  return { ok: true, steps: [{ kind: 'run', line }], line };
 }
 
 function adapterRemovePlan(
@@ -73,16 +60,6 @@ function adapterRemovePlan(
     }
   }
   return { ok: true, steps, line: planLineOf(steps) };
-}
-
-function pluginRemovePlan(
-  command: string,
-  plugin: string,
-  options: PluginSourceOptions,
-  source: SupplySource | undefined,
-): ResolvedPluginSource {
-  if (currentInstallModel() !== 'adapter') return pluginCommandPlan(command, 'uninstall', plugin);
-  return adapterRemovePlan(plugin, options, source);
 }
 
 function pluginPackageOf(source: SupplySource, plugin: string): string {
@@ -185,7 +162,7 @@ function npmSource(
   const registry = npmRegistryOf(source, env);
   if (!registry.ok) return { ok: false, problem: 'env-missing', env: registry.env };
 
-  const { command = 'opencli', plugin = '', version = 'latest', mode = 'install' } = options;
+  const { plugin = '', version = 'latest' } = options;
   const name = pluginPackageOf(source, plugin);
   if (name === '') return { ok: false, problem: 'malformed' };
 
@@ -213,30 +190,9 @@ function npmSource(
     { kind: 'link', target: toolchainOpencliDir(), path: peer.dir, category: 'wire' },
   ];
 
-  if (currentInstallModel() === 'adapter') {
-    const site = adapterSiteNameOf(plugin, name);
-    if (site === '') return { ok: false, problem: 'malformed' };
-    steps.push({ kind: 'link', target: dirInPrefix, path: userAdapterSiteDir(site), category: 'finish' });
-  } else if (mode === 'install') {
-    if (plugin !== '') {
-      steps.push(
-        hostCommandStep({
-          kind: 'run',
-          line: `${quoteShellArg(command)} plugin uninstall ${quoteShellArg(plugin)}`,
-          optional: true,
-          category: 'finish',
-        }),
-      );
-    }
-    steps.push(
-      hostCommandStep({
-        kind: 'run',
-        line: `${quoteShellArg(command)} plugin install ${quoteShellArg(dirInPrefix)}`,
-        env: { NPM_CONFIG_REGISTRY: registry.value },
-        category: 'finish',
-      }),
-    );
-  }
+  const site = adapterSiteNameOf(plugin, name);
+  if (site === '') return { ok: false, problem: 'malformed' };
+  steps.push({ kind: 'link', target: dirInPrefix, path: userAdapterSiteDir(site), category: 'finish' });
 
   return { ok: true, steps, line: planLineOf(steps) };
 }
@@ -246,27 +202,22 @@ export function resolvePluginSource(
   env: Readonly<Record<string, string | undefined>>,
   options: PluginSourceOptions = {},
 ): ResolvedPluginSource {
-  const command = options.command ?? 'opencli';
-  if (options.mode === 'remove') return pluginRemovePlan(command, options.plugin ?? '', options, source);
+  if (options.mode === 'remove') return adapterRemovePlan(options.plugin ?? '', options, source);
   if (source === undefined) {
-    if (options.mode === 'update') {
-      if (currentInstallModel() === 'adapter') return { ok: false, problem: 'not-declared' };
-      return pluginCommandPlan(command, 'update', options.plugin ?? '');
-    }
     return { ok: false, problem: 'not-declared' };
   }
   if (source.kind === 'builtin') return { ok: false, problem: 'not-declared' };
   if (source.kind === 'git') {
     const url = source.url.trim();
     if (url === '') return { ok: false, problem: 'malformed' };
-    return currentInstallModel() === 'adapter' ? gitAdapterPlan(url, source.ref, options) : installOne(command, url);
+    return gitAdapterPlan(url, source.ref, options);
   }
   if (source.kind === 'npm') return npmSource(source, env, options);
 
   const value = source.env === undefined ? { ok: false as const } : envValue(env, source.env);
   const localPath = value.ok ? value.value : (source.path?.trim() ?? '');
   if (localPath !== '') {
-    return currentInstallModel() === 'adapter' ? localAdapterPlan(localPath, options) : installOne(command, localPath);
+    return localAdapterPlan(localPath, options);
   }
   return { ok: false, problem: 'env-missing', env: source.env ?? '' };
 }

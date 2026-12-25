@@ -4,7 +4,7 @@ import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import type { RouteTable } from '@dsh-workbench/shared/host';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
-import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, migrateLegacyOpencliPlugins, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, toolchainDir } from '@dsh-workbench/adapter-runtime';
+import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, toolchainDir, upgradeLegacyOpencliPlugins } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { createDiyPresetProbe, DIY_UPGRADE_COMMAND } from './diy-preset-health.js';
@@ -93,13 +93,11 @@ export function registerPreflight(input: {
   const installLogger = input.ctx.logger;
   const installLog =
     installLogger === undefined ? undefined : (message: string) => installLogger.warn?.(message);
-  const migrateLegacyPlugins = (): void => {
-    try {
-      migrateLegacyOpencliPlugins();
-    } catch (error) {
-      installLog?.(`旧插件迁移没做成：${String(error)}`);
-    }
-  };
+  try {
+    upgradeLegacyOpencliPlugins();
+  } catch (error) {
+    installLog?.(`旧插件升级没做成：${String(error)}`);
+  }
   const runtimeDsh = (): { version?: string; from?: string; profileDir?: string; log: string[] } => {
     const dir = profileDirOf(input.ctx);
     if (dir === null) return { log: ['profile: 取不到这份工作台的配置目录'] };
@@ -127,7 +125,6 @@ export function registerPreflight(input: {
     install: () =>
       holdToolchainLock(toolchainDir(), async () => {
         if (isOpencliAtPin()) {
-          migrateLegacyPlugins();
           return { ok: true, detail: '另一个实例已经安装完成，不再重装' };
         }
         const installed = await installIsolatedRuntime({
@@ -143,7 +140,6 @@ export function registerPreflight(input: {
           ...(installLog === undefined ? {} : { log: installLog }),
         });
         if (!installed.ok) return installed;
-        migrateLegacyPlugins();
         const smoke = await smokeInstalledCli({
           command,
           dir: toolchainDir(),

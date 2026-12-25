@@ -1,12 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
-  OPENCLI_PIN,
-  OPENCLI_PIN_ENV,
-  checkVersionRange,
-  pluginFieldAt,
   requireSupply,
-  runtimePinOf,
   param,
   mapWithLimit,
   now,
@@ -18,7 +13,7 @@ import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/inst
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 import type { PluginLedger } from './plugin-ledger';
-import { pluginDirOf, pluginOnDisk } from './plugin-name';
+import { pluginOnDisk } from './plugin-name';
 
 const PLUGIN_PROBE_CONCURRENCY = 4;
 
@@ -65,8 +60,6 @@ function beginPluginCheck(journal: MarketJournal, total: number): PluginCheckRea
 
 export async function installedPlugins(options: {
   readonly ledger: PluginLedger;
-  readonly runtimeLabel?: string | undefined;
-  readonly runtimeField?: string | undefined;
   readonly seam?: Seam | undefined;
   readonly force?: boolean;
   readonly check?: boolean;
@@ -77,22 +70,6 @@ export async function installedPlugins(options: {
 }): Promise<readonly InstalledPlugin[]> {
   const { ledger, seam, force = false, check = true, prereleaseChannels = [] } = options;
   const supply = options.supply ?? requireSupply();
-  const runtime = runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
-  const runtimeProblemOf = (entry: {
-    readonly package: string;
-    readonly local?: boolean | undefined;
-    readonly name?: string | undefined;
-  }): { readonly label: string; readonly need: string; readonly have: string } | undefined => {
-    const manifest = options.ledger.pluginFiles?.manifest ?? '';
-    if (manifest === '') return undefined;
-    const field = options.runtimeField ?? '';
-    if (field === '') return undefined;
-    const range = pluginFieldAt(pluginDirOf(entry, options.ledger.pluginFiles), manifest, field);
-    if (range === undefined) return undefined;
-    return checkVersionRange(range, runtime) === 'unsatisfied'
-      ? { label: options.runtimeLabel ?? '', need: range, have: runtime }
-      : undefined;
-  };
   const entries = ledger.list();
   const registryOf = (entry: { readonly package: string; readonly registry?: string | undefined }): string | undefined =>
     options.readRegistry?.(entry.package) ?? entry.registry;
@@ -104,7 +81,6 @@ export async function installedPlugins(options: {
     options.onProgress?.({ done, total, stage: 'check', part: 'plugins' });
   };
   const rows = await mapWithLimit(entries, PLUGIN_PROBE_CONCURRENCY, async (entry) => {
-    const runtimeProblem = runtimeProblemOf(entry);
     const registry = registryOf(entry);
     const probe = pluginProbeable(entry.local, registry, seam);
     const release = probe
@@ -131,7 +107,6 @@ export async function installedPlugins(options: {
       ...(registry === undefined ? {} : { registry }),
       ...(entry.installedAt === undefined ? {} : { installedAt: entry.installedAt }),
       ...(pluginOnDisk(entry, ledger.pluginFiles) ? {} : { broken: true }),
-      ...(runtimeProblem === undefined ? {} : { runtimeProblem }),
     } satisfies InstalledPlugin;
   });
   return rows;
@@ -139,8 +114,6 @@ export async function installedPlugins(options: {
 
 type PluginRoutesOptions = {
   readonly ledger: PluginLedger;
-  readonly runtimeLabel?: string | undefined;
-  readonly runtimeField?: string | undefined;
   readonly seam?: Seam | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
   readonly supply?: SupplyPort | undefined;
@@ -162,8 +135,6 @@ function pluginsReadOptions(
     prereleaseChannels: options.prereleaseChannels?.() ?? [],
   };
   const labels = {
-    ...(options.runtimeLabel === undefined ? {} : { runtimeLabel: options.runtimeLabel }),
-    ...(options.runtimeField === undefined ? {} : { runtimeField: options.runtimeField }),
     ...(options.seam === undefined ? {} : { seam: options.seam }),
     ...(options.supply === undefined ? {} : { supply: options.supply }),
     ...(onProgress === undefined ? {} : { onProgress }),

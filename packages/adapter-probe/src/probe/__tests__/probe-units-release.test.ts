@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { probeUnitCommands } from '../../index.js';
 import { resetReleaseCache } from '../release-port.js';
@@ -9,25 +12,39 @@ function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
 }
 
 
+const homes: string[] = [];
+
 afterEach(() => {
   vi.unstubAllEnvs();
   resetReleaseCache();
+  for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
 
 const PKG = 'opencli-plugin-demo';
 const REGISTRY = 'https://npm.example.com/team/repo';
 const ENV = 'DSH_WB_TEST_REGISTRY';
 
-const shellWith = (installed: string, latest: string) =>
-  createFakeShell((call) => {
-    if (call.command.includes('plugin list')) {
-      return { stdout: JSON.stringify([{ name: 'demo', commands: ['issues'] }]) };
+const shellWith = (installed: string, latest: string) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-probe-release-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'opencli-plugin.json'),
+    JSON.stringify({ name: 'demo', version: installed }),
+    'utf8',
+  );
+  return createFakeShell((call) => {
+    if (call.command.endsWith(' list --catalog -f json')) {
+      return { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) };
     }
     if (call.command.includes('npm ls')) {
       return { stdout: JSON.stringify({ dependencies: { [PKG]: { version: installed } } }) };
     }
     return { stdout: latest };
   });
+};
 
 const unit = {
   unit: 'unit-newer',

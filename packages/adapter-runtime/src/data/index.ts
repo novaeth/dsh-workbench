@@ -56,7 +56,7 @@ import {
 } from './channel.js';
 
 export * from './channel-plugin.js';
-export * from './legacy-migration.js';
+export * from './legacy-upgrade.js';
 export * from './user-adapters.js';
 export type { QueueWaitEvent } from './queue.js';
 export type { DataReaderOptions, SaveBytes, SaveBytesInput } from './types.js';

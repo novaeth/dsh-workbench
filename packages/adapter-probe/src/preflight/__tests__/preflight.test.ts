@@ -43,7 +43,7 @@ describe('createPreflight', () => {
 
   it('★ 装的是区间内的旧版本 → 按 pin 升级，升上去才算过', async () => {
     const { fake, preflight } = build(
-      [{ stdout: '1.8.8\n' }, { stdout: `${OPENCLI_PIN}\n` }, { stdout: GOOD_BRIDGE_REPORT }],
+      [{ stdout: '2.3.0\n' }, { stdout: `${OPENCLI_PIN}\n` }, { stdout: GOOD_BRIDGE_REPORT }],
       async () => ({ ok: true, detail: 'added 1 package' }),
       undefined,
       () => true,
@@ -64,7 +64,7 @@ describe('createPreflight', () => {
 
   it('★ 升不上去 → 不挡启动：cli 记 warn，按现有版本继续', async () => {
     const { preflight } = build(
-      [{ stdout: '1.8.8\n' }, { stdout: GOOD_BRIDGE_REPORT }],
+      [{ stdout: '2.3.0\n' }, { stdout: GOOD_BRIDGE_REPORT }],
       async () => ({ ok: false, detail: '网络断了' }),
       undefined,
       () => true,

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROBE_TTL_MS } from '@dsh-workbench/shared/host';
 import { probeUnits, resetProbeCache } from '../../index.js';
@@ -10,10 +13,27 @@ function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
 }
 
 
+const homes: string[] = [];
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   resetProbeCache();
+  for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
+
+function seedDemo(): void {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-probe-cache-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', 'demo');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'opencli-plugin.json'),
+    JSON.stringify({ name: 'demo', version: '1.0.0' }),
+    'utf8',
+  );
+}
 
 const unitsOf = (id: string) => [
   {
@@ -22,10 +42,13 @@ const unitsOf = (id: string) => [
   },
 ];
 
-const listOf = (commands: string[]) => ({ stdout: JSON.stringify([{ name: 'demo', commands }]) });
+const listOf = (commands: string[]) => ({
+  stdout: JSON.stringify(commands.map((command) => ({ site: 'demo', name: command }))),
+});
 
 describe('probeUnits 的保鲜期', () => {
   it('保鲜期内**不重探**（一轮 `plugin list` 回答所有套件，重复读不吃进程）', async () => {
+    seedDemo();
     const fake = createFakeShell([listOf(['issues'])]);
     const units = unitsOf('cache-hit');
 
@@ -37,16 +60,17 @@ describe('probeUnits 的保鲜期', () => {
   });
 
   it('★ 过期之后必须**重探**：永久记忆会把"插件没装"永远答下去', async () => {
+    seedDemo();
     const now = vi.spyOn(Date, 'now');
     now.mockReturnValue(1_000);
     const fake = createFakeShell([
-      { stdout: JSON.stringify([{ name: 'deploy', commands: [] }]) },
+      { stdout: '[]' },
       listOf(['issues']),
     ]);
     const units = unitsOf('cache-expire');
 
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('missing');
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('missing');
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('outdated');
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units }))[0]?.status).toBe('outdated');
     expect(fake.calls).toHaveLength(1);
 
     now.mockReturnValue(1_000 + PROBE_TTL_MS);
@@ -67,6 +91,7 @@ describe('probeUnits 的保鲜期', () => {
   });
 
   it('★ 扩展没探通（unchecked）也不缓存：下一轮马上重探', async () => {
+    seedDemo();
     const fake = createFakeShell([
       { timedOut: true, exitCode: 1 },
       listOf(['issues']),
@@ -78,6 +103,7 @@ describe('probeUnits 的保鲜期', () => {
     expect(fake.calls).toHaveLength(2);
   });
   it('可选的 need 未探通不拖累 unit 缓存（有意：不放大冷启动探针开销）', async () => {
+    seedDemo();
     const fake = createFakeShell([{ timedOut: true, exitCode: 1 }, listOf(['issues'])]);
     const units = [
       {
@@ -102,40 +128,15 @@ describe('probeUnits 的保鲜期', () => {
     expect(second).toEqual(first);
   });
   it('`force`（用户按的 ⟳ / 刚动过机器）不吃保鲜期，一律重探', async () => {
+    seedDemo();
     const fake = createFakeShell([
-      { stdout: JSON.stringify([{ name: 'deploy', commands: [] }]) },
+      { stdout: '[]' },
       listOf(['issues']),
     ]);
     const units = unitsOf('cache-force');
 
-    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('missing');
+    expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('outdated');
     expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
-  });
-});
-
-describe('运行时对不上插件：判据由外壳喂进来，探针不自己读运行时文件', () => {
-  it('★ 外壳给了 peer 问题 → 那个插件判版本不一致（unsupported）', async () => {
-    const fake = createFakeShell([listOf(['issues'])]);
-    const [capability] = await probeUnits({
-      seam: seamFor(fake.shell),
-      runtimeCommands: { opencli: 'opencli' },
-      units: unitsOf('peer-mismatch'),
-      runtimeReport: { peerProblems: [{ name: 'demo', range: '>=1.0.0 <2.0.0' }] },
-    });
-
-    expect(capability?.status).toBe('unsupported');
-    expect(capability?.detail).toContain('>=1.0.0 <2.0.0');
-  });
-
-  it('★ 外壳没给（或给空的）→ 不判运行时问题，只看插件自己', async () => {
-    const fake = createFakeShell([listOf(['issues'])]);
-    const [capability] = await probeUnits({
-      seam: seamFor(fake.shell),
-      runtimeCommands: { opencli: 'opencli' },
-      units: unitsOf('peer-clean'),
-    });
-
-    expect(capability?.status).not.toBe('unsupported');
   });
 });

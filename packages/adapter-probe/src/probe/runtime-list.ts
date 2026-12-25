@@ -1,15 +1,8 @@
-import { currentInstallModel, installedUserAdapterSites, opencliResultOf } from '@dsh-workbench/adapter-runtime';
-import { listInvocation, parseCommandRows, pluginListInvocation } from '@dsh-workbench/adapter-supply';
+import { installedUserAdapterSites } from '@dsh-workbench/adapter-runtime';
+import { listInvocation, parseCommandRows } from '@dsh-workbench/adapter-supply';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { OPENCLI_TIMEOUT_MS, productWrite, quoteShellArgFor } from '@dsh-workbench/shared/host';
 import type { InstalledPluginSite, Seam } from '@dsh-workbench/shared/host';
-
-export function parsePluginList(stdout: string): unknown[] | undefined {
-  const parsed = opencliResultOf(stdout);
-  if (Array.isArray(parsed)) return parsed;
-  if (typeof parsed === 'object' && parsed !== null && 'error' in parsed) return [];
-  return /no plugins? installed/i.test(stdout) ? [] : undefined;
-}
 
 export interface RuntimeProbe {
   readonly list?: readonly unknown[] | undefined;
@@ -58,15 +51,7 @@ export async function runtimeList(options: {
   platform: HostOs;
 }): Promise<RuntimeProbe> {
   if (!options.needsPlugins) return {};
-  if (currentInstallModel() === 'adapter') return adapterRuntimeList(options);
-  const result = await runRuntimeList(
-    options.seam,
-    pluginListInvocation(options.command, (value) => quoteShellArgFor(value, options.platform)),
-    'plugin list',
-  );
-  if ('failure' in result) return result;
-  const list = parsePluginList(result.stdout);
-  return list === undefined ? { failure: 'plugin list 的输出读不懂（不是 JSON 数组）' } : { list };
+  return adapterRuntimeList(options);
 }
 
 export type AdapterPluginSitesResult =

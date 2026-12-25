@@ -41,8 +41,8 @@ afterEach(() => {
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
 
-describe('AdapterSet · 公共通道两代 CLI', () => {
-  it('★ 2.2.x：通道落成用户 adapter 站点，不跑 plugin 命令', async () => {
+describe('AdapterSet · 公共通道', () => {
+  it('★ 通道落成用户 adapter 站点，不跑 plugin 命令', async () => {
     const home = homeWithCli('2.2.0');
     const { set, fake } = setWith([replyOf()]);
 
@@ -62,20 +62,4 @@ describe('AdapterSet · 公共通道两代 CLI', () => {
     expect(fake.commands().join(' ')).not.toContain('plugin ');
   });
 
-  it('2.1.x：通道仍按旧插件模型安装', async () => {
-    const home = homeWithCli('2.1.0');
-    const { set, fake } = setWith([{ stdout: '' }, { stdout: '' }, replyOf()]);
-
-    const result = await set.data.request(COOKIE);
-
-    expect(result).toEqual({ ok: true, data: { balance: 3 } });
-    expect(fake.commands()[0]).toContain('plugin uninstall');
-    expect(fake.commands()[1]).toContain('plugin install');
-    expect(fake.commands()[2]).toContain("'workbench' 'fetch'");
-    expect(
-      fs.existsSync(
-        path.join(home, 'workbench', 'opencli', 'plugins-npm', 'plugins', 'opencli-plugin-workbench', 'core.js'),
-      ),
-    ).toBe(true);
-  });
 });

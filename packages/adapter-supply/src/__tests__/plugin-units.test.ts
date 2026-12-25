@@ -1,9 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { createPluginCatalog } from '../plugin-catalog.js';
 import { createPluginUnits } from '../plugin-units.js';
 import type { UnitRegistry } from '../unit-registry-types.js';
+
+const homes: string[] = [];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
+});
 
 const COMMANDS = [
   {
@@ -61,8 +71,19 @@ function unitsOf(options: {
   commands?: unknown;
 }) {
   const { registry, faces, tools } = registryOf();
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-plugin-units-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  for (const plugin of options.plugins) {
+    const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', plugin.name);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'opencli-plugin.json'),
+      JSON.stringify({ name: plugin.name, version: plugin.version }),
+      'utf8',
+    );
+  }
   const shell = createFakeShell([
-    { stdout: JSON.stringify(options.plugins) },
     options.catalogBroken === true ? { exitCode: 1, stderr: 'boom' } : { stdout: JSON.stringify(options.commands ?? COMMANDS) },
   ]);
   const problems: string[] = [];

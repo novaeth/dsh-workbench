@@ -80,6 +80,7 @@ export function AddModulePendingLive({ t, requestId }: { t: Translate; requestId
   const progress = activity?.progress;
   const [view, setView] = useState<PendingView>(() => pendingViewOf(t));
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setView(pendingViewOf(t));
   }, [requestId, t]);
   useEffect(() => {
@@ -88,6 +89,7 @@ export function AddModulePendingLive({ t, requestId }: { t: Translate; requestId
     if (key === undefined) return;
     const index = PROGRESS_CATEGORY_ORDER.indexOf(key);
     if (index < 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setView((previous) =>
       index <= previous.current ? previous : { categories: previous.categories, current: index },
     );

@@ -6,7 +6,6 @@ export type { SupplyPort } from './port-types.js';
 const OPTIONAL_MODULE_METHODS = [
   'pluginPackagePrefix',
   'pluginManifestFile',
-  'pluginRuntimeField',
   'cliCatalogPath',
   'vendorPluginsDir',
   'installedPluginSites',

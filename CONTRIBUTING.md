@@ -155,11 +155,9 @@ CLI 默认**跟最新**——漂了先跑 `opencli-latest` canary（最新 CLI +
 `OPENCLI_PIN`。扩展是另一条规矩：随包副本停在 fixture 那一版，**不跟上游**，只要扩展的
 `compatRange` 认新 CLI 就不动——浏览器里装的比随包新也不提示，比随包旧才提示更新；只有
 `compatRange` 不认最新 CLI 时才抬扩展 pin（`compat-watch` 会从 vendor 的 `background.js` 里读这段范围）。
-迁移过渡期的 `OPENCLI_SUPPORTED_RANGE` 是 `>=1.8.0 <3.0.0`：2.1.x 仍走旧插件模型，2.2.x 起走
-用户 adapter 模型，`OPENCLI_PIN` 仍钉在 2.1.0。`opencli-latest` canary 先验证 2.2.x 新路径；
-绿了再用单独的 bump PR 把 `OPENCLI_PIN` 抬到验证过的 2.2.x，并把支持范围收到
-`>=2.2.0 <3.0.0`。bump 完成前，暂缓的 compat issue 继续保留 `compat-deferred`；旧插件路径与
-旧目录等稳定一版后再清理。
+`OPENCLI_SUPPORTED_RANGE` 是 `>=2.2.0 <3.0.0`，`OPENCLI_PIN` 钉在 2.2.0；两者都只走单独的
+bump PR，不和产品改动混在一起。旧插件模型已经移除；已有用户的旧 `~/.opencli/plugins` 布局会在
+启动时一次性接成 `clis/<site>` 站点并清理旧目录，不需要重装。
 需要跑桌面 smoke 的 required 路径按 fixture 下载，不和上游 latest 比（Desktop 比两样：下载地址的
 ETag，和 `content-disposition` 里的版本号——上游可能只改文件名、产物字节不变；Chrome 用版本号）。
 想看浏览器侧最新扩展行不行，手动触发 `desktop-smoke` 并把 `browserMode` 选 `latest`。升级 fixture

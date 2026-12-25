@@ -15,7 +15,6 @@ import type {
   ProfileModule,
   ProfilePackage,
   RegistryNotebook,
-  RuntimePeerReport,
   RuntimeStatus,
   SelfUpdateRequest,
   SelfUpdateStart,
@@ -126,7 +125,6 @@ export interface ModulePort {
   isolatedHome(): string;
   pluginPackagePrefix?(): string;
   pluginManifestFile?(): string;
-  pluginRuntimeField?(): string;
   cliCatalogPath?(): string;
   vendorPluginsDir?(): string;
   installedPluginSites?(): Promise<readonly InstalledPluginSite[] | undefined>;
@@ -171,7 +169,6 @@ export interface ProbeUnitsOptions {
   readonly seam: Seam;
   readonly runtimeCommands: Readonly<Record<string, string>>;
   readonly units: readonly NeedProbeInput[];
-  readonly runtimeReport?: RuntimePeerReport | undefined;
   readonly force?: boolean;
 }
 
@@ -229,7 +226,6 @@ export interface RuntimePort {
   commands(ctx: DshHostContext): Readonly<Record<string, string>>;
   runners(ctx: DshHostContext, data: DataReader): Readonly<Record<string, LibRunner>>;
   health(ctx: DshHostContext): Readonly<Record<string, RuntimeStatus>>;
-  versionReport?(ctx: DshHostContext): RuntimePeerReport | undefined;
   seed(ctx: DshHostContext, options: RuntimeSeedOptions): void;
   frontApp?(ctx: DshHostContext): Promise<string | undefined>;
   bringToFront?(ctx: DshHostContext, app: string): Promise<boolean>;

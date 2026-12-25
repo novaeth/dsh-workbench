@@ -18,7 +18,7 @@ beforeEach(() => {
   vi.stubEnv('DSH_HOME', home);
   const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
   fs.mkdirSync(cliDir, { recursive: true });
-  fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.1.0' }), 'utf8');
+  fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.2.0' }), 'utf8');
 });
 
 afterEach(() => {
@@ -28,13 +28,6 @@ afterEach(() => {
 import type { RequestRecipe } from '@dsh-workbench/shared/host';
 import { createDataReader } from '../index.js';
 import { channelCallOf, channelUrlOf, wireBodyOf } from '../channel.js';
-
-function writeCli(version: string): void {
-  const home = process.env.DSH_HOME ?? '';
-  const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
-  fs.mkdirSync(cliDir, { recursive: true });
-  fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version }), 'utf8');
-}
 
 function channelSiteDir(): string {
   const home = process.env.DSH_HOME ?? '';
@@ -73,10 +66,6 @@ function readerOf(
     reader: createDataReader({ seam: seamFor(fake.shell), channel, channelInstalled: () => installed }),
     fake,
   };
-}
-
-function installed(): { stdout: string } {
-  return { stdout: '' };
 }
 
 describe('channel · 哪些配方走通道', () => {
@@ -125,27 +114,20 @@ describe('channel · 哪些配方走通道', () => {
 describe('channel · 端口怎么用', () => {
   it('通道通了就不发 eval；信封解包成 data', async () => {
     const { reader, fake } = readerOf([
-      installed(),
-      installed(),
       { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: { balance: 3 } } } }) },
     ], true, false);
     const result = await reader.request(COOKIE);
 
     expect(result).toEqual({ ok: true, data: { balance: 3 } });
-    expect(fake.commands()).toHaveLength(3);
-    expect(fake.commands()[0]).toContain('plugin uninstall');
-    expect(fake.commands()[1]).toContain('plugin install');
-    expect(fake.commands().join(' ')).not.toContain('cp -R');
-    expect(fake.commands().join(' ')).not.toContain('ln -s');
-    expect(fake.commands()[2]).toContain("'workbench' 'fetch'");
+    expect(fake.commands()).toHaveLength(1);
+    expect(fake.commands()[0]).toContain("'workbench' 'fetch'");
     expect(fake.commands().join(' ')).not.toContain("'eval'");
+    expect(fake.commands().join(' ')).not.toContain('plugin ');
   });
 
   it('装一次就够：第二个配方不再装', async () => {
     const { reader, fake } = readerOf(
       [
-        installed(),
-        installed(),
         { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: 1 } } }) },
         { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: 2 } } }) },
       ],
@@ -155,39 +137,36 @@ describe('channel · 端口怎么用', () => {
     await reader.request(COOKIE);
     await reader.request(COOKIE);
 
-    expect(fake.commands().filter((one) => one.includes('plugin install'))).toHaveLength(1);
+    expect(fake.commands()).toHaveLength(2);
   });
 
   it('submit 走 send，带 --method 与表单体', async () => {
     const { reader, fake } = readerOf(
-      [installed(), installed(), { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { id: 9 } } }) }],
+      [{ stdout: JSON.stringify({ ok: true, data: { ok: true, data: { id: 9 } } }) }],
       true,
       false,
     );
     const result = await reader.submit(CSRF);
 
     expect(result).toEqual({ ok: true, data: { id: 9 } });
-    expect(fake.commands()[2]).toContain("'send'");
-    expect(fake.commands()[2]).toContain("'--content-type' 'form'");
-    expect(fake.commands()[2]).toContain("'title=t'");
+    expect(fake.commands()[0]).toContain("'send'");
+    expect(fake.commands()[0]).toContain("'--content-type' 'form'");
+    expect(fake.commands()[0]).toContain("'title=t'");
   });
 
   it('通道跑不起来 → 回落页面脚本，且只回落一次', async () => {
     const { reader, fake } = readerOf([
-      installed(),
       { exitCode: 1, stderr: 'command not found' },
       { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { viaEval: true } } }) },
     ], true, false);
     const result = await reader.request(COOKIE);
 
     expect(result).toEqual({ ok: true, data: { viaEval: true } });
-    expect(fake.commands()[2]).toContain("'eval'");
+    expect(fake.commands()[1]).toContain("'eval'");
   });
 
   it('回落之后一直走页面脚本，不再试通道', async () => {
     const { reader, fake } = readerOf([
-      installed(),
-      installed(),
       { exitCode: 1 },
       { stdout: JSON.stringify({ ok: true, data: 1 }) },
       { stdout: JSON.stringify({ ok: true, data: 2 }) },
@@ -200,8 +179,6 @@ describe('channel · 端口怎么用', () => {
 
   it('信封回了就不再回落：auth / http 按页面码映射', async () => {
     const { reader, fake } = readerOf([
-      installed(),
-      installed(),
       { stdout: JSON.stringify({ ok: false, code: 'not-logged-in' }) },
     ], true, false);
     const result = await reader.request({ ...COOKIE, loginUrl: 'https://x.example.com/login' });
@@ -217,7 +194,7 @@ describe('channel · 端口怎么用', () => {
 
   it('通道给 http-503 → http + status', async () => {
     const { reader } = readerOf(
-      [installed(), installed(), { stdout: JSON.stringify({ ok: false, code: 'http-503', message: '炸' }) }],
+      [{ stdout: JSON.stringify({ ok: false, code: 'http-503', message: '炸' }) }],
       true,
       false,
     );
@@ -231,7 +208,7 @@ describe('channel · 端口怎么用', () => {
 
   it('text 响应原样回字符串', async () => {
     const { reader } = readerOf(
-      [installed(), installed(), { stdout: JSON.stringify({ ok: true, text: '<rss />' }) }],
+      [{ stdout: JSON.stringify({ ok: true, text: '<rss />' }) }],
       true,
       false,
     );
@@ -239,21 +216,7 @@ describe('channel · 端口怎么用', () => {
     expect(result).toEqual({ ok: true, data: '<rss />' });
   });
 
-  it('通道没装好（装不上）→ 直接走页面脚本', async () => {
-    const { reader, fake } = readerOf([
-      installed(),
-      { exitCode: 1 },
-      { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { viaEval: true } } }) },
-    ], true, false);
-    const result = await reader.request(COOKIE);
-
-    expect(result).toEqual({ ok: true, data: { viaEval: true } });
-    expect(fake.commands().filter((one) => one.includes('plugin install'))).toHaveLength(1);
-    expect(fake.commands()[2]).toContain("'eval'");
-  });
-
-  it('★ 2.2.x：通道装成用户 adapter 站点，只留运行所需文件且不跑 plugin 命令', async () => {
-    writeCli('2.2.0');
+  it('★ 通道装成用户 adapter 站点，只留运行所需文件且不跑 plugin 命令', async () => {
     const { reader, fake } = readerOf([
       { stdout: JSON.stringify({ ok: true, data: { ok: true, data: { data: { balance: 3 } } } }) },
     ], true, false);

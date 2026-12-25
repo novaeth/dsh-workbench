@@ -81,7 +81,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     expect(fake.commands().join(' ')).not.toContain('plugin list');
   });
 
-  it('2.2.x 下供给口按 CLI 目录给出站点清单与命令，供工坊 recon 使用；2.1.x 不接管', async () => {
+  it('供给口按 CLI 目录给出站点清单与命令，供工坊 recon 使用', async () => {
     const home = homeWithCli('2.2.0');
     writeSite(home, 'demo', '1.0.0');
     const fake = createFakeShell((call) =>
@@ -96,11 +96,6 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['issues'] },
     ]);
-
-    writeSite(home, 'x', '1.0.0');
-    const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
-    fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.1.0' }), 'utf8');
-    await expect(set.supply.installedPluginSites?.()).resolves.toBeUndefined();
   });
 
   it('★ 2.2.x 供给口的命令名以 CLI 目录为准，不看站点文件名', async () => {

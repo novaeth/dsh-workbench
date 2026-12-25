@@ -104,8 +104,8 @@ _Avoid_: 脚本、数据源配置、adapter、用户 adapter（那是插件那�
 _Avoid_: 多步配方（那是一条请求多格）、脚本、workflow
 
 **公共通道（channel）**：随壳出货的一个 opencli 插件（`workbench fetch` / `workbench send`），
-浏览器只当 cookie jar，请求在宿主进程里发；opencli 2.2 起以用户 adapter 站点 `workbench`
-落在 `~/.opencli/clis/workbench`，2.1.x 仍是旧插件。它只服务 `cookie` / `cookieValue` 两种凭据来源，
+浏览器只当 cookie jar，请求在宿主进程里发；以用户 adapter 站点 `workbench` 落在
+`~/.opencli/clis/workbench`。它只服务 `cookie` / `cookieValue` 两种凭据来源，
 跑不起来就回落页面脚本。它是**传输换了个位置，不是新能力** —— `cookie` 来源页面脚本本来就全对。
 _Avoid_: 新接口、新端口、data.fetch
 
@@ -185,8 +185,8 @@ _Avoid_: 模块来源、市场源、包来源
 ## 运行时
 
 **插件（opencli 扩展）**：模块通过 `needs` 声明的、由工作台管理的 `opencli-plugin-*`
-命令包（如 `coding`）。用户可见仍叫「插件」；opencli 2.2 起它在上游叫用户 adapter，
-落成 `~/.opencli/clis/<site>` 的站点；2.1.x 仍是旧插件（`~/.opencli/plugins`）。
+命令包（如 `coding`）。用户可见仍叫「插件」；它在上游叫用户 adapter，落成
+`~/.opencli/clis/<site>` 的站点；升级时旧 `~/.opencli/plugins` 布局会一次性接入并清理。
 工作台的 `needs` 契约与包名约定不随上游改名（ADR-0135）。
 _Avoid_: 模块、市场条目
 

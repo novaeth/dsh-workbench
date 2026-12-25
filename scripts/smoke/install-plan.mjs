@@ -74,7 +74,6 @@ const steps = [
   { kind: 'copy', from: CHANNEL, to: TARGET },
   { kind: 'link', target: TARGET, path: LINK },
   { kind: 'run', line: `${q(PNPM)} fail`, optional: true },
-  { kind: 'run', line: `${q(OPENCLI)} plugin install ${q(TARGET)}`, env: { NPM_CONFIG_REGISTRY: REGISTRY } },
   { kind: 'run', line: `${q(OPENCLI)} list --catalog -f json`, env: { NPM_CONFIG_REGISTRY: REGISTRY } },
 ];
 
@@ -169,7 +168,6 @@ async function planRoundTrip() {
 
   const failed = log.find((row) => row.failed === true);
   const openclis = log.filter((row) => row.tool === 'opencli');
-  const legacyOpencli = openclis.find((row) => row.argv?.[0] === 'plugin');
   const opencli = openclis.find((row) => row.argv?.[0] === 'list');
   check(
     'optional 的失败 run 真失败了，也没把后面的步骤停下',
@@ -179,11 +177,6 @@ async function planRoundTrip() {
 
   check('带 env 的 run 把 NPM_CONFIG_REGISTRY 交给子进程', opencli?.registry === REGISTRY, JSON.stringify(opencli?.registry));
   check('带 env 的 run argv 里没有 registry', same(opencli?.argv, ['list', '--catalog', '-f', 'json']), JSON.stringify(opencli?.argv));
-  check(
-    '旧插件的 run 还在（argv 与 env 照旧）',
-    same(legacyOpencli?.argv, ['plugin', 'install', TARGET]) && legacyOpencli?.registry === REGISTRY,
-    JSON.stringify(legacyOpencli?.argv),
-  );
   const leaked = commands.filter((line) => line.includes('NPM_CONFIG_REGISTRY='));
   check('命令行里搜不到 NPM_CONFIG_REGISTRY=', leaked.length === 0, leaked.join(' · '));
 }

@@ -66,15 +66,19 @@ describe('默认适配器集合', () => {
     expect(readdirSync(home)).toEqual([]);
   });
 
-  it('供给口仍按旧插件模型给出卸与无来源更新的计划', () => {
+  it('供给口给出新模型的卸载计划，无来源更新不拼旧命令', () => {
     const set = createAdapterSet({ get: () => undefined } as never);
 
-    expect(
-      set.supply.resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'remove' }),
-    ).toMatchObject({ ok: true, line: "'opencli' plugin uninstall 'demo'" });
+    const removed = set.supply.resolvePluginSource(undefined, {}, {
+      command: 'opencli',
+      plugin: 'demo',
+      mode: 'remove',
+    });
+    expect(removed).toMatchObject({ ok: true });
+    if (removed.ok) expect(removed.line).not.toContain('plugin uninstall');
     expect(
       set.supply.resolvePluginSource(undefined, {}, { command: 'opencli', plugin: 'demo', mode: 'update' }),
-    ).toMatchObject({ ok: true, line: "'opencli' plugin update 'demo'" });
+    ).toEqual({ ok: false, problem: 'not-declared' });
   });
 });
 

@@ -94,7 +94,6 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   ctx.effect(() => () => adapters.data.dispose?.(), `${PLUGIN_ID}: 卸载时停掉数据侧的空闲回收`);
   const runtimeCommands = adapters.runtime.commands(ctx);
   const runtimeHealth = adapters.runtime.health(ctx);
-  const runtimeReport = adapters.runtime.versionReport?.(ctx);
   const libRunners =
     adapters.libs === undefined
       ? undefined
@@ -183,7 +182,6 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const probeOne = createUnitProbe({
     ...(seam === undefined ? {} : { seam }),
     runtimeCommands,
-    ...(runtimeReport === undefined ? {} : { runtimeReport }),
     inputs: () => probeRoster().map(probeInput),
     released: releasedOf,
     probe: (options) => adapters.probe.probeUnits(options),
@@ -407,7 +405,6 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         const common = {
           seam,
           runtimeCommands,
-          runtimeReport,
           force,
         };
         const found = await adapters.probe.probeUnits({ ...common, units: probeRoster().map(probeInput) });

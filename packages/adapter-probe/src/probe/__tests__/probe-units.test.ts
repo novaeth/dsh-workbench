@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,7 @@ import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { extensionNeedOf, envNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
 import type { Need, NeedState } from '@dsh-workbench/shared/host';
-import { parsePluginList, probeUnitCommands, probeUnits, resetProbeCache } from '../../index.js';
+import { probeUnitCommands, probeUnits, resetProbeCache } from '../../index.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
@@ -17,10 +17,53 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
   resetProbeCache();
+  for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true });
 });
 
+const homes: string[] = [];
+
 const RUNTIMES = { 'fake-runtime': 'opencli' } as const;
-const listOf = (commands: string[], name = 'demo') => ({ stdout: JSON.stringify([{ name, commands }]) });
+const listOf = (commands: string[], name = 'demo') => ({
+  stdout: JSON.stringify(commands.map((command) => ({ site: name, name: command }))),
+});
+
+function seedSite(name: string): void {
+  const home = mkdtempSync(join(tmpdir(), 'wb-probe-sites-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  for (const site of name.split(',')) {
+    const dir = join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', site);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, 'opencli-plugin.json'),
+      JSON.stringify({ name: site, version: '1.0.0' }),
+      'utf8',
+    );
+  }
+}
+
+function seedSitesFrom(
+  responses: Parameters<typeof createFakeShell>[0],
+): void {
+  if (!Array.isArray(responses)) return;
+  const names: string[] = [];
+  for (const response of responses) {
+    if (typeof response !== 'object' || response === null || !('stdout' in response)) continue;
+    const stdout = typeof response.stdout === 'string' ? response.stdout : '';
+    try {
+      const parsed: unknown = JSON.parse(stdout);
+      if (!Array.isArray(parsed)) continue;
+      for (const row of parsed) {
+        if (typeof row === 'object' && row !== null && typeof (row as { site?: unknown }).site === 'string') {
+          names.push((row as { site: string }).site);
+        }
+      }
+    } catch {
+      continue;
+    }
+  }
+  if (names.length > 0) seedSite([...new Set(names)].join(','));
+}
 const stateOf = (capability: { needs: readonly NeedState[] }, kind: string, name: string) =>
   capability.needs.find((need) => need.kind === kind && need.name === name);
 
@@ -67,6 +110,7 @@ async function probeOne(
     latest?: Readonly<Record<string, string>>;
   } = {},
 ) {
+  seedSitesFrom(responses);
   const fake = createFakeShell(responses);
   const found = await probeUnits({
     seam: seamFor(fake.shell),
@@ -107,13 +151,13 @@ describe('probeUnits：extension 一类', () => {
     expect(capability.status).toBe('outdated');
     expect(state?.status).toBe('outdated');
     expect(state?.missing).toEqual(['issue-detail']);
-    expect(state?.command).toContain('plugin update');
+    expect(state?.command).toBeUndefined();
   });
 
   it('插件不在 → need missing，unit missing', async () => {
     const { capability } = await probeOne(
       [extensionNeedOf('demo', { sources: [{ kind: 'git', url: 'git@x:demo.git' }] })],
-      [{ stdout: JSON.stringify([{ name: 'deploy', commands: [] }]) }],
+      [{ stdout: '[]' }],
     );
 
     const state = stateOf(capability, 'extension', 'demo');
@@ -124,6 +168,7 @@ describe('probeUnits：extension 一类', () => {
   });
 
   it('执行缝坏了 → need unchecked（带原因），且不谎报"缺命令"', async () => {
+    seedSite('demo');
     const { capability } = await probeOne(
       [extensionNeedOf('demo')],
       [{ failWith: new Error('shell 挂了') }],
@@ -137,6 +182,7 @@ describe('probeUnits：extension 一类', () => {
   });
 
   it('退出码 0 但输出读不懂 → unchecked（"我读不懂"，不是"你没装插件"）', async () => {
+    seedSite('demo');
     const { capability } = await probeOne([extensionNeedOf('demo')], [{ stdout: '不是 JSON' }]);
 
     expect(capability.status).toBe('unchecked');
@@ -144,6 +190,7 @@ describe('probeUnits：extension 一类', () => {
   });
 
   it('plugin list 退出码非 0 → unchecked，detail 带退出码与 stderr（不把原因吞掉）', async () => {
+    seedSite('demo');
     const { capability } = await probeOne(
       [extensionNeedOf('demo')],
       [{ exitCode: 1, stdout: '', stderr: "opencli: unknown option '-f json'" }],
@@ -156,6 +203,7 @@ describe('probeUnits：extension 一类', () => {
   });
 
   it('plugin list 超时 → unchecked，detail 说清多少秒没返回', async () => {
+    seedSite('demo');
     const { capability } = await probeOne(
       [extensionNeedOf('demo')],
       [{ timedOut: true, exitCode: null, stdout: '', stderr: '' }],
@@ -169,13 +217,14 @@ describe('probeUnits：extension 一类', () => {
   it('★ 每一份安装都必须**报名字**：名字对不上就是"没装"', async () => {
     const { capability } = await probeOne(
       [extensionNeedOf('demo')],
-      [{ stdout: JSON.stringify([{ name: 'other', commands: ['x'] }]) }],
+      [listOf(['x'], 'other')],
     );
 
     expect(stateOf(capability, 'extension', 'demo')?.status).toBe('missing');
   });
 
   it('★ 三个单元只跑**一次** plugin list（同一份机器事实）', async () => {
+    seedSite('demo');
     const fake = createFakeShell([listOf(['issues'])]);
     const units = ['a', 'b', 'c'].map((unit) => ({ unit, needs: [extensionNeedOf('demo')] }));
 
@@ -186,7 +235,7 @@ describe('probeUnits：extension 一类', () => {
   });
 
   it('零插件的机器上探出来是 missing（该装），不是 unchecked', async () => {
-    const { capability } = await probeOne([extensionNeedOf('demo')], [{ stdout: 'No plugins installed.' }]);
+    const { capability } = await probeOne([extensionNeedOf('demo')], [{ stdout: '[]' }]);
 
     expect(capability.status).toBe('missing');
   });
@@ -211,7 +260,7 @@ describe('probeUnits：provision / update 的事实', () => {
       [{ stdout: '[]' }],
     );
 
-    expect(stateOf(capability, 'extension', 'demo')?.command).toContain("'opencli' plugin install 'git@x:demo.git'");
+    expect(stateOf(capability, 'extension', 'demo')?.command).toContain("git clone 'git@x:demo.git'");
   });
 
   it('local 来源 + 环境变量设了 → provision=ready，命令里是那一条路径', async () => {
@@ -241,13 +290,14 @@ describe('probeUnits：provision / update 的事实', () => {
     expect(stateOf(capability, 'extension', 'demo')?.provision).toBe('not-declared');
   });
 
-  it('缺必需命令（版本旧）→ 给升级命令', async () => {
+  it('缺必需命令（版本旧）但没有声明来源 → 不凭空拼升级命令', async () => {
+    seedSite('demo');
     const { capability } = await probeOne(
       [extensionNeedOf('demo', { commands: ['issues'] })],
       [listOf([])],
     );
 
-    expect(stateOf(capability, 'extension', 'demo')?.command).toBe("'opencli' plugin update 'demo'");
+    expect(stateOf(capability, 'extension', 'demo')?.command).toBeUndefined();
   });
 
   it('都齐 → 没有命令', async () => {
@@ -509,12 +559,13 @@ describe('probeUnits：汇总', () => {
   });
 
   it('最坏的那条决定 unit status（missing 赢过 outdated）', async () => {
+    seedSite('demo');
     const { capability } = await probeOne(
       [
         extensionNeedOf('demo', { commands: ['issues', 'detail'] }),
         binNeedOf('gitops'),
       ],
-      (call) => (call.command.includes('plugin list') ? listOf(['issues']) : { exitCode: 1, stdout: '' }),
+      (call) => (call.command.endsWith(' list --catalog -f json') ? listOf(['issues']) : { exitCode: 1, stdout: '' }),
     );
 
     expect(capability.status).toBe('missing');
@@ -524,6 +575,7 @@ describe('probeUnits：汇总', () => {
 
 describe('probeUnits：供给索引与冲突', () => {
   it('★★ 两个单元声明同一个插件、源不同 → 两家都 unchecked，不 last-wins', async () => {
+    seedSite('demo');
     const fake = createFakeShell([listOf(['demo-read'])]);
     const units = [
       { unit: 'a', needs: [extensionNeedOf('demo', { sources: [{ kind: 'git', url: 'git@x:a.git' }] })] },
@@ -544,6 +596,7 @@ describe('probeUnits：供给索引与冲突', () => {
     const mine = extensionNeedOf('demo', { sources: [{ kind: 'git', url: 'git@x:a.git' }] });
     const theirs = extensionNeedOf('demo', { sources: [{ kind: 'git', url: 'git@x:b.git' }] });
 
+    seedSite('demo');
     const alone = createFakeShell([listOf(['demo-read'])]);
     const solo = await probeUnitCommands({
       seam: seamFor(alone.shell),
@@ -570,6 +623,7 @@ describe('probeUnits：供给索引与冲突', () => {
 
 describe('probeUnits：缓存与并发', () => {
   it('结果记在进程内：第二次不再跑命令，force 才重探', async () => {
+    seedSite('demo');
     const fake = createFakeShell([listOf(['demo-read']), listOf(['demo-read'])]);
     const unit = { unit: 'u', needs: [extensionNeedOf('demo')] };
 
@@ -582,6 +636,7 @@ describe('probeUnits：缓存与并发', () => {
   });
 
   it('★ 同一批并发探只发一轮 plugin list，两边拿到同一份', async () => {
+    seedSite('demo');
     const fake = createFakeShell([listOf(['demo-read'])]);
     const unit = { unit: 'u', needs: [extensionNeedOf('demo')] };
 
@@ -592,21 +647,6 @@ describe('probeUnits：缓存与并发', () => {
 
     expect(fake.calls).toHaveLength(1);
     expect(first).toEqual(second);
-  });
-});
-
-describe('parsePluginList', () => {
-  it('JSON 数组照读', () => {
-    expect(parsePluginList('[{"name":"demo"}]')).toEqual([{ name: 'demo' }]);
-  });
-
-  it('★ 零插件时的人话 = 空列表（不是"读不懂"）', () => {
-    expect(parsePluginList('No plugins installed')).toEqual([]);
-    expect(parsePluginList('no plugin installed.')).toEqual([]);
-  });
-
-  it('真的读不懂 → undefined（不猜成"没装"）', () => {
-    expect(parsePluginList('error: something')).toBeUndefined();
   });
 });
 
@@ -649,10 +689,11 @@ describe('跨平台的命令形态', () => {
     expect(found[0]?.status).toBe('ok');
   });
 
-  it('★ 隔离 opencli 的路径带空格 → plugin list 里整段带引号', async () => {
+  it('★ 隔离 opencli 的路径带空格 → list --catalog 里整段带引号', async () => {
+    seedSite('demo');
     const command = 'C:\\Users\\John Smith\\.dsh\\workbench\\opencli\\bin\\opencli.cmd';
     const fake = createFakeShell((call) =>
-      call.command === `'${command}' plugin list -f json` ? { exitCode: 0, ...listOf(['issues']) } : { exitCode: 1 },
+      call.command === `'${command}' list --catalog -f json` ? { exitCode: 0, ...listOf(['issues']) } : { exitCode: 1 },
     );
 
     const found = await probeUnits({
@@ -663,7 +704,7 @@ describe('跨平台的命令形态', () => {
       platform: 'win32',
     });
 
-    expect(fake.commands()[0]).toBe(`'${command}' plugin list -f json`);
+    expect(fake.commands()[0]).toBe(`'${command}' list --catalog -f json`);
     expect(found[0]?.status).toBe('ok');
   });
 

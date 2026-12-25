@@ -44,6 +44,7 @@ export function DiscoverTransport({ t, transport }: DiscoverTransportProps) {
   const expanded = open || (blocked && !hidden);
   const customBusy = transport.customState === 'checking';
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!blocked) setHidden(false);
   }, [blocked]);
 

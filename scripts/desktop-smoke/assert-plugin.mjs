@@ -4,10 +4,9 @@ import { execa } from 'execa';
 import semver from 'semver';
 import {
   OPENCLI_MANIFEST_FILE,
-  installModelOfVersion,
   userAdapterSiteDir,
 } from '../../packages/adapter-runtime/dist/index.js';
-import { parseCommandRows, parsePluginRows } from '../../packages/adapter-supply/dist/index.js';
+import { parseCommandRows } from '../../packages/adapter-supply/dist/index.js';
 
 const pkgName = (process.env.DESKTOP_SMOKE_PLUGIN ?? '').trim();
 const bin = (process.env.DESKTOP_SMOKE_OPENCLI ?? '').trim();
@@ -53,39 +52,26 @@ if (versionRun.exitCode !== 0 || semver.valid(version) === null) {
   fail('opencli --version failed: ' + JSON.stringify({ exitCode: versionRun.exitCode, text: versionText }));
 }
 
-const adapterModel = installModelOfVersion(version) === 'adapter';
-console.log('opencli ' + version + ' · ' + (adapterModel ? 'user adapter model' : 'legacy plugin model'));
-
-if (adapterModel) {
-  const site = userAdapterSiteDir(pluginId);
-  if (!existsSync(join(site, OPENCLI_MANIFEST_FILE))) {
-    fail('adapter site is missing: ' + site);
-  }
-  console.log('adapter site present: ' + site);
+if (semver.lt(version, '2.2.0')) {
+  fail('opencli ' + version + ' is below the supported range >=2.2.0 <3.0.0');
 }
+console.log('opencli ' + version + ' · user adapter model');
 
-const listing = adapterModel
-  ? {
-      args: ['list', '--catalog', '-f', 'json'],
-      parse: parseCommandRows,
-      field: 'site',
-      label: 'opencli list --catalog',
-      missing: 'opencli catalog does not contain site ',
-      success: 'catalog lists site',
-    }
-  : {
-      args: ['plugin', 'list', '-f', 'json'],
-      parse: parsePluginRows,
-      field: 'name',
-      label: 'legacy plugin list',
-      missing: 'legacy plugin list does not contain ',
-      success: 'legacy plugin listed',
-    };
-const listed = await listRows(listing.args, listing.parse, listing.label);
-if (!listed.rows.some((row) => row[listing.field] === pluginId)) {
-  fail(listing.missing + pluginId + ': ' + listed.text.trim().slice(-1200));
+const site = userAdapterSiteDir(pluginId);
+if (!existsSync(join(site, OPENCLI_MANIFEST_FILE))) {
+  fail('adapter site is missing: ' + site);
 }
-console.log(listing.success + ': ' + pluginId);
+console.log('adapter site present: ' + site);
+
+const listed = await listRows(
+  ['list', '--catalog', '-f', 'json'],
+  parseCommandRows,
+  'opencli list --catalog',
+);
+if (!listed.rows.some((row) => row.site === pluginId)) {
+  fail('opencli catalog does not contain site ' + pluginId + ': ' + listed.text.trim().slice(-1200));
+}
+console.log('catalog lists site: ' + pluginId);
 
 const commandRun = await raw([pluginId, 'hello']);
 const commandText = outputOf(commandRun);

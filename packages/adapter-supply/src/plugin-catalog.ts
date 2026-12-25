@@ -2,13 +2,12 @@ import {
   OPENCLI_TIMEOUT_MS,
   now,
   productWrite,
-  quoteShellArgFor,
   text,
   texts,
   type Seam,
 } from '@dsh-workbench/shared/host';
-import { currentInstallModel, installedUserAdapterSites, opencliResultOf } from '@dsh-workbench/adapter-runtime';
-import { listInvocation, pluginListInvocation } from './plugin-command.js';
+import { installedUserAdapterSites, opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { listInvocation } from './plugin-command.js';
 
 export interface PluginCommandArg {
   readonly name: string;
@@ -63,7 +62,7 @@ export interface PluginCatalogSnapshot {
 }
 
 export interface PluginCatalog {
-  refresh(options?: { readonly force?: boolean }): Promise<PluginCatalogSnapshot>;
+  refresh(): Promise<PluginCatalogSnapshot>;
   snapshot(): PluginCatalogSnapshot;
 }
 
@@ -152,27 +151,6 @@ function pickRows<T>(stdout: string, pick: (record: Record<string, unknown>) => 
   return rows;
 }
 
-export function parsePluginRows(stdout: string): PluginRow[] | undefined {
-  return pickRows(stdout, (record) => {
-    const name = text(record['name']).trim();
-    if (name === '') return undefined;
-    return { name, version: text(record['version']), commands: texts(record['commands']) };
-  });
-}
-
-export function parseSiteCommands(stdout: string, site: string): CommandRow[] | undefined {
-  return pickRows(stdout, (record) => commandRowOf(record, site));
-}
-
-function indexedRowsOf(stdout: string): boolean {
-  const records = recordsOf(stdout);
-  return (
-    records !== undefined &&
-    records.length > 0 &&
-    records.every((record) => text(record['command']).trim() !== '')
-  );
-}
-
 export function parseCommandRows(stdout: string): CommandRow[] | undefined {
   return pickRows(stdout, (record) => commandRowOf(record, text(record['site']).trim()));
 }
@@ -238,13 +216,6 @@ export function attributeCommands(
   return { sets, problems };
 }
 
-function fingerprintOf(plugins: readonly PluginRow[]): string {
-  return plugins
-    .map((plugin) => `${plugin.name}@${plugin.version}:${[...plugin.commands].sort().join(',')}`)
-    .sort()
-    .join('|');
-}
-
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -257,8 +228,6 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
     sets: [],
     problems: ['还没探过 opencli 的插件命令面'],
   };
-  let heavy: { readonly fingerprint: string; readonly sets: readonly PluginCommandSet[]; readonly problems: readonly string[] } | undefined;
-
   async function read(line: string): Promise<{ readonly ok: true; readonly stdout: string } | { readonly ok: false; readonly problem: string }> {
     const seam = options.seam;
     if (seam === undefined) {
@@ -282,69 +251,21 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
     return current;
   }
 
-  async function siteRowsOf(
-    plugins: readonly PluginRow[],
-    problems: string[],
-  ): Promise<CommandRow[]> {
-    const rows: CommandRow[] = [];
-    for (const plugin of plugins) {
-      const line = `${options.command} ${quoteShellArgFor(plugin.name)} --help -f json`;
-      const run = await read(line);
-      if (!run.ok) {
-        problems.push(`「${plugin.name}」的站点说明没读出来（${run.problem}）—— 它这次不合成工具`);
-        continue;
-      }
-      const parsed = parseSiteCommands(run.stdout, plugin.name);
-      if (parsed === undefined) {
-        problems.push(`「${plugin.name}」的站点说明读不懂（不是带 name 的 commands）—— 它这次不合成工具`);
-        continue;
-      }
-      rows.push(...parsed);
-    }
-    return rows;
-  }
-
-  async function refresh(callOptions: { readonly force?: boolean } = {}): Promise<PluginCatalogSnapshot> {
-    const catalog = currentInstallModel() === 'adapter';
-    let plugins: readonly PluginRow[];
-    if (catalog) {
-      plugins = installedUserAdapterSites().map((site) => ({
-        name: site.name,
-        version: site.version,
-        commands: [],
-      }));
-    } else {
-      const pluginsRun = await read(pluginListInvocation(options.command));
-      if (!pluginsRun.ok) return fail(pluginsRun.problem);
-      const parsed = parsePluginRows(pluginsRun.stdout);
-      if (parsed === undefined) {
-        return fail('opencli plugin list -f json 的输出读不懂（不是带 name 的 JSON 数组）');
-      }
-      plugins = parsed;
-    }
-
-    const fingerprint = fingerprintOf(plugins);
-    if (!catalog && !callOptions.force && heavy !== undefined && heavy.fingerprint === fingerprint) {
-      current = { ok: true, at: now(), sets: heavy.sets, problems: heavy.problems };
-      return current;
-    }
-
-    const listLine = listInvocation(options.command, { catalog });
+  async function refresh(): Promise<PluginCatalogSnapshot> {
+    const plugins: readonly PluginRow[] = installedUserAdapterSites().map((site) => ({
+      name: site.name,
+      version: site.version,
+      commands: [],
+    }));
+    const listLine = listInvocation(options.command, { catalog: true });
     const commandsRun = await read(listLine);
     if (!commandsRun.ok) return fail(commandsRun.problem);
     const direct = parseCommandRows(commandsRun.stdout);
-    const indexed = direct === undefined && indexedRowsOf(commandsRun.stdout);
-    if (direct === undefined && !indexed) {
-      return fail(
-        `${listLine} 的输出读不懂（既不是带 site / name 的命令，也不是带 command 的索引）`,
-      );
+    if (direct === undefined) {
+      return fail(`${listLine} 的输出读不懂（不是带 site / name 的命令）`);
     }
-
-    const siteProblems: string[] = [];
-    const rows = direct ?? (await siteRowsOf(plugins, siteProblems));
-    const attributed = attributeCommands(plugins, rows);
-    const problems = [...siteProblems, ...attributed.problems];
-    heavy = { fingerprint, sets: attributed.sets, problems };
+    const attributed = attributeCommands(plugins, direct);
+    const problems = attributed.problems;
     current = { ok: true, at: now(), sets: attributed.sets, problems };
     return current;
   }

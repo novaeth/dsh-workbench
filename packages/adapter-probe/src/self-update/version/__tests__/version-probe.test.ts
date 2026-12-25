@@ -20,12 +20,12 @@ describe('opencli 版本探针：跟着 pin 走', () => {
   });
 
   it('★ 区间内但不是 pin → behind：要重装成 pin', async () => {
-    const verdict = await probe('opencli 1.8.8\n');
+    const verdict = await probe('opencli 2.3.0\n');
 
     expect(verdict.ok).toBe(false);
     expect(verdict.missing).toBe(false);
     expect(verdict.behind).toBe(true);
-    expect(verdict.detail).toContain('1.8.8');
+    expect(verdict.detail).toContain('2.3.0');
     expect(verdict.detail).toContain(OPENCLI_PIN);
   });
 

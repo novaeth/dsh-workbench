@@ -102,8 +102,8 @@ async function seedOf(
   await new Promise((resolve) => setTimeout(resolve, 10));
 }
 
-describe('AdapterSet · 旧插件自动迁移', () => {
-  it('★ 2.2.x 首次迁移出站点链接，旧布局保留；通道与扩展探测可用', async () => {
+describe('AdapterSet · 旧插件一次性升级', () => {
+  it('★ 首次升级接入站点并清掉旧目录；通道与扩展探测可用', async () => {
     const home = homeWithCli('2.2.0');
     const { channelSource, packageDir } = fixture(home);
     const fake = createFakeShell((call) => {
@@ -122,8 +122,9 @@ describe('AdapterSet · 旧插件自动迁移', () => {
 
     expect(fs.realpathSync(newSite(home, 'workbench'))).toBe(fs.realpathSync(channelSource));
     expect(fs.realpathSync(newSite(home, 'demo'))).toBe(fs.realpathSync(packageDir));
-    expect(fs.existsSync(oldSite(home, 'workbench'))).toBe(true);
-    expect(fs.existsSync(oldSite(home, 'demo'))).toBe(true);
+    expect(fs.existsSync(oldSite(home, 'workbench'))).toBe(false);
+    expect(fs.existsSync(oldSite(home, 'demo'))).toBe(false);
+    expect(fs.existsSync(path.dirname(oldSite(home, 'demo')))).toBe(false);
 
     const result = await set.data.request(COOKIE);
     expect(result).toEqual({ ok: true, data: { balance: 3 } });
@@ -137,9 +138,9 @@ describe('AdapterSet · 旧插件自动迁移', () => {
     expect(fake.commands().join(' ')).not.toContain('plugin install');
   });
 
-  it('★ 迁移幂等，旧布局内容不动', async () => {
+  it('★ 升级幂等，重复启动不动已经接好的站点', async () => {
     const home = homeWithCli('2.2.0');
-    const { channelSource, packageDir } = fixture(home);
+    const { packageDir } = fixture(home);
     const seam = hostSeamOf(createFakeShell(() => ({})));
     const set = createAdapterSet({ get: () => undefined } as never);
 
@@ -152,21 +153,8 @@ describe('AdapterSet · 旧插件自动迁移', () => {
 
     expect(fs.readlinkSync(newSite(home, 'workbench'))).toBe(before.channel);
     expect(fs.readlinkSync(newSite(home, 'demo'))).toBe(before.demo);
-    expect(fs.realpathSync(oldSite(home, 'workbench'))).toBe(fs.realpathSync(channelSource));
-    expect(fs.realpathSync(oldSite(home, 'demo'))).toBe(fs.realpathSync(packageDir));
+    expect(fs.existsSync(path.dirname(oldSite(home, 'demo')))).toBe(false);
     expect(fs.readFileSync(path.join(packageDir, 'opencli-plugin.json'), 'utf8')).toContain('demo');
-  });
-
-  it('2.1.x 不触发迁移', async () => {
-    const home = homeWithCli('2.1.0');
-    fixture(home);
-    const seam = hostSeamOf(createFakeShell(() => ({})));
-    const set = createAdapterSet({ get: () => undefined } as never);
-
-    await seedOf(set, seam);
-
-    expect(fs.existsSync(newSite(home, 'workbench'))).toBe(false);
-    expect(fs.existsSync(newSite(home, 'demo'))).toBe(false);
   });
 
   it('坏掉的旧站点跳过且不阻塞，探测表现为缺失', async () => {
@@ -192,5 +180,26 @@ describe('AdapterSet · 旧插件自动迁移', () => {
       force: true,
     });
     expect(capability?.needs.find((state) => state.name === 'broken')).toMatchObject({ status: 'missing' });
+  });
+
+  it('★ 旧布局里是真实目录 → 搬到新站点，不让新链接指向已删的旧目录', async () => {
+    const home = homeWithCli('2.2.0');
+    const oldDir = oldSite(home, 'demo');
+    writeManifest(oldDir, 'demo', '1.0.0');
+    fs.writeFileSync(path.join(oldDir, 'issues.js'), 'x', 'utf8');
+    const seam = hostSeamOf(createFakeShell((call) => {
+      if (call.command.endsWith(' list --catalog -f json')) {
+        return { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) };
+      }
+      return {};
+    }));
+    const set = createAdapterSet({ get: () => undefined } as never, { seam });
+
+    await seedOf(set, seam);
+
+    expect(fs.existsSync(newSite(home, 'demo'))).toBe(true);
+    expect(fs.lstatSync(newSite(home, 'demo')).isSymbolicLink()).toBe(false);
+    expect(fs.readFileSync(path.join(newSite(home, 'demo'), 'issues.js'), 'utf8')).toBe('x');
+    expect(fs.existsSync(path.dirname(oldDir))).toBe(false);
   });
 });

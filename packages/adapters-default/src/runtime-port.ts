@@ -7,7 +7,7 @@ import {
   backgroundLine,
   browserExtensionOf,
   libsBinDir,
-  migrateLegacyOpencliPlugins,
+  upgradeLegacyOpencliPlugins,
   type BrowserExtensionOptions,
 } from '@dsh-workbench/adapter-runtime';
 
@@ -179,7 +179,6 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       return {
         opencli: {
           ...opencliCommandOf(ctx),
-          versions,
           handshake: { ok: ready, detail: opencliHandshakeText(versions) },
           ...(versions.cli === undefined && versions.pin === '' ? {} : { version: versions.cli ?? versions.pin }),
           ready,
@@ -187,10 +186,6 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
           ...(bridge === undefined ? {} : { bridge }),
         },
       };
-    },
-
-    versionReport() {
-      return opencliVersionReport();
     },
 
     async frontApp(ctx: DshHostContext) {
@@ -228,12 +223,12 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       ensureLibsOpencliPeer();
       ensureVendorOpencliPeer();
       try {
-        const migrated = migrateLegacyOpencliPlugins();
-        if (migrated.linked.length > 0) {
-          log(`[dsh-workbench] 旧插件已迁到用户 adapter 站点：${migrated.linked.join('、')}`);
+        const upgraded = upgradeLegacyOpencliPlugins();
+        if (upgraded.linked.length > 0) {
+          log(`[dsh-workbench] 旧插件已并入用户 adapter 站点：${upgraded.linked.join('、')}`);
         }
       } catch (error) {
-        log(`旧插件迁移没做成：${String(error)}`);
+        log(`旧插件升级没做成：${String(error)}`);
       }
       for (const dir of prependRuntimePath(paths)) log(`PATH 前插 ${dir}`);
       void seedWorkbenchToolchain(root, log, seam).then(

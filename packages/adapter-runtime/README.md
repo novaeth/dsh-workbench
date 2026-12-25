@@ -20,7 +20,7 @@ vendor/          随包的 opencli 浏览器扩展副本（资产，见下）
 共享 `foundation` 的命令解析、隔离路径、session 和错误形状，所以放在同一个包内，但保持独立目录。
 
 `channel/` 不是源码目录：它是**资产**，不进 `tsc`、不进 barrel，只被复制进隔离运行时
-（2.1.x 走 `plugins-npm` 的旧插件模型；2.2.x 起落成 `~/.opencli/clis/workbench` 用户 adapter 站点）。
+（落成 `~/.opencli/clis/workbench` 用户 adapter 站点）。
 
 `vendor/browser-extension/` 同样是资产：浏览器里那个 opencli 扩展的随包副本。适配器把它写入
 `$DSH_WORKBENCH_HOME/opencli/extension`（只替换文件、路径不变；缺文件时重新写入），通过契约的

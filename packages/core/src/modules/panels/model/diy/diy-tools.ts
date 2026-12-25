@@ -44,7 +44,7 @@ import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-stagin
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon/diy-recon';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
-import { installedPluginsOf, reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
+import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
 import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { insideRoot } from '@/shared/api/host/diy/diy-modules';
@@ -241,10 +241,7 @@ export function registerDiyTools(
         const hint = supply.runtimeInstallCommand?.() ?? '先完成隔离运行时的安装';
         throw new Error(`读不到 ${surface.name} 的目录（${catalogPath}）；隔离运行时尚未安装完成。下一步：${hint}`);
       }
-      const pluginsDir = supply.vendorPluginsDir?.();
-      const installed =
-        (await supply.installedPluginSites?.()) ??
-        (pluginsDir === undefined ? [] : installedPluginsOf(pluginsDir, surface.pluginPrefix));
+      const installed = (await supply.installedPluginSites?.()) ?? [];
       const answer = reconOf(catalog, installed, keywords, surface);
       return plainJson({ ok: true, ...answer });
     },

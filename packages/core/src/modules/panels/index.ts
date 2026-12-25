@@ -91,8 +91,6 @@ export const panelsHost: UnitOwnedFace = {
       ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
     }
     const supply = supplyPortOf(ctx);
-    const runtimeLabel = adaptersOf(ctx).runtime.profile?.(ctx)?.label ?? '';
-    const runtimeField = supply.pluginRuntimeField?.() ?? '';
     const pluginDir = supply.vendorPluginsDir?.();
     const pluginManifest = supply.pluginManifestFile?.();
     const ledger = createPluginLedger({
@@ -348,7 +346,7 @@ export const panelsHost: UnitOwnedFace = {
     return {
       routes: {
         ...panelRoutes(panels, values),
-        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(runtimeLabel === '' ? {} : { runtimeLabel }), ...(runtimeField === '' ? {} : { runtimeField }), supply, journal: marketJournal, ...(seam === undefined ? {} : { seam }), prereleaseChannels }),
+        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply, journal: marketJournal, ...(seam === undefined ? {} : { seam }), prereleaseChannels }),
         ...diyDebugRoutes(debug),
         ...diyFlowRoutes(diyRuns),
         ...diyRecordRoutes(record),

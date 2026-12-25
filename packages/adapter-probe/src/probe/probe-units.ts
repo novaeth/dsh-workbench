@@ -26,11 +26,9 @@ import type {
   ExtensionNeed,
   LibNeed,
   BinNeed,
-  Need,
   NeedProbeInput,
   NeedState,
   PluginRelease,
-  RuntimePeerReport,
   SupplyIndex,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
@@ -39,13 +37,11 @@ import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { releaseLatestOf } from './probe-release-bins.js';
-import { cliCatalogPath, currentInstallModel } from '@dsh-workbench/adapter-runtime';
+import { cliCatalogPath } from '@dsh-workbench/adapter-runtime';
 import { runtimeList, type RuntimeProbe } from './runtime-list.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 
 export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host';
-export { parsePluginList } from './runtime-list.js';
-
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];
@@ -147,25 +143,6 @@ async function releasesOf(
   return found;
 }
 
-function runtimeMismatchOf(report: RuntimePeerReport | undefined): ReadonlyMap<string, string> {
-  const found = new Map<string, string>();
-  for (const problem of report?.peerProblems ?? []) found.set(problem.name, problem.range);
-  return found;
-}
-
-function runtimeMismatchIn(
-  needs: readonly Need[],
-  problems: ReadonlyMap<string, string>,
-): string | undefined {
-  for (const need of needs) {
-    if (need.kind !== 'extension' || need.required === false) continue;
-    const range = problems.get(need.name);
-    if (range === undefined) continue;
-    return `插件 ${need.name} 只适配 ${range}，当前版本运行时和它对不上`;
-  }
-  return undefined;
-}
-
 const pendingProbes = new Map<string, Promise<UnitCapability[]>>();
 
 function cacheKeyOf(commandKey: string, units: readonly NeedProbeInput[], unit: string): string {
@@ -193,7 +170,6 @@ export async function probeUnits(options: {
   seam: Seam;
   runtimeCommands: Readonly<Record<string, string>>;
   units: readonly NeedProbeInput[];
-  runtimeReport?: RuntimePeerReport | undefined;
   force?: boolean;
   platform?: HostOs | undefined;
   managedBinDirs?: readonly string[] | undefined;
@@ -225,7 +201,6 @@ export async function probeUnits(options: {
       managedBinDirs: options.managedBinDirs,
       binRoot: options.binRoot,
       fetchLatest: options.fetchLatest,
-      runtimeReport: options.runtimeReport,
     }),
   );
   pendingProbes.set(key, task);
@@ -240,7 +215,6 @@ async function loadCapabilities(options: {
   seam: Seam;
   runtimeCommands: Readonly<Record<string, string>>;
   units: readonly NeedProbeInput[];
-  runtimeReport?: RuntimePeerReport | undefined;
   force: boolean;
   platform: HostOs;
   managedBinDirs?: readonly string[] | undefined;
@@ -248,7 +222,6 @@ async function loadCapabilities(options: {
   fetchLatest?: typeof fetch | undefined;
 }): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force, platform } = options;
-  const adapterModel = currentInstallModel() === 'adapter';
   const index = buildSupplyIndex(units.map((unit) => ({ id: unit.unit, needs: unit.needs })), {
     env: process.env,
     packagePrefix: 'opencli-plugin-',
@@ -329,7 +302,6 @@ async function loadCapabilities(options: {
   ]);
   const builtin = builtinCommandsOf(cliCatalogPath());
 
-  const runtimeProblems = runtimeMismatchOf(options.runtimeReport);
   const statesOfUnit = (unit: NeedProbeInput): NeedState[] =>
     unit.needs.map((need): NeedState => {
       const conflict = need.kind === 'extension' || need.kind === 'lib' ? conflictOf(index, need) : undefined;
@@ -383,7 +355,6 @@ async function loadCapabilities(options: {
       const hit = builtinCommands === undefined ? listed : { commands: builtinCommands };
       const baseRelease = releases.get(`${need.runtime}:${need.name}`);
       const siteVersion =
-        adapterModel &&
         builtinCommands === undefined &&
         typeof listed?.version === 'string' &&
         listed.version.trim() !== ''
@@ -406,7 +377,6 @@ async function loadCapabilities(options: {
       unit.unit,
       unit.needs,
       statesOfUnit(unit),
-      runtimeMismatchIn(unit.needs, runtimeProblems),
     );
     const cacheable =
       capability.status !== 'unchecked' &&
@@ -421,7 +391,6 @@ async function loadCapabilities(options: {
 export async function probeUnitCommands(options: {
   seam: Seam;
   runtimeCommands?: Readonly<Record<string, string>> | undefined;
-  runtimeReport?: RuntimePeerReport | undefined;
   unit: NeedProbeInput;
   force?: boolean;
   catalog?: readonly NeedProbeInput[];
@@ -433,7 +402,6 @@ export async function probeUnitCommands(options: {
       seam: options.seam,
       runtimeCommands: options.runtimeCommands ?? {},
       units,
-      runtimeReport: options.runtimeReport,
       force: options.force,
       platform: options.platform,
     }),
