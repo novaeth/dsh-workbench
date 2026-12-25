@@ -67,6 +67,7 @@ describe('默认适配器集合', () => {
   });
 
   it('供给口给出新模型的卸载计划，无来源更新不拼旧命令', () => {
+    tempHome('wb-default-set-');
     const set = createAdapterSet({ get: () => undefined } as never);
 
     const removed = set.supply.resolvePluginSource(undefined, {}, {
