@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { WarningConfirm } from '../WarningConfirm.js';
@@ -32,6 +33,7 @@ describe('WarningConfirm（免勾选警示确认弹窗）', () => {
 
     expect(root.type).toBe(Modal);
     expect(root.props['open']).toBe(true);
+    expect(root.props['className']).toBe('wb-warningConfirmDialog');
     expect(root.props['title']).toBe('卸载「示例模块」？');
     expect(root.props['tone']).toBe('warning');
     expect(root.props['closeLabel']).toBe('取消');
@@ -74,5 +76,11 @@ describe('WarningConfirm（免勾选警示确认弹窗）', () => {
     const footer = root.props['footer'] as AnyElement[];
     expect(footer[0]?.props['disabled']).toBeUndefined();
     expect(footer[1]?.props['disabled']).toBe(true);
+  });
+
+  it('★ 弹窗比默认 380 宽一点：用 440 上限并收在视口内', () => {
+    const css = readFileSync(new URL('../WarningConfirm.css', import.meta.url), 'utf8');
+    expect(css).toContain('.wb-warningConfirmDialog {');
+    expect(css).toContain('width: min(var(--wb-len-440), 100%);');
   });
 });

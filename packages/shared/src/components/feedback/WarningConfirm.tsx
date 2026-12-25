@@ -56,6 +56,7 @@ export function WarningConfirm({
       onClose={onCancel}
       title={title}
       tone="warning"
+      className="wb-warningConfirmDialog"
       closeLabel={closeLabel ?? cancelLabel}
       footer={footer}
     >

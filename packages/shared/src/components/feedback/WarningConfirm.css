@@ -1,3 +1,7 @@
+.wb-warningConfirmDialog {
+  width: min(var(--wb-len-440), 100%);
+}
+
 .wb-warningConfirmDescription {
   margin: 0;
   color: var(--dsw-alias-label-secondary);
