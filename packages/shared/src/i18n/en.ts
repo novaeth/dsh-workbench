@@ -23,6 +23,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'project.group.defaultWorkspace': 'Default workspace',
   'project.group.workshop': 'Workshop',
   'project.workshop.notMain': 'The workshop folder is not the main folder. In “Edit workspace…”, make the workshop folder the main folder before building a module.',
+  'project.workshop.presetFailed': 'The workshop session was not switched to Workbench DIY mode. Select it in the mode picker.',
   'project.folders.main': 'Main folder: {path}',
   'project.folders.other': 'Folder: {path}',
   'project.menu.row': 'More actions for “{name}”',

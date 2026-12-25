@@ -1,9 +1,9 @@
 import { readOnlyToolOf, registerTools } from './tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionWorkspace } from '@dsh-workbench/shared/host';
 import type { ValueHandoff } from '@dsh-workbench/shared/host';
 import { panelsHandoffEntry } from '../unit/handoff';
 import { textOutput } from './tool-output';
+import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { BOARD_TARGETS, DEFAULT_BOARD_TARGET, type BoardTarget, type PanelEntry } from '../config';
 import type { PanelsService } from '../service';
 import {
@@ -103,7 +103,7 @@ export function registerPanelTools(
     OUTPUT,
     async (raw: unknown, exec: DshToolRunContext) => {
       const scope = scopeOf(raw);
-      const workspace = sessionWorkspace(exec);
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
       const units = panels.list(workspace, scope);
       if (scope === 'workspace') {
         const entry = panelsHandoffEntry(workspace === null ? {} : { path: workspace });
@@ -130,7 +130,7 @@ export function registerPanelTools(
       async execute(raw: unknown, exec: DshToolRunContext) {
         const id = idOf(raw) ?? '';
         const scope = scopeOf(raw);
-        const workspace = sessionWorkspace(exec);
+        const workspace = await effectiveWorkspaceOf(ctx, exec);
         const units = spec.apply(id, workspace, scope);
         return { units, text: spec.text({ id, units, workspace, scope }) };
       },
@@ -178,7 +178,7 @@ export function registerPanelTools(
     async execute(raw: unknown, exec: DshToolRunContext) {
       const id = idOf(raw) ?? '';
       const scope = scopeOf(raw);
-      const workspace = sessionWorkspace(exec);
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
       const index = typeof raw === 'object' && raw !== null && typeof (raw as { index?: unknown }).index === 'number'
         ? ((raw as { index: number }).index)
         : 0;
@@ -202,7 +202,7 @@ export function registerPanelTools(
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
       const scope = scopeOf(raw);
-      const workspace = sessionWorkspace(exec);
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
       const units = panels.reset(workspace, scope);
       const text =
         scope === 'machine'
@@ -224,7 +224,7 @@ export function registerPanelTools(
     async execute(raw: unknown, exec: DshToolRunContext) {
       const id = idOf(raw);
       const scope = scopeOf(raw);
-      const workspace = sessionWorkspace(exec);
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
       const units = panels.follow(workspace, id);
       return {
         units,

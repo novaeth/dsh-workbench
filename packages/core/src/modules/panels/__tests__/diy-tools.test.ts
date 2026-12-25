@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createDebugStore, createWorkspaceStore } from '@dsh-workbench/shared/host';
+import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
 import { createPanelsService } from '../model/service';
 import { registerDiyTools } from '../model/diy/diy-tools';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
@@ -155,6 +156,20 @@ describe('workbench_diy · install（装 + 上板一次做完）', () => {
     expect(panels.isEnabled('demo', '/w/b')).toBe(false);
     expect(result.text).toContain('已显示到看板');
     expect(structuredClone(result)).toStrictEqual(result);
+  });
+
+  it('★ 安装长任务带上当前会话 id（长任务行按会话归属到看板）', async () => {
+    rig.scaffold('demo');
+    const starts: Array<Record<string, unknown>> = [];
+    const installRuns = {
+      start: (input: Record<string, unknown>) => {
+        starts.push(input);
+        return {};
+      },
+    } as unknown as LongTaskTreeRegistry;
+    const { tool } = rig.harness({ installRuns });
+    await tool(DIY_INSTALL_TOOL)?.execute({ unit: 'demo' }, rig.diyExec());
+    expect(starts[0]?.['session']).toBe('s1');
   });
 
   it('★★ 会话的 cwd 在模块包子目录里：落点仍是**登记工作区**，装完也上在那一板上', async () => {

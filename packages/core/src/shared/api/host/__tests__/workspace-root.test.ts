@@ -343,6 +343,27 @@ describe('registeredWorkspacePathOf（多目录与会话归属）', () => {
     expect(registeredWorkspacePathOf(ctxFor(registry), join(root, 'sub'), 's1')).toBe(root);
   });
 
+  it('★ 一个工作区的主目录读不出来：跳过它，另一个工作区的次要文件夹仍命中', () => {
+    const root = tempRoot();
+    const extra = join(root, 'extra');
+    const broken = multiWorkspace('w-broken', '坏', [join(root, 'broken')]);
+    const healthy = multiWorkspace('w-ok', '好', [join(root, 'main'), extra]);
+    const base = multiRegistry([broken, healthy]);
+    const original = base.environments;
+    const registry = {
+      ...base,
+      environments: {
+        ...original,
+        mainDirectory: (id: string) => {
+          if (id === String(broken.record.defaultEnvironmentId)) throw new Error('main broken');
+          return (original.mainDirectory as unknown as (environmentId: string) => string)(id);
+        },
+      },
+    } as unknown as DshWorkspaceRegistry;
+
+    expect(registeredWorkspacePathOf(ctxFor(registry), join(extra, 'src'))).toBe(extra);
+  });
+
   it('登记表读不出来时即使有会话 id 也不假装知道', () => {
     const registry = multiRegistry([], { listThrows: true, sessionThrows: true });
 

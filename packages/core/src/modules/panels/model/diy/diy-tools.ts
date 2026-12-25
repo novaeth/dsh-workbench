@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { toolRegistryOf } from '../tools/tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { DebugStore, PanelStateStore } from '@dsh-workbench/shared/host';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, supplyPortOf } from '@dsh-workbench/shared/host';
+import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, sessionIdOf, supplyPortOf } from '@dsh-workbench/shared/host';
 import type { AdapterSet, LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
 
 import { registerSurfaceTool } from './diy-surface';
@@ -322,7 +322,13 @@ export function registerDiyTools(
       }
 
       const job: { settle?: (error?: unknown) => void } = {};
-      installRuns?.start({ workspace: root, target: found.unit, payload: job });
+      const session = sessionIdOf(exec);
+      installRuns?.start({
+        workspace: root,
+        target: found.unit,
+        payload: job,
+        ...(session === null ? {} : { session }),
+      });
       let outcome: Awaited<ReturnType<MarketService['installBundle']>>;
       try {
         const requestId = randomUUID();

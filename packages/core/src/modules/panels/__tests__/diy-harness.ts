@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import type { DshShell } from '@dsh-workbench/shared/host';
+import type { DshShell, LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { WORKBENCH_ADAPTERS, createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { testAdaptersWith } from './test-adapters';
@@ -224,6 +224,7 @@ export function createDiyRig() {
       pact?: string | false;
       preview?: (root: string, unit: string) => PublishPreview | null;
       authorHint?: (root: string, unit: string) => Promise<string | undefined>;
+      installRuns?: LongTaskTreeRegistry;
     } = {},
   ) {
     const specs: string[] = [];
@@ -305,7 +306,16 @@ export function createDiyRig() {
       store: createWorkspaceStore({ root }),
     });
     const disposers = [
-      ...registerDiyTools(ctx as never, market as never, panels, debug, options.preview, options.authorHint, diyState),
+      ...registerDiyTools(
+        ctx as never,
+        market as never,
+        panels,
+        debug,
+        options.preview,
+        options.authorHint,
+        diyState,
+        options.installRuns,
+      ),
       ...registerRecordTools(ctx as never, record, diyState.live, diyState.record, options.recordFlow),
     ];
     const toolOf = (name: string) => {

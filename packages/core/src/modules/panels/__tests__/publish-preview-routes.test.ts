@@ -407,3 +407,31 @@ describe('发布预览只认调用方给的工作区（没有工作区就没有�
     }
   });
 });
+
+describe('发布预览按会话归属解析目录根', () => {
+  it('★★ session 随 workspace 一起交给 registered：旧 cwd 的会话也能解析到有效根', async () => {
+    const root = workshopOf();
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    process.env.DSH_WORKBENCH_HOME = mkdtempSync(join(tmpdir(), 'wb-publish-preview-home-'));
+    const seen: Array<readonly [string, string | undefined]> = [];
+    try {
+      const handler = publishPreviewRoutes({
+        registered: (workspace, session) => {
+          seen.push([workspace, session]);
+          return session === 's1' ? root : null;
+        },
+      })[MARKET_PUBLISH_PREVIEW_ROUTE];
+      const withSession = await handler?.(
+        new URLSearchParams(`unit=probe&workspace=${encodeURIComponent('/old/cwd')}&session=s1`),
+      );
+      expect(withSession).toMatchObject({ ok: true, preview: { name: '@demo/probe' } });
+      expect(seen).toEqual([['/old/cwd', 's1']]);
+      await handler?.(new URLSearchParams(`unit=probe&workspace=${encodeURIComponent('/old/cwd')}`));
+      expect(seen[1]).toEqual(['/old/cwd', undefined]);
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

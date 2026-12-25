@@ -1,9 +1,10 @@
 import { readOnlyToolOf, registerTools } from './tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
+import { sessionIdOf } from '@dsh-workbench/shared/host';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
+import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL } from '../../unit';
 import { textOutput } from './tool-output';
 import type { PackId, Toolbox } from './toolbox';
@@ -61,10 +62,10 @@ function targetPlan(
   toolbox: Toolbox,
   allowHidden: boolean,
   preset: string | null,
+  workspace: string | null,
 ): TargetPlan | { readonly error: string } {
   const session = sessionIdOf(exec);
   if (session === null) return { error: unavailableText() };
-  const workspace = sessionWorkspace(exec) ?? null;
   const targets = targetsOf(raw);
   if (targets.length > PACK_TARGET_LIMIT) {
     return {
@@ -130,7 +131,8 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
     OUTPUT,
     async (_raw: unknown, exec: DshToolRunContext) => {
       const session = sessionIdOf(exec) ?? null;
-      return { text: catalogText(toolbox, session, presetOf(ctx, exec), sessionWorkspace(exec) ?? null) };
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
+      return { text: catalogText(toolbox, session, presetOf(ctx, exec), workspace) };
     },
   );
 
@@ -150,7 +152,8 @@ export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Arr
     },
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext) {
-      const plan = targetPlan(raw, exec, toolbox, allowHidden, presetOf(ctx, exec));
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
+      const plan = targetPlan(raw, exec, toolbox, allowHidden, presetOf(ctx, exec), workspace);
       if ('error' in plan) return { text: plan.error };
       return run(plan, exec);
     },

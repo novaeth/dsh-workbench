@@ -96,6 +96,10 @@ describe('workshopStateOf / findWorkshop（多目录后工坊有没有、就绪�
     ];
 
     expect(findWorkshop([normal, secondary, workshopItem], environments)).toEqual({
+      workspace: workshopItem,
+      state: 'ready',
+    });
+    expect(findWorkshop([normal, secondary], environments)).toEqual({
       workspace: secondary,
       state: 'misconfigured',
     });

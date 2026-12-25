@@ -836,7 +836,7 @@ core 读清单（bundles ∪ dependencies） ──► UnitManifest
 卡片显示 / 隐藏
       │
       ▼
-panel-state 资源（machine / workspace）
+panel-state 资源（machine / 工作台目录根）
       │
       ▼
 WorkspaceStore ──► POST /workbench/api/prefs
@@ -851,7 +851,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 资源 handler ──► WorkspaceStore / 外部副作用
 ```
 
-- 显示状态按工作区存，换项目不会串。
+- 显示状态按工作台目录根（当前会话 cwd）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
 

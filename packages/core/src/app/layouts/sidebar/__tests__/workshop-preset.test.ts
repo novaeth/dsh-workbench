@@ -80,6 +80,7 @@ function harness(
   const ctx = {
     get: (name: string) =>
       name === 'sessions' ? sessions : name === 'contextMenus' ? input.contextMenus : undefined,
+    locale: { bind: () => (key: string) => key },
     remote:
       input.presets === false
         ? {}
@@ -290,6 +291,6 @@ describe('工坊空白会话补 DIY 模式', () => {
       await Promise.resolve();
     }
 
-    expect(notify).toHaveBeenCalledWith(expect.stringContaining('请在模式选择器中选择 DIY 模式'), false);
+    expect(notify).toHaveBeenCalledWith('project.workshop.presetFailed', false);
   });
 });

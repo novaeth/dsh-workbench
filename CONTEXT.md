@@ -32,7 +32,7 @@ _Avoid_: 活跃分组、待处理分组、别处有事
 **会话活跃时间**：会话最后一次更新的时间；不是会话当前是否正在跑。
 _Avoid_: 运行时间、最后使用时间
 
-**工坊**：工作台自带的 DIY 工作区，目录在运行时根下的 `workbench/diy`。只要某个 Workspace 的 environment 含这个目录就仍归工坊分组；只有它是该 Workspace 的**主文件夹**时，才能构建模块与自动套 DIY 预设。
+**工坊**：工作台自带的 DIY 工作区，目录是 `$DSH_WORKBENCH_HOME/diy`（默认 `~/.dsh/workbench/diy`）。只要某个 Workspace 的 environment 含这个目录就仍归工坊分组；只有它是该 Workspace 的**主文件夹**时，才能构建模块与自动套 DIY 预设。
 _Avoid_: DIY 模式、工作区
 
 ## 面板

@@ -4,6 +4,7 @@ import { useLongTaskActions } from '@/shared/hooks/data/use-long-task-actions';
 import { useShellLongTasks } from '@/shared/hooks/data/use-shell-long-tasks';
 import { SchemaLongTaskView } from './SchemaLongTaskView';
 import { longTaskViewProps } from './long-task-view-props';
+import { longTaskInWorkspace } from './long-task-scope';
 
 export interface LongTaskSectionProps {
   /** 单元标识。 */
@@ -21,7 +22,7 @@ export function LongTaskSection(props: LongTaskSectionProps) {
   const rows = useShellLongTasks().filter(
     (row) =>
       row.unit === props.unit &&
-      (props.workspace === null || row.workspace === props.workspace) &&
+      longTaskInWorkspace(row, props.workspace) &&
       (props.filter === undefined || props.filter(row)),
   );
   const actions = useLongTaskActions(props.t);

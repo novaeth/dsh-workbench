@@ -7,6 +7,7 @@ import { useLongTaskActions, type LongTaskActions } from '@/shared/hooks/data/us
 import { useShellLongTasks } from '@/shared/hooks/data/use-shell-long-tasks';
 import { SchemaLongTaskView } from './long-task/SchemaLongTaskView';
 import { longTaskViewProps } from './long-task/long-task-view-props';
+import { longTaskInWorkspace } from './long-task/long-task-scope';
 import { useUnitBoard, type CardFeed } from '@/shared/hooks/unit/use-unit-board';
 import { SchemaCardView } from './SchemaCardView';
 
@@ -32,7 +33,7 @@ function useLongTaskRows(unit: string, world: BoardModuleProps['world']): readon
   const rows = useShellLongTasks();
   const workspace = world.current.workspace?.path ?? null;
   return rows.filter(
-    (row) => row.unit === unit && (workspace === null || row.workspace === workspace),
+    (row) => row.unit === unit && longTaskInWorkspace(row, workspace),
   );
 }
 

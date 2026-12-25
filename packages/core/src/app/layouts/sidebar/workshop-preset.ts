@@ -5,7 +5,7 @@ import type {
   SessionsSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { workspaceRootOf } from '@dsh-workbench/shared';
+import { LOCALE_NS, workspaceRootOf } from '@dsh-workbench/shared';
 import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
 import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
@@ -36,7 +36,7 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
   const notice = (sessionId: string): void => {
     if (notified.has(sessionId)) return;
     notified.add(sessionId);
-    ctx.get('contextMenus')?.notify('工坊会话未切换到 DIY 模式。请在模式选择器中选择 DIY 模式。', false);
+    ctx.get('contextMenus')?.notify(ctx.locale.bind(LOCALE_NS)('project.workshop.presetFailed'), false);
   };
 
   const failed = (sessionId: string, error: unknown): void => {

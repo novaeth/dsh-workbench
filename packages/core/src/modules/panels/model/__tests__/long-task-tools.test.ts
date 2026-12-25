@@ -209,6 +209,52 @@ describe('workbench_long_tasks_list：一个工作区现在有哪几趟，一眼
     expect(stopping['stopped']).toBe(true);
   });
 
+  it('★ 行记原始 cwd、板按有效根：包含关系仍列出并可停止', async () => {
+    const record = {
+      id: 'w1',
+      defaultEnvironmentId: 'env-1',
+      title: '多目录',
+      sessionIds: ['s1'],
+    };
+    const environment = {
+      id: 'env-1',
+      resources: [{ kind: 'dir', path: '/w/x' }],
+      createdAt: '',
+      updatedAt: '',
+    };
+    const workspaceRegistry = {
+      list: () => [record],
+      resolveBySession: (sessionId: string) => (sessionId === 's1' ? record : undefined),
+      resolveByPath: async () => {
+        throw new Error('not main');
+      },
+      environments: {
+        mainDirectory: () => '/w/x',
+        get: (id: string) => (id === 'env-1' ? environment : undefined),
+        require: () => environment,
+      },
+    };
+    const runs = seeded([
+      [
+        'inventory',
+        registryOf({ id: 'run-1', target: 'env-prod', mode: 'running', workspace: '/w/x/deep', session: 's1' }),
+      ],
+    ]);
+
+    const listing = await run(LONG_TASKS_LIST_TOOL, runs, {}, execAt('/w/x/deep', 's1'), workspaceRegistry);
+    expect(String(listing['text'])).toContain('当前工作区：/w/x');
+    expect(String(listing['text'])).toContain('id=run-1');
+
+    const stopping = await run(
+      LONG_TASKS_STOP_TOOL,
+      runs,
+      { unit: 'inventory', id: 'run-1' },
+      execAt('/w/x/deep', 's1'),
+      workspaceRegistry,
+    );
+    expect(stopping['stopped']).toBe(true);
+  });
+
   it('★ 六种口径词一一对应六种态（running / stopping / needs-human / stopped / ok / failed）', async () => {
     const runs = seeded([
       ['a', registryOf({ id: 'run-1', target: 'one', mode: 'running' })],

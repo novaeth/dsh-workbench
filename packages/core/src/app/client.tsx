@@ -33,7 +33,7 @@ import { createBootGate, type BootGate } from '@/app/layouts/env-gate/boot-gate'
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
 import { releaseCapability } from '@/app/layouts/env-gate/gate-release-capability';
 import { shellApprovalRenderer, WorkbenchApprovalDetail } from '@/app/layouts/approval-detail';
-import { currentWorkspacePathOf } from '@/app/layouts/approval-workspace';
+import { currentSessionIdOf, currentWorkspacePathOf } from '@/app/layouts/approval-workspace';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
 import { createDshColumnSource } from '@/app/layouts/rightbar/board/dsh-column-source';
 import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
@@ -503,7 +503,7 @@ function mount(ctx: DshClientContext): void {
   const approvalDetailInject = () => ({
     t: ctx.locale.bind(LOCALE_NS),
     units: units.all(),
-    renderShell: shellApprovalRenderer(units.declared, () => currentWorkspacePathOf(ctx)),
+    renderShell: shellApprovalRenderer(units.declared, () => currentWorkspacePathOf(ctx), () => currentSessionIdOf(ctx)),
   });
   const inputDockInject = (session: unknown) => ({ t: ctx.locale.bind(LOCALE_NS), flowSessionId: dockSessionId(session) });
   const headerCornerInject = () => ({ selectColumn, dshColumn, ...rightbarHooks });

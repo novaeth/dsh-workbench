@@ -1,9 +1,9 @@
 import { toolRegistryOf } from './tool-registry-guard';
 import type { DshHostContext, DshToolDefinition, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
-import { longTaskDeepestStage, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
+import { longTaskDeepestStage, pathWithinFolder, sessionIdOf } from '@dsh-workbench/shared/host';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
-import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
+import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 
 export type LongTaskRunsLookup = () => ReadonlyMap<string, LongTaskTreeRuns>;
 
@@ -92,17 +92,6 @@ function arg(raw: unknown, key: string): string {
   return str(typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)[key] : undefined);
 }
 
-async function effectiveWorkspaceOf(ctx: DshHostContext, exec: DshToolRunContext): Promise<string | null> {
-  const cwd = sessionWorkspace(exec);
-  const sessionId = sessionIdOf(exec) ?? undefined;
-  if (cwd !== null) {
-    const resolved = await sessionWorkspaceOf(ctx, cwd, sessionId);
-    return resolved?.root ?? cwd;
-  }
-  if (sessionId === undefined) return null;
-  return (await sessionWorkspaceOf(ctx, null, sessionId))?.root ?? null;
-}
-
 function statusWord(status: string): string {
   return STATUS_WORDS[status] ?? status;
 }
@@ -131,10 +120,27 @@ function listedOf(unit: string, snapshot: LongTaskSnapshot): ListedRun {
   };
 }
 
+function workspaceHas(root: string, workspace: string): boolean {
+  return workspace === root || pathWithinFolder(root, workspace);
+}
+
+function currentRunsOf(facade: LongTaskTreeRuns, workspace: string): readonly LongTaskSnapshot[] {
+  const exact = facade.current(workspace);
+  const ids = new Set(exact.map((snapshot) => snapshot.id));
+  const targets = new Set(exact.map((snapshot) => snapshot.target));
+  const extra = facade.recent().filter((snapshot) => {
+    if (ids.has(snapshot.id) || targets.has(snapshot.target)) return false;
+    if (!workspaceHas(workspace, snapshot.workspace)) return false;
+    targets.add(snapshot.target);
+    return true;
+  });
+  return [...exact, ...extra];
+}
+
 function listed(runs: LongTaskRunsLookup | undefined, workspace: string): readonly ListedRun[] {
   const out: ListedRun[] = [];
   for (const [unit, facade] of runs?.() ?? []) {
-    for (const snapshot of facade.current(workspace)) out.push(listedOf(unit, snapshot));
+    for (const snapshot of currentRunsOf(facade, workspace)) out.push(listedOf(unit, snapshot));
   }
   return out;
 }
@@ -203,7 +209,8 @@ export function registerLongTaskTools(
       const facade = longTaskRuns?.().get(unit);
       const run = facade?.snapshot(id) ?? null;
       if (facade === undefined || run === null) return { text: NO_RUN, stopped: false };
-      if (run.workspace !== (await effectiveWorkspaceOf(ctx, exec))) {
+      const workspace = await effectiveWorkspaceOf(ctx, exec);
+      if (workspace === null || !workspaceHas(workspace, run.workspace)) {
         return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
       }
       if (run.status === 'stopping') {

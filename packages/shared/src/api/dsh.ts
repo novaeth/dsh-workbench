@@ -84,7 +84,7 @@ export type DshShell = Pick<ShellExecutor, 'resolve' | 'execute'>;
 /** 一条工作区记录（dsh 工作区登记处的实体，按路径认领 / 新建时认的就是它）。 */
 export type { Workspace as DshWorkspaceRecord };
 
-/** 宿主侧的工作区登记处（服务名 `workspaceRegistry`）：工作区记录与默认环境目录。 */
+/** 宿主侧的工作区登记处（服务名 `workspaceRegistry`）：工作区记录、按路径/会话反查，以及默认环境的目录读取。 */
 export type DshWorkspaceRegistry = Pick<WorkspaceRegistry, 'create' | 'list' | 'resolveByPath' | 'resolveBySession'> & {
   readonly environments: Pick<WorkspaceRegistry['environments'], 'mainDirectory' | 'get' | 'require'>;
 };

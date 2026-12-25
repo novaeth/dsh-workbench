@@ -295,10 +295,12 @@ function PublishApprovalSeat({
   args,
   t,
   workspace,
+  session,
 }: {
   readonly args: Readonly<Record<string, unknown>>;
   readonly t: Translate;
   readonly workspace: string | undefined;
+  readonly session: string | undefined;
 }) {
   const unit = textOf(args, 'unit');
   const version = textOf(args, 'version');
@@ -313,7 +315,7 @@ function PublishApprovalSeat({
   useEffect(() => {
     if (unit === '') return;
     let live = true;
-    void readPublishPreview(unit, version, author, changelog, changelogType, workspace, target, source).then(
+    void readPublishPreview(unit, version, author, changelog, changelogType, workspace, target, source, session).then(
       (response) => {
         if (live) setPreview(response.ok ? response.preview : null);
       },
@@ -321,7 +323,7 @@ function PublishApprovalSeat({
     return () => {
       live = false;
     };
-  }, [unit, version, author, changelog, changelogType, workspace, target, source]);
+  }, [unit, version, author, changelog, changelogType, workspace, session, target, source]);
   return h(
     ApprovalPlan,
     { rows: publishRows(args, preview, t) },
@@ -415,10 +417,18 @@ export function shellClaimsApprovalDetail(tool: string): boolean {
 export function shellApprovalRenderer(
   manifests: () => readonly UnitManifest[],
   workspaceOf?: (() => string | null) | undefined,
+  sessionOf?: (() => string | null) | undefined,
 ): (input: ApprovalInput, t: Translate) => ReactNode {
   return (input, t) => {
     const list = manifests();
-    return shellApprovalDetail(input, t, pluginToolIndexOf(list), list, workspaceOf?.() ?? undefined);
+    return shellApprovalDetail(
+      input,
+      t,
+      pluginToolIndexOf(list),
+      list,
+      workspaceOf?.() ?? undefined,
+      sessionOf?.() ?? undefined,
+    );
   };
 }
 
@@ -473,8 +483,9 @@ export function shellApprovalDetail(
   pluginTools?: ReadonlyMap<string, UnitToolRuntime> | undefined,
   manifests?: readonly UnitManifest[] | undefined,
   workspace?: string | undefined,
+  session?: string | undefined,
 ): ReactNode {
-  if (input.tool === DIY_PUBLISH_TOOL) return h(PublishApprovalSeat, { args: input.args, t, workspace });
+  if (input.tool === DIY_PUBLISH_TOOL) return h(PublishApprovalSeat, { args: input.args, t, workspace, session });
   if (input.tool === MARKET_ENABLE_TOOL || input.tool === MARKET_DISABLE_TOOL) {
     return h(MarketSourceApprovalSeat, { tool: input.tool, args: input.args, t });
   }

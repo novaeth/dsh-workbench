@@ -148,8 +148,10 @@ export type WorkspaceSnapshot = Pick<
   readonly items: readonly WorkspaceView[];
 };
 
+/** dsh 官方 environment 资源条目的别名；工作台只读其中的目录资源。 */
 export type EnvironmentResource = OfficialEnvironmentResource;
 
+/** 一份 environment 视图；environmentId 按外壳的宽串用。 */
 export type EnvironmentView = Omit<OfficialEnvironmentView, 'environmentId'> & {
   readonly environmentId: string;
 };

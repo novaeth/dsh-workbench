@@ -1,7 +1,12 @@
 import { realpathSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { DshHostContext, DshWorkspaceRecord, DshWorkspaceRegistry } from '@dsh-workbench/shared/host';
-import { folderContainingPath, workspaceFoldersOf } from '@dsh-workbench/shared/host';
+import type {
+  DshHostContext,
+  DshToolRunContext,
+  DshWorkspaceRecord,
+  DshWorkspaceRegistry,
+} from '@dsh-workbench/shared/host';
+import { folderContainingPath, sessionIdOf, sessionWorkspace, workspaceFoldersOf } from '@dsh-workbench/shared/host';
 
 export interface SessionWorkspace {
   readonly root: string;
@@ -176,13 +181,34 @@ export async function sessionWorkspaceOf(
   return folderHitOf(ctx, registry, workspace);
 }
 
+export async function effectiveWorkspaceOf(
+  ctx: DshHostContext,
+  exec: DshToolRunContext,
+): Promise<string | null> {
+  const cwd = sessionWorkspace(exec);
+  const sessionId = sessionIdOf(exec) ?? undefined;
+  if (cwd !== null) return (await sessionWorkspaceOf(ctx, cwd, sessionId))?.root ?? cwd;
+  if (sessionId === undefined) return null;
+  return (await sessionWorkspaceOf(ctx, null, sessionId))?.root ?? null;
+}
+
 function knownPathsOf(ctx: DshHostContext, registry: DshWorkspaceRegistry): ReadonlySet<string> | null {
+  let records: readonly DshWorkspaceRecord[];
   try {
-    return new Set(registry.list().map((one) => registry.environments.mainDirectory(one.defaultEnvironmentId)));
+    records = registry.list();
   } catch (error) {
     warnOf(ctx, '读取工作区主目录登记失败', error);
     return null;
   }
+  const known = new Set<string>();
+  for (const one of records) {
+    try {
+      known.add(registry.environments.mainDirectory(one.defaultEnvironmentId));
+    } catch (error) {
+      warnOf(ctx, `读取工作区 ${String(one.id)} 主目录失败`, error);
+    }
+  }
+  return known;
 }
 
 export function registeredWorkspacePathOf(

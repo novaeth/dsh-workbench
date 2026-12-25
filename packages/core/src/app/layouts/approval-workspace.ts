@@ -15,3 +15,9 @@ export function currentWorkspacePathOf(ctx: DshClientContext): string | null {
     environments: ctx.workspaces.environments.getSnapshot(),
   });
 }
+
+export function currentSessionIdOf(ctx: DshClientContext): string | null {
+  const sessions = ctx.get('sessions');
+  if (sessions === undefined) return null;
+  return currentSessionId(sessions.list.getSnapshot(), false) ?? null;
+}
