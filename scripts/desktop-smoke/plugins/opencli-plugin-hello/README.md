@@ -13,10 +13,10 @@ That path installs the plugin by its bare npm package name, so the test needs a 
 that actually exists on the public npm registry. This is that package.
 
 It is deliberately tiny and deliberately not a fixture: CI installs it from the registry
-over the same code path a user would hit. The only thing the test asserts afterwards is
-that the plugin directory is in place and that the real `opencli plugin list` reports it
-with its command — a plugin that fails to load shows up as a missing command, not as a
-passing test.
+over the same code path a user would hit. The test asserts that the plugin is in place
+and that its command runs. The workbench chooses the legacy plugin layout on opencli
+2.1.x and the user adapter site on 2.2.x; either way a plugin that fails to load shows
+up as a missing command, not as a passing test.
 
 Frozen interface (other tooling depends on these exact values):
 
@@ -24,23 +24,26 @@ Frozen interface (other tooling depends on these exact values):
 | --- | --- |
 | npm package | `opencli-plugin-hello` |
 | version | `1.0.0` |
-| opencli plugin name (alias) | `hello` |
+| opencli 名（插件或站点） | `hello` |
 | command | `opencli hello hello` |
 | source directory | `scripts/desktop-smoke/plugins/opencli-plugin-hello/` |
 
 ## Install
 
+The normal path is the workbench market or a module's `needs` declaration: the workbench
+installs `opencli-plugin-*` packages for whichever opencli model is running.
+
+For a local checkout on opencli 2.2.x, link the package root as a user adapter site:
+
 ```bash
-opencli plugin install opencli-plugin-hello
-opencli plugin list
+mkdir -p "$HOME/.opencli/clis"
+ln -s "$PWD/scripts/desktop-smoke/plugins/opencli-plugin-hello" "$HOME/.opencli/clis/hello"
 opencli hello hello
 ```
 
-`opencli plugin list` prints the plugin name, its version and its commands, for example:
-
-```
-  hello @1.0.0 — Minimal first-party opencli plugin used as the desktop smoke install target (hello)
-```
+On opencli 2.1.x the workbench keeps the legacy plugin layout. The workbench reads the
+site manifest and `opencli list --catalog -f json` on 2.2.x; legacy discovery remains
+only for 2.1.x.
 
 ## Layout
 
@@ -88,16 +91,10 @@ the registry, and a missing package is an installation failure, not a skipped st
 
 ## Local development
 
-opencli can install this directory directly, which symlinks it into the plugins directory
-instead of copying it:
-
-```bash
-opencli plugin install "$PWD/scripts/desktop-smoke/plugins/opencli-plugin-hello"
-```
-
-That is a development shortcut only. It writes into the real opencli home, so do not use
-it in CI — and to keep an isolated check isolated, point `DSH_WORKBENCH_HOME` at a
-throwaway directory instead (see `packages/adapter-runtime/bin/opencli-isolated.mjs`).
+Use the workbench market or a module's `needs` declaration with a local source path; the
+workbench links it into its isolated runtime. Do not install into the personal
+`~/.opencli` for a smoke check — point `DSH_WORKBENCH_HOME` at a throwaway directory
+instead (see `packages/adapter-runtime/bin/opencli-isolated.mjs`).
 
 ## License
 

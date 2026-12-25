@@ -79,7 +79,7 @@ describe('AdapterSet · 旧插件自动迁移', () => {
     const home = homeWithCli('2.2.0');
     const { channelSource, packageDir } = fixture(home);
     const fake = createFakeShell((call) => {
-      if (call.command.endsWith(' list -f json')) {
+      if (call.command.endsWith(' list --catalog -f json')) {
         return { stdout: JSON.stringify([{ site: 'demo', name: 'issues' }]) };
       }
       if (call.command.includes('workbench') && call.command.includes('fetch')) {

@@ -74,7 +74,7 @@ const steps = [
   { kind: 'copy', from: CHANNEL, to: TARGET },
   { kind: 'link', target: TARGET, path: LINK },
   { kind: 'run', line: `${q(PNPM)} fail`, optional: true },
-  { kind: 'run', line: `${q(OPENCLI)} plugin install ${q(TARGET)}`, env: { NPM_CONFIG_REGISTRY: REGISTRY } },
+  { kind: 'run', line: `${q(OPENCLI)} list --catalog -f json`, env: { NPM_CONFIG_REGISTRY: REGISTRY } },
 ];
 
 function witnessed(step) {
@@ -175,7 +175,7 @@ async function planRoundTrip() {
   );
 
   check('带 env 的 run 把 NPM_CONFIG_REGISTRY 交给子进程', opencli?.registry === REGISTRY, JSON.stringify(opencli?.registry));
-  check('带 env 的 run argv 里没有 registry', same(opencli?.argv, ['plugin', 'install', TARGET]), JSON.stringify(opencli?.argv));
+  check('带 env 的 run argv 里没有 registry', same(opencli?.argv, ['list', '--catalog', '-f', 'json']), JSON.stringify(opencli?.argv));
   const leaked = commands.filter((line) => line.includes('NPM_CONFIG_REGISTRY='));
   check('命令行里搜不到 NPM_CONFIG_REGISTRY=', leaked.length === 0, leaked.join(' · '));
 }

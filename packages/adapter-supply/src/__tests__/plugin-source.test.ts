@@ -624,6 +624,33 @@ describe("resolvePluginSource：2.2.x 用户 adapter 站点", () => {
       { kind: "remove", path: managed, category: "finish" },
     ]);
   });
+
+  it("★ 新模型所有来源与模式：生成的计划都不出现 plugin 子命令", () => {
+    const home = tempHome(undefined);
+    vi.stubEnv("DSH_HOME", home);
+    vi.stubEnv(ENV, REGISTRY);
+    vi.stubEnv("DSH_WB_TEST_LOCAL", "/opt/local-plugin");
+    writeCli(home, "2.2.0");
+
+    const sources = [
+      { kind: "npm" as const, package: "opencli-plugin-demo", registryEnv: ENV },
+      { kind: "git" as const, url: "git@x:demo.git", ref: "v1" },
+      { kind: "local" as const, env: "DSH_WB_TEST_LOCAL" },
+    ];
+    for (const source of sources) {
+      for (const mode of ["install", "update", "remove"] as const) {
+        const resolved = resolvePluginSource(source, process.env, {
+          plugin: "demo",
+          ...(mode === "install" ? {} : { mode }),
+        });
+        if (!resolved.ok) throw new Error(`${source.kind}/${mode} 应该解析得出`);
+        for (const step of resolved.steps) {
+          if (step.kind !== "run") continue;
+          expect(step.line).not.toMatch(/\bplugin (?:install|uninstall|update|list)\b/);
+        }
+      }
+    }
+  });
 });
 
 describe("resolvePluginSource：卸与无来源更新兜底", () => {

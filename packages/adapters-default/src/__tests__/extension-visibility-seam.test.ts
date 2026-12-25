@@ -38,7 +38,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     writeSite(home, 'oldsite', '1.0.0');
     writeSite(home, 'partial', '1.0.0');
     const fake = createFakeShell((call) => {
-      if (call.command.endsWith(' list -f json')) {
+      if (call.command.endsWith(' list --catalog -f json')) {
         return {
           stdout: JSON.stringify([
             { site: 'oksite', name: 'issues' },
@@ -131,7 +131,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     expect(fs.existsSync(path.join(site, 'opencli-plugin.json'))).toBe(true);
     expect(installFake.commands().join(' ')).not.toMatch(/\bplugin (?:install|uninstall)\b/);
     const probeFake = createFakeShell((call) =>
-      call.command.endsWith(' list -f json')
+      call.command.endsWith(' list --catalog -f json')
         ? { stdout: JSON.stringify([{ site: 'demo', name: 'issues', access: 'read' }]) }
         : {},
     );

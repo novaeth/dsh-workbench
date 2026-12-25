@@ -237,33 +237,9 @@ jobs:
           "
       - name: Assert opencli plugin installed
         timeout-minutes: 5
-        shell: pwsh
-        run: |
-          if ([string]::IsNullOrEmpty($env:DESKTOP_SMOKE_PLUGIN)) { throw 'DESKTOP_SMOKE_PLUGIN is empty' }
-          if ([string]::IsNullOrEmpty($env:DESKTOP_SMOKE_OPENCLI)) { throw 'prepare-browser 没导出 DESKTOP_SMOKE_OPENCLI' }
-          $pluginId = (Get-Content "scripts/desktop-smoke/plugins/$env:DESKTOP_SMOKE_PLUGIN/opencli-plugin.json" -Raw | ConvertFrom-Json).name
-          $raw = (& $env:DESKTOP_SMOKE_OPENCLI plugin list -f json 2>&1 | Out-String)
-          Write-Host $raw
-          if ($LASTEXITCODE -ne 0) {
-            $body = ((($raw -split "`r?`n") | Where-Object { $_ -ne '' } | Select-Object -Last 30 | ForEach-Object { ($_ -replace '%', '%25') + '%0A' }) -join '')
-            Write-Host "::error title=plugin list failed::$body"
-            throw "opencli plugin list failed: $LASTEXITCODE"
-          }
-          $parsed = $raw | ConvertFrom-Json
-          $rows = @()
-          if ($parsed -is [array]) {
-            $rows = $parsed
-          } elseif ($null -ne $parsed -and $parsed.PSObject.Properties.Name -contains 'data') {
-            $rows = @($parsed.data)
-          } elseif ($null -ne $parsed) {
-            $rows = @($parsed)
-          }
-          if (-not ($rows | Where-Object { $_.name -eq $pluginId })) {
-            $body = ((($raw -split "`r?`n") | Where-Object { $_ -ne '' } | Select-Object -Last 30 | ForEach-Object { ($_ -replace '%', '%25') + '%0A' }) -join '')
-            Write-Host "::error title=plugin not listed::$body"
-            throw "plugin $pluginId not listed"
-          }
-          "plugin $pluginId @ present"
+        shell: bash
+        run: node scripts/desktop-smoke/assert-plugin.mjs
+
       - name: Collect diagnostics
         if: always()
         continue-on-error: true

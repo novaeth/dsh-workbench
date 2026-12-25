@@ -266,37 +266,8 @@ jobs:
       - name: Assert opencli plugin installed
         timeout-minutes: 5
         shell: bash
-        run: |
-          if [ -z "${DESKTOP_SMOKE_PLUGIN:-}" ]; then
-            echo '::error title=plugin spec missing::DESKTOP_SMOKE_PLUGIN is empty'
-            exit 1
-          fi
-          if [ -z "${DESKTOP_SMOKE_OPENCLI:-}" ]; then
-            echo '::error title=opencli bin missing::prepare-browser 没导出 DESKTOP_SMOKE_OPENCLI'
-            exit 1
-          fi
-          plugin_id=$(node -p "require('./scripts/desktop-smoke/plugins/' + process.env.DESKTOP_SMOKE_PLUGIN + '/opencli-plugin.json').name")
-          if ! list=$("$DESKTOP_SMOKE_OPENCLI" plugin list -f json 2>&1); then
-            body=$(printf '%s\n' "$list" | sed -e 's/%/%25/g' | tail -n 30 | awk 'NF { printf "%s%%0A", $0 }')
-            echo "::error title=plugin list failed::${body:0:1400}"
-            exit 1
-          fi
-          printf '%s\n' "$list"
-          if ! printf '%s' "$list" | SMOKE_PLUGIN_ID="$plugin_id" node -e "
-            let raw = '';
-            process.stdin.on('data', (chunk) => (raw += chunk)).on('end', () => {
-              const parsed = JSON.parse(raw);
-              const rows = Array.isArray(parsed) ? parsed : (parsed.data ?? []);
-              const hit = rows.some((one) => one && one.name === process.env.SMOKE_PLUGIN_ID);
-              console.log(hit ? 'plugin ' + process.env.SMOKE_PLUGIN_ID + ' 在列表里' : 'plugin list 里没有 ' + process.env.SMOKE_PLUGIN_ID);
-              process.exit(hit ? 0 : 1);
-            });
-          "; then
-            body=$(printf '%s\n' "$list" | sed -e 's/%/%25/g' | tail -n 30 | awk 'NF { printf "%s%%0A", $0 }')
-            echo "::error title=plugin not listed::${body:0:1400}"
-            exit 1
-          fi
-          echo "plugin $plugin_id @ present"
+        run: node scripts/desktop-smoke/assert-plugin.mjs
+
       - name: Collect diagnostics
         if: always()
         continue-on-error: true

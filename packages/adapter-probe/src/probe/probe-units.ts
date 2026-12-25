@@ -172,7 +172,7 @@ async function adapterRuntimeList(options: {
   if (sites.length === 0) return { list: [] };
   const result = await options.seam
     .run({
-      command: `${quoteShellArgFor(options.command, options.platform)} list -f json`,
+      command: `${quoteShellArgFor(options.command, options.platform)} list --catalog -f json`,
       intent: productWrite(),
       retry: 'safe',
       timeoutMs: OPENCLI_TIMEOUT_MS,
@@ -199,7 +199,7 @@ async function adapterRuntimeList(options: {
   }
   const rows = parseCommandRows(result.stdout);
   if (rows === undefined) {
-    return { failure: 'opencli list -f json 的输出读不懂（不是带 site / name 的命令）' };
+    return { failure: 'opencli list --catalog -f json 的输出读不懂（不是带 site / name 的命令）' };
   }
   return {
     list: sites.map((site) => ({

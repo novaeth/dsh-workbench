@@ -205,7 +205,7 @@ export function attributeCommands(
   const problems: string[] = [];
   if (plugins.length > 0 && rows.length === 0) {
     problems.push(
-      `opencli 报了 ${String(plugins.length)} 个插件，但命令面（opencli list -f json）里一条命令都没有 —— 两份清单对不上`,
+      `opencli 报了 ${String(plugins.length)} 个插件，但命令面里一条命令都没有 —— 两份清单对不上`,
     );
   }
 
@@ -328,13 +328,15 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
       return current;
     }
 
-    const commandsRun = await read(`${options.command} list -f json`);
+    const catalog = currentInstallModel() === 'adapter';
+    const listLine = `${options.command} list${catalog ? ' --catalog' : ''} -f json`;
+    const commandsRun = await read(listLine);
     if (!commandsRun.ok) return fail(commandsRun.problem);
     const direct = parseCommandRows(commandsRun.stdout);
     const indexed = direct === undefined && indexedRowsOf(commandsRun.stdout);
     if (direct === undefined && !indexed) {
       return fail(
-        'opencli list -f json 的输出读不懂（既不是带 site / name 的命令，也不是带 command 的索引）',
+        `${listLine} 的输出读不懂（既不是带 site / name 的命令，也不是带 command 的索引）`,
       );
     }
 

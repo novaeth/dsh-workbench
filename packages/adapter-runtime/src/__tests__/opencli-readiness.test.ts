@@ -68,16 +68,15 @@ describe('opencliReadiness', () => {
     const verdict = opencliReadiness();
     expect(verdict.ready).toBe(false);
     expect(verdict.detail).toContain('0.0.1');
-    expect(verdict.detail).toContain('>=1.8.0 <2.2.0');
+    expect(verdict.detail).toContain('>=1.8.0 <3.0.0');
   });
 
-  it('版本出了范围（2.2.0 删了 plugin 命令）→ 未就绪，并说清范围与实装', () => {
+  it('★ 2.2.0 用户 adapter 模型在支持范围内 → 就绪', () => {
     const root = homeOf();
     seedCopy(root, '2.2.0', true);
     const verdict = opencliReadiness();
-    expect(verdict.ready).toBe(false);
-    expect(verdict.detail).toContain('2.2.0');
-    expect(verdict.detail).toContain('>=1.8.0 <2.2.0');
+    expect(verdict.ready).toBe(true);
+    expect(verdict.detail).toBe('2.2.0');
   });
 
   it('★ 按项目目录判：暂存目录不用换环境就能自检', () => {

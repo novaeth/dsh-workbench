@@ -104,6 +104,7 @@ describe('两份清单的形状（真值以现场为准）', () => {
     expect(parseCommandRows('{}')).toBeUndefined();
     expect(parseCommandRows('[{"site":"inventory"}]')).toBeUndefined();
   });
+
 });
 
 describe('★ 一条命令归给哪个插件：join 键是 site === 插件名（实测 5 个插件 91 条命令逐条对得上）', () => {
@@ -186,10 +187,10 @@ function adapterHome(): string {
 }
 
 describe('探测：只读、带超时、按插件版本缓存', () => {
-  it('★ 2.2.x：从 clis 站点读清单，命令面走 opencli list，不碰 plugin list', async () => {
+  it('★ 2.2.x：从 clis 站点读清单，命令面走 --catalog，不碰 plugin list', async () => {
     adapterHome();
     const fake = createFakeShell((call) =>
-      call.command.endsWith(' list -f json') ? json(COMMANDS) : {},
+      call.command.endsWith(' list --catalog -f json') ? json(COMMANDS) : {},
     );
     const catalog = createPluginCatalog({ seam: seamFor(fake), command: 'opencli' });
 
@@ -197,7 +198,7 @@ describe('探测：只读、带超时、按插件版本缓存', () => {
 
     expect(snapshot.ok).toBe(true);
     expect(snapshot.sets.map((set) => set.plugin)).toEqual(['deploy', 'inventory']);
-    expect(fake.commands()).toEqual(['opencli list -f json']);
+    expect(fake.commands()).toEqual(['opencli list --catalog -f json']);
   });
 
   it('★ 探到 ⇒ OK，命令面按插件清单归属', async () => {

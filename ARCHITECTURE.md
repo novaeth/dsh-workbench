@@ -910,12 +910,20 @@ mount() 抛错 / 工具注册到一半失败
             │
             │  随包副本写入固定目录（只替换文件、路径不变）
             ├── extension/  ◄── adapter-runtime/vendor/browser-extension
-            │                  │ opencli plugin install <路径>
+            │
+            ├── 2.1.x 插件模型
+            │      extension/ ─ opencli plugin install <路径>
             │                  ▼
-            │             home/.opencli/plugins（软链回 plugins-npm）
-            │                  │ plugin list -f json  →  { name, commands }
+            │      home/.opencli/plugins（软链回 plugins-npm）
+            │                  │ plugin list -f json → { name, commands }
             │                  ▼
-            │             命令面：插件真有的那几条命令名
+            │      命令面：插件真有的那几条命令名
+            │
+            ├── 2.2.x 用户 adapter 模型
+            │      home/.opencli/clis/<site>（链回 plugins-npm / plugins-git / 本地根目录）
+            │                  │ opencli list --catalog -f json → { site, name, ... }
+            │                  ▼
+            │      命令面：站点真有的那几条命令名
             │                  ▲
             │                  │ 模块要的命令名
             └── 软链 ② ──► libs/  ── lib X（runs: [运行时]）
@@ -930,7 +938,7 @@ mount() 抛错 / 工具注册到一半失败
 ```
 
 `peer 范围` 今天写的是 `>=1.8.0 <3.0.0`（通道插件）：插件声明「我只适配这一段运行时」。它是三方里唯一由插件主动写的版本约束。
-壳这边认哪一段写在 `OPENCLI_SUPPORTED_RANGE`（`>=1.8.0 <2.2.0`：opencli 2.2.0 删了 `plugin` 命令），装哪一份写在 `OPENCLI_PIN`（2.1.0）——**装的支持范围与装哪一份是两件事**：盘上已经是范围内别的版本就照用，出了范围才按未就绪重装。
+壳这边认哪一段写在 `OPENCLI_SUPPORTED_RANGE`（`>=1.8.0 <3.0.0`）：迁移期同时认两代 CLI，2.1.x 走旧插件模型，2.2.x 起走用户 adapter 模型；装哪一份写在 `OPENCLI_PIN`（仍是 2.1.0）——**装的支持范围与装哪一份是两件事**：盘上已经是范围内别的版本就照用，出了范围才按未就绪重装。等 canary 验证过 2.2.x 后，再由单独的 bump PR 把 `OPENCLI_PIN` 抬到 2.2.x、把范围收到 `>=2.2.0 <3.0.0`；旧路径与旧目录的清理再往后。
 换大版本时这条约束就会跳出来：插件没跟着改范围，模块立刻显示「版本不一致」。
 
 #### 判定
@@ -941,7 +949,7 @@ mount() 抛错 / 工具注册到一半失败
       ▼
 工作台探针  probe.probeUnits({ units, runtimeCommands, runtimes })
   ├─ needs[].runtime 决定问哪个运行时
-  ├─ 执行 <运行时> plugin list -f json              → 实际命令面
+  ├─ 命令面：2.1.x 跑 <运行时> plugin list -f json；2.2.x 读 clis/ 站点并跑 <运行时> list --catalog -f json
   ├─ needs[].commands × 实际命令面                   → 缺命令 = outdated
   ├─ needs[].version × 已装版本                      → 低于下限 = unsatisfied
   ├─ 插件 peer 范围 × 运行时版本                     → 不满足 = unsupported（版本不一致）
@@ -969,7 +977,7 @@ NeedState / UnitCapability
 | 依赖 | 声明在哪 | 谁判 | 判成 | 怎么修 | 现状 |
 |---|---|---|---|---|---|
 | lib 版本 | `needs[].version`（`lib`） | 探针 `checkVersionRange` | `unsatisfied` → 缺依赖 | 安装 / 更新依赖 | 有 |
-| 插件命令 | `needs[].commands`（`extension`） | `<运行时> plugin list -f json` | 缺命令 → `outdated` | 更新插件 | 有 |
+| 插件命令 | `needs[].commands`（`extension`） | 2.1.x 跑 `<运行时> plugin list -f json`；2.2.x 读 `clis/<site>` 与 `<运行时> list --catalog -f json` | 缺命令 → `outdated` | 更新插件 | 有 |
 | 插件版本下限 | `needs[].version`（`extension`） | 与 lib 同一套比较 | 低于下限 → `unsatisfied` | 更新插件 | 有 |
 | 插件与运行时 | 插件 `peerDependencies` | 握手（启动时扫一遍）+ 探针 | 不满足 → `unsupported`（版本不一致） | 插件更新后再用 | 有 |
 | 运行时与应用 | 适配器钉的版本 + `runtime.health()` | 握手 | 不一致 → 运行时那一行 | 重启 / 重装 | 一半 |
@@ -997,8 +1005,9 @@ store 与当前 pnpm 对不上（`ERR_PNPM_UNEXPECTED_STORE` 等）导致的失�
 版本一换，下面这件必须跟着做，否则会静默失效：
 
 ```text
-换代时   重写 plugins-npm / libs 的运行时软链，并重校验每个插件的 peer 范围
-         └── 软链由自举重指；peer 不合规的由握手点名，模块那一侧判 unsupported
+换代时   2.1.x：重写 plugins-npm / libs 的运行时软链，并重校验每个插件的 peer 范围
+         2.1.x → 2.2.x：把旧插件布局幂等迁成 clis/<site> 站点链接；扩展旧 peer 范围不再卡整机握手
+         └── 软链由自举重指；2.1.x 下 peer 不合规的由握手点名，模块那一侧判 unsupported
 ```
 
 软链是这套设计的支点：所有插件共用一份运行时，只装一份。代价是**包管理器的 peer 检查只在安装那一刻有效**——
