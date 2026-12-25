@@ -109,8 +109,12 @@ if (process.platform === 'win32') {
 }
 
 const constants = readFileSync('packages/shared/src/config/constants.ts', 'utf8');
-const pin = process.env.DSH_WB_OPENCLI_PIN?.trim() || /OPENCLI_PIN\s*=\s*"([^"]+)"/u.exec(constants)?.[1];
+const requestedPin = process.env.DSH_WB_OPENCLI_PIN?.trim() ?? '';
+const pin = requestedPin || /OPENCLI_PIN\s*=\s*"([^"]+)"/u.exec(constants)?.[1];
 if (pin === undefined) throw new Error('OPENCLI_PIN 读不到');
+if (requestedPin === '' && process.env.GITHUB_ENV !== undefined) {
+  appendFileSync(process.env.GITHUB_ENV, `DSH_WB_OPENCLI_PIN=${pin}\n`);
+}
 log(`opencli pin: ${pin}`);
 
 let tag = FIXTURE.opencliExtension.tag;

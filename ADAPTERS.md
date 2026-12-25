@@ -37,7 +37,7 @@ interface AdapterSet {
   界面自己判兼容用。
 - `ModulePort` 是模块/profile/registry/自更新那一组；`supply` 与 `modules` 分开，
   `supply` 给探针、市场与工坊 recon 用。可选 `installedPluginSites` 交出隔离运行时里已装的用户 adapter
-  站点（站名、版本、命令面），工坊 recon 与探针读同一份；旧插件模型不提供这个口。
+  站点（站名、版本、命令面），工坊 recon 与探针读同一份。
 - `ProbePort`：`probeUnits` / `registerPreflight` / `declaredPluginCommands`。
 - `RuntimePort`：必需 `packageRoot` / `capabilities` / `commands` / `runners` / `health` / `seed`；
   可选 `profile` / `platformName` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
