@@ -37,12 +37,12 @@ import type {
   SupplyIndex,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import { npmRegistryOf, pluginListInvocation } from '@dsh-workbench/adapter-supply';
+import { npmRegistryOf, parseCommandRows, pluginListInvocation } from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { releaseLatestOf } from './probe-release-bins.js';
-import { cliCatalogPath } from '@dsh-workbench/adapter-runtime';
+import { cliCatalogPath, currentInstallModel, installedUserAdapterSites } from '@dsh-workbench/adapter-runtime';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 
 export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/shared/host';
@@ -131,6 +131,7 @@ async function runtimeList(options: {
   platform: HostOs;
 }): Promise<RuntimeProbe> {
   if (!options.needsPlugins) return {};
+  if (currentInstallModel() === 'adapter') return adapterRuntimeList(options);
   const result = await options.seam
     .run({
       command: pluginListInvocation(options.command, (value) => quoteShellArgFor(value, options.platform)),
@@ -160,6 +161,53 @@ async function runtimeList(options: {
   }
   const list = parsePluginList(result.stdout);
   return list === undefined ? { failure: 'plugin list 的输出读不懂（不是 JSON 数组）' } : { list };
+}
+
+async function adapterRuntimeList(options: {
+  seam: Seam;
+  command: string;
+  platform: HostOs;
+}): Promise<RuntimeProbe> {
+  const sites = installedUserAdapterSites();
+  if (sites.length === 0) return { list: [] };
+  const result = await options.seam
+    .run({
+      command: `${quoteShellArgFor(options.command, options.platform)} list -f json`,
+      intent: productWrite(),
+      retry: 'safe',
+      timeoutMs: OPENCLI_TIMEOUT_MS,
+    })
+    .then(
+      (value) => ({
+        ok: true as const,
+        exitCode: value.exitCode,
+        timedOut: value.timedOut,
+        stdout: value.stdout,
+        stderr: value.stderr,
+      }),
+      (error: unknown) => ({ ok: false as const, problem: String(error) }),
+    );
+  if (!result.ok) return { failure: `opencli list 没有启动：${result.problem}` };
+  if (result.timedOut) {
+    return { failure: `opencli list 超过 ${String(Math.round(OPENCLI_TIMEOUT_MS / 1000))} 秒没返回` };
+  }
+  if (result.exitCode !== 0) {
+    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
+    return {
+      failure: `opencli list 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
+    };
+  }
+  const rows = parseCommandRows(result.stdout);
+  if (rows === undefined) {
+    return { failure: 'opencli list -f json 的输出读不懂（不是带 site / name 的命令）' };
+  }
+  return {
+    list: sites.map((site) => ({
+      name: site.name,
+      version: site.version,
+      commands: rows.filter((row) => row.site === site.name).map((row) => row.name),
+    })),
+  };
 }
 
 function conflictOf(index: SupplyIndex, need: ExtensionNeed | LibNeed): string | undefined {
@@ -299,6 +347,7 @@ async function loadCapabilities(options: {
   fetchLatest?: typeof fetch | undefined;
 }): Promise<UnitCapability[]> {
   const { seam, runtimeCommands, units, force, platform } = options;
+  const adapterModel = currentInstallModel() === 'adapter';
   const index = buildSupplyIndex(units.map((unit) => ({ id: unit.unit, needs: unit.needs })), {
     env: process.env,
     packagePrefix: 'opencli-plugin-',
@@ -427,19 +476,26 @@ async function loadCapabilities(options: {
         need.runtime === 'opencli' && (need.sources ?? []).some((one) => one.kind === 'builtin');
       const builtinCommands = usesBuiltin ? builtin.get(need.name) : undefined;
       const listed = probe.list?.find(
-        (item): item is { readonly commands?: unknown } =>
+        (item): item is { readonly commands?: unknown; readonly version?: unknown } =>
           typeof item === 'object' && item !== null && String((item as { name?: unknown }).name) === need.name,
       );
       const hit = builtinCommands === undefined ? listed : { commands: builtinCommands };
+      const baseRelease = releases.get(`${need.runtime}:${need.name}`);
+      const siteVersion =
+        adapterModel &&
+        builtinCommands === undefined &&
+        typeof listed?.version === 'string' &&
+        listed.version.trim() !== ''
+          ? listed.version.trim()
+          : undefined;
+      const release = siteVersion === undefined ? baseRelease : { ...(baseRelease ?? {}), installed: siteVersion };
       return extensionStateOf({
         need,
         ...(hit === undefined ? {} : { hit }),
         ...(usesBuiltin ? { builtin: true } : {}),
         ...(hit === undefined && !usesBuiltin && probe.failure !== undefined ? { failure: probe.failure } : {}),
         command,
-        ...(releases.get(`${need.runtime}:${need.name}`) === undefined
-          ? {}
-          : { release: releases.get(`${need.runtime}:${need.name}`) }),
+        ...(release === undefined ? {} : { release }),
         sources: index.sourcesOf('extension', need.name),
       });
     });

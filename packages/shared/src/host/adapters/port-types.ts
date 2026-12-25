@@ -49,6 +49,12 @@ export interface SupplyRelease {
   readonly missing?: readonly string[];
 }
 
+export interface InstalledPluginSite {
+  readonly name: string;
+  readonly version: string;
+  readonly commands: readonly string[];
+}
+
 export interface SupplyNpmRef {
   readonly name: string;
   readonly version?: string;
@@ -123,6 +129,7 @@ export interface ModulePort {
   pluginRuntimeField?(): string;
   cliCatalogPath?(): string;
   vendorPluginsDir?(): string;
+  installedPluginSites?(): readonly InstalledPluginSite[] | undefined;
   buildPolicyDirs?(): readonly string[];
   runtimeInstallCommand?(): string;
   beforeLibInstall(): void;

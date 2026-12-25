@@ -1,5 +1,19 @@
 import type { Seam, SupplyPort } from '@dsh-workbench/shared/host';
-import { cliCatalogPath, detachLibsOpencliPeer, ensureLibsBinOnPath, ensureLibsOpencliPeer, ensureLibsPrefix, isolatedHome, libInstallCommand, libUninstallCommand, libsPrefix, vendorPluginsDir, vendorPrefix } from '@dsh-workbench/adapter-runtime';
+import {
+  cliCatalogPath,
+  currentInstallModel,
+  detachLibsOpencliPeer,
+  ensureLibsBinOnPath,
+  ensureLibsOpencliPeer,
+  ensureLibsPrefix,
+  installedUserAdapterSites,
+  isolatedHome,
+  libInstallCommand,
+  libUninstallCommand,
+  libsPrefix,
+  vendorPluginsDir,
+  vendorPrefix,
+} from '@dsh-workbench/adapter-runtime';
 import { isolatedRoot } from '@dsh-workbench/adapter-runtime';
 
 import { createRegistryNotebook, isNewerVersion } from '@dsh-workbench/adapter-profile';
@@ -45,6 +59,14 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
     pluginRuntimeField: () => OPENCLI_RUNTIME_FIELD,
     cliCatalogPath,
     vendorPluginsDir,
+    installedPluginSites: () =>
+      currentInstallModel() === 'adapter'
+        ? installedUserAdapterSites().map((site) => ({
+            name: site.name,
+            version: site.version,
+            commands: site.commands,
+          }))
+        : undefined,
     buildPolicyDirs: () => [vendorPrefix(), libsPrefix()],
     runtimeInstallCommand: opencliInstallCommand,
     beforeLibInstall() {

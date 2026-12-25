@@ -13,6 +13,7 @@ export function supplyPortOf(ctx: DshHostContext): SupplyPort {
   const pluginRuntimeField = modules.pluginRuntimeField;
   const cliCatalogPath = modules.cliCatalogPath;
   const vendorPluginsDir = modules.vendorPluginsDir;
+  const installedPluginSites = modules.installedPluginSites;
   const buildPolicyDirs = modules.buildPolicyDirs;
   const runtimeInstallCommand = modules.runtimeInstallCommand;
   return {
@@ -35,6 +36,9 @@ export function supplyPortOf(ctx: DshHostContext): SupplyPort {
     ...(pluginRuntimeField === undefined ? {} : { pluginRuntimeField: () => pluginRuntimeField() }),
     ...(cliCatalogPath === undefined ? {} : { cliCatalogPath: () => cliCatalogPath() }),
     ...(vendorPluginsDir === undefined ? {} : { vendorPluginsDir: () => vendorPluginsDir() }),
+    ...(installedPluginSites === undefined
+      ? {}
+      : { installedPluginSites: () => installedPluginSites() }),
     buildPolicyDirs: () => buildPolicyDirs?.() ?? [],
     ...(runtimeInstallCommand === undefined ? {} : { runtimeInstallCommand: () => runtimeInstallCommand() }),
     beforeLibInstall: () => modules.beforeLibInstall(),

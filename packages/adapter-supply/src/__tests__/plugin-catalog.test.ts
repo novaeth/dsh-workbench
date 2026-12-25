@@ -1,6 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
+
+const homes: string[] = [];
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
+});
 
 function seamFor(fake: ReturnType<typeof createFakeShell>) {
   return createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-seam-test' });
@@ -157,7 +167,39 @@ function catalogShell(plugins: () => unknown, commands: unknown = COMMANDS) {
   );
 }
 
+function writeSite(home: string, name: string, version: string): void {
+  const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'opencli-plugin.json'), JSON.stringify({ name, version }), 'utf8');
+}
+
+function adapterHome(): string {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-catalog-adapter-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  fs.mkdirSync(cliDir, { recursive: true });
+  fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.2.0' }), 'utf8');
+  writeSite(home, 'inventory', '1.0.25');
+  writeSite(home, 'deploy', '1.0.20');
+  return home;
+}
+
 describe('探测：只读、带超时、按插件版本缓存', () => {
+  it('★ 2.2.x：从 clis 站点读清单，命令面走 opencli list，不碰 plugin list', async () => {
+    adapterHome();
+    const fake = createFakeShell((call) =>
+      call.command.endsWith(' list -f json') ? json(COMMANDS) : {},
+    );
+    const catalog = createPluginCatalog({ seam: seamFor(fake), command: 'opencli' });
+
+    const snapshot = await catalog.refresh();
+
+    expect(snapshot.ok).toBe(true);
+    expect(snapshot.sets.map((set) => set.plugin)).toEqual(['deploy', 'inventory']);
+    expect(fake.commands()).toEqual(['opencli list -f json']);
+  });
+
   it('★ 探到 ⇒ OK，命令面按插件清单归属', async () => {
     const fake = catalogShell(() => PLUGINS);
     const catalog = createPluginCatalog({ seam: seamFor(fake), command: 'opencli' });

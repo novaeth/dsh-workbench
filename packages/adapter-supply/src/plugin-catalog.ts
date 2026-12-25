@@ -7,7 +7,7 @@ import {
   texts,
   type Seam,
 } from '@dsh-workbench/shared/host';
-import { opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { currentInstallModel, installedUserAdapterSites, opencliResultOf } from '@dsh-workbench/adapter-runtime';
 import { pluginListInvocation } from './plugin-command.js';
 
 export interface PluginCommandArg {
@@ -305,11 +305,21 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
   }
 
   async function refresh(callOptions: { readonly force?: boolean } = {}): Promise<PluginCatalogSnapshot> {
-    const pluginsRun = await read(pluginListInvocation(options.command));
-    if (!pluginsRun.ok) return fail(pluginsRun.problem);
-    const plugins = parsePluginRows(pluginsRun.stdout);
-    if (plugins === undefined) {
-      return fail('opencli plugin list -f json 的输出读不懂（不是带 name 的 JSON 数组）');
+    let plugins: readonly PluginRow[];
+    if (currentInstallModel() === 'adapter') {
+      plugins = installedUserAdapterSites().map((site) => ({
+        name: site.name,
+        version: site.version,
+        commands: [],
+      }));
+    } else {
+      const pluginsRun = await read(pluginListInvocation(options.command));
+      if (!pluginsRun.ok) return fail(pluginsRun.problem);
+      const parsed = parsePluginRows(pluginsRun.stdout);
+      if (parsed === undefined) {
+        return fail('opencli plugin list -f json 的输出读不懂（不是带 name 的 JSON 数组）');
+      }
+      plugins = parsed;
     }
 
     const fingerprint = fingerprintOf(plugins);

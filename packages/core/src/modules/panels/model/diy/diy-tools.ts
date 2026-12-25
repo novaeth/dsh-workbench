@@ -242,7 +242,9 @@ export function registerDiyTools(
         throw new Error(`读不到 ${surface.name} 的目录（${catalogPath}）；隔离运行时尚未安装完成。下一步：${hint}`);
       }
       const pluginsDir = supply.vendorPluginsDir?.();
-      const installed = pluginsDir === undefined ? [] : installedPluginsOf(pluginsDir, surface.pluginPrefix);
+      const installed =
+        supply.installedPluginSites?.() ??
+        (pluginsDir === undefined ? [] : installedPluginsOf(pluginsDir, surface.pluginPrefix));
       const answer = reconOf(catalog, installed, keywords, surface);
       return plainJson({ ok: true, ...answer });
     },

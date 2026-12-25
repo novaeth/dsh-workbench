@@ -1,0 +1,98 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSeam } from '@dsh-workbench/shared/host';
+import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { extensionNeedOf } from '@dsh-workbench/shared/testing';
+import { createAdapterSet } from '../index.js';
+
+const homes: string[] = [];
+
+function homeWithCli(version: string): string {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-visibility-seam-'));
+  homes.push(home);
+  vi.stubEnv('DSH_HOME', home);
+  const dir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version }), 'utf8');
+  return home;
+}
+
+function writeSite(home: string, name: string, version: string): void {
+  const dir = path.join(home, 'workbench', 'opencli', 'home', '.opencli', 'clis', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'opencli-plugin.json'), JSON.stringify({ name, version }), 'utf8');
+  fs.writeFileSync(path.join(dir, 'issues.js'), 'x', 'utf8');
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
+});
+
+describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
+  it('探针分出已装、未装、版本旧、缺命令四类状态', async () => {
+    const home = homeWithCli('2.2.0');
+    writeSite(home, 'oksite', '1.0.0');
+    writeSite(home, 'oldsite', '1.0.0');
+    writeSite(home, 'partial', '1.0.0');
+    const fake = createFakeShell((call) => {
+      if (call.command.endsWith(' list -f json')) {
+        return {
+          stdout: JSON.stringify([
+            { site: 'oksite', name: 'issues' },
+            { site: 'oldsite', name: 'issues' },
+            { site: 'partial', name: 'issues' },
+          ]),
+        };
+      }
+      if (call.command.includes('npm ls')) {
+        return { stdout: JSON.stringify({ dependencies: { 'opencli-plugin-oldsite': { version: '0.5.0' } } }) };
+      }
+      return {};
+    });
+    const set = createAdapterSet({ get: () => undefined } as never, {
+      seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
+    });
+    const needs = [
+      extensionNeedOf('oksite', { commands: ['issues'] }),
+      extensionNeedOf('absent', { commands: ['issues'] }),
+      extensionNeedOf('oldsite', {
+        version: '2.0.0',
+        commands: ['issues'],
+        sources: [{ kind: 'npm', package: 'opencli-plugin-oldsite' }],
+      }),
+      extensionNeedOf('partial', { commands: ['issues', 'detail'] }),
+    ];
+
+    const [capability] = await set.probe.probeUnits({
+      seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
+      runtimeCommands: { 'fake-runtime': 'opencli' },
+      units: [{ unit: 'u', needs }],
+      force: true,
+    });
+    const stateOf = (name: string) => capability?.needs.find((state) => state.kind === 'extension' && state.name === name);
+
+    expect(stateOf('oksite')).toMatchObject({ status: 'ok' });
+    expect(stateOf('absent')).toMatchObject({ status: 'missing' });
+    expect(stateOf('oldsite')).toMatchObject({ status: 'unsatisfied', installed: '1.0.0' });
+    expect(stateOf('partial')).toMatchObject({ status: 'outdated', missing: ['detail'] });
+    expect(fake.commands().join(' ')).not.toContain('plugin list');
+  });
+
+  it('2.2.x 下供给口给出站点清单与命令，供工坊 recon 使用；2.1.x 不接管', () => {
+    const home = homeWithCli('2.2.0');
+    writeSite(home, 'demo', '1.0.0');
+    const set = createAdapterSet({ get: () => undefined } as never);
+
+    expect(set.supply.installedPluginSites?.()).toEqual([
+      { name: 'demo', version: '1.0.0', commands: ['issues'] },
+    ]);
+
+    writeSite(home, 'x', '1.0.0');
+    const cliDir = path.join(home, 'workbench', 'opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli');
+    fs.writeFileSync(path.join(cliDir, 'package.json'), JSON.stringify({ version: '2.1.0' }), 'utf8');
+    expect(set.supply.installedPluginSites?.()).toBeUndefined();
+  });
+});
