@@ -50,7 +50,10 @@ export function recentCandidateEntries(input: {
   return [...seen.values()];
 }
 
-export function workspaceSessionCandidates(input: WorkspaceSessionsInput): WorkspaceSessionCandidate[] {
+export function workspaceSessionCandidates(
+  input: WorkspaceSessionsInput,
+  admitted: (row: SessionSummary) => boolean = (row) => row.origin !== 'subagent' && !row.blank,
+): WorkspaceSessionCandidate[] {
   const entries = recentCandidateEntries({
     workspaces: input.workspaces.map((workspace) => ({
       workspaceId: workspace.workspaceId,
@@ -60,7 +63,7 @@ export function workspaceSessionCandidates(input: WorkspaceSessionsInput): Works
     archivedIds: input.archivedIds,
     admitted: (id) => {
       const row = input.list.byId[id];
-      return row !== undefined && row.origin !== 'subagent' && !row.blank;
+      return row !== undefined && admitted(row);
     },
   });
   const candidates: WorkspaceSessionCandidate[] = [];

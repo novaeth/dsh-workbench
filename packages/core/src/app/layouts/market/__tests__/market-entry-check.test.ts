@@ -26,7 +26,7 @@ describe('侧栏徽标与市场页是同一份行', () => {
 
   it('★ 入口不再自己读宿主快照里的能力表', () => {
     expect(scene).not.toContain('facts.capabilities');
-    expect(scene).not.toContain('useMarketSnapshot');
+    expect(page).not.toContain('useMarketSnapshot(0)');
   });
 
   it('★ 看板的可用性视图与市场显示同一套口径', () => {

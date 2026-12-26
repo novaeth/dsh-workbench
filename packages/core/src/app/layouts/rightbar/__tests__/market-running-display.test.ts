@@ -130,10 +130,11 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 describe('更新跑完那一格：落地归宿主 journal，面板不再自己算', () => {
   it('★ 显示只消费 MarketDisplayState，落地判定与确认都在宿主', () => {
     const view = read('market-sections/MarketView.tsx');
+    const scene = read('../market/market/market-scene.ts');
     const hold = read('market-state/market-settle-hold.ts');
 
-    expect(view).toContain('useMarketDisplay(');
-    expect(view).toContain('useMarketReadRequest(display');
+    expect(scene).toContain('useMarketDisplay(');
+    expect(scene).toContain('useMarketReadRequest(display');
     expect(view).not.toContain('marketLandedOf(');
     expect(hold).not.toContain('verifyMarketTarget(');
     expect(hold).not.toContain('watching');

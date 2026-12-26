@@ -1,4 +1,3 @@
-import type { MarketJournalSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { VersionsCheck } from '../../market/market/use-module-versions';
@@ -83,34 +82,17 @@ export interface MarketCheckHookInput {
   readonly acting: boolean;
 }
 
-export function marketCheckProgressOf(
-  journal: MarketJournalSnapshot | undefined,
-  modules: readonly ModuleVersion[] | null | undefined,
-  plugins: readonly InstalledPlugin[] | null | undefined,
-  workbench: WorkbenchVersion | null | undefined,
-  modulesChecking: boolean,
-): MarketCheckProgress | undefined {
-  if (journal === undefined) return undefined;
-  const progress = checkProgressOf(journal.reads, journal.serverNow);
-  const done =
-    progress?.all === undefined ? undefined : checkDoneOf(progress.all.done, workbench, modulesChecking);
-  return done === undefined ? undefined : { done, total: checkTotalOf(modules, plugins, workbench) };
-}
-
-export function marketCheckSectionsOf(journal: MarketJournalSnapshot | undefined): CheckProgress | undefined {
-  return journal === undefined ? undefined : checkProgressOf(journal.reads, journal.serverNow);
-}
-
 export function useMarketCheckState(input: MarketCheckHookInput): MarketCheckState {
   const journal = useMarketJournal(0);
-  const progress = marketCheckProgressOf(
-    journal.value,
-    input.modules,
-    input.plugins,
-    input.workbench,
-    input.versions.modulesCheck.checking,
-  );
-  const sectionProgress = marketCheckSectionsOf(journal.value);
+  const sectionProgress =
+    journal.value === undefined ? undefined : checkProgressOf(journal.value.reads, journal.value.serverNow);
+  const progress =
+    sectionProgress?.all === undefined
+      ? undefined
+      : {
+          done: checkDoneOf(sectionProgress.all.done, input.workbench, input.versions.modulesCheck.checking),
+          total: checkTotalOf(input.modules, input.plugins, input.workbench),
+        };
   return marketCheckOf({
     capabilities: input.capabilities,
     versions: input.versions,

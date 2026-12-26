@@ -9,7 +9,7 @@ import { sectionChecksOf } from '../market-sections/market-section-checks';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { ModuleVersion } from '@/kernel/contract/bundle-install';
 import { latestCheckSummary } from '../market-rows/market-rows';
-import type { CheckProgress } from '../market-sections/market-check-progress';
+import type { MarketCheckState } from './market-check';
 
 export interface MarketChecksInput {
   readonly t: Translate;
@@ -21,9 +21,8 @@ export interface MarketChecksInput {
   readonly onCheck: ((part: VersionsPart) => void) | undefined;
   readonly onChanged: (options: { readonly force?: boolean }) => void;
   readonly setFailed: (next: null) => void;
-  readonly checking: boolean;
+  readonly check: MarketCheckState;
   readonly marketProblem: boolean;
-  readonly progress?: CheckProgress | undefined;
 }
 
 export interface MarketChecks {
@@ -35,9 +34,9 @@ export interface MarketChecks {
 const IDLE_CHECK: VersionsCheck = { checking: false, failed: false, checkedAt: null };
 
 export function useMarketChecks(input: MarketChecksInput): MarketChecks {
-  const { t } = input;
-  const { busy: rechecking } = useVisibleBusy(input.checking, MIN_BUSY_MS);
-  const progress = input.progress;
+  const { t, check } = input;
+  const { busy: rechecking } = useVisibleBusy(check.freshness.checking, MIN_BUSY_MS);
+  const progress = check.sectionProgress;
   const recheck = (): void => {
     input.setFailed(null);
     input.onChanged({ force: true });
@@ -50,7 +49,7 @@ export function useMarketChecks(input: MarketChecksInput): MarketChecks {
       latestPlugins: { unknown: 0 },
       disabled: input.pending !== null,
       moduleSourceFailed: input.marketProblem,
-      globalChecking: input.checking && input.pending === null,
+      globalChecking: check.freshness.checking && input.pending === null,
       moduleTotal: (input.installed ?? []).filter((one) => one.local !== true).length,
       pluginTotal: (input.plugins ?? []).filter((one) => one.local !== true).length,
       ...(progress === undefined || input.pending !== null ? {} : { progress }),

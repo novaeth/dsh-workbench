@@ -18,8 +18,10 @@ describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线�
 
   it('★ 入口徽标只读市场端点算出的 badge，不再另算一份', () => {
     const panel = read('market/panel.tsx');
+    const scene = read('market/market/market-scene.ts');
 
-    expect(panel).toContain('useMarketSnapshot(0)');
+    expect(scene).toContain('useMarketSnapshot(0)');
+    expect(scene).toContain('useMarketProjection(');
     expect(panel).toContain('.badge');
     expect(panel).not.toContain('marketHintOf');
   });

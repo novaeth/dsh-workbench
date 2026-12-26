@@ -8,8 +8,6 @@ import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
 import { useMarketCheckState } from '../rightbar/market-check/market-check';
 import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows/market-rows';
-import { useMarketSnapshot } from '../rightbar/hooks/use-market-snapshot';
-import { useMarketProjection } from '../rightbar/hooks/use-market-display';
 import { MarketView } from '../rightbar/market-sections/MarketView';
 import type { MarketReadProblems } from '../rightbar/market-rows/market-display';
 import { currentToast, type ToastItem } from '../rightbar/market-state/market-toast';
@@ -24,7 +22,7 @@ import { useEnabledUnits } from '../rightbar/shell/use-panels';
 import { moduleVersionsCheckedAt, runInstalledRead, runWorkbenchVersionCheck, type ModuleVersionsView } from './market/use-module-versions';
 import { useMarketReload } from './market/use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/hooks/use-market-snapshot';
-import { useMarketEntryScene, useMarketSceneRead } from './market/market-scene';
+import { useMarketEntryScene, useMarketRead } from './market/market-scene';
 import { MarketEntryGlyph } from './market/MarketEntryGlyph';
 import { useMarketPanelScroll } from './market/use-market-panel-scroll';
 import { AddModuleDialog } from './add/AddModuleDialog';
@@ -37,9 +35,7 @@ export const MARKET_PANEL_ID = 'workbench-market';
 
 function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve) {
   return function MarketEntry({ size = 16 }: { size?: number }) {
-    const snapshotRead = useMarketSnapshot(0);
-    const { versions, displayRows, shared, checking } = useMarketEntryScene(units, t, titleOf);
-    const display = useMarketProjection({ snapshotRead, rows: displayRows, shared, checking });
+    const { versions, displayRows, display, snapshotPhase } = useMarketEntryScene(units, t, titleOf);
     const hint = display.badge;
     const edition = useRuntimeSidebarEdition();
 
@@ -59,7 +55,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: T
       void runInstalledRead();
     }, [versions.modules]);
 
-    const debug = `${String(displayRows.length)}/${versions.modules === null ? 'null' : String(versions.modules.length)}/${snapshotRead.phase}`;
+    const debug = `${String(displayRows.length)}/${versions.modules === null ? 'null' : String(versions.modules.length)}/${snapshotPhase}`;
 
     return <MarketEntryGlyph size={size} hint={edition === 'official' ? hint : null} debug={debug} />;
   };
@@ -161,7 +157,7 @@ function MarketPanel({
   buildModule: (prompt?: string) => void;
 }) {
   const { toasts, notify, done } = useMarketToasts();
-  const { versions, manifests, installable, manifestProblem, capability: capabilityView, refusals } = useMarketSceneRead(units, t, titleOf);
+  const { versions, manifests, installable, manifestProblem, capability: capabilityView, refusals } = useMarketRead(units, t, titleOf);
   const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = capabilityView;
   const {
     modules,

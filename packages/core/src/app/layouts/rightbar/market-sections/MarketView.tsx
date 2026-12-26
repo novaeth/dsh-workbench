@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo, useState } from 'react';
+import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
@@ -8,30 +8,24 @@ import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
-import { useMarketDisplay } from '../hooks/use-market-display';
-import type { MarketDisplayState, MarketReadProblems, MarketReadState } from '../market-rows/market-display';
-import { useMarketReadRequest } from '../hooks/use-market-read-request';
-import { snapshotNoticeCardOf } from '../failure/market-problem-card';
-import { useMarketJournal, useMarketSnapshotRefresh } from '../hooks/use-market-snapshot';
-import { useMarketChecks } from '../hooks/use-market-checks';
+import type { MarketReadProblems } from '../market-rows/market-display';
+import { useMarketChecks } from '../market-check/use-market-checks';
 
-import { useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from '../market-state/market-settle-hold';
+import { useSelfUpdateTold } from '../market-state/market-settle-hold';
 import { useMarketTransient } from '../market-state/market-transient-state';
 import { useMarketDetail } from '../hooks/use-market-detail';
 import { detailDependenciesFor } from '../market-detail/market-detail-deps';
 import { marketPluginReadOf } from '../market-rows/market-plugins-held';
 import type { MarketCheckState } from '../market-check/market-check';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
-import type { InstalledWorkbenchModule, MarketRow, SharedRow } from '../market-rows/market-rows';
-import { useMarketScene } from '../../market/market/market-scene';
+import type { InstalledWorkbenchModule, MarketRow } from '../market-rows/market-rows';
+import { useMarketScene, useMarketViewLive } from '../../market/market/market-scene';
 import type { MarketRefusal } from '../../market/market/market-scene-rows';
 import { MarketSceneView } from './market-scene-view';
-import type { MarketNameMap, TitleResolve } from '../market-rows/market-names';
+import type { TitleResolve } from '../market-rows/market-names';
 import { workbenchRow } from '../market-rows/market-workbench-row';
-import type { MarketFailure } from '../market-rows/market-row-types';
 import type { ModuleUpdateMap } from '../market-rows/market-rows';
 import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bundle-install';
-import type { Pending } from '../market-rows/market-pending-rows';
 import { marketActOf } from '../market-state/market-act';
 import { usePublishMarketBusy } from '../market-state/market-busy';
 import { useMarketDefault } from '../hooks/use-market-default';
@@ -75,83 +69,6 @@ function workbenchSelfOf(input: {
   readonly toldAt?: string | null | undefined;
 }): MarketRow | undefined {
   return workbenchRow(input.workbench, input.selfUpdate, input.toldAt);
-}
-
-function useMarketViewLive(input: {
-  readonly t: Translate;
-  readonly rows: readonly MarketRow[];
-  readonly shared: readonly SharedRow[];
-  readonly self?: MarketRow | undefined;
-  readonly installedList?: readonly MarketRow[];
-  readonly pluginList?: readonly MarketRow[];
-  readonly checking: boolean;
-  readonly pending: Pending | null;
-  readonly pinned?: MarketRow | undefined;
-  readonly removing?: string | null | undefined;
-  readonly names?: MarketNameMap | undefined;
-  readonly setPending: (next: Pending | null) => void;
-  readonly setFailed: (next: MarketFailure | null) => void;
-  readonly readProblems?: MarketReadProblems | undefined;
-  readonly capabilities: CapabilityMap | null;
-  readonly selfUpdate: WorkbenchSelfUpdate | null | undefined;
-  readonly onChanged: (options?: MarketReloadOptions) => void;
-}): {
-  readonly display: MarketDisplayState;
-  readonly displayNotice: string | null;
-  readonly noticeCard: ReturnType<typeof snapshotNoticeCardOf>;
-  readonly retrySnapshot: () => void;
-} {
-  const retrySnapshot = useMarketSnapshotRefresh();
-  const readState = useMemo<MarketReadState>(
-    () => ({ problems: input.readProblems, capabilities: input.capabilities }),
-    [input.readProblems, input.capabilities],
-  );
-  const [journalTick, setJournalTick] = useState(0);
-  const journalRead = useMarketJournal(journalTick);
-  const display = useMarketDisplay({
-    rows: input.rows,
-    shared: input.shared,
-    self: input.self,
-    installedList: input.installedList,
-    pluginList: input.pluginList,
-    checking: input.checking,
-    readState,
-    journalRead,
-    pending: input.pending,
-    ...(input.pinned === undefined ? {} : { pinned: input.pinned }),
-    ...(input.removing === undefined ? {} : { removing: input.removing }),
-    ...(input.names === undefined ? {} : { names: input.names }),
-  });
-  useEffect(() => {
-    const journalTimer = setInterval(() => {
-      setJournalTick((value) => value + 1);
-    }, 300);
-    const snapshotTimer = setInterval(() => {
-      retrySnapshot();
-    }, 1500);
-    return () => {
-      clearInterval(journalTimer);
-      clearInterval(snapshotTimer);
-    };
-  }, [retrySnapshot]);
-  useMarketReadRequest(display, input.onChanged);
-  const displayNotice =
-    display.notice === null || display.notice.kind === 'snapshot-error'
-      ? null
-      : display.notice.kind === 'journal-error'
-        ? input.t('panels.market.journalError')
-        : display.notice.text;
-  const noticeCard = snapshotNoticeCardOf(input.t, display);
-  useSettleHold({
-    pending: input.pending,
-    t: input.t,
-    onChanged: input.onChanged,
-    selfUpdate: input.selfUpdate,
-    setPending: input.setPending,
-    setFailed: input.setFailed,
-  });
-  useSelfUpdateBusyRefresh(input.selfUpdate?.busy === true, input.onChanged);
-  return { display, displayNotice, noticeCard, retrySnapshot };
 }
 
 function useMarketSceneViewState(props: MarketViewProps) {
@@ -226,7 +143,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
     onChanged,
   });
   const nothing = display.marketRows.length === 0;
-  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: check.freshness.checking, marketProblem, ...(check.sectionProgress === undefined ? {} : { progress: check.sectionProgress }) });
+  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, check, marketProblem });
   return {
     self: display.self,
     shown: display.marketRows,
