@@ -2,13 +2,12 @@ import { join } from 'node:path';
 import {
   DEFAULT_NPM_REGISTRY,
   OPENCLI_CATALOG_ENV,
-  OPENCLI_PIN_ENV,
   OPENCLI_REGISTRY_ENV,
   quoteShellArg,
 } from '@dsh-workbench/shared/host';
 import { isolatedRoot, libsPrefix, toolchainOpencliDir } from '../foundation/paths.js';
 import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
-import { isolatedOpencliPathOf, opencliPackageDir, opencliPin, toolchainDir } from './opencli-status.js';
+import { isolatedOpencliPathOf, opencliPin, toolchainDir } from './opencli-status.js';
 import { jsonAt, textOf } from './json-file.js';
 
 export { opencliPackageDir, toolchainDir } from './opencli-status.js';
