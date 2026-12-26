@@ -1,8 +1,8 @@
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import {
   markerBusyOf,
-  markerConfirmedOf,
   markerRunnerGoneOf,
+  markerViewStateOf,
   now,
   readReinstallRecord,
   readSelfUpdateMarkerFile,
@@ -11,7 +11,6 @@ import {
 } from '@dsh-workbench/shared/host';
 import type {
   SelfUpdateReinstall,
-  SelfUpdateState,
   WorkbenchSelfUpdate,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { selfUpdatePaths } from './self-update-plan.js';
@@ -48,10 +47,10 @@ export function readSelfUpdateView(
 ): WorkbenchSelfUpdate | undefined {
   const paths = selfUpdatePaths();
   const marker = readSelfUpdateMarkerFile(paths.marker);
-  if (marker === undefined || marker.state === undefined) return undefined;
-  const state = marker.state;
-  const owner = marker.profile;
   const at = now();
+  const state = markerViewStateOf(marker, { at, pidAlive, runningVersion });
+  if (marker === undefined || state === undefined) return undefined;
+  const owner = marker.profile;
   const busy = markerBusyOf(marker, { at, pidAlive });
   if (profile !== undefined && owner !== undefined && owner !== profile) {
     const reinstall = reinstallOf(paths.dir, profile);
@@ -59,9 +58,8 @@ export function readSelfUpdateView(
   }
   const reinstall = reinstallOf(paths.dir, profile ?? owner);
   const runnerGone = markerRunnerGoneOf(marker, { at, pidAlive });
-  const confirmed = markerConfirmedOf(marker, runningVersion);
   const result: { -readonly [K in keyof WorkbenchSelfUpdate]: WorkbenchSelfUpdate[K] } = {
-    state: (runnerGone ? 'failed' : confirmed ? 'ok' : state) as SelfUpdateState,
+    state,
     busy,
   };
   if (marker.migration === true) result.migration = true;
