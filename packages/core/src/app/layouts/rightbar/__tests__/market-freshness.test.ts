@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { VERSION_CHECK_TTL_MS } from '@dsh-workbench/shared';
 import { zh } from '@dsh-workbench/shared';
-import { MARKET_STALE_MS, checkedAgoText, marketSettled, shouldProbeOnEnter } from '../market-rows/market-freshness';
+import { existsSync, readFileSync } from 'node:fs';
+import { MARKET_STALE_MS, checkedAgoText, shouldProbeOnEnter } from '../market-rows/market-freshness';
 
 const t: Translate = (key, params) => {
   const text = (zh as Record<string, string>)[key] ?? key;
@@ -72,36 +73,10 @@ describe('shouldProbeOnEnter：进页面要不要在后台补一次强探', () =
   });
 });
 
-describe('marketSettled —— 面板是不是还在「检测中」', () => {
-  const loaded = { loaded: true, checking: false, checkedAt: 1 };
-
-  it('两半都读完才算读完：能力那份或装了什么那份任缺一半，身子就还在转', () => {
-    expect(marketSettled(loaded, true, false)).toBe(true);
-    expect(marketSettled({ loaded: false, checking: true, checkedAt: null }, true, false)).toBe(false);
-    expect(marketSettled(loaded, false, false)).toBe(false);
-  });
-
-  it('★ 已经读完、只是又探了一次（checking）也算读完 —— 头里那两颗钮要盯的是 `|| checking` 那一半', () => {
-    expect(marketSettled({ loaded: true, checking: true, checkedAt: 1 }, true, false)).toBe(true);
-  });
-
-  it('★ 检查超界：算落地，页头要放人出来', () => {
-    expect(marketSettled({ loaded: true, checking: true, checkedAt: 1 }, true, true)).toBe(true);
-  });
-
-  it('★ 超界时「装了什么那份」还没读到，也不该再把整页按住', () => {
-    const freshness = { loaded: true, checking: true, checkedAt: 1 };
-    expect(marketSettled(freshness, false, false)).toBe(false);
-    expect(marketSettled(freshness, false, true)).toBe(true);
-  });
-
-  it('★ 能力那份挂住、超界：也要放人（页头不能等它到天荒地老）', () => {
-    const freshness = { loaded: false, checking: true, checkedAt: null };
-    expect(marketSettled(freshness, true, false)).toBe(false);
-    expect(marketSettled(freshness, true, true)).toBe(true);
-  });
-
-  it('★ 收尾后残留的超界标记不算数：没在飞就按两半算', () => {
-    expect(marketSettled({ loaded: false, checking: false, checkedAt: null }, false, true)).toBe(false);
+describe('检查状态不再由客户端计时器判失败', () => {
+  it('★ 30 秒上界与客户端计时 hook 已删除', () => {
+    const source = readFileSync(new URL('../market-rows/market-freshness.ts', import.meta.url), 'utf8');
+    expect(source).not.toContain('CHECK_SETTLE_BUDGET_MS');
+    expect(existsSync(new URL('../hooks/use-checking-over-budget.ts', import.meta.url))).toBe(false);
   });
 });

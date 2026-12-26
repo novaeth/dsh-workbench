@@ -32,7 +32,6 @@ export interface MarketHeaderProps {
   readonly tab: MarketTab;
   readonly busy: boolean;
   readonly checking: boolean;
-  readonly checkTimedOut: boolean;
   readonly readStale?: boolean | undefined;
   readonly checkProgress?: { readonly done: number; readonly total: number } | undefined;
   readonly onTab: (tab: MarketTab) => void;
@@ -49,7 +48,6 @@ export function MarketHeader({
   tab,
   busy,
   checking,
-  checkTimedOut,
   readStale = false,
   checkProgress,
   onTab,
@@ -105,11 +103,7 @@ export function MarketHeader({
           )}
           {tab !== 'installed' ? null : (
             <Fragment>
-              {checkTimedOut ? (
-                <span className={styles.marketPageProgress} role="status">
-                  {t('panels.market.checkFailed')}
-                </span>
-              ) : readStale ? (
+              {readStale ? (
                 <StaleMark label={t('panels.market.checkFailedShort')} disabled={busy || checking} onRetry={onReload} />
               ) : null}
               {checking && checkProgress !== undefined && checkProgress.total > 0 ? (

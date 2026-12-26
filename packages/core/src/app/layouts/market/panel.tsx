@@ -7,8 +7,7 @@ import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 import { LOCALE_NS, Spinner } from '@dsh-workbench/shared';
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
 import { publishPanelHint } from '../panel-hint';
-import { marketSettled, type MarketFreshness } from '../rightbar/market-rows/market-freshness';
-import { useCheckingOverBudget } from '../rightbar/hooks/use-checking-over-budget';
+import { useMarketCheckState } from '../rightbar/market-check/market-check';
 import { marketUpdatesOf, withClientRefusals } from '../rightbar/market-rows/market-rows';
 import { useMarketSnapshot } from '../rightbar/hooks/use-market-snapshot';
 import { useMarketProjection } from '../rightbar/hooks/use-market-display';
@@ -25,7 +24,6 @@ import { useEnabledUnits } from '../rightbar/shell/use-panels';
 import { moduleVersionsCheckedAt, runInstalledRead, runWorkbenchVersionCheck, useModuleVersions, type ModuleVersionsView } from './market/use-module-versions';
 import { useMarketReload } from './market/use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/hooks/use-market-snapshot';
-import { useMarketCheckSummary } from '../rightbar/hooks/use-market-check-summary';
 import { useMarketEntryScene, useUnitsValue } from './market/use-market-entry-scene';
 import { MarketEntryGlyph } from './market/MarketEntryGlyph';
 import { useMarketPanelScroll } from './market/use-market-panel-scroll';
@@ -196,14 +194,18 @@ function MarketPanel({
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
   const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify });
 
-  const freshness: MarketFreshness = { loaded: capabilities !== null, checking: checking || versionsChecking, checkedAt };
-  const checkedOut = useCheckingOverBudget(freshness.checking);
-  const busy = !marketSettled(freshness, installedRead, checkedOut) || acting;
-  const headerBusy = busy && !capabilityFailed;
+  const check = useMarketCheckState({
+    capabilities: { loaded: capabilities !== null, checking, failed: capabilityFailed, checkedAt },
+    versions: { checking: versionsChecking, allChecking: versionsAllChecking, modulesCheck, installedRead },
+    modules,
+    plugins,
+    workbench,
+    acting,
+  });
+  const { headerBusy } = check;
   const addEntry = useAddTaskEntry({ t, busy: headerBusy, dialogOpen: adding !== null });
   const readProblems = useMarketReadProblems(capabilityFailed, manifestProblem, readFailure, readFailureSource, pluginsFailure);
   const detailOpen = tab === 'installed' ? installedDetailOpen : discoverDetailOpen;
-  const checkProgress = useMarketCheckSummary(modules, plugins, workbench, modulesCheck.checking);
   return (
     <div className={styles.marketPage} data-detail={detailOpen ? 'true' : 'false'} data-window-drag>
       {detailOpen ? null : (
@@ -212,10 +214,9 @@ function MarketPanel({
           idPrefix={MARKET_PANEL_ID}
           tab={tab}
           busy={headerBusy}
-          checking={checkedOut ? false : checking || versionsAllChecking}
-          checkTimedOut={checkedOut}
+          checking={check.checking}
           readStale={versionsStale}
-          {...(checkProgress === undefined || checkedOut ? {} : { checkProgress })}
+          {...(check.progress === undefined ? {} : { checkProgress: check.progress })}
           onTab={setTab}
           onReload={recheck}
           onAdd={openAddModule}
@@ -240,9 +241,7 @@ function MarketPanel({
           installable={installable}
           capabilities={capabilities}
           runtimePluginMarket={pluginMarketOf(runtimeCapabilities)}
-          freshness={freshness}
-          checkTimedOut={checkedOut}
-          capabilityReady={checkedAt !== null}
+          check={check}
           onChanged={reload}
           onPending={setActing}
           updates={updates}
@@ -256,7 +255,6 @@ function MarketPanel({
           refusals={units.refusals()}
           unreadable={unreadable}
           readProblems={readProblems}
-          installedRead={installedRead}
           workbench={workbench}
           selfUpdate={selfUpdate}
           plugins={plugins}

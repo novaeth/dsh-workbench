@@ -9,8 +9,6 @@ import { sectionChecksOf } from '../market-sections/market-section-checks';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { ModuleVersion } from '@/kernel/contract/bundle-install';
 import { latestCheckSummary } from '../market-rows/market-rows';
-import { useMarketJournal } from './use-market-snapshot';
-import { checkProgressOf } from '../market-sections/market-check-progress';
 
 export interface MarketChecksInput {
   readonly t: Translate;
@@ -24,6 +22,7 @@ export interface MarketChecksInput {
   readonly setFailed: (next: null) => void;
   readonly checking: boolean;
   readonly marketProblem: boolean;
+  readonly progress?: { readonly done: number; readonly total: number } | undefined;
 }
 
 export interface MarketChecks {
@@ -37,8 +36,7 @@ const IDLE_CHECK: VersionsCheck = { checking: false, failed: false, checkedAt: n
 export function useMarketChecks(input: MarketChecksInput): MarketChecks {
   const { t } = input;
   const { busy: rechecking } = useVisibleBusy(input.checking, MIN_BUSY_MS);
-  const journal = useMarketJournal(0);
-  const progress = journal.value === undefined ? undefined : checkProgressOf(journal.value.reads, journal.value.serverNow);
+  const progress = input.progress;
   const recheck = (): void => {
     input.setFailed(null);
     input.onChanged({ force: true });

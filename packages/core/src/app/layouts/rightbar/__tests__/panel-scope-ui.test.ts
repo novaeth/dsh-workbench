@@ -217,7 +217,8 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     const transient = read('market-state/market-transient-state.ts');
     const view = read('market-sections/MarketView.tsx');
 
-    expect(page).toMatch(/marketSettled\(freshness, installedRead, checkedOut\) \|\| acting/);
+    expect(page).toContain('useMarketCheckState({');
+    expect(page).toContain('const { headerBusy } = check;');
     expect(page).toContain('busy={headerBusy}');
     expect(header.match(/disabled=\{busy\}/g)).toHaveLength(1);
     expect(header).toContain('disabled={addDisabled}');
@@ -249,8 +250,8 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
 
     expect(header).toContain('<MarketRefreshButton');
     expect(header).toContain("t('panels.market.checkAll')");
-    expect(page).toContain('checking={checkedOut ? false : checking || versionsAllChecking}');
-    expect(page).toContain('useMarketCheckSummary(modules, plugins, workbench, modulesCheck.checking)');
+    expect(page).toContain('checking={check.checking}');
+    expect(page).toContain("import { useMarketCheckState } from '../rightbar/market-check/market-check'");
     expect(page).toContain('useMarketReload({');
     expect(page).toContain('onReload={recheck}');
     expect(reload).toContain('check: true,');

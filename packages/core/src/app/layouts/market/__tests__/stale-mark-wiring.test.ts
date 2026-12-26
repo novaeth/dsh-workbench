@@ -26,7 +26,7 @@ describe('读取失败的标记只挂在动作旁边', () => {
     expect(zh['panels.refreshFailedTip']).toBeUndefined();
   });
 
-  it('★ 检查超时那条已经说了失败，就不再叠一个标记', () => {
-    expect(header).toContain('checkTimedOut ? (');
+  it('★ 检查不再有客户端超时分支：失败只由宿主结果与读取标记表达', () => {
+    expect(header).not.toContain('checkTimedOut');
   });
 });

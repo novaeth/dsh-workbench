@@ -8,7 +8,6 @@ import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
-import { marketSettled } from '../market-rows/market-freshness';
 import { useMarketDisplay } from '../hooks/use-market-display';
 import type { MarketDisplayState, MarketReadProblems, MarketReadState } from '../market-rows/market-display';
 import { useMarketReadRequest } from '../hooks/use-market-read-request';
@@ -21,7 +20,7 @@ import { useMarketTransient } from '../market-state/market-transient-state';
 import { useMarketDetail } from '../hooks/use-market-detail';
 import { detailDependenciesFor } from '../market-detail/market-detail-deps';
 import { marketPluginReadOf } from '../market-rows/market-plugins-held';
-import type { MarketFreshness } from '../market-rows/market-freshness';
+import type { MarketCheckState } from '../market-check/market-check';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { InstalledWorkbenchModule, MarketRow, SharedRow } from '../market-rows/market-rows';
 import { marketSceneRowsOf, type MarketRefusal } from '../../market/market/market-scene-rows';
@@ -54,9 +53,7 @@ export interface MarketViewProps {
   readonly installable?: ReadonlySet<string> | null | undefined;
   readonly capabilities: CapabilityMap | null;
   readonly runtimePluginMarket?: boolean | undefined;
-  readonly freshness: MarketFreshness;
-  readonly checkTimedOut: boolean;
-  readonly capabilityReady?: boolean | undefined;
+  readonly check: MarketCheckState;
   readonly onChanged: (options?: MarketReloadOptions) => void;
   readonly onPending?: ((pending: boolean) => void) | undefined;
   readonly updates?: ModuleUpdateMap | undefined;
@@ -70,7 +67,6 @@ export interface MarketViewProps {
   readonly refusals?: readonly MarketRefusal[] | undefined;
   readonly unreadable?: readonly { readonly pkg: string; readonly reason: string }[] | undefined;
   readonly readProblems?: MarketReadProblems | undefined;
-  readonly installedRead?: boolean | undefined;
   readonly workbench?: WorkbenchVersion | null | undefined;
   readonly selfUpdate?: WorkbenchSelfUpdate | null | undefined;
   readonly plugins?: readonly InstalledPlugin[] | null | undefined;
@@ -233,8 +229,8 @@ function useMarketViewLive(input: {
 }
 
 function useMarketSceneViewState(props: MarketViewProps) {
-  const { t, titleOf, manifests, installable, capabilities, freshness } = props;
-  const { capabilityReady = true, onChanged, onPending, updates, modulesCheck } = props;
+  const { t, titleOf, manifests, installable, capabilities, check } = props;
+  const { onChanged, onPending, updates, modulesCheck } = props;
   const { pluginsCheck, marketProblem = false, onCheck, installed, refusals } = props;
   const { readProblems, selfUpdate, workbench, plugins, defaults = [], changed = {}, onDetailChange } = props;
   const { pending, setPending, confirming, setConfirming, failed, setFailed, notice, setNotice } =
@@ -278,7 +274,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
     installedList,
     pluginList,
     shared,
-    checking: freshness.checking || !capabilityReady,
+    checking: check.rowChecking,
     pending,
     pinned,
     removing,
@@ -302,7 +298,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
     onChanged,
   });
   const nothing = display.marketRows.length === 0;
-  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking && !props.checkTimedOut, marketProblem });
+  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: check.freshness.checking, marketProblem, ...(check.progress === undefined ? {} : { progress: check.progress }) });
   return {
     self: display.self,
     shown: display.marketRows,
@@ -331,7 +327,6 @@ function useMarketSceneViewState(props: MarketViewProps) {
     nothing,
     effective,
     manifests,
-    freshness,
   };
 }
 
@@ -342,7 +337,6 @@ export function MarketView(props: MarketViewProps) {
     runtimePluginMarket,
     unreadable = [],
     onBuildModule,
-    installedRead,
     onChanged,
   } = props;
   const { self, shown, display, pluginList, installedList, pending, failed } = scene;
@@ -350,7 +344,7 @@ export function MarketView(props: MarketViewProps) {
   const { act, setConfirming, setDefault, boardBusy, checks } = scene;
   const { recheck, checkingShown, setDetailId, detailRow, detailShared } = scene;
   const { confirming, confirmingRow, rowById, nothing } = scene;
-  const { effective, manifests, freshness } = scene;
+  const { effective, manifests } = scene;
   return (
     <MarketSceneView
       t={t}
@@ -387,7 +381,7 @@ export function MarketView(props: MarketViewProps) {
       confirming={confirming}
       confirmingRow={confirmingRow}
       rowById={rowById}
-      settled={marketSettled(freshness, installedRead, props.checkTimedOut)}
+      settled={props.check.settled}
       nothing={nothing}
       onBuildModule={onBuildModule}
       onBack={() => setDetailId(null)}
