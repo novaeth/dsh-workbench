@@ -331,6 +331,21 @@ describe('browserFind · 新分类（与 browserRead 对齐）', () => {
     expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(0);
   });
 
+  it('失败后安全重开时 open 超时也按同一分类报出来', async () => {
+    const { seam, commands } = fakeShell({
+      url: SITE,
+      find: [{ stdout: ZERO_MATCH, exitCode: 1 }, { stdout: ZERO_MATCH, exitCode: 1 }, { stdout: MATCH }],
+      open: [{ timedOut: true }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('cli-timeout');
+    expect(out.message).toBe('打不开那个页面');
+    expect(out.hint).toBe('在浏览器里手动打开一次，然后重试');
+    expect(out.helpUrl).toBe(SITE);
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(2);
+  });
+
   it('open exit 69 → browser-not-ready，用浏览器读的提示，不说成打不开页面', async () => {
     const { seam, commands } = fakeShell({
       url: 'about:blank',

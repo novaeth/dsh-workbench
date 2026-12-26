@@ -249,13 +249,19 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
   });
   const canMove = open && url !== undefined;
 
+  const openAndSettle = async (target: string): Promise<BrowserFindResult | undefined> => {
+    const opened = await browser.openPage(target, { timeoutMs });
+    if (opened !== undefined) return openFailureOf(opened, at);
+    await browser.settle(settleMs);
+    if (abortedNow(signal)) return failureOf(at, 'aborted', '已停止');
+    return undefined;
+  };
+
   if (canMove) {
     const here = await browser.currentUrl();
     if (here !== '' && !sameOrigin(here, url)) {
-      const opened = await browser.openPage(url, { timeoutMs });
-      if (opened !== undefined) return openFailureOf(opened, at);
-      await browser.settle(settleMs);
-      if (abortedNow(signal)) return failureOf(at, 'aborted', '已停止');
+      const failed = await openAndSettle(url);
+      if (failed !== undefined) return failed;
     }
   }
 
@@ -264,17 +270,12 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
     const terminal = terminalFailureOf(outcome, at, url);
     if (terminal !== undefined) return terminal;
     if (canMove && outcome.exitCode !== 0) {
-      const opened = await browser.openPage(url, { timeoutMs });
-      if (opened !== undefined) {
-        if (opened.code === 'aborted') return openFailureOf(opened, at);
-      } else {
-        await browser.settle(settleMs);
-        if (abortedNow(signal)) return failureOf(at, 'aborted', '已停止');
-        outcome = await browser.find(css, { limit, textMax, timeoutMs });
-        if (!outcome.ok) {
-          const secondTerminal = terminalFailureOf(outcome, at, url);
-          if (secondTerminal !== undefined) return secondTerminal;
-        }
+      const failed = await openAndSettle(url);
+      if (failed !== undefined) return failed;
+      outcome = await browser.find(css, { limit, textMax, timeoutMs });
+      if (!outcome.ok) {
+        const secondTerminal = terminalFailureOf(outcome, at, url);
+        if (secondTerminal !== undefined) return secondTerminal;
       }
     }
   }
