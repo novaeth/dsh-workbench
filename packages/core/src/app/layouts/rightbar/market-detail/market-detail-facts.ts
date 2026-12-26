@@ -1,18 +1,7 @@
-import { marketInstallTarget } from '@dsh-workbench/shared';
-import type { RuntimeStatus, Translate } from '@dsh-workbench/shared';
+import { marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
 import type { InstalledPackageInfo } from '@/kernel/contract/market-index';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from './market-shared-rows';
-
-export interface MarketRuntimeFact {
-  readonly label: string;
-  readonly version?: string;
-  readonly ready: boolean;
-  readonly note?: string;
-  readonly extension?: string;
-  readonly connectivityMs?: number;
-  readonly stale?: boolean;
-}
 
 export interface MarketDetailFact {
   readonly labelKey: string;
@@ -134,6 +123,16 @@ function infoFactsOf(info: InstalledPackageInfo | null | undefined): MarketDetai
     });
   }
   return facts;
+}
+
+export interface MarketRuntimeFact {
+  readonly label: string;
+  readonly version?: string;
+  readonly ready: boolean;
+  readonly note?: string;
+  readonly extension?: string;
+  readonly connectivityMs?: number;
+  readonly stale?: boolean;
 }
 
 export function marketDetailFacts(
