@@ -1,4 +1,4 @@
-import type { MarketActionVerb } from '../../../contract/protocol/market-activity.js';
+import type { ActivityKind, LandingKind, MarketActionVerb } from '../../../contract/protocol/market-activity.js';
 import type { ProvisionAction } from '../../../contract/workbench-contract.js';
 import type { InstallRoute } from '../../../contract/protocol/market-index.js';
 function requestFields(fields: Readonly<Record<string, unknown>>): Partial<ProvisionRequest> {
@@ -7,22 +7,127 @@ function requestFields(fields: Readonly<Record<string, unknown>>): Partial<Provi
 
 export type { ProvisionAction };
 
-export const PROVISION_ACTIONS = [
-  'install',
-  'update',
-  'uninstall',
-  'install-bundle',
-  'install-version',
-  'update-bundle',
-  'remove-bundle',
-  'cancel-install',
-  'update-dependency',
-  'update-plugin',
-  'uninstall-plugin',
-  'update-workbench',
-  'migrate-workbench',
-  'dismiss-followup',
-] as const satisfies readonly ProvisionAction[];
+export type ProvisionTarget = 'unit' | 'id' | 'spec' | 'name' | 'requestId';
+
+export interface ProvisionActionMeta {
+  readonly verb: MarketActionVerb;
+  readonly kind: ActivityKind;
+  readonly landing: LandingKind;
+}
+
+export type ProvisionJournalTarget =
+  | { readonly kind: 'prefixed'; readonly prefix: string; readonly field: 'unit' | 'id' | 'name' }
+  | { readonly kind: 'spec' }
+  | { readonly kind: 'fixed'; readonly target: string };
+
+export interface ProvisionActionSpec {
+  readonly action: ProvisionAction;
+  readonly field: ProvisionTarget;
+  readonly meta: ProvisionActionMeta;
+  readonly kindByVerb?: Readonly<Partial<Record<MarketActionVerb, ActivityKind>>>;
+  readonly journalTarget: ProvisionJournalTarget;
+}
+
+const PROVISION_ACTION_SPECS = [
+  {
+    action: 'install',
+    field: 'unit',
+    meta: { verb: 'install', kind: 'installing', landing: 'roster' },
+    kindByVerb: { 'install-deps': 'installing-deps' },
+    journalTarget: { kind: 'prefixed', prefix: 'unit', field: 'unit' },
+  },
+  {
+    action: 'update',
+    field: 'unit',
+    meta: { verb: 'update-deps', kind: 'updating-deps', landing: 'capability' },
+    journalTarget: { kind: 'prefixed', prefix: 'unit', field: 'unit' },
+  },
+  {
+    action: 'uninstall',
+    field: 'unit',
+    meta: { verb: 'remove', kind: 'removing', landing: 'removal' },
+    journalTarget: { kind: 'prefixed', prefix: 'unit', field: 'unit' },
+  },
+  {
+    action: 'install-bundle',
+    field: 'spec',
+    meta: { verb: 'install', kind: 'installing', landing: 'roster' },
+    journalTarget: { kind: 'spec' },
+  },
+  {
+    action: 'install-version',
+    field: 'spec',
+    meta: { verb: 'update-version', kind: 'updating', landing: 'version' },
+    journalTarget: { kind: 'spec' },
+  },
+  {
+    action: 'update-bundle',
+    field: 'unit',
+    meta: { verb: 'update', kind: 'updating', landing: 'roster' },
+    journalTarget: { kind: 'prefixed', prefix: 'unit', field: 'unit' },
+  },
+  {
+    action: 'remove-bundle',
+    field: 'name',
+    meta: { verb: 'remove', kind: 'removing', landing: 'removal' },
+    journalTarget: { kind: 'spec' },
+  },
+  {
+    action: 'cancel-install',
+    field: 'requestId',
+    meta: { verb: 'remove', kind: 'removing', landing: 'none' },
+    journalTarget: { kind: 'prefixed', prefix: 'unit', field: 'unit' },
+  },
+  {
+    action: 'update-dependency',
+    field: 'id',
+    meta: { verb: 'update-deps', kind: 'updating-deps', landing: 'shared' },
+    journalTarget: { kind: 'prefixed', prefix: 'shared', field: 'id' },
+  },
+  {
+    action: 'update-plugin',
+    field: 'name',
+    meta: { verb: 'update', kind: 'updating', landing: 'plugin' },
+    journalTarget: { kind: 'prefixed', prefix: 'plugin', field: 'name' },
+  },
+  {
+    action: 'uninstall-plugin',
+    field: 'name',
+    meta: { verb: 'remove', kind: 'removing', landing: 'removal' },
+    journalTarget: { kind: 'prefixed', prefix: 'plugin', field: 'name' },
+  },
+  {
+    action: 'update-workbench',
+    field: 'name',
+    meta: { verb: 'update-workbench', kind: 'updating', landing: 'workbench' },
+    journalTarget: { kind: 'fixed', target: 'workbench:self' },
+  },
+  {
+    action: 'migrate-workbench',
+    field: 'name',
+    meta: { verb: 'migrate-workbench', kind: 'migrating', landing: 'migration' },
+    journalTarget: { kind: 'fixed', target: 'workbench:self' },
+  },
+  {
+    action: 'dismiss-followup',
+    field: 'id',
+    meta: { verb: 'dismiss-followup', kind: 'dismissing', landing: 'none' },
+    journalTarget: { kind: 'prefixed', prefix: 'followup', field: 'id' },
+  },
+] as const satisfies readonly ProvisionActionSpec[];
+
+type MissingAction = Exclude<ProvisionAction, (typeof PROVISION_ACTION_SPECS)[number]['action']>;
+
+const ALL_ACTIONS_COVERED: MissingAction extends never ? true : never = true;
+void ALL_ACTIONS_COVERED;
+
+type ActionTuple<T extends readonly ProvisionActionSpec[]> = {
+  readonly [K in keyof T]: T[K] extends { readonly action: infer A } ? A : never;
+};
+
+export const PROVISION_ACTIONS = PROVISION_ACTION_SPECS.map((spec) => spec.action) as unknown as ActionTuple<
+  typeof PROVISION_ACTION_SPECS
+>;
 
 export const DEPENDENCY_ACTIONS = ['update-dependency'] as const satisfies readonly ProvisionAction[];
 
@@ -32,24 +137,35 @@ export function isDependencyAction(
   return (DEPENDENCY_ACTIONS as readonly ProvisionAction[]).includes(action);
 }
 
-type MissingAction = Exclude<ProvisionAction, (typeof PROVISION_ACTIONS)[number]>;
-
-const ALL_ACTIONS_COVERED: MissingAction extends never ? true : never = true;
-void ALL_ACTIONS_COVERED;
-
-export type ProvisionTarget = 'unit' | 'id' | 'spec' | 'name' | 'requestId';
-
 export type ProvisionInstallRoute = InstallRoute;
 
+export function provisionActionSpecOf(action: ProvisionAction): ProvisionActionSpec | undefined {
+  return PROVISION_ACTION_SPECS.find((spec) => spec.action === action);
+}
+
 export function provisionTargetOf(action: ProvisionAction): ProvisionTarget {
-  if (action === 'update-dependency') return 'id';
-  if (action === 'install-bundle' || action === 'install-version') return 'spec';
-  if (action === 'remove-bundle') return 'name';
-  if (action === 'update-plugin' || action === 'uninstall-plugin') return 'name';
-  if (action === 'update-workbench' || action === 'migrate-workbench') return 'name';
-  if (action === 'dismiss-followup') return 'id';
-  if (action === 'cancel-install') return 'requestId';
-  return 'unit';
+  return provisionActionSpecOf(action)?.field ?? 'unit';
+}
+
+export interface ProvisionJournalIdentifiers {
+  readonly unit?: string | undefined;
+  readonly id?: string | undefined;
+  readonly spec?: string | undefined;
+  readonly name?: string | undefined;
+}
+
+export function provisionJournalTargetOf(
+  action: ProvisionAction,
+  input: ProvisionJournalIdentifiers,
+): string {
+  const rule = provisionActionSpecOf(action)?.journalTarget;
+  if (rule === undefined) return `unit:${input.unit ?? ''}`;
+  if (rule.kind === 'fixed') return rule.target;
+  if (rule.kind === 'spec') {
+    if (input.spec !== undefined || input.name !== undefined) return `spec:${input.spec ?? input.name ?? ''}`;
+    return input.unit === undefined ? 'spec:' : `unit:${input.unit}`;
+  }
+  return `${rule.prefix}:${input[rule.field] ?? ''}`;
 }
 
 export interface ProvisionRequest {
@@ -93,16 +209,7 @@ function stringsOf(value: unknown): string[] | undefined {
 }
 
 function requestOf(action: ProvisionAction, value: string): ProvisionRequest {
-  if (action === 'update-dependency') return { action, id: value };
-  if (action === 'install-bundle' || action === 'install-version') return { action, spec: value };
-  if (action === 'remove-bundle') return { action, name: value };
-  if (action === 'update-plugin' || action === 'uninstall-plugin') return { action, name: value };
-  if (action === 'update-workbench' || action === 'migrate-workbench') {
-    return { action, name: value };
-  }
-  if (action === 'dismiss-followup') return { action, id: value };
-  if (action === 'cancel-install') return { action, requestId: value };
-  return { action, unit: value };
+  return { action, [provisionTargetOf(action)]: value } as ProvisionRequest;
 }
 
 export interface ProvisionRejected {
@@ -166,3 +273,4 @@ const MARKET_ACTION_VERBS = [
 function isMarketActionVerb(value: unknown): value is (typeof MARKET_ACTION_VERBS)[number] {
   return typeof value === 'string' && (MARKET_ACTION_VERBS as readonly string[]).includes(value);
 }
+

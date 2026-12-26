@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { now, recordOf, WorkbenchDataError } from '@dsh-workbench/shared/host';
 import type { ActionProgressReport, MarketService } from '../market-update/market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
+import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
 import { MarketJournal, restartKindOf } from '@/shared/api/host/market/market-journal';
 import { landsImmediately } from './market-landing';
 
@@ -236,55 +237,36 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
   }
 }
 
-export function withMarketJournal(market: MarketService, journal: MarketJournal): MarketWriter {
-  const bind = <
-    K extends
-      | 'install'
-      | 'update'
-      | 'uninstall'
-      | 'updateDependency'
-      | 'updatePlugin'
-      | 'uninstallPlugin'
-      | 'updateBundle'
-      | 'updateWorkbench'
-      | 'dismissFollowUp'
-      | 'removeBundle'
-      | 'installBundle'
-      | 'replaceBundle',
-  >(
-    method: K,
-    contextOf?: (id: string) => Omit<JournalContext, 'method'>,
-  ): MarketWriter[K] =>
-    ((id: string, options: MarketWriteSupplyOptions | MarketWriteBundleOptions) =>
-      journaled(
-        journal,
-        options,
-        (next) => {
-          const call = market[method] as (
-            id: string,
-            options: MarketWriteSupplyOptions | MarketWriteBundleOptions,
-          ) => Promise<unknown>;
-          return call(id, next);
-        },
-        { method, ...(contextOf?.(id) ?? {}) },
-      )) as MarketWriter[K];
+type MethodCall = (...args: unknown[]) => Promise<unknown>;
 
-  return {
-    list: () => market.list(),
-    install: bind('install'),
-    update: bind('update'),
-    uninstall: bind('uninstall'),
-    updateDependency: bind('updateDependency'),
-    installBundle: bind('installBundle'),
-    replaceBundle: bind('replaceBundle'),
-    updateBundle: bind('updateBundle'),
-    updateWorkbench: bind('updateWorkbench', () => ({ selfUpdate: true })),
-    migrateWorkbench: (options) =>
-      journaled(journal, options, (next) => market.migrateWorkbench(next), { method: 'migrateWorkbench' }),
-    dismissFollowUp: bind('dismissFollowUp'),
-    removeBundle: bind('removeBundle', (pkg) => ({ fallbackPkg: pkg })),
-    cancelInstall: (requestId) => market.cancelInstall(requestId),
-    updatePlugin: bind('updatePlugin'),
-    uninstallPlugin: bind('uninstallPlugin'),
-  };
+function serviceCallOf(market: MarketService, method: MarketWriteMethod): MethodCall {
+  return (...args) => (market[method] as unknown as MethodCall)(...args);
+}
+
+function journaledMethod(binding: MarketWriteBinding, market: MarketService, journal: MarketJournal) {
+  const call = serviceCallOf(market, binding.method);
+  const method = binding.method;
+  const journalBinding = binding.journal;
+  if (journalBinding.form === 'none') {
+    return (id: string) => call(id);
+  }
+  if (journalBinding.form === 'options') {
+    return (options: MarketWriteSupplyOptions) =>
+      journaled(journal, options, (next) => call(next), { method });
+  }
+  const context = journalBinding.context;
+  return (id: string, options: MarketWriteSupplyOptions | MarketWriteBundleOptions) =>
+    journaled(journal, options, (next) => call(id, next), {
+      method,
+      ...(context === 'selfUpdate' ? { selfUpdate: true } : {}),
+      ...(context === 'fallbackPkg' ? { fallbackPkg: id } : {}),
+    });
+}
+
+export function withMarketJournal(market: MarketService, journal: MarketJournal): MarketWriter {
+  const writer: Record<string, unknown> = { list: () => market.list() };
+  for (const binding of Object.values(MARKET_WRITE_BINDINGS)) {
+    writer[binding.method] = journaledMethod(binding, market, journal);
+  }
+  return writer as unknown as MarketWriter;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROVISION_ACTIONS } from '@dsh-workbench/shared/host';
-import { marketWriteIntentOf, type MarketWriteIntentInput } from '../market-write/intent';
+import { marketWriteIntentFor, marketWriteIntentOf, type MarketWriteIntentInput } from '../market-write/intent';
 
 interface Case {
   readonly input: MarketWriteIntentInput;
@@ -51,6 +51,20 @@ describe('市场写入意图', () => {
       kind: 'installing-deps',
       landing: 'roster',
     });
+  });
+
+  it('动作加一个值就走表里的目标字段，调用方不用再记 unit / spec / id / name', () => {
+    expect(marketWriteIntentFor('install', 'a')).toMatchObject({
+      action: 'install',
+      target: 'unit:a',
+      verb: 'install',
+      kind: 'installing',
+      landing: 'roster',
+    });
+    expect(marketWriteIntentFor('install-bundle', '@a/b')).toMatchObject({ target: 'spec:@a/b' });
+    expect(marketWriteIntentFor('update-dependency', 'lib:x')).toMatchObject({ target: 'shared:lib:x' });
+    expect(marketWriteIntentFor('update-plugin', 'p')).toMatchObject({ target: 'plugin:p' });
+    expect(marketWriteIntentFor('update-workbench')).toMatchObject({ target: 'workbench:self' });
   });
 
   it('保留调用方给的 requestId / label / origin', () => {

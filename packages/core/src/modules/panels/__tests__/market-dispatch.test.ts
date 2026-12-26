@@ -16,6 +16,24 @@ import type { SupplyPort } from '@dsh-workbench/shared/host';
 import type { MarketService } from '../model/market-routes/market';
 import { createPackageRouter, createReleaseProbe } from '@dsh-workbench/shared/host';
 import { selfUpdatePathsOf } from './market-tools-harness';
+import { MARKET_WRITE_BINDINGS } from '../model/market-write/actions';
+
+const WRITER_METHODS = [
+  'install',
+  'update',
+  'uninstall',
+  'updateDependency',
+  'installBundle',
+  'replaceBundle',
+  'updateBundle',
+  'updateWorkbench',
+  'migrateWorkbench',
+  'dismissFollowUp',
+  'removeBundle',
+  'cancelInstall',
+  'updatePlugin',
+  'uninstallPlugin',
+] as const;
 
 function pluginSupply(): SupplyPort {
   const release = createReleaseProbe();
@@ -115,6 +133,12 @@ const cases: Record<ProvisionAction, ProvisionRequest> = {
 };
 
 describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作）', () => {
+  it('★ 动作绑定表穷尽每个 action，每个写方法只接一次（加动作忘了绑就会红）', () => {
+    expect(Object.keys(MARKET_WRITE_BINDINGS).sort()).toEqual([...PROVISION_ACTIONS].sort());
+    const methods = Object.values(MARKET_WRITE_BINDINGS).map((binding) => binding.method);
+    expect([...methods].sort()).toEqual([...WRITER_METHODS].sort());
+  });
+
   it('把 requestId / verb 组装成 MarketWriteIntent 传给服务', async () => {
     const seen: unknown[] = [];
     const market = {

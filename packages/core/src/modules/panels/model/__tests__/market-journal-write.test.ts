@@ -5,6 +5,7 @@ import { withMarketJournal } from '../market-install/market-journal-write';
 import type { ActionProgressReport } from '../market-update/market-types';
 import { marketLandedOf } from '../market-install/market-landing';
 import { marketWriteIntentOf } from '../market-write/intent';
+import { MARKET_WRITE_BINDINGS } from '../market-write/actions';
 
 const facts = emptyMarketFacts();
 
@@ -13,6 +14,13 @@ function fakeMarket(overrides: Record<string, unknown>): MarketService {
 }
 
 describe('市场写入口 journal 代理', () => {
+  it('★ 表里每个写方法都由 journal 代理接上（加动作忘了绑定就会红）', () => {
+    const market = withMarketJournal(fakeMarket({}), new MarketJournal());
+    for (const binding of Object.values(MARKET_WRITE_BINDINGS)) {
+      expect(typeof market[binding.method], binding.method).toBe('function');
+    }
+  });
+
   it('journal 直接消费写入口给的 intent：target 与 verb 不再从方法名猜', async () => {
     const journal = new MarketJournal();
     const market = withMarketJournal(fakeMarket({ install: async () => ({ unit: 'b' }) }), journal);
