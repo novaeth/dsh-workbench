@@ -5,7 +5,6 @@ import { projectMarketRow } from './market-row-projection';
 import type { InstalledWorkbenchModule, MarketRow } from './market-row-types';
 
 export type { InstalledWorkbenchModule } from './market-row-types';
-export { refusalReasons } from './market-row-projection';
 
 export function withClientRefusals(
   modules: readonly InstalledWorkbenchModule[],
@@ -56,6 +55,15 @@ export function refusalRows(
   return out;
 }
 
+export function refusalReasons(
+  host: readonly string[] | undefined,
+  client: readonly string[] | undefined,
+): readonly string[] {
+  const reported = host ?? [];
+  if (reported.length > 0) return reported;
+  return [...new Set(client ?? [])];
+}
+
 export function installedIdSet(
   installed: readonly InstalledWorkbenchModule[] | undefined,
 ): ReadonlySet<string> | null {
@@ -94,20 +102,18 @@ export function installedRows(
   for (const module of modules) {
     if (listed.has(module.unit)) continue;
     const capability = capabilities?.[module.unit];
-    if (capability?.released === true) continue;
     const manifest = byId.get(module.unit);
-    const label = manifest === undefined ? names?.get(module.unit) : undefined;
-    rows.push(
-      projectMarketRow({
-        source: 'installed',
-        module,
-        manifest,
-        capability,
-        label,
-        defaults,
-        changed,
-      }),
-    );
+    const row = projectMarketRow({
+      source: 'installed',
+      module,
+      manifest,
+      capability,
+      refused: refusalReasons(module.refused, module.clientRefused),
+      fallbackLabel: names?.get(module.unit),
+      defaults,
+      changed,
+    });
+    if (row !== undefined) rows.push(row);
   }
   return rows;
 }

@@ -12,7 +12,7 @@ import { pushMarketToast } from '../market-state/market-action-runtime';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
-import { workbenchRuntimeFact } from '../market-rows/market-runtime-fact';
+import { workbenchRuntimeFact } from './market-detail-facts';
 import type { DetailTab } from '../../market/detail/detail-tabs';
 
 const CONFIRM_ACTIONS: readonly MarketRowAction[] = ['uninstall', 'remove-bundle', 'uninstall-plugin'];

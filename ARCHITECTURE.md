@@ -866,10 +866,10 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
-- 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行构建器只交领域事实，checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
+- 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 - **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
 - **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
-- **市场行投影（market row projection）** module（`app/layouts/rightbar/market-rows/market-row-projection.ts`）拥有从来源事实到 `MarketRow` 的字段推导：`marketRows`（模块清单来源）与 `installedRows`（已安装来源）只交各自的事实，投影调用共享 `marketStatus` 并把决策与来源事实合成行；`dependencyIds` 两边统一按 `command !== undefined || release === true` 收集，`requirementsText` 统一用 shared 的短格式 helper（ADR-0145）。
+- **市场行投影（market row projection）** module（`app/layouts/rightbar/market-rows/market-row-projection.ts`）拥有从来源事实到 `MarketRow` 的字段推导：`marketRows`（模块清单来源）与 `installedRows`（已安装来源）只交各自的事实，投影内的两个来源分支共用决策字段映射；已发布标记的行由投影返回 `undefined`；`dependencyIds` 两边统一按 `command !== undefined || release === true` 收集，`requirementsText` 统一用 shared 的短格式 helper（ADR-0145）。
 
 ### 5.9 失败与降级
 

@@ -1,5 +1,5 @@
 import { marketInstallTarget } from '@dsh-workbench/shared';
-import type { Translate } from '@dsh-workbench/shared';
+import type { RuntimeStatus, Translate } from '@dsh-workbench/shared';
 import type { InstalledPackageInfo } from '@/kernel/contract/market-index';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from './market-shared-rows';
@@ -264,4 +264,27 @@ export function sharedDetailFacts(
     row.usedByKeys.map((key) => t(key)).join(t('panels.market.listSeparator')),
   );
   return facts;
+}
+
+export function workbenchRuntimeFact(
+  runtimes: Readonly<Record<string, RuntimeStatus>> | undefined,
+  label: string,
+  resolveNote: (text: { readonly zh: string; readonly en: string }) => string,
+): MarketRuntimeFact | undefined {
+  const entry = Object.entries(runtimes ?? {})[0];
+  if (entry === undefined) return undefined;
+  const [id, status] = entry;
+  const text = label ?? '';
+  const name = text.trim() === '' ? id : text.trim();
+  return {
+    label: name,
+    ...(status.version === undefined ? {} : { version: status.version }),
+    ready: status.ready === true,
+    ...(status.note === undefined ? {} : { note: resolveNote(status.note) }),
+    ...(status.bridge?.extension === undefined ? {} : { extension: status.bridge.extension }),
+    ...(status.bridge?.connectivityMs === undefined
+      ? {}
+      : { connectivityMs: status.bridge.connectivityMs }),
+    ...(status.bridge?.stale === true ? { stale: true } : {}),
+  };
 }

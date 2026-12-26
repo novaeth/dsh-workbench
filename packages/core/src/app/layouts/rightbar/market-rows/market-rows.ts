@@ -200,20 +200,17 @@ export function marketRows(
 ): MarketRow[] {
   const rows: MarketRow[] = [];
   for (const manifest of manifests) {
-    const capability = capabilities?.[manifest.id];
     const entry = updates[manifest.id];
-    if (capability?.released === true && entry !== undefined) continue;
-    rows.push(
-      projectMarketRow({
-        source: 'catalog',
-        manifest,
-        capabilities,
-        entry,
-        defaults,
-        changed,
-        held,
-      }),
-    );
+    const row = projectMarketRow({
+      source: 'catalog',
+      manifest,
+      capabilities,
+      entry,
+      defaults,
+      changed,
+      held,
+    });
+    if (row !== undefined) rows.push(row);
   }
   return rows;
 }

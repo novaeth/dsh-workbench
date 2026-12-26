@@ -29,21 +29,13 @@ export interface InstalledRowSourceFacts {
   readonly module: InstalledWorkbenchModule;
   readonly manifest: UnitManifest | undefined;
   readonly capability: CapabilityPayload | undefined;
-  readonly label: string | undefined;
+  readonly refused: readonly string[];
+  readonly fallbackLabel: string | undefined;
   readonly defaults: ReadonlySet<string>;
   readonly changed: Readonly<Record<string, number>>;
 }
 
 export type MarketRowProjectionInput = CatalogRowSourceFacts | InstalledRowSourceFacts;
-
-export function refusalReasons(
-  host: readonly string[] | undefined,
-  client: readonly string[] | undefined,
-): readonly string[] {
-  const reported = host ?? [];
-  if (reported.length > 0) return reported;
-  return [...new Set(client ?? [])];
-}
 
 function noticeParamsOf(
   decision: MarketDecision | undefined,
@@ -68,6 +60,23 @@ function dependencyIdsOf(capability: CapabilityPayload | undefined): readonly st
         (need.command !== undefined || need.release === true),
     )
     .map((need) => need.id);
+}
+
+function decisionFieldsOf(
+  decision: MarketDecision,
+  capability: CapabilityPayload | undefined,
+) {
+  const updateDependency = decision.fix.action === 'update-dep';
+  return {
+    noticeKey: noticeKeyOf(decision),
+    noticeParams: noticeParamsOf(decision),
+    displayKey: displayKeyOf(decision),
+    updateDependency,
+    dependencyIds: updateDependency ? dependencyIdsOf(capability) : [],
+    updateFix: decision.fix.action === 'update' || decision.fix.action === 'update-dep',
+    askAgent: decision.fix.action === 'ask-agent' && decision.status !== 'mount-failed',
+    installDeps: decision.fix.action === 'install-dep',
+  };
 }
 
 function moduleUpdateOf(facts: {
@@ -180,10 +189,11 @@ function noteOf(
   return undefined;
 }
 
-function catalogRowOf(input: CatalogRowSourceFacts): MarketRow {
+function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
   const manifest = input.manifest;
   const capability = input.capabilities?.[manifest.id];
   const entry = input.entry;
+  if (capability?.released === true && entry !== undefined) return undefined;
   const install = capability?.needs.some((need) => need.provision === 'ready') === true;
   const installDeclared = capability?.needs.some((need) => need.provision !== undefined) === true;
   const undeclared = capability?.needs.find(
@@ -230,18 +240,13 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow {
     ...(entry?.pkg === undefined ? {} : { pkg: entry.pkg }),
   });
   const shown: MarketState = depsOnly ? 'installed' : state;
-  const noticeKey = noticeKeyOf(decision);
   const level = decision.level;
-  const displayKey = displayKeyOf(decision);
-  const updateDependency = decision.fix.action === 'update-dep';
-  const dependencyIds = updateDependency ? dependencyIdsOf(capability) : [];
-  const updateFix = decision.fix.action === 'update' || decision.fix.action === 'update-dep';
-  const askAgent = decision.fix.action === 'ask-agent' && decision.status !== 'mount-failed';
-  const installDeps = decision.fix.action === 'install-dep';
+  const fields = decisionFieldsOf(decision, capability);
+  const { noticeKey, noticeParams, displayKey, updateDependency, dependencyIds, updateFix, askAgent, installDeps } =
+    fields;
   const missingCommands = askAgent
     ? (capability?.needs ?? []).flatMap((need) => need.missing ?? [])
     : [];
-  const noticeParams = noticeParamsOf(decision);
   const note =
     drifted && entry?.declared !== undefined
       ? driftedNoteOf(entry.declared, entry.installed)
@@ -334,21 +339,22 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow {
   };
 }
 
-function installedRowOf(input: InstalledRowSourceFacts): MarketRow {
+function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
   const module = input.module;
   const manifest = input.manifest;
   const capability = input.capability;
+  if (capability?.released === true) return undefined;
   const latest = module.local === true ? undefined : module.latest;
   const outdated = latest !== undefined && latest !== module.installed;
   const blocked = outdated ? module.latestBlocked : undefined;
   const declared = module.local === true ? undefined : module.declared;
   const drifted = !outdated && declared !== undefined && declared !== module.installed;
   const loaded = manifest !== undefined;
-  const refused = refusalReasons(module.refused, module.clientRefused);
+  const refused = input.refused;
   const missingRoster = !loaded && refused.length === 0;
   const unresolved = capability === undefined ? missingRoster : capability.status === 'unchecked';
   const titleKey = manifest?.titleKey;
-  const remembered = titleKey === undefined ? input.label : undefined;
+  const remembered = titleKey === undefined ? input.fallbackLabel : undefined;
   const incompatible = module.incompatible;
   const blockedUpdateText = blocked === undefined ? undefined : requirementsText(blocked.requirements);
   const incompatibleHint: MarketHint | undefined =
@@ -401,13 +407,13 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow {
           ...(module.spec === undefined ? {} : { spec: module.spec }),
           pkg: module.pkg,
         });
-  const displayKey = displayKeyOf(decision);
+  const fields = decision === undefined ? undefined : decisionFieldsOf(decision, capability);
+  const displayKey = fields?.displayKey;
   const updateFix =
     incompatible === undefined
-      ? decision !== undefined &&
-        (decision.fix.action === 'update' || decision.fix.action === 'update-dep')
+      ? fields?.updateFix === true
       : outdated && blocked === undefined;
-  const noticeParams = noticeParamsOf(decision);
+  const noticeParams = fields?.noticeParams;
   const moduleUpdate = moduleUpdateOf({
     installed: outdated ? module.installed : undefined,
     latest: outdated ? latest : undefined,
@@ -418,7 +424,7 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow {
     spec: module.spec,
     registry: module.registry,
   });
-  const noticeKey = decision === undefined ? undefined : noticeKeyOf(decision);
+  const noticeKey = fields?.noticeKey;
   return {
     id: module.unit,
     titleKey: titleKey ?? module.unit,
@@ -450,14 +456,10 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow {
         : { level: decision.level }),
     ...(noticeParams === undefined ? {} : { noticeParams }),
     ...(updateFix ? { updateFix } : {}),
-    ...(decision?.fix.action === 'update-dep' ? { updateDependency: true } : {}),
-    ...(decision?.fix.action === 'update-dep'
-      ? { dependencyIds: dependencyIdsOf(capability) }
-      : {}),
-    ...(decision?.fix.action === 'install-dep' ? { installDeps: true } : {}),
-    ...(decision?.fix.action === 'ask-agent' && decision.status !== 'mount-failed'
-      ? { askAgent: true }
-      : {}),
+    ...(fields?.updateDependency === true ? { updateDependency: true } : {}),
+    ...(fields?.updateDependency === true ? { dependencyIds: fields.dependencyIds } : {}),
+    ...(fields?.installDeps === true ? { installDeps: true } : {}),
+    ...(fields?.askAgent === true ? { askAgent: true } : {}),
     ...(noticeKey === undefined ? {} : { noticeKey }),
     ...(incompatible !== undefined
       ? {
@@ -505,6 +507,6 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow {
   };
 }
 
-export function projectMarketRow(input: MarketRowProjectionInput): MarketRow {
+export function projectMarketRow(input: MarketRowProjectionInput): MarketRow | undefined {
   return input.source === 'catalog' ? catalogRowOf(input) : installedRowOf(input);
 }

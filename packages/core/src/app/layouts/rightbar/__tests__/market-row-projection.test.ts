@@ -20,13 +20,14 @@ describe('projectMarketRow', () => {
       module: { unit: 'inventory', pkg: '@a/inventory', installed: '1.0.0' },
       manifest: unit('inventory'),
       capability,
-      label: undefined,
+      refused: [],
+      fallbackLabel: undefined,
       defaults: new Set(),
       changed: {},
     });
 
-    expect(row.updateDependency).toBe(true);
-    expect(row.dependencyIds).toEqual(['lib:libfoo']);
+    expect(row?.updateDependency).toBe(true);
+    expect(row?.dependencyIds).toEqual(['lib:libfoo']);
   });
 
   it('模块清单来源与已安装来源用同一套依赖 ID 规则', () => {
@@ -46,8 +47,8 @@ describe('projectMarketRow', () => {
       held: new Set(),
     });
 
-    expect(row.updateDependency).toBe(true);
-    expect(row.dependencyIds).toEqual(['lib:libfoo']);
+    expect(row?.updateDependency).toBe(true);
+    expect(row?.dependencyIds).toEqual(['lib:libfoo']);
   });
 
   it('已安装来源的提示使用共享短格式并滤掉空条目', () => {
@@ -65,12 +66,13 @@ describe('projectMarketRow', () => {
       },
       manifest: unit('coding-missions'),
       capability: undefined,
-      label: undefined,
+      refused: [],
+      fallbackLabel: undefined,
       defaults: new Set(),
       changed: {},
     });
 
-    expect(row.note?.params.requirements).toBe('dsh >=2.0.0、node >=20');
+    expect(row?.note?.params.requirements).toBe('dsh >=2.0.0、node >=20');
   });
 
   it('已安装来源的「新版也不兼容」提示使用共享短格式', () => {
@@ -94,15 +96,65 @@ describe('projectMarketRow', () => {
       },
       manifest: unit('coding-missions'),
       capability: undefined,
-      label: undefined,
+      refused: [],
+      fallbackLabel: undefined,
       defaults: new Set(),
       changed: {},
     });
 
-    expect(row.hint).toMatchObject({
+    expect(row?.hint).toMatchObject({
       key: 'panels.market.dshUpdateAlsoIncompatible',
       params: { requirements: 'dsh >=3.0.0、node >=22' },
     });
+  });
+
+  it('完全空的 requirements 不给更新提示的参数，备注参数保持空串', () => {
+    const row = projectMarketRow({
+      source: 'installed',
+      module: {
+        unit: 'coding-missions',
+        pkg: '@a/coding-missions',
+        installed: '0.3.2',
+        latest: '0.4.0',
+        latestBlocked: { kind: 'incompatible', requirements: {}, runtimeVersion: '1.0.0' },
+        incompatible: { kind: 'incompatible', requirements: { '  ': '  ' }, runtimeVersion: '1.0.0' },
+      },
+      manifest: unit('coding-missions'),
+      capability: undefined,
+      refused: [],
+      fallbackLabel: undefined,
+      defaults: new Set(),
+      changed: {},
+    });
+
+    expect(row?.hint).toEqual({ key: 'panels.market.updateIncompatible', detailOnly: true });
+    expect(row?.note?.params.requirements).toBe('');
+  });
+
+  it('已发布标记的行不进入模块行与已安装行', () => {
+    const capability = capabilityOf('inventory', [], { status: 'ok', released: true });
+    const catalog = projectMarketRow({
+      source: 'catalog',
+      manifest: unit('inventory'),
+      capabilities: { inventory: capability },
+      entry: { installed: '1.0.0', pkg: '@a/inventory' },
+      defaults: new Set(),
+      changed: {},
+      held: new Set(),
+    });
+    const installed = projectMarketRow({
+      source: 'installed',
+      module: { unit: 'inventory', pkg: '@a/inventory', installed: '1.0.0' },
+      manifest: unit('inventory'),
+      capability,
+      refused: [],
+      fallbackLabel: undefined,
+      defaults: new Set(),
+      changed: {},
+    });
+
+    expect(catalog).toBeUndefined();
+    expect(installed).toBeUndefined();
   });
 
   it('模块清单来源的决策映射直接在这里给出', () => {
