@@ -122,11 +122,10 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
   const longTaskRuns = new Map<string, LongTaskTreeRuns>();
   const factsOfMap = new Map<string, (call: UnitCall) => readonly string[] | undefined>();
   const routesOfUnitMap = new Map<string, readonly string[]>();
-  const ownersMap = new Map<string, string>();
-  const routeOwners = new Map<string, string>();
-  const prefOwners = new Map<string, string>();
-  const actionOwners = new Map<string, string>();
-  const contextOwners = new Map<string, string>();
+  const [ownersMap, routeOwners, prefOwners, actionOwners, contextOwners] = Array.from(
+    { length: 5 },
+    () => new Map<string, string>(),
+  );
   let gateOwner: string | undefined;
   let provisionOwner: string | undefined;
   let channelUndo: Array<(() => void) | undefined> = [];
