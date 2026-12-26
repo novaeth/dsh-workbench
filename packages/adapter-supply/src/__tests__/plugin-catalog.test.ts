@@ -172,7 +172,7 @@ describe('探测：从 clis 站点读清单，命令面走 --catalog', () => {
 
     expect(snapshot.ok).toBe(true);
     expect(snapshot.sets.map((set) => set.plugin)).toEqual(['deploy', 'inventory']);
-    expect(fake.commands()).toEqual(['opencli list --catalog -f json']);
+    expect(fake.commands()).toEqual(["'opencli' list --catalog -f json"]);
   });
 
   it('★ 本地站点内容变了，下一次 refresh 仍重读命令面', async () => {
@@ -199,7 +199,7 @@ describe('探测：从 clis 站点读清单，命令面走 --catalog', () => {
 
     expect(first.sets.find((set) => set.plugin === 'inventory')?.commands.map((one) => one.name)).toEqual(['builds']);
     expect(second.sets.find((set) => set.plugin === 'inventory')?.commands.map((one) => one.name)).toEqual(['deploys']);
-    expect(fake.commands().filter((line) => line === 'opencli list --catalog -f json')).toHaveLength(2);
+    expect(fake.commands().filter((line) => line === "'opencli' list --catalog -f json")).toHaveLength(2);
   });
 
   it('★ 命令面读不懂 ⇒ ok:false（不冒充零工具）', async () => {

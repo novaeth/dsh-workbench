@@ -21,7 +21,6 @@ import { opencliInstallCommand } from '../install/install.js';
 import { startSelfUpdate } from '../self-update/self-update.js';
 import { selfUpdateCliFor } from '../self-update/self-update-cli.js';
 import { recoveryCommand, type SelfUpdateRequest } from '../self-update/self-update-plan.js';
-import { adapterPluginSitesOf } from '../probe/runtime-list.js';
 import {
   declarationGaps,
   declarationRefusalOf,
@@ -32,6 +31,7 @@ import {
   profileDirOf,
   profileModules,
   readInstalledModule,
+  readPluginSites,
   readProfilePackage,
   registryDeclarationOf,
   resolvePluginSource,
@@ -66,12 +66,17 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
         commands: site.commands,
       }));
       if (seam === undefined || fallback.length === 0) return fallback;
-      const listed = await adapterPluginSitesOf({
+      const listed = await readPluginSites({
         seam,
         command: options.command ?? 'opencli',
         platform: hostOsOf(),
       });
-      return listed.ok ? listed.sites : fallback;
+      if (!listed.ok) return fallback;
+      return listed.sites.map((site) => ({
+        name: site.name,
+        version: site.version,
+        commands: site.commands,
+      }));
     },
     buildPolicyDirs: () => [vendorPrefix(), libsPrefix()],
     runtimeInstallCommand: opencliInstallCommand,
