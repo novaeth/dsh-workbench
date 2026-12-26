@@ -4,6 +4,7 @@ import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/mar
 import { fetchMarketSnapshot } from '@/shared/hooks/data/market-queries';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
+import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
 
 let sessionStartedAt: number | null = null;
 let lastEpoch: string | null = null;
@@ -49,19 +50,14 @@ function loadingStateOf(previous: ResourceState<MarketSnapshot>): ResourceState<
 
 export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps): MarketSnapshotClientStore {
   let state: ResourceState<MarketSnapshot> = { phase: 'loading' };
-  const listeners = new Set<() => void>();
   let running = false;
-  let stopFact: (() => void) | null = null;
   let retry: ReturnType<typeof globalThis.setTimeout> | null = null;
   let attempts = 0;
   let controller: AbortController | null = null;
   let timeout: ReturnType<typeof globalThis.setTimeout> | null = null;
   let queued = false;
   let ticket = 0;
-
-  const notify = (): void => {
-    for (const listener of [...listeners]) listener();
-  };
+  let notify: () => void = () => {};
 
   const apply = (next: ResourceState<MarketSnapshot>): void => {
     state = next;
@@ -90,6 +86,12 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
     }, SNAPSHOT_RETRY_MS);
   }
 
+  function reportReadFailure(error: ApiError, id: number): void {
+    if (id !== ticket) return;
+    apply(errorStateOf(state, error));
+    if (running && attempts + 1 < SNAPSHOT_MAX_ATTEMPTS) scheduleRetry();
+  }
+
   async function startRead(): Promise<void> {
     clearRetry();
     if (controller !== null) {
@@ -112,12 +114,6 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
       return next;
     };
 
-    const failRead = (error: ApiError): void => {
-      if (id !== ticket) return;
-      apply(errorStateOf(state, error));
-      if (running && attempts + 1 < SNAPSHOT_MAX_ATTEMPTS) scheduleRetry();
-    };
-
     const read = async (): Promise<void> => {
       let response: ApiResponse<MarketSnapshot>;
       try {
@@ -126,9 +122,9 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
         const next = finish();
         if (id !== ticket) return;
         if (current.signal.aborted) {
-          failRead({ code: 'timeout', message: error instanceof Error ? error.message : String(error) });
+          reportReadFailure({ code: 'timeout', message: error instanceof Error ? error.message : String(error) }, id);
         } else {
-          failRead({ code: 'network', message: error instanceof Error ? error.message : String(error) });
+          reportReadFailure({ code: 'network', message: error instanceof Error ? error.message : String(error) }, id);
         }
         if (next) void startRead();
         return;
@@ -154,49 +150,34 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
           apply({ phase: 'ready', value, at: Date.now() });
         }
       } else {
-        failRead(response.error);
+        reportReadFailure(response.error, id);
       }
       if (next) void startRead();
     };
     await read();
   }
 
-  const start = (): void => {
-    if (running) return;
-    running = true;
-    stopFact = deps.subscribeFact(() => {
-      void startRead();
-    });
-    void startRead();
-  };
-
-  const stop = (): void => {
-    if (!running) return;
-    running = false;
-    stopFact?.();
-    stopFact = null;
-    clearRetry();
-    ticket += 1;
-    clearReadTimeout();
-    if (controller !== null) {
-      controller.abort();
-      controller = null;
-    }
-    queued = false;
-  };
-
-  return {
-    subscribe(listener) {
-      listeners.add(listener);
-      start();
-      return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) stop();
-      };
-    },
-    getSnapshot: () => state,
+  const { store, notify: publish } = createFactBackedStore({
+    subscribeFact: deps.subscribeFact,
     refresh: () => startRead(),
-  };
+    getSnapshot: () => state,
+    onStart: () => {
+      running = true;
+    },
+    onStop: () => {
+      running = false;
+      clearRetry();
+      ticket += 1;
+      clearReadTimeout();
+      if (controller !== null) {
+        controller.abort();
+        controller = null;
+      }
+      queued = false;
+    },
+  });
+  notify = publish;
+  return store;
 }
 
 export function createMarketSnapshotStore(): MarketSnapshotClientStore {

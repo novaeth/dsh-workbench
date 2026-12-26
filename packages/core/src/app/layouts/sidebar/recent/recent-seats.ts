@@ -1,5 +1,6 @@
 import { sameSeatOrder, sameSeatRows } from '@/modules/sessions';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
+import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
 import { readRecentSeats } from '@/shared/hooks/runtime/recent-seats';
 import type { RecentSeatRow } from '@dsh-workbench/shared';
 import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
@@ -30,9 +31,7 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
   let state = EMPTY_STATE;
   let latest = 0;
   let started = false;
-  let stopFact: (() => void) | null = null;
   let retry: ReturnType<typeof setTimeout> | null = null;
-  const listeners = new Set<() => void>();
 
   const clearRetry = (): void => {
     if (retry === null) return;
@@ -48,7 +47,7 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
       sameSeatRows(state.rows, answer.rows)
     ) return;
     state = { order: answer.order, rows: answer.rows, epoch: answer.epoch, loaded: true };
-    for (const listener of listeners) listener();
+    notify();
   };
 
   const refresh = async (): Promise<void> => {
@@ -68,33 +67,22 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
     applySnapshot(answer);
   };
 
-  const start = (): void => {
-    if (started) return;
-    started = true;
-    stopFact = deps.subscribeFact(() => {
-      void refresh();
-    });
-    void refresh();
-  };
-
-  const stop = (): void => {
-    if (!started) return;
-    started = false;
-    stopFact?.();
-    stopFact = null;
-    clearRetry();
-  };
+  const { store, notify } = createFactBackedStore({
+    subscribeFact: deps.subscribeFact,
+    refresh,
+    getSnapshot: () => state,
+    onStart: () => {
+      started = true;
+    },
+    onStop: () => {
+      started = false;
+      clearRetry();
+    },
+  });
 
   return {
-    subscribe(listener) {
-      listeners.add(listener);
-      start();
-      return () => {
-        listeners.delete(listener);
-        if (listeners.size === 0) stop();
-      };
-    },
-    getSnapshot: () => state,
+    subscribe: store.subscribe,
+    getSnapshot: store.getSnapshot,
     orderSnapshot: () => state.order,
     refresh,
   };
