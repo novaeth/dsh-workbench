@@ -92,11 +92,27 @@ export const checks = [
     title: '★ 窄门工具的审批与事实都接上了（DIY 整族显式 allow；装的那把仍认领事实）',
     run(_ctx, report) {
 
-      const approvalSource = read(pkg('src/modules/panels/model/approval/approval.ts'));
+      const approvalPolicy = read(pkg('src/modules/panels/model/approval/approval-policy.ts'));
+      const descriptor = read(pkg('src/modules/panels/model/tools/tool-descriptor.ts'));
+      const diyDescriptors = [
+        'src/modules/panels/model/diy/diy-tools.ts',
+        'src/modules/panels/model/diy/diy-build.ts',
+        'src/modules/panels/model/diy/diy-gate.ts',
+        'src/modules/panels/model/diy/diy-publish.ts',
+        'src/modules/panels/model/diy/diy-surface.ts',
+        'src/modules/panels/model/diy/diy-spec.ts',
+        'src/modules/panels/model/diy/diy-logs.ts',
+        'src/modules/panels/model/diy-browser/diy-browser-tools.ts',
+      ]
+        .map((rel) => read(pkg(rel)))
+        .join('\n');
       report(
         '★ 窄门工具的审批与事实都接上了（DIY 整族显式 allow；装的那把仍认领事实）',
-        approvalSource.includes('DIY_TOOLS') &&
-          approvalSource.includes("kind: 'allow'") &&
+        approvalPolicy.includes('compilePanelsApprovalPolicy') &&
+          descriptor.includes('descriptor.precheck') &&
+          descriptor.includes('descriptor.approval') &&
+          diyDescriptors.includes('approval') &&
+          diyDescriptors.includes("kind: 'allow'") &&
           read(pkg('src/modules/panels/model/unit/handoff.ts')).includes('DIY_INSTALL_TOOL'),
         'DIY 族没显式 allow（会被外壳按"写工具没认领"当场拒），或装那把不再认领事实了',
       );
@@ -263,7 +279,10 @@ export const checks = [
 
       const unit = read(pkg('src/modules/panels/unit.ts'));
       const record = read(pkg('src/modules/panels/model/diy-record/diy-record.ts'));
-      const approval = read(pkg('src/modules/panels/model/approval/approval.ts'));
+      const recordApproval = [
+        read(pkg('src/modules/panels/model/diy-record/diy-record-tools.ts')),
+        read(pkg('src/modules/panels/model/diy-record/diy-record-prepare-tool.ts')),
+      ].join('\n');
       const index = read(pkg('src/modules/panels/index.ts'));
       const writes = blockOf(unit, 'WRITE_TOOLS');
       const reads = blockOf(unit, 'READ_TOOLS');
@@ -271,8 +290,8 @@ export const checks = [
         ? 'prepare 不在写侧（那就没有审批那一拍，开窗不用点头）'
         : !reads.includes('DIY_RECORD_READ_TOOL') || !reads.includes('DIY_RECORD_STOP_TOOL')
           ? 'read / stop 不在读侧（读一次也要点头了）'
-          : !approval.includes('DIY_RECORD_PREPARE_TOOL')
-            ? 'approval.ts 里没有 prepare 的问句（写工具没认领 = 当场 deny，这把工具等于没有）'
+          : !recordApproval.includes('approval: recordPrepareApproval')
+            ? '录制工具的 descriptor 里没有 prepare 的问句（写工具没认领 = 当场 deny，这把工具等于没有）'
             : /BROWSER_SCREEN_SESSION|BROWSER_READ_SESSION/.test(record)
               ? '录制那一族碰了别的会话名（它只能碰 workbench-rec）'
               : !record.includes('stopLiveCapture') || !record.includes('releaseRecord')

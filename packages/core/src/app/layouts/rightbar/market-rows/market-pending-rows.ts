@@ -1,5 +1,6 @@
 import type { MarketNameMap } from './market-names';
 import type { MarketRow, MarketRowAction } from './market-rows';
+import { actionSpecOf } from '../market-state/market-action-spec';
 
 export interface HeldRow {
   readonly id: string;
@@ -51,16 +52,11 @@ export function withPinnedRow(
   return rows.map((row) => (row.id === pinned.id ? pinned : row));
 }
 
-const MODULE_REMOVALS: ReadonlySet<MarketRowAction> = new Set<MarketRowAction>([
-  'remove-bundle',
-  'uninstall',
-]);
-
 export function removingIdOf(
   pending: Pending | null,
   failed: { readonly id: string } | null,
 ): string | null {
-  if (pending === null || !MODULE_REMOVALS.has(pending.action)) return null;
+  if (pending === null || !actionSpecOf(pending.action).removalPlaceholder) return null;
   return failed?.id === pending.id ? null : pending.id;
 }
 

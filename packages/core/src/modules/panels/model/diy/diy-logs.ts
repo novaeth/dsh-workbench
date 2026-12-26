@@ -1,8 +1,10 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { OUTPUT, plainJson } from './diy-context';
 import { pageAt } from '../diy-browser/diy-page';
 import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';
 import { DIY_LOGS_READ_TOOL, DIY_LOGS_STOP_TOOL, DIY_LOGS_WATCH_TOOL } from '../../unit';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 const LOGS_KEY = '__dshDiyLogs';
 const LOGS_CAP = 200;
@@ -132,27 +134,40 @@ export function renderLogs(read: LogsRead): string {
   ].join('\n');
 }
 
-export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {
-  const sessionProp = { type: 'string', description: '会话名；默认 workbench。' };
-  const schema = {
-    type: 'object',
-    properties: { session: sessionProp },
-    additionalProperties: false,
-  };
+const sessionProp = { type: 'string', description: '会话名；默认 workbench。' };
+const schema = {
+  type: 'object',
+  properties: { session: sessionProp },
+  additionalProperties: false,
+};
 
-  async function run(exec: DshToolRunContext, raw: unknown, script: string) {
-    const page = await pageAt(ctx, exec, raw, { requireUnit: false, requireWorkbench: false });
-    const step = await actBrowser(page.seam, page.command, page.session, ['eval', script], undefined, page.wire);
-    return { page, step };
-  }
+async function runLog(
+  ctx: DshHostContext,
+  exec: DshToolRunContext,
+  raw: unknown,
+  script: string,
+) {
+  const page = await pageAt(ctx, exec, raw, { requireUnit: false, requireWorkbench: false });
+  const step = await actBrowser(page.seam, page.command, page.session, ['eval', script], undefined, page.wire);
+  return { page, step };
+}
 
-  const watchTool: DshToolDefinition = {
+export interface LogToolRuntime {
+  readonly ctx: DshHostContext;
+}
+
+export const logToolDescriptors: readonly PanelsToolDescriptor<LogToolRuntime>[] = [
+  {
     name: DIY_LOGS_WATCH_TOOL,
+    writes: false,
     description: '监听本页控制台（最多 200 条，单条截 400 字，刷新后消失）。',
     parameters: schema,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const { page, step } = await run(exec, raw, LOGS_ARM_SCRIPT);
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: LogToolRuntime) {
+      const { page, step } = await runLog(runtime.ctx, exec, raw, LOGS_ARM_SCRIPT);
       const error = actErrorOf(step);
       const hooked = typeof step.payload?.['hooked'] === 'number' ? step.payload['hooked'] : 0;
       const size = typeof step.payload?.['size'] === 'number' ? step.payload['size'] : 0;
@@ -165,15 +180,18 @@ export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): r
               `然后用 ${DIY_LOGS_READ_TOOL} 读取；读完用 ${DIY_LOGS_STOP_TOOL} 卸载。`;
       return plainJson({ workspace: page.root, ok: step.ok && error === '', hooked, cap: LOGS_CAP, text });
     },
-  };
-
-  const readTool: DshToolDefinition = {
+  },
+  {
     name: DIY_LOGS_READ_TOOL,
+    writes: false,
     description: '读取已收集的控制台记录（最近 50 条）；未安装钩子时明确说明，不算作没有报错。',
     parameters: schema,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const { page, step } = await run(exec, raw, LOGS_READ_SCRIPT);
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: LogToolRuntime) {
+      const { page, step } = await runLog(runtime.ctx, exec, raw, LOGS_READ_SCRIPT);
       const error = actErrorOf(step);
       const read = logsReadOf(step.payload);
       const text = error !== '' ? `读不到：${error}` : renderLogs(read);
@@ -185,15 +203,18 @@ export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): r
         text,
       });
     },
-  };
-
-  const stopTool: DshToolDefinition = {
+  },
+  {
     name: DIY_LOGS_STOP_TOOL,
+    writes: false,
     description: '停止控制台监听：卸载钩子、清空已收集的记录。',
     parameters: schema,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const { page, step } = await run(exec, raw, LOGS_STOP_SCRIPT);
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: LogToolRuntime) {
+      const { page, step } = await runLog(runtime.ctx, exec, raw, LOGS_STOP_SCRIPT);
       const error = actErrorOf(step);
       const unhooked = typeof step.payload?.['unhooked'] === 'number' ? step.payload['unhooked'] : 0;
       const dropped = typeof step.payload?.['dropped'] === 'number' ? step.payload['dropped'] : 0;
@@ -203,7 +224,11 @@ export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): r
           : `已结束：卸载 ${String(unhooked)} 个钩子、清空 ${String(dropped)} 条记录。`;
       return plainJson({ workspace: page.root, ok: step.ok && error === '', unhooked, dropped, text });
     },
-  };
+  },
+];
 
-  return [tools.register(watchTool), tools.register(readTool), tools.register(stopTool)];
+export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {
+  return logToolDescriptors
+    .map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx }))
+    .map((tool) => tools.register(tool));
 }

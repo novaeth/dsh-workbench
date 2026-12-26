@@ -10,24 +10,9 @@ import { toastKeyOfAction, toastTextOf, verbOfAction } from '../market-rows/mark
 import { holdOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 import { marketActionRuntime, type MarketActionBegin } from './market-action-runtime';
 import type { MarketActionRuntime } from './market-action-runtime';
-import { REMOVAL_ACTIONS, awaitsReadBack, swapUntil } from './market-settle';
+import { swapUntil } from './market-settle';
+import { actionSpecOf, assumedAppliedOf, awaitsReadBackOf, steadyOf } from './market-action-spec';
 import type { MarketReloadOptions } from '../../market/market/use-market-reload';
-
-const STEADY_ACTIONS: ReadonlySet<MarketRowAction> = new Set<MarketRowAction>([
-  'update',
-  'update-bundle',
-  'install-version',
-]);
-
-function assumedApplied(action: MarketRowAction): boolean {
-  return (
-    action === 'update' ||
-    action === 'update-bundle' ||
-    action === 'update-dependency' ||
-    action === 'update-plugin' ||
-    REMOVAL_ACTIONS.has(action)
-  );
-}
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> | undefined {
   return typeof value === 'object' && value !== null ? (value as Readonly<Record<string, unknown>>) : undefined;
@@ -92,7 +77,9 @@ export function marketActOf(options: MarketActOptions): MarketAct {
   const act = async (id: string, action: MarketRowAction, options?: MarketActRunOptions): Promise<void> => {
     const row = rowOf(id);
     const label = row === undefined ? undefined : marketRowTitle(row, t);
-    const dependency = action === 'update-dependency';
+    const actionSpec = actionSpecOf(action);
+    const targetKind = actionSpec.targetKind;
+    const dependency = targetKind === 'dependency';
     const dependencyIds = dependency ? (row?.dependencyIds ?? []) : [];
     const requestId = globalThis.crypto.randomUUID();
     batchCollector?.push({ requestId, target: id, action });
@@ -108,7 +95,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       ...(row?.version?.latest === undefined ? {} : { latest: row.version.latest }),
       ...(dependencyIds.length === 0 ? {} : { targets: dependencyIds }),
       ...(toastKeyOfAction(row, action) === undefined ? {} : { toastKey: toastKeyOfAction(row, action) }),
-      ...(row === undefined || !STEADY_ACTIONS.has(action)
+      ...(row === undefined || !steadyOf(action)
         ? {}
         : { row: label === undefined ? row : { ...row, label } }),
     };
@@ -116,19 +103,13 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     sets.setConfirming(null);
     sets.setFailed(null);
     sets.setNotice(null);
-    const byName =
-      action === 'remove-bundle' ||
-      action === 'update-plugin' ||
-      action === 'uninstall-plugin' ||
-      action === 'update-workbench' ||
-      action === 'migrate-workbench';
-    const market = action === 'install-version' ? row?.market : undefined;
+    const market = targetKind === 'spec' ? row?.market : undefined;
     const marketSpec =
       market === undefined || row?.pkg === undefined
         ? undefined
         : marketInstallTarget(row.pkg, market.version, market.source).spec;
-    const spec = (action === 'install-version' ? row?.reinstall : undefined) ?? marketSpec;
-    if (action === 'install-version' && spec === undefined) {
+    const installSpec = (targetKind === 'spec' ? row?.reinstall : undefined) ?? marketSpec;
+    if (targetKind === 'spec' && installSpec === undefined) {
       sets.setPending(null);
       sets.setFailed({ id, message: t('panels.market.failed', { reason: t('panels.market.noMarketSource') }) });
       return;
@@ -136,31 +117,36 @@ export function marketActOf(options: MarketActOptions): MarketAct {
     const builds = options?.approvedBuilds === undefined ? {} : { approvedBuilds: [...options.approvedBuilds] };
     const verb = verbOfAction(row, action);
     const labelOf = label === undefined ? {} : { label };
-    const bodyOf = (target: string): Record<string, unknown> =>
-      action === 'dismiss-followup'
-        ? { action, id: row?.followUp?.id ?? '', requestId, verb, ...labelOf, ...builds }
-        : dependency
-          ? { action, id: target, requestId, verb, origin: id, ...labelOf, ...builds }
-          : byName
-            ? {
-                action,
-                name: row?.pkg ?? '',
-                requestId,
-                verb,
-                ...labelOf,
-                ...builds,
-              }
-            : spec === undefined
-              ? { action, unit: target, requestId, verb, ...labelOf, ...builds }
-              : {
-                  action,
-                  spec,
-                  requestId,
-                  verb,
-                  ...labelOf,
-                  ...(market?.route === undefined ? {} : { route: market.route }),
-                  ...builds,
-                };
+    const bodyOf = (target: string): Record<string, unknown> => {
+      if (targetKind === 'followup') {
+        return { action, id: row?.followUp?.id ?? '', requestId, verb, ...labelOf, ...builds };
+      }
+      if (targetKind === 'dependency') {
+        return { action, id: target, requestId, verb, origin: id, ...labelOf, ...builds };
+      }
+      if (targetKind === 'name') {
+        return {
+          action,
+          name: row?.pkg ?? '',
+          requestId,
+          verb,
+          ...labelOf,
+          ...builds,
+        };
+      }
+      if (targetKind === 'spec') {
+        return {
+          action,
+          spec: installSpec ?? '',
+          requestId,
+          verb,
+          ...labelOf,
+          ...(market?.route === undefined ? {} : { route: market.route }),
+          ...builds,
+        };
+      }
+      return { action, unit: target, requestId, verb, ...labelOf, ...builds };
+    };
     const targets = dependencyIds.length > 0 ? dependencyIds : [id];
     let outcome = await send(bodyOf(targets[0] ?? id));
     for (const target of targets.slice(1)) {
@@ -272,8 +258,8 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       return;
     }
     const until = swapUntil(action, change?.application, next.latest);
-    const application = change?.application ?? (assumedApplied(action) ? 'applied' : undefined);
-    const readBack = awaitsReadBack(action, application, next.version);
+    const application = change?.application ?? (assumedAppliedOf(action) ? 'applied' : undefined);
+    const readBack = awaitsReadBackOf(action, application, next.version);
     sets.setPending(
       until === undefined && !readBack
         ? null

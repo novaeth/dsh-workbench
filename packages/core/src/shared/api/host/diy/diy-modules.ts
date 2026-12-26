@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { workspaceDeclarationIn, workspaceDirsOf } from '@dsh-workbench/shared/host';
+import { manifestAt, packageRosterOf, workspaceDeclarationIn } from '@dsh-workbench/shared/host';
 
 export interface DiyModule {
   readonly unit: string;
@@ -25,14 +25,6 @@ export function insideRoot(root: string, target: string): boolean {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
-function manifestAt(dir: string): Record<string, unknown> | undefined {
-  try {
-    return asRecord(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')));
-  } catch {
-    return undefined;
-  }
-}
-
 export type WorkspaceShape = 'workspace' | 'package' | 'bare';
 
 export function shapeOf(root: string): WorkspaceShape {
@@ -42,17 +34,13 @@ export function shapeOf(root: string): WorkspaceShape {
 
 export function modulesIn(root: string, installed: readonly string[] = []): readonly DiyModule[] {
   const already = new Set(installed);
-  const dirs = new Set<string>([root, ...workspaceDirsOf(root, workspaceDeclarationIn(root).patterns)]);
   const rows: DiyModule[] = [];
-  for (const dir of dirs) {
-    let manifest: unknown;
-    try {
-      manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    } catch {
-      continue;
-    }
-    const record = asRecord(manifest);
-    if (record === undefined) continue;
+  for (const pkg of packageRosterOf({
+    start: root,
+    locate: 'explicit',
+    legacyFallback: false,
+  }).modulePackages({ requireUnit: true })) {
+    const record = pkg.manifest;
     const declared = asRecord(asRecord(record['dsh'])?.['workbench']);
     const unit = declared === undefined ? '' : asText(declared['unit']);
     if (unit === '') continue;
@@ -60,7 +48,7 @@ export function modulesIn(root: string, installed: readonly string[] = []): read
       unit,
       name: asText(record['name']),
       description: asText(record['description']),
-      dir,
+      dir: pkg.dir,
       installed: already.has(unit),
     });
   }

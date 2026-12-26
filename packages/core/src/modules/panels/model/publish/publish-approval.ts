@@ -10,16 +10,15 @@ import { publishClaimDenyOf } from './publish-claim';
 import { copiesOf } from '../approval/approval-questions';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { DIY_PUBLISH_TOOL } from '../../unit';
+import type { PublishPreflightLookup, PublishPreviewAsk, PublishPreviewLookup } from '../tools/tool-descriptor';
 
-export type PublishApprovalPreview = PublishPreview;
-
-export interface PublishPreviewAsk {
-  readonly workspace?: string | undefined;
-  readonly session?: string | undefined;
-  readonly unit: string;
-  readonly author?: string | undefined;
-  readonly source?: string | undefined;
-}
+export type {
+  PublishApprovalPreview,
+  PublishPreflightAsk,
+  PublishPreflightLookup,
+  PublishPreviewAsk,
+  PublishPreviewLookup,
+} from '../tools/tool-descriptor';
 
 function acceptanceGapOf(preview: PublishPreview): string | undefined {
   const acceptance = preview.acceptance;
@@ -50,19 +49,6 @@ function preflightGapsOf(
   if (acceptance !== undefined) gaps.push(acceptance);
   return gaps;
 }
-
-export type PublishPreviewLookup =
-  | { readonly ok: true; readonly preview: PublishApprovalPreview }
-  | { readonly ok: false; readonly reason: string };
-
-export interface PublishPreflightAsk {
-  readonly workspace?: string | undefined;
-  readonly session?: string | undefined;
-  readonly unit: string;
-  readonly arguments?: unknown;
-}
-
-export type PublishPreflightLookup = (ask: PublishPreflightAsk) => Promise<string | undefined>;
 
 function argsOf(call: ApprovalCall): Record<string, unknown> {
   const raw = call.arguments;

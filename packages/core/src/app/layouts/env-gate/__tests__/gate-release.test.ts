@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/shared/hooks/runtime/use-capabilities', () => ({
-  bumpCapabilityEpoch: vi.fn(),
-  runCapabilityRead: vi.fn(async () => undefined),
+vi.mock('@/shared/hooks/runtime/capability-store', () => ({
+  invalidateCapabilities: vi.fn(),
+  readCapabilities: vi.fn(async () => undefined),
   scheduleCapabilityReprobe: vi.fn(),
 }));
 

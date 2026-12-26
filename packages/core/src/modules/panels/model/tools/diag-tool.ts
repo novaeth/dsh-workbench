@@ -1,16 +1,17 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
-import type { DiagReadResult, DiagRecord, DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host';
+import type { DiagReadResult, DiagRecord, DshHostContext } from '@dsh-workbench/shared/host';
 import { diagMatches, diagSummary, now, originsOf, UNITS_SERVICE, workbenchRoot } from '@dsh-workbench/shared/host';
 import { definedOf } from '@/shared/api/host/market/market-journal-kit';
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
 import { refusalRowsOf, type UnitRefusalRow } from '@/shared/api/host/unit/unit-refusals';
 import { preflightEvidenceOf, readPreflightSnapshot } from '@/shared/api/host/diag/diag-preflight';
 import { OUTPUT } from '../diy/diy-context';
-import { toolRegistryOf } from './tool-registry-guard';
+import { panelsToolDefinitionOf, toolRegistryOf } from './tool-registry-guard';
 import { registerLogTools } from './log-tool';
 import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
 import { DIAG_TOOL } from '../../unit';
+import type { PanelsToolDescriptor } from './tool-descriptor';
 
 dayjs.extend(utc);
 
@@ -123,15 +124,19 @@ function mergedOf(ring: readonly DiagRecord[], history: DiagHistory | undefined,
   return base.sort((left, right) => left.ts - right.ts);
 }
 
-export function registerDiagTools(ctx: DshHostContext): Array<() => void> {
-  const tools = toolRegistryOf(ctx, '跳过诊断工具注册');
-  if (tools === undefined) return [];
-  const tool: DshToolDefinition = {
+export interface DiagToolRuntime {
+  readonly ctx: DshHostContext;
+}
+
+export const diagToolDescriptors: readonly PanelsToolDescriptor<DiagToolRuntime>[] = [
+  {
     name: DIAG_TOOL,
+    writes: false,
     description: DIAG_DESCRIPTION,
     parameters: { ...DIAG_INPUT },
     output: OUTPUT,
-    execute(raw: unknown) {
+    execute(raw: unknown, _exec: unknown, runtime: DiagToolRuntime) {
+      const { ctx } = runtime;
       const routes = diagRoutesOf(workbenchRoot(), diagHostOf(ctx));
       const current = routes.host?.profile ?? 'unknown';
       const asked = queryOf(raw);
@@ -232,8 +237,15 @@ export function registerDiagTools(ctx: DshHostContext): Array<() => void> {
               };
       return Promise.resolve(output);
     },
-  };
-  return [tools.register(tool)];
+  },
+];
+
+export function registerDiagTools(ctx: DshHostContext): Array<() => void> {
+  const tools = toolRegistryOf(ctx, '跳过诊断工具注册');
+  if (tools === undefined) return [];
+  return diagToolDescriptors.map((descriptor) =>
+    tools.register(panelsToolDefinitionOf(descriptor, { ctx })),
+  );
 }
 
 export function registerDiagnoseTools(ctx: DshHostContext): Array<() => void> {

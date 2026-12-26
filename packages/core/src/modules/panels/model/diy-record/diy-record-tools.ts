@@ -1,44 +1,32 @@
-import { toolRegistryOf } from '../tools/tool-registry-guard';
-import { RECORD_PREPARE_PARAMS, RECORD_READ_PARAMS, RECORD_STOP_PARAMS } from './diy-record-params';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { RecordExpect, RecordStore } from '@dsh-workbench/shared/host';
-import { sessionIdOf, seamOf } from '@dsh-workbench/shared/host';
+import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
+import { RECORD_READ_PARAMS, RECORD_STOP_PARAMS } from './diy-record-params';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { RecordStore } from '@dsh-workbench/shared/host';
+import { sessionIdOf } from '@dsh-workbench/shared/host';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
-import { cliCommandOf } from '@dsh-workbench/shared/host';
-import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
-import { closeLeftoverTabOf } from './diy-record';
-import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
+import { asRecord, asText, OUTPUT, plainJson } from '../diy/diy-context';
 import { holdNotice, noticeMessage } from '@/shared/api/host/diy/diy-debug-act';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
-import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
-import { plainLine, wireOf } from '../diy-browser/diy-browser';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { doorOf, stopPageOf } from './diy-record-door';
-import { recordDetailToolOf } from './diy-record-detail-tool';
+import { recordDetailToolDescriptor } from './diy-record-detail-tool';
 import { createLiveCaptures, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
-import { openRecordWithRetryOf } from './diy-record-open';
-import { armRecordPage, bringBackWorkbench, frontAppNow, raiseBrowserNow, rememberWorkbenchApp } from './diy-record';
-import { browserRowsOf, surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
+import { armRecordPage } from './diy-record';
+import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { RECORD_READ_SCRIPT } from './diy-record-read-scripts';
 import {
-  armFailureText,
   bodyMissingOf,
   filterTextOf,
-  moveOrThrow,
   probeCommandOf,
   recordPageOf,
   type RecordPageRead,
   recordReadNextTextOf,
-  recordSegmentCapTextOf,
-  recordStepRefusalText,
-  recordTalkOf,
   renderRecordRead,
 } from './diy-record-text';
-import { materialsOf, materialsTextOf, netFactsOf } from './diy-record-materials';
+import { materialsOf, materialsTextOf } from './diy-record-materials';
 import { createRecordSession, recordEval, saveSnapFile, snapViewOf, type RecordSession } from './diy-record-tab';
 import { readFormSnap } from '@/shared/api/host/diy/diy-form-file';
-import { watchRecordFinish } from './diy-record-watch';
-import { RECORD_FLOW_ID, RECORD_SEGMENT_CAP, type RecordFlowPort } from './record-flow-port';
+import { RECORD_FLOW_ID, type RecordFlowPort } from './record-flow-port';
 import {
   DIY_RECORD_DETAIL_TOOL,
   DIY_RECORD_PREPARE_TOOL,
@@ -50,188 +38,33 @@ import {
   POLL_MS,
   WAIT_CAP_MS,
   bundleOf,
-  captureFileOf,
   captureReadOf,
-  foreignDomainText,
   keepCaptureOf,
   lastCaptureFileOf,
   pauseFor,
   releaseQuietly,
-  startRecordCapture,
   waitOf,
 } from './diy-record';
-export function registerRecordTools(
-  ctx: DshHostContext,
-  store: RecordStore,
-  live: LiveCaptures = createLiveCaptures(),
-  record: RecordSession = createRecordSession(),
-  flow?: RecordFlowPort,
-  deployment: 'web' | 'desktop' = 'desktop',
-  notices?: HeldNotices | undefined,
-): readonly (() => void)[] {
-  const segments = new Map<string, number>();
-  const writeFlowOf = (session: string): { readonly id: string; readonly title?: string | undefined } | null => {
-    if (flow === undefined || flow.flowOf(session)?.id !== RECORD_FLOW_ID) return null;
-    return flow.stepOf(session);
-  };
-  const tools = toolRegistryOf(ctx, '跳过录制交接工具注册');
-  if (tools === undefined) return [];
-  const prepareTool: DshToolDefinition = {
-    name: DIY_RECORD_PREPARE_TOOL,
-    description:
-      '打开置前的浏览器窗口录制一次真实写入（需批准）；同一时刻只允许一场。' +
-      `上一段结束后再次调用开始下一段，不用先调 ${DIY_RECORD_STOP_TOOL}；用 ${DIY_RECORD_READ_TOOL} 读本段，` +
-      `整场只在「完成」步调 ${DIY_RECORD_STOP_TOOL}。录制条的「截图」无需批准。`,
-    parameters: RECORD_PREPARE_PARAMS,
-    output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const sessionId = sessionIdOf(exec) ?? '';
-      const activeFlow = flow?.flowOf(sessionId) ?? null;
-      if (activeFlow !== null && activeFlow.id !== RECORD_FLOW_ID) {
-        throw new Error(`当前有别的 DIY 流程在运行（${activeFlow.id}）；先调用 ${DIY_STEP_TOOL}（cancel: true，附 reason）终止它，再开始录制。`);
-      }
-      const atStep = writeFlowOf(sessionId);
-      if (atStep !== null) {
-        const refusal = recordStepRefusalText(atStep);
-        if (refusal !== null) throw new Error(refusal);
-      }
-      let used = segments.get(sessionId) ?? 0;
-      if (atStep !== null && used >= RECORD_SEGMENT_CAP) {
-        throw new Error(recordSegmentCapTextOf(atStep, RECORD_SEGMENT_CAP));
-      }
-      const { root } = await workspaceOf(ctx, exec);
-      const artifactsDir = artifactsDirOf(root);
-      const args = asRecord(raw);
-      const asked = asText(args['unit']);
-      const { units } = unitsOf(ctx, root);
-      const unit = asked !== '' ? asked : 'page';
-      const found = units.find((one) => one.unit === unit);
-      const url = asText(args['url']);
-      const foreign =
-        found === undefined || found.dir === '' ? '' : foreignDomainText(readDesignOfModule(found.dir), url);
-      if (foreign !== '') throw new Error(foreign);
-      const doing = asText(args['doing']) || '操作';
-      const rawExpect = asRecord(args['expect']);
-      const method = asText(rawExpect['method']).toUpperCase();
-      const urlContains = asText(rawExpect['urlContains']);
-      const expect: RecordExpect | null = method === '' && urlContains === '' ? null : { method, urlContains };
-      const seam = seamOf(ctx);
-      if (seam === undefined) throw new Error('本机没有 shell 服务，无法打开录制窗口');
-      const wire = wireOf(ctx);
-      const command = cliCommandOf(ctx);
-      let held = store.live(Date.now());
-      const captureFile = captureFileOf(artifactsDir, unit);
-      if (held !== null && held.phase === 'finished') {
-        store.stop(sessionId, Date.now());
-        held = null;
-      }
-      moveOrThrow(
-        store.begin({
-          sessionId,
-          workspace: root,
-          unit,
-          name: found?.name ?? unit,
-          url,
-          title: '',
-          action: doing,
-          expect,
-          captureFile,
-          now: Date.now(),
-        }),
-        held,
-      );
-      if (flow === undefined ? held === null : flow.flowOf(sessionId) === null) {
-        segments.delete(sessionId);
-        flow?.start(sessionId);
-        used = 0;
-      }
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { recordPrepareToolDescriptor, writeFlowOf, type RecordToolRuntime } from './diy-record-prepare-tool';
 
-      rememberWorkbenchApp(record, await frontAppNow(ctx));
-      await closeLeftoverTabOf(record, seam, command, url, wire);
-      try {
-        const opened = await openRecordWithRetryOf({
-          record,
-          live,
-          seam,
-          command,
-          session: BROWSER_RECORD_SESSION,
-          url,
-          captureFile,
-          tab: record.tab(),
-          wire,
-        });
-        if (!opened.ok) throw new Error(opened.why);
-        if (opened.page !== undefined) record.remember(opened.page, url);
-        await raiseBrowserNow(ctx);
+export type { RecordToolRuntime } from './diy-record-prepare-tool';
 
-        const armed = await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, { reset: true }, record);
-        const page = recordPageOf(armed.step.payload);
-        const net = netFactsOf(armed.step.payload);
-        if (armed.step.ok && page.ok && net !== undefined && !net.ready) {
-          throw new Error(
-            `录制条已注入，但页面未就绪（第 ${String(armed.part)}/${String(armed.parts)} 段均返回 ok；` +
-              `录制条${net.bar ? '在' : '不在'} · href=${net.href || '?'} · title=${net.title || '?'}）。` +
-              '通常是注入期间页面再次跳转：重新调用 prepare 一般可恢复；仍然失败就把这段交给维护者。',
-          );
-        }
-        if (!armed.step.ok || !page.ok) {
-          throw new Error(
-            armFailureText({
-              raw: armed.step.stderr || armed.step.stdout,
-              code: page.code,
-              part: armed.part,
-              parts: armed.parts,
-            }),
-          );
-        }
-        live.stop(captureFile);
-        const capture = await startRecordCapture(
-          seam,
-          command,
-          BROWSER_RECORD_SESSION,
-          captureFile,
-          live,
-          browserRowsOf(ctx),
-          surfaceOf(ctx)?.background ?? plainLine,
-        );
-        record.watch(
-          watchRecordFinish({ ctx, live, record, seam, command, sessionId, store, url, captureFile, wire, deployment, held: notices }),
-        );
-        const talk = recordTalkOf();
-        segments.set(sessionId, used + 1);
-        return plainJson({
-          workspace: root,
-          ok: true,
-          wrote: false,
-          phase: page.phase,
-          site: url,
-          session: BROWSER_RECORD_SESSION,
-          window: opened.reused ? 'reused' : 'opened',
-          segment: used + 1,
-          capture,
-          captureFile,
-          size: page.calls.length,
-          talk,
-          text: capture
-            ? `${talk}（上一段已结束，这是新的一段）· 第 ${String(used + 1)} 段`
-            : `${talk}（捕获未启动，本次只有页面钩子）`,
-        });
-      } catch (error) {
-        await releaseQuietly({ record, live, seam, command, session: BROWSER_RECORD_SESSION, url, captureFile, tab: record.tab() });
-        await bringBackWorkbench(ctx, record, deployment);
-        store.stop(sessionId, Date.now());
-        throw error;
-      }
-    },
-  };
+function snapOfPage(page: ReturnType<typeof recordPageOf>, captureFile: string): RecordPageRead['snap'] {
+  return page.snap ?? snapViewOf(readFormSnap(captureFile));
+}
 
-  const readTool: DshToolDefinition = {
+export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRuntime>[] = [
+  recordPrepareToolDescriptor,
+  {
     name: DIY_RECORD_READ_TOOL,
+    writes: false,
     description:
       '读取本段录制到的请求（用户按「结束录制」后使用）。尚未开始或钩子未装时说明原因，不误报没有请求。',
     parameters: RECORD_READ_PARAMS,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: RecordToolRuntime) {
+      const { ctx, store, record, flow, notices, segments } = runtime;
       const { seam, wire, sessionId, held, command } = doorOf(
         ctx,
         store,
@@ -320,11 +153,11 @@ export function registerRecordTools(
       const note = over
         ? ['用户按「结束录制」后已停止采集，录制窗口暂时保留（结束时关闭）。下面是捕获文件中该段的清单。']
         : [];
-      let atStep = writeFlowOf(sessionId);
+      let atStep = writeFlowOf(flow, sessionId);
       if (flow !== undefined && over && atStep !== null) {
         if (atStep.id === 'record' || atStep.id === 'supplement') {
           await flow.advance(sessionId, { rows: bundle.rows }).catch(() => undefined);
-          atStep = writeFlowOf(sessionId);
+          atStep = writeFlowOf(flow, sessionId);
         }
       }
       const nextStep = recordReadNextTextOf(atStep, over, materials.missing);
@@ -354,23 +187,20 @@ export function registerRecordTools(
         text,
       });
     },
-  };
-
-  const snapOfPage = (page: ReturnType<typeof recordPageOf>, captureFile: string): RecordPageRead['snap'] =>
-    page.snap ?? snapViewOf(readFormSnap(captureFile));
-
-  const detailTool = recordDetailToolOf(ctx, store, record);
-
-  const stopTool: DshToolDefinition = {
+  },
+  recordDetailToolDescriptor,
+  {
     name: DIY_RECORD_STOP_TOOL,
+    writes: false,
     description:
       '结束整场：移除录制条、停止捕获、关闭标签页、清除状态。只在「完成」步可用。' +
       '材料不全不会结束，返回列出缺口；补不齐才传 force 与 forceWhy。',
     parameters: RECORD_STOP_PARAMS,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: RecordToolRuntime) {
+      const { ctx, store, live, record, flow, segments } = runtime;
       const session = sessionIdOf(exec) ?? '';
-      const atStep = writeFlowOf(session);
+      const atStep = writeFlowOf(flow, session);
       if (atStep !== null && atStep.id !== 'finish') {
         const title = atStep.title ?? atStep.id;
         const hint =
@@ -489,12 +319,31 @@ export function registerRecordTools(
           .join('\n'),
       });
     },
-  };
+  },
+];
 
-  return [
-    tools.register(prepareTool),
-    tools.register(readTool),
-    tools.register(detailTool),
-    tools.register(stopTool),
-  ];
+export function registerRecordTools(
+  ctx: DshHostContext,
+  store: RecordStore,
+  live: LiveCaptures = createLiveCaptures(),
+  record: RecordSession = createRecordSession(),
+  flow?: RecordFlowPort,
+  deployment: 'web' | 'desktop' = 'desktop',
+  notices?: HeldNotices | undefined,
+): readonly (() => void)[] {
+  const tools = toolRegistryOf(ctx, '跳过录制交接工具注册');
+  if (tools === undefined) return [];
+  const runtime: RecordToolRuntime = {
+    ctx,
+    store,
+    live,
+    record,
+    flow,
+    deployment,
+    notices,
+    segments: new Map<string, number>(),
+  };
+  return recordToolDescriptors.map((descriptor) =>
+    tools.register(panelsToolDefinitionOf(descriptor, runtime)),
+  );
 }

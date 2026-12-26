@@ -4,6 +4,7 @@ import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/m
 import type { Pending } from '../market-rows/market-pending-rows';
 import type { DetailDependency } from './market-detail-deps';
 import { targetIdOfRow } from '../market-state/market-target';
+import { actionSpecOf } from '../market-state/market-action-spec';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { MarketDetail } from './market-detail';
 import { UninstallConfirm } from './market-uninstall';
@@ -14,8 +15,6 @@ import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
 import { workbenchRuntimeFact } from './market-detail-facts';
 import type { DetailTab } from '../../market/detail/detail-tabs';
-
-const CONFIRM_ACTIONS: readonly MarketRowAction[] = ['uninstall', 'remove-bundle', 'uninstall-plugin'];
 
 export function MarketDetailPage({
   t,
@@ -100,7 +99,7 @@ export function MarketDetailPage({
         boardBusy={boardBusy}
         onBack={onBack}
         onRequest={(action) =>
-          CONFIRM_ACTIONS.includes(action) ? onConfirming(row.id) : void onAct(row.id, action)
+          actionSpecOf(action).confirm ? onConfirming(row.id) : void onAct(row.id, action)
         }
         onDefault={(next) => void onDefault(row.id, next)}
         onApproveBuilds={onApproveBuilds}

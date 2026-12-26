@@ -1,14 +1,19 @@
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext, Parsed } from '@dsh-workbench/shared/host';
+import { ok, refuse } from '@dsh-workbench/shared/host';
 import { sessionIdOf } from '@dsh-workbench/shared/host';
 import { DIY_PLAN_TOOL } from '../../unit';
 import { plainJson } from '../diy/diy-context';
-import { toolRegistryOf } from '../tools/tool-registry-guard';
+import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import { PLAN_DRAFT_PROPERTIES } from './definitions';
-import { hasPlanContent, planDraftOf } from './plan-draft';
-import { planBaselineOf, planFlowProblemOf, planStep, planStepMismatchText, type Destination } from './plan-step';
+import { planArgsProblemOf, planCallOf, type Destination } from './plan-call';
+import { planDraftOf } from './plan-draft';
+import { planBaselineOf, planStep } from './plan-step';
 import { PROGRESS_OUTPUT } from './progress-output';
 import { packNoteOf } from './pack-note';
 import type { DiyFlowRuns } from './runs';
+import { recordOf } from '../tools/tool-params';
+import { confirmVerdictFor } from '../approval/approval-plan';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 const DESTINATIONS: readonly Destination[] = ['board', 'headless', 'tweak'];
 
@@ -16,27 +21,20 @@ function asText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function checkFlowInput(
-  runs: DiyFlowRuns,
-  session: string,
-  destination: Destination,
-  summary: string,
-  restart: boolean,
-): void {
-  const input = runs.stepOf(session) === null ? null : runs.inputOf(session);
-  const problem = planFlowProblemOf(input, destination, summary, restart);
-  if (problem !== undefined) throw new Error(problem);
+function planParse(raw: unknown): Parsed<unknown> {
+  const problem = planArgsProblemOf(recordOf(raw));
+  return problem === null ? ok(raw) : refuse(problem);
 }
 
-export function registerDiyPlanTool(ctx: DshHostContext, runs: DiyFlowRuns): Array<() => void> {
-  const tools = toolRegistryOf(ctx, '跳过 DIY 计划工具注册');
-  if (tools === undefined) return [];
-  return [tools.register(planToolOf(ctx, runs))];
+export interface PlanToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly runs: DiyFlowRuns;
 }
 
-function planToolOf(ctx: DshHostContext, runs: DiyFlowRuns): DshToolDefinition {
-  return {
+export const planToolDescriptors: readonly PanelsToolDescriptor<PlanToolRuntime>[] = [
+  {
     name: DIY_PLAN_TOOL,
+    writes: true,
     description:
       '创建或修改模块：先交去向与复述，方案步再交四段与界面预览；之后每步用 workbench_diy_step。' +
       '看板与改模块至少一张非审批图；有写工具时补 approval 四格与 kind: "approval" 审批图。' +
@@ -64,23 +62,28 @@ function planToolOf(ctx: DshHostContext, runs: DiyFlowRuns): DshToolDefinition {
       additionalProperties: false,
     },
     output: PROGRESS_OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    parse: planParse,
+    approval(call, deps) {
+      return confirmVerdictFor(call, deps.planStepOf, deps.planInputOf);
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: PlanToolRuntime) {
+      const { ctx, runs } = runtime;
       const session = sessionIdOf(exec);
       if (session === null) throw new Error('当前会话没有 id，无法推进流程');
       const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
       const destination = asText(record['destination']) as Destination;
       const summary = asText(record['summary']);
       const restart = record['restart'] === true;
-      checkFlowInput(runs, session, destination, summary, restart);
       const current = runs.stepOf(session);
-      const willStartAtPlan = current === null && destination === 'tweak';
-      const hasContent = hasPlanContent(record);
-      const submittingPlan = current?.id === 'plan' || (willStartAtPlan && hasContent);
-      if (!submittingPlan && hasContent) {
-        const mismatch = planStepMismatchText(current, destination);
-        if (mismatch !== undefined) throw new Error(mismatch);
-      }
-      const draft = submittingPlan ? planDraftOf(record, destination) : undefined;
+      const call = planCallOf({
+        record,
+        flowStep: current,
+        flowInput: current === null ? null : runs.inputOf(session),
+        restart,
+        destination,
+      });
+      if (call.kind === 'deny') throw new Error(call.reason);
+      const draft = call.kind === 'submit' ? planDraftOf(record, destination) : undefined;
 
       const result = await planStep(runs, session, {
         destination,
@@ -104,5 +107,11 @@ function planToolOf(ctx: DshHostContext, runs: DiyFlowRuns): DshToolDefinition {
         step: result.step ?? '',
       });
     },
-  };
+  },
+];
+
+export function registerDiyPlanTool(ctx: DshHostContext, runs: DiyFlowRuns): Array<() => void> {
+  const tools = toolRegistryOf(ctx, '跳过 DIY 计划工具注册');
+  if (tools === undefined) return [];
+  return [tools.register(panelsToolDefinitionOf(planToolDescriptors[0] as PanelsToolDescriptor<PlanToolRuntime>, { ctx, runs }))];
 }

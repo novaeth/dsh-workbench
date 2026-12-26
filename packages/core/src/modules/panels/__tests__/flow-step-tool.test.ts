@@ -178,6 +178,9 @@ describe('流程递交工具', () => {
       parameters: { properties: Record<string, { type?: string }> };
     };
     expect(definition.parameters.properties['done']).toBeUndefined();
+    for (const key of ['rows', 'see', 'do', 'agent', 'data', 'shots', 'approval']) {
+      expect(definition.parameters.properties[key], key).toBeUndefined();
+    }
 
     const { runs, tool } = rig();
     runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });

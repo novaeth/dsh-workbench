@@ -23,10 +23,18 @@ import {
   hookCallOf,
   lastCaptureFileOf,
 } from './diy-record';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
-export function recordDetailToolOf(ctx: DshHostContext, store: RecordStore, record: RecordSession): DshToolDefinition {
-return {
+export interface RecordDetailToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly store: RecordStore;
+  readonly record: RecordSession;
+}
+
+export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRuntime> = {
   name: DIY_RECORD_DETAIL_TOOL,
+  writes: false,
   description:
     `读本段录制中某条请求的原文。先用 ${DIY_RECORD_READ_TOOL} 取清单，选一条；清单不删条目。` +
     'key 或 index 至少一个；结束要 unit + key。',
@@ -48,7 +56,8 @@ return {
     additionalProperties: false,
   },
   output: OUTPUT,
-  async execute(raw: unknown, exec: DshToolRunContext) {
+  async execute(raw: unknown, exec: DshToolRunContext, runtime: RecordDetailToolRuntime) {
+    const { ctx, store, record } = runtime;
     const { root } = await workspaceOf(ctx, exec);
     const artifactsDir = artifactsDirOf(root);
     const seam = seamOf(ctx);
@@ -140,4 +149,11 @@ return {
     });
   },
 };
+
+export function recordDetailToolOf(
+  ctx: DshHostContext,
+  store: RecordStore,
+  record: RecordSession,
+): DshToolDefinition {
+  return panelsToolDefinitionOf(recordDetailToolDescriptor, { ctx, store, record });
 }

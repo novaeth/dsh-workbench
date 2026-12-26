@@ -4,6 +4,26 @@ import { DIY_BOARD_FLOW } from '../model/flow/definitions';
 import { planStep } from '../model/flow/plan-step';
 import { createDiyFlowRuns } from '../model/flow/runs';
 
+const CARD = { caption: '库存卡片', ascii: '库存 8 件' };
+const BOARD_PLAN = {
+  destination: 'board',
+  summary: '盯库存低于 10 的',
+  see: ['一眼'],
+  do: ['一点'],
+  agent: ['一件'],
+  data: ['一处'],
+  shots: [CARD],
+} as const;
+const TWEAK_PLAN = {
+  destination: 'tweak',
+  summary: '库存阈值改成 20',
+  see: ['修改：阈值改成 20'],
+  do: ['没变'],
+  agent: ['没变'],
+  data: ['没变'],
+  shots: [CARD],
+} as const;
+
 const runsOf = () => {
   const ended: string[] = [];
   const runs = createDiyFlowRuns({
@@ -15,16 +35,12 @@ const runsOf = () => {
 };
 
 describe('计划工具推进流程', () => {
-  it('★★ 判成看板：流程开在查看数据来源，方案先不收', async () => {
+  it('★★ 判成看板：只交去向就开在查看数据来源', async () => {
     const { runs } = runsOf();
 
     const result = await planStep(runs, 's-1', {
       destination: 'board',
       summary: '每天看一次报销审批卡在哪',
-      see: ['一眼'],
-      do: ['一点'],
-      agent: ['一件'],
-      data: ['一处'],
     });
 
     expect(result.ok).toBe(true);
@@ -32,6 +48,16 @@ describe('计划工具推进流程', () => {
     expect(result.index).toBe(1);
     expect(result.total).toBe(6);
     expect(runs.stepOf('s-1')?.id).toBe('probe');
+  });
+
+  it('★★ 看板没到确认方案就带完整方案：当场拒，流程不开', async () => {
+    const { runs } = runsOf();
+
+    const result = await planStep(runs, 's-1', { ...BOARD_PLAN, summary: '每天看一次报销审批卡在哪' });
+
+    expect(result.ok).toBe(false);
+    expect(result.text).toContain('现在还没到「确认方案」');
+    expect(runs.stepOf('s-1')).toBeNull();
   });
 
   it('★★ 去向锁定：从看板改成交付工具会被拒，流程不动', async () => {
@@ -52,10 +78,6 @@ describe('计划工具推进流程', () => {
     const first = await planStep(runs, 's-1', {
       destination: 'board',
       summary: '盯库存低于 10 的',
-      see: ['一眼'],
-      do: ['一点'],
-      agent: ['一件'],
-      data: ['一处'],
     });
 
     expect(first.step).toBe('probe');
@@ -65,14 +87,7 @@ describe('计划工具推进流程', () => {
     runs.provide('s-1', { sites: ['库存表'] });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const second = await planStep(runs, 's-1', {
-      destination: 'board',
-      summary: '盯库存低于 10 的',
-      see: ['一眼'],
-      do: ['一点'],
-      agent: ['一件'],
-      data: ['一处'],
-    });
+    const second = await planStep(runs, 's-1', BOARD_PLAN);
 
     expect(second.step).toBe('build');
     expect(runs.stepOf('s-1')?.id).toBe('build');
@@ -80,17 +95,33 @@ describe('计划工具推进流程', () => {
 
   it('★ 已经在后面几步了，再调计划工具就说清该用哪把工具', async () => {
     const { runs } = runsOf();
-    await planStep(runs, 's-1', { destination: 'board', summary: '盯库存', see: ['一眼'], do: ['一点'], agent: ['一件'], data: ['一处'] });
+    await planStep(runs, 's-1', { destination: 'board', summary: '盯库存' });
     runs.provide('s-1', { sites: [] });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    await planStep(runs, 's-1', { destination: 'board', summary: '盯库存', see: ['一眼'], do: ['一点'], agent: ['一件'], data: ['一处'] });
+    await planStep(runs, 's-1', { ...BOARD_PLAN, summary: '盯库存' });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const again = await planStep(runs, 's-1', { destination: 'board', summary: '盯库存', see: ['一眼'], do: ['一点'], agent: ['一件'], data: ['一处'] });
+    const again = await planStep(runs, 's-1', { ...BOARD_PLAN, summary: '盯库存' });
 
     expect(again.ok).toBe(false);
     expect(again.text).toContain('workbench_diy_step');
     expect(runs.stepOf('s-1')?.id).toBe('build');
+  });
+
+  it('★★ 非方案步骤带坏方案：先报字段问题，不报步骤不匹配', async () => {
+    const { runs } = runsOf();
+    await planStep(runs, 's-1', { destination: 'board', summary: '盯库存' });
+
+    const result = await planStep(runs, 's-1', {
+      destination: 'board',
+      summary: '盯库存',
+      see: '一眼' as unknown as string[],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.text).toContain('invalid plan');
+    expect(result.text).not.toContain('workbench_diy_step');
+    expect(runs.stepOf('s-1')?.id).toBe('probe');
   });
 
   it('★★ 判成改已有模块：走那条四步流程，先补方案再动手', async () => {
@@ -101,14 +132,7 @@ describe('计划工具推进流程', () => {
     expect(first.index).toBe(1);
     expect(first.total).toBe(5);
 
-    const second = await planStep(runs, 's-1', {
-      destination: 'tweak',
-      summary: '库存阈值改成 20',
-      see: ['阈值变成 20'],
-      do: ['改完立刻看到新阈值'],
-      agent: ['不改数据源'],
-      data: ['还用原来那张库存表'],
-    });
+    const second = await planStep(runs, 's-1', TWEAK_PLAN);
 
     expect(second.step).toBe('build');
     expect(runs.stepOf('s-1')?.id).toBe('build');
@@ -116,14 +140,7 @@ describe('计划工具推进流程', () => {
 
   it('★★ 改已有模块：第一次把方案交齐，一步到创建模块', async () => {
     const { runs } = runsOf();
-    const first = await planStep(runs, 's-1', {
-      destination: 'tweak',
-      summary: '库存阈值改成 20',
-      see: ['修改：阈值改成 20'],
-      do: ['没变'],
-      agent: ['没变'],
-      data: ['没变'],
-    });
+    const first = await planStep(runs, 's-1', TWEAK_PLAN);
 
     expect(first.step).toBe('build');
     expect(runs.stepOf('s-1')?.id).toBe('build');

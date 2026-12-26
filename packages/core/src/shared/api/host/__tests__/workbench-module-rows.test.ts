@@ -63,6 +63,18 @@ describe('工作台卸载时把模块行一起停掉', () => {
     expect(patchOf(dir)).toContain('disabled: true');
   });
 
+  it('★ flow 风格的模块行也能停掉再恢复', () => {
+    const flow = "- insert: [{ id: wb-hello, name: '@dsh-workbench/module-hello' }]\n";
+    const dir = profile([], flow);
+    expect(releaseWorkbenchModuleRows({ profileDir: dir })).toBe(true);
+    expect(patchOf(dir)).toContain('disabled: true');
+    expect(moduleRowsIn(patchOf(dir))).toHaveLength(1);
+    expect(restoreWorkbenchModuleRows({ profileDir: dir })).toBe(true);
+    const restored = patchOf(dir);
+    expect(restored).not.toContain('disabled: true');
+    expect(restored.split('workbenchSeam').length - 1).toBe(1);
+  });
+
   it('已经是停掉的：不重复写', () => {
     const dir = profile([]);
     expect(releaseWorkbenchModuleRows({ profileDir: dir })).toBe(true);

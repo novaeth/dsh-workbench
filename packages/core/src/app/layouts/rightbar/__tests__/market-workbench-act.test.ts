@@ -78,6 +78,7 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
     const last = seen.pending.at(-1);
     expect(last?.until).toBe('0.9.0');
     expect(last?.action).toBe('update-workbench');
+    expect(last?.toastKey).toBe('panels.market.toastWorkbenchUpdated');
   });
 
   const followUpRow = (hard: boolean): MarketRow => ({

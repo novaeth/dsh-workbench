@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   BROWSER_READ_SESSION,
   BROWSER_RECORD_SESSION,
@@ -9,7 +9,8 @@ import {
   type WriteIntent,
 } from '@dsh-workbench/shared/host';
 import { dirname } from 'node:path';
-import { objectSchemaOf } from '../tools/tool-registry-guard';
+import { objectSchemaOf, panelsToolDefinitionOf } from '../tools/tool-registry-guard';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { cropPngFile } from '@/shared/api/host/diy/png-crop';
 import { asNumber, asRecord, asText, OUTPUT, plainJson } from '../diy/diy-context';
@@ -429,23 +430,34 @@ async function runBrowserTool(
   };
 }
 
+export interface BrowserToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly record: RecordSession;
+}
+
+export const browserToolDescriptors: readonly PanelsToolDescriptor<BrowserToolRuntime>[] = BROWSER_TOOLS.map((row) => ({
+  name: row.tool,
+  writes: false,
+  description: row.description,
+  parameters: (runtime) =>
+    parametersOf(row, surfaceOf(runtime.ctx)?.browser?.(row.verb) ?? `browser ${row.verb.join(' ')}`),
+  output: OUTPUT,
+  approval() {
+    return { kind: 'allow' };
+  },
+  async execute(raw: unknown, exec: DshToolRunContext, runtime: BrowserToolRuntime) {
+    return plainJson(await runBrowserTool(row, runtime.ctx, raw, exec, runtime.record));
+  },
+}));
+
 export function registerBrowserTools(
   ctx: DshHostContext,
   tools: DshToolRegistry,
   record: RecordSession = createRecordSession(),
 ): readonly (() => void)[] {
-  const surface = surfaceOf(ctx);
-  const commandOf = (row: BrowserToolRow): string => surface?.browser?.(row.verb) ?? `browser ${row.verb.join(' ')}`;
-  return BROWSER_TOOLS.map((row) => {
-    const definition: DshToolDefinition = {
-      name: row.tool,
-      description: row.description,
-      parameters: parametersOf(row, commandOf(row)),
-      output: OUTPUT,
-      execute: async (raw: unknown, exec: DshToolRunContext) => plainJson(await runBrowserTool(row, ctx, raw, exec, record)),
-    };
-    return tools.register(definition);
-  });
+  return browserToolDescriptors.map((descriptor) =>
+    tools.register(panelsToolDefinitionOf(descriptor, { ctx, record })),
+  );
 }
 
 export { clipNote, clipOf, defaultShotPath, deviceClipRect, type PngClip } from './diy-browser-clip';

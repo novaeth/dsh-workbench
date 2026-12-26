@@ -19,3 +19,8 @@ export function textOutput(extra: Record<string, unknown> = {}): DshToolOutputDe
 }
 
 export const OUTPUT = textOutput();
+
+export const MODULE_MARKET_OUTPUT = textOutput({
+  modules: { type: 'array', items: { type: 'object', additionalProperties: true } },
+  shared: { type: 'array', items: { type: 'object', additionalProperties: true } },
+});

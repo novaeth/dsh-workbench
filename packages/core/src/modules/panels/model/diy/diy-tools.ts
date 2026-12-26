@@ -1,14 +1,44 @@
 import { randomUUID } from 'node:crypto';
-import { toolRegistryOf } from '../tools/tool-registry-guard';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
+import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { DebugStore, PanelStateStore } from '@dsh-workbench/shared/host';
 import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, sessionIdOf, supplyPortOf } from '@dsh-workbench/shared/host';
 import type { AdapterSet, LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
-
 import { registerSurfaceTool } from './diy-surface';
 import { registerDebugTools } from '../diy-browser/diy-debug-tools';
 import { registerLogTools } from './diy-logs';
 import { registerBrowserTools } from '../diy-browser/diy-browser-tools';
+import { registerSpecTool } from './diy-spec';
+import { registerBuildTool } from './diy-build';
+import { gateStateOf, registerGateTool } from './diy-gate';
+import { createDiyState, type DiyState } from '../runtime-state';
+import { registerPublishTool } from './diy-publish';
+import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
+import type { UnitRegistry } from '@/kernel/host/unit-registry';
+import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon/diy-recon';
+import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
+import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
+import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
+import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { insideRoot } from '@/shared/api/host/diy/diy-modules';
+import {
+  asRecord,
+  asText,
+  modulesOf,
+  OUTPUT,
+  panelEntriesOf,
+  plainJson,
+  showOrReason,
+  unitsOf,
+  verdictOf,
+  workspaceOf,
+  type KnownUnit,
+} from './diy-context';
+import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
+import type { PanelsService } from '../service';
+import { DIY_INSTALL_TOOL, DIY_PANEL_TOOL, DIY_RECON_TOOL, DIY_SHOW_TOOL, DIY_STATUS_TOOL } from '../../unit';
+import { requiredTextParse } from '../tools/tool-params';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 async function unitsAt(
   ctx: DshHostContext,
@@ -35,69 +65,63 @@ export function browserBridgeOn(ctx: DshHostContext): boolean {
   return adapters.runtime.capabilities(ctx).browserBridge;
 }
 
-import { registerSpecTool } from './diy-spec';
-import { registerBuildTool } from './diy-build';
-import { gateStateOf, registerGateTool } from './diy-gate';
-import { createDiyState, type DiyState } from '../runtime-state';
-import { registerPublishTool } from './diy-publish';
-import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
-import type { UnitRegistry } from '@/kernel/host/unit-registry';
-import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon/diy-recon';
-import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
-import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
-import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
-import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { insideRoot } from '@/shared/api/host/diy/diy-modules';
-import {
-  asRecord,
-  asText,
-  modulesOf,
-  OUTPUT,
-  panelEntriesOf,
-  plainJson,
-  showOrReason,
-  unitTool,
-  unitsOf,
-  verdictOf,
-  workspaceOf,
-  type KnownUnit,
-} from './diy-context';
-import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
-import type { PanelsService } from '../service';
-import {
-  DIY_INSTALL_TOOL,
-  DIY_PANEL_TOOL,
-  DIY_RECON_TOOL,
-  DIY_SHOW_TOOL,
-  DIY_STATUS_TOOL,
-} from '../../unit';
+function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
+  const unit = asText(asRecord(raw)['unit']);
+  const pool = units.map((one) => one.unit);
+  const found = units.find((one) => one.unit === unit);
+  if (found === undefined) {
+    throw new Error(missingUnitText('当前会话', unit, pool));
+  }
+  return found;
+}
 
-export function registerDiyTools(
-  ctx: DshHostContext,
-  market: MarketWriter,
-  panels: PanelsService,
-  debug: DebugStore,
-  previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null = () => null,
-  inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined> = async () => undefined,
-  state: DiyState = createDiyState(),
-  installRuns?: LongTaskTreeRegistry,
-): Array<() => void> {
-  const supply = supplyPortOf(ctx);
-  const tools = toolRegistryOf(ctx, '跳过 DIY 工具注册');
-  if (tools === undefined) return [];
+function unitOf(ctx: DshHostContext, root: string, raw: unknown) {
+  const { modules } = modulesOf(ctx, root);
+  const unit = asText(asRecord(raw)['unit']);
+  const found = modules.find((one) => one.unit === unit);
+  if (found === undefined) {
+    throw new Error(missingUnitText('当前工作区', unit, modules.map((one) => one.unit)));
+  }
+  if (!insideRoot(root, found.dir)) {
+    throw new Error(`这个模块不在当前工作区（${found.dir}）；只能安装 ${root} 之下的模块。`);
+  }
+  return found;
+}
 
-  const statusTool = unitTool({
+export interface DiyToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly market: MarketWriter;
+  readonly panels: PanelsService;
+  readonly supply: ReturnType<typeof supplyPortOf>;
+  readonly previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null;
+  readonly gates: DiyState['gates'];
+  readonly installRuns?: LongTaskTreeRegistry | undefined;
+}
+
+export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[] = [
+  {
     name: DIY_STATUS_TOOL,
+    writes: false,
     description:
       '查看模块状态：安装、产物、面板识别、启动能力与下一步；不填列出全部。建或改模块先调 workbench_diy_plan。',
-    unitHint: '模块标识；不填列出全部。',
-    extraProperties: {
-      source: {
-        type: 'string',
-        description: '来源 id（见「可发布的来源」）。',
+    parameters: {
+      type: 'object',
+      properties: {
+        unit: { type: 'string', description: '模块标识；不填列出全部。' },
+        source: {
+          type: 'string',
+          description: '来源 id（见「可发布的来源」）。',
+        },
       },
+      required: [],
+      additionalProperties: false,
     },
-    async run(raw: unknown, exec: DshToolRunContext) {
+    output: OUTPUT,
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
+      const { ctx, panels } = runtime;
       const { root, units } = await unitsAt(ctx, exec);
       const registry = ctx.get(UNITS_SERVICE) as UnitRegistry | undefined;
       const panelEntries = panelEntriesOf(panels, root);
@@ -111,7 +135,7 @@ export function registerDiyTools(
         wanted === '' || first === undefined
           ? undefined
           : gateStateOf(
-              state.gates,
+              runtime.gates,
               { workspace: root, unit: first.unit, name: first.name, dir: first.dir },
               Date.now(),
             );
@@ -137,7 +161,7 @@ export function registerDiyTools(
       const preview =
         wanted === ''
           ? null
-          : previewOf(root, wanted, askedSource === '' ? undefined : { source: askedSource });
+          : runtime.previewOf(root, wanted, askedSource === '' ? undefined : { source: askedSource });
       const text = [
         renderStatus(root, rows),
         publishStatusOf(preview, { gate, installed: first?.installed === true }),
@@ -151,13 +175,23 @@ export function registerDiyTools(
         text,
       });
     },
-  });
-
-  const panelTool = unitTool({
+  },
+  {
     name: DIY_PANEL_TOOL,
+    writes: false,
     description: '看板状态：每个模块界面的取数是否成功、是否崩溃过。用户说「卡片不对」或「一片空白」时先调。',
-    unitHint: '模块标识；不填查看全部。',
-    async run(raw: unknown, exec: DshToolRunContext) {
+    parameters: {
+      type: 'object',
+      properties: { unit: { type: 'string', description: '模块标识；不填查看全部。' } },
+      required: [],
+      additionalProperties: false,
+    },
+    output: OUTPUT,
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
+      const { ctx, panels } = runtime;
       const { root } = await workspaceOf(ctx, exec);
       const { installed, units } = unitsOf(ctx, root);
       const panelState = ctx.get(PANEL_STATE_SERVICE) as PanelStateStore | undefined;
@@ -191,15 +225,16 @@ export function registerDiyTools(
       });
       return plainJson({ workspace: root, board, report: snapshot, panels: rows, text });
     },
-  });
-
-  const surface = surfaceOf(ctx);
-  const reconTool: DshToolDefinition = {
+  },
+  {
     name: DIY_RECON_TOOL,
-    description:
-      surface === undefined
+    writes: false,
+    description: (runtime) => {
+      const surface = surfaceOf(runtime.ctx);
+      return surface === undefined
         ? '这个运行时的命令面无法探测：直接调用 workbench_diy_eval / _find 读取一次。'
-        : `先查 ${surface.name} 是否已有现成能力（自带适配器或本机插件）；其用途用 --help 自行查阅。`,
+        : `先查 ${surface.name} 是否已有现成能力（自带适配器或本机插件）；其用途用 --help 自行查阅。`;
+    },
     parameters: {
       type: 'object',
       properties: {
@@ -213,9 +248,12 @@ export function registerDiyTools(
       additionalProperties: false,
     },
     output: OUTPUT,
-    async execute(raw: unknown, _exec: DshToolRunContext) {
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, _exec: DshToolRunContext, runtime: DiyToolRuntime) {
       const args = asRecord(raw);
-      const surface = surfaceOf(ctx);
+      const surface = surfaceOf(runtime.ctx);
       if (surface === undefined) {
         throw new Error(
           '这个运行时没有可探测的命令面，recon 不可用。改用 workbench_diy_eval / _find 直接读取：' +
@@ -229,7 +267,7 @@ export function registerDiyTools(
             '目录里没有再走 workbench_diy_eval 直接读取。这一步自己查完再继续，不要询问用户。',
         );
       }
-      const catalogPath = supply.cliCatalogPath?.();
+      const catalogPath = runtime.supply.cliCatalogPath?.();
       if (catalogPath === undefined) {
         throw new Error(
           `这个运行时没有命令目录：${surface.name} 只提供命令面，不提供目录。` +
@@ -238,44 +276,26 @@ export function registerDiyTools(
       }
       const catalog = reconCatalogOf(catalogPath);
       if (catalog === undefined) {
-        const hint = supply.runtimeInstallCommand?.() ?? '先完成隔离运行时的安装';
+        const hint = runtime.supply.runtimeInstallCommand?.() ?? '先完成隔离运行时的安装';
         throw new Error(`读不到 ${surface.name} 的目录（${catalogPath}）；隔离运行时尚未安装完成。下一步：${hint}`);
       }
-      const installed = (await supply.installedPluginSites?.()) ?? [];
+      const installed = (await runtime.supply.installedPluginSites?.()) ?? [];
       const answer = reconOf(catalog, installed, keywords, surface);
       return plainJson({ ok: true, ...answer });
     },
-  };
-
-  function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
-    const unit = asText(asRecord(raw)['unit']);
-    const pool = units.map((one) => one.unit);
-    const found = units.find((one) => one.unit === unit);
-    if (found === undefined) {
-      throw new Error(missingUnitText('当前会话', unit, pool));
-    }
-    return found;
-  }
-
-  function unitOf(root: string, raw: unknown) {
-    const { modules } = modulesOf(ctx, root);
-    const unit = asText(asRecord(raw)['unit']);
-    const found = modules.find((one) => one.unit === unit);
-    if (found === undefined) {
-      throw new Error(missingUnitText('当前工作区', unit, modules.map((one) => one.unit)));
-    }
-    if (!insideRoot(root, found.dir)) {
-      throw new Error(`这个模块不在当前工作区（${found.dir}）；只能安装 ${root} 之下的模块。`);
-    }
-    return found;
-  }
-
-  const showTool: DshToolDefinition = {
+  },
+  {
     name: DIY_SHOW_TOOL,
+    writes: true,
     description: '把已安装的模块显示到当前工作区的看板（不安装）。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    parse: requiredTextParse(DIY_SHOW_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
+      const { ctx, panels } = runtime;
       const { root, units } = await unitsAt(ctx, exec);
       const found = unitAmong(units, raw);
       if (!found.installed) {
@@ -289,18 +309,23 @@ export function registerDiyTools(
         : `未显示到看板：${panel.reason}。先按这条原因处理，处理完再调 workbench_diy_show 重试。`;
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, panel, text });
     },
-  };
-
-  const installTool: DshToolDefinition = {
+  },
+  {
     name: DIY_INSTALL_TOOL,
+    writes: true,
     description:
       '把当前工作区创建的模块安装并显示到看板（持久变更，每个模块只装一次）；' +
       '之后改源码只用 workbench_diy_build。',
     parameters: UNIT_PARAMETERS,
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    parse: requiredTextParse(DIY_INSTALL_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: DiyToolRuntime) {
+      const { ctx, market, panels, installRuns } = runtime;
       const { root } = await workspaceOf(ctx, exec);
-      const found = unitOf(root, raw);
+      const found = unitOf(ctx, root, raw);
 
       if (found.installed) {
         const panel = showOrReason(panels, found.unit, root);
@@ -376,29 +401,59 @@ export function registerDiyTools(
         text,
       });
     },
+  },
+];
+
+export function registerDiyTools(
+  ctx: DshHostContext,
+  market: MarketWriter,
+  panels: PanelsService,
+  debug: DebugStore,
+  previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null = () => null,
+  inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined> = async () => undefined,
+  state: DiyState = createDiyState(),
+  installRuns?: LongTaskTreeRegistry,
+): Array<() => void> {
+  const supply = supplyPortOf(ctx);
+  const tools = toolRegistryOf(ctx, '跳过 DIY 工具注册');
+  if (tools === undefined) return [];
+  const runtime: DiyToolRuntime = {
+    ctx,
+    market,
+    panels,
+    supply,
+    previewOf,
+    gates: state.gates,
+    ...(installRuns === undefined ? {} : { installRuns }),
+  };
+  const own = new Map(
+    diyToolDescriptors.map((descriptor) => [
+      descriptor.name,
+      panelsToolDefinitionOf(descriptor as PanelsToolDescriptor<DiyToolRuntime>, runtime),
+    ]),
+  );
+  const definitionOf = (name: string) => {
+    const definition = own.get(name);
+    if (definition === undefined) throw new Error(`缺少 DIY 工具描述：${name}`);
+    return tools.register(definition);
   };
 
-
   return [
-    tools.register(statusTool),
-    tools.register(panelTool),
+    definitionOf(DIY_STATUS_TOOL),
+    definitionOf(DIY_PANEL_TOOL),
     ...registerSurfaceTool(ctx, tools),
-    tools.register(reconTool),
+    definitionOf(DIY_RECON_TOOL),
     ...registerSpecTool(ctx, tools),
     ...registerLogTools(ctx, tools),
     ...(browserBridgeOn(ctx) ? registerBrowserTools(ctx, tools, state.record) : []),
     ...registerDebugTools(ctx, tools, debug),
-    tools.register(showTool),
-    tools.register(installTool),
-    registerBuildTool(ctx, tools, {
-      resolve: (root, raw) => unitOf(root, raw),
-    }),
-    registerGateTool(ctx, tools, {
-      resolve: (root, raw) => unitOf(root, raw),
-    }, state.gates),
+    definitionOf(DIY_SHOW_TOOL),
+    definitionOf(DIY_INSTALL_TOOL),
+    registerBuildTool(ctx, tools, { resolve: (root, raw) => unitOf(ctx, root, raw) }),
+    registerGateTool(ctx, tools, { resolve: (root, raw) => unitOf(ctx, root, raw) }, state.gates),
     registerPublishTool(ctx, tools, {
       gates: state.gates,
-      resolve: (root, raw) => unitOf(root, raw),
+      resolve: (root, raw) => unitOf(ctx, root, raw),
       previewOf,
       inferredAuthorOf,
     }),

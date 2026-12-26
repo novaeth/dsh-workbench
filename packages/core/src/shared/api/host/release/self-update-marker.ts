@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host';
 
 export interface SelfUpdateMarkerRead {
   readonly pkg?: string | undefined;
@@ -11,18 +11,15 @@ export interface SelfUpdateMarkerRead {
 }
 
 export function readSelfUpdateMarker(file: string): SelfUpdateMarkerRead {
-  try {
-    const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-    return {
-      ...(typeof raw.pkg === 'string' ? { pkg: raw.pkg } : {}),
-      ...(typeof raw.state === 'string' ? { state: raw.state } : {}),
-      ...(typeof raw.from === 'string' ? { from: raw.from } : {}),
-      ...(typeof raw.to === 'string' ? { to: raw.to } : {}),
-      ...(typeof raw.at === 'string' ? { at: raw.at } : {}),
-      ...(typeof raw.pid === 'number' && Number.isInteger(raw.pid) ? { pid: raw.pid } : {}),
-      ...(typeof raw.registry === 'string' ? { registry: raw.registry } : {}),
-    };
-  } catch {
-    return {};
-  }
+  const marker = readSelfUpdateMarkerFile(file);
+  if (marker === undefined) return {};
+  return {
+    ...(marker.pkg === undefined ? {} : { pkg: marker.pkg }),
+    ...(marker.state === undefined ? {} : { state: marker.state }),
+    ...(marker.from === undefined ? {} : { from: marker.from }),
+    ...(marker.to === undefined ? {} : { to: marker.to }),
+    ...(marker.at === undefined ? {} : { at: marker.at }),
+    ...(marker.pid === undefined ? {} : { pid: marker.pid }),
+    ...(marker.registry === undefined ? {} : { registry: marker.registry }),
+  };
 }

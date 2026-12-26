@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
-import { panelsApproval, panelsApprovalFor } from '../model/approval/approval-policy';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { MARKET_DISABLE_TOOL, MARKET_ENABLE_TOOL } from '../unit';
 
 const gitSource = {
@@ -60,7 +60,7 @@ describe('索引源设为可发布：审批屏点名是哪个仓库', () => {
   });
 
   it('没有 store 可查：退回问「当前选中的索引源」，不冒认某个仓库', () => {
-    expect(panelsApproval(callOf({}))?.kind).toBe('ask');
+    expect(panelsApprovalFor()(callOf({}))?.kind).toBe('ask');
   });
 });
 
@@ -97,6 +97,6 @@ describe('索引源改回只读：也要问一句（可发布的才问）', () =
   });
 
   it('没有 store 可查：退回问「当前选中的索引源」', () => {
-    expect(panelsApproval(disableOf({}))?.kind).toBe('ask');
+    expect(panelsApprovalFor()(disableOf({}))?.kind).toBe('ask');
   });
 });

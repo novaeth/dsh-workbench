@@ -1,20 +1,28 @@
-import type { DshToolDefinition } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_TOOL } from '../../unit';
 import { textOutput } from '../tools/tool-output';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
-export const marketSourcesTool = (
-  read: (() => MarketSourcesPayload) | undefined,
-): DshToolDefinition => ({
+const MARKET_SOURCES_OUTPUT = textOutput({
+  sources: { type: 'array', items: { type: 'object', additionalProperties: true } },
+});
+
+export interface MarketSourcesToolRuntime {
+  readonly readSources?: (() => MarketSourcesPayload) | undefined;
+}
+
+export const marketSourcesToolDescriptors: readonly PanelsToolDescriptor<MarketSourcesToolRuntime>[] = [
+  {
     name: MARKET_SOURCES_TOOL,
+    writes: false,
     description: '查看本机的模块来源：id、地址、是否可发布，以及当前选中的来源。',
-    output: textOutput({
-      sources: { type: 'array', items: { type: 'object', additionalProperties: true } },
-    }),
     parameters: { type: 'object', properties: {}, additionalProperties: false },
-    async execute() {
-      if (read === undefined) throw new Error('本机没有模块来源服务，无法读取');
-      const payload = read();
+    output: MARKET_SOURCES_OUTPUT,
+    async execute(_raw: unknown, _exec: DshToolRunContext, runtime: MarketSourcesToolRuntime) {
+      if (runtime.readSources === undefined) throw new Error('本机没有模块来源服务，无法读取');
+      const payload = runtime.readSources();
       const rows = payload.sources.map((source) => ({
         id: source.id,
         label: source.label,
@@ -45,4 +53,9 @@ export const marketSourcesTool = (
         text: [head, ...lines].join('\n'),
       };
     },
-  });
+  },
+];
+
+export const marketSourcesTool = (
+  read: (() => MarketSourcesPayload) | undefined,
+): DshToolDefinition => panelsToolDefinitionOf(marketSourcesToolDescriptors[0] as PanelsToolDescriptor<MarketSourcesToolRuntime>, { readSources: read });

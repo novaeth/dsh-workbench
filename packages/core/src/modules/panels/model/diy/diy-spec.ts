@@ -4,9 +4,11 @@ import { plainLine } from '../diy-browser/diy-browser';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { asNumber, asRecord, asText, OUTPUT, plainJson } from './diy-context';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { jsonOf } from '../diy-browser/diy-browser';
 import { DIY_SPEC_TOOL } from '../../unit';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 export const SPEC_TIMEOUT_MS = 20000;
 
@@ -20,11 +22,16 @@ export function specArgvOf(command: string): readonly string[] {
   return [parts[0] ?? '', parts[1] ?? '', '--help', '-f', 'json'];
 }
 
-export function specTool(ctx: DshHostContext): DshToolDefinition {
-  const surface = surfaceOf(ctx);
-  return {
+export interface SpecToolRuntime {
+  readonly ctx: DshHostContext;
+}
+
+export const specToolDescriptors: readonly PanelsToolDescriptor<SpecToolRuntime>[] = [
+  {
     name: DIY_SPEC_TOOL,
-    description: `查询${surface?.name ?? '运行时'}命令规格（入参 / 出参 / access / 预览档）：返回 \`--help -f json\` 原始输出，内置与插件命令都可查。`,
+    writes: false,
+    description: (runtime) =>
+      `查询${surfaceOf(runtime.ctx)?.name ?? '运行时'}命令规格（入参 / 出参 / access / 预览档）：返回 \`--help -f json\` 原始输出，内置与插件命令都可查。`,
     parameters: objectSchemaOf(
       {
         command: { type: 'string', description: '站点名与命令名两个词（如 `inventory publish` 或 `inventory/publish`）。' },
@@ -33,7 +40,11 @@ export function specTool(ctx: DshHostContext): DshToolDefinition {
       { required: ['command'], additionalProperties: false },
     ),
     output: OUTPUT,
-    async execute(raw: unknown, _exec: DshToolRunContext) {
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, _exec: DshToolRunContext, runtime: SpecToolRuntime) {
+      const { ctx } = runtime;
       const args = asRecord(raw);
       const argv = specArgvOf(asText(args['command']));
       if (argv.length === 0) {
@@ -59,7 +70,11 @@ export function specTool(ctx: DshHostContext): DshToolDefinition {
         ...(spec === undefined ? {} : { spec }),
       });
     },
-  };
+  },
+];
+
+export function specTool(ctx: DshHostContext): DshToolDefinition {
+  return panelsToolDefinitionOf(specToolDescriptors[0] as PanelsToolDescriptor<SpecToolRuntime>, { ctx });
 }
 
 export function registerSpecTool(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {

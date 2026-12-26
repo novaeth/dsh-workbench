@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { APPROVAL_HEADLINE_LIMIT } from '@dsh-workbench/shared/host';
-import { panelsApproval, panelsApprovalFor } from '../model/approval/approval-policy';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { stopRuns } from './approval-samples';
 import { LONG_TASKS_STOP_TOOL } from '../unit';
 
@@ -47,8 +47,8 @@ describe('停长任务那一档（ADR-0070）：自己的免问、别人的/用�
   });
 
   it('★ 没交注册表（老外壳 / 老套件）时按"别人的"问：保守的那一侧，不静默放行', () => {
-    expect(panelsApproval(stop)).toEqual(panelsApprovalFor(undefined)(stop));
-    expect(panelsApproval(stop)?.kind).toBe('ask');
+    expect(panelsApprovalFor(undefined)(stop)?.kind).toBe('ask');
+    expect(panelsApprovalFor()(stop)?.kind).toBe('ask');
   });
 
   it('★ 目标名再长也不许把上屏那句顶爆：截到 20 字加省略号，整句仍在装配上限内', () => {

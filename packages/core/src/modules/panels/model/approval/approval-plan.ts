@@ -2,17 +2,10 @@ import type { ApprovalCall, ApprovalVerdict } from '@dsh-workbench/shared/host';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import { DIY_PLAN_TOOL } from '../../unit';
 import { argsOf, askOf, pair } from './approval';
-import { hasPlanContent } from '../flow/plan-draft';
-import { planFlowProblemOf, planStepMismatchText, type Destination } from '../flow/plan-step';
+import { planCallOf, type Destination } from '../flow/plan-call';
+import type { PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 
-export interface PlanFlowStep {
-  readonly id: string;
-  readonly title?: string | undefined;
-}
-
-export type PlanFlowStepOf = (session: string) => PlanFlowStep | null;
-
-export type PlanFlowInputOf = (session: string) => Readonly<Record<string, unknown>>;
+export type { PlanFlowInputOf, PlanFlowStep, PlanFlowStepOf } from '../tools/tool-descriptor';
 
 const PLAN_HEADLINE_PREFIX = '批准方案：';
 
@@ -33,14 +26,17 @@ export function confirmVerdictFor(
   const raw = argsOf(call);
   const summaryValue = raw['summary'];
   const summary = typeof summaryValue === 'string' ? summaryValue.trim() : '';
-  if (summary === '' || !hasPlanContent(raw)) return { kind: 'allow' };
-  const step = call.session === undefined || flowStepOf === undefined ? undefined : flowStepOf(call.session);
-  if (step === undefined) return planAskVerdict(summary);
   const destination = (typeof raw['destination'] === 'string' ? raw['destination'].trim() : '') as Destination;
-  const mismatch = planStepMismatchText(step, destination);
-  if (mismatch !== undefined) return { kind: 'deny', reason: mismatch };
+  const step = call.session === undefined || flowStepOf === undefined ? null : flowStepOf(call.session);
   const input = call.session === undefined || flowInputOf === undefined ? null : flowInputOf(call.session);
-  const problem = planFlowProblemOf(input, destination, summary, raw['restart'] === true);
-  if (problem !== undefined) return { kind: 'deny', reason: problem };
+  const decided = planCallOf({
+    record: raw,
+    flowStep: step,
+    flowInput: input,
+    restart: raw['restart'] === true,
+    destination,
+  });
+  if (decided.kind === 'deny') return { kind: 'deny', reason: decided.reason };
+  if (decided.kind === 'start') return { kind: 'allow' };
   return planAskVerdict(summary);
 }

@@ -2,39 +2,23 @@ import dayjs from 'dayjs';
 import { hostLabel, hostRequirementParams } from '../../host-requirement';
 import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 import type { MarketNote, MarketRowAction } from '../market-rows/market-row-types';
+import { actionSpecOf, awaitsReadBackOf } from './market-action-spec';
 
 export function swapUntil(
-  action: string,
+  action: MarketRowAction,
   application: string | undefined,
   latest: string | undefined,
 ): string | undefined {
-  if (action !== 'update-workbench' || application !== 'restart-required') return undefined;
+  if (!actionSpecOf(action).swapUntil || application !== 'restart-required') return undefined;
   return latest;
 }
-
-const READ_BACK_ACTIONS: ReadonlySet<MarketRowAction> = new Set<MarketRowAction>([
-  'update',
-  'update-bundle',
-  'install-version',
-  'update-dependency',
-  'update-plugin',
-]);
-
-export const REMOVAL_ACTIONS: ReadonlySet<MarketRowAction> = new Set<MarketRowAction>([
-  'remove-bundle',
-  'uninstall',
-  'uninstall-plugin',
-]);
 
 export function awaitsReadBack(
   action: MarketRowAction,
   application: string | undefined,
   version: string | undefined,
 ): boolean {
-  if (application !== 'applied') return false;
-  if (REMOVAL_ACTIONS.has(action)) return true;
-  if (!READ_BACK_ACTIONS.has(action)) return false;
-  return action === 'update-bundle' || action === 'install-version' ? version !== undefined : true;
+  return awaitsReadBackOf(action, application, version);
 }
 
 export type SelfUpdateCause = NonNullable<WorkbenchSelfUpdate['reason']>;

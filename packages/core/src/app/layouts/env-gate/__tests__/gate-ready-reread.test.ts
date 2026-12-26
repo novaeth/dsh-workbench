@@ -1,23 +1,63 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const sourceOf = (relative: string): string =>
-  readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+const intents = vi.hoisted(() => {
+  const order: string[] = [];
+  return {
+    order,
+    invalidateCapabilities: vi.fn(() => {
+      order.push('invalidate');
+    }),
+    readCapabilities: vi.fn(async (options: { readonly mode: string; readonly silent?: boolean }) => {
+      order.push(`read:${options.mode}:${options.silent === true ? 'silent' : 'visible'}`);
+    }),
+    scheduleCapabilityReprobe: vi.fn(() => {
+      order.push('schedule');
+    }),
+  };
+});
+
+vi.mock('@/shared/hooks/runtime/capability-store', () => ({
+  invalidateCapabilities: intents.invalidateCapabilities,
+  readCapabilities: intents.readCapabilities,
+  scheduleCapabilityReprobe: intents.scheduleCapabilityReprobe,
+}));
+
+import { releaseGate } from '../gate-release';
+import { releaseCapability } from '../gate-release-capability';
+
+beforeEach(() => {
+  intents.order.length = 0;
+  intents.invalidateCapabilities.mockClear();
+  intents.readCapabilities.mockClear();
+  intents.scheduleCapabilityReprobe.mockClear();
+});
 
 describe('gate 就绪 → 补读 capability 并回到工作台', () => {
-  it('★ 两条放行路径（就绪 / 用户跳过）都补探一次并回到工作台，销毁与失败放行不放行', () => {
-    const gate = sourceOf('../boot-gate.ts');
-    expect(gate.match(/options\.onReleased\?\.\(\)/gu)).toHaveLength(2);
-    expect(gate).not.toContain('function close(): void {\n    if (closed) return;\n    closed = true;\n    cancelled = true;\n    if (timer !== undefined) clearTimeout(timer);\n    overlay.remove();\n    if (root !== null) root.inert = previousInert;\n    options.onReleased');
-    const client = sourceOf('../../../client.tsx');
-    expect(client).toContain('onReleased: () => releaseGate(ctx.layout)');
-    const release = sourceOf('../gate-release-capability.ts');
-    expect(release).toContain('bumpCapabilityEpoch()');
-    expect(release).toContain('runCapabilityRead({ force: true, silent: true })');
-    expect(release).toContain('scheduleCapabilityReprobe()');
-    const gateRelease = sourceOf('../gate-release.ts');
-    expect(gateRelease).toContain('releaseCapability()');
-    expect(gateRelease).toContain('if (layout.panelInfo.getSnapshot().activePanelId !== null) layout.selectPanel(null);');
+  it('★ 放行先把在飞读数失效，再静默强探一次，最后排一次 3 秒复探', async () => {
+    releaseCapability();
+    await Promise.resolve();
+
+    expect(intents.order).toEqual(['invalidate', 'read:force:silent', 'schedule']);
+  });
+
+  it('★ 放行时还停在插件页这类主面板就切回对话；本来就在对话不动', async () => {
+    const select = vi.fn<(panelId: null) => void>();
+    releaseGate({
+      panelInfo: { getSnapshot: () => ({ activePanelId: 'plugins' }) },
+      selectPanel: select,
+    });
+    await Promise.resolve();
+    expect(select).toHaveBeenCalledWith(null);
+    expect(intents.order).toEqual(['invalidate', 'read:force:silent', 'schedule']);
+
+    select.mockClear();
+    intents.order.length = 0;
+    releaseGate({
+      panelInfo: { getSnapshot: () => ({ activePanelId: null }) },
+      selectPanel: select,
+    });
+    await Promise.resolve();
+    expect(select).not.toHaveBeenCalled();
+    expect(intents.order).toEqual(['invalidate', 'read:force:silent', 'schedule']);
   });
 });

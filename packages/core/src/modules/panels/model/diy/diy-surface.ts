@@ -29,6 +29,8 @@ import { publicTypeOf, renderTypeText } from '@/shared/api/host/diy-recon/diy-ty
 import { renderTokensText } from '@/shared/api/host/diy-recon/diy-tokens';
 import { asRecord, asText, moduleDirsOf, OUTPUT, plainJson, workspaceOf } from './diy-context';
 import { DIY_SURFACE_TOOL } from '../../unit';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 const MAX_SURFACE_NAMES = 8;
 
@@ -65,9 +67,14 @@ export function platformTextOf(facts: PlatformFacts): string {
   ].join('\n');
 }
 
-export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
-  return {
+export interface SurfaceToolRuntime {
+  readonly ctx: DshHostContext;
+}
+
+export const surfaceToolDescriptors: readonly PanelsToolDescriptor<SurfaceToolRuntime>[] = [
+  {
     name: DIY_SURFACE_TOOL,
+    writes: false,
     description:
       '查工作台提供的 kit 组件、公开类型、原语、令牌、deps 与平台能力。写界面前按名字查组件声明与 JSDoc（props、默认值、边界），配色前查令牌（连浅深值），用 deps 前查成员。',
     parameters: {
@@ -85,7 +92,11 @@ export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
       additionalProperties: false,
     },
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: SurfaceToolRuntime) {
+      const { ctx } = runtime;
       const { root } = await workspaceOf(ctx, exec);
       const args = asRecord(raw);
       const scope = scopeOf(asText(args['scope']));
@@ -263,7 +274,11 @@ export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
         text,
       });
     },
-  };
+  },
+];
+
+export function surfaceTool(ctx: DshHostContext): DshToolDefinition {
+  return panelsToolDefinitionOf(surfaceToolDescriptors[0] as PanelsToolDescriptor<SurfaceToolRuntime>, { ctx });
 }
 
 export function registerSurfaceTool(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {

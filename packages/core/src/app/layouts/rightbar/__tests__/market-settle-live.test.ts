@@ -24,6 +24,10 @@ describe('市场落地的读回判定', () => {
   it('awaitsReadBack 只对 applied 的写动作要求读回', () => {
     expect(awaitsReadBack('update', 'applied', undefined)).toBe(true);
     expect(awaitsReadBack('uninstall', 'applied', undefined)).toBe(true);
+    expect(awaitsReadBack('update-bundle', 'applied', undefined)).toBe(false);
+    expect(awaitsReadBack('update-bundle', 'applied', '1.2.0')).toBe(true);
+    expect(awaitsReadBack('install-version', 'applied', undefined)).toBe(false);
+    expect(awaitsReadBack('install-version', 'applied', '1.2.0')).toBe(true);
     expect(awaitsReadBack('update', 'restart-required', undefined)).toBe(false);
     expect(awaitsReadBack('dismiss-followup', 'applied', undefined)).toBe(false);
   });

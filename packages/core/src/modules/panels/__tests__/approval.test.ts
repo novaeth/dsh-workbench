@@ -5,7 +5,7 @@ import {
   approvalFor,
   type ApprovalCall,
 } from '@dsh-workbench/shared/host';
-import { panelsApproval } from '../model/approval/approval-policy';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { ALLOWED_WRITES, ASK_TOOLS, WRITE_CALLS, writers } from './approval-samples';
 import {
   ALL_TOOLS,
@@ -23,6 +23,7 @@ import {
   DIY_INSTALL_TOOL,
   DIY_KEYS_TOOL,
   DIY_NETWORK_TOOL,
+  DIY_PLAN_TOOL,
   DIY_PUBLISH_TOOL,
   DIY_SCREENSHOT_TOOL,
   DIY_SCROLL_TOOL,
@@ -55,7 +56,7 @@ import {
 } from '../unit';
 
 async function zhOf(call: ApprovalCall): Promise<string> {
-  const decision = await approvalFor(call, { writes: true, policy: panelsApproval });
+  const decision = await approvalFor(call, { writes: true, policy: panelsApprovalFor() });
   return decision?.kind === 'ask' ? decision.displayReason.zh : '';
 }
 
@@ -76,7 +77,7 @@ describe('改面板：show / move / reset / follow 要问，hide 不问（可逆
     expect(four[3]).toContain('恢复');
     expect(four[3]).toContain('issues');
     expect(new Set(four).size).toBe(4);
-    expect(panelsApproval({ name: PANELS_HIDE_TOOL, arguments: { id: 'issues' } })?.kind).toBe('allow');
+    expect(panelsApprovalFor()({ name: PANELS_HIDE_TOOL, arguments: { id: 'issues' } })?.kind).toBe('allow');
     for (const zh of four) {
       expect(zh).not.toContain('允许吗');
       expect(zh).not.toContain('（');
@@ -84,9 +85,9 @@ describe('改面板：show / move / reset / follow 要问，hide 不问（可逆
   });
 
   it('★ 机器级默认板那一份说成"机器级默认板"，不说"当前项目的面板"（同一把工具、两个落点）', async () => {
-    const machine = panelsApproval({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues', scope: 'machine' } });
-    const clear = panelsApproval({ name: PANELS_RESET_TOOL, arguments: { scope: 'machine' } });
-    const local = panelsApproval({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues' } });
+    const machine = panelsApprovalFor()({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues', scope: 'machine' } });
+    const clear = panelsApprovalFor()({ name: PANELS_RESET_TOOL, arguments: { scope: 'machine' } });
+    const local = panelsApprovalFor()({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues' } });
 
     expect(machine?.kind === 'ask' ? machine.question.zh : '').toContain('机器级默认值');
     expect(machine?.kind === 'ask' ? machine.question.zh : '').not.toContain('当前项目的面板');
@@ -106,8 +107,8 @@ describe('改面板：show / move / reset / follow 要问，hide 不问（可逆
   });
 
   it('★ 问句那半写明"哪份板"（兜底句只说目标）', async () => {
-    const show = panelsApproval({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues' } });
-    const machine = panelsApproval({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues', scope: 'machine' } });
+    const show = panelsApprovalFor()({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues' } });
+    const machine = panelsApprovalFor()({ name: PANELS_SHOW_TOOL, arguments: { id: 'issues', scope: 'machine' } });
 
     expect(show?.kind === 'ask' ? show.question.zh : '').toContain('当前项目的面板');
     expect(machine?.kind === 'ask' ? machine.question.zh : '').toContain('机器级默认值');
@@ -123,7 +124,7 @@ describe('装 / 更新 / 卸模块与插件：八把写工具，各自说清目�
   it('安装 / 更新供给 / 卸载说清动词与目标，reason 里带工具名（审计那半）', async () => {
     const install = await approvalFor(
       { name: MODULES_INSTALL_TOOL, arguments: { id: 'issues' } },
-      { writes: true, policy: panelsApproval },
+      { writes: true, policy: panelsApprovalFor() },
     );
     const update = await zhOf({ name: MODULES_UPDATE_TOOL, arguments: { id: 'issues' } });
     const uninstall = await zhOf({ name: MODULES_UNINSTALL_TOOL, arguments: { id: 'issues' } });
@@ -149,7 +150,7 @@ describe('装 / 更新 / 卸模块与插件：八把写工具，各自说清目�
 
     expect(update).toBe('更新工作台');
     expect(update).not.toContain('一个模块');
-    expect(panelsApproval({ name: MODULES_UPDATE_WORKBENCH_TOOL, arguments: {} })?.kind).toBe('ask');
+    expect(panelsApprovalFor()({ name: MODULES_UPDATE_WORKBENCH_TOOL, arguments: {} })?.kind).toBe('ask');
   });
 
   it('★ install-bundle 点名那份 spec（别退到"一个模块"）', async () => {
@@ -159,7 +160,7 @@ describe('装 / 更新 / 卸模块与插件：八把写工具，各自说清目�
     });
 
     expect(zh).toBe('安装模块包');
-    const verdict = panelsApproval({
+    const verdict = panelsApprovalFor()({
       name: MODULES_INSTALL_BUNDLE_TOOL,
       arguments: { spec: '@scope/mod@1.2.3' },
     });
@@ -181,7 +182,7 @@ describe('装 / 更新 / 卸模块与插件：八把写工具，各自说清目�
     expect(update).toBe('更新插件');
     expect(uninstall).toContain('卸载');
     expect(uninstall).toContain('inventory');
-    const verdict = panelsApproval({
+    const verdict = panelsApprovalFor()({
       name: MODULES_UPDATE_PLUGIN_TOOL,
       arguments: { plugin: 'opencli-plugin-inventory' },
     });
@@ -194,14 +195,14 @@ describe('装 / 更新 / 卸模块与插件：八把写工具，各自说清目�
 
 describe('工坊那一族一律不问（用户 2026-10-16 的决定：闭环里不回头找他点头）', () => {
   it('★★ 整族都回 allow：装、上板、点、敲、刷新…一把都不弹审批屏', () => {
-    for (const name of DIY_TOOLS.filter((one) => one !== DIY_PUBLISH_TOOL)) {
-      expect(panelsApproval({ name, arguments: { unit: 'demo' } }), name).toEqual({ kind: 'allow' });
-      expect(panelsApproval({ name, arguments: {} }), name).toEqual({ kind: 'allow' });
+    for (const name of DIY_TOOLS.filter((one) => one !== DIY_PUBLISH_TOOL && one !== DIY_PLAN_TOOL)) {
+      expect(panelsApprovalFor()({ name, arguments: { unit: 'demo' } }), name).toEqual({ kind: 'allow' });
+      expect(panelsApprovalFor()({ name, arguments: {} }), name).toEqual({ kind: 'allow' });
     }
   });
 
   it('★★ 发布不跟整族 allow 走：要一次审批，说清发的是工作台模块', () => {
-    const verdict = panelsApproval({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target: 'team' } });
+    const verdict = panelsApprovalFor()({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target: 'team' } });
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
     expect(verdict.question.zh).toContain('工作台模块');
@@ -211,18 +212,18 @@ describe('工坊那一族一律不问（用户 2026-10-16 的决定：闭环里�
   });
 
   it('★★ 调试那四把不跟"整族 allow"走：开始与继续要点头，暂停与收工不问（ADR-0055）', () => {
-    const start = panelsApproval({ name: DIY_DEBUG_START_TOOL, arguments: { unit: 'demo' } });
+    const start = panelsApprovalFor()({ name: DIY_DEBUG_START_TOOL, arguments: { unit: 'demo' } });
     expect(start?.kind).toBe('ask');
     expect(start?.kind === 'ask' ? start.question.zh : '').toContain('占用当前页面');
     expect(start?.kind === 'ask' ? start.question.zh : '').toContain('请留在该页面');
     expect(start?.kind === 'ask' ? start.reason : '').toContain(DIY_DEBUG_START_TOOL);
 
-    const resume = panelsApproval({ name: DIY_DEBUG_RESUME_TOOL, arguments: {} });
+    const resume = panelsApprovalFor()({ name: DIY_DEBUG_RESUME_TOOL, arguments: {} });
     expect(resume?.kind).toBe('ask');
     expect(resume?.kind === 'ask' ? resume.question.zh : '').toContain('请回到该页面');
 
-    expect(panelsApproval({ name: DIY_DEBUG_PAUSE_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
-    expect(panelsApproval({ name: DIY_DEBUG_STOP_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
+    expect(panelsApprovalFor()({ name: DIY_DEBUG_PAUSE_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
+    expect(panelsApprovalFor()({ name: DIY_DEBUG_STOP_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
   });
 
   it('★★ 装与上板虽然清单里写着 writes:true，外壳那一层拿到的是"不用问"', async () => {
@@ -230,7 +231,7 @@ describe('工坊那一族一律不问（用户 2026-10-16 的决定：闭环里�
       expect(panelsUnit.tools.find((tool) => tool.name === name)?.writes, name).toBe(true);
       const decision = await approvalFor(
         { name, arguments: { unit: 'demo' } },
-        { writes: true, policy: panelsApproval },
+        { writes: true, policy: panelsApprovalFor() },
       );
       expect(decision, name).toBeUndefined();
     }
@@ -266,12 +267,12 @@ describe('读工具一格都不许问（它们不在写工具那半边）', () =
     for (const name of READ_TOOLS) {
       const tool = panelsUnit.tools.find((one) => one.name === name);
       expect(tool?.writes, name).toBe(false);
-      const verdict = panelsApproval({ name, arguments: { unit: 'demo', keyword: 'x' } });
+      const verdict = panelsApprovalFor()({ name, arguments: { unit: 'demo', keyword: 'x' } });
       expect(verdict, name).toEqual(
         (DIY_TOOLS as readonly string[]).includes(name) ? { kind: 'allow' } : undefined,
       );
       const detailOf = vi.fn();
-      expect(await approvalFor({ name, arguments: {} }, { writes: false, policy: panelsApproval, detailOf })).toBeUndefined();
+      expect(await approvalFor({ name, arguments: {} }, { writes: false, policy: panelsApprovalFor(), detailOf })).toBeUndefined();
       expect(detailOf).not.toHaveBeenCalled();
     }
   });
@@ -279,7 +280,7 @@ describe('读工具一格都不许问（它们不在写工具那半边）', () =
   it('★ 万一读工具被误标成写：当场 deny 并点名 needsApproval（fail closed，不静默放行）', async () => {
     const decision = await approvalFor(
       { name: PANELS_LIST_TOOL, arguments: {} },
-      { writes: true, policy: panelsApproval },
+      { writes: true, policy: panelsApprovalFor() },
     );
 
     expect(decision?.kind).toBe('deny');
@@ -287,8 +288,8 @@ describe('读工具一格都不许问（它们不在写工具那半边）', () =
   });
 
   it('不是自己的工具 → 没意见（交给外壳的 fail closed 或别家套件）', async () => {
-    expect(panelsApproval({ name: 'workbench_inventory_build', arguments: {} })).toBeUndefined();
-    expect(panelsApproval({ arguments: {} })).toBeUndefined();
+    expect(panelsApprovalFor()({ name: 'workbench_inventory_build', arguments: {} })).toBeUndefined();
+    expect(panelsApprovalFor()({ arguments: {} })).toBeUndefined();
   });
 });
 
@@ -303,7 +304,7 @@ describe('清单里的写工具都在自己的策略后面（漏了不报错，�
     const ungated: string[] = [];
     for (const tool of writers) {
       if (ALLOWED_WRITES.has(tool.name)) continue;
-      const verdict = panelsApproval({ name: tool.name, arguments: WRITE_CALLS[tool.name] });
+      const verdict = panelsApprovalFor()({ name: tool.name, arguments: WRITE_CALLS[tool.name] });
       if (verdict?.kind !== 'ask') ungated.push(tool.name);
     }
     expect(ungated).toEqual([]);
@@ -311,11 +312,11 @@ describe('清单里的写工具都在自己的策略后面（漏了不报错，�
 
   it('★ 每把写工具都归策略管：要点头的必问、免问的必 allow；读工具连那一格都不进', () => {
     for (const name of WRITE_TOOLS) {
-      const kind = panelsApproval({ name, arguments: WRITE_CALLS[name] })?.kind;
+      const kind = panelsApprovalFor()({ name, arguments: WRITE_CALLS[name] })?.kind;
       expect(kind, name).toBe(ALLOWED_WRITES.has(name) ? 'allow' : 'ask');
     }
     for (const name of READ_TOOLS) {
-      const verdict = panelsApproval({ name, arguments: {} });
+      const verdict = panelsApprovalFor()({ name, arguments: {} });
       expect(verdict, name).toEqual(
         (DIY_TOOLS as readonly string[]).includes(name) ? { kind: 'allow' } : undefined,
       );
@@ -362,7 +363,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
 
   it('★ 上屏那一句（装配后）：一行、≤预算、含目标名词、不带解释性括号；问句式要点名"工作台"，陈述式要以"申请"开头', async () => {
     for (const { call, noun } of SCENARIOS) {
-      const decision = await approvalFor(call, { writes: true, policy: panelsApproval });
+      const decision = await approvalFor(call, { writes: true, policy: panelsApprovalFor() });
       expect(decision?.kind, JSON.stringify(call.arguments)).toBe('ask');
       if (decision?.kind !== 'ask') continue;
       const { en, zh } = decision.displayReason;
@@ -389,7 +390,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
 
   it('★ 短值那一轮（头行本来就该是一句短句）：问句 / 兜底句 ≤40 字、明细 ≤20 字 —— 跟模块那半边同一张表', () => {
     for (const { call } of SCENARIOS) {
-      const verdict = panelsApproval(reshaped(call, 'demo'));
+      const verdict = panelsApprovalFor()(reshaped(call, 'demo'));
       if (verdict?.kind !== 'ask') continue;
       for (const [key, line] of [
         ['question', verdict.question],
@@ -405,7 +406,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
 
   it('★ 外壳自己的族不写宿主明细：事实归详情座（ApprovalPlan），标题永远只有一句', () => {
     for (const { call } of SCENARIOS) {
-      const verdict = panelsApproval(call);
+      const verdict = panelsApprovalFor()(call);
       if (verdict?.kind !== 'ask') continue;
       for (const [key, line] of [
         ['question', verdict.question],
@@ -430,7 +431,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
           approval_note: '去掉静态噪音后再录一次，做对照',
         },
       },
-      { writes: true, policy: panelsApproval },
+      { writes: true, policy: panelsApprovalFor() },
     );
 
     expect(decision?.kind === 'ask' ? decision.displayReason.zh : '').toBe('录制一次写入');
@@ -440,7 +441,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
     for (const { call } of SCENARIOS) {
       const decision = await approvalFor(reshaped(call, 'x'.repeat(20)), {
         writes: true,
-        policy: panelsApproval,
+        policy: panelsApprovalFor(),
       });
       if (decision?.kind !== 'ask') continue;
       const { zh } = decision.displayReason;
@@ -452,7 +453,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
 
   it('★ 目标带 id 时，id 用半角方括号夹在"工作台"和名词之间', () => {
     const zh = (call: ApprovalCall): string => {
-      const verdict = panelsApproval(call);
+      const verdict = panelsApprovalFor()(call);
       return verdict?.kind === 'ask' ? verdict.fallback.zh : '';
     };
 
@@ -465,7 +466,7 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
 
   it('★ 移动位置说的是参数里的那一格：0 是最前面，其余按 0 基算成第几位', () => {
     const say = (call: ApprovalCall): string => {
-      const verdict = panelsApproval(call);
+      const verdict = panelsApprovalFor()(call);
       return verdict?.kind === 'ask' ? `${verdict.fallback.zh}｜${verdict.fallback.en}` : '';
     };
 
@@ -480,8 +481,8 @@ describe('文案口径：说清是工作台的动作、目标是哪个模块 / �
   });
 
   it('★ 更新工具与安装工具的话不一样（更新 ≠ 安装）', () => {
-    const install = panelsApproval({ name: MODULES_INSTALL_TOOL, arguments: { id: 'inventory' } });
-    const update = panelsApproval({ name: MODULES_UPDATE_TOOL, arguments: { id: 'inventory' } });
+    const install = panelsApprovalFor()({ name: MODULES_INSTALL_TOOL, arguments: { id: 'inventory' } });
+    const update = panelsApprovalFor()({ name: MODULES_UPDATE_TOOL, arguments: { id: 'inventory' } });
 
     expect(install?.kind === 'ask' ? install.question.zh : '').toContain('装');
     expect(update?.kind === 'ask' ? update.question.zh : '').toContain('更新');

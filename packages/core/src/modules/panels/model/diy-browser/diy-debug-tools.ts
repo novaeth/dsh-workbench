@@ -1,7 +1,7 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { sessionIdOf } from '@dsh-workbench/shared/host';
 import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host';
-import { asRecord, asText, OUTPUT, plainJson, unitTool, unitsOf, workspaceOf } from '../diy/diy-context';
+import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
 import { pageAt } from './diy-page';
 import {
   DIY_DEBUG_PAUSE_TOOL,
@@ -9,6 +9,14 @@ import {
   DIY_DEBUG_START_TOOL,
   DIY_DEBUG_STOP_TOOL,
 } from '../../unit';
+import { passParse, recordOf, argumentTextOf } from '../tools/tool-params';
+import type {
+  PanelApprovalProbes,
+  PanelsToolApprovalDeps,
+  PanelsToolDescriptor,
+} from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
+import { argsOf, askOf, pair, shortHeadline } from '../approval/approval';
 
 const EMPTY: Record<string, unknown> = { type: 'object', properties: {}, additionalProperties: false };
 
@@ -95,30 +103,86 @@ function moveOrThrow(move: DebugMove, held: DebugState | null): DebugState {
   throw new Error(debugRefusalText(move.code, held ?? undefined));
 }
 
-function debugToolOf(
-  name: string,
-  description: string,
-  run: (exec: DshToolRunContext) => Promise<unknown>,
-): DshToolDefinition {
-  return {
-    name,
-    description,
-    parameters: EMPTY,
-    output: OUTPUT,
-    execute: (_raw, exec) => run(exec),
+function debugUnitDenyOf(call: ApprovalCall, probes: PanelApprovalProbes | undefined): string | undefined {
+  if (call.name !== DIY_DEBUG_START_TOOL || probes?.debugUnitsOf === undefined) return undefined;
+  if (argumentTextOf(recordOf(call.arguments), 'unit') !== '') return undefined;
+  const units = probes.debugUnitsOf(call.workspace, call.session);
+  if (units.length === 1) return undefined;
+  return `需要一个 unit（已安装的：${units.join(', ') || '（空）'}）`;
+}
+
+function debugPrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined {
+  return debugPrecheckOf(call, deps.probes?.debugOf);
+}
+
+function debugStartPrecheck(call: ApprovalCall, deps: PanelsToolApprovalDeps): string | undefined {
+  return debugPrecheckOf(call, deps.probes?.debugOf) ?? debugUnitDenyOf(call, deps.probes);
+}
+
+function debugAskApproval(starting: boolean) {
+  return (call: ApprovalCall) => {
+    if (call.name === undefined) return undefined;
+    const unit = argsOf(call)['unit'];
+    const target = typeof unit === 'string' && unit !== '' ? ` [${unit}]` : '';
+    return askOf(
+      `${call.name}${target} takes over the user's screen to debug a workbench module`,
+      pair(
+        starting
+          ? '要占用当前页面开始调试工作台模块，调试期间请留在该页面，允许吗？'
+          : '要继续调试并再次占用当前页面，请回到该页面，允许吗？',
+        starting
+          ? "it takes over your screen to debug on this workspace's board — please stay on that screen. Allow?"
+          : 'it needs your screen again to keep debugging — please go back to that screen. Allow?',
+      ),
+      pair(
+        starting
+          ? 'agent 要占用你的屏幕，开始调试一个工作台模块，允许吗？'
+          : 'agent 要再次占用你的屏幕，继续调试工作台模块，允许吗？',
+        starting
+          ? 'The agent wants to take over your screen to start debugging a workbench module. Allow?'
+          : 'The agent wants your screen again to keep debugging a workbench module. Allow?',
+      ),
+      starting
+        ? shortHeadline('开始调试', 'Start debugging', typeof unit === 'string' ? unit : undefined)
+        : shortHeadline('继续调试', 'Resume debugging', typeof unit === 'string' ? unit : undefined),
+    );
   };
 }
 
-export function registerDebugTools(
+export interface DebugToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly store: DebugStore;
+}
+
+async function moveOf(
   ctx: DshHostContext,
-  tools: DshToolRegistry,
   store: DebugStore,
-): readonly (() => void)[] {
-  const startTool = unitTool({
+  exec: DshToolRunContext,
+  advance: (session: string) => DebugMove,
+): Promise<{ root: string; state: DebugState }> {
+  const { root } = await workspaceOf(ctx, exec);
+  const held = store.live(Date.now());
+  const state = moveOrThrow(advance(sessionIdOf(exec) ?? ''), held);
+  return { root, state };
+}
+
+export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntime>[] = [
+  {
     name: DIY_DEBUG_START_TOOL,
+    writes: true,
     description: '开始调试：占用用户当前页面，需用户批准一次。没有调试约定时页面工具一律拒绝。',
-    unitHint: '模块标识；不填时仅在只有一个已安装模块时可用。',
-    async run(raw: unknown, exec: DshToolRunContext) {
+    parameters: {
+      type: 'object',
+      properties: { unit: { type: 'string', description: '模块标识；不填时仅在只有一个已安装模块时可用。' } },
+      required: [],
+      additionalProperties: false,
+    },
+    output: OUTPUT,
+    parse: passParse,
+    precheck: debugStartPrecheck,
+    approval: debugAskApproval(true),
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
+      const { ctx, store } = runtime;
       const { root, title } = await workspaceOf(ctx, exec);
       const { units } = unitsOf(ctx, root);
       const asked = asText(asRecord(raw)['unit']);
@@ -147,23 +211,21 @@ export function registerDebugTools(
         text: renderDebugStart(state),
       });
     },
-  });
-
-  const moveOf = async (
-    exec: DshToolRunContext,
-    advance: (session: string) => DebugMove,
-  ): Promise<{ root: string; state: DebugState }> => {
-    const { root } = await workspaceOf(ctx, exec);
-    const held = store.live(Date.now());
-    const state = moveOrThrow(advance(sessionIdOf(exec) ?? ''), held);
-    return { root, state };
-  };
-
-  const pauseTool = debugToolOf(
-    DIY_DEBUG_PAUSE_TOOL,
-    '暂停调试（无需批准）：页面工具全部停用，不再以页面为目标；继续查看用 workbench_diy_debug_resume。',
-    async (exec) => {
-      const { root, state } = await moveOf(exec, (session) => store.pause(session, Date.now()));
+  },
+  {
+    name: DIY_DEBUG_PAUSE_TOOL,
+    writes: true,
+    description: '暂停调试（无需批准）：页面工具全部停用，不再以页面为目标；继续查看用 workbench_diy_debug_resume。',
+    parameters: EMPTY,
+    output: OUTPUT,
+    parse: passParse,
+    precheck: debugPrecheck,
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(_raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
+      const { ctx, store } = runtime;
+      const { root, state } = await moveOf(ctx, store, exec, (session) => store.pause(session, Date.now()));
       return plainJson({
         workspace: root,
         unit: state.unit,
@@ -172,19 +234,25 @@ export function registerDebugTools(
         text: renderDebugPause(state),
       });
     },
-  );
-
-  const resumeTool = debugToolOf(
-    DIY_DEBUG_RESUME_TOOL,
-    '继续调试（需要批准一次）：让用户回到该场调试所在的当前页面。',
-    async (exec) => {
+  },
+  {
+    name: DIY_DEBUG_RESUME_TOOL,
+    writes: true,
+    description: '继续调试（需要批准一次）：让用户回到该场调试所在的当前页面。',
+    parameters: EMPTY,
+    output: OUTPUT,
+    parse: passParse,
+    precheck: debugPrecheck,
+    approval: debugAskApproval(false),
+    async execute(_raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
+      const { ctx, store } = runtime;
       const held = store.live(Date.now());
       const page = await pageAt(ctx, exec, { unit: held?.unit ?? '' }, {
         requireBoard: false,
         requirePact: false,
         requireUnit: false,
       });
-      const { root, state } = await moveOf(exec, (session) => store.resume(session, Date.now()));
+      const { root, state } = await moveOf(ctx, store, exec, (session) => store.resume(session, Date.now()));
       return plainJson({
         workspace: root,
         unit: state.unit,
@@ -194,13 +262,21 @@ export function registerDebugTools(
         text: renderDebugResume(state),
       });
     },
-  );
-
-  const stopTool = debugToolOf(
-    DIY_DEBUG_STOP_TOOL,
-    '结束调试（无需批准）：清除「占用用户当前页面」的状态与观察项。',
-    async (exec) => {
-      const { root, state } = await moveOf(exec, (session) => store.stop(session, Date.now()));
+  },
+  {
+    name: DIY_DEBUG_STOP_TOOL,
+    writes: true,
+    description: '结束调试（无需批准）：清除「占用用户当前页面」的状态与观察项。',
+    parameters: EMPTY,
+    output: OUTPUT,
+    parse: passParse,
+    precheck: debugPrecheck,
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(_raw: unknown, exec: DshToolRunContext, runtime: DebugToolRuntime) {
+      const { ctx, store } = runtime;
+      const { root, state } = await moveOf(ctx, store, exec, (session) => store.stop(session, Date.now()));
       await store.settle?.();
       return plainJson({
         workspace: root,
@@ -209,12 +285,15 @@ export function registerDebugTools(
         text: `${renderDebugStop(state)}同时结束该场调试的观察项（网络捕获 / 日志钩子；未启用的无需处理）。`,
       });
     },
-  );
+  },
+];
 
-  return [
-    tools.register(startTool),
-    tools.register(pauseTool),
-    tools.register(resumeTool),
-    tools.register(stopTool),
-  ];
+export function registerDebugTools(
+  ctx: DshHostContext,
+  tools: DshToolRegistry,
+  store: DebugStore,
+): readonly (() => void)[] {
+  return debugToolDescriptors
+    .map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx, store }))
+    .map((tool) => tools.register(tool));
 }

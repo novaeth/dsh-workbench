@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRegistry } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   commandsDigestOf,
   gatePassKeyOf,
@@ -6,12 +6,15 @@ import {
   issueGatePass,
   type GatePass,
 } from '@/shared/api/host/diy/diy-gate-pass';
-import type { BuildToolDeps, UnitCliToolSpec } from './diy-build';
-import { tailOf, unitCliTool } from './diy-build';
-import { asText, plainJson } from './diy-context';
+import type { BuildToolDeps } from './diy-build';
+import { runUnitCli, tailOf } from './diy-build';
+import { asText, OUTPUT, plainJson } from './diy-context';
 import { jsonOf } from '../diy-browser/diy-browser';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { DIY_GATE_TOOL } from '../../unit';
+import { requiredTextParse } from '../tools/tool-params';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 export const GATE_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -106,18 +109,46 @@ export function clearGatePass(gates: GatePassStore, scope: GateScopeBase): void 
   gates.delete(gatePassKeyOf(scope));
 }
 
-function gateSpecOf(gates: GatePassStore): UnitCliToolSpec {
-  return {
+export interface GateToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly resolve: BuildToolDeps['resolve'];
+  readonly gates: GatePassStore;
+}
+
+const GATE_SPEC = {
+  label: '自动检查',
+  argv: ['release', '--gate', '--json'],
+  timeoutMs: GATE_TIMEOUT_MS,
+  contract: true,
+  envOf: () => shellClientEnvOf(import.meta.url),
+};
+
+export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>[] = [
+  {
     name: DIY_GATE_TOOL,
+    writes: true,
     description:
       '发布前运行自动检查：构建、类型、测试、自检、模块检查、设计检查六项；' +
       '结果 15 分钟内有效，源码、产物或工具链变动、工作台重启后要重新运行。发布时会再运行一次。',
-    label: '自动检查',
-    argv: ['release', '--gate', '--json'],
-    timeoutMs: GATE_TIMEOUT_MS,
-    contract: true,
-    envOf: () => shellClientEnvOf(import.meta.url),
-    done({ root, found, result, toolchain }) {
+    parameters: {
+      type: 'object',
+      properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
+      required: ['unit'],
+      additionalProperties: false,
+    },
+    output: OUTPUT,
+    parse: requiredTextParse(DIY_GATE_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: GateToolRuntime) {
+      const { root, found, result, toolchain } = await runUnitCli(
+        runtime.ctx,
+        exec,
+        { resolve: runtime.resolve },
+        raw,
+        GATE_SPEC,
+      );
       if (result.exitCode !== 0) {
         const reason = asText(jsonOf(result.stdout)?.['reason']);
         throw new Error(
@@ -127,7 +158,7 @@ function gateSpecOf(gates: GatePassStore): UnitCliToolSpec {
         );
       }
       const scope = { workspace: root, unit: found.unit, name: found.name };
-      gates.set(
+      runtime.gates.set(
         gatePassKeyOf(scope),
         issueGatePass(
           { ...scope, root: found.dir, toolchain: toolchain ?? '', commands: commandsDigestOf(GATE_COMMANDS) },
@@ -141,8 +172,8 @@ function gateSpecOf(gates: GatePassStore): UnitCliToolSpec {
         text: '自动检查六项都过了：构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查。发布时会再运行一次，这次没有发布。',
       });
     },
-  };
-}
+  },
+];
 
 export function registerGateTool(
   ctx: DshHostContext,
@@ -150,5 +181,11 @@ export function registerGateTool(
   deps: GateToolDeps,
   gates: GatePassStore,
 ): () => void {
-  return unitCliTool(ctx, tools, deps, gateSpecOf(gates));
+  return tools.register(
+    panelsToolDefinitionOf(gateToolDescriptors[0] as PanelsToolDescriptor<GateToolRuntime>, {
+      ctx,
+      resolve: deps.resolve,
+      gates,
+    }),
+  );
 }

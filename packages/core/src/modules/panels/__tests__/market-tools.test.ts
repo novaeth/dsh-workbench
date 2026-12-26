@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import { createMarketService } from '../model/market-routes/market';
 import { registerMarketTools } from '../model/market-routes/market-tools';
+import { moduleSupplyApproval } from '../model/market-routes/market-tool-support';
 import { panelsUnit } from '../unit';
 import {
   MODULES_INSTALL_BUNDLE_TOOL,
@@ -36,6 +37,14 @@ beforeEach(() => {
 });
 
 afterEach(cleanupRoots);
+
+describe('market-tool-support：安装依赖的审批问句', () => {
+  it('安装模块依赖时问句点名模块与安装动作', () => {
+    const verdict = moduleSupplyApproval(true)({ name: MODULES_INSTALL_TOOL, arguments: { id: 'issues' } });
+    expect(verdict?.kind).toBe('ask');
+    expect(JSON.stringify(verdict)).toContain('issues');
+  });
+});
 
 describe('workbench_modules_*：一个动词一把工具', () => {
   it('★ 声明的工具名 === 实际注册的（防漂移）；读的那三把不是写，其余十把都是写', () => {

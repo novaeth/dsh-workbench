@@ -71,16 +71,33 @@ describe('计划工具', () => {
     expect(out.text).toContain('第 1/6 步');
   });
 
-  it('★★ 还没到确认方案就带方案：当场拒，并说清先交什么', async () => {
+  it('★★ 还没到确认方案就带完整方案：当场拒，并说清先交什么', async () => {
     const { tool, exec } = rig();
     if (tool === undefined) throw new Error('没有注册上');
 
     await expect(
       tool.execute(
-        { destination: 'board', summary: '盯库存', see: ['一眼'], do: ['一点'], agent: ['一件'], data: ['一处'] },
+        {
+          destination: 'board',
+          summary: '盯库存',
+          see: ['一眼'],
+          do: ['一点'],
+          agent: ['一件'],
+          data: ['一处'],
+          shots: [CARD],
+        },
         exec,
       ),
     ).rejects.toThrow(/现在还没到「确认方案」/);
+  });
+
+  it('★★ 方案字段不合格时先报字段，再谈步骤', async () => {
+    const { tool, exec } = rig();
+    if (tool === undefined) throw new Error('没有注册上');
+
+    await expect(
+      tool.execute({ destination: 'board', summary: '盯库存', see: '一眼' }, exec),
+    ).rejects.toThrow(/invalid plan: 缺少 see/);
   });
 
   it('★ 方案里留空的一条当场拒，不静默吞掉', async () => {

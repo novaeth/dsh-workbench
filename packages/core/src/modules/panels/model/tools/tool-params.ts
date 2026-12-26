@@ -1,3 +1,6 @@
+import type { Parsed } from '@dsh-workbench/shared/host';
+import { ok, refuse } from '@dsh-workbench/shared/host';
+
 export interface TextParam {
   readonly type: 'string';
   readonly description: string;
@@ -32,4 +35,28 @@ export function numberOr(value: unknown): number | undefined {
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+export function recordOf(raw: unknown): Record<string, unknown> {
+  return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+}
+
+export function argumentTextOf(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+export function passParse(raw: unknown): Parsed<unknown> {
+  return ok(raw);
+}
+
+export function requiredTextParse(
+  tool: string,
+  key: string,
+  hint: string,
+): (raw: unknown) => Parsed<unknown> {
+  return (raw: unknown): Parsed<unknown> => {
+    const record = recordOf(raw);
+    return argumentTextOf(record, key) === '' ? refuse(`${tool} 缺少 ${key}（${hint}）。`) : ok(raw);
+  };
 }

@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
@@ -25,10 +25,22 @@ import { RELEASE_TARGETS } from '@dsh-workbench/shared/contract/protocol/release
 import { DIY_PUBLISH_TOOL } from '../../unit';
 import { clearGatePass, type GatePassStore } from './diy-gate';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
+import { requiredTextParse } from '../tools/tool-params';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
+import { publishVerdictFor } from '../publish/publish-approval';
 
 export const PUBLISH_TIMEOUT_MS = 30 * 60 * 1000;
 
 export interface PublishToolDeps {
+  readonly gates: GatePassStore;
+  readonly resolve: (root: string, raw: unknown) => DiyModule;
+  readonly previewOf: PublishPreviewOf;
+  readonly inferredAuthorOf: PublishAuthorHint;
+}
+
+export interface PublishToolRuntime {
+  readonly ctx: DshHostContext;
   readonly gates: GatePassStore;
   readonly resolve: (root: string, raw: unknown) => DiyModule;
   readonly previewOf: PublishPreviewOf;
@@ -203,13 +215,10 @@ const textField = (description: string) => ({ type: 'string', description });
 
 const boolField = (description: string) => ({ type: 'boolean', description });
 
-export function registerPublishTool(
-  ctx: DshHostContext,
-  tools: DshToolRegistry,
-  deps: PublishToolDeps,
-): () => void {
-  const publishTool: DshToolDefinition = {
+export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRuntime>[] = [
+  {
     name: DIY_PUBLISH_TOOL,
+    writes: true,
     description:
       '用户明确要求后发布模块；先跑 workbench_diy_gate，target / source 照 status 的「坐标」。',
     parameters: {
@@ -256,8 +265,12 @@ export function registerPublishTool(
       additionalProperties: false,
     },
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const { root, found, seam, bin } = await unitToolchainOf(ctx, exec, deps.resolve, raw, '发布');
+    parse: requiredTextParse(DIY_PUBLISH_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    approval(call, deps) {
+      return publishVerdictFor(call, deps.publishPreview, deps.publishPreflight);
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, deps: PublishToolRuntime) {
+      const { root, found, seam, bin } = await unitToolchainOf(deps.ctx, exec, deps.resolve, raw, '发布');
       const request = publishRequestOf(raw);
       const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, found.unit);
       const argv = releaseArgvOf(bin, found.dir, request, author, 'publish');
@@ -341,7 +354,21 @@ export function registerPublishTool(
         releaseReleaseLock(lock);
       }
     },
-  };
+  },
+];
 
-  return tools.register(publishTool);
+export function registerPublishTool(
+  ctx: DshHostContext,
+  tools: DshToolRegistry,
+  deps: PublishToolDeps,
+): () => void {
+  return tools.register(
+    panelsToolDefinitionOf(publishToolDescriptors[0] as PanelsToolDescriptor<PublishToolRuntime>, {
+      ctx,
+      gates: deps.gates,
+      resolve: deps.resolve,
+      previewOf: deps.previewOf,
+      inferredAuthorOf: deps.inferredAuthorOf,
+    }),
+  );
 }

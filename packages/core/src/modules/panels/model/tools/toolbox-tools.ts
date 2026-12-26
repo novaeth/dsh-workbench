@@ -1,5 +1,5 @@
-import { readOnlyToolOf, registerTools } from './tool-registry-guard';
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
+import { panelsToolDefinitionOf, registerTools } from './tool-registry-guard';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { sessionIdOf } from '@dsh-workbench/shared/host';
 import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
@@ -9,6 +9,7 @@ import { TOOLBOX_CLOSE_TOOL, TOOLBOX_LIST_TOOL, TOOLBOX_OPEN_TOOL } from '../../
 import { textOutput } from './tool-output';
 import type { PackId, Toolbox } from './toolbox';
 import { PACK_TARGET_LIMIT } from './toolbox';
+import type { PanelsToolDescriptor } from './tool-descriptor';
 
 const OUTPUT = textOutput();
 
@@ -124,70 +125,76 @@ function closedText(toolbox: Toolbox, session: string, preset: string | null, cl
   return parts.join('\n');
 }
 
-export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Array<() => void> {
-  const listTool = readOnlyToolOf(
-    TOOLBOX_LIST_TOOL,
-    '列出工作台工具包与当前已开启的包。不确定开哪个包时先调用。',
-    OUTPUT,
-    async (_raw: unknown, exec: DshToolRunContext) => {
-      const session = sessionIdOf(exec) ?? null;
-      const workspace = await effectiveWorkspaceOf(ctx, exec);
-      return { text: catalogText(toolbox, session, presetOf(ctx, exec), workspace) };
-    },
-  );
+export interface ToolboxToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly toolbox: Toolbox;
+}
 
-  const targetTool = (
-    name: string,
-    description: string,
-    allowHidden: boolean,
-    run: (plan: TargetPlan, exec: DshToolRunContext) => Record<string, unknown>,
-  ): DshToolDefinition => ({
-    name,
-    description,
-    parameters: {
-      type: 'object',
-      properties: { targets: TARGETS_PARAM },
-      required: ['targets'],
-      additionalProperties: false,
-    },
+const targetParams = {
+  type: 'object',
+  properties: { targets: TARGETS_PARAM },
+  required: ['targets'],
+  additionalProperties: false,
+};
+
+export const toolboxToolDescriptors: readonly PanelsToolDescriptor<ToolboxToolRuntime>[] = [
+  {
+    name: TOOLBOX_LIST_TOOL,
+    writes: false,
+    description: '列出工作台工具包与当前已开启的包。不确定开哪个包时先调用。',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
-      const workspace = await effectiveWorkspaceOf(ctx, exec);
-      const plan = targetPlan(raw, exec, toolbox, allowHidden, presetOf(ctx, exec), workspace);
-      if ('error' in plan) return { text: plan.error };
-      return run(plan, exec);
+    async execute(_raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
+      const session = sessionIdOf(exec) ?? null;
+      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
+      return { text: catalogText(runtime.toolbox, session, presetOf(runtime.ctx, exec), workspace) };
     },
-  });
-
-  const openTool = targetTool(
-    TOOLBOX_OPEN_TOOL,
-    '开启工作台工具包；开启后其中的工具才进入上下文。' +
+  },
+  {
+    name: TOOLBOX_OPEN_TOOL,
+    writes: false,
+    description:
+      '开启工作台工具包；开启后其中的工具才进入上下文。' +
       `包 id 与用途见 ${TOOLBOX_LIST_TOOL}；MCP 用 mcp:<server>，模块用 unit:<id>。` +
       'DIY 模式默认开启 diy-flow，且不提供 manage。',
-    false,
-    (plan, exec) => {
-      const newly = toolbox.open(plan.session, plan.packs, presetOf(ctx, exec));
+    parameters: targetParams,
+    output: OUTPUT,
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
+      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
+      const plan = targetPlan(raw, exec, runtime.toolbox, false, presetOf(runtime.ctx, exec), workspace);
+      if ('error' in plan) return { text: plan.error };
+      const newly = runtime.toolbox.open(plan.session, plan.packs, presetOf(runtime.ctx, exec));
       return {
         packs: [...plan.packs],
         newly: [...newly],
-        text: openedText(toolbox, plan.session, presetOf(ctx, exec), newly),
+        text: openedText(runtime.toolbox, plan.session, presetOf(runtime.ctx, exec), newly),
       };
     },
-  );
-
-  const closeTool = targetTool(
-    TOOLBOX_CLOSE_TOOL,
-    '关闭工作台工具包，把其中的工具移出本次会话上下文。',
-    true,
-    (plan, exec) => {
-      const closed = toolbox.close(plan.session, plan.packs, presetOf(ctx, exec));
+  },
+  {
+    name: TOOLBOX_CLOSE_TOOL,
+    writes: false,
+    description: '关闭工作台工具包，把其中的工具移出本次会话上下文。',
+    parameters: targetParams,
+    output: OUTPUT,
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: ToolboxToolRuntime) {
+      const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
+      const plan = targetPlan(raw, exec, runtime.toolbox, true, presetOf(runtime.ctx, exec), workspace);
+      if ('error' in plan) return { text: plan.error };
+      const closed = runtime.toolbox.close(plan.session, plan.packs, presetOf(runtime.ctx, exec));
       return {
         packs: [...plan.packs],
         closed: [...closed],
-        text: closedText(toolbox, plan.session, presetOf(ctx, exec), closed),
+        text: closedText(runtime.toolbox, plan.session, presetOf(runtime.ctx, exec), closed),
       };
     },
-  );
+  },
+];
 
-  return registerTools(ctx, '跳过工具包控制工具注册', [listTool, openTool, closeTool]);
+export function registerToolboxTools(ctx: DshHostContext, toolbox: Toolbox): Array<() => void> {
+  return registerTools(
+    ctx,
+    '跳过工具包控制工具注册',
+    toolboxToolDescriptors.map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx, toolbox })),
+  );
 }

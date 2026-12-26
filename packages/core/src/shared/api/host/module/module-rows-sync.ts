@@ -2,9 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   moduleRowsFrom,
-  moduleRowsIn,
   profileBundlesOf,
-  withModuleRows,
+  readPatchDocument,
   writePatchFile,
   type ModuleRow,
   type ProfileModule,
@@ -31,7 +30,9 @@ export function syncModuleRows(input: SyncModuleRowsInput): SyncModuleRowsResult
   const path = join(input.profileDir, 'cordis.patch.yml');
   const present = existsSync(path);
   const text = present ? readFileSync(path, 'utf8') : '';
-  const before = present ? moduleRowsIn(text) : [];
+  const read = readPatchDocument(text);
+  if (!read.ok) throw new Error(read.reason);
+  const before = present ? read.document.moduleRows() : [];
   const bundles = profileBundlesOf(input.profileDir);
   const desired = moduleRowsFrom(
     input.modules.map((module) => ({
@@ -47,10 +48,17 @@ export function syncModuleRows(input: SyncModuleRowsInput): SyncModuleRowsResult
   const legacy = input.modules
     .filter((module) => module.shipsBundle === true && bundles.includes(module.pkg))
     .map((module) => module.pkg);
-  const next = withModuleRows(text, desired);
+  const next = read.document.withModuleRows(desired);
   const changed = next !== text;
   if (changed) writePatchFile(path, next);
-  const rows = present && !changed ? before : moduleRowsIn(next);
+  let rows: readonly ModuleRow[];
+  if (present && !changed) {
+    rows = before;
+  } else {
+    const after = readPatchDocument(next);
+    if (!after.ok) throw new Error(after.reason);
+    rows = after.document.moduleRows();
+  }
   const beforeIds = new Set(before.map((row) => row.id));
   const afterIds = new Set(rows.map((row) => row.id));
   return {
@@ -70,7 +78,8 @@ export function diagnoseModuleRows(profileDir: string | null): ModuleRowsHealth 
   const path = join(profileDir, 'cordis.patch.yml');
   if (!existsSync(path)) return { ok: true };
   try {
-    moduleRowsIn(readFileSync(path, 'utf8'));
+    const read = readPatchDocument(readFileSync(path, 'utf8'));
+    if (!read.ok) return { ok: false, problem: read.reason };
     return { ok: true };
   } catch (error) {
     return { ok: false, problem: error instanceof Error ? error.message : String(error) };

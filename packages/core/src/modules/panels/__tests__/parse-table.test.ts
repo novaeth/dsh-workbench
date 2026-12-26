@@ -49,6 +49,13 @@ describe('方案工具：参数层拒绝与执行同一处来源', () => {
     });
     expect(verdict).toMatchObject({ kind: 'refuse', reason: expect.stringContaining('see') });
   });
+
+  it('★★ 方案字段已定义就算内容：坏类型当场拒', () => {
+    expect(parseOf(DIY_PLAN_TOOL)({ destination: 'board', summary: 'x', see: '不是数组' })).toMatchObject({
+      kind: 'refuse',
+      reason: expect.stringContaining('invalid plan: 缺少 see'),
+    });
+  });
 });
 
 describe('面板族：参数层拒绝在审批前', () => {

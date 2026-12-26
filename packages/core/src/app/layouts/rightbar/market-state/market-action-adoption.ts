@@ -1,10 +1,7 @@
-import type {
-  ActivityEntry,
-  ActivityKind,
-  MarketJournalSnapshot,
-} from '@dsh-workbench/shared/contract/protocol/market-activity';
+import type { ActivityKind, MarketJournalSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketRowAction } from '../market-rows/market-rows';
 import type { MarketAddTaskSeed } from '../market-detail/market-add-task-types';
+import { actionOfActivity } from './market-action-spec';
 
 export interface MarketActionSeed {
   readonly requestId: string;
@@ -38,23 +35,6 @@ export function adoptableAddOf(snapshot: MarketJournalSnapshot): MarketAddTaskSe
   };
 }
 
-function actionOfEntry(entry: ActivityEntry): MarketRowAction | undefined {
-  if (entry.kind === 'installing' || entry.kind === 'installing-deps') return 'install';
-  if (entry.kind === 'updating') {
-    if (entry.target === 'workbench:self') return 'update-workbench';
-    return entry.target.startsWith('plugin:') ? 'update-plugin' : 'update';
-  }
-  if (entry.kind === 'updating-deps') {
-    return entry.target.startsWith('shared:') ? 'update-dependency' : 'update';
-  }
-  if (entry.kind === 'removing') {
-    return entry.target.startsWith('plugin:') ? 'uninstall-plugin' : 'uninstall';
-  }
-  if (entry.kind === 'migrating') return 'migrate-workbench';
-  if (entry.kind === 'dismissing') return 'dismiss-followup';
-  return undefined;
-}
-
 export function adoptableActionsOf(
   snapshot: MarketJournalSnapshot,
   skip: ReadonlySet<string> = new Set(),
@@ -72,7 +52,7 @@ export function adoptableActionsOf(
     })
     .sort((left, right) => left.startedAt - right.startedAt)
     .flatMap((entry): MarketActionSeed[] => {
-      const action = actionOfEntry(entry);
+      const action = actionOfActivity(entry.kind, entry.target);
       if (action === undefined) return [];
       return [
         {

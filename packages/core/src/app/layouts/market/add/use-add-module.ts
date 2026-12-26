@@ -22,7 +22,7 @@ import type {
 } from '@/kernel/contract/bundle-install';
 import type { InstallRoute } from '@/kernel/contract/market-index';
 import { readBundleInspection, readBundleRegistries } from '@/shared/hooks/data/bundle-queries';
-import { dropConclusion } from '@/shared/hooks/runtime/use-capabilities';
+import { dropCapabilityConclusion } from '@/shared/hooks/runtime/capability-store';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import {
@@ -281,7 +281,7 @@ export function useAddModule(options: {
             ...(value.plugin === undefined ? {} : { plugin: value.plugin }),
           });
           const applied = appliedUnitsOf(value);
-          for (const unit of applied) dropConclusion(unit);
+          for (const unit of applied) dropCapabilityConclusion(unit);
           if (change.application === 'applied' || change.application === 'restart-required') {
             onInstalled();
           }

@@ -4,6 +4,7 @@ import {
   DIY_RECORD_PREPARE_TOOL,
   DIY_RECORD_STOP_TOOL,
 } from '../../unit';
+import { STEP_SPECS } from './step-spec';
 
 export interface DiyFlow extends Omit<FlowDefinition, 'steps'> {
   readonly steps: readonly FlowNodeStep[];
@@ -87,15 +88,6 @@ const PLAN_SCHEMA = schemaOf([...README_SECTION_KEYS], {
   baseline: { type: 'boolean' },
 });
 
-const PROBE_SCHEMA = schemaOf(['sites'], { sites: { type: 'array' } });
-
-const BUILD_SCHEMA = schemaOf(['unit'], { unit: { type: 'string' } });
-
-const INSTALL_SCHEMA = schemaOf(['unit', 'installed'], { unit: { type: 'string' }, installed: { type: 'boolean' } });
-
-const VERIFY_SCHEMA = schemaOf(['passed', 'unverified'], { passed: { type: 'array' }, unverified: { type: 'array' } });
-
-const LEDGER_SCHEMA = schemaOf(['design'], { design: { type: 'string' } });
 const lockedTools = { deny: [...WRITE] } as const;
 const openTools = {} as const;
 
@@ -103,12 +95,12 @@ export const DIY_BOARD_FLOW: DiyFlow = {
   id: 'diy-board',
   title: '创建看板模块',
   steps: [
-    { id: 'probe', title: '查看数据来源', when: isBuild, tools: lockedTools, schema: PROBE_SCHEMA },
+    { id: 'probe', title: '查看数据来源', when: isBuild, tools: lockedTools, schema: STEP_SPECS.probe.schema },
     { id: 'plan', title: '确认方案', when: isBuild, tools: lockedTools, schema: PLAN_SCHEMA },
-    { id: 'build', title: '创建模块', when: isBuild, tools: openTools, schema: BUILD_SCHEMA },
-    { id: 'install', title: '添加模块到面板', when: isBuild, tools: lockedTools, schema: INSTALL_SCHEMA },
-    { id: 'verify', title: '检查模块显示', when: isBuild, tools: lockedTools, schema: VERIFY_SCHEMA },
-    { id: 'ledger', title: '保存这次的设计', when: isBuild, tools: openTools, schema: LEDGER_SCHEMA },
+    { id: 'build', title: '创建模块', when: isBuild, tools: openTools, schema: STEP_SPECS.build.schema },
+    { id: 'install', title: '添加模块到面板', when: isBuild, tools: lockedTools, schema: STEP_SPECS.install.schema },
+    { id: 'verify', title: '检查模块显示', when: isBuild, tools: lockedTools, schema: STEP_SPECS.verify.schema },
+    { id: 'ledger', title: '保存这次的设计', when: isBuild, tools: openTools, schema: STEP_SPECS.ledger.schema },
   ],
 };
 
@@ -117,21 +109,16 @@ export const DIY_TWEAK_FLOW: DiyFlow = {
   title: '修改模块',
   steps: [
     { id: 'plan', title: '补充方案', tools: lockedTools, schema: PLAN_SCHEMA },
-    { id: 'build', title: '修改模块', tools: openTools, schema: BUILD_SCHEMA },
-    { id: 'install', title: '替换模块', tools: lockedTools, schema: INSTALL_SCHEMA },
-    { id: 'verify', title: '只检查该模块', tools: lockedTools, schema: VERIFY_SCHEMA },
-    { id: 'ledger', title: '保存这次的设计', tools: openTools, schema: LEDGER_SCHEMA },
+    { id: 'build', title: '修改模块', tools: openTools, schema: STEP_SPECS.build.schema },
+    { id: 'install', title: '替换模块', tools: lockedTools, schema: STEP_SPECS.install.schema },
+    { id: 'verify', title: '只检查该模块', tools: lockedTools, schema: STEP_SPECS.verify.schema },
+    { id: 'ledger', title: '保存这次的设计', tools: openTools, schema: STEP_SPECS.ledger.schema },
   ],
 };
 
 export const DIY_BOARD_STEPS = DIY_BOARD_FLOW.steps.map((step) => step.id);
 
 const RECORD_SCHEMA = schemaOf(['rows'], { rows: { type: 'array' } });
-
-const SCAN_SCHEMA = schemaOf(['needsSupplement', 'gaps'], {
-  needsSupplement: { type: 'boolean' },
-  gaps: { type: 'array', items: { type: 'string' } },
-});
 
 const SUPPLEMENT_SCHEMA = RECORD_SCHEMA;
 
@@ -155,7 +142,7 @@ export const DIY_WRITE_RECORD_FLOW: DiyFlow = {
       id: 'scan',
       title: '检查录制结果',
       tools: { deny: [...WRITE, DIY_RECORD_PREPARE_TOOL, DIY_RECORD_STOP_TOOL] },
-      schema: SCAN_SCHEMA,
+      schema: STEP_SPECS.scan.schema,
     },
     {
       id: 'supplement',

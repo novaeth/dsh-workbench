@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { approvalFor } from '@dsh-workbench/shared/host';
-import { panelsApproval, panelsApprovalFor } from '../model/approval/approval-policy';
+import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { DIY_RECORD_PREPARE_TOOL } from '../unit';
 import { heldStore } from './record-fixtures';
 
@@ -59,7 +59,7 @@ describe('录制那一档：已经活着的一场录制，再 prepare 连问都�
 
     expect(empty(call('s1'))?.kind).toBe('ask');
     expect(panelsApprovalFor(undefined)(call('s1'))?.kind).toBe('ask');
-    expect(panelsApproval(call('s1'))?.kind).toBe('ask');
+    expect(panelsApprovalFor()(call('s1'))?.kind).toBe('ask');
   });
 
   it('★ 过期的那一场不算占着：`live()` 自己会把它滤掉，这里不另判', () => {

@@ -1,6 +1,7 @@
 import type { Translate } from '@dsh-workbench/shared';
 import type { BundleChange } from '@/kernel/contract/bundle-install';
 import type { MarketRowAction } from './market-row-types';
+import { updateVerdictApplies } from '../market-state/market-action-spec';
 
 export interface UpdatedModule {
   readonly kind?: string;
@@ -23,7 +24,7 @@ export function updateVerdictOf(input: {
   readonly clicked?: string | undefined;
   readonly latest?: string | undefined;
 }): UpdateVerdict {
-  if (input.action !== 'update-bundle') return { kind: 'ok' };
+  if (!updateVerdictApplies(input.action)) return { kind: 'ok' };
   const gone =
     input.restored !== undefined ||
     input.change?.errorCode === 'module-gone' ||

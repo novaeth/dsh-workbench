@@ -1,11 +1,11 @@
 import {
-  bumpCapabilityEpoch,
-  runCapabilityRead,
+  invalidateCapabilities,
+  readCapabilities,
   scheduleCapabilityReprobe,
-} from '@/shared/hooks/runtime/use-capabilities';
+} from '@/shared/hooks/runtime/capability-store';
 
 export function releaseCapability(): void {
-  bumpCapabilityEpoch();
-  void runCapabilityRead({ force: true, silent: true });
+  invalidateCapabilities();
+  void readCapabilities({ mode: 'force', silent: true });
   scheduleCapabilityReprobe();
 }

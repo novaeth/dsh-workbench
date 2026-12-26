@@ -1,22 +1,29 @@
-import type { DshToolDefinition } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_CATEGORIES_TOOL } from '../../unit';
 import { textOutput } from '../tools/tool-output';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
-export function marketCategoriesTool(
-  read: (() => Promise<DiscoverPayload>) | undefined,
-): DshToolDefinition {
-  return {
+const MARKET_CATEGORIES_OUTPUT = textOutput({
+  categories: { type: 'array', items: { type: 'object', additionalProperties: true } },
+  entries: { type: 'number' },
+});
+
+export interface MarketCategoriesToolRuntime {
+  readonly readCategories?: (() => Promise<DiscoverPayload>) | undefined;
+}
+
+export const marketCategoriesToolDescriptors: readonly PanelsToolDescriptor<MarketCategoriesToolRuntime>[] = [
+  {
     name: MARKET_CATEGORIES_TOOL,
+    writes: false,
     description: '查看当前模块市场中已有的分类；发布模块时沿用其中一个，避免每次发布新建分类。',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
-    output: textOutput({
-      categories: { type: 'array', items: { type: 'object', additionalProperties: true } },
-      entries: { type: 'number' },
-    }),
-    async execute() {
-      if (read === undefined) throw new Error('本机没有模块市场索引服务，无法读取分类');
-      const payload = await read();
+    output: MARKET_CATEGORIES_OUTPUT,
+    async execute(_raw: unknown, _exec: DshToolRunContext, runtime: MarketCategoriesToolRuntime) {
+      if (runtime.readCategories === undefined) throw new Error('本机没有模块市场索引服务，无法读取分类');
+      const payload = await runtime.readCategories();
       const counts = new Map<string, number>();
       for (const entry of payload.entries) {
         const category = entry.category ?? '';
@@ -33,5 +40,11 @@ export function marketCategoriesTool(
             ].join('\n');
       return { categories, entries: payload.entries.length, text };
     },
-  };
+  },
+];
+
+export function marketCategoriesTool(
+  read: (() => Promise<DiscoverPayload>) | undefined,
+): DshToolDefinition {
+  return panelsToolDefinitionOf(marketCategoriesToolDescriptors[0] as PanelsToolDescriptor<MarketCategoriesToolRuntime>, { readCategories: read });
 }

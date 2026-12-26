@@ -1,5 +1,6 @@
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
 import { TOOL_NAMES_SERVICE, toolNameLedgerOf } from '@/kernel/host/tool-output-budget';
+import type { PanelsToolDescriptor } from './tool-descriptor';
 
 export function toolRegistryOf(ctx: DshHostContext, skip: string): DshToolRegistry | undefined {
   const tools = ctx.get('tools') as DshToolRegistry | undefined;
@@ -42,6 +43,31 @@ export function readOnlyToolOf(
     output,
     execute,
   };
+}
+
+export function panelsToolDefinitionOf<Runtime>(
+  descriptor: PanelsToolDescriptor<Runtime>,
+  runtime?: Runtime,
+): DshToolDefinition {
+  const deps = runtime as Runtime;
+  return {
+    name: descriptor.name,
+    description:
+      typeof descriptor.description === 'function' ? descriptor.description(deps) : descriptor.description,
+    parameters:
+      typeof descriptor.parameters === 'function' ? descriptor.parameters(deps) : descriptor.parameters,
+    output: descriptor.output,
+    async execute(raw: unknown, exec) {
+      return descriptor.execute(raw, exec, deps);
+    },
+  };
+}
+
+export function panelsToolDefinitionsOf<Runtime>(
+  descriptors: readonly PanelsToolDescriptor<Runtime>[],
+  runtime?: Runtime,
+): DshToolDefinition[] {
+  return descriptors.map((descriptor) => panelsToolDefinitionOf(descriptor, runtime));
 }
 
 export function objectSchemaOf(

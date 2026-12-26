@@ -10,9 +10,10 @@ import {
 } from '@/shared/api/host/diag/log-sources';
 import type { LogFileInfo, LogSource } from '@/shared/api/host/diag/log-sources';
 import { OUTPUT } from '../diy/diy-context';
-import { readOnlyToolOf, registerTools } from './tool-registry-guard';
+import { panelsToolDefinitionOf, registerTools } from './tool-registry-guard';
 import { boxOf, messageOf, numberOr, numberParamOf, textOf, textParamOf } from './tool-params';
 import { LOGS_TOOL } from '../../unit';
+import type { PanelsToolDescriptor } from './tool-descriptor';
 
 const DESCRIPTION =
   '读取工作台的运行日志：安装 / 卸载命令输出、dsh 启动日志（只读）。安装失败或启动页停住时用；不带 source 先列出文件。';
@@ -175,8 +176,27 @@ async function executeLogs(ctx: DshHostContext, raw: unknown): Promise<Record<st
   }
 }
 
+export interface DiagnoseLogToolRuntime {
+  readonly ctx: DshHostContext;
+}
+
+export const logToolDescriptors: readonly PanelsToolDescriptor<DiagnoseLogToolRuntime>[] = [
+  {
+    name: LOGS_TOOL,
+    writes: false,
+    description: DESCRIPTION,
+    parameters: { type: 'object', properties: LOG_PROPERTIES, additionalProperties: false },
+    output: OUTPUT,
+    execute(raw: unknown, _exec: unknown, runtime: DiagnoseLogToolRuntime) {
+      return executeLogs(runtime.ctx, raw);
+    },
+  },
+];
+
 export function registerLogTools(ctx: DshHostContext): Array<() => void> {
-  return registerTools(ctx, '跳过日志工具注册', [
-    readOnlyToolOf(LOGS_TOOL, DESCRIPTION, OUTPUT, (raw: unknown) => executeLogs(ctx, raw), LOG_PROPERTIES),
-  ]);
+  return registerTools(
+    ctx,
+    '跳过日志工具注册',
+    logToolDescriptors.map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx })),
+  );
 }

@@ -427,6 +427,30 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     ]);
   });
 
+  it('★ 更新、迁移与取消提醒也按 kind/target 折叠出动作，不还原具体身份', () => {
+    const actions = adoptableActionsOf(
+      snapshot([
+        entry({ requestId: 'r1', target: 'unit:argocd', kind: 'updating' }),
+        entry({ requestId: 'r2', target: 'plugin:@p/x', kind: 'updating' }),
+        entry({ requestId: 'r3', target: 'workbench:self', kind: 'updating' }),
+        entry({ requestId: 'r4', target: 'shared:lib:foo', kind: 'updating-deps' }),
+        entry({ requestId: 'r5', target: 'unit:argocd', kind: 'updating-deps' }),
+        entry({ requestId: 'r6', target: 'workbench:self', kind: 'migrating' }),
+        entry({ requestId: 'r7', target: 'followup:f1', kind: 'dismissing' }),
+      ]),
+    );
+
+    expect(actions.map((one) => [one.requestId, one.action])).toEqual([
+      ['r1', 'update'],
+      ['r2', 'update-plugin'],
+      ['r3', 'update-workbench'],
+      ['r4', 'update-dependency'],
+      ['r5', 'update'],
+      ['r6', 'migrate-workbench'],
+      ['r7', 'dismiss-followup'],
+    ]);
+  });
+
   it('★ 接回的行动作用当前语言补一条落定提示', () => {
     const t = ((key: string, params?: Readonly<Record<string, string>>) =>
       key + ':' + (params?.['name'] ?? '')) as Translate;

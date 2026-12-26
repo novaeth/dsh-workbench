@@ -33,6 +33,11 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(MARKET_PROGRESS_KEY.installing).toBe('panels.market.installing');
   });
 
+  it('★ 取消提醒的进度统一说「正在取消提醒…」，不再用进行中', () => {
+    expect(progressKeyOf(undefined, 'dismiss-followup')).toBe('panels.market.dismissing');
+    expect(MARKET_PROGRESS_KEY.dismissing).toBe('panels.market.dismissing');
+  });
+
   it('本机还没有这个模块 → 照旧说「安装」', () => {
     const row = marketRows([unit], {})[0];
 

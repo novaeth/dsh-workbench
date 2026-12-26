@@ -1,4 +1,4 @@
-import { parseFactFrame, type FactTransport } from '@dsh-workbench/shared';
+import { parseFactFrame, type ApiResponse, type CapabilityPayload, type FactTransport } from '@dsh-workbench/shared';
 import { apiGet } from '@dsh-workbench/shared';
 import { EVENTS_PATH, PANEL_POLL_MS } from '@dsh-workbench/shared';
 
@@ -93,4 +93,11 @@ export function createAdaptiveTransport(): FactTransport {
       };
     },
   };
+}
+
+export function readCapabilityTransport(
+  route: string,
+  query?: Record<string, string | number | boolean | undefined>,
+): Promise<ApiResponse<{ units?: CapabilityPayload[] }>> {
+  return apiGet<{ units?: CapabilityPayload[] }>(route, query);
 }

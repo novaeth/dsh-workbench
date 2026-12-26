@@ -152,6 +152,24 @@ describe('把「不是 bundle 的模块」同步成 profile patch 里的行', ()
     syncModuleRows({ profileDir: root, modules: [] });
     expect(fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8')).toBe(original);
   });
+
+  it('★ 单引号 id / flow insert 的模块行不重复追加，再同步稳定', () => {
+    const forms = [
+      "- insert:\n    - id: 'wb-hello'\n      name: '@dsh-workbench/module-hello'\n",
+      "- insert: [{ id: wb-hello, name: '@dsh-workbench/module-hello' }]\n",
+    ];
+    for (const before of forms) {
+      const root = profile(['@dsh-workbench/core'], { '@dsh-workbench/core': 'link:/core' });
+      fs.writeFileSync(path.join(root, 'cordis.patch.yml'), before, 'utf8');
+      const input = { profileDir: root, modules: modules(['hello', '@dsh-workbench/module-hello']) };
+      const first = syncModuleRows(input);
+      const text = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
+      expect(first.rows).toEqual([{ id: 'wb-hello', name: '@dsh-workbench/module-hello' }]);
+      expect(text.match(/- insert:/g)).toHaveLength(1);
+      expect(moduleRowsIn(text)).toEqual([{ id: 'wb-hello', name: '@dsh-workbench/module-hello' }]);
+      expect(syncModuleRows(input).changed).toBe(false);
+    }
+  });
 });
 
 describe('行那份文件坏了要能看见（不是只有启动日志）', () => {

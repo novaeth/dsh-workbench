@@ -16,9 +16,12 @@ import {
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { insideRoot } from '@/shared/api/host/diy/diy-modules';
 import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
-import { plainJson, unitTool } from './diy-context';
+import { OUTPUT, plainJson } from './diy-context';
 import { toolchainRun, unitToolchainOf } from './diy-toolchain';
 import { DIY_BUILD_TOOL } from '../../unit';
+import { requiredTextParse } from '../tools/tool-params';
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 export const BUILD_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -113,39 +116,42 @@ export async function runUnitCli(
   return toolchain === undefined ? { root, found, result } : { root, found, result, toolchain };
 }
 
-export interface UnitCliToolSpec extends UnitCliSpec {
-  readonly name: string;
-  readonly description: string;
-  readonly done: (run: UnitCliRun) => Promise<unknown> | unknown;
+export interface BuildToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly resolve: BuildToolDeps['resolve'];
 }
 
-export function unitCliTool(
-  ctx: DshHostContext,
-  tools: DshToolRegistry,
-  deps: BuildToolDeps,
-  spec: UnitCliToolSpec,
-): () => void {
-  const tool = unitTool({
-    name: spec.name,
-    description: spec.description,
-    unitHint: '模块标识（见 workbench_diy_status）。',
-    required: true,
-    async run(raw: unknown, exec: DshToolRunContext) {
-      const run = await runUnitCli(ctx, exec, deps, raw, spec);
-      return spec.done(run);
-    },
-  });
-  return tools.register(tool);
-}
+const BUILD_SPEC: UnitCliSpec = {
+  label: '构建',
+  argv: ['build', '--no-push'],
+  timeoutMs: BUILD_TIMEOUT_MS,
+};
 
-const BUILD_SPEC: UnitCliToolSpec = {
+export const buildToolDescriptors: readonly PanelsToolDescriptor<BuildToolRuntime>[] = [
+  {
     name: DIY_BUILD_TOOL,
+    writes: true,
     description:
       '改源码后构建一次：产物写入模块目录，投放与热换由宿主侧完成；不要在 shell 里自己跑 build。',
-    label: '构建',
-    argv: ['build', '--no-push'],
-    timeoutMs: BUILD_TIMEOUT_MS,
-    done({ root, found, result }) {
+    parameters: {
+      type: 'object',
+      properties: { unit: { type: 'string', description: '模块标识（见 workbench_diy_status）。' } },
+      required: ['unit'],
+      additionalProperties: false,
+    },
+    output: OUTPUT,
+    parse: requiredTextParse(DIY_BUILD_TOOL, 'unit', '模块标识；已安装与可用见 workbench_diy_status'),
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: BuildToolRuntime) {
+      const { root, found, result } = await runUnitCli(
+        runtime.ctx,
+        exec,
+        { resolve: runtime.resolve },
+        raw,
+        BUILD_SPEC,
+      );
       const failed = failedRunText(result, '构建');
       if (failed !== undefined) throw new Error(failed);
       const files = buildPushFilesOf(found.dir);
@@ -159,12 +165,18 @@ const BUILD_SPEC: UnitCliToolSpec = {
       ].join('\n');
       return plainJson({ workspace: root, unit: found.unit, path: found.dir, files, pushed, text });
     },
-};
+  },
+];
 
 export function registerBuildTool(
   ctx: DshHostContext,
   tools: DshToolRegistry,
   deps: BuildToolDeps,
 ): () => void {
-  return unitCliTool(ctx, tools, deps, BUILD_SPEC);
+  return tools.register(
+    panelsToolDefinitionOf(buildToolDescriptors[0] as PanelsToolDescriptor<BuildToolRuntime>, {
+      ctx,
+      resolve: deps.resolve,
+    }),
+  );
 }

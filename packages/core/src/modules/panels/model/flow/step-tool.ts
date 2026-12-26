@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   README_SECTION_KEYS,
   README_SOURCE_FILE,
@@ -6,28 +6,32 @@ import {
   sessionIdOf,
 } from '@dsh-workbench/shared/host';
 import { join } from 'node:path';
-import { registerTools } from '../tools/tool-registry-guard';
+import { panelsToolDefinitionOf, registerTools } from '../tools/tool-registry-guard';
 import { DIY_STEP_TOOL } from '../../unit';
 import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
 import { HEADLESS_LABELS, SECTION_LABELS } from './definitions';
 import { nextStepTextOf } from './next-step';
+import { STEP_SPECS, stepSpecOf } from './step-spec';
 import { positionOf, titleOf } from './position';
 import { PROGRESS_OUTPUT } from './progress-output';
 import type { DiyFlowRuns } from './runs';
 import { packNoteOf } from './pack-note';
 import { planBaselineOf, type PlanBaseline } from './plan-step';
-
-const STEP_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  probe: ['sites'],
-  scan: ['needsSupplement', 'gaps'],
-  build: ['unit'],
-  install: ['unit', 'installed'],
-  verify: ['passed', 'unverified'],
-  ledger: ['design'],
-};
+import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function stepToolProperties(): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const spec of Object.values(STEP_SPECS)) {
+    for (const field of spec.fields) {
+      const property = spec.properties[field];
+      if (property !== undefined && out[field] === undefined) out[field] = property;
+    }
+  }
+  return out;
 }
 
 function destinationOf(input: Readonly<Record<string, unknown>>): string | null {
@@ -127,31 +131,23 @@ async function checkLedgerBaseline(
   return '';
 }
 
-function stepToolOf(
-  ctx: DshHostContext,
-  runs: DiyFlowRuns,
-  moduleDirectoryOf?: DiyModuleDirectoryOf,
-): DshToolDefinition {
-  return {
+export interface StepToolRuntime {
+  readonly ctx: DshHostContext;
+  readonly runs: DiyFlowRuns;
+  readonly moduleDirectoryOf?: DiyModuleDirectoryOf | undefined;
+}
+
+export const stepToolDescriptors: readonly PanelsToolDescriptor<StepToolRuntime>[] = [
+  {
     name: DIY_STEP_TOOL,
+    writes: false,
     description:
       'DIY 流程前进一步：提交本步后流程才继续。' +
       '要交哪些字段见当前步骤返回；不在流程中时不要调用。',
     parameters: {
       type: 'object',
       properties: {
-        sites: { type: 'array', description: '读取到的站点 / 表。', items: { type: 'string' } },
-        needsSupplement: { type: 'boolean', description: '本次是否需要再补录一段。' },
-        gaps: {
-          type: 'array',
-          description: '仍缺少的材料（补录要补的内容），一条一句。',
-          items: { type: 'string' },
-        },
-        unit: { type: 'string', description: '模块标识。' },
-        installed: { type: 'boolean', description: '是否安装成功。' },
-        passed: { type: 'array', description: '已验证且通过的。', items: { type: 'string' } },
-        unverified: { type: 'array', description: '未验证的，写明原因。', items: { type: 'string' } },
-        design: { type: 'string', description: '本次设计保存到哪个文件。' },
+        ...stepToolProperties(),
         cancel: {
           type: 'boolean',
           description: '终止流程时给 true（用户改变主意、无法完成或本不该做成模块）。',
@@ -161,7 +157,11 @@ function stepToolOf(
       additionalProperties: false,
     },
     output: PROGRESS_OUTPUT,
-    async execute(raw: unknown, exec: DshToolRunContext) {
+    approval() {
+      return { kind: 'allow' };
+    },
+    async execute(raw: unknown, exec: DshToolRunContext, runtime: StepToolRuntime) {
+      const { ctx, runs, moduleDirectoryOf } = runtime;
       const session = sessionIdOf(exec);
       if (session === null) throw new Error('当前会话没有 id，无法提交到流程');
       const running = runs.stepOf(session);
@@ -173,8 +173,8 @@ function stepToolOf(
         runs.stop(session);
         return plainJson({ ok: true, step: '', index: 0, total: 0, remaining: 0, done: true, text: `已终止：${reason}` });
       }
-      const fields = STEP_FIELDS[running.id];
-      if (fields === undefined) {
+      const spec = stepSpecOf(running.id);
+      if (spec === undefined) {
         const title = titleOf(running.id, destinationOf(runs.inputOf(session)), runs.valuesOf(session));
         const hint =
           running.id === 'record'
@@ -188,6 +188,7 @@ function stepToolOf(
                   : '这一步不能用 workbench_diy_step 提交。';
         throw new Error(`当前停在「${title}」；${hint}`);
       }
+      const fields = spec.fields;
       const missing = fields.filter((field) => record[field] === undefined);
       if (missing.length > 0) {
         throw new Error(
@@ -227,13 +228,19 @@ function stepToolOf(
         text: `${text}${baselineNote === '' ? '' : baselineNote}`,
       });
     },
-  };
-}
+  },
+];
 
 export function registerDiyStepTool(
   ctx: DshHostContext,
   runs: DiyFlowRuns,
   moduleDirectoryOf?: DiyModuleDirectoryOf,
 ): Array<() => void> {
-  return registerTools(ctx, '跳过 DIY 步骤工具注册', [stepToolOf(ctx, runs, moduleDirectoryOf)]);
+  return registerTools(ctx, '跳过 DIY 步骤工具注册', [
+    panelsToolDefinitionOf(stepToolDescriptors[0] as PanelsToolDescriptor<StepToolRuntime>, {
+      ctx,
+      runs,
+      ...(moduleDirectoryOf === undefined ? {} : { moduleDirectoryOf }),
+    }),
+  ]);
 }

@@ -134,4 +134,8 @@ describe('市场进度文案', () => {
       'panels.market.updating',
     );
   });
+
+  it('★ 取消提醒那类进度说「正在取消提醒…」', () => {
+    expect(progressLabelOf(t, progress({ kind: 'dismissing' }))).toBe('panels.market.dismissing');
+  });
 });

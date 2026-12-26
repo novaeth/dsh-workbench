@@ -3,7 +3,7 @@ import { Tip } from '@/shared/components/Tip';
 import type { Translate } from '@dsh-workbench/shared';
 import { IconModules } from '@/shared/components/IconModules';
 import { Button, MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives';
-import { markNextProbeSilent } from '@/shared/hooks/runtime/use-capabilities';
+import { markNextProbeSilent } from '@/shared/hooks/runtime/capability-store';
 import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 
 import styles from './ModulesPage.module.css';

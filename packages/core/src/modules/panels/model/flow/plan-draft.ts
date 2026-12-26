@@ -1,7 +1,7 @@
 import type { ReadmeShot } from '@dsh-workbench/shared/host';
 import { README_SECTION_KEYS, readmeShotKindProblem } from '@dsh-workbench/shared/host';
 import { HEADLESS_LABELS, SECTION_LABELS } from './definitions';
-import type { Destination, PlanApproval } from './plan-step';
+import type { Destination, PlanApproval } from './plan-types';
 
 const CHANGE_TAGS = ['新增', '删除', '修改'] as const;
 const UNCHANGED = '没变';
@@ -150,27 +150,6 @@ function validatedPresentation(
   if (approvalShots.some((shot) => !/审批|approval/iu.test(shot.caption))) {
     throw new Error('invalid plan: 审批图的图注要写清「审批屏」，不要与卡片图混用');
   }
-}
-
-export function hasPlanContent(record: Readonly<Record<string, unknown>>): boolean {
-  return ['shots', 'see', 'do', 'agent', 'data'].some((key) => Array.isArray(record[key])) || record['approval'] !== undefined;
-}
-
-export const PLAN_DEAD_FIELDS = ['cells', 'steps', 'minutes'] as const;
-
-const DESTINATIONS: readonly Destination[] = ['board', 'headless', 'tweak'];
-
-export function planArgsProblemOf(record: Record<string, unknown>): string | null {
-  for (const key of PLAN_DEAD_FIELDS) {
-    if (record[key] !== undefined) {
-      return `invalid plan: ${key} 没有消费者；删掉这个字段，需要表达时写进方案正文或图注`;
-    }
-  }
-  const destination = asText(record['destination']) as Destination;
-  if (!DESTINATIONS.includes(destination)) return `去向只能是：${DESTINATIONS.join(' / ')}`;
-  if (asText(record['summary']) === '') return 'summary 不能为空：用用户的原话复述一遍';
-  if (hasPlanContent(record)) return planProblemOf(record, destination);
-  return null;
 }
 
 export function planDraftOf(record: Record<string, unknown>, destination: Destination): PlanDraft {

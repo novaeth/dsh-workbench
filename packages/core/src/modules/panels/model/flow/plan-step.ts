@@ -2,16 +2,11 @@ import type { FlowNodeStep, ReadmeDraft, ReadmeShot } from '@dsh-workbench/share
 import { README_SECTION_KEYS } from '@dsh-workbench/shared/host';
 import { nextStepTextOf } from './next-step';
 import { positionOf, titleOf } from './position';
+import { hasPlanContent, planCallOf } from './plan-call';
+import type { Destination, PlanApproval } from './plan-types';
 import type { DiyFlowRuns } from './runs';
 
-export type Destination = 'board' | 'headless' | 'tweak';
-
-export interface PlanApproval {
-  readonly object: string;
-  readonly change: string;
-  readonly target: string;
-  readonly impact: string;
-}
+export type { Destination, PlanApproval } from './plan-types';
 
 export interface PlanInput extends ReadmeDraft {
   readonly destination: Destination;
@@ -28,45 +23,6 @@ export interface PlanBaseline {
   readonly agent: readonly string[];
   readonly data: readonly string[];
   readonly approval?: PlanApproval | undefined;
-}
-
-export function planFlowProblemOf(
-  input: Readonly<Record<string, unknown>> | null,
-  destination: Destination,
-  summary: string,
-  restart: boolean,
-): string | undefined {
-  if (input === null) return undefined;
-  if (input['destination'] !== destination) {
-    return '当前流程的去向已锁定；先调用 workbench_diy_step（cancel: true）终止当前流程，再用新去向重开。';
-  }
-  if (input['summary'] !== summary && !restart) {
-    return '需求复述变了；确认从头再来后带 restart: true 重调，届时当前进度会清除。';
-  }
-  return undefined;
-}
-
-export function planStepMismatchText(
-  step: { readonly id: string; readonly title?: string | undefined } | null,
-  destination: string,
-): string | undefined {
-  if (step === null) {
-    return destination === 'tweak'
-      ? undefined
-      : '现在还没到「确认方案」：先只提交去向与一句话复述；数据来源探查（probe）提交完后，在「确认方案」那一步再提交四段与界面预览。';
-  }
-  if (step.id !== 'plan') {
-    const how =
-      step.id === 'record'
-        ? '这一步先调 workbench_diy_record_prepare 开始录制，用户操作后再调 workbench_diy_record_read'
-        : step.id === 'supplement'
-          ? '这一步等上一段结束后调 workbench_diy_record_prepare 开始下一段，用户操作后再调 workbench_diy_record_read'
-          : step.id === 'finish'
-            ? '这一步用 workbench_diy_record_stop 结束整场'
-            : '这一步用 workbench_diy_step 提交';
-    return `现在停在「${step.title ?? step.id}」；${how}。方案四段与界面预览只在方案那一步提交。`;
-  }
-  return undefined;
 }
 
 export interface PlanResult {
@@ -87,36 +43,32 @@ export async function planStep(
 ): Promise<PlanResult> {
   const running = runs.stepOf(session);
   const at = running?.id ?? null;
+  const restart = input.restart === true;
+  const call = planCallOf({
+    record: { ...input },
+    flowStep: running,
+    flowInput: running === null ? null : runs.inputOf(session),
+    restart,
+    destination: input.destination,
+  });
+  if (call.kind === 'deny') return refused(input, call.reason);
   let restarted = false;
 
   if (running !== null) {
-    const problem = planFlowProblemOf(
-      runs.inputOf(session),
-      input.destination,
-      input.summary,
-      input.restart === true,
-    );
-    if (problem !== undefined) return refused(input, problem);
-    if (input.restart === true) {
+    if (restart) {
       runs.stop(session);
       restarted = true;
     } else if (at === 'plan') {
       const planned = await runs.advance(session, planValue(input));
       if (!planned.ok) return refused(input, planned.problem ?? '方案未提交');
       return advanced(planned.step, input.destination);
-    } else if (at !== null) {
-      const position = positionOf(at, input.destination, runs.valuesOf(session));
-      return refused(
-        input,
-        `当前停在第 ${position.index}/${position.total} 步（${running.title ?? at}）；这一步用 workbench_diy_step 提交`,
-      );
     }
   }
 
   runs.start(session, { destination: input.destination, summary: input.summary });
   const first = runs.stepOf(session);
   const result =
-    first?.id === 'plan' && hasPlanValue(input)
+    first?.id === 'plan' && hasPlanContent({ ...input })
       ? await submitNewPlan(runs, session, input)
       : advanced(first, input.destination);
   if (!result.ok) runs.stop(session);
@@ -127,17 +79,6 @@ async function submitNewPlan(runs: DiyFlowRuns, session: string, input: PlanInpu
   const planned = await runs.advance(session, planValue(input));
   if (!planned.ok) return refused(input, planned.problem ?? '方案未提交');
   return advanced(planned.step, input.destination);
-}
-
-function hasPlanValue(input: PlanInput): boolean {
-  return (
-    input.shots !== undefined ||
-    input.see !== undefined ||
-    input.do !== undefined ||
-    input.agent !== undefined ||
-    input.data !== undefined ||
-    input.approval !== undefined
-  );
 }
 
 function planValue(input: PlanInput): Record<string, unknown> {

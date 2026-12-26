@@ -56,7 +56,7 @@ packages/core/src/shared/hooks/unit/use-card-summary.ts|CardSummary=all
 packages/core/src/shared/hooks/runtime/use-capability-gate.ts|CapabilityGate=all|CapabilityMapView=all
 packages/core/src/shared/hooks/runtime/use-host-write.ts|HostWrite=all|HostWriteOptions=all
 packages/core/src/shared/hooks/unit/use-unit-board.ts|CardFeed=all|UnitBoardOptions=all|UnitBoard=all
-packages/core/src/shared/hooks/unit/use-unit-setup.ts|UseUnitSetupOptions=all
+packages/core/src/shared/hooks/unit/unit-setup-machine.ts|UseUnitSetupOptions=all
 packages/shared/src/components/layout/SetupShell.tsx|SetupShellProps=all|SetupStep=all|SetupStepContext=all|SetupSnapshot=all|UnitSetup=all|SetupShellLabels=all
 packages/core/src/shared/hooks/data/use-api-resource.ts|ApiResourceOptions=all
 packages/shared/src/api/workbench-client.ts|ApiError=all|ApiGetOptions=all
