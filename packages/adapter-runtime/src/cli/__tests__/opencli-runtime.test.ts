@@ -7,7 +7,12 @@ async function load(dshHome: string, home: string) {
   vi.stubEnv('DSH_HOME', dshHome);
   vi.stubEnv('HOME', home);
   vi.stubEnv('USERPROFILE', home);
-  return import('../opencli-runtime.js');
+  const [status, paths, runtime] = await Promise.all([
+    import('../opencli-status.js'),
+    import('../../foundation/paths.js'),
+    import('../opencli-runtime.js'),
+  ]);
+  return { ...status, ...paths, ...runtime };
 }
 
 afterEach(() => {

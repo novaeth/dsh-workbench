@@ -5,14 +5,14 @@ import {
   OPENCLI_REGISTRY_ENV,
   quoteShellArg,
 } from '@dsh-workbench/shared/host';
-import { isolatedRoot, libsPrefix, toolchainOpencliDir } from '../foundation/paths.js';
-import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
+import {
+  OPENCLI_NPM_PACKAGE,
+  isolatedRoot,
+  libsPrefix,
+  toolchainOpencliDir,
+} from '../foundation/paths.js';
 import { isolatedOpencliPathOf, opencliPin, toolchainDir } from './opencli-status.js';
 import { jsonAt, textOf } from './json-file.js';
-
-export { opencliPackageDir, toolchainDir } from './opencli-status.js';
-
-export { OPENCLI_CATALOG_ENV };
 
 export function toolchainManifestOf(): string {
   return `${JSON.stringify(
@@ -48,10 +48,6 @@ export function isolatedCommand(): string {
   return isolatedOpencliPathOf() ?? '';
 }
 
-export { libsPrefix } from '../foundation/paths.js';
-
-export { libInstallCommand } from '../foundation/install.js';
-
 export function libDir(name: string): string {
   return join(libsPrefix(), 'node_modules', name);
 }
@@ -78,6 +74,3 @@ export function isolatedPnpmInstallCommand(
     `${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`
   );
 }
-
-export { isolatedHome, isolatedRoot, libsBinDir, npmCacheDir, toolchainOpencliDir, vendorPeerLink, vendorPluginsDir, vendorPrefix } from '../foundation/paths.js';
-export { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';

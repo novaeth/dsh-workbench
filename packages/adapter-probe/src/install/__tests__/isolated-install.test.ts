@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isOpencliReadyAt } from '@dsh-workbench/adapter-runtime';
+import { toolchainInstallStateOf } from '@dsh-workbench/adapter-runtime';
 import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
 import { cleanupToolchainSiblings, installIsolatedRuntime, rollbackToolchain } from '../isolated-install.js';
 import { installRecordFile, readInstallRecord } from '../install-record.js';
@@ -53,7 +53,7 @@ function depsOf(input: {
       liveDir: input.live,
       command: (dir) => `${PREFIX}${dir}`,
       run,
-      ready: input.ready ?? ((dir) => isOpencliReadyAt(dir)),
+      ready: input.ready ?? ((dir) => toolchainInstallStateOf(dir).ready),
       describe: (dir) => dir,
       log,
     },
@@ -77,7 +77,7 @@ describe('installIsolatedRuntime（旧树先挪成 prev → 直接装进 live �
 
     expect(result.ok).toBe(true);
     expect(result.reinstalled).toBe(false);
-    expect(isOpencliReadyAt(live)).toBe(true);
+    expect(toolchainInstallStateOf(live).ready).toBe(true);
     expect(existsSync(join(live, 'old.txt'))).toBe(false);
     const marker = JSON.parse(readFileSync(join(live, '.ready.json'), 'utf8')) as { pin: string; at: string };
     expect(marker.pin).toBe(OPENCLI_PIN);
@@ -112,7 +112,7 @@ describe('installIsolatedRuntime（旧树先挪成 prev → 直接装进 live �
 
     expect(result.ok).toBe(false);
     expect(readFileSync(join(live, 'old.txt'), 'utf8')).toBe('old');
-    expect(isOpencliReadyAt(live)).toBe(false);
+    expect(toolchainInstallStateOf(live).ready).toBe(false);
   });
 
   it('★ store mismatch 只清 live 里安装未完成的 node_modules，旧树在 prev 里', async () => {
@@ -131,7 +131,7 @@ describe('installIsolatedRuntime（旧树先挪成 prev → 直接装进 live �
     expect(result.detail).toContain('安装未完成的 node_modules');
     const previous = readdirSync(dirname(live)).filter((entry) => entry.startsWith('toolchain.prev-'));
     expect(existsSync(join(dirname(live), previous[0] ?? '', 'node_modules', 'live.txt'))).toBe(true);
-    expect(isOpencliReadyAt(live)).toBe(true);
+    expect(toolchainInstallStateOf(live).ready).toBe(true);
   });
 
   it('★ 第二遍仍读不到 → ok=false，旧树保留', async () => {

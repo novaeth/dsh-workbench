@@ -26,7 +26,7 @@ export interface OpencliResolution {
   readonly isolated: string | null;
 }
 
-export const OPENCLI_PATH_FALLBACK = 'opencli';
+const OPENCLI_PATH_FALLBACK = 'opencli';
 
 const CHANNEL_SOURCE = new URL('../../channel/opencli-plugin.json', import.meta.url);
 
@@ -133,31 +133,6 @@ export function toolchainInstallStateOf(projectDir: string): ToolchainInstallSta
   return { dir: projectDir, version, entry: true, pin, range, ready: true, atPin, detail: version };
 }
 
-export function opencliReadinessAt(projectDir: string): { readonly ready: boolean; readonly detail: string } {
-  const state = toolchainInstallStateOf(projectDir);
-  return { ready: state.ready, detail: state.detail };
-}
-
-export function opencliReadiness(): { readonly ready: boolean; readonly detail: string } {
-  return opencliReadinessAt(toolchainDir());
-}
-
-export function isOpencliReadyAt(projectDir: string): boolean {
-  return toolchainInstallStateOf(projectDir).ready;
-}
-
-export function isOpencliReady(): boolean {
-  return isOpencliReadyAt(toolchainDir());
-}
-
-export function isOpencliAtPinAt(projectDir: string): boolean {
-  return toolchainInstallStateOf(projectDir).atPin;
-}
-
-export function isOpencliAtPin(): boolean {
-  return isOpencliAtPinAt(toolchainDir());
-}
-
 export interface OpencliVersionReport {
   readonly pin: string;
   readonly range: string;
@@ -167,19 +142,19 @@ export interface OpencliVersionReport {
   readonly compatible: boolean;
 }
 
-export function opencliChannelDir(): string {
+function opencliChannelDir(): string {
   return channelAdapterSiteDir();
 }
 
-export function opencliPeerRange(): string {
+function opencliPeerRange(): string {
   return textOf(jsonAt(fileURLToPath(CHANNEL_SOURCE))?.['opencli']) ?? '';
 }
 
-export function opencliHandshakeOkOf(report: OpencliVersionReport): boolean {
+function opencliHandshakeOkOf(report: OpencliVersionReport): boolean {
   return report.compatible && report.cli !== undefined;
 }
 
-export function opencliHandshakeNoteOf(
+function opencliHandshakeNoteOf(
   report: OpencliVersionReport,
 ): { readonly zh: string; readonly en: string } | undefined {
   if (report.cli === undefined) {
@@ -203,7 +178,7 @@ export function opencliHandshakeNoteOf(
   return undefined;
 }
 
-export function opencliHandshakeTextOf(report: OpencliVersionReport): string {
+function opencliHandshakeTextOf(report: OpencliVersionReport): string {
   if (report.cli === undefined) return `隔离运行时里还没有 ${report.pin}`;
   if (checkVersionRange(report.range, report.cli) === 'unsatisfied') return `已装 ${report.cli}，这段认 ${report.range}`;
   if (!report.compatible) return `通道插件只接受 ${report.peer}，当前版本固定 ${report.pin}`;

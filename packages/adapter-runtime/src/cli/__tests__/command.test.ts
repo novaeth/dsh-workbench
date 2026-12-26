@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isolatedOpencliPathOf, opencliCommandOf } from '../command.js';
+import { isolatedOpencliPathOf, opencliCommandOf } from '../opencli-status.js';
 
 const roots: string[] = [];
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
-import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, isOpencliReadyAt, opencliBuiltAt, opencliReadiness, opencliReadinessAt } from '../index.js';
+import { opencliBuiltAt, toolchainDir, toolchainInstallStateOf } from '../index.js';
 
 function seedProject(projectDir: string, version: string, main: boolean): void {
   const dir = join(projectDir, 'node_modules', '@jackwener', 'opencli');
@@ -25,60 +25,64 @@ function homeOf(): string {
   return root;
 }
 
+function stateOf() {
+  return toolchainInstallStateOf(toolchainDir());
+}
+
 afterEach(() => {
   vi.unstubAllEnvs();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-describe('opencliReadiness', () => {
+describe('toolchainInstallStateOf（隔离副本状态）', () => {
   it('副本不在 → 未就绪', () => {
     homeOf();
-    const verdict = opencliReadiness();
-    expect(verdict.ready).toBe(false);
-    expect(verdict.detail).toContain('不在');
+    const state = stateOf();
+    expect(state.ready).toBe(false);
+    expect(state.detail).toContain('不在');
   });
 
   it('pin 命中但缺少 dist/src/main.js → 未就绪，也不算对齐 pin', () => {
     const root = homeOf();
     seedCopy(root, OPENCLI_PIN, false);
-    const verdict = opencliReadiness();
-    expect(verdict.ready).toBe(false);
-    expect(verdict.detail).toContain('dist/src/main.js');
-    expect(isOpencliAtPin()).toBe(false);
-    expect(isOpencliAtPinAt(join(root, 'opencli', 'toolchain'))).toBe(false);
+    const state = stateOf();
+    expect(state.ready).toBe(false);
+    expect(state.detail).toContain('dist/src/main.js');
+    expect(state.atPin).toBe(false);
+    expect(toolchainInstallStateOf(join(root, 'opencli', 'toolchain')).atPin).toBe(false);
   });
 
   it('★★ 版本在支持的范围内（2.3.0）→ 就绪：能用就不拦，对齐 pin 是另一回事', () => {
     const root = homeOf();
     seedCopy(root, '2.3.0', true);
-    const verdict = opencliReadiness();
-    expect(verdict.ready).toBe(true);
-    expect(verdict.detail).toBe('2.3.0');
-    expect(isOpencliAtPin()).toBe(false);
+    const state = stateOf();
+    expect(state.ready).toBe(true);
+    expect(state.detail).toBe('2.3.0');
+    expect(state.atPin).toBe(false);
   });
 
   it('★ 装的就是 pin → 对齐', () => {
     const root = homeOf();
     seedCopy(root, OPENCLI_PIN, true);
-    expect(isOpencliAtPin()).toBe(true);
-    expect(isOpencliAtPinAt(join(root, 'opencli', 'toolchain'))).toBe(true);
+    expect(stateOf().atPin).toBe(true);
+    expect(toolchainInstallStateOf(join(root, 'opencli', 'toolchain')).atPin).toBe(true);
   });
 
   it('版本出了范围（0.0.1）→ 未就绪，并说清范围与实装', () => {
     const root = homeOf();
     seedCopy(root, '0.0.1', true);
-    const verdict = opencliReadiness();
-    expect(verdict.ready).toBe(false);
-    expect(verdict.detail).toContain('0.0.1');
-    expect(verdict.detail).toContain('>=2.2.0 <3.0.0');
+    const state = stateOf();
+    expect(state.ready).toBe(false);
+    expect(state.detail).toContain('0.0.1');
+    expect(state.detail).toContain('>=2.2.0 <3.0.0');
   });
 
   it('★ 2.2.0 用户 adapter 模型在支持范围内 → 就绪', () => {
     const root = homeOf();
     seedCopy(root, '2.2.0', true);
-    const verdict = opencliReadiness();
-    expect(verdict.ready).toBe(true);
-    expect(verdict.detail).toBe('2.2.0');
+    const state = stateOf();
+    expect(state.ready).toBe(true);
+    expect(state.detail).toBe('2.2.0');
   });
 
   it('★ 按项目目录判：暂存目录不用换环境就能自检', () => {
@@ -87,8 +91,8 @@ describe('opencliReadiness', () => {
     const project = join(root, 'toolchain.staging-x');
     seedProject(project, OPENCLI_PIN, true);
 
-    expect(isOpencliReadyAt(project)).toBe(true);
-    expect(opencliReadinessAt(project).detail).toBe(OPENCLI_PIN);
+    expect(toolchainInstallStateOf(project).ready).toBe(true);
+    expect(toolchainInstallStateOf(project).detail).toBe(OPENCLI_PIN);
   });
 
   it('读 .ready.json 的装好时间；没有就返回 undefined', () => {
@@ -105,7 +109,8 @@ describe('opencliReadiness', () => {
   it('清单、入口、版本都对 → 就绪', () => {
     const root = homeOf();
     seedCopy(root, OPENCLI_PIN, true);
-    expect(isOpencliReady()).toBe(true);
-    expect(opencliReadiness().detail).toBe(OPENCLI_PIN);
+    const state = stateOf();
+    expect(state.ready).toBe(true);
+    expect(state.detail).toBe(OPENCLI_PIN);
   });
 });
