@@ -601,7 +601,7 @@ export function createAdapterSet(ctx): AdapterSet {
 
 ### 4.6 运行时状态与站点命令面
 
-- **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告、方言、后台命令与浏览器读取都读同一份解析（方言取 `opencliRuntimeOf(ctx).report.cli`），旧 `opencli-report` 转发已删除。pin 命中、入口存在、版本在支持区间才算已安装。
+- **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告、方言、后台命令与浏览器读取都读同一份解析（方言取 `opencliRuntimeOf(ctx).report.cli`）。状态查询只从这里导出，转发模块与没有消费者的谓词已删除；安装命令 helpers 留在 `opencli-runtime.ts`。pin 命中、入口存在、版本在支持区间才算已安装。
 - **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面、站点↔命令归属与失败回退快照（失败时 `sites` 已带 `declared`）；probe、供给端口与插件工具合成都消费这一份，供给端口不再直接读站点文件。插件工具只合成站点声明且命令面里存在的命令。
 
 ## 5. 单元协议
@@ -825,8 +825,9 @@ core 读清单（bundles ∪ dependencies） ──► UnitManifest
 
 宿主侧的增删由 **单元生命周期（unit lifecycle）** 一个 module 拥有（`kernel/host/unit-lifecycle.ts`）：
 它持有 `mounted` / `mountFailures` / `longTaskRuns` / `factsOf` / `routesOfUnit` / `owners` 这些表，
-以及挂载、卸载、失败回滚、`sync` 与路由 / renderer 的增删；`app/host.ts` 只交依赖并接注册表与工具面回调。
-失败回滚与卸载共用同一份清理，新增一类资源只改这一处。
+以及挂载、卸载、失败回滚、`sync` 与路由 / renderer 的增删；`mount-units` 只构建来源数据，`app/host.ts` 只交依赖并接注册表与工具面回调。
+生命周期持有每份挂载的注册 / 释放句柄，统一做冲突拒绝、表写入、写通道重绑与唯一释放路径；冲突拒绝对所有已挂单元生效，
+第二个占用同名路由 / 偏好 / 动作 / 对话引用 kind、启停闸门或机器供给的单元会被拒绝。失败回滚与卸载共用同一份清理，新增一类资源只改这一处。
 
 **已经在 profile 里的模块怎么迁过来**：从 `dsh.profile.bundles` 里去掉这个包（插件页取消启用即可），
 再在模块自己的仓库去掉 `dsh.bundle`，重新发布一版。规则按「在不在名单里」判，不看声明：
@@ -1074,6 +1075,7 @@ POST /workbench/api/provision
 
 - 市场写入的 target / kind / landing 由写入口携带的**市场写入意图（market write intent）**声明一次；
   dispatch 或 agent 工具把同一份意图交给市场模型，journal 与 landing 只消费它，不再从方法名与参数位置反推。
+- **市场目标身份（market target）** module（`app/layouts/rightbar/market-state/market-target.ts`）拥有动作目标 id 与界面行 id 互转、`origin` 指向的原发起行解析；市场显示、动作接管与失败列表都只用这一份，不再各自保留转换规则。
 
 ```text
 agent 工具 / 卡片动作
@@ -1115,9 +1117,12 @@ app/client.tsx
 - 左栏工作区菜单由 **工作区菜单（workspace menu）** module 拥有（`app/layouts/sidebar/workspace-menu/`）：
   菜单仍由官方 `contextMenus.open` 打开与渲染，module 另用 `contextMenus.resolve` 读同一 target 的动作视图，
   按动作 id、标签与主菜单序号识别删除项，并拥有 document 捕获点击拦截；点击删除后关闭官方菜单并升起删除请求，
-  界面只订阅并显示工作台自己的确认对话框，其余动作仍由官方菜单调用原回调。
+  界面只订阅并显示工作台自己的确认对话框，其余动作仍由官方菜单调用原回调。菜单开关与指针是否在 picker 内的时间序也由这个 module 判定：
+  菜单由开转关且最近一次按下不在 picker 内时，控制器给出一次 picker 关闭信号；picker 只消费信号，不再自己监听 document。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
+- 市场校验（`market-snapshot-source` 的 `verify`）只报告目标是否装着；可用性仍由市场显示（market display）module 的能力推导给出，校验结果不再携带一个没人读的 `usable`。
+- **市场快照客户端 store（market snapshot client store）** module（`app/layouts/rightbar/hooks/market-snapshot-store.ts`）拥有读取、重试、排队、超时与 epoch / revision 守护；`useMarketSnapshot` 只订阅 store 并在刷新标记变化时请求刷新，不再在 React effect 里实现状态机。
 - **当前上下文（current context）** module（`app/layouts/current-context.ts`）统一解析当前会话、所属工作区与工作台目录根：当前会话（子代理与旁会话按父会话归属）属于某工作区时以它为准；没有当前会话时取最近活动的工作区（按会话更新时间，空工作区按创建时间）。面板在前台只取消行高亮，不改变这份结果。左栏、看板、审批与工坊都读它，不再另存上次的工作区；最近活动的工作区选择由**工作区活动（workspace activity）** module（`modules/sessions/model/workspace-activity.ts`）的 `recentlyActiveWorkspaceOf` 拥有。
 - **工作区活动（workspace activity）** module 还拥有切换器排序时间 `workspaceSortRecencyOf`（排除归档 / 子代理 / 空白，无可用会话用工作区 `updatedAt`）；它与**最近活动的工作区**是两个命名规则，共用时间解析。
 - **会话分组（session group）** module（`modules/sessions/model/session-groups.ts`）拥有未分组身份、显示标签键、成员判定、当前会话所属分组与未分组可见性；浏览器侧的显示用 workspace 形态与未分组会话目录根在 `modules/sessions/model/session-group-paths.ts`（使用 shared 浏览器入口的纯路径规则，不把宿主入口带进浏览器图）；`Sidebar`、`ProjectSwitcher`、`SessionList`、`RecentGroup`、`suite-world` 与 `current-context` 消费同一份结果，不再各自合成假的 `WorkspaceView`。
