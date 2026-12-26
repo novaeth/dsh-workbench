@@ -147,9 +147,6 @@ export const PANEL_POLL_MS = 2000;
 /** 没起中文名的工作区默认标题：左栏按它分组、显示。 */
 export const DEFAULT_WORKSPACE_TITLE = "default-workspace";
 
-/** 记住当前项目的 localStorage 键。 */
-export const STORAGE_KEY_PROJECT = "dsh-workbench.project";
-
 /** 记住右栏展开与否的 localStorage 键。 */
 export const STORAGE_KEY_RIGHTBAR = "dsh-workbench.rightbar.expanded";
 

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type {
   SessionStatus,
+  SessionId,
   SessionStatusSnapshot,
   SessionSummary,
   SessionsSnapshot,
   Translate,
 } from '@dsh-workbench/shared';
 import {
+  currentRowSessionId,
   currentSessionId,
   orderByRecency,
   sessionNode,
@@ -270,6 +272,40 @@ describe('currentSessionId', () => {
 
   it('没有持有引用时给 undefined', () => {
     expect(currentSessionId(snapshot([summary({ id: 'a' })]), false)).toBeUndefined();
+  });
+});
+
+describe('currentRowSessionId', () => {
+  it('★ 子代理和旁会话上溯到父会话；普通会话就是自己', () => {
+    const child = snapshot([
+      summary({ id: 'parent' }),
+      summary({ id: 'child', origin: 'subagent', parentId: 'parent' as SessionId, retainedBy: { mainView: 1 } }),
+    ]);
+    const side = snapshot([
+      summary({ id: 'parent' }),
+      summary({ id: 'side', origin: 'side', parentId: 'parent' as SessionId, retainedBy: { mainView: 1 } }),
+    ]);
+
+    expect(currentRowSessionId(child)).toBe('parent');
+    expect(currentRowSessionId(side)).toBe('parent');
+    expect(currentRowSessionId(snapshot([summary({ id: 'plain', retainedBy: { mainView: 1 } })]))).toBe('plain');
+  });
+
+  it('父会话不在快照里或成环：停在能确定的那一条，不无限循环', () => {
+    const missing = snapshot([
+      summary({ id: 'child', origin: 'subagent', parentId: 'gone' as SessionId, retainedBy: { mainView: 1 } }),
+    ]);
+    const cycle = snapshot([
+      summary({ id: 'a', origin: 'subagent', parentId: 'b' as SessionId, retainedBy: { mainView: 1 } }),
+      summary({ id: 'b', origin: 'subagent', parentId: 'a' as SessionId }),
+    ]);
+
+    expect(currentRowSessionId(missing)).toBe('child');
+    expect(currentRowSessionId(cycle)).toBe('a');
+  });
+
+  it('没有主视图会话时给 undefined', () => {
+    expect(currentRowSessionId(snapshot([summary({ id: 'a' })]))).toBeUndefined();
   });
 });
 

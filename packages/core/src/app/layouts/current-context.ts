@@ -1,13 +1,17 @@
+import dayjs from 'dayjs';
 import type { EnvironmentView, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { folderContainingPath, workspaceFoldersOf, workspaceRootOf } from '@dsh-workbench/shared';
-import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
+import {
+  currentRowSessionId,
+  currentSessionId,
+  sessionDirectoryOf,
+  workspaceOfSession,
+} from '@/modules/sessions';
 
 export interface CurrentContextInput {
   readonly workspaces: readonly WorkspaceView[];
   readonly sessions: SessionsSnapshot;
   readonly environments: readonly EnvironmentView[];
-  readonly selectedWorkspaceId: string | null;
-  readonly panelActive: boolean;
 }
 
 export interface CurrentContext {
@@ -16,9 +20,36 @@ export interface CurrentContext {
   readonly root: string | null;
 }
 
+function stampOf(value: number | string): number {
+  const parsed = dayjs(value).valueOf();
+  return Number.isFinite(parsed) ? parsed : Number.NaN;
+}
+
+function recentWorkspaceOf(
+  workspaces: readonly WorkspaceView[],
+  sessions: SessionsSnapshot,
+): WorkspaceView | null {
+  let selected: WorkspaceView | null = null;
+  let selectedTime = Number.NEGATIVE_INFINITY;
+  for (const workspace of workspaces) {
+    let latest = Number.NEGATIVE_INFINITY;
+    for (const sessionId of workspace.sessionIds) {
+      const session = sessions.byId[sessionId];
+      if (session !== undefined) latest = Math.max(latest, session.updatedAt);
+    }
+    if (latest === Number.NEGATIVE_INFINITY) latest = stampOf(workspace.createdAt);
+    if (selected === null || latest > selectedTime) {
+      selected = workspace;
+      selectedTime = latest;
+    }
+  }
+  return selected;
+}
+
 export function currentContextOf(input: CurrentContextInput): CurrentContext {
-  const sessionId = currentSessionId(input.sessions, input.panelActive) ?? null;
-  const member = workspaceOfSession(input.workspaces, sessionId ?? undefined);
+  const sessionId = currentSessionId(input.sessions, false) ?? null;
+  const rowSessionId = currentRowSessionId(input.sessions);
+  const member = workspaceOfSession(input.workspaces, rowSessionId);
   if (member !== null) {
     return {
       sessionId,
@@ -42,10 +73,7 @@ export function currentContextOf(input: CurrentContextInput): CurrentContext {
       root: folderContainingPath(folders, directory) ?? directory,
     };
   }
-  const selected =
-    input.workspaces.find((item) => item.workspaceId === input.selectedWorkspaceId) ??
-    input.workspaces[0] ??
-    null;
+  const selected = recentWorkspaceOf(input.workspaces, input.sessions);
   return {
     sessionId: null,
     workspace: selected,

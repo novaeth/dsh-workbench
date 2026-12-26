@@ -1,6 +1,6 @@
 import { Fragment, createElement as h, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  currentSessionId,
+  currentRowSessionId,
   nextRecentReveal,
   recentSessions,
   recentSessionsWindow,
@@ -62,7 +62,7 @@ export function RecentGroup({
     [workspaces, sessions, archivedIds, orderIds, orderLoaded],
   );
   const pinned = useMemo(() => new Set(pinnedIds), [pinnedIds]);
-  const currentId = currentSessionId(sessions, panelActive);
+  const currentId = panelActive ? undefined : currentRowSessionId(sessions);
   const prefs = useSyncExternalStore(recentPrefsStore.subscribe, recentPrefsStore.getSnapshot);
   const [revealed, setRevealed] = useState<number | null>(null);
   const window = recentSessionsWindow(rows, prefs.limit, revealed);

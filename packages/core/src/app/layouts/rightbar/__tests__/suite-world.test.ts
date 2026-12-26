@@ -104,56 +104,17 @@ describe('createSuiteWorld', () => {
     expect(world.current.workspace?.workspaceId).toBe('w1');
   });
 
-  it('★ 当前会话在前时以会话所属项目为准，选中的项目只作兜底', () => {
-    const world = createSuiteWorld({
-      workspaces,
-      sessions,
-      manifests: [],
-      units,
-      capabilities: null,
-      selectedWorkspaceId: 'w2',
-    });
-
-    expect(world.current.workspace?.workspaceId).toBe('w1');
-    expect(world.current.sessionId).toBe('s1');
-  });
-
-  it('★ 没有当前会话或面板在前台时，选中的项目生效', () => {
+  it('★ 没有当前会话时，取最近活动的工作区，不是第一个', () => {
     const empty = createSuiteWorld({
       workspaces,
       sessions: { byId: {}, projectionsBySession: {} },
       manifests: [],
       units,
       capabilities: null,
-      selectedWorkspaceId: 'w2',
-    });
-    const panel = createSuiteWorld({
-      workspaces,
-      sessions,
-      manifests: [],
-      units,
-      capabilities: null,
-      selectedWorkspaceId: 'w2',
-      panelActive: true,
     });
 
     expect(empty.current.workspace?.workspaceId).toBe('w2');
     expect(empty.current.sessionId).toBeNull();
-    expect(panel.current.workspace?.workspaceId).toBe('w2');
-    expect(panel.current.sessionId).toBeNull();
-  });
-
-  it('选中的项目已经不存在（工作区被删）→ 退回保留会话所属的那个，不是 null', () => {
-    const world = createSuiteWorld({
-      workspaces,
-      sessions,
-      manifests: [],
-      units,
-      capabilities: null,
-      selectedWorkspaceId: 'w-gone',
-    });
-
-    expect(world.current.workspace?.workspaceId).toBe('w1');
   });
 
   it('没有会话 / 会话不属于任何工作区且没有 cwd → 两个字段都给 null（不猜）', () => {

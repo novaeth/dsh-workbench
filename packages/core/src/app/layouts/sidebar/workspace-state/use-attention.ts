@@ -11,8 +11,6 @@ export interface SidebarAttentionInput {
   readonly environments: readonly EnvironmentView[];
   readonly statusById: SessionStatusSnapshot;
   readonly archived: readonly string[];
-  readonly storedId: string | null;
-  readonly panelActive: boolean;
 }
 
 export interface SidebarAttentionState {
@@ -22,14 +20,12 @@ export interface SidebarAttentionState {
 }
 
 export function useSidebarAttention(input: SidebarAttentionInput): SidebarAttentionState {
-  const { items, sessions, environments, statusById, archived, storedId, panelActive } = input;
+  const { items, sessions, environments, statusById, archived } = input;
   const archivedIds = useMemo(() => new Set(archived), [archived]);
   const current = currentContextOf({
     workspaces: items,
     sessions,
     environments,
-    selectedWorkspaceId: storedId,
-    panelActive,
   }).workspace;
   const attention = useMemo(
     () =>

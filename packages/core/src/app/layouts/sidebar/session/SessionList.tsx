@@ -15,7 +15,7 @@ import { SessionOverflow } from './SessionOverflow';
 import { SessionRow } from './SessionRow';
 import {
   SESSION_SEARCH_RESULT_LIMIT,
-  currentSessionId,
+  currentRowSessionId,
   orderSessionRows,
   sessionNode,
   sessionRows,
@@ -76,7 +76,7 @@ export function SessionList({
   const pinned = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const archivedSet = useMemo(() => new Set(archived), [archived]);
 
-  const currentId = currentSessionId(list, panelActive);
+  const currentId = panelActive ? undefined : currentRowSessionId(list);
   const rows = useMemo(() => {
     if (workspace === null) return [];
     return orderSessionRows(sessionRows(workspace.sessionIds, list, archivedSet, currentId), pinned, archivedSet);

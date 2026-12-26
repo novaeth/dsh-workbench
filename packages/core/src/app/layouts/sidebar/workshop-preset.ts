@@ -10,7 +10,6 @@ import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
 import { currentSessionId } from '@/modules/sessions';
 import { currentContextOf } from '@/app/layouts/current-context';
-import { selectedProjectId } from '@/app/layouts/project-selection';
 
 export function installWorkshopPreset(ctx: DshClientContext): () => void {
   const sessions = ctx.get('sessions');
@@ -90,8 +89,6 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
       workspaces: ctx.workspaces.list.getSnapshot().items,
       sessions: snapshot,
       environments,
-      selectedWorkspaceId: selectedProjectId(),
-      panelActive: false,
     });
     const workspace = context.workspace;
     const root = context.root;

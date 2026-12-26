@@ -143,9 +143,29 @@ export function sessionStatuses(node: SessionNode, t: Translate): SessionStatusD
   return [{ state: 'idle', label: t('status.idle') }];
 }
 
+function mainSessionOf(list: SessionsSnapshot): SessionSummary | undefined {
+  return Object.values(list.byId).find((session) => (session.retainedBy?.mainView ?? 0) > 0);
+}
+
 export function currentSessionId(list: SessionsSnapshot, panelActive: boolean): string | undefined {
   if (panelActive) return undefined;
-  return Object.values(list.byId).find((session) => (session.retainedBy?.mainView ?? 0) > 0)?.id;
+  return mainSessionOf(list)?.id;
+}
+
+export function currentRowSessionId(list: SessionsSnapshot): string | undefined {
+  let session = mainSessionOf(list);
+  const seen = new Set<string>();
+  while (
+    (session?.origin === 'subagent' || session?.origin === 'side') &&
+    session.parentId !== undefined &&
+    !seen.has(session.id)
+  ) {
+    seen.add(session.id);
+    const parent = list.byId[session.parentId];
+    if (parent === undefined) break;
+    session = parent;
+  }
+  return session?.id;
 }
 
 export function sessionDirectoryOf(

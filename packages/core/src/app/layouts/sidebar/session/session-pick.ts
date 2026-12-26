@@ -29,12 +29,10 @@ export function openPickedProject(input: PickProjectInput): void {
 
 export interface AddedProjectInput {
   readonly workspaceId: string;
-  readonly onSelected: (workspaceId: string) => void;
   readonly startSession: (workspaceId: string) => void;
 }
 
 export function openAddedProject(input: AddedProjectInput): void {
-  input.onSelected(input.workspaceId);
   input.startSession(input.workspaceId);
 }
 

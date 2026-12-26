@@ -241,28 +241,26 @@ describe('firstSessionIdOf（切项目打开哪条会话）', () => {
 });
 
 describe('外部添加入口：选中后直接走官方 startSession', () => {
-  it('★ 先选中，再 startSession（空白复用与 preset 交给官方）', () => {
+  it('★ 直接 startSession（当前项目跟着官方当前会话走，空白复用与 preset 交给官方）', () => {
     const calls: string[] = [];
 
     openAddedProject({
       workspaceId: 'w1',
-      onSelected: (id) => calls.push('select:' + id),
       startSession: (id) => calls.push('new:' + id),
     });
 
-    expect(calls).toEqual(['select:w1', 'new:w1']);
+    expect(calls).toEqual(['new:w1']);
   });
 
-  it('★ 新工作区还没进快照也照样选中并 startSession（由官方决定复用哪条空白）', () => {
+  it('★ 新工作区还没进快照也照样 startSession（由官方决定复用哪条空白）', () => {
     const calls: string[] = [];
 
     openAddedProject({
       workspaceId: 'w-new',
-      onSelected: (id) => calls.push('select:' + id),
       startSession: (id) => calls.push('new:' + id),
     });
 
-    expect(calls).toEqual(['select:w-new', 'new:w-new']);
+    expect(calls).toEqual(['new:w-new']);
   });
 });
 

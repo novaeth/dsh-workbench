@@ -10,7 +10,6 @@ import {
 
 import { useFactRevision } from '@/shared/hooks/data/use-facts';
 import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
 import { currentContextOf } from '@/app/layouts/current-context';
 
 export type { PanelPluginUnit, PanelUnit };
@@ -111,24 +110,16 @@ export function useEnabledUnits(
   return useEnabledUnitsState(refreshToken, workspace).board;
 }
 
-export function useSelectedProjectId(): string | null {
-  const [id, setId] = useState(() => selectedProjectId());
-  useEffect(() => subscribeProject(() => setId(selectedProjectId())), []);
-  return id;
-}
-
 export function useBoardWorkspace(
   workspaces: WorkspaceSnapshot,
   sessions: SessionsSnapshot,
   environments: readonly EnvironmentView[] = [],
-  panelActive = false,
 ): {
   readonly workspace: WorkspaceView | null;
   readonly path: string | null;
   readonly noProject: boolean;
   readonly pending: boolean;
 } {
-  const projectId = useSelectedProjectId();
   if (workspaces.phase === 'pending' || sessions.phase === 'pending') {
     return { workspace: null, path: null, noProject: false, pending: true };
   }
@@ -136,8 +127,6 @@ export function useBoardWorkspace(
     workspaces: workspaces.items,
     sessions,
     environments,
-    selectedWorkspaceId: projectId,
-    panelActive,
   });
   return {
     workspace: context.workspace,

@@ -1,5 +1,4 @@
 import type { DshClientContext, WorkspaceId } from '@dsh-workbench/shared';
-import { selectProject } from '@/app/layouts/project-selection';
 import { openWorkspaceByPath } from '../session/session-pick';
 
 type LongTaskWorkspaceOpener = (path: string, session?: string) => void;
@@ -20,7 +19,6 @@ export function connectLongTaskWorkspace(ctx: DshClientContext): void {
       ctx.workspaces.list.getSnapshot().items,
       path,
       (workspaceId) => {
-        selectProject(workspaceId);
         void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);
       },
       {

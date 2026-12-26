@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useMemo, useRef, useState } from 'react';
 import { Spinner } from '@dsh-workbench/shared';
 import type {
   DshContextMenuTarget,
@@ -17,12 +17,11 @@ import type {
   WorkspaceSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { selectProject, selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
 import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import {
   UNGROUPED_GROUP_ID,
   attentionSessionIdOf,
-  currentSessionId,
+  currentRowSessionId,
   sessionRows,
   unassignedSessionIds,
   workspaceOfSession,
@@ -151,11 +150,10 @@ function useProjectOpen(input: {
   readonly openSession: SidebarActions['openSession'];
   readonly startSession: SidebarActions['startSession'];
   readonly ungroupedWorkspace: WorkspaceView;
-  readonly onSelected: (workspaceId: string) => void;
 }) {
   const pickProject = (workspaceId: string) => {
+    input.search.onClose();
     if (workspaceId === UNGROUPED_GROUP_ID) {
-      input.search.onClose();
       const picked =
         attentionSessionIdOf({
           workspace: input.ungroupedWorkspace,
@@ -167,7 +165,6 @@ function useProjectOpen(input: {
       if (picked !== null) input.openSession(picked);
       return;
     }
-    input.onSelected(workspaceId);
     openPickedProject({
       workspaceId,
       items: input.items,
@@ -182,7 +179,6 @@ function useProjectOpen(input: {
   const openAdopted = (workspaceId: string) => {
     openAddedProject({
       workspaceId,
-      onSelected: input.onSelected,
       startSession: input.startSession,
     });
   };
@@ -206,11 +202,8 @@ function useSidebarState(props: SidebarProps) {
     { items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds, phase: workspacePhase },
     sessions,
     environments,
-    activePanelId !== null,
   );
-  const [storedId, setStoredId] = useState(() => selectedProjectId());
   const [panelEntries, hasPanelActions] = usePanelEntries(props);
-  useEffect(() => subscribeProject(() => setStoredId(selectedProjectId())), []);
   const longTasks = useLongTaskPresence();
   const { current, archivedIds: archivedSet, attention } = useSidebarAttention({
     items,
@@ -218,10 +211,8 @@ function useSidebarState(props: SidebarProps) {
     environments,
     statusById,
     archived,
-    storedId,
-    panelActive: activePanelId !== null,
   });
-  const currentRowId = currentSessionId(sessions, activePanelId !== null);
+  const currentRowId = currentRowSessionId(sessions);
   const pendingRead = workspacePhase === 'pending' || sessions.phase === 'pending';
   const ungroupedIds = useMemo(
     () => unassignedSessionIds(items, Object.keys(sessions.byId)),
@@ -257,11 +248,6 @@ function useSidebarState(props: SidebarProps) {
     openSession: props.openSession,
     startSession: props.startSession,
     ungroupedWorkspace,
-    onSelected: (workspaceId) => {
-      search.onClose();
-      setStoredId(workspaceId);
-      selectProject(workspaceId);
-    },
   });
   const { creating, busy, createFailed, adoptWorkspace, addProject } = useWorkspaceAdd({
     createWorkspace: props.createWorkspace,

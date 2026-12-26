@@ -10,9 +10,7 @@ export interface SuiteWorldInput {
   readonly manifests: readonly UnitManifest[];
   readonly units: readonly PanelUnit[] | null;
   readonly capabilities: CapabilityMap | null;
-  readonly selectedWorkspaceId?: string | undefined;
   readonly environments?: readonly EnvironmentView[] | undefined;
-  readonly panelActive?: boolean | undefined;
 }
 
 export function createSuiteWorld(input: SuiteWorldInput): SuiteWorld {
@@ -20,8 +18,6 @@ export function createSuiteWorld(input: SuiteWorldInput): SuiteWorld {
     workspaces: input.workspaces.items,
     sessions: input.sessions,
     environments: input.environments ?? [],
-    selectedWorkspaceId: input.selectedWorkspaceId ?? null,
-    panelActive: input.panelActive ?? false,
   });
   const workspace =
     context.workspace !== null

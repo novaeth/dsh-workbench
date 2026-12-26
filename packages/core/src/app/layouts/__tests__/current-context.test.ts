@@ -1,32 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import type { EnvironmentView, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type { EnvironmentView, SessionId, SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import { currentContextOf } from '../current-context';
 
-function workspace(id: string, sessionIds: readonly string[], path = `/w/${id}`): WorkspaceView {
+function workspace(
+  id: string,
+  sessionIds: readonly string[],
+  path = `/w/${id}`,
+  createdAt = 1,
+): WorkspaceView {
   return {
     workspaceId: id,
     defaultEnvironmentId: `env-${id}`,
     path,
     title: id,
     sessionIds,
-    createdAt: 1,
-    updatedAt: 1,
+    createdAt,
+    updatedAt: createdAt,
   };
 }
 
-function snapshot(rows: Array<[string, number, string?]>): SessionsSnapshot {
-  const byId: Record<string, SessionsSnapshot['byId'][string]> = {};
-  for (const [id, mainViews, cwd] of rows) {
-    byId[id] = {
-      id,
-      displayTitle: id,
-      blank: false,
-      running: false,
-      updatedAt: 1,
-      retainedBy: mainViews === 0 ? {} : { mainView: mainViews },
-      ...(cwd === undefined ? {} : { cwd }),
-    };
-  }
+function summary(id: string, patch: Partial<SessionSummary> = {}): SessionSummary {
+  return {
+    id,
+    displayTitle: id,
+    blank: false,
+    running: false,
+    updatedAt: 1,
+    retainedBy: {},
+    ...patch,
+  };
+}
+
+function snapshot(rows: readonly SessionSummary[]): SessionsSnapshot {
+  const byId: Record<string, SessionSummary> = {};
+  for (const row of rows) byId[row.id] = row;
   return { byId, projectionsBySession: {} };
 }
 
@@ -46,13 +53,14 @@ const environments: readonly EnvironmentView[] = [
 ];
 
 describe('currentContextOf', () => {
-  it('★ 当前会话属于 B：工作区与目录根都跟会话，即使选中项目是 A', () => {
+  it('★ 当前会话属于 B：工作区与目录根都跟会话，最近活动的工作区不抢', () => {
     const context = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['sb', 1]]),
+      sessions: snapshot([
+        summary('sa', { updatedAt: 100 }),
+        summary('sb', { updatedAt: 1, retainedBy: { mainView: 1 } }),
+      ]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
 
     expect(context.sessionId).toBe('sb');
@@ -60,36 +68,74 @@ describe('currentContextOf', () => {
     expect(context.root).toBe('/w/b');
   });
 
-  it('★ 面板在前台时没有当前会话：退回选中的项目', () => {
+  it('★ 当前会话是子代理：工作区跟父会话；返回的仍是当前会话 id', () => {
     const context = currentContextOf({
-      workspaces: [A, B],
-      sessions: snapshot([['sb', 1]]),
+      workspaces: [workspace('wa', ['parent'], WA_PATH)],
+      sessions: snapshot([
+        summary('parent'),
+        summary('child', {
+          origin: 'subagent',
+          parentId: 'parent' as SessionId,
+          retainedBy: { mainView: 1 },
+          cwd: '/w/wa/child',
+        }),
+      ]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: true,
     });
 
-    expect(context.sessionId).toBeNull();
+    expect(context.sessionId).toBe('child');
     expect(context.workspace?.workspaceId).toBe('wa');
-    expect(context.root).toBe(WA_PATH);
   });
 
-  it('★ 没有当前会话：选中项目不在表里（或为空）时退回第一项；没有项目给 null', () => {
-    const input = { workspaces: [A, B], sessions: snapshot([]), environments, panelActive: false };
-    expect(currentContextOf({ ...input, selectedWorkspaceId: 'wb' }).workspace?.workspaceId).toBe('wb');
-    expect(currentContextOf({ ...input, selectedWorkspaceId: 'gone' }).workspace?.workspaceId).toBe('wa');
-    expect(currentContextOf({ ...input, selectedWorkspaceId: null }).workspace?.workspaceId).toBe('wa');
-    const empty = currentContextOf({ ...input, workspaces: [], selectedWorkspaceId: null });
-    expect(empty).toEqual({ sessionId: null, workspace: null, root: null });
-  });
-
-  it('★ 当前会话不在任何项目里：不再退回选中或第一个工作区；没有目录就都给 null', () => {
+  it('★ 没有当前会话：取最近活动的工作区（会话 updatedAt 最新）', () => {
     const context = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['orphan', 1]]),
+      sessions: snapshot([summary('sa', { updatedAt: 10 }), summary('sb', { updatedAt: 20 })]),
       environments,
-      selectedWorkspaceId: 'wb',
-      panelActive: false,
+    });
+
+    expect(context).toEqual({ sessionId: null, workspace: B, root: '/w/b' });
+  });
+
+  it('★ 没有会话的活动：按工作区 createdAt 取最新，不看 updatedAt；同一时间保持工作区顺序', () => {
+    const older = workspace('wa', [], WA_PATH, 5);
+    const newer = workspace('wb', [], '/w/b', 9);
+    const laterButCreatedEarlier = { ...workspace('wb', [], '/w/b', 1), updatedAt: 100 };
+    const first = workspace('wa', [], WA_PATH, 5);
+    const tied = workspace('wb', [], '/w/b', 5);
+
+    expect(
+      currentContextOf({ workspaces: [older, newer], sessions: snapshot([]), environments }).workspace
+        ?.workspaceId,
+    ).toBe('wb');
+    expect(
+      currentContextOf({
+        workspaces: [older, laterButCreatedEarlier],
+        sessions: snapshot([]),
+        environments,
+      }).workspace?.workspaceId,
+    ).toBe('wa');
+    expect(
+      currentContextOf({ workspaces: [first, tied], sessions: snapshot([]), environments }).workspace
+        ?.workspaceId,
+    ).toBe('wa');
+  });
+
+  it('★ 工作区为空：两个字段都给 null，不造一个工作区', () => {
+    const context = currentContextOf({
+      workspaces: [],
+      sessions: snapshot([]),
+      environments,
+    });
+
+    expect(context).toEqual({ sessionId: null, workspace: null, root: null });
+  });
+
+  it('★ 当前会话不在任何项目里：不退回最近活动的工作区；没有目录就都给 null', () => {
+    const context = currentContextOf({
+      workspaces: [A, B],
+      sessions: snapshot([summary('orphan', { retainedBy: { mainView: 1 } })]),
+      environments,
     });
 
     expect(context.sessionId).toBe('orphan');
@@ -100,17 +146,17 @@ describe('currentContextOf', () => {
   it('★ 未分组会话的目录根跟它的 cwd：命中已登记文件夹取那个文件夹，否则取 cwd', () => {
     const inside = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['orphan', 1, '/w/b/extra/src']]),
+      sessions: snapshot([
+        summary('orphan', { retainedBy: { mainView: 1 }, cwd: '/w/b/extra/src' }),
+      ]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
     const outside = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['orphan', 1, '/elsewhere/work']]),
+      sessions: snapshot([
+        summary('orphan', { retainedBy: { mainView: 1 }, cwd: '/elsewhere/work' }),
+      ]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
 
     expect(inside).toEqual({ sessionId: 'orphan', workspace: null, root: '/w/b/extra' });
@@ -120,17 +166,13 @@ describe('currentContextOf', () => {
   it('★ 未分组会话的 cwd 为空或全是空白：目录根也给 null，不猜', () => {
     const blank = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['orphan', 1, '   ']]),
+      sessions: snapshot([summary('orphan', { retainedBy: { mainView: 1 }, cwd: '   ' })]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
     const missing = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['orphan', 1]]),
+      sessions: snapshot([summary('orphan', { retainedBy: { mainView: 1 } })]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
 
     expect(blank).toEqual({ sessionId: 'orphan', workspace: null, root: null });
@@ -140,17 +182,17 @@ describe('currentContextOf', () => {
   it('★ 目录根取会话 cwd 所在的已登记文件夹；cwd 不在文件夹里就取 cwd', () => {
     const inside = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['sb', 1, '/w/b/extra/src']]),
+      sessions: snapshot([
+        summary('sb', { retainedBy: { mainView: 1 }, cwd: '/w/b/extra/src' }),
+      ]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
     const outside = currentContextOf({
       workspaces: [A, B],
-      sessions: snapshot([['sb', 1, '/elsewhere/work']]),
+      sessions: snapshot([
+        summary('sb', { retainedBy: { mainView: 1 }, cwd: '/elsewhere/work' }),
+      ]),
       environments,
-      selectedWorkspaceId: 'wa',
-      panelActive: false,
     });
 
     expect(inside.root).toBe('/w/b/extra');

@@ -1,6 +1,5 @@
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
-import { selectedProjectId } from '@/app/layouts/project-selection';
 import { boundaryOf } from '@/shared/components/EntryBoundary';
 import { LeadingControls } from './LeadingControls';
 
@@ -10,8 +9,7 @@ export interface LeadingSeatInput {
 
 export function registerLeadingSeat(ctx: DshClientContext, input: LeadingSeatInput): void {
   const startSession = (): void => {
-    const workspaceId = selectedProjectId() ?? ctx.workspaces.list.getSnapshot().items[0]?.workspaceId;
-    input.startSession(workspaceId);
+    input.startSession();
   };
   ctx.effect(
     () => ctx.slots.inject('shell.leading', () =>

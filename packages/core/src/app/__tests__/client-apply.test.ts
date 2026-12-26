@@ -111,12 +111,12 @@ function fakeCtx(
 }
 
 describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', () => {
-  it('★ 左栏打开会话前先同步当前项目（跨工作区最近分组/搜索结果打开后看板跟过去）', () => {
+  it('★ 打开会话只交给官方当前会话，不再另存项目', () => {
     const source = readFileSync(new URL('../client.tsx', import.meta.url), 'utf8');
-    expect(source).toContain('selectProjectForSession(ctx.workspaces.list.getSnapshot().items, sessionId);');
-    expect(source.indexOf('selectProjectForSession(ctx.workspaces.list.getSnapshot().items, sessionId);')).toBeLessThan(
-      source.indexOf('ctx.uiWorkspace.openSession(sessionId as SessionTarget);'),
-    );
+    expect(source).not.toContain('selectProject');
+    expect(source).not.toContain('dsh-workbench.project');
+    expect(source).not.toContain('当前会话切换时选中项目跟着走');
+    expect(source).toContain('ctx.uiWorkspace.openSession(sessionId as SessionTarget);');
   });
 
   it('★ 正常环境：入口跑完、槽都注册上，没有任何跳过记录', () => {

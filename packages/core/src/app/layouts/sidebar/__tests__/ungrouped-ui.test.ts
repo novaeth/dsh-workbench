@@ -24,7 +24,7 @@ describe('自定义左栏的未分组分组', () => {
 
   it('★ 刷新时会话还没到时切换器显示加载，不猜上次的分组；当前分组只由会话与工作区快照算出来', () => {
     expect(SIDEBAR).toContain("const pendingRead = workspacePhase === 'pending' || sessions.phase === 'pending';");
-    expect(SIDEBAR).toContain('const currentRowId = currentSessionId(sessions, activePanelId !== null);');
+    expect(SIDEBAR).toContain('const currentRowId = currentRowSessionId(sessions);');
     expect(SIDEBAR).not.toContain('localStorage');
     expect(SIDEBAR).not.toContain('readSidebarGroupId');
     expect(SIDEBAR).toContain('switcherLoading: pendingRead,');

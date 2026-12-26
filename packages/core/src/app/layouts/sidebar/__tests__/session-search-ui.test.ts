@@ -32,9 +32,9 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(SIDEBAR).not.toContain('currentProjectId');
     expect(SIDEBAR).toContain('query={search.query}');
     expect(SIDEBAR).toContain('searchSessions={props.searchSessions}');
-    const start = SIDEBAR.indexOf('onSelected: (workspaceId) => {');
-    const block = SIDEBAR.slice(start, SIDEBAR.indexOf('\n    },', start));
-    expect(block).toContain('search.onClose();');
+    const start = SIDEBAR.indexOf('const pickProject = (workspaceId: string) => {');
+    const block = SIDEBAR.slice(start, SIDEBAR.indexOf('\n  };', start));
+    expect(block).toContain('input.search.onClose();');
   });
 
   it('★ 内容搜索按官方的节奏：250ms 防抖 + 取消上一次请求', () => {

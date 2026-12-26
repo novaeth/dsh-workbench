@@ -1,4 +1,5 @@
 export {
+  currentRowSessionId,
   currentSessionId,
   sessionDirectoryOf,
   orderByRecency,

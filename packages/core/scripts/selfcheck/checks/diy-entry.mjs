@@ -115,11 +115,10 @@ export const checks = [
         '★ 工坊那两条入口走同一份落模式实现（造一个模块 / 切到工坊的 startSession）',
         implAt >= 0 &&
           entryLines.filter((line) => /^\s*buildModule:\s*\(/.test(line)).length === 0 &&
-          implBody.includes('selectProject(') &&
           implBody.includes('startSessionIn(') &&
           !implBody.includes('ctx.uiWorkspace.startSession(') &&
           sidebarStartsIn,
-        `buildModule ${implAt >= 0} / selectProject ${implBody.includes('selectProject(')} / startSessionIn ${implBody.includes('startSessionIn(')} / 侧栏 startSession ${sidebarStartsIn}`,
+        `buildModule ${implAt >= 0} / startSessionIn ${implBody.includes('startSessionIn(')} / 侧栏 startSession ${sidebarStartsIn}`,
       );
     }),
   skillAnchorCheck(

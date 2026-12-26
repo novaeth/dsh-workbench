@@ -18,7 +18,6 @@ import { registerFooterActions } from '@/app/layouts/sidebar/footer/footer-actio
 import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/workspace-state/long-task-workspace';
 import { clientSurface } from '@/shared/api/platform/client';
 import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/options/register';
-import { selectProject, selectProjectForSession } from '@/app/layouts/project-selection';
 import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions } from '@/shared/api/diy';
 import { findWorkshop } from '@/shared/api/workshop-state';
 import { installWorkshopPreset } from '@/app/layouts/sidebar/workshop-preset';
@@ -243,7 +242,6 @@ function mount(ctx: DshClientContext): void {
       ctx.get('contextMenus')?.notify(ctx.locale.bind(LOCALE_NS)('project.workshop.notMain'), false);
       return;
     }
-    selectProject(workshop.workspace.workspaceId);
     startSessionIn(workshop.workspace.workspaceId, prompt);
   };
 
@@ -409,7 +407,6 @@ function mount(ctx: DshClientContext): void {
             createWorkspace: (path: string) => ctx.workspaces.create({ path }),
             pickDirectory: () => ctx.uiWorkspace.pickDirectory(),
             openSession: (sessionId: string) => {
-              selectProjectForSession(ctx.workspaces.list.getSnapshot().items, sessionId);
               ctx.uiWorkspace.openSession(sessionId as SessionTarget);
             },
             startSession: startSessionIn,
@@ -432,22 +429,6 @@ function mount(ctx: DshClientContext): void {
   attemptEntry('sidebar.session.row.hover', () => ctx.slots.inject('sidebar.session.row.hover', () =>
     ctx.slots.register(longTaskEntry('sidebar.session.row.hover'), boundaryOf('sidebar.session.row.hover', LongTaskHover)),
   ));
-  ctx.effect(() => {
-    const mirror = (): void => {
-      const sessions = ctx.get('sessions');
-      if (sessions === undefined) return;
-      const current = currentSessionId(sessions.list.getSnapshot(), false);
-      selectProjectForSession(ctx.workspaces.list.getSnapshot().items, current);
-    };
-    const sessions = ctx.get('sessions');
-    const offWorkspaces = ctx.workspaces.list.subscribe(mirror);
-    const offSessions = sessions?.list.subscribe?.(mirror) ?? (() => {});
-    return () => {
-      offWorkspaces();
-      offSessions();
-    };
-  }, 'dsh-workbench: 当前会话切换时选中项目跟着走');
-
   attemptEntry('market-panel', () => registerMarketPanel(ctx, units, buildModule));
   attemptEntry('market-auto-check', () => {
     ctx.effect(() => startMarketAutoCheck(), 'dsh-workbench: market auto check');
