@@ -1,5 +1,4 @@
 import type { Need } from '@dsh-workbench/shared';
-import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ProvisionAction, ProvisionInstallRoute } from '@dsh-workbench/shared/host';
 import type { BundleCancellation, BundleChange, BundleInstalledPlugin } from '@/kernel/contract/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
@@ -11,18 +10,6 @@ export type { ActionProgress, ActionProgressReport } from './market-run-types';
 import type { SharedDependency } from '../market-install/market-dependency';
 
 export type MarketAction = ProvisionAction;
-
-export interface MarketWriteMeta {
-  readonly requestId: string;
-  readonly action: ProvisionAction;
-  readonly target: string;
-  readonly verb: MarketActionVerb;
-  readonly pkg?: string | undefined;
-  readonly version?: string | undefined;
-  readonly label?: string | undefined;
-  readonly origin?: string | undefined;
-  readonly selfUpdateAt?: number | undefined;
-}
 
 export interface MarketEntry {
   readonly unit: string;
@@ -44,14 +31,12 @@ export interface BundleInstallOptions {
   readonly signal?: AbortSignal | undefined;
   readonly route?: ProvisionInstallRoute | undefined;
   readonly pkg?: string | undefined;
-  readonly meta?: MarketWriteMeta | undefined;
   readonly report?: ActionProgressReport | undefined;
   readonly quiet?: boolean | undefined;
 }
 
 export interface SupplyInstallOptions {
   readonly approvedBuilds?: readonly string[] | undefined;
-  readonly meta?: MarketWriteMeta | undefined;
   readonly report?: ActionProgressReport | undefined;
 }
 

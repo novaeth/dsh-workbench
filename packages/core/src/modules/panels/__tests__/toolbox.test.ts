@@ -163,7 +163,7 @@ function mount(
     ownedUnits: () => [panelsUnit.id, 'board-x', ...ownedExtra],
     store: store(),
     data: createNoopDataReader(),
-    ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface() }),
+    ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
   });
   mounted.registerTools();
   return {

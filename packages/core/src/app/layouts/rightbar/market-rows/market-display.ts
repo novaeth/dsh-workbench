@@ -35,7 +35,8 @@ import type { PanelHint } from '../../panel-hint';
 import { MARKET_STATE_KEY } from './market-rows';
 import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketRow } from './market-row-types';
-import type { Pending } from './market-view-text';
+import { pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';
+import type { MarketNameMap } from './market-names';
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { marketSections } from '../market-sections/market-sections';
 import { newestSpecEntryOf, terminalOfEntry } from '../market-state/market-terminal';
@@ -165,13 +166,37 @@ function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, 
   });
 }
 
-export function buildMarketDisplay(
-  snapshot: MarketSnapshot,
-  clientFacts: ClientFacts,
-  rows: readonly MarketRow[] = [],
-  _shared: readonly SharedRow[] = [],
-  readState?: MarketReadState,
-): MarketDisplayState {
+export interface MarketDisplayInput {
+  readonly snapshot: MarketSnapshot;
+  readonly facts: ClientFacts;
+  readonly rows?: readonly MarketRow[];
+  readonly shared?: readonly SharedRow[];
+  readonly readState?: MarketReadState | undefined;
+  readonly pending?: Pending | null | undefined;
+  readonly pinned?: MarketRow | undefined;
+  readonly removing?: string | null | undefined;
+  readonly names?: MarketNameMap | undefined;
+}
+
+const NO_NAMES: MarketNameMap = new Map();
+
+export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplayState {
+  const snapshot = input.snapshot;
+  const pending = input.pending === undefined ? (input.facts.pending ?? null) : input.pending;
+  const clientFacts: ClientFacts =
+    pending === input.facts.pending ? input.facts : { ...input.facts, pending };
+  const baseRows = input.rows ?? [];
+  const pendingRow = pendingRowOf({
+    pending,
+    removing: input.removing ?? null,
+    rows: baseRows,
+    names: input.names ?? NO_NAMES,
+  });
+  const rows = withPinnedRow(
+    pendingRow === undefined ? baseRows : [...baseRows, pendingRow],
+    input.pinned,
+  );
+  const readState = input.readState;
   const problems = problemsOf(readState?.problems);
   const depsUnknownOf = (id: string): boolean => capabilityUnknownOf(readState?.capabilities, id);
   const progress = new Map<string, MarketProgress>();
@@ -454,4 +479,20 @@ export function buildMarketDisplay(
     revision: snapshot.revision,
     epoch: snapshot.epoch,
   };
+}
+
+export function buildMarketDisplay(
+  snapshot: MarketSnapshot,
+  clientFacts: ClientFacts,
+  rows: readonly MarketRow[] = [],
+  shared: readonly SharedRow[] = [],
+  readState?: MarketReadState,
+): MarketDisplayState {
+  return deriveMarketDisplay({
+    snapshot,
+    facts: clientFacts,
+    rows,
+    shared,
+    ...(readState === undefined ? {} : { readState }),
+  });
 }

@@ -213,6 +213,7 @@ const hostDeps = {
   flow: flowHost,
   sessionIdOf: () => null,
   sessionWorkspace: () => null,
+  workspaceRootOf: async () => null,
   libInstallCommand: () => '',
   surface: anyStub('surface'),
   env: {},

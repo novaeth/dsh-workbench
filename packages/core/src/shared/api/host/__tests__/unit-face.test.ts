@@ -53,6 +53,18 @@ describe('mountUnits', () => {
     drafts.dispose();
   });
 
+  it('workspaceRootOf 从装配点原样交给模块 kit', async () => {
+    const rootOf = vi.fn(async () => '/root');
+    let seen: UnitMountDeps | undefined;
+    const unit = hostOf(manifest('root', { inject: [] }), (deps) => {
+      seen = deps;
+      return { routes: {}, registerTools: () => [] };
+    });
+    mountUnits([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest], workspaceRootOf: rootOf });
+    expect(seen?.workspaceRootOf).toBe(rootOf);
+    expect(await seen?.workspaceRootOf(undefined)).toBe('/root');
+  });
+
   it('硬依赖缺 → 跳过并记下缺哪个（不半挂）', () => {
     const plan = mountUnits([face(manifest('a', { inject: ['webServer'] }))], {
       ctx: ctxWith([]),

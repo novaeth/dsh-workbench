@@ -358,7 +358,7 @@ export const checks = [
         'canDeleteWorkspace',
         'deleteWorkspace',
         'closeWorkspaceMenu',
-        'deleteWorkspaceLabel',
+        'selectWorkspaceMenu',
         'openWorkspace',
         'createWorkspace',
         'pickDirectory',

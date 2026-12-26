@@ -211,7 +211,7 @@ function mountHost(manifests: readonly UnitManifest[] = []) {
     ownedUnits: () => [],
     store,
     data: createNoopDataReader(),
-    ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface() }),
+    ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
   });
   const dispose = mounted.registerTools?.() ?? [];
   for (const off of dispose) off();

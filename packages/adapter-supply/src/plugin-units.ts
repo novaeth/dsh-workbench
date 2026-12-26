@@ -2,7 +2,7 @@ import { now as clockNow } from '@dsh-workbench/shared/host';
 import type { DshToolDefinition, DshToolOutputDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { UnitOwnedFace, UnitMountResult } from '@dsh-workbench/shared/host';
-import { PROBE_TTL_MS, TEXT_OUTPUT, jsonText, sessionWorkspace, unitTitleKey } from '@dsh-workbench/shared/host';
+import { PROBE_TTL_MS, TEXT_OUTPUT, jsonText, unitTitleKey } from '@dsh-workbench/shared/host';
 import type { Opencli } from '@dsh-workbench/adapter-runtime';
 import type { PluginCatalog, PluginCommand, PluginCommandSet } from './plugin-catalog.js';
 import { pluginLoginHint } from './plugin-login-hint.js';
@@ -245,7 +245,7 @@ function faceOf(
         parameters: pluginToolParameters(tool.command),
         output: TEXT_OUTPUT as unknown as DshToolOutputDefinition,
         async execute(raw, exec) {
-          const workspace = sessionWorkspace(exec);
+          const workspace = await deps.workspaceRootOf(exec);
           try {
             const result = await opencli.json(
               [tool.command.name, ...pluginToolArgv(tool.command, raw)],

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ToolDefinition, UnitMountDeps } from '@dsh-workbench/core/contract';
-import { TEXT_OUTPUT, ok, recordOf, refuse, sessionWorkspace, textOf, writeTool } from '@dsh-workbench/shared/host';
+import { TEXT_OUTPUT, ok, recordOf, refuse, textOf, writeTool } from '@dsh-workbench/shared/host';
 import { DECLARED_TOOLS } from '../declared-tools';
 import { messages } from '../messages';
 import {
@@ -74,7 +74,7 @@ export function createNotes(deps: UnitMountDeps): Notes {
       return problem === undefined ? ok(text) : refuse(problem);
     },
     async run(text, exec) {
-      const workspace = sessionWorkspace(exec);
+      const workspace = await deps.workspaceRootOf(exec);
       if (workspace === null || workspace === '') {
         return { ok: false, text: '这个会话没有工作区：先打开一个项目再记。' };
       }

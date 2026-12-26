@@ -20,7 +20,7 @@ import { useSelfUpdateBusyRefresh, useSelfUpdateTold, useSettleHold } from '../m
 import { useMarketTransient } from '../market-state/market-transient-state';
 import { useMarketDetail } from '../hooks/use-market-detail';
 import { detailDependenciesFor } from '../market-detail/market-detail-deps';
-import { marketNothingOf, marketPluginReadOf } from '../market-rows/market-plugins-held';
+import { marketPluginReadOf } from '../market-rows/market-plugins-held';
 import type { MarketFreshness } from '../market-rows/market-freshness';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { InstalledWorkbenchModule, MarketRow, SharedRow } from '../market-rows/market-rows';
@@ -33,13 +33,10 @@ import type { ModuleUpdateMap } from '../market-rows/market-rows';
 import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bundle-install';
 import {
   heldIdOf,
-  pendingRowOf,
   pinnedRowOf,
   removingIdOf,
   useHeldRow,
   marketNamesOf,
-  marketRowMap,
-  withPinnedRow,
   type Pending,
 } from '../market-rows/market-view-text';
 import { marketActOf } from '../market-state/market-act';
@@ -162,6 +159,9 @@ function useMarketViewLive(input: {
   readonly shared: readonly SharedRow[];
   readonly checking: boolean;
   readonly pending: Pending | null;
+  readonly pinned?: MarketRow | undefined;
+  readonly removing?: string | null | undefined;
+  readonly names?: MarketNameMap | undefined;
   readonly setPending: (next: Pending | null) => void;
   readonly setFailed: (next: MarketFailure | null) => void;
   readonly readProblems?: MarketReadProblems | undefined;
@@ -181,7 +181,17 @@ function useMarketViewLive(input: {
   );
   const [journalTick, setJournalTick] = useState(0);
   const journalRead = useMarketJournal(journalTick);
-  const display = useMarketDisplay(input.rows, input.shared, input.checking, readState, journalRead, input.pending);
+  const display = useMarketDisplay({
+    rows: input.rows,
+    shared: input.shared,
+    checking: input.checking,
+    readState,
+    journalRead,
+    pending: input.pending,
+    ...(input.pinned === undefined ? {} : { pinned: input.pinned }),
+    ...(input.removing === undefined ? {} : { removing: input.removing }),
+    ...(input.names === undefined ? {} : { names: input.names }),
+  });
   useEffect(() => {
     const journalTimer = setInterval(() => {
       setJournalTick((value) => value + 1);
@@ -252,10 +262,24 @@ function useMarketSceneViewState(props: MarketViewProps) {
   });
   const { busy: boardBusy } = useVisibleBusy(defaultPending, MIN_BUSY_MS);
   const selfUpdateTold = useSelfUpdateTold(selfUpdate, true);
-  const pendingRow = pendingRowOf({ pending, removing, rows, names });
   const self = workbenchSelfOf({ workbench, selfUpdate, toldAt: selfUpdateTold });
-  const shown = withPinnedRow(pendingRow === undefined ? rows : [...rows, pendingRow], pinned);
-  const rowById = marketRowMap(shown, self, installedList, pluginList);
+  const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
+    t,
+    rows: [...(self === undefined ? [] : [self]), ...rows, ...installedList, ...pluginList],
+    shared,
+    checking: freshness.checking || !capabilityReady,
+    pending,
+    pinned,
+    removing,
+    names,
+    setPending,
+    setFailed,
+    readProblems,
+    capabilities: effective,
+    selfUpdate,
+    onChanged,
+  });
+  const rowById = new Map(display.marketRows.map((row) => [row.id, row] as const));
   const confirmingRow = confirming === null ? undefined : rowById.get(confirming);
   const { setDetailId, detailRow, detailShared } = useMarketDetail(rowById, shared, onDetailChange);
   const seats = { setPending, setHeld: steady.hold, setConfirming, setFailed, setNotice };
@@ -266,31 +290,18 @@ function useMarketSceneViewState(props: MarketViewProps) {
     send: (body) => provision.send(body),
     onChanged,
   });
-  const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
-    t,
-    rows: [...(self === undefined ? [] : [self]), ...shown, ...installedList, ...pluginList],
-    shared,
-    checking: freshness.checking || !capabilityReady,
-    pending,
-    setPending,
-    setFailed,
-    readProblems,
-    capabilities: effective,
-    selfUpdate,
-    onChanged,
-  });
-  const nothing = marketNothingOf(shown, self, installedList, pluginList);
+  const nothing = display.marketRows.length === 0;
   const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: freshness.checking && !props.checkTimedOut, marketProblem });
   return {
-    self,
-    shown,
+    self: display.self,
+    shown: display.marketRows,
     display,
     displayNotice,
     notice,
     noticeCard,
     retrySnapshot,
-    pluginList,
-    installedList,
+    pluginList: display.pluginList,
+    installedList: display.installedList,
     pending,
     failed,
     act,

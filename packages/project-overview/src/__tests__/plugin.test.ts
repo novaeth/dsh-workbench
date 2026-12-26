@@ -93,7 +93,7 @@ afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-function harness(): Harness {
+function harness(workspaceRoot: string = join(scratch, 'sample')): Harness {
   const tools: ToolDefinition[] = [];
   const longTasks = createLongTaskHost({ scope: 'plugin-test', unit: 'project-overview', bump: () => {} });
   const files = new Map<string, Map<string, unknown>>();
@@ -136,6 +136,7 @@ function harness(): Harness {
     store: { for: (_unit: string, workspace: string | null) => storeFor(workspace), machine: () => storeFor(null), scan: () => [] },
     sessionIdOf: () => 'session-1',
     sessionWorkspace: () => join(scratch, 'sample'),
+    workspaceRootOf: async () => workspaceRoot,
   };
   return { mounted: hostFace().mount(deps), tools, trees: longTasks.host.runs() };
 }
@@ -343,6 +344,20 @@ describe('写通道：笔记 + 审批', () => {
       new URLSearchParams({ path: join(scratch, 'sample') }),
     ) as unknown as { notes: { text: string }[] };
     expect(notes.notes.map((one) => one.text)).toContain('agent 记的');
+  });
+
+  it('工具按工作台目录根写笔记，不按原始 cwd', async () => {
+    const root = join(scratch, 'root');
+    const h = harness(root);
+    h.mounted.registerTools();
+    const tool = toolOf(h, DECLARED_TOOLS.addNote.name);
+    await tool?.execute({ text: '落在根上' }, execContext);
+    const readAt = (where: string) =>
+      h.mounted.routes[NOTES_ROUTE](new URLSearchParams({ path: where })) as unknown as {
+        notes: { text: string }[];
+      };
+    expect(readAt(root).notes.map((one) => one.text)).toContain('落在根上');
+    expect(readAt(join(scratch, 'sample')).notes.map((one) => one.text)).not.toContain('落在根上');
   });
 
   it('写工具需要批准：needsApproval 回 ask，headline 说清动作与对象', () => {

@@ -136,6 +136,7 @@ function harness(): Harness {
     store: { for: (_unit: string, workspace: string | null) => storeFor(workspace), machine: () => storeFor(null), scan: () => [] },
     sessionIdOf: () => 'session-1',
     sessionWorkspace: () => join(scratch, 'sample'),
+    workspaceRootOf: async () => join(scratch, 'sample'),
   };
   return { mounted: hostFace().mount(deps), tools, trees: longTasks.host.runs() };
 }

@@ -12,7 +12,7 @@ import type {
   WorkspaceView,
 } from '@dsh-workbench/shared';
 import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
-import { displayNameOf } from './workspace-state/workspace-name';
+import { createWorkspaceMenu } from './workspace-menu/workspace-menu';
 
 const NO_MENU_TARGET: DshObservable<DshContextMenuTarget | null> = {
   getSnapshot: () => null,
@@ -69,31 +69,10 @@ export function sessionMenuSeat(ctx: DshClientContext) {
 
 export function workspaceMenuSeat(ctx: DshClientContext) {
   const menus = (): DshContextMenus | undefined => contextMenusOf(ctx);
+  const menu = createWorkspaceMenu({ menus });
   return {
     openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen): void => {
-      const live = menus();
-      if (live === undefined) return;
-      const active = live.active.getSnapshot();
-      if (
-        open.mode === 'toggle' &&
-        active?.kind === 'workspace' &&
-        active.value.workspaceId === workspace.workspaceId
-      ) {
-        live.close();
-        return;
-      }
-      const { dir, name } = displayNameOf(workspace);
-      live.open(
-        {
-          kind: 'workspace',
-          value: {
-            workspaceId: workspace.workspaceId as WorkspaceId,
-            path: workspace.path,
-            displayTitle: name === '' ? dir : name,
-          },
-        },
-        open.point,
-      );
+      menu.open(workspace, open);
     },
     deleteWorkspace: async (workspaceId: string): Promise<boolean> => {
       try {
@@ -110,10 +89,10 @@ export function workspaceMenuSeat(ctx: DshClientContext) {
       return access === undefined || access.source('workspace', workspaceId as WorkspaceId, 'workspace/delete').getSnapshot();
     },
     closeWorkspaceMenu: (): void => {
-      menus()?.close();
+      menu.close();
     },
-    deleteWorkspaceLabel: (): string => ctx.locale.bind('workspace')('delete.workspace'),
-    hooks: { workspaceMenuTarget: menus()?.active ?? NO_MENU_TARGET },
+    selectWorkspaceMenu: (id: string) => menu.select(id),
+    hooks: { workspaceMenu: menu.state },
   };
 }
 

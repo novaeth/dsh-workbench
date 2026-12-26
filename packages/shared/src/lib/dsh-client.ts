@@ -66,7 +66,9 @@ export type {
   ContextMenuTarget as DshContextMenuTarget,
   ContextMenus as DshContextMenus,
   ContextMenuTriggerProps as DshContextMenuTriggerProps,
+  MenuActionView as DshMenuActionView,
   MenuPoint as DshMenuPoint,
+  MenuResolution as DshMenuResolution,
   UseContextMenu as DshUseContextMenu,
 } from '@deepseek-ai/dsh-client-ui-context-menu/client';
 /**

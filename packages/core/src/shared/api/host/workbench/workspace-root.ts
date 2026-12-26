@@ -2,9 +2,9 @@ import { realpathSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type {
   DshHostContext,
-  DshToolRunContext,
   DshWorkspaceRecord,
   DshWorkspaceRegistry,
+  ToolRunContext,
 } from '@dsh-workbench/shared/host';
 import { folderContainingPath, sessionIdOf, sessionWorkspace, workspaceFoldersOf } from '@dsh-workbench/shared/host';
 
@@ -183,7 +183,7 @@ export async function sessionWorkspaceOf(
 
 export async function effectiveWorkspaceOf(
   ctx: DshHostContext,
-  exec: DshToolRunContext,
+  exec: ToolRunContext | undefined,
 ): Promise<string | null> {
   const cwd = sessionWorkspace(exec);
   const sessionId = sessionIdOf(exec) ?? undefined;

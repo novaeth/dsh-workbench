@@ -32,6 +32,10 @@ import { cx } from '@dsh-workbench/shared';
 import { PanelList } from './panel/PanelNav';
 import { ProjectSwitcher } from './workspace/ProjectSwitcher';
 import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
+import type {
+  WorkspaceMenuSelection,
+  WorkspaceMenuState,
+} from './workspace-menu/workspace-menu';
 import { SessionList } from './session/SessionList';
 import { RecentGroup } from './recent/RecentGroup';
 import { useRecentSeats } from './recent/use-recent-seats';
@@ -44,7 +48,7 @@ export interface SidebarActions {
   canDeleteWorkspace: (workspaceId: string) => boolean;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
   closeWorkspaceMenu: () => void;
-  deleteWorkspaceLabel: () => string;
+  selectWorkspaceMenu: (id: string) => WorkspaceMenuSelection;
   openWorkspace: (workspaceId: string) => void;
   createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
   pickDirectory: () => Promise<string | null>;
@@ -68,7 +72,7 @@ export type SidebarProps = SidebarActions & {
   useSessionStatus: SnapshotSelectorHook<SessionStatusSnapshot>;
   useSessionMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
   useSessionMenuOpener: SnapshotSelectorHook<string | null>;
-  useWorkspaceMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
+  useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
   useShortcuts: SnapshotSelectorHook<readonly DshShortcutEntry[]>;
   useContextMenu: DshUseContextMenu;
   searchSessions: SessionSearch;
@@ -282,8 +286,8 @@ export function Sidebar(props: SidebarProps) {
             canDeleteWorkspace={props.canDeleteWorkspace}
             deleteWorkspace={props.deleteWorkspace}
             closeWorkspaceMenu={props.closeWorkspaceMenu}
-            deleteWorkspaceLabel={props.deleteWorkspaceLabel}
-            useWorkspaceMenuTarget={props.useWorkspaceMenuTarget}
+            selectWorkspaceMenu={props.selectWorkspaceMenu}
+            useWorkspaceMenu={props.useWorkspaceMenu}
             t={t}
           />
         )}

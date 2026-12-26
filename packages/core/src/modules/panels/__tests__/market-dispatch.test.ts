@@ -115,7 +115,7 @@ const cases: Record<ProvisionAction, ProvisionRequest> = {
 };
 
 describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作）', () => {
-  it('把 requestId / verb 组装成 MarketWriteMeta 传给服务', async () => {
+  it('把 requestId / verb 组装成 MarketWriteIntent 传给服务', async () => {
     const seen: unknown[] = [];
     const market = {
       install: async (_unit: string, options?: unknown) => {
@@ -125,7 +125,14 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
     } as unknown as MarketService;
     await dispatchMarket(market, { action: 'install', unit: 'issues', requestId: 'req-1', verb: 'install' });
     expect(seen[0]).toMatchObject({
-      meta: { requestId: 'req-1', action: 'install', target: 'unit:issues', verb: 'install' },
+      intent: {
+        requestId: 'req-1',
+        action: 'install',
+        target: 'unit:issues',
+        verb: 'install',
+        kind: 'installing',
+        landing: 'roster',
+      },
     });
   });
 

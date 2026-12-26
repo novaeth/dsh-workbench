@@ -1,6 +1,6 @@
 import { Fragment, createElement as h } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import type {
-  DshContextMenuTarget,
   EnvironmentView,
   SelectFieldOption,
   SnapshotSelectorHook,
@@ -18,6 +18,11 @@ import { WorkspaceRowAction, type WorkspaceMenuOpen } from './WorkspaceRowAction
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
 import { matchWorkspaces } from '../workspace-state/workspace-name';
 import { useProjectSwitcherState } from '../workspace-state/use-project-switcher-state';
+import { WorkspaceMenu } from '../workspace-menu/WorkspaceMenu';
+import type {
+  WorkspaceMenuSelection,
+  WorkspaceMenuState,
+} from '../workspace-menu/workspace-menu';
 
 export interface ProjectSwitcherProps {
   items: readonly WorkspaceView[];
@@ -31,11 +36,28 @@ export interface ProjectSwitcherProps {
   onAdd: () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
-  deleteWorkspaceLabel: () => string;
   canDeleteWorkspace: (workspaceId: string) => boolean;
   closeWorkspaceMenu: () => void;
-  useWorkspaceMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
+  selectWorkspaceMenu: (id: string) => WorkspaceMenuSelection;
+  useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
   t: Translate;
+}
+
+function contextMenuAt(
+  current: WorkspaceView | null,
+  event: ReactMouseEvent<HTMLDivElement>,
+  openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void,
+): void {
+  if (current === null) return;
+  const node = event.target;
+  if (node instanceof Element && node.closest('[role="menu"]') !== null) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openWorkspaceMenu(current, {
+    point: { x: event.clientX, y: event.clientY },
+    align: 'start',
+    mode: 'open',
+  });
 }
 
 export function ProjectSwitcher(props: ProjectSwitcherProps) {
@@ -51,15 +73,15 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     onAdd,
     openWorkspaceMenu,
     deleteWorkspace,
-    deleteWorkspaceLabel,
     canDeleteWorkspace,
     closeWorkspaceMenu,
-    useWorkspaceMenuTarget,
+    selectWorkspaceMenu,
+    useWorkspaceMenu,
     t,
   } = props;
-  const menuWorkspaceId = useWorkspaceMenuTarget((target) =>
-    target?.kind === 'workspace' ? target.value.workspaceId : null,
-  );
+  const menu = useWorkspaceMenu((state) => state);
+  const menuWorkspaceId =
+    menu.target?.kind === 'workspace' ? menu.target.value.workspaceId : null;
   const {
     open,
     setOpen,
@@ -87,9 +109,6 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     t,
     menuWorkspaceId,
     openWorkspaceMenu,
-    canDeleteWorkspace,
-    closeWorkspaceMenu,
-    deleteWorkspaceLabel,
   });
 
   return (
@@ -100,20 +119,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
         onPointerEnter={compact ? undefined : () => setTriggerHover(true)}
         onPointerLeave={compact ? undefined : () => setTriggerHover(false)}
         onContextMenu={
-          compact
-            ? undefined
-            : (event) => {
-                if (current === null) return;
-                const node = event.target;
-                if (node instanceof Element && node.closest('[role="menu"]') !== null) return;
-                event.preventDefault();
-                event.stopPropagation();
-                openWorkspaceMenu(current, {
-                  point: { x: event.clientX, y: event.clientY },
-                  align: 'start',
-                  mode: 'open',
-                });
-              }
+          compact ? undefined : (event) => contextMenuAt(current, event, openWorkspaceMenu)
         }
       >
         <SelectField
@@ -184,6 +190,17 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           onConfirm={() => deleteWorkspace(deleting.workspaceId)}
         />
       )}
+      <WorkspaceMenu
+        useWorkspaceMenu={useWorkspaceMenu}
+        select={selectWorkspaceMenu}
+        onClose={closeWorkspaceMenu}
+        onDelete={(workspaceId) => {
+          const workspace = byId.get(workspaceId);
+          if (workspace === undefined || !canDeleteWorkspace(workspaceId)) return;
+          setOpen(false);
+          setDeleting(workspace);
+        }}
+      />
     </div>
   );
 }

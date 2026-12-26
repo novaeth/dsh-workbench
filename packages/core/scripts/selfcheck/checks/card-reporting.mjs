@@ -55,9 +55,9 @@ export const checks = [
     }),
   check('★ 注册期抛了：已经注册的工具要撤回（不然套件判失败、它的工具还挂着能调）', (ctx, report) => {
 
-      const hostSource = read(pkg('src/app/host.ts'));
       const mountSource = read(pkg('src/kernel/host/mount-units.ts'));
-      const registered = /catch \(error\) \{\s*slot\.rollbackTools\(\);/.test(hostSource);
+      const lifecycleSource = read(pkg('src/kernel/host/unit-lifecycle.ts'));
+      const registered = /catch \(error\) \{[\s\S]*?slot\.rollbackTools\(\);/.test(lifecycleSource);
       const journaled = mountSource.includes('journal.push(registered)') && mountSource.includes('toolJournal.splice(0)');
       report(
         '★ 注册期抛了：已经注册的工具要撤回（不然套件判失败、它的工具还挂着能调）',

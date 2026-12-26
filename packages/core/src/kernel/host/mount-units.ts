@@ -13,6 +13,7 @@ import {
   createUnitSeam,
   hostSurface,
   scopedDataReader,
+  sessionWorkspace,
   workbenchRoot,
 } from '@dsh-workbench/shared/host';
 import { homedir } from 'node:os';
@@ -342,6 +343,7 @@ export function mountUnits(
     longTaskRuns?: Map<string, LongTaskTreeRuns> | undefined;
     agents?: FlowAgentPort | undefined;
     ai?: AiPort | undefined;
+    workspaceRootOf?: UnitMountDeps['workspaceRootOf'] | undefined;
   },
 ): UnitsPlan {
   const store = deps.store ?? createWorkspaceStore({ root: null });
@@ -379,6 +381,7 @@ export function mountUnits(
   const longTaskDisposers = new Map<MountedUnit, () => void>();
   const longTaskRuns = deps.longTaskRuns ?? new Map<string, LongTaskTreeRuns>();
   const ledger: Ledger = { failed: new Set(), failures: [] };
+  const workspaceRootOf = deps.workspaceRootOf ?? (async (exec) => sessionWorkspace(exec));
 
   for (const host of units) {
     const readiness = unitReadiness(host.manifest, (dep) => deps.ctx.get(dep));
@@ -391,6 +394,7 @@ export function mountUnits(
     const unitHostKit = createHostKit({
       libInstallCommand: (options) => adaptersOf(deps.ctx).supply.libInstallCommand(options),
       surface: deps.surface ?? hostSurface(),
+      workspaceRootOf,
       ...(deps.agents === undefined ? {} : { agents: deps.agents }),
       ...(deps.ai === undefined ? {} : { ai: deps.ai }),
       ...(deps.data === undefined ? {} : { data: unitData }),

@@ -19,12 +19,3 @@ export function marketPluginReadOf(
   );
   return { source, rows, held };
 }
-
-export function marketNothingOf(
-  shown: readonly MarketRow[],
-  self: MarketRow | undefined,
-  installedList: readonly MarketRow[],
-  pluginList: readonly MarketRow[],
-): boolean {
-  return shown.length === 0 && self === undefined && installedList.length === 0 && pluginList.length === 0;
-}

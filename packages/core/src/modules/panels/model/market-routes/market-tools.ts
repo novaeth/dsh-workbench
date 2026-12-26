@@ -10,7 +10,8 @@ import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@/kernel/co
 import { depOnlyOutdated, hostSurface, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
 import { moduleVersionsHandler } from '@/shared/api/host/release/bundle-routes';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
-import type { BundleSupply, MarketEntry, MarketService } from './market';
+import type { BundleSupply, MarketEntry } from './market';
+import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
 import type { SharedDependency } from '../market-install/market-dependency';
 import { pluginKeptText, type PluginUninstallOutcome } from '../publish/plugin-actions';
 import { pluginTermOf } from '@/shared/api/host/prompt/plugin-term';
@@ -223,7 +224,7 @@ export interface MarketSourceGateway {
 
 export function registerMarketTools(
   ctx: DshHostContext,
-  market: MarketService,
+  market: MarketWriter,
   sources?: MarketSourceGateway,
   categories?: () => Promise<DiscoverPayload>,
 ): Array<() => void> {
@@ -253,7 +254,9 @@ export function registerMarketTools(
       output: OUTPUT,
       async execute(raw: unknown) {
         const id = textArg(raw, 'id');
-        const entry = spec.install ? await market.install(id, {}) : await market.update(id, {});
+        const entry = spec.install
+          ? await market.install(id, { intent: marketWriteIntentOf({ action: 'install', target: `unit:${id}` }) })
+          : await market.update(id, { intent: marketWriteIntentOf({ action: 'update', target: `unit:${id}` }) });
         const verb = spec.install ? '已安装' : '已更新';
         return { module: entry, text: `${verb} ${id}：${stateOf(entry)}` };
       },
@@ -317,7 +320,9 @@ export function registerMarketTools(
     description: '卸载模块：连同模块包一起卸载（只动工作台安装的那一份）；要更换实现先卸载再安装。',
     idDescription: '模块标识（如 issues）。',
     async run(id) {
-      const outcome = await market.uninstall(id, {});
+      const outcome = await market.uninstall(id, {
+        intent: marketWriteIntentOf({ action: 'uninstall', target: `unit:${id}` }),
+      });
       const change = outcome.change;
       if (change !== undefined && change.application !== 'applied') {
         const code = change.errorCode ?? change.application;
@@ -352,7 +357,10 @@ export function registerMarketTools(
     async execute(raw: unknown) {
       const spec = textArg(raw, 'spec');
       const registry = textArg(raw, 'registry');
-      const outcome = await market.installBundle(spec, registry === '' ? {} : { registry });
+      const outcome = await market.installBundle(spec, {
+        ...(registry === '' ? {} : { registry }),
+        intent: marketWriteIntentOf({ action: 'install-bundle', target: `spec:${spec}` }),
+      });
       return {
         change: outcome.change,
         module: outcome.module,
@@ -367,7 +375,9 @@ export function registerMarketTools(
     description: '更新共用依赖（工作台自用的那份）；只支持更新，按依赖 id 指定。',
     idDescription: '共用依赖 id（extension:demo / lib:demo）。',
     async run(id) {
-      const shared = await market.updateDependency(id, {});
+      const shared = await market.updateDependency(id, {
+        intent: marketWriteIntentOf({ action: 'update-dependency', target: `shared:${id}` }),
+      });
       const dep = shared.find((item) => item.id === id);
       return {
         shared,
@@ -392,11 +402,15 @@ export function registerMarketTools(
       async execute(raw: unknown) {
         const plugin = textArg(raw, 'plugin');
         if (spec.update) {
-          const updated = await market.updatePlugin(plugin, {});
+          const updated = await market.updatePlugin(plugin, {
+            intent: marketWriteIntentOf({ action: 'update-plugin', target: `plugin:${plugin}` }),
+          });
           const users = usersOf((await market.list()).shared, [updated.name, plugin]);
           return { text: `已更新${pluginTermOf(ctx)} ${plugin}${users === '' ? '。' : `；${users}。`}` };
         }
-        const outcome = await market.uninstallPlugin(plugin, {});
+        const outcome = await market.uninstallPlugin(plugin, {
+          intent: marketWriteIntentOf({ action: 'uninstall-plugin', target: `plugin:${plugin}` }),
+        });
         const users = usersOf((await market.list()).shared, [outcome.name, plugin]);
         return {
           removed: outcome.removed,
@@ -426,7 +440,9 @@ export function registerMarketTools(
     parameters: noParams,
     output: OUTPUT,
     async execute() {
-      const outcome = await market.updateWorkbench('', {});
+      const outcome = await market.updateWorkbench('', {
+        intent: marketWriteIntentOf({ action: 'update-workbench', target: 'workbench:self' }),
+      });
       return { change: outcome.change, text: describeWorkbenchUpdate(outcome.change) };
     },
   };

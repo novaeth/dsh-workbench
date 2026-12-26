@@ -692,6 +692,8 @@ ctx.get('workbenchUnits').register(face);
 
 `mount()` 的返回值就是工作台与单元的契约；工作台不认业务、不认工具名。
 
+挂载面拿到的 `HostKit` 有两把会话读法：`sessionWorkspace(exec)` 是原始 cwd；`workspaceRootOf(exec)` 是**工作台目录根**（按 ADR-0134 解析）。模块与宿主插件工具写目录级状态、读看板配置时统一用 `workspaceRootOf`，不自己判断 cwd 归属。
+
 ### 5.4 浏览器面
 
 ```ts
@@ -816,6 +818,11 @@ core 读清单（bundles ∪ dependencies） ──► UnitManifest
 装载器只认 profile 的 patch 行；模块的 id 必须等于包名（`dsh.workbench.unit` 决定
 `workbenchUnits` 里的那一格，行 id 用 `wb-<unit>` 只是工作台的命名空间）。
 
+宿主侧的增删由 **单元生命周期（unit lifecycle）** 一个 module 拥有（`kernel/host/unit-lifecycle.ts`）：
+它持有 `mounted` / `mountFailures` / `longTaskRuns` / `factsOf` / `routesOfUnit` / `owners` 这些表，
+以及挂载、卸载、失败回滚、`sync` 与路由 / renderer 的增删；`app/host.ts` 只交依赖并接注册表与工具面回调。
+失败回滚与卸载共用同一份清理，新增一类资源只改这一处。
+
 **已经在 profile 里的模块怎么迁过来**：从 `dsh.profile.bundles` 里去掉这个包（插件页取消启用即可），
 再在模块自己的仓库去掉 `dsh.bundle`，重新发布一版。规则按「在不在名单里」判，不看声明：
 
@@ -851,9 +858,10 @@ WorkspaceStore ──► POST /workbench/api/prefs
 资源 handler ──► WorkspaceStore / 外部副作用
 ```
 
-- 显示状态按工作台目录根（当前会话 cwd）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
+- 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
+- 市场各显示面的行状态只由 **市场显示推导（market display）** 一个 module 算：行构建器只交领域事实，checking / terminal / pending / pinned / removed 在同一次推导里合并；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 
 ### 5.9 失败与降级
 
@@ -1056,6 +1064,9 @@ POST /workbench/api/provision
 共用同一实现；其余业务写入走 agent 工具与审批。会写的工具必须有审批策略；没认领 = fail closed
 （ADR-0090）。
 
+- 市场写入的 target / kind / landing 由写入口携带的**市场写入意图（market write intent）**声明一次；
+  dispatch 或 agent 工具把同一份意图交给市场模型，journal 与 landing 只消费它，不再从方法名与参数位置反推。
+
 ```text
 agent 工具 / 卡片动作
         │
@@ -1092,6 +1103,11 @@ app/client.tsx
             ├── hooks
             └── lib
 ```
+
+- 左栏工作区菜单由 **工作区菜单（workspace menu）** module 拥有（`app/layouts/sidebar/workspace-menu/`）：
+  它用 `contextMenus.resolve` 解析 dsh 的官方动作，用 dsh 的 `Menu` 原语渲染，官方动作仍交回官方回调；
+  删除工作区由工作台自己的动作打开确认对话框，不再从文档层监听菜单项的 DOM 文案。
+- 市场显示由市场显示推导 module 给出唯一结果，界面组件只渲染它。
 
 ## 8. 模块工具与 skills
 

@@ -31,7 +31,7 @@ describe('市场动作状态跟着客户端走：结算不在页面里', () => {
   it('★ 页面不再自己结算：没有页面结算 hook，也没有终态时间戳比较', () => {
     expect(read('market-sections/MarketView.tsx')).not.toContain('useMarketToast');
     expect(read('market-state/market-settle-hold.ts')).not.toContain('usePendingSettled');
-    expect(read('market-rows/market-view-text.ts')).toContain('requestIds');
+    expect(read('market-rows/market-pending-rows.ts')).toContain('requestIds');
   });
 
   it('★ 提示由运行时的队列播出，页面卸载期间落定的提示留在队列里', () => {

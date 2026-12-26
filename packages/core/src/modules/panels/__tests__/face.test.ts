@@ -56,7 +56,7 @@ function mount(options: {
     ownedUnits: () => [panelsUnit.id],
     store: store(),
     data: createNoopDataReader(),
-    ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface() }),
+    ...createHostKit({ libInstallCommand: (options) => `npm i ${options.need.name}`, surface: hostSurface(), workspaceRootOf: async () => null }),
     ...(options.installable === undefined ? {} : { installable: options.installable }),
     ...(options.probe === undefined ? {} : { probe: options.probe }),
   });

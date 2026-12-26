@@ -12,6 +12,7 @@ export const DEPS_NAMES = [
   'flow',
   'sessionIdOf',
   'sessionWorkspace',
+  'workspaceRootOf',
   'libInstallCommand',
   'surface',
   'seam',

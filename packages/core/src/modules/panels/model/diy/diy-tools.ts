@@ -62,7 +62,7 @@ import {
   workspaceOf,
   type KnownUnit,
 } from './diy-context';
-import type { MarketService } from '../market-routes/market';
+import { marketWriteIntentOf, type MarketWriter } from '../market-write/intent';
 import type { PanelsService } from '../service';
 import {
   DIY_INSTALL_TOOL,
@@ -74,7 +74,7 @@ import {
 
 export function registerDiyTools(
   ctx: DshHostContext,
-  market: MarketService,
+  market: MarketWriter,
   panels: PanelsService,
   debug: DebugStore,
   previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null = () => null,
@@ -328,12 +328,16 @@ export function registerDiyTools(
         payload: job,
         ...(session === null ? {} : { session }),
       });
-      let outcome: Awaited<ReturnType<MarketService['installBundle']>>;
+      let outcome: Awaited<ReturnType<MarketWriter['installBundle']>>;
       try {
         const requestId = randomUUID();
         outcome = await market.installBundle(found.dir, {
           requestId,
-          meta: { requestId, action: 'install-bundle', target: `unit:${found.unit}`, verb: 'install' },
+          intent: marketWriteIntentOf({
+            action: 'install-bundle',
+            target: `unit:${found.unit}`,
+            requestId,
+          }),
         });
       } catch (error) {
         job.settle?.(error);

@@ -31,10 +31,11 @@ import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
 import { LONG_TASKS_ROUTE } from '@/kernel/contract/long-tasks';
 import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/prompt/context-inject';
-import type { DshHostContext, LongTaskTreeRuns, UnitCall, UnitMountResult, ToolScopeContext } from '@dsh-workbench/shared/host';
-import { applyPlanFailures, declaredNotesOf, mountUnits, failureReasonOf, type UnitsPlan } from '@/kernel/host/mount-units';
+import type { DshHostContext, UnitCall, ToolScopeContext } from '@dsh-workbench/shared/host';
+import { declaredNotesOf, mountUnits } from '@/kernel/host/mount-units';
+import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
 import { createUnitProbe, probeRosterOf } from '@/kernel/host/unit-probe';
-import { createUnitRegistry, installableUnitsOf, type HostUnit } from '@/kernel/host/unit-registry';
+import { createUnitRegistry, installableUnitsOf } from '@/kernel/host/unit-registry';
 import { createProfileApply } from '@/shared/api/host/workbench/profile-apply';
 import { mountBuildPush } from '@/shared/api/host/unit/build-push';
 import { bindRosterFacts } from '@/shared/api/host/unit/unit-roster-facts';
@@ -48,6 +49,7 @@ import { mountRecentSeats } from '@/modules/sessions/model/recent-seat-host';
 import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench/workbench-module-rows';
 import { createPresetScope } from '@/shared/api/host/prompt/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/tool/closed-tool-gate';
+import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench/workbench-priority';
 import { registerDiyFlowPrompt } from '@/shared/api/host/diy/diy-flow-prompt';
 import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench/workbench-environment';
@@ -210,76 +212,9 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const pluginTools = mountPluginTools({
     ctx, seam, adapters, units, routes, profileDir, unitsOfTool,
   });
-  interface Mounted {
-    readonly result: UnitMountResult;
-    readonly plan: UnitsPlan;
-    readonly toolDisposers: readonly (() => void)[];
-    readonly gateOff: (() => void) | undefined;
-  }
-  const mounted = new Map<string, Mounted>();
-  const mountFailures = new Map<string, { readonly reason: string; readonly host: HostUnit }>();
-  const longTaskRuns = new Map<string, LongTaskTreeRuns>();
-  const factsOfMap = new Map<string, (call: UnitCall) => readonly string[] | undefined>();
-  const routesOfUnitMap = new Map<string, readonly string[]>();
-  const ownersMap = new Map<string, string>();
-  routes[LONG_TASKS_ROUTE] = () => ({ ok: true, runs: shellLongTaskRows(longTaskRuns) });
-  const factsOfUnit = (unit: string): readonly string[] => [...(routesOfUnitMap.get(unit) ?? []), 'capability'];
-  const callFacts = (unit: string, call: UnitCall): readonly string[] =>
-    factsOfMap.get(unit)?.(call) ?? factsOfUnit(unit);
-  const deniedNow = (context: ToolScopeContext): readonly string[] => {
-    const gates = [...mounted.values()].flatMap((item) => item.plan.gate?.deniedTools(context) ?? []);
-    if (context.session === null || !flowAgents.isChild(context.session)) {
-      return [...new Set([...gates, ...mcpScope.denied(context)])];
-    }
-    const hidden = [...FLOW_CHILD_HIDDEN_TOOLS, ...flowChildHiddenNames(registeredToolNames(ctx))];
-    return [...new Set([...gates, ...mcpScope.denied(context), ...hidden])];
-  };
-  const closedReasonOf = createClosedReasonOf({
-    ctx,
-    gates: () => [...mounted.values()].map((item) => item.plan.gate),
-  });
-  const declaredNoteTools = (): ReadonlySet<string> =>
-    declaredNotesOf([...mounted.values()].map((item) => item.plan));
-  const wrote = (resource: string, write: PostWrite): void => {
-    const unit = ownersMap.get(resource);
-    if (unit !== undefined) {
-      facts.bump(callFacts(unit, { source: resource, args: asArgs(write.args), result: write.result }));
-    }
-  };
-  const postChannels = createPostChannels({
-    ctx,
-    mounted,
-    facts,
-    shellActions: [
-      adapters.actions.configSyncAction(configSync),
-      adapters.actions.profileCreateAction(profileCreate),
-      sidebarEditionAction(sidebarEdition),
-      bootOkAction({ version: () => runningVersionOf(import.meta.url) ?? '' }),
-      workbenchSettingsAction(settings),
-      diagClientAction(diagRecorder),
-    ],
-    diag: diagRecorder,
-  });
-  function unmountUnit(id: string): void {
-    const item = mounted.get(id);
-    if (item === undefined) return;
-    mounted.delete(id);
-    mountFailures.delete(id);
-    units.recovered(id);
-    for (const dispose of item.toolDisposers) dispose?.();
-    item.gateOff?.();
-    item.plan.disposeLongTasks();
-    for (const route of Object.keys(item.plan.routes)) delete routes[route];
-    for (const kind of item.plan.contextRenderers.keys()) renderers.delete(kind);
-    for (const unit of item.plan.factsOf.keys()) factsOfMap.delete(unit);
-    for (const unit of item.plan.routesOfUnit.keys()) routesOfUnitMap.delete(unit);
-    for (const resource of item.plan.owners.keys()) ownersMap.delete(resource);
-  }
-  function mountUnit(host: HostUnit): void {
-    const id = host.unit;
-    let one: UnitsPlan;
-    try {
-      one = mountUnits([host], {
+  const lifecycle = createUnitLifecycle({
+    mount: (host, longTaskRuns) =>
+      mountUnits([host], {
         ctx,
         logger: ctx.logger,
         manifests: liveManifests,
@@ -293,6 +228,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         commands: adapters.commands,
         probe: (unit, options) => probeOne(unit, options?.force ?? false, options?.needs),
         values, surface,
+        workspaceRootOf: (exec) => effectiveWorkspaceOf(ctx, exec),
         bumpFacts: (names) => facts.bump(names),
         ...(seam === undefined ? {} : { seam }),
         longTasks: {
@@ -305,86 +241,55 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
             }),
         },
         longTaskRuns, agents: flowAgents.port, ai: flowAgents.ai,
-      });
-    } catch (error) {
-      mountFailures.set(id, { reason: failureReasonOf(error), host });
-      units.fail(id, failureReasonOf(error));
-      ctx.logger?.warn?.(`[dsh-workbench] ${id} 模块启动失败（初始化阶段）：${failureReasonOf(error)}`);
-      return;
+      }),
+    routes,
+    renderers,
+    onFailure: (unit, reason) => units.fail(unit, reason),
+    onRecovered: (unit) => units.recovered(unit),
+    onGateChange: () => toolScope.reapply(),
+    warn: (message) => ctx.logger?.warn?.(message),
+  });
+  routes[LONG_TASKS_ROUTE] = () => ({ ok: true, runs: shellLongTaskRows(lifecycle.longTaskRuns) });
+  const factsOfUnit = (unit: string): readonly string[] => lifecycle.factsOfUnit(unit);
+  const callFacts = (unit: string, call: UnitCall): readonly string[] => lifecycle.factsOf(unit, call);
+  const deniedNow = (context: ToolScopeContext): readonly string[] => {
+    const gates = [...lifecycle.mounted.values()].flatMap((item) => item.plan.gate?.deniedTools(context) ?? []);
+    if (context.session === null || !flowAgents.isChild(context.session)) {
+      return [...new Set([...gates, ...mcpScope.denied(context)])];
     }
-    for (const item of one.skipped) {
-      ctx.logger?.warn?.(`[dsh-workbench] ${item.id} 模块缺必需依赖，跳过：${item.missing.join(', ')}`);
+    const hidden = [...FLOW_CHILD_HIDDEN_TOOLS, ...flowChildHiddenNames(registeredToolNames(ctx))];
+    return [...new Set([...gates, ...mcpScope.denied(context), ...hidden])];
+  };
+  const closedReasonOf = createClosedReasonOf({
+    ctx,
+    gates: () => [...lifecycle.mounted.values()].map((item) => item.plan.gate),
+  });
+  const declaredNoteTools = (): ReadonlySet<string> =>
+    declaredNotesOf([...lifecycle.mounted.values()].map((item) => item.plan));
+  const wrote = (resource: string, write: PostWrite): void => {
+    const unit = lifecycle.ownerOf(resource);
+    if (unit !== undefined) {
+      facts.bump(callFacts(unit, { source: resource, args: asArgs(write.args), result: write.result }));
     }
-    applyPlanFailures(one.failed, {
-      note: (unit, reason) => {
-        mountFailures.set(unit, { reason, host });
-        units.fail(unit, reason);
-      },
-      warn: (message) => ctx.logger?.warn?.(message),
-    });
-    const slot = one.mounted[0];
-    if (slot === undefined) {
-      one.disposeLongTasks();
-      return;
-    }
-    if (slot.readiness.missingSoft.length > 0) {
-      ctx.logger?.warn?.(
-        `[dsh-workbench] ${host.unit} 模块降级：缺 ${slot.readiness.missingSoft.join(', ')}`,
-      );
-    }
-    const added: string[] = [];
-    try {
-      Object.assign(routes, one.routes);
-      added.push(...Object.keys(one.routes));
-      for (const [kind, render] of one.contextRenderers) renderers.set(kind, render);
-      for (const [unit, fn] of one.factsOf) factsOfMap.set(unit, fn);
-      for (const [unit, list] of one.routesOfUnit) routesOfUnitMap.set(unit, list);
-      for (const [resource, unit] of one.owners) ownersMap.set(resource, unit);
-      mounted.set(host.unit, {
-        result: slot.result,
-        plan: one,
-        toolDisposers: slot.result.registerTools(),
-        gateOff: one.gate?.subscribe(() => toolScope.reapply()),
-      });
-      mountFailures.delete(id);
-      units.recovered(id);
-    } catch (error) {
-      slot.rollbackTools();
-      for (const route of added) delete routes[route];
-      for (const kind of one.contextRenderers.keys()) renderers.delete(kind);
-      for (const unit of one.factsOf.keys()) factsOfMap.delete(unit);
-      for (const unit of one.routesOfUnit.keys()) routesOfUnitMap.delete(unit);
-      for (const [resource, unit] of one.owners) {
-        if (ownersMap.get(resource) === unit) ownersMap.delete(resource);
-      }
-      one.disposeLongTasks();
-      mountFailures.set(id, { reason: failureReasonOf(error), host });
-      units.fail(id, failureReasonOf(error));
-      ctx.logger?.warn?.(`[dsh-workbench] ${id} 模块启动失败（注册阶段）：${failureReasonOf(error)}`);
-    }
-  }
-  function rebindPost(): void {
+  };
+  const postChannels = createPostChannels({
+    ctx,
+    mounted: lifecycle.mounted,
+    facts,
+    shellActions: [
+      adapters.actions.configSyncAction(configSync),
+      adapters.actions.profileCreateAction(profileCreate),
+      sidebarEditionAction(sidebarEdition),
+      bootOkAction({ version: () => runningVersionOf(import.meta.url) ?? '' }),
+      workbenchSettingsAction(settings),
+      diagClientAction(diagRecorder),
+    ],
+    diag: diagRecorder,
+  });
+  const sync = (): void => {
+    lifecycle.sync(units.all());
     postChannels.rebind(wrote);
-  }
-  function sync(): void {
-    const present = new Set(units.all().map((one) => one.unit));
-    for (const id of [...mounted.keys()]) {
-      if (!present.has(id)) unmountUnit(id);
-    }
-    for (const id of [...mountFailures.keys()]) {
-      if (!present.has(id)) {
-        mountFailures.delete(id);
-        units.recovered(id);
-      }
-    }
-    for (const host of units.all()) {
-      if (mounted.has(host.unit)) continue;
-      const already = mountFailures.get(host.unit);
-      if (already !== undefined && already.host === host) continue;
-      mountUnit(host);
-    }
-    rebindPost();
-  }
+  };
   if (seam === undefined) {
     ctx.logger?.warn?.('[dsh-workbench] 没有 shell 服务：需要执行缝的模块会降级');
   } else {
@@ -397,7 +302,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       runtimeCapabilities: capabilities,
       ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
       ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
-      warmReads: () => [...mounted.values()].flatMap((item) => item.plan.warmReads()),
+      warmReads: () => [...lifecycle.mounted.values()].flatMap((item) => item.plan.warmReads()),
       diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
     });
     routes.capability = capabilityHandler(async (unit, force) => {
@@ -410,7 +315,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
         const found = await adapters.probe.probeUnits({ ...common, units: probeRoster().map(probeInput) });
         return { units: found.map((item) => ({ ...item, released: releasedOf(item.unit) })) };
       }
-      const failure = mountFailures.get(unit);
+      const failure = lifecycle.failureOf(unit);
       if (failure !== undefined) {
         return { unit, status: 'failed', required: [], missing: [], detail: failure.reason };
       }
@@ -421,14 +326,14 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   sync();
 
   ctx.effect(() => () => {
-    for (const id of [...mounted.keys()]) unmountUnit(id);
+    lifecycle.dispose();
     postChannels.dispose();
   }, `${PLUGIN_ID}: 卸载时把单元摘干净`);
   ctx.effect(() => units.subscribe(sync), `${PLUGIN_ID}: 注册表变了就增删（装/卸一个模块 = 挂/卸它的面）`);
   ctx.effect(() => holdHostLock((message) => warn(ctx, message)), `${PLUGIN_ID}: 宿主运行时保留一把锁，自更新等它退出后才替换安装包`);
   ctx.effect(() => bindRosterFacts({ units, bump: (names) => facts.bump(names) }), `${PLUGIN_ID}: 花名册变了就把清单那条事实记一笔（浏览器据此重读，不用刷新页面）`);
 
-  installToolResultEffects(ctx, { toolNames, unitsOfTool, factsOfMap, facts, factsOfUnit });
+  installToolResultEffects(ctx, { toolNames, unitsOfTool, factsOfMap: lifecycle.factsOfMap, facts, factsOfUnit });
 
   ctx.effect(() => {
     const off = ctx.on?.('agent/created', (payload) => {
@@ -456,7 +361,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       createApprovalGate({
         ctx,
         toolOf: (name) => unitsOfTool().get(name),
-        faceOf: (unit) => mounted.get(unit)?.result,
+        faceOf: (unit) => lifecycle.mounted.get(unit)?.result,
         declaredNotes: declaredNoteTools,
         deniedReasonOf: closedReasonOf, isFlowChild: flowAgents.isChild,
       }),

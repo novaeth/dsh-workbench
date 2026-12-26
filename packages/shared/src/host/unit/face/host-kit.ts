@@ -6,6 +6,7 @@ import type { FlowAgentPort, FlowDataPort } from '../../flow/types.js';
 import type { AiPort } from '../../ai/port.js';
 import type { DraftStore } from '../../drafts/draft-store.js';
 import { sessionIdOf, sessionWorkspace } from '../tool/tool-kit.js';
+import type { ToolRunContext } from '../../../contract/unit/module-context.js';
 
 /**
  * 宿主 kit 的公共部分：flow、工具侧 session 读法、外部供给装法、宿主平台事实、按 unit 绑定的执行缝门面。
@@ -17,6 +18,8 @@ export interface HostKit {
   readonly sessionIdOf: typeof sessionIdOf;
   /** 从工具执行上下文读当前工作区；没有会话时 null。 */
   readonly sessionWorkspace: typeof sessionWorkspace;
+  /** 从工具执行上下文读会话的工作台目录根（按 ADR-0134 解析）；没有会话时 null。 */
+  readonly workspaceRootOf: (exec: ToolRunContext | undefined) => Promise<string | null>;
   /** 拼共用依赖的安装提示；只展示、不执行。 */
   readonly libInstallCommand: EnvSupplyPort['libInstallCommand'];
   /** 工作台平台信息：deployment / capabilities / toolchain。 */
@@ -43,6 +46,7 @@ export interface HostKit {
 export function createHostKit(parts: {
   readonly libInstallCommand: EnvSupplyPort['libInstallCommand'];
   readonly surface: HostSurface;
+  readonly workspaceRootOf: HostKit['workspaceRootOf'];
   readonly seam?: UnitSeam | undefined;
   readonly agents?: FlowAgentPort | undefined;
   readonly ai?: AiPort | undefined;
@@ -65,6 +69,7 @@ export function createHostKit(parts: {
     }),
     sessionIdOf,
     sessionWorkspace,
+    workspaceRootOf: parts.workspaceRootOf,
     libInstallCommand: parts.libInstallCommand,
     surface: parts.surface,
     ...optional,

@@ -319,7 +319,7 @@ export function Rightbar(props: RightbarProps) {
   const { setExpanded } = props;
   const mainPanelActive = props.usePanelActive((active) => active);
 
-  const { unitUsable } = useMarketDisplay([], []);
+  const { unitUsable } = useMarketDisplay({ rows: [], shared: [] });
   const visibleModules = selectBoardModules(enabledUnits, (id) => modules.byId(id), unitUsable);
   const view = boardStateOf({
     configRead: panelBoard !== null,

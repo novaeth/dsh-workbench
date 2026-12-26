@@ -22,9 +22,6 @@ interface ProjectSwitcherStateInput {
   readonly t: Translate;
   readonly menuWorkspaceId: string | null;
   readonly openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
-  readonly canDeleteWorkspace: (workspaceId: string) => boolean;
-  readonly closeWorkspaceMenu: () => void;
-  readonly deleteWorkspaceLabel: () => string;
 }
 
 export function useProjectSwitcherState({
@@ -37,9 +34,6 @@ export function useProjectSwitcherState({
   t,
   menuWorkspaceId,
   openWorkspaceMenu,
-  canDeleteWorkspace,
-  closeWorkspaceMenu,
-  deleteWorkspaceLabel,
 }: ProjectSwitcherStateInput) {
   const [open, setOpen] = useState(false);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -59,23 +53,6 @@ export function useProjectSwitcherState({
     if (previousMenu.current !== null && menuWorkspaceId === null) setOpen(false);
     previousMenu.current = menuWorkspaceId;
   }, [menuWorkspaceId]);
-
-  useEffect(() => {
-    if (menuWorkspaceId === null) return;
-    const onClick = (event: MouseEvent): void => {
-      const target = event.target instanceof Element ? event.target.closest('button[role="menuitem"]') : null;
-      if (target === null || (target.textContent ?? '').trim() !== deleteWorkspaceLabel()) return;
-      const workspace = items.find((item) => item.workspaceId === menuWorkspaceId);
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      closeWorkspaceMenu();
-      if (workspace === undefined || !canDeleteWorkspace(workspace.workspaceId)) return;
-      setOpen(false);
-      setDeleting(workspace);
-    };
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [menuWorkspaceId, items, deleteWorkspaceLabel, canDeleteWorkspace, closeWorkspaceMenu]);
 
   const currentId = current?.workspaceId ?? '';
   const ordering = useMemo(

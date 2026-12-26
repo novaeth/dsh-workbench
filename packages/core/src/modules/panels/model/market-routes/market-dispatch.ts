@@ -1,9 +1,14 @@
-import type { MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/host';
 import type { BundleCancellation, BundleChange } from '@/kernel/contract/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
-import type { BundleSupply, MarketEntry, MarketService } from './market';
-import type { BundleInstallOptions, MarketWriteMeta, SupplyInstallOptions } from '../market-update/market-types';
+import type { BundleSupply, MarketEntry } from './market';
+import {
+  marketWriteIntentOf,
+  type MarketWriteBundleOptions,
+  type MarketWriteIntent,
+  type MarketWriteSupplyOptions,
+  type MarketWriter,
+} from '../market-write/intent';
 import type { PluginKept } from '../publish/plugin-actions';
 import type { SharedDependency } from '../market-install/market-dependency';
 
@@ -69,23 +74,6 @@ function isDependency(action: ProvisionAction): action is 'update-dependency' {
   return action === 'update-dependency';
 }
 
-const DEFAULT_VERB: Readonly<Record<ProvisionAction, MarketActionVerb | undefined>> = {
-  install: 'install',
-  update: 'update-deps',
-  uninstall: 'remove',
-  'install-bundle': 'install',
-  'install-version': 'update-version',
-  'update-bundle': 'update',
-  'remove-bundle': 'remove',
-  'cancel-install': undefined,
-  'update-dependency': 'update-deps',
-  'update-plugin': 'update',
-  'uninstall-plugin': 'remove',
-  'update-workbench': 'update-workbench',
-  'migrate-workbench': 'migrate-workbench',
-  'dismiss-followup': 'dismiss-followup',
-};
-
 function targetOfRequest(request: ProvisionRequest): string {
   if (request.action === 'update-dependency') return `shared:${request.id ?? ''}`;
   if (request.action === 'install-bundle' || request.action === 'install-version' || request.action === 'remove-bundle') {
@@ -97,47 +85,51 @@ function targetOfRequest(request: ProvisionRequest): string {
   return `unit:${request.unit ?? ''}`;
 }
 
-function metaOf(request: ProvisionRequest): MarketWriteMeta | undefined {
-  const verb = request.verb ?? DEFAULT_VERB[request.action];
-  if (verb === undefined || request.requestId === undefined) return undefined;
-  return {
-    requestId: request.requestId,
-    action: request.action,
-    target: targetOfRequest(request),
-    verb,
+function intentOfRequest(
+  request: ProvisionRequest,
+  action: ProvisionAction = request.action,
+  target: string = targetOfRequest(request),
+): MarketWriteIntent {
+  return marketWriteIntentOf({
+    action,
+    target,
+    ...(request.verb === undefined ? {} : { verb: request.verb }),
+    ...(request.requestId === undefined ? {} : { requestId: request.requestId }),
     ...(request.pkg === undefined ? {} : { pkg: request.pkg }),
     ...(request.version === undefined ? {} : { version: request.version }),
     ...(request.label === undefined ? {} : { label: request.label }),
     ...(request.origin === undefined ? {} : { origin: request.origin }),
-  };
+  });
 }
 
 function done<A extends ProvisionAction>(action: A): { readonly ok: true; readonly action: A } {
   return { ok: true, action };
 }
 
-function installOptionsOf(request: ProvisionRequest): BundleInstallOptions {
-  const meta = metaOf(request);
+function installOptionsOf(request: ProvisionRequest): MarketWriteBundleOptions {
   return {
     registry: request.registry,
     approvedBuilds: request.approvedBuilds,
     requestId: request.requestId,
     route: request.route,
     pkg: request.pkg,
-    ...(meta === undefined ? {} : { meta }),
+    intent: intentOfRequest(request),
   };
 }
 
-function supplyOptionsOf(request: ProvisionRequest): SupplyInstallOptions {
-  const meta = metaOf(request);
+function supplyOptionsOf(
+  request: ProvisionRequest,
+  action: ProvisionAction = request.action,
+  target: string = targetOfRequest(request),
+): MarketWriteSupplyOptions {
   return {
     ...(request.approvedBuilds === undefined ? {} : { approvedBuilds: request.approvedBuilds }),
-    ...(meta === undefined ? {} : { meta }),
+    intent: intentOfRequest(request, action, target),
   };
 }
 
 export async function dispatchMarket(
-  market: MarketService,
+  market: MarketWriter,
   request: ProvisionRequest,
 ): Promise<ProvisionResult> {
   if (isDependency(request.action)) {
@@ -160,7 +152,7 @@ export async function dispatchMarket(
     return {
       ok: true,
       action: 'update',
-      module: result.entry ?? (await market.update(request.unit ?? '', supplyOptionsOf(request))),
+      module: result.entry ?? (await market.update(request.unit ?? '', supplyOptionsOf(request, 'update'))),
     };
   }
   if (request.action === 'remove-bundle') {
