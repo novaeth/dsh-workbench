@@ -71,12 +71,9 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
         command: options.command ?? 'opencli',
         platform: hostOsOf(),
       });
-      if (!listed.ok) return fallback;
-      return listed.sites.map((site) => ({
-        name: site.name,
-        version: site.version,
-        commands: site.commands,
-      }));
+      return listed.ok
+        ? listed.sites.map((site) => ({ name: site.name, version: site.version, commands: site.commands }))
+        : fallback;
     },
     buildPolicyDirs: () => [vendorPrefix(), libsPrefix()],
     runtimeInstallCommand: opencliInstallCommand,

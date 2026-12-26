@@ -31,17 +31,8 @@ export async function adapterPluginSitesOf(options: {
     command: options.command,
     platform: options.platform,
   });
-  if (!listed.ok) {
-    return { ok: false, failure: listed.failure ?? listed.problems[0] ?? '命令面读不出' };
-  }
-  return {
-    ok: true,
-    sites: listed.sites.map((site) => ({
-      name: site.name,
-      version: site.version,
-      commands: site.commands,
-    })),
-  };
+  if (!listed.ok) return { ok: false, failure: listed.failure };
+  return { ok: true, sites: listed.sites };
 }
 
 async function adapterRuntimeList(options: {

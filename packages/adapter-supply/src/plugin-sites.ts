@@ -67,7 +67,7 @@ export interface PluginSitesSnapshot {
   readonly sites: readonly PluginSiteListing[];
   readonly sets: readonly PluginCommandSet[];
   readonly problems: readonly string[];
-  readonly failure?: string | undefined;
+  readonly failure: string;
 }
 
 export interface ReadPluginSitesOptions {
@@ -252,12 +252,12 @@ function siteFilesOf(): PluginSiteListing[] {
 }
 
 function failedSites(failure: string, sites: readonly PluginSiteListing[]): PluginSitesSnapshot {
-  return { ok: false, failure, sites, sets: [], problems: [failure] };
+  return { ok: false, failure, sites, sets: [], problems: [] };
 }
 
 export async function readPluginSites(options: ReadPluginSitesOptions): Promise<PluginSitesSnapshot> {
   const files = siteFilesOf();
-  if (files.length === 0) return { ok: true, sites: [], sets: [], problems: [] };
+  if (files.length === 0) return { ok: true, sites: [], sets: [], problems: [], failure: '' };
   if (options.seam === undefined) return failedSites('没有执行缝，探不了这个命令面', files);
   const timeoutMs = options.timeoutMs ?? OPENCLI_TIMEOUT_MS;
   const line = listInvocation(options.command, {
@@ -278,5 +278,5 @@ export async function readPluginSites(options: ReadPluginSitesOptions): Promise<
     ...site,
     commands: rows.filter((row) => row.site === site.name).map((row) => row.name),
   }));
-  return { ok: true, sites, sets: attributed.sets, problems: attributed.problems };
+  return { ok: true, sites, sets: attributed.sets, problems: attributed.problems, failure: '' };
 }

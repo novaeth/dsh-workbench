@@ -1,4 +1,4 @@
-import { hostOsOf, now } from '@dsh-workbench/shared/host';
+import { hostOsOf, now, type Seam } from '@dsh-workbench/shared/host';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { readPluginSites, type PluginCommandSet } from './plugin-sites.js';
 
@@ -15,7 +15,7 @@ export interface PluginCatalog {
 }
 
 export interface PluginCatalogOptions {
-  readonly seam?: import('@dsh-workbench/shared/host').Seam | undefined;
+  readonly seam?: Seam | undefined;
   readonly command: string;
   readonly timeoutMs?: number | undefined;
   readonly platform?: HostOs | undefined;
@@ -41,7 +41,7 @@ export function createPluginCatalog(options: PluginCatalogOptions): PluginCatalo
       platform: options.platform ?? hostOsOf(),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     });
-    if (!result.ok) return fail(result.failure ?? result.problems[0] ?? '命令面读不出');
+    if (!result.ok) return fail(result.failure);
     current = { ok: true, at: now(), sets: result.sets, problems: result.problems };
     return current;
   }
