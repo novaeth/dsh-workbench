@@ -40,13 +40,11 @@ import type { MarketNameMap } from './market-names';
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { marketSections } from '../market-sections/market-sections';
 import { newestSpecEntryOf, terminalOfEntry } from '../market-state/market-terminal';
+import { originTargetOf, rowIdOfEntry, targetIdOfRow } from '../market-state/market-target';
 import {
   aliasSpecProgress,
   badgeOfRows,
-  originTargetOf,
   progressStepOf,
-  rowIdOfTarget,
-  targetIdOfRow,
 } from '../display/market-display-helpers';
 
 export type { MarketViewSnapshot };
@@ -68,14 +66,14 @@ function noticeReasonOf(code: string): MarketNoticeReason {
 
 function pendingSupersedesEntry(entry: ActivityEntry, pending: Pending | null | undefined): boolean {
   if (pending === null || pending === undefined) return false;
-  if (rowIdOfTarget(originTargetOf(entry) ?? entry.target) !== pending.id) return false;
+  if (rowIdOfEntry(entry) !== pending.id) return false;
   if (pending.requestId !== undefined && entry.requestId === pending.requestId) return false;
   return pending.requestIds?.includes(entry.requestId) !== true;
 }
 
 export { emptyMarketSnapshot } from '../display/market-empty-snapshot';
 
-export { aliasSpecProgress, progressStepOf, targetIdOfId, targetIdOfRow } from '../display/market-display-helpers';
+export { aliasSpecProgress, progressStepOf } from '../display/market-display-helpers';
 
 function workbenchUpdateLanded(facts: MarketSnapshotFacts): boolean {
   const state = facts.selfUpdate?.state;
@@ -437,7 +435,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
     terminalAt,
     failures: failureEntriesOf(
       latest,
-      (entry) => rowIdOfTarget(originTargetOf(entry) ?? entry.target),
+      (entry) => rowIdOfEntry(entry),
       snapshot.facts.capabilities,
     )
       .filter((entry) => !pendingSupersedesEntry(entry, clientFacts.pending))
@@ -449,7 +447,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
           ? workbenchFailureDetailOf(entry, snapshot.facts.selfUpdate?.tail)
           : undefined;
         return {
-          id: rowIdOfTarget(entry.origin ?? entry.target),
+          id: rowIdOfEntry(entry),
           message: workbench ? '' : activityMessageOf(entry),
           kind: entry.kind,
           target: entry.target,

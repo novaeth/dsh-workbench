@@ -1,8 +1,7 @@
-import { sharedIdOfTarget } from '@dsh-workbench/shared';
-import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { PanelHint } from '../../panel-hint';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display-types';
 import type { MarketRow } from '../market-rows/market-row-types';
+import { targetIdOfId, targetIdOfRow } from '../market-state/market-target';
 
 function unusableRow(row: MarketRow): boolean {
   const problem = row.problem;
@@ -73,24 +72,6 @@ export function badgeOfRows(
   );
 }
 
-export function originTargetOf(entry: ActivityEntry): string | undefined {
-  return entry.origin === undefined ? undefined : targetIdOfId(entry.origin);
-}
-
-export function rowIdOfTarget(target: string): string {
-  if (target.startsWith('unit:')) return target.slice('unit:'.length);
-  const shared = sharedIdOfTarget(target);
-  if (shared !== undefined) return shared;
-  return target;
-}
-
-export function targetIdOfId(id: string): string {
-  if (id.startsWith('unit:') || id.startsWith('plugin:') || id.startsWith('workbench:') || id.startsWith('spec:')) return id;
-  if (id.startsWith('extension:')) return `shared:${id}`;
-  if (id.startsWith('lib:')) return `shared:${id}`;
-  return `unit:${id}`;
-}
-
 export function aliasSpecProgress(
   progress: Map<string, MarketProgress>,
   rows: readonly MarketRow[],
@@ -109,8 +90,4 @@ export function progressStepOf(entry: ActivityEntry): MarketProgress['step'] {
   if (step === undefined) return undefined;
   if (entry.status !== 'awaiting-landing') return step;
   return { ...step, done: step.total, total: step.total, stage: 'landing' };
-}
-
-export function targetIdOfRow(row: MarketRow): string {
-  return targetIdOfId(row.id);
 }

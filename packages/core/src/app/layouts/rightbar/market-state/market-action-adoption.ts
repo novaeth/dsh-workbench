@@ -14,6 +14,7 @@ export interface MarketActionSeed {
   readonly since: number;
   readonly label?: string | undefined;
   readonly pkg?: string | undefined;
+  readonly origin?: string | undefined;
 }
 
 export function adoptableAddOf(snapshot: MarketJournalSnapshot): MarketAddTaskSeed | null {
@@ -54,10 +55,6 @@ function actionOfEntry(entry: ActivityEntry): MarketRowAction | undefined {
   return undefined;
 }
 
-export function rowIdOfTarget(target: string): string {
-  return target.startsWith('unit:') ? target.slice('unit:'.length) : target;
-}
-
 export function adoptableActionsOf(
   snapshot: MarketJournalSnapshot,
   skip: ReadonlySet<string> = new Set(),
@@ -88,6 +85,7 @@ export function adoptableActionsOf(
           ...(entry.target.startsWith('plugin:')
             ? { pkg: entry.target.slice('plugin:'.length) }
             : {}),
+          ...(entry.origin === undefined ? {} : { origin: entry.origin }),
         },
       ];
     });

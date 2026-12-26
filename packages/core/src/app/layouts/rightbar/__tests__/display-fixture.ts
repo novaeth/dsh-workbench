@@ -1,4 +1,5 @@
-import { buildMarketDisplay, targetIdOfRow } from '../market-rows/market-display';
+import { buildMarketDisplay } from '../market-rows/market-display';
+import { targetIdOfRow } from '../market-state/market-target';
 import { emptyMarketSnapshot } from '../market-rows/market-display';
 import type { ClientFacts, MarketDisplayState } from '../market-rows/market-display';
 import type { MarketRow } from '../market-rows/market-row-types';

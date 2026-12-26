@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from '../market-detail/market-shared-rows';
-import { targetIdOfId } from '../market-rows/market-display';
+import { targetIdOfId } from '../market-state/market-target';
 
 export function marketTargetsOf(
   rows: readonly MarketRow[],

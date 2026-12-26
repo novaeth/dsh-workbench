@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-pending-rows';
 import type { DetailDependency } from './market-detail-deps';
-import { targetIdOfRow } from '../market-rows/market-display';
+import { targetIdOfRow } from '../market-state/market-target';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { MarketDetail } from './market-detail';
 import { UninstallConfirm } from './market-uninstall';

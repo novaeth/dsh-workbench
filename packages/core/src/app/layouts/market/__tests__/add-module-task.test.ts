@@ -403,6 +403,30 @@ describe('刷新后从宿主 journal 找可认领的添加安装', () => {
     ).toEqual([]);
   });
 
+  it('★ 接回的共享依赖动作保留 origin', () => {
+    const actions = adoptableActionsOf(
+      snapshot([
+        entry({
+          target: 'shared:lib:foo',
+          kind: 'updating-deps',
+          origin: 'argocd',
+          landing: 'shared',
+        }),
+      ]),
+    );
+
+    expect(actions).toEqual([
+      {
+        requestId: 'r-add',
+        target: 'shared:lib:foo',
+        action: 'update-dependency',
+        kind: 'updating-deps',
+        since: 900,
+        origin: 'argocd',
+      },
+    ]);
+  });
+
   it('★ 接回的行动作用当前语言补一条落定提示', () => {
     const t = ((key: string, params?: Readonly<Record<string, string>>) =>
       key + ':' + (params?.['name'] ?? '')) as Translate;

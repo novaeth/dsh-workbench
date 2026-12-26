@@ -24,7 +24,8 @@ import {
   type MarketAddTaskSeed,
 } from '../market-detail/market-add-task-types';
 import { actionToastOf, addTaskTextsOf } from './market-action-text';
-import { adoptableAddOf, adoptableActionsOf, rowIdOfTarget } from './market-action-adoption';
+import { adoptableAddOf, adoptableActionsOf } from './market-action-adoption';
+import { rowIdOfEntry } from './market-target';
 import { pushMarketToast } from './market-action-toast';
 
 export type {
@@ -497,7 +498,7 @@ export function startMarketActionRuntime(t?: Translate): () => void {
         const latest = actions[actions.length - 1];
         if (latest !== undefined) {
           setMarketPending({
-            id: rowIdOfTarget(latest.target),
+            id: rowIdOfEntry(latest),
             action: latest.action,
             since: latest.since,
             requestId: latest.requestId,
