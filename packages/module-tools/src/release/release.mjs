@@ -440,14 +440,16 @@ export async function runRelease({
   options,
 } = {}) {
   const parsed = options ?? parseReleaseOptions(args);
-  const json = parsed.has('--json');
-  const dryRun = parsed.has('--dry-run');
-  const verify = parsed.has('--verify');
-  const workspaceOnly = parsed.has('--workspace-only');
-  const indexOnly = parsed.has('--index-only');
-  const preflight = parsed.has('--preflight');
-  const gate = parsed.has('--gate');
-  const contract = parsed.has('--contract');
+  const [json, dryRun, verify, workspaceOnly, indexOnly, preflight, gate, contract] = [
+    '--json',
+    '--dry-run',
+    '--verify',
+    '--workspace-only',
+    '--index-only',
+    '--preflight',
+    '--gate',
+    '--contract',
+  ].map((flag) => parsed.has(flag));
   if (contract) {
     const payload = {
       contract: RELEASE_CONTRACT.current,
