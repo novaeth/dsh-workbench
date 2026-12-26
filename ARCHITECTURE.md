@@ -606,7 +606,7 @@ export function createAdapterSet(ctx): AdapterSet {
 
 - **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告、方言、后台命令与浏览器读取都读同一份解析（方言取 `opencliRuntimeOf(ctx).report.cli`）。状态查询只从这里导出，转发模块与没有消费者的谓词已删除；安装命令 helpers 留在 `opencli-runtime.ts`。pin 命中、入口存在、版本在支持区间才算已安装。
 - **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面、站点↔命令归属与失败回退快照（失败时 `sites` 已带 `declared`）；probe、供给端口与插件工具合成都消费这一份，供给端口不再直接读站点文件。插件工具只合成站点声明且命令面里存在的命令。
-- **自更新 marker（self-update marker）** module（`shared/src/host/supply/release/self-update-marker.ts`）拥有 `self-update.json` 的规范化、状态转移、字段保留写入与 busy / runnerGone / confirmed 谓词；启动、runner、进度、journal、settle、resume 与视图都只经它读写，lease 只当互斥锁（ADR-0155）。
+- **自更新 marker（self-update marker）** module（`shared/src/host/supply/release/self-update-marker.ts`）拥有 `self-update.json` 的规范化、状态转移、字段保留写入、busy / runnerGone / confirmed 谓词与视图 state 归一；启动、runner、进度、journal、settle、resume 与视图都只经它读写，lease 只当互斥锁（ADR-0155）。
 
 ## 5. 单元协议
 
