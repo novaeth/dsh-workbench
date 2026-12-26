@@ -114,6 +114,13 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(SWITCHER).toContain('useWorkspaceMenu');
     expect(SWITCHER).not.toContain('setMenu(');
   });
+
+  it('★ 下拉里开工作区菜单：下拉不关，选择器忽略官方菜单里的指针按下', () => {
+    expect(SWITCHER).toContain('isExternalTrigger={pickerExternalTrigger}');
+    expect(SWITCHER).toContain('menuWorkspaceId !== null');
+    expect(SWITCHER).toContain("node.closest('[role=\"menu\"][data-context-menu]') !== null");
+    expect(SWITCHER).not.toContain('openWorkspaceMenuFromPicker');
+  });
 });
 
 describe('选择工作区那颗开关：hover 换成三点、点它开菜单、右键也开', () => {

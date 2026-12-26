@@ -108,6 +108,8 @@ export interface SelectFieldProps {
   readonly className?: string | undefined;
   /** 菜单额外类名。 */
   readonly menuClassName?: string | undefined;
+  /** 指针按在这些节点上时不把菜单当外部点击关掉（菜单里再叠一层菜单时用）。 */
+  readonly isExternalTrigger?: ((node: Node) => boolean) | undefined;
 }
 
 const FOOTER_ID = '__wb-select-footer__';
@@ -152,6 +154,7 @@ function menuNode(args: {
   readonly marker: ReactNode;
   readonly onPick: (id: string) => void;
   readonly onCancel: () => void;
+  readonly isExternalTrigger?: ((node: Node) => boolean) | undefined;
 }): ReactNode {
   return (
     <Menu
@@ -168,6 +171,7 @@ function menuNode(args: {
       footer={args.footer}
       onSelect={args.onPick}
       onClose={args.onCancel}
+      isExternalTrigger={args.isExternalTrigger}
     >
       {args.marker}
     </Menu>
@@ -437,7 +441,6 @@ export function SelectField(props: SelectFieldProps) {
   const markerRef = useSelectedRowScroll(state.open, scrollToSelected, value, state.shown);
   const { preferredId, noTarget, fromHighlight } = selectDefaultTarget(initialSelectedId);
   const highlightId = selectHighlightId(state.shown, state.cursor, state.query, preferredId, noTarget, value);
-
   const variantClass = variant === 'ghost' ? 'wb-selectGhost' : undefined;
   const triggerClass = triggerClassOf(variantClass, iconOnly);
 
@@ -525,6 +528,7 @@ export function SelectField(props: SelectFieldProps) {
       marker: <span ref={markerRef} hidden />,
       listClassName: mergeClass('wb-selectMenu', menuClassName),
       anchor,
+      isExternalTrigger: props.isExternalTrigger,
       selection,
       selectedId: highlightId,
       items: selectEntries(state.shown, state.empty, { groups: state.query.trim() === '' }),

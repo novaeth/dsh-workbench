@@ -1,4 +1,4 @@
-import { Fragment, createElement as h } from 'react';
+import { Fragment, createElement as h, useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type {
   EnvironmentView,
@@ -75,6 +75,13 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
   } = props;
   const menu = useWorkspaceMenu((state) => state);
   const menuWorkspaceId = menu.workspaceId;
+  const pickerExternalTrigger = useCallback(
+    (node: Node): boolean =>
+      menuWorkspaceId !== null &&
+      node instanceof Element &&
+      node.closest('[role="menu"][data-context-menu]') !== null,
+    [menuWorkspaceId],
+  );
   const {
     open,
     setOpen,
@@ -155,6 +162,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           iconOnly={compact}
           chevronHidden={triggerActionActive}
           search={!compact}
+          isExternalTrigger={pickerExternalTrigger}
           ariaLabel={t('project.label')}
           searchLabel={t('project.search.label')}
           searchPlaceholder={t('project.search.placeholder')}

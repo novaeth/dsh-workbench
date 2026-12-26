@@ -135,6 +135,11 @@ describe('SelectField：工作区那套下拉的公共形状', () => {
     ]);
   });
 
+  it('★ isExternalTrigger 原样交给底层 Menu（下拉里叠另一层菜单时用）', () => {
+    const predicate = (): boolean => true;
+    expect(menuOf(render({ isExternalTrigger: predicate })).props['isExternalTrigger']).toBe(predicate);
+  });
+
   it('★ 列表里留一个隐藏的滚动定位锚：打开时靠它把选中项滚进可视区', () => {
     const marker = (menuOf(render({})).children as AnyElement[]).find((one) => one.type === 'span');
 
