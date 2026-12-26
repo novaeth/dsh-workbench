@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readPatchDocument } from '@dsh-workbench/shared/host';
 import { describe, expect, it } from 'vitest';
 import type { PatchBlock } from '../index.js';
 import {
@@ -34,6 +35,20 @@ describe('配置同步：行块切分', () => {
 
   it('空层（dsh 写的 `[]` 加注释头）切不出块', () => {
     expect(patchBlocks('# 注释\n\n[]\n')).toEqual([]);
+  });
+
+  it('单引号 id 按 YAML 值算 key', () => {
+    const read = readPatchDocument("- id: 'web'\n  config:\n    searchProvider: exa\n");
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.document.blocks().map((block) => block.key)).toEqual(['id:web']);
+  });
+
+  it('flow 风格的 insert 是插件行：不进候选，也不当配置行覆盖', () => {
+    const text = "- insert: [{ id: web-flow, name: '@a/b c' }]\n";
+    const blocks = patchBlocks(text);
+    expect(blocks.map((block) => [block.key, block.insert])).toEqual([['insert:web-flow', true]]);
+    expect(syncRows(blocks, [], () => [])).toEqual([]);
   });
 });
 
@@ -140,6 +155,17 @@ describe('配置同步：写回', () => {
     expect(merged.ok).toBe(false);
     if (merged.ok) return;
     expect(merged.reason).toContain('无法解析');
+  });
+
+  it('覆盖最后一块时尾部注释保留', () => {
+    const own = '- id: web\n  config:\n    searchProvider: exa\n\n# 尾部注释\n';
+    const incoming = patchBlocks('- id: web\n  config:\n    searchProvider: http\n');
+    const merged = mergeBlocks(own, incoming, new Set(['id:web']));
+    expect(merged.ok).toBe(true);
+    if (!merged.ok) return;
+    expect(merged.text).toContain('# 尾部注释');
+    expect(merged.text).toContain('searchProvider: http');
+    expect(merged.text).not.toContain('searchProvider: exa');
   });
 });
 
