@@ -19,6 +19,7 @@ export interface WorkspaceMenuState {
   readonly workspaceId: string | null;
   readonly deleteTarget: WorkspaceDeleteTarget | null;
   readonly deleteRequest: WorkspaceView | null;
+  readonly pickerClose: number;
 }
 
 export interface WorkspaceMenuController {
@@ -26,6 +27,7 @@ export interface WorkspaceMenuController {
   open(workspace: WorkspaceView, open: WorkspaceMenuOpen): void;
   close(): void;
   dismissDelete(): void;
+  markPointerInPicker(): void;
 }
 
 export interface WorkspaceMenuDeps {
@@ -35,7 +37,9 @@ export interface WorkspaceMenuDeps {
   readonly canDelete?: ((workspace: WorkspaceView) => boolean) | undefined;
 }
 
-const CLOSED: WorkspaceMenuState = {
+type WorkspaceMenuData = Omit<WorkspaceMenuState, 'pickerClose'>;
+
+const CLOSED: WorkspaceMenuData = {
   workspaceId: null,
   deleteTarget: null,
   deleteRequest: null,
@@ -58,32 +62,53 @@ export function matchesWorkspaceDeleteRow(
   return (row.textContent ?? '').trim().startsWith(expected.label);
 }
 
+export function workspaceMenuExternalTrigger(state: WorkspaceMenuState, node: Node): boolean {
+  return (
+    state.workspaceId !== null &&
+    node instanceof Element &&
+    node.closest('[role="menu"][data-context-menu]') !== null
+  );
+}
+
 export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuController {
   const listeners = new Set<() => void>();
-  let snapshot = CLOSED;
+  let snapshot: WorkspaceMenuState = { ...CLOSED, pickerClose: 0 };
   let watched: DshContextMenus | undefined;
   let detachActive: (() => void) | undefined;
   let resolution: DshMenuResolution | undefined;
   let detachResolution: (() => void) | undefined;
   let clickListening = false;
   let syncClick = (): void => {};
+  let pointerInPicker = false;
   const doc = deps.document ?? (typeof document === 'undefined' ? undefined : document);
 
-  const publish = (next: WorkspaceMenuState): void => {
+  const pointerDown = (): void => {
+    pointerInPicker = false;
+  };
+  if (typeof doc?.addEventListener === 'function') {
+    doc.addEventListener('pointerdown', pointerDown, true);
+  }
+
+  const publish = (next: WorkspaceMenuData): void => {
+    const pickerClose =
+      snapshot.workspaceId !== null && next.workspaceId === null && !pointerInPicker
+        ? snapshot.pickerClose + 1
+        : snapshot.pickerClose;
     if (
       snapshot.workspaceId === next.workspaceId &&
       snapshot.deleteTarget?.label === next.deleteTarget?.label &&
       snapshot.deleteTarget?.index === next.deleteTarget?.index &&
-      snapshot.deleteRequest?.workspaceId === next.deleteRequest?.workspaceId
+      snapshot.deleteRequest?.workspaceId === next.deleteRequest?.workspaceId &&
+      snapshot.pickerClose === pickerClose
     ) {
       return;
     }
-    snapshot = next;
+    snapshot = { ...next, pickerClose };
     syncClick();
     for (const listener of listeners) listener();
   };
 
-  const menuClosed = (): WorkspaceMenuState => ({
+  const menuClosed = (): WorkspaceMenuData => ({
     workspaceId: null,
     deleteTarget: null,
     deleteRequest: snapshot.deleteRequest,
@@ -208,6 +233,9 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
         deleteTarget: snapshot.deleteTarget,
         deleteRequest: null,
       });
+    },
+    markPointerInPicker() {
+      pointerInPicker = true;
     },
   };
 }

@@ -18,7 +18,7 @@ import { WorkspaceRowAction, type WorkspaceMenuOpen } from './WorkspaceRowAction
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
 import { matchWorkspaces } from '../workspace-state/workspace-name';
 import { useProjectSwitcherState, type ProjectSwitcherUngrouped } from '../workspace-state/use-project-switcher-state';
-import type { WorkspaceMenuState } from '../workspace-menu/workspace-menu';
+import { workspaceMenuExternalTrigger, type WorkspaceMenuState } from '../workspace-menu/workspace-menu';
 
 export interface ProjectSwitcherProps {
   items: readonly WorkspaceView[];
@@ -32,6 +32,7 @@ export interface ProjectSwitcherProps {
   onPick: (workspaceId: string) => void;
   onAdd: () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
+  markPointerInPicker: () => void;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
   dismissWorkspaceDelete: () => void;
   useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
@@ -89,6 +90,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     onPick,
     onAdd,
     openWorkspaceMenu,
+    markPointerInPicker,
     deleteWorkspace,
     dismissWorkspaceDelete,
     useWorkspaceMenu,
@@ -99,11 +101,8 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
   const menuWorkspaceId = menu.workspaceId;
   const deleteRequest = menu.deleteRequest;
   const pickerExternalTrigger = useCallback(
-    (node: Node): boolean =>
-      menuWorkspaceId !== null &&
-      node instanceof Element &&
-      node.closest('[role="menu"][data-context-menu]') !== null,
-    [menuWorkspaceId],
+    (node: Node): boolean => workspaceMenuExternalTrigger(menu, node),
+    [menu],
   );
   const {
     open,
@@ -111,7 +110,6 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     setTriggerHover,
     setFrozenOrder,
     triggerAreaRef,
-    markPointerInPicker,
     currentId,
     byId,
     options,
@@ -131,6 +129,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     loading,
     t,
     menuWorkspaceId,
+    pickerClose: menu.pickerClose,
     openWorkspaceMenu,
     ungrouped,
   });

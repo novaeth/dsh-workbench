@@ -12,6 +12,7 @@ import {
   createWorkspaceMenu,
   deleteTargetOf,
   matchesWorkspaceDeleteRow,
+  workspaceMenuExternalTrigger,
 } from '../workspace-menu/workspace-menu';
 
 interface FakeStore<T> extends DshObservable<T> {
@@ -95,14 +96,20 @@ class FakeElement {
 
 function fakeDocument() {
   let click: ((event: MouseEvent) => void) | null = null;
+  let pointerdown: ((event: Event) => void) | null = null;
   return {
     document: {
-      addEventListener: (type: string, listener: (event: MouseEvent) => void) => {
-        if (type === 'click') click = listener;
+      addEventListener: (type: string, listener: (event: Event) => void) => {
+        if (type === 'click') click = listener as (event: MouseEvent) => void;
+        if (type === 'pointerdown') pointerdown = listener;
       },
-      removeEventListener: () => {},
+      removeEventListener: (type: string) => {
+        if (type === 'click') click = null;
+        if (type === 'pointerdown') pointerdown = null;
+      },
     } as unknown as Document,
     fire: (event: MouseEvent) => click?.(event),
+    pointerDown: () => pointerdown?.({} as Event),
   };
 }
 
@@ -170,6 +177,7 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
       workspaceId: 'w1',
       deleteTarget: { label: '删除工作区', index: 1 },
       deleteRequest: null,
+      pickerClose: 0,
     });
   });
 
@@ -204,7 +212,12 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
     expect(seat.state.getSnapshot().deleteTarget).toEqual({ label: '删除工作区', index: 1 });
     fake.active.set(null);
     expect(resolution.disposed()).toBe(true);
-    expect(seat.state.getSnapshot()).toEqual({ workspaceId: null, deleteTarget: null, deleteRequest: null });
+    expect(seat.state.getSnapshot()).toEqual({
+      workspaceId: null,
+      deleteTarget: null,
+      deleteRequest: null,
+      pickerClose: 1,
+    });
   });
 
   it('再点同一工作区是关；其它工作区是换一份', () => {
@@ -216,7 +229,12 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
     seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
     expect(fake.closed()).toBe(1);
     expect(fake.active.getSnapshot()).toBeNull();
-    expect(seat.state.getSnapshot()).toEqual({ workspaceId: null, deleteTarget: null, deleteRequest: null });
+    expect(seat.state.getSnapshot()).toEqual({
+      workspaceId: null,
+      deleteTarget: null,
+      deleteRequest: null,
+      pickerClose: 1,
+    });
   });
 
   it('★ 删除点击要同时对上序号与标签，别的项点不中', () => {
@@ -267,6 +285,7 @@ describe('工作区菜单：删除点击由控制器截住，确认交给对话�
       workspaceId: null,
       deleteTarget: null,
       deleteRequest: workspace,
+      pickerClose: 1,
     });
     seat.dismissDelete();
     expect(seat.state.getSnapshot().deleteRequest).toBeNull();
@@ -317,8 +336,97 @@ describe('工作区菜单：删除点击由控制器截住，确认交给对话�
       workspaceId: null,
       deleteTarget: null,
       deleteRequest: workspace,
+      pickerClose: 1,
     });
     seat.dismissDelete();
     expect(seat.state.getSnapshot().deleteRequest).toBeNull();
+  });
+});
+
+describe('工作区菜单：指针在 picker 内的时间序由控制器判定', () => {
+  function seatWithPointer() {
+    const resolution = fakeResolution([edit, deletion]);
+    const fake = fakeMenus(resolution);
+    const doc = fakeDocument();
+    const seat = createWorkspaceMenu({ menus: () => fake.menus, document: doc.document });
+    return { fake, doc, seat };
+  }
+
+  function opened() {
+    const ctx = seatWithPointer();
+    ctx.seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
+    return ctx;
+  }
+
+  it('★ 指针按在 picker 内关掉菜单：picker 不跟着收', () => {
+    const { fake, doc, seat } = opened();
+    doc.pointerDown();
+    seat.markPointerInPicker();
+    fake.active.set(null);
+    expect(seat.state.getSnapshot()).toEqual({
+      workspaceId: null,
+      deleteTarget: null,
+      deleteRequest: null,
+      pickerClose: 0,
+    });
+  });
+
+  it('★ 指针按在 picker 外关掉菜单：picker 收一次', () => {
+    const { fake, doc, seat } = opened();
+    doc.pointerDown();
+    fake.active.set(null);
+    expect(seat.state.getSnapshot().pickerClose).toBe(1);
+  });
+
+  it('★ 再点同一个三点收起菜单：指针在 picker 内，picker 不收', () => {
+    const { doc, seat } = opened();
+    doc.pointerDown();
+    seat.markPointerInPicker();
+    seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
+    expect(seat.state.getSnapshot().workspaceId).toBeNull();
+    expect(seat.state.getSnapshot().pickerClose).toBe(0);
+  });
+
+  it('★ 指针按下位置每次都重算：先按在 picker 内，后来按在外面，关菜单仍要收起', () => {
+    const { fake, doc, seat } = opened();
+    doc.pointerDown();
+    seat.markPointerInPicker();
+    doc.pointerDown();
+    fake.active.set(null);
+    expect(seat.state.getSnapshot().pickerClose).toBe(1);
+  });
+
+  it('★ 菜单开着时先按过 picker 不算：以收起前最近一次按下为准', () => {
+    const { fake, doc, seat } = opened();
+    doc.pointerDown();
+    seat.markPointerInPicker();
+    fake.active.set(null);
+    expect(seat.state.getSnapshot().pickerClose).toBe(0);
+    seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
+    doc.pointerDown();
+    fake.active.set(null);
+    expect(seat.state.getSnapshot().pickerClose).toBe(1);
+  });
+});
+
+describe('工作区菜单：picker 把官方菜单里的节点认作内部动作', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('★ 菜单开着且节点在官方菜单里才算内部；菜单没开或节点在外都不算', () => {
+    vi.stubGlobal('Element', FakeElement);
+    const resolution = fakeResolution([edit, deletion]);
+    const fake = fakeMenus(resolution);
+    const seat = createWorkspaceMenu({ menus: () => fake.menus });
+    const deleteRow = new FakeElement('删除工作区');
+    const otherRow = new FakeElement('编辑项目');
+    menuRows(deleteRow, otherRow);
+    expect(workspaceMenuExternalTrigger(seat.state.getSnapshot(), deleteRow)).toBe(false);
+    seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
+    const opened = seat.state.getSnapshot();
+    expect(workspaceMenuExternalTrigger(opened, deleteRow)).toBe(true);
+    expect(workspaceMenuExternalTrigger(opened, new FakeElement('外面'))).toBe(false);
+    expect(workspaceMenuExternalTrigger(opened, {} as Node)).toBe(false);
   });
 });

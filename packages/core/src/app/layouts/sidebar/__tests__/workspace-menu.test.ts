@@ -106,32 +106,6 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(SWITCHER).not.toContain('deleteWorkspace(workspaceId)');
     expect(SWITCHER).toContain('onConfirm={() => deleteWorkspace(deleteRequest.workspaceId)}');
   });
-
-  it('★ 菜单开着时三点留着；关掉菜单（选中或点外面）只有选择器跟着收起', () => {
-    expect(STATE).toContain('if (open) return;');
-    expect(STATE).toContain("setTriggerHover(triggerAreaRef.current?.matches(':hover') ?? false)");
-    expect(STATE).toContain('setHoverId(null)');
-    expect(STATE).toContain('}, [open]);');
-    expect(STATE).toContain(
-      'if (previousMenu.current !== null && menuWorkspaceId === null && !pointerInPicker.current) setOpen(false);',
-    );
-    expect(STATE).toContain("document.addEventListener('pointerdown', reset, true)");
-    expect(STATE).toContain('markPointerInPicker');
-    expect(SWITCHER).toContain('onPointerDownCapture={markPointerInPicker}');
-    expect(STATE).toContain('previousMenu.current = menuWorkspaceId;');
-    expect(STATE).toContain('}, [menuWorkspaceId]);');
-    expect(STATE).toContain('onMenu: openWorkspaceMenu');
-    expect(SWITCHER).toContain('openWorkspaceMenu(triggerWorkspace, next)');
-    expect(SWITCHER).toContain('useWorkspaceMenu');
-    expect(SWITCHER).not.toContain('setMenu(');
-  });
-
-  it('★ 下拉里开工作区菜单：下拉不关，选择器忽略官方菜单里的指针按下', () => {
-    expect(SWITCHER).toContain('isExternalTrigger={pickerExternalTrigger}');
-    expect(SWITCHER).toContain('menuWorkspaceId !== null');
-    expect(SWITCHER).toContain("node.closest('[role=\"menu\"][data-context-menu]') !== null");
-    expect(SWITCHER).not.toContain('openWorkspaceMenuFromPicker');
-  });
 });
 
 describe('选择工作区那颗开关：hover 换成三点、点它开菜单、右键也开', () => {

@@ -85,6 +85,9 @@ export function workspaceMenuSeat(ctx: DshClientContext) {
     openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen): void => {
       menu.open(workspace, open);
     },
+    markPointerInPicker: (): void => {
+      menu.markPointerInPicker();
+    },
     deleteWorkspace: async (workspaceId: string): Promise<boolean> => {
       try {
         await ctx.workspaces.delete(workspaceId as WorkspaceId);

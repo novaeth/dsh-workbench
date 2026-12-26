@@ -1,4 +1,4 @@
-import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import type { EnvironmentView, ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
 import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
@@ -27,6 +27,7 @@ interface ProjectSwitcherStateInput {
   readonly loading?: boolean | undefined;
   readonly t: Translate;
   readonly menuWorkspaceId: string | null;
+  readonly pickerClose: number;
   readonly openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
   readonly ungrouped?: ProjectSwitcherUngrouped | undefined;
 }
@@ -41,6 +42,7 @@ export function useProjectSwitcherState({
   loading = false,
   t,
   menuWorkspaceId,
+  pickerClose,
   openWorkspaceMenu,
   ungrouped,
 }: ProjectSwitcherStateInput) {
@@ -53,19 +55,7 @@ export function useProjectSwitcherState({
   const [triggerHover, setTriggerHover] = useState(false);
   const [frozenOrder, setFrozenOrder] = useState<WorkspaceOrderSnapshot | null>(null);
   const triggerAreaRef = useRef<HTMLDivElement | null>(null);
-  const previousMenu = useRef<string | null>(null);
-  const pointerInPicker = useRef(false);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const reset = (): void => {
-      pointerInPicker.current = false;
-    };
-    document.addEventListener('pointerdown', reset, true);
-    return () => {
-      document.removeEventListener('pointerdown', reset, true);
-    };
-  }, []);
+  const previousClose = useRef(pickerClose);
 
   useEffect(() => {
     if (open) return;
@@ -74,13 +64,10 @@ export function useProjectSwitcherState({
   }, [open]);
 
   useEffect(() => {
-    if (previousMenu.current !== null && menuWorkspaceId === null && !pointerInPicker.current) setOpen(false);
-    previousMenu.current = menuWorkspaceId;
-  }, [menuWorkspaceId]);
-
-  const markPointerInPicker = useCallback((): void => {
-    pointerInPicker.current = true;
-  }, []);
+    if (previousClose.current === pickerClose) return;
+    previousClose.current = pickerClose;
+    setOpen(false);
+  }, [pickerClose]);
 
   const currentId = ungroupedActive ? ungroupedId : (current?.workspaceId ?? '');
   const ordering = useMemo(
@@ -173,7 +160,6 @@ export function useProjectSwitcherState({
     setOpen,
     setHoverId,
     triggerAreaRef,
-    markPointerInPicker,
     triggerHover,
     setTriggerHover,
     setFrozenOrder,

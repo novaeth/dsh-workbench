@@ -48,6 +48,7 @@ export interface SidebarActions {
   hasPanelActions: () => boolean;
   subscribePanels: (callback: () => void) => () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
+  markPointerInPicker: () => void;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
   dismissWorkspaceDelete: () => void;
   openWorkspace: (workspaceId: string) => void;
@@ -325,6 +326,7 @@ export function Sidebar(props: SidebarProps) {
             onPick={pickProject}
             onAdd={addProject}
             openWorkspaceMenu={props.openWorkspaceMenu}
+            markPointerInPicker={props.markPointerInPicker}
             deleteWorkspace={props.deleteWorkspace}
             dismissWorkspaceDelete={props.dismissWorkspaceDelete}
             useWorkspaceMenu={props.useWorkspaceMenu}
