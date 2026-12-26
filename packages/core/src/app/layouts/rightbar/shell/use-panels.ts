@@ -10,10 +10,8 @@ import {
 
 import { useFactRevision } from '@/shared/hooks/data/use-facts';
 import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { workspaceRootOf } from '@dsh-workbench/shared';
-import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
 import { selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
-import { useRuntimeSidebarEdition } from '@/app/layouts/sidebar/edition';
+import { currentContextOf } from '@/app/layouts/current-context';
 
 export type { PanelPluginUnit, PanelUnit };
 
@@ -110,20 +108,15 @@ export function useBoardWorkspace(
   workspaces: WorkspaceSnapshot,
   sessions: SessionsSnapshot,
   environments: readonly EnvironmentView[] = [],
+  panelActive = false,
 ): { readonly workspace: WorkspaceView | null; readonly path: string | null } {
   const projectId = useSelectedProjectId();
-  const edition = useRuntimeSidebarEdition();
-  const fromProject = workspaces.items.find((item) => item.workspaceId === projectId) ?? null;
-  const sessionId = currentSessionId(sessions, false);
-  const fromSession = workspaceOfSession(workspaces.items, sessionId);
-  const workspace = edition === 'official' ? (fromSession ?? fromProject) : (fromProject ?? fromSession);
-  const path =
-    workspace === null
-      ? null
-      : workspaceRootOf({
-          workspace,
-          session: sessionDirectoryOf(sessions, sessionId),
-          environments,
-        });
-  return { workspace, path };
+  const context = currentContextOf({
+    workspaces: workspaces.items,
+    sessions,
+    environments,
+    selectedWorkspaceId: projectId,
+    panelActive,
+  });
+  return { workspace: context.workspace, path: context.root };
 }

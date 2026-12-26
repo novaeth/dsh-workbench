@@ -337,6 +337,7 @@ export function Rightbar(props: RightbarProps) {
     manifests,
     units: enabledUnits,
     capabilities,
+    panelActive: mainPanelActive,
     ...(board.workspace === null ? {} : { selectedWorkspaceId: board.workspace.workspaceId }),
   });
   const [summaries, setSummaries] = useState<Record<string, ModuleSummary>>({});
@@ -487,6 +488,7 @@ function useRightbarWiring(props: RightbarProps) {
   const sessions = props.useSessions((snapshot) => snapshot);
   const workspaces = props.useWorkspaces((snapshot) => snapshot);
   const environments = props.useEnvironments((snapshot) => snapshot);
+  const panelActive = props.usePanelActive((active) => active);
 
   const [panelToken, setPanelToken] = useState(0);
   const refreshPanel = useCallback(() => setPanelToken((value) => value + 1), []);
@@ -496,6 +498,6 @@ function useRightbarWiring(props: RightbarProps) {
     reloadManifests();
   }, [refreshPanel, reloadManifests]);
   const { capabilities } = useCapabilityMap(panelToken);
-  const board = useBoardWorkspace(workspaces, sessions, environments);
+  const board = useBoardWorkspace(workspaces, sessions, environments, panelActive);
   return { units, subscribeUnits, unitsRevision, modules, manifests, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board };
 }

@@ -104,7 +104,7 @@ describe('createSuiteWorld', () => {
     expect(world.current.workspace?.workspaceId).toBe('w1');
   });
 
-  it('★ 侧栏**选中的**项目优先于"保留会话所属的工作区"（切到还没有会话的项目时，面板也得跟着换）', () => {
+  it('★ 当前会话在前时以会话所属项目为准，选中的项目只作兜底', () => {
     const world = createSuiteWorld({
       workspaces,
       sessions,
@@ -114,8 +114,33 @@ describe('createSuiteWorld', () => {
       selectedWorkspaceId: 'w2',
     });
 
-    expect(world.current.workspace?.workspaceId).toBe('w2');
+    expect(world.current.workspace?.workspaceId).toBe('w1');
     expect(world.current.sessionId).toBe('s1');
+  });
+
+  it('★ 没有当前会话或面板在前台时，选中的项目生效', () => {
+    const empty = createSuiteWorld({
+      workspaces,
+      sessions: { byId: {}, projectionsBySession: {} },
+      manifests: [],
+      units,
+      capabilities: null,
+      selectedWorkspaceId: 'w2',
+    });
+    const panel = createSuiteWorld({
+      workspaces,
+      sessions,
+      manifests: [],
+      units,
+      capabilities: null,
+      selectedWorkspaceId: 'w2',
+      panelActive: true,
+    });
+
+    expect(empty.current.workspace?.workspaceId).toBe('w2');
+    expect(empty.current.sessionId).toBeNull();
+    expect(panel.current.workspace?.workspaceId).toBe('w2');
+    expect(panel.current.sessionId).toBeNull();
   });
 
   it('选中的项目已经不存在（工作区被删）→ 退回保留会话所属的那个，不是 null', () => {

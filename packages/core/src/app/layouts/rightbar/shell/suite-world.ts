@@ -1,9 +1,6 @@
-import type { EnvironmentView, SessionsSnapshot, WorkspaceSnapshot } from '@dsh-workbench/shared';
-import { workspaceRootOf } from '@dsh-workbench/shared';
-import type { UnitManifest } from '@dsh-workbench/shared';
-import type { SuiteWorld } from '@dsh-workbench/shared';
+import type { EnvironmentView, SessionsSnapshot, UnitManifest, WorkspaceSnapshot, SuiteWorld } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
-import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
+import { currentContextOf } from '@/app/layouts/current-context';
 import type { PanelUnit } from './use-panels';
 
 export interface SuiteWorldInput {
@@ -14,24 +11,21 @@ export interface SuiteWorldInput {
   readonly capabilities: CapabilityMap | null;
   readonly selectedWorkspaceId?: string | undefined;
   readonly environments?: readonly EnvironmentView[] | undefined;
+  readonly panelActive?: boolean | undefined;
 }
 
 export function createSuiteWorld(input: SuiteWorldInput): SuiteWorld {
-  const sessionId = currentSessionId(input.sessions, false);
-  const found =
-    input.workspaces.items.find((item) => item.workspaceId === input.selectedWorkspaceId) ??
-    workspaceOfSession(input.workspaces.items, sessionId);
+  const context = currentContextOf({
+    workspaces: input.workspaces.items,
+    sessions: input.sessions,
+    environments: input.environments ?? [],
+    selectedWorkspaceId: input.selectedWorkspaceId ?? null,
+    panelActive: input.panelActive ?? false,
+  });
   const workspace =
-    found === null
+    context.workspace === null
       ? null
-      : {
-          ...found,
-          path: workspaceRootOf({
-            workspace: found,
-            session: sessionDirectoryOf(input.sessions, sessionId),
-            environments: input.environments ?? [],
-          }),
-        };
+      : { ...context.workspace, path: context.root ?? context.workspace.path };
   return {
     workspaces: input.workspaces,
     sessions: input.sessions,
@@ -42,7 +36,7 @@ export function createSuiteWorld(input: SuiteWorldInput): SuiteWorld {
         : { shown: Object.fromEntries(input.units.map((unit) => [unit.id, unit.shown])) },
     capabilities: input.capabilities,
     current: {
-      sessionId: sessionId ?? null,
+      sessionId: context.sessionId,
       workspace,
     },
   };

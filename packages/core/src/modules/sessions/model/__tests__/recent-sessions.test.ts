@@ -50,7 +50,13 @@ describe('recentSessions', () => {
       workspace('w2', '工坊', ['gamma']),
     ];
 
-    const result = recentSessions({ workspaces, list, archivedIds, orderIds: ['gamma', 'alpha'] });
+    const result = recentSessions({
+      workspaces,
+      list,
+      archivedIds,
+      orderIds: ['gamma', 'alpha'],
+      orderLoaded: false,
+    });
 
     expect(result.map((entry) => entry.row.id)).toEqual(['gamma', 'alpha', 'beta']);
     expect(result.map((entry) => entry.workspace)).toEqual(['工坊', '工作台', '工作台']);
@@ -68,7 +74,7 @@ describe('recentSessions', () => {
       workspace('w2', '乙', ['gamma']),
     ];
 
-    const result = recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [] });
+    const result = recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [], orderLoaded: false });
 
     expect(result.map((entry) => entry.row.id)).toEqual(['beta', 'delta', 'gamma', 'alpha']);
   });
@@ -85,7 +91,7 @@ describe('recentSessions', () => {
       workspace('w2', '乙', ['dup']),
     ];
 
-    const result = recentSessions({ workspaces, list, archivedIds, orderIds: [] });
+    const result = recentSessions({ workspaces, list, archivedIds, orderIds: [], orderLoaded: false });
 
     expect(result.map((entry) => entry.row.id)).toEqual(['dup']);
     expect(result[0]?.workspace).toBe('甲');
@@ -102,6 +108,7 @@ describe('recentSessions', () => {
       list,
       archivedIds,
       orderIds: ['missing', 'dup', 'archived', 'dup'],
+      orderLoaded: false,
     });
 
     expect(result.map((entry) => entry.row.id)).toEqual(['dup', 'other']);
@@ -111,9 +118,11 @@ describe('recentSessions', () => {
     const list = snapshot([row('solo', { updatedAt: 1 })]);
     const workspaces = [workspace('w1', '', ['solo'])];
 
-    expect(recentSessions({ workspaces: [], list, archivedIds: new Set(), orderIds: [] })).toEqual([]);
     expect(
-      recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [] })[0]?.workspace,
+      recentSessions({ workspaces: [], list, archivedIds: new Set(), orderIds: [], orderLoaded: false }),
+    ).toEqual([]);
+    expect(
+      recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [], orderLoaded: false })[0]?.workspace,
     ).toBe(workspaces[0]?.path);
   });
 });

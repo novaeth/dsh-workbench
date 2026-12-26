@@ -12,6 +12,7 @@ export interface RecentSessionsInput {
   readonly list: SessionsSnapshot;
   readonly archivedIds: ReadonlySet<string>;
   readonly orderIds: readonly string[];
+  readonly orderLoaded: boolean;
 }
 
 export interface RecentSessionsWindow {
@@ -23,7 +24,31 @@ export interface RecentSessionsWindow {
 
 export const RECENT_REVEAL_ALL = Number.POSITIVE_INFINITY;
 
+function hostOrderedEntries(input: RecentSessionsInput): readonly RecentSessionRow[] {
+  const byId = new Map<string, RecentSessionRow>();
+  for (const workspace of input.workspaces) {
+    const label = workspace.title === '' ? workspace.path : workspace.title;
+    for (const id of workspace.sessionIds) {
+      if (byId.has(id)) continue;
+      const row = input.list.byId[id];
+      if (row === undefined) continue;
+      byId.set(id, { row, workspaceId: workspace.workspaceId, workspace: label });
+    }
+  }
+  const seen = new Set<string>();
+  const ordered: RecentSessionRow[] = [];
+  for (const id of input.orderIds) {
+    if (seen.has(id)) continue;
+    const entry = byId.get(id);
+    if (entry === undefined) continue;
+    seen.add(id);
+    ordered.push(entry);
+  }
+  return ordered;
+}
+
 export function recentSessions(input: RecentSessionsInput): readonly RecentSessionRow[] {
+  if (input.orderLoaded) return hostOrderedEntries(input);
   const candidates = workspaceSessionCandidates(input);
   const byId = new Map(candidates.map((candidate) => [candidate.row.id, candidate]));
   const ordered: RecentSessionRow[] = [];

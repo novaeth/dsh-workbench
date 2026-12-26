@@ -55,10 +55,6 @@ import {
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
 import { sidebarFactories } from '@/app/layouts/sidebar/factories';
 import { registerLeadingSeat } from '@/app/layouts/shell/register-leading';
-import {
-  runtimeSidebarEdition,
-  subscribeSidebarEdition,
-} from '@/app/layouts/sidebar/edition';
 import { bootSidebarEdition } from '@/app/layouts/sidebar/edition-boot';
 import { mountClientTeardown } from '@/app/layouts/client-teardown';
 import { LongTaskDot } from '@/app/layouts/sidebar/footer/LongTaskDot';
@@ -438,7 +434,6 @@ function mount(ctx: DshClientContext): void {
   ));
   ctx.effect(() => {
     const mirror = (): void => {
-      if (runtimeSidebarEdition() !== 'official') return;
       const sessions = ctx.get('sessions');
       if (sessions === undefined) return;
       const current = currentSessionId(sessions.list.getSnapshot(), false);
@@ -447,13 +442,11 @@ function mount(ctx: DshClientContext): void {
     const sessions = ctx.get('sessions');
     const offWorkspaces = ctx.workspaces.list.subscribe(mirror);
     const offSessions = sessions?.list.subscribe?.(mirror) ?? (() => {});
-    const offEdition = subscribeSidebarEdition(mirror);
     return () => {
       offWorkspaces();
       offSessions();
-      offEdition();
     };
-  }, 'dsh-workbench: 官方左栏选中的项目就是右栏的项目');
+  }, 'dsh-workbench: 当前会话切换时选中项目跟着走');
 
   attemptEntry('market-panel', () => registerMarketPanel(ctx, units, buildModule));
   attemptEntry('market-auto-check', () => {

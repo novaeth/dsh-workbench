@@ -178,7 +178,12 @@ export function Sidebar(props: SidebarProps) {
   const sessions = props.useSessions((state) => state);
   const statusById = props.useSessionStatus((state) => state);
   const environments = props.useEnvironments((state) => state);
-  const board = useBoardWorkspace({ items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds }, sessions, environments);
+  const board = useBoardWorkspace(
+    { items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds },
+    sessions,
+    environments,
+    activePanelId !== null,
+  );
 
   const [storedId, setStoredId] = useState(() => selectedProjectId());
   const [panelEntries, hasPanelActions] = usePanelEntries(props);
@@ -190,6 +195,7 @@ export function Sidebar(props: SidebarProps) {
   const { current, archivedIds: archivedSet, attention } = useSidebarAttention({
     items,
     sessions,
+    environments,
     statusById,
     archived,
     storedId,
@@ -248,7 +254,7 @@ export function Sidebar(props: SidebarProps) {
       {wide ? (
         <RecentGroup
           workspaces={items} sessions={sessions} statusById={statusById}
-          archivedIds={archivedSet} orderIds={recentSeats} pinnedIds={pinnedIds} longTasks={longTasks}
+          archivedIds={archivedSet} orderIds={recentSeats.order} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
           openSession={search.openResult} openSessionMenu={props.openSessionMenu}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}

@@ -5,10 +5,12 @@ import type {
   SessionsSnapshot,
   WorkspaceView,
 } from '@dsh-workbench/shared';
-import { LOCALE_NS, workspaceRootOf } from '@dsh-workbench/shared';
+import { LOCALE_NS } from '@dsh-workbench/shared';
 import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
-import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
+import { currentSessionId } from '@/modules/sessions';
+import { currentContextOf } from '@/app/layouts/current-context';
+import { selectedProjectId } from '@/app/layouts/project-selection';
 
 export function installWorkshopPreset(ctx: DshClientContext): () => void {
   const sessions = ctx.get('sessions');
@@ -84,15 +86,15 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
     if (presets === undefined) return;
     const environments = environmentsOf();
     if (workshopStateOf(workshop, environments) !== 'ready') return;
-    const workspace = workspaceOfSession(ctx.workspaces.list.getSnapshot().items, sessionId);
-    const root =
-      workspace === null
-        ? null
-        : workspaceRootOf({
-            workspace,
-            session: sessionDirectoryOf(snapshot, sessionId),
-            environments,
-          });
+    const context = currentContextOf({
+      workspaces: ctx.workspaces.list.getSnapshot().items,
+      sessions: snapshot,
+      environments,
+      selectedWorkspaceId: selectedProjectId(),
+      panelActive: false,
+    });
+    const workspace = context.workspace;
+    const root = context.root;
     const preset = workshopPresetUpgrade({
       workshop:
         workspace?.workspaceId === workshop.workspaceId && root !== null && isWorkshopPath(root),
