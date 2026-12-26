@@ -91,7 +91,6 @@ export function workspaceMenuSeat(ctx: DshClientContext) {
     closeWorkspaceMenu: (): void => {
       menu.close();
     },
-    selectWorkspaceMenu: (id: string) => menu.select(id),
     hooks: { workspaceMenu: menu.state },
   };
 }

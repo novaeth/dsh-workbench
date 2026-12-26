@@ -129,4 +129,23 @@ export const checks = [
       );
     },
   },
+  {
+    title: '★ 官方工作区菜单仍由 workspace.delete 提供删除项（菜单拦截按动作 id 认）',
+    run(ctx, report) {
+      const upstream = upstreamFile('@deepseek-ai/dsh-client-ui-workspace');
+      if (upstream === null) {
+        report('★ 官方工作区菜单仍由 workspace.delete 提供删除项（菜单拦截按动作 id 认）', true, '未验证：没装上游工作区包');
+        return;
+      }
+      const provider = /id:\s*['"]workspace\.delete['"][\s\S]{0,400}?target:\s*['"]workspace['"]/u.test(upstream.text);
+      const action = /id:\s*['"]delete['"][\s\S]{0,400}?delete\.workspace/u.test(upstream.text);
+      report(
+        '★ 官方工作区菜单仍由 workspace.delete 提供删除项（菜单拦截按动作 id 认）',
+        provider && action,
+        provider && action
+          ? `${upstream.path}：workspace.delete/delete 仍在`
+          : '官方 workspace 包不再按 workspace.delete/delete 暴露删除项；先更新工作台菜单识别与升级检查',
+      );
+    },
+  },
 ];

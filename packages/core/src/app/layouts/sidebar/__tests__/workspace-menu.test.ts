@@ -14,7 +14,6 @@ const SIDEBAR = read('Sidebar.tsx');
 const INJECT = read('sidebar-inject.ts');
 const CLIENT = read('../../client.tsx');
 const MENU = read('workspace-menu/workspace-menu.ts');
-const COMPONENT = read('workspace-menu/WorkspaceMenu.tsx');
 
 describe('工作区行的三点菜单：悬停换图标、点开走官方 contextMenus', () => {
   it('★ 三点那颗挨着行尾开（align=end），开在那一刻量到的按钮右下角', () => {
@@ -32,17 +31,18 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
   it('★ 菜单由官方 workspace target 打开：kind / workspaceId / path / displayTitle 都带上', () => {
     expect(INJECT).toContain('export function workspaceMenuSeat(ctx: DshClientContext)');
     expect(INJECT).toContain('createWorkspaceMenu({ menus })');
+    expect(MENU).toContain('live.open(');
     expect(MENU).toContain("kind: 'workspace'");
     expect(MENU).toContain('workspaceId: workspace.workspaceId as WorkspaceId');
     expect(MENU).toContain('path: workspace.path');
     expect(MENU).toContain("const { dir, name } = displayNameOf(workspace)");
     expect(MENU).toContain("displayTitle: name === '' ? dir : name");
-    expect(MENU).toContain('point: openMenu.point');
+    expect(MENU).toContain('openMenu.point');
   });
 
   it('★ 再点同一个工作区的三点是关（mode=toggle），右键和首次打开不关（mode=open）', () => {
-    expect(MENU).toContain("openMenu.mode === 'toggle' && snapshot.workspaceId === workspace.workspaceId");
-    expect(MENU).toContain('close();');
+    expect(MENU).toContain("openMenu.mode === 'toggle' && active?.kind === 'workspace' && active.value.workspaceId === workspace.workspaceId");
+    expect(MENU).toContain('live.close();');
     expect(MENU).toContain('menus.resolve(target)');
     expect(ROW_LABEL).toContain("mode: 'open'");
     expect(SWITCHER).toContain("mode: 'open'");
@@ -59,7 +59,10 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(SIDEBAR).toContain('openWorkspaceMenu={props.openWorkspaceMenu}');
     expect(SIDEBAR).toContain('useWorkspaceMenu={props.useWorkspaceMenu}');
     expect(MENU).toContain('menus.resolve(target)');
-    expect(COMPONENT).toContain('<Menu');
+    expect(MENU).not.toContain('<Menu');
+    expect(MENU).not.toContain('@deepseek-ai/dsh-client-ui-primitives');
+    expect(SWITCHER).not.toContain('WorkspaceMenuSelection');
+    expect(INJECT).not.toContain('selectWorkspaceMenu');
     expect(SWITCHER).not.toContain('WorkspaceRowMenu');
     expect(SIDEBAR).not.toContain('editWorkspace');
     expect(SIDEBAR).not.toContain('archiveAllSessions');
@@ -72,27 +75,28 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
   });
 
   it('★ 官方删除动作在自定义左栏下没人落对话框：只截「删除工作区」这一项，其余项仍走官方', () => {
-    expect(STATE).not.toContain("document.addEventListener('click'");
-    expect(STATE).not.toContain('button[role="menuitem"]');
-    expect(MENU).toContain('isWorkspaceDelete');
-    expect(MENU).toContain("view.id.startsWith('workspace.delete/')");
-    expect(MENU).toContain("return { kind: 'delete', workspaceId }");
-    expect(MENU).toContain('current?.select(id)');
-    expect(COMPONENT).toContain("result.kind === 'delete'");
-    expect(COMPONENT).toContain('onDelete(result.workspaceId)');
+    expect(STATE).toContain("document.addEventListener('click', onClick, true)");
+    expect(STATE).toContain('button[role="menuitem"]');
+    expect(STATE).toContain('[role="menu"][data-context-menu]');
+    expect(STATE).toContain('matchesWorkspaceDeleteRow(rows, row, deleteTarget)');
+    expect(MENU).toContain('deleteTargetOf');
+    expect(MENU).toContain("action.id.startsWith('workspace.delete/')");
+    expect(MENU).toContain('afterContent !== true');
+    expect(MENU).toContain('matchesWorkspaceDeleteRow');
     expect(SWITCHER).toContain('<WorkspaceDeleteDialog');
     expect(INJECT).not.toContain("ctx.locale.bind('workspace')('delete.workspace')");
+    expect(INJECT).not.toContain('deleteWorkspaceLabel');
     expect(INJECT).toContain("access.source('workspace', workspaceId as WorkspaceId, 'workspace/delete').getSnapshot()");
     expect(INJECT).toContain('ctx.workspaces.list.getSnapshot().items.find');
     expect(SIDEBAR).toContain('canDeleteWorkspace={props.canDeleteWorkspace}');
     expect(SIDEBAR).toContain('deleteWorkspace={props.deleteWorkspace}');
     expect(SIDEBAR).toContain('closeWorkspaceMenu={props.closeWorkspaceMenu}');
-    expect(SIDEBAR).toContain('selectWorkspaceMenu={props.selectWorkspaceMenu}');
+    expect(SIDEBAR).not.toContain('selectWorkspaceMenu');
   });
 
   it('★ 选删除只是开确认框：真正删要等对话框确认那一下', () => {
     expect(MENU).not.toContain('deleteWorkspace');
-    expect(SWITCHER).toContain('setDeleting(workspace)');
+    expect(STATE).toContain('setDeleting(workspace)');
     expect(SWITCHER).not.toContain('deleteWorkspace(workspaceId)');
     expect(SWITCHER).toContain('onConfirm={() => deleteWorkspace(deleting.workspaceId)}');
   });

@@ -1105,8 +1105,9 @@ app/client.tsx
 ```
 
 - 左栏工作区菜单由 **工作区菜单（workspace menu）** module 拥有（`app/layouts/sidebar/workspace-menu/`）：
-  它用 `contextMenus.resolve` 解析 dsh 的官方动作，用 dsh 的 `Menu` 原语渲染，官方动作仍交回官方回调；
-  删除工作区由工作台自己的动作打开确认对话框，不再从文档层监听菜单项的 DOM 文案。
+  菜单仍由官方 `contextMenus.open` 打开与渲染，module 另用 `contextMenus.resolve` 读同一 target 的动作视图，
+  按动作 id、标签与主菜单序号识别删除项；点击删除后关闭官方菜单并打开工作台自己的确认对话框，
+  其余动作仍由官方菜单调用原回调。
 - 市场显示由市场显示推导 module 给出唯一结果，界面组件只渲染它。
 
 ## 8. 模块工具与 skills

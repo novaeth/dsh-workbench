@@ -2,6 +2,7 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import type { EnvironmentView, ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
 import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
+import { matchesWorkspaceDeleteRow, type WorkspaceDeleteTarget } from '../workspace-menu/workspace-menu';
 import styles from '../workspace/ProjectSwitcher.module.css';
 import { displayNameOf, workspaceTooltipOf } from './workspace-name';
 import { workspaceSections, revealTargetOf } from './workspace-groups';
@@ -21,6 +22,9 @@ interface ProjectSwitcherStateInput {
   readonly compact?: boolean;
   readonly t: Translate;
   readonly menuWorkspaceId: string | null;
+  readonly deleteTarget: WorkspaceDeleteTarget | null;
+  readonly canDeleteWorkspace: (workspaceId: string) => boolean;
+  readonly closeWorkspaceMenu: () => void;
   readonly openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
 }
 
@@ -33,6 +37,9 @@ export function useProjectSwitcherState({
   compact = false,
   t,
   menuWorkspaceId,
+  deleteTarget,
+  canDeleteWorkspace,
+  closeWorkspaceMenu,
   openWorkspaceMenu,
 }: ProjectSwitcherStateInput) {
   const [open, setOpen] = useState(false);
@@ -53,6 +60,27 @@ export function useProjectSwitcherState({
     if (previousMenu.current !== null && menuWorkspaceId === null) setOpen(false);
     previousMenu.current = menuWorkspaceId;
   }, [menuWorkspaceId]);
+
+  useEffect(() => {
+    if (menuWorkspaceId === null) return;
+    const onClick = (event: MouseEvent): void => {
+      const row = event.target instanceof Element ? event.target.closest('button[role="menuitem"]') : null;
+      if (row === null || deleteTarget === null) return;
+      const menu = row.closest('[role="menu"][data-context-menu]');
+      if (menu === null) return;
+      const rows = [...menu.querySelectorAll('button[role="menuitem"]')];
+      if (!matchesWorkspaceDeleteRow(rows, row, deleteTarget)) return;
+      const workspace = items.find((item) => item.workspaceId === menuWorkspaceId);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closeWorkspaceMenu();
+      if (workspace === undefined || !canDeleteWorkspace(workspace.workspaceId)) return;
+      setOpen(false);
+      setDeleting(workspace);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [menuWorkspaceId, items, deleteTarget, canDeleteWorkspace, closeWorkspaceMenu]);
 
   const currentId = current?.workspaceId ?? '';
   const ordering = useMemo(

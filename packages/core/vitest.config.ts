@@ -11,6 +11,10 @@ export default defineConfig({
         find: '@deepseek-ai/dsh-client-ui-primitives',
         replacement: fileURLToPath(new URL('./scripts/dsh-primitives-stub.ts', import.meta.url)),
       },
+      {
+        find: '@deepseek-ai/dsh-client-store',
+        replacement: fileURLToPath(new URL('./scripts/dsh-client-store-stub.ts', import.meta.url)),
+      },
     ],
   },
   test: {

@@ -18,11 +18,7 @@ import { WorkspaceRowAction, type WorkspaceMenuOpen } from './WorkspaceRowAction
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
 import { matchWorkspaces } from '../workspace-state/workspace-name';
 import { useProjectSwitcherState } from '../workspace-state/use-project-switcher-state';
-import { WorkspaceMenu } from '../workspace-menu/WorkspaceMenu';
-import type {
-  WorkspaceMenuSelection,
-  WorkspaceMenuState,
-} from '../workspace-menu/workspace-menu';
+import type { WorkspaceMenuState } from '../workspace-menu/workspace-menu';
 
 export interface ProjectSwitcherProps {
   items: readonly WorkspaceView[];
@@ -38,7 +34,6 @@ export interface ProjectSwitcherProps {
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
   canDeleteWorkspace: (workspaceId: string) => boolean;
   closeWorkspaceMenu: () => void;
-  selectWorkspaceMenu: (id: string) => WorkspaceMenuSelection;
   useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
   t: Translate;
 }
@@ -75,13 +70,11 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     deleteWorkspace,
     canDeleteWorkspace,
     closeWorkspaceMenu,
-    selectWorkspaceMenu,
     useWorkspaceMenu,
     t,
   } = props;
   const menu = useWorkspaceMenu((state) => state);
-  const menuWorkspaceId =
-    menu.target?.kind === 'workspace' ? menu.target.value.workspaceId : null;
+  const menuWorkspaceId = menu.workspaceId;
   const {
     open,
     setOpen,
@@ -108,6 +101,9 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     compact,
     t,
     menuWorkspaceId,
+    deleteTarget: menu.deleteTarget,
+    canDeleteWorkspace,
+    closeWorkspaceMenu,
     openWorkspaceMenu,
   });
 
@@ -190,17 +186,6 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           onConfirm={() => deleteWorkspace(deleting.workspaceId)}
         />
       )}
-      <WorkspaceMenu
-        useWorkspaceMenu={useWorkspaceMenu}
-        select={selectWorkspaceMenu}
-        onClose={closeWorkspaceMenu}
-        onDelete={(workspaceId) => {
-          const workspace = byId.get(workspaceId);
-          if (workspace === undefined || !canDeleteWorkspace(workspaceId)) return;
-          setOpen(false);
-          setDeleting(workspace);
-        }}
-      />
     </div>
   );
 }
