@@ -464,6 +464,8 @@ interface DataError {
 
 - `http`：**只做 GET**；写走模块工具与审批。统一超时、状态码、401 → `auth` / 403 → `permission-denied`、非 JSON → `parse`。
 - `browser`：复用浏览器适配器，读会话默认与屏会话分开。
+- **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试与失败分类；`browserRead` 与 `browserFind` 各自保留高层打开策略，失败码与提示统一；`opencli.ts` 的插件命令面不并入（ADR-0154）。
+- **浏览器会话租约（browser session lease）** module（`adapter-runtime/src/data/session-lease.ts`）拥有按会话排队、在飞引用计数、LRU / 空闲过期、写后关闭、进程登记与 dispose；排队超时 / 取消也收尾，会话在最后一个在飞调用结束且发生过写时关闭（ADR-0165）。
 - `command`：宿主执行命令，JSON 解析失败归 `parse`。
 - 未知 `kind` → `invalid-request`。
 
@@ -502,6 +504,7 @@ data.submit(recipe, overrides?)           // 写工具里调
 - `requestMany` 只编译一次脚本：`calls` 的键就是结果名，每格的 `path` / `query` / `headers` / `response`
   覆盖配方的同名默认值；一条失败不连累其余（逐格映射页面码）。
 - 页面码 → `DataError` 的映射带 `pageCode`：`auth` / `permission-denied` / `http` / `timeout` / `parse` / `browser`。
+- **页面侧取数内核（page probe runtime）** module（`shared/src/host/data/page-probe-runtime.ts`）拥有生成页面脚本共用的请求校验与页面运行时错误协议；recipe / many / plan 只交请求描述与循环 / 输出描述，各自的返回 envelope 与独有能力保持（ADR-0160）。
 - 模块宿主 `mount({ data })`，卡片只消费模块路由，不直接读。
 
 ### 4.4.2 读取计划（plan）
@@ -603,6 +606,7 @@ export function createAdapterSet(ctx): AdapterSet {
 
 - **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告、方言、后台命令与浏览器读取都读同一份解析（方言取 `opencliRuntimeOf(ctx).report.cli`）。状态查询只从这里导出，转发模块与没有消费者的谓词已删除；安装命令 helpers 留在 `opencli-runtime.ts`。pin 命中、入口存在、版本在支持区间才算已安装。
 - **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面、站点↔命令归属与失败回退快照（失败时 `sites` 已带 `declared`）；probe、供给端口与插件工具合成都消费这一份，供给端口不再直接读站点文件。插件工具只合成站点声明且命令面里存在的命令。
+- **自更新 marker（self-update marker）** module（`shared/src/host/supply/release/self-update-marker.ts`）拥有 `self-update.json` 的规范化、状态转移、字段保留写入与 busy / runnerGone / confirmed 谓词；启动、runner、进度、journal、settle、resume 与视图都只经它读写，lease 只当互斥锁（ADR-0155）。
 
 ## 5. 单元协议
 
@@ -698,6 +702,7 @@ ctx.get('workbenchUnits').register(face);
 `mount()` 的返回值就是工作台与单元的契约；工作台不认业务、不认工具名。
 
 挂载面拿到的 `HostKit` 有两把会话读法：`sessionWorkspace(exec)` 是原始 cwd；`workspaceRootOf(exec)` 是**工作台目录根**（按 ADR-0134 解析）。模块与宿主插件工具写目录级状态、读看板配置时统一用 `workspaceRootOf`，不自己判断 cwd 归属。
+- 面板套件自己的工具由**工具描述表（panels tool descriptor）** module（`modules/panels/model/tools/tool-descriptor.ts` 定义描述符与编译；`panels-tool-descriptors.ts` 汇总各家族）按工具声明 parameters / output / parse / precheck / approval / execute；工具注册、ParseTable 与审批策略从同一份列表编译，`unit.ts` 的 manifest `writes` 与 pack 归属仍单独声明（ADR-0158）。
 
 ### 5.4 浏览器面
 
@@ -752,6 +757,7 @@ ctx.get('workbenchUnits').registerUnit({
   能给出理由的名字，必须在 `deniedTools` 里。
 - `mount()` 失败要撤回已注册工具（路由在 mount 成功后才收）。
 - 清单 `tools[].name` 与 `registerTools()` 实际名字对账；`writes: true` 必须有审批。
+- DIY 流程的步骤字段 / schema / 下一步 / 错工具提示由**步骤描述表（DIY step spec）** module（`modules/panels/model/flow/step-spec.ts`）拥有；方案提交资格由 `flow/plan-call.ts` 唯一判定，parse、审批与执行依次调用同一判定（ADR-0157）。
 
 ### 5.6.1 工具包（按需加载）
 
@@ -866,6 +872,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 
 - 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
+- profile 的 `cordis.patch.yml` 由**patch 文档（patch document）** module（`shared/src/host/patch/patch-document.ts`）用 YAML AST 读块与元数据，并在上面提供模块行同步与 config-sync 合并；两种写法的字节与错误出口保持（ADR-0164）。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
 - 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 - **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
@@ -1124,6 +1131,9 @@ app/client.tsx
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
 - 市场校验（`market-snapshot-source` 的 `verify`）只报告目标是否装着；可用性仍由市场显示（market display）module 的能力推导给出，校验结果不再携带一个没人读的 `usable`。
 - **市场快照客户端 store（market snapshot client store）** module（`app/layouts/rightbar/hooks/market-snapshot-store.ts`）拥有读取、重试、排队、超时与 epoch / revision 守护；`useMarketSnapshot` 只订阅 store 并在刷新标记变化时请求刷新，不再在 React effect 里实现状态机。
+- **市场行动描述表（market action spec）** module（`app/layouts/rightbar/market-state/market-action-spec.ts`）拥有每个 `MarketRowAction` 的 verb、确认、移除 / 读回、假定生效、稳态 pending、标签 / 进度 / toast 与 journal 接管身份；各消费者只查表（ADR-0156）。
+- **能力 store（capability store）** module（`shared/hooks/runtime/capability-store.ts`）拥有能力表、探针、去重、重试、epoch、静默与复探调度，对外只暴露意图操作；hook 只订阅并在现有时机调用意图（ADR-0159）。
+- **单元设置状态机（unit setup machine）** module（`shared/hooks/unit/unit-setup-machine.ts`）拥有相位、读取 ticket、步骤提交 / 后退与整份保存；`useUnitSetup` 只按组件实例创建并订阅，行为与时机不变（ADR-0162）。
 - 事实驱动的浏览器侧 store 共用 `shared/hooks/data/fact-store.ts` 的订阅生命周期；市场快照 store 与最近分组成员的 store 只在读取、重试与状态投影上各自不同。
 - **当前上下文（current context）** module（`app/layouts/current-context.ts`）统一解析当前会话、所属工作区与工作台目录根：当前会话（子代理与旁会话按父会话归属）属于某工作区时以它为准；没有当前会话时取最近活动的工作区（按会话更新时间，空工作区按创建时间）。面板在前台只取消行高亮，不改变这份结果。左栏、看板、审批与工坊都读它，不再另存上次的工作区；最近活动的工作区选择由**工作区活动（workspace activity）** module（`modules/sessions/model/workspace-activity.ts`）的 `recentlyActiveWorkspaceOf` 拥有。
 - **工作区活动（workspace activity）** module 还拥有切换器排序时间 `workspaceSortRecencyOf`（排除归档 / 子代理 / 空白，无可用会话用工作区 `updatedAt`）；它与**最近活动的工作区**是两个命名规则，共用时间解析。
@@ -1146,6 +1156,7 @@ dsh-wb-module init      从模板建模块
 
 - 判据的 only / flags 走 **判据调用上下文（check invocation context）** module（`src/support/check-context.mjs`）；runner 构造上下文传给每个判据的 `run({ scope, context })`，`scope` 只由 runner 参数传入、不在 context 里重复保存；判据不读 `DSH_WB_ONLY` / `DSH_WB_ONLY_ARGS`。
 - 文案校验规则由 shared 的 **文案校验（i18n validation）** module（`i18n/validate.ts`）拥有；运行时词表合并与 module-tools 的文案判据共用同一份问题列表。
+- 工作区包与模块清单的发现由 shared 的 **工作区清单（workspace roster）** module（`shared/src/host/workspace/roster.ts`）拥有；check 侧与 DIY 侧各自保留根查找模式、`dsh.workbench` 谓词与 scope 语义，只共用底层展开与清单读取（ADR-0161）。
 
 ### 8.2 skills
 
