@@ -13,7 +13,7 @@ import { heldIdOf, pinnedRowOf, removingIdOf, type Pending } from '../../rightba
 import { marketPluginReadOf } from '../../rightbar/market-rows/market-plugins-held';
 import { workbenchRow } from '../../rightbar/market-rows/market-workbench-row';
 import { marketUnitUsableOf } from '../../rightbar/market-rows/market-unit-usable';
-import { marketSceneRowsOf, type MarketRefusal, type MarketSceneInput as MarketSceneRowsInput } from './market-scene-rows';
+import { marketSceneRowsOf, type MarketRefusal, type MarketSceneInput as MarketSceneRowsInput, type MarketSceneRows } from './market-scene-rows';
 import { useMarketProjection, useMarketDisplay } from '../../rightbar/hooks/use-market-display';
 import { useMarketReadRequest } from '../../rightbar/hooks/use-market-read-request';
 import { useMarketJournal, useMarketSnapshot, useMarketSnapshotRefresh } from '../../rightbar/hooks/use-market-snapshot';
@@ -30,13 +30,7 @@ export interface MarketSceneReadInput extends MarketSceneRowsInput {
   readonly pluginList?: readonly MarketRow[] | undefined;
 }
 
-export interface MarketScene {
-  readonly catalog: readonly UnitManifest[];
-  readonly effective: CapabilityMap | null;
-  readonly rows: readonly MarketRow[];
-  readonly shared: readonly SharedRow[];
-  readonly installedList: readonly MarketRow[];
-  readonly listedIds: ReadonlySet<string>;
+export interface MarketScene extends MarketSceneRows {
   readonly displayRows: readonly MarketRow[];
   readonly unitUsable: ReadonlyMap<string, boolean>;
 }
@@ -165,9 +159,9 @@ export function useMarketViewLive(input: MarketViewLiveInput): {
     readState,
     journalRead,
     pending: input.pending,
-    ...(input.pinned === undefined ? {} : { pinned: input.pinned }),
-    ...(input.removing === undefined ? {} : { removing: input.removing }),
-    ...(input.names === undefined ? {} : { names: input.names }),
+    pinned: input.pinned,
+    removing: input.removing,
+    names: input.names,
   });
   useEffect(() => {
     const journalTimer = setInterval(() => {

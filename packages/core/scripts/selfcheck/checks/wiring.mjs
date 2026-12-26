@@ -1,6 +1,7 @@
 import { pkg, read, sourceIndex } from '../lib.mjs';
 
 const marketPanel = () => read(pkg('src/app/layouts/market/panel.tsx'));
+const marketScene = () => read(pkg('src/app/layouts/market/market/market-scene.ts'));
 const marketEnterProbeSource = () =>
   `${marketPanel()}\n${read(pkg('src/app/layouts/market/market/use-market-reload.ts'))}`;
 
@@ -92,13 +93,13 @@ export const checks = [
     title: '★ 左栏那枚徽标认模块包的新版、也认市场里的异常（入口漏带模块版本 = 模块有新版本时标签永远不亮）',
     run(ctx, report) {
 
-      const source = marketPanel();
+      const source = marketScene();
       const snapshotReads = source.match(/useMarketSnapshot\(/g) ?? [];
-      const entryHintReadsBadge = source.includes('.badge');
+      const entryHintReadsBadge = marketPanel().includes('.badge');
       report(
         '★ 左栏那枚徽标认模块包的新版、也认市场里的异常（入口漏带模块版本 = 模块有新版本时标签永远不亮）',
         snapshotReads.length === 1 && entryHintReadsBadge,
-        `market/panel.tsx：useMarketSnapshot ${String(snapshotReads.length)} 处 · badge ${entryHintReadsBadge ? '读着' : '没读'}（入口的徽标只该走市场端点那一处判据）`,
+        `market-scene.ts：useMarketSnapshot ${String(snapshotReads.length)} 处 · 入口 badge ${entryHintReadsBadge ? '读着' : '没读'}（入口的徽标只该走市场端点那一处判据）`,
       );
     },
   },
@@ -160,7 +161,7 @@ export const checks = [
         'app/layouts/market/market/section-check.tsx',
         'app/layouts/market/add/use-add-module.ts',
         'app/layouts/rightbar/shell/ModulesPage.tsx',
-        'app/layouts/rightbar/hooks/use-market-checks.ts',
+        'app/layouts/rightbar/market-check/use-market-checks.ts',
         'app/layouts/rightbar/market-sections/MarketView.tsx',
         'app/layouts/workbench-settings/items/ConfigSyncItem.tsx',
         'app/layouts/workbench-settings/items/NewWorkbenchItem.tsx',
@@ -210,14 +211,15 @@ export const checks = [
     title: '★ 市场显示只有一个结果端点（页面、行、徽标、详情都从 MarketDisplayState 取，不自己判进行中）',
     run(_ctx, report) {
       const view = read(pkg('src/app/layouts/rightbar/market-sections/MarketView.tsx'));
+      const scene = marketScene();
       const body = read(pkg('src/app/layouts/rightbar/market-detail/market-body.tsx'));
       const panel = marketPanel();
       const hold = read(pkg('src/app/layouts/rightbar/market-state/market-settle-hold.ts'));
       const projection = read(pkg('src/app/layouts/rightbar/market-rows/market-display.ts'));
       const pageReads =
-        view.includes('useMarketDisplay(') &&
+        scene.includes('useMarketDisplay(') &&
         view.includes('<MarketSceneView') &&
-        view.includes('useMarketReadRequest(display') &&
+        scene.includes('useMarketReadRequest(display') &&
         !view.includes('marketLandedOf(');
       const bodyReads =
         body.includes('display.sections') &&
@@ -225,8 +227,8 @@ export const checks = [
         body.includes('display.terminal') &&
         body.includes('failureForId(display');
       const badgeReads =
-        panel.includes('useMarketProjection(') &&
-        panel.includes('useMarketSnapshot(') &&
+        scene.includes('useMarketProjection(') &&
+        scene.includes('useMarketSnapshot(') &&
         !panel.includes('marketUpdatesOf(versions.modules)');
       const hostOwnsLanding = !hold.includes('verifyMarketTarget(');
       const projectionOwned = projection.includes('export function buildMarketDisplay(');

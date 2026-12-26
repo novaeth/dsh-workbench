@@ -66,6 +66,10 @@ export interface RightbarActions {
   units: ClientUnitRegistry;
 }
 
+function selectAll<T>(value: T): T {
+  return value;
+}
+
 function ReadingState({
   t,
   textKey,
@@ -484,11 +488,11 @@ function useRightbarWiring(props: RightbarProps) {
   const manifests = units.manifests();
   const titleKeyOf = (kind: string): string | undefined => modules.stepOwner(kind)?.steps?.[kind]?.titleKey;
 
-  const state = props.useRightbar((snapshot) => snapshot);
-  const sessions = props.useSessions((snapshot) => snapshot);
-  const workspaces = props.useWorkspaces((snapshot) => snapshot);
-  const environments = props.useEnvironments((snapshot) => snapshot);
-  const panelActive = props.usePanelActive((active) => active);
+  const state = props.useRightbar(selectAll);
+  const sessions = props.useSessions(selectAll);
+  const workspaces = props.useWorkspaces(selectAll);
+  const environments = props.useEnvironments(selectAll);
+  const panelActive = props.usePanelActive(selectAll);
 
   const [panelToken, setPanelToken] = useState(0);
   const refreshPanel = useCallback(() => setPanelToken((value) => value + 1), []);

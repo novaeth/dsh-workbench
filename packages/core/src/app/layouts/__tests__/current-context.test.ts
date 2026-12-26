@@ -30,7 +30,8 @@ function snapshot(rows: Array<[string, number, string?]>): SessionsSnapshot {
   return { byId, projectionsBySession: {} };
 }
 
-const A = workspace('wa', ['sa']);
+const WA_PATH = '/w/wa';
+const A = workspace('wa', ['sa'], WA_PATH);
 const B = workspace('wb', ['sb'], '/w/b');
 const environments: readonly EnvironmentView[] = [
   {
@@ -70,7 +71,7 @@ describe('currentContextOf', () => {
 
     expect(context.sessionId).toBeNull();
     expect(context.workspace?.workspaceId).toBe('wa');
-    expect(context.root).toBe('/w/wa');
+    expect(context.root).toBe(WA_PATH);
   });
 
   it('★ 没有当前会话：选中项目不在表里（或为空）时退回第一项；没有项目给 null', () => {

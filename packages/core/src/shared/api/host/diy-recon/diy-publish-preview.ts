@@ -31,6 +31,7 @@ import {
   parseMarketSources,
   planChangelog,
   publishableSourcesOf,
+  readJsonObject,
   workbenchRoot,
 } from '@dsh-workbench/shared/host';
 import type { ChangelogKind } from '@dsh-workbench/shared/host';
@@ -51,12 +52,8 @@ function sourcesSnapshotOf(): SourcesSnapshot {
   const file = join(workbenchRoot(), 'market-index', 'sources.json');
   const empty = parseMarketSources(undefined).payload;
   if (!existsSync(file)) return { payload: empty, readable: true };
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(file, 'utf8'));
-  } catch {
-    return { payload: empty, readable: false };
-  }
+  const raw = readJsonObject(file);
+  if (raw === undefined) return { payload: empty, readable: false };
   return { payload: parseMarketSources(raw).payload, readable: true };
 }
 
