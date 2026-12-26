@@ -121,148 +121,150 @@ export interface MarketWriteBinding {
   readonly dispatch: (market: MarketWriter, request: ProvisionRequest) => Promise<ProvisionResult>;
 }
 
+const ID_OPTIONS = { form: 'id-options' } as const;
+const SELF_UPDATE_OPTIONS = { form: 'id-options', context: 'selfUpdate' } as const;
+const FALLBACK_PKG_OPTIONS = { form: 'id-options', context: 'fallbackPkg' } as const;
+const OPTIONS_ONLY = { form: 'options' } as const;
+const NO_JOURNAL = { form: 'none' } as const;
+
+function moduleBinding<const A extends 'install' | 'update'>(
+  action: A,
+): MarketWriteBinding & { readonly method: A } {
+  return {
+    method: action,
+    journal: ID_OPTIONS,
+    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
+      const module = await market[action](request.unit ?? '', supplyOptionsOf(request));
+      return { ok: true, action, module };
+    },
+  };
+}
+
+function bundleBinding<
+  const A extends 'install-bundle' | 'install-version',
+  const M extends 'installBundle' | 'replaceBundle',
+>(action: A, method: M): MarketWriteBinding & { readonly method: M } {
+  return {
+    method,
+    journal: ID_OPTIONS,
+    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
+      const base = installOptionsOf(request);
+      const options = action === 'install-bundle' ? { ...base, quiet: true } : base;
+      const outcome = await market[method](request.spec ?? '', options);
+      return { ok: true, action, ...outcome };
+    },
+  };
+}
+
+type MarketWriteDispatch = MarketWriteBinding['dispatch'];
+
+function idBinding<const M extends MarketWriteMethod>(
+  method: M,
+  dispatch: MarketWriteDispatch,
+): MarketWriteBinding & { readonly method: M } {
+  return { method, journal: ID_OPTIONS, dispatch };
+}
+
+function journaledBinding<const M extends MarketWriteMethod>(
+  method: M,
+  journal: MarketWriteJournal,
+  dispatch: MarketWriteDispatch,
+): MarketWriteBinding & { readonly method: M } {
+  return { method, journal, dispatch };
+}
+
+async function uninstallDispatch(
+  market: MarketWriter,
+  request: ProvisionRequest,
+): Promise<ProvisionResult> {
+  const { entry, keptFor, change } = await market.uninstall(request.unit ?? '', supplyOptionsOf(request));
+  return {
+    ok: true,
+    action: 'uninstall',
+    module: entry,
+    keptFor,
+    ...(change === undefined ? {} : { change }),
+  };
+}
+
+const removeBundleDispatch: MarketWriteDispatch = async (market, request) => {
+  const { change, keptFor } = await market.removeBundle(request.name ?? '', supplyOptionsOf(request));
+  return { ok: true, action: 'remove-bundle', change, keptFor };
+};
+
+const updateBundleDispatch: MarketWriteDispatch = async (market, request) => {
+  const result = await market.updateBundle(request.unit ?? '', supplyOptionsOf(request));
+  if (result.kind === 'bundle') return { ok: true, action: 'update-bundle', ...result.outcome };
+  return {
+    ok: true,
+    action: 'update',
+    module: result.entry ?? (await market.update(request.unit ?? '', supplyOptionsOf(request, 'update'))),
+  };
+};
+
+const updateDependencyDispatch: MarketWriteDispatch = async (market, request) => {
+  const shared = await market.updateDependency(request.id ?? '', supplyOptionsOf(request));
+  return { ok: true, action: 'update-dependency', shared };
+};
+
+const cancelInstallDispatch: MarketWriteDispatch = async (market, request) => ({
+  ok: true,
+  action: 'cancel-install',
+  cancellation: await market.cancelInstall(request.requestId ?? ''),
+});
+
+async function updatePluginDispatch(
+  market: MarketWriter,
+  request: ProvisionRequest,
+): Promise<ProvisionResult> {
+  await market.updatePlugin(request.name ?? '', supplyOptionsOf(request));
+  return { ok: true, action: 'update-plugin' };
+}
+
+const migrateWorkbenchDispatch: MarketWriteDispatch = async (market, request) => ({
+  ok: true,
+  action: 'migrate-workbench',
+  ...(await market.migrateWorkbench(supplyOptionsOf(request))),
+});
+
+const updateWorkbenchDispatch: MarketWriteDispatch = async (market, request) => {
+  const outcome = await market.updateWorkbench(request.name ?? '', supplyOptionsOf(request));
+  return { ok: true, action: 'update-workbench', change: outcome.change };
+};
+
+const uninstallPluginDispatch: MarketWriteDispatch = async (market, request) => {
+  const outcome = await market.uninstallPlugin(request.name ?? '', supplyOptionsOf(request));
+  return {
+    ok: true,
+    action: 'uninstall-plugin',
+    removed: outcome.removed,
+    ...(outcome.kept === undefined ? {} : { kept: outcome.kept }),
+  };
+};
+
+async function dismissFollowupDispatch(
+  market: MarketWriter,
+  request: ProvisionRequest,
+): Promise<ProvisionResult> {
+  await market.dismissFollowUp(request.id ?? '', supplyOptionsOf(request));
+  return { ok: true, action: 'dismiss-followup' };
+}
+
 export const MARKET_WRITE_BINDINGS = {
-  install: {
-    method: 'install',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      return {
-        ok: true,
-        action: 'install',
-        module: await market.install(request.unit ?? '', supplyOptionsOf(request)),
-      };
-    },
-  },
-  update: {
-    method: 'update',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      return {
-        ok: true,
-        action: 'update',
-        module: await market.update(request.unit ?? '', supplyOptionsOf(request)),
-      };
-    },
-  },
-  uninstall: {
-    method: 'uninstall',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const { entry, keptFor, change } = await market.uninstall(request.unit ?? '', supplyOptionsOf(request));
-      return {
-        ok: true,
-        action: 'uninstall',
-        module: entry,
-        keptFor,
-        ...(change === undefined ? {} : { change }),
-      };
-    },
-  },
-  'install-bundle': {
-    method: 'installBundle',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const options = { ...installOptionsOf(request), quiet: true };
-      const outcome = await market.installBundle(request.spec ?? '', options);
-      return { ok: true, action: 'install-bundle', ...outcome };
-    },
-  },
-  'install-version': {
-    method: 'replaceBundle',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const outcome = await market.replaceBundle(request.spec ?? '', installOptionsOf(request));
-      return { ok: true, action: 'install-version', ...outcome };
-    },
-  },
-  'update-bundle': {
-    method: 'updateBundle',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const result = await market.updateBundle(request.unit ?? '', supplyOptionsOf(request));
-      if (result.kind === 'bundle') return { ok: true, action: 'update-bundle', ...result.outcome };
-      return {
-        ok: true,
-        action: 'update',
-        module: result.entry ?? (await market.update(request.unit ?? '', supplyOptionsOf(request, 'update'))),
-      };
-    },
-  },
-  'remove-bundle': {
-    method: 'removeBundle',
-    journal: { form: 'id-options', context: 'fallbackPkg' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const { change, keptFor } = await market.removeBundle(request.name ?? '', supplyOptionsOf(request));
-      return { ok: true, action: 'remove-bundle', change, keptFor };
-    },
-  },
-  'cancel-install': {
-    method: 'cancelInstall',
-    journal: { form: 'none' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      return {
-        ok: true,
-        action: 'cancel-install',
-        cancellation: await market.cancelInstall(request.requestId ?? ''),
-      };
-    },
-  },
-  'update-dependency': {
-    method: 'updateDependency',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const shared = await market.updateDependency(request.id ?? '', supplyOptionsOf(request));
-      return { ok: true, action: 'update-dependency', shared };
-    },
-  },
-  'update-plugin': {
-    method: 'updatePlugin',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      await market.updatePlugin(request.name ?? '', supplyOptionsOf(request));
-      return { ok: true, action: 'update-plugin' };
-    },
-  },
-  'uninstall-plugin': {
-    method: 'uninstallPlugin',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const outcome = await market.uninstallPlugin(request.name ?? '', supplyOptionsOf(request));
-      return {
-        ok: true,
-        action: 'uninstall-plugin',
-        removed: outcome.removed,
-        ...(outcome.kept === undefined ? {} : { kept: outcome.kept }),
-      };
-    },
-  },
-  'update-workbench': {
-    method: 'updateWorkbench',
-    journal: { form: 'id-options', context: 'selfUpdate' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      const outcome = await market.updateWorkbench(request.name ?? '', supplyOptionsOf(request));
-      return { ok: true, action: 'update-workbench', change: outcome.change };
-    },
-  },
-  'migrate-workbench': {
-    method: 'migrateWorkbench',
-    journal: { form: 'options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      return {
-        ok: true,
-        action: 'migrate-workbench',
-        ...(await market.migrateWorkbench(supplyOptionsOf(request))),
-      };
-    },
-  },
-  'dismiss-followup': {
-    method: 'dismissFollowUp',
-    journal: { form: 'id-options' },
-    async dispatch(market: MarketWriter, request: ProvisionRequest): Promise<ProvisionResult> {
-      await market.dismissFollowUp(request.id ?? '', supplyOptionsOf(request));
-      return { ok: true, action: 'dismiss-followup' };
-    },
-  },
+  install: moduleBinding('install'),
+  update: moduleBinding('update'),
+  uninstall: idBinding('uninstall', uninstallDispatch),
+  'install-bundle': bundleBinding('install-bundle', 'installBundle'),
+  'install-version': bundleBinding('install-version', 'replaceBundle'),
+  'update-bundle': idBinding('updateBundle', updateBundleDispatch),
+  'remove-bundle': journaledBinding('removeBundle', FALLBACK_PKG_OPTIONS, removeBundleDispatch),
+  'cancel-install': journaledBinding('cancelInstall', NO_JOURNAL, cancelInstallDispatch),
+  'update-dependency': idBinding('updateDependency', updateDependencyDispatch),
+  'update-plugin': idBinding('updatePlugin', updatePluginDispatch),
+  'uninstall-plugin': idBinding('uninstallPlugin', uninstallPluginDispatch),
+  'update-workbench': journaledBinding('updateWorkbench', SELF_UPDATE_OPTIONS, updateWorkbenchDispatch),
+  'migrate-workbench': journaledBinding('migrateWorkbench', OPTIONS_ONLY, migrateWorkbenchDispatch),
+  'dismiss-followup': idBinding('dismissFollowUp', dismissFollowupDispatch),
 } as const satisfies { readonly [A in ProvisionAction]: MarketWriteBinding };
 
 type BoundWriteMethod = (typeof MARKET_WRITE_BINDINGS)[ProvisionAction]['method'];

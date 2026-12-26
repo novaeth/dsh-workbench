@@ -304,9 +304,7 @@ export function registerMarketTools(
     description: '卸载模块：连同模块包一起卸载（只动工作台安装的那一份）；要更换实现先卸载再安装。',
     idDescription: '模块标识（如 issues）。',
     async run(id) {
-      const outcome = await market.uninstall(id, {
-        intent: marketWriteIntentFor('uninstall', id),
-      });
+      const outcome = await market.uninstall(id, { intent: marketWriteIntentFor('uninstall', id) });
       const change = outcome.change;
       if (change !== undefined && change.application !== 'applied') {
         const code = change.errorCode ?? change.application;
@@ -354,21 +352,20 @@ export function registerMarketTools(
     },
   };
 
-  const updateDependencyTool = idTool({
+  const updateDependencySpec = {
     name: MODULES_UPDATE_DEPENDENCY_TOOL,
-    description: '更新共用依赖（工作台自用的那份）；只支持更新，按依赖 id 指定。',
     idDescription: '共用依赖 id（extension:demo / lib:demo）。',
-    async run(id) {
-      const shared = await market.updateDependency(id, {
-        intent: marketWriteIntentFor('update-dependency', id),
-      });
+    description: '更新共用依赖（工作台自用的那份）；只支持更新，按依赖 id 指定。',
+    async run(id: string) {
+      const shared = await market.updateDependency(id, { intent: marketWriteIntentFor('update-dependency', id) });
       const dep = shared.find((item) => item.id === id);
       return {
         shared,
         text: `已更新共用依赖 ${id}${dep === undefined ? '' : `：${stateOfDependency(dep)}`}`,
       };
     },
-  });
+  };
+  const updateDependencyTool = idTool(updateDependencySpec);
 
   function pluginTool(spec: { readonly name: string; readonly description: string; readonly update: boolean }): DshToolDefinition {
     return {
