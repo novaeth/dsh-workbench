@@ -12,7 +12,7 @@ import { marketNamesOf, useHeldRow } from '../../rightbar/market-rows/market-vie
 import { heldIdOf, pinnedRowOf, removingIdOf, type Pending } from '../../rightbar/market-rows/market-pending-rows';
 import { marketPluginReadOf } from '../../rightbar/market-rows/market-plugins-held';
 import { workbenchRow } from '../../rightbar/market-rows/market-workbench-row';
-import { marketUnitUsableOf } from '../../rightbar/market-rows/market-unit-usable';
+import { marketUnitUsableOf } from '../../rightbar/display/market-unit-usable';
 import { marketSceneRowsOf, type MarketRefusal, type MarketSceneInput as MarketSceneRowsInput, type MarketSceneRows } from './market-scene-rows';
 import { useMarketProjection, useMarketDisplay } from '../../rightbar/hooks/use-market-display';
 import { useMarketReadRequest } from '../../rightbar/hooks/use-market-read-request';
@@ -23,7 +23,7 @@ import { useSettleHold, useSelfUpdateBusyRefresh } from '../../rightbar/market-s
 import { useModuleVersions, type ModuleVersionsView } from './use-module-versions';
 import type { MarketReloadOptions } from './use-market-reload';
 
-export { marketUnitUsableOf } from '../../rightbar/market-rows/market-unit-usable';
+export { marketUnitUsableOf } from '../../rightbar/display/market-unit-usable';
 
 export interface MarketSceneReadInput extends MarketSceneRowsInput {
   readonly self?: MarketRow | undefined;

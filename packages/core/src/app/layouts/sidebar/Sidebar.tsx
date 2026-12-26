@@ -166,8 +166,8 @@ function useProjectOpen(input: {
   return { pickProject, openAdopted };
 }
 
-export function Sidebar(props: SidebarProps) {
-  const { collapsed, renderSlot, renderFactorySlot, t, useWorkspaces, usePanelInfo } = props;
+function useSidebarState(props: SidebarProps) {
+  const { useWorkspaces, usePanelInfo } = props;
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
   const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
   const toggleShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
@@ -184,14 +184,10 @@ export function Sidebar(props: SidebarProps) {
     environments,
     activePanelId !== null,
   );
-
   const [storedId, setStoredId] = useState(() => selectedProjectId());
   const [panelEntries, hasPanelActions] = usePanelEntries(props);
-
   useEffect(() => subscribeProject(() => setStoredId(selectedProjectId())), []);
-
   const longTasks = useLongTaskPresence();
-
   const { current, archivedIds: archivedSet, attention } = useSidebarAttention({
     items,
     sessions,
@@ -202,11 +198,8 @@ export function Sidebar(props: SidebarProps) {
     panelActive: activePanelId !== null,
   });
   const recentSeats = useRecentSeats();
-
   const search = useSidebarSearch(props.openSession);
-
   const recency = useMemo(() => workspaceRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
-
   const { pickProject, openAdopted } = useProjectOpen({
     items, sessions, statusById, archivedIds: archivedSet, longTasks, search,
     openSession: props.openSession,
@@ -217,14 +210,28 @@ export function Sidebar(props: SidebarProps) {
       selectProject(workspaceId);
     },
   });
-
   const { creating, busy, createFailed, adoptWorkspace, addProject } = useWorkspaceAdd({
     createWorkspace: props.createWorkspace,
     pickDirectory: props.pickDirectory,
     onPicked: pickProject,
     onAdopted: openAdopted,
   });
+  return {
+    canCreateSession, newShortcut, toggleShortcut, items, archived, pinnedIds, activePanelId,
+    sessions, statusById, environments, board, panelEntries, hasPanelActions, longTasks,
+    archivedSet, attention, recentSeats, search, recency, current, pickProject,
+    creating, busy, createFailed, adoptWorkspace, addProject,
+  };
+}
 
+export function Sidebar(props: SidebarProps) {
+  const { collapsed, renderSlot, renderFactorySlot, t } = props;
+  const {
+    canCreateSession, newShortcut, toggleShortcut, items, archived, pinnedIds, activePanelId,
+    sessions, statusById, environments, board, panelEntries, hasPanelActions, longTasks,
+    archivedSet, attention, recentSeats, search, recency, current, pickProject,
+    creating, busy, createFailed, adoptWorkspace, addProject,
+  } = useSidebarState(props);
   const wide = !collapsed;
 
   return (

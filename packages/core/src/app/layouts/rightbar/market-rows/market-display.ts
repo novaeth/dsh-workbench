@@ -6,7 +6,7 @@ import type {
   ReadEntry,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from '../market-sections/market-check-progress';
-import { marketUnitUsableOf } from './market-unit-usable';
+import { marketUnitUsableOf } from '../display/market-unit-usable';
 import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from '../failure/market-failure-facts';
 import { awaitingVerificationOf } from '../market-state/market-awaiting';
 import { depSettledOf, failureEntriesOf, retryOf } from '../failure/market-failure-latest';
