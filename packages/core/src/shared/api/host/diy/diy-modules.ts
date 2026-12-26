@@ -52,7 +52,7 @@ export function modulesIn(root: string, installed: readonly string[] = []): read
       installed: already.has(unit),
     });
   }
-  return rows.sort((left, right) => left.unit.localeCompare(right.unit));
+  return rows;
 }
 
 export function readDesignOfModule(dir: string): unknown {

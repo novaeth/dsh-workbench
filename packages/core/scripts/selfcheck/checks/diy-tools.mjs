@@ -1,5 +1,16 @@
 import { pkg, read, walk } from '../lib.mjs';
 
+const DIY_DESCRIPTOR_FILES = [
+  'src/modules/panels/model/diy/diy-tools.ts',
+  'src/modules/panels/model/diy/diy-build.ts',
+  'src/modules/panels/model/diy/diy-gate.ts',
+  'src/modules/panels/model/diy/diy-publish.ts',
+  'src/modules/panels/model/diy/diy-surface.ts',
+  'src/modules/panels/model/diy/diy-spec.ts',
+  'src/modules/panels/model/diy/diy-logs.ts',
+  'src/modules/panels/model/diy-browser/diy-browser-tools.ts',
+];
+
 const diyToolsSource = () =>
   ['src/modules/panels/model/diy/diy-tools.ts', 'src/modules/panels/model/diy/diy-context.ts']
     .map((rel) => read(pkg(rel)))
@@ -94,25 +105,18 @@ export const checks = [
 
       const approvalPolicy = read(pkg('src/modules/panels/model/approval/approval-policy.ts'));
       const descriptor = read(pkg('src/modules/panels/model/tools/tool-descriptor.ts'));
-      const diyDescriptors = [
-        'src/modules/panels/model/diy/diy-tools.ts',
-        'src/modules/panels/model/diy/diy-build.ts',
-        'src/modules/panels/model/diy/diy-gate.ts',
-        'src/modules/panels/model/diy/diy-publish.ts',
-        'src/modules/panels/model/diy/diy-surface.ts',
-        'src/modules/panels/model/diy/diy-spec.ts',
-        'src/modules/panels/model/diy/diy-logs.ts',
-        'src/modules/panels/model/diy-browser/diy-browser-tools.ts',
-      ]
-        .map((rel) => read(pkg(rel)))
-        .join('\n');
+      const diyApprovals = DIY_DESCRIPTOR_FILES.every((rel) => {
+        const source = read(pkg(rel));
+        if (!source.includes('approval')) return false;
+        if (rel.endsWith('diy-publish.ts')) return source.includes('publishVerdictFor');
+        return source.includes("kind: 'allow'");
+      });
       report(
         '★ 窄门工具的审批与事实都接上了（DIY 整族显式 allow；装的那把仍认领事实）',
         approvalPolicy.includes('compilePanelsApprovalPolicy') &&
           descriptor.includes('descriptor.precheck') &&
           descriptor.includes('descriptor.approval') &&
-          diyDescriptors.includes('approval') &&
-          diyDescriptors.includes("kind: 'allow'") &&
+          diyApprovals &&
           read(pkg('src/modules/panels/model/unit/handoff.ts')).includes('DIY_INSTALL_TOOL'),
         'DIY 族没显式 allow（会被外壳按"写工具没认领"当场拒），或装那把不再认领事实了',
       );

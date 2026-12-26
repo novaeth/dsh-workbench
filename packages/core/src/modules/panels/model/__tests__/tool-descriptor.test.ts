@@ -13,10 +13,12 @@ import {
   DIY_DEBUG_START_TOOL,
   DIY_DEBUG_STOP_TOOL,
   DIY_PLAN_TOOL,
+  DIY_PUBLISH_TOOL,
   DIY_RECORD_PREPARE_TOOL,
   DIY_RECORD_STOP_TOOL,
   DIY_SHOW_TOOL,
   DIY_STEP_TOOL,
+  DIY_TOOLS,
   LONG_TASKS_STOP_TOOL,
   MARKET_DISABLE_TOOL,
   MARKET_ENABLE_TOOL,
@@ -68,6 +70,19 @@ const held: DebugState = {
 };
 
 describe('descriptor 分类矩阵：一份列表即整套工具', () => {
+  it('★ DIY 整族（除方案与发布）与 HIDE 显式 allow，方案与发布仍走自己的审批', () => {
+    const allowed = [
+      ...DIY_TOOLS.filter((name) => name !== DIY_PUBLISH_TOOL && name !== DIY_PLAN_TOOL),
+      PANELS_HIDE_TOOL,
+    ];
+    for (const name of allowed) {
+      const descriptor = descriptorOf(name);
+      expect(descriptor.approval, name).toBeDefined();
+      expect(descriptor.approval?.({ name, arguments: {} }, {}), name).toEqual({ kind: 'allow' });
+    }
+    expect(descriptorOf(DIY_PUBLISH_TOOL).approval).toBeDefined();
+  });
+
   it('★ 录制准备 descriptor 原样并入聚合表，不另拷一份', () => {
     expect(byName.get(recordPrepareToolDescriptor.name)).toBe(recordPrepareToolDescriptor);
   });
