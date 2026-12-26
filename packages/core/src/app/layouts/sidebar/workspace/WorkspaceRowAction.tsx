@@ -27,6 +27,7 @@ export function WorkspaceRowAction({ workspace, t, menuOpen, onMenu }: Workspace
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       data-workspace-menu-trigger=""
+      data-context-menu-trigger=""
       onClick={(event) => {
         event.stopPropagation();
         event.currentTarget.focus({ preventScroll: true });

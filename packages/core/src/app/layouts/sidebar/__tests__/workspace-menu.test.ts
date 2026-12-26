@@ -22,6 +22,7 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(ROW_ACTION).toContain('const rect = event.currentTarget.getBoundingClientRect()');
     expect(ROW_ACTION).toContain("onMenu({ point: { x: rect.right, y: rect.bottom }, align: 'end', mode: 'toggle' })");
     expect(ROW_ACTION).toContain('data-workspace-menu-trigger=""');
+    expect(ROW_ACTION).toContain('data-context-menu-trigger=""');
     expect(ROW_ACTION).toContain('aria-expanded={menuOpen}');
     expect(ROW_ACTION).toContain("t('project.menu.row'");
     expect(ITEMS).toContain('menuOpen={openMenuId === workspace.workspaceId}');
