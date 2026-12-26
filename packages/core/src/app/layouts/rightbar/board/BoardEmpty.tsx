@@ -21,23 +21,30 @@ export function BoardEmpty({
   onOpenMarket: () => void;
 }) {
   const none = variant === 'none-installed';
+  const noProject = variant === 'no-project';
   const titleKey =
-    variant === 'none-installed'
+    noProject
+      ? 'rightbar.noProject'
+      : variant === 'none-installed'
       ? 'panels.empty'
       : variant === 'background-only'
         ? 'panels.emptyBackground'
         : 'panels.emptyOnBoard';
   const hintKey =
-    variant === 'none-installed'
+    noProject
+      ? 'rightbar.noProjectHint'
+      : variant === 'none-installed'
       ? 'panels.emptyHint'
       : variant === 'background-only'
         ? 'panels.emptyBackgroundHint'
         : 'panels.emptyOnBoardHint';
-  const actions = [
-    { key: 'build', label: t('panels.buildModule'), primary: none, onClick: onBuildModule },
-    { key: 'choose', label: t('panels.choose'), primary: !none, onClick: onOpenModules },
-    { key: 'market', label: t('panels.browseMarket'), primary: false, onClick: onOpenMarket },
-  ];
+  const actions = noProject
+    ? []
+    : [
+        { key: 'build', label: t('panels.buildModule'), primary: none, onClick: onBuildModule },
+        { key: 'choose', label: t('panels.choose'), primary: !none, onClick: onOpenModules },
+        { key: 'market', label: t('panels.browseMarket'), primary: false, onClick: onOpenMarket },
+      ];
 
   return (
     <CenteredState
@@ -45,20 +52,22 @@ export function BoardEmpty({
       title={t(titleKey)}
       hint={t(hintKey)}
       action={
-        <div className={styles.actions}>
-          {actions.map((item) => (
-            <Button
-              key={item.key}
-              type="button"
-              size="sm"
-              variant={item.primary ? 'primary' : 'toolbar'}
-              className={styles.action}
-              onClick={item.onClick}
-            >
-              {item.label}
-            </Button>
-          ))}
-        </div>
+        actions.length === 0 ? undefined : (
+          <div className={styles.actions}>
+            {actions.map((item) => (
+              <Button
+                key={item.key}
+                type="button"
+                size="sm"
+                variant={item.primary ? 'primary' : 'toolbar'}
+                className={styles.action}
+                onClick={item.onClick}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        )
       }
     />
   );

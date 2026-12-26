@@ -34,6 +34,7 @@ export interface SessionListProps {
   pinnedIds: readonly string[];
   archived: readonly string[];
   panelActive: boolean;
+  pending?: boolean | undefined;
   longTasks: LongTaskPresence;
   query: string;
   searchSessions: SessionSearch;
@@ -54,6 +55,7 @@ export function SessionList({
   pinnedIds,
   archived,
   panelActive,
+  pending = false,
   longTasks,
   query,
   searchSessions,
@@ -69,6 +71,7 @@ export function SessionList({
 }: SessionListProps) {
   const list = useSessions((state) => state);
   const statusById = useSessionStatus((state) => state);
+  const loading = pending || list.phase === 'pending';
 
   const pinned = useMemo(() => new Set(pinnedIds), [pinnedIds]);
   const archivedSet = useMemo(() => new Set(archived), [archived]);
@@ -112,8 +115,10 @@ export function SessionList({
     if (element !== null) element.scrollTop = 0;
   }, [search.searching, query]);
 
-  if (workspace === null) return <div className="wb-empty">{t('session.noProject')}</div>;
-  if (rows.length === 0 && !search.searching) return <div className="wb-empty">{t('session.empty')}</div>;
+  if (workspace === null) return loading ? null : <div className="wb-empty">{t('session.noProject')}</div>;
+  if (rows.length === 0 && !search.searching) {
+    return loading ? null : <div className="wb-empty">{t('session.empty')}</div>;
+  }
 
   return (
     <div

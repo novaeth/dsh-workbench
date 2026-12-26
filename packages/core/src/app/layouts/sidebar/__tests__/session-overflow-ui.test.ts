@@ -16,6 +16,14 @@ function rule(selector: string): string {
 }
 
 describe('会话列表的「加载更多」', () => {
+  it('★ 快照没到时先不摆「先添加一个项目」和「还没有会话」的空态，等快照就绪再说', () => {
+    expect(VIEW).toContain('const loading = pending || list.phase === \'pending\';');
+    expect(VIEW).toContain(
+      "if (workspace === null) return loading ? null : <div className=\"wb-empty\">{t('session.noProject')}</div>;",
+    );
+    expect(VIEW).toContain("return loading ? null : <div className=\"wb-empty\">{t('session.empty')}</div>;");
+  });
+
   it('★ 默认露出 10 条，每点一次再多 10 条，最后一步直接全开', () => {
     expect(WATERMARK).toContain('const VISIBLE_SESSIONS = 10;');
     expect(WATERMARK).toContain('watermark + VISIBLE_SESSIONS');

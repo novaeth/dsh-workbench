@@ -19,8 +19,17 @@ import type {
 } from '@dsh-workbench/shared';
 import { selectProject, selectedProjectId, subscribeProject } from '@/app/layouts/project-selection';
 import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
-import type { LongTaskPresence, SessionSearch } from '@/modules/sessions';
-import { openAddedProject, openPickedProject } from './session/session-pick';
+import {
+  UNGROUPED_GROUP_ID,
+  attentionSessionIdOf,
+  currentSessionId,
+  sessionRows,
+  unassignedSessionIds,
+  workspaceOfSession,
+  type LongTaskPresence,
+  type SessionSearch,
+} from '@/modules/sessions';
+import { firstSessionIdOf, openAddedProject, openPickedProject } from './session/session-pick';
 import { SidebarHeader } from './SidebarHeader';
 import { WorkspaceSection } from './workspace/WorkspaceSection';
 import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
@@ -141,9 +150,23 @@ function useProjectOpen(input: {
   readonly search: SidebarSearch;
   readonly openSession: SidebarActions['openSession'];
   readonly startSession: SidebarActions['startSession'];
+  readonly ungroupedWorkspace: WorkspaceView;
   readonly onSelected: (workspaceId: string) => void;
 }) {
   const pickProject = (workspaceId: string) => {
+    if (workspaceId === UNGROUPED_GROUP_ID) {
+      input.search.onClose();
+      const picked =
+        attentionSessionIdOf({
+          workspace: input.ungroupedWorkspace,
+          sessions: input.sessions,
+          statusById: input.statusById,
+          archivedIds: input.archivedIds,
+          longTasks: input.longTasks,
+        }) ?? firstSessionIdOf(input.ungroupedWorkspace, input.sessions, input.archivedIds);
+      if (picked !== null) input.openSession(picked);
+      return;
+    }
     input.onSelected(workspaceId);
     openPickedProject({
       workspaceId,
@@ -172,6 +195,7 @@ function useSidebarState(props: SidebarProps) {
   const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
   const toggleShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
   const items = useWorkspaces((state) => state.items);
+  const workspacePhase = useWorkspaces((state) => state.phase);
   const archived = useWorkspaces((state) => state.archivedSessionIds);
   const pinnedIds = useWorkspaces((state) => state.pinnedSessionIds);
   const activePanelId = usePanelInfo((state) => state.activePanelId);
@@ -179,7 +203,7 @@ function useSidebarState(props: SidebarProps) {
   const statusById = props.useSessionStatus((state) => state);
   const environments = props.useEnvironments((state) => state);
   const board = useBoardWorkspace(
-    { items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds },
+    { items, archivedSessionIds: archived, pinnedSessionIds: pinnedIds, phase: workspacePhase },
     sessions,
     environments,
     activePanelId !== null,
@@ -197,6 +221,34 @@ function useSidebarState(props: SidebarProps) {
     storedId,
     panelActive: activePanelId !== null,
   });
+  const currentRowId = currentSessionId(sessions, activePanelId !== null);
+  const pendingRead = workspacePhase === 'pending' || sessions.phase === 'pending';
+  const ungroupedIds = useMemo(
+    () => unassignedSessionIds(items, Object.keys(sessions.byId)),
+    [items, sessions],
+  );
+  const hasUngrouped = useMemo(
+    () => sessionRows(ungroupedIds, sessions, archivedSet, currentRowId).length > 0,
+    [ungroupedIds, sessions, archivedSet, currentRowId],
+  );
+  const ungroupedWorkspace = useMemo<WorkspaceView>(
+    () => ({
+      workspaceId: UNGROUPED_GROUP_ID,
+      defaultEnvironmentId: '',
+      path: '',
+      title: '',
+      sessionIds: ungroupedIds,
+      createdAt: '',
+      updatedAt: '',
+    }),
+    [ungroupedIds],
+  );
+  const currentIsUngrouped = currentRowId !== undefined && workspaceOfSession(items, currentRowId) === null;
+  const displayUngrouped = currentIsUngrouped && hasUngrouped;
+  const listWorkspaces = useMemo(
+    () => (ungroupedIds.length > 0 ? [...items, ungroupedWorkspace] : items),
+    [items, ungroupedIds, ungroupedWorkspace],
+  );
   const recentSeats = useRecentSeats();
   const search = useSidebarSearch(props.openSession);
   const recency = useMemo(() => workspaceRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
@@ -204,6 +256,7 @@ function useSidebarState(props: SidebarProps) {
     items, sessions, statusById, archivedIds: archivedSet, longTasks, search,
     openSession: props.openSession,
     startSession: props.startSession,
+    ungroupedWorkspace,
     onSelected: (workspaceId) => {
       search.onClose();
       setStoredId(workspaceId);
@@ -224,6 +277,8 @@ function useSidebarState(props: SidebarProps) {
     shell: {
       items, archived, pinnedIds, activePanelId, sessions, statusById, environments, board,
       panelEntries, hasPanelActions, longTasks, archivedSet, attention,
+      displayUngrouped, ungroupedWorkspace, listWorkspaces, hasUngrouped,
+      switcherLoading: pendingRead,
     },
   };
 }
@@ -238,6 +293,8 @@ export function Sidebar(props: SidebarProps) {
   const {
     items, archived, pinnedIds, activePanelId, sessions, statusById, environments, board,
     panelEntries, hasPanelActions, longTasks, archivedSet, attention,
+    displayUngrouped, ungroupedWorkspace, listWorkspaces, hasUngrouped,
+    switcherLoading,
   } = shell;
   const wide = !collapsed;
 
@@ -281,7 +338,8 @@ export function Sidebar(props: SidebarProps) {
         t={t}
         wide={wide}
         search={search}
-        canCreateSession={canCreateSession}
+        canCreateSession={canCreateSession && !displayUngrouped}
+        loading={switcherLoading}
         newShortcut={newShortcut}
         busy={busy}
         addWorkspace={adoptWorkspace}
@@ -296,6 +354,13 @@ export function Sidebar(props: SidebarProps) {
             environments={environments}
             compact={!wide}
             embedded={wide}
+            loading={switcherLoading}
+            ungrouped={{
+              id: UNGROUPED_GROUP_ID,
+              label: t('session.group.ungrouped'),
+              present: hasUngrouped || displayUngrouped,
+              active: displayUngrouped,
+            }}
             onPick={pickProject}
             onAdd={addProject}
             openWorkspaceMenu={props.openWorkspaceMenu}
@@ -316,8 +381,8 @@ export function Sidebar(props: SidebarProps) {
       <div className="wb-regionArea">
         {wide ? (
           <SessionList
-            workspace={current} workspaces={items} pinnedIds={pinnedIds}
-            archived={archived} panelActive={activePanelId !== null}
+            workspace={displayUngrouped ? ungroupedWorkspace : current} workspaces={listWorkspaces} pinnedIds={pinnedIds}
+            archived={archived} panelActive={activePanelId !== null} pending={switcherLoading}
             longTasks={longTasks} query={search.query}
             searchSessions={props.searchSessions} useSessions={props.useSessions}
             useSessionStatus={props.useSessionStatus} onOpen={props.openSession}

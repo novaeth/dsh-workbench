@@ -10,6 +10,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'toggle.open': 'Open sidebar',
   'toggle.collapse': 'Collapse sidebar',
   'project.label': 'Switch project',
+  'project.loading': 'Loading workspace list…',
   'workspace.section': 'Workspaces',
   'project.none': 'No project',
   'project.empty': 'No projects yet. Choose a folder with Add project below.',
@@ -39,6 +40,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'recent.expand': 'Expand recent sessions',
   'recent.collapse': 'Collapse recent sessions',
   'recent.loadMore': 'Load more',
+  'session.group.ungrouped': 'Ungrouped',
   'session.new.label': 'Start a session in the current project',
   'session.empty': 'No sessions in this project yet.',
   'session.noProject': 'Add a project first.',
@@ -1072,6 +1074,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'rightbar.refreshing': 'Refreshing…',
   'rightbar.updatedAt': 'updated {time}',
   'rightbar.noProject': 'This session is not in a project',
+  'rightbar.noProjectHint': 'This session has no workspace folder. Open or add a workspace to see its panels here.',
   'rightbar.openPlatform': 'Open on the platform',
   'error.unknown': 'The operation failed',
 

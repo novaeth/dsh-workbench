@@ -38,6 +38,16 @@ describe('看板空态', () => {
     expect(html).not.toContain('panels.emptyOnBoard');
   });
 
+  it('★ 当前会话没有工作区目录：说没有工作区目录，不给建模块/选模块/逛市场的动作', () => {
+    const html = render('no-project');
+
+    expect(html).toContain('rightbar.noProject');
+    expect(html).toContain('rightbar.noProjectHint');
+    expect(html).not.toContain('panels.buildModule');
+    expect(html).not.toContain('panels.choose');
+    expect(html).not.toContain('panels.browseMarket');
+  });
+
   it('★ 看板这里不提「坏了」：三块屏都不带原因与模块名（原因只在模块市场）', () => {
     for (const variant of ['none-installed', 'off-board', 'background-only'] as const) {
       const html = render(variant);
@@ -56,6 +66,8 @@ describe('看板空态', () => {
       'panels.emptyOnBoardHint',
       'panels.emptyBackground',
       'panels.emptyBackgroundHint',
+      'rightbar.noProject',
+      'rightbar.noProjectHint',
     ];
     for (const key of keys) {
       expect((dictionaries.zh as Record<string, string>)[key], key).toBeTruthy();

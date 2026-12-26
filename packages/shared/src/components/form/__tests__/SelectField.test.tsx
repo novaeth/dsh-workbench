@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 
 let states: unknown[] = [];
@@ -114,6 +115,11 @@ const OPTIONS = [
 ];
 
 describe('SelectField：工作区那套下拉的公共形状', () => {
+  it('★ loading 文字退到次要色，不抢当前工作区的名字', () => {
+    const css = readFileSync(new URL('../field/SelectField.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.wb-selectLoading:disabled \{[^}]*color: var\(--dsw-alias-label-tertiary\);/);
+  });
+
   it('关着：触发钮上是当前选项，菜单条目已经按分组排好', () => {
     const root = render({});
     const menu = menuOf(root);
@@ -313,8 +319,15 @@ describe('SelectField：工作区那套下拉的公共形状', () => {
     const busy = elementsOf(loading).find((one) => one.type === 'button');
     expect(busy?.props['aria-busy']).toBe('true');
     expect(busy?.props['disabled']).toBe(true);
-    expect(elementsOf(busy?.children).some((one) => one.type === TextShimmer)).toBe(true);
+    expect(elementsOf(busy?.children).some((one) => one.type === TextShimmer)).toBe(false);
     expect(elementsOf(busy?.children).some((one) => one.type === Spinner)).toBe(true);
+
+    const defaultLoading = render({ loading: true });
+    const defaultBusy = elementsOf(defaultLoading).find((one) => one.type === 'button');
+    const defaultValue = elementsOf(defaultBusy?.children).find(
+      (one) => one.props['className'] === 'wb-selectValue',
+    );
+    expect(childrenOf(defaultValue ?? { type: null, props: {} })).toEqual(['正在加载…']);
 
     const fallback = render({
       options: [],

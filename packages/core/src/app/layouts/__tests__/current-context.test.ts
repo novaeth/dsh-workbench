@@ -83,7 +83,7 @@ describe('currentContextOf', () => {
     expect(empty).toEqual({ sessionId: null, workspace: null, root: null });
   });
 
-  it('★ 当前会话不在任何项目里：sessionId 保留，项目与目录根退回选中项', () => {
+  it('★ 当前会话不在任何项目里：不再退回选中或第一个工作区；没有目录就都给 null', () => {
     const context = currentContextOf({
       workspaces: [A, B],
       sessions: snapshot([['orphan', 1]]),
@@ -93,8 +93,48 @@ describe('currentContextOf', () => {
     });
 
     expect(context.sessionId).toBe('orphan');
-    expect(context.workspace?.workspaceId).toBe('wb');
-    expect(context.root).toBe('/w/b');
+    expect(context.workspace).toBeNull();
+    expect(context.root).toBeNull();
+  });
+
+  it('★ 未分组会话的目录根跟它的 cwd：命中已登记文件夹取那个文件夹，否则取 cwd', () => {
+    const inside = currentContextOf({
+      workspaces: [A, B],
+      sessions: snapshot([['orphan', 1, '/w/b/extra/src']]),
+      environments,
+      selectedWorkspaceId: 'wa',
+      panelActive: false,
+    });
+    const outside = currentContextOf({
+      workspaces: [A, B],
+      sessions: snapshot([['orphan', 1, '/elsewhere/work']]),
+      environments,
+      selectedWorkspaceId: 'wa',
+      panelActive: false,
+    });
+
+    expect(inside).toEqual({ sessionId: 'orphan', workspace: null, root: '/w/b/extra' });
+    expect(outside).toEqual({ sessionId: 'orphan', workspace: null, root: '/elsewhere/work' });
+  });
+
+  it('★ 未分组会话的 cwd 为空或全是空白：目录根也给 null，不猜', () => {
+    const blank = currentContextOf({
+      workspaces: [A, B],
+      sessions: snapshot([['orphan', 1, '   ']]),
+      environments,
+      selectedWorkspaceId: 'wa',
+      panelActive: false,
+    });
+    const missing = currentContextOf({
+      workspaces: [A, B],
+      sessions: snapshot([['orphan', 1]]),
+      environments,
+      selectedWorkspaceId: 'wa',
+      panelActive: false,
+    });
+
+    expect(blank).toEqual({ sessionId: 'orphan', workspace: null, root: null });
+    expect(missing).toEqual({ sessionId: 'orphan', workspace: null, root: null });
   });
 
   it('★ 目录根取会话 cwd 所在的已登记文件夹；cwd 不在文件夹里就取 cwd', () => {

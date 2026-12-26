@@ -1,5 +1,5 @@
 import type { EnvironmentView, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { workspaceRootOf } from '@dsh-workbench/shared';
+import { folderContainingPath, workspaceFoldersOf, workspaceRootOf } from '@dsh-workbench/shared';
 import { currentSessionId, sessionDirectoryOf, workspaceOfSession } from '@/modules/sessions';
 
 export interface CurrentContextInput {
@@ -18,19 +18,44 @@ export interface CurrentContext {
 
 export function currentContextOf(input: CurrentContextInput): CurrentContext {
   const sessionId = currentSessionId(input.sessions, input.panelActive) ?? null;
-  const current = workspaceOfSession(input.workspaces, sessionId ?? undefined);
-  const workspace =
-    current ??
+  const member = workspaceOfSession(input.workspaces, sessionId ?? undefined);
+  if (member !== null) {
+    return {
+      sessionId,
+      workspace: member,
+      root: workspaceRootOf({
+        workspace: member,
+        session: sessionDirectoryOf(input.sessions, sessionId ?? undefined),
+        environments: input.environments,
+      }),
+    };
+  }
+  if (sessionId !== null) {
+    const directory = sessionDirectoryOf(input.sessions, sessionId)?.cwd?.trim() ?? '';
+    if (directory === '') return { sessionId, workspace: null, root: null };
+    const folders = input.workspaces.flatMap((workspace) =>
+      workspaceFoldersOf(workspace, input.environments),
+    );
+    return {
+      sessionId,
+      workspace: null,
+      root: folderContainingPath(folders, directory) ?? directory,
+    };
+  }
+  const selected =
     input.workspaces.find((item) => item.workspaceId === input.selectedWorkspaceId) ??
     input.workspaces[0] ??
     null;
-  const root =
-    workspace === null
-      ? null
-      : workspaceRootOf({
-          workspace,
-          session: sessionDirectoryOf(input.sessions, sessionId ?? undefined),
-          environments: input.environments,
-        });
-  return { sessionId, workspace, root };
+  return {
+    sessionId: null,
+    workspace: selected,
+    root:
+      selected === null
+        ? null
+        : workspaceRootOf({
+            workspace: selected,
+            session: null,
+            environments: input.environments,
+          }),
+  };
 }

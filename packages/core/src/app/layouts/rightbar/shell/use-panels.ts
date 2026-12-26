@@ -32,6 +32,7 @@ export interface PanelBoardRead {
 export function useEnabledUnitsState(
   refreshToken: number,
   workspace: string | null,
+  active = true,
 ): PanelBoardRead {
   const [enabled, setEnabled] = useState<PanelBoardView | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -47,6 +48,12 @@ export function useEnabledUnitsState(
       lastWorkspace.current = workspace;
       boardRef.current = null;
       setEnabled(null);
+    }
+    if (!active) {
+      boardRef.current = null;
+      return () => {
+        cancelled = true;
+      };
     }
 
     const read = async (): Promise<void> => {
@@ -86,9 +93,15 @@ export function useEnabledUnitsState(
     return () => {
       cancelled = true;
     };
-  }, [refreshToken, factRev, workspace]);
+  }, [refreshToken, factRev, workspace, active]);
 
-  return { board: enabled, failed: failure !== null, detail: failure, code: failureCode, stale };
+  return {
+    board: active ? enabled : null,
+    failed: active && failure !== null,
+    detail: active ? failure : null,
+    code: active ? failureCode : null,
+    stale: active && stale,
+  };
 }
 
 export function useEnabledUnits(
@@ -109,8 +122,16 @@ export function useBoardWorkspace(
   sessions: SessionsSnapshot,
   environments: readonly EnvironmentView[] = [],
   panelActive = false,
-): { readonly workspace: WorkspaceView | null; readonly path: string | null } {
+): {
+  readonly workspace: WorkspaceView | null;
+  readonly path: string | null;
+  readonly noProject: boolean;
+  readonly pending: boolean;
+} {
   const projectId = useSelectedProjectId();
+  if (workspaces.phase === 'pending' || sessions.phase === 'pending') {
+    return { workspace: null, path: null, noProject: false, pending: true };
+  }
   const context = currentContextOf({
     workspaces: workspaces.items,
     sessions,
@@ -118,5 +139,10 @@ export function useBoardWorkspace(
     selectedWorkspaceId: projectId,
     panelActive,
   });
-  return { workspace: context.workspace, path: context.root };
+  return {
+    workspace: context.workspace,
+    path: context.root,
+    noProject: context.sessionId !== null && context.workspace === null && context.root === null,
+    pending: false,
+  };
 }

@@ -59,8 +59,10 @@ export {
   type RecentSeatWorkspace,
 } from './model/recent-seat-observation';
 export {
+  UNGROUPED_GROUP_ID,
   compareByRecency,
   recentCandidateEntries,
+  unassignedSessionIds,
   type CandidateEntry,
   type CandidateWorkspace,
   type RecencyKey,

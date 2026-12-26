@@ -3,7 +3,6 @@ import { Fragment, h } from '../../../lib/react.js';
 import {
   IconChevronDownOutlineRegular,
   IconSearchOutlineRegular,
-  TextShimmer,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Spinner } from '../../feedback/Spinner.js';
 import { TextField } from './TextField.js';
@@ -75,7 +74,7 @@ export function selectTriggerNode(args: {
  * @param args.className - 触发器类名；它后面会接上 loading 那档的类。
  * @param args.invalid - 置真写 `aria-invalid`。
  * @param args.ariaLabel - 读屏名。
- * @param args.loadingText - 占位文案；不给就是 `…`。
+ * @param args.loadingText - 占位文案；不给就是 `正在加载…`。
  * @returns 一颗禁用且 `aria-busy` 的按钮。
  */
 export function selectLoadingNode(args: {
@@ -97,7 +96,7 @@ export function selectLoadingNode(args: {
       title={args.loadingText}
     >
       <span className="wb-selectValue">
-        <TextShimmer active>{args.loadingText ?? '…'}</TextShimmer>
+        {args.loadingText ?? '正在加载…'}
       </span>
       <span className="wb-selectChevron">
         <Spinner size={14} />

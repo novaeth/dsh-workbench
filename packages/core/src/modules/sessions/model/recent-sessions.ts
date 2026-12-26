@@ -25,7 +25,10 @@ export interface RecentSessionsWindow {
 export const RECENT_REVEAL_ALL = Number.POSITIVE_INFINITY;
 
 function hostOrderedEntries(input: RecentSessionsInput): readonly RecentSessionRow[] {
-  const candidates = workspaceSessionCandidates(input, (row) => row.origin !== 'subagent');
+  const candidates = workspaceSessionCandidates(
+    { workspaces: input.workspaces, list: input.list, archivedIds: input.archivedIds, includeUngrouped: true },
+    (row) => row.origin !== 'subagent',
+  );
   const byId = new Map(candidates.map((candidate) => [candidate.row.id, candidate]));
   const ordered: RecentSessionRow[] = [];
   for (const id of input.orderIds) {
@@ -39,7 +42,12 @@ function hostOrderedEntries(input: RecentSessionsInput): readonly RecentSessionR
 
 export function recentSessions(input: RecentSessionsInput): readonly RecentSessionRow[] {
   if (input.orderLoaded) return hostOrderedEntries(input);
-  const candidates = workspaceSessionCandidates(input);
+  const candidates = workspaceSessionCandidates({
+    workspaces: input.workspaces,
+    list: input.list,
+    archivedIds: input.archivedIds,
+    includeUngrouped: true,
+  });
   const byId = new Map(candidates.map((candidate) => [candidate.row.id, candidate]));
   const ordered: RecentSessionRow[] = [];
   const seen = new Set<string>();

@@ -76,7 +76,7 @@ export interface SelectFieldProps {
   readonly invalid?: boolean | undefined;
   /** 正在读候选：触发器换成转圈；默认 false。 */
   readonly loading?: boolean | undefined;
-  /** 正在读时那句文案；不给是 `…`。 */
+  /** 正在读时那句文案；不给是 `正在加载…`。 */
   readonly loadingText?: string | undefined;
   /** 退路：`options` 为空时改成手填（`value` + `onChange`）。 */
   readonly fallback?: SelectFieldFallback | undefined;
@@ -400,7 +400,7 @@ function selectStepFrom(
 
 /**
  * 下拉选择：默认是跟 `TextField` 一套的常规下拉框（不是原生 `<select>`），无边框那种给 `variant: 'ghost'`。
- * `open` 不给就内部自己管（两种接法下 `onOpenChange` 都会通知），`loading` 把触发器换成转圈 + `loadingText`（默认 `…`），
+ * `open` 不给就内部自己管（两种接法下 `onOpenChange` 都会通知），`loading` 把触发器换成转圈 + `loadingText`（默认 `正在加载…`），
  * `selection` 选选中行标记（`fill` 整行底色 / `check` 行尾勾），`footer` 是列表底部那一条（点它走 `onFooter`，不改当前值）。
  * @returns 触发器，以及打开时的搜索框与列表。
  */

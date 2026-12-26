@@ -17,7 +17,7 @@ import { WorkspaceAttentionTag } from './WorkspaceAttentionTag';
 import { WorkspaceRowAction, type WorkspaceMenuOpen } from './WorkspaceRowAction';
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
 import { matchWorkspaces } from '../workspace-state/workspace-name';
-import { useProjectSwitcherState } from '../workspace-state/use-project-switcher-state';
+import { useProjectSwitcherState, type ProjectSwitcherUngrouped } from '../workspace-state/use-project-switcher-state';
 import type { WorkspaceMenuState } from '../workspace-menu/workspace-menu';
 
 export interface ProjectSwitcherProps {
@@ -28,6 +28,7 @@ export interface ProjectSwitcherProps {
   environments?: readonly EnvironmentView[] | undefined;
   compact?: boolean;
   embedded?: boolean;
+  loading?: boolean | undefined;
   onPick: (workspaceId: string) => void;
   onAdd: () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
@@ -35,6 +36,7 @@ export interface ProjectSwitcherProps {
   canDeleteWorkspace: (workspaceId: string) => boolean;
   closeWorkspaceMenu: () => void;
   useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
+  ungrouped?: ProjectSwitcherUngrouped | undefined;
   t: Translate;
 }
 
@@ -55,6 +57,26 @@ function contextMenuAt(
   });
 }
 
+function FolderGlyph({ compact, attention, t, tooltip }: {
+  readonly compact: boolean;
+  readonly attention: Attention;
+  readonly t: Translate;
+  readonly tooltip: string;
+}) {
+  return (
+    <Tip label={tooltip} disabled={tooltip === ''}>
+      <span className={styles.glyphBox}>
+        <span className={cx(styles.glyph, styles.glyphActive)}>
+          <IconFolderCloseRegular size={16} />
+          {compact ? (
+            <WorkspaceAttentionDot attention={attention.overall} t={t} variant="overlay" tip />
+          ) : null}
+        </span>
+      </span>
+    </Tip>
+  );
+}
+
 export function ProjectSwitcher(props: ProjectSwitcherProps) {
   const {
     items,
@@ -64,6 +86,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     environments = [],
     compact = false,
     embedded = false,
+    loading = false,
     onPick,
     onAdd,
     openWorkspaceMenu,
@@ -71,6 +94,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     canDeleteWorkspace,
     closeWorkspaceMenu,
     useWorkspaceMenu,
+    ungrouped,
     t,
   } = props;
   const menu = useWorkspaceMenu((state) => state);
@@ -106,12 +130,14 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     recency,
     environments,
     compact,
+    loading,
     t,
     menuWorkspaceId,
     deleteTarget: menu.deleteTarget,
     canDeleteWorkspace,
     closeWorkspaceMenu,
     openWorkspaceMenu,
+    ungrouped,
   });
 
   return (
@@ -122,12 +148,16 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
         onPointerEnter={compact ? undefined : () => setTriggerHover(true)}
         onPointerLeave={compact ? undefined : () => setTriggerHover(false)}
         onContextMenu={
-          compact ? undefined : (event) => contextMenuAt(current, event, openWorkspaceMenu)
+          compact || loading || ungrouped?.active === true
+            ? undefined
+            : (event) => contextMenuAt(current, event, openWorkspaceMenu)
         }
       >
         <SelectField
           value={currentId}
           options={options}
+          loading={loading}
+          loadingText={compact ? '' : t('project.loading')}
           onChange={onPick}
           open={open}
           onOpenChange={(next) => {
@@ -135,18 +165,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
             setOpen(next);
           }}
           initialSelectedId={revealId}
-          icon={
-            <Tip label={triggerTooltip} disabled={current === null}>
-              <span className={styles.glyphBox}>
-                <span className={cx(styles.glyph, styles.glyphActive)}>
-                  <IconFolderCloseRegular size={16} />
-                  {compact ? (
-                    <WorkspaceAttentionDot attention={attention.overall} t={t} variant="overlay" tip />
-                  ) : null}
-                </span>
-              </span>
-            </Tip>
-          }
+          icon={<FolderGlyph compact={compact} attention={attention} t={t} tooltip={triggerTooltip} />}
           renderValue={
             compact
               ? undefined
@@ -168,8 +187,14 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           searchPlaceholder={t('project.search.placeholder')}
           emptyText={(query) => t('project.search.empty', { query: query.trim() })}
           filter={(option, query) => {
+            if (ungrouped?.present === true && option.value === ungrouped.id) {
+              return ungrouped.label.toLowerCase().includes(query.trim().toLowerCase());
+            }
             const workspace = byId.get(option.value);
-            return workspace !== undefined && matchWorkspaces([workspace], query, environments).length > 0;
+            return (
+              workspace !== undefined &&
+              matchWorkspaces([workspace], query, environments, t('project.group.defaultWorkspace')).length > 0
+            );
           }}
           footer={{ label: t('project.add'), icon: <IconPlusOutlineRegular size={14} /> }}
           onFooter={onAdd}

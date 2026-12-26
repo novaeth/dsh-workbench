@@ -45,8 +45,25 @@ describe('宿主观察 → 抢位输入', () => {
     expect(result.candidates).toEqual([
       { id: 'b', updatedAt: 1 },
       { id: 'a', updatedAt: 10 },
+      { id: 'missing-in-list', updatedAt: 1 },
     ]);
     expect(result.active).toEqual({});
+  });
+
+  it('★ 未挂工作区的摘要也算候选：未 engaged 空白、归档、子代理不算，engaged 空白算', () => {
+    const summaries = new Map<string, RecentSeatSummary>([
+      ['u', summary('u', { updatedAt: 4 })],
+      ['blank', summary('blank', { blank: true })],
+      ['engaged-blank', summary('engaged-blank', { blank: true })],
+      ['archived', summary('archived')],
+      ['child', summary('child', { origin: 'subagent' })],
+    ]);
+    const result = recentSeatInput(observation({
+      summaries,
+      archivedIds: new Set(['archived']),
+      engaged: new Set(['engaged-blank']),
+    }));
+    expect(result.candidates.map((candidate) => candidate.id)).toEqual(['u', 'engaged-blank']);
   });
 
   it('★ 活动位：待处理、未读、运行中（含运行中子代理挂到父会话）', () => {

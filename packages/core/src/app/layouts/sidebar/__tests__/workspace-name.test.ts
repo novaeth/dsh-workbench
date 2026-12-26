@@ -56,6 +56,21 @@ describe('displayNameOf（目录名为主标签，别名作备注）', () => {
     expect(displayNameOf({ path: '/a/dsh-workbench', title: 'default-workspace' }).name).toBe('');
   });
 
+  it('默认工作区的本地名称放在备注里，主标签仍是目录名', () => {
+    expect(displayNameOf({ path: '/a/default-workspace', title: 'default-workspace' }, '默认工作区')).toEqual({
+      dir: 'default-workspace',
+      name: '默认工作区',
+    });
+    expect(displayNameOf({ path: '/a/default-workspace', title: '我的默认' }, '默认工作区')).toEqual({
+      dir: 'default-workspace',
+      name: '我的默认',
+    });
+    expect(displayNameOf({ path: '/a/默认工作区', title: 'default-workspace' }, '默认工作区')).toEqual({
+      dir: '默认工作区',
+      name: '',
+    });
+  });
+
   it('空白 title 不算别名', () => {
     expect(displayNameOf({ path: '/a/x', title: '   ' }).name).toBe('');
   });
@@ -124,6 +139,11 @@ describe('matchWorkspaces', () => {
     const result = matchWorkspaces(items, '   ', []);
     expect(result).toEqual(items);
     expect(result[0]).toBe(items[0]);
+  });
+
+  it('默认工作区的本地名称也能被搜索命中', () => {
+    const items = [at('/a/default-workspace', 'default-workspace')];
+    expect(matchWorkspaces(items, '默认工作区', undefined, '默认工作区')).toEqual(items);
   });
 });
 

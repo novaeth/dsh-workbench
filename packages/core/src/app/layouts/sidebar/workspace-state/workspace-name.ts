@@ -21,11 +21,13 @@ export function basenameOf(path: string): string {
   return pathBase(path);
 }
 
-export function displayNameOf(workspace: Named): WorkspaceDisplayName {
+export function displayNameOf(workspace: Named, defaultName?: string): WorkspaceDisplayName {
   const dir = basenameOf(workspace.path) || workspace.path;
   const title = workspace.title.trim();
+  const isDefault = title === DEFAULT_WORKSPACE_TITLE || dir === DEFAULT_WORKSPACE_TITLE;
   const custom = title !== '' && title !== dir && title !== DEFAULT_WORKSPACE_TITLE;
-  return { dir, name: custom ? title : '' };
+  const defaultSubtitle = isDefault && defaultName !== undefined && defaultName !== dir ? defaultName : '';
+  return { dir, name: custom ? title : defaultSubtitle };
 }
 
 export function matchWorkspaces<
@@ -38,11 +40,12 @@ export function matchWorkspaces<
   items: readonly T[],
   query: string,
   environments?: readonly WorkspaceEnvironmentFolders[] | null,
+  defaultName?: string,
 ): T[] {
   const needle = query.trim().toLowerCase();
   if (needle === '') return [...items];
   return items.filter((workspace) => {
-    const { dir, name } = displayNameOf(workspace);
+    const { dir, name } = displayNameOf(workspace, defaultName);
     const folders = workspaceFoldersOf(
       { defaultEnvironmentId: workspace.defaultEnvironmentId ?? '', path: workspace.path },
       environments,

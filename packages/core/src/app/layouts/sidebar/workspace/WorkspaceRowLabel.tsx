@@ -9,6 +9,7 @@ import type { WorkspaceMenuOpen } from './WorkspaceRowAction';
 
 export interface WorkspaceRowLabelProps {
   readonly workspace: WorkspaceView;
+  readonly defaultName?: string | undefined;
   readonly tooltip: string;
   readonly current: boolean;
   readonly reveal?: boolean;
@@ -19,6 +20,7 @@ export interface WorkspaceRowLabelProps {
 
 export function WorkspaceRowLabel({
   workspace,
+  defaultName,
   tooltip,
   current,
   reveal = false,
@@ -26,7 +28,7 @@ export function WorkspaceRowLabel({
   onHover,
   onMenu,
 }: WorkspaceRowLabelProps) {
-  const { dir, name } = displayNameOf(workspace);
+  const { dir, name } = displayNameOf(workspace, defaultName);
   const hostRef = useRef<HTMLSpanElement | null>(null);
   const hoverRef = useRef(onHover);
   const menuRef = useRef(onMenu);

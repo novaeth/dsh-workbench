@@ -135,10 +135,13 @@ describe('选择工作区那颗开关：hover 换成三点、点它开菜单、�
     expect(css).toContain('.rowAction {');
   });
 
-  it('★ 列表开着或收窄成图标时不出这颗钮（那时开关被搜索框顶掉 / 本来只有一个图标）', () => {
-    expect(STATE).toContain('const triggerWorkspace = compact || open ? null : current');
+  it('★ 列表开着、收窄成图标或还在加载时不出这颗钮', () => {
+    expect(STATE).toContain(
+      'const triggerWorkspace = compact || open || ungroupedActive || loading ? null : current',
+    );
     expect(SWITCHER).toContain('{triggerWorkspace === null ? null : (');
     expect(STATE).toContain('triggerWorkspace !== null && menuWorkspaceId === triggerWorkspace.workspaceId');
+    expect(SWITCHER).toContain('compact || loading || ungrouped?.active === true');
   });
 
   it('★ 列表关掉那一刻按指针重对一次 hover：触发器开着时被搜索框顶掉，pointerleave 收不到（切完工作区，三点会一直挂着，箭头回不来）', () => {
@@ -242,27 +245,32 @@ describe('快捷键提示与无障碍：读官方命令目录，不写死键位'
 describe('工作区行标签、tooltip 与全文件夹搜索', () => {
   it('行标签保持目录名主标签 + 别名备注，tooltip 列出文件夹并带工坊提示', () => {
     expect(ROW_LABEL).toContain("<Tip label={tooltip} disabled={tooltip === ''} side=\"right\">");
-    expect(ROW_LABEL).toContain('const { dir, name } = displayNameOf(workspace)');
+    expect(ROW_LABEL).toContain('const { dir, name } = displayNameOf(workspace, defaultName)');
     expect(ROW_LABEL).toContain('<span className={styles.dir}>{dir}</span>');
     expect(ROW_LABEL).toContain("{name === '' ? null : <span className={styles.name}>{name}</span>}");
     expect(ROW_LABEL).toContain('tooltip,');
     expect(ITEMS).toContain('tooltip={tooltips.get(workspace.workspaceId) ?? \'\'}');
     expect(ITEMS).toContain('workspace={workspace}');
-    expect(STATE).toContain('const { dir, name } = displayNameOf(workspace)');
+    expect(STATE).toContain("const { dir, name } = displayNameOf(workspace, t('project.group.defaultWorkspace'));");
     expect(STATE).toContain('workspaceTooltipOf(workspace, environments, t)');
     expect(STATE).toContain('triggerTooltip:');
   });
 
   it('触发器与删除确认沿用目录/别名口径，行菜单读屏用目录名', () => {
-    expect(SWITCHER).toContain('<Tip label={triggerTooltip} disabled={current === null}>');
+    expect(SWITCHER).toContain(
+      '<FolderGlyph compact={compact} attention={attention} t={t} tooltip={triggerTooltip} />',
+    );
+    expect(SWITCHER).toContain("<Tip label={tooltip} disabled={tooltip === ''}>");
     expect(SWITCHER).toContain('<WorkspaceRowAction');
     expect(SWITCHER).toContain('workspace={triggerWorkspace}');
     expect(SWITCHER).toContain('workspace={deleting}');
-    expect(ROW_ACTION).toContain("aria-label={t('project.menu.row', { name: displayNameOf(workspace).dir })}");
+    expect(ROW_ACTION).toContain(
+      "aria-label={t('project.menu.row', { name: displayNameOf(workspace, t('project.group.defaultWorkspace')).dir })}",
+    );
     expect(MENU).toContain("displayTitle: name === '' ? dir : name");
   });
 
   it('搜索覆盖 environment 的全部文件夹（按工作区带的 environments 过滤）', () => {
-    expect(SWITCHER).toContain('matchWorkspaces([workspace], query, environments)');
+    expect(SWITCHER).toContain("matchWorkspaces([workspace], query, environments, t('project.group.defaultWorkspace'))");
   });
 });

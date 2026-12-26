@@ -46,19 +46,20 @@ export interface WorkspaceSectionProps {
   readonly search: SidebarSearch;
   readonly renderSlot: RenderSlot;
   readonly canCreateSession: boolean;
+  readonly loading?: boolean | undefined;
   readonly newShortcut?: DshShortcutEntry;
   readonly busy: boolean;
   readonly addWorkspace: (path: string) => Promise<boolean>;
   readonly switcher: ReactNode;
 }
 
-export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, newShortcut, busy, addWorkspace, switcher }: WorkspaceSectionProps) {
+export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, loading = false, newShortcut, busy, addWorkspace, switcher }: WorkspaceSectionProps) {
   if (!wide) {
     return (
       <>
         <div className="wb-wsSection">
           <div className="wb-sectionHeader">
-            {canCreateSession ? (
+            {canCreateSession && !loading ? (
               <NewSessionButton
                 t={t}
                 newShortcut={newShortcut}
@@ -75,20 +76,22 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
   }
   return (
     <div className="wb-wsSection">
-      <div className={cx(styles.bar, search.open && styles.barOpen)}>
-        <div className={cx(styles.switcher, search.open && styles.switcherHidden)}>
+      <div className={cx(styles.bar, !loading && search.open && styles.barOpen)}>
+        <div className={cx(styles.switcher, !loading && search.open && styles.switcherHidden)}>
           {switcher}
         </div>
-        <div className={cx(styles.actions, search.open && styles.actionsOpen)}>
-          <SessionSearch
-            open={search.open}
-            query={search.query}
-            onOpen={search.onOpen}
-            onClose={search.onClose}
-            onChange={search.onChange}
-            t={t}
-          />
-          {canCreateSession ? (
+        <div className={cx(styles.actions, !loading && search.open && styles.actionsOpen)}>
+          {loading ? null : (
+            <SessionSearch
+              open={search.open}
+              query={search.query}
+              onOpen={search.onOpen}
+              onClose={search.onClose}
+              onChange={search.onChange}
+              t={t}
+            />
+          )}
+          {canCreateSession && !loading ? (
             <NewSessionButton
               t={t}
               newShortcut={newShortcut}

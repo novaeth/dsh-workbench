@@ -20,10 +20,16 @@ export interface WorkspaceItemsOptions {
   readonly tooltips: ReadonlyMap<string, string>;
   readonly onHover: (workspaceId: string | null) => void;
   readonly onMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
+  readonly ungrouped?: UngroupedItem | undefined;
+}
+
+export interface UngroupedItem {
+  readonly id: string;
+  readonly label: string;
 }
 
 export function workspaceOptions(options: WorkspaceItemsOptions): SelectFieldOption[] {
-  const { sections, currentId, revealId, hoverId, openMenuId, t, attention, tooltips, onHover, onMenu } = options;
+  const { sections, currentId, revealId, hoverId, openMenuId, t, attention, tooltips, onHover, onMenu, ungrouped } = options;
   const rowOf = (workspace: WorkspaceView, group: string | undefined): SelectFieldOption => {
     const own = attention.get(workspace.workspaceId) ?? null;
     const openMenu = (open: WorkspaceMenuOpen): void => onMenu(workspace, open);
@@ -34,6 +40,7 @@ export function workspaceOptions(options: WorkspaceItemsOptions): SelectFieldOpt
       label: (
         <WorkspaceRowLabel
           workspace={workspace}
+          defaultName={t('project.group.defaultWorkspace')}
           tooltip={tooltips.get(workspace.workspaceId) ?? ''}
           current={workspace.workspaceId === currentId}
           reveal={workspace.workspaceId === revealId}
@@ -53,7 +60,18 @@ export function workspaceOptions(options: WorkspaceItemsOptions): SelectFieldOpt
       ),
     };
   };
-  return sections.flatMap((section) =>
-    section.items.map((workspace) => rowOf(workspace, section.heading ?? undefined)),
-  );
+  const ungroupedRow = (item: UngroupedItem, group: string | undefined): SelectFieldOption => ({
+    value: item.id,
+    group,
+    label: item.label,
+    icon: <IconFolderOpenRegular size={16} />,
+  });
+  const rows = sections.flatMap((section) => {
+    const own = section.items.map((workspace) => rowOf(workspace, section.heading ?? undefined));
+    if (section.id !== 'defaultWorkspace' || ungrouped === undefined) return own;
+    return [...own, ungroupedRow(ungrouped, section.heading ?? undefined)];
+  });
+  if (ungrouped === undefined) return rows;
+  if (sections.some((section) => section.id === 'defaultWorkspace')) return rows;
+  return [...rows, ungroupedRow(ungrouped, undefined)];
 }

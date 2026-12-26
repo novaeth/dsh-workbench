@@ -23,7 +23,7 @@ export function WorkspaceRowAction({ workspace, t, menuOpen, onMenu }: Workspace
     <button
       type="button"
       className={styles.rowAction}
-      aria-label={t('project.menu.row', { name: displayNameOf(workspace).dir })}
+      aria-label={t('project.menu.row', { name: displayNameOf(workspace, t('project.group.defaultWorkspace')).dir })}
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       data-workspace-menu-trigger=""

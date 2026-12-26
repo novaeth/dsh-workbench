@@ -104,6 +104,7 @@ interface PanelHeaderProps
   readonly modulesOpen: boolean;
   readonly onModulesOpenChange: (open: boolean) => void;
   readonly onCollapse: () => void;
+  readonly noProject: boolean;
   readonly detail?: BreadcrumbDetail | undefined;
 }
 
@@ -126,6 +127,7 @@ function PanelHeader({
   onRetryRead,
   onOpenMarket,
   onCollapse,
+  noProject,
   detail,
 }: PanelHeaderProps) {
   return (
@@ -163,17 +165,19 @@ function PanelHeader({
                 onClick={onRefresh}
               />
             </Tip>
-            <PanelModules
-              t={t}
-              open={modulesOpen}
-              onOpenChange={onModulesOpenChange}
-              boardRead={boardRead}
-              unitUsable={unitUsable}
-              workspace={workspace}
-              refreshToken={refreshToken}
-              onRetryRead={onRetryRead}
-              onOpenMarket={onOpenMarket}
-            />
+            {noProject ? null : (
+              <PanelModules
+                t={t}
+                open={modulesOpen}
+                onOpenChange={onModulesOpenChange}
+                boardRead={boardRead}
+                unitUsable={unitUsable}
+                workspace={workspace}
+                refreshToken={refreshToken}
+                onRetryRead={onRetryRead}
+                onOpenMarket={onOpenMarket}
+              />
+            )}
             <Tip label={t('rightbar.collapse')}>
               <Button
                 type="button"
@@ -315,7 +319,9 @@ function BoardContent({
 export function Rightbar(props: RightbarProps) {
   const { units, modules, manifests, titleKeyOf, state, sessions, workspaces, environments, panelToken, refreshPanel, retryBoardRead, capabilities, board } = useRightbarWiring(props);
   const boardWorkspace = board.path;
-  const panelRead = useEnabledUnitsState(panelToken, boardWorkspace);
+  const noProject = board.noProject;
+  const pending = board.pending;
+  const panelRead = useEnabledUnitsState(panelToken, boardWorkspace, !noProject && !pending);
   const panelBoard = panelRead.board;
   const enabledUnits = panelBoard?.units ?? null;
   const [modulesOpen, setModulesOpen] = useState(false);
@@ -332,6 +338,8 @@ export function Rightbar(props: RightbarProps) {
     manifestsSettled: units.manifestsSettled(),
     modules: visibleModules,
     counts: boardCountsOf(enabledUnits),
+    noProject,
+    pending,
   });
 
   const world = createSuiteWorld({
@@ -360,7 +368,7 @@ export function Rightbar(props: RightbarProps) {
       .map((entry) => summaries[entry.module.id])
       .filter((item): item is ModuleSummary => item !== undefined),
   );
-  const feedEnabled = shownModules.length > 0 || view.kind === 'reading-config';
+  const feedEnabled = !noProject && !pending && (shownModules.length > 0 || view.kind === 'reading-config');
 
   const shown = rightbarShown(state.expanded, mainPanelActive);
   useBoardProbePublish({ asideRef, boardWorkspace, shown });
@@ -413,6 +421,7 @@ export function Rightbar(props: RightbarProps) {
         onRetryRead={retryBoardRead}
         onOpenMarket={() => props.openMarket()}
         onCollapse={props.toggleRightbar}
+        noProject={noProject}
         {...(detail === null
           ? {}
           : { detail: { label: props.t('longTask.detail.title'), onClose: props.closeDetail } })}

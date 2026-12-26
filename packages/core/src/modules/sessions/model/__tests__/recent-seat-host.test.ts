@@ -199,6 +199,16 @@ describe('宿主内存的最近分组抢位', () => {
     expect(world.bumps).toHaveLength(1);
   });
 
+  it('★ 未挂工作区的会话也进入最近分组的顺序', async () => {
+    world = makeWorld({
+      baseline: [session('a', 1), session('loose', 5)],
+      workspaces: [workspace('w1', ['a'])],
+    });
+    world.mount();
+    await settle();
+    expect(world.order()).toEqual(['loose', 'a']);
+  });
+
   it('★ 宿主启动时把当前的运行中、待处理、未读抢到最前', async () => {
     world = makeWorld({
       baseline: [session('a', 1), session('b', 3), session('c', 2)],

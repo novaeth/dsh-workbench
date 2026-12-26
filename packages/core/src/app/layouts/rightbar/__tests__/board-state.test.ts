@@ -52,6 +52,33 @@ describe('boardStateOf', () => {
     });
   });
 
+  it('★ 当前会话没有工作区目录：先落 no-project，不读模块也不落别的空态', () => {
+    expect(
+      boardStateOf(
+        input({
+          noProject: true,
+          modules: [A],
+          counts: { units: 1, carded: 1 },
+          configRead: false,
+          manifestsSettled: false,
+        }),
+      ),
+    ).toEqual({ kind: 'empty', variant: 'no-project' });
+  });
+
+  it('★ 会话或工作区快照还没到时先读，不拿选中工作区顶上一屏', () => {
+    expect(
+      boardStateOf(
+        input({
+          pending: true,
+          modules: [A],
+          counts: { units: 1, carded: 1 },
+          configRead: false,
+        }),
+      ),
+    ).toEqual({ kind: 'reading-config' });
+  });
+
   it('★ 一个模块都没装：空态 none-installed', () => {
     expect(boardStateOf(input())).toEqual({ kind: 'empty', variant: 'none-installed' });
   });

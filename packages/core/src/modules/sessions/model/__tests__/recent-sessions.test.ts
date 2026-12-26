@@ -6,6 +6,7 @@ import {
   recentSessions,
   recentSessionsWindow,
 } from '../recent-sessions';
+import { UNGROUPED_GROUP_ID } from '../workspace-sessions';
 
 function row(id: string, patch: Partial<SessionSummary> = {}): SessionSummary {
   return {
@@ -119,11 +120,34 @@ describe('recentSessions', () => {
     const workspaces = [workspace('w1', '', ['solo'])];
 
     expect(
-      recentSessions({ workspaces: [], list, archivedIds: new Set(), orderIds: [], orderLoaded: false }),
+      recentSessions({ workspaces: [], list: snapshot([]), archivedIds: new Set(), orderIds: [], orderLoaded: false }),
     ).toEqual([]);
     expect(
       recentSessions({ workspaces, list, archivedIds: new Set(), orderIds: [], orderLoaded: false })[0]?.workspace,
     ).toBe(workspaces[0]?.path);
+  });
+
+  it('★ 未挂工作区的会话也算最近成员并标记未分组；归档、子代理与空白不算', () => {
+    const list = snapshot([
+      row('orphan', { updatedAt: 5 }),
+      row('archived-orphan'),
+      row('child', { origin: 'subagent' }),
+      row('blank', { blank: true }),
+      row('in-workspace', { updatedAt: 9 }),
+    ]);
+    const workspaces = [workspace('w1', '甲', ['in-workspace'])];
+
+    const result = recentSessions({
+      workspaces,
+      list,
+      archivedIds: new Set(['archived-orphan']),
+      orderIds: [],
+      orderLoaded: false,
+    });
+
+    expect(result.map((entry) => entry.row.id)).toEqual(['in-workspace', 'orphan']);
+    expect(result[0]?.ungrouped).toBeUndefined();
+    expect(result[1]).toMatchObject({ ungrouped: true, workspace: '', workspaceId: UNGROUPED_GROUP_ID });
   });
 });
 

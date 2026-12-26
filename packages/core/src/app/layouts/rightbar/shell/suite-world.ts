@@ -1,3 +1,4 @@
+import { pathBase } from '@dsh-workbench/shared';
 import type { EnvironmentView, SessionsSnapshot, UnitManifest, WorkspaceSnapshot, SuiteWorld } from '@dsh-workbench/shared';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { currentContextOf } from '@/app/layouts/current-context';
@@ -23,9 +24,19 @@ export function createSuiteWorld(input: SuiteWorldInput): SuiteWorld {
     panelActive: input.panelActive ?? false,
   });
   const workspace =
-    context.workspace === null
-      ? null
-      : { ...context.workspace, path: context.root ?? context.workspace.path };
+    context.workspace !== null
+      ? { ...context.workspace, path: context.root ?? context.workspace.path }
+      : context.root === null || context.sessionId === null
+        ? null
+        : {
+            workspaceId: '',
+            defaultEnvironmentId: '',
+            path: context.root,
+            title: pathBase(context.root),
+            sessionIds: [context.sessionId],
+            createdAt: '',
+            updatedAt: '',
+          };
   return {
     workspaces: input.workspaces,
     sessions: input.sessions,

@@ -7,7 +7,7 @@ import {
   sessionNode,
 } from '@/modules/sessions';
 import { Button, IconChevronDownOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import { cx } from '@dsh-workbench/shared';
+import { cx, DEFAULT_WORKSPACE_TITLE } from '@dsh-workbench/shared';
 import { SessionOverflow } from '../session/SessionOverflow';
 import { SessionRow } from '../session/SessionRow';
 import { useScrollEdges } from '../session/use-scroll-edges';
@@ -129,7 +129,13 @@ export function RecentGroup({
                   key={entry.row.id}
                   node={node}
                   active={entry.row.id === currentId}
-                  meta={entry.workspace}
+                  meta={
+                    entry.ungrouped === true
+                      ? t('session.group.ungrouped')
+                      : entry.workspace === DEFAULT_WORKSPACE_TITLE
+                        ? t('project.group.defaultWorkspace')
+                        : entry.workspace
+                  }
                   showPin={false}
                   menuOpener={`${RECENT_MENU_OPENER_PREFIX}${entry.row.id}`}
                   openSession={openSession}

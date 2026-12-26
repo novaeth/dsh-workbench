@@ -148,6 +148,7 @@ export type WorkspaceSnapshot = Pick<
   'archivedSessionIds' | 'pinnedSessionIds'
 > & {
   readonly items: readonly WorkspaceView[];
+  readonly phase?: OfficialWorkspaceSnapshot['phase'] | undefined;
 };
 
 /** dsh 官方 environment 资源条目的别名；工作台只读其中的目录资源。 */
@@ -184,6 +185,7 @@ export type SessionProjectionView = {
 export type SessionsSnapshot = {
   readonly byId: Readonly<Record<string, SessionSummary>>;
   readonly projectionsBySession: Readonly<Record<string, SessionProjectionView | undefined>>;
+  readonly phase?: 'pending' | 'ready' | undefined;
 };
 
 /**

@@ -45,6 +45,7 @@ export function recentSeatInput(observation: RecentSeatObservation): RecentSeats
       const summary = observation.summaries.get(id);
       return summary !== undefined && summary.origin !== 'subagent' && !(summary.blank && !observation.engaged.has(id));
     },
+    unassignedIds: [...observation.summaries.keys()],
   });
   const runningOf = (id: string): boolean =>
     observation.running.get(id) ?? observation.summaries.get(id)?.running ?? false;

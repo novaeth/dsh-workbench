@@ -156,7 +156,7 @@ describe('createSuiteWorld', () => {
     expect(world.current.workspace?.workspaceId).toBe('w1');
   });
 
-  it('没有会话 / 会话不属于任何工作区 → 两个字段都给 null（不猜）', () => {
+  it('没有会话 / 会话不属于任何工作区且没有 cwd → 两个字段都给 null（不猜）', () => {
     const empty = createSuiteWorld({
       workspaces: { items: [], archivedSessionIds: [], pinnedSessionIds: [] },
       sessions: { byId: {}, projectionsBySession: {} },
@@ -166,6 +166,31 @@ describe('createSuiteWorld', () => {
     });
 
     expect(empty.current).toEqual({ sessionId: null, workspace: null });
+    const orphan = createSuiteWorld({
+      workspaces,
+      sessions: sessionsWithCwd(undefined, 'orphan'),
+      manifests: [],
+      units: null,
+      capabilities: null,
+    });
+    expect(orphan.current).toEqual({ sessionId: 'orphan', workspace: null });
+  });
+
+  it('★ 未分组会话有 cwd：给卡片一个只带目录的展示用工作区，路径取会话目录根', () => {
+    const world = createSuiteWorld({
+      workspaces,
+      sessions: sessionsWithCwd('/tmp/extra/src', 'orphan'),
+      environments,
+      manifests: [],
+      units,
+      capabilities: null,
+    });
+
+    expect(world.current.sessionId).toBe('orphan');
+    expect(world.current.workspace?.path).toBe('/tmp/extra');
+    expect(world.current.workspace?.title).toBe('extra');
+    expect(world.current.workspace?.workspaceId).toBe('');
+    expect(world.current.workspace?.sessionIds).toEqual(['orphan']);
   });
 
   it('panelConfig 只放"配置里写着什么"（事实），不掺"该渲染哪些"（决策）', () => {

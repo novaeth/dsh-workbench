@@ -15,7 +15,7 @@ export interface WorkspaceDeleteDialogProps {
 
 export function WorkspaceDeleteDialog({ workspace, t, onClose, onConfirm }: WorkspaceDeleteDialogProps) {
   const { busy, failed, submit } = useWorkspaceWrite(onConfirm, onClose);
-  const { dir, name } = displayNameOf(workspace);
+  const { dir, name } = displayNameOf(workspace, t('project.group.defaultWorkspace'));
   const displayTitle = name === '' ? dir : name;
 
   return (

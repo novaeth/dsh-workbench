@@ -16,7 +16,7 @@ export interface BoardCounts {
   readonly carded: number;
 }
 
-export type BoardEmptyVariant = 'none-installed' | 'off-board' | 'background-only';
+export type BoardEmptyVariant = 'none-installed' | 'off-board' | 'background-only' | 'no-project';
 
 export type BoardState =
   | { readonly kind: 'reading-config' }
@@ -32,6 +32,8 @@ export interface BoardInput {
   readonly manifestsSettled: boolean;
   readonly modules: readonly BoardModule[];
   readonly counts: BoardCounts;
+  readonly noProject?: boolean | undefined;
+  readonly pending?: boolean | undefined;
 }
 
 export function boardCountsOf(units: readonly BoardUnitView[] | null): BoardCounts {
@@ -40,6 +42,8 @@ export function boardCountsOf(units: readonly BoardUnitView[] | null): BoardCoun
 }
 
 export function boardStateOf(input: BoardInput): BoardState {
+  if (input.noProject === true) return { kind: 'empty', variant: 'no-project' };
+  if (input.pending === true) return { kind: 'reading-config' };
   if (input.modules.length > 0) {
     return { kind: 'cards', modules: input.modules.map((module) => ({ key: module.id, module })) };
   }

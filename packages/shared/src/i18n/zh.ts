@@ -9,6 +9,7 @@ export const zh = {
   'toggle.open': '打开侧边栏',
   'toggle.collapse': '收起侧边栏',
   'project.label': '切换项目',
+  'project.loading': '正在加载工作区列表…',
   'workspace.section': '工作区',
   'project.none': '未选择项目',
   'project.empty': '还没有项目。请用下方的「添加项目」选择一个目录。',
@@ -38,6 +39,7 @@ export const zh = {
   'recent.expand': '展开最近分组',
   'recent.collapse': '收起最近分组',
   'recent.loadMore': '加载更多',
+  'session.group.ungrouped': '未分组',
   'session.new.label': '在当前项目新建会话',
   'session.empty': '这个项目还没有会话。',
   'session.noProject': '先添加一个项目。',
@@ -1065,6 +1067,7 @@ export const zh = {
   'rightbar.refreshing': '刷新中…',
   'rightbar.updatedAt': '更新于 {time}',
   'rightbar.noProject': '当前会话不属于任何项目',
+  'rightbar.noProjectHint': '这个会话没有工作区目录。打开或新建一个工作区后，这里会显示对应的面板。',
   'rightbar.openPlatform': '在平台上打开',
   'error.unknown': '操作失败',
 
