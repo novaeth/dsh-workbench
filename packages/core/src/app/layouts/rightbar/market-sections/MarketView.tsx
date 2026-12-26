@@ -23,23 +23,15 @@ import { marketPluginReadOf } from '../market-rows/market-plugins-held';
 import type { MarketCheckState } from '../market-check/market-check';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { InstalledWorkbenchModule, MarketRow, SharedRow } from '../market-rows/market-rows';
-import { marketSceneRowsOf, type MarketRefusal } from '../../market/market/market-scene-rows';
+import { useMarketScene } from '../../market/market/market-scene';
+import type { MarketRefusal } from '../../market/market/market-scene-rows';
 import { MarketSceneView } from './market-scene-view';
 import type { MarketNameMap, TitleResolve } from '../market-rows/market-names';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import type { MarketFailure } from '../market-rows/market-row-types';
 import type { ModuleUpdateMap } from '../market-rows/market-rows';
 import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bundle-install';
-import {
-  heldIdOf,
-  pinnedRowOf,
-  removingIdOf,
-  type Pending,
-} from '../market-rows/market-pending-rows';
-import {
-  useHeldRow,
-  marketNamesOf,
-} from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { marketActOf } from '../market-state/market-act';
 import { usePublishMarketBusy } from '../market-state/market-busy';
 import { useMarketDefault } from '../hooks/use-market-default';
@@ -76,72 +68,6 @@ export interface MarketViewProps {
   readonly onBuildModule?: (() => void) | undefined;
 }
 
-
-function useMarketScene(input: {
-  readonly t: Translate;
-  readonly titleOf: TitleResolve;
-  readonly manifests: readonly UnitManifest[];
-  readonly installable: ReadonlySet<string> | null | undefined;
-  readonly capabilities: CapabilityMap | null;
-  readonly updates: ModuleUpdateMap | undefined;
-  readonly installed: readonly InstalledWorkbenchModule[] | undefined;
-  readonly refusals: readonly MarketRefusal[] | undefined;
-  readonly defaults: readonly string[];
-  readonly changed: Readonly<Record<string, number>>;
-  readonly pending: Pending | null;
-  readonly failed: MarketFailure | null;
-  readonly heldPlugins: ReadonlySet<string>;
-}): {
-  readonly names: MarketNameMap;
-  readonly catalog: readonly UnitManifest[];
-  readonly effective: CapabilityMap | null;
-  readonly updateMap: ModuleUpdateMap;
-  readonly rows: readonly MarketRow[];
-  readonly listedIds: ReadonlySet<string>;
-  readonly shared: readonly SharedRow[];
-  readonly installedList: readonly MarketRow[];
-  readonly byDefault: ReadonlySet<string>;
-  readonly steady: ReturnType<typeof useHeldRow>;
-  readonly pinned: MarketRow | undefined;
-  readonly removing: string | null;
-  readonly busyId: string | null;
-} {
-  const { t, titleOf, manifests, installable, capabilities, updates, installed, refusals, defaults, changed, pending, failed, heldPlugins } = input;
-  const names = marketNamesOf(t, installed ?? [], titleOf);
-  const removing = removingIdOf(pending, failed);
-  const steady = useHeldRow(pending, (id) => manifests.some((manifest) => manifest.id === id));
-  const pinned = pinnedRowOf(pending, steady.held);
-  const busyId = heldIdOf(pending, steady.held);
-  const scene = marketSceneRowsOf({
-    manifests,
-    installable,
-    capabilities,
-    updates,
-    installed,
-    refusals,
-    names,
-    defaults,
-    changed,
-    held: heldPlugins,
-    pinnedId: pinned?.id ?? null,
-    removingId: removing,
-  });
-  return {
-    names,
-    catalog: scene.catalog,
-    effective: scene.effective,
-    updateMap: updates ?? {},
-    rows: scene.rows,
-    listedIds: scene.listedIds,
-    shared: scene.shared,
-    installedList: scene.installedList,
-    byDefault: new Set(defaults),
-    steady,
-    pinned,
-    removing,
-    busyId,
-  };
-}
 
 function workbenchSelfOf(input: {
   readonly workbench: WorkbenchVersion | null | undefined;
@@ -240,6 +166,8 @@ function useMarketSceneViewState(props: MarketViewProps) {
     new Set(defaults),
     changed,
   );
+  const selfUpdateTold = useSelfUpdateTold(selfUpdate, true);
+  const self = workbenchSelfOf({ workbench, selfUpdate, toldAt: selfUpdateTold });
   const { names, effective, rows, shared, installedList, steady, pinned, removing, busyId } =
     useMarketScene({
       t,
@@ -255,6 +183,8 @@ function useMarketSceneViewState(props: MarketViewProps) {
       pending,
       failed,
       heldPlugins,
+      pluginList,
+      ...(self === undefined ? {} : { self }),
     });
   usePublishMarketBusy(busyId);
   const provision = useHostWrite({ channel: 'provision', networkText: t('panels.failed') });
@@ -265,8 +195,6 @@ function useMarketSceneViewState(props: MarketViewProps) {
     setNotice,
   });
   const { busy: boardBusy } = useVisibleBusy(defaultPending, MIN_BUSY_MS);
-  const selfUpdateTold = useSelfUpdateTold(selfUpdate, true);
-  const self = workbenchSelfOf({ workbench, selfUpdate, toldAt: selfUpdateTold });
   const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
     t,
     rows,
@@ -298,7 +226,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
     onChanged,
   });
   const nothing = display.marketRows.length === 0;
-  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: check.freshness.checking, marketProblem, ...(check.progress === undefined ? {} : { progress: check.progress }) });
+  const { checks, recheck, rechecking: checkingShown } = useMarketChecks({ t, installed, plugins, modulesCheck, pluginsCheck, pending, onCheck, onChanged, setFailed, checking: check.freshness.checking, marketProblem, ...(check.sectionProgress === undefined ? {} : { progress: check.sectionProgress }) });
   return {
     self: display.self,
     shown: display.marketRows,

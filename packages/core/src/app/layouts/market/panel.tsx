@@ -2,7 +2,6 @@ import { createElement as h, useCallback, useEffect, useMemo, useState } from 'r
 import type { DshClientContext } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { Translate } from '@dsh-workbench/shared';
-import { useCapabilityMap } from '@/shared/hooks/runtime/use-capability-gate';
 
 import { LOCALE_NS, Spinner } from '@dsh-workbench/shared';
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -17,14 +16,15 @@ import { currentToast, type ToastItem } from '../rightbar/market-state/market-to
 import { useMarketToasts } from '../rightbar/hooks/use-market-toast';
 import { pluginMarketOf, useRuntimeCapabilities } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import type { TitleResolve } from '../rightbar/market-rows/market-names';
+import type { MarketRefusal } from './market/market-scene-rows';
 import { DiscoverPanel } from './discover/DiscoverPanel';
 import { MarketHeader } from './market/market-header';
 import { useMarketTab } from './market/market-tab';
 import { useEnabledUnits } from '../rightbar/shell/use-panels';
-import { moduleVersionsCheckedAt, runInstalledRead, runWorkbenchVersionCheck, useModuleVersions, type ModuleVersionsView } from './market/use-module-versions';
+import { moduleVersionsCheckedAt, runInstalledRead, runWorkbenchVersionCheck, type ModuleVersionsView } from './market/use-module-versions';
 import { useMarketReload } from './market/use-market-reload';
 import { useMarketSnapshotRefresh } from '../rightbar/hooks/use-market-snapshot';
-import { useMarketEntryScene, useUnitsValue } from './market/use-market-entry-scene';
+import { useMarketEntryScene, useMarketSceneRead } from './market/market-scene';
 import { MarketEntryGlyph } from './market/MarketEntryGlyph';
 import { useMarketPanelScroll } from './market/use-market-panel-scroll';
 import { AddModuleDialog } from './add/AddModuleDialog';
@@ -126,7 +126,6 @@ function useMarketReadProblems(
 
 function useMarketPanelDerived(input: {
   readonly t: Translate;
-  readonly units: ClientUnitRegistry;
   readonly buildModule: (prompt?: string) => void;
   readonly modules: ModuleVersionsView['modules'];
   readonly versions: ModuleVersionsView;
@@ -134,12 +133,13 @@ function useMarketPanelDerived(input: {
   readonly reloadCapability: () => void;
   readonly setAdding: (next: AddModulePreset | null) => void;
   readonly notify: (text: string) => void;
+  readonly refusals: readonly MarketRefusal[];
 }) {
-  const { t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify } = input;
+  const { t, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify, refusals } = input;
   const openAddModule = useCallback((): void => setAdding({ spec: '' }), [setAdding]);
   const onBuildModule = useCallback((): void => buildModule(t('panels.createPrompt')), [buildModule, t]);
   const updates = useMemo(() => marketUpdatesOf(modules), [modules]);
-  const installed = modules === null ? undefined : withClientRefusals(modules, units.refusals());
+  const installed = modules === null ? undefined : withClientRefusals(modules, refusals);
   const { reload, recheck, checkPart } = useMarketPanelReload({ versions, forceProbe, reloadCapability });
   const checkWorkbench = useCallback((): void => {
     void runWorkbenchVersionCheck(true).then((hasUpdate) => {
@@ -161,11 +161,8 @@ function MarketPanel({
   buildModule: (prompt?: string) => void;
 }) {
   const { toasts, notify, done } = useMarketToasts();
-  const manifests = useUnitsValue(units, (source) => source.manifests());
-  const installable = useUnitsValue(units, (source) => source.installable());
-  const manifestProblem = useUnitsValue(units, (source) => source.manifestReadProblem());
-  const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = useCapabilityMap(0);
-  const versions = useModuleVersions();
+  const { versions, manifests, installable, manifestProblem, capability: capabilityView, refusals } = useMarketSceneRead(units, t, titleOf);
+  const { capabilities, checkedAt, checking, failed: capabilityFailed, forceProbe, reload: reloadCapability } = capabilityView;
   const {
     modules,
     unreadable,
@@ -192,7 +189,7 @@ function MarketPanel({
 
   const { tab, setTab } = useMarketTab();
   const { installedDetailOpen, discoverDetailOpen, setInstalledDetailOpen, setDiscoverDetailOpen, installedPanel, discoverPanel, trackInstalledScroll, trackDiscoverScroll } = useMarketPanelScroll();
-  const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, units, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify });
+  const { openAddModule, onBuildModule, updates, installed, reload, recheck, checkPart, checkWorkbench } = useMarketPanelDerived({ t, buildModule, modules, versions, forceProbe, reloadCapability, setAdding, notify, refusals });
 
   const check = useMarketCheckState({
     capabilities: { loaded: capabilities !== null, checking, failed: capabilityFailed, checkedAt },
@@ -252,7 +249,7 @@ function MarketPanel({
           marketProblem={marketProblem !== null}
           onCheck={checkPart}
           installed={installed}
-          refusals={units.refusals()}
+          refusals={refusals}
           unreadable={unreadable}
           readProblems={readProblems}
           workbench={workbench}

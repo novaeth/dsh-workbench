@@ -1,4 +1,3 @@
-import { marketCapabilityUsable } from '@dsh-workbench/shared';
 import type {
   ActivityEntry,
   MarketSnapshot,
@@ -7,6 +6,7 @@ import type {
   ReadEntry,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { checkProgressOf } from '../market-sections/market-check-progress';
+import { marketUnitUsableOf } from '../../market/market/market-scene';
 import { activityMessageOf, failureFactsOf, workbenchFailureDetailOf } from '../failure/market-failure-facts';
 import { awaitingVerificationOf } from '../market-state/market-awaiting';
 import { depSettledOf, failureEntriesOf, retryOf } from '../failure/market-failure-latest';
@@ -71,14 +71,6 @@ function pendingSupersedesEntry(entry: ActivityEntry, pending: Pending | null | 
   if (rowIdOfTarget(originTargetOf(entry) ?? entry.target) !== pending.id) return false;
   if (pending.requestId !== undefined && entry.requestId === pending.requestId) return false;
   return pending.requestIds?.includes(entry.requestId) !== true;
-}
-
-function marketUnitUsable(
-  capabilities: MarketSnapshotFacts['capabilities'],
-): ReadonlyMap<string, boolean> {
-  return new Map(
-    Object.entries(capabilities ?? {}).map(([unit, capability]) => [unit, marketCapabilityUsable(capability)]),
-  );
 }
 
 export { emptyMarketSnapshot } from '../display/market-empty-snapshot';
@@ -438,7 +430,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
     pluginList: pluginRows,
     inProgress,
     sections,
-    unitUsable: marketUnitUsable(snapshot.facts.capabilities),
+    unitUsable: marketUnitUsableOf(snapshot.facts.capabilities),
     progress,
     checkProgress,
     terminal,

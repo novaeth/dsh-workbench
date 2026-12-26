@@ -3,6 +3,7 @@ import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-i
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { VersionsCheck } from '../../market/market/use-module-versions';
 import { useMarketJournal } from '../hooks/use-market-snapshot';
+import type { CheckProgress } from '../market-sections/market-check-progress';
 import { checkDoneOf, checkProgressOf, checkTotalOf } from '../market-sections/market-check-progress';
 
 export interface MarketFreshness {
@@ -35,6 +36,7 @@ export interface MarketCheckInput {
   readonly versions: MarketCheckVersions;
   readonly acting: boolean;
   readonly progress?: MarketCheckProgress | undefined;
+  readonly sectionProgress?: CheckProgress | undefined;
 }
 
 export interface MarketCheckState {
@@ -46,6 +48,7 @@ export interface MarketCheckState {
   readonly headerBusy: boolean;
   readonly rowChecking: boolean;
   readonly progress?: MarketCheckProgress | undefined;
+  readonly sectionProgress?: CheckProgress | undefined;
 }
 
 export function marketCheckOf(input: MarketCheckInput): MarketCheckState {
@@ -67,6 +70,7 @@ export function marketCheckOf(input: MarketCheckInput): MarketCheckState {
     headerBusy: busy && !capabilities.failed,
     rowChecking: freshness.checking || !capabilityReady,
     ...(input.progress === undefined ? {} : { progress: input.progress }),
+    ...(input.sectionProgress === undefined ? {} : { sectionProgress: input.sectionProgress }),
   };
 }
 
@@ -93,18 +97,25 @@ export function marketCheckProgressOf(
   return done === undefined ? undefined : { done, total: checkTotalOf(modules, plugins, workbench) };
 }
 
+export function marketCheckSectionsOf(journal: MarketJournalSnapshot | undefined): CheckProgress | undefined {
+  return journal === undefined ? undefined : checkProgressOf(journal.reads, journal.serverNow);
+}
+
 export function useMarketCheckState(input: MarketCheckHookInput): MarketCheckState {
   const journal = useMarketJournal(0);
+  const progress = marketCheckProgressOf(
+    journal.value,
+    input.modules,
+    input.plugins,
+    input.workbench,
+    input.versions.modulesCheck.checking,
+  );
+  const sectionProgress = marketCheckSectionsOf(journal.value);
   return marketCheckOf({
     capabilities: input.capabilities,
     versions: input.versions,
     acting: input.acting,
-    progress: marketCheckProgressOf(
-      journal.value,
-      input.modules,
-      input.plugins,
-      input.workbench,
-      input.versions.modulesCheck.checking,
-    ),
+    ...(progress === undefined ? {} : { progress }),
+    ...(sectionProgress === undefined ? {} : { sectionProgress }),
   });
 }

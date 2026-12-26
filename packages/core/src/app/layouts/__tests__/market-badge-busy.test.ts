@@ -7,8 +7,9 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线判据）', () => {
   it('★ 市场页发的就是行快照那同一个 id（不是照行状态另算一份）', () => {
     const view = read('rightbar/market-sections/MarketView.tsx');
+    const scene = read('market/market/market-scene.ts');
 
-    expect(view).toContain('const busyId = heldIdOf(pending, steady.held);');
+    expect(scene).toContain('const busyId = heldIdOf(pending, steady.held);');
     expect(view).toContain('usePublishMarketBusy(busyId);');
     expect(read('rightbar/market-state/market-busy.ts')).toContain(
       'publishMarketBusy(id === null ? [] : [id]);',

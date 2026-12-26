@@ -25,7 +25,7 @@ import { BoardEmpty } from '../board/BoardEmpty';
 import { BoardReadFailed } from '../board/BoardReadFailed';
 import { PanelModules, type PanelModulesProps } from './PanelModules';
 import { aggregateSummaries, selectBoardModules } from '../board/board-selection';
-import { useMarketDisplay } from '../hooks/use-market-display';
+import { marketUnitUsableOf } from '../../market/market/market-scene';
 import { boardCountsOf, boardStateOf, type BoardState } from '../board/board-state';
 import { BoardGrid, ModuleHost, workspacePathOf } from '../board/BoardGrid';
 import { LongTaskDetailSeat } from './LongTaskDetailSeat';
@@ -319,7 +319,7 @@ export function Rightbar(props: RightbarProps) {
   const { setExpanded } = props;
   const mainPanelActive = props.usePanelActive((active) => active);
 
-  const { unitUsable } = useMarketDisplay({ rows: [], shared: [] });
+  const unitUsable = marketUnitUsableOf(capabilities);
   const visibleModules = selectBoardModules(enabledUnits, (id) => modules.byId(id), unitUsable);
   const view = boardStateOf({
     configRead: panelBoard !== null,

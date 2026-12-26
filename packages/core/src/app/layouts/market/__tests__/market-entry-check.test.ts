@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const read = (name: string): string => readFileSync(new URL(name, import.meta.url), 'utf8');
 
 const page = read('../panel.tsx');
-const entry = read('../market/use-market-entry-scene.ts');
+const scene = read('../market/market-scene.ts');
 const view = read('../../rightbar/market-sections/MarketView.tsx');
 
 describe('进市场页要不要补一次检查', () => {
@@ -15,15 +15,23 @@ describe('进市场页要不要补一次检查', () => {
 });
 
 describe('侧栏徽标与市场页是同一份行', () => {
-  it('★ 入口与页面都从 marketSceneRowsOf 出行，不各算一份', () => {
+  it('★ 入口、页面与看板都从 marketSceneOf 出行，不各算一份', () => {
     expect(page).toContain('useMarketEntryScene(units, t, titleOf)');
-    expect(entry).toContain('marketSceneRowsOf(');
-    expect(entry).toContain('useCapabilityMap(0)');
-    expect(view).toContain('marketSceneRowsOf(');
+    expect(scene).toContain('marketSceneRowsOf(');
+    expect(scene).toContain('useCapabilityMap(0)');
+    expect(scene).toContain('marketUnitUsableOf(');
+    expect(view).toContain('useMarketScene(');
+    expect(view).not.toContain('marketSceneRowsOf(');
   });
 
   it('★ 入口不再自己读宿主快照里的能力表', () => {
-    expect(entry).not.toContain('facts.capabilities');
-    expect(entry).not.toContain('useMarketSnapshot');
+    expect(scene).not.toContain('facts.capabilities');
+    expect(scene).not.toContain('useMarketSnapshot');
+  });
+
+  it('★ 看板的可用性视图与市场显示同一套口径', () => {
+    const rightbar = read('../../rightbar/shell/Rightbar.tsx');
+    expect(rightbar).toContain('marketUnitUsableOf(capabilities)');
+    expect(rightbar).not.toContain('useMarketDisplay({ rows: [], shared: [] })');
   });
 });
