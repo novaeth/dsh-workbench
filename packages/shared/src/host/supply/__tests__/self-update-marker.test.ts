@@ -8,6 +8,7 @@ import {
   markerConfirmedOf,
   markerRunnerGoneOf,
   markerTransitionOf,
+  markerViewStateOf,
   markerWith,
   readSelfUpdateMarkerFile,
 } from '../release/self-update-marker.js';
@@ -290,6 +291,21 @@ describe('runner 死了没有：视图只读判断', () => {
     expect(gone({ state: 'running', at: '不是时间' })).toBe(false);
     expect(gone({ state: 'pending-restart', pid: 11 })).toBe(false);
     expect(gone(undefined)).toBe(false);
+  });
+});
+
+describe('视图 state 归一', () => {
+  const alive = (pid: number): boolean => pid === 10;
+  const viewState = (marker: Parameters<typeof markerViewStateOf>[0], runningVersion?: string): string | undefined =>
+    markerViewStateOf(marker, { at: NOW, pidAlive: alive, runningVersion });
+
+  it('★ runner 死了 failed，版本已生效 ok，否则保留 marker.state', () => {
+    expect(viewState({ state: 'running', pid: 11, at: AT })).toBe('failed');
+    expect(viewState({ state: 'pending-restart', version: '2.0.0' }, '2.0.0')).toBe('ok');
+    expect(viewState({ state: 'pending-restart', version: '2.0.0' }, '1.0.0')).toBe('pending-restart');
+    expect(viewState({ state: 'failed' })).toBe('failed');
+    expect(viewState({})).toBeUndefined();
+    expect(viewState(undefined)).toBeUndefined();
   });
 });
 

@@ -313,6 +313,10 @@ describe('recipeProblemOf · 校验', () => {
     expect(bad({ ...BASE, origin: '' })).toContain('origin');
   });
 
+  it('recipe 的 request 必须是对象，扁平形状不接受', () => {
+    expect(bad({ origin: BASE.origin, method: 'GET', path: '/a' })).toContain('request 要是对象');
+  });
+
   it('path 不许带查询 / 反斜杠 / 协议相对；绝对地址要同源', () => {
     expect(bad({ ...BASE, request: { method: 'GET', path: '/a?b=1' } })).toContain('查询');
     expect(bad({ ...BASE, request: { method: 'GET', path: '/a\\b' } })).toContain('反斜杠');

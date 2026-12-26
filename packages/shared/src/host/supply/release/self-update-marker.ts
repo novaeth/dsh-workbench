@@ -276,3 +276,17 @@ export function markerConfirmedOf(
   if (marker.version === undefined || runningVersion === undefined || runningVersion === '') return false;
   return marker.version === runningVersion;
 }
+
+export function markerViewStateOf(
+  marker: SelfUpdateMarkerData | undefined,
+  input: {
+    readonly at: number | Date;
+    readonly pidAlive: (pid: number) => boolean;
+    readonly runningVersion?: string | undefined;
+  },
+): SelfUpdateState | undefined {
+  if (marker === undefined || marker.state === undefined) return undefined;
+  if (markerRunnerGoneOf(marker, input)) return 'failed';
+  if (markerConfirmedOf(marker, input.runningVersion)) return 'ok';
+  return marker.state;
+}

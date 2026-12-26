@@ -425,15 +425,6 @@ export function requestProblemsOf(descriptor: unknown, context: PageProbeContext
     const nested = box['request'];
     const request = recordOf(nested);
     if (request === undefined) {
-      if (nested === undefined && (box['method'] !== undefined || box['path'] !== undefined)) {
-        requestFieldProblems(
-          box,
-          { origin: boxOriginText === '' ? undefined : boxOriginText, method: box['method'], contentType: box['contentType'] },
-          problems,
-        );
-        problems.push(...responseProblemsOf(box['response'], 'recipe', undefined, undefined));
-        return problems;
-      }
       problems.push({ path: '', problem: 'request 要是对象' });
       return problems;
     }

@@ -7,7 +7,17 @@ const SRC = join(ROOT, 'src');
 
 const BARRELS = ['index.ts', 'host.ts'];
 
-const INTERNAL = new Set(['lib/react.ts', 'host/supply/npm/npm-auth.ts', 'host/supply/npm/npmrc.ts']);
+const INTERNAL = new Set([
+  'lib/react.ts',
+  'host/supply/npm/npm-auth.ts',
+  'host/supply/npm/npmrc.ts',
+  'host/data/page-probe-auth.ts',
+  'host/data/page-probe-request.ts',
+  'host/data/page-probe-runtime.ts',
+  'host/data/page-probe-script.ts',
+  'host/data/page-probe-types.ts',
+  'host/patch/patch-document.ts',
+]);
 
 function isTestingEntry(rel) {
   return rel === 'testing.ts' || rel.startsWith('testing/');
@@ -34,9 +44,7 @@ function relOf(file, base) {
 
 function exportedNames(file) {
   const source = readFileSync(file, 'utf8');
-  return [...source.matchAll(/^export (?:async )?(?:function|const|class|type|interface) ([A-Za-z0-9_]+)/gm)].map(
-    (match) => match[1],
-  );
+  return [...new Set([...source.matchAll(/^export (?:async )?(?:function|const|class|type|interface) ([A-Za-z0-9_]+)/gm)].map((match) => match[1]))];
 }
 
 function guardAgainstDuplicates(files, base) {

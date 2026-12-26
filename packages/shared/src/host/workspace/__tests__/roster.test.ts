@@ -87,6 +87,18 @@ describe('显式工作区（DIY 侧）', () => {
     ]);
   });
 
+  it('DIY 侧 modulePackages(requireUnit) 按 unit 排序', () => {
+    manifest(root, { name: '@demo/root' });
+    workspace(root, ['modules/*']);
+    module(join(root, 'modules', 'one'), 'zeta', '@demo/a');
+    module(join(root, 'modules', 'two'), 'alpha', '@demo/z');
+    const roster = packageRosterOf({ start: root, locate: 'explicit' });
+    expect(roster.modulePackages({ requireUnit: true }).map((pkg) => pkg.manifest['name'])).toEqual([
+      '@demo/z',
+      '@demo/a',
+    ]);
+  });
+
   it('没有 name 的包也在清单里，unit 过滤不看包名', () => {
     manifest(root, { dsh: { workbench: { unit: 'nameless' } } });
     const roster = packageRosterOf({ start: root, locate: 'explicit' });

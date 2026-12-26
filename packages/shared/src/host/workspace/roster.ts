@@ -151,9 +151,15 @@ function rosterOfPackages(packages: readonly RosterPackage[]): PackageRoster {
     packages,
     modulePackages(options = {}) {
       const requireUnit = options.requireUnit === true;
-      return packages.filter((pkg) => {
+      const matched = packages.filter((pkg) => {
         if (requireUnit) return unitOf(pkg.manifest) !== '';
         return workbenchOf(pkg.manifest) !== undefined;
+      });
+      if (!requireUnit) return matched;
+      return [...matched].sort((left, right) => {
+        const byUnit = unitOf(left.manifest).localeCompare(unitOf(right.manifest));
+        if (byUnit !== 0) return byUnit;
+        return String(left.manifest['name'] ?? left.dir).localeCompare(String(right.manifest['name'] ?? right.dir));
       });
     },
   };

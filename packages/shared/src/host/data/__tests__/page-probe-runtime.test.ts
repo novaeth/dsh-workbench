@@ -130,12 +130,12 @@ describe('requestProblemOf · 共享校验', () => {
     expect(recipe({ request: { method: 'GET', path: 'https://oa.example.com/a' } })).toBeUndefined();
     expect(recipe({ request: { method: 'GET', path: '/a', body: { x: 1 } } })).toContain('GET');
     expect(recipe({ request: { method: 'POST', path: '/a', contentType: 'form', body: { n: 1 } } })).toContain('字符串');
-    expect(requestProblemOf({ method: 'GET', path: '/a' }, { mode: 'recipe', origin })).toBeUndefined();
+    expect(requestProblemOf({ method: 'GET', path: '/a' }, { mode: 'recipe', origin })).toContain('request 要是对象');
     expect(
       requestProblemOf({ method: 'GET', path: 'https://oa.example.com/a' }, { mode: 'recipe', origin }),
-    ).toBeUndefined();
+    ).toContain('request 要是对象');
     expect(
-      requestProblemOf({ method: 'GET', path: '/a' }, { mode: 'recipe', origin: 'https://oa.example.com/' }),
+      requestProblemOf({ request: { method: 'GET', path: '/a' } }, { mode: 'recipe', origin: 'https://oa.example.com/' }),
     ).toContain('origin');
   });
 
