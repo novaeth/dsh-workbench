@@ -1,4 +1,5 @@
 import type { PanelHint } from '../../panel-hint';
+import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display-types';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { targetIdOfId, targetIdOfRow } from '../market-state/market-target';
