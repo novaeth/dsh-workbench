@@ -3,7 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketAct } from '../market-state/market-act';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 
 export function UpdateAllPlugins({
   t,

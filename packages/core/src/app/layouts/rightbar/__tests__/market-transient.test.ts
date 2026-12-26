@@ -9,7 +9,7 @@ import {
   setMarketPending,
   subscribeMarketTransient,
 } from '../market-state/market-transient-state';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 
 const HERE = new URL('../', import.meta.url);
 const UPGRADE: Pending = { id: 'hello', action: 'update', since: 1 };

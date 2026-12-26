@@ -35,9 +35,11 @@ import {
   heldIdOf,
   pinnedRowOf,
   removingIdOf,
+  type Pending,
+} from '../market-rows/market-pending-rows';
+import {
   useHeldRow,
   marketNamesOf,
-  type Pending,
 } from '../market-rows/market-view-text';
 import { marketActOf } from '../market-state/market-act';
 import { usePublishMarketBusy } from '../market-state/market-busy';
@@ -157,6 +159,9 @@ function useMarketViewLive(input: {
   readonly t: Translate;
   readonly rows: readonly MarketRow[];
   readonly shared: readonly SharedRow[];
+  readonly self?: MarketRow | undefined;
+  readonly installedList?: readonly MarketRow[];
+  readonly pluginList?: readonly MarketRow[];
   readonly checking: boolean;
   readonly pending: Pending | null;
   readonly pinned?: MarketRow | undefined;
@@ -184,6 +189,9 @@ function useMarketViewLive(input: {
   const display = useMarketDisplay({
     rows: input.rows,
     shared: input.shared,
+    self: input.self,
+    installedList: input.installedList,
+    pluginList: input.pluginList,
     checking: input.checking,
     readState,
     journalRead,
@@ -265,7 +273,10 @@ function useMarketSceneViewState(props: MarketViewProps) {
   const self = workbenchSelfOf({ workbench, selfUpdate, toldAt: selfUpdateTold });
   const { display, displayNotice, noticeCard, retrySnapshot } = useMarketViewLive({
     t,
-    rows: [...(self === undefined ? [] : [self]), ...rows, ...installedList, ...pluginList],
+    rows,
+    self,
+    installedList,
+    pluginList,
     shared,
     checking: freshness.checking || !capabilityReady,
     pending,

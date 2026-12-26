@@ -28,8 +28,8 @@ import {
   copyAgentPromptOf,
   depsOnlyInstall,
   progressKeyOf,
-  type Pending,
 } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { CopyAgentButton } from '../market-detail/market-copy-button';
 import { packageIcon, marketRowKind } from '../market-rows/market-row-icon';
 import { BuildApproval } from '../failure/BuildApproval';

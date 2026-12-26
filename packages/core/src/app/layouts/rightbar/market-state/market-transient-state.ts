@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { subscribeSet } from './market-subscription';
 import type { MarketFailure } from '../market-rows/market-row-types';
 

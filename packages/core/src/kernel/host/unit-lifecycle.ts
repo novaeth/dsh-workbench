@@ -35,12 +35,13 @@ export interface UnitLifecycleDeps {
 }
 
 export interface UnitLifecycle {
-  readonly mounted: ReadonlyMap<string, MountedItem>;
-  readonly longTaskRuns: Map<string, LongTaskTreeRuns>;
-  readonly factsOfMap: ReadonlyMap<string, (call: UnitCall) => readonly string[] | undefined>;
   sync(hosts: readonly HostUnit[]): void;
+  mountedOf(unit: string): MountedItem | undefined;
+  mountedPlans(): readonly UnitsPlan[];
+  longTaskRuns(): ReadonlyMap<string, LongTaskTreeRuns>;
   failureOf(unit: string): MountFailure | undefined;
   factsOf(unit: string, call: UnitCall): readonly string[];
+  declaredFactsOf(unit: string, call: UnitCall): readonly string[] | undefined;
   factsOfUnit(unit: string): readonly string[];
   ownerOf(resource: string): string | undefined;
   dispose(): void;
@@ -60,6 +61,16 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
   const factsOf = (unit: string, call: UnitCall): readonly string[] =>
     factsOfMap.get(unit)?.(call) ?? factsOfUnit(unit);
 
+  function releasePlan(plan: UnitsPlan): void {
+    for (const route of Object.keys(plan.routes)) delete routes[route];
+    for (const kind of plan.contextRenderers.keys()) renderers.delete(kind);
+    for (const unit of plan.factsOf.keys()) factsOfMap.delete(unit);
+    for (const unit of plan.routesOfUnit.keys()) routesOfUnitMap.delete(unit);
+    for (const [resource, unit] of plan.owners) {
+      if (ownersMap.get(resource) === unit) ownersMap.delete(resource);
+    }
+  }
+
   function unmountUnit(id: string): void {
     const item = mounted.get(id);
     if (item === undefined) return;
@@ -69,11 +80,7 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     for (const dispose of item.toolDisposers) dispose?.();
     item.gateOff?.();
     item.plan.disposeLongTasks();
-    for (const route of Object.keys(item.plan.routes)) delete routes[route];
-    for (const kind of item.plan.contextRenderers.keys()) renderers.delete(kind);
-    for (const unit of item.plan.factsOf.keys()) factsOfMap.delete(unit);
-    for (const unit of item.plan.routesOfUnit.keys()) routesOfUnitMap.delete(unit);
-    for (const resource of item.plan.owners.keys()) ownersMap.delete(resource);
+    releasePlan(item.plan);
   }
 
   function mountUnit(host: HostUnit): void {
@@ -106,32 +113,22 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
     if (slot.readiness.missingSoft.length > 0) {
       warn(`[dsh-workbench] ${host.unit} 模块降级：缺 ${slot.readiness.missingSoft.join(', ')}`);
     }
-    const added: string[] = [];
-    let toolDisposers: readonly (() => void)[] = [];
     let gateOff: (() => void) | undefined;
     try {
       Object.assign(routes, one.routes);
-      added.push(...Object.keys(one.routes));
       for (const [kind, render] of one.contextRenderers) renderers.set(kind, render);
       for (const [unit, fn] of one.factsOf) factsOfMap.set(unit, fn);
       for (const [unit, list] of one.routesOfUnit) routesOfUnitMap.set(unit, list);
       for (const [resource, unit] of one.owners) ownersMap.set(resource, unit);
-      toolDisposers = slot.result.registerTools();
+      const toolDisposers = slot.result.registerTools();
       gateOff = one.gate?.subscribe(() => deps.onGateChange?.());
       mounted.set(host.unit, { host, plan: one, result: slot.result, toolDisposers, gateOff });
       mountFailures.delete(id);
       deps.onRecovered?.(id);
     } catch (error) {
-      for (const dispose of toolDisposers) dispose?.();
       gateOff?.();
       slot.rollbackTools();
-      for (const route of added) delete routes[route];
-      for (const kind of one.contextRenderers.keys()) renderers.delete(kind);
-      for (const unit of one.factsOf.keys()) factsOfMap.delete(unit);
-      for (const unit of one.routesOfUnit.keys()) routesOfUnitMap.delete(unit);
-      for (const [resource, unit] of one.owners) {
-        if (ownersMap.get(resource) === unit) ownersMap.delete(resource);
-      }
+      releasePlan(one);
       one.disposeLongTasks();
       const reason = failureReasonOf(error);
       mountFailures.set(id, { reason, host });
@@ -164,12 +161,13 @@ export function createUnitLifecycle(deps: UnitLifecycleDeps): UnitLifecycle {
   }
 
   return {
-    mounted,
-    longTaskRuns,
-    factsOfMap,
     sync,
+    mountedOf: (unit) => mounted.get(unit),
+    mountedPlans: () => [...mounted.values()].map((item) => item.plan),
+    longTaskRuns: () => longTaskRuns,
     failureOf: (unit) => mountFailures.get(unit),
     factsOf,
+    declaredFactsOf: (unit, call) => factsOfMap.get(unit)?.(call),
     factsOfUnit,
     ownerOf: (resource) => ownersMap.get(resource),
     dispose,

@@ -15,7 +15,7 @@ import { failureReasonOf, type UnitsPlan } from '@/kernel/host/mount-units.js';
 
 export interface PostChannelDeps {
   readonly ctx: DshHostContext;
-  readonly mounted: ReadonlyMap<string, { readonly plan: UnitsPlan }>;
+  readonly plans: () => readonly UnitsPlan[];
   readonly facts: { bump(names: readonly string[]): unknown };
   readonly shellActions: readonly PostResource[];
   readonly diag?: DiagRecorder | undefined;
@@ -27,7 +27,7 @@ export interface PostChannels {
 }
 
 export function createPostChannels(deps: PostChannelDeps): PostChannels {
-  const { ctx, mounted, facts, shellActions, diag } = deps;
+  const { ctx, plans, facts, shellActions, diag } = deps;
   let undo: Array<(() => void) | undefined> = [];
   const bind = (prefix: string, register: () => () => void): void => {
     try {
@@ -40,9 +40,10 @@ export function createPostChannels(deps: PostChannelDeps): PostChannels {
     rebind(wrote) {
       for (const dispose of undo.reverse()) dispose?.();
       undo = [];
-      const prefs = [...mounted.values()].flatMap((item) => item.plan.prefs);
-      const actions = [...shellActions, ...[...mounted.values()].flatMap((item) => item.plan.actions)];
-      const provision = [...mounted.values()].find((item) => item.plan.provision !== undefined)?.plan.provision;
+      const current = plans();
+      const prefs = current.flatMap((plan) => plan.prefs);
+      const actions = [...shellActions, ...current.flatMap((plan) => plan.actions)];
+      const provision = current.find((plan) => plan.provision !== undefined)?.provision;
       if (prefs.length > 0) bind(PREFS_PREFIX, () => registerPrefs(ctx, prefs, wrote, diag));
       if (actions.length > 0) bind(ACTIONS_PREFIX, () => registerActions(ctx, actions, wrote, diag));
       if (provision !== undefined) bind(PROVISION_PREFIX, () => registerProvision(ctx, withDiagProvision(provision, diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder), facts));

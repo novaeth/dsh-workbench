@@ -5,7 +5,7 @@ import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
 import type { MarketFailure } from '../market-rows/market-row-types';
 import { selfUpdateFailureCardOf } from '../failure/market-problem-card';
 import { selfUpdateNote, selfUpdateStop } from './market-settle';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { releaseMarketActionRecords } from './market-action-runtime';
 
 const TOLD_KEY = 'dsh-workbench.market.selfUpdate.told';

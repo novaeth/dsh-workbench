@@ -71,6 +71,11 @@ const deletion: DshMenuActionView = {
   separatorBefore: true,
 };
 const edit: DshMenuActionView = { id: 'workspace.edit/edit', label: '编辑项目' };
+const grouped: DshMenuActionView = {
+  id: 'workspace.group/group',
+  label: '更多',
+  children: [{ id: 'workspace.group/group/copy', label: '复制路径' }],
+};
 
 function seatWith(resolution: FakeResolution) {
   const resolve = (): DshMenuResolution => resolution;
@@ -135,6 +140,15 @@ describe('工作区菜单：模块自己开、自己选，删除交回工作台'
     seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
     expect(seat.select('workspace.copy/copy').kind).toBe('menu');
     expect(resolution.selected).toEqual(['workspace.copy/copy']);
+  });
+
+  it('★ 子菜单里的动作也交回 resolution.select，并按官方组合 id 选', () => {
+    const resolution = fakeResolution([grouped]);
+    const seat = seatWith(resolution);
+    seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
+    expect(seat.select('workspace.group/group/copy')).toEqual({ kind: 'menu', workspaceId: null });
+    expect(resolution.selected).toEqual(['workspace.group/group/copy']);
+    expect(seat.state.getSnapshot().target).toBeNull();
   });
 
   it('关掉菜单会 dispose 这次 resolution，旧动作列表不再漏进新菜单', () => {

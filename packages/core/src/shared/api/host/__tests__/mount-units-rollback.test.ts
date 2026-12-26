@@ -29,7 +29,7 @@ describe('mountUnits：mount 抛错时撤回已注册工具', () => {
       throw new Error('mount 失败');
     });
 
-    const plan = mountUnits([host], { ctx, manifests: () => [] });
+    const plan = mountUnits([host], { ctx, manifests: () => [], workspaceRootOf: async () => null });
 
     expect(disposed).toEqual(['boom_tool']);
     expect(registered.size).toBe(0);
@@ -58,7 +58,7 @@ describe('mountUnits：mount 抛错时撤回已注册工具', () => {
       return { routes: {}, registerTools: () => [] };
     });
 
-    const plan = mountUnits([host], { ctx, manifests: () => [] });
+    const plan = mountUnits([host], { ctx, manifests: () => [], workspaceRootOf: async () => null });
 
     expect(names.has('dupe_tool')).toBe(false);
     expect(plan.failed.map((one) => one.id)).toEqual(['dupe']);
@@ -83,7 +83,7 @@ describe('mountUnits：mount 抛错时撤回已注册工具', () => {
       },
     }));
 
-    mountUnits([host], { ctx, manifests: () => [] }).mounted[0]?.result.registerTools();
+    mountUnits([host], { ctx, manifests: () => [], workspaceRootOf: async () => null }).mounted[0]?.result.registerTools();
 
     expect(names.has('ok_tool')).toBe(true);
   });

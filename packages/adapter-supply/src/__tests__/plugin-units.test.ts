@@ -4,6 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
+import type { DshToolDefinition } from '@dsh-workbench/shared/host';
+import type { Opencli } from '@dsh-workbench/adapter-runtime';
 import { createPluginCatalog } from '../plugin-catalog.js';
 import { createPluginUnits } from '../plugin-units.js';
 import type { UnitRegistry } from '../unit-registry-types.js';
@@ -69,6 +71,7 @@ function unitsOf(options: {
   moduleTools?: readonly string[];
   catalogBroken?: boolean;
   commands?: unknown;
+  opencliFor?: (plugin: string) => Opencli;
 }) {
   const { registry, faces, tools } = registryOf();
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-plugin-units-'));
@@ -95,7 +98,7 @@ function unitsOf(options: {
     }),
     rows: () => options.plugins.map((plugin) => ({ id: `plugin:opencli-plugin-${plugin.name}`, pkg: `opencli-plugin-${plugin.name}`, name: plugin.name })),
     declared: (plugin) => options.declared?.get(plugin) ?? new Set<string>(),
-    opencliFor: () => ({ json: async () => ({ value: {}, at: 0 }) }) as never,
+    opencliFor: options.opencliFor ?? (() => ({ json: async () => ({ value: {}, at: 0 }) }) as never),
     toolNames: () => new Set(options.moduleTools ?? []),
     logger: { info: () => {}, warn: (message: string) => problems.push(message) },
   });
@@ -157,6 +160,43 @@ describe('插件命令合成为工具：协议要求的那几条行为', () => {
     expect(report.ok).toBe(false);
     expect(faces).toHaveLength(0);
     expect(report.problems.length).toBeGreaterThan(0);
+  });
+
+  it('★ 命令工具用有效工作区根当 workdir，而不是会话原始 cwd', async () => {
+    const calls: unknown[] = [];
+    const opencli: Opencli = {
+      async json(_args, options) {
+        calls.push(options);
+        return { value: { ok: true }, at: 0 };
+      },
+    };
+    const { manager, faces } = unitsOf({
+      plugins: [{ name: 'inventory', version: '1.0.25', commands: ['builds'] }],
+      opencliFor: () => opencli,
+    });
+    await manager.refresh();
+    const captured: DshToolDefinition[] = [];
+    const ctx = {
+      get: (service: string) =>
+        service === 'tools'
+          ? {
+              register: (definition: DshToolDefinition) => {
+                captured.push(definition);
+                return () => {};
+              },
+            }
+          : undefined,
+    };
+    const mounted = faces[0]?.mount({
+      ctx: ctx as never,
+      logger: { info: () => {}, warn: () => {} },
+      workspaceRootOf: async () => '/root',
+    });
+    mounted?.registerTools?.();
+    const tool = captured.find((one) => one.name === 'inventory_builds');
+    await tool?.execute({}, { agent: { session: { id: 's', header: { cwd: '/cwd' } } } } as never);
+
+    expect(calls[0]).toMatchObject({ workdir: '/root' });
   });
 });
 

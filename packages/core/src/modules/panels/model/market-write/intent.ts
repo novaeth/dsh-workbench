@@ -15,11 +15,8 @@ import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plu
 
 interface MarketWriteContext {
   readonly requestId?: string | undefined;
-  readonly pkg?: string | undefined;
-  readonly version?: string | undefined;
   readonly label?: string | undefined;
   readonly origin?: string | undefined;
-  readonly selfUpdateAt?: number | undefined;
 }
 
 export interface MarketWriteIntent extends MarketWriteContext {
@@ -30,7 +27,16 @@ export interface MarketWriteIntent extends MarketWriteContext {
   readonly landing: LandingKind;
 }
 
-export interface MarketWriteIntentInput extends Omit<MarketWriteIntent, 'verb' | 'kind' | 'landing'> {
+interface MarketWriteIdentifiers {
+  readonly id?: string | undefined;
+  readonly unit?: string | undefined;
+  readonly spec?: string | undefined;
+  readonly name?: string | undefined;
+}
+
+export interface MarketWriteIntentInput
+  extends Omit<MarketWriteIntent, 'verb' | 'kind' | 'landing' | 'target'>,
+    MarketWriteIdentifiers {
   readonly verb?: MarketActionVerb | undefined;
 }
 
@@ -55,70 +61,59 @@ export interface MarketWriter {
   uninstallPlugin(pkg: string, options: MarketWriteSupplyOptions): Promise<PluginUninstallOutcome>;
 }
 
-const DEFAULT_VERB: Readonly<Record<ProvisionAction, MarketActionVerb>> = {
-  install: 'install',
-  update: 'update-deps',
-  uninstall: 'remove',
-  'install-bundle': 'install',
-  'install-version': 'update-version',
-  'update-bundle': 'update',
-  'remove-bundle': 'remove',
-  'cancel-install': 'remove',
-  'update-dependency': 'update-deps',
-  'update-plugin': 'update',
-  'uninstall-plugin': 'remove',
-  'update-workbench': 'update-workbench',
-  'migrate-workbench': 'migrate-workbench',
-  'dismiss-followup': 'dismiss-followup',
-};
-
-const KINDS: ReadonlyArray<readonly [ActivityKind, readonly ProvisionAction[]]> = [
-  ['installing', ['install', 'install-bundle']],
-  ['updating-deps', ['update', 'update-dependency']],
-  ['removing', ['uninstall', 'remove-bundle', 'uninstall-plugin', 'cancel-install']],
-  ['updating', ['install-version', 'update-bundle', 'update-plugin', 'update-workbench']],
-  ['migrating', ['migrate-workbench']],
-  ['dismissing', ['dismiss-followup']],
-];
-
-const LANDINGS: ReadonlyArray<readonly [LandingKind, readonly ProvisionAction[]]> = [
-  ['roster', ['install', 'install-bundle', 'update-bundle']],
-  ['capability', ['update']],
-  ['removal', ['uninstall', 'remove-bundle', 'uninstall-plugin']],
-  ['version', ['install-version']],
-  ['none', ['cancel-install', 'dismiss-followup']],
-  ['shared', ['update-dependency']],
-  ['plugin', ['update-plugin']],
-  ['workbench', ['update-workbench']],
-  ['migration', ['migrate-workbench']],
-];
-
-function tableOf<V extends string>(
-  groups: readonly (readonly [V, readonly ProvisionAction[]])[],
-): Readonly<Record<ProvisionAction, V>> {
-  return Object.fromEntries(
-    groups.flatMap(([value, actions]) => actions.map((action) => [action, value] as const)),
-  ) as Readonly<Record<ProvisionAction, V>>;
+interface ActionMeta {
+  readonly verb: MarketActionVerb;
+  readonly kind: ActivityKind;
+  readonly landing: LandingKind;
 }
 
-const KIND_OF = tableOf(KINDS);
-const LANDING_OF = tableOf(LANDINGS);
+const ACTION_META_GROUPS: ReadonlyArray<readonly [ActionMeta, readonly ProvisionAction[]]> = [
+  [{ verb: 'update-deps', kind: 'updating-deps', landing: 'capability' }, ['update']],
+  [{ verb: 'update-version', kind: 'updating', landing: 'version' }, ['install-version']],
+  [{ verb: 'update', kind: 'updating', landing: 'roster' }, ['update-bundle']],
+  [{ verb: 'install', kind: 'installing', landing: 'roster' }, ['install', 'install-bundle']],
+  [{ verb: 'update-deps', kind: 'updating-deps', landing: 'shared' }, ['update-dependency']],
+  [{ verb: 'remove', kind: 'removing', landing: 'none' }, ['cancel-install']],
+  [{ verb: 'update', kind: 'updating', landing: 'plugin' }, ['update-plugin']],
+  [{ verb: 'remove', kind: 'removing', landing: 'removal' }, ['uninstall', 'remove-bundle', 'uninstall-plugin']],
+  [{ verb: 'update-workbench', kind: 'updating', landing: 'workbench' }, ['update-workbench']],
+  [{ verb: 'migrate-workbench', kind: 'migrating', landing: 'migration' }, ['migrate-workbench']],
+  [{ verb: 'dismiss-followup', kind: 'dismissing', landing: 'none' }, ['dismiss-followup']],
+];
+
+function metaOf(action: ProvisionAction): ActionMeta {
+  for (const [meta, actions] of ACTION_META_GROUPS) {
+    if (actions.includes(action)) return meta;
+  }
+  throw new Error(`市场写入动作没有元数据：${action}`);
+}
+
+function targetOf(input: MarketWriteIntentInput): string {
+  const action = input.action;
+  if (action === 'update-dependency') return `shared:${input.id ?? ''}`;
+  if (action === 'install-bundle' || action === 'install-version' || action === 'remove-bundle') {
+    if (input.spec !== undefined || input.name !== undefined) return `spec:${input.spec ?? input.name ?? ''}`;
+    return input.unit === undefined ? 'spec:' : `unit:${input.unit}`;
+  }
+  if (action === 'update-plugin' || action === 'uninstall-plugin') return `plugin:${input.name ?? ''}`;
+  if (action === 'update-workbench' || action === 'migrate-workbench') return 'workbench:self';
+  if (action === 'dismiss-followup') return `followup:${input.id ?? ''}`;
+  return `unit:${input.unit ?? ''}`;
+}
 
 export function marketWriteIntentOf(input: MarketWriteIntentInput): MarketWriteIntent {
-  const verb = input.verb ?? DEFAULT_VERB[input.action];
+  const meta = metaOf(input.action);
+  const verb = input.verb ?? meta.verb;
   const kind =
-    input.action === 'install' && verb === 'install-deps' ? 'installing-deps' : KIND_OF[input.action];
+    input.action === 'install' && verb === 'install-deps' ? 'installing-deps' : meta.kind;
   return {
     action: input.action,
-    target: input.target,
+    target: targetOf(input),
     verb,
     kind,
-    landing: LANDING_OF[input.action],
+    landing: meta.landing,
     ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
-    ...(input.pkg === undefined ? {} : { pkg: input.pkg }),
-    ...(input.version === undefined ? {} : { version: input.version }),
     ...(input.label === undefined ? {} : { label: input.label }),
     ...(input.origin === undefined ? {} : { origin: input.origin }),
-    ...(input.selfUpdateAt === undefined ? {} : { selfUpdateAt: input.selfUpdateAt }),
   };
 }

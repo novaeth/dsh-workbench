@@ -5,7 +5,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketAct } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { MarketSection } from '../market-sections/market-section';
 import { emptyMarketSnapshot } from '../display/market-empty-snapshot';
 import { buildMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';

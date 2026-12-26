@@ -7,7 +7,7 @@ import type { MarketAct } from '../market-state/market-act';
 import { marketActOf } from '../market-state/market-act';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketFailure } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { MarketBody } from '../market-detail/market-body';
 import { MarketSceneView } from '../market-sections/market-scene-view';

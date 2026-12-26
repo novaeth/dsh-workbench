@@ -37,8 +37,8 @@ function fakeServer(stale: readonly string[] = []): FakeServer {
   return { ctx, live, routes, warnings };
 }
 
-function mountedWith(plan: Partial<UnitsPlan>): ReadonlyMap<string, { readonly plan: UnitsPlan }> {
-  return new Map([['panels', { plan: plan as UnitsPlan }]]);
+function mountedWith(plan: Partial<UnitsPlan>): () => readonly UnitsPlan[] {
+  return () => [plan as UnitsPlan];
 }
 
 function post(url: string, body: unknown = {}): DshRequest {
@@ -93,7 +93,7 @@ describe('createPostChannels（三条写前缀的装配）', () => {
     const server = fakeServer();
     const channels = createPostChannels({
       ctx: server.ctx,
-      mounted: mountedWith({
+      plans: mountedWith({
         prefs: [{ resource: 'panels', unit: 'panels', handle: () => ({ ok: true }) }],
         actions: [{ resource: 'inventory', unit: 'inventory', handle: () => ({ ok: true }) }],
         provision,
@@ -121,7 +121,7 @@ describe('createPostChannels（三条写前缀的装配）', () => {
     const server = fakeServer([`prefix:${ACTIONS_PREFIX}`]);
     const channels = createPostChannels({
       ctx: server.ctx,
-      mounted: mountedWith({
+      plans: mountedWith({
         prefs: [{ resource: 'panels', unit: 'panels', handle: () => ({ ok: true }) }],
         actions: [{ resource: 'inventory', unit: 'inventory', handle: () => ({ ok: true }) }],
         provision,
@@ -143,7 +143,7 @@ describe('createPostChannels（三条写前缀的装配）', () => {
     const server = fakeServer();
     const channels = createPostChannels({
       ctx: server.ctx,
-      mounted: mountedWith({ prefs: [], actions: [], provision }),
+      plans: mountedWith({ prefs: [], actions: [], provision }),
       facts: { bump: () => undefined },
       shellActions: [],
     });
@@ -158,7 +158,7 @@ describe('createPostChannels（三条写前缀的装配）', () => {
     const server = fakeServer();
     const channels = createPostChannels({
       ctx: server.ctx,
-      mounted: mountedWith({ prefs: [], actions: [], provision: undefined }),
+      plans: mountedWith({ prefs: [], actions: [], provision: undefined }),
       facts: { bump: () => undefined },
       shellActions: [],
     });

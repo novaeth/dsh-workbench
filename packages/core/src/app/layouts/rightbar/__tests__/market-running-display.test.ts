@@ -9,7 +9,7 @@ import {
   withPinnedRow,
   type HeldRow,
   type Pending,
-} from '../market-rows/market-view-text';
+} from '../market-rows/market-pending-rows';
 
 const row = (over: Partial<MarketRow> = {}): MarketRow => ({
   id: 'delivery',

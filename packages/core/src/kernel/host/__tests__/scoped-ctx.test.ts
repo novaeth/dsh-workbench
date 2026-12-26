@@ -30,7 +30,7 @@ describe('mountUnits：交给套件的 ctx 转发 get 的 strict', () => {
       logger: { warn: () => {} },
     } as unknown as DshHostContext;
 
-    const plan = mountUnits([host], { ctx, manifests: () => [manifest] });
+    const plan = mountUnits([host], { ctx, manifests: () => [manifest], workspaceRootOf: async () => null });
 
     expect(seen).toBe(adapters);
     expect(plan.failed).toEqual([]);

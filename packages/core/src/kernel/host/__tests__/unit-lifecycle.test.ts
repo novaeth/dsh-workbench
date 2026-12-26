@@ -82,7 +82,7 @@ describe('单元生命周期 module', () => {
 
     expect(routes['a']).toBe(route);
     expect(renderers.get('ref')?.({ kind: 'ref', parts: [] })).toBe('x');
-    expect(lifecycle.mounted.get('a')?.plan).toBe(plan);
+    expect(lifecycle.mountedOf('a')?.plan).toBe(plan);
     expect(lifecycle.ownerOf('res')).toBe('a');
     expect(lifecycle.factsOf('a', { source: 'x', args: {}, result: null })).toEqual(['declared']);
     expect(lifecycle.factsOfUnit('a')).toEqual(['a/one', 'capability']);
@@ -108,7 +108,7 @@ describe('单元生命周期 module', () => {
     lifecycle.sync([first]);
     expect(lifecycle.failureOf('a')?.reason).toBe('boom');
     expect(onFailure).toHaveBeenCalledWith('a', 'boom');
-    expect(lifecycle.mounted.size).toBe(0);
+    expect(lifecycle.mountedPlans()).toHaveLength(0);
 
     lifecycle.sync([first]);
     expect(mount).toHaveBeenCalledTimes(1);
@@ -149,13 +149,45 @@ describe('单元生命周期 module', () => {
 
     expect(routes).toEqual({});
     expect(renderers.size).toBe(0);
-    expect(lifecycle.mounted.size).toBe(0);
-    expect(lifecycle.factsOfMap.size).toBe(0);
+    expect(lifecycle.mountedPlans()).toHaveLength(0);
+    expect(lifecycle.declaredFactsOf('a', { source: 'x', args: {}, result: null })).toBeUndefined();
     expect(lifecycle.ownerOf('r')).toBeUndefined();
     expect(rollbackTools).toHaveBeenCalledTimes(1);
     expect(disposeLongTasks).toHaveBeenCalledTimes(1);
     expect(onFailure).toHaveBeenCalledWith('a', 'reg');
     expect(lifecycle.failureOf('a')?.reason).toBe('reg');
+  });
+
+  it('注册成功后 gate 订阅抛错：工具只撤一次，rollbackTools 管全部', () => {
+    const host = hostOf('a');
+    const dispose = vi.fn();
+    const rollbackTools = vi.fn(() => {
+      dispose();
+    });
+    const plan = planOf(host, {
+      registerTools: () => [dispose],
+      rollbackTools,
+      gate: {
+        deniedTools: () => [],
+        subscribe: () => {
+          throw new Error('gate');
+        },
+      },
+    });
+    const lifecycle = createUnitLifecycle({
+      mount: () => plan,
+      routes: {},
+      renderers: new Map(),
+      onFailure: () => {},
+      onRecovered: () => {},
+      warn: () => {},
+    });
+
+    lifecycle.sync([host]);
+
+    expect(rollbackTools).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(lifecycle.mountedPlans()).toHaveLength(0);
   });
 
   it('卸载清干净：工具 disposer、gate、长任务、路由、renderer、facts、owner，并通知 recovered', () => {
@@ -205,10 +237,10 @@ describe('单元生命周期 module', () => {
     expect(gateOff).toHaveBeenCalledTimes(1);
     expect(disposeLongTasks).toHaveBeenCalledTimes(1);
     expect(onRecovered).toHaveBeenCalledWith('a');
-    expect(lifecycle.mounted.size).toBe(0);
+    expect(lifecycle.mountedPlans()).toHaveLength(0);
     expect(routes).toEqual({});
     expect(renderers.size).toBe(0);
-    expect(lifecycle.factsOfMap.size).toBe(0);
+    expect(lifecycle.declaredFactsOf('a', { source: 'x', args: {}, result: null })).toBeUndefined();
     expect(lifecycle.ownerOf('r')).toBeUndefined();
   });
 
@@ -230,11 +262,11 @@ describe('单元生命周期 module', () => {
     });
 
     lifecycle.sync([first, second]);
-    expect(lifecycle.mounted.size).toBe(2);
+    expect(lifecycle.mountedPlans()).toHaveLength(2);
 
     lifecycle.dispose();
 
-    expect(lifecycle.mounted.size).toBe(0);
+    expect(lifecycle.mountedPlans()).toHaveLength(0);
     expect(disposeA).toHaveBeenCalledTimes(1);
     expect(disposeB).toHaveBeenCalledTimes(1);
   });

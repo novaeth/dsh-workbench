@@ -143,6 +143,7 @@ function rig(): Rig {
     ctx,
     manifests: () => units.manifests(),
     store: createWorkspaceStore({ root: null }),
+    workspaceRootOf: async () => null,
   });
   for (const item of plan.mounted) item.result.registerTools();
 

@@ -102,7 +102,7 @@ function install(store: unknown) {
   installToolResultEffects(ctx, {
     toolNames,
     unitsOfTool: () => new Map(),
-    factsOfMap: new Map(),
+    declaredFactsOf: () => undefined,
     facts: { bump: vi.fn() } as never,
     factsOfUnit: () => [],
   });

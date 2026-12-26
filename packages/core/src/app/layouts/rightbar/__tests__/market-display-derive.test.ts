@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import type { MarketRow } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 
 const row = (over: Partial<MarketRow> = {}): MarketRow => ({
   id: 'delivery',
@@ -45,9 +45,8 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
           },
         ],
       }),
-      facts: { clientSessionStartedAt: 0, checking: true },
+      facts: { clientSessionStartedAt: 0, checking: true, pending: removal },
       rows: [row({ state: 'unknown' }), row({ id: 'inventory', state: 'unknown' })],
-      pending: removal,
       removing: 'gadget',
       pinned: row({ state: 'outdated', version: { installed: '1.0.0' } }),
       names: new Map([['gadget', '小工具']]),
@@ -87,6 +86,28 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
     });
     expect(display.marketRows).toEqual([]);
     expect(display.terminal.get('unit:delivery')).toBe('removed');
+  });
+
+  it('目录行才吃 pending / pinned；自身、已装、插件行按原顺序接在后面', () => {
+    const display = deriveMarketDisplay({
+      snapshot: snapshot(),
+      facts: { clientSessionStartedAt: 0, pending: removal },
+      rows: [row({ id: 'delivery', state: 'unknown' })],
+      self: row({ id: 'workbench', workbench: true, state: 'installed' }),
+      installedList: [row({ id: 'installed', state: 'installed' })],
+      pluginList: [row({ id: 'plugin', plugin: true, state: 'installed' })],
+      pinned: row({ state: 'outdated' }),
+      removing: 'gadget',
+      names: new Map(),
+    });
+    expect(display.marketRows.map((one) => one.id)).toEqual([
+      'workbench',
+      'delivery',
+      'gadget',
+      'installed',
+      'plugin',
+    ]);
+    expect(display.marketRows.find((one) => one.id === 'delivery')?.state).toBe('outdated');
   });
 
   it('界面不再自己做第二遍 pending / pinned 行覆盖', () => {

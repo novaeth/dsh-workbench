@@ -335,7 +335,7 @@ export function registerDiyTools(
           requestId,
           intent: marketWriteIntentOf({
             action: 'install-bundle',
-            target: `unit:${found.unit}`,
+            unit: found.unit,
             requestId,
           }),
         });

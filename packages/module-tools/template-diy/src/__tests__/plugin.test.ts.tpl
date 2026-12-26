@@ -93,7 +93,12 @@ afterAll(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-function harness(): Harness {
+interface HarnessOptions {
+  readonly root?: string;
+  readonly sessionWorkspace?: string;
+}
+
+function harness(options: HarnessOptions = {}): Harness {
   const tools: ToolDefinition[] = [];
   const longTasks = createLongTaskHost({ scope: 'plugin-test', unit: '__UNIT__', bump: () => {} });
   const files = new Map<string, Map<string, unknown>>();
@@ -135,8 +140,8 @@ function harness(): Harness {
     longTasks: longTasks.host,
     store: { for: (_unit: string, workspace: string | null) => storeFor(workspace), machine: () => storeFor(null), scan: () => [] },
     sessionIdOf: () => 'session-1',
-    sessionWorkspace: () => join(scratch, 'sample'),
-    workspaceRootOf: async () => join(scratch, 'sample'),
+    sessionWorkspace: () => options.sessionWorkspace ?? join(scratch, 'sample'),
+    workspaceRootOf: async () => options.root ?? join(scratch, 'sample'),
   };
   return { mounted: hostFace().mount(deps), tools, trees: longTasks.host.runs() };
 }
@@ -344,6 +349,20 @@ describe('写通道：笔记 + 审批', () => {
       new URLSearchParams({ path: join(scratch, 'sample') }),
     ) as unknown as { notes: { text: string }[] };
     expect(notes.notes.map((one) => one.text)).toContain('agent 记的');
+  });
+
+  it('★ 工具按有效工作区根记笔记，不按会话原始 cwd', async () => {
+    const root = join(scratch, 'sample', 'nested');
+    const h = harness({ root });
+    h.mounted.registerTools();
+    const tool = toolOf(h, DECLARED_TOOLS.addNote.name);
+    await tool?.execute({ text: '有效根' }, execContext);
+    const readAt = (path: string): string[] =>
+      (h.mounted.routes[NOTES_ROUTE](new URLSearchParams({ path })) as unknown as {
+        notes: { text: string }[];
+      }).notes.map((one) => one.text);
+    expect(readAt(root)).toContain('有效根');
+    expect(readAt(join(scratch, 'sample'))).toEqual([]);
   });
 
   it('写工具需要批准：needsApproval 回 ask，headline 说清动作与对象', () => {

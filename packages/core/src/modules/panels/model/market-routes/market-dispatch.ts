@@ -74,31 +74,20 @@ function isDependency(action: ProvisionAction): action is 'update-dependency' {
   return action === 'update-dependency';
 }
 
-function targetOfRequest(request: ProvisionRequest): string {
-  if (request.action === 'update-dependency') return `shared:${request.id ?? ''}`;
-  if (request.action === 'install-bundle' || request.action === 'install-version' || request.action === 'remove-bundle') {
-    return `spec:${request.spec ?? request.name ?? ''}`;
-  }
-  if (request.action === 'update-plugin' || request.action === 'uninstall-plugin') return `plugin:${request.name ?? ''}`;
-  if (request.action === 'update-workbench' || request.action === 'migrate-workbench') return 'workbench:self';
-  if (request.action === 'dismiss-followup') return `followup:${request.id ?? ''}`;
-  return `unit:${request.unit ?? ''}`;
-}
-
 function intentOfRequest(
   request: ProvisionRequest,
   action: ProvisionAction = request.action,
-  target: string = targetOfRequest(request),
 ): MarketWriteIntent {
   return marketWriteIntentOf({
     action,
-    target,
-    ...(request.verb === undefined ? {} : { verb: request.verb }),
-    ...(request.requestId === undefined ? {} : { requestId: request.requestId }),
-    ...(request.pkg === undefined ? {} : { pkg: request.pkg }),
-    ...(request.version === undefined ? {} : { version: request.version }),
-    ...(request.label === undefined ? {} : { label: request.label }),
-    ...(request.origin === undefined ? {} : { origin: request.origin }),
+    id: request.id,
+    unit: request.unit,
+    spec: request.spec,
+    name: request.name,
+    verb: request.verb,
+    requestId: request.requestId,
+    label: request.label,
+    origin: request.origin,
   });
 }
 
@@ -120,11 +109,10 @@ function installOptionsOf(request: ProvisionRequest): MarketWriteBundleOptions {
 function supplyOptionsOf(
   request: ProvisionRequest,
   action: ProvisionAction = request.action,
-  target: string = targetOfRequest(request),
 ): MarketWriteSupplyOptions {
   return {
     ...(request.approvedBuilds === undefined ? {} : { approvedBuilds: request.approvedBuilds }),
-    intent: intentOfRequest(request, action, target),
+    intent: intentOfRequest(request, action),
   };
 }
 

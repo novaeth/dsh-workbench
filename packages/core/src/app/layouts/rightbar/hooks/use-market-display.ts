@@ -6,7 +6,7 @@ import { deriveMarketDisplay } from '../market-rows/market-display';
 import { emptyMarketSnapshot } from '../market-rows/market-display';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from '../market-detail/market-shared-rows';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import type { MarketNameMap } from '../market-rows/market-names';
 import { marketSessionStartedAt, useMarketSnapshot } from './use-market-snapshot';
 import { marketTargetsOf, useMarketConclusions } from './use-market-conclusions';
@@ -15,6 +15,9 @@ import { mergeMarketSnapshot } from '../market-state/market-snapshot-merge';
 export interface MarketDisplayOptions {
   readonly rows: readonly MarketRow[];
   readonly shared: readonly SharedRow[];
+  readonly self?: MarketRow | undefined;
+  readonly installedList?: readonly MarketRow[];
+  readonly pluginList?: readonly MarketRow[];
   readonly checking?: boolean | undefined;
   readonly readState?: MarketReadState | undefined;
   readonly journalRead?: ResourceState<MarketJournalSnapshot> | undefined;
@@ -30,7 +33,21 @@ export interface MarketProjectionInput extends MarketDisplayOptions {
 }
 
 export function useMarketProjection(input: MarketProjectionInput): MarketDisplayState {
-  const { snapshotRead, journalRead, rows, shared, checking, readState, pending, pinned, removing, names } = input;
+  const {
+    snapshotRead,
+    journalRead,
+    rows,
+    shared,
+    self,
+    installedList,
+    pluginList,
+    checking,
+    readState,
+    pending,
+    pinned,
+    removing,
+    names,
+  } = input;
   const targets = useMemo(() => marketTargetsOf(rows, shared), [rows, shared]);
   const conclusions = useMarketConclusions(snapshotRead.value, targets, marketSessionStartedAt());
   return useMemo(() => {
@@ -48,7 +65,9 @@ export function useMarketProjection(input: MarketProjectionInput): MarketDisplay
         checking,
       },
       rows,
-      shared,
+      self,
+      installedList,
+      pluginList,
       readState,
       pinned,
       removing,
@@ -56,7 +75,9 @@ export function useMarketProjection(input: MarketProjectionInput): MarketDisplay
     });
   }, [
     rows,
-    shared,
+    self,
+    installedList,
+    pluginList,
     snapshotRead.value,
     snapshotRead.error,
     snapshotRead.phase,

@@ -170,9 +170,10 @@ export interface MarketDisplayInput {
   readonly snapshot: MarketSnapshot;
   readonly facts: ClientFacts;
   readonly rows?: readonly MarketRow[];
-  readonly shared?: readonly SharedRow[];
+  readonly self?: MarketRow | undefined;
+  readonly installedList?: readonly MarketRow[];
+  readonly pluginList?: readonly MarketRow[];
   readonly readState?: MarketReadState | undefined;
-  readonly pending?: Pending | null | undefined;
   readonly pinned?: MarketRow | undefined;
   readonly removing?: string | null | undefined;
   readonly names?: MarketNameMap | undefined;
@@ -182,9 +183,8 @@ const NO_NAMES: MarketNameMap = new Map();
 
 export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplayState {
   const snapshot = input.snapshot;
-  const pending = input.pending === undefined ? (input.facts.pending ?? null) : input.pending;
-  const clientFacts: ClientFacts =
-    pending === input.facts.pending ? input.facts : { ...input.facts, pending };
+  const clientFacts = input.facts;
+  const pending = clientFacts.pending ?? null;
   const baseRows = input.rows ?? [];
   const pendingRow = pendingRowOf({
     pending,
@@ -192,10 +192,16 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
     rows: baseRows,
     names: input.names ?? NO_NAMES,
   });
-  const rows = withPinnedRow(
+  const catalogRows = withPinnedRow(
     pendingRow === undefined ? baseRows : [...baseRows, pendingRow],
     input.pinned,
   );
+  const rows = [
+    ...(input.self === undefined ? [] : [input.self]),
+    ...catalogRows,
+    ...(input.installedList ?? []),
+    ...(input.pluginList ?? []),
+  ];
   const readState = input.readState;
   const problems = problemsOf(readState?.problems);
   const depsUnknownOf = (id: string): boolean => capabilityUnknownOf(readState?.capabilities, id);
@@ -485,14 +491,13 @@ export function buildMarketDisplay(
   snapshot: MarketSnapshot,
   clientFacts: ClientFacts,
   rows: readonly MarketRow[] = [],
-  shared: readonly SharedRow[] = [],
+  _shared: readonly SharedRow[] = [],
   readState?: MarketReadState,
 ): MarketDisplayState {
   return deriveMarketDisplay({
     snapshot,
     facts: clientFacts,
     rows,
-    shared,
     ...(readState === undefined ? {} : { readState }),
   });
 }

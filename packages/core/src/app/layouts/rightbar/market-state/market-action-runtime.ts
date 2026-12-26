@@ -15,7 +15,7 @@ import {
 } from '../market-detail/market-add-task-late';
 import type { MarketRowAction } from '../market-rows/market-rows';
 import { marketTransientFacts, setMarketPending } from './market-transient-state';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import {
   newAddTask,
   type MarketAddTask,

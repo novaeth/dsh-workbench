@@ -249,11 +249,11 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     onGateChange: () => toolScope.reapply(),
     warn: (message) => ctx.logger?.warn?.(message),
   });
-  routes[LONG_TASKS_ROUTE] = () => ({ ok: true, runs: shellLongTaskRows(lifecycle.longTaskRuns) });
+  routes[LONG_TASKS_ROUTE] = () => ({ ok: true, runs: shellLongTaskRows(lifecycle.longTaskRuns()) });
   const factsOfUnit = (unit: string): readonly string[] => lifecycle.factsOfUnit(unit);
   const callFacts = (unit: string, call: UnitCall): readonly string[] => lifecycle.factsOf(unit, call);
   const deniedNow = (context: ToolScopeContext): readonly string[] => {
-    const gates = [...lifecycle.mounted.values()].flatMap((item) => item.plan.gate?.deniedTools(context) ?? []);
+    const gates = lifecycle.mountedPlans().flatMap((plan) => plan.gate?.deniedTools(context) ?? []);
     if (context.session === null || !flowAgents.isChild(context.session)) {
       return [...new Set([...gates, ...mcpScope.denied(context)])];
     }
@@ -262,10 +262,10 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   };
   const closedReasonOf = createClosedReasonOf({
     ctx,
-    gates: () => [...lifecycle.mounted.values()].map((item) => item.plan.gate),
+    gates: () => lifecycle.mountedPlans().map((plan) => plan.gate),
   });
   const declaredNoteTools = (): ReadonlySet<string> =>
-    declaredNotesOf([...lifecycle.mounted.values()].map((item) => item.plan));
+    declaredNotesOf(lifecycle.mountedPlans());
   const wrote = (resource: string, write: PostWrite): void => {
     const unit = lifecycle.ownerOf(resource);
     if (unit !== undefined) {
@@ -274,7 +274,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   };
   const postChannels = createPostChannels({
     ctx,
-    mounted: lifecycle.mounted,
+    plans: () => lifecycle.mountedPlans(),
     facts,
     shellActions: [
       adapters.actions.configSyncAction(configSync),
@@ -302,7 +302,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       runtimeCapabilities: capabilities,
       ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
       ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
-      warmReads: () => [...lifecycle.mounted.values()].flatMap((item) => item.plan.warmReads()),
+      warmReads: () => lifecycle.mountedPlans().flatMap((plan) => plan.warmReads()),
       diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
     });
     routes.capability = capabilityHandler(async (unit, force) => {
@@ -333,7 +333,13 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   ctx.effect(() => holdHostLock((message) => warn(ctx, message)), `${PLUGIN_ID}: 宿主运行时保留一把锁，自更新等它退出后才替换安装包`);
   ctx.effect(() => bindRosterFacts({ units, bump: (names) => facts.bump(names) }), `${PLUGIN_ID}: 花名册变了就把清单那条事实记一笔（浏览器据此重读，不用刷新页面）`);
 
-  installToolResultEffects(ctx, { toolNames, unitsOfTool, factsOfMap: lifecycle.factsOfMap, facts, factsOfUnit });
+  installToolResultEffects(ctx, {
+    toolNames,
+    unitsOfTool,
+    declaredFactsOf: (unit, call) => lifecycle.declaredFactsOf(unit, call),
+    facts,
+    factsOfUnit,
+  });
 
   ctx.effect(() => {
     const off = ctx.on?.('agent/created', (payload) => {
@@ -361,7 +367,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       createApprovalGate({
         ctx,
         toolOf: (name) => unitsOfTool().get(name),
-        faceOf: (unit) => lifecycle.mounted.get(unit)?.result,
+        faceOf: (unit) => lifecycle.mountedOf(unit)?.result,
         declaredNotes: declaredNoteTools,
         deniedReasonOf: closedReasonOf, isFlowChild: flowAgents.isChild,
       }),

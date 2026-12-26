@@ -57,7 +57,7 @@ describe('deps.ai 真的到得了模块里', () => {
         },
       } as never;
     });
-    const plan = mountUnits([host], { ctx: ctxOf(), manifests: () => [], ai });
+    const plan = mountUnits([host], { ctx: ctxOf(), manifests: () => [], ai, workspaceRootOf: async () => null });
     expect(plan.mounted.length).toBe(1);
     await provisionOf(plan)?.();
     expect(answer).toBe('模块看到了模型');
@@ -70,7 +70,7 @@ describe('deps.ai 真的到得了模块里', () => {
       hasAi = deps.ai !== undefined;
       return { routes: {}, registerTools: () => [] };
     });
-    mountUnits([host], { ctx: ctxOf(), manifests: () => [] });
+    mountUnits([host], { ctx: ctxOf(), manifests: () => [], workspaceRootOf: async () => null });
     expect(hasAi).toBe(false);
   });
 
@@ -94,7 +94,7 @@ describe('deps.ai 真的到得了模块里', () => {
         return { ok: true };
       },
     }) as never);
-    const plan = mountUnits([host], { ctx: ctxOf(), manifests: () => [], ai });
+    const plan = mountUnits([host], { ctx: ctxOf(), manifests: () => [], ai, workspaceRootOf: async () => null });
     await provisionOf(plan)?.();
     expect(answer).toBe('换过');
   });

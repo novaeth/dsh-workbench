@@ -255,8 +255,8 @@ export function registerMarketTools(
       async execute(raw: unknown) {
         const id = textArg(raw, 'id');
         const entry = spec.install
-          ? await market.install(id, { intent: marketWriteIntentOf({ action: 'install', target: `unit:${id}` }) })
-          : await market.update(id, { intent: marketWriteIntentOf({ action: 'update', target: `unit:${id}` }) });
+          ? await market.install(id, { intent: marketWriteIntentOf({ action: 'install', unit: id }) })
+          : await market.update(id, { intent: marketWriteIntentOf({ action: 'update', unit: id }) });
         const verb = spec.install ? '已安装' : '已更新';
         return { module: entry, text: `${verb} ${id}：${stateOf(entry)}` };
       },
@@ -321,7 +321,7 @@ export function registerMarketTools(
     idDescription: '模块标识（如 issues）。',
     async run(id) {
       const outcome = await market.uninstall(id, {
-        intent: marketWriteIntentOf({ action: 'uninstall', target: `unit:${id}` }),
+        intent: marketWriteIntentOf({ action: 'uninstall', unit: id }),
       });
       const change = outcome.change;
       if (change !== undefined && change.application !== 'applied') {
@@ -359,7 +359,7 @@ export function registerMarketTools(
       const registry = textArg(raw, 'registry');
       const outcome = await market.installBundle(spec, {
         ...(registry === '' ? {} : { registry }),
-        intent: marketWriteIntentOf({ action: 'install-bundle', target: `spec:${spec}` }),
+        intent: marketWriteIntentOf({ action: 'install-bundle', spec }),
       });
       return {
         change: outcome.change,
@@ -376,7 +376,7 @@ export function registerMarketTools(
     idDescription: '共用依赖 id（extension:demo / lib:demo）。',
     async run(id) {
       const shared = await market.updateDependency(id, {
-        intent: marketWriteIntentOf({ action: 'update-dependency', target: `shared:${id}` }),
+        intent: marketWriteIntentOf({ action: 'update-dependency', id }),
       });
       const dep = shared.find((item) => item.id === id);
       return {
@@ -403,13 +403,13 @@ export function registerMarketTools(
         const plugin = textArg(raw, 'plugin');
         if (spec.update) {
           const updated = await market.updatePlugin(plugin, {
-            intent: marketWriteIntentOf({ action: 'update-plugin', target: `plugin:${plugin}` }),
+            intent: marketWriteIntentOf({ action: 'update-plugin', name: plugin }),
           });
           const users = usersOf((await market.list()).shared, [updated.name, plugin]);
           return { text: `已更新${pluginTermOf(ctx)} ${plugin}${users === '' ? '。' : `；${users}。`}` };
         }
         const outcome = await market.uninstallPlugin(plugin, {
-          intent: marketWriteIntentOf({ action: 'uninstall-plugin', target: `plugin:${plugin}` }),
+          intent: marketWriteIntentOf({ action: 'uninstall-plugin', name: plugin }),
         });
         const users = usersOf((await market.list()).shared, [outcome.name, plugin]);
         return {
@@ -441,7 +441,7 @@ export function registerMarketTools(
     output: OUTPUT,
     async execute() {
       const outcome = await market.updateWorkbench('', {
-        intent: marketWriteIntentOf({ action: 'update-workbench', target: 'workbench:self' }),
+        intent: marketWriteIntentOf({ action: 'update-workbench' }),
       });
       return { change: outcome.change, text: describeWorkbenchUpdate(outcome.change) };
     },

@@ -1,7 +1,7 @@
 import { Fragment, createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import type { DetailDependency } from './market-detail-deps';
 import { targetIdOfRow } from '../market-rows/market-display';
 import type { MarketDisplayState } from '../market-rows/market-display';

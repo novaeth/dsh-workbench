@@ -5,6 +5,17 @@ import { mountUnits } from '@/kernel/host/mount-units';
 import type { UnitMountDeps } from '@dsh-workbench/shared/host';
 import { ctxWith, face, hostOf, manifest } from './unit-face-helpers';
 
+const rootOf = async (): Promise<null> => null;
+
+function mount(
+  units: Parameters<typeof mountUnits>[0],
+  deps: Omit<Parameters<typeof mountUnits>[1], 'workspaceRootOf'> & {
+    readonly workspaceRootOf?: Parameters<typeof mountUnits>[1]['workspaceRootOf'];
+  },
+): ReturnType<typeof mountUnits> {
+  return mountUnits(units, { workspaceRootOf: rootOf, ...deps });
+}
+
 describe('mountUnits', () => {
   it('mount 拿到宿主 flow kit：createActions / check / run', async () => {
     let seen: UnitMountDeps | undefined;
@@ -12,7 +23,7 @@ describe('mountUnits', () => {
       seen = deps;
       return { routes: {}, registerTools: () => [] };
     });
-    const plan = mountUnits([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest] });
+    const plan = mount([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest] });
 
     expect(plan.mounted).toHaveLength(1);
     if (seen === undefined) throw new Error('没有拿到宿主 kit');
@@ -44,7 +55,7 @@ describe('mountUnits', () => {
       seen = deps;
       return { routes: {}, registerTools: () => [] };
     });
-    mountUnits([unit], {
+    mount([unit], {
       ctx: ctxWith([]),
       manifests: () => [unit.manifest],
       drafts,
@@ -60,13 +71,13 @@ describe('mountUnits', () => {
       seen = deps;
       return { routes: {}, registerTools: () => [] };
     });
-    mountUnits([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest], workspaceRootOf: rootOf });
+    mount([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest], workspaceRootOf: rootOf });
     expect(seen?.workspaceRootOf).toBe(rootOf);
     expect(await seen?.workspaceRootOf(undefined)).toBe('/root');
   });
 
   it('硬依赖缺 → 跳过并记下缺哪个（不半挂）', () => {
-    const plan = mountUnits([face(manifest('a', { inject: ['webServer'] }))], {
+    const plan = mount([face(manifest('a', { inject: ['webServer'] }))], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -76,7 +87,7 @@ describe('mountUnits', () => {
   });
 
   it('软依赖缺 → 照挂，并在 readiness 里记下降级', () => {
-    const plan = mountUnits([face(manifest('a', { inject: [], optional: ['shell'] }))], {
+    const plan = mount([face(manifest('a', { inject: [], optional: ['shell'] }))], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -91,7 +102,7 @@ describe('mountUnits', () => {
       seen = deps;
       return { routes: {}, registerTools: () => [] };
     });
-    const plan = mountUnits([unit], {
+    const plan = mount([unit], {
       ctx: ctxWith([]),
       manifests: () => [unit.manifest],
       data: {
@@ -129,7 +140,7 @@ describe('mountUnits', () => {
       seen = deps;
       return { routes: {}, registerTools: () => [] };
     });
-    mountUnits([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest] });
+    mount([unit], { ctx: ctxWith([]), manifests: () => [unit.manifest] });
     if (seen === undefined) throw new Error('没有拿到宿主 kit');
     const out = await seen.data.plan({
       origin: 'https://a.example.com',
@@ -141,7 +152,7 @@ describe('mountUnits', () => {
 
   it('闸门"谁提供用谁的"；没人提供就是 undefined（外壳视为全开）', () => {
     const gate = { deniedTools: () => ['workbench_x'], subscribe: () => () => {} };
-    const plan = mountUnits(
+    const plan = mount(
       [face(manifest('a', { inject: [] })), face(manifest('b', { inject: [] }), { gate })],
       { ctx: ctxWith([]), manifests: () => [] },
     );
@@ -151,13 +162,13 @@ describe('mountUnits', () => {
   });
 
   it('没有闸门时外壳不该拿到一个"全关"的闸门', () => {
-    const plan = mountUnits([face(manifest('a', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
+    const plan = mount([face(manifest('a', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
 
     expect(plan.gate).toBeUndefined();
   });
 
   it('路由汇总起来；偏好写从面里收集（外壳不认识资源名）', () => {
-    const plan = mountUnits(
+    const plan = mount(
       [face(manifest('a', { inject: [] }), { routes: ['a'], prefs: 'a-prefs' }), face(manifest('b', { inject: [] }), { routes: ['b'] })],
       { ctx: ctxWith([]), manifests: () => [] },
     );
@@ -168,7 +179,7 @@ describe('mountUnits', () => {
 
   it('软依赖的降级会留给外壳记日志（readiness 带出去）', () => {
     const warn = vi.fn();
-    const plan = mountUnits([face(manifest('a', { inject: [], optional: ['tools'] }))], {
+    const plan = mount([face(manifest('a', { inject: [], optional: ['tools'] }))], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -181,7 +192,7 @@ describe('mountUnits', () => {
     const broken = hostOf(manifest('boom', { inject: [] }), () => {
       throw new Error('模块自己的 bug');
     });
-    const plan = mountUnits([broken, face(manifest('ok', { inject: [] }), { routes: ['ok'] })], {
+    const plan = mount([broken, face(manifest('ok', { inject: [] }), { routes: ['ok'] })], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -192,7 +203,7 @@ describe('mountUnits', () => {
   });
 
   it('★ 同一份面被挂了两次 → 后来那份废掉，先挂的那份照常（不是静默覆盖，也不是整批拒收）', () => {
-    const plan = mountUnits(
+    const plan = mount(
       [
         face(manifest('a', { inject: [] }), { routes: ['a/list'] }),
         face(manifest('a', { inject: [] }), { routes: ['a/list'] }),
@@ -208,7 +219,7 @@ describe('mountUnits', () => {
   });
 
   it('★ 路由名要住在自己模块的命名空间里（不在 → 只废它自己，兄弟面照常）', () => {
-    const bad = mountUnits([face(manifest('a', { inject: [] }), { routes: ['issues'] })], {
+    const bad = mount([face(manifest('a', { inject: [] }), { routes: ['issues'] })], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -217,7 +228,7 @@ describe('mountUnits', () => {
     expect(bad.mounted).toEqual([]);
     expect(bad.failed[0]?.reason).toMatch(/命名空间/);
 
-    const mixed = mountUnits(
+    const mixed = mount(
       [
         face(manifest('a', { inject: [] }), { routes: ['issues'] }),
         face(manifest('b', { inject: [] }), { routes: ['b/list'] }),
@@ -228,7 +239,7 @@ describe('mountUnits', () => {
     expect(Object.keys(mixed.routes)).toEqual(['b/list']);
     expect(mixed.failed.map((failure) => failure.id)).toEqual(['a']);
 
-    const good = mountUnits([face(manifest('a', { inject: [] }), { routes: ['a/list'] })], {
+    const good = mount([face(manifest('a', { inject: [] }), { routes: ['a/list'] })], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -239,7 +250,7 @@ describe('mountUnits', () => {
 
   it('★ 两个模块都提供闸门 → 先挂的那个胜出，后来那个废掉并记下原因', () => {
     const gate = { deniedTools: () => ['workbench_x'], subscribe: () => () => {} };
-    const plan = mountUnits(
+    const plan = mount(
       [face(manifest('a', { inject: [] }), { gate }), face(manifest('b', { inject: [] }), { gate })],
       { ctx: ctxWith([]), manifests: () => [] },
     );
@@ -251,7 +262,7 @@ describe('mountUnits', () => {
   });
 
   it('★ 两个模块声明同一个偏好资源名 → 先挂的那个胜出，后来那个废掉', () => {
-    const plan = mountUnits(
+    const plan = mount(
       [
         face(manifest('a', { inject: [] }), { prefs: 'shared' }),
         face(manifest('b', { inject: [] }), { prefs: 'shared' }),
@@ -264,7 +275,7 @@ describe('mountUnits', () => {
   });
 
   it('★ 两个模块认领同一个引用 kind → 先挂的那个胜出，后来那个废掉', () => {
-    const plan = mountUnits(
+    const plan = mount(
       [
         face(manifest('a', { inject: [] }), { context: ['issue'] }),
         face(manifest('b', { inject: [] }), { context: ['issue'] }),
@@ -277,7 +288,7 @@ describe('mountUnits', () => {
   });
 
   it('认领关系按 kind 建表：各归各家，与挂载顺序无关', () => {
-    const plan = mountUnits(
+    const plan = mount(
       [
         face(manifest('a', { inject: [] }), { context: ['issue'] }),
         face(manifest('b', { inject: [] }), { context: ['commit'] }),
@@ -289,7 +300,7 @@ describe('mountUnits', () => {
   });
 
   it('★ 两个模块都提供机器供给 → 先挂的那个胜出，后来那个废掉（两套"命令怎么拼"不许都在）', () => {
-    const plan = mountUnits(
+    const plan = mount(
       [
         face(manifest('a', { inject: [] }), { provision: true }),
         face(manifest('b', { inject: [] }), { provision: true }),
@@ -304,13 +315,13 @@ describe('mountUnits', () => {
   });
 
   it('没人提供机器供给 → `undefined`（外壳据此**不注册**那条路由）', () => {
-    const plan = mountUnits([face(manifest('a', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
+    const plan = mount([face(manifest('a', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
 
     expect(plan.provision).toBeUndefined();
   });
 
   it('机器供给原样透传', () => {
-    const plan = mountUnits([face(manifest('a', { inject: [] }), { provision: true })], {
+    const plan = mount([face(manifest('a', { inject: [] }), { provision: true })], {
       ctx: ctxWith([]),
       manifests: () => [],
     });
@@ -326,7 +337,7 @@ describe('mountUnits', () => {
       return { routes: {}, registerTools: () => [] };
     });
 
-    mountUnits([spy], { ctx: ctxWith([]), manifests: () => [], probe });
+    mount([spy], { ctx: ctxWith([]), manifests: () => [], probe });
 
     expect(received).toEqual([probe]);
   });
@@ -338,7 +349,7 @@ describe('mountUnits', () => {
       return { routes: {}, registerTools: () => [] };
     });
 
-    mountUnits([spy], { ctx: ctxWith([]), manifests: () => [] });
+    mount([spy], { ctx: ctxWith([]), manifests: () => [] });
 
     expect(received).toEqual([undefined]);
   });
@@ -350,7 +361,7 @@ describe('mountUnits', () => {
       return { routes: {}, registerTools: () => [] };
     });
 
-    mountUnits([spy], { ctx: ctxWith([]), manifests: () => [], ownedUnits: () => ['panels'] });
+    mount([spy], { ctx: ctxWith([]), manifests: () => [], ownedUnits: () => ['panels'] });
 
     expect(received[0]?.()).toEqual(['panels']);
   });
@@ -362,7 +373,7 @@ describe('mountUnits', () => {
       return { routes: {}, registerTools: () => [] };
     });
 
-    mountUnits([spy], { ctx: ctxWith([]), manifests: () => [] });
+    mount([spy], { ctx: ctxWith([]), manifests: () => [] });
 
     expect(received[0]?.()).toEqual([]);
   });
@@ -393,7 +404,7 @@ describe('★ 注册期抛了：已经注册进去的那些要撤回（不留"�
       },
     }));
 
-    const plan = mountUnits([unit], { ctx, manifests: () => [] });
+    const plan = mount([unit], { ctx, manifests: () => [] });
     const slot = plan.mounted[0];
 
     expect(slot).toBeDefined();
@@ -417,7 +428,7 @@ describe('★ 注册期抛了：已经注册进去的那些要撤回（不留"�
       },
     }));
 
-    const plan = mountUnits([unit], { ctx, manifests: () => [] });
+    const plan = mount([unit], { ctx, manifests: () => [] });
     plan.mounted[0]?.result.registerTools();
 
     expect([...live]).toEqual(['a_one']);

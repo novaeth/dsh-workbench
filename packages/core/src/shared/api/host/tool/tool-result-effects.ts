@@ -7,7 +7,7 @@ import { asArgs } from '@/shared/api/host/host/host-args';
 export interface ToolResultEffectDeps {
   readonly toolNames: ToolNameLedger;
   readonly unitsOfTool: () => ReadonlyMap<string, ToolUnit>;
-  readonly factsOfMap: ReadonlyMap<string, (call: UnitCall) => readonly string[] | undefined>;
+  readonly declaredFactsOf: (unit: string, call: UnitCall) => readonly string[] | undefined;
   readonly facts: FactLog;
   readonly factsOfUnit: (unit: string) => readonly string[];
 }
@@ -25,7 +25,7 @@ export function installToolResultEffects(ctx: DshHostContext, deps: ToolResultEf
       const tool = name === undefined ? undefined : deps.unitsOfTool().get(name);
       if (tool !== undefined && name !== undefined) {
         const call: UnitCall = { source: name, args: asArgs(exec?.arguments), result };
-        const declared = deps.factsOfMap.get(tool.unit)?.(call);
+        const declared = deps.declaredFactsOf(tool.unit, call);
         if (declared !== undefined) {
           if (declared.length > 0) deps.facts.bump(declared);
         } else if (tool.writes && wroteNow(result) !== false) {

@@ -121,6 +121,7 @@ export function harnessOf(options: {
         manifests: () => registry.manifests(),
         ownedUnits: () => [],
         store: options.store,
+        workspaceRootOf: async () => null,
       });
       for (const item of plan.mounted) {
         faces.set(item.host.unit, {

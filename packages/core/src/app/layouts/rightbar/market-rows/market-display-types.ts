@@ -9,7 +9,7 @@ import type { MarketProblems } from './market-read-problems';
 import type { MarketSection } from '../market-sections/market-sections';
 import type { PanelHint } from '../../panel-hint';
 import type { MarketFailure, MarketRow } from './market-row-types';
-import type { Pending } from './market-view-text';
+import type { Pending } from './market-pending-rows';
 
 export type MarketProgressPhase =
   | 'queued'

@@ -46,6 +46,16 @@ function isWorkspaceDelete(view: DshMenuActionView): boolean {
   return view.id.startsWith('workspace.delete/');
 }
 
+function actionOf(actions: readonly DshMenuActionView[], id: string): DshMenuActionView | undefined {
+  for (const action of actions) {
+    if (action.id === id) return action;
+    if (action.children === undefined) continue;
+    const child = actionOf(action.children, id);
+    if (child !== undefined) return child;
+  }
+  return undefined;
+}
+
 export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuController {
   const listeners = new Set<() => void>();
   let snapshot = CLOSED;
@@ -105,7 +115,7 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
   };
 
   const select = (id: string): WorkspaceMenuSelection => {
-    const view = snapshot.actions.find((action) => action.id === id);
+    const view = actionOf(snapshot.actions, id);
     if (view === undefined) return { kind: 'menu', workspaceId: null };
     if (isWorkspaceDelete(view)) {
       const workspaceId = snapshot.workspaceId;

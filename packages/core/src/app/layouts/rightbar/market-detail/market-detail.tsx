@@ -4,7 +4,7 @@ import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketFailure, MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import { MARKET_STATE_KEY, marketRowTitle, marketToneOf } from '../market-rows/market-rows';
 import { marketRowKind, packageIcon } from '../market-rows/market-row-icon';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { terminalTextOf } from '../market-state/market-terminal';
 import type { SharedState } from './market-shared-rows';
 import type { PackageKind } from '../market-rows/market-row-icon';

@@ -8,7 +8,7 @@ import { packageIcon, sharedRowKind } from '../market-rows/market-row-icon';
 import { MarketRowFailure } from '../market-sections/market-section';
 import { SharedActions } from '../shell/shared-actions';
 import { sharedDetailFacts } from './market-detail-facts';
-import type { Pending } from '../market-rows/market-view-text';
+import type { Pending } from '../market-rows/market-pending-rows';
 import { targetIdOfId } from '../market-rows/market-display';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { marketDetailTitle } from './market-detail-title';

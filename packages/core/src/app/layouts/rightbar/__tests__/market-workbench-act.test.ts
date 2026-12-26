@@ -4,7 +4,7 @@ import { unitTitleKey } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { marketActOf } from '../market-state/market-act';
 import { marketRowTitle } from '../market-rows/market-rows';
-import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-view-text';
+import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 
 const t = ((key: string) => key) as unknown as Translate;
 

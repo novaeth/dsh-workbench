@@ -6,7 +6,8 @@ import { marketRowTitle, type MarketRowAction } from '../market-rows/market-rows
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from '../failure/failure-card-text';
 import { updateVerdictOf, updateVerdictText, type UpdatedModule } from '../market-rows/market-update-verdict';
-import { holdOf, toastKeyOfAction, toastTextOf, verbOfAction, type HeldRow, type Pending } from '../market-rows/market-view-text';
+import { toastKeyOfAction, toastTextOf, verbOfAction } from '../market-rows/market-view-text';
+import { holdOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 import { marketActionRuntime, type MarketActionBegin } from './market-action-runtime';
 import type { MarketActionRuntime } from './market-action-runtime';
 import { REMOVAL_ACTIONS, awaitsReadBack, swapUntil } from './market-settle';

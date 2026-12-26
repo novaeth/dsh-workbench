@@ -152,16 +152,6 @@ export function approveKeyOf(action: MarketRowAction | undefined): string {
   return action === 'install' ? 'panels.market.approve.install' : 'panels.market.approve.update';
 }
 
-export type { HeldRow, Pending } from './market-pending-rows';
-export {
-  heldIdOf,
-  holdOf,
-  pendingRowOf,
-  pinnedRowOf,
-  removingIdOf,
-  withPinnedRow,
-} from './market-pending-rows';
-
 export function marketNamesOf(
   t: Translate,
   modules: readonly NameSource[],
