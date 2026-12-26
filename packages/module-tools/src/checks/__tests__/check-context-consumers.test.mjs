@@ -104,7 +104,7 @@ describe('判据从 context 取 only 与 flags', () => {
 
   it('lint：单独跑 lint 时展开 warn 行与全部 problems，不设环境变量也成立', async () => {
     clearInvocationEnv();
-    const { workspace, probe, name } = demoWorkspace();
+    const { workspace, probe } = demoWorkspace();
     process.env.DSH_WB_ROOT = workspace;
     writeFileSync(
       join(probe, 'src', 'components', 'Impure.tsx'),
