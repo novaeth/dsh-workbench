@@ -217,21 +217,28 @@ function useSidebarState(props: SidebarProps) {
     onAdopted: openAdopted,
   });
   return {
-    canCreateSession, newShortcut, toggleShortcut, items, archived, pinnedIds, activePanelId,
-    sessions, statusById, environments, board, panelEntries, hasPanelActions, longTasks,
-    archivedSet, attention, recentSeats, search, recency, current, pickProject,
-    creating, busy, createFailed, adoptWorkspace, addProject,
+    session: {
+      canCreateSession, newShortcut, toggleShortcut, search, recentSeats, recency, current,
+      pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
+    },
+    shell: {
+      items, archived, pinnedIds, activePanelId, sessions, statusById, environments, board,
+      panelEntries, hasPanelActions, longTasks, archivedSet, attention,
+    },
   };
 }
 
 export function Sidebar(props: SidebarProps) {
   const { collapsed, renderSlot, renderFactorySlot, t } = props;
+  const { session, shell } = useSidebarState(props);
   const {
-    canCreateSession, newShortcut, toggleShortcut, items, archived, pinnedIds, activePanelId,
-    sessions, statusById, environments, board, panelEntries, hasPanelActions, longTasks,
-    archivedSet, attention, recentSeats, search, recency, current, pickProject,
-    creating, busy, createFailed, adoptWorkspace, addProject,
-  } = useSidebarState(props);
+    canCreateSession, newShortcut, toggleShortcut, search, recentSeats, recency, current,
+    pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
+  } = session;
+  const {
+    items, archived, pinnedIds, activePanelId, sessions, statusById, environments, board,
+    panelEntries, hasPanelActions, longTasks, archivedSet, attention,
+  } = shell;
   const wide = !collapsed;
 
   return (
