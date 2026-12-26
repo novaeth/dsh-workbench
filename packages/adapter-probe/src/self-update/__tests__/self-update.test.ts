@@ -327,21 +327,21 @@ describe('自更新现场：界面要知道外面那个进程跑成什么样', (
     expect(readSelfUpdateView('workbench')?.failure).toBeUndefined();
   });
 
-  it('★ 换版已提交、等重启：残留的更新租约不算「忙」（否则界面一直说「上一次更新还在收尾」）', () => {
+  it('★ 界面忙只看 marker：running 有活 pid 就忙；已提交等重启时不忙（租约不算）', () => {
     const dshHome = home();
     pathsOf(dshHome);
     const dir = join(dshHome, 'workbench');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(
-      join(dir, 'self-update.lock'),
-      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: 'lease-1' }),
-    );
     const marker = join(dir, 'self-update.json');
     writeFileSync(
       marker,
       JSON.stringify({ state: 'running', to: '1.4.0-beta.0', pid: process.pid, produced: '1.4.0-beta.0' }),
     );
     expect(readSelfUpdateView()?.busy).toBe(true);
+    writeFileSync(
+      join(dir, 'self-update.lock'),
+      JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString(), token: 'lease-1' }),
+    );
     writeFileSync(
       marker,
       JSON.stringify({ state: 'pending-restart', to: '1.4.0-beta.0', version: '1.4.0-beta.0', phase: 'committed', committed: true }),
@@ -365,8 +365,12 @@ describe('自更新现场：界面要知道外面那个进程跑成什么样', (
     pathsOf(dshHome);
     mkdirSync(join(dshHome, 'workbench'), { recursive: true });
     const marker = join(dshHome, 'workbench', 'self-update.json');
-    writeFileSync(marker, JSON.stringify({ state: 'running', pid: 999_999_999, from: '1.2.3-beta.2' }));
+    writeFileSync(
+      marker,
+      JSON.stringify({ state: 'running', pid: 999_999_999, from: '1.2.3-beta.2', reason: 'occupied' }),
+    );
     expect(readSelfUpdateView()).toMatchObject({ state: 'failed', reason: 'incomplete' });
+    expect(JSON.parse(readFileSync(marker, 'utf8'))).toMatchObject({ state: 'running', reason: 'occupied' });
     writeFileSync(marker, JSON.stringify({ state: 'running', pid: process.pid, from: '1.2.3-beta.2' }));
     expect(readSelfUpdateView()).toMatchObject({ state: 'running' });
     writeFileSync(marker, JSON.stringify({ state: 'running', from: '1.2.3-beta.2' }));
@@ -406,22 +410,21 @@ describe('自更新现场：界面要知道外面那个进程跑成什么样', (
     expect(readSelfUpdateView()).toMatchObject({ state: 'running' });
   });
 
-  it('★ 重启后已经确认过启动（up 记录里正是这个新版）→ 落成 ok，那句「重启后生效」不该再挂着', () => {
+  it('★ 实际运行版本就是 marker 说的新版 → 落成 ok（不靠 up 文件），那句「重启后生效」不该再挂着', () => {
+    const dshHome = home();
+    pathsOf(dshHome);
+    mkdirSync(join(dshHome, 'workbench'), { recursive: true });
+    writeFileSync(join(dshHome, 'workbench', 'self-update.json'), JSON.stringify({ state: 'pending-restart', profile: 'desktop', version: '1.2.3' }));
+    expect(readSelfUpdateView('desktop', '1.2.3')?.state).toBe('ok');
+  });
+
+  it('★ up 文件写着这一版但实际运行版本对不上 → 仍然算等重启', () => {
     const dshHome = home();
     pathsOf(dshHome);
     mkdirSync(join(dshHome, 'workbench'), { recursive: true });
     writeFileSync(join(dshHome, 'workbench', 'self-update.json'), JSON.stringify({ state: 'pending-restart', profile: 'desktop', version: '1.2.3' }));
     writeFileSync(join(dshHome, 'workbench', 'self-update-up.json'), JSON.stringify({ version: '1.2.3', at: '2026-11-12T06:17:00.000Z' }));
-    expect(readSelfUpdateView('desktop')?.state).toBe('ok');
-  });
-
-  it('★ up 记录是别的版本（没确认过这一版）→ 仍然算等重启', () => {
-    const dshHome = home();
-    pathsOf(dshHome);
-    mkdirSync(join(dshHome, 'workbench'), { recursive: true });
-    writeFileSync(join(dshHome, 'workbench', 'self-update.json'), JSON.stringify({ state: 'pending-restart', profile: 'desktop', version: '1.2.3' }));
-    writeFileSync(join(dshHome, 'workbench', 'self-update-up.json'), JSON.stringify({ version: '1.2.3-beta.10', at: '2026-11-12T06:17:00.000Z' }));
-    expect(readSelfUpdateView('desktop')?.state).toBe('pending-restart');
+    expect(readSelfUpdateView('desktop', '1.2.2')?.state).toBe('pending-restart');
   });
 
   it('★ 不认识的状态/原因不带出来；没跑过就是 undefined', () => {

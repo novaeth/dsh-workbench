@@ -4,7 +4,7 @@ import { PREFLIGHT_DOCTOR_TIMEOUT_MS, PREFLIGHT_FRESH_MS, PREFLIGHT_INSTALL_TIME
 import { canWarm, createBridgeProbe, extensionDriftOf, type BridgeVerdict } from './preflight-bridge.js';
 import { opencliCommandLine, OPENCLI_SITE_SESSION_ENV, OPENCLI_WINDOW_ENV } from '@dsh-workbench/adapter-runtime';
 import { extensionResolverOf } from './preflight-extension.js';
-import { classifyFailure } from './preflight-failure.js';
+import { cliRepairOf } from './cli-repair.js';
 import { notePreflightFailed, notePreflightHold } from './preflight-note.js';
 import { persistPreflightSnapshot } from './preflight-snapshot.js';
 import type { DiyPresetVerdict } from './diy-preset-health.js';
@@ -357,91 +357,32 @@ export function createPreflight(options: {
       const note = onDisk ? options.installedNote?.() : options.installedProblem?.();
       appendLog('cli', `> 自检隔离运行时：${onDisk ? '在' : '不在'}${note === undefined ? '' : `（${note}）`}（探测前）`);
       if (diyStarted !== undefined) patchStep('diy', { status: 'running' });
-
-      let version = await probeVersion();
-      if (version.stalled) {
-        cliStep({ status: 'failed', detail: version.detail });
-        return hostFailure(version.detail);
-      }
-      const behind = version.behind === true;
-      const replacing = version.installedVersion !== undefined || behind;
-      if (!version.ok && !version.missing && !behind) {
-        cliStep({ status: 'failed', detail: version.detail });
+      const repair = await cliRepairOf({
+        probe: probeVersion,
+        install: installOpencli,
+        npmMissing: toolchain?.npmMissing === true,
+        installCommand,
+        emit: {
+          phase: (phase) => {
+            set({ phase });
+          },
+          step: (patch) => {
+            cliStep(patch);
+          },
+          log: (line) => {
+            appendLog('cli', line);
+          },
+        },
+      });
+      if (repair.failure !== undefined) {
+        if (repair.failure.guidance === 'host') return hostFailure(repair.failure.error);
         return set({
           phase: 'failed',
-          error: version.detail,
-          failure: classifyFailure(version.detail),
-          guidance: 'shell',
+          error: repair.failure.error,
+          failure: repair.failure.failure,
+          guidance: repair.failure.guidance,
         });
       }
-      let keptOld = false;
-      if (!version.ok) {
-        appendLog('cli', `> 体检为何要装：${version.detail}`);
-        const keepOld = (detail: string, command?: string): void => {
-          keptOld = true;
-          set({ phase: 'checking' });
-          appendLog('cli', `> 先按现有的版本用：${detail}`);
-          cliStep({
-            status: 'warn',
-            detail: `升级没成：${detail}`,
-            ...(command === undefined ? {} : { command }),
-          });
-        };
-        if (toolchain?.npmMissing === true && installCommand.trim().startsWith('npm ')) {
-          const detail = '没有 npm：装不了 opencli（只影响 opencli 安装）';
-          if (!behind) {
-            cliStep({ status: 'failed', detail });
-            return set({
-              phase: 'failed',
-              error: detail,
-              failure: 'missing',
-              guidance: 'install',
-            });
-          }
-          keepOld(detail);
-        } else {
-          set({ phase: 'installing' });
-          cliStep({ status: 'running', task: replacing ? 'update' : 'install', command: installCommand });
-          const installed = await installOpencli();
-          if (!installed.ok) {
-            if (!behind) {
-              cliStep({
-                status: 'failed',
-                detail: installed.detail,
-                command: installCommand,
-              });
-              return set({
-                phase: 'failed',
-                error: installed.detail,
-                failure: classifyFailure(installed.detail),
-                guidance: 'install',
-              });
-            }
-            keepOld(installed.detail, installCommand);
-          } else {
-            set({ phase: 'checking' });
-            cliStep({ status: 'running', task: 'check' });
-            version = await probeVersion();
-            if (version.stalled) {
-              cliStep({ status: 'failed', detail: version.detail });
-              return hostFailure(version.detail);
-            }
-            if (!version.ok) {
-              if (!behind) {
-                cliStep({ status: 'failed', detail: version.detail, command: installCommand });
-                return set({
-                  phase: 'failed',
-                  error: version.detail,
-                  failure: classifyFailure(version.detail),
-                  guidance: 'path',
-                });
-              }
-              keepOld(version.detail, installCommand);
-            }
-          }
-        }
-      }
-      if (!keptOld) cliStep({ status: 'ok', detail: version.detail });
     }
 
     const keptBridge = previous.get('bridge');

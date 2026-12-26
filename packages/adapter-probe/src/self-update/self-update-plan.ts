@@ -1,34 +1,13 @@
 import { bootFileIn, upFileIn, workbenchRoot, workbenchSelfUpdateMarker } from '@dsh-workbench/shared/host';
-import type { SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart, UpdateJournalState } from '@dsh-workbench/shared/host';
+import type { SelfUpdateMarker, SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import { join } from 'node:path';
 import { type SelfUpdateCli, cliCommand, isPathDsh } from './self-update-cli.js';
-import type {
-  SelfUpdateFailure,
-  SelfUpdateProgress,
-  SelfUpdateReason,
-  SelfUpdateState,
-} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 const PATH_DSH: SelfUpdateCli = { file: 'dsh', args: [], env: {} };
 
 export { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES } from '@dsh-workbench/shared/host';
 
-export type { SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart };
-
-export interface SelfUpdateMarker extends SelfUpdateRequest {
-  readonly pid?: number | undefined;
-  readonly state: SelfUpdateState;
-  readonly migration?: boolean | undefined;
-  readonly version: string;
-  readonly reason?: SelfUpdateReason | undefined;
-  readonly failure?: SelfUpdateFailure | undefined;
-  readonly requirements?: Readonly<Record<string, string>> | undefined;
-  readonly runtimeVersion?: string | undefined;
-  readonly phase?: UpdateJournalState | undefined;
-  readonly committed?: boolean | undefined;
-  readonly progress?: SelfUpdateProgress | undefined;
-  readonly at: string;
-}
+export type { SelfUpdateMarker, SelfUpdatePaths, SelfUpdateRequest, SelfUpdateStart };
 
 export function selfUpdatePaths(): SelfUpdatePaths {
   const dir = workbenchRoot();
@@ -71,14 +50,4 @@ export function selfUpdateRequestProblem(request: SelfUpdateRequest): string | u
     if (same) return '这个版本已经安装，请先重启工作台再更新。';
   }
   return undefined;
-}
-
-export function selfUpdateMarker(
-  request: SelfUpdateRequest,
-  state: SelfUpdateState,
-  version: string,
-  at: string,
-  migration?: boolean | undefined,
-): SelfUpdateMarker {
-  return { ...request, state, version, at, ...(migration === true ? { migration: true } : {}) };
 }

@@ -1,12 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { activeHostLeases, type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host';
+import { activeHostLeases, markerTransitionOf, type SelfUpdatePaths, type SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { desktopPnpmEntry, selfUpdateCliFor, type SelfUpdateProcess } from './self-update-cli.js';
 import {
   recoveryCommand,
   SELF_UPDATE_PACKAGES,
   selfUpdateBootFile,
-  selfUpdateMarker,
   selfUpdateUpFile,
   type SelfUpdateMarker,
 } from './self-update-plan.js';
@@ -163,7 +162,7 @@ export function selfUpdateStepsOf(
     }),
     markerPath: paths.marker,
     logPath: paths.log,
-    marker: selfUpdateMarker(request, 'running', request.from, options.at ?? new Date().toISOString()),
+    marker: markerTransitionOf({ kind: 'start', request, at: options.at ?? new Date().toISOString() }),
     steps: [
       {
         kind: 'version',

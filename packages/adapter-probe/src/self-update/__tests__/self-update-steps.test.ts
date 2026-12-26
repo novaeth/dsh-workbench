@@ -241,6 +241,43 @@ describe('自更新：runner 按步骤跑，失败只落在 marker 上', () => {
     });
   });
 
+  it('★ 失败写 marker 从当前那份展开：pid 与进度不丢', async () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf(request, paths);
+    mkdirSync(dirname(plan.markerPath), { recursive: true });
+    writeFileSync(plan.markerPath, JSON.stringify({ ...plan.marker, pid: process.pid }));
+    const processes = createFakeProcesses([{ exitCode: 1, stderr: 'ERR_PNPM_EPERM' }]);
+
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => '2026-11-10T12:02:00.000Z' });
+
+    expect(result.state).toBe('failed');
+    expect(JSON.parse(readFileSync(plan.markerPath, 'utf8'))).toMatchObject({
+      state: 'failed',
+      version: FROM,
+      reason: 'incomplete',
+      pid: process.pid,
+      progress: { done: 2, total: plan.steps.length, step: 'install' },
+    });
+  });
+
+  it('★ 提交写 marker 从当前那份展开：pid 与进度不丢', async () => {
+    const { request, paths } = caseDirs();
+    const plan = planOf(request, paths);
+    mkdirSync(dirname(plan.markerPath), { recursive: true });
+    writeFileSync(plan.markerPath, JSON.stringify({ ...plan.marker, pid: process.pid }));
+    const processes = installing(plan.packages, paths.versionsDir, TO);
+
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => '2026-11-10T12:01:00.000Z' });
+
+    expect(result.state).toBe('pending');
+    expect(JSON.parse(readFileSync(plan.markerPath, 'utf8'))).toMatchObject({
+      state: 'pending-restart',
+      version: TO,
+      pid: process.pid,
+      progress: { done: plan.steps.length, total: plan.steps.length, step: 'expect-boot' },
+    });
+  });
+
   it('★ 装完不全（只落了俩包）→ 清掉重装一遍，还是不齐就停在 install，不换链接', async () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths);

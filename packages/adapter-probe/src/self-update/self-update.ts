@@ -1,8 +1,11 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   acquireUpdateLease,
+  markerBusyOf,
+  markerTransitionOf,
   now as clockNow,
+  readSelfUpdateMarkerFile,
   writeJsonFile,
   writeTextFile,
   type Seam,
@@ -10,14 +13,12 @@ import {
   type SelfUpdateRequest,
   type SelfUpdateStart,
 } from '@dsh-workbench/shared/host';
-import { SELF_UPDATE_RUNNING_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostSurface } from '../runtime/platform.js';
 import { pidAlive } from './self-update-alive.js';
 import { runDetached, type SeedCommand } from '../toolchain/runtime-seed.js';
 import { selfUpdateCliFor, type SelfUpdateProcess } from './self-update-cli.js';
 import {
   recoveryCommand,
-  selfUpdateMarker,
   selfUpdatePaths,
   selfUpdateRequestProblem,
   type SelfUpdateMarker,
@@ -44,20 +45,7 @@ export interface SelfUpdatePlanOptions {
 }
 
 export function selfUpdateBusy(marker: string, at: Date = new Date(clockNow())): boolean {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(marker, 'utf8'));
-  } catch {
-    return false;
-  }
-  if (typeof raw !== 'object' || raw === null) return false;
-  const record = raw as Readonly<Record<string, unknown>>;
-  if (record.state === 'queued') return pidAlive(record.pid);
-  if (record.state !== 'running') return false;
-  if (typeof record.pid === 'number') return pidAlive(record.pid);
-  const started = typeof record.at === 'string' ? Date.parse(record.at) : Number.NaN;
-  if (!Number.isFinite(started)) return true;
-  return at.getTime() - started < SELF_UPDATE_RUNNING_TTL_MS;
+  return markerBusyOf(readSelfUpdateMarkerFile(marker), { at: at.getTime(), pidAlive });
 }
 
 export function selfUpdateRunnerEntry(): string {
@@ -75,7 +63,7 @@ export function planSelfUpdate(
     paths,
     steps,
     planFile: paths.planFile,
-    marker: selfUpdateMarker(request, 'running', request.from, now.toISOString(), steps.migration),
+    marker: markerTransitionOf({ kind: 'start', request, at: now.toISOString(), migration: steps.migration }),
     command: {
       file: process.execPath,
       args: [selfUpdateRunnerEntry(), paths.planFile],
@@ -142,13 +130,15 @@ export function startSelfUpdate(
   }
   if (!runDetached(plan.command, onError, seam)) {
     lease.release();
-    writeJsonFile(plan.paths.marker, {
-      ...plan.marker,
-      state: 'failed',
-      version: plan.marker.from,
-      reason: 'incomplete',
-      at: new Date(clockNow()).toISOString(),
-    });
+    writeJsonFile(
+      plan.paths.marker,
+      markerTransitionOf({
+        kind: 'failed',
+        marker: readSelfUpdateMarkerFile(plan.paths.marker) ?? plan.marker,
+        version: plan.marker.from,
+        at: new Date(clockNow()).toISOString(),
+      }),
+    );
     return { started: false, paths: plan.paths, forward };
   }
   return { started: true, paths: plan.paths, forward };

@@ -5,7 +5,9 @@ import {
   clearReinstallRecord,
   ensureProfileBundle,
   ensureReleaseAge,
+  markerTransitionOf,
   readReinstallRecord,
+  readSelfUpdateMarkerFile,
   reconcileWorkbenchLinks,
   reinstallRecordFile,
   removePath,
@@ -117,14 +119,18 @@ export async function runSelfUpdateSteps(
         requirements: outcome.requirements,
         runtimeVersion: outcome.runtimeVersion,
       };
-      writeJsonFile(plan.markerPath, {
-        ...plan.marker,
-        state: 'failed',
-        version: plan.marker.from,
-        reason: 'incomplete',
-        at: now(),
-        ...failureInfo,
-      });
+      writeJsonFile(
+        plan.markerPath,
+        markerTransitionOf({
+          kind: 'failed',
+          marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
+          version: plan.marker.from,
+          at: now(),
+          failure: outcome.failure,
+          requirements: outcome.requirements,
+          runtimeVersion: outcome.runtimeVersion,
+        }),
+      );
       log(detail);
       log(`救法：${plan.rescue}`);
       noteSelfUpdateFailed(diag, plan.version, detail);
@@ -408,14 +414,15 @@ async function applyStep(
       detail: `切过去之前又不对了（${broken.join('、')}）：${plan.versionDir}`,
     };
   }
-  writeJsonFile(plan.markerPath, {
-    ...plan.marker,
-    state: step.state,
-    version: step.version,
-    at: now(),
-    phase: 'committed',
-    committed: true,
-  });
+  writeJsonFile(
+    plan.markerPath,
+    markerTransitionOf({
+      kind: 'committed',
+      marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
+      version: step.version,
+      at: now(),
+    }),
+  );
   log(`marker 落 ${step.state}`);
   return { ok: true, detail: `${plan.version} 已就绪，重启后生效` };
 }
@@ -441,14 +448,17 @@ async function expectBoot(
     });
     if (verdict === 'confirmed') {
       try {
-        writeJsonFile(plan.markerPath, {
-          ...plan.marker,
-          state: 'ok',
-          version: boot.target,
-          at: now(),
-          phase: 'committed',
-          committed: true,
-        });
+        writeJsonFile(
+          plan.markerPath,
+          markerTransitionOf({
+            kind: 'ok',
+            marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
+            version: boot.target,
+            at: now(),
+            phase: 'committed',
+            committed: true,
+          }),
+        );
       } catch (error) {
         log(`状态文件没写成（${messageOf(error)}），当前版本已经启动`);
       }

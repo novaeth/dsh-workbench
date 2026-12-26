@@ -659,6 +659,57 @@ describe('强杀后的恢复规则：只有没提交、目标没启动、快照�
     expect(JSON.parse(readFileSync(setup.markerPath, 'utf8'))).toMatchObject({ state: 'ok', version: V2 });
   });
 
+  it('★ 提交写入基于当前 marker：pid 与 progress 不丢', () => {
+    const setup = caseSetup();
+    flipProfileLinks(versionLinksOf({ profileDir: setup.profileDir, versionDir: join(setup.versionsDir, V2), packages: PACKAGES }));
+    writeUpdateJournal(setup.journalPath, { ...setup.record, state: 'committed' });
+    writeJsonFile(setup.markerPath, {
+      state: 'running',
+      from: V1,
+      to: V2,
+      at: AT,
+      pid: 4242,
+      progress: { done: 4, total: 4, step: 'marker' },
+    });
+
+    const recovered = recoverUpdateJournal({ file: setup.journalPath, markerPath: setup.markerPath });
+
+    expect(recovered.kind).toBe('cleared');
+    expect(JSON.parse(readFileSync(setup.markerPath, 'utf8'))).toMatchObject({
+      state: 'pending-restart',
+      version: V2,
+      phase: 'committed',
+      committed: true,
+      pid: 4242,
+      progress: { done: 4, total: 4, step: 'marker' },
+    });
+  });
+
+  it('★ 失败写入基于当前 marker：pid 与 progress 不丢', () => {
+    const setup = caseSetup();
+    writeJsonFile(setup.markerPath, {
+      state: 'running',
+      from: V1,
+      to: V2,
+      at: AT,
+      pid: 4242,
+      progress: { done: 1, total: 4, step: 'install' },
+      migration: true,
+    });
+
+    const recovered = recoverUpdateJournal({ file: setup.journalPath, markerPath: setup.markerPath });
+
+    expect(recovered.kind).toBe('restored');
+    expect(JSON.parse(readFileSync(setup.markerPath, 'utf8'))).toMatchObject({
+      state: 'failed',
+      version: V1,
+      reason: 'incomplete',
+      pid: 4242,
+      progress: { done: 1, total: 4, step: 'install' },
+      migration: true,
+    });
+  });
+
   it('没提交、目标没启动：按快照恢复并标记失败', () => {
     const setup = caseSetup();
 

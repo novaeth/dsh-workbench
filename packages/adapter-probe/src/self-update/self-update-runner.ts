@@ -5,7 +5,9 @@ import {
   createDiagRecorder,
   workbenchRoot,
   createNodeProcessHost,
+  markerTransitionOf,
   readUpdateJournal,
+  readSelfUpdateMarkerFile,
   recoverUpdateJournal,
   releaseUpdateLease,
   rewriteUpdateLease,
@@ -66,14 +68,15 @@ function recoverOnSignal(plan: SelfUpdateSteps, signal: string): void {
         : `收到 ${signal}，换版已经提交，日志清掉了`,
     );
     try {
-      writeJsonFile(plan.markerPath, {
-        ...plan.marker,
-        state: 'pending-restart',
-        version: recovered.to,
-        at: new Date().toISOString(),
-        phase: 'committed',
-        committed: true,
-      });
+      writeJsonFile(
+        plan.markerPath,
+        markerTransitionOf({
+          kind: 'committed',
+          marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
+          version: recovered.to,
+          at: new Date().toISOString(),
+        }),
+      );
     } catch (error) {
       report(`状态文件没写成：${String(error)}`);
     }
@@ -129,7 +132,14 @@ async function main(): Promise<number> {
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
   try {
-    writeJsonFile(plan.markerPath, { ...plan.marker, pid: process.pid });
+    writeJsonFile(
+      plan.markerPath,
+      markerTransitionOf({
+        kind: 'runner',
+        marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
+        pid: process.pid,
+      }),
+    );
     const processes = createNodeProcessHost();
     const diagnosed = diagHostOfRunner();
     const diagFiles = createDiagFileSink({
@@ -165,24 +175,22 @@ async function main(): Promise<number> {
       report(`换版日志没处理成：${String(journalError)}`);
     }
     try {
+      const marker = readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker;
       writeJsonFile(
         plan.markerPath,
         committed
-          ? {
-              ...plan.marker,
-              state: 'pending-restart',
+          ? markerTransitionOf({
+              kind: 'committed',
+              marker,
               version: plan.version,
               at: new Date().toISOString(),
-              phase: 'committed',
-              committed: true,
-            }
-          : {
-              ...plan.marker,
-              state: 'failed',
+            })
+          : markerTransitionOf({
+              kind: 'failed',
+              marker,
               version: plan.marker.from,
-              reason: 'incomplete',
               at: new Date().toISOString(),
-            },
+            }),
       );
     } catch (markerError) {
       report(`连 marker 都写不下去：${String(markerError)}`);
