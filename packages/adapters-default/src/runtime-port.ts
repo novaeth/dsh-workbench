@@ -172,7 +172,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
     },
 
     health(ctx) {
-      const versions = opencliVersionReport();
+      const versions = opencliVersionReport(ctx);
       const bridge = lastBridgeFacts();
       const ready = opencliHandshakeOk(versions);
       const note = ready ? undefined : opencliHandshakeNote(versions);

@@ -1,25 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cmdNameOf } from '@dsh-workbench/shared/host';
 import {
   DEFAULT_NPM_REGISTRY,
   OPENCLI_CATALOG_ENV,
-  OPENCLI_PIN,
   OPENCLI_PIN_ENV,
-  OPENCLI_SUPPORTED_RANGE,
   OPENCLI_REGISTRY_ENV,
-  checkVersionRange,
-  runtimePinOf,
+  quoteShellArg,
 } from '@dsh-workbench/shared/host';
-import { quoteShellArg } from '@dsh-workbench/shared/host';
 import { isolatedRoot, libsPrefix, toolchainOpencliDir } from '../foundation/paths.js';
 import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
+import { isolatedOpencliPathOf, opencliPackageDir, opencliPin, toolchainDir } from './opencli-status.js';
 
-
-
-export function toolchainDir(): string {
-  return join(isolatedRoot(), 'toolchain');
-}
+export { opencliPackageDir, toolchainDir } from './opencli-status.js';
 
 export { OPENCLI_CATALOG_ENV };
 
@@ -28,7 +20,7 @@ export function toolchainManifestOf(): string {
     {
       name: 'dsh-workbench-toolchain',
       private: true,
-      dependencies: { [OPENCLI_NPM_PACKAGE]: runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV) },
+      dependencies: { [OPENCLI_NPM_PACKAGE]: opencliPin() },
     },
     null,
     2,
@@ -40,62 +32,6 @@ export function toolchainNpmrcOf(): string {
   const asked = override === undefined || override === '' ? DEFAULT_NPM_REGISTRY : override;
   const registry = asked.endsWith('/') ? asked : `${asked}/`;
   return `${OPENCLI_NPM_PACKAGE.split('/')[0]}:registry=${registry}\n`;
-}
-
-function packageVersionOf(file: string): string | undefined {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    if (typeof parsed !== 'object' || parsed === null) return undefined;
-    const version = (parsed as Record<string, unknown>)['version'];
-    return typeof version === 'string' && version.trim() !== '' ? version.trim() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function opencliPackageDir(projectDir: string): string {
-  return join(projectDir, 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'));
-}
-
-export function opencliReadinessAt(projectDir: string): { readonly ready: boolean; readonly detail: string } {
-  const dir = opencliPackageDir(projectDir);
-  if (!existsSync(join(dir, 'package.json'))) return { ready: false, detail: '隔离副本不在' };
-  if (!existsSync(join(dir, 'dist', 'src', 'main.js'))) {
-    return { ready: false, detail: '隔离副本缺 dist/src/main.js' };
-  }
-  const version = packageVersionOf(join(dir, 'package.json'));
-  if (version === undefined || checkVersionRange(OPENCLI_SUPPORTED_RANGE, version) === 'unsatisfied') {
-    return { ready: false, detail: `隔离副本是 ${version ?? '读不到的版本'}，这段认 ${OPENCLI_SUPPORTED_RANGE}` };
-  }
-  return { ready: true, detail: version };
-}
-
-export function opencliReadiness(): { readonly ready: boolean; readonly detail: string } {
-  return opencliReadinessAt(toolchainDir());
-}
-
-export function isOpencliReadyAt(projectDir: string): boolean {
-  return opencliReadinessAt(projectDir).ready;
-}
-
-export function installedOpencliVersion(): string | undefined {
-  return packageVersionOf(join(opencliPackageDir(toolchainDir()), 'package.json'));
-}
-
-export function isOpencliReady(): boolean {
-  return isOpencliReadyAt(toolchainDir());
-}
-
-export function opencliPin(): string {
-  return runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
-}
-
-export function isOpencliAtPinAt(projectDir: string): boolean {
-  return packageVersionOf(join(opencliPackageDir(projectDir), 'package.json')) === opencliPin();
-}
-
-export function isOpencliAtPin(): boolean {
-  return isOpencliAtPinAt(toolchainDir());
 }
 
 export function opencliBuiltAt(projectDir: string): string | undefined {
@@ -117,8 +53,7 @@ export function cliCatalogPath(): string {
 }
 
 export function isolatedCommand(): string {
-  const name = cmdNameOf('opencli');
-  return join(isolatedRoot(), 'bin', name);
+  return isolatedOpencliPathOf() ?? '';
 }
 
 export { libsPrefix } from '../foundation/paths.js';
@@ -136,11 +71,9 @@ export function pnpmIsolationFlags(): string {
   );
 }
 
-export function isolatedInstallCommand(
-  dir: string = toolchainDir(),
-): string {
+export function isolatedInstallCommand(dir: string = toolchainDir()): string {
   const pnpm = process.env.DSH_WB_PNPM?.trim() || 'pnpm';
-  return `${pnpm} add --dir ${quoteShellArg(dir)} ${OPENCLI_NPM_PACKAGE}@${runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV)} ${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`;
+  return `${pnpm} add --dir ${quoteShellArg(dir)} ${OPENCLI_NPM_PACKAGE}@${opencliPin()} ${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`;
 }
 
 export function isolatedPnpmInstallCommand(
@@ -149,7 +82,7 @@ export function isolatedPnpmInstallCommand(
 ): string {
   return (
     `node ${quoteShellArg(pnpmCjs)} add --dir ${quoteShellArg(dir)} ` +
-    `${OPENCLI_NPM_PACKAGE}@${runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV)} ` +
+    `${OPENCLI_NPM_PACKAGE}@${opencliPin()} ` +
     `${pnpmIsolationFlags()} --allow-build=${OPENCLI_NPM_PACKAGE} --save-exact --config.update-notifier=false`
   );
 }

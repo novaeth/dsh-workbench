@@ -1,14 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { DshAgentPresetRow, DshHostContext } from '@dsh-workbench/shared/host';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { createFakeProcesses, createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { registerPreflight } from '../../index.js';
 import type { DesktopBrowser } from '../../index.js';
-import { ALL_OK } from './preflight-fixtures';
+import { ALL_OK, GOOD_BRIDGE_REPORT } from './preflight-fixtures';
 
 const HOME = mkdtempSync(join(tmpdir(), 'wb-route-home-'));
 vi.stubEnv('DSH_WORKBENCH_HOME', HOME);
@@ -149,6 +150,76 @@ describe('registerPreflight（把启动体检接上 preflight 路由）', () => 
       browser: 'chrome',
     });
     expect(wake).toHaveBeenCalledTimes(1);
+  });
+
+  it('★ 隔离副本 pin 在但缺 dist/src/main.js → 重新安装，不把 pin 命中误当已完成', async () => {
+    const toolchain = join(HOME, 'opencli', 'toolchain');
+    const pkg = join(toolchain, 'node_modules', '@jackwener', 'opencli');
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@jackwener/opencli', version: OPENCLI_PIN }), 'utf8');
+    let installed = false;
+    const installInto = (): { stdout: string } => {
+      mkdirSync(join(pkg, 'dist', 'src'), { recursive: true });
+      writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@jackwener/opencli', version: OPENCLI_PIN }), 'utf8');
+      writeFileSync(join(pkg, 'dist', 'src', 'main.js'), '', 'utf8');
+      installed = true;
+      return { stdout: 'added 1 package\n' };
+    };
+    const fake = createFakeShell((call) => {
+      const command = call.command;
+      if (command.startsWith("'opencli'") && command.endsWith(' --version')) {
+        return installed
+          ? { stdout: `${OPENCLI_PIN}\n` }
+          : { exitCode: 127, stderr: 'command not found: opencli' };
+      }
+      if (command.includes('@jackwener/opencli@')) {
+        return installInto();
+      }
+      if (command.includes('doctor')) return { stdout: GOOD_BRIDGE_REPORT };
+      if (command.includes('node') && command.endsWith(' --version')) return { stdout: 'v24.21.0\n' };
+      if (command.includes('npm') && command.endsWith(' --version')) return { stdout: '10.9.4\n' };
+      if (command.includes('pnpm') && command.endsWith(' --version')) return { stdout: '10.32.1\n' };
+      return {};
+    });
+    const processes = createFakeProcesses((options) => {
+      const line = [options.file, ...options.args].join(' ');
+      if (line.includes('@jackwener/opencli@')) {
+        return installInto();
+      }
+      if (line.includes('--version')) return { stdout: `${OPENCLI_PIN}\n` };
+      return {};
+    });
+    const routes: Record<string, (search: URLSearchParams) => Answer> = {};
+    const ctx = {
+      get: (name: string) =>
+        name === 'agentPresets'
+          ? { list: async () => [{ id: 'workbench-diy', name: '工作台 DIY 模式' }] }
+          : undefined,
+    };
+    try {
+      registerPreflight({
+        routes: routes as never,
+        ctx: ctx as unknown as DshHostContext,
+        seam: createSeam({
+          shell: fake.shell,
+          processes: processes.host,
+          runtimeRoot: '/tmp/wb-seam-test',
+          allowHost: true,
+        }),
+        runtimeCommands: { opencli: 'opencli' },
+        warmReads: () => [],
+      });
+      const handler = routes.preflight;
+      if (handler === undefined) throw new Error('preflight 路由没接上');
+
+      const answer = await settled(handler);
+
+      expect(answer.phase).toBe('ready');
+      expect(existsSync(join(pkg, 'dist', 'src', 'main.js'))).toBe(true);
+      expect(processes.calls.some((call) => call.args.join(' ').includes('@jackwener/opencli@'))).toBe(true);
+    } finally {
+      rmSync(join(HOME, 'opencli'), { recursive: true, force: true });
+    }
   });
 
   it('★ 其它 profile（workbench / web）不碰浏览器：没有唤醒路由、也不发 pgrep', async () => {

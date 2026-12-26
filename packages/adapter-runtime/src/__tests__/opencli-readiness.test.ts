@@ -38,12 +38,14 @@ describe('opencliReadiness', () => {
     expect(verdict.detail).toContain('不在');
   });
 
-  it('只有 package.json、没有 dist/src/main.js → 未就绪', () => {
+  it('pin 命中但缺少 dist/src/main.js → 未就绪，也不算对齐 pin', () => {
     const root = homeOf();
     seedCopy(root, OPENCLI_PIN, false);
     const verdict = opencliReadiness();
     expect(verdict.ready).toBe(false);
     expect(verdict.detail).toContain('dist/src/main.js');
+    expect(isOpencliAtPin()).toBe(false);
+    expect(isOpencliAtPinAt(join(root, 'opencli', 'toolchain'))).toBe(false);
   });
 
   it('★★ 版本在支持的范围内（2.3.0）→ 就绪：能用就不拦，对齐 pin 是另一回事', () => {

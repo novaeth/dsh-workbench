@@ -4,7 +4,7 @@ import type { RuntimeCapabilities } from '@dsh-workbench/shared';
 import type { BrowserExtension, DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import type { RouteTable } from '@dsh-workbench/shared/host';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
-import { isOpencliAtPin, isOpencliAtPinAt, isOpencliReady, opencliBuiltAt, opencliPackageDir, opencliReadinessAt, toolchainDir, upgradeLegacyOpencliPlugins } from '@dsh-workbench/adapter-runtime';
+import { opencliBuiltAt, opencliPackageDir, toolchainDir, toolchainInstallStateOf, upgradeLegacyOpencliPlugins } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { createDiyPresetProbe, DIY_UPGRADE_COMMAND } from './diy-preset-health.js';
@@ -56,7 +56,7 @@ function describeToolchain(toolchain: string, pkgDir: string): string {
 }
 
 function describeNotReady(toolchain: string): string {
-  const detail = opencliReadinessAt(toolchain).detail;
+  const detail = toolchainInstallStateOf(toolchain).detail;
   const record = readInstallRecord(installRecordFile(toolchain));
   if (record === undefined) return detail;
   return `${detail}；${describeInstallRecord(record, toolchain, runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV))}`;
@@ -113,9 +113,9 @@ export function registerPreflight(input: {
     installCommand,
     ...(input.extension === undefined ? {} : { extension: input.extension }),
     ...(input.extensionDir === undefined ? {} : { extensionDir: input.extensionDir }),
-    installed: () => isOpencliReady(),
+    installed: () => toolchainInstallStateOf(toolchainDir()).ready,
     installedNote: () => {
-      if (!isOpencliReady()) return undefined;
+      if (!toolchainInstallStateOf(toolchainDir()).ready) return undefined;
       const at = opencliBuiltAt(toolchainDir());
       return at === undefined ? undefined : `${at} 安装完成`;
     },
@@ -124,7 +124,7 @@ export function registerPreflight(input: {
     withToolchainLock: (run) => holdToolchainLock(toolchainDir(), run).catch(() => run()),
     install: () =>
       holdToolchainLock(toolchainDir(), async () => {
-        if (isOpencliAtPin()) {
+        if (toolchainInstallStateOf(toolchainDir()).installed) {
           return { ok: true, detail: '另一个实例已经安装完成，不再重装' };
         }
         const installed = await installIsolatedRuntime({
@@ -135,7 +135,7 @@ export function registerPreflight(input: {
               timeoutMs: PREFLIGHT_INSTALL_TIMEOUT_MS,
               seam: input.seam,
             }),
-          ready: (dir) => isOpencliAtPinAt(dir),
+          ready: (dir) => toolchainInstallStateOf(dir).installed,
           describe: (dir) => describeToolchain(dir, opencliPackageDir(dir)),
           ...(installLog === undefined ? {} : { log: installLog }),
         });
