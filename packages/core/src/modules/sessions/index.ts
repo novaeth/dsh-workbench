@@ -68,6 +68,7 @@ export {
 } from './model/workspace-sessions';
 export {
   UNGROUPED_GROUP_ID,
+  UNGROUPED_LABEL_KEY,
   sessionGroupEntriesOf,
   sessionGroupOf,
   sessionGroupSceneOf,

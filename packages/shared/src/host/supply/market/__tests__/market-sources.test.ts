@@ -77,7 +77,7 @@ describe('marketSourceOf', () => {
 
   it('显式 id 只按精确 id 找，优先于当前选中项', () => {
     expect(marketSourceOf(payload('second'), 'first')?.id).toBe('first');
-    expect(marketSourceOf(payload('second'), '  first  ')?.id).toBe('first');
+    expect(marketSourceOf(payload('second'), '  first  ')).toBeUndefined();
   });
 
   it('未给或空 id 时取当前来源，不回退列表第一项', () => {

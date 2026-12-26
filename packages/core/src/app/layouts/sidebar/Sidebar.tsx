@@ -20,6 +20,7 @@ import type {
 import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import {
   UNGROUPED_GROUP_ID,
+  UNGROUPED_LABEL_KEY,
   attentionSessionIdOf,
   sessionGroupSceneOf,
   workspaceSortRecencyOf,
@@ -317,7 +318,7 @@ export function Sidebar(props: SidebarProps) {
             loading={switcherLoading}
             ungrouped={{
               id: UNGROUPED_GROUP_ID,
-              label: t('session.group.ungrouped'),
+              label: t(UNGROUPED_LABEL_KEY),
               present: hasUngrouped || displayUngrouped,
               active: displayUngrouped,
             }}

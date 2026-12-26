@@ -1115,12 +1115,12 @@ app/client.tsx
   菜单仍由官方 `contextMenus.open` 打开与渲染，module 另用 `contextMenus.resolve` 读同一 target 的动作视图，
   按动作 id、标签与主菜单序号识别删除项，并拥有 document 捕获点击拦截；点击删除后关闭官方菜单并升起删除请求，
   界面只订阅并显示工作台自己的确认对话框，其余动作仍由官方菜单调用原回调。
-- 市场显示由市场显示推导 module 给出唯一结果，界面组件只渲染它。
+- 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - **当前上下文（current context）** module（`app/layouts/current-context.ts`）统一解析当前会话、所属工作区与工作台目录根：当前会话（子代理与旁会话按父会话归属）属于某工作区时以它为准；没有当前会话时取最近活动的工作区（按会话更新时间，空工作区按创建时间）。面板在前台只取消行高亮，不改变这份结果。左栏、看板、审批与工坊都读它，不再另存上次的工作区；最近活动的工作区选择由**工作区活动（workspace activity）** module（`modules/sessions/model/workspace-activity.ts`）的 `recentlyActiveWorkspaceOf` 拥有。
 - **工作区活动（workspace activity）** module 还拥有切换器排序时间 `workspaceSortRecencyOf`（排除归档 / 子代理 / 空白，无可用会话用工作区 `updatedAt`）；它与**最近活动的工作区**是两个命名规则，共用时间解析。
-- **会话分组（session group）** module（`modules/sessions/model/session-groups.ts`）拥有未分组身份、成员判定、当前会话所属分组与未分组可见性；浏览器侧的显示用 workspace 形态与未分组 / 游离会话目录根在 `modules/sessions/model/session-group-paths.ts`（使用 shared 浏览器入口的纯路径规则，不把宿主入口带进浏览器图）；`Sidebar`、`ProjectSwitcher`、`SessionList`、`RecentGroup`、`suite-world` 与 `current-context` 消费同一份结果，不再各自合成假的 `WorkspaceView`。
+- **会话分组（session group）** module（`modules/sessions/model/session-groups.ts`）拥有未分组身份、显示标签键、成员判定、当前会话所属分组与未分组可见性；浏览器侧的显示用 workspace 形态与未分组会话目录根在 `modules/sessions/model/session-group-paths.ts`（使用 shared 浏览器入口的纯路径规则，不把宿主入口带进浏览器图）；`Sidebar`、`ProjectSwitcher`、`SessionList`、`RecentGroup`、`suite-world` 与 `current-context` 消费同一份结果，不再各自合成假的 `WorkspaceView`。
 - **最近分组成员（recent seats）** 由宿主拥有：快照的 `order` 是宿主接纳的有序成员，`rows` 给每行最小归属元数据（工作区标签或未分组）；客户端在加载后只按 `order` + `rows` 投影，不再自己判准入或分类，加载前用本地候选兜底；本地缺少会话摘要的行仍跳过。
-- **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示推导 module 给出。
+- **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示（market display）module 给出。
 
 ## 8. 模块工具与 skills
 

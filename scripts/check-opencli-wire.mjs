@@ -91,7 +91,7 @@ for (const pkg of PACKAGES) {
         lines,
         BROWSER_LINE,
         '这里拼浏览器命令，但没有指定方言',
-        '方言按当前装的版本算（sessionDialectOf(installedOpencliVersion())）；用默认 flag 会让 1.x 直接报 unknown command。',
+        '方言按实际解析到的命令版本算（sessionDialectOf(opencliRuntimeOf().report.cli)）；用默认 flag 会让 1.x 直接报 unknown command。',
       );
     }
 

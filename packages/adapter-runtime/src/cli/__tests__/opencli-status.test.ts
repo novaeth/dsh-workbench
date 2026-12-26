@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
-import { opencliRuntimeOf, opencliSessionDialectOf, toolchainInstallStateOf } from '../opencli-status.js';
+import { opencliRuntimeOf, toolchainInstallStateOf } from '../opencli-status.js';
+import { sessionDialectOf } from '../opencli-session.js';
 
 const roots: string[] = [];
 
@@ -162,7 +163,7 @@ describe('opencliRuntimeOf', () => {
     vi.stubEnv('DSH_WORKBENCH_OPENCLI', command);
 
     expect(opencliRuntimeOf(ctx).report.cli).toBe('1.8.0');
-    expect(opencliSessionDialectOf(ctx)).toBe('positional');
+    expect(sessionDialectOf(opencliRuntimeOf(ctx).report.cli)).toBe('positional');
   });
 
   it('★ 没有 env、隔离入口也不在 → 退 PATH，照实报来源', () => {

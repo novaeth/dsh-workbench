@@ -67,20 +67,19 @@ export function sessionMenuSeat(ctx: DshClientContext) {
   };
 }
 
-function canDeleteWorkspaceOf(ctx: DshClientContext, workspaceId: string): boolean {
-  const workspace = ctx.workspaces.list.getSnapshot().items.find((row) => row.workspaceId === workspaceId);
-  if (workspace === undefined) return false;
+function canDeleteWorkspaceOf(ctx: DshClientContext, workspace: WorkspaceView): boolean {
   const access = remoteAccessOf(ctx);
-  return access === undefined || access.source('workspace', workspaceId as WorkspaceId, 'workspace/delete').getSnapshot();
+  return access === undefined || access.source('workspace', workspace.workspaceId as WorkspaceId, 'workspace/delete').getSnapshot();
 }
 
 export function workspaceMenuSeat(ctx: DshClientContext) {
   const menus = (): DshContextMenus | undefined => contextMenusOf(ctx);
   const menu = createWorkspaceMenu({
     menus,
+    document: typeof document === 'undefined' ? undefined : document,
     workspaceOf: (workspaceId) =>
       ctx.workspaces.list.getSnapshot().items.find((row) => row.workspaceId === workspaceId),
-    canDelete: (workspaceId) => canDeleteWorkspaceOf(ctx, workspaceId),
+    canDelete: (workspace) => canDeleteWorkspaceOf(ctx, workspace),
   });
   return {
     openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen): void => {

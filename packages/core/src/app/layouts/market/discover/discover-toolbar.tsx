@@ -30,7 +30,7 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
   const { query, setQuery } = d;
   const [text, setText] = useState(query);
   const [open, setOpen] = useState<'market' | 'filter' | 'sort' | null>(null);
-  const selectedSource = d.payload === null ? undefined : marketSourceOf(d.payload);
+  const selectedSource = marketSourceOf({ sources: d.sources, selected: d.selected });
   const sourceLabels = sourceLabelsOf(d.sources);
   const market = selectedSource === undefined ? '' : (sourceLabels.get(selectedSource.id) ?? selectedSource.label);
   const sortName = t(

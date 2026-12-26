@@ -32,7 +32,7 @@ export interface WorkspaceMenuDeps {
   readonly menus: () => DshContextMenus | undefined;
   readonly document?: Document | undefined;
   readonly workspaceOf?: ((workspaceId: string) => WorkspaceView | undefined) | undefined;
-  readonly canDelete?: ((workspaceId: string) => boolean) | undefined;
+  readonly canDelete?: ((workspace: WorkspaceView) => boolean) | undefined;
 }
 
 const CLOSED: WorkspaceMenuState = {
@@ -65,6 +65,9 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
   let detachActive: (() => void) | undefined;
   let resolution: DshMenuResolution | undefined;
   let detachResolution: (() => void) | undefined;
+  let clickListening = false;
+  let syncClick = (): void => {};
+  const doc = deps.document ?? (typeof document === 'undefined' ? undefined : document);
 
   const publish = (next: WorkspaceMenuState): void => {
     if (
@@ -76,6 +79,7 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
       return;
     }
     snapshot = next;
+    syncClick();
     for (const listener of listeners) listener();
   };
 
@@ -141,7 +145,7 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
     event.stopImmediatePropagation();
     const workspace = deps.workspaceOf?.(snapshot.workspaceId);
     deps.menus()?.close();
-    if (workspace === undefined || deps.canDelete?.(workspace.workspaceId) !== true) return;
+    if (workspace === undefined || deps.canDelete?.(workspace) !== true) return;
     publish({
       workspaceId: null,
       deleteTarget: null,
@@ -149,8 +153,19 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
     });
   };
 
-  const doc = deps.document ?? (typeof document === 'undefined' ? undefined : document);
-  if (typeof doc?.addEventListener === 'function') doc.addEventListener('click', onClick, true);
+  syncClick = (): void => {
+    const needed = snapshot.workspaceId !== null && snapshot.deleteTarget !== null;
+    if (needed === clickListening) return;
+    if (typeof doc?.addEventListener !== 'function' || typeof doc.removeEventListener !== 'function') return;
+    if (needed) {
+      doc.addEventListener('click', onClick, true);
+      clickListening = true;
+    } else {
+      doc.removeEventListener('click', onClick, true);
+      clickListening = false;
+    }
+  };
+  syncClick();
 
   return {
     state: {

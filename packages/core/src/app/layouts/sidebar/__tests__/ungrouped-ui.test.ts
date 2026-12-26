@@ -65,7 +65,7 @@ describe('自定义左栏的未分组分组', () => {
     expect(SWITCHER).toContain('option.value === ungrouped.id');
     expect(SWITCHER).toContain('compact || loading || ungrouped?.active === true');
     expect(SIDEBAR).toContain('ungrouped={{');
-    expect(SIDEBAR).toContain("label: t('session.group.ungrouped'),");
+    expect(SIDEBAR).toContain('label: t(UNGROUPED_LABEL_KEY),');
     expect(SIDEBAR).toContain('present: hasUngrouped || displayUngrouped,');
     expect(SIDEBAR).toContain('active: displayUngrouped,');
   });
@@ -80,7 +80,7 @@ describe('自定义左栏的未分组分组', () => {
 
   it('★ 最近分组给未分组行标出“未分组”，中英文都有', () => {
     expect(GROUP).toContain('entry.ungrouped === true');
-    expect(GROUP).toContain("t('session.group.ungrouped')");
+    expect(GROUP).toContain('t(UNGROUPED_LABEL_KEY)');
     expect(zh['session.group.ungrouped']).toBe('未分组');
     expect(en['session.group.ungrouped']).toBe('Ungrouped');
   });

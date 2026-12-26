@@ -126,6 +126,18 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): RecentSeatSt
     schedule();
   };
 
+  type RegistryWorkspace = ReturnType<DshWorkspaceRegistry['list']>[number];
+
+  const workspaceLabelOf = (registry: DshWorkspaceRegistry, workspace: RegistryWorkspace): string => {
+    if (workspace.title !== '') return workspace.title;
+    try {
+      return registry.environments.mainDirectory(workspace.defaultEnvironmentId);
+    } catch (error) {
+      ctx.logger?.warn?.(`[dsh-workbench] 读取工作区 ${String(workspace.id)} 主目录失败：${String(error)}`);
+      return '';
+    }
+  };
+
   const recompute = (): void => {
     if (disposed) return;
     const registry = ctx.get('workspaceRegistry') as DshWorkspaceRegistry | undefined;
@@ -133,7 +145,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): RecentSeatSt
       ? []
       : registry.list().map((workspace) => ({
           workspaceId: String(workspace.id),
-          label: workspace.title,
+          label: workspaceLabelOf(registry, workspace),
           sessionIds: workspace.sessionIds.map(String),
         }));
     const archivedIds = new Set(registry === undefined ? [] : registry.archivedSessionIds.map(String));

@@ -1,5 +1,6 @@
 import { Fragment, createElement as h, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  UNGROUPED_LABEL_KEY,
   currentRowSessionId,
   nextRecentReveal,
   recentSessions,
@@ -132,7 +133,7 @@ export function RecentGroup({
                   active={entry.row.id === currentId}
                   meta={
                     entry.ungrouped === true
-                      ? t('session.group.ungrouped')
+                      ? t(UNGROUPED_LABEL_KEY)
                       : entry.workspace === DEFAULT_WORKSPACE_TITLE
                         ? t('project.group.defaultWorkspace')
                         : entry.workspace

@@ -7,6 +7,7 @@ import { createRecentSeatStore } from '../recent-seat-store';
 interface FakeWorkspace {
   readonly id: string;
   readonly title: string;
+  readonly path?: string;
   readonly sessionIds: string[];
 }
 
@@ -34,6 +35,8 @@ function makeWorld(options: WorldOptions = {}) {
   const workspaces = (options.workspaces ?? []).map((workspace) => ({
     id: workspace.id,
     title: workspace.title,
+    path: workspace.path ?? `/w/${workspace.id}`,
+    defaultEnvironmentId: `env-${workspace.id}`,
     sessionIds: [...workspace.sessionIds],
   }));
   const archived = [...(options.archived ?? [])];
@@ -73,8 +76,13 @@ function makeWorld(options: WorldOptions = {}) {
       list: () => workspaces.map((workspace) => ({
         id: workspace.id,
         title: workspace.title,
+        defaultEnvironmentId: workspace.defaultEnvironmentId,
         sessionIds: [...workspace.sessionIds],
       })),
+      environments: {
+        mainDirectory: (environmentId: string) =>
+          workspaces.find((workspace) => workspace.defaultEnvironmentId === environmentId)?.path ?? '',
+      },
       archivedSessionIds: archived,
     },
     sessionController: {
@@ -220,6 +228,18 @@ describe('宿主内存的最近分组抢位', () => {
     expect(world.snapshot().rows).toEqual({
       loose: { workspaceId: null, workspace: '' },
       a: { workspaceId: 'w1', workspace: 'w1' },
+    });
+  });
+
+  it('★ 工作区标题为空时，宿主快照行标签回退到目录', async () => {
+    world = makeWorld({
+      baseline: [session('a', 1)],
+      workspaces: [{ id: 'w1', title: '', path: '/w/alpha', sessionIds: ['a'] }],
+    });
+    world.mount();
+    await settle();
+    expect(world.snapshot().rows).toEqual({
+      a: { workspaceId: 'w1', workspace: '/w/alpha' },
     });
   });
 

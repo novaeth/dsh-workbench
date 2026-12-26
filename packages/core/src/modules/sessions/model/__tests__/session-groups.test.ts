@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EnvironmentView, SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
 import {
   UNGROUPED_GROUP_ID,
+  UNGROUPED_LABEL_KEY,
   sessionGroupEntriesOf,
   sessionGroupOf,
   sessionGroupSceneOf,
@@ -71,6 +72,12 @@ describe('sessionGroupEntriesOf', () => {
   });
 });
 
+describe('UNGROUPED_LABEL_KEY', () => {
+  it('★ 未分组的显示标签键由分组模块给出', () => {
+    expect(UNGROUPED_LABEL_KEY).toBe('session.group.ungrouped');
+  });
+});
+
 describe('unassignedSessionIds', () => {
   it('★ 只有没有任何工作区认领的会话才算未分组，保持候选顺序', () => {
     expect(
@@ -126,7 +133,7 @@ describe('sessionGroupSceneOf', () => {
     expect(onlyArchived.displayUngrouped).toBe(false);
   });
 
-  it('★ 所有会话都有工作区认领时，不合成未分组工作区', () => {
+  it('★ 所有会话都有工作区认领时，不合成未分组', () => {
     const wa = workspace('wa', ['a']);
     const scene = sessionGroupSceneOf({
       workspaces: [wa],

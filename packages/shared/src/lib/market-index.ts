@@ -15,8 +15,9 @@ export function marketSourceOf(
   payload: MarketSourcesPayload,
   askedId?: string | null,
 ): MarketSourceConfig | undefined {
-  const asked = typeof askedId === 'string' ? askedId.trim() : '';
-  if (asked !== '') return payload.sources.find((source) => source.id === asked);
+  if (typeof askedId === 'string' && askedId !== '') {
+    return payload.sources.find((source) => source.id === askedId);
+  }
   return currentMarketSourceOf(payload);
 }
 

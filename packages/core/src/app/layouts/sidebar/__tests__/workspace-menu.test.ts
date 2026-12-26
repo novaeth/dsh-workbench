@@ -78,6 +78,7 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
 
   it('★ 官方删除动作在自定义左栏下没人落对话框：只截「删除工作区」这一项，其余项仍走官方', () => {
     expect(MENU).toContain("doc.addEventListener('click', onClick, true)");
+    expect(MENU).toContain("doc.removeEventListener('click', onClick, true)");
     expect(MENU).toContain('button[role="menuitem"]');
     expect(MENU).toContain('[role="menu"][data-context-menu]');
     expect(MENU).toContain('matchesWorkspaceDeleteRow(rows, row, snapshot.deleteTarget)');
@@ -89,7 +90,7 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(SWITCHER).toContain('<WorkspaceDeleteDialog');
     expect(INJECT).not.toContain("ctx.locale.bind('workspace')('delete.workspace')");
     expect(INJECT).not.toContain('deleteWorkspaceLabel');
-    expect(INJECT).toContain("access.source('workspace', workspaceId as WorkspaceId, 'workspace/delete').getSnapshot()");
+    expect(INJECT).toContain("access.source('workspace', workspace.workspaceId as WorkspaceId, 'workspace/delete').getSnapshot()");
     expect(INJECT).toContain('ctx.workspaces.list.getSnapshot().items.find');
     expect(SIDEBAR).toContain('deleteWorkspace={props.deleteWorkspace}');
     expect(SIDEBAR).toContain('dismissWorkspaceDelete={props.dismissWorkspaceDelete}');

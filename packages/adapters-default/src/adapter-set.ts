@@ -7,7 +7,8 @@ import {
   createGitReader,
   createLibReader,
   opencliCommandOf,
-  opencliSessionDialectOf,
+  opencliRuntimeOf,
+  sessionDialectOf,
   sessionStateDir,
   type QueueWaitEvent,
   type SaveBytesInput,
@@ -68,7 +69,7 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
     data: createDataReader({
       seam,
       command: opencli.command,
-      dialectOf: () => opencliSessionDialectOf(ctx),
+      dialectOf: () => sessionDialectOf(opencliRuntimeOf(ctx).report.cli),
       sessionRegistryDir: sessionStateDir(),
       ...(onQueue === undefined ? {} : { onQueue }),
       ...(saveBytes === undefined ? {} : { saveBytes }),

@@ -82,12 +82,14 @@ function sourcesOf(snapshot: SourcesSnapshot): readonly PublishSource[] | undefi
 }
 
 function sourceProblemOf(snapshot: SourcesSnapshot, id: string): PublishSourceProblem | undefined {
-  if (id === '' || gitSourceFrom(snapshot, id) !== undefined) return undefined;
-  const found = snapshot.payload.sources.find((one) => one.id === id);
+  if (id === '') return undefined;
+  const publishable = publishableSourcesOf(snapshot.payload);
+  const found = marketSourceOf(snapshot.payload, id);
+  if (found !== undefined && publishable.some((one) => one.id === found.id)) return undefined;
   return {
     id,
     reason: found === undefined ? 'missing' : 'read-only',
-    known: publishableSourcesOf(snapshot.payload).map((one) => one.id),
+    known: publishable.map((one) => one.id),
   };
 }
 

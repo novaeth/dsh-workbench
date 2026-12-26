@@ -3,6 +3,8 @@ import { currentRowSessionId, sessionRows, workspaceOfSession } from './session-
 
 export const UNGROUPED_GROUP_ID = '__dsh-workbench-ungrouped__';
 
+export const UNGROUPED_LABEL_KEY = 'session.group.ungrouped';
+
 export interface SessionGroupWorkspace {
   readonly workspaceId: string;
   readonly label: string;

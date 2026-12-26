@@ -13,7 +13,6 @@ import {
 import { OPENCLI_NPM_PACKAGE, OPENCLI_RUNTIME_ID, isolatedRoot } from '../foundation/paths.js';
 import { channelAdapterSiteDir } from '../data/channel-plugin.js';
 import { jsonAt, textOf } from './json-file.js';
-import { sessionDialectOf, type SessionDialect } from './opencli-session.js';
 
 export type OpencliSource = 'env' | 'isolated' | 'path';
 
@@ -224,10 +223,6 @@ export interface OpencliRuntimeStatus {
   readonly copy: ToolchainInstallState;
   readonly report: OpencliVersionReport;
   readonly handshake: OpencliHandshakeStatus;
-}
-
-export function opencliSessionDialectOf(ctx: HostContextLike = NO_CONTEXT): SessionDialect {
-  return sessionDialectOf(opencliRuntimeOf(ctx).report.cli);
 }
 
 export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRuntimeStatus {

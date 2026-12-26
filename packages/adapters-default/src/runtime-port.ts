@@ -21,7 +21,7 @@ import {
   opencliCommandOf,
   opencliRunnerOf,
   opencliRuntimeOf,
-  opencliSessionDialectOf,
+  sessionDialectOf,
 } from '@dsh-workbench/adapter-runtime';
 import {
   isInstalledCopy,
@@ -150,7 +150,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
         commandResult: (stdout: string) => opencliResultOf(stdout),
         browserCapture: (text: string) => opencliBrowserCaptureOf(text),
         background: (command: string, argv: readonly string[]) =>
-          backgroundLine(command, argv, { dialect: opencliSessionDialectOf() }),
+          backgroundLine(command, argv, { dialect: sessionDialectOf(opencliRuntimeOf().report.cli) }),
         authorHint: 'opencli skills read opencli-adapter-author',
       };
     },

@@ -2,7 +2,8 @@ import { now } from '@dsh-workbench/shared/host';
 import { tailLines } from '@dsh-workbench/shared/host';
 import {
   backgroundLine,
-  opencliSessionDialectOf,
+  opencliRuntimeOf,
+  sessionDialectOf,
   OPENCLI_CONNECT_ENV,
   OPENCLI_EXIT_SERVICE_UNAVAIL,
   OPENCLI_WINDOW_ENV,
@@ -336,7 +337,7 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
   const retry = options.retry ?? true;
   const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
   const platform = options.platform;
-  const dialect = options.dialect ?? opencliSessionDialectOf();
+  const dialect = options.dialect ?? sessionDialectOf(opencliRuntimeOf().report.cli);
   const at = now();
   if (signal?.aborted === true) return abortedResultOf(at);
   const runEval = async (): Promise<Settled> =>

@@ -92,7 +92,7 @@ describe('最近分组首屏：跨工作区抢位顺序', () => {
     expect(GROUP).not.toContain('HoverCard');
     expect(GROUP).not.toContain('StateDot');
     expect(GROUP).toContain('entry.ungrouped === true');
-    expect(GROUP).toContain("t('session.group.ungrouped')");
+    expect(GROUP).toContain('t(UNGROUPED_LABEL_KEY)');
     expect(GROUP).toContain("t('project.group.defaultWorkspace')");
     expect(GROUP).toContain('active={entry.row.id === currentId}');
     expect(GROUP).toContain('openSession={openSession}');
