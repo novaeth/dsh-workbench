@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markedSegments, queryRanges, snippetSegments } from '../session/search-mark';
+import { markedSegments, queryRanges, snippetSegments } from '../search/search-mark';
 
 function textOf(segments: readonly { readonly text: string }[]): string {
   return segments.map((segment) => segment.text).join('');

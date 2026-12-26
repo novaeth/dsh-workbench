@@ -14,7 +14,7 @@ import {
 import { SessionEmpty } from './SessionEmpty';
 import { SessionOverflow } from './SessionOverflow';
 import { SessionRow } from './SessionRow';
-import { SessionSearchResults } from './SessionSearchResults';
+import { SessionSearchResults } from '../search/SessionSearchResults';
 import {
   currentRowSessionId,
   orderSessionRows,
@@ -23,7 +23,7 @@ import {
   type SessionSearch,
 } from '@/modules/sessions';
 import { useScrollEdges } from './use-scroll-edges';
-import { useSessionSearch } from './use-session-search';
+import { useSessionSearch } from '../search/use-session-search';
 import { useSessionWatermark } from './use-session-watermark';
 import { scrollActiveRowIntoView } from './scroll-active-row';
 

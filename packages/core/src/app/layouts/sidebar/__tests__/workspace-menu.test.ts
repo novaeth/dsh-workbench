@@ -203,7 +203,7 @@ describe('新会话收敛到官方 startSession', () => {
 });
 
 describe('快捷键提示与无障碍：读官方命令目录，不写死键位', () => {
-  const HEADER = read('SidebarHeader.tsx');
+  const HEADER = read('header/SidebarHeader.tsx');
   const SECTION = read('workspace/WorkspaceSection.tsx');
 
   it('★ 侧栏从官方命令目录取当前有效键位，不把 shortcuts 变成硬依赖', () => {

@@ -4,7 +4,7 @@ import { cx } from '@dsh-workbench/shared';
 import { HoverCard, StateDot } from '@deepseek-ai/dsh-client-ui-primitives';
 import { sessionStatuses, type SessionNode, type SessionSearchHit } from '@/modules/sessions';
 import { markedSegments, snippetSegments, type MarkSegment } from './search-mark';
-import { SessionHoverContent } from './SessionRow';
+import { SessionHoverContent } from '../session/SessionRow';
 import styles from './SessionSearchResult.module.css';
 
 function Marked({ segments }: { readonly segments: readonly MarkSegment[] }): JSX.Element {

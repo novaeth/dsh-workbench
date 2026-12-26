@@ -27,10 +27,10 @@ import {
   type SessionSearch,
 } from '@/modules/sessions';
 import { firstSessionIdOf, openAddedProject, openPickedProject } from './session/session-pick';
-import { SidebarHeader } from './SidebarHeader';
+import { SidebarHeader } from './header/SidebarHeader';
 import { WorkspaceSection } from './workspace/WorkspaceSection';
 import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
-import { useSidebarSearch, type SidebarSearch } from './session/use-sidebar-search';
+import { useSidebarSearch, type SidebarSearch } from './search/use-sidebar-search';
 import { usePanelEntries } from './panel/use-panel-entries';
 import { cx } from '@dsh-workbench/shared';
 

@@ -5,16 +5,16 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const SIDEBAR = read('Sidebar.tsx');
-const SIDEBAR_SEARCH = read('session/use-sidebar-search.ts');
+const SIDEBAR_SEARCH = read('search/use-sidebar-search.ts');
 const LIST = read('session/SessionList.tsx');
-const RESULTS = read('session/SessionSearchResults.tsx');
+const RESULTS = read('search/SessionSearchResults.tsx');
 const SCROLL = read('session/scroll-active-row.ts');
-const SEARCH = read('session/SessionSearch.tsx');
-const SEARCH_HOOK = read('session/use-session-search.ts');
-const SEARCH_CSS = read('session/SessionSearch.module.css');
+const SEARCH = read('search/SessionSearch.tsx');
+const SEARCH_HOOK = read('search/use-session-search.ts');
+const SEARCH_CSS = read('search/SessionSearch.module.css');
 const SECTION = read('workspace/WorkspaceSection.tsx');
-const RESULT = read('session/SessionSearchResult.tsx');
-const RESULT_CSS = read('session/SessionSearchResult.module.css');
+const RESULT = read('search/SessionSearchResult.tsx');
+const RESULT_CSS = read('search/SessionSearchResult.module.css');
 const CLIENT = read('../../client.tsx');
 
 describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的会话', () => {
@@ -82,7 +82,7 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(SEARCH_HOOK).toContain('workspaceId === undefined');
     expect(SEARCH_HOOK).toContain('workspaces.filter((workspace) => workspace.workspaceId === workspaceId)');
     expect(SEARCH_HOOK).toContain('sessionSearchHits({');
-    expect(LIST).toContain("import { SessionSearchResults } from './SessionSearchResults'");
+    expect(LIST).toContain("import { SessionSearchResults } from '../search/SessionSearchResults'");
     expect(LIST).toContain('<SessionSearchResults');
     expect(RESULTS).toContain("import { SessionSearchResult } from './SessionSearchResult'");
     expect(RESULTS).toContain('<SessionSearchResult');

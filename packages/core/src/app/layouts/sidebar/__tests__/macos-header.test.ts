@@ -5,8 +5,8 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string =>
   readFileSync(new URL(name, HERE), 'utf8').replaceAll('\r\n', '\n');
 
-const HEADER = read('SidebarHeader.tsx');
-const CSS = read('SidebarHeader.module.css');
+const HEADER = read('header/SidebarHeader.tsx');
+const CSS = read('header/SidebarHeader.module.css');
 
 describe('自定义左栏品牌区对齐官方 macOS 适配', () => {
   it('★★ macOS 顶部条 52px 让开红绿灯并放折叠钮，logo 行下移 12px 收进条下', () => {

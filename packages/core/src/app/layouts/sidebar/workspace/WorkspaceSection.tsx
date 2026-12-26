@@ -5,8 +5,8 @@ import { Tip } from '@/shared/components/Tip';
 
 import { IconNewChatOutlineRegular, IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 
-import { SessionSearch } from '../session/SessionSearch';
-import type { SidebarSearch } from '../session/use-sidebar-search';
+import { SessionSearch } from '../search/SessionSearch';
+import type { SidebarSearch } from '../search/use-sidebar-search';
 import styles from './WorkspaceSection.module.css';
 
 function NewSessionButton({
