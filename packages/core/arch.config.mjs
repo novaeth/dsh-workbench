@@ -159,6 +159,9 @@ export default {
       faces: [
         { pattern: 'src/modules/panels/index.ts', runtime: 'host', value: '*Host' },
       ],
+      directoryItemLimits: [
+        { dir: 'src/app/layouts/rightbar/market-rows', max: 21 },
+      ],
     },
     ignore: [
 
