@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EnvironmentView, ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
 import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
@@ -54,6 +54,18 @@ export function useProjectSwitcherState({
   const [frozenOrder, setFrozenOrder] = useState<WorkspaceOrderSnapshot | null>(null);
   const triggerAreaRef = useRef<HTMLDivElement | null>(null);
   const previousMenu = useRef<string | null>(null);
+  const pointerInPicker = useRef(false);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const reset = (): void => {
+      pointerInPicker.current = false;
+    };
+    document.addEventListener('pointerdown', reset, true);
+    return () => {
+      document.removeEventListener('pointerdown', reset, true);
+    };
+  }, []);
 
   useEffect(() => {
     if (open) return;
@@ -62,9 +74,13 @@ export function useProjectSwitcherState({
   }, [open]);
 
   useEffect(() => {
-    if (previousMenu.current !== null && menuWorkspaceId === null) setOpen(false);
+    if (previousMenu.current !== null && menuWorkspaceId === null && !pointerInPicker.current) setOpen(false);
     previousMenu.current = menuWorkspaceId;
   }, [menuWorkspaceId]);
+
+  const markPointerInPicker = useCallback((): void => {
+    pointerInPicker.current = true;
+  }, []);
 
   const currentId = ungroupedActive ? ungroupedId : (current?.workspaceId ?? '');
   const ordering = useMemo(
@@ -157,6 +173,7 @@ export function useProjectSwitcherState({
     setOpen,
     setHoverId,
     triggerAreaRef,
+    markPointerInPicker,
     triggerHover,
     setTriggerHover,
     setFrozenOrder,

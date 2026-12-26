@@ -112,7 +112,12 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(STATE).toContain("setTriggerHover(triggerAreaRef.current?.matches(':hover') ?? false)");
     expect(STATE).toContain('setHoverId(null)');
     expect(STATE).toContain('}, [open]);');
-    expect(STATE).toContain('if (previousMenu.current !== null && menuWorkspaceId === null) setOpen(false);');
+    expect(STATE).toContain(
+      'if (previousMenu.current !== null && menuWorkspaceId === null && !pointerInPicker.current) setOpen(false);',
+    );
+    expect(STATE).toContain("document.addEventListener('pointerdown', reset, true)");
+    expect(STATE).toContain('markPointerInPicker');
+    expect(SWITCHER).toContain('onPointerDownCapture={markPointerInPicker}');
     expect(STATE).toContain('previousMenu.current = menuWorkspaceId;');
     expect(STATE).toContain('}, [menuWorkspaceId]);');
     expect(STATE).toContain('onMenu: openWorkspaceMenu');

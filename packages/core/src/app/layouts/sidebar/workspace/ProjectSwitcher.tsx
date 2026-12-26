@@ -111,6 +111,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     setTriggerHover,
     setFrozenOrder,
     triggerAreaRef,
+    markPointerInPicker,
     currentId,
     byId,
     options,
@@ -135,7 +136,10 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
   });
 
   return (
-    <div className={cx(styles.root, embedded && styles.embedded, compact && styles.rail)}>
+    <div
+      className={cx(styles.root, embedded && styles.embedded, compact && styles.rail)}
+      onPointerDownCapture={markPointerInPicker}
+    >
       <div
         ref={triggerAreaRef}
         className={cx(styles.triggerArea, triggerActionActive && styles.triggerAreaActive)}
