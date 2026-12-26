@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import type { CallOverrides, RequestRecipe } from '../../../contract/readers/data.js';
 import { describeRecipe, scriptOf, scriptOfMany } from '../recipe.js';
@@ -8,26 +9,93 @@ const BASE: RequestRecipe = {
   request: { method: 'GET', path: '/api/balance' },
 };
 
-describe('scriptOf · 六种配方', () => {
-  it('公开：只判 origin 再 fetch，不带 token', () => {
-    const script = scriptOf({ ...BASE, auth: { kind: 'none' } });
-    expect(script.startsWith('(async () => {')).toBe(true);
-    expect(script.endsWith('})()')).toBe(true);
-    expect(script).toContain('if (location.origin !== "https://x.example.com")');
-    expect(script).toContain('let url = "https://x.example.com/api/balance";');
-    expect(script).toContain('credentials: "include"');
-    expect(script).not.toContain('token');
+interface RecordedInit {
+  readonly method?: string;
+  readonly credentials?: string;
+  readonly headers?: Record<string, string>;
+  readonly body?: unknown;
+}
+
+interface PageResult {
+  readonly ok: boolean;
+  readonly data?: unknown;
+  readonly text?: string;
+  readonly code?: string;
+  readonly message?: string;
+  readonly results?: Record<
+    string,
+    {
+      readonly ok: boolean;
+      readonly data?: unknown;
+      readonly text?: string;
+      readonly code?: string;
+      readonly message?: string;
+    }
+  >;
+}
+
+interface SandboxOptions {
+  readonly origin?: string;
+  readonly fetch?: (url: string, init: RecordedInit) => Response | Promise<Response>;
+  readonly globals?: Record<string, unknown>;
+  readonly document?: {
+    readonly cookie?: string;
+    readonly querySelector?: (selector: string) => { getAttribute: (name: string) => string | null } | null;
+  };
+  readonly localStorage?: { getItem: (key: string) => string | null };
+  readonly sessionStorage?: { getItem: (key: string) => string | null };
+}
+
+async function runScript(
+  script: string,
+  options: SandboxOptions = {},
+): Promise<{ readonly result: PageResult; readonly calls: Array<{ readonly url: string; readonly init: RecordedInit }> }> {
+  const calls: Array<{ readonly url: string; readonly init: RecordedInit }> = [];
+  const sandbox: Record<string, unknown> = {
+    location: { origin: options.origin ?? 'https://x.example.com' },
+    URL,
+    URLSearchParams,
+    Response,
+    TextEncoder,
+    console,
+    fetch: async (input: string | URL, init: RecordedInit = {}) => {
+      const url = String(input);
+      calls.push({ url, init });
+      if (options.fetch !== undefined) return options.fetch(url, init);
+      return new Response(JSON.stringify({ data: 1 }), { status: 200 });
+    },
+    ...(options.globals ?? {}),
+  };
+  if (options.document !== undefined) sandbox['document'] = options.document;
+  if (options.localStorage !== undefined) sandbox['localStorage'] = options.localStorage;
+  if (options.sessionStorage !== undefined) sandbox['sessionStorage'] = options.sessionStorage;
+  const result = (await runInNewContext(script, sandbox)) as PageResult;
+  return { result, calls };
+}
+
+describe('scriptOf · 配方行为', () => {
+  it('公开配方只判 origin 再 fetch，不带 token', async () => {
+    const { result, calls } = await runScript(
+      scriptOf({ ...BASE, auth: { kind: 'none' } }),
+      { fetch: () => new Response(JSON.stringify({ n: 3 }), { status: 200 }) },
+    );
+    expect(result).toEqual({ ok: true, data: { n: 3 } });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe('https://x.example.com/api/balance');
+    expect(calls[0]?.init.method).toBe('GET');
+    expect(calls[0]?.init.credentials).toBe('include');
+    expect(calls[0]?.init.headers).toEqual({});
+    expect(calls[0]?.init.body).toBeUndefined();
   });
 
-  it('cookie 是默认值：不换 token、不加头', () => {
-    const script = scriptOf(BASE);
-    expect(script).not.toContain('document.cookie');
-    expect(script).not.toContain('const token');
-    expect(script).toContain('const headers = {};');
+  it('cookie 是默认凭据：不换 token、不加头', async () => {
+    const { result, calls } = await runScript(scriptOf(BASE));
+    expect(result).toEqual({ ok: true, data: { data: 1 } });
+    expect(calls[0]?.init.headers).toEqual({});
   });
 
-  it('bearer-refresh：先 POST 换 token，再按路径取', () => {
-    const script = scriptOf({
+  it('bearer-refresh：先 POST 换 token，再放到头里', async () => {
+    const recipe: RequestRecipe = {
       ...BASE,
       auth: {
         source: {
@@ -39,121 +107,176 @@ describe('scriptOf · 六种配方', () => {
         },
         place: { in: 'header', name: 'authorization', prefix: 'Bearer ' },
       },
+    };
+    const { result, calls } = await runScript(scriptOf(recipe), {
+      fetch: (url) =>
+        url.includes('/api/user/auth/refresh')
+          ? new Response(JSON.stringify({ data: { access_token: 'tok' } }), { status: 200 })
+          : new Response(JSON.stringify({ data: { ok: true } }), { status: 200 }),
     });
-    expect(script).toContain('fetch("https://x.example.com/api/user/auth/refresh"');
-    expect(script).toContain('const token = pick(preJson, "data.access_token");');
-    expect(script).toContain('headers["authorization"] = "Bearer " + token;');
-    expect(script).toContain('if (pre.status === 401)');
-    expect(script).toContain('code: "forbidden"');
+    expect(result).toEqual({ ok: true, data: { data: { ok: true } } });
+    expect(calls[0]?.url).toBe('https://x.example.com/api/user/auth/refresh');
+    expect(calls[0]?.init.method).toBe('POST');
+    expect(calls[0]?.init.headers).toEqual({ 'content-type': 'application/json' });
+    expect(calls[0]?.init.body).toBe('{}');
+    expect(calls[1]?.init.headers).toEqual({ authorization: 'Bearer tok' });
   });
 
-  it('CSRF 从 meta 取，放到头里', () => {
-    const script = scriptOf({
+  it('CSRF 从 meta 取，放到头里', async () => {
+    const recipe: RequestRecipe = {
       ...BASE,
       auth: { source: { kind: 'meta', name: 'csrf-token' }, place: { in: 'header', name: 'X-CSRF-Token' } },
+    };
+    const { calls } = await runScript(scriptOf(recipe), {
+      document: {
+        querySelector: (selector) =>
+          selector === 'meta[name="csrf-token"]' ? { getAttribute: () => 'csrf-1' } : null,
+      },
     });
-    expect(script).toContain('document.querySelector("meta[name=\\"csrf-token\\"]")');
-    expect(script).toContain('headers["X-CSRF-Token"] = "" + token;');
+    expect(calls[0]?.init.headers).toEqual({ 'X-CSRF-Token': 'csrf-1' });
   });
 
-  it('CSRF 从 cookie 取，先 decodeURIComponent', () => {
-    const script = scriptOf({
+  it('CSRF 从 cookie 取，先 decodeURIComponent', async () => {
+    const recipe: RequestRecipe = {
       ...BASE,
       auth: { source: { kind: 'cookieValue', name: 'XSRF-TOKEN' }, place: { in: 'header', name: 'X-XSRF-TOKEN' } },
+    };
+    const { calls } = await runScript(scriptOf(recipe), {
+      document: { cookie: 'XSRF-TOKEN=a%20b; other=1' },
     });
-    expect(script).toContain('document.cookie.split("; ")');
-    expect(script).toContain('decodeURIComponent(hit.slice(name.length + 1))');
+    expect(calls[0]?.init.headers).toEqual({ 'X-XSRF-TOKEN': 'a b' });
   });
 
-  it('页面全局变量与 storage 两种来源', () => {
-    const global = scriptOf({
+  it('页面全局变量与 storage 两种来源', async () => {
+    const globalRecipe: RequestRecipe = {
       ...BASE,
-      auth: { source: { kind: 'global', path: '__INITIAL_STATE__.token' }, place: { in: 'header', name: 'authorization', prefix: 'Bearer ' } },
+      auth: {
+        source: { kind: 'global', path: '__INITIAL_STATE__.token' },
+        place: { in: 'header', name: 'authorization', prefix: 'Bearer ' },
+      },
+    };
+    const globalRun = await runScript(scriptOf(globalRecipe), {
+      globals: { __INITIAL_STATE__: { token: 'g1' } },
     });
-    expect(global).toContain('const token = pick(globalThis, "__INITIAL_STATE__.token");');
+    expect(globalRun.calls[0]?.init.headers).toEqual({ authorization: 'Bearer g1' });
 
-    const storage = scriptOf({
+    const storageRecipe: RequestRecipe = {
       ...BASE,
       auth: {
         source: { kind: 'storage', area: 'session', key: 'token', path: 'access_token' },
         place: { in: 'header', name: 'authorization', prefix: 'Bearer ' },
       },
+    };
+    const storageRun = await runScript(scriptOf(storageRecipe), {
+      sessionStorage: { getItem: (key) => (key === 'token' ? JSON.stringify({ access_token: 's1' }) : null) },
     });
-    expect(storage).toContain('sessionStorage.getItem("token")');
-    expect(storage).toContain('const token = pick(parsed, "access_token");');
+    expect(storageRun.calls[0]?.init.headers).toEqual({ authorization: 'Bearer s1' });
   });
 
-  it('token 放 query / body 的两种 place', () => {
-    const query = scriptOf({
+  it('token 放 query / body 的两种 place', async () => {
+    const queryRecipe: RequestRecipe = {
       ...BASE,
       auth: { source: { kind: 'cookieValue', name: 'sid' }, place: { in: 'query', name: 'token' } },
-    });
-    expect(query).toContain('url += (url.indexOf("?") === -1 ? "?" : "&") + "token="');
-    expect(query).toContain('encodeURIComponent(token)');
+    };
+    const queryRun = await runScript(scriptOf(queryRecipe), { document: { cookie: 'sid=abc' } });
+    expect(queryRun.calls[0]?.url).toContain('?token=abc');
 
-    const body = scriptOf({
+    const bodyRecipe: RequestRecipe = {
       ...BASE,
       request: { method: 'POST', path: '/api/do', body: { a: 1 } },
       auth: { source: { kind: 'cookieValue', name: 'sid' }, place: { in: 'body', field: 'meta.token' } },
-    });
-    expect(body).toContain('set(body, "meta.token", token);');
+    };
+    const bodyRun = await runScript(scriptOf(bodyRecipe), { document: { cookie: 'sid=abc' } });
+    expect(JSON.parse(String(bodyRun.calls[0]?.init.body))).toEqual({ a: 1, meta: { token: 'abc' } });
+    expect(bodyRun.calls[0]?.init.headers).toEqual({ 'content-type': 'application/json' });
+    expect(bodyRecipe.request.body).toEqual({ a: 1 });
   });
 
-  it('form 请求体编成 URLSearchParams，并补 content-type', () => {
-    const script = scriptOf({
+  it('form 请求体编成 URLSearchParams，并补 content-type', async () => {
+    const recipe: RequestRecipe = {
       ...BASE,
       request: { method: 'POST', path: '/api/issues', contentType: 'form', body: { title: 'a' } },
       auth: { source: { kind: 'meta', name: 'csrf' }, place: { in: 'body', field: 'csrf' } },
+    };
+    const { result, calls } = await runScript(scriptOf(recipe), {
+      document: { querySelector: () => ({ getAttribute: () => 'csrf-1' }) },
+      fetch: () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
     });
-    expect(script).toContain('new URLSearchParams({"title":"a"})');
-    expect(script).toContain('body.set("csrf", token);');
-    expect(script).toContain('"content-type":"application/x-www-form-urlencoded"');
+    expect(result).toEqual({ ok: true, data: { ok: true } });
+    expect(String(calls[0]?.init.body)).toBe('title=a&csrf=csrf-1');
+    expect(calls[0]?.init.headers).toEqual({ 'content-type': 'application/x-www-form-urlencoded' });
   });
 
-  it('response: text 直接回文本；json 带 path 时取那一格', () => {
-    const text = scriptOf({ ...BASE, response: { kind: 'text' } });
-    expect(text).toContain('return { ok: true, text };');
+  it('response: text 直接回文本；json 带 path 时取那一格', async () => {
+    const text = await runScript(scriptOf({ ...BASE, response: { kind: 'text' } }), {
+      fetch: () => new Response('<rss />', { status: 200 }),
+    });
+    expect(text.result).toEqual({ ok: true, text: '<rss />' });
 
-    const json = scriptOf({ ...BASE, response: { kind: 'json', path: 'data.list' } });
-    expect(json).toContain('const value = pick(data, "data.list");');
-    expect(json).toContain('if (value === undefined)');
+    const json = await runScript(scriptOf({ ...BASE, response: { kind: 'json', path: 'data.list' } }), {
+      fetch: () => new Response(JSON.stringify({ data: { list: [1, 2] } }), { status: 200 }),
+    });
+    expect(json.result).toEqual({ ok: true, data: [1, 2] });
   });
 
-  it('overrides 合并 query 与 body，不污染配方', () => {
+  it('2xx 空响应体成功，值为 null', async () => {
+    const { result } = await runScript(scriptOf(BASE), {
+      fetch: () => new Response(null, { status: 204 }),
+    });
+    expect(result).toEqual({ ok: true, data: null });
+  });
+
+  it('overrides 合并 query 与 body，不污染配方', async () => {
     const recipe: RequestRecipe = {
       ...BASE,
       request: { method: 'POST', path: '/api/do', query: { a: '1' }, body: { x: 1 } },
     };
-    const script = scriptOf(recipe, { query: { b: '2' }, body: { x: 2 } });
-    expect(script).toContain('?a=1&b=2');
-    expect(script).toContain('let body = {"x":2};');
+    const { calls } = await runScript(scriptOf(recipe, { query: { b: '2' }, body: { x: 2 } }), {
+      fetch: () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    });
+    expect(calls[0]?.url).toContain('?a=1&b=2');
+    expect(calls[0]?.init.body).toBe('{"x":2}');
     expect(recipe.request.body).toEqual({ x: 1 });
   });
 
-  it('JSON 请求体在页面里 stringify，不把对象直接交给 fetch', () => {
-    const script = scriptOf({ ...BASE, request: { method: 'POST', path: '/api/do', body: { a: 1 } } });
-    expect(script).toContain('let body = {"a":1};');
-    expect(script).toContain('if (typeof body !== "string") body = JSON.stringify(body);');
+  it('JSON 请求体在页面里 stringify，不把对象直接交给 fetch', async () => {
+    const { calls } = await runScript(
+      scriptOf({ ...BASE, request: { method: 'POST', path: '/api/do', body: { a: 1 } } }),
+    );
+    expect(calls[0]?.init.body).toBe('{"a":1}');
+    expect(calls[0]?.init.headers).toEqual({ 'content-type': 'application/json' });
   });
 
-  it('换登录态那一次请求的 body 也 stringify', () => {
-    const script = scriptOf({
-      ...BASE,
-      auth: {
-        source: { kind: 'endpoint', url: '/r', method: 'POST', body: { a: 1 }, path: 't' },
-        place: { in: 'header', name: 'x-token' },
+  it('换登录态那一次请求的 body 也 stringify', async () => {
+    const { calls } = await runScript(
+      scriptOf({
+        ...BASE,
+        auth: {
+          source: { kind: 'endpoint', url: '/r', method: 'POST', body: { a: 1 }, path: 't' },
+          place: { in: 'header', name: 'x-token' },
+        },
+      }),
+      {
+        fetch: (url) =>
+          url.endsWith('/r')
+            ? new Response(JSON.stringify({ t: 'tok' }), { status: 200 })
+            : new Response(JSON.stringify({ ok: true }), { status: 200 }),
       },
-    });
-    expect(script).toContain('body: JSON.stringify({"a":1})');
+    );
+    expect(calls[0]?.init.body).toBe('{"a":1}');
   });
 
-  it('返回值里不带凭据', () => {
-    const script = scriptOf({
+  it('返回值里不带凭据', async () => {
+    const recipe: RequestRecipe = {
       ...BASE,
       auth: { source: { kind: 'global', path: 'token' }, place: { in: 'header', name: 'authorization' } },
+    };
+    const { result } = await runScript(scriptOf(recipe), {
+      globals: { token: 'secret-token' },
+      fetch: () => new Response(JSON.stringify({ data: 'ok' }), { status: 200 }),
     });
-    expect(script).not.toContain('return { ok: true, token');
-    expect(script).toContain('return { ok: true, data };');
+    expect(result).toEqual({ ok: true, data: { data: 'ok' } });
+    expect(JSON.stringify(result)).not.toContain('secret-token');
   });
 });
 
@@ -196,6 +319,7 @@ describe('recipeProblemOf · 校验', () => {
     expect(bad({ ...BASE, request: { method: 'GET', path: '//evil.test/a' } })).toContain('协议相对');
     expect(bad({ ...BASE, request: { method: 'GET', path: 'https://evil.test/a' } })).toContain('同源');
     expect(bad({ ...BASE, request: { method: 'GET', path: 'https://x.example.com/a' } })).toBeUndefined();
+    expect(bad({ ...BASE, request: { method: 'GET', path: 'api/list' } })).toContain('/');
   });
 
   it('method / contentType / response.kind 只认枚举', () => {
@@ -246,60 +370,103 @@ describe('recipeProblemOf · 校验', () => {
     expect(bad({ ...BASE, response: { kind: 'json', maxBytes: 9 * 1024 * 1024 } })).toContain('maxBytes');
   });
 
-  it('参数里的引号与反斜杠被 JSON.stringify 转义，不能改脚本结构', () => {
-    const script = scriptOf({
+  it('参数里的引号与反斜杠被 JSON.stringify 转义，不能改脚本结构', async () => {
+    const recipe: RequestRecipe = {
       ...BASE,
       request: { method: 'GET', path: '/api/do', headers: { 'x-note': 'a"b\\c' } },
-    });
-    expect(script).toContain('"x-note":"a\\"b\\\\c"');
+    };
+    const { calls } = await runScript(scriptOf(recipe));
+    expect(calls[0]?.init.headers).toEqual({ 'x-note': 'a"b\\c' });
   });
 });
 
 describe('scriptOfMany · 批量读', () => {
-  it('一次换 token、N 条并发，各自取自己那一格', () => {
-    const script = scriptOfMany(
-      {
-        ...BASE,
-        auth: {
-          source: { kind: 'endpoint', url: '/api/user/auth/refresh', method: 'POST', body: {}, path: 'data.access_token' },
-          place: { in: 'header', name: 'authorization', prefix: 'Bearer ' },
-        },
-        request: { method: 'GET', path: '/api/subscription/self', query: { lang: 'zh' } },
-        response: { kind: 'json', path: 'data' },
-      },
-      {
+  const BATCH: RequestRecipe = {
+    ...BASE,
+    auth: {
+      source: { kind: 'endpoint', url: '/api/user/auth/refresh', method: 'POST', body: {}, path: 'data.access_token' },
+      place: { in: 'header', name: 'authorization', prefix: 'Bearer ' },
+    },
+    request: { method: 'GET', path: '/api/subscription/self', query: { lang: 'zh' } },
+    response: { kind: 'json', path: 'data' },
+  };
+
+  it('一次换 token、N 条并发，各自取自己那一格', async () => {
+    const { result, calls } = await runScript(
+      scriptOfMany(BATCH, {
         wallet: { path: '/api/wallet/balance', response: { path: 'data.balance' } },
         usage: { query: { days: 7 }, headers: { 'x-trace': '1' } },
-      },
-    );
-    expect(script).toContain('fetch("https://x.example.com/api/user/auth/refresh"');
-    expect(script).toContain('headers["authorization"] = "Bearer " + token;');
-    expect(script).toContain('one(withToken("https://x.example.com/api/wallet/balance?lang=zh"), headers, "json", "data.balance"');
-    expect(script).toContain('one(withToken("https://x.example.com/api/subscription/self?lang=zh&days=7"), Object.assign({}, headers, {"x-trace":"1"}), "json", "data"');
-    expect(script).toContain('await Promise.all([');
-    expect(script).toContain('return { ok: true, results };');
-    expect(script).not.toContain('auth.access_token');
-  });
-
-  it('没有 token 的批量读不带 withToken 前缀', () => {
-    const script = scriptOfMany(
-      { ...BASE, auth: { kind: 'none' } },
-      { a: { path: '/a' }, b: { path: '/b' } },
-    );
-    expect(script).toContain('const withToken = (url) => url;');
-    expect(script).not.toContain('const token');
-  });
-
-  it('token 放 query 时逐条拼上去', () => {
-    const script = scriptOfMany(
+      }),
       {
-        ...BASE,
-        auth: { source: { kind: 'global', path: 'state.token' }, place: { in: 'query', name: 'access_token' } },
+        fetch: (url) => {
+          if (url.includes('/api/user/auth/refresh')) {
+            return new Response(JSON.stringify({ data: { access_token: 'tok' } }), { status: 200 });
+          }
+          if (url.includes('/api/wallet/balance')) {
+            return new Response(JSON.stringify({ data: { balance: 5 } }), { status: 200 });
+          }
+          return new Response(JSON.stringify({ data: ['u'] }), { status: 200 });
+        },
       },
-      { a: { path: '/a' } },
     );
-    expect(script).toContain('const withToken = (url) => url + (url.indexOf("?") === -1 ? "?" : "&")');
-    expect(script).toContain('"access_token=" + encodeURIComponent(token)');
+    expect(result.ok).toBe(true);
+    expect(result.results?.['wallet']).toEqual({ ok: true, data: 5 });
+    expect(result.results?.['usage']).toEqual({ ok: true, data: ['u'] });
+    expect(calls.filter((one) => one.url.includes('/api/user/auth/refresh'))).toHaveLength(1);
+    const walletCall = calls.find((one) => one.url.includes('/api/wallet/balance'));
+    const usageCall = calls.find((one) => one.url.includes('/api/subscription/self'));
+    expect(walletCall?.url).toContain('lang=zh');
+    expect(usageCall?.url).toContain('lang=zh&days=7');
+    expect(walletCall?.init.headers).toEqual({ authorization: 'Bearer tok' });
+    expect(usageCall?.init.headers).toEqual({ 'x-trace': '1', authorization: 'Bearer tok' });
+  });
+
+  it('没有 token 的批量读不带凭据头', async () => {
+    const { result, calls } = await runScript(
+      scriptOfMany({ ...BASE, auth: { kind: 'none' } }, { a: { path: '/a' }, b: { path: '/b' } }),
+      { fetch: () => new Response(JSON.stringify({ v: 1 }), { status: 200 }) },
+    );
+    expect(result.results?.['a']).toEqual({ ok: true, data: { v: 1 } });
+    expect(calls[0]?.init.headers).toEqual({});
+  });
+
+  it('token 放 query 时逐条拼上去', async () => {
+    const { result, calls } = await runScript(
+      scriptOfMany(
+        {
+          ...BASE,
+          auth: { source: { kind: 'global', path: 'state.token' }, place: { in: 'query', name: 'access_token' } },
+        },
+        { a: { path: '/a' } },
+      ),
+      {
+        globals: { state: { token: 'g1' } },
+        fetch: (url) =>
+          url.includes('access_token=g1')
+            ? new Response(JSON.stringify({ ok: true }), { status: 200 })
+            : new Response('{}', { status: 500 }),
+      },
+    );
+    expect(result.results?.['a']).toEqual({ ok: true, data: { ok: true } });
+    expect(calls[0]?.url).toContain('access_token=g1');
+  });
+
+  it('一格失败只影响那一格，状态码与文案统一', async () => {
+    const { result } = await runScript(
+      scriptOfMany({ ...BASE, auth: { kind: 'none' }, response: { kind: 'json' } }, {
+        hit: { path: '/hit' },
+        fine: { path: '/fine' },
+      }),
+      {
+        fetch: (url) =>
+          url.includes('/hit')
+            ? new Response('no', { status: 403 })
+            : new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      },
+    );
+    expect(result.results?.['hit']).toMatchObject({ ok: false, code: 'forbidden' });
+    expect(result.results?.['hit']?.message).toContain('HTTP 403');
+    expect(result.results?.['fine']).toEqual({ ok: true, data: { ok: true } });
   });
 
   it('批量只认 GET，也不带 body 里的凭据', () => {
@@ -322,6 +489,13 @@ describe('callsProblemOf · 批量校验', () => {
     const many: Record<string, CallOverrides> = {};
     for (let index = 0; index < MAX_RECIPE_CALLS + 1; index += 1) many[`c${index}`] = {};
     expect(callsProblemOf(BASE, many)).toContain('最多');
+  });
+
+  it('calls 名要是标识符', () => {
+    expect(callsProblemOf(BASE, { 'bad-name': {} })).toContain('标识符');
+    expect(callsProblemOf(BASE, { '1bad': {} })).toContain('标识符');
+    expect(callsProblemOf(BASE, Object.fromEntries([['__proto__', {}]]))).toContain('标识符');
+    expect(callsProblemOf(BASE, { good_1: {} })).toBeUndefined();
   });
 
   it('每格按 overrides 校验，并带上是哪一条', () => {

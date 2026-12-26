@@ -8,6 +8,7 @@ import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { relinkTo } from './generation-pointer.js';
 import { clearReinstallRecord, readReinstallRecord, reinstallRecordFile } from '../install/reinstall-record.js';
 import { restoreManifest, rollForward } from './update-journal-manifest.js';
+import { markerTransitionOf, readSelfUpdateMarkerFile, type SelfUpdateMarkerData } from './self-update-marker.js';
 import {
   UPDATE_JOURNAL_LINK_KINDS,
   UPDATE_JOURNAL_STATES,
@@ -401,42 +402,44 @@ function snapshotIntact(record: UpdateJournalRecord): boolean {
 
 function markCommitted(input: UpdateJournalRecoveryInput, record: UpdateJournalRecord): void {
   if (markerIsOk(input, record.to)) return;
-  writeMarker(input, {
-    state: 'pending-restart',
-    version: record.to,
-    at: input.at ?? new Date().toISOString(),
-    phase: 'committed',
-    committed: true,
-  });
+  writeMarker(input, (marker) =>
+    markerTransitionOf({
+      kind: 'committed',
+      marker,
+      version: record.to,
+      at: input.at ?? new Date().toISOString(),
+    }),
+  );
 }
 
 function markFailed(input: UpdateJournalRecoveryInput, record: UpdateJournalRecord): void {
   if (markerIsOk(input, record.to)) return;
   const current = readMarker(input);
-  if (current?.['state'] === 'failed' && current['version'] === record.from) return;
-  writeMarker(input, {
-    state: 'failed',
-    version: record.from,
-    reason: 'incomplete',
-    at: input.at ?? new Date().toISOString(),
-  });
+  if (current?.state === 'failed' && current.version === record.from) return;
+  writeMarker(input, (marker) =>
+    markerTransitionOf({
+      kind: 'failed',
+      marker,
+      version: record.from,
+      at: input.at ?? new Date().toISOString(),
+    }),
+  );
 }
 
 function markerIsOk(input: UpdateJournalRecoveryInput, version: string): boolean {
   const current = readMarker(input);
-  return current?.['state'] === 'ok' && current['version'] === version;
+  return current?.state === 'ok' && current.version === version;
 }
 
-function readMarker(input: UpdateJournalRecoveryInput): Readonly<Record<string, unknown>> | undefined {
+function readMarker(input: UpdateJournalRecoveryInput): SelfUpdateMarkerData | undefined {
   if (input.markerPath === undefined) return undefined;
-  return readJsonObject(input.markerPath);
+  return readSelfUpdateMarkerFile(input.markerPath);
 }
 
-function writeMarker(input: UpdateJournalRecoveryInput, patch: Readonly<Record<string, unknown>>): void {
+function writeMarker(input: UpdateJournalRecoveryInput, transition: (marker: SelfUpdateMarkerData) => SelfUpdateMarkerData): void {
   if (input.markerPath === undefined) return;
-  const base = readJsonObject(input.markerPath) ?? {};
   try {
-    writeJsonFile(input.markerPath, { ...base, ...patch });
+    writeJsonFile(input.markerPath, transition(readSelfUpdateMarkerFile(input.markerPath) ?? {}));
   } catch {
     return;
   }

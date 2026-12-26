@@ -280,7 +280,7 @@ describe('plan 页面脚本执行', () => {
       fetch: async () => new Response(null, { status: 500 }),
     };
     const result = (await runInNewContext(scriptOfPlan(plan), sandbox)) as PageResult;
-    expect(result.steps?.['write']).toMatchObject({ ok: false, code: 'http' });
+    expect(result.steps?.['write']).toMatchObject({ ok: false, code: 'http-500' });
   });
 
   it('超过 maxBytes 的文本响应这一步失败', async () => {

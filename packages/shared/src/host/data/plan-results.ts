@@ -21,12 +21,20 @@ const CODE_MAP: Readonly<Record<string, DataError['code']>> = {
 function stepError(one: Record<string, unknown>, loginUrl: string | undefined): DataError {
   const pageCode = typeof one['code'] === 'string' ? one['code'] : 'shape';
   const mapped = CODE_MAP[pageCode];
+  const httpMatch = /^http-(\d{3})$/i.exec(pageCode);
+  const status = httpMatch === null ? undefined : Number(httpMatch[1]);
   const code: DataError['code'] =
-    mapped ?? (pageCode === 'auth' || pageCode === 'http' || pageCode === 'timeout' ? (pageCode as DataError['code']) : 'browser');
+    mapped ??
+    (status !== undefined
+      ? 'http'
+      : pageCode === 'auth' || pageCode === 'http' || pageCode === 'timeout'
+        ? (pageCode as DataError['code'])
+        : 'browser');
   return {
     code,
     message: typeof one['message'] === 'string' ? one['message'] : '这一步没读成',
     pageCode,
+    ...(status === undefined ? {} : { status }),
     ...(typeof one['hint'] === 'string' && one['hint'] !== '' ? { hint: one['hint'] } : {}),
     ...(code === 'auth' && loginUrl !== undefined ? { helpUrl: loginUrl } : {}),
   };

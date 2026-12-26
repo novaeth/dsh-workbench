@@ -4,8 +4,7 @@ import type { PostResource, RouteHandler } from '../runtime/http.js';
 import type { ConfigSyncProfile, ConfigSyncRow, ConfigSyncSnapshot } from '../../contract/protocol/config-sync.js';
 import { CONFIG_SYNC_RESOURCE } from '../../contract/protocol/config-sync.js';
 import { writePatchFile } from '../patch/patch.js';
-
-import { patchBlocks, spannedBlocks, type PatchBlock } from '../patch/patch-blocks.js';
+import { readPatchDocument, type PatchBlock } from '../patch/patch-document.js';
 
 const COMMENT_LINE = /^[ \t]*#/;
 const ISOLATION_IDS = new Set([
@@ -55,77 +54,14 @@ export function syncRows(
   return rows;
 }
 
-function replaceBlocks(text: string, blocks: readonly PatchBlock[]): string {
-  const wanted = new Map(blocks.map((block) => [block.key, block]));
-  const spans = spannedBlocks(text).filter((span) => wanted.has(span.key));
-  const lines = text.split('\n');
-  for (const span of [...spans].reverse()) {
-    const replacement = (wanted.get(span.key)?.body ?? '').split('\n');
-    lines.splice(span.from, span.to - span.from, ...replacement);
-  }
-  return lines.join('\n');
-}
-
-function appendBlocks(text: string, blocks: readonly PatchBlock[]): string {
-  const kept = text
-    .split('\n')
-    .filter((line) => line.trim() !== '[]')
-    .join('\n')
-    .replace(/\s+$/, '');
-  let out = kept === '' ? '' : `${kept}\n`;
-  for (const block of blocks) out += `\n${block.body}\n`;
-  return out;
-}
-
-function parseReason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 export function mergeBlocks(
   ownText: string,
   incoming: readonly PatchBlock[],
   overwrite: ReadonlySet<string>,
 ): { ok: true; text: string; written: string[]; skipped: string[] } | { ok: false; reason: string } {
-  let own: PatchBlock[];
-  try {
-    own = patchBlocks(ownText);
-  } catch (error) {
-    return { ok: false, reason: parseReason(error) };
-  }
-  const mine = new Set(own.map((block) => block.key));
-  const written: string[] = [];
-  const skipped: string[] = [];
-  const take: PatchBlock[] = [];
-  for (const block of incoming) {
-    if (!mine.has(block.key) || overwrite.has(block.key)) {
-      take.push(block);
-      written.push(block.id);
-      continue;
-    }
-    skipped.push(block.id);
-  }
-  if (take.length === 0) return { ok: true, text: ownText, written, skipped };
-  let replaced: string;
-  try {
-    replaced = replaceBlocks(ownText, take.filter((block) => mine.has(block.key)));
-  } catch (error) {
-    return { ok: false, reason: parseReason(error) };
-  }
-  const text = appendBlocks(
-    replaced,
-    take.filter((block) => !mine.has(block.key)),
-  );
-  let check: PatchBlock[];
-  try {
-    check = patchBlocks(text);
-  } catch (error) {
-    return { ok: false, reason: parseReason(error) };
-  }
-  const expected = new Set([...mine, ...take.map((block) => block.key)]);
-  if (check.length !== expected.size || new Set(check.map((block) => block.key)).size !== expected.size) {
-    return { ok: false, reason: '写入前的自检没过：行的 id 会重复或丢行' };
-  }
-  return { ok: true, text, written, skipped };
+  const read = readPatchDocument(ownText);
+  if (!read.ok) return { ok: false, reason: read.reason };
+  return read.document.mergeBlocks(incoming, overwrite);
 }
 
 export function readPatchBlocks(
@@ -133,7 +69,10 @@ export function readPatchBlocks(
 ): { ok: true; text: string; blocks: PatchBlock[] } | { ok: false; reason: string } {
   try {
     const text = readFileSync(path, 'utf8');
-    return { ok: true, text, blocks: patchBlocks(text) };
+    const read = readPatchDocument(text);
+    if (!read.ok) return { ok: false, reason: read.reason };
+    const blocks = read.document.blocks().map(({ key, id, insert, body, names }) => ({ key, id, insert, body, names }));
+    return { ok: true, text, blocks };
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }

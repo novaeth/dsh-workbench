@@ -26,8 +26,6 @@ describe('请求计划', () => {
   });
 
   it('引用前面的步骤可以，引用后面的不行', () => {
-    const good = scriptOfPlan(twoStep);
-    expect(good).toContain('{{key}}');
     const backward = plan([
       { name: 'a', request: { method: 'GET', path: '/a', body: { x: '{{b}}' } } },
       { name: 'b', request: { method: 'GET', path: '/b' } },
@@ -46,33 +44,15 @@ describe('请求计划', () => {
     expect(problems.some((one) => one.includes('kind'))).toBe(true);
   });
 
-  it('生成的脚本一次跑完所有步骤，带来源校验与 cookie', () => {
-    const script = scriptOfPlan(twoStep);
-    expect(script.startsWith('(async () => {')).toBe(true);
-    expect(script).toContain('not-on-site');
-    expect(script).toContain('credentials: "include"');
-    expect(script.indexOf('"key"')).toBeLessThan(script.indexOf('"rows"'));
-    expect(script).toContain('results[step.name] = { ok: true, value: got.value, elapsedMs: clock() - started };');
-  });
-
-  it('form 的 body 里塞对象是构建期错误', () => {
+  it('form 的 body 只收字符串', () => {
     const bad = plan([
       { name: 'a', request: { method: 'POST', path: '/a', contentType: 'form', body: { nested: { x: 1 } } } },
     ]);
-    expect(planProblemOf(bad).some((one) => one.problem.includes('字符串或数字'))).toBe(true);
-  });
-
-  it('二进制那一步交 base64 而不是字符串乱码', () => {
-    const script = scriptOfPlan(
-      plan([{ name: 'file', request: { method: 'GET', path: '/f' }, response: { kind: 'bytes', maxBytes: 10 } }]),
-    );
-    expect(script).toContain('btoa');
-    expect(script).toContain('too-large');
-  });
-
-  it('失败的那一步之后不再跑', () => {
-    const script = scriptOfPlan(twoStep);
-    expect(script).toContain('break;');
+    expect(planProblemOf(bad).some((one) => one.problem.includes('字符串'))).toBe(true);
+    const numeric = plan([
+      { name: 'a', request: { method: 'POST', path: '/a', contentType: 'form', body: { n: 1 } } },
+    ]);
+    expect(planProblemOf(numeric).some((one) => one.problem.includes('字符串'))).toBe(true);
   });
 
   it('结果摊回每个步骤名下，页面码翻成正式码', () => {
@@ -89,12 +69,25 @@ describe('请求计划', () => {
     expect(got['rows']).toMatchObject({ error: { code: 'skipped', pageCode: 'skipped' } });
   });
 
-  it('origin 归一化：带尾斜杠可以，带 path / query 不行', () => {
-    expect(planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/'))).toEqual([]);
+  it('origin 只收裸 origin：尾斜杠、带 path、非法地址都拒', () => {
+    expect(
+      planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/')).some(
+        (one) => one.path === 'origin',
+      ),
+    ).toBe(true);
     const withPath = planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'https://oa.example.com/oa'));
     expect(withPath.some((one) => one.problem.includes('站点根'))).toBe(true);
     const notUrl = planProblemOf(plan([{ name: 'a', request: { method: 'GET', path: '/a' } }], 'oa.example.com'));
     expect(notUrl.some((one) => one.problem.includes('合法 URL'))).toBe(true);
+  });
+
+  it('请求字段取严格规则：path 以 / 开头、不带查询，GET 不带 body', () => {
+    const noSlash = plan([{ name: 'a', request: { method: 'GET', path: 'api/list' } }]);
+    expect(planProblemOf(noSlash).some((one) => one.path === 'steps[0].request.path')).toBe(true);
+    const withQuery = plan([{ name: 'a', request: { method: 'GET', path: '/x?a=1' } }]);
+    expect(planProblemOf(withQuery).some((one) => one.path === 'steps[0].request.path')).toBe(true);
+    const withBody = plan([{ name: 'a', request: { method: 'GET', path: '/x', body: { a: 1 } } }]);
+    expect(planProblemOf(withBody).some((one) => one.problem.includes('GET'))).toBe(true);
   });
 
   it('步数有上限，authLoss 的形状也要校验', () => {
@@ -108,16 +101,6 @@ describe('请求计划', () => {
     const badAuth = plan([{ name: 'a', request: { method: 'GET', path: '/a' } }]);
     expect(planProblemOf({ ...badAuth, authLoss: { path: '' } }).some((one) => one.problem.includes('不能为空'))).toBe(true);
     expect(planProblemOf({ ...badAuth, authLoss: { path: 'code' } }).some((one) => one.problem.includes('至少给一个'))).toBe(true);
-  });
-
-  it('页面脚本带 deadline、每跳耗时与 authLoss', () => {
-    const script = scriptOfPlan({ ...twoStep, authLoss: { path: 'errorCode', equals: '002', messagePath: 'msg' } });
-    expect(script).toContain('const deadline = clock()');
-    expect(script).toContain('AbortSignal.timeout');
-    expect(script).toContain('authLostOf');
-    expect(script).toContain('elapsedMs');
-    expect(script).toContain('ref-missing');
-    expect(script).toContain('path-missing');
   });
 
   it('auth 失败带 loginUrl；耗时留在结果上', () => {
@@ -191,11 +174,15 @@ describe('阶段二 · 分页 / HTML', () => {
     expect(planProblemOf(broken).some((one) => one.path === 'steps[0].request')).toBe(true);
   });
 
-  it('步内绝对 URL 会被拒（否则绕过 origin 收口）', () => {
+  it('步内绝对 URL 收同源、拒其它源（否则绕过 origin 收口）', () => {
+    const same = plan([
+      { name: 'a', request: { method: 'GET', path: 'https://oa.example.com/x' } },
+    ]);
+    expect(planProblemOf(same)).toEqual([]);
     const absolute = plan([
       { name: 'a', request: { method: 'GET', path: 'https://other.example.com/x' } },
     ]);
-    expect(planProblemOf(absolute).some((one) => one.problem.includes('站内路径'))).toBe(true);
+    expect(planProblemOf(absolute).some((one) => one.problem.includes('同源'))).toBe(true);
   });
 
   it('saveAs 与分页互斥', () => {
@@ -238,7 +225,7 @@ describe('阶段二 · 分页 / HTML', () => {
     expect(planProblemOf(badSave).some((one) => one.problem.includes('只用于 bytes'))).toBe(true);
   });
 
-  it('生成的脚本能解析，并带循环 / HTML 分支', () => {
+  it('生成的脚本能解析', () => {
     const looping = plan([
       { name: 'total', request: { method: 'GET', path: '/api/total' } },
       { ...base, repeat: { over: '1..{{total}}' } },
@@ -247,8 +234,5 @@ describe('阶段二 · 分页 / HTML', () => {
     ]);
     const script = scriptOfPlan(looping);
     expect(() => new Function(script)).not.toThrow();
-    expect(script).toContain('itemsOf');
-    expect(script).toContain('step.while');
-    expect(script).toContain('querySelectorAll');
   });
 });

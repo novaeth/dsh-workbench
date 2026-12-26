@@ -140,6 +140,37 @@ describe('写模块行', () => {
     expect(next).toBe(mixed);
     expect(moduleRowsIn(next)).toEqual([HELLO]);
   });
+
+  it('★ 单引号 id 的插入块仍算自有块，不重复追加', () => {
+    const quoted = "- insert:\n    - id: 'wb-hello'\n      name: '@dsh-workbench/module-hello'\n";
+    const next = withModuleRows(quoted, [HELLO]);
+    expect(next.match(/- insert:/g)).toHaveLength(1);
+    expect(moduleRowsIn(next)).toEqual([HELLO]);
+  });
+
+  it('★ flow 风格的 insert 不会被当成别人家的块而再追加一行', () => {
+    const flow = "- insert: [{ id: wb-hello, name: '@dsh-workbench/module-hello' }]\n";
+    const next = withModuleRows(flow, [HELLO]);
+    expect(next.match(/- insert:/g)).toHaveLength(1);
+    expect(moduleRowsIn(next)).toEqual([HELLO]);
+  });
+
+  it('★ 锚点写法的插入块能识别', () => {
+    const anchored = "- insert:\n    - &row\n      id: wb-hello\n      name: '@dsh-workbench/module-hello'\n";
+    expect(moduleRowsIn(anchored)).toEqual([HELLO]);
+    const next = withModuleRows(anchored, [HELLO]);
+    expect(next.match(/- insert:/g)).toHaveLength(1);
+    expect(moduleRowsIn(next)).toEqual([HELLO]);
+  });
+
+  it('★ 尾部注释不随更新或移除模块行丢失', () => {
+    const withComment = `${withModuleRows('', [HELLO])}# 尾部注释\n`;
+    const stopped = setModuleRowsDisabled(withComment, true);
+    expect(stopped).toContain('# 尾部注释');
+    const cleared = withModuleRows(withComment, []);
+    expect(cleared).toContain('# 尾部注释');
+    expect(moduleRowsIn(cleared)).toEqual([]);
+  });
 });
 
 describe('判断某个包是不是靠 wb- 行装载的', () => {
@@ -213,5 +244,26 @@ describe('停 / 恢复模块行', () => {
   it('没有模块行 → 一个字节都不动', () => {
     expect(setModuleRowsDisabled(OTHER, true)).toBe(OTHER);
     expect(setModuleRowsDisabled('', true)).toBe('');
+  });
+
+  it('★ flow 风格的模块行也能停用与恢复', () => {
+    const flow = "- insert: [{ id: wb-hello, name: '@dsh-workbench/module-hello' }]\n";
+    const stopped = setModuleRowsDisabled(flow, true);
+    expect(stopped).toContain('disabled: true');
+    expect(moduleRowsIn(stopped)).toEqual([HELLO]);
+    const restored = setModuleRowsDisabled(stopped, false);
+    expect(restored).not.toContain('disabled: true');
+    expect(restored).toContain('workbenchSeam');
+    expect(moduleRowsIn(restored)).toEqual([HELLO]);
+  });
+
+  it('★ 单引号 id 的模块行也能停用与恢复', () => {
+    const quoted = "- insert:\n    - id: 'wb-hello'\n      name: '@dsh-workbench/module-hello'\n";
+    const stopped = setModuleRowsDisabled(quoted, true);
+    expect(stopped).toContain('disabled: true');
+    expect(moduleRowsIn(stopped)).toEqual([HELLO]);
+    const restored = setModuleRowsDisabled(stopped, false);
+    expect(restored).not.toContain('disabled: true');
+    expect(moduleRowsIn(restored)).toEqual([HELLO]);
   });
 });

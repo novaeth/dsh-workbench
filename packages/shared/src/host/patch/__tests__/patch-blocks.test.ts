@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readPatchDocument } from '../patch-document.js';
 import { patchBlocks, spannedBlocks } from '../patch-blocks.js';
 
 const LF = ['- insert:', '  - id: ui-sidebar', '- id: ui-shell', '  name: shell', ''].join('\n');
@@ -53,5 +54,13 @@ describe('patch 分块：YAML 节点区间', () => {
 
   it('坏 YAML 明确抛，不猜', () => {
     expect(() => patchBlocks('- id: [')).toThrow(/无法解析/);
+  });
+
+  it('文档模型入口给出块与失败原因', () => {
+    const read = readPatchDocument('- id: a\n- id: b\n');
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.document.blocks().map((one) => one.key)).toEqual(['id:a', 'id:b']);
+    expect(readPatchDocument('- id: [').ok).toBe(false);
   });
 });

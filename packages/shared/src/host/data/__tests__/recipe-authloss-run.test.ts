@@ -22,7 +22,7 @@ function recipe(extra: Partial<RequestRecipe> = {}): RequestRecipe {
 
 async function run(
   script: string,
-  response: () => Response,
+  response: () => Response | { status: number; ok: boolean; redirected: boolean; url: string; text(): Promise<string> },
 ): Promise<PageResult> {
   const sandbox = {
     location: { origin: 'https://oa.example.com' },
@@ -82,6 +82,17 @@ describe('配方的登录丢失判定', () => {
       () => new Response(JSON.stringify({ state: 'expired' }), { status: 200 }),
     );
     expect(got).toMatchObject({ ok: false, code: 'not-logged-in' });
+  });
+
+  it('跳 /login：text 配方不再把登录页当成功', async () => {
+    const got = await run(scriptOf(recipe({ response: { kind: 'text' } })), () => ({
+      status: 200,
+      ok: true,
+      redirected: true,
+      url: 'https://oa.example.com/login',
+      text: async () => '<html>login</html>',
+    }));
+    expect(got).toMatchObject({ ok: false, code: 'not-logged-in', message: '跳到了登录页' });
   });
 
   it('requestMany 一格登录丢失只让那一格失败', async () => {

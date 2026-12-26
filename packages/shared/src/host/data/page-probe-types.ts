@@ -1,0 +1,81 @@
+import type { AuthLoss, RecipeAuth } from '../../contract/readers/data.js';
+
+export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+export const CONTENT_TYPES = ['json', 'form'];
+export const CREDENTIAL_HEADERS = [
+  'authorization',
+  'cookie',
+  'x-api-key',
+  'x-auth-token',
+  'x-csrf-token',
+  'x-xsrf-token',
+];
+export const IDENT = /^[A-Za-z][A-Za-z0-9_]*$/;
+export const REF = /\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\s*\}\}/g;
+
+export const DEFAULT_MAX_BYTES = 2_000_000;
+export const MAX_MAX_BYTES = 8_000_000;
+export const MAX_CALLS = 8;
+export const MAX_STEPS = 32;
+export const DEFAULT_TIMEOUT_MS = 25_000;
+export const DEFAULT_LOOP = 20;
+export const MAX_LOOP = 50;
+export const MIN_TIMEOUT_MS = 1_000;
+export const MAX_TIMEOUT_MS = 120_000;
+
+export interface PageProblem {
+  readonly path: string;
+  readonly problem: string;
+}
+
+export interface PageResponseSpec {
+  readonly kind?: string | undefined;
+  readonly path?: string | undefined;
+  readonly maxBytes?: number | undefined;
+  readonly selector?: string | undefined;
+  readonly fields?: Readonly<Record<string, string>> | undefined;
+  readonly saveAs?: string | undefined;
+}
+
+export interface PageProbeRequest {
+  readonly origin?: string | undefined;
+  readonly method: string;
+  readonly url?: string | undefined;
+  readonly path?: string | undefined;
+  readonly query?: Readonly<Record<string, string | number | boolean>> | undefined;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly body?: unknown;
+  readonly contentType?: 'json' | 'form' | undefined;
+  readonly response?: PageResponseSpec | undefined;
+  readonly auth?: RecipeAuth | undefined;
+  readonly authLoss?: AuthLoss | undefined;
+}
+
+export interface ManyPageRequest {
+  readonly name: string;
+  readonly origin?: string | undefined;
+  readonly method?: string | undefined;
+  readonly url?: string | undefined;
+  readonly path?: string | undefined;
+  readonly query?: Readonly<Record<string, string | number | boolean>> | undefined;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
+  readonly response?: PageResponseSpec | undefined;
+  readonly auth?: RecipeAuth | undefined;
+  readonly authLoss?: AuthLoss | undefined;
+  readonly contentType?: 'json' | 'form' | undefined;
+}
+
+export interface ManyPageShared {
+  readonly origin?: string | undefined;
+  readonly auth?: RecipeAuth | undefined;
+  readonly authLoss?: AuthLoss | undefined;
+  readonly headers?: Readonly<Record<string, string>> | undefined;
+}
+
+export interface PageProbeContext {
+  readonly mode?: 'recipe' | 'plan' | 'plan-step' | 'call';
+  readonly origin?: string | undefined;
+  readonly method?: string | undefined;
+  readonly contentType?: string | undefined;
+  readonly names?: ReadonlySet<string>;
+}
