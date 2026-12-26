@@ -69,7 +69,7 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(LIST).toContain("import { scrollActiveRowIntoView } from './scroll-active-row'");
     expect(LIST).toContain('scrollActiveRowIntoView(listRef.current)');
     expect(SCROLL).toContain("list.querySelector<HTMLElement>('[role=\"treeitem\"][aria-selected=\"true\"]')");
-    expect(SCROLL).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
+    expect(SCROLL).toContain("active?.scrollIntoView({ block: 'center', inline: 'nearest' })");
     expect(LIST).toContain('[currentId, search.searching, workspaceId]');
   });
 

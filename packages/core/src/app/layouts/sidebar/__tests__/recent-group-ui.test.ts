@@ -218,7 +218,7 @@ describe('最近分组：展开其余、折叠与收起条件', () => {
     expect(GROUP).toContain('active={entry.row.id === currentId}');
     expect(SCROLL).toContain('querySelector<HTMLElement>');
     expect(SCROLL).toContain('aria-selected="true"');
-    expect(SCROLL).toContain("active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
+    expect(SCROLL).toContain("active?.scrollIntoView({ block: 'center', inline: 'nearest' })");
     expect(LIST).toContain("import { scrollActiveRowIntoView } from './scroll-active-row'");
   });
 
