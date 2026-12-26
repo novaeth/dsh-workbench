@@ -49,5 +49,5 @@ export function messagesProblemsOf(dir, unit) {
   }
   const messages = face?.messages;
   if (messages === undefined) return [];
-  return validateMessages(unit, messages).map((problem) => `messages ${problem}`);
+  return validateMessages(unit, messages).map((problem) => `messages：${problem}`);
 }

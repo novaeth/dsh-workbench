@@ -37,8 +37,8 @@ describe('messagesProblemsOf', () => {
     });
 
     expect(messagesProblemsOf(dir, 'demo')).toEqual([
-      'messages 键必须以 "demo." 开头：wrong.key',
-      'messages zh.demo.blank 是空的',
+      'messages：键必须以 "demo." 开头：wrong.key',
+      'messages：zh.demo.blank 是空的',
     ]);
   });
 
@@ -48,6 +48,6 @@ describe('messagesProblemsOf', () => {
       en: { 'demo.a': 'A' },
     });
 
-    expect(messagesProblemsOf(dir, 'demo')).toEqual(['messages 两语言不同构：zh 2 键 / en 1 键']);
+    expect(messagesProblemsOf(dir, 'demo')).toEqual(['messages：两语言不同构：zh 2 键 / en 1 键']);
   });
 });

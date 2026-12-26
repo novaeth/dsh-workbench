@@ -6,7 +6,6 @@ export function createCheckContext({ only, args = [], scope } = {}) {
   const flags = flagsOfArgs(args);
   return {
     only: typeof only === 'string' && only !== '' ? only : undefined,
-    args: flags,
     flags,
     scope,
   };
