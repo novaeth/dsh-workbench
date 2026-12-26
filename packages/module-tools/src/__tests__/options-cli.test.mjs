@@ -2,6 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { ReleaseError, runRelease } from '../release/release.mjs';
+import { targetInfoOf } from '../release/release-target.mjs';
+import { parseOptions } from '../support/options.mjs';
 
 const BIN = fileURLToPath(new URL('../../bin/dsh-wb-module.mjs', import.meta.url));
 
@@ -58,5 +60,32 @@ describe('各命令的选项缺值口径', () => {
     const git = await runRelease({ root: '/nonexistent', args: ['--git'] }).catch((one) => one);
     expect(git).toBeInstanceOf(ReleaseError);
     expect(git.message).not.toContain('--git 后需要提供值');
+  });
+
+  it('release --git 没有值时回退 origin，并真的去读 origin', () => {
+    const calls = [];
+    const ok = (stdout) => ({ status: 0, stdout, stderr: '' });
+    const exec = (command, argv) => {
+      calls.push([command, ...argv]);
+      if (command === 'npm') return ok('[{"files":[{"path":"package.json"}]}]');
+      if (argv.includes('--show-toplevel')) return ok('/tmp/demo\n');
+      if (argv.includes('--abbrev-ref')) return ok('main\n');
+      if (argv.includes('remote')) return ok('git@example.com:demo.git\n');
+      if (argv.includes('status')) return ok('');
+      return { status: 1, stdout: '', stderr: '' };
+    };
+    const options = parseOptions(['--git'], { optional: ['--git'] });
+    const info = targetInfoOf(
+      '/tmp/demo',
+      { name: '@t/demo', dsh: { workbench: { unit: 'demo' } } },
+      options,
+      '/tmp/demo-home',
+      exec,
+      'git',
+      undefined,
+    );
+
+    expect(info).toMatchObject({ target: 'git', remote: 'origin', url: 'git@example.com:demo.git' });
+    expect(calls).toContainEqual(['git', '-C', '/tmp/demo', 'remote', 'get-url', 'origin']);
   });
 });
