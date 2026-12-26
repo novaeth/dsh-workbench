@@ -7,6 +7,7 @@ import semver from 'semver';
 import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
 import { isWorkbenchModule, normalizePackPath } from '../support/pack-files.mjs';
+import { OptionError, parseOptions } from '../support/options.mjs';
 import { canRunModuleScripts } from '../support/user-toolchain.mjs';
 import {
   advanceRun,
@@ -36,12 +37,8 @@ import {
   NeedsUser,
   ReleaseError,
   ResumableError,
-  argValue,
-  argValues,
   defaultExec,
   dshHomeOf,
-  flagsOf,
-  hasFlag,
   tailOf,
 } from './release-util.mjs';
 import {
@@ -79,6 +76,38 @@ import {
 
 export { NeedsUser, ReleaseError, ResumableError };
 export { cardTitleFromMessages };
+
+const RELEASE_OPTIONS = {
+  values: [
+    '--target',
+    '--version',
+    '--registry',
+    '--access',
+    '--npmrc',
+    '--license',
+    '--out',
+    '--author',
+    '--category',
+    '--changelog-note',
+    '--changelog-type',
+    '--index',
+    '--index-source',
+    '--index-ref',
+    '--index-path',
+    '--index-policy',
+  ],
+  repeatable: ['--label'],
+  optional: ['--git'],
+};
+
+function parseReleaseOptions(args) {
+  try {
+    return parseOptions(args, RELEASE_OPTIONS);
+  } catch (error) {
+    if (error instanceof OptionError) throw new ReleaseError(error.message, 2);
+    throw error;
+  }
+}
 
 const CLI = fileURLToPath(new URL('../../bin/dsh-wb-module.mjs', import.meta.url));
 const SCRIPTS = ['typecheck', 'test', 'selfcheck'];
@@ -408,17 +437,17 @@ export async function runRelease({
   home = dshHomeOf(),
   out = console.log,
   err = console.error,
+  options,
 } = {}) {
-  const [json, dryRun, verify, workspaceOnly, indexOnly, preflight, gate] = flagsOf(args, [
-    '--json',
-    '--dry-run',
-    '--verify',
-    '--workspace-only',
-    '--index-only',
-    '--preflight',
-    '--gate',
-  ]);
-  const contract = hasFlag(args, '--contract');
+  const parsed = options ?? parseReleaseOptions(args);
+  const json = parsed.has('--json');
+  const dryRun = parsed.has('--dry-run');
+  const verify = parsed.has('--verify');
+  const workspaceOnly = parsed.has('--workspace-only');
+  const indexOnly = parsed.has('--index-only');
+  const preflight = parsed.has('--preflight');
+  const gate = parsed.has('--gate');
+  const contract = parsed.has('--contract');
   if (contract) {
     const payload = {
       contract: RELEASE_CONTRACT.current,
@@ -433,22 +462,22 @@ export async function runRelease({
   if (preflight && (verify || dryRun || workspaceOnly || indexOnly)) {
     throw new ReleaseError('--preflight 只做发布前检查：不能和 --verify / --dry-run / --workspace-only / --index-only 一起使用');
   }
-  const askedAuthor = argValue(args, '--author');
+  const askedAuthor = parsed.value('--author');
   const explicitAuthor = askedAuthor === undefined ? undefined : askedAuthor.trim();
   if (askedAuthor !== undefined && (explicitAuthor === '' || /[\r\n]/u.test(explicitAuthor))) {
     throw new ReleaseError('--author 仅接受一行署名：姓名，或 姓名 <邮箱>');
   }
-  const changelogNote = (argValue(args, '--changelog-note') ?? '').trim();
-  const changelogKind = (argValue(args, '--changelog-type') ?? 'changed').trim();
+  const changelogNote = (parsed.value('--changelog-note') ?? '').trim();
+  const changelogKind = (parsed.value('--changelog-type') ?? 'changed').trim();
   if (!CHANGELOG_KINDS.includes(changelogKind)) {
     throw new ReleaseError(`--changelog-type 仅接受 ${CHANGELOG_KINDS.join(' / ')}（收到「${changelogKind}」）`);
   }
-  const askedLabels = [...new Set(argValues(args, '--label').map((one) => String(one).trim()))];
+  const askedLabels = [...new Set(parsed.values('--label').map((one) => String(one).trim()))];
   if (askedLabels.some((one) => one === '' || /[\r\n]/u.test(one))) {
     throw new ReleaseError('--label 仅接受一行短词，且不能为空');
   }
   if (askedLabels.length > 2) throw new ReleaseError('--label 最多两个 —— 一个模块的标签是 1–2 个短词');
-  const askedCategory = (argValue(args, '--category') ?? '').trim();
+  const askedCategory = (parsed.value('--category') ?? '').trim();
   if (askedCategory !== '' && /[\r\n]/u.test(askedCategory)) {
     throw new ReleaseError('--category 仅接受一个短词，且不能换行');
   }
@@ -460,7 +489,7 @@ export async function runRelease({
     throw new ReleaseError('package.json 中没有 version');
   }
   if (gate) {
-    const stray = args.filter((one) => one.startsWith('--') && !['--gate', '--cwd', '--json'].includes(one));
+    const stray = parsed.flags.filter((one) => !['--gate', '--cwd', '--json'].includes(one));
     if (stray.length > 0) {
       throw new ReleaseError(`--gate 只跑门禁：只接受 --cwd / --json（收到 ${stray.join(' ')}）`, 2);
     }
@@ -494,7 +523,7 @@ export async function runRelease({
     return summary;
   }
   const earlyState = readState(home, unit);
-  const resume = hasFlag(args, '--resume') || indexOnly;
+  const resume = parsed.has('--resume') || indexOnly;
   const journal = indexOnly ? readState(home, unit) : resume ? resumableState(home, unit) : undefined;
   if (indexOnly && (journal === undefined || journal.run === undefined)) {
     throw new ReleaseError('没有可继续运行的发布记录 —— 请先正常发布一次');
@@ -502,11 +531,11 @@ export async function runRelease({
   if (resume && !indexOnly && journal === undefined) {
     throw new ReleaseError('没有可继续运行的发布记录 —— 去掉 --resume 后正常发布一次');
   }
-  const askedTarget = argValue(args, '--target');
+  const askedTarget = parsed.value('--target');
   if (resume && askedTarget !== undefined && askedTarget !== journal?.target) {
     throw new ReleaseError(`这条继续运行的记录属于出口 ${String(journal?.target)}，和 --target ${askedTarget} 不一致`);
   }
-  const askedResumeVersion = argValue(args, '--version');
+  const askedResumeVersion = parsed.value('--version');
   if (
     resume &&
     askedResumeVersion !== undefined &&
@@ -527,7 +556,7 @@ export async function runRelease({
     indexPlan = journal?.run?.indexPlan;
   } else if (needPlan) {
     try {
-      indexPlan = resolveIndexPlan({ args, home, exec });
+      indexPlan = resolveIndexPlan({ options: parsed, home, exec });
     } catch (error) {
       if (error instanceof MarketIndexError) {
         throw new NeedsUser(error.step ?? 'index-write', error.message, error.command, {
@@ -546,7 +575,7 @@ export async function runRelease({
       : (() => {
           throw new ReleaseError('发布记录中没有出口 —— 请重新发布一次');
         })()
-    : (resumeTarget ?? stateTarget ?? targetOf(root, manifest, args, indexPlan));
+    : (resumeTarget ?? stateTarget ?? targetOf(root, manifest, parsed, indexPlan));
   if (target === 'local') {
     const summary = {
       ok: true,
@@ -595,7 +624,7 @@ export async function runRelease({
     }
   }
   const authored = authorChangeOf(root, manifest, exec);
-  if (hasFlag(args, '--refresh')) {
+  if (parsed.has('--refresh')) {
     if (dryRun) throw new ReleaseError('--refresh 不支持预览：它只修改索引中的标题 / 作者 / 说明 / 标签');
     if (target !== 'market') throw new ReleaseError('--refresh 仅对市场索引有效（--target market）');
     if (indexPlan === undefined) {
@@ -671,8 +700,8 @@ export async function runRelease({
   const info =
     target === 'market'
       ? { target: 'market', kind: 'market', url: indexPlan.source.url }
-      : targetInfoOf(root, manifest, args, home, exec, target, earlyState?.registry);
-  const askedVersion = argValue(args, '--version');
+      : targetInfoOf(root, manifest, parsed, home, exec, target, earlyState?.registry);
+  const askedVersion = parsed.value('--version');
   const targetVersionOf = () => {
     if (info.kind === 'tarball' || info.kind === 'git') {
       return frozenVersion ?? nextVersion(manifest.version, askedVersion, info.exists);
@@ -765,7 +794,7 @@ export async function runRelease({
   ];
   if (verify) {
     const state = earlyState;
-    const version = argValue(args, '--version') ?? state?.version ?? manifest.version;
+    const version = parsed.value('--version') ?? state?.version ?? manifest.version;
     if (info.kind === 'market') {
       if (indexPlan === undefined) throw new ReleaseError('没有可写的 git 模块来源，无法核对本次产物');
       const commit = typeof state?.commit === 'string' ? state.commit : '';
@@ -831,7 +860,7 @@ export async function runRelease({
   if (
     !dryRun &&
     !preflight &&
-    argValue(args, '--version') === undefined &&
+    parsed.value('--version') === undefined &&
     info.kind === 'registry' &&
     existing?.status === 'published' &&
     existing.target === target &&
@@ -858,7 +887,7 @@ export async function runRelease({
   if (
     !dryRun &&
     !preflight &&
-    argValue(args, '--version') === undefined &&
+    parsed.value('--version') === undefined &&
     target === 'git' &&
     existing?.target === 'git' &&
     existing.status === 'committed' &&
@@ -881,7 +910,7 @@ export async function runRelease({
     emit(out, json, summary);
     return summary;
   }
-  if (!dryRun && !preflight && !hasFlag(args, '--yes')) {
+  if (!dryRun && !preflight && !parsed.has('--yes')) {
     throw new ReleaseError('尚未发布：确认后添加 --yes 执行实际发布；仅需预览请添加 --dry-run');
   }
   if (!resumeMatchesTree) {
@@ -903,7 +932,7 @@ export async function runRelease({
       );
     }
   }
-  const earlyLicense = info.kind === 'registry' ? licenseOf(root, manifest, target, args) : undefined;
+  const earlyLicense = info.kind === 'registry' ? licenseOf(root, manifest, target, parsed) : undefined;
   if (info.kind === 'registry') checkLogin(exec, info);
   if (preflight) {
     const files = localFiles(exec, root);
@@ -1241,11 +1270,21 @@ export async function runRelease({
 }
 
 export async function release({ root, args = [] }) {
+  let options;
   try {
-    return await runRelease({ root, args });
+    options = parseReleaseOptions(args);
+  } catch (error) {
+    if (error instanceof ReleaseError) {
+      console.error(`✖ ${error.message}`);
+      process.exit(error.code);
+    }
+    throw error;
+  }
+  try {
+    return await runRelease({ root, args, options });
   } catch (error) {
     if (error instanceof NeedsUser) {
-      if (hasFlag(args, '--json')) {
+      if (options.has('--json')) {
         process.stdout.write(`${JSON.stringify({ ok: false, target: error.extra.target, needsUser: error.toJSON() })}\n`);
       } else {
         console.error(error.text);
@@ -1253,7 +1292,7 @@ export async function release({ root, args = [] }) {
       process.exit(3);
     }
     if (error instanceof ResumableError) {
-      if (hasFlag(args, '--json')) {
+      if (options.has('--json')) {
         process.stdout.write(`${JSON.stringify(error.toJSON())}\n`);
       } else {
         console.error(`✖ ${error.message}`);

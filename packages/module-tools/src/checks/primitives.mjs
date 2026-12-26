@@ -86,8 +86,8 @@ function truncated(names, all) {
 }
 
 function faceOf(modulePackages, context) {
-  const flags = context?.flags ?? [];
-  const all = flags.includes('--all');
+  const options = context?.options;
+  const all = options?.has('--all') === true;
   const from = primitivesFrom(modulePackages) ?? { from: process.cwd() };
   const shellManifest = shellManifestOf(from.from);
   const pinned = shellManifest === undefined ? undefined : pinnedPrimitivesVersion(shellManifest);
@@ -167,7 +167,7 @@ function faceOf(modulePackages, context) {
         : `  --file ${one}：${file} （请打开查看其 JSDoc 与 prop：sed -n '1,60p' 该文件）`,
     );
   }
-  if (flags.includes('--files')) {
+  if (options?.has('--files')) {
     notes.push(
       `  名称 → 类型文件（绝对路径，全表约 ${Object.keys(surface.files).length} 条，会被 tool-result-pruner 截断中间部分：用 --files | grep <名字> 获取一项）`,
     );

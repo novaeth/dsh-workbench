@@ -1,21 +1,18 @@
-function flagsOfArgs(args) {
-  return Array.isArray(args) ? args.map(String) : [];
-}
+import { parseOptions } from './options.mjs';
 
-export function createCheckContext({ only, args = [] } = {}) {
-  const flags = flagsOfArgs(args);
+const CHECK_OPTIONS = { values: ['--file'] };
+
+export function createCheckContext({ only, args = [], options } = {}) {
+  const parsed = options ?? parseOptions(args, CHECK_OPTIONS);
   return {
     only: typeof only === 'string' && only !== '' ? only : undefined,
-    flags,
+    flags: parsed.tokens,
+    options: parsed,
   };
 }
 
 export function flagOf(context, flag) {
-  const flags = Array.isArray(context?.flags) ? context.flags : [];
-  const at = flags.indexOf(flag);
-  if (at === -1) return undefined;
-  const value = flags[at + 1];
-  return value === undefined || value.startsWith('--') ? undefined : value;
+  return context?.options?.value(flag);
 }
 
 export function isOnly(context, name) {

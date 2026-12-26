@@ -4,24 +4,9 @@ import { execaSync } from 'execa';
 import { dshHomeOf } from '@dsh-workbench/shared/host';
 
 import { MarketIndexError, initializeMarketRepo } from './market-index.mjs';
+import { OptionError, parseOptions } from '../support/options.mjs';
 
-function argValue(args, flag) {
-  const at = args.indexOf(flag);
-  return at === -1 ? undefined : args[at + 1];
-}
-
-function targetOf(args) {
-  const takesValue = new Set(['--ref', '--path']);
-  for (let index = 0; index < args.length; index += 1) {
-    const one = args[index];
-    if (takesValue.has(one)) {
-      index += 1;
-      continue;
-    }
-    if (!one.startsWith('--')) return one;
-  }
-  return undefined;
-}
+const MARKET_INIT_OPTIONS = { values: ['--ref', '--path'] };
 
 function exec(command, argv, options = {}) {
   const result = execaSync(command, argv, { cwd: options.cwd, reject: false, stdio: 'pipe' });
@@ -33,14 +18,24 @@ function shortSha(sha) {
 }
 
 export async function marketInit({ args }) {
-  const target = targetOf(args);
+  let options;
+  try {
+    options = parseOptions(args, MARKET_INIT_OPTIONS);
+  } catch (error) {
+    if (error instanceof OptionError) {
+      console.error(`✖ ${error.message}`);
+      process.exit(2);
+    }
+    throw error;
+  }
+  const target = options.positionals[0];
   if (target === undefined) {
     console.error('✖ 用法：dsh-wb-module market-init <git 地址|目录> [--ref <分支>] [--path <索引路径>] [--no-readme] [--json]');
     process.exit(2);
   }
-  const json = args.includes('--json');
-  const ref = argValue(args, '--ref');
-  const indexPath = argValue(args, '--path');
+  const json = options.has('--json');
+  const ref = options.value('--ref');
+  const indexPath = options.value('--path');
   const isDir = existsSync(resolve(target));
   const home = dshHomeOf();
   try {
@@ -50,7 +45,7 @@ export async function marketInit({ args }) {
       ...(isDir ? { dir: resolve(target) } : { url: target }),
       ...(ref === undefined ? {} : { ref }),
       ...(indexPath === undefined ? {} : { indexPath }),
-      readme: !args.includes('--no-readme'),
+      readme: !options.has('--no-readme'),
     });
     if (json) {
       console.log(JSON.stringify(result));

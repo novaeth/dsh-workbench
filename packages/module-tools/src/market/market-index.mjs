@@ -35,12 +35,16 @@ import {
 } from '@dsh-workbench/shared/host';
 
 import { localPackOf, modulePackProblems, normalizePackPath, safePackPath } from '../support/pack-files.mjs';
+import { parseOptions } from '../support/options.mjs';
 
 const MARKET_DIR = MARKET_INDEX_DIR;
 const LEGACY_FILE = MARKET_INDEX_PATH;
 const SAFE_PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const WORKSPACE_PREFIX = 'workspace:';
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+const INDEX_OPTIONS = {
+  values: ['--index', '--index-source', '--index-ref', '--index-path', '--index-policy'],
+};
 
 export class MarketIndexError extends Error {
   constructor(message, step, command) {
@@ -49,11 +53,6 @@ export class MarketIndexError extends Error {
     this.step = step;
     this.command = command;
   }
-}
-
-function argValue(args, flag) {
-  const at = args.indexOf(flag);
-  return at === -1 ? undefined : args[at + 1];
 }
 
 function messageOf(error) {
@@ -401,16 +400,16 @@ function readSources(file) {
   }
 }
 
-function planOf(raw, args, fallbackPolicy, origin) {
+function planOf(raw, options, fallbackPolicy, origin) {
   if (raw === null || typeof raw !== 'object') return undefined;
   if (raw.kind !== 'git') return undefined;
   const url = typeof raw.url === 'string' ? raw.url.trim() : '';
   const localPath = typeof raw.localPath === 'string' && raw.localPath.trim() !== '' ? resolve(raw.localPath.trim()) : '';
   if (url === '' && localPath === '') return undefined;
   if (url !== '' && !gitUrlOk(url)) return undefined;
-  const ref = (argValue(args, '--index-ref') ?? (typeof raw.ref === 'string' ? raw.ref : '')).trim();
-  const path = (argValue(args, '--index-path') ?? (typeof raw.path === 'string' ? raw.path : '')).trim();
-  const fromArgument = statedPolicy(argValue(args, '--index-policy'));
+  const ref = (options.value('--index-ref') ?? (typeof raw.ref === 'string' ? raw.ref : '')).trim();
+  const path = (options.value('--index-path') ?? (typeof raw.path === 'string' ? raw.path : '')).trim();
+  const fromArgument = statedPolicy(options.value('--index-policy'));
   const fromSource = statedPolicy(raw.policy);
   return {
     source: {
@@ -426,13 +425,14 @@ function planOf(raw, args, fallbackPolicy, origin) {
   };
 }
 
-export function resolveIndexPlan({ args = [], home, exec }) {
-  const asked = (argValue(args, '--index') ?? 'auto').trim();
+export function resolveIndexPlan({ args = [], options, home, exec }) {
+  const parsed = options ?? parseOptions(args, INDEX_OPTIONS);
+  const asked = (parsed.value('--index') ?? 'auto').trim();
   if (asked === 'none') return undefined;
   const plan =
     asked !== 'auto' && asked !== ''
-      ? planFromArgument(asked, args, exec)
-      : planFromSources(join(workbenchRootOf(home), 'market-index', 'sources.json'), args);
+      ? planFromArgument(asked, parsed, exec)
+      : planFromSources(join(workbenchRootOf(home), 'market-index', 'sources.json'), parsed);
   if (plan === undefined) {
     if (asked === 'auto' || asked === '') return undefined;
     throw new MarketIndexError(
@@ -454,12 +454,12 @@ export function resolveIndexPlan({ args = [], home, exec }) {
   return plan;
 }
 
-function planFromArgument(asked, args, exec) {
+function planFromArgument(asked, options, exec) {
   const asDir = resolve(asked);
   if (existsSync(asDir)) {
     const remote = exec('git', ['-C', asDir, 'remote', 'get-url', 'origin'], { capture: true, allowFailure: true });
     const url = remote.status === 0 ? remote.stdout.trim() : '';
-    const plan = planOf({ kind: 'git', url, localPath: asDir }, args, 'artifacts-in-repo', 'argument');
+    const plan = planOf({ kind: 'git', url, localPath: asDir }, options, 'artifacts-in-repo', 'argument');
     if (plan === undefined) {
       throw new MarketIndexError(`--index 指向的目录不是 git 仓库或没有 origin：${asDir}`, 'index-write');
     }
@@ -468,12 +468,12 @@ function planFromArgument(asked, args, exec) {
   if (!gitUrlOk(asked)) {
     throw new MarketIndexError(`--index 仅接受 none / 目录 / git 地址（收到「${asked}」）`, 'index-write');
   }
-  return planOf({ kind: 'git', url: asked }, args, 'catalog-only', 'argument');
+  return planOf({ kind: 'git', url: asked }, options, 'catalog-only', 'argument');
 }
 
-function planFromSources(file, args) {
+function planFromSources(file, options) {
   const payload = readSources(file);
-  const asked = (argValue(args, '--index-source') ?? '').trim();
+  const asked = (options.value('--index-source') ?? '').trim();
   const found = publishDestinationOf(payload, asked);
   if (found === undefined && asked !== '') {
     const matched = marketSourceOf(payload, asked);
@@ -490,7 +490,7 @@ function planFromSources(file, args) {
       throw new MarketIndexError(`有多个可发布的模块来源（${ids}）—— 请用 --index-source 指定发布到哪一个`, 'index-write');
     }
   }
-  const plan = planOf(found ?? null, args, 'catalog-only', 'sources');
+  const plan = planOf(found ?? null, options, 'catalog-only', 'sources');
   return plan === undefined || found === undefined || typeof found.id !== 'string'
     ? plan
     : { ...plan, sourceId: found.id };

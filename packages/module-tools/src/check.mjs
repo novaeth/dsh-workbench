@@ -1,5 +1,6 @@
 import { discoverPackages } from './support/discover.mjs';
 import { createCheckContext } from './support/check-context.mjs';
+import { OptionError, parseOptions } from './support/options.mjs';
 
 const SPECS = [
   { name: 'contracts', title: '模块契约', summary: '单元 id、两个面、四个脚本、peer 依赖存在，以及清单与代码注册对账；站点表引用 / 未用 / origins / 信封', layer: 'manifest' },
@@ -44,13 +45,15 @@ export function renderCheckTable(rows = checkList()) {
   ].join('\n');
 }
 
-function list(args) {
+const CHECK_OPTIONS = { values: ['--package', '--file'] };
+
+function list(options) {
   const rows = checkList();
-  if (args.includes('--json')) {
+  if (options.has('--json')) {
     console.log(JSON.stringify(rows, null, 2));
     return;
   }
-  if (args.includes('--markdown')) {
+  if (options.has('--markdown')) {
     console.log(renderCheckTable(rows));
     return;
   }
@@ -77,14 +80,23 @@ function report(title, result) {
 }
 
 export async function check({ only, args = [] } = {}) {
-  if (args.includes('--list')) {
-    list(args);
+  let options;
+  try {
+    options = parseOptions(args, CHECK_OPTIONS);
+  } catch (error) {
+    if (error instanceof OptionError) {
+      console.error(error.message);
+      process.exit(2);
+    }
+    throw error;
+  }
+  if (options.has('--list')) {
+    list(options);
     return;
   }
   const names = only === undefined ? Object.keys(CHECKS) : [only];
-  const jsonMode = args.includes('--json');
-  const packageAt = args.indexOf('--package');
-  const wanted = packageAt === -1 ? undefined : args[packageAt + 1];
+  const jsonMode = options.has('--json');
+  const wanted = options.value('--package');
   let filter;
   if (wanted !== undefined) {
     const packages = discoverPackages({ root: process.cwd() }).filter(
@@ -108,7 +120,7 @@ export async function check({ only, args = [] } = {}) {
   const tally = { pass: 0, skip: 0, fail: 0 };
   const skipped = [];
   let ran = 0;
-  const context = createCheckContext({ only, args });
+  const context = createCheckContext({ only, options });
   for (const name of names) {
     const entry = CHECKS[name];
     if (entry === undefined) {

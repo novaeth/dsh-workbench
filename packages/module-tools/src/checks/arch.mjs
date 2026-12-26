@@ -38,8 +38,7 @@ function baselineOf(path) {
 }
 
 export async function run(options = {}) {
-  const flags = options.context?.flags ?? [];
-  const updateCoverage = flags.includes('--update-coverage');
+  const updateCoverage = options.context?.options?.has('--update-coverage') === true;
   const targets = moduleTargets(options, CONFIG_FILE, HOW_TO_JOIN, EMPTY_REASON, MISSING_REASON);
   if (targets.skip !== undefined) return targets.skip;
   const { modulePackages, declared } = targets;

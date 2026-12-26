@@ -3,11 +3,18 @@ import { DESIGN_FILE, applyToDeveloping, readDesign, readUserSource, renderDesig
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DSH_UI_SPECIFIER, VERIFIED_DSH, WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
+import { OptionError, parseOptions } from './support/options.mjs';
 
 const TEMPLATES = {
   diy: '../template-diy',
 };
 const UNIT_ID = /^[a-z][a-z0-9-]*$/;
+const INIT_OPTIONS = { values: ['--dir', '--template', '--description'] };
+const INIT_MESSAGES = {
+  '--template': '--template 后需要提供模板名，例如：--template diy',
+  '--dir': '--dir 后需要提供目录，例如：dsh-wb-module init demo --dir ./module-demo',
+  '--description': '--description 后需要提供一句话，例如：--description "示例模块"',
+};
 
 const FALLBACK_RANGE = '^0.1.0';
 
@@ -64,38 +71,31 @@ const shellRange = (root) => {
 };
 
 export async function init({ root, args = [] }) {
-  const unit = args[0];
+  let options;
+  try {
+    options = parseOptions(args, INIT_OPTIONS);
+  } catch (error) {
+    if (error instanceof OptionError) {
+      console.error(INIT_MESSAGES[error.flag] ?? error.message);
+      process.exit(2);
+    }
+    throw error;
+  }
+  const unit = options.tokens[0];
   if (unit === undefined || !UNIT_ID.test(unit)) {
     console.error('用法：dsh-wb-module init <unit> [--dir <目录>] [--template diy] [--description <文字>]');
     console.error('  unit 为小写连字符标识（同时用作单元 id、包名后缀、卡片 class 前缀）');
     console.error('  --template diy：唯一模板（实际数据源 + 卡片 + 可运行的流程/工具），也是默认值');
     process.exit(2);
   }
-  const templateAt = args.indexOf('--template');
-  if (templateAt !== -1 && (args[templateAt + 1] === undefined || args[templateAt + 1].startsWith('--'))) {
-    console.error('--template 后需要提供模板名，例如：--template diy');
-    process.exit(2);
-  }
-  const picked = args[templateAt + 1];
-  const which = templateAt === -1 ? 'diy' : picked;
+  const which = options.value('--template') ?? 'diy';
   const template = TEMPLATES[which];
   if (template === undefined) {
     console.error(`无法识别的模板：${String(which)}（可用：${Object.keys(TEMPLATES).join(' / ')}）`);
     process.exit(2);
   }
-  const at = args.indexOf('--dir');
-  if (at !== -1 && (args[at + 1] === undefined || args[at + 1].startsWith('--'))) {
-    console.error('--dir 后需要提供目录，例如：dsh-wb-module init demo --dir ./module-demo');
-    process.exit(2);
-  }
-  const target = at === -1 ? join(root, `module-${unit}`) : args[at + 1];
-  const describedAt = args.indexOf('--description');
-  if (describedAt !== -1 && (args[describedAt + 1] === undefined || args[describedAt + 1].startsWith('--'))) {
-    console.error('--description 后需要提供一句话，例如：--description "示例模块"');
-    process.exit(2);
-  }
-  const description =
-    describedAt === -1 ? `${unit} 模块：独立 dsh 插件包` : args[describedAt + 1];
+  const target = options.value('--dir') ?? join(root, `module-${unit}`);
+  const description = options.value('--description') ?? `${unit} 模块：独立 dsh 插件包`;
   if (existsSync(target) && readdirSync(target).length > 0) {
     console.error(`${target} 已存在且不是空目录，不会覆盖`);
     process.exit(2);

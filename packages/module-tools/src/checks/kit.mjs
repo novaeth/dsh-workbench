@@ -74,7 +74,6 @@ function faceNotes(asked, shells, context) {
     for (const bucket of buckets) {
       for (const name of Object.keys(kit[bucket])) every.set(name, (every.get(name) ?? 0) + 1);
     }
-    const flags = context?.flags ?? [];
     const one = flagOf(context, '--file');
     const { roots, files, missing } = memberFilesOf(faceShell, [...every.keys()]);
     const rootLine =
@@ -92,7 +91,7 @@ function faceNotes(asked, shells, context) {
           : `  --file ${one}：${file} （请打开查看其 JSDoc 与 prop：sed -n '1,60p' 该文件）`,
       );
     }
-    if (flags.includes('--files')) {
+    if (context?.options?.has('--files')) {
       notes.push(
         `  名称 → 类型文件（绝对路径，全表 ${every.size} 条，会被 tool-result-pruner 截断中间部分：用 --files | grep <名字> 获取一项）`,
       );

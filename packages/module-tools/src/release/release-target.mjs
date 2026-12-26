@@ -6,9 +6,7 @@ import { localPackOf } from '../support/pack-files.mjs';
 import {
   NeedsUser,
   ReleaseError,
-  argValue,
   artifactsDirOf,
-  hasFlag,
   normalizeRegistry,
   tailOf,
 } from './release-util.mjs';
@@ -67,16 +65,16 @@ function configuredRegistry(root, manifest) {
   );
 }
 
-export function targetOf(root, manifest, args, indexPlan) {
-  const asked = argValue(args, '--target');
+export function targetOf(root, manifest, options, indexPlan) {
+  const asked = options.value('--target');
   if (asked !== undefined) {
     if (!TARGETS.includes(asked)) throw new ReleaseError(`--target 仅接受 ${TARGETS.join(' / ')}`);
     return asked;
   }
-  if (hasFlag(args, '--public')) return 'public';
-  if (hasFlag(args, '--git') || argValue(args, '--git') !== undefined) return 'git';
-  if (argValue(args, '--out') !== undefined) return 'tarball';
-  const flagged = normalizeRegistry(argValue(args, '--registry'));
+  if (options.has('--public')) return 'public';
+  if (options.has('--git')) return 'git';
+  if (options.value('--out') !== undefined) return 'tarball';
+  const flagged = normalizeRegistry(options.value('--registry'));
   if (flagged !== '') return isPublicRegistry(flagged) ? 'public' : 'team';
   if (indexPlan?.policy === 'artifacts-in-repo') return 'market';
   const configured = configuredRegistry(root, manifest);
@@ -91,8 +89,8 @@ function licenseFileOf(root) {
   return undefined;
 }
 
-export function licenseOf(root, manifest, target, args) {
-  const given = argValue(args, '--license') ?? manifest.license;
+export function licenseOf(root, manifest, target, options) {
+  const given = options.value('--license') ?? manifest.license;
   if (typeof given === 'string' && given.trim() !== '') return given.trim();
   const file = licenseFileOf(root);
   if (file !== undefined) return `SEE LICENSE IN ${file}`;
@@ -136,15 +134,15 @@ export function checkLogin(exec, info) {
   throw new ReleaseError(`无法连接源（${info.registry}）：${tailOf(text)}`);
 }
 
-export function registryInfoOf(root, manifest, args, target, fallbackRegistry) {
+export function registryInfoOf(root, manifest, options, target, fallbackRegistry) {
   const name = String(manifest.name ?? '');
-  const askedNpmrc = argValue(args, '--npmrc');
+  const askedNpmrc = options.value('--npmrc');
   const sourceNpmrc = askedNpmrc === undefined ? findNpmrc(root) : resolve(askedNpmrc);
   if (askedNpmrc !== undefined && !existsSync(sourceNpmrc)) {
     throw new ReleaseError(`--npmrc 指向的文件不存在：${sourceNpmrc}`);
   }
   const npmrc = askedNpmrc !== undefined ? sourceNpmrc : hasAuth(sourceNpmrc) ? sourceNpmrc : undefined;
-  const flagged = normalizeRegistry(argValue(args, '--registry'));
+  const flagged = normalizeRegistry(options.value('--registry'));
   let registry;
   if (target === 'public') {
     registry = flagged || 'https://registry.npmjs.org/';
@@ -170,7 +168,7 @@ export function registryInfoOf(root, manifest, args, target, fallbackRegistry) {
       throw new ReleaseError('该源是公共 npm —— 请用 --target public 明确公开发布');
     }
   }
-  const access = argValue(args, '--access') ?? manifest.publishConfig?.access ?? (target === 'public' ? 'public' : 'restricted');
+  const access = options.value('--access') ?? manifest.publishConfig?.access ?? (target === 'public' ? 'public' : 'restricted');
   if (access !== 'restricted' && access !== 'public') {
     throw new ReleaseError(`--access 仅接受 restricted / public（收到「${access}」）`);
   }
@@ -178,8 +176,8 @@ export function registryInfoOf(root, manifest, args, target, fallbackRegistry) {
   return { target, kind: 'registry', name, registry, access, npmrc };
 }
 
-function tarballInfoOf(root, manifest, args, home) {
-  const out = resolve(argValue(args, '--out') ?? artifactsDirOf(home, String(manifest.dsh?.workbench?.unit ?? '')));
+function tarballInfoOf(root, manifest, options, home) {
+  const out = resolve(options.value('--out') ?? artifactsDirOf(home, String(manifest.dsh?.workbench?.unit ?? '')));
   const fileNameOf = (version) => `${String(manifest.name).replace(/^@/, '').replace(/[/\\]/g, '-')}-${version}.tgz`;
   const fileOf = (version) => join(out, fileNameOf(version));
   return {
@@ -192,7 +190,7 @@ function tarballInfoOf(root, manifest, args, home) {
   };
 }
 
-function gitInfoOf(root, manifest, args, exec) {
+function gitInfoOf(root, manifest, options, exec) {
   const unit = String(manifest.dsh?.workbench?.unit ?? '');
   const top = exec('git', ['-C', root, 'rev-parse', '--show-toplevel'], { capture: true, allowFailure: true });
   if (top.status !== 0) {
@@ -214,7 +212,7 @@ function gitInfoOf(root, manifest, args, exec) {
       target: 'git',
     });
   }
-  const remote = argValue(args, '--git') ?? 'origin';
+  const remote = options.value('--git') ?? 'origin';
   const remoteResult = exec('git', ['-C', toplevel, 'remote', 'get-url', remote], { capture: true, allowFailure: true });
   if (remoteResult.status !== 0 || remoteResult.stdout.trim() === '') {
     throw new NeedsUser('git-remote', `该仓库没有可推送的远端 ${remote}。请先添加远端，或改为生成安装包。`, undefined, {
@@ -258,10 +256,10 @@ function gitInfoOf(root, manifest, args, exec) {
   return { target: 'git', kind: 'git', toplevel, branch, remote, url, packagePath, tagOf, exists };
 }
 
-export function targetInfoOf(root, manifest, args, home, exec, target, fallbackRegistry) {
-  if (target === 'team' || target === 'public') return registryInfoOf(root, manifest, args, target, fallbackRegistry);
-  if (target === 'tarball') return tarballInfoOf(root, manifest, args, home);
-  if (target === 'git') return gitInfoOf(root, manifest, args, exec);
+export function targetInfoOf(root, manifest, options, home, exec, target, fallbackRegistry) {
+  if (target === 'team' || target === 'public') return registryInfoOf(root, manifest, options, target, fallbackRegistry);
+  if (target === 'tarball') return tarballInfoOf(root, manifest, options, home);
+  if (target === 'git') return gitInfoOf(root, manifest, options, exec);
   return { target: 'local', kind: 'local' };
 }
 
