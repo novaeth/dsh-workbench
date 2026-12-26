@@ -21,8 +21,7 @@ export interface PluginCommandArg {
   readonly help: string;
 }
 
-export interface PluginCommand {
-  readonly plugin: string;
+export interface CommandFace {
   readonly name: string;
   readonly description: string;
   readonly access: string;
@@ -30,6 +29,10 @@ export interface PluginCommand {
   readonly siteSession: string;
   readonly domain?: string;
   readonly args: readonly PluginCommandArg[];
+}
+
+export interface PluginCommand extends CommandFace {
+  readonly plugin: string;
 }
 
 export interface PluginCommandSet {
@@ -44,15 +47,8 @@ export interface PluginRow {
   readonly commands: readonly string[];
 }
 
-export interface CommandRow {
+export interface CommandRow extends CommandFace {
   readonly site: string;
-  readonly name: string;
-  readonly description: string;
-  readonly access: string;
-  readonly browser: boolean;
-  readonly siteSession: string;
-  readonly domain?: string;
-  readonly args: readonly PluginCommandArg[];
 }
 
 export interface PluginSiteListing {
@@ -225,21 +221,27 @@ async function runList(
   line: string,
   timeoutMs: number,
 ): Promise<{ readonly stdout: string } | { readonly failure: string }> {
-  try {
-    const result = await seam.run({ command: line, intent: productWrite(), retry: 'safe', timeoutMs });
-    if (result.timedOut) {
-      return { failure: `${line} 超过 ${String(Math.round(timeoutMs / 1000))} 秒没返回` };
-    }
-    if (result.exitCode !== 0) {
-      const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
-      return {
-        failure: `${line} 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
-      };
-    }
-    return { stdout: result.stdout };
-  } catch (error) {
-    return { failure: `${line} 没有启动：${error instanceof Error ? error.message : String(error)}` };
+  const outcome = await seam
+    .run({ command: line, intent: productWrite(), retry: 'safe', timeoutMs })
+    .then(
+      (result) => ({ ok: true as const, result }),
+      (error: unknown) => ({ ok: false as const, error }),
+    );
+  if (!outcome.ok) {
+    const message = outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
+    return { failure: `${line} 没有启动：${message}` };
   }
+  const { result } = outcome;
+  if (result.timedOut) {
+    return { failure: `${line} 超过 ${String(Math.round(timeoutMs / 1000))} 秒没返回` };
+  }
+  if (result.exitCode !== 0) {
+    const tail = `${result.stderr}\n${result.stdout}`.trim().split('\n').slice(-3).join(' | ');
+    return {
+      failure: `${line} 退出码 ${String(result.exitCode)}${tail === '' ? '' : `：${tail}`}`,
+    };
+  }
+  return { stdout: result.stdout };
 }
 
 function siteFilesOf(): PluginSiteListing[] {

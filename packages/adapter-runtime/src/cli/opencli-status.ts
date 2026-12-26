@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import {
@@ -57,24 +57,14 @@ export function opencliPackageDir(projectDir: string): string {
 }
 
 function packageVersionOf(file: string): string | undefined {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
-    if (typeof parsed !== 'object' || parsed === null) return undefined;
-    const version = (parsed as Record<string, unknown>)['version'];
-    return typeof version === 'string' && version.trim() !== '' ? version.trim() : undefined;
-  } catch {
-    return undefined;
-  }
+  const manifest = jsonAt(file);
+  return manifest === undefined ? undefined : textOf(manifest['version']);
 }
 
 function versionFromCommand(command: string): string | undefined {
   if (!isAbsolute(command)) return undefined;
-  let file: string;
-  try {
-    file = realpathSync(command);
-  } catch {
-    return undefined;
-  }
+  if (statSync(command, { throwIfNoEntry: false }) === undefined) return undefined;
+  const file = realpathSync(command);
   let dir = dirname(file);
   for (let depth = 0; depth < 8; depth += 1) {
     const manifest = jsonAt(join(dir, 'package.json'));

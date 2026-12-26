@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   DEFAULT_NPM_REGISTRY,
@@ -10,6 +9,7 @@ import {
 import { isolatedRoot, libsPrefix, toolchainOpencliDir } from '../foundation/paths.js';
 import { OPENCLI_NPM_PACKAGE } from '../foundation/paths.js';
 import { isolatedOpencliPathOf, opencliPackageDir, opencliPin, toolchainDir } from './opencli-status.js';
+import { jsonAt, textOf } from './json-file.js';
 
 export { opencliPackageDir, toolchainDir } from './opencli-status.js';
 
@@ -35,14 +35,7 @@ export function toolchainNpmrcOf(): string {
 }
 
 export function opencliBuiltAt(projectDir: string): string | undefined {
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(join(projectDir, '.ready.json'), 'utf8'));
-    if (typeof parsed !== 'object' || parsed === null) return undefined;
-    const at = (parsed as Record<string, unknown>)['at'];
-    return typeof at === 'string' && at.trim() !== '' ? at.trim() : undefined;
-  } catch {
-    return undefined;
-  }
+  return textOf(jsonAt(join(projectDir, '.ready.json'))?.['at']);
 }
 
 export function cliCatalogPath(): string {
