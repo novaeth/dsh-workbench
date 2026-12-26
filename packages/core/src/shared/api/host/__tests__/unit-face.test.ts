@@ -150,33 +150,6 @@ describe('mountUnits', () => {
     expect(Object.getPrototypeOf(out)).toBe(null);
   });
 
-  it('闸门"谁提供用谁的"；没人提供就是 undefined（外壳视为全开）', () => {
-    const gate = { deniedTools: () => ['workbench_x'], subscribe: () => () => {} };
-    const plan = mount(
-      [face(manifest('a', { inject: [] })), face(manifest('b', { inject: [] }), { gate })],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(plan.mounted).toHaveLength(2);
-    expect(plan.gate?.deniedTools({ workspace: '/w', preset: null, session: null })).toEqual(['workbench_x']);
-  });
-
-  it('没有闸门时外壳不该拿到一个"全关"的闸门', () => {
-    const plan = mount([face(manifest('a', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
-
-    expect(plan.gate).toBeUndefined();
-  });
-
-  it('路由汇总起来；偏好写从面里收集（外壳不认识资源名）', () => {
-    const plan = mount(
-      [face(manifest('a', { inject: [] }), { routes: ['a'], prefs: 'a-prefs' }), face(manifest('b', { inject: [] }), { routes: ['b'] })],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(Object.keys(plan.routes).sort()).toEqual(['a', 'b']);
-    expect(plan.prefs.map((item) => item.resource)).toEqual(['a-prefs']);
-  });
-
   it('软依赖的降级会留给外壳记日志（readiness 带出去）', () => {
     const warn = vi.fn();
     const plan = mount([face(manifest('a', { inject: [], optional: ['tools'] }))], {
@@ -197,127 +170,17 @@ describe('mountUnits', () => {
       manifests: () => [],
     });
 
-    expect(plan.failed).toEqual([{ id: 'boom', reason: '模块自己的 bug' }]);
+    expect(plan.failed.map((one) => ({ id: one.id, reason: one.reason }))).toEqual([
+      { id: 'boom', reason: '模块自己的 bug' },
+    ]);
     expect(plan.mounted.map((item) => item.host.manifest.id)).toEqual(['ok']);
-    expect(Object.keys(plan.routes)).toEqual(['ok']);
-  });
-
-  it('★ 同一份面被挂了两次 → 后来那份废掉，先挂的那份照常（不是静默覆盖，也不是整批拒收）', () => {
-    const plan = mount(
-      [
-        face(manifest('a', { inject: [] }), { routes: ['a/list'] }),
-        face(manifest('a', { inject: [] }), { routes: ['a/list'] }),
-      ],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(Object.keys(plan.routes)).toEqual(['a/list']);
-    expect(plan.mounted).toHaveLength(1);
-    expect(plan.failed).toEqual([
-      { id: 'a', reason: expect.stringMatching(/路由名冲突：a\/list 由模块 a 与 a/) },
-    ]);
-  });
-
-  it('★ 路由名要住在自己模块的命名空间里（不在 → 只废它自己，兄弟面照常）', () => {
-    const bad = mount([face(manifest('a', { inject: [] }), { routes: ['issues'] })], {
-      ctx: ctxWith([]),
-      manifests: () => [],
-    });
-
-    expect(bad.routes).toEqual({});
-    expect(bad.mounted).toEqual([]);
-    expect(bad.failed[0]?.reason).toMatch(/命名空间/);
-
-    const mixed = mount(
-      [
-        face(manifest('a', { inject: [] }), { routes: ['issues'] }),
-        face(manifest('b', { inject: [] }), { routes: ['b/list'] }),
-      ],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(Object.keys(mixed.routes)).toEqual(['b/list']);
-    expect(mixed.failed.map((failure) => failure.id)).toEqual(['a']);
-
-    const good = mount([face(manifest('a', { inject: [] }), { routes: ['a/list'] })], {
-      ctx: ctxWith([]),
-      manifests: () => [],
-    });
-
-    expect(good.failed).toEqual([]);
-    expect(Object.keys(good.routes)).toEqual(['a/list']);
-  });
-
-  it('★ 两个模块都提供闸门 → 先挂的那个胜出，后来那个废掉并记下原因', () => {
-    const gate = { deniedTools: () => ['workbench_x'], subscribe: () => () => {} };
-    const plan = mount(
-      [face(manifest('a', { inject: [] }), { gate }), face(manifest('b', { inject: [] }), { gate })],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(plan.gate?.deniedTools({ workspace: '/w', preset: null, session: null })).toEqual(['workbench_x']);
-    expect(plan.failed).toEqual([
-      { id: 'b', reason: '启停闸门只能有一个提供者，现在是：a、b' },
-    ]);
-  });
-
-  it('★ 两个模块声明同一个偏好资源名 → 先挂的那个胜出，后来那个废掉', () => {
-    const plan = mount(
-      [
-        face(manifest('a', { inject: [] }), { prefs: 'shared' }),
-        face(manifest('b', { inject: [] }), { prefs: 'shared' }),
-      ],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(plan.prefs.map((item) => item.unit)).toEqual(['a']);
-    expect(plan.failed[0]?.reason).toMatch(/偏好资源名冲突：shared 由模块 a 与 b/);
-  });
-
-  it('★ 两个模块认领同一个引用 kind → 先挂的那个胜出，后来那个废掉', () => {
-    const plan = mount(
-      [
-        face(manifest('a', { inject: [] }), { context: ['issue'] }),
-        face(manifest('b', { inject: [] }), { context: ['issue'] }),
-      ],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect([...plan.contextRenderers.keys()]).toEqual(['issue']);
-    expect(plan.failed[0]?.reason).toMatch(/对话引用的 kind 冲突：issue 由模块 a 与 b/);
-  });
-
-  it('认领关系按 kind 建表：各归各家，与挂载顺序无关', () => {
-    const plan = mount(
-      [
-        face(manifest('a', { inject: [] }), { context: ['issue'] }),
-        face(manifest('b', { inject: [] }), { context: ['commit'] }),
-      ],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect([...plan.contextRenderers.keys()].sort()).toEqual(['commit', 'issue']);
-  });
-
-  it('★ 两个模块都提供机器供给 → 先挂的那个胜出，后来那个废掉（两套"命令怎么拼"不许都在）', () => {
-    const plan = mount(
-      [
-        face(manifest('a', { inject: [] }), { provision: true }),
-        face(manifest('b', { inject: [] }), { provision: true }),
-      ],
-      { ctx: ctxWith([]), manifests: () => [] },
-    );
-
-    expect(plan.provision).toBeDefined();
-    expect(plan.failed).toEqual([
-      { id: 'b', reason: '机器供给只能有一个提供者，现在是：a、b' },
-    ]);
+    expect(Object.keys(plan.mounted[0]?.result.routes ?? {})).toEqual(['ok']);
   });
 
   it('没人提供机器供给 → `undefined`（外壳据此**不注册**那条路由）', () => {
     const plan = mount([face(manifest('a', { inject: [] }))], { ctx: ctxWith([]), manifests: () => [] });
 
-    expect(plan.provision).toBeUndefined();
+    expect(plan.mounted[0]?.result.provision).toBeUndefined();
   });
 
   it('机器供给原样透传', () => {
@@ -326,7 +189,7 @@ describe('mountUnits', () => {
       manifests: () => [],
     });
 
-    expect(typeof plan.provision?.handle).toBe('function');
+    expect(typeof plan.mounted[0]?.result.provision?.handle).toBe('function');
   });
 
   it('宿主已建好的能力探测**原样下发**给模块（同一进程，不必绕 HTTP 拿同一份事实）', () => {

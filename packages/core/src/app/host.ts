@@ -32,7 +32,7 @@ import { LONG_TASKS_ROUTE } from '@/kernel/contract/long-tasks';
 import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/prompt/context-inject';
 import type { DshHostContext, UnitCall, ToolScopeContext } from '@dsh-workbench/shared/host';
-import { declaredNotesOf, mountUnits } from '@/kernel/host/mount-units';
+import { mountUnits } from '@/kernel/host/mount-units';
 import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
 import { createUnitProbe, probeRosterOf } from '@/kernel/host/unit-probe';
 import { createUnitRegistry, installableUnitsOf } from '@/kernel/host/unit-registry';
@@ -212,6 +212,25 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const pluginTools = mountPluginTools({
     ctx, seam, adapters, units, routes, profileDir, unitsOfTool,
   });
+  const postChannels = createPostChannels({
+    ctx,
+    facts,
+    shellActions: [
+      adapters.actions.configSyncAction(configSync),
+      adapters.actions.profileCreateAction(profileCreate),
+      sidebarEditionAction(sidebarEdition),
+      bootOkAction({ version: () => runningVersionOf(import.meta.url) ?? '' }),
+      workbenchSettingsAction(settings),
+      diagClientAction(diagRecorder),
+    ],
+    diag: diagRecorder,
+  });
+  function wrote(resource: string, write: PostWrite): void {
+    const unit = lifecycle.ownerOf(resource);
+    if (unit !== undefined) {
+      facts.bump(callFacts(unit, { source: resource, args: asArgs(write.args), result: write.result }));
+    }
+  }
   const lifecycle = createUnitLifecycle({
     mount: (host, longTaskRuns) =>
       mountUnits([host], {
@@ -248,12 +267,14 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     onRecovered: (unit) => units.recovered(unit),
     onGateChange: () => toolScope.reapply(),
     warn: (message) => ctx.logger?.warn?.(message),
+    postChannels,
+    wrote,
   });
   routes[LONG_TASKS_ROUTE] = () => ({ ok: true, runs: shellLongTaskRows(lifecycle.longTaskRuns()) });
   const factsOfUnit = (unit: string): readonly string[] => lifecycle.factsOfUnit(unit);
   const callFacts = (unit: string, call: UnitCall): readonly string[] => lifecycle.factsOf(unit, call);
   const deniedNow = (context: ToolScopeContext): readonly string[] => {
-    const gates = lifecycle.mountedPlans().flatMap((plan) => plan.gate?.deniedTools(context) ?? []);
+    const gates = lifecycle.gates().flatMap((gate) => gate.deniedTools(context));
     if (context.session === null || !flowAgents.isChild(context.session)) {
       return [...new Set([...gates, ...mcpScope.denied(context)])];
     }
@@ -262,33 +283,12 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   };
   const closedReasonOf = createClosedReasonOf({
     ctx,
-    gates: () => lifecycle.mountedPlans().map((plan) => plan.gate),
+    gates: () => lifecycle.gates(),
   });
   const declaredNoteTools = (): ReadonlySet<string> =>
-    declaredNotesOf(lifecycle.mountedPlans());
-  const wrote = (resource: string, write: PostWrite): void => {
-    const unit = lifecycle.ownerOf(resource);
-    if (unit !== undefined) {
-      facts.bump(callFacts(unit, { source: resource, args: asArgs(write.args), result: write.result }));
-    }
-  };
-  const postChannels = createPostChannels({
-    ctx,
-    plans: () => lifecycle.mountedPlans(),
-    facts,
-    shellActions: [
-      adapters.actions.configSyncAction(configSync),
-      adapters.actions.profileCreateAction(profileCreate),
-      sidebarEditionAction(sidebarEdition),
-      bootOkAction({ version: () => runningVersionOf(import.meta.url) ?? '' }),
-      workbenchSettingsAction(settings),
-      diagClientAction(diagRecorder),
-    ],
-    diag: diagRecorder,
-  });
+    lifecycle.declaredNotes();
   const sync = (): void => {
     lifecycle.sync(units.all());
-    postChannels.rebind(wrote);
   };
   if (seam === undefined) {
     ctx.logger?.warn?.('[dsh-workbench] 没有 shell 服务：需要执行缝的模块会降级');
@@ -302,7 +302,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       runtimeCapabilities: capabilities,
       ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
       ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
-      warmReads: () => lifecycle.mountedPlans().flatMap((plan) => plan.warmReads()),
+      warmReads: () => lifecycle.warmReads(),
       diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
     });
     routes.capability = capabilityHandler(async (unit, force) => {
@@ -327,7 +327,6 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
 
   ctx.effect(() => () => {
     lifecycle.dispose();
-    postChannels.dispose();
   }, `${PLUGIN_ID}: 卸载时把单元摘干净`);
   ctx.effect(() => units.subscribe(sync), `${PLUGIN_ID}: 注册表变了就增删（装/卸一个模块 = 挂/卸它的面）`);
   ctx.effect(() => holdHostLock((message) => warn(ctx, message)), `${PLUGIN_ID}: 宿主运行时保留一把锁，自更新等它退出后才替换安装包`);

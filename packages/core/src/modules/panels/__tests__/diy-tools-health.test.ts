@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDiyRig } from './diy-harness';
 import { healthOf } from '../model/diy/diy-report';
 import { createUnitRegistry } from '@/kernel/host/unit-registry';
-import { applyPlanFailures } from '@/kernel/host/mount-units';
+import { applyPlanFailures } from '@/kernel/host/unit-lifecycle';
 import { DIY_STATUS_TOOL } from '../unit';
 
 const rig = createDiyRig();

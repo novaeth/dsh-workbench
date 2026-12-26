@@ -5,8 +5,8 @@ import { mountUnits } from '@/kernel/host/mount-units';
 import { createDshAi } from '@/shared/api/host/tool/ai-adapter';
 import { hostOf, manifest } from './unit-face-helpers';
 
-function provisionOf(plan: { readonly provision?: unknown }): (() => Promise<unknown>) | undefined {
-  const raw = plan.provision as unknown;
+function provisionOf(plan: ReturnType<typeof mountUnits>): (() => Promise<unknown>) | undefined {
+  const raw = plan.mounted[0]?.result.provision as unknown;
   if (raw === undefined) return undefined;
   if (typeof raw === 'function') return async () => (raw as (request: unknown) => Promise<unknown>)({});
   const holder = raw as { handle?(request: unknown): Promise<unknown> };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
 import { mountUnits } from '@/kernel/host/mount-units';
+import { createUnitLifecycle } from '@/kernel/host/unit-lifecycle';
 import { TOOL_NAMES_SERVICE, createToolNameLedger } from '@/kernel/host/tool-output-budget';
 import { hostOf, manifest } from './unit-face-helpers';
 
@@ -29,13 +30,20 @@ describe('mountUnits：mount 抛错时撤回已注册工具', () => {
       throw new Error('mount 失败');
     });
 
-    const plan = mountUnits([host], { ctx, manifests: () => [], workspaceRootOf: async () => null });
+    const lifecycle = createUnitLifecycle({
+      mount: () => mountUnits([host], { ctx, manifests: () => [], workspaceRootOf: async () => null }),
+      routes: {},
+      renderers: new Map(),
+      onFailure: () => {},
+      onRecovered: () => {},
+      warn: () => {},
+    });
+    lifecycle.sync([host]);
 
     expect(disposed).toEqual(['boom_tool']);
     expect(registered.size).toBe(0);
-    expect(plan.mounted).toEqual([]);
-    expect(plan.failed.map((one) => one.id)).toEqual(['boom']);
-    expect(plan.failed[0]?.reason).toContain('mount 失败');
+    expect(lifecycle.mountedOf('boom')).toBeUndefined();
+    expect(lifecycle.failureOf('boom')?.reason).toContain('mount 失败');
   });
 
   it('★★ 注册失败的工具不进台账：只有宿主真的收下才记账', () => {

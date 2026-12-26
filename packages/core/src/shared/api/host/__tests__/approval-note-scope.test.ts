@@ -154,7 +154,7 @@ function rig(): Rig {
     rawRegister: registry.register,
     registry,
     ctx,
-    declaredNotes: plan.declaredNotes,
+    declaredNotes: declaredNotesOf(plan.mounted),
   };
 }
 

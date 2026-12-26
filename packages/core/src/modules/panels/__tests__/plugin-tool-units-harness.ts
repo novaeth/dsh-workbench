@@ -127,7 +127,7 @@ export function harnessOf(options: {
         faces.set(item.host.unit, {
           result: item.result,
           disposers: item.result.registerTools(),
-          declaredNotes: plan.declaredNotes,
+          declaredNotes: item.declaredNotes,
         });
       }
     }
