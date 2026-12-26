@@ -19,14 +19,16 @@ export {
 } from './model/session-node';
 export { scrollEdgesOf, type ScrollEdges } from './model/scroll-edges';
 export {
+  SEARCH_QUERY_MAX_CODE_UNITS,
   SESSION_SEARCH_RESULT_LIMIT,
+  sanitizeSearchQuery,
+  searchTermsOf,
   sessionSearchHits,
   type SessionSearch,
   type SessionSearchHit,
   type SessionSearchHits,
   type SessionSearchInput,
-  type SessionSearchItem,
-  type SessionSearchPage,
+  type SessionSearchRequest,
 } from './model/session-search';
 export {
   RECENT_REVEAL_ALL,

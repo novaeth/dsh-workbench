@@ -9,7 +9,6 @@ import type {} from '@deepseek-ai/dsh-client-locale/client';
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client';
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client';
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client';
-import type {} from '@deepseek-ai/dsh-client-ui-input-trigger/client';
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client';
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client';
 import type {} from '@deepseek-ai/dsh-client-ui-session/client';
@@ -40,6 +39,12 @@ export type {
 export type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client';
 export type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client';
 export type { SessionTarget } from '@deepseek-ai/dsh-api-session-controller/client';
+export type {
+  SessionSearchArchived,
+  SessionSearchFrame,
+  SessionSearchItem,
+  SessionSearchStreamRequest,
+} from '@deepseek-ai/dsh-api-session-controller/client';
 export type { SessionId } from '@deepseek-ai/dsh-session/types';
 export type { ClientRemote as DshClientRemote } from '@deepseek-ai/dsh-api-gateway/client';
 export type { IWorkspaces as DshWorkspaces } from '@deepseek-ai/dsh-api-workspace-controller/client';
@@ -58,7 +63,7 @@ export type {
   SessionInput,
   TokenSpan as DshTokenSpan,
 } from '@deepseek-ai/dsh-client-ui-conversation/client';
-export type { InputTriggerServiceContract as DshInputTriggers } from '@deepseek-ai/dsh-client-ui-input-trigger/client';
+export type { InputTriggerServiceContract as DshInputTriggers } from '@deepseek-ai/dsh-client-input-trigger/client';
 export type { ISidebarRight as DshSidebarRight } from '@deepseek-ai/dsh-client-ui-sidebar-right/client';
 export type { RemoteResult as DshRemoteOutcome } from '@deepseek-ai/dsh-typert-protocol';
 export type {

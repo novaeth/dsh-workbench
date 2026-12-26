@@ -24,7 +24,7 @@ function snapshotOf(extra: Partial<PreflightSnapshot> = {}): PreflightSnapshot {
   return { phase: 'ready', steps: [], at: 0, ...extra };
 }
 
-const NEWER = { tier: 'newer' as const, runtime: '0.5.0', verified: '0.4.0-alpha.1' };
+const NEWER = { tier: 'newer' as const, runtime: '0.5.0', verified: '0.4.0-alpha.2' };
 const OLDER = { ...NEWER, tier: 'older' as const, runtime: '0.3.0-rc.5', command: 'npm i -g @deepseek-ai/dsh@latest' };
 
 describe('启动检查的 dsh 版本一档', () => {
@@ -37,14 +37,14 @@ describe('启动检查的 dsh 版本一档', () => {
   it('★ 高于工作台适配的句子说清「这台是哪一版、适配的是哪一版、下一步是什么」', () => {
     const text = hostVersionWhyText(NEWER, t);
     expect(text).toContain('0.5.0');
-    expect(text).toContain('0.4.0-alpha.1');
+    expect(text).toContain('0.4.0-alpha.2');
     expect(text).toContain('更新工作台');
     expect(text).not.toContain('{');
   });
 
   it('★ 版本过低的句子给升级与重启，不写区间原文', () => {
     const text = hostVersionWhyText(OLDER, t);
-    expect(text).toContain('0.4.0-alpha.1 或更高');
+    expect(text).toContain('0.4.0-alpha.2 或更高');
     expect(text).toContain('0.3.0-rc.5');
     expect(text).not.toContain('>=');
   });

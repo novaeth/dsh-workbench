@@ -123,7 +123,7 @@ describe('启动体检把 DIY 那一行接进来', () => {
       probeHost: () => ({
         tier: 'older',
         runtime: '0.3.0-rc.5',
-        verified: '0.4.0-alpha.1',
+        verified: '0.4.0-alpha.2',
         facts: { version: '0.3.0-rc.5', profileDir: '/tmp/wb' },
       }),
     });

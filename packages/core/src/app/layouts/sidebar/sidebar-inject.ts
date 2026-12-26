@@ -2,12 +2,10 @@ import type {
   DshClientContext,
   DshContextMenus,
   DshContextMenuTarget,
-  DshMenuPoint,
   DshObservable,
   DshRemoteAccess,
   DshShortcutEntry,
   PanelEntry,
-  SessionId,
   WorkspaceId,
   WorkspaceView,
 } from '@dsh-workbench/shared';
@@ -47,19 +45,6 @@ function contextMenusOf(ctx: DshClientContext): DshContextMenus | undefined {
 export function sessionMenuSeat(ctx: DshClientContext) {
   const menus = (): DshContextMenus | undefined => contextMenusOf(ctx);
   return {
-    openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint, opener?: string): void => {
-      const live = menus();
-      if (live === undefined) return;
-      const active = live.active.getSnapshot();
-      if (active?.kind === 'session' && active.value.sessionId === sessionId) live.close();
-      else {
-        live.open(
-          { kind: 'session', value: { sessionId: sessionId as SessionId, displayTitle } },
-          point,
-          opener === undefined ? undefined : { opener },
-        );
-      }
-    },
     hooks: {
       sessionMenuTarget: menus()?.active ?? NO_MENU_TARGET,
       sessionMenuOpener: menus()?.opener ?? NO_MENU_OPENER,

@@ -26,27 +26,6 @@
   gap: var(--wb-len-15);
 }
 
-.actionButton {
-  border-radius: var(--dsw-radius-xs);
-  cursor: pointer;
-  width: var(--wb-len-16);
-  height: var(--wb-len-16);
-  color: var(--dsw-alias-label-tertiary);
-  background: none;
-  border: none;
-  flex: none;
-  justify-content: center;
-  align-items: center;
-  padding: 0;
-  display: inline-flex;
-  position: relative;
-}
-
-.actionButton:hover {
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-}
-
 .row:hover .rowActions,
 .row.menuOpen .rowActions {
   display: inline-flex;
@@ -143,6 +122,13 @@
   font-size: var(--dsw-font-s-14-font-size);
   line-height: var(--wb-line-20);
   overflow-wrap: break-word;
+}
+
+.hoverPath {
+  color: var(--dsw-static-neutral-bluish-300);
+  font-size: var(--dsw-font-xxs-12-font-size);
+  line-height: var(--wb-line-16);
+  word-break: break-all;
 }
 
 .hoverTime {

@@ -1,11 +1,10 @@
-import { Fragment, createElement as h, useRef } from 'react';
+import { Fragment, createElement as h, useId, useRef } from 'react';
 import { Tip } from '@/shared/components/Tip';
 import type { RenderSlot, SessionId, Translate } from '@dsh-workbench/shared';
 import { sessionStatuses, type SessionNode, type SessionStatusDot } from '@/modules/sessions';
 import { cx, relativeTimeAgo, relativeTimeCompact, useTextMarquee } from '@dsh-workbench/shared';
 import {
   HoverCard,
-  IconEllipsisOutlineRegular,
   IconPinFillRegular,
   StateDot,
 } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -38,7 +37,7 @@ function SessionLeading({
   );
 }
 
-function SessionHoverContent({
+export function SessionHoverContent({
   node,
   statuses,
   renderSlot,
@@ -52,6 +51,9 @@ function SessionHoverContent({
   return (
     <div className={styles.hover}>
       <div className={styles.hoverTitle}>{node.blank ? t('session.new') : node.title}</div>
+      {node.cwd === undefined || node.cwd === '' ? null : (
+        <div className={styles.hoverPath}>{node.cwd}</div>
+      )}
       {node.blank ? null : (
         <div className={styles.hoverTime}>{relativeTimeAgo(node.updatedAt, t)}</div>
       )}
@@ -79,15 +81,17 @@ export function SessionRow({
   active,
   meta,
   openSession,
-  openSessionMenu,
   useContextMenu,
   useSessionMenuTarget,
   renderSlot,
+  renderFactorySlot,
   t,
   showPin = true,
   menuOpener,
 }: SessionRowProps) {
   const menuTrigger = useContextMenu();
+  const ownMenuOpener = useId();
+  const opener = menuOpener ?? ownMenuOpener;
   const menuOpen = useSessionMenuTarget(
     (target) => target?.kind === 'session' && target.value.sessionId === node.id,
   );
@@ -124,7 +128,7 @@ export function SessionRow({
               event.preventDefault();
               openSession(node.id);
             },
-          }, menuOpener)}
+          }, opener)}
           onPointerEnter={marquee.enter}
           onPointerLeave={() => {
             if (!menuOpen) marquee.leave();
@@ -172,23 +176,12 @@ export function SessionRow({
 
           {node.blank ? null : (
             <span className={styles.rowActions} onClick={(event) => event.stopPropagation()}>
-              <button
-                type="button"
-                className={styles.actionButton}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                aria-label={t('session.actions', { name: label })}
-                data-context-menu-trigger=""
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  event.currentTarget.focus({ preventScroll: true });
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  openSessionMenu(node.id, node.title, { x: rect.left, y: rect.bottom }, menuOpener);
-                }}
-              >
-                <IconEllipsisOutlineRegular size={16} />
-              </button>
+              {renderFactorySlot('contextMenu.button', {
+                target: menuTarget,
+                label: t('session.actions', { name: label }),
+                size: 'row',
+                opener,
+              })}
               {renderSlot('sidebar.workspaces.session.row.action', owner)}
             </span>
           )}

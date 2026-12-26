@@ -2,8 +2,8 @@ import { Fragment, createElement as h, useEffect, useMemo, useRef } from 'react'
 import {
   cx,
   type DshContextMenuTarget,
-  type DshMenuPoint,
   type DshUseContextMenu,
+  type RenderFactorySlot,
   type RenderSlot,
   type SessionStatusSnapshot,
   type SessionsSnapshot,
@@ -11,13 +11,13 @@ import {
   type Translate,
   type WorkspaceView,
 } from '@dsh-workbench/shared';
+import { SessionEmpty } from './SessionEmpty';
 import { SessionOverflow } from './SessionOverflow';
 import { SessionRow } from './SessionRow';
+import { SessionSearchResults } from './SessionSearchResults';
 import {
-  SESSION_SEARCH_RESULT_LIMIT,
   currentRowSessionId,
   orderSessionRows,
-  sessionNode,
   sessionRows,
   type LongTaskPresence,
   type SessionSearch,
@@ -26,7 +26,6 @@ import { useScrollEdges } from './use-scroll-edges';
 import { useSessionSearch } from './use-session-search';
 import { useSessionWatermark } from './use-session-watermark';
 import { scrollActiveRowIntoView } from './scroll-active-row';
-import { SessionSearchSkeleton } from './SessionSearchSkeleton';
 
 export interface SessionListProps {
   workspace: WorkspaceView | null;
@@ -44,8 +43,8 @@ export interface SessionListProps {
   useContextMenu: DshUseContextMenu;
   onOpen: (sessionId: string) => void;
   onOpenSearchResult: (sessionId: string) => void;
-  openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint, opener?: string) => void;
   renderSlot: RenderSlot;
+  renderFactorySlot: RenderFactorySlot;
   t: Translate;
 }
 
@@ -65,8 +64,8 @@ export function SessionList({
   useContextMenu,
   onOpen,
   onOpenSearchResult,
-  openSessionMenu,
   renderSlot,
+  renderFactorySlot,
   t,
 }: SessionListProps) {
   const list = useSessions((state) => state);
@@ -101,10 +100,11 @@ export function SessionList({
     archivedSet,
     searchSessions,
   });
-  const shownRows = search.searching ? search.rows : watermark.visible.rows;
+  const shownRows = watermark.visible.rows;
+  const searchRows = search.searching ? search.hits.hits.map((hit) => hit.row) : [];
 
   const listRef = useRef<HTMLDivElement>(null);
-  const edges = useScrollEdges(listRef, shownRows);
+  const edges = useScrollEdges(listRef, search.searching ? searchRows : shownRows);
   useEffect(() => {
     if (search.searching) return;
     scrollActiveRowIntoView(listRef.current);
@@ -115,9 +115,9 @@ export function SessionList({
     if (element !== null) element.scrollTop = 0;
   }, [search.searching, query]);
 
-  if (workspace === null) return loading ? null : <div className="wb-empty">{t('session.noProject')}</div>;
+  if (workspace === null) return loading ? null : <SessionEmpty label={t('session.noProject')} />;
   if (rows.length === 0 && !search.searching) {
-    return loading ? null : <div className="wb-empty">{t('session.empty')}</div>;
+    return loading ? null : <SessionEmpty label={t('session.empty')} />;
   }
 
   return (
@@ -127,30 +127,23 @@ export function SessionList({
       role="tree"
       aria-label={search.searching ? t('session.search.results') : t('session.list.label')}
     >
-      {search.searching
-        ? search.hits.hits.map((hit) => (
-            <SessionRow
-              key={hit.row.id}
-              node={sessionNode(
-                hit.row,
-                statusById,
-                list,
-                pinned,
-                archivedSet,
-                longTasks.bySession,
-                longTasks.waitingBySession,
-              )}
-              meta={hit.snippet === undefined || hit.snippet === '' ? undefined : hit.snippet}
-              active={hit.row.id === currentId}
-              openSession={onOpenSearchResult}
-              openSessionMenu={openSessionMenu}
-              useContextMenu={useContextMenu}
-              useSessionMenuTarget={useSessionMenuTarget}
-              renderSlot={renderSlot}
-              t={t}
-            />
-          ))
-        : shownRows.map((row) => {
+      {search.searching ? (
+        <SessionSearchResults
+          search={search}
+          scrollRef={listRef}
+          statusById={statusById}
+          list={list}
+          pinned={pinned}
+          archivedSet={archivedSet}
+          longTasks={longTasks}
+          currentId={currentId}
+          onOpen={onOpenSearchResult}
+          renderSlot={renderSlot}
+          t={t}
+        />
+      ) : (
+        <>
+          {shownRows.map((row) => {
             const node = watermark.nodesById.get(row.id);
             if (node === undefined) return null;
             return (
@@ -159,37 +152,25 @@ export function SessionList({
                 node={node}
                 active={row.id === currentId}
                 openSession={onOpen}
-                openSessionMenu={openSessionMenu}
                 useContextMenu={useContextMenu}
                 useSessionMenuTarget={useSessionMenuTarget}
                 renderSlot={renderSlot}
+                renderFactorySlot={renderFactorySlot}
                 t={t}
               />
             );
           })}
-      {search.searching ? (
-        <>
-          {search.pending ? (
-            <div role="status" aria-label={t('session.search.pending')}>
-              <SessionSearchSkeleton rows={search.hits.hits.length === 0 ? 2 : 1} />
-            </div>
-          ) : null}
-          {!search.pending && search.hits.hits.length === 0 ? (
-            <div className="wb-empty" role="status">{t('session.search.empty')}</div>
-          ) : null}
-          {!search.pending && search.hits.hasMore ? (
-            <div className="wb-empty">{t('session.search.hasMore', { n: SESSION_SEARCH_RESULT_LIMIT })}</div>
+          {watermark.expandedAll || watermark.visible.hiddenCount > 0 ? (
+            <SessionOverflow
+              hiddenCount={watermark.visible.hiddenCount}
+              expanded={watermark.expandedAll}
+              onExpand={watermark.expand}
+              onCollapse={watermark.collapse}
+              t={t}
+            />
           ) : null}
         </>
-      ) : watermark.expandedAll || watermark.visible.hiddenCount > 0 ? (
-        <SessionOverflow
-          hiddenCount={watermark.visible.hiddenCount}
-          expanded={watermark.expandedAll}
-          onExpand={watermark.expand}
-          onCollapse={watermark.collapse}
-          t={t}
-        />
-      ) : null}
+      )}
     </div>
   );
 }

@@ -67,6 +67,13 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
     expect(ruleOf(ROW_CSS, '.hoverStatus')).toContain('--dsw-static-neutral-bluish-400');
   });
 
+  it('★ 悬停卡补工作目录（官方 SessionHoverContent 的 cwd 行），在时间之前', () => {
+    expect(VIEW).toContain("node.cwd === undefined || node.cwd === '' ? null : (");
+    expect(VIEW).toContain('className={styles.hoverPath}>{node.cwd}</div>');
+    expect(VIEW.indexOf('styles.hoverPath')).toBeLessThan(VIEW.indexOf('styles.hoverTime'));
+    expect(ruleOf(ROW_CSS, '.hoverPath')).toContain('word-break: break-all');
+  });
+
   it('★ 等交互时尾格换成人话「待审批」，且那一格 aria-hidden（播报交给状态点）', () => {
     expect(VIEW).toContain('{trailing ?? relativeTimeCompact(node.updatedAt, t)}');
     expect(VIEW).toMatch(/aria-hidden=\{trailing === undefined \? undefined : true\}/);
@@ -80,16 +87,13 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
     expect(ruleOf(ROW_CSS, '.pin')).toMatch(/color:\s*var\(--dsw-alias-label-caption\)/);
   });
 
-  it('★ 行内动作排是 dsh 那一排：gap 15、⋯ 16×16 / radius xs / tertiary → 悬停 primary', () => {
+  it('★ 行内动作排是 dsh 那一排：gap 15、⋯ 改走官方 contextMenu.button 工厂（size row）', () => {
     expect(ruleOf(ROW_CSS, '.rowActions')).toMatch(/gap:\s*var\(--wb-len-15\)/);
-    const button = ruleOf(ROW_CSS, '.actionButton');
-    expect(button).toMatch(/width:\s*var\(--wb-len-16\)/);
-    expect(button).toMatch(/height:\s*var\(--wb-len-16\)/);
-    expect(button).toMatch(/border-radius:\s*var\(--dsw-radius-xs\)/);
-    expect(button).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\)/);
-    expect(ruleOf(ROW_CSS, '.actionButton:hover')).toMatch(
-      /color:\s*var\(--dsw-alias-label-primary\)/,
-    );
+    expect(VIEW).toContain("renderFactorySlot('contextMenu.button', {");
+    expect(VIEW).toContain("size: 'row'");
+    expect(VIEW).toContain("label: t('session.actions', { name: label })");
+    expect(VIEW).not.toContain('IconEllipsisOutlineRegular');
+    expect(VIEW).not.toContain('styles.actionButton');
   });
 
   it('★ 悬停时标题自己爬（dsh 的三条 mask + hover 下 text-overflow: clip）', () => {
@@ -112,27 +116,31 @@ describe('会话行与 dsh 0.2.x 的官方行（ui-workspace / Rows）逐条对�
 });
 
 describe('会话行的「更多」：交给 dsh 的共享上下文菜单，自己不再开 Menu', () => {
-  it('★ ⋯ 只报目标与位置（按钮底边），菜单项由 dsh 按会话目标现算', () => {
+  it('★ ⋯ 交给官方 contextMenu.button 工厂：只给目标、标签、尺寸与 opener，开合由 dsh 处理', () => {
     expect(VIEW).not.toContain('<Menu');
-    expect(VIEW).toContain('openSessionMenu(node.id, node.title, {');
-    expect(VIEW).toContain('}, menuOpener)');
-    expect(VIEW).toContain('event.currentTarget.getBoundingClientRect()');
-    expect(VIEW).toContain('onPointerDown={(event) => event.stopPropagation()}');
-    expect(VIEW).toContain('data-context-menu-trigger=""');
+    expect(VIEW).toContain("renderFactorySlot('contextMenu.button', {");
+    expect(VIEW).toContain('target: menuTarget,');
+    expect(VIEW).toContain("label: t('session.actions', { name: label }),");
+    expect(VIEW).toContain("size: 'row',");
+    expect(VIEW).toContain('opener,');
+    expect(VIEW).not.toContain('openSessionMenu(');
+    expect(VIEW).not.toContain('event.currentTarget.getBoundingClientRect()');
+    expect(VIEW).not.toContain('data-context-menu-trigger=""');
   });
 
   it('★ 开合态取自 dsh 的在场目标（useSessionMenuTarget），行仍挂 menuOpen', () => {
     expect(VIEW).toContain('useSessionMenuTarget(');
     expect(VIEW).toContain("target?.kind === 'session' && target.value.sessionId === node.id");
     expect(VIEW).toContain('menuOpen && styles.menuOpen');
-    expect(VIEW).toContain('aria-expanded={menuOpen}');
     expect(VIEW).toContain('disabled={menuOpen}');
   });
 
   it('★ 行级手势也跟官方一样铺 getTriggerProps：右键 / Shift+F10 开同一把菜单，Enter/Space 开会话', () => {
     expect(VIEW).toContain('const menuTrigger = useContextMenu()');
+    expect(VIEW).toContain('const ownMenuOpener = useId();');
+    expect(VIEW).toContain('const opener = menuOpener ?? ownMenuOpener;');
     expect(VIEW).toContain('...menuTrigger.getTriggerProps(node.blank ? undefined : menuTarget, {');
-    expect(VIEW).toContain('}, menuOpener)}');
+    expect(VIEW).toContain('}, opener)}');
     expect(VIEW).toContain("event.key !== 'Enter' && event.key !== ' '");
     expect(VIEW).toContain('tabIndex={0}');
   });
@@ -141,7 +149,7 @@ describe('会话行的「更多」：交给 dsh 的共享上下文菜单，自�
 describe('滚动区两端的淡出：跟 dsh 的 TurnNavigator 同一套 24px mask', () => {
   it('★ 两端状态由滚动量算（scrollEdgesOf），挂在**滚动容器自己**的类上', () => {
     expect(SCROLL_EDGES).toContain('scrollEdgesOf');
-    expect(VIEW).toContain('const edges = useScrollEdges(listRef, shownRows)');
+    expect(VIEW).toContain('const edges = useScrollEdges(listRef, search.searching ? searchRows : shownRows)');
     expect(VIEW).toContain("edges.canScrollUp && 'wb-fadeTop'");
     expect(VIEW).toContain("edges.canScrollDown && 'wb-fadeBottom'");
     expect(VIEW).toContain('ref={listRef}');

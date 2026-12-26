@@ -1,23 +1,33 @@
-import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type {
+  SessionSearchArchived,
+  SessionSearchFrame,
+  SessionSearchItem,
+  SessionSummary,
+  SessionsSnapshot,
+  WorkspaceView,
+} from '@dsh-workbench/shared';
 import { orderByRecency } from './session-node';
 import { workspaceSessionCandidates } from './workspace-sessions';
 
-export interface SessionSearchItem {
-  readonly sessionId: string;
-  readonly snippet: string;
+export interface SessionSearchRequest {
+  readonly query: string;
+  readonly archived?: SessionSearchArchived;
+  readonly expanded?: boolean;
+  readonly seen?: readonly string[];
+  readonly continuation?: boolean;
 }
 
-export interface SessionSearchPage {
-  readonly items: readonly SessionSearchItem[];
-  readonly hasMore: boolean;
-}
-
-export type SessionSearch = (query: string, signal: AbortSignal) => Promise<SessionSearchPage>;
+export type SessionSearch = (
+  request: SessionSearchRequest,
+  signal: AbortSignal,
+) => AsyncIterable<SessionSearchFrame>;
 
 export interface SessionSearchHit {
   readonly row: SessionSummary;
-  readonly workspace: string;
+  readonly title: string;
+  readonly field?: SessionSearchItem['field'];
   readonly snippet?: string;
+  readonly highlights?: SessionSearchItem['highlights'];
 }
 
 export interface SessionSearchHits {
@@ -30,55 +40,83 @@ export interface SessionSearchInput {
   readonly list: SessionsSnapshot;
   readonly archivedIds: ReadonlySet<string>;
   readonly query: string;
-  readonly page: SessionSearchPage | null;
+  readonly items?: readonly SessionSearchItem[] | undefined;
+  readonly limit?: number | undefined;
+  readonly hasMore?: boolean | undefined;
 }
 
 export const SESSION_SEARCH_RESULT_LIMIT = 20;
 
+export const SEARCH_QUERY_MAX_CODE_UNITS = 500;
+
+export function sanitizeSearchQuery(value: string): string {
+  const withoutNul = value.replaceAll('\u0000', '');
+  if (withoutNul.length <= SEARCH_QUERY_MAX_CODE_UNITS) return withoutNul;
+  let end = SEARCH_QUERY_MAX_CODE_UNITS;
+  const unit = withoutNul.charCodeAt(end - 1);
+  if (unit >= 0xd800 && unit <= 0xdbff) end -= 1;
+  return withoutNul.slice(0, end);
+}
+
+export function searchTermsOf(query: string): readonly string[] {
+  return query
+    .replaceAll('"', ' ')
+    .toLowerCase()
+    .split(/\s+/u)
+    .filter((term) => term !== '');
+}
+
+function matchesMetadata(row: SessionSummary, terms: readonly string[]): boolean {
+  const title = row.displayTitle.toLowerCase();
+  const id = row.id.toLowerCase();
+  return terms.every((term) => title.includes(term) || id.includes(term));
+}
+
 export function sessionSearchHits(input: SessionSearchInput): SessionSearchHits {
-  const needle = input.query.trim().toLowerCase();
-  if (needle === '') return { hits: [], hasMore: false };
+  const terms = searchTermsOf(input.query);
+  if (terms.length === 0) return { hits: [], hasMore: false };
 
   const candidates = new Map(
     workspaceSessionCandidates({
       workspaces: input.workspaces,
       list: input.list,
       archivedIds: input.archivedIds,
-    }).map((candidate) => [
-      candidate.row.id,
-      { row: candidate.row, workspace: candidate.workspace },
-    ]),
+    }).map((candidate) => [candidate.row.id, candidate.row]),
   );
 
   const local = orderByRecency(
-    [...candidates.values()]
-      .filter(
-        ({ row }) =>
-          row.displayTitle.toLowerCase().includes(needle) || row.id.toLowerCase().includes(needle),
-      )
-      .map(({ row }) => row),
+    [...candidates.values()].filter((row) => matchesMetadata(row, terms)),
   );
-  const included = new Set(local.map((row) => row.id));
-  const snippets = new Map<string, string>();
-  const content: SessionSummary[] = [];
 
-  for (const item of input.page?.items ?? []) {
-    const candidate = candidates.get(item.sessionId);
-    if (candidate === undefined) continue;
-    if (!snippets.has(candidate.row.id)) snippets.set(candidate.row.id, item.snippet);
-    if (included.has(candidate.row.id)) continue;
-    included.add(candidate.row.id);
-    content.push(candidate.row);
+  const content = new Map<string, SessionSearchItem>();
+  for (const item of input.items ?? []) {
+    if (content.has(item.sessionId)) continue;
+    if (!candidates.has(item.sessionId)) continue;
+    content.set(item.sessionId, item);
   }
 
-  const merged = [...local, ...content].map((row) => {
-    const workspace = candidates.get(row.id)?.workspace ?? '';
-    const snippet = snippets.get(row.id);
-    return snippet === undefined ? { row, workspace } : { row, workspace, snippet };
-  });
+  const ordered = new Map<string, SessionSummary>();
+  for (const row of local) ordered.set(row.id, row);
+  for (const sessionId of content.keys()) {
+    if (ordered.has(sessionId)) continue;
+    const row = candidates.get(sessionId);
+    if (row !== undefined) ordered.set(sessionId, row);
+  }
+
+  const limit = input.limit ?? SESSION_SEARCH_RESULT_LIMIT;
+  const merged: SessionSearchHit[] = [];
+  for (const [sessionId, row] of ordered) {
+    const item = content.get(sessionId);
+    const title = row.displayTitle !== '' ? row.displayTitle : (item?.title?.trim() ?? '');
+    merged.push({
+      row,
+      title,
+      ...(item === undefined ? {} : { field: item.field, snippet: item.snippet, highlights: item.highlights }),
+    });
+  }
 
   return {
-    hits: merged.slice(0, SESSION_SEARCH_RESULT_LIMIT),
-    hasMore: input.page?.hasMore === true || merged.length > SESSION_SEARCH_RESULT_LIMIT,
+    hits: merged.slice(0, limit),
+    hasMore: input.hasMore === true || merged.length > limit,
   };
 }

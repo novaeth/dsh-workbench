@@ -5,6 +5,7 @@ import type {
   DshLayoutPanels,
   MainPanelId,
   PanelStep,
+  SessionId,
   SessionTarget,
   WorkspaceId,
 } from '@dsh-workbench/shared';
@@ -364,15 +365,19 @@ function mount(ctx: DshClientContext): void {
 
   let ownSidebarRegistered = false;
 
-  const searchSessions: SessionSearch = async (query, signal) => {
+  const searchSessions: SessionSearch = (request, signal) => {
     const sessions = ctx.get('sessions');
     if (sessions === undefined) throw new Error('sessions service unavailable');
-    const result = await sessions.search(query, signal);
-    if (!result.ok) throw new Error(result.error.message);
-    return {
-      items: result.value.items.map((item) => ({ sessionId: item.sessionId, snippet: item.snippet })),
-      hasMore: result.value.hasMore,
-    };
+    return sessions.searchStream(
+      {
+        query: request.query,
+        ...(request.archived === undefined ? {} : { archived: request.archived }),
+        ...(request.expanded === undefined ? {} : { expanded: request.expanded }),
+        ...(request.seen === undefined ? {} : { seen: request.seen as readonly SessionId[] }),
+        ...(request.continuation === undefined ? {} : { continuation: request.continuation }),
+      },
+      signal,
+    );
   };
 
   const registerOwnSidebar = (): void => {

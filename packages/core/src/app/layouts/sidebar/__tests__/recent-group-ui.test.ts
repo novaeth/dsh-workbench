@@ -96,7 +96,8 @@ describe('最近分组首屏：跨工作区抢位顺序', () => {
     expect(GROUP).toContain("t('project.group.defaultWorkspace')");
     expect(GROUP).toContain('active={entry.row.id === currentId}');
     expect(GROUP).toContain('openSession={openSession}');
-    expect(GROUP).toContain('openSessionMenu={openSessionMenu}');
+    expect(GROUP).not.toContain('openSessionMenu');
+    expect(GROUP).toContain('renderFactorySlot={renderFactorySlot}');
     expect(GROUP).toContain('useContextMenu={useContextMenu}');
     expect(GROUP).toContain('useSessionMenuTarget={useSessionMenuTarget}');
     expect(GROUP).toContain('renderSlot={renderSlot}');
@@ -297,8 +298,8 @@ describe('最近行只隐藏置顶：归档快捷钮、⋯ 与官方会话菜单
     expect(ROW).toContain("renderSlot('sidebar.workspaces.session.row.action', owner)");
     expect(ROW).not.toContain("only: 'archive'");
     expect(ROW).toContain('...menuTrigger.getTriggerProps(node.blank ? undefined : menuTarget, {');
-    expect(ROW).toContain('}, menuOpener)}');
-    expect(ROW).toContain('openSessionMenu(node.id, node.title, { x: rect.left, y: rect.bottom }, menuOpener)');
+    expect(ROW).toContain('}, opener)}');
+    expect(ROW).toContain("renderFactorySlot('contextMenu.button'");
     expect(ROW).toContain("copyText={node.blank || node.title === '' ? undefined : node.title}");
     expect(ROW).not.toContain('blockNativeContextMenu');
     expect(ROW_CSS).toContain('.hidePin');

@@ -17,6 +17,7 @@ export interface SessionNode {
   readonly completed: boolean;
   readonly pinned: boolean;
   readonly updatedAt: number;
+  readonly cwd: string | undefined;
   readonly pendingInteraction: string | undefined;
 }
 
@@ -70,6 +71,7 @@ export function sessionNode(
     completed: status?.completionUnread === true,
     pinned: !archivedIds.has(summary.id) && pinnedIds.has(summary.id),
     updatedAt: summary.updatedAt,
+    cwd: summary.cwd,
     pendingInteraction: visiblePendingKind(status?.pendingInteraction?.kind),
   };
 }

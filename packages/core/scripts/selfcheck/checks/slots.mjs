@@ -175,15 +175,16 @@ export const checks = [
         clientEntry.includes('...sessionMenu') &&
         seats.includes("ctx.get('contextMenus')") &&
         seats.includes('hooks: {');
-      const opens = sessionRow.includes('openSessionMenu(node.id, node.title, {');
+      const opens = sessionRow.includes("renderFactorySlot('contextMenu.button', {") &&
+        sessionRow.includes('target: menuTarget');
       const ownMenu = /<Menu\b/.test(sessionRow);
       const why = ownMenu
         ? '自定义左栏又自己开了 Menu —— 0.2.2 起会话菜单项不在槽里，点开只会是空菜单'
         : !rides
           ? '左栏 inject 没接 contextMenus（sessionMenuSeat）'
           : !opens
-            ? 'SessionList 的 ⋯ 没走 openSessionMenu'
-            : '⋯ → contextMenus.open(kind: session)';
+            ? 'SessionRow 的 ⋯ 没走官方 contextMenu.button 工厂'
+            : '⋯ → renderFactorySlot(contextMenu.button, kind: session)';
       report(
         '★ 自定义左栏的会话「更多」开的是 dsh 的共享上下文菜单（自己开 Menu 就是空菜单）',
         rides && opens && !ownMenu,

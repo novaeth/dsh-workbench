@@ -7,6 +7,8 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 const VIEW = read('session/SessionList.tsx');
 const OVERFLOW = read('session/SessionOverflow.tsx');
 const WATERMARK = read('session/use-session-watermark.ts');
+const EMPTY = read('session/SessionEmpty.tsx');
+const EMPTY_CSS = read('session/SessionEmpty.module.css');
 const OVERFLOW_CSS = read('session/SessionOverflow.module.css');
 const ROW_CSS = read('session/SessionRow.module.css');
 
@@ -18,10 +20,17 @@ function rule(selector: string): string {
 describe('会话列表的「加载更多」', () => {
   it('★ 快照没到时先不摆「先添加一个项目」和「还没有会话」的空态，等快照就绪再说', () => {
     expect(VIEW).toContain('const loading = pending || list.phase === \'pending\';');
-    expect(VIEW).toContain(
-      "if (workspace === null) return loading ? null : <div className=\"wb-empty\">{t('session.noProject')}</div>;",
-    );
-    expect(VIEW).toContain("return loading ? null : <div className=\"wb-empty\">{t('session.empty')}</div>;");
+    expect(VIEW).toContain("if (workspace === null) return loading ? null : <SessionEmpty label={t('session.noProject')} />;");
+    expect(VIEW).toContain("return loading ? null : <SessionEmpty label={t('session.empty')} />;");
+  });
+
+  it('★ 空态是图标 + 文案（对齐官方 EmptySessions）', () => {
+    expect(EMPTY).toContain("import { IconQueueOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';");
+    expect(EMPTY).toContain('<IconQueueOutlineRegular size={24} />');
+    expect(EMPTY).toContain('<div>{label}</div>');
+    expect(EMPTY_CSS).toContain('align-items: center');
+    expect(EMPTY_CSS).toContain('margin-top: var(--wb-len-72)');
+    expect(EMPTY_CSS).toContain('color: var(--dsw-alias-label-caption)');
   });
 
   it('★ 默认露出 10 条，每点一次再多 10 条，最后一步直接全开', () => {

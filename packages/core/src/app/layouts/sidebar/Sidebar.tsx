@@ -2,7 +2,6 @@ import { createElement as h, useMemo, useRef, useState } from 'react';
 import { Spinner } from '@dsh-workbench/shared';
 import type {
   DshContextMenuTarget,
-  DshMenuPoint,
   DshShortcutEntry,
   DshUseContextMenu,
   EnvironmentView,
@@ -58,7 +57,6 @@ export interface SidebarActions {
   startSession: (workspaceId?: string) => void;
   toggleSidebar: () => void;
   selectPanel: (panelId: string | null) => void;
-  openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint, opener?: string) => void;
 }
 
 export type SidebarProps = SidebarActions & {
@@ -187,6 +185,7 @@ function useSidebarState(props: SidebarProps) {
   const { useWorkspaces, usePanelInfo } = props;
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
   const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
+  const searchShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.search'));
   const toggleShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'sidebar.left.toggle'));
   const items = useWorkspaces((state) => state.items);
   const workspacePhase = useWorkspaces((state) => state.phase);
@@ -233,7 +232,7 @@ function useSidebarState(props: SidebarProps) {
   });
   return {
     session: {
-      canCreateSession, newShortcut, toggleShortcut, search, recentSeats, recency, current,
+      canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current,
       pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
     },
     shell: {
@@ -249,7 +248,7 @@ export function Sidebar(props: SidebarProps) {
   const { collapsed, renderSlot, renderFactorySlot, t } = props;
   const { session, shell } = useSidebarState(props);
   const {
-    canCreateSession, newShortcut, toggleShortcut, search, recentSeats, recency, current,
+    canCreateSession, newShortcut, searchShortcut, toggleShortcut, search, recentSeats, recency, current,
     pickProject, creating, busy, createFailed, adoptWorkspace, addProject,
   } = session;
   const {
@@ -289,10 +288,10 @@ export function Sidebar(props: SidebarProps) {
           workspaces={items} sessions={sessions} statusById={statusById}
           archivedIds={archivedSet} orderIds={recentSeats.order} orderRows={recentSeats.rows} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
-          openSession={search.openResult} openSessionMenu={props.openSessionMenu}
+          openSession={search.openResult}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
           useSessionMenuOpener={props.useSessionMenuOpener}
-          renderSlot={renderSlot} t={t}
+          renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} t={t}
         />
       ) : null}
 
@@ -303,6 +302,11 @@ export function Sidebar(props: SidebarProps) {
         canCreateSession={canCreateSession && !displayUngrouped}
         loading={switcherLoading}
         newShortcut={newShortcut}
+        searchShortcut={searchShortcut}
+        onRailSearch={() => {
+          search.onOpen();
+          props.toggleSidebar();
+        }}
         busy={busy}
         addWorkspace={adoptWorkspace}
         renderSlot={renderSlot}
@@ -348,9 +352,9 @@ export function Sidebar(props: SidebarProps) {
             longTasks={longTasks} query={search.query}
             searchSessions={props.searchSessions} useSessions={props.useSessions}
             useSessionStatus={props.useSessionStatus} onOpen={props.openSession}
-            onOpenSearchResult={search.openResult} openSessionMenu={props.openSessionMenu}
+            onOpenSearchResult={search.openResult}
             useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
-            renderSlot={renderSlot} t={t}
+            renderSlot={renderSlot} renderFactorySlot={renderFactorySlot} t={t}
           />
         ) : null}
       </div>

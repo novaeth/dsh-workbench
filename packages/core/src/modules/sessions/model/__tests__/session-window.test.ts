@@ -31,6 +31,7 @@ function node(patch: Partial<SessionNode> = {}): SessionNode {
     completed: false,
     pinned: false,
     updatedAt: 1,
+    cwd: undefined,
     pendingInteraction: undefined,
     ...patch,
   };

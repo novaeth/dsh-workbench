@@ -52,11 +52,11 @@ export function RecentGroup({
   longTasks,
   panelActive,
   openSession,
-  openSessionMenu,
   useContextMenu,
   useSessionMenuTarget,
   useSessionMenuOpener,
   renderSlot,
+  renderFactorySlot,
   t,
 }: RecentGroupProps) {
   const rows = useMemo(
@@ -141,10 +141,10 @@ export function RecentGroup({
                   showPin={false}
                   menuOpener={`${RECENT_MENU_OPENER_PREFIX}${entry.row.id}`}
                   openSession={openSession}
-                  openSessionMenu={openSessionMenu}
                   useContextMenu={useContextMenu}
                   useSessionMenuTarget={useSessionMenuTarget}
                   renderSlot={renderSlot}
+                  renderFactorySlot={renderFactorySlot}
                   t={t}
                 />
               );

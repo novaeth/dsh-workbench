@@ -3,20 +3,20 @@ import { VERIFIED_DSH, dshHostGapOf, dshTierOf } from '../version/verified-dsh.j
 
 describe('运行中的 dsh 与验证过的 dsh 分档', () => {
   it('同代（major.minor 相同）不打扰：补丁版与预发布版都算已验证', () => {
-    expect(dshTierOf('0.4.0', '0.4.0-alpha.1')).toBe('ok');
-    expect(dshTierOf('0.4.5-rc.1', '0.4.0-alpha.1')).toBe('ok');
-    expect(dshTierOf('0.4.0-alpha.1', '0.4.0-alpha.1')).toBe('ok');
+    expect(dshTierOf('0.4.0', '0.4.0-alpha.2')).toBe('ok');
+    expect(dshTierOf('0.4.5-rc.1', '0.4.0-alpha.2')).toBe('ok');
+    expect(dshTierOf('0.4.0-alpha.2', '0.4.0-alpha.2')).toBe('ok');
   });
 
   it('跨代才算未验证', () => {
-    expect(dshTierOf('0.5.0-rc.1', '0.4.0-alpha.1')).toBe('newer');
-    expect(dshTierOf('1.0.0', '0.4.0-alpha.1')).toBe('newer');
+    expect(dshTierOf('0.5.0-rc.1', '0.4.0-alpha.2')).toBe('newer');
+    expect(dshTierOf('1.0.0', '0.4.0-alpha.2')).toBe('newer');
   });
 
   it('低于下限算版本过低，预发布边界不漏', () => {
-    expect(dshTierOf('0.4.0-alpha.0', '0.4.0-alpha.1')).toBe('older');
-    expect(dshTierOf('0.3.0-rc.5', '0.4.0-alpha.1')).toBe('older');
-    expect(dshTierOf('0.3.2', '0.4.0-alpha.1')).toBe('older');
+    expect(dshTierOf('0.4.0-alpha.0', '0.4.0-alpha.2')).toBe('older');
+    expect(dshTierOf('0.3.0-rc.5', '0.4.0-alpha.2')).toBe('older');
+    expect(dshTierOf('0.3.2', '0.4.0-alpha.2')).toBe('older');
   });
 
   it('读不到或读不懂就当不知道，不猜', () => {
@@ -27,7 +27,7 @@ describe('运行中的 dsh 与验证过的 dsh 分档', () => {
   });
 
   it('★ 缺省以常量为准：它必须和 engines.dsh 一致（由自动检查钉住）', () => {
-    expect(VERIFIED_DSH).toBe('0.4.0-alpha.1');
+    expect(VERIFIED_DSH).toBe('0.4.0-alpha.2');
     expect(dshTierOf('0.4.2')).toBe('ok');
     expect(dshTierOf('0.3.0-rc.5')).toBe('older');
   });
@@ -36,7 +36,7 @@ describe('运行中的 dsh 与验证过的 dsh 分档', () => {
 describe('给启动检查的缺口对象', () => {
   it('同代 / 不知道都不出缺口', () => {
     expect(dshHostGapOf('0.4.2')).toBeUndefined();
-    expect(dshHostGapOf('0.4.0-alpha.1')).toBeUndefined();
+    expect(dshHostGapOf('0.4.0-alpha.2')).toBeUndefined();
     expect(dshHostGapOf(undefined)).toBeUndefined();
   });
 
@@ -44,7 +44,7 @@ describe('给启动检查的缺口对象', () => {
     expect(dshHostGapOf('0.5.0-rc.1')).toEqual({
       tier: 'newer',
       runtime: '0.5.0-rc.1',
-      verified: '0.4.0-alpha.1',
+      verified: '0.4.0-alpha.2',
     });
   });
 
@@ -52,7 +52,7 @@ describe('给启动检查的缺口对象', () => {
     expect(dshHostGapOf(' 0.3.0-rc.5 ')).toEqual({
       tier: 'older',
       runtime: '0.3.0-rc.5',
-      verified: '0.4.0-alpha.1',
+      verified: '0.4.0-alpha.2',
     });
   });
 });

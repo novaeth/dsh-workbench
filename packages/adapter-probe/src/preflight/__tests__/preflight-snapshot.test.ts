@@ -37,7 +37,7 @@ describe('启动检查快照落盘：agent 与维护者要读的证据', () => {
         hostGap: {
           tier: 'older',
           runtime: '0.3.0-rc.5',
-          verified: '0.4.0-alpha.1',
+          verified: '0.4.0-alpha.2',
           command: 'npm i -g @deepseek-ai/dsh@latest',
           facts: { profileDir: '/tmp/wb' },
         },

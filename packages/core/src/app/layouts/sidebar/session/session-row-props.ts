@@ -1,7 +1,7 @@
 import type {
   DshContextMenuTarget,
-  DshMenuPoint,
   DshUseContextMenu,
+  RenderFactorySlot,
   RenderSlot,
   SnapshotSelectorHook,
   Translate,
@@ -9,9 +9,9 @@ import type {
 
 export interface SessionRowActionProps {
   readonly openSession: (sessionId: string) => void;
-  readonly openSessionMenu: (sessionId: string, displayTitle: string, point: DshMenuPoint, opener?: string) => void;
   readonly useContextMenu: DshUseContextMenu;
   readonly useSessionMenuTarget: SnapshotSelectorHook<DshContextMenuTarget | null>;
   readonly renderSlot: RenderSlot;
+  readonly renderFactorySlot: RenderFactorySlot;
   readonly t: Translate;
 }

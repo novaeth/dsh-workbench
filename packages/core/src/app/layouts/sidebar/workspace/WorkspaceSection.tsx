@@ -3,7 +3,7 @@ import type { DshShortcutEntry, ReactNode, RenderSlot, Translate } from '@dsh-wo
 import { cx } from '@dsh-workbench/shared';
 import { Tip } from '@/shared/components/Tip';
 
-import { IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconNewChatOutlineRegular, IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 
 import { SessionSearch } from '../session/SessionSearch';
 import type { SidebarSearch } from '../session/use-sidebar-search';
@@ -48,12 +48,14 @@ export interface WorkspaceSectionProps {
   readonly canCreateSession: boolean;
   readonly loading?: boolean | undefined;
   readonly newShortcut?: DshShortcutEntry;
+  readonly searchShortcut?: DshShortcutEntry;
+  readonly onRailSearch: () => void;
   readonly busy: boolean;
   readonly addWorkspace: (path: string) => Promise<boolean>;
   readonly switcher: ReactNode;
 }
 
-export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, loading = false, newShortcut, busy, addWorkspace, switcher }: WorkspaceSectionProps) {
+export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, canCreateSession, loading = false, newShortcut, searchShortcut, onRailSearch, busy, addWorkspace, switcher }: WorkspaceSectionProps) {
   if (!wide) {
     return (
       <>
@@ -68,6 +70,17 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
                 renderSlot={renderSlot}
               />
             ) : null}
+            <Tip label={t('session.search.label')} shortcutKeys={searchShortcut?.keys}>
+              <button
+                type="button"
+                className="wb-iconButton"
+                aria-label={t('session.search.label')}
+                aria-keyshortcuts={searchShortcut?.aria}
+                onClick={onRailSearch}
+              >
+                <IconSearchOutlineRegular size={18} />
+              </button>
+            </Tip>
           </div>
         </div>
         {switcher}
@@ -88,6 +101,7 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
               onOpen={search.onOpen}
               onClose={search.onClose}
               onChange={search.onChange}
+              shortcut={searchShortcut}
               t={t}
             />
           )}
@@ -101,7 +115,7 @@ export function WorkspaceSection({ t, wide, onNewSession, search, renderSlot, ca
               renderSlot={renderSlot}
             />
           ) : null}
-          {renderSlot('sidebar.workspaces.header.action', { busy, addWorkspace })}
+          {search.open ? null : renderSlot('sidebar.workspaces.header.action', { busy, addWorkspace })}
         </div>
       </div>
     </div>
