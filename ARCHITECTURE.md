@@ -599,6 +599,11 @@ export function createAdapterSet(ctx): AdapterSet {
 
 完整契约、包形状与回退表见 [`ADAPTERS.md`](ADAPTERS.md)。
 
+### 4.6 运行时状态与站点命令面
+
+- **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告与方言读同一份。pin 命中、入口存在、版本在支持区间才算已安装。
+- **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面与站点↔命令归属；probe、供给端口与插件工具合成都消费这一份。插件工具只合成站点声明且命令面里存在的命令。
+
 ## 5. 单元协议
 
 ### 5.1 模块与单元
@@ -862,6 +867,8 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
 - 市场各显示面的行状态只由 **市场显示推导（market display）** 一个 module 算：行构建器只交领域事实，checking / terminal / pending / pinned / removed 在同一次推导里合并；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
+- **市场来源解析（market sources）** module（`shared/src/host/supply/market/market-sources.ts`）拥有 `sources.json` 的解析、当前模块来源（不回退）与发布目的地选择；市场来源 store、发布预览与 module-tools 索引计划共用它。
+- **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
 
 ### 5.9 失败与降级
 
@@ -1109,6 +1116,9 @@ app/client.tsx
   按动作 id、标签与主菜单序号识别删除项；点击删除后关闭官方菜单并打开工作台自己的确认对话框，
   其余动作仍由官方菜单调用原回调。
 - 市场显示由市场显示推导 module 给出唯一结果，界面组件只渲染它。
+- **当前上下文（current context）** module（`app/layouts/current-context.ts`）统一解析当前会话、所属工作区与工作台目录根：当前会话优先，没有当前会话（或面板在前台）时退回选中的工作区；左栏、看板、审批与工坊都读它。
+- **最近分组成员（recent seats）** 由宿主拥有：快照的 `order` 是宿主接纳的有序成员，客户端在加载后只渲染这一份，加载前用本地候选兜底；客户端不再自己判准入或补回宿主未纳入的会话。
+- **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示推导 module 给出。
 
 ## 8. 模块工具与 skills
 
@@ -1122,6 +1132,9 @@ dsh-wb-module init      从模板建模块
 ```
 
 只有一个模板：`template-diy`（`--template diy`，也是默认）；模块默认 `private: true`。
+
+- 判据的 only / flags 走 **判据调用上下文（check invocation context）** module（`src/support/check-context.mjs`）；runner 构造上下文传给每个判据的 `run({ scope, context })`，判据不读 `DSH_WB_ONLY` / `DSH_WB_ONLY_ARGS`。
+- 文案校验规则由 shared 的 **文案校验（i18n validation）** module（`i18n/validate.ts`）拥有；运行时词表合并与 module-tools 的文案判据共用同一份问题列表。
 
 ### 8.2 skills
 
