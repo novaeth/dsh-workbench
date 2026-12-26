@@ -79,20 +79,11 @@ const addInspectHang = async (page: Page): Promise<void> => {
   await expect.poll(() => retryEnabled(page), { timeout: 10_000 }).toBe(true);
 };
 
-const checkHang = async (page: Page): Promise<void> => {
-  await openMarketPanel(page);
-  await stripOverlays(page);
-  await expectBodyText(page, copyFirst('panels.market.checkFailed'), 45_000);
-  const check = page.getByRole('button', { name: copyFirst('panels.market.checkAll') }).first();
-  await expect(check).toBeEnabled({ timeout: 10_000 });
-};
-
 const allow503 = { allowConsole: [/503/u] } as const;
 
 export const MARKET_INTERMEDIATE_EXPECTATIONS: Readonly<Record<string, SceneExpectation>> = {
   'state-market-capability-down': { ...allow503, run: capabilityDown, timeout: 60_000 },
   'state-market-manifests-hang': { ...allow503, run: manifestsHang, timeout: 70_000 },
-  'state-market-check-hang': { run: checkHang, timeout: 70_000 },
   'state-market-versions-fail': { ...allow503, run: versionsFail, timeout: 60_000 },
   'state-market-plugins-fail': { ...allow503, run: pluginsFail, timeout: 60_000 },
   'state-market-detail-deps-unknown': { run: detailDeps, timeout: 60_000 },

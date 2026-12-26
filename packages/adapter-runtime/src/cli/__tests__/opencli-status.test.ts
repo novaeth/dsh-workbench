@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, cmdNameOf } from '@dsh-workbench/shared/host';
 import { opencliRuntimeOf, toolchainInstallStateOf } from '../opencli-status.js';
 import { sessionDialectOf } from '../opencli-session.js';
 
@@ -231,7 +231,7 @@ describe('opencliRuntimeOf', () => {
     mkdirSync(join(pkg, 'dist', 'src'), { recursive: true });
     writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@jackwener/opencli', version: '2.4.0' }), 'utf8');
     const binDir = join(pkg, 'dist', 'src');
-    writeFileSync(join(binDir, 'opencli'), '', 'utf8');
+    writeFileSync(join(binDir, cmdNameOf('opencli')), '', 'utf8');
     vi.stubEnv('PATH', binDir);
 
     const runtime = opencliRuntimeOf(ctx);
