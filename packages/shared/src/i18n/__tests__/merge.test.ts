@@ -57,6 +57,20 @@ describe('mergeMessages', () => {
       ]),
     ).toThrow(/是空的/);
   });
+
+  it('★ 一份贡献里有多处不合规时，错误一次说全', () => {
+    let said = '';
+    try {
+      mergeMessages(base, [
+        { unit: 'issues', messages: { zh: { 'wrong.key': '   ' }, en: { 'wrong.key': 'X' } } },
+      ]);
+    } catch (error) {
+      said = error instanceof Error ? error.message : String(error);
+    }
+
+    expect(said).toContain('是空的');
+    expect(said).toContain('必须以 "issues." 开头');
+  });
 });
 
 describe('mergeMessagesSkipping', () => {

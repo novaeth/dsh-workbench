@@ -7,7 +7,7 @@ import type {
   MarketSourcesAction,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { parseSourceConfig, writeJsonFileAsync } from '@dsh-workbench/shared/host';
+import { currentMarketSourceOf, parseMarketSources, writeJsonFileAsync } from '@dsh-workbench/shared/host';
 
 export type MarketSourcesWrite = Exclude<
   MarketSourcesAction,
@@ -26,21 +26,11 @@ export interface MarketSourcesStoreOptions {
 }
 
 export function selectedMarketSource(payload: MarketSourcesPayload): MarketSourceConfig | undefined {
-  return payload.sources.find((source) => source.id === payload.selected);
+  return currentMarketSourceOf(payload);
 }
 
 function fileOf(root: string): string {
   return join(root, 'market-index', 'sources.json');
-}
-
-function transportsOf(raw: unknown): Readonly<Record<string, GitTransportKind>> {
-  const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const found: Record<string, GitTransportKind> = {};
-  for (const [host, kind] of Object.entries(record)) {
-    if (host === '' || (kind !== 'https' && kind !== 'ssh')) continue;
-    found[host] = kind;
-  }
-  return found;
 }
 
 function readPayload(path: string, logger?: { warn?(message: string): void }): MarketSourcesPayload {
@@ -50,23 +40,11 @@ function readPayload(path: string, logger?: { warn?(message: string): void }): M
   } catch {
     return { sources: [], selected: null, transports: {} };
   }
-  const record = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const list = Array.isArray(record['sources']) ? record['sources'] : [];
-  const sources: MarketSourceConfig[] = [];
-  for (const item of list) {
-    const parsed = parseSourceConfig(item);
-    if (!parsed.ok) {
-      logger?.warn?.(`[dsh-workbench] 丢掉一个不合格的索引源：${parsed.problem.detail}`);
-      continue;
-    }
-    sources.push(parsed.source);
+  const parsed = parseMarketSources(raw);
+  for (const problem of parsed.problems) {
+    logger?.warn?.(`[dsh-workbench] 丢掉一个不合格的索引源：${problem}`);
   }
-  const selectedRaw = record['selected'];
-  const selected =
-    typeof selectedRaw === 'string' && sources.some((source) => source.id === selectedRaw)
-      ? selectedRaw
-      : null;
-  return { sources, selected, transports: transportsOf(record['transports']) };
+  return parsed.payload;
 }
 
 async function writePayload(path: string, payload: MarketSourcesPayload): Promise<void> {
@@ -99,11 +77,12 @@ export function createMarketSourcesStore(options: MarketSourcesStoreOptions): Ma
   async function apply(action: MarketSourcesWrite): Promise<MarketSourcesPayload> {
     const current = read();
     if (action.action === 'save') {
-      const parsed = parseSourceConfig(action.source);
-      if (!parsed.ok) throw new Error(parsed.problem.detail);
-      const sources = upsert(current.sources, parsed.source);
-      const selected = action.select === true ? parsed.source.id : current.selected;
-      const payload: MarketSourcesPayload = { sources, selected: selected ?? parsed.source.id };
+      const parsed = parseMarketSources({ sources: [action.source] });
+      const source = parsed.payload.sources[0];
+      if (source === undefined) throw new Error(parsed.problems[0] ?? '索引源不合格');
+      const sources = upsert(current.sources, source);
+      const selected = action.select === true ? source.id : current.selected;
+      const payload: MarketSourcesPayload = { sources, selected: selected ?? source.id };
       await writePayload(path, payload);
       return payload;
     }

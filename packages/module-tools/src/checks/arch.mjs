@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtinSourceForms, runGuard } from '@arch-guard/core';
 import { moduleTargets } from '../support/scope.mjs';
-import { flagsOf } from '../support/check-flags.mjs';
 
 export const title = '模块架构（分层 / 边界 / 设计系统）';
 
@@ -39,7 +38,8 @@ function baselineOf(path) {
 }
 
 export async function run(options = {}) {
-  const updateCoverage = flagsOf().includes('--update-coverage');
+  const flags = options.context?.flags ?? [];
+  const updateCoverage = flags.includes('--update-coverage');
   const targets = moduleTargets(options, CONFIG_FILE, HOW_TO_JOIN, EMPTY_REASON, MISSING_REASON);
   if (targets.skip !== undefined) return targets.skip;
   const { modulePackages, declared } = targets;

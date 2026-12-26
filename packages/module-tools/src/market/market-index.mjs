@@ -26,6 +26,9 @@ import {
   marketEntryFilesOfLegacy,
   marketSourceKey,
   parseMarketIndexJson,
+  parseMarketSources,
+  publishDestinationOf,
+  publishableSourcesOf,
   sortMarketVersions,
   workbenchRootOf,
 } from '@dsh-workbench/shared/host';
@@ -391,10 +394,7 @@ export function versionRecordOf(input) {
 function readSources(file) {
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'));
-    const record = parsed !== null && typeof parsed === 'object' ? parsed : {};
-    const sources = Array.isArray(record.sources) ? record.sources : [];
-    const selected = typeof record.selected === 'string' ? record.selected : null;
-    return { sources, selected };
+    return parseMarketSources(parsed).payload;
   } catch {
     return { sources: [], selected: null };
   }
@@ -470,40 +470,27 @@ function planFromArgument(asked, args, exec) {
   return planOf({ kind: 'git', url: asked }, args, 'catalog-only', 'argument');
 }
 
-function findBySourceId(payload, id) {
-  const found = payload.sources.find((one) => one?.id === id);
-  if (found === undefined) {
-    const known = payload.sources.map((one) => one?.id).filter((one) => typeof one === 'string').join('、') || '（空）';
-    throw new MarketIndexError(`没有这个模块来源：${id}。现有的：${known}`, 'index-write');
-  }
-  if (found.kind !== 'git') {
-    throw new MarketIndexError(`模块来源 ${id} 是 http 地址，只能读取，不能作为发布目的地`, 'index-write');
-  }
-  return found;
-}
-
 function planFromSources(file, args) {
   const payload = readSources(file);
   const asked = (argValue(args, '--index-source') ?? '').trim();
-  let found;
-  if (asked !== '') {
-    found = findBySourceId(payload, asked);
-  } else {
-    const publishable = payload.sources.filter((one) => one?.kind === 'git' && one.policy === 'artifacts-in-repo');
-    if (publishable.length === 1) {
-      found = publishable[0];
-    } else if (publishable.length > 1) {
-      found = publishable.find((one) => one.id === payload.selected);
-      if (found === undefined) {
-        const ids = publishable.map((one) => one.id).join('、');
-        throw new MarketIndexError(`有多个可发布的模块来源（${ids}）—— 请用 --index-source 指定发布到哪一个`, 'index-write');
-      }
-    } else {
-      found = payload.sources.find((one) => one?.id === payload.selected);
+  const found = publishDestinationOf(payload, asked);
+  if (found === undefined && asked !== '') {
+    const matched = payload.sources.find((one) => one.id === asked);
+    if (matched === undefined) {
+      const known = payload.sources.map((one) => one.id).join('、') || '（空）';
+      throw new MarketIndexError(`没有这个模块来源：${asked}。现有的：${known}`, 'index-write');
+    }
+    throw new MarketIndexError(`模块来源 ${asked} 是 http 地址，只能读取，不能作为发布目的地`, 'index-write');
+  }
+  if (found === undefined && asked === '') {
+    const publishable = publishableSourcesOf(payload);
+    if (publishable.length > 1) {
+      const ids = publishable.map((one) => one.id).join('、');
+      throw new MarketIndexError(`有多个可发布的模块来源（${ids}）—— 请用 --index-source 指定发布到哪一个`, 'index-write');
     }
   }
   const plan = planOf(found ?? null, args, 'catalog-only', 'sources');
-  return plan === undefined || found === undefined || found === null || typeof found.id !== 'string'
+  return plan === undefined || found === undefined || typeof found.id !== 'string'
     ? plan
     : { ...plan, sourceId: found.id };
 }

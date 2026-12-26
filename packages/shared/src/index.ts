@@ -98,6 +98,7 @@ export * from './i18n/merge.js';
 export * from './i18n/need-text.js';
 export * from './i18n/runtime-terms.js';
 export * from './i18n/settings.js';
+export * from './i18n/validate.js';
 export * from './i18n/zh.js';
 export * from './lib/blocker-action.js';
 export * from './lib/bundle-requirements.js';

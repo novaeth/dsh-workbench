@@ -1,4 +1,5 @@
 import type { Dictionaries } from './index.js';
+import { messagesProblemsOf } from './validate.js';
 
 /** 一个模块交上来的词表：`unit` 是模块 id（也是键前缀），`messages` 缺省表示这次不参与合并。 */
 export interface MessagesContribution {
@@ -6,22 +7,9 @@ export interface MessagesContribution {
   readonly messages?: Dictionaries | undefined;
 }
 
-function assertSelfConsistent(unit: string, messages: Dictionaries): void {
-  const zhKeys = Object.keys(messages.zh).sort();
-  const enKeys = Object.keys(messages.en).sort();
-  if (zhKeys.length !== enKeys.length || zhKeys.some((key, index) => key !== enKeys[index])) {
-    throw new Error(
-      `模块 ${unit} 的文案两语言不同构：zh ${zhKeys.length} 键 / en ${enKeys.length} 键`,
-    );
-  }
-  for (const [language, dictionary] of [
-    ['zh', messages.zh],
-    ['en', messages.en],
-  ] as const) {
-    for (const [key, value] of Object.entries(dictionary)) {
-      if (value.trim() === '') throw new Error(`模块 ${unit} 的文案 ${language}.${key} 是空的`);
-    }
-  }
+function assertMessagesValid(unit: string, messages: Dictionaries): void {
+  const problems = messagesProblemsOf(unit, messages);
+  if (problems.length > 0) throw new Error(`模块 ${unit} 的文案：${problems.join('；')}`);
 }
 
 /** 把各模块的词表合到外壳底座上：键必须以 `<unit>.` 开头、不许撞已有键，违规当场抛错。 */
@@ -36,12 +24,9 @@ export function mergeMessages(
   for (const item of contributions) {
     const messages = item.messages;
     if (messages === undefined) continue;
-    assertSelfConsistent(item.unit, messages);
+    assertMessagesValid(item.unit, messages);
 
     for (const [key, value] of Object.entries(messages.zh)) {
-      if (!key.startsWith(`${item.unit}.`)) {
-        throw new Error(`模块 ${item.unit} 的文案键必须以 "${item.unit}." 开头：${key}`);
-      }
       const previous = owner.get(key);
       if (previous !== undefined) {
         throw new Error(`文案键冲突：${key} 由 ${previous} 与 ${item.unit} 同时声明`);

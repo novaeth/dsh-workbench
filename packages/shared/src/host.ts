@@ -1,4 +1,5 @@
 export * from './config/constants.js';
+export * from './i18n/validate.js';
 export * from './api/context-ref.js';
 export * from './contract/unit/module-context.js';
 export * from './contract/guards.js';
@@ -169,6 +170,7 @@ export * from './host/supply/market/market-index-claim.js';
 export * from './host/supply/market/market-index-doc.js';
 export * from './host/supply/market/market-index-parse.js';
 export * from './host/supply/market/market-index.js';
+export * from './host/supply/market/market-sources.js';
 export * from './host/supply/market/release-age.js';
 export * from './host/supply/market/store-mismatch.js';
 export * from './host/supply/market/supply-index.js';

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { messagesProblemsOf as validateMessages } from '@dsh-workbench/shared/host';
 import { loadRegisteredClientFace } from './client-face.mjs';
 import { join } from 'node:path';
 
@@ -48,32 +49,5 @@ export function messagesProblemsOf(dir, unit) {
   }
   const messages = face?.messages;
   if (messages === undefined) return [];
-  const zh = messages.zh ?? {};
-  const en = messages.en ?? {};
-  const zhKeys = Object.keys(zh).sort();
-  const enKeys = Object.keys(en).sort();
-  const same = zhKeys.length === enKeys.length && zhKeys.every((key, index) => key === enKeys[index]);
-  if (!same) {
-    return [
-      `messages 两语言不同构：zh ${zhKeys.length} 键 / en ${enKeys.length} 键 —— ` +
-        '运行时这一处不合规会让整份文案被丢掉，界面显示键名而不是文案',
-    ];
-  }
-  const problems = [];
-  for (const [language, dictionary] of [
-    ['zh', zh],
-    ['en', en],
-  ]) {
-    for (const [key, value] of Object.entries(dictionary)) {
-      if (!key.startsWith(`${unit}.`)) {
-        problems.push(`messages 的键必须以 "${unit}." 开头：${key}`);
-      }
-      if (typeof value !== 'string' || value.trim() === '') {
-        problems.push(
-          `messages 的 ${language}.${key} 是空的 —— 运行时一个空值就会让整份文案被丢掉，界面显示键名`,
-        );
-      }
-    }
-  }
-  return problems;
+  return validateMessages(unit, messages).map((problem) => `messages ${problem}`);
 }

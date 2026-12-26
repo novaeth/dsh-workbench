@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { ESLint } from 'eslint';
 import { moduleTargets } from '../support/scope.mjs';
+import { isOnly } from '../support/check-context.mjs';
 import { DIALECT_BLOCKS, DIALECT_IGNORES, FINGERPRINT, dialectShapeOf, isGlobalIgnoresBlock } from '../lint.mjs';
 
 export const title = '模块代码卫生（eslint）';
@@ -237,7 +238,7 @@ export async function run(options = {}) {
 
   if (problems.length > 0) {
 
-    const only = process.env.DSH_WB_ONLY === 'lint' || options.scope !== undefined;
+    const only = isOnly(options.context, 'lint') || options.scope !== undefined;
     const shown = only ? problems : problems.slice(0, MAX_PROBLEMS);
     const notes = [
       '未通过时如何修复：先看位置与规则名，再决定"修改代码"还是"就地 eslint-disable-next-line"；' +
@@ -253,7 +254,7 @@ export async function run(options = {}) {
     `${declared.length}/${modulePackages.length} 个模块包带有 ${CONFIG_FILE} · ${files} 个文件 · ` +
       `${errors} error · ${warnings} warn`,
   ];
-  if (warnLines.length > 0 && process.env.DSH_WB_ONLY === 'lint') {
+  if (warnLines.length > 0 && isOnly(options.context, 'lint')) {
     notes.push('warn（不挡门禁）：');
     for (const line of warnLines) notes.push(`  ${line}`);
   }

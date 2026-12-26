@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
-import { flagValue, flagsOf } from '../support/check-flags.mjs';
+import { flagOf, isOnly } from '../support/check-context.mjs';
 import { discoverModulePackages } from '../support/discover.mjs';
 import { scopedPackages } from '../support/scope.mjs';
 import {
@@ -85,8 +85,8 @@ function truncated(names, all) {
   return `${names.slice(0, SUMMARY_PER_BUCKET).join(', ')} …（还有 ${names.length - SUMMARY_PER_BUCKET} 个，加 --all 查看全表）`;
 }
 
-function faceOf(modulePackages) {
-  const flags = flagsOf();
+function faceOf(modulePackages, context) {
+  const flags = context?.flags ?? [];
   const all = flags.includes('--all');
   const from = primitivesFrom(modulePackages) ?? { from: process.cwd() };
   const shellManifest = shellManifestOf(from.from);
@@ -158,7 +158,7 @@ function faceOf(modulePackages) {
       : `  工作台钉的：${pinned}${shellVersion === undefined ? '' : `（${SHELL}@${shellVersion} 的 devDependencies）`}${pinned === installed.version ? '' : ' ⚠️ 与已安装的那份不一致'}`,
   );
   notes.push(`  ${moduleLine}`);
-  const one = flagValue(flags, '--file');
+  const one = flagOf(context, '--file');
   if (one !== undefined) {
     const file = surface.files[one];
     notes.push(
@@ -235,8 +235,8 @@ function versionOf(manifestPath) {
 
 export async function run(options = {}) {
   const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
-  const face = process.env.DSH_WB_ONLY === 'primitives'
-    ? faceOf(modulePackages)
+  const face = isOnly(options.context, 'primitives')
+    ? faceOf(modulePackages, options.context)
     : { notes: ['（查看 dsh 原语内容：dsh-wb-module check --only primitives）'], payload: undefined };
   const problems = [];
   let modulesUsingPrimitives = 0;

@@ -1,4 +1,5 @@
 import { discoverPackages } from './support/discover.mjs';
+import { createCheckContext } from './support/check-context.mjs';
 
 const SPECS = [
   { name: 'contracts', title: '模块契约', summary: '单元 id、两个面、四个脚本、peer 依赖存在，以及清单与代码注册对账；站点表引用 / 未用 / origins / 信封', layer: 'manifest' },
@@ -107,38 +108,32 @@ export async function check({ only, args = [] } = {}) {
   const tally = { pass: 0, skip: 0, fail: 0 };
   const skipped = [];
   let ran = 0;
-  process.env.DSH_WB_ONLY_ARGS = JSON.stringify(args);
-  try {
-    for (const name of names) {
-      const entry = CHECKS[name];
-      if (entry === undefined) {
-        console.error(`无法识别的判据：${name}（可用：${Object.keys(CHECKS).join(' / ')}）`);
-        process.exit(2);
-      }
-
-      process.env.DSH_WB_ONLY = only === undefined ? '' : name;
-      const module = await entry.load();
-      const result = await module.run({ scope: filter });
-
-      const title = typeof module.title === 'string' && module.title !== '' ? module.title : entry.title;
-      ran += 1;
-      if (!STATES.includes(result.status)) {
-        report(title, {
-          status: 'fail',
-          notes: [],
-          problems: [`返回了无法识别的 status：${String(result.status)} —— 仅允许 ${STATES.join(' / ')}`],
-        });
-        tally.fail += 1;
-        continue;
-      }
-      tally[result.status] += 1;
-      if (result.status === 'skip') skipped.push(`${title}（${result.notes[0] ?? ''}）`);
-      if (jsonMode && result.payload !== undefined) console.log(JSON.stringify(result.payload, null, 2));
-      else report(title, result);
+  const context = createCheckContext({ only, args, scope: filter });
+  for (const name of names) {
+    const entry = CHECKS[name];
+    if (entry === undefined) {
+      console.error(`无法识别的判据：${name}（可用：${Object.keys(CHECKS).join(' / ')}）`);
+      process.exit(2);
     }
-  } finally {
-    process.env.DSH_WB_ONLY = '';
-    process.env.DSH_WB_ONLY_ARGS = '';
+
+    const module = await entry.load();
+    const result = await module.run({ scope: filter, context });
+
+    const title = typeof module.title === 'string' && module.title !== '' ? module.title : entry.title;
+    ran += 1;
+    if (!STATES.includes(result.status)) {
+      report(title, {
+        status: 'fail',
+        notes: [],
+        problems: [`返回了无法识别的 status：${String(result.status)} —— 仅允许 ${STATES.join(' / ')}`],
+      });
+      tally.fail += 1;
+      continue;
+    }
+    tally[result.status] += 1;
+    if (result.status === 'skip') skipped.push(`${title}（${result.notes[0] ?? ''}）`);
+    if (jsonMode && result.payload !== undefined) console.log(JSON.stringify(result.payload, null, 2));
+    else report(title, result);
   }
 
   if (jsonMode) {

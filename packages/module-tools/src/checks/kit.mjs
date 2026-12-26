@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { flagValue, flagsOf } from '../support/check-flags.mjs';
+import { flagOf, isOnly } from '../support/check-context.mjs';
 import { discoverModulePackages } from '../support/discover.mjs';
 import { scopedPackages } from '../support/scope.mjs';
 import { memberFilesOf } from '../contract/shell-type-files.mjs';
@@ -54,7 +54,7 @@ function below(a, b) {
   return false;
 }
 
-function faceNotes(asked, shells) {
+function faceNotes(asked, shells, context) {
   const faceShell = shells[shells.length - 1] ?? shellClientPathOf(process.cwd());
   if (!asked) {
     return { notes: ['（查看这份工作台的 kit 内容：dsh-wb-module check --only kit）'] };
@@ -74,8 +74,8 @@ function faceNotes(asked, shells) {
     for (const bucket of buckets) {
       for (const name of Object.keys(kit[bucket])) every.set(name, (every.get(name) ?? 0) + 1);
     }
-    const flags = flagsOf();
-    const one = flagValue(flags, '--file');
+    const flags = context?.flags ?? [];
+    const one = flagOf(context, '--file');
     const { roots, files, missing } = memberFilesOf(faceShell, [...every.keys()]);
     const rootLine =
       Object.entries(roots).length === 0
@@ -191,8 +191,8 @@ export async function run(options = {}) {
     }
   }
 
-  const asked = process.env.DSH_WB_ONLY === 'kit';
-  const face = faceNotes(asked, shells);
+  const asked = isOnly(options.context, 'kit');
+  const face = faceNotes(asked, shells, options.context);
   const payload = face.payload === undefined ? {} : { payload: face.payload };
 
   if (problems.length > 0) {
