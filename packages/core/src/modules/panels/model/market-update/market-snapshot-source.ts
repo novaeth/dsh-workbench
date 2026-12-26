@@ -33,7 +33,7 @@ export interface MarketSnapshotSourceDeps {
 export interface MarketSnapshotSource {
   installed(): Promise<MarketSnapshotFacts['installed']>;
   facts(): Promise<MarketSnapshotFacts>;
-  verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean; readonly usable?: boolean }[]>;
+  verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean }[]>;
 }
 
 const SPEC_PREFIX = 'spec:';
@@ -130,14 +130,14 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
       return targets.map((target) => {
         if (target.startsWith('unit:')) {
           const unit = target.slice('unit:'.length);
-          return { target, installed: modules.some((module) => module.unit === unit), usable: true };
+          return { target, installed: modules.some((module) => module.unit === unit) };
         }
         if (target.startsWith('plugin:')) {
           const name = target.slice('plugin:'.length);
-          return { target, installed: plugins.some((plugin) => plugin.pkg === name || plugin.name === name), usable: true };
+          return { target, installed: plugins.some((plugin) => plugin.pkg === name || plugin.name === name) };
         }
         if (target.startsWith(SPEC_PREFIX)) {
-          return { target, installed: specInstalled(target, modules), usable: true };
+          return { target, installed: specInstalled(target, modules) };
         }
         const name = sharedNameOfTarget(target);
         if (name !== undefined) {
@@ -149,9 +149,9 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
             if (plugin.broken === true) return false;
             return !(plugin.installed !== undefined && plugin.latest !== undefined && deps.isNewer(plugin.latest, plugin.installed));
           });
-          return { target, installed: needsOk && pluginOk, usable: true };
+          return { target, installed: needsOk && pluginOk };
         }
-        return { target, installed: false, usable: false };
+        return { target, installed: false };
       });
     },
   };

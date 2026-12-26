@@ -63,9 +63,9 @@ describe('市场 snapshot 事实源', () => {
   it('verify 认 unit 与 plugin 的名字', async () => {
     const source = createMarketSnapshotSource(deps);
     await expect(source.verify(['unit:a', 'plugin:hello', 'plugin:@p/hello'])).resolves.toEqual([
-      { target: 'unit:a', installed: true, usable: true },
-      { target: 'plugin:hello', installed: true, usable: true },
-      { target: 'plugin:@p/hello', installed: true, usable: true },
+      { target: 'unit:a', installed: true },
+      { target: 'plugin:hello', installed: true },
+      { target: 'plugin:@p/hello', installed: true },
     ]);
   });
 
@@ -75,9 +75,9 @@ describe('市场 snapshot 事实源', () => {
     const versioned = 'spec:pkg-a@1.0.0';
     const missing = 'spec:pkg-b@1.0.0';
     await expect(source.verify([artifact, versioned, missing])).resolves.toEqual([
-      { target: artifact, installed: true, usable: true },
-      { target: versioned, installed: true, usable: true },
-      { target: missing, installed: false, usable: true },
+      { target: artifact, installed: true },
+      { target: versioned, installed: true },
+      { target: missing, installed: false },
     ]);
   });
 
