@@ -422,11 +422,11 @@ describe('工作区菜单：picker 把官方菜单里的节点认作内部动作
     const deleteRow = new FakeElement('删除工作区');
     const otherRow = new FakeElement('编辑项目');
     menuRows(deleteRow, otherRow);
-    expect(workspaceMenuExternalTrigger(seat.state.getSnapshot(), deleteRow)).toBe(false);
+    expect(workspaceMenuExternalTrigger(seat.state.getSnapshot(), deleteRow as unknown as Node)).toBe(false);
     seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
     const opened = seat.state.getSnapshot();
-    expect(workspaceMenuExternalTrigger(opened, deleteRow)).toBe(true);
-    expect(workspaceMenuExternalTrigger(opened, new FakeElement('外面'))).toBe(false);
+    expect(workspaceMenuExternalTrigger(opened, deleteRow as unknown as Node)).toBe(true);
+    expect(workspaceMenuExternalTrigger(opened, new FakeElement('外面') as unknown as Node)).toBe(false);
     expect(workspaceMenuExternalTrigger(opened, {} as Node)).toBe(false);
   });
 });
