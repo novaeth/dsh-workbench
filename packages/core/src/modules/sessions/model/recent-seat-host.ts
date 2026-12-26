@@ -147,7 +147,7 @@ export function mountRecentSeats(options: RecentSeatsMountOptions): RecentSeatSt
       unread: unreadSessions(readings),
       pending,
     });
-    if (store.report(input).orderChanged) bump([RECENT_SEATS_ROUTE]);
+    if (store.report(input).snapshotChanged) bump([RECENT_SEATS_ROUTE]);
   };
 
   function schedule(delay = 0): void {

@@ -18,21 +18,27 @@ export interface WorkspaceDeleteTarget {
 export interface WorkspaceMenuState {
   readonly workspaceId: string | null;
   readonly deleteTarget: WorkspaceDeleteTarget | null;
+  readonly deleteRequest: WorkspaceView | null;
 }
 
 export interface WorkspaceMenuController {
   readonly state: DshObservable<WorkspaceMenuState>;
   open(workspace: WorkspaceView, open: WorkspaceMenuOpen): void;
   close(): void;
+  dismissDelete(): void;
 }
 
 export interface WorkspaceMenuDeps {
   readonly menus: () => DshContextMenus | undefined;
+  readonly document?: Document | undefined;
+  readonly workspaceOf?: ((workspaceId: string) => WorkspaceView | undefined) | undefined;
+  readonly canDelete?: ((workspaceId: string) => boolean) | undefined;
 }
 
 const CLOSED: WorkspaceMenuState = {
   workspaceId: null,
   deleteTarget: null,
+  deleteRequest: null,
 };
 
 export function deleteTargetOf(actions: readonly DshMenuActionView[]): WorkspaceDeleteTarget | undefined {
@@ -64,13 +70,20 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
     if (
       snapshot.workspaceId === next.workspaceId &&
       snapshot.deleteTarget?.label === next.deleteTarget?.label &&
-      snapshot.deleteTarget?.index === next.deleteTarget?.index
+      snapshot.deleteTarget?.index === next.deleteTarget?.index &&
+      snapshot.deleteRequest?.workspaceId === next.deleteRequest?.workspaceId
     ) {
       return;
     }
     snapshot = next;
     for (const listener of listeners) listener();
   };
+
+  const menuClosed = (): WorkspaceMenuState => ({
+    workspaceId: null,
+    deleteTarget: null,
+    deleteRequest: snapshot.deleteRequest,
+  });
 
   const releaseResolution = (): void => {
     detachResolution?.();
@@ -82,14 +95,18 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
   const publishTarget = (menus: DshContextMenus, target: DshContextMenuTarget | null): void => {
     releaseResolution();
     if (target === null || target.kind !== 'workspace') {
-      publish(CLOSED);
+      publish(menuClosed());
       return;
     }
     const workspaceId = String(target.value.workspaceId);
     const next = menus.resolve(target);
     resolution = next;
     const update = (): void => {
-      publish({ workspaceId, deleteTarget: deleteTargetOf(next.source.getSnapshot()) ?? null });
+      publish({
+        workspaceId,
+        deleteTarget: deleteTargetOf(next.source.getSnapshot()) ?? null,
+        deleteRequest: snapshot.deleteRequest,
+      });
     };
     detachResolution = next.source.subscribe(update);
     update();
@@ -103,7 +120,7 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
     watched = live;
     if (live === undefined) {
       releaseResolution();
-      publish(CLOSED);
+      publish(menuClosed());
       return;
     }
     detachActive = live.active.subscribe(() => publishTarget(live, live.active.getSnapshot()));
@@ -111,6 +128,29 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
   };
 
   watch();
+
+  const onClick = (event: MouseEvent): void => {
+    if (snapshot.workspaceId === null || snapshot.deleteTarget === null) return;
+    const row = event.target instanceof Element ? event.target.closest('button[role="menuitem"]') : null;
+    if (row === null) return;
+    const menu = row.closest('[role="menu"][data-context-menu]');
+    if (menu === null) return;
+    const rows = [...menu.querySelectorAll('button[role="menuitem"]')];
+    if (!matchesWorkspaceDeleteRow(rows, row, snapshot.deleteTarget)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const workspace = deps.workspaceOf?.(snapshot.workspaceId);
+    deps.menus()?.close();
+    if (workspace === undefined || deps.canDelete?.(workspace.workspaceId) !== true) return;
+    publish({
+      workspaceId: null,
+      deleteTarget: null,
+      deleteRequest: workspace,
+    });
+  };
+
+  const doc = deps.document ?? (typeof document === 'undefined' ? undefined : document);
+  if (typeof doc?.addEventListener === 'function') doc.addEventListener('click', onClick, true);
 
   return {
     state: {
@@ -146,6 +186,13 @@ export function createWorkspaceMenu(deps: WorkspaceMenuDeps): WorkspaceMenuContr
     },
     close() {
       deps.menus()?.close();
+    },
+    dismissDelete() {
+      publish({
+        workspaceId: snapshot.workspaceId,
+        deleteTarget: snapshot.deleteTarget,
+        deleteRequest: null,
+      });
     },
   };
 }

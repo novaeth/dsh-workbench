@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { UNGROUPED_GROUP_ID, unassignedSessionIds, workspaceSessionCandidates } from '../workspace-sessions';
+import { UNGROUPED_GROUP_ID, unassignedSessionIds } from '../session-groups';
+import { workspaceSessionCandidates } from '../workspace-sessions';
 
 function row(id: string, patch: Partial<SessionSummary> = {}): SessionSummary {
   return {

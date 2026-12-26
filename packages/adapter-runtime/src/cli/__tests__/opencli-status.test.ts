@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
-import { opencliRuntimeOf, toolchainInstallStateOf } from '../opencli-status.js';
+import { opencliRuntimeOf, opencliSessionDialectOf, toolchainInstallStateOf } from '../opencli-status.js';
 
 const roots: string[] = [];
 
@@ -146,6 +146,23 @@ describe('opencliRuntimeOf', () => {
     expect(runtime.command).toBe(command);
     expect(runtime.report.cli).toBe('2.4.0');
     expect(runtime.handshake.ok).toBe(true);
+  });
+
+  it('★ env 覆盖到 1.x 时方言按解析到的命令版本，不看隔离副本', () => {
+    const root = tempDir();
+    seedIsolatedBin(root);
+    seedToolchain(root, OPENCLI_PIN, true);
+    const otherRoot = mkdtempSync(join(tmpdir(), 'wb-opencli-dialect-'));
+    roots.push(otherRoot);
+    const other = join(otherRoot, 'node_modules', '@jackwener', 'opencli');
+    mkdirSync(join(other, 'dist', 'src'), { recursive: true });
+    writeFileSync(join(other, 'package.json'), JSON.stringify({ name: '@jackwener/opencli', version: '1.8.0' }), 'utf8');
+    const command = join(other, 'dist', 'src', 'main.js');
+    writeFileSync(command, '', 'utf8');
+    vi.stubEnv('DSH_WORKBENCH_OPENCLI', command);
+
+    expect(opencliRuntimeOf(ctx).report.cli).toBe('1.8.0');
+    expect(opencliSessionDialectOf(ctx)).toBe('positional');
   });
 
   it('★ 没有 env、隔离入口也不在 → 退 PATH，照实报来源', () => {

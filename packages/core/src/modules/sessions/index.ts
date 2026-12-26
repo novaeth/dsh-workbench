@@ -40,6 +40,7 @@ export {
 export {
   EMPTY_RECENT_SEATS,
   sameSeatOrder,
+  sameSeatRows,
   syncRecentSeats,
   type RecentActivity,
   type RecentSeatCandidate,
@@ -60,14 +61,35 @@ export {
   type RecentSeatWorkspace,
 } from './model/recent-seat-observation';
 export {
-  UNGROUPED_GROUP_ID,
   compareByRecency,
-  recentCandidateEntries,
-  unassignedSessionIds,
   type CandidateEntry,
   type CandidateWorkspace,
   type RecencyKey,
 } from './model/workspace-sessions';
+export {
+  UNGROUPED_GROUP_ID,
+  sessionGroupEntriesOf,
+  sessionGroupOf,
+  sessionGroupSceneOf,
+  unassignedSessionIds,
+  ungroupedWorkspaceOf,
+  type SessionGroupEntry,
+  type SessionGroupRef,
+  type SessionGroupScene,
+  type SessionGroupSceneInput,
+  type SessionGroupWorkspace,
+} from './model/session-groups';
+export {
+  displayWorkspaceOf,
+  sessionGroupRootOf,
+  type SessionGroupRootInput,
+} from './model/session-group-paths';
+export {
+  recentlyActiveWorkspaceOf,
+  workspaceSortRecencyOf,
+  type WorkspaceActivityInput,
+  type WorkspaceSortRecencyInput,
+} from './model/workspace-activity';
 export {
   attentionLabel,
   attentionListRank,

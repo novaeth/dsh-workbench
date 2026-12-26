@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
 import { createRecentSeatsClientStore } from '../recent/recent-seats';
 
-function snapshot(order: readonly string[], epoch = 'e1'): RecentSeatsSnapshot {
-  return { epoch, order };
+function snapshot(
+  order: readonly string[],
+  epoch = 'e1',
+  rows: RecentSeatsSnapshot['rows'] = {},
+): RecentSeatsSnapshot {
+  return { epoch, order, rows };
 }
 
 async function settle(): Promise<void> {
@@ -61,7 +65,7 @@ describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
     await settle();
     expect(w.readCalls()).toBe(1);
     expect(w.listening()).toBe(true);
-    expect(w.store.getSnapshot()).toEqual({ order: ['b', 'a'], epoch: 'e1', loaded: true });
+    expect(w.store.getSnapshot()).toEqual({ order: ['b', 'a'], rows: {}, epoch: 'e1', loaded: true });
     expect(w.store.orderSnapshot()).toBe(w.store.getSnapshot().order);
     expect(notified).toBe(1);
 
@@ -81,12 +85,37 @@ describe('最近分组的宿主顺序读取（客户端只读投影）', () => {
     await settle();
     w.fireFact();
     await settle();
-    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], epoch: 'e1', loaded: true });
+    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], rows: {}, epoch: 'e1', loaded: true });
     expect(notified).toBe(2);
     w.fireFact();
     await settle();
-    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], epoch: 'e2', loaded: true });
+    expect(w.store.getSnapshot()).toEqual({ order: ['c', 'b', 'a'], rows: {}, epoch: 'e2', loaded: true });
     expect(notified).toBe(3);
+    unsubscribe();
+  });
+
+  it('★ 顺序没变但行归属元数据变了，也更新快照并通知', async () => {
+    const first = snapshot(['b', 'a'], 'e1', {
+      a: { workspaceId: 'w1', workspace: '甲' },
+      b: { workspaceId: 'w1', workspace: '甲' },
+    });
+    const second = snapshot(['b', 'a'], 'e1', {
+      a: { workspaceId: 'w1', workspace: '甲' },
+      b: { workspaceId: 'w2', workspace: '乙' },
+    });
+    const w = world([first, second]);
+    let notified = 0;
+    const unsubscribe = w.store.subscribe(() => {
+      notified += 1;
+    });
+    await settle();
+    w.fireFact();
+    await settle();
+    expect(notified).toBe(2);
+    expect(w.store.getSnapshot().rows).toEqual({
+      a: { workspaceId: 'w1', workspace: '甲' },
+      b: { workspaceId: 'w2', workspace: '乙' },
+    });
     unsubscribe();
   });
 

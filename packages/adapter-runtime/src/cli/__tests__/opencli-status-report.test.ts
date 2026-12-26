@@ -45,7 +45,7 @@ function writeBin(home: string): void {
 
 async function load() {
   vi.resetModules();
-  return import('../opencli-report.js');
+  return import('../opencli-status.js');
 }
 
 afterEach(() => {
@@ -69,15 +69,16 @@ describe('opencli 版本握手', () => {
       version: '0.2.0',
     });
 
-    const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
+    const report = runtime.report;
 
     expect(report.pin).toBe(OPENCLI_PIN);
     expect(report.cli).toBe(OPENCLI_PIN);
     expect(report.channel).toBe('0.2.0');
     expect(report.compatible).toBe(true);
-    expect(opencliHandshakeOk(report)).toBe(true);
-    expect(opencliHandshakeText(report)).toContain(OPENCLI_PIN);
+    expect(runtime.handshake.ok).toBe(true);
+    expect(runtime.handshake.text).toContain(OPENCLI_PIN);
   });
 
   it('★★ 盘上是范围内的别的版本（2.3.0）：握手照样通过', async () => {
@@ -90,12 +91,13 @@ describe('opencli 版本握手', () => {
     writeEntry(home);
     writeBin(home);
 
-    const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
+    const report = runtime.report;
 
     expect(report.cli).toBe('2.3.0');
-    expect(opencliHandshakeOk(report)).toBe(true);
-    expect(opencliHandshakeText(report)).toContain('2.3.0');
+    expect(runtime.handshake.ok).toBe(true);
+    expect(runtime.handshake.text).toContain('2.3.0');
   });
 
   it('★ 盘上出了范围（3.0.0）：握手不通过，话里点出范围与实装', async () => {
@@ -108,12 +110,12 @@ describe('opencli 版本握手', () => {
     writeEntry(home);
     writeBin(home);
 
-    const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
 
-    expect(opencliHandshakeOk(report)).toBe(false);
-    expect(opencliHandshakeText(report)).toContain('3.0.0');
-    expect(opencliHandshakeText(report)).toContain('>=2.2.0 <3.0.0');
+    expect(runtime.handshake.ok).toBe(false);
+    expect(runtime.handshake.text).toContain('3.0.0');
+    expect(runtime.handshake.text).toContain('>=2.2.0 <3.0.0');
   });
 
   it('★ 盘上是 1.8.8：低于 2.2.0 支持范围，握手不通过', async () => {
@@ -126,13 +128,14 @@ describe('opencli 版本握手', () => {
     writeEntry(home);
     writeBin(home);
 
-    const { opencliVersionReport, opencliHandshakeOk } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
+    const report = runtime.report;
 
     expect(report.cli).toBe('1.8.8');
     expect(report.range).toBe('>=2.2.0 <3.0.0');
     expect(report.compatible).toBe(false);
-    expect(opencliHandshakeOk(report)).toBe(false);
+    expect(runtime.handshake.ok).toBe(false);
   });
 
   it('灰度：DSH_WB_OPENCLI_PIN 一设，钉的版本跟着走', async () => {
@@ -146,24 +149,26 @@ describe('opencli 版本握手', () => {
     writeEntry(home);
     writeBin(home);
 
-    const { opencliVersionReport, opencliHandshakeOk } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
+    const report = runtime.report;
 
     expect(report.pin).toBe('3.0.0');
     expect(report.compatible).toBe(false);
-    expect(opencliHandshakeOk(report)).toBe(false);
+    expect(runtime.handshake.ok).toBe(false);
   });
 
   it('隔离运行时没装：握手不通过，话说「还没有」', async () => {
     const home = tempHome();
     vi.stubEnv('DSH_HOME', home);
 
-    const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
+    const report = runtime.report;
 
     expect(report.cli).toBeUndefined();
-    expect(opencliHandshakeOk(report)).toBe(false);
-    expect(opencliHandshakeText(report)).toContain('还没有');
+    expect(runtime.handshake.ok).toBe(false);
+    expect(runtime.handshake.text).toContain('还没有');
   });
 });
 
@@ -188,10 +193,10 @@ describe('扩展的旧 peer 声明不再进握手', () => {
     vi.stubEnv('DSH_HOME', home);
     seed(home, '>=3.0.0');
 
-    const { opencliVersionReport, opencliHandshakeOk } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
 
-    expect(opencliHandshakeOk(report)).toBe(true);
+    expect(runtime.handshake.ok).toBe(true);
   });
 });
 
@@ -219,8 +224,9 @@ describe('用户 adapter 路径', () => {
       peerDependencies: { '@jackwener/opencli': '>=3.0.0' },
     });
 
-    const { opencliVersionReport } = await load();
-    const report = opencliVersionReport();
+    const { opencliRuntimeOf } = await load();
+    const runtime = opencliRuntimeOf();
+    const report = runtime.report;
 
     expect(report.channel).toBe('0.3.0');
   });

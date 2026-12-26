@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import { marketInstallTarget, marketText } from '@dsh-workbench/shared';
+import { marketInstallTarget, marketSourceOf, marketText } from '@dsh-workbench/shared';
 import type {
   DiscoverEntry,
   DiscoverPayload,
@@ -245,10 +245,7 @@ export function useDiscover(
   }, [payload, t]);
 
   const selectedSource = useMemo(
-    () =>
-      payload === null || payload.selected === null
-        ? undefined
-        : payload.sources.find((source) => source.id === payload.selected),
+    () => (payload === null ? undefined : marketSourceOf(payload)),
     [payload],
   );
 
@@ -275,7 +272,7 @@ export function useDiscover(
       .send(request)
       .then(async (outcome) => {
         if (!outcome.ok) return;
-        const label = payload?.sources.find((one) => one.id === id)?.label ?? id;
+        const label = payload === null ? id : (marketSourceOf(payload, id)?.label ?? id);
         setNotice(t(noticeKey, { label }));
         await afterMarketSourceWrite(before, outcome, async () => {
           await loadSources();

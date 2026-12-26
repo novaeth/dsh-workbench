@@ -95,7 +95,7 @@ describe('判据从 context 取 only 与 flags', () => {
     const result = await inCwd(probe, () =>
       arch.run({
         scope,
-        context: createCheckContext({ only: 'arch', args: ['--update-coverage'], scope }),
+        context: createCheckContext({ only: 'arch', args: ['--update-coverage'] }),
       }),
     );
     expect(result.status).toBe('pass');

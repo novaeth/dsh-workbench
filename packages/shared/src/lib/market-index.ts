@@ -1,6 +1,24 @@
-import type { MarketIndexSource, MarketLocalizedText } from '../contract/protocol/market-index.js';
+import type {
+  MarketIndexSource,
+  MarketLocalizedText,
+  MarketSourceConfig,
+  MarketSourcesPayload,
+} from '../contract/protocol/market-index.js';
 
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
+export function currentMarketSourceOf(payload: MarketSourcesPayload): MarketSourceConfig | undefined {
+  return payload.sources.find((source) => source.id === payload.selected);
+}
+
+export function marketSourceOf(
+  payload: MarketSourcesPayload,
+  askedId?: string | null,
+): MarketSourceConfig | undefined {
+  const asked = typeof askedId === 'string' ? askedId.trim() : '';
+  if (asked !== '') return payload.sources.find((source) => source.id === asked);
+  return currentMarketSourceOf(payload);
+}
 
 export function marketBranchOk(value: string): boolean {
   const branch = value.trim();

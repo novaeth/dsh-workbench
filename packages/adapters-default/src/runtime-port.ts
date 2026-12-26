@@ -17,15 +17,11 @@ import {
   ensureLibsOpencliPeer,
   ensureVendorOpencliPeer,
   opencliBrowserCaptureOf,
-  installedOpencliVersion,
   opencliResultOf,
-  sessionDialectOf,
   opencliCommandOf,
-  opencliHandshakeOk,
-  opencliHandshakeNote,
-  opencliHandshakeText,
   opencliRunnerOf,
-  opencliVersionReport,
+  opencliRuntimeOf,
+  opencliSessionDialectOf,
 } from '@dsh-workbench/adapter-runtime';
 import {
   isInstalledCopy,
@@ -154,7 +150,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
         commandResult: (stdout: string) => opencliResultOf(stdout),
         browserCapture: (text: string) => opencliBrowserCaptureOf(text),
         background: (command: string, argv: readonly string[]) =>
-          backgroundLine(command, argv, { dialect: sessionDialectOf(installedOpencliVersion()) }),
+          backgroundLine(command, argv, { dialect: opencliSessionDialectOf() }),
         authorHint: 'opencli skills read opencli-adapter-author',
       };
     },
@@ -172,14 +168,15 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
     },
 
     health(ctx) {
-      const versions = opencliVersionReport(ctx);
+      const runtime = opencliRuntimeOf(ctx);
+      const versions = runtime.report;
       const bridge = lastBridgeFacts();
-      const ready = opencliHandshakeOk(versions);
-      const note = ready ? undefined : opencliHandshakeNote(versions);
+      const ready = runtime.handshake.ok;
+      const note = ready ? undefined : runtime.handshake.note;
       return {
         opencli: {
           ...opencliCommandOf(ctx),
-          handshake: { ok: ready, detail: opencliHandshakeText(versions) },
+          handshake: { ok: ready, detail: runtime.handshake.text },
           ...(versions.cli === undefined && versions.pin === '' ? {} : { version: versions.cli ?? versions.pin }),
           ready,
           ...(note === undefined ? {} : { note }),

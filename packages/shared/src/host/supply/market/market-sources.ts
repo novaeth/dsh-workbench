@@ -4,7 +4,10 @@ import type {
   MarketSourceConfig,
   MarketSourcesPayload,
 } from '../../../contract/protocol/market-index.js';
+import { currentMarketSourceOf } from '../../../lib/market-index.js';
 import { parseSourceConfig } from './market-index-parse.js';
+
+export { currentMarketSourceOf, marketSourceOf } from '../../../lib/market-index.js';
 
 export interface MarketSourcesParse {
   readonly payload: MarketSourcesPayload;
@@ -20,10 +23,6 @@ function transportsOf(raw: unknown): Readonly<Record<string, GitTransportKind>> 
     found[host] = kind;
   }
   return found;
-}
-
-export function currentMarketSourceOf(payload: MarketSourcesPayload): MarketSourceConfig | undefined {
-  return payload.sources.find((source) => source.id === payload.selected);
 }
 
 export function publishableSourcesOf(payload: MarketSourcesPayload): readonly MarketSourceConfig[] {

@@ -24,6 +24,7 @@ import {
   filterMarketIndex,
   marketEntryLabels,
   marketInstallTarget,
+  marketSourceOf,
   mapWithLimit,
   noWrite,
   quoteShellArg,
@@ -236,12 +237,13 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
   }
 
   async function snapshot(filter: DiscoverFilter & { readonly force?: boolean } = {}): Promise<DiscoverPayload> {
-    const { sources, selected } = options.store.read();
+    const payload = options.store.read();
+    const { sources } = payload;
     const rows: DiscoverSourceRow[] = sources.map((source) => ({
       ...source,
       writable: source.kind === 'http' ? false : null,
     }));
-    const source = selected === null ? undefined : sources.find((item) => item.id === selected);
+    const source = marketSourceOf(payload);
     if (source === undefined) {
       return { state: 'no-source', sources: rows, selected: null, entries: [] };
     }
@@ -276,8 +278,8 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     version: string,
     kind: DiscoverDocKind,
   ): Promise<DiscoverDoc> {
-    const { sources, selected } = options.store.read();
-    const source = selected === null ? undefined : sources.find((item) => item.id === selected);
+    const payload = options.store.read();
+    const source = marketSourceOf(payload);
     if (source === undefined) {
       return (
         (await installedDoc(name, version, kind)) ?? {

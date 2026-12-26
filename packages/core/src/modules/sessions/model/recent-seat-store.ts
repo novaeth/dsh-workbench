@@ -1,7 +1,8 @@
-import type { RecentSeatsSnapshot } from '@dsh-workbench/shared';
+import type { RecentSeatRow, RecentSeatsSnapshot } from '@dsh-workbench/shared';
 import {
   EMPTY_RECENT_SEATS,
   sameSeatOrder,
+  sameSeatRows,
   syncRecentSeats,
   type RecentSeatState,
   type RecentSeatsInput,
@@ -10,11 +11,24 @@ import {
 export interface RecentSeatStoreResult {
   readonly snapshot: RecentSeatsSnapshot;
   readonly orderChanged: boolean;
+  readonly snapshotChanged: boolean;
 }
 
 export interface RecentSeatStore {
   snapshot(): RecentSeatsSnapshot;
   report(input: RecentSeatsInput): RecentSeatStoreResult;
+}
+
+function rowsOf(
+  order: readonly string[],
+  rows: Readonly<Record<string, RecentSeatRow>> | undefined,
+): Readonly<Record<string, RecentSeatRow>> {
+  const out: Record<string, RecentSeatRow> = {};
+  for (const id of order) {
+    const row = rows?.[id];
+    if (row !== undefined) out[id] = row;
+  }
+  return out;
 }
 
 export function createRecentSeatStore(options: {
@@ -23,16 +37,21 @@ export function createRecentSeatStore(options: {
 }): RecentSeatStore {
   const epoch = options.epoch;
   let state = options.initial ?? EMPTY_RECENT_SEATS;
-  let snapshot: RecentSeatsSnapshot = { epoch, order: state.order };
+  let snapshot: RecentSeatsSnapshot = { epoch, order: state.order, rows: {} };
   return {
     snapshot: () => snapshot,
     report(input) {
       const next = syncRecentSeats(state, input);
-      if (next === state) return { snapshot, orderChanged: false };
       const orderChanged = !sameSeatOrder(state.order, next.order);
+      const rows = rowsOf(next.order, input.rows);
+      const rowsChanged = !sameSeatRows(snapshot.rows, rows);
+      if (next === state && !rowsChanged) return { snapshot, orderChanged: false, snapshotChanged: false };
       state = next;
-      if (orderChanged) snapshot = { epoch, order: next.order };
-      return { snapshot, orderChanged };
+      if (orderChanged || rowsChanged) {
+        snapshot = { epoch, order: next.order, rows };
+        return { snapshot, orderChanged, snapshotChanged: true };
+      }
+      return { snapshot, orderChanged: false, snapshotChanged: false };
     },
   };
 }

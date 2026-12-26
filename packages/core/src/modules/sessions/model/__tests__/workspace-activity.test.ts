@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionSummary, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { workspaceRecencyOf } from '../workspace-state/workspace-recency';
+import { workspaceSortRecencyOf } from '../workspace-activity';
 
 function workspace(id: string, sessionIds: readonly string[], updatedAt: number | string = 1): WorkspaceView {
   return { workspaceId: id, defaultEnvironmentId: `env-${id}`, path: `/w/${id}`, title: id, sessionIds, createdAt: 1, updatedAt };
@@ -26,10 +26,10 @@ function snapshot(rows: readonly SessionSummary[]): SessionsSnapshot {
 
 const NONE: ReadonlySet<string> = new Set();
 
-describe('workspaceRecencyOf：一个工作区最近一次活动', () => {
+describe('workspaceSortRecencyOf：一个工作区最近一次活动', () => {
   it('★★ 取底下会话里最新的 updatedAt', () => {
     const sessions = snapshot([summary('a', { updatedAt: 10 }), summary('b', { updatedAt: 30 })]);
-    const recency = workspaceRecencyOf({ items: [workspace('w', ['a', 'b'])], sessions, archivedIds: NONE });
+    const recency = workspaceSortRecencyOf({ items: [workspace('w', ['a', 'b'])], sessions, archivedIds: NONE });
 
     expect(recency.get('w')).toBe(30);
   });
@@ -41,7 +41,7 @@ describe('workspaceRecencyOf：一个工作区最近一次活动', () => {
       summary('sub', { updatedAt: 80, origin: 'subagent' }),
       summary('blank', { updatedAt: 70, blank: true }),
     ]);
-    const recency = workspaceRecencyOf({
+    const recency = workspaceSortRecencyOf({
       items: [workspace('w', ['a', 'archived', 'sub', 'blank'])],
       sessions,
       archivedIds: new Set(['archived']),
@@ -52,7 +52,7 @@ describe('workspaceRecencyOf：一个工作区最近一次活动', () => {
 
   it('★ 没有可用会话时退回工作区自己的 updatedAt（数字与 ISO 字符串都认）', () => {
     const sessions = snapshot([]);
-    const recency = workspaceRecencyOf({
+    const recency = workspaceSortRecencyOf({
       items: [
         workspace('number', [], 5),
         workspace('iso', [], '1970-01-01T00:00:00.010Z'),
@@ -69,7 +69,7 @@ describe('workspaceRecencyOf：一个工作区最近一次活动', () => {
 
   it('★ 会话表里缺这一条就跳过，不抛错', () => {
     const sessions = snapshot([summary('a', { updatedAt: 7 })]);
-    const recency = workspaceRecencyOf({ items: [workspace('w', ['missing', 'a'])], sessions, archivedIds: NONE });
+    const recency = workspaceSortRecencyOf({ items: [workspace('w', ['missing', 'a'])], sessions, archivedIds: NONE });
 
     expect(recency.get('w')).toBe(7);
   });

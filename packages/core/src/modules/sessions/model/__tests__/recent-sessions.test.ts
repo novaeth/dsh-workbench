@@ -6,7 +6,7 @@ import {
   recentSessions,
   recentSessionsWindow,
 } from '../recent-sessions';
-import { UNGROUPED_GROUP_ID } from '../workspace-sessions';
+import { UNGROUPED_GROUP_ID } from '../session-groups';
 
 function row(id: string, patch: Partial<SessionSummary> = {}): SessionSummary {
   return {

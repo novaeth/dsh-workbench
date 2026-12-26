@@ -125,10 +125,20 @@ function makeWorld(options: WorldOptions = {}) {
   const emit = (name: string, ...args: unknown[]): void => {
     for (const handler of handlers.get(name) ?? []) handler(...args);
   };
-  const snapshot = (): { readonly ok: boolean; readonly epoch: string; readonly order: readonly string[] } => {
+  const snapshot = (): {
+    readonly ok: boolean;
+    readonly epoch: string;
+    readonly order: readonly string[];
+    readonly rows: Readonly<Record<string, { readonly workspaceId: string | null; readonly workspace: string }>>;
+  } => {
     const handler = routes[RECENT_SEATS_ROUTE];
     if (handler === undefined) throw new Error('missing recent seats route');
-    return handler(new URLSearchParams()) as { readonly ok: boolean; readonly epoch: string; readonly order: readonly string[] };
+    return handler(new URLSearchParams()) as {
+      readonly ok: boolean;
+      readonly epoch: string;
+      readonly order: readonly string[];
+      readonly rows: Readonly<Record<string, { readonly workspaceId: string | null; readonly workspace: string }>>;
+    };
   };
   const dispose = (): void => {
     for (const cleanup of cleanups.reverse()) cleanup();
@@ -179,7 +189,7 @@ afterEach(() => {
 describe('宿主内存的最近分组抢位', () => {
   it('★ 只读快照接口直接给出状态仓库的 epoch 与顺序', () => {
     const handler = recentSeatsHandler(createRecentSeatStore({ epoch: 'e9' }));
-    expect(handler()).toEqual({ ok: true, epoch: 'e9', order: [] });
+    expect(handler()).toEqual({ ok: true, epoch: 'e9', order: [], rows: {} });
   });
 
   it('★ 启动时按宿主会话基线的 updatedAt 铺底；只有顺序变化才记事实', async () => {
@@ -207,6 +217,10 @@ describe('宿主内存的最近分组抢位', () => {
     world.mount();
     await settle();
     expect(world.order()).toEqual(['loose', 'a']);
+    expect(world.snapshot().rows).toEqual({
+      loose: { workspaceId: null, workspace: '' },
+      a: { workspaceId: 'w1', workspace: 'w1' },
+    });
   });
 
   it('★ 宿主启动时把当前的运行中、待处理、未读抢到最前', async () => {

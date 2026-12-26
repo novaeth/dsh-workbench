@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitCapability } from '@dsh-workbench/shared';
-import type { MarketRow } from '../../rightbar/market-rows/market-rows';
 import { marketSceneOf, marketUnitUsableOf } from '../market/market-scene';
 
 function capability(status: UnitCapability['status'], released = false): UnitCapability {
@@ -34,17 +33,16 @@ describe('marketUnitUsableOf', () => {
 });
 
 describe('marketSceneOf', () => {
-  it('★ 显示行按工作台自更新、市场行、已装行、插件行的顺序拼好，并带上同一份可用性', () => {
+  it('★ 只返回行来源与可用性，最终显示行交给 deriveMarketDisplay 统一拼装', () => {
     const scene = marketSceneOf({
       manifests: [],
-      capabilities: {},
-      self: { id: 'workbench' } as unknown as MarketRow,
-      pluginList: [{ id: 'plugin' } as unknown as MarketRow],
+      capabilities: { u: capability('ok') },
     });
 
-    expect(scene.displayRows.map((row) => row.id)).toEqual(['workbench', 'plugin']);
     expect(scene.rows).toEqual([]);
     expect(scene.shared).toEqual([]);
-    expect(scene.unitUsable.size).toBe(0);
+    expect(scene.installedList).toEqual([]);
+    expect(scene.unitUsable.get('u')).toBe(true);
+    expect('displayRows' in scene).toBe(false);
   });
 });

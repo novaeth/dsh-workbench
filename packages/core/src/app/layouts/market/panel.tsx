@@ -35,7 +35,7 @@ export const MARKET_PANEL_ID = 'workbench-market';
 
 function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: TitleResolve) {
   return function MarketEntry({ size = 16 }: { size?: number }) {
-    const { versions, displayRows, display, snapshotPhase } = useMarketEntryScene(units, t, titleOf);
+    const { versions, display, snapshotPhase } = useMarketEntryScene(units, t, titleOf);
     const hint = display.badge;
     const edition = useRuntimeSidebarEdition();
 
@@ -55,7 +55,7 @@ function makeMarketEntryIcon(units: ClientUnitRegistry, t: Translate, titleOf: T
       void runInstalledRead();
     }, [versions.modules]);
 
-    const debug = `${String(displayRows.length)}/${versions.modules === null ? 'null' : String(versions.modules.length)}/${snapshotPhase}`;
+    const debug = `${String(display.marketRows.length)}/${versions.modules === null ? 'null' : String(versions.modules.length)}/${snapshotPhase}`;
 
     return <MarketEntryGlyph size={size} hint={edition === 'official' ? hint : null} debug={debug} />;
   };

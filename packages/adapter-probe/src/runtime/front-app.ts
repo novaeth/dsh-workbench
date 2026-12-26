@@ -1,9 +1,8 @@
 import type { Seam } from '@dsh-workbench/shared/host';
 import {
   backgroundLine,
-  installedOpencliVersion,
   opencliResultOf,
-  sessionDialectOf,
+  opencliSessionDialectOf,
 } from '@dsh-workbench/adapter-runtime';
 import { activateAppCommand, bringBackCommand, browserAppNamesOf, frontAppCommand, frontAppOf, isBrowserAppName, noWrite } from '@dsh-workbench/shared/host';
 import { currentHostOs } from './platform.js';
@@ -63,7 +62,7 @@ async function chromeCall(seam: Seam, command: string, method: string, args: str
       command: backgroundLine(
         command,
         ['browser', 'workbench-probe', 'chrome', 'call', method, args],
-        { dialect: sessionDialectOf(installedOpencliVersion()) },
+        { dialect: opencliSessionDialectOf() },
       ),
       intent: noWrite(),
       timeoutMs: 10_000,

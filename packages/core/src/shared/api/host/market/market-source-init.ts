@@ -9,6 +9,7 @@ import {
   marketEntryFilesOfLegacy,
   marketBranchOk,
   marketSourceKey,
+  marketSourceOf,
   tailLines,
   writeTextFile,
 } from '@dsh-workbench/shared/host';
@@ -76,7 +77,7 @@ export function createMarketSourceInitializer(options: MarketSourceInitOptions):
   }
 
   return async (request) => {
-    const source = options.store.read().sources.find((one) => one.id === request.id);
+    const source = marketSourceOf(options.store.read(), request.id);
     if (source === undefined) throw new Error('这个索引源已经不在了 —— 刷新后再试');
     if (source.kind !== 'git') throw new Error('只有 git 仓库能初始化成市场索引');
     if (!gitUrlOk(source.url)) throw new Error(`这个 git 地址不合格：${source.url}`);

@@ -108,7 +108,7 @@ export async function check({ only, args = [] } = {}) {
   const tally = { pass: 0, skip: 0, fail: 0 };
   const skipped = [];
   let ran = 0;
-  const context = createCheckContext({ only, args, scope: filter });
+  const context = createCheckContext({ only, args });
   for (const name of names) {
     const entry = CHECKS[name];
     if (entry === undefined) {

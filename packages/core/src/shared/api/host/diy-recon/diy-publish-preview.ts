@@ -27,6 +27,7 @@ import {
   marketArtifactRoot,
   marketEntryLabels,
   marketSourceKey,
+  marketSourceOf,
   parseMarketIndexJson,
   parseMarketSources,
   planChangelog,
@@ -58,9 +59,9 @@ function sourcesSnapshotOf(): SourcesSnapshot {
 }
 
 function gitSourceFrom(snapshot: SourcesSnapshot, id: string): MarketSourceConfig | undefined {
-  const wanted = id === '' ? snapshot.payload.selected : id;
-  if (wanted === null || wanted === '') return undefined;
-  return publishableSourcesOf(snapshot.payload).find((one) => one.id === wanted);
+  const source = marketSourceOf(snapshot.payload, id);
+  if (source === undefined) return undefined;
+  return publishableSourcesOf(snapshot.payload).some((one) => one.id === source.id) ? source : undefined;
 }
 
 function selectedGitSource(snapshot: SourcesSnapshot = sourcesSnapshotOf()): MarketSourceConfig | undefined {

@@ -100,8 +100,6 @@ function useMarketSceneViewState(props: MarketViewProps) {
       pending,
       failed,
       heldPlugins,
-      pluginList,
-      ...(self === undefined ? {} : { self }),
     });
   usePublishMarketBusy(busyId);
   const provision = useHostWrite({ channel: 'provision', networkText: t('panels.failed') });

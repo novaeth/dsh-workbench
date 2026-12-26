@@ -1,3 +1,4 @@
+import type { RecentSeatRow } from '@dsh-workbench/shared';
 import { compareByRecency } from './workspace-sessions';
 
 export interface RecentActivity {
@@ -19,6 +20,7 @@ export interface RecentSeatState {
 export interface RecentSeatsInput {
   readonly candidates: readonly RecentSeatCandidate[];
   readonly active: Readonly<Record<string, RecentActivity>>;
+  readonly rows?: Readonly<Record<string, RecentSeatRow>> | undefined;
 }
 
 export const EMPTY_RECENT_SEATS: RecentSeatState = { order: [], active: {} };
@@ -49,18 +51,37 @@ export function sameSeatOrder(left: readonly string[], right: readonly string[])
   return left.length === right.length && left.every((id, index) => id === right[index]);
 }
 
-function sameActive(
-  left: Readonly<Record<string, RecentActivity>>,
-  right: Readonly<Record<string, RecentActivity>>,
+function sameRecord<T>(
+  left: Readonly<Record<string, T>>,
+  right: Readonly<Record<string, T>>,
+  same: (before: T, after: T) => boolean,
 ): boolean {
   const leftKeys = Object.keys(left);
   if (leftKeys.length !== Object.keys(right).length) return false;
   for (const id of leftKeys) {
     const before = left[id];
     const after = right[id];
-    if (before === undefined || after === undefined || !sameActivity(before, after)) return false;
+    if (before === undefined || after === undefined || !same(before, after)) return false;
   }
   return true;
+}
+
+export function sameSeatRows(
+  left: Readonly<Record<string, RecentSeatRow>>,
+  right: Readonly<Record<string, RecentSeatRow>>,
+): boolean {
+  return sameRecord(
+    left,
+    right,
+    (before, after) => before.workspaceId === after.workspaceId && before.workspace === after.workspace,
+  );
+}
+
+function sameActive(
+  left: Readonly<Record<string, RecentActivity>>,
+  right: Readonly<Record<string, RecentActivity>>,
+): boolean {
+  return sameRecord(left, right, sameActivity);
 }
 
 function compareBumps(

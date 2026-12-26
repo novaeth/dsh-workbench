@@ -2,7 +2,6 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import type { EnvironmentView, ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
 import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
-import { matchesWorkspaceDeleteRow, type WorkspaceDeleteTarget } from '../workspace-menu/workspace-menu';
 import styles from '../workspace/ProjectSwitcher.module.css';
 import { displayNameOf, workspaceTooltipOf } from './workspace-name';
 import { workspaceSections, revealTargetOf } from './workspace-groups';
@@ -28,9 +27,6 @@ interface ProjectSwitcherStateInput {
   readonly loading?: boolean | undefined;
   readonly t: Translate;
   readonly menuWorkspaceId: string | null;
-  readonly deleteTarget: WorkspaceDeleteTarget | null;
-  readonly canDeleteWorkspace: (workspaceId: string) => boolean;
-  readonly closeWorkspaceMenu: () => void;
   readonly openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
   readonly ungrouped?: ProjectSwitcherUngrouped | undefined;
 }
@@ -45,9 +41,6 @@ export function useProjectSwitcherState({
   loading = false,
   t,
   menuWorkspaceId,
-  deleteTarget,
-  canDeleteWorkspace,
-  closeWorkspaceMenu,
   openWorkspaceMenu,
   ungrouped,
 }: ProjectSwitcherStateInput) {
@@ -59,7 +52,6 @@ export function useProjectSwitcherState({
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [triggerHover, setTriggerHover] = useState(false);
   const [frozenOrder, setFrozenOrder] = useState<WorkspaceOrderSnapshot | null>(null);
-  const [deleting, setDeleting] = useState<WorkspaceView | null>(null);
   const triggerAreaRef = useRef<HTMLDivElement | null>(null);
   const previousMenu = useRef<string | null>(null);
 
@@ -73,27 +65,6 @@ export function useProjectSwitcherState({
     if (previousMenu.current !== null && menuWorkspaceId === null) setOpen(false);
     previousMenu.current = menuWorkspaceId;
   }, [menuWorkspaceId]);
-
-  useEffect(() => {
-    if (menuWorkspaceId === null) return;
-    const onClick = (event: MouseEvent): void => {
-      const row = event.target instanceof Element ? event.target.closest('button[role="menuitem"]') : null;
-      if (row === null || deleteTarget === null) return;
-      const menu = row.closest('[role="menu"][data-context-menu]');
-      if (menu === null) return;
-      const rows = [...menu.querySelectorAll('button[role="menuitem"]')];
-      if (!matchesWorkspaceDeleteRow(rows, row, deleteTarget)) return;
-      const workspace = items.find((item) => item.workspaceId === menuWorkspaceId);
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      closeWorkspaceMenu();
-      if (workspace === undefined || !canDeleteWorkspace(workspace.workspaceId)) return;
-      setOpen(false);
-      setDeleting(workspace);
-    };
-    document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
-  }, [menuWorkspaceId, items, deleteTarget, canDeleteWorkspace, closeWorkspaceMenu]);
 
   const currentId = ungroupedActive ? ungroupedId : (current?.workspaceId ?? '');
   const ordering = useMemo(
@@ -200,8 +171,6 @@ export function useProjectSwitcherState({
           ? ''
           : (tooltips.get(current.workspaceId) ?? ''),
     revealId,
-    deleting,
-    setDeleting,
     triggerWorkspace,
     triggerMenuOpen,
     triggerActionActive,

@@ -2,17 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { createCheckContext, flagOf, isOnly } from '../check-context.mjs';
 
 describe('createCheckContext', () => {
-  it('把 only / flags / scope 收成一份调用上下文', () => {
-    const scope = new Set(['@demo/module-x']);
-    const context = createCheckContext({ only: 'kit', args: ['--file', 'Card'], scope });
+  it('只把 only / flags 收成一份调用上下文，范围由 runner 单独传', () => {
+    const context = createCheckContext({ only: 'kit', args: ['--file', 'Card'] });
 
     expect(context.only).toBe('kit');
     expect(context.flags).toEqual(['--file', 'Card']);
-    expect(context.scope).toBe(scope);
+    expect('scope' in context).toBe(false);
   });
 
   it('缺省的 only 是 undefined、flags 是空数组，空串 only 当没指定', () => {
-    expect(createCheckContext({})).toEqual({ only: undefined, flags: [], scope: undefined });
+    expect(createCheckContext({})).toEqual({ only: undefined, flags: [] });
     expect(createCheckContext({ only: '' }).only).toBeUndefined();
     expect(createCheckContext({ args: 'nonsense' }).flags).toEqual([]);
   });

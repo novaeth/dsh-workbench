@@ -29,6 +29,15 @@ describe('侧栏徽标与市场页是同一份行', () => {
     expect(page).not.toContain('useMarketSnapshot(0)');
   });
 
+  it('★ 最终显示行只在投影里拼一次，入口与市场页只传行来源', () => {
+    expect(scene).not.toContain('displayRows');
+    expect(scene).toContain('rows: scene.rows');
+    expect(scene).toContain('self,');
+    expect(scene).toContain('installedList: scene.installedList');
+    expect(scene).toContain('pluginList: pluginRead.rows');
+    expect(page).toContain('display.marketRows.length');
+  });
+
   it('★ 看板的可用性视图与市场显示同一套口径', () => {
     const rightbar = read('../../rightbar/shell/Rightbar.tsx');
     expect(rightbar).toContain('marketUnitUsableOf(capabilities)');

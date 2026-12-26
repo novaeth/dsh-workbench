@@ -6,6 +6,7 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const SIDEBAR = read('Sidebar.tsx');
+const GROUPS = read('../../../modules/sessions/model/session-groups.ts');
 const SWITCHER = read('workspace/ProjectSwitcher.tsx');
 const STATE = read('workspace-state/use-project-switcher-state.tsx');
 const ITEMS = read('workspace-state/workspace-items.tsx');
@@ -14,17 +15,20 @@ const SECTION = read('workspace/WorkspaceSection.tsx');
 
 describe('自定义左栏的未分组分组', () => {
   it('★ 从会话快照派生：不属于任何工作区的普通会话；当前会话未分组时左栏自动跟过去', () => {
-    expect(SIDEBAR).toContain('unassignedSessionIds(items, Object.keys(sessions.byId))');
-    expect(SIDEBAR).toContain('workspaceOfSession(items, currentRowId) === null');
-    expect(SIDEBAR).toContain('const displayUngrouped = currentIsUngrouped && hasUngrouped;');
+    expect(SIDEBAR).toContain('sessionGroupSceneOf({ workspaces: items, sessions, archivedIds: archivedSet })');
+    expect(SIDEBAR).toContain('const { ungroupedWorkspace, hasUngrouped, displayUngrouped, listWorkspaces } = groupScene;');
+    expect(GROUPS).toContain('unassignedSessionIds(input.workspaces, Object.keys(input.sessions.byId))');
+    expect(GROUPS).toContain('workspaceOfSession(input.workspaces, currentRowId) === null');
+    expect(GROUPS).toContain('const displayUngrouped = currentIsUngrouped && hasUngrouped;');
     expect(SIDEBAR).toContain('displayUngrouped ? ungroupedWorkspace : current');
-    expect(SIDEBAR).toContain('workspaceId: UNGROUPED_GROUP_ID');
+    expect(GROUPS).toContain('workspaceId: UNGROUPED_GROUP_ID');
     expect(SIDEBAR).toContain('workspaces={listWorkspaces}');
   });
 
   it('★ 刷新时会话还没到时切换器显示加载，不猜上次的分组；当前分组只由会话与工作区快照算出来', () => {
     expect(SIDEBAR).toContain("const pendingRead = workspacePhase === 'pending' || sessions.phase === 'pending';");
-    expect(SIDEBAR).toContain('const currentRowId = currentRowSessionId(sessions);');
+    expect(SIDEBAR).not.toContain('currentRowSessionId');
+    expect(GROUPS).toContain('const currentRowId = currentRowSessionId(input.sessions);');
     expect(SIDEBAR).not.toContain('localStorage');
     expect(SIDEBAR).not.toContain('readSidebarGroupId');
     expect(SIDEBAR).toContain('switcherLoading: pendingRead,');

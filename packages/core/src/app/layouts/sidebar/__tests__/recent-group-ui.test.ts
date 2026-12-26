@@ -45,7 +45,7 @@ describe('最近分组首屏：跨工作区抢位顺序', () => {
     expect(sortingCall).not.toContain('statusById');
     expect(sortingCall).not.toContain('longTasks');
     expect(sortingCall).not.toContain('pinnedIds');
-    expect(GROUP).toContain('[workspaces, sessions, archivedIds, orderIds, orderLoaded],');
+    expect(GROUP).toContain('[workspaces, sessions, archivedIds, orderIds, orderRows, orderLoaded],');
     expect(GROUP).not.toContain('useSessionStatus');
     expect(GROUP).toContain('rows.length === 0');
     expect(GROUP).toContain('recentSessionsWindow(');
@@ -55,6 +55,7 @@ describe('最近分组首屏：跨工作区抢位顺序', () => {
     expect(SIDEBAR).toContain("import { useRecentSeats } from './recent/use-recent-seats'");
     expect(SIDEBAR).toContain('const recentSeats = useRecentSeats();');
     expect(SIDEBAR).toContain('orderIds={recentSeats.order}');
+    expect(SIDEBAR).toContain('orderRows={recentSeats.rows}');
     expect(SIDEBAR).toContain('orderLoaded={recentSeats.loaded}');
     expect(SIDEBAR.indexOf('useRecentSeats(')).toBeLessThan(SIDEBAR.indexOf('{wide ? ('));
     expect(SEATS).not.toContain('localStorage');

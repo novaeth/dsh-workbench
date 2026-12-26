@@ -2,12 +2,11 @@ function flagsOfArgs(args) {
   return Array.isArray(args) ? args.map(String) : [];
 }
 
-export function createCheckContext({ only, args = [], scope } = {}) {
+export function createCheckContext({ only, args = [] } = {}) {
   const flags = flagsOfArgs(args);
   return {
     only: typeof only === 'string' && only !== '' ? only : undefined,
     flags,
-    scope,
   };
 }
 

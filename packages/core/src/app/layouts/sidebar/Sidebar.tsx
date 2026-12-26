@@ -21,10 +21,8 @@ import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import {
   UNGROUPED_GROUP_ID,
   attentionSessionIdOf,
-  currentRowSessionId,
-  sessionRows,
-  unassignedSessionIds,
-  workspaceOfSession,
+  sessionGroupSceneOf,
+  workspaceSortRecencyOf,
   type LongTaskPresence,
   type SessionSearch,
 } from '@/modules/sessions';
@@ -34,7 +32,6 @@ import { WorkspaceSection } from './workspace/WorkspaceSection';
 import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
 import { useSidebarSearch, type SidebarSearch } from './session/use-sidebar-search';
 import { usePanelEntries } from './panel/use-panel-entries';
-import { workspaceRecencyOf } from './workspace-state/workspace-recency';
 import { cx } from '@dsh-workbench/shared';
 
 import { PanelList } from './panel/PanelNav';
@@ -50,9 +47,8 @@ export interface SidebarActions {
   hasPanelActions: () => boolean;
   subscribePanels: (callback: () => void) => () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
-  canDeleteWorkspace: (workspaceId: string) => boolean;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
-  closeWorkspaceMenu: () => void;
+  dismissWorkspaceDelete: () => void;
   openWorkspace: (workspaceId: string) => void;
   createWorkspace: (path: string) => Promise<{ workspaceId?: string } | undefined>;
   pickDirectory: () => Promise<string | null>;
@@ -212,37 +208,15 @@ function useSidebarState(props: SidebarProps) {
     statusById,
     archived,
   });
-  const currentRowId = currentRowSessionId(sessions);
   const pendingRead = workspacePhase === 'pending' || sessions.phase === 'pending';
-  const ungroupedIds = useMemo(
-    () => unassignedSessionIds(items, Object.keys(sessions.byId)),
-    [items, sessions],
+  const groupScene = useMemo(
+    () => sessionGroupSceneOf({ workspaces: items, sessions, archivedIds: archivedSet }),
+    [items, sessions, archivedSet],
   );
-  const hasUngrouped = useMemo(
-    () => sessionRows(ungroupedIds, sessions, archivedSet, currentRowId).length > 0,
-    [ungroupedIds, sessions, archivedSet, currentRowId],
-  );
-  const ungroupedWorkspace = useMemo<WorkspaceView>(
-    () => ({
-      workspaceId: UNGROUPED_GROUP_ID,
-      defaultEnvironmentId: '',
-      path: '',
-      title: '',
-      sessionIds: ungroupedIds,
-      createdAt: '',
-      updatedAt: '',
-    }),
-    [ungroupedIds],
-  );
-  const currentIsUngrouped = currentRowId !== undefined && workspaceOfSession(items, currentRowId) === null;
-  const displayUngrouped = currentIsUngrouped && hasUngrouped;
-  const listWorkspaces = useMemo(
-    () => (ungroupedIds.length > 0 ? [...items, ungroupedWorkspace] : items),
-    [items, ungroupedIds, ungroupedWorkspace],
-  );
+  const { ungroupedWorkspace, hasUngrouped, displayUngrouped, listWorkspaces } = groupScene;
   const recentSeats = useRecentSeats();
   const search = useSidebarSearch(props.openSession);
-  const recency = useMemo(() => workspaceRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
+  const recency = useMemo(() => workspaceSortRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
   const { pickProject, openAdopted } = useProjectOpen({
     items, sessions, statusById, archivedIds: archivedSet, longTasks, search,
     openSession: props.openSession,
@@ -311,7 +285,7 @@ export function Sidebar(props: SidebarProps) {
       {wide ? (
         <RecentGroup
           workspaces={items} sessions={sessions} statusById={statusById}
-          archivedIds={archivedSet} orderIds={recentSeats.order} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} longTasks={longTasks}
+          archivedIds={archivedSet} orderIds={recentSeats.order} orderRows={recentSeats.rows} orderLoaded={recentSeats.loaded} pinnedIds={pinnedIds} longTasks={longTasks}
           panelActive={activePanelId !== null}
           openSession={search.openResult} openSessionMenu={props.openSessionMenu}
           useContextMenu={props.useContextMenu} useSessionMenuTarget={props.useSessionMenuTarget}
@@ -350,9 +324,8 @@ export function Sidebar(props: SidebarProps) {
             onPick={pickProject}
             onAdd={addProject}
             openWorkspaceMenu={props.openWorkspaceMenu}
-            canDeleteWorkspace={props.canDeleteWorkspace}
             deleteWorkspace={props.deleteWorkspace}
-            closeWorkspaceMenu={props.closeWorkspaceMenu}
+            dismissWorkspaceDelete={props.dismissWorkspaceDelete}
             useWorkspaceMenu={props.useWorkspaceMenu}
             t={t}
           />

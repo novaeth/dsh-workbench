@@ -1,4 +1,5 @@
-import type { SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import type { RecentSeatRow, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
+import { UNGROUPED_GROUP_ID } from './session-groups';
 import {
   compareByRecency,
   workspaceSessionCandidates,
@@ -12,6 +13,7 @@ export interface RecentSessionsInput {
   readonly list: SessionsSnapshot;
   readonly archivedIds: ReadonlySet<string>;
   readonly orderIds: readonly string[];
+  readonly rows?: Readonly<Record<string, RecentSeatRow>> | undefined;
   readonly orderLoaded: boolean;
 }
 
@@ -25,17 +27,21 @@ export interface RecentSessionsWindow {
 export const RECENT_REVEAL_ALL = Number.POSITIVE_INFINITY;
 
 function hostOrderedEntries(input: RecentSessionsInput): readonly RecentSessionRow[] {
-  const candidates = workspaceSessionCandidates(
-    { workspaces: input.workspaces, list: input.list, archivedIds: input.archivedIds, includeUngrouped: true },
-    (row) => row.origin !== 'subagent',
-  );
-  const byId = new Map(candidates.map((candidate) => [candidate.row.id, candidate]));
   const ordered: RecentSessionRow[] = [];
+  const seen = new Set<string>();
   for (const id of input.orderIds) {
-    const candidate = byId.get(id);
-    if (candidate === undefined) continue;
-    ordered.push(candidate);
-    byId.delete(id);
+    if (seen.has(id)) continue;
+    const row = input.list.byId[id];
+    const meta = input.rows?.[id];
+    if (row === undefined || meta === undefined) continue;
+    seen.add(id);
+    const ungrouped = meta.workspaceId === null;
+    ordered.push({
+      row,
+      workspaceId: ungrouped ? UNGROUPED_GROUP_ID : meta.workspaceId,
+      workspace: meta.workspace,
+      ...(ungrouped ? { ungrouped: true } : {}),
+    });
   }
   return ordered;
 }

@@ -33,8 +33,7 @@ export interface ProjectSwitcherProps {
   onAdd: () => void;
   openWorkspaceMenu: (workspace: WorkspaceView, open: WorkspaceMenuOpen) => void;
   deleteWorkspace: (workspaceId: string) => Promise<boolean>;
-  canDeleteWorkspace: (workspaceId: string) => boolean;
-  closeWorkspaceMenu: () => void;
+  dismissWorkspaceDelete: () => void;
   useWorkspaceMenu: SnapshotSelectorHook<WorkspaceMenuState>;
   ungrouped?: ProjectSwitcherUngrouped | undefined;
   t: Translate;
@@ -91,14 +90,14 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     onAdd,
     openWorkspaceMenu,
     deleteWorkspace,
-    canDeleteWorkspace,
-    closeWorkspaceMenu,
+    dismissWorkspaceDelete,
     useWorkspaceMenu,
     ungrouped,
     t,
   } = props;
   const menu = useWorkspaceMenu((state) => state);
   const menuWorkspaceId = menu.workspaceId;
+  const deleteRequest = menu.deleteRequest;
   const pickerExternalTrigger = useCallback(
     (node: Node): boolean =>
       menuWorkspaceId !== null &&
@@ -118,8 +117,6 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     valueNodes,
     triggerTooltip,
     revealId,
-    deleting,
-    setDeleting,
     triggerWorkspace,
     triggerMenuOpen,
     triggerActionActive,
@@ -133,9 +130,6 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     loading,
     t,
     menuWorkspaceId,
-    deleteTarget: menu.deleteTarget,
-    canDeleteWorkspace,
-    closeWorkspaceMenu,
     openWorkspaceMenu,
     ungrouped,
   });
@@ -210,13 +204,13 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           </span>
         )}
       </div>
-      {deleting === null ? null : (
+      {deleteRequest === null ? null : (
         <WorkspaceDeleteDialog
-          key={deleting.workspaceId}
-          workspace={deleting}
+          key={deleteRequest.workspaceId}
+          workspace={deleteRequest}
           t={t}
-          onClose={() => setDeleting(null)}
-          onConfirm={() => deleteWorkspace(deleting.workspaceId)}
+          onClose={dismissWorkspaceDelete}
+          onConfirm={() => deleteWorkspace(deleteRequest.workspaceId)}
         />
       )}
     </div>

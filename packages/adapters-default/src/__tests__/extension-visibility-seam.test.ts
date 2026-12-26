@@ -98,6 +98,16 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     ]);
   });
 
+  it('★ 命令面读不出时，供给口按站点声明回退', async () => {
+    const home = homeWithCli('2.2.0');
+    writeSite(home, 'demo', '1.0.0');
+    const set = createAdapterSet({ get: () => undefined } as never, {});
+
+    await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
+      { name: 'demo', version: '1.0.0', commands: ['issues'] },
+    ]);
+  });
+
   it('★ 2.2.x 供给口的命令名以 CLI 目录为准，不看站点文件名', async () => {
     const home = homeWithCli('2.2.0');
     writeSite(home, 'demo', '1.0.0');

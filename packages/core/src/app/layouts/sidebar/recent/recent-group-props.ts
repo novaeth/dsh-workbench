@@ -1,4 +1,5 @@
 import type {
+  RecentSeatRow,
   SnapshotSelectorHook,
   SessionStatusSnapshot,
   SessionsSnapshot,
@@ -13,6 +14,7 @@ export interface RecentGroupProps extends SessionRowActionProps {
   readonly statusById: SessionStatusSnapshot;
   readonly archivedIds: ReadonlySet<string>;
   readonly orderIds: readonly string[];
+  readonly orderRows: Readonly<Record<string, RecentSeatRow>>;
   readonly orderLoaded: boolean;
   readonly pinnedIds: readonly string[];
   readonly longTasks: LongTaskPresence;

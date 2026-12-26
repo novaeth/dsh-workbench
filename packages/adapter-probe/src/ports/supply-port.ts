@@ -5,7 +5,6 @@ import {
   ensureLibsBinOnPath,
   ensureLibsOpencliPeer,
   ensureLibsPrefix,
-  installedUserAdapterSites,
   isolatedHome,
   libInstallCommand,
   libUninstallCommand,
@@ -60,20 +59,16 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
     cliCatalogPath,
     vendorPluginsDir,
     installedPluginSites: async () => {
-      const fallback = installedUserAdapterSites().map((site) => ({
-        name: site.name,
-        version: site.version,
-        commands: site.commands,
-      }));
-      if (seam === undefined || fallback.length === 0) return fallback;
       const listed = await readPluginSites({
         seam,
         command: options.command ?? 'opencli',
         platform: hostOsOf(),
       });
-      return listed.ok
-        ? listed.sites.map((site) => ({ name: site.name, version: site.version, commands: site.commands }))
-        : fallback;
+      return listed.sites.map((site) => ({
+        name: site.name,
+        version: site.version,
+        commands: listed.ok ? site.commands : site.declared,
+      }));
     },
     buildPolicyDirs: () => [vendorPrefix(), libsPrefix()],
     runtimeInstallCommand: opencliInstallCommand,

@@ -4,7 +4,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_SOURCES_RESOURCE, MARKET_SOURCES_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { RouteTable } from '@dsh-workbench/shared/host';
-import { asRecord, marketBranchOk, parseSourceConfig } from '@dsh-workbench/shared/host';
+import { asRecord, marketBranchOk, marketSourceOf, parseSourceConfig } from '@dsh-workbench/shared/host';
 import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 
@@ -56,7 +56,7 @@ export async function markSourceReadOnly(
   store: MarketSourcesStore,
   id: string,
 ): Promise<MarketSourceConfig> {
-  const source = store.read().sources.find((one) => one.id === id);
+  const source = marketSourceOf(store.read(), id);
   if (source === undefined) throw new Error('这个模块来源已不存在 —— 刷新后再试');
   if (source.kind !== 'git') throw new Error('http 模块来源本来就是只读');
   const next: MarketSourceConfig = { ...source, policy: 'catalog-only' };

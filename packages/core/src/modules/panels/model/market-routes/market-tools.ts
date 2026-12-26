@@ -1,11 +1,6 @@
 import { toolRegistryOf } from '../tools/tool-registry-guard';
 import type { DshHostContext, DshToolDefinition } from '@dsh-workbench/shared/host';
-import type {
-  DiscoverPayload,
-  MarketSourceConfig,
-  MarketSourcesPayload,
-} from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { MarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
+import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@/kernel/contract/bundle-install';
 import { depOnlyOutdated, hostSurface, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
 import { moduleVersionsHandler } from '@/shared/api/host/release/bundle-routes';
@@ -18,6 +13,9 @@ import { pluginTermOf } from '@/shared/api/host/prompt/plugin-term';
 import { installedBlockedText } from '../market-install/market-blocked-text';
 import { marketCategoriesTool } from './market-categories-tool';
 import { marketSourcesTool } from './market-sources-tool';
+import { marketSourceToolsOf, textArg, type MarketSourceGateway } from './market-source-tools';
+
+export type { MarketSourceGateway } from './market-source-tools';
 import { textOutput } from '../tools/tool-output';
 import {
   MODULES_INSTALL_BUNDLE_TOOL,
@@ -29,8 +27,6 @@ import {
   MODULES_UPDATE_PLUGIN_TOOL,
   MODULES_UPDATE_TOOL,
   MODULES_UPDATE_WORKBENCH_TOOL,
-  MARKET_ENABLE_TOOL,
-  MARKET_DISABLE_TOOL,
 } from '../../unit';
 
 interface ListedModule extends MarketEntry {
@@ -188,12 +184,6 @@ const OUTPUT = textOutput({
 
 
 
-function textArg(raw: unknown, key: string): string {
-  if (typeof raw !== 'object' || raw === null) return '';
-  const value = (raw as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value.trim() : '';
-}
-
 function describePluginUninstall(pkg: string, outcome: PluginUninstallOutcome, plugin: string): string {
   if (outcome.removed) return `已卸载 ${plugin} ${pkg}：没有其他使用者，文件已删除。`;
   return `已从已安装插件中移除 ${pkg}。${outcome.kept === undefined ? '' : pluginKeptText(outcome.kept)}`;
@@ -214,12 +204,6 @@ function usersOf(shared: readonly SharedDependency[], names: readonly (string | 
   );
   if (hit === undefined || hit.usedBy.length === 0) return '';
   return `它被 ${hit.usedBy.join('、')} 使用（本次改动的是它们的供给，状态已重新探测）`;
-}
-
-export interface MarketSourceGateway {
-  readonly read: () => MarketSourcesPayload;
-  readonly init: MarketSourceInitializer;
-  readonly readOnly: (id: string) => Promise<MarketSourceConfig>;
 }
 
 export function registerMarketTools(
@@ -447,76 +431,6 @@ export function registerMarketTools(
     },
   };
 
-  const enableTool: DshToolDefinition = {
-    name: MARKET_ENABLE_TOOL,
-    description: '把模块来源设为可发布（只改本机配置，不修改仓库）；需要用户批准。',
-    parameters: {
-      type: 'object',
-      properties: { id: { type: 'string', description: '模块来源 id；不填则使用当前选中的来源。' } },
-      additionalProperties: false,
-    },
-    output: OUTPUT,
-    async execute(raw: unknown) {
-      if (sources === undefined) throw new Error('本机没有模块来源服务，无法设为可发布');
-      const payload = sources.read();
-      const asked = textArg(raw, 'id');
-      const id = asked === '' ? payload.selected : asked;
-      const source = id === null ? undefined : payload.sources.find((one) => one.id === id);
-      if (source === undefined) {
-        const known = payload.sources.map((one) => one.id).join('、') || '（空）';
-        throw new Error(
-          `没有这个模块来源${asked === '' ? '' : `：${asked}`}。现有的：${known}；先在「模块市场 → 发现 → 模块来源」中添加一个。`,
-        );
-      }
-      if (source.kind !== 'git') throw new Error(`模块来源 ${source.id} 是 http 地址，只能读取，不能作为发布目的地`);
-      if (source.policy === 'artifacts-in-repo') {
-        return { source, changed: false, text: `已经是可发布：${source.label}（${source.url}）` };
-      }
-      const result = await sources.init({ id: source.id, stampOnly: true });
-      return {
-        source: result.source,
-        branch: result.branch,
-        commit: result.commit,
-        changed: true,
-        text: `已把「${source.label}」设为可发布（${source.url}，分支 ${result.branch}）；仓库本身未改动。此后发布可写入它的 ${source.path ?? 'market'}/。`,
-      };
-    },
-  };
-
-  const readOnlyTool: DshToolDefinition = {
-    name: MARKET_DISABLE_TOOL,
-    description: '把模块来源改回只读（不再作为发布目的地；只改本机配置）。',
-    parameters: {
-      type: 'object',
-      properties: { id: { type: 'string', description: '模块来源 id；不填则使用当前选中的来源。' } },
-      additionalProperties: false,
-    },
-    output: OUTPUT,
-    async execute(raw: unknown) {
-      if (sources === undefined) throw new Error('本机没有模块来源服务，无法修改');
-      const payload = sources.read();
-      const asked = textArg(raw, 'id');
-      const id = asked === '' ? payload.selected : asked;
-      const source = id === null ? undefined : payload.sources.find((one) => one.id === id);
-      if (source === undefined) {
-        const known = payload.sources.map((one) => one.id).join('、') || '（空）';
-        throw new Error(
-          `没有这个模块来源${asked === '' ? '' : `：${asked}`}。现有的：${known}；先在「模块市场 → 发现 → 模块来源」中添加一个。`,
-        );
-      }
-      if (source.kind !== 'git') throw new Error(`模块来源 ${source.id} 是 http 地址，只能读取`);
-      if (source.policy === 'catalog-only') {
-        return { source, changed: false, text: `已经是只读：${source.label}（${source.url}）` };
-      }
-      const next = await sources.readOnly(source.id);
-      return {
-        source: next,
-        changed: true,
-        text: `已把「${source.label}」设为只读（${source.url}）；发布不会再写入它。`,
-      };
-    },
-  };
-
   return [
     tools.register(listTool),
     tools.register(installTool),
@@ -529,7 +443,6 @@ export function registerMarketTools(
     tools.register(updateWorkbenchTool),
     tools.register(marketSourcesTool(sources === undefined ? undefined : () => sources.read())),
     tools.register(marketCategoriesTool(categories)),
-    tools.register(enableTool),
-    tools.register(readOnlyTool),
+    ...marketSourceToolsOf(sources, OUTPUT).map((tool) => tools.register(tool)),
   ];
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentMarketSourceOf, parseMarketSources, publishableSourcesOf, publishDestinationOf } from '../market-sources.js';
+import { currentMarketSourceOf, marketSourceOf, parseMarketSources, publishableSourcesOf, publishDestinationOf } from '../market-sources.js';
 
 const RAW = JSON.stringify({
   sources: [
@@ -60,6 +60,35 @@ describe('currentMarketSourceOf', () => {
   it('没有选中项时不按列表回退到第一项，失效选中项也算没有', () => {
     expect(currentMarketSourceOf(payload(null))).toBeUndefined();
     expect(currentMarketSourceOf(payload('gone'))).toBeUndefined();
+  });
+});
+
+describe('marketSourceOf', () => {
+  const source = (id: string) => ({
+    id,
+    label: id,
+    kind: 'http' as const,
+    url: `https://example.com/${id}.json`,
+  });
+  const payload = (selected: string | null) => ({
+    sources: [source('first'), source('second')],
+    selected,
+  });
+
+  it('显式 id 只按精确 id 找，优先于当前选中项', () => {
+    expect(marketSourceOf(payload('second'), 'first')?.id).toBe('first');
+    expect(marketSourceOf(payload('second'), '  first  ')?.id).toBe('first');
+  });
+
+  it('未给或空 id 时取当前来源，不回退列表第一项', () => {
+    expect(marketSourceOf(payload('second'))?.id).toBe('second');
+    expect(marketSourceOf(payload('second'), '')?.id).toBe('second');
+    expect(marketSourceOf(payload(null))).toBeUndefined();
+    expect(marketSourceOf(payload('gone'))).toBeUndefined();
+  });
+
+  it('显式 id 不存在时返回 undefined，不回退当前来源', () => {
+    expect(marketSourceOf(payload('second'), 'gone')).toBeUndefined();
   });
 });
 

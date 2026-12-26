@@ -25,26 +25,14 @@ import type { MarketReloadOptions } from './use-market-reload';
 
 export { marketUnitUsableOf } from '../../rightbar/display/market-unit-usable';
 
-export interface MarketSceneReadInput extends MarketSceneRowsInput {
-  readonly self?: MarketRow | undefined;
-  readonly pluginList?: readonly MarketRow[] | undefined;
-}
-
 export interface MarketScene extends MarketSceneRows {
-  readonly displayRows: readonly MarketRow[];
   readonly unitUsable: ReadonlyMap<string, boolean>;
 }
 
-export function marketSceneOf(input: MarketSceneReadInput): MarketScene {
+export function marketSceneOf(input: MarketSceneRowsInput): MarketScene {
   const scene = marketSceneRowsOf(input);
   return {
     ...scene,
-    displayRows: [
-      ...(input.self === undefined ? [] : [input.self]),
-      ...scene.rows,
-      ...scene.installedList,
-      ...(input.pluginList ?? []),
-    ],
     unitUsable: marketUnitUsableOf(input.capabilities),
   };
 }
@@ -82,7 +70,6 @@ export function useMarketRead(units: ClientUnitRegistry, t: Translate, titleOf: 
 
 export interface MarketEntryScene {
   readonly versions: ModuleVersionsView;
-  readonly displayRows: readonly MarketRow[];
   readonly shared: readonly SharedRow[];
   readonly checking: boolean;
   readonly display: MarketDisplayState;
@@ -105,15 +92,20 @@ export function useMarketEntryScene(
     installed,
     refusals,
     names,
-    pluginList: pluginRead.rows,
-    ...(self === undefined ? {} : { self }),
   });
   const checking = capability.checking || versions.checking || capability.checkedAt === null;
-  const displayRows = scene.displayRows;
   const shared = scene.shared;
   const snapshotRead = useMarketSnapshot(0);
-  const display = useMarketProjection({ snapshotRead, rows: displayRows, shared, checking });
-  return { versions, displayRows, shared, checking, display, snapshotPhase: snapshotRead.phase };
+  const display = useMarketProjection({
+    snapshotRead,
+    rows: scene.rows,
+    self,
+    installedList: scene.installedList,
+    pluginList: pluginRead.rows,
+    shared,
+    checking,
+  });
+  return { versions, shared, checking, display, snapshotPhase: snapshotRead.phase };
 }
 
 export interface MarketViewLiveInput {
@@ -209,8 +201,6 @@ export interface MarketPageSceneInput {
   readonly pending: Pending | null;
   readonly failed: MarketFailure | null;
   readonly heldPlugins: ReadonlySet<string>;
-  readonly pluginList: readonly MarketRow[];
-  readonly self?: MarketRow | undefined;
 }
 
 export interface MarketPageScene {
@@ -241,8 +231,6 @@ export function useMarketScene(input: MarketPageSceneInput): MarketPageScene {
     pending,
     failed,
     heldPlugins,
-    pluginList,
-    self,
   } = input;
   const names = marketNamesOf(t, installed ?? [], titleOf);
   const removing = removingIdOf(pending, failed);
@@ -262,8 +250,6 @@ export function useMarketScene(input: MarketPageSceneInput): MarketPageScene {
     held: heldPlugins,
     pinnedId: pinned?.id ?? null,
     removingId: removing,
-    pluginList,
-    ...(self === undefined ? {} : { self }),
   });
   return {
     names,

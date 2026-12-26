@@ -601,8 +601,8 @@ export function createAdapterSet(ctx): AdapterSet {
 
 ### 4.6 运行时状态与站点命令面
 
-- **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告与方言读同一份。pin 命中、入口存在、版本在支持区间才算已安装。
-- **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面与站点↔命令归属；probe、供给端口与插件工具合成都消费这一份。插件工具只合成站点声明且命令面里存在的命令。
+- **opencli 运行时状态（opencli runtime status）** module（`adapter-runtime/src/cli/opencli-status.ts`）拥有命令解析、隔离副本的版本 / 入口 / 支持区间与通道握手；preflight 安装守卫、health、版本报告、方言、后台命令与浏览器读取都读同一份解析（方言取 `opencliRuntimeOf(ctx).report.cli`），旧 `opencli-report` 转发已删除。pin 命中、入口存在、版本在支持区间才算已安装。
+- **opencli 站点命令面（opencli site command surface）** module（`adapter-supply/src/plugin-sites.ts`）拥有站点清单、按平台转义读取 CLI 命令面、站点↔命令归属与失败回退快照（失败时 `sites` 已带 `declared`）；probe、供给端口与插件工具合成都消费这一份，供给端口不再直接读站点文件。插件工具只合成站点声明且命令面里存在的命令。
 
 ## 5. 单元协议
 
@@ -866,8 +866,8 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
-- 市场各显示面的行状态只由 **市场显示推导（market display）** 一个 module 算：行构建器只交领域事实，checking / terminal / pending / pinned / removed 在同一次推导里合并；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
-- **市场来源解析（market sources）** module（`shared/src/host/supply/market/market-sources.ts`）拥有 `sources.json` 的解析、当前模块来源（不回退）与发布目的地选择；市场来源 store、发布预览与 module-tools 索引计划共用它。
+- 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行构建器只交领域事实，checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
+- **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
 - **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
 
 ### 5.9 失败与降级
@@ -1113,11 +1113,13 @@ app/client.tsx
 
 - 左栏工作区菜单由 **工作区菜单（workspace menu）** module 拥有（`app/layouts/sidebar/workspace-menu/`）：
   菜单仍由官方 `contextMenus.open` 打开与渲染，module 另用 `contextMenus.resolve` 读同一 target 的动作视图，
-  按动作 id、标签与主菜单序号识别删除项；点击删除后关闭官方菜单并打开工作台自己的确认对话框，
-  其余动作仍由官方菜单调用原回调。
+  按动作 id、标签与主菜单序号识别删除项，并拥有 document 捕获点击拦截；点击删除后关闭官方菜单并升起删除请求，
+  界面只订阅并显示工作台自己的确认对话框，其余动作仍由官方菜单调用原回调。
 - 市场显示由市场显示推导 module 给出唯一结果，界面组件只渲染它。
-- **当前上下文（current context）** module（`app/layouts/current-context.ts`）统一解析当前会话、所属工作区与工作台目录根：当前会话（子代理与旁会话按父会话归属）属于某工作区时以它为准；没有当前会话时取最近活动的工作区（按会话更新时间，空工作区按创建时间）。面板在前台只取消行高亮，不改变这份结果。左栏、看板、审批与工坊都读它，不再另存上次的工作区。
-- **最近分组成员（recent seats）** 由宿主拥有：快照的 `order` 是宿主接纳的有序成员，客户端在加载后只渲染这一份，加载前用本地候选兜底；客户端不再自己判准入或补回宿主未纳入的会话。
+- **当前上下文（current context）** module（`app/layouts/current-context.ts`）统一解析当前会话、所属工作区与工作台目录根：当前会话（子代理与旁会话按父会话归属）属于某工作区时以它为准；没有当前会话时取最近活动的工作区（按会话更新时间，空工作区按创建时间）。面板在前台只取消行高亮，不改变这份结果。左栏、看板、审批与工坊都读它，不再另存上次的工作区；最近活动的工作区选择由**工作区活动（workspace activity）** module（`modules/sessions/model/workspace-activity.ts`）的 `recentlyActiveWorkspaceOf` 拥有。
+- **工作区活动（workspace activity）** module 还拥有切换器排序时间 `workspaceSortRecencyOf`（排除归档 / 子代理 / 空白，无可用会话用工作区 `updatedAt`）；它与**最近活动的工作区**是两个命名规则，共用时间解析。
+- **会话分组（session group）** module（`modules/sessions/model/session-groups.ts`）拥有未分组身份、成员判定、当前会话所属分组与未分组可见性；浏览器侧的显示用 workspace 形态与未分组 / 游离会话目录根在 `modules/sessions/model/session-group-paths.ts`（使用 shared 浏览器入口的纯路径规则，不把宿主入口带进浏览器图）；`Sidebar`、`ProjectSwitcher`、`SessionList`、`RecentGroup`、`suite-world` 与 `current-context` 消费同一份结果，不再各自合成假的 `WorkspaceView`。
+- **最近分组成员（recent seats）** 由宿主拥有：快照的 `order` 是宿主接纳的有序成员，`rows` 给每行最小归属元数据（工作区标签或未分组）；客户端在加载后只按 `order` + `rows` 投影，不再自己判准入或分类，加载前用本地候选兜底；本地缺少会话摘要的行仍跳过。
 - **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示推导 module 给出。
 
 ## 8. 模块工具与 skills
@@ -1133,7 +1135,7 @@ dsh-wb-module init      从模板建模块
 
 只有一个模板：`template-diy`（`--template diy`，也是默认）；模块默认 `private: true`。
 
-- 判据的 only / flags 走 **判据调用上下文（check invocation context）** module（`src/support/check-context.mjs`）；runner 构造上下文传给每个判据的 `run({ scope, context })`，判据不读 `DSH_WB_ONLY` / `DSH_WB_ONLY_ARGS`。
+- 判据的 only / flags 走 **判据调用上下文（check invocation context）** module（`src/support/check-context.mjs`）；runner 构造上下文传给每个判据的 `run({ scope, context })`，`scope` 只由 runner 参数传入、不在 context 里重复保存；判据不读 `DSH_WB_ONLY` / `DSH_WB_ONLY_ARGS`。
 - 文案校验规则由 shared 的 **文案校验（i18n validation）** module（`i18n/validate.ts`）拥有；运行时词表合并与 module-tools 的文案判据共用同一份问题列表。
 
 ### 8.2 skills

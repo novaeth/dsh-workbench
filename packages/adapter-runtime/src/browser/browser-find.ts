@@ -2,11 +2,10 @@ import { now } from '@dsh-workbench/shared/host';
 import { BROWSER_READ_SESSION } from './browser-read.js';
 import {
   backgroundLine,
-  installedOpencliVersion,
+  opencliSessionDialectOf,
   OPENCLI_CONNECT_ENV,
   OPENCLI_EXIT_SERVICE_UNAVAIL,
   OPENCLI_WINDOW_ENV,
-  sessionDialectOf,
 } from '../cli/index.js';
 import { noWrite, type Seam } from '@dsh-workbench/shared/host';
 import { asRecord, textOf } from './page-value.js';
@@ -135,7 +134,7 @@ async function currentUrl(
   session: string,
 ): Promise<string> {
   const line = backgroundLine(command, ['browser', session, 'get', 'url', '--window', 'background'], {
-    dialect: sessionDialectOf(installedOpencliVersion()),
+    dialect: opencliSessionDialectOf(),
   });
   try {
     const result = await seam.run({
@@ -205,7 +204,7 @@ async function findOnce(
       '--window',
       'background',
     ],
-    { dialect: sessionDialectOf(installedOpencliVersion()) },
+    { dialect: opencliSessionDialectOf() },
   );
   const result = await seam.run({
     command: line,
@@ -237,7 +236,7 @@ async function openOnce(
   timeoutMs: number,
 ): Promise<string | undefined> {
   const line = backgroundLine(command, ['browser', session, 'open', url, '--window', 'background'], {
-    dialect: sessionDialectOf(installedOpencliVersion()),
+    dialect: opencliSessionDialectOf(),
   });
   try {
     const result = await seam.run({

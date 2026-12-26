@@ -1,7 +1,8 @@
+import type { RecentSeatRow } from '@dsh-workbench/shared';
 import type { RecentActivity, RecentSeatCandidate, RecentSeatsInput } from './recent-seats';
-import { recentCandidateEntries, type CandidateWorkspace } from './workspace-sessions';
+import { sessionGroupEntriesOf, type SessionGroupWorkspace } from './session-groups';
 
-export type RecentSeatWorkspace = CandidateWorkspace;
+export type RecentSeatWorkspace = SessionGroupWorkspace;
 
 export interface RecentSeatSummary {
   readonly id: string;
@@ -38,7 +39,7 @@ export function unreadSessions(readings: ReadonlyMap<string, RecentSeatReading>)
 }
 
 export function recentSeatInput(observation: RecentSeatObservation): RecentSeatsInput {
-  const candidates = recentCandidateEntries({
+  const candidates = sessionGroupEntriesOf({
     workspaces: observation.workspaces,
     archivedIds: observation.archivedIds,
     admitted: (id) => {
@@ -54,8 +55,12 @@ export function recentSeatInput(observation: RecentSeatObservation): RecentSeats
     if (summary.parentSessionId !== undefined && runningOf(summary.id)) childrenRunning.add(summary.parentSessionId);
   }
   const seatCandidates: RecentSeatCandidate[] = [];
+  const rows: Record<string, RecentSeatRow> = {};
   const active: Record<string, RecentActivity> = {};
   for (const entry of candidates) {
+    rows[entry.id] = entry.ungrouped === true
+      ? { workspaceId: null, workspace: '' }
+      : { workspaceId: entry.workspaceId, workspace: entry.workspace };
     const summary = observation.summaries.get(entry.id);
     if (summary === undefined) continue;
     seatCandidates.push({
@@ -69,5 +74,5 @@ export function recentSeatInput(observation: RecentSeatObservation): RecentSeats
     };
     if (flags.pending || flags.unread || flags.running) active[entry.id] = flags;
   }
-  return { candidates: seatCandidates, active };
+  return { candidates: seatCandidates, active, rows };
 }

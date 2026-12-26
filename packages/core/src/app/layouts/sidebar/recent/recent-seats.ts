@@ -1,10 +1,12 @@
-import { sameSeatOrder } from '@/modules/sessions';
+import { sameSeatOrder, sameSeatRows } from '@/modules/sessions';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import { readRecentSeats } from '@/shared/hooks/runtime/recent-seats';
+import type { RecentSeatRow } from '@dsh-workbench/shared';
 import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
 
 export interface RecentSeatsClientState {
   readonly order: readonly string[];
+  readonly rows: Readonly<Record<string, RecentSeatRow>>;
   readonly epoch: string | null;
   readonly loaded: boolean;
 }
@@ -22,7 +24,7 @@ export interface RecentSeatsClientStore {
 }
 
 const READ_RETRY_MS = 2000;
-const EMPTY_STATE: RecentSeatsClientState = { order: [], epoch: null, loaded: false };
+const EMPTY_STATE: RecentSeatsClientState = { order: [], rows: {}, epoch: null, loaded: false };
 
 export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): RecentSeatsClientStore {
   let state = EMPTY_STATE;
@@ -39,8 +41,13 @@ export function createRecentSeatsClientStore(deps: RecentSeatsClientDeps): Recen
   };
 
   const applySnapshot = (answer: RecentSeatsSnapshot): void => {
-    if (state.loaded && state.epoch === answer.epoch && sameSeatOrder(state.order, answer.order)) return;
-    state = { order: answer.order, epoch: answer.epoch, loaded: true };
+    if (
+      state.loaded &&
+      state.epoch === answer.epoch &&
+      sameSeatOrder(state.order, answer.order) &&
+      sameSeatRows(state.rows, answer.rows)
+    ) return;
+    state = { order: answer.order, rows: answer.rows, epoch: answer.epoch, loaded: true };
     for (const listener of listeners) listener();
   };
 

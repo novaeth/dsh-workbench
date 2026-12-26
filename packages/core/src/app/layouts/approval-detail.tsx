@@ -9,7 +9,7 @@ import type {
   UnitManifest,
   UnitToolRuntime,
 } from '@dsh-workbench/shared';
-import { ApprovalDetail, ApprovalPlan } from '@dsh-workbench/shared';
+import { ApprovalDetail, ApprovalPlan, marketSourceOf } from '@dsh-workbench/shared';
 import {
   debugApprovalRows,
   moduleOperationRows,
@@ -343,10 +343,7 @@ export function marketSourceRows(
   t: Translate,
 ): readonly ApprovalRow[] {
   const id = textOf(args, 'id');
-  const source =
-    payload === undefined || payload === null
-      ? undefined
-      : payload.sources.find((one) => one.id === (id === '' ? payload.selected : id));
+  const source = payload === undefined || payload === null ? undefined : marketSourceOf(payload, id);
   const reading = t('approval.market.reading');
   const rows: ApprovalRow[] = [
     {

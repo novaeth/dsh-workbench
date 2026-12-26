@@ -1,3 +1,4 @@
+import { marketSourceOf } from '@dsh-workbench/shared/host';
 import type {
   ApprovalCall,
   ApprovalPolicy,
@@ -58,11 +59,7 @@ export function panelsApprovalFor(
   const sourceOf: MarketSourceLookup | undefined =
     marketSources === undefined
       ? undefined
-      : (id) => {
-          const payload = marketSources.read();
-          const wanted = id === undefined || id === '' ? payload.selected : id;
-          return wanted === null ? undefined : payload.sources.find((one) => one.id === wanted);
-        };
+      : (id) => marketSourceOf(marketSources.read(), id);
   return (call) => {
     if (call.name === LONG_TASKS_STOP_TOOL) return stopVerdictFor(call, longTaskRuns);
     if (call.name === DIY_PLAN_TOOL) return confirmVerdictFor(call, planStepOf, planInputOf);

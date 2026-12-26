@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   DshContextMenus,
   DshContextMenuTarget,
@@ -73,6 +73,58 @@ const deletion: DshMenuActionView = {
 };
 const edit: DshMenuActionView = { id: 'workspace.edit/edit', label: '编辑项目' };
 
+class FakeElement {
+  textContent: string;
+  parentMenu: FakeElement | null = null;
+  menuRows: FakeElement[] = [];
+
+  constructor(textContent: string) {
+    this.textContent = textContent;
+  }
+
+  closest(selector: string): FakeElement | null {
+    if (selector === 'button[role="menuitem"]') return this;
+    if (selector === '[role="menu"][data-context-menu]') return this.parentMenu;
+    return null;
+  }
+
+  querySelectorAll(): FakeElement[] {
+    return this.menuRows;
+  }
+}
+
+function fakeDocument() {
+  let click: ((event: MouseEvent) => void) | null = null;
+  return {
+    document: {
+      addEventListener: (type: string, listener: (event: MouseEvent) => void) => {
+        if (type === 'click') click = listener;
+      },
+      removeEventListener: () => {},
+    } as unknown as Document,
+    fire: (event: MouseEvent) => click?.(event),
+  };
+}
+
+function deleteClick(row: FakeElement): { event: MouseEvent; prevent: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> } {
+  const prevent = vi.fn();
+  const stop = vi.fn();
+  const event = {
+    target: row,
+    preventDefault: prevent,
+    stopImmediatePropagation: stop,
+  } as unknown as MouseEvent;
+  return { event, prevent, stop };
+}
+
+function menuRows(deleteRow: FakeElement, otherRow: FakeElement): FakeElement {
+  const menu = new FakeElement('');
+  otherRow.parentMenu = menu;
+  deleteRow.parentMenu = menu;
+  menu.menuRows = [otherRow, deleteRow];
+  return menu;
+}
+
 function fakeMenus(resolution: FakeResolution) {
   const active = fakeStore<DshContextMenuTarget | null>(null);
   const opened: Array<{ target: DshContextMenuTarget; point: DshMenuPoint }> = [];
@@ -117,6 +169,7 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
     expect(seat.state.getSnapshot()).toEqual({
       workspaceId: 'w1',
       deleteTarget: { label: '删除工作区', index: 1 },
+      deleteRequest: null,
     });
   });
 
@@ -151,7 +204,7 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
     expect(seat.state.getSnapshot().deleteTarget).toEqual({ label: '删除工作区', index: 1 });
     fake.active.set(null);
     expect(resolution.disposed()).toBe(true);
-    expect(seat.state.getSnapshot()).toEqual({ workspaceId: null, deleteTarget: null });
+    expect(seat.state.getSnapshot()).toEqual({ workspaceId: null, deleteTarget: null, deleteRequest: null });
   });
 
   it('再点同一工作区是关；其它工作区是换一份', () => {
@@ -163,7 +216,7 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
     seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
     expect(fake.closed()).toBe(1);
     expect(fake.active.getSnapshot()).toBeNull();
-    expect(seat.state.getSnapshot()).toEqual({ workspaceId: null, deleteTarget: null });
+    expect(seat.state.getSnapshot()).toEqual({ workspaceId: null, deleteTarget: null, deleteRequest: null });
   });
 
   it('★ 删除点击要同时对上序号与标签，别的项点不中', () => {
@@ -175,5 +228,97 @@ describe('工作区菜单：打开仍走官方，动作视图只拿来认删除�
     expect(matchesWorkspaceDeleteRow(rows, decoy, { label: '删除工作区', index: 1 })).toBe(false);
     expect(matchesWorkspaceDeleteRow(rows, row, { label: '删除工作区', index: 0 })).toBe(false);
     expect(matchesWorkspaceDeleteRow(rows, row, { label: '别的动作', index: 1 })).toBe(false);
+  });
+});
+
+describe('工作区菜单：删除点击由控制器截住，确认交给对话框', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function seatWithClick(resolution: FakeResolution, canDelete = true) {
+    vi.stubGlobal('Element', FakeElement);
+    const fake = fakeMenus(resolution);
+    const doc = fakeDocument();
+    const seat = createWorkspaceMenu({
+      menus: () => fake.menus,
+      document: doc.document,
+      workspaceOf: (workspaceId) => (workspaceId === workspace.workspaceId ? workspace : undefined),
+      canDelete: () => canDelete,
+    });
+    seat.open(workspace, { point: { x: 1, y: 2 }, align: 'end', mode: 'toggle' });
+    return { fake, doc, seat };
+  }
+
+  it('★ 点中匹配的删除项：截住官方点击、关菜单，并把待删工作区交给对话框', () => {
+    const resolution = fakeResolution([edit, deletion]);
+    const { fake, doc, seat } = seatWithClick(resolution);
+    const deleteRow = new FakeElement('删除工作区');
+    const otherRow = new FakeElement('编辑项目');
+    menuRows(deleteRow, otherRow);
+    const { event, prevent, stop } = deleteClick(deleteRow);
+
+    doc.fire(event);
+
+    expect(prevent).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(fake.closed()).toBe(1);
+    expect(seat.state.getSnapshot()).toEqual({
+      workspaceId: null,
+      deleteTarget: null,
+      deleteRequest: workspace,
+    });
+    seat.dismissDelete();
+    expect(seat.state.getSnapshot().deleteRequest).toBeNull();
+  });
+
+  it('★ 点别的项不拦，仍走官方回调', () => {
+    const resolution = fakeResolution([edit, deletion]);
+    const { fake, doc, seat } = seatWithClick(resolution);
+    const deleteRow = new FakeElement('删除工作区');
+    const otherRow = new FakeElement('编辑项目');
+    menuRows(deleteRow, otherRow);
+    const { event, prevent, stop } = deleteClick(otherRow);
+
+    doc.fire(event);
+
+    expect(prevent).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
+    expect(fake.closed()).toBe(0);
+    expect(seat.state.getSnapshot().workspaceId).toBe('w1');
+    expect(seat.state.getSnapshot().deleteRequest).toBeNull();
+  });
+
+  it('★ 没有删除权限：照样截住官方动作，但不打开确认框', () => {
+    const resolution = fakeResolution([edit, deletion]);
+    const { doc, seat } = seatWithClick(resolution, false);
+    const deleteRow = new FakeElement('删除工作区');
+    const otherRow = new FakeElement('编辑项目');
+    menuRows(deleteRow, otherRow);
+    const { event, prevent } = deleteClick(deleteRow);
+
+    doc.fire(event);
+
+    expect(prevent).toHaveBeenCalledTimes(1);
+    expect(seat.state.getSnapshot().deleteRequest).toBeNull();
+  });
+
+  it('★ 关掉菜单只收菜单状态，待确认的删除请求留到对话框自己关', () => {
+    const resolution = fakeResolution([edit, deletion]);
+    const { fake, doc, seat } = seatWithClick(resolution);
+    const deleteRow = new FakeElement('删除工作区');
+    const otherRow = new FakeElement('编辑项目');
+    menuRows(deleteRow, otherRow);
+    doc.fire(deleteClick(deleteRow).event);
+
+    fake.active.set(null);
+
+    expect(seat.state.getSnapshot()).toEqual({
+      workspaceId: null,
+      deleteTarget: null,
+      deleteRequest: workspace,
+    });
+    seat.dismissDelete();
+    expect(seat.state.getSnapshot().deleteRequest).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { createElement as h, useEffect, useState } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
+import { marketSourceOf, type Translate } from '@dsh-workbench/shared';
 import { StaleMark } from '@/shared/components/StaleMark';
 import {
   Button,
@@ -30,7 +30,7 @@ export function DiscoverToolbar(props: DiscoverToolbarProps) {
   const { query, setQuery } = d;
   const [text, setText] = useState(query);
   const [open, setOpen] = useState<'market' | 'filter' | 'sort' | null>(null);
-  const selectedSource = d.sources.find((source) => source.id === d.selected);
+  const selectedSource = d.payload === null ? undefined : marketSourceOf(d.payload);
   const sourceLabels = sourceLabelsOf(d.sources);
   const market = selectedSource === undefined ? '' : (sourceLabels.get(selectedSource.id) ?? selectedSource.label);
   const sortName = t(

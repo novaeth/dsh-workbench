@@ -25,6 +25,7 @@ import {
   marketEntryFileOf,
   marketEntryFilesOfLegacy,
   marketSourceKey,
+  marketSourceOf,
   parseMarketIndexJson,
   parseMarketSources,
   publishDestinationOf,
@@ -475,7 +476,7 @@ function planFromSources(file, args) {
   const asked = (argValue(args, '--index-source') ?? '').trim();
   const found = publishDestinationOf(payload, asked);
   if (found === undefined && asked !== '') {
-    const matched = payload.sources.find((one) => one.id === asked);
+    const matched = marketSourceOf(payload, asked);
     if (matched === undefined) {
       const known = payload.sources.map((one) => one.id).join('、') || '（空）';
       throw new MarketIndexError(`没有这个模块来源：${asked}。现有的：${known}`, 'index-write');

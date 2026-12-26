@@ -59,7 +59,7 @@ export const checks = [
   {
     title: '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
     run(ctx, report) {
-      const caps = ['openSessionMenu', 'openWorkspaceMenu', 'deleteWorkspace', 'closeWorkspaceMenu'];
+      const caps = ['openSessionMenu', 'openWorkspaceMenu', 'deleteWorkspace', 'dismissWorkspaceDelete'];
       report(
         '★ 左栏 inject 交出官方菜单打开口与工作区删除兜底',
         caps.every((name) => typeof ctx.injected?.[name] === 'function'),
