@@ -1,39 +1,18 @@
-import { now } from '@dsh-workbench/shared/host';
-import { tailLines } from '@dsh-workbench/shared/host';
-import {
-  backgroundLine,
-  opencliRuntimeOf,
-  sessionDialectOf,
-  OPENCLI_CONNECT_ENV,
-  OPENCLI_EXIT_SERVICE_UNAVAIL,
-  OPENCLI_WINDOW_ENV,
-  type SessionDialect,
-} from '../cli/index.js';
-import { noWrite, type Seam } from '@dsh-workbench/shared/host';
-import { asRecord, textOf } from './page-value.js';
-
+import { evalScriptArgOf, now, type Seam } from '@dsh-workbench/shared/host';
 import { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION, BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host';
-import { opencliResultOf } from '../cli/opencli-wire.js';
-import { evalScriptArgOf } from '@dsh-workbench/shared/host';
+import type { SessionDialect } from '../cli/index.js';
+import {
+  BROWSER_COMMAND_RETRY_MS,
+  browserSessionOf,
+  type BrowserCommandFailure,
+} from './browser-command.js';
+import { asRecord, blockerOf, textOf } from './page-value.js';
 
 export { evalScriptArgOf };
 export { BROWSER_READ_SESSION, BROWSER_RECORD_SESSION, BROWSER_SCREEN_SESSION };
 
 const DEFAULT_TIMEOUT_MS = 25000;
-const DEFAULT_RETRY_MS = 1200;
 const DEFAULT_SETTLE_MS = 900;
-
-const AUTH_CODES = new Set([
-  'NOT_LOGGED_IN',
-  'NOT_LOGIN',
-  'AUTH_FAILED',
-  'AUTH_REQUIRED',
-  'UNAUTHENTICATED',
-  'UNAUTHORIZED',
-  'TOKEN_EXPIRED',
-]);
-
-const PERMISSION_CODES = new Set(['FORBIDDEN', 'PERMISSION_DENIED', 'NO_PERMISSION', 'EACCES']);
 
 export interface BrowserReadResult {
   readonly ok: boolean;
@@ -85,246 +64,24 @@ function pageFailed(page: unknown): boolean {
   return record !== undefined && record['ok'] === false;
 }
 
-function blockerFor(code: string): 'auth-required' | 'permission-denied' | undefined {
-  const normalized = code.trim().toUpperCase().replace(/-/g, '_');
-  if (normalized === '') return undefined;
-  const matches = (set: Set<string>): boolean =>
-    [...set].some((one) => normalized === one || normalized.endsWith(`_${one}`));
-  if (matches(PERMISSION_CODES)) return 'permission-denied';
-  if (matches(AUTH_CODES) || normalized.includes('UNAUTH')) return 'auth-required';
-  return undefined;
+function abortedResultOf(at: number): BrowserReadResult {
+  return { ok: false, code: 'aborted', pageCode: 'aborted', at, message: '已停止' };
 }
 
 function abortedNow(signal: AbortSignal | undefined): boolean {
   return signal?.aborted === true;
 }
 
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal?.aborted === true) {
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
-    function onAbort(): void {
-      clearTimeout(timer);
-      resolve();
-    }
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
-}
-
-type Attempt =
-  | { readonly kind: 'value'; readonly value: unknown }
-  | { readonly kind: 'aborted' }
-  | { readonly kind: 'failure'; readonly result: Omit<BrowserReadResult, 'at'> };
-
-type Settled = { readonly value: unknown } | { readonly failed: BrowserReadResult };
-
-function abortedResultOf(at: number): BrowserReadResult {
-  return { ok: false, code: 'aborted', pageCode: 'aborted', at, message: '已停止' };
-}
-
-function settledOf(attempt: Attempt, at: number): Settled {
-  if (attempt.kind === 'aborted') {
-    return { failed: abortedResultOf(at) };
-  }
-  if (attempt.kind === 'failure') return { failed: { ...attempt.result, at } };
-  return { value: attempt.value };
-}
-
-type ShellOutcome =
-  | { readonly kind: 'ok'; readonly stdout: string }
-  | { readonly kind: 'aborted'; readonly detail: string; readonly stderr: string }
-  | { readonly kind: 'timeout'; readonly detail: string; readonly stderr: string }
-  | { readonly kind: 'failed'; readonly detail: string; readonly stderr: string; readonly exitCode: number | null };
-
-async function shellRun(
-  seam: Seam,
-  command: string,
-  argv: readonly string[],
-  timeoutMs: number,
-  platform?: NodeJS.Platform,
-  signal?: AbortSignal,
-  dialect?: SessionDialect,
-): Promise<ShellOutcome> {
-  if (signal?.aborted === true) return { kind: 'aborted', detail: '已停止', stderr: '' };
-  const result = await seam.run({
-    command: backgroundLine(command, argv, { ...(platform === undefined ? {} : { platform }), ...(dialect === undefined ? {} : { dialect }) }),
-    intent: noWrite(),
-    retry: 'safe',
-    timeoutMs,
-    env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
-    ...(signal === undefined ? {} : { signal }),
-  });
-  if (result.aborted) return { kind: 'aborted', detail: '已停止', stderr: result.stderr };
-  if (result.timedOut) {
-    return { kind: 'timeout', detail: `没在 ${Math.round(timeoutMs / 1000)} 秒内返回`, stderr: result.stderr };
-  }
-  if (result.exitCode !== 0) {
-    return {
-      kind: 'failed',
-      detail: tailLines(result.stderr || result.stdout, 4),
-      stderr: result.stderr,
-      exitCode: result.exitCode,
-    };
-  }
-  return { kind: 'ok', stdout: result.stdout };
-}
-
-async function evalOnce(
-  seam: Seam,
-  command: string,
-  session: string,
-  script: string,
-  timeoutMs: number,
-  retryMs: number,
-  retry: boolean,
-  platform?: NodeJS.Platform,
-  signal?: AbortSignal,
-  dialect?: SessionDialect,
-): Promise<Attempt> {
-  const run = async (): Promise<Attempt> => {
-    let attempt: Awaited<ReturnType<typeof shellRun>>;
-    try {
-      attempt = await shellRun(
-        seam,
-        command,
-        ['browser', session, 'eval', evalScriptArgOf(script, platform), '--window', 'background'],
-        timeoutMs,
-        platform,
-        signal,
-        dialect,
-      );
-    } catch (error) {
-      return {
-        kind: 'failure',
-        result: {
-          ok: false,
-          code: 'cli-exec-failed',
-          message: '无法读取：后台服务未启动',
-          hint: '确认后台服务能运行，再重试',
-          detail: error instanceof Error ? error.message : String(error),
-        },
-      };
-    }
-    if (attempt.kind === 'aborted') return { kind: 'aborted' };
-    if (attempt.kind === 'timeout') {
-      return {
-        kind: 'failure',
-        result: {
-          ok: false,
-          code: 'cli-timeout',
-          message: '这次没读到（等超时了）',
-          hint: '稍后重试',
-          detail: attempt.detail,
-        },
-      };
-    }
-    if (attempt.kind === 'failed') {
-      if (attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-        return {
-          kind: 'failure',
-          result: {
-            ok: false,
-            code: 'browser-not-ready',
-            message: '浏览器还没连上',
-            hint: '确认浏览器已打开、扩展已启用，然后重试',
-            detail: attempt.detail,
-          },
-        };
-      }
-      const normalized = attempt.stderr.trim().toUpperCase().replace(/-/g, '_');
-      const forbidden = [...PERMISSION_CODES].some((one) => normalized.includes(one));
-      return {
-        kind: 'failure',
-        result: {
-          ok: false,
-          code: forbidden ? 'permission-denied' : 'cli-exec-failed',
-          message: forbidden ? '没有权限在这台机器上读' : '读不了（命令失败）',
-          hint: forbidden ? '换一个有权限的账号，或让用户开权限' : '把下面这段原始输出看一眼再重试',
-          detail: attempt.detail,
-        },
-      };
-    }
-    const value = opencliResultOf(attempt.stdout);
-    if (value === undefined) {
-      return {
-        kind: 'failure',
-        result: {
-          ok: false,
-          code: 'cli-exec-failed',
-          message: '读到的格式不对',
-          hint: '让 agent 检查一下这条读',
-          detail: tailLines(attempt.stdout, 4),
-        },
-      };
-    }
-    return { kind: 'value', value };
-  };
-
-  const first = await run();
-  if (first.kind === 'value' || first.kind === 'aborted') return first;
-  if (!retry || first.result.code !== 'cli-exec-failed') return first;
-  await sleep(retryMs, signal);
-  if (abortedNow(signal)) return { kind: 'aborted' };
-  return run();
-}
-
-async function openOnce(
-  seam: Seam,
-  command: string,
-  session: string,
-  url: string,
-  timeoutMs: number,
-  platform?: NodeJS.Platform,
-  signal?: AbortSignal,
-  dialect?: SessionDialect,
-): Promise<Omit<BrowserReadResult, 'at'> | undefined> {
-  let attempt: Awaited<ReturnType<typeof shellRun>>;
-  try {
-    attempt = await shellRun(
-      seam,
-      command,
-      ['browser', session, 'open', url, '--window', 'background'],
-      timeoutMs,
-      platform,
-      signal,
-      dialect,
-    );
-  } catch (error) {
-    return {
-      ok: false,
-      code: 'cli-exec-failed',
-      message: '打不开那个页面',
-      hint: '确认后台服务能运行，再重试',
-      detail: error instanceof Error ? error.message : String(error),
-      helpUrl: url,
-    };
-  }
-  if (attempt.kind === 'ok') return undefined;
-  if (attempt.kind === 'aborted') {
-    return { ok: false, code: 'aborted', pageCode: 'aborted', message: '已停止' };
-  }
-  if (attempt.kind === 'failed' && attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-    return {
-      ok: false,
-      code: 'browser-not-ready',
-      message: '浏览器还没连上',
-      hint: '确认浏览器已打开、扩展已启用，然后重试',
-      detail: attempt.detail,
-    };
-  }
+function resultOfFailure(failure: BrowserCommandFailure, at: number): BrowserReadResult {
   return {
     ok: false,
-    code: attempt.kind === 'timeout' ? 'cli-timeout' : 'cli-exec-failed',
-    message: '打不开那个页面',
-    hint: '在浏览器里手动打开一次，然后重试',
-    detail: attempt.detail,
-    helpUrl: url,
+    code: failure.code,
+    at,
+    ...(failure.pageCode === undefined ? {} : { pageCode: failure.pageCode }),
+    message: failure.message,
+    ...(failure.hint === undefined ? {} : { hint: failure.hint }),
+    ...(failure.detail === undefined ? {} : { detail: failure.detail }),
+    ...(failure.helpUrl === undefined ? {} : { helpUrl: failure.helpUrl }),
   };
 }
 
@@ -333,18 +90,29 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
   const command = options.command ?? 'opencli';
   const session = options.session ?? BROWSER_READ_SESSION;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const retryMs = options.retryMs ?? DEFAULT_RETRY_MS;
+  const retryMs = options.retryMs ?? BROWSER_COMMAND_RETRY_MS;
   const retry = options.retry ?? true;
   const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
   const platform = options.platform;
-  const dialect = options.dialect ?? sessionDialectOf(opencliRuntimeOf().report.cli);
+  const dialect = options.dialect;
   const at = now();
-  if (signal?.aborted === true) return abortedResultOf(at);
-  const runEval = async (): Promise<Settled> =>
-    settledOf(await evalOnce(seam, command, session, script, timeoutMs, retryMs, retry, platform, signal, dialect), at);
+  if (abortedNow(signal)) return abortedResultOf(at);
+  const browser = browserSessionOf({
+    seam,
+    command,
+    session,
+    ...(platform === undefined ? {} : { platform }),
+    ...(dialect === undefined ? {} : { dialect }),
+    ...(signal === undefined ? {} : { signal }),
+  });
+  const runEval = async (): Promise<{ ok: true; value: unknown } | { ok: false; result: BrowserReadResult }> => {
+    const outcome = await browser.evalScript(script, { timeoutMs, retryMs, retry });
+    if (outcome.ok) return { ok: true, value: outcome.value };
+    return { ok: false, result: resultOfFailure(outcome, at) };
+  };
 
   const first = await runEval();
-  if ('failed' in first) return first.failed;
+  if (!first.ok) return first.result;
   let page = first.value;
 
   if (codeOf(page) === 'not-on-site') {
@@ -359,12 +127,12 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
         ...(url === undefined ? {} : { helpUrl: url }),
       };
     }
-    const opened = await openOnce(seam, command, session, url, timeoutMs, platform, signal, dialect);
-    if (opened !== undefined) return { ...opened, at };
-    await sleep(settleMs, signal);
+    const opened = await browser.openPage(url, { timeoutMs });
+    if (opened !== undefined) return resultOfFailure(opened, at);
+    await browser.settle(settleMs);
     if (abortedNow(signal)) return abortedResultOf(at);
     const second = await runEval();
-    if ('failed' in second) return second.failed;
+    if (!second.ok) return second.result;
     page = second.value;
     if (codeOf(page) === 'not-on-site') {
       return {
@@ -383,7 +151,7 @@ export async function browserRead(options: BrowserReadOptions): Promise<BrowserR
 
   const pageCode = codeOf(page) || 'read-failed';
   const message = messageOf(page) || `读不到（${pageCode}）`;
-  const blocker = blockerFor(pageCode);
+  const blocker = blockerOf(pageCode);
   if (blocker === 'auth-required') {
     return {
       ok: false,

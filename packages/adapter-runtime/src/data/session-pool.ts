@@ -16,14 +16,16 @@ export interface SessionPool {
 export function createSessionPool(input: {
   readonly max: number;
   readonly close: (session: string) => void;
+  readonly now?: (() => number) | undefined;
 }): SessionPool {
   const seen = new Map<string, Entry>();
   const busy = new Set<string>();
   let clock = 0;
+  const current = input.now ?? now;
 
   function mark(session: string): void {
     clock += 1;
-    seen.set(session, { seq: clock, at: now() });
+    seen.set(session, { seq: clock, at: current() });
   }
 
   function sweep(keep: string): void {
@@ -54,7 +56,7 @@ export function createSessionPool(input: {
     },
     expire(idleMs) {
       if (idleMs <= 0) return [];
-      const at = now();
+      const at = current();
       const found: string[] = [];
       for (const [session, entry] of [...seen.entries()]) {
         if (busy.has(session)) continue;

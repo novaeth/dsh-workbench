@@ -1,6 +1,6 @@
 import { BROWSER_READ_SESSION, BROWSER_WRITE_SESSION, type Seam } from '@dsh-workbench/shared/host';
 import type { SessionDialect } from '../cli/opencli-session.js';
-import type { QueueWaitEvent } from './queue.js';
+import type { QueueWaitEvent } from './session-lease.js';
 
 export interface SaveBytesInput {
   readonly data: Uint8Array;

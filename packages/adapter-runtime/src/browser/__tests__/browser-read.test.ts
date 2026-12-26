@@ -99,6 +99,18 @@ describe('browserRead · 平台码归一（不许透传）', () => {
     expect(out.message).toBe('连不上');
     expect(out.hint).toBe('稍后重试');
   });
+
+  it('带后缀的认证码（SESSION_TOKEN_EXPIRED）→ auth-required', async () => {
+    const { seam } = fakeShell([{ stdout: JSON.stringify({ ok: false, code: 'SESSION_TOKEN_EXPIRED' }) }]);
+    const out = await browserRead({ seam, script, url: URL, ...FAST });
+    expect(out.code).toBe('auth-required');
+  });
+
+  it('带后缀的权限码（FS_EACCES）→ permission-denied', async () => {
+    const { seam } = fakeShell([{ stdout: JSON.stringify({ ok: false, code: 'FS_EACCES' }) }]);
+    const out = await browserRead({ seam, script, ...FAST });
+    expect(out.code).toBe('permission-denied');
+  });
 });
 
 describe('browserRead · 两拍（不在站点上就先打开）', () => {
@@ -206,6 +218,17 @@ describe('browserRead · 命令这一层的问题', () => {
 
     expect(out.code).toBe('browser-not-ready');
     expect(out.message).toBe('浏览器还没连上');
+  });
+
+  it('打开超时 → cli-timeout，不再读第二遍', async () => {
+    const { seam, commands } = fakeShell([
+      { stdout: JSON.stringify({ ok: false, code: 'not-on-site' }) },
+      { timedOut: true },
+    ]);
+    const out = await browserRead({ seam, script, url: URL, ...FAST });
+
+    expect(out.code).toBe('cli-timeout');
+    expect(commands.filter((one) => one.includes("'eval'"))).toHaveLength(1);
   });
 
   it('stderr 里是权限问题 → permission-denied（不当成普通失败）', async () => {

@@ -107,6 +107,18 @@ describe('DataReader.request · 配方读', () => {
     if (!result.ok) expect(result.error.code).toBe('parse');
   });
 
+  it('页面回 path-missing → parse，pageCode 保留', async () => {
+    const { reader } = readerOf([
+      { stdout: JSON.stringify({ ok: false, code: 'path-missing', message: '返回里没有 data 这一格' }) },
+    ]);
+    const result = await reader.request(RECIPE);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('parse');
+      expect(result.error.pageCode).toBe('path-missing');
+    }
+  });
+
   it('不在站点 → 后台 open 一次再读', async () => {
     const { reader, fake } = readerOf([
       { stdout: JSON.stringify({ ok: false, code: 'not-on-site' }) },

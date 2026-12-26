@@ -1,20 +1,17 @@
-import { now } from '@dsh-workbench/shared/host';
+import { now, type Seam } from '@dsh-workbench/shared/host';
 import { BROWSER_READ_SESSION } from './browser-read.js';
 import {
-  backgroundLine,
-  opencliRuntimeOf,
-  sessionDialectOf,
-  OPENCLI_CONNECT_ENV,
-  OPENCLI_EXIT_SERVICE_UNAVAIL,
-  OPENCLI_WINDOW_ENV,
-} from '../cli/index.js';
-import { noWrite, type Seam } from '@dsh-workbench/shared/host';
-import { asRecord, textOf } from './page-value.js';
+  browserSessionOf,
+  type BrowserCommandFailure,
+  type BrowserCommandOutcome,
+} from './browser-command.js';
+import { asRecord, blockerOf, textOf } from './page-value.js';
 import { opencliResultOf } from '../cli/opencli-wire.js';
+
+export { urlOf } from './page-value.js';
 
 const DEFAULT_TIMEOUT_MS = 25000;
 const DEFAULT_SETTLE_MS = 2500;
-const URL_TIMEOUT_MS = 8000;
 const DEFAULT_LIMIT = 50;
 const DEFAULT_TEXT_MAX = 200;
 
@@ -47,6 +44,7 @@ export interface BrowserFindOptions {
   readonly open?: boolean;
   readonly timeoutMs?: number;
   readonly settleMs?: number;
+  readonly signal?: AbortSignal;
 }
 
 export function cellRowsOf(
@@ -86,9 +84,14 @@ export function entriesOf(value: unknown): BrowserFindEntry[] {
   return entries;
 }
 
-export function reasonOf(stdout: string, stderr: string): string {
+function errorRecordOf(stdout: string): Record<string, unknown> | undefined {
   const parsed = asRecord(opencliResultOf(stdout));
-  const error = parsed === undefined ? undefined : asRecord(parsed['error']);
+  if (parsed === undefined) return undefined;
+  return asRecord(parsed['error']) ?? parsed;
+}
+
+export function reasonOf(stdout: string, stderr: string): string {
+  const error = errorRecordOf(stdout);
   const message = error === undefined ? '' : textOf(error['message']);
   if (message !== '') return message;
   const source = stderr.trim() === '' ? stdout : stderr;
@@ -100,10 +103,14 @@ export function reasonOf(stdout: string, stderr: string): string {
 }
 
 function hintOf(stdout: string): string | undefined {
-  const parsed = asRecord(opencliResultOf(stdout));
-  const error = parsed === undefined ? undefined : asRecord(parsed['error']);
+  const error = errorRecordOf(stdout);
   const hint = error === undefined ? '' : textOf(error['hint']);
   return hint === '' ? undefined : hint;
+}
+
+function errorCodeOf(stdout: string): string {
+  const error = errorRecordOf(stdout);
+  return error === undefined ? '' : textOf(error['code']);
 }
 
 export function sameOrigin(left: string, right: string): boolean {
@@ -114,58 +121,19 @@ export function sameOrigin(left: string, right: string): boolean {
   }
 }
 
-export function urlOf(stdout: string): string {
-  const lines = stdout
-    .split('\n')
-    .map((one) => one.trim())
-    .filter((one) => one !== '');
-  const first = (lines[0] ?? '').replace(/^url:\s*/i, '').trim();
-  const bare = first.replace(/^["']+|["']+$/g, '');
-  if (bare.startsWith('{')) {
-    const parsed = asRecord(opencliResultOf(bare));
-    const url = parsed === undefined ? '' : textOf(parsed['url']);
-    if (url !== '') return url;
-  }
-  return bare;
+function abortedNow(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
 }
-
-async function currentUrl(
-  seam: Seam,
-  command: string,
-  session: string,
-): Promise<string> {
-  const line = backgroundLine(command, ['browser', session, 'get', 'url', '--window', 'background'], {
-    dialect: sessionDialectOf(opencliRuntimeOf().report.cli),
-  });
-  try {
-    const result = await seam.run({
-      command: line,
-      intent: noWrite(),
-      retry: 'safe',
-      timeoutMs: URL_TIMEOUT_MS,
-      env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
-    });
-    if (result.exitCode !== 0) return '';
-    return urlOf(result.stdout);
-  } catch {
-    return '';
-  }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-type FindOutcome =
-  | { readonly kind: 'ok'; readonly entries: readonly BrowserFindEntry[]; readonly stdout: string }
-  | { readonly kind: 'timeout'; readonly detail: string }
-  | { readonly kind: 'failed'; readonly detail: string; readonly hint?: string; readonly exitCode: number | null };
 
 function failureOf(
   at: number,
   code: string,
   message: string,
-  extra: { readonly hint?: string | undefined; readonly detail?: string | undefined; readonly url?: string | undefined } = {},
+  extra: {
+    readonly hint?: string | undefined;
+    readonly detail?: string | undefined;
+    readonly url?: string | undefined;
+  } = {},
 ): BrowserFindResult {
   const detail = extra.detail ?? '';
   return {
@@ -181,84 +149,90 @@ function failureOf(
   };
 }
 
-async function findOnce(
-  seam: Seam,
-  command: string,
-  session: string,
-  css: string,
-  limit: number,
-  textMax: number,
-  timeoutMs: number,
-): Promise<FindOutcome | undefined> {
-  const line = backgroundLine(
-    command,
-    [
-      'browser',
-      session,
-      'find',
-      '--css',
-      css,
-      '--limit',
-      String(limit),
-      '--text-max',
-      String(textMax),
-      '--window',
-      'background',
-    ],
-    { dialect: sessionDialectOf(opencliRuntimeOf().report.cli) },
-  );
-  const result = await seam.run({
-    command: line,
-    intent: noWrite(),
-    retry: 'safe',
-    timeoutMs,
-    env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
-  });
-  if (result.timedOut) {
-    return { kind: 'timeout', detail: `没在 ${Math.round(timeoutMs / 1000)} 秒内返回` };
-  }
-  if (result.exitCode !== 0) {
-    return {
-      kind: 'failed',
-      detail: reasonOf(result.stdout, result.stderr),
-      exitCode: result.exitCode,
-      ...(hintOf(result.stdout) === undefined ? {} : { hint: hintOf(result.stdout) }),
-    };
-  }
-  const entries = entriesOf(opencliResultOf(result.stdout));
-  return { kind: 'ok', entries, stdout: result.stdout };
+function openFailureOf(failure: BrowserCommandFailure, at: number): BrowserFindResult {
+  return {
+    ok: false,
+    code: failure.code,
+    at,
+    entries: [],
+    count: 0,
+    message: failure.message,
+    ...(failure.hint === undefined ? {} : { hint: failure.hint }),
+    ...(failure.detail === undefined ? {} : { detail: failure.detail }),
+    ...(failure.helpUrl === undefined ? {} : { helpUrl: failure.helpUrl }),
+  };
 }
 
-async function openOnce(
-  seam: Seam,
-  command: string,
-  session: string,
-  url: string,
-  timeoutMs: number,
-): Promise<string | undefined> {
-  const line = backgroundLine(command, ['browser', session, 'open', url, '--window', 'background'], {
-    dialect: sessionDialectOf(opencliRuntimeOf().report.cli),
+function blockedFailureOf(
+  failure: BrowserCommandFailure,
+  at: number,
+  url: string | undefined,
+): BrowserFindResult | undefined {
+  if (failure.code !== 'cli-exec-failed') return undefined;
+  if (failure.exitCode === undefined || failure.exitCode === null || failure.exitCode === 0) return undefined;
+  const code = errorCodeOf(failure.stdout ?? '');
+  const blocker = blockerOf(code);
+  if (blocker === undefined) return undefined;
+  const message = textOf(errorRecordOf(failure.stdout ?? '')?.['message']) || `读不到（${code}）`;
+  return failureOf(at, blocker, message, {
+    hint: blocker === 'auth-required' ? '去登录一次，再重试' : '这个账号没有权限',
+    detail: failure.detail,
+    url,
   });
-  try {
-    const result = await seam.run({
-      command: line,
-      intent: noWrite(),
-      timeoutMs,
-      env: { ...OPENCLI_WINDOW_ENV, ...OPENCLI_CONNECT_ENV },
+}
+
+function terminalFailureOf(
+  failure: BrowserCommandFailure,
+  at: number,
+  url: string | undefined,
+): BrowserFindResult | undefined {
+  if (failure.code === 'aborted') return failureOf(at, 'aborted', failure.message);
+  if (failure.code === 'permission-denied') {
+    return failureOf(at, 'permission-denied', failure.message, {
+      hint: failure.hint,
+      detail: failure.detail,
+      url,
     });
-    if (result.timedOut) return `没在 ${Math.round(timeoutMs / 1000)} 秒内打开`;
-    if (result.exitCode !== 0) {
-      const reason = reasonOf(result.stdout, result.stderr);
-      return reason === '' ? `opencli 打开失败（退出码 ${String(result.exitCode ?? '?')}）` : reason;
-    }
-    return undefined;
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
   }
+  if (failure.code === 'browser-not-ready') {
+    return failureOf(at, 'browser-not-ready', failure.message, {
+      hint: failure.hint,
+      detail: failure.detail,
+      url,
+    });
+  }
+  if (failure.code === 'cli-timeout') {
+    return failureOf(at, 'cli-timeout', '这次没找到元素（等超时了）', {
+      hint: failure.hint,
+      detail: failure.detail,
+      url,
+    });
+  }
+  if (failure.code === 'cli-exec-failed') return blockedFailureOf(failure, at, url);
+  return undefined;
+}
+
+function finalFailureOf(failure: BrowserCommandFailure, at: number, url: string | undefined): BrowserFindResult {
+  const terminal = terminalFailureOf(failure, at, url);
+  if (terminal !== undefined) return terminal;
+  if (failure.code === 'cli-exec-failed' && failure.exitCode !== undefined && failure.exitCode !== null && failure.exitCode !== 0) {
+    const reason = reasonOf(failure.stdout ?? '', failure.stderr ?? '');
+    const hint = hintOf(failure.stdout ?? '') ?? failure.hint;
+    return failureOf(at, 'cli-exec-failed', reason === '' ? '没找到元素（opencli 命令失败）' : `没找到元素：${reason}`, {
+      ...(hint === undefined ? {} : { hint }),
+      detail: reason,
+      url,
+    });
+  }
+  return failureOf(at, failure.code, failure.message, {
+    hint: failure.hint,
+    detail: failure.detail,
+    url,
+  });
 }
 
 export async function browserFind(options: BrowserFindOptions): Promise<BrowserFindResult> {
-  const { seam, css, url, open = true } = options;
+  const { seam, css, url, open = true, signal } = options;
   const command = options.command ?? 'opencli';
   const session = options.session ?? BROWSER_READ_SESSION;
   const limit = options.limit ?? DEFAULT_LIMIT;
@@ -266,82 +240,55 @@ export async function browserFind(options: BrowserFindOptions): Promise<BrowserF
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const settleMs = options.settleMs ?? DEFAULT_SETTLE_MS;
   const at = now();
-
-  const find = async (): Promise<FindOutcome | undefined> => {
-    try {
-      return await findOnce(seam, command, session, css, limit, textMax, timeoutMs);
-    } catch (error) {
-      return {
-        kind: 'failed',
-        detail: error instanceof Error ? error.message : String(error),
-        hint: '确认后台服务能运行，再重试',
-        exitCode: null,
-      };
-    }
-  };
-
+  if (abortedNow(signal)) return failureOf(at, 'aborted', '已停止');
+  const browser = browserSessionOf({
+    seam,
+    command,
+    session,
+    ...(signal === undefined ? {} : { signal }),
+  });
   const canMove = open && url !== undefined;
 
   if (canMove) {
-    const here = await currentUrl(seam, command, session);
+    const here = await browser.currentUrl();
     if (here !== '' && !sameOrigin(here, url)) {
-      const opened = await openOnce(seam, command, session, url, timeoutMs);
+      const opened = await browser.openPage(url, { timeoutMs });
+      if (opened !== undefined) return openFailureOf(opened, at);
+      await browser.settle(settleMs);
+      if (abortedNow(signal)) return failureOf(at, 'aborted', '已停止');
+    }
+  }
+
+  let outcome: BrowserCommandOutcome = await browser.find(css, { limit, textMax, timeoutMs });
+  if (!outcome.ok) {
+    const terminal = terminalFailureOf(outcome, at, url);
+    if (terminal !== undefined) return terminal;
+    if (canMove && outcome.exitCode !== 0) {
+      const opened = await browser.openPage(url, { timeoutMs });
       if (opened !== undefined) {
-        return failureOf(at, 'cli-exec-failed', '打不开那个页面', {
-          hint: '在浏览器里手动打开一次，然后重试',
-          detail: opened,
-          url,
-        });
+        if (opened.code === 'aborted') return openFailureOf(opened, at);
+      } else {
+        await browser.settle(settleMs);
+        if (abortedNow(signal)) return failureOf(at, 'aborted', '已停止');
+        outcome = await browser.find(css, { limit, textMax, timeoutMs });
+        if (!outcome.ok) {
+          const secondTerminal = terminalFailureOf(outcome, at, url);
+          if (secondTerminal !== undefined) return secondTerminal;
+        }
       }
-      await sleep(settleMs);
     }
   }
 
-  let outcome = await find();
-  if (outcome === undefined) {
-    return failureOf(at, 'cli-exec-failed', '没找到元素');
+  if (outcome.ok) {
+    const entries = entriesOf(outcome.value);
+    return {
+      ok: true,
+      code: 'ok',
+      at,
+      entries,
+      count: entries.length,
+      message: entries.length === 0 ? '页面上没有匹配的元素' : `找到 ${String(entries.length)} 个元素`,
+    };
   }
-
-  if (outcome.kind === 'failed' && outcome.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-    return failureOf(at, 'browser-not-ready', '浏览器还没连上', {
-      hint: '确认浏览器已打开、扩展已启用，然后重试',
-      detail: outcome.detail,
-      url,
-    });
-  }
-
-  if (outcome.kind === 'failed' && canMove) {
-    const opened = await openOnce(seam, command, session, url, timeoutMs);
-    if (opened === undefined) {
-      await sleep(settleMs);
-      const second = await find();
-      if (second !== undefined) outcome = second;
-    }
-  }
-
-  if (outcome.kind === 'timeout') {
-    return failureOf(at, 'cli-timeout', '这次没找到元素（等超时了）', {
-      hint: '稍后重试',
-      detail: outcome.detail,
-      url,
-    });
-  }
-
-  if (outcome.kind === 'failed') {
-    const detail = outcome.detail;
-    return failureOf(at, 'cli-exec-failed', detail === '' ? '没找到元素（opencli 命令失败）' : `没找到元素：${detail}`, {
-      ...(outcome.hint === undefined ? {} : { hint: outcome.hint }),
-      detail,
-      url,
-    });
-  }
-
-  return {
-    ok: true,
-    code: 'ok',
-    at,
-    entries: outcome.entries,
-    count: outcome.entries.length,
-    message: outcome.entries.length === 0 ? '页面上没有匹配的元素' : `找到 ${String(outcome.entries.length)} 个元素`,
-  };
+  return finalFailureOf(outcome, at, url);
 }

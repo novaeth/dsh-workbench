@@ -16,6 +16,7 @@ interface Step {
   readonly stderr?: string;
   readonly exitCode?: number;
   readonly timedOut?: boolean;
+  readonly aborted?: boolean;
   readonly throws?: boolean;
 }
 
@@ -60,7 +61,7 @@ function fakeShell(plan: Plan) {
         result: async () => ({
           exitCode: step.exitCode ?? 0,
           timedOut: step.timedOut ?? false,
-          aborted: false,
+          aborted: step.aborted ?? false,
           stdout: { text: stdout, truncated: false },
           stderr: { text: step.stderr ?? '', truncated: false },
         }),
@@ -157,13 +158,13 @@ describe('browserFind · 找到与找不到', () => {
   it('在站点上但 find 失败（会话刚重启那类）：安全网再 open 一次并重读', async () => {
     const { seam, commands } = fakeShell({
       url: SITE,
-      find: [{ stdout: ZERO_MATCH, exitCode: 1 }, { stdout: MATCH }],
+      find: [{ stdout: ZERO_MATCH, exitCode: 1 }, { stdout: ZERO_MATCH, exitCode: 1 }, { stdout: MATCH }],
     });
     const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
 
     expect(out.ok).toBe(true);
     expect(out.count).toBe(1);
-    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(2);
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(3);
     expect(commands.some((one) => one.includes("'open'"))).toBe(true);
   });
 
@@ -206,12 +207,14 @@ describe('browserFind · 找到与找不到', () => {
   it('open:false：只 find（不说自己在哪一页，也不开）', async () => {
     const { seam, commands } = fakeShell({
       url: SITE,
-      find: [{ stdout: ZERO_MATCH, exitCode: 1 }, { stdout: MATCH }],
+      find: [{ stdout: ZERO_MATCH, exitCode: 1 }],
     });
     const out = await browserFind({ seam, css: CSS, url: SITE, open: false, ...FAST });
 
     expect(out.ok).toBe(false);
-    expect(commands).toHaveLength(1);
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(2);
+    expect(commands.some((one) => one.includes("'get'"))).toBe(false);
+    expect(commands.some((one) => one.includes("'open'"))).toBe(false);
   });
 
   it('★ 浏览器没连上（find 回落 69）→ browser-not-ready，不再“打开页面再找一遍”', async () => {
@@ -255,6 +258,122 @@ describe('browserFind · 找到与找不到', () => {
     expect(commands[0]).toContain("'dsh-fx-rate'");
     expect(findLine).toContain("'--limit' '60'");
     expect(findLine).toContain("'--text-max' '400'");
+  });
+});
+
+describe('browserFind · 新分类（与 browserRead 对齐）', () => {
+  it('输出不是 JSON → 失败，不是 ok 空结果；重试一次仍失败', async () => {
+    const { seam, commands } = fakeShell({ url: SITE, find: [{ stdout: 'not json at all' }] });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.ok).toBe(false);
+    expect(out.code).toBe('cli-exec-failed');
+    expect(out.entries).toEqual([]);
+    expect(out.count).toBe(0);
+    expect(out.message).toContain('格式不对');
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(2);
+    expect(commands.some((one) => one.includes("'open'"))).toBe(false);
+  });
+
+  it('find 的 stderr 是权限问题 → permission-denied，按浏览器读的文案，不再重开', async () => {
+    const { seam, commands } = fakeShell({
+      url: SITE,
+      find: [{ exitCode: 1, stderr: 'PERMISSION_DENIED: nope' }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('permission-denied');
+    expect(out.message).toBe('没有权限在这台机器上读');
+    expect(out.hint).toBe('换一个有权限的账号，或让用户开权限');
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(1);
+    expect(commands.some((one) => one.includes("'open'"))).toBe(false);
+  });
+
+  it('find 的 stdout 错误码是认证 → auth-required，带浏览器读的提示与 helpUrl', async () => {
+    const { seam, commands } = fakeShell({
+      url: SITE,
+      find: [{ exitCode: 1, stdout: JSON.stringify({ error: { code: 'AUTH_REQUIRED', message: '要登录' } }) }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('auth-required');
+    expect(out.message).toBe('要登录');
+    expect(out.hint).toBe('去登录一次，再重试');
+    expect(out.helpUrl).toBe(SITE);
+    expect(commands.some((one) => one.includes("'open'"))).toBe(false);
+  });
+
+  it('find 的 stdout 错误码是权限 → permission-denied，按浏览器读的提示', async () => {
+    const { seam } = fakeShell({
+      url: SITE,
+      find: [{ exitCode: 1, stdout: JSON.stringify({ error: { code: 'FORBIDDEN', message: '没权限看' } }) }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('permission-denied');
+    expect(out.message).toBe('没权限看');
+    expect(out.hint).toBe('这个账号没有权限');
+  });
+
+  it('open 超时 → cli-timeout，用浏览器读的提示与 helpUrl，不再 find', async () => {
+    const { seam, commands } = fakeShell({
+      url: 'about:blank',
+      open: [{ timedOut: true }],
+      find: [{ stdout: MATCH }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('cli-timeout');
+    expect(out.message).toBe('打不开那个页面');
+    expect(out.hint).toBe('在浏览器里手动打开一次，然后重试');
+    expect(out.helpUrl).toBe(SITE);
+    expect(out.detail).toContain('秒内返回');
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(0);
+  });
+
+  it('open exit 69 → browser-not-ready，用浏览器读的提示，不说成打不开页面', async () => {
+    const { seam, commands } = fakeShell({
+      url: 'about:blank',
+      open: [{ exitCode: 69, stderr: 'Browser Bridge extension not connected' }],
+      find: [{ stdout: MATCH }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, ...FAST });
+
+    expect(out.code).toBe('browser-not-ready');
+    expect(out.message).toBe('浏览器还没连上');
+    expect(out.hint).toBe('确认浏览器已打开、扩展已启用，然后重试');
+    expect(out.helpUrl).toBeUndefined();
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(0);
+  });
+});
+
+describe('browserFind · 取消', () => {
+  it('signal 一开始就停 → aborted，一条命令都不发', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { seam, commands } = fakeShell({ url: SITE, find: [{ stdout: MATCH }] });
+    const out = await browserFind({ seam, css: CSS, url: SITE, signal: controller.signal, ...FAST });
+
+    expect(out.ok).toBe(false);
+    expect(out.code).toBe('aborted');
+    expect(out.message).toBe('已停止');
+    expect(out.entries).toEqual([]);
+    expect(out.count).toBe(0);
+    expect(commands).toHaveLength(0);
+  });
+
+  it('打开页面时被停 → aborted，不再 find', async () => {
+    const controller = new AbortController();
+    const { seam, commands } = fakeShell({
+      url: 'about:blank',
+      open: [{ aborted: true }],
+      find: [{ stdout: MATCH }],
+    });
+    const out = await browserFind({ seam, css: CSS, url: SITE, signal: controller.signal, ...FAST });
+
+    expect(out.code).toBe('aborted');
+    expect(out.message).toBe('已停止');
+    expect(commands.filter((one) => one.includes("'find'"))).toHaveLength(0);
   });
 });
 

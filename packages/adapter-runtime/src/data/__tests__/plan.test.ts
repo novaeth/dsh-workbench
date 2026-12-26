@@ -44,6 +44,24 @@ describe('DataReader.plan', () => {
     });
   });
 
+  it('页面回 http-<status>：DataError 归 http 并带 status', async () => {
+    const { reader } = readerOf([
+      {
+        stdout: JSON.stringify({
+          ok: true,
+          steps: { key: { ok: false, code: 'http-500', message: 'HTTP 500 boom', elapsedMs: 2 } },
+        }),
+      },
+    ]);
+    const out = await reader.plan(plan);
+    expect(out['key']).toMatchObject({
+      ok: false,
+      elapsedMs: 2,
+      error: { code: 'http', status: 500, pageCode: 'http-500', message: 'HTTP 500 boom' },
+    });
+    expect(out['rows']).toMatchObject({ ok: false, error: { code: 'skipped' } });
+  });
+
   it('执行缝回 aborted：每一步都是 aborted，不再重试', async () => {
     const { reader, fake } = readerOf([{ aborted: true }]);
     const controller = new AbortController();

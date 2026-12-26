@@ -3,7 +3,6 @@ import {
   BROWSER_SESSION_IDLE_MS,
   callsProblemOf,
   noWrite,
-  now,
   planProblemOf,
   planResultsOf,
   recipeProblemOf,
@@ -35,8 +34,7 @@ import { browserRead, type BrowserReadResult } from '../browser/index.js';
 import { attachOf } from './attachment.js';
 import { readHttp } from './http.js';
 import { createCommandRead } from './command-read.js';
-import { createSessionQueue } from './queue.js';
-import { createSessionKeeper } from './sessions.js';
+import { createSessionLease } from './session-lease.js';
 import { submitPlanOf, type SubmitRun } from './submit-plan.js';
 import { readSessionOf, sessionOf, writeSessionOf, type DataReaderOptions } from './types.js';
 import {
@@ -58,23 +56,23 @@ import {
 export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
 export * from './user-adapters.js';
-export type { QueueWaitEvent } from './queue.js';
+export type { QueueWaitEvent } from './session-lease.js';
 export type { DataReaderOptions, SaveBytes, SaveBytesInput } from './types.js';
 
 export function createDataReader(options: DataReaderOptions = {}): DataReader {
   const fetchOf = options.fetch ?? globalThis.fetch;
   const command = options.command ?? 'opencli';
-  const queue = createSessionQueue();
-  const queueWaitMs = options.queueWaitMs ?? 30_000;
-  const sessions = createSessionKeeper({
+  const lease = createSessionLease({
     seam: options.seam,
     command,
     max: options.readSessions ?? BROWSER_READ_SESSIONS,
+    idleMs: options.sessionIdleMs ?? BROWSER_SESSION_IDLE_MS,
+    queueWaitMs: options.queueWaitMs ?? 30_000,
     ...(options.sessionRegistryDir === undefined
       ? {}
       : { registryDir: options.sessionRegistryDir }),
-    idleMs: options.sessionIdleMs ?? BROWSER_SESSION_IDLE_MS,
     ...(options.dialectOf === undefined ? {} : { dialectOf: options.dialectOf }),
+    ...(options.onQueue === undefined ? {} : { onQueue: options.onQueue }),
   });
 
   const readCommand = createCommandRead({ seam: options.seam, command });
@@ -164,37 +162,13 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     );
   }
 
-  const inFlight = new Map<string, number>();
-
   async function serialGuard<T>(
     session: string,
     signal: AbortSignal | undefined,
     work: () => Promise<T>,
     write = false,
   ): Promise<Guarded<T>> {
-    inFlight.set(session, (inFlight.get(session) ?? 0) + 1);
-    const started = now();
-    sessions.begin(session);
-    const outcome = await queue.acquire(session, signal, queueWaitMs);
-    try {
-      options.onQueue?.({ session, waitedMs: now() - started, outcome });
-    } catch {
-    }
-    if (outcome === 'aborted') {
-      return { kind: 'failed', result: failure('aborted', '已停止', { pageCode: 'aborted' }) };
-    }
-    if (outcome === 'timeout') {
-      return {
-        kind: 'failed',
-        result: failure('timeout', '排队太久，没轮到这次读', { hint: '稍后重试' }),
-      };
-    }
-    try {
-      return { kind: 'done', value: await work() };
-    } finally {
-      queue.release(session);
-      await sessions.end(session, write);
-    }
+    return lease.guard(session, { write, signal }, work);
   }
 
   async function readBrowser(
@@ -464,7 +438,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
         if (!got.value.ok) return browserFailure(got.value, plan.loginUrl);
         return { ok: true, value: got.value.value };
       };
-      return sessions.hold(session, () => submitPlanOf(plan, submitOptions, run, options.saveBytes));
+      return lease.hold(session, () => submitPlanOf(plan, submitOptions, run, options.saveBytes));
     },
     async submit<T = unknown>(
       recipe: RequestRecipe,
@@ -474,7 +448,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
       return (await readRecipe(recipe, overrides, 'submit', callOptions)) as DataResult<T>;
     },
     dispose() {
-      sessions.dispose();
+      void lease.dispose();
     },
   };
 }

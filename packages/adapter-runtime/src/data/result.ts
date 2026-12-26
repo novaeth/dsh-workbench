@@ -1,5 +1,6 @@
 import type { DataError, DataErrorCode, DataFailure, DataResult } from '@dsh-workbench/shared/host';
 import type { BrowserReadResult } from '../browser/index.js';
+import { blockerOf } from '../browser/page-value.js';
 
 export function failure(code: DataErrorCode, message: string, extra: Partial<DataError> = {}): DataFailure {
   return { ok: false, error: { code, message, ...extra } };
@@ -19,24 +20,14 @@ export function asRecord(value: unknown): Record<string, unknown> | undefined {
 
 function dataCodeOf(pageCode: string): DataErrorCode {
   const code = pageCode.trim().toUpperCase().replace(/-/g, '_');
-  if (
-    code === 'NOT_LOGGED_IN' ||
-    code === 'AUTH_FAILED' ||
-    code === 'AUTH_REQUIRED' ||
-    code === 'UNAUTHORIZED' ||
-    code === 'UNAUTHENTICATED' ||
-    code.includes('UNAUTH')
-  ) {
-    return 'auth';
-  }
-  if (code === 'PERMISSION_DENIED' || code === 'FORBIDDEN' || code === 'NO_PERMISSION') {
-    return 'permission-denied';
-  }
+  const blocker = blockerOf(pageCode);
+  if (blocker === 'auth-required') return 'auth';
+  if (blocker === 'permission-denied') return 'permission-denied';
   if (code === 'TIMEOUT' || code === 'CLI_TIMEOUT') return 'timeout';
   if (code === 'ABORTED' || code === 'CANCELLED') return 'aborted';
   if (code === 'HTTP_403') return 'permission-denied';
   if (/^HTTP_\d{3}$/.test(code)) return 'http';
-  if (code === 'PARSE' || code === 'SHAPE') return 'parse';
+  if (code === 'PARSE' || code === 'SHAPE' || code === 'PATH_MISSING') return 'parse';
   return 'browser';
 }
 
