@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { scopedPackagesOf, scopedRosterOf } from '@dsh-workbench/shared/host';
 
-import { discoverModulePackages } from './discover.mjs';
+import { discoverPackageRoster } from './discover.mjs';
 
 export function scopedPackages(packages, scope) {
-  if (scope === undefined) return packages;
-  return packages.filter((pkg) => scope.has(pkg.manifest.name));
+  return scopedPackagesOf(packages, scope);
 }
 
 export function scopeNote(scope) {
@@ -15,7 +15,9 @@ export function scopeNote(scope) {
 }
 
 export function modulePackagesOf(options = {}) {
-  return scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  return scopedRosterOf(discoverPackageRoster({ root: process.cwd() }), options.scope)
+    .modulePackages()
+    .map((pkg) => ({ ...pkg }));
 }
 
 export function skipReport(note) {
