@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, isAbsolute, join } from 'node:path';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import {
   OPENCLI_PIN,
   OPENCLI_PIN_ENV,
@@ -86,6 +86,19 @@ function versionFromCommand(command: string): string | undefined {
   return undefined;
 }
 
+function pathVersionOf(): string | undefined {
+  const pathValue = process.env['PATH'] ?? process.env['Path'] ?? '';
+  const name = binName();
+  for (const dir of pathValue.split(delimiter)) {
+    if (dir === '') continue;
+    const candidate = join(dir, name);
+    if (!existsSync(candidate)) continue;
+    const version = versionFromCommand(candidate);
+    if (version !== undefined) return version;
+  }
+  return undefined;
+}
+
 export function opencliPin(): string {
   return runtimePinOf(OPENCLI_PIN, OPENCLI_PIN_ENV);
 }
@@ -97,7 +110,6 @@ export interface ToolchainInstallState {
   readonly pin: string;
   readonly range: string;
   readonly ready: boolean;
-  readonly installed: boolean;
   readonly atPin: boolean;
   readonly detail: string;
 }
@@ -107,13 +119,13 @@ export function toolchainInstallStateOf(projectDir: string): ToolchainInstallSta
   const range = OPENCLI_SUPPORTED_RANGE;
   const dir = opencliPackageDir(projectDir);
   if (!existsSync(join(dir, 'package.json'))) {
-    return { dir: projectDir, entry: false, pin, range, ready: false, installed: false, atPin: false, detail: '隔离副本不在' };
+    return { dir: projectDir, entry: false, pin, range, ready: false, atPin: false, detail: '隔离副本不在' };
   }
   const version = packageVersionOf(join(dir, 'package.json'));
   const entry = existsSync(join(dir, 'dist', 'src', 'main.js'));
   const carried = version === undefined ? {} : { version };
   if (!entry) {
-    return { dir: projectDir, ...carried, entry: false, pin, range, ready: false, installed: false, atPin: false, detail: '隔离副本缺 dist/src/main.js' };
+    return { dir: projectDir, ...carried, entry: false, pin, range, ready: false, atPin: false, detail: '隔离副本缺 dist/src/main.js' };
   }
   if (version === undefined || checkVersionRange(range, version) === 'unsatisfied') {
     return {
@@ -123,13 +135,12 @@ export function toolchainInstallStateOf(projectDir: string): ToolchainInstallSta
       pin,
       range,
       ready: false,
-      installed: false,
       atPin: false,
       detail: `隔离副本是 ${version ?? '读不到的版本'}，这段认 ${range}`,
     };
   }
   const atPin = version === pin;
-  return { dir: projectDir, version, entry: true, pin, range, ready: true, installed: atPin, atPin, detail: version };
+  return { dir: projectDir, version, entry: true, pin, range, ready: true, atPin, detail: version };
 }
 
 export function opencliReadinessAt(projectDir: string): { readonly ready: boolean; readonly detail: string } {
@@ -223,7 +234,6 @@ export interface OpencliRuntimeStatus {
   readonly command: string;
   readonly source: OpencliSource;
   readonly isolated: string | null;
-  readonly resolution: OpencliResolution;
   readonly copy: ToolchainInstallState;
   readonly report: OpencliVersionReport;
   readonly handshake: OpencliHandshakeStatus;
@@ -232,8 +242,17 @@ export interface OpencliRuntimeStatus {
 export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRuntimeStatus {
   const resolution = opencliCommandOf(ctx);
   const copy = toolchainInstallStateOf(toolchainDir());
+  const copyVersion =
+    copy.version !== undefined &&
+    (copy.ready || checkVersionRange(OPENCLI_SUPPORTED_RANGE, copy.version) === 'unsatisfied')
+      ? copy.version
+      : undefined;
   const cli =
-    resolution.source === 'env' ? versionFromCommand(resolution.command) ?? copy.version : copy.version;
+    resolution.source === 'env'
+      ? versionFromCommand(resolution.command)
+      : resolution.source === 'isolated'
+        ? copyVersion
+        : pathVersionOf();
   const pin = opencliPin();
   const range = OPENCLI_SUPPORTED_RANGE;
   const channel = textOf(jsonAt(join(opencliChannelDir(), 'opencli-plugin.json'))?.['version']);
@@ -253,7 +272,6 @@ export function opencliRuntimeOf(ctx: HostContextLike = NO_CONTEXT): OpencliRunt
     command: resolution.command,
     source: resolution.source,
     isolated: resolution.isolated,
-    resolution,
     copy,
     report,
     handshake: {

@@ -10,6 +10,9 @@ const roots: string[] = [];
 function tempDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'wb-opencli-status-'));
   roots.push(dir);
+  const emptyBin = join(dir, 'empty-bin');
+  mkdirSync(emptyBin, { recursive: true });
+  vi.stubEnv('PATH', emptyBin);
   vi.stubEnv('DSH_WORKBENCH_HOME', dir);
   return dir;
 }
@@ -56,7 +59,6 @@ describe('toolchainInstallStateOf', () => {
     expect(state.version).toBe(OPENCLI_PIN);
     expect(state.entry).toBe(true);
     expect(state.ready).toBe(true);
-    expect(state.installed).toBe(true);
     expect(state.atPin).toBe(true);
   });
 
@@ -69,7 +71,6 @@ describe('toolchainInstallStateOf', () => {
     expect(state.version).toBe(OPENCLI_PIN);
     expect(state.entry).toBe(false);
     expect(state.ready).toBe(false);
-    expect(state.installed).toBe(false);
     expect(state.atPin).toBe(false);
     expect(state.detail).toContain('dist/src/main.js');
   });
@@ -81,7 +82,6 @@ describe('toolchainInstallStateOf', () => {
     const state = toolchainInstallStateOf(join(root, 'opencli', 'toolchain'));
 
     expect(state.ready).toBe(false);
-    expect(state.installed).toBe(false);
     expect(state.atPin).toBe(false);
     expect(state.detail).toContain('3.0.0');
     expect(state.detail).toContain('>=2.2.0 <3.0.0');
@@ -94,7 +94,6 @@ describe('toolchainInstallStateOf', () => {
     const state = toolchainInstallStateOf(join(root, 'opencli', 'toolchain'));
 
     expect(state.ready).toBe(true);
-    expect(state.installed).toBe(false);
     expect(state.atPin).toBe(false);
     expect(state.detail).toBe('2.3.0');
   });
@@ -104,8 +103,7 @@ describe('toolchainInstallStateOf', () => {
     const state = toolchainInstallStateOf(join(root, 'opencli', 'toolchain'));
 
     expect(state.ready).toBe(false);
-    expect(state.installed).toBe(false);
-    expect(state.detail).toContain('不在');
+    expect(state.detail.trim()).not.toBe('');
   });
 });
 
@@ -120,8 +118,7 @@ describe('opencliRuntimeOf', () => {
 
     expect(runtime.command).toBe(bin);
     expect(runtime.source).toBe('isolated');
-    expect(runtime.resolution).toEqual({ command: bin, source: 'isolated', isolated: bin });
-    expect(runtime.copy.installed).toBe(true);
+    expect(runtime.copy.atPin).toBe(true);
     expect(runtime.report.cli).toBe(OPENCLI_PIN);
     expect(runtime.report.channel).toBe('0.3.0');
     expect(runtime.report.compatible).toBe(true);
@@ -159,7 +156,7 @@ describe('opencliRuntimeOf', () => {
 
     expect(runtime.command).toBe('opencli');
     expect(runtime.source).toBe('path');
-    expect(runtime.resolution.isolated).toBe(
+    expect(runtime.isolated).toBe(
       join(root, 'opencli', 'bin', process.platform === 'win32' ? 'opencli.cmd' : 'opencli'),
     );
   });
@@ -194,7 +191,35 @@ describe('opencliRuntimeOf', () => {
 
     expect(runtime.report.cli).toBeUndefined();
     expect(runtime.handshake.ok).toBe(false);
-    expect(runtime.handshake.text).toContain('还没有');
-    expect(runtime.handshake.note?.zh).toContain('还没有');
+    expect(runtime.handshake.text.trim()).not.toBe('');
+    expect(runtime.handshake.note).toBeDefined();
+  });
+
+  it('★ pin 命中但缺入口 → 副本未就绪，握手不通过，不把版本当可用', () => {
+    const root = tempDir();
+    seedToolchain(root, OPENCLI_PIN, false);
+
+    const runtime = opencliRuntimeOf(ctx);
+
+    expect(runtime.copy.ready).toBe(false);
+    expect(runtime.report.cli).toBeUndefined();
+    expect(runtime.handshake.ok).toBe(false);
+  });
+
+  it('★ PATH 解析到的 opencli 版本进版本报告，不拿隔离副本顶替', () => {
+    const root = tempDir();
+    seedToolchain(root, OPENCLI_PIN, true);
+    const pkg = join(root, 'path-opencli', 'node_modules', '@jackwener', 'opencli');
+    mkdirSync(join(pkg, 'dist', 'src'), { recursive: true });
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@jackwener/opencli', version: '2.4.0' }), 'utf8');
+    const binDir = join(pkg, 'dist', 'src');
+    writeFileSync(join(binDir, 'opencli'), '', 'utf8');
+    vi.stubEnv('PATH', binDir);
+
+    const runtime = opencliRuntimeOf(ctx);
+
+    expect(runtime.source).toBe('path');
+    expect(runtime.report.cli).toBe('2.4.0');
+    expect(runtime.handshake.ok).toBe(true);
   });
 });

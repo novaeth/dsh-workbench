@@ -319,6 +319,7 @@
       "packages/shared/src/host/seam/__tests__/seam.test.ts",
       "packages/shared/src/host/data/__tests__/plan-run.test.ts",
       "packages/adapter-runtime/src/cli/__tests__/command.test.ts",
+      "packages/adapter-runtime/src/cli/__tests__/opencli-status.test.ts",
       "packages/adapter-probe/src/probe/__tests__/probe-units.test.ts",
       "packages/adapter-probe/src/probe/__tests__/probe-units-release.test.ts",
       "packages/adapter-supply/src/__tests__/package-route.test.ts",

@@ -124,7 +124,7 @@ export function registerPreflight(input: {
     withToolchainLock: (run) => holdToolchainLock(toolchainDir(), run).catch(() => run()),
     install: () =>
       holdToolchainLock(toolchainDir(), async () => {
-        if (toolchainInstallStateOf(toolchainDir()).installed) {
+        if (toolchainInstallStateOf(toolchainDir()).atPin) {
           return { ok: true, detail: '另一个实例已经安装完成，不再重装' };
         }
         const installed = await installIsolatedRuntime({
@@ -135,7 +135,7 @@ export function registerPreflight(input: {
               timeoutMs: PREFLIGHT_INSTALL_TIMEOUT_MS,
               seam: input.seam,
             }),
-          ready: (dir) => toolchainInstallStateOf(dir).installed,
+          ready: (dir) => toolchainInstallStateOf(dir).atPin,
           describe: (dir) => describeToolchain(dir, opencliPackageDir(dir)),
           ...(installLog === undefined ? {} : { log: installLog }),
         });

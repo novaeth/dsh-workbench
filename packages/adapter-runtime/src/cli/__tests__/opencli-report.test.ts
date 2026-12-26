@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, cmdNameOf } from '@dsh-workbench/shared/host';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const roots: string[] = [];
@@ -9,12 +9,38 @@ const roots: string[] = [];
 function tempHome(): string {
   const dir = mkdtempSync(join(tmpdir(), 'wb-report-'));
   roots.push(dir);
+  const emptyBin = join(dir, 'empty-bin');
+  mkdirSync(emptyBin, { recursive: true });
+  vi.stubEnv('PATH', emptyBin);
   return dir;
 }
 
 function writeJson(file: string, value: unknown): void {
   mkdirSync(join(file, '..'), { recursive: true });
   writeFileSync(file, JSON.stringify(value));
+}
+
+function writeEntry(home: string): void {
+  const file = join(
+    home,
+    'workbench',
+    'opencli',
+    'toolchain',
+    'node_modules',
+    '@jackwener',
+    'opencli',
+    'dist',
+    'src',
+    'main.js',
+  );
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, '', 'utf8');
+}
+
+function writeBin(home: string): void {
+  const file = join(home, 'workbench', 'opencli', 'bin', cmdNameOf('opencli'));
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, '', 'utf8');
 }
 
 async function load() {
@@ -36,6 +62,8 @@ describe('opencli 版本握手', () => {
       name: '@jackwener/opencli',
       version: OPENCLI_PIN,
     });
+    writeEntry(home);
+    writeBin(home);
     writeJson(join(root, 'home', '.opencli', 'clis', 'workbench', 'opencli-plugin.json'), {
       name: 'workbench',
       version: '0.2.0',
@@ -59,6 +87,8 @@ describe('opencli 版本握手', () => {
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       version: '2.3.0',
     });
+    writeEntry(home);
+    writeBin(home);
 
     const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
     const report = opencliVersionReport();
@@ -75,6 +105,8 @@ describe('opencli 版本握手', () => {
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       version: '3.0.0',
     });
+    writeEntry(home);
+    writeBin(home);
 
     const { opencliVersionReport, opencliHandshakeOk, opencliHandshakeText } = await load();
     const report = opencliVersionReport();
@@ -91,6 +123,8 @@ describe('opencli 版本握手', () => {
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       version: '1.8.8',
     });
+    writeEntry(home);
+    writeBin(home);
 
     const { opencliVersionReport, opencliHandshakeOk } = await load();
     const report = opencliVersionReport();
@@ -109,6 +143,8 @@ describe('opencli 版本握手', () => {
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       version: '3.0.0',
     });
+    writeEntry(home);
+    writeBin(home);
 
     const { opencliVersionReport, opencliHandshakeOk } = await load();
     const report = opencliVersionReport();
@@ -138,6 +174,8 @@ describe('扩展的旧 peer 声明不再进握手', () => {
       name: '@jackwener/opencli',
       version: OPENCLI_PIN,
     });
+    writeEntry(home);
+    writeBin(home);
     writeJson(join(root, 'plugins-npm', 'node_modules', 'opencli-plugin-demo', 'package.json'), {
       name: 'opencli-plugin-demo',
       version: '1.0.0',
@@ -165,6 +203,8 @@ describe('用户 adapter 路径', () => {
     writeJson(join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'package.json'), {
       version: '2.2.0',
     });
+    writeEntry(home);
+    writeBin(home);
     writeJson(join(root, 'home', '.opencli', 'clis', 'workbench', 'opencli-plugin.json'), {
       name: 'workbench',
       version: '0.3.0',
