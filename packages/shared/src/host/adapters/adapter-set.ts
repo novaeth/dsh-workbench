@@ -39,31 +39,35 @@ export type AdapterSetLoad =
       readonly cause?: unknown;
     };
 
+const ADAPTER_METHODS = {
+  data: ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'],
+  supply: [
+    'resolvePluginSource', 'libInstallCommand', 'libUninstallCommand', 'pluginInstallPlan', 'recoveryCommand',
+    'latestVersion', 'missingReleaseParts', 'probeRelease', 'versionManifestOf', 'splitNpmSpec',
+  ],
+  profile: ['dirOf', 'dshPlugins', 'selfUpdateView'],
+  probe: ['probeUnits', 'registerPreflight', 'declaredPluginCommands'],
+  modules: [
+    'isolatedRoot', 'isolatedHome', 'beforeLibInstall', 'afterLibInstall', 'profileDirOf', 'installedRoster',
+    'readBundleManager', 'createRegistryNotebook', 'registryDeclarationOf', 'pathDeclarationOf',
+    'declarationRefusalOf', 'refusalReason', 'packageRouteOf', 'isNewerVersion', 'startSelfUpdate',
+  ],
+  runtime: ['packageRoot', 'capabilities', 'commands', 'runners', 'health', 'seed'],
+  plugins: ['declarationLookup', 'createUnits'],
+  actions: ['configSyncHandler', 'profileCreateHandler', 'configSyncAction', 'profileCreateAction'],
+} as const;
+
+function methodsOf<const M extends keyof typeof ADAPTER_METHODS>(member: M) {
+  return ADAPTER_METHODS[member].map((method) => [member, method] as const);
+}
+
 const CORE_MEMBERS = ['data', 'supply', 'profile', 'probe'] as const;
 
 export const CORE_METHODS = [
-  ['data', 'read'],
-  ['data', 'request'],
-  ['data', 'requestMany'],
-  ['data', 'submit'],
-  ['data', 'plan'],
-  ['data', 'submitPlan'],
-  ['supply', 'resolvePluginSource'],
-  ['supply', 'libInstallCommand'],
-  ['supply', 'libUninstallCommand'],
-  ['supply', 'pluginInstallPlan'],
-  ['supply', 'recoveryCommand'],
-  ['supply', 'latestVersion'],
-  ['supply', 'missingReleaseParts'],
-  ['supply', 'probeRelease'],
-  ['supply', 'versionManifestOf'],
-  ['supply', 'splitNpmSpec'],
-  ['profile', 'dirOf'],
-  ['profile', 'dshPlugins'],
-  ['profile', 'selfUpdateView'],
-  ['probe', 'probeUnits'],
-  ['probe', 'registerPreflight'],
-  ['probe', 'declaredPluginCommands'],
+  ...methodsOf('data'),
+  ...methodsOf('supply'),
+  ...methodsOf('profile'),
+  ...methodsOf('probe'),
 ] as const;
 
 type ListedMethodFor<M extends string> = Extract<
@@ -89,38 +93,12 @@ void PROBE_METHODS_COVERED;
 const FULL_MEMBERS = ['modules', 'runtime', 'plugins', 'actions'] as const;
 
 const FULL_METHODS = [
-  ['modules', 'isolatedRoot'],
-  ['modules', 'isolatedHome'],
-  ['modules', 'beforeLibInstall'],
-  ['modules', 'afterLibInstall'],
-  ['modules', 'profileDirOf'],
-  ['modules', 'profileModules'],
-  ['modules', 'readInstalledModule'],
-  ['modules', 'readProfilePackage'],
-  ['modules', 'readBundleManager'],
-  ['modules', 'createRegistryNotebook'],
-  ['modules', 'declarationGaps'],
-  ['modules', 'moduleDeclarationOf'],
-  ['modules', 'registryDeclarationOf'],
-  ['modules', 'pathDeclarationOf'],
-  ['modules', 'declarationRefusalOf'],
-  ['modules', 'refusalReason'],
-  ['modules', 'packageRouteOf'],
-  ['modules', 'isNewerVersion'],
-  ['modules', 'startSelfUpdate'],
-  ['runtime', 'packageRoot'],
-  ['runtime', 'capabilities'],
-  ['runtime', 'commands'],
-  ['runtime', 'runners'],
-  ['runtime', 'health'],
-  ['runtime', 'seed'],
-  ['plugins', 'declarationLookup'],
-  ['plugins', 'createUnits'],
-  ['actions', 'configSyncHandler'],
-  ['actions', 'profileCreateHandler'],
-  ['actions', 'configSyncAction'],
-  ['actions', 'profileCreateAction'],
+  ...methodsOf('modules'),
+  ...methodsOf('runtime'),
+  ...methodsOf('plugins'),
+  ...methodsOf('actions'),
 ] as const;
+
 
 function methodOf(value: Record<string, unknown>, member: string, method: string): unknown {
   const part = value[member];

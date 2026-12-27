@@ -70,7 +70,7 @@ describe.skipIf(process.platform === 'win32')('POSIX 进程组', () => {
     const host = createNodeProcessHost();
     const child = host.spawn({
       file: 'bash',
-      args: ['-c', `${process.execPath} -e ${JSON.stringify(js)} ; exit 0`],
+      args: ['-c', `"${process.execPath}" -e ${JSON.stringify(js)} ; exit 0`],
       env: {},
       detached: false,
       killTree: true,

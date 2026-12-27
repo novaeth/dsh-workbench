@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { confirmVerdictFor } from '../model/approval/approval-plan';
+import { confirmVerdictFor } from '../model/flow/plan';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { panelsParseTable } from '../model/tools/parse-table';
 import { DIY_PLAN_TOOL } from '../unit';

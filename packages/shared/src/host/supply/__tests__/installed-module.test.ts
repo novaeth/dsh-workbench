@@ -2,13 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  moduleRuntimeIncompatibleOf,
-  profileCompatibilityOf,
-  profileModules,
-  readInstalledModule,
-  unreadableModules,
-} from '../install/installed-module.js';
+import { rosterOf } from '../install/installed-module.js';
 
 let dir = '';
 
@@ -35,8 +29,8 @@ describe('已安装模块的读取', () => {
     );
     writeManifest(dir, 'acme-inventory', { name: 'acme-inventory', version: '1.0.0', dsh: { workbench: { unit: 'inventory' } } });
 
-    expect(profileModules(dir).map((one) => one.unit)).toEqual(['inventory']);
-    expect(unreadableModules(dir)).toEqual([]);
+    expect(rosterOf(dir).modules().map((one) => one.unit)).toEqual(['inventory']);
+    expect(rosterOf(dir).unreadable()).toEqual([]);
   });
 
   it('★ 声明了但 package.json 坏了：不再悄悄消失，而是带着原因出现在「读不出来」清单里', () => {
@@ -49,8 +43,8 @@ describe('已安装模块的读取', () => {
     fs.mkdirSync(target, { recursive: true });
     fs.writeFileSync(path.join(target, 'package.json'), '{ 这不是 JSON', 'utf8');
 
-    expect(profileModules(dir)).toEqual([]);
-    const unreadable = unreadableModules(dir);
+    expect(rosterOf(dir).modules()).toEqual([]);
+    const unreadable = rosterOf(dir).unreadable();
     expect(unreadable).toHaveLength(1);
     expect(unreadable[0]?.pkg).toBe('acme-broken');
     expect(unreadable[0]?.reason).not.toBe('');
@@ -63,10 +57,10 @@ describe('已安装模块的读取', () => {
       'utf8',
     );
 
-    const read = readInstalledModule(dir, 'acme-missing');
+    const read = rosterOf(dir).packageOf('acme-missing').module;
     expect(read.kind).toBe('unknown');
     expect(read.kind === 'unknown' ? read.reason : '').toBe('找不到这个模块的文件');
-    expect(unreadableModules(dir)).toHaveLength(1);
+    expect(rosterOf(dir).unreadable()).toHaveLength(1);
   });
 });
 
@@ -77,9 +71,7 @@ describe('运行中的 dsh 会不会加载这个模块', () => {
       version: '0.3.2',
       peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
     });
-    expect(
-      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-a', dshVersion: '0.3.0-rc.1' }),
-    ).toEqual({
+    expect(rosterOf(dir).incompatibleOf('mod-a', '0.3.0-rc.1')).toEqual({
       requirements: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
       runtimeVersion: '0.3.0-rc.1',
     });
@@ -91,14 +83,10 @@ describe('运行中的 dsh 会不会加载这个模块', () => {
       version: '1.0.0',
       peerDependencies: { '@deepseek-ai/dsh': '>=0.3.0-rc.1' },
     });
-    expect(
-      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-b', dshVersion: '0.3.0-rc.1' }),
-    ).toBeUndefined();
+    expect(rosterOf(dir).incompatibleOf('mod-b', '0.3.0-rc.1')).toBeUndefined();
     writeManifest(dir, 'mod-c', { name: 'mod-c', version: '1.0.0' });
-    expect(
-      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-c', dshVersion: '0.3.0-rc.1' }),
-    ).toBeUndefined();
-    expect(moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-b' })).toBeUndefined();
+    expect(rosterOf(dir).incompatibleOf('mod-c', '0.3.0-rc.1')).toBeUndefined();
+    expect(rosterOf(dir).incompatibleOf('mod-b')).toBeUndefined();
   });
 
   it('★ 精确版本豁免：compatibility.json 里写了这一对，就不算 dsh 拦它', () => {
@@ -112,10 +100,8 @@ describe('运行中的 dsh 会不会加载这个模块', () => {
       JSON.stringify({ 'mod-d@0.3.2': ['0.3.0-rc.1'] }),
       'utf8',
     );
-    expect(
-      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-d', dshVersion: '0.3.0-rc.1' }),
-    ).toBeUndefined();
-    expect(profileCompatibilityOf(dir)).toEqual({ 'mod-d@0.3.2': ['0.3.0-rc.1'] });
+    expect(rosterOf(dir).incompatibleOf('mod-d', '0.3.0-rc.1')).toBeUndefined();
+    expect(rosterOf(dir).compatibility).toEqual({ 'mod-d@0.3.2': ['0.3.0-rc.1'] });
   });
 
   it('豁免的是另一个 dsh 版本就不算数', () => {
@@ -129,9 +115,7 @@ describe('运行中的 dsh 会不会加载这个模块', () => {
       JSON.stringify({ 'mod-e@0.3.2': ['0.2.2'] }),
       'utf8',
     );
-    expect(
-      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-e', dshVersion: '0.3.0-rc.1' }),
-    ).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
+    expect(rosterOf(dir).incompatibleOf('mod-e', '0.3.0-rc.1')).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
   });
 
   it('compatibility.json 读坏 → 当成没有豁免，不抛', () => {
@@ -141,10 +125,8 @@ describe('运行中的 dsh 会不会加载这个模块', () => {
       peerDependencies: { '@deepseek-ai/dsh-client-ui-primitives': '^0.2.1-rc.2' },
     });
     fs.writeFileSync(path.join(dir, 'compatibility.json'), '{ 这不是 JSON', 'utf8');
-    expect(profileCompatibilityOf(dir)).toEqual({});
-    expect(
-      moduleRuntimeIncompatibleOf({ profileDir: dir, pkg: 'mod-f', dshVersion: '0.3.0-rc.1' }),
-    ).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
+    expect(rosterOf(dir).compatibility).toEqual({});
+    expect(rosterOf(dir).incompatibleOf('mod-f', '0.3.0-rc.1')).toMatchObject({ runtimeVersion: '0.3.0-rc.1' });
   });
 });
 
@@ -159,7 +141,7 @@ describe('dsh 自带的 bundle', () => {
       'utf8',
     );
 
-    expect(unreadableModules(dir)).toEqual([]);
+    expect(rosterOf(dir).unreadable()).toEqual([]);
   });
 
   it('同样的清单里只要有一个真依赖读不到，仍然报它、不报内置包', () => {
@@ -172,6 +154,6 @@ describe('dsh 自带的 bundle', () => {
       'utf8',
     );
 
-    expect(unreadableModules(dir).map((one) => one.pkg)).toEqual(['acme-missing']);
+    expect(rosterOf(dir).unreadable().map((one) => one.pkg)).toEqual(['acme-missing']);
   });
 });

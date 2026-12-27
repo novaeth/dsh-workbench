@@ -8,8 +8,9 @@ import type {
 } from '@dsh-workbench/shared/host';
 import type { BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
-  declaresDshBundle, hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
+  hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
   profileBundlesOf,
+  rosterOf,
   recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
 } from '@dsh-workbench/shared/host';
 import { localDirOf, type ModulePort, type SupplyPort } from '@dsh-workbench/shared/host';
@@ -306,7 +307,7 @@ function installAsModule(
 async function wireModule(deps: Omit<BundleInstallDeps, 'spec' | 'options'>, pkg: string): Promise<void> {
   const dir = deps.profileDir;
   if (dir === undefined || dir === null) return;
-  const wanted = declaresDshBundle(dir, pkg);
+  const wanted = rosterOf(dir).packageOf(pkg).shipsBundle;
   const listed = (): boolean => profileBundlesOf(dir).includes(pkg);
   if (listed() === wanted) return;
   const setEnabled = deps.manager.setEnabled?.bind(deps.manager);

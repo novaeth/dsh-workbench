@@ -457,7 +457,7 @@ describe.skipIf(process.platform === 'win32')('host 域整棵树终止（真 for
     const js = `const fs=require('fs');fs.appendFileSync(${JSON.stringify(beat)},'x');setInterval(()=>fs.appendFileSync(${JSON.stringify(beat)},'x'),60);setTimeout(()=>process.exit(0),20000);`;
     const seam = createSeam({ shell: createFakeShell([]).shell, runtimeRoot: ROOT, allowHost: true });
     const outcome = await seam.run({
-      command: `${process.execPath} -e ${JSON.stringify(js)} ; exit 0`,
+      command: `"${process.execPath}" -e ${JSON.stringify(js)} ; exit 0`,
       shellKind: 'posix',
       intent: { kind: 'host' },
       timeoutMs: 2_500,

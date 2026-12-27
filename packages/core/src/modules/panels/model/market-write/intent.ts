@@ -1,18 +1,7 @@
 import type { ActivityKind, LandingKind, MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { provisionActionSpecOf, provisionJournalTargetOf, provisionTargetOf } from '@dsh-workbench/shared/host';
 import type { ProvisionAction, ProvisionActionSpec } from '@dsh-workbench/shared/host';
-import type { BundleCancellation } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { SharedDependency } from '../market-transaction/market-dependency';
-import type {
-  BundleInstallOptions,
-  BundleInstallOutcome,
-  BundleRemoveOutcome,
-  MarketEntry,
-  SupplyInstallOptions,
-  UninstallResult,
-  UpdateBundleResult,
-} from '../market-transaction/market-types';
-import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plugin-actions';
+import type { BundleInstallOptions, MarketService, SupplyInstallOptions } from '../market-transaction/market-types';
 
 interface MarketWriteContext {
   readonly requestId?: string | undefined;
@@ -44,23 +33,25 @@ export interface MarketWriteIntentInput
 export type MarketWriteSupplyOptions = SupplyInstallOptions & { readonly intent: MarketWriteIntent };
 export type MarketWriteBundleOptions = BundleInstallOptions & { readonly intent: MarketWriteIntent };
 
-export interface MarketWriter {
-  list(): Promise<{ readonly modules: MarketEntry[]; readonly shared: readonly SharedDependency[] }>;
-  install(unit: string, options: MarketWriteSupplyOptions): Promise<MarketEntry>;
-  update(unit: string, options: MarketWriteSupplyOptions): Promise<MarketEntry>;
-  uninstall(unit: string, options: MarketWriteSupplyOptions): Promise<UninstallResult>;
-  updateDependency(id: string, options: MarketWriteSupplyOptions): Promise<readonly SharedDependency[]>;
-  installBundle(spec: string, options: MarketWriteBundleOptions): Promise<BundleInstallOutcome>;
-  replaceBundle(spec: string, options: MarketWriteBundleOptions): Promise<BundleInstallOutcome>;
-  updateBundle(unit: string, options: MarketWriteSupplyOptions): Promise<UpdateBundleResult>;
-  updateWorkbench(pkg: string, options: MarketWriteSupplyOptions): Promise<BundleInstallOutcome>;
-  migrateWorkbench(options: MarketWriteSupplyOptions): Promise<{ readonly added: number; readonly files: number }>;
-  dismissFollowUp(id: string, options: MarketWriteSupplyOptions): Promise<void>;
-  removeBundle(pkg: string, options: MarketWriteSupplyOptions): Promise<BundleRemoveOutcome>;
-  cancelInstall(requestId: string): Promise<BundleCancellation | null>;
-  updatePlugin(pkg: string, options: MarketWriteSupplyOptions): Promise<PluginUpdateOutcome>;
-  uninstallPlugin(pkg: string, options: MarketWriteSupplyOptions): Promise<PluginUninstallOutcome>;
-}
+type WriteOptions<Shape> = Shape & { readonly intent: MarketWriteIntent };
+
+type HasOptions<Param> = unknown extends Param
+  ? false
+  : [NonNullable<Param>] extends [object]
+    ? true
+    : false;
+
+type WriterMethod<Method> = Method extends (first: infer First, last: infer Last) => infer Result
+  ? HasOptions<Last> extends true
+    ? (first: First, options: WriteOptions<NonNullable<Last>>) => Result
+    : Method
+  : Method extends (only: infer Only) => infer Result
+    ? HasOptions<Only> extends true
+      ? (options: WriteOptions<NonNullable<Only>>) => Result
+      : Method
+    : Method;
+
+export type MarketWriter = { readonly [Method in keyof MarketService]: WriterMethod<MarketService[Method]> };
 
 function specOf(action: ProvisionAction): ProvisionActionSpec {
   const spec = provisionActionSpecOf(action);

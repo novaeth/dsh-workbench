@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { forgetUserRegistry, rememberPackageSource, setUserRegistry } from '@dsh-workbench/shared/host';
-import { isRegistryDependencySpec, readInstalledModule, readProfilePackage } from '@dsh-workbench/shared/host';
+import { isRegistryDependencySpec, rosterOf } from '@dsh-workbench/shared/host';
 
 const dirs: string[] = [];
 
@@ -44,7 +44,7 @@ describe('registry 从哪来（publishConfig → lockfile → profile .npmrc）'
       '# dsh-workbench 写的\n@acme:registry=https://private.example/npm/\n',
     );
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({
       kind: 'module',
       registry: 'https://private.example/npm/',
     });
@@ -53,7 +53,7 @@ describe('registry 从哪来（publishConfig → lockfile → profile .npmrc）'
   it('不带 scope 的包用 .npmrc 里的默认 registry（带引号也能读）', () => {
     const root = profileWithNpmrc('module-x', moduleManifest('module-x'), 'registry="https://mirror.example/npm/"\n');
 
-    expect(readInstalledModule(root, 'module-x')).toMatchObject({
+    expect(rosterOf(root).packageOf('module-x').module).toMatchObject({
       registry: 'https://mirror.example/npm/',
     });
   });
@@ -66,17 +66,17 @@ describe('registry 从哪来（publishConfig → lockfile → profile .npmrc）'
       '@a:registry=https://npmrc.example/\n',
     );
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://declared.example/' });
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({ registry: 'https://declared.example/' });
   });
 
   it('scope 对不上、也没有默认 registry → 仍是"不知道"', () => {
     const pkg = '@a/mod';
     const root = profileWithNpmrc(pkg, moduleManifest(pkg), '@b:registry=https://other.example/\n');
 
-    expect(readInstalledModule(root, pkg)).not.toHaveProperty('registry');
+    expect(rosterOf(root).packageOf(pkg).module).not.toHaveProperty('registry');
   });
 
-  it('★ 工作台自己那一行（readProfilePackage）也走同一条链', () => {
+  it('★ 工作台自己那一行也走同一条链', () => {
     const root = profileWith('@dsh-workbench/core', { name: '@dsh-workbench/core', version: '1.1.4' });
     fs.writeFileSync(
       path.join(root, 'package.json'),
@@ -85,7 +85,7 @@ describe('registry 从哪来（publishConfig → lockfile → profile .npmrc）'
     );
     fs.writeFileSync(path.join(root, '.npmrc'), 'registry=https://mirror.example/npm/\n', 'utf8');
 
-    expect(readProfilePackage(root, '@dsh-workbench/core')).toMatchObject({
+    expect(rosterOf(root).packageOf('@dsh-workbench/core').profilePackage).toMatchObject({
       registry: 'https://mirror.example/npm/',
     });
   });
@@ -113,7 +113,7 @@ describe('按包记录的来源（install 时写下，检查更新只认它）',
     const root = profileWith(pkg, moduleManifest(pkg));
     rememberPackageSource(root, pkg, { version: '0.3.1', registry: 'https://r1.example/' });
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://r1.example/' });
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({ registry: 'https://r1.example/' });
   });
 
   it('★ 同一个 scope 的两个包各问各的源（.npmrc 只能给一个）', () => {
@@ -129,15 +129,15 @@ describe('按包记录的来源（install 时写下，检查更新只认它）',
     rememberPackageSource(root, pkg, { version: '0.3.1', registry: 'https://r1.example/' });
     rememberPackageSource(root, other, { version: '0.4.0', registry: 'https://r2.example/' });
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://r1.example/' });
-    expect(readInstalledModule(root, other)).toMatchObject({ registry: 'https://r2.example/' });
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({ registry: 'https://r1.example/' });
+    expect(rosterOf(root).packageOf(other).module).toMatchObject({ registry: 'https://r2.example/' });
   });
 
   it('包自己写的 publishConfig 仍然优先于记录（作者说了算）', () => {
     const root = profileWith(pkg, moduleManifest(pkg, { publishConfig: { registry: 'https://declared.example/' } }));
     rememberPackageSource(root, pkg, { version: '0.3.1', registry: 'https://r1.example/' });
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://declared.example/' });
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({ registry: 'https://declared.example/' });
   });
 });
 
@@ -149,7 +149,7 @@ describe('用户在详情里改的包注册表', () => {
     rememberPackageSource(root, pkg, { version: '0.3.1', registry: 'https://recorded.example/' });
     setUserRegistry(root, pkg, 'https://mine.example/');
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://mine.example/' });
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({ registry: 'https://mine.example/' });
   });
 
   it('★ 清除用户覆盖后回到包自己声明的那份', () => {
@@ -157,7 +157,7 @@ describe('用户在详情里改的包注册表', () => {
     setUserRegistry(root, pkg, 'https://mine.example/');
     forgetUserRegistry(root, pkg);
 
-    expect(readInstalledModule(root, pkg)).toMatchObject({ registry: 'https://declared.example/' });
+    expect(rosterOf(root).packageOf(pkg).module).toMatchObject({ registry: 'https://declared.example/' });
   });
 
   it('★ 工作台自己也认这份覆盖', () => {
@@ -169,7 +169,7 @@ describe('用户在详情里改的包注册表', () => {
     );
     setUserRegistry(root, '@dsh-workbench/core', 'https://mine.example/');
 
-    expect(readProfilePackage(root, '@dsh-workbench/core')).toMatchObject({
+    expect(rosterOf(root).packageOf('@dsh-workbench/core').profilePackage).toMatchObject({
       registry: 'https://mine.example/',
     });
   });

@@ -29,7 +29,7 @@ export interface BootNoteInput {
 
 export interface BootChoresInput extends BootNoteInput {
   readonly ctx: DshHostContext;
-  readonly supply: Pick<ModulePort, 'startSelfUpdate' | 'profileModules'> | undefined;
+  readonly supply: Pick<ModulePort, 'startSelfUpdate' | 'installedRoster'> | undefined;
   readonly home: string;
   readonly profileDir: string | null;
 }
@@ -92,7 +92,10 @@ export function bootChores(input: BootChoresInput): string | undefined {
     }
     if (input.supply !== undefined) {
       try {
-        const sync = syncModuleRows({ profileDir: input.profileDir, modules: input.supply.profileModules(input.profileDir) });
+        const sync = syncModuleRows({
+          profileDir: input.profileDir,
+          modules: input.supply.installedRoster(input.profileDir).modules(),
+        });
         if (sync.added.length > 0 || sync.removed.length > 0) {
           input.log?.(
             `[dsh-workbench] 模块行已同步：添加 ${sync.added.join('、') || '无'}；移除 ${sync.removed.join('、') || '无'}`,

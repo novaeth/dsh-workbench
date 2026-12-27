@@ -11,14 +11,12 @@ import type { LibRunner } from '../../contract/readers/runner.js';
 import type { WorkbenchSelfUpdate } from '../../contract/protocol/bundle-install.js';
 import type {
   BundleManager,
-  InstalledModule,
-  ProfileModule,
-  ProfilePackage,
   RegistryNotebook,
   RuntimeStatus,
   SelfUpdateRequest,
   SelfUpdateStart,
 } from './adapter-types.js';
+import type { InstalledRoster } from '../supply/install/installed-module.js';
 import type { PostResource, RouteHandler, RouteTable } from '../runtime/http.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../../contract/plugin-source.js';
 import type { ReleasePartsCheck } from '../supply/release/release-probe.js';
@@ -133,14 +131,9 @@ export interface ModulePort {
   beforeLibInstall(): void;
   afterLibInstall(): void;
   profileDirOf(ctx: DshHostContext): string | null;
-  profileModules(dir: string | null): readonly ProfileModule[];
-  readInstalledModule(dir: string | null, pkg: string): InstalledModule;
-  readProfilePackage(dir: string | null, pkg: string): ProfilePackage | undefined;
+  installedRoster(dir: string | null): InstalledRoster;
   readBundleManager(ctx: DshHostContext): BundleManager | undefined;
   createRegistryNotebook(dir: string | null): RegistryNotebook;
-  unreadableModules?(dir: string | null): readonly { readonly pkg: string; readonly reason: string }[];
-  declarationGaps(dir: string | null): readonly { readonly pkg: string }[] | undefined;
-  moduleDeclarationOf(dir: string | null, pkg: string): unknown;
   registryDeclarationOf(options: {
     readonly seam: Seam;
     readonly name: string;

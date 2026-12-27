@@ -3,7 +3,6 @@ import {
   PLUGIN_ID,
   createSupplyPort as sharedSupplyPort,
   hostOsOf,
-  unreadableModules,
 } from '@dsh-workbench/shared/host';
 import {
   OPENCLI_MANIFEST_FILE,
@@ -69,7 +68,6 @@ export function createSupplyPort(options: ProbeSupplyOptions = {}): SupplyPort {
       ensureLibsOpencliPeer();
       ensureLibsBinOnPath();
     },
-    unreadableModules,
     registryDeclarationOf,
     pluginInstallPlan,
     packageRouteOf,

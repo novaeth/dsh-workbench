@@ -115,7 +115,7 @@ export interface KnownUnit {
 
 function installedUnitsOf(ctx: DshHostContext): string[] {
   const supply = adaptersOf(ctx).modules;
-  return supply.profileModules(supply.profileDirOf(ctx)).map((row: { unit: string }) => row.unit) as string[];
+  return supply.installedRoster(supply.profileDirOf(ctx)).modules().map((row) => row.unit);
 }
 
 export function unitsOf(ctx: DshHostContext, root: string) {

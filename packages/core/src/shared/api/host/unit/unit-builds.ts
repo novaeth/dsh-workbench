@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { profileModules } from '@dsh-workbench/shared/host';
+import { rosterOf } from '@dsh-workbench/shared/host';
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 
 export type BuildApplyOutcome =
@@ -54,7 +54,7 @@ export function installedBuildTargets(
   reportProblem: ProblemSink,
 ): readonly UnitBuildTarget[] {
   if (profileDir === null) return [];
-  return profileModules(profileDir).flatMap((row) => {
+  return rosterOf(profileDir).modules().flatMap((row) => {
     const dir = realDirOf(profileDir, row.pkg, reportProblem);
     return dir === undefined ? [] : [{ unit: row.unit, dir }];
   });

@@ -5,7 +5,7 @@ import {
   compareVersions,
   generationAlignedProblems,
   generationPointerTarget,
-  readProfilePackage,
+  rosterOf,
   reconcileWorkbenchLinks,
   removePath,
   workbenchRoot,
@@ -28,7 +28,7 @@ export async function defaultRunPnpm(versionDir) {
 
 export function versionOfProfile(profileDir, asked) {
   if (asked !== undefined && asked !== '') return asked;
-  return readProfilePackage(profileDir, CORE)?.version;
+  return rosterOf(profileDir).packageOf(CORE).profilePackage?.version;
 }
 
 export async function installGeneration(input) {
@@ -37,7 +37,7 @@ export async function installGeneration(input) {
   const root = input.workbenchHome ?? workbenchRoot();
   const version = versionOfProfile(input.profileDir, input.version);
   if (version === undefined) return { ok: false, code: 1, message: '读不到要装的工作台版本' };
-  const installed = readProfilePackage(input.profileDir, CORE)?.version;
+  const installed = rosterOf(input.profileDir).packageOf(CORE).profilePackage?.version;
   if (installed !== undefined && compareVersions(version, installed) === -1 && input.allowDowngrade !== true) {
     return {
       ok: false,

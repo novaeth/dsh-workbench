@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
-import { pendingBuildsOf, profileModules, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host';
+import { pendingBuildsOf, rosterOf, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from './seam-fake';
 import type { DshShell } from '@dsh-workbench/shared/host';
@@ -558,8 +558,10 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
         env: pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).env,
         modules: {
           ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).modules,
-          moduleDeclarationOf: () => declarationOfModule(),
-          profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+          installedRoster: () => ({
+            modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+            packageOf: () => ({ declaration: declarationOfModule() }),
+          }),
         },
       } as unknown as SupplyPort,
       profileDir: dir,
@@ -589,7 +591,7 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
         env: pluginSupply(() => ({ kind: 'dsh-bundle' })).env,
         modules: {
           ...pluginSupply(() => ({ kind: 'dsh-bundle' })).modules,
-          moduleDeclarationOf: () => declarationOfModule(),
+          installedRoster: () => ({ packageOf: () => ({ declaration: declarationOfModule() }) }),
         },
       } as unknown as SupplyPort,
       profileDir: dir,
@@ -616,8 +618,10 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
         env: pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).env,
         modules: {
           ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).modules,
-          moduleDeclarationOf: () => declarationOfModule(),
-          profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+          installedRoster: () => ({
+            modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+            packageOf: () => ({ declaration: declarationOfModule() }),
+          }),
         },
       } as unknown as SupplyPort,
       profileDir: dir,
@@ -1151,7 +1155,7 @@ describe('接线跟着装出来的那一版走：带 bundle 的放回名单，�
       ...deps,
       manager,
       profileDir: dir,
-      syncRows: () => syncModuleRows({ profileDir: dir, modules: profileModules(dir) }),
+      syncRows: () => syncModuleRows({ profileDir: dir, modules: rosterOf(dir).modules() }),
     });
 
     expect(commands).toHaveLength(1);

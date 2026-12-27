@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { McpServerPacks, ToolScopeContext } from '@dsh-workbench/shared/host';
-import { hostSurface } from '@dsh-workbench/shared/host';
+import { hostSurface, targetBodyOfKind } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {
   DIAGNOSE_TOOLS,
@@ -203,7 +203,7 @@ export function createToolbox(options: {
     const visible = options.visibleUnits(workspace);
     return [
       ...shellPacks(),
-      ...units.filter((pack) => visible.has(pack.id.slice('unit:'.length))),
+      ...units.filter((pack) => visible.has(targetBodyOfKind(pack.id, 'unit') ?? pack.id)),
       ...mcp,
     ];
   };

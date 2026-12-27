@@ -32,12 +32,19 @@ function fakeContext(input: {
   };
   const modules = {
     profileDirOf: () => null,
-    profileModules: () => input.found,
+    installedRoster: () => ({
+      manifest: undefined,
+      unreadable: () => [],
+      modules: () => input.found,
+      packageOf: () => ({ declaration: undefined, corePeer: undefined, profilePackage: undefined, module: { kind: 'unknown', pkg: '' } }),
+      declaresPackage: () => false,
+      gaps: () => undefined,
+      pluginCommands: () => new Map(),
+      incompatibleOf: () => undefined,
+      compatibility: {},
+    }),
     readBundleManager: () => manager,
     isNewerVersion,
-    moduleDeclarationOf: () => undefined,
-    readProfilePackage: () => undefined,
-    unreadableModules: () => [],
     registryDeclarationOf: async () => undefined,
   };
   const supply = { latestVersion: input.latestVersion, versionManifestOf: async () => undefined };

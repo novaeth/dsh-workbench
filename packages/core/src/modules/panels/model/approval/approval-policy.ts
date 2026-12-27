@@ -9,6 +9,8 @@ export interface PanelsApprovalInput extends Omit<PanelsToolApprovalDeps, 'marke
   readonly marketSources?: MarketSourcesStore | undefined;
 }
 
+export type { PanelApprovalProbes } from '../tools/tool-descriptor';
+
 export function panelsApprovalFor(input: PanelsApprovalInput = {}): ApprovalPolicy {
   const { marketSources, ...rest } = input;
   const marketSource: MarketSourceLookup | undefined =

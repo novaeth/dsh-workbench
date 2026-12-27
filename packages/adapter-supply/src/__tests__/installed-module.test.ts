@@ -5,19 +5,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import {
   createDeclarationLookup,
-  declarationGaps,
   declaredPluginCommands,
   isLocalDependencySpec,
   isPackageName,
   isPackedArtifactSpec,
   packageVersionAt,
   profileDirOf,
-  profileModules,
-  readInstalledModule,
-  readProfilePackage,
+  rosterOf,
 } from '@dsh-workbench/shared/host';
 
 const dirs: string[] = [];
+function readOf(dir: string | null, pkg: string) {
+  return rosterOf(dir).packageOf(pkg).module;
+}
+
 
 function profileWith(pkg: string, manifest: unknown): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-installed-'));
@@ -40,7 +41,7 @@ describe('装进来的包是不是工作台模块（读它自己的自述）', (
       version: '0.1.2',
       dsh: { workbench: { unit: 'hello' }, bundle: { patch: './cordis.patch.yml' } },
     });
-    expect(readInstalledModule(root, '@dsh-workbench/module-hello')).toEqual({
+    expect(rosterOf(root).packageOf('@dsh-workbench/module-hello').module).toEqual({
       kind: 'module',
       pkg: '@dsh-workbench/module-hello',
       unit: 'hello',
@@ -53,7 +54,7 @@ describe('装进来的包是不是工作台模块（读它自己的自述）', (
       name: '@deepseek-ai/dsh-client-ui-theme',
       dsh: { client: { platform: 'web' } },
     });
-    expect(readInstalledModule(root, '@deepseek-ai/dsh-client-ui-theme')).toEqual({
+    expect(rosterOf(root).packageOf('@deepseek-ai/dsh-client-ui-theme').module).toEqual({
       kind: 'not-module',
       pkg: '@deepseek-ai/dsh-client-ui-theme',
     });
@@ -62,15 +63,15 @@ describe('装进来的包是不是工作台模块（读它自己的自述）', (
   it('包不在 / 自述坏了 → unknown（结论缺失，不冒充"不是"），并带上为什么读不到', () => {
     const root = profileWith('@a/b', { name: '@a/b' });
     fs.writeFileSync(path.join(root, 'node_modules', '@a', 'b', 'package.json'), '{ 坏掉的 json', 'utf8');
-    expect(readInstalledModule(root, '@a/b')).toMatchObject({ kind: 'unknown', pkg: '@a/b' });
-    expect(readInstalledModule(root, '@a/b').kind === 'unknown' ? readInstalledModule(root, '@a/b').reason : '').not.toBe('');
-    expect(readInstalledModule(root, '@a/missing')).toMatchObject({ kind: 'unknown', pkg: '@a/missing' });
-    expect(readInstalledModule(null, '@a/b')).toEqual({ kind: 'unknown', pkg: '@a/b' });
+    expect(readOf(root, '@a/b')).toMatchObject({ kind: 'unknown', pkg: '@a/b' });
+    expect(readOf(root, '@a/b').kind === 'unknown' ? readOf(root, '@a/b').reason : '').not.toBe('');
+    expect(rosterOf(root).packageOf('@a/missing').module).toMatchObject({ kind: 'unknown', pkg: '@a/missing' });
+    expect(readOf(null, '@a/b')).toEqual({ kind: 'unknown', pkg: '@a/b' });
   });
 
   it('dsh.workbench 在但 unit 是空的 → not-module（没声明 unit 就等于不算模块）', () => {
     const root = profileWith('@a/b', { name: '@a/b', dsh: { workbench: {} } });
-    expect(readInstalledModule(root, '@a/b')).toEqual({ kind: 'not-module', pkg: '@a/b' });
+    expect(readOf(root, '@a/b')).toEqual({ kind: 'not-module', pkg: '@a/b' });
   });
 
   it('包名判据挡住路径穿越（pkg 会从 HTTP 进来）', () => {
@@ -82,7 +83,7 @@ describe('装进来的包是不是工作台模块（读它自己的自述）', (
     expect(isPackageName('@a/')).toBe(false);
     expect(isPackageName('a'.repeat(215))).toBe(false);
     const root = profileWith('@a/b', { name: '@a/b', dsh: { workbench: { unit: 'x' } } });
-    expect(readInstalledModule(root, '../../../etc/passwd')).toEqual({ kind: 'unknown', pkg: '../../../etc/passwd' });
+    expect(readOf(root, '../../../etc/passwd')).toEqual({ kind: 'unknown', pkg: '../../../etc/passwd' });
   });
 
   it('profile 目录取自 profileContext.dir（没有就说没有，不猜环境变量）', () => {
@@ -125,7 +126,7 @@ describe('profile 里装了哪些工作台模块（unit → 包名，卸载前�
         },
       },
     );
-    expect(profileModules(root)).toEqual([
+    expect(rosterOf(root).modules()).toEqual([
       { pkg: '@dsh-workbench/module-hello', unit: 'hello', version: '0.1.2', local: false, fromRegistry: true },
     ]);
   });
@@ -143,7 +144,7 @@ describe('profile 里装了哪些工作台模块（unit → 包名，卸载前�
         },
       },
     );
-    expect(profileModules(root)).toEqual([
+    expect(rosterOf(root).modules()).toEqual([
       { pkg: '@dsh-workbench/module-hello', unit: 'hello', version: '0.1.2', local: false, fromRegistry: true },
     ]);
   });
@@ -157,7 +158,7 @@ describe('profile 里装了哪些工作台模块（unit → 包名，卸载前�
         '@a/old': { name: '@a/old', version: '1.0.0', dsh: { bundle: { patch: './p.yml' }, workbench: { unit: 'old' } } },
       },
     );
-    expect(profileModules(root)).toEqual([
+    expect(rosterOf(root).modules()).toEqual([
       { pkg: '@a/old', unit: 'old', version: '1.0.0', local: false, fromRegistry: true, shipsBundle: true },
     ]);
   });
@@ -166,7 +167,7 @@ describe('profile 里装了哪些工作台模块（unit → 包名，卸载前�
     const root = profile(undefined, { '@a/mod': '^1.0.0' }, {
       '@a/mod': { name: '@a/mod', version: '1.2.0', dsh: { workbench: { unit: 'mod' } } },
     });
-    expect(profileModules(root)).toEqual([
+    expect(rosterOf(root).modules()).toEqual([
       { pkg: '@a/mod', unit: 'mod', version: '1.2.0', local: false, fromRegistry: true },
     ]);
   });
@@ -186,14 +187,14 @@ describe('profile 里装了哪些工作台模块（unit → 包名，卸载前�
         },
       },
     );
-    expect(profileModules(root)).toEqual([
+    expect(rosterOf(root).modules()).toEqual([
       { pkg: '@dsh-workbench/module-wallet', unit: 'wallet', version: '0.1.0', local: true, fromRegistry: false },
     ]);
   });
 
   it('profile 目录没有 / 读不到 → 空数组，不抛', () => {
-    expect(profileModules(null)).toEqual([]);
-    expect(profileModules('/nope/never')).toEqual([]);
+    expect(rosterOf(null).modules()).toEqual([]);
+    expect(rosterOf('/nope/never').modules()).toEqual([]);
   });
 });
 
@@ -234,7 +235,7 @@ describe('引用可信不可信：装进来的模块，它的说明都得读得�
       '@a/done': DONE,
       '@dsh-workbench/core': { name: '@dsh-workbench/core', version: '1.0.0' },
     });
-    expect(declarationGaps(root)).toEqual([]);
+    expect(rosterOf(root).gaps()).toEqual([]);
   });
 
   it('★ 协议前的模块（有 unit、没有静态半）→ 点它的名，说清缺什么', () => {
@@ -242,7 +243,7 @@ describe('引用可信不可信：装进来的模块，它的说明都得读得�
       '@a/mod': { name: '@a/mod', version: '0.1.9', dsh: { workbench: { unit: 'mod' } } },
     });
 
-    const gaps = declarationGaps(root) ?? [];
+    const gaps = rosterOf(root).gaps() ?? [];
     expect(gaps.map((gap) => gap.pkg)).toEqual(['@a/mod']);
     expect(gaps[0]?.problems.join('；')).toContain('apiVersion');
   });
@@ -251,17 +252,17 @@ describe('引用可信不可信：装进来的模块，它的说明都得读得�
     const root = profile(['@deepseek-ai/dsh-base', '@dsh-workbench/core', '@deepseek-ai/dsh-web-app'], {
       '@dsh-workbench/core': { name: '@dsh-workbench/core', version: '1.0.0', dsh: { bundle: { patch: './x.yml' } } },
     });
-    expect(profileModules(root)).toEqual([]);
-    expect(declarationGaps(root)).toEqual([]);
+    expect(rosterOf(root).modules()).toEqual([]);
+    expect(rosterOf(root).gaps()).toEqual([]);
   });
 
   it('★ 读不到这份 profile（没有目录 / package.json 解不开）→ undefined（不是"空"）', () => {
-    expect(declarationGaps(null)).toBeUndefined();
-    expect(declarationGaps('/nope/never')).toBeUndefined();
+    expect(rosterOf(null).gaps()).toBeUndefined();
+    expect(rosterOf('/nope/never').gaps()).toBeUndefined();
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-gaps-broken-'));
     dirs.push(root);
     fs.writeFileSync(path.join(root, 'package.json'), '{ 坏掉的 json', 'utf8');
-    expect(declarationGaps(root)).toBeUndefined();
+    expect(rosterOf(root).gaps()).toBeUndefined();
   });
 });
 
@@ -388,19 +389,19 @@ describe('读 profile 里某一份包（工作台自己那一行要的：版本 
   function localOf(spec: string): boolean | undefined {
     const home = tempHome();
     vi.stubEnv('DSH_WORKBENCH_HOME', path.join(home, 'workbench'));
-    return readProfilePackage(profileUnder(home, spec), '@dsh-workbench/core')?.local;
+    return rosterOf(profileUnder(home, spec)).packageOf('@dsh-workbench/core').profilePackage?.local;
   }
 
   function moduleLocalOf(spec: string): boolean | undefined {
     const home = tempHome();
     vi.stubEnv('DSH_WORKBENCH_HOME', path.join(home, 'workbench'));
-    return profileModules(profileUnder(home, spec))[0]?.local;
+    return rosterOf(profileUnder(home, spec)).modules()[0]?.local;
   }
 
   it('把版本、源与"是不是本仓那份"一次读出来（源优先自述里的 publishConfig）', () => {
     const root = profile('^0.1.18', '0.1.19', { publishConfig: { registry: 'https://r.example/' } });
 
-    expect(readProfilePackage(root, '@dsh-workbench/core')).toEqual({
+    expect(rosterOf(root).packageOf('@dsh-workbench/core').profilePackage).toEqual({
       pkg: '@dsh-workbench/core',
       version: '0.1.19',
       registry: 'https://r.example/',
@@ -418,7 +419,7 @@ describe('读 profile 里某一份包（工作台自己那一行要的：版本 
       ['0.1.18', false],
     ] as const) {
       expect(isLocalDependencySpec(spec), spec).toBe(local);
-      expect(readProfilePackage(profile(spec, '0.1.18'), '@dsh-workbench/core')?.local, spec).toBe(
+      expect(rosterOf(profile(spec, '0.1.18')).packageOf('@dsh-workbench/core').profilePackage?.local, spec).toBe(
         local ? true : undefined,
       );
     }
@@ -458,16 +459,16 @@ describe('读 profile 里某一份包（工作台自己那一行要的：版本 
     ]) {
       expect(isPackedArtifactSpec(spec), spec).toBe(true);
       expect(isLocalDependencySpec(spec), spec).toBe(false);
-      expect(readProfilePackage(profile(spec, '0.1.18'), '@dsh-workbench/core')?.local, spec).toBeUndefined();
+      expect(rosterOf(profile(spec, '0.1.18')).packageOf('@dsh-workbench/core').profilePackage?.local, spec).toBeUndefined();
     }
     expect(isPackedArtifactSpec('file:../packages/core')).toBe(false);
     expect(isPackedArtifactSpec('link:/Users/x/dsh-workbench/packages/core')).toBe(false);
   });
 
   it('没这份包 / 自述里没版本 → undefined（结论缺失，不冒充 0.0.0）', () => {
-    expect(readProfilePackage(profile('^0.1.18', undefined), '@dsh-workbench/core')).toBeUndefined();
-    expect(readProfilePackage(profile('^0.1.18', '0.1.18'), '@dsh-workbench/other')).toBeUndefined();
-    expect(readProfilePackage(null, '@dsh-workbench/core')).toBeUndefined();
+    expect(rosterOf(profile('^0.1.18', undefined)).packageOf('@dsh-workbench/core').profilePackage).toBeUndefined();
+    expect(rosterOf(profile('^0.1.18', '0.1.18')).packageOf('@dsh-workbench/other').profilePackage).toBeUndefined();
+    expect(rosterOf(null).packageOf('@dsh-workbench/core').profilePackage).toBeUndefined();
   });
 
   it('从某个包根读它自己的版本（宿主用它记"跑着的那份"）', () => {

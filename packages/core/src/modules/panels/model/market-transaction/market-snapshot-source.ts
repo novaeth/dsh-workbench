@@ -5,7 +5,7 @@ import type {
   MarketIndex,
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { readUserRegistries, sharedNameOfTarget } from '@dsh-workbench/shared/host';
+import { readUserRegistries, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
@@ -36,13 +36,12 @@ export interface MarketSnapshotSource {
   verify(targets: readonly string[]): Promise<readonly { readonly target: string; readonly installed: boolean }[]>;
 }
 
-const SPEC_PREFIX = 'spec:';
 const SPEC_PATH = 'path:/';
 const ARTIFACT_DIR = 'artifacts/';
 
 function specPackageOf(target: string): string | undefined {
-  if (!target.startsWith(SPEC_PREFIX)) return undefined;
-  const spec = target.slice(SPEC_PREFIX.length);
+  const spec = targetBodyOfKind(target, 'spec');
+  if (spec === undefined) return undefined;
   const at = spec.indexOf(SPEC_PATH);
   if (at !== -1) {
     const artifact = spec.slice(at + SPEC_PATH.length).replace(/\/+$/u, '');
@@ -126,17 +125,17 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
     async verify(targets) {
       const modules = deps.modules();
       const plugins = await deps.plugins();
-      const current = targets.some((target) => target.startsWith('shared:')) ? await this.facts() : undefined;
+      const current = targets.some((target) => sharedNameOfTarget(target) !== undefined) ? await this.facts() : undefined;
       return targets.map((target) => {
-        if (target.startsWith('unit:')) {
-          const unit = target.slice('unit:'.length);
+        const unit = targetBodyOfKind(target, 'unit');
+        if (unit !== undefined) {
           return { target, installed: modules.some((module) => module.unit === unit) };
         }
-        if (target.startsWith('plugin:')) {
-          const name = target.slice('plugin:'.length);
-          return { target, installed: plugins.some((plugin) => plugin.pkg === name || plugin.name === name) };
+        const pluginName = targetBodyOfKind(target, 'plugin');
+        if (pluginName !== undefined) {
+          return { target, installed: plugins.some((plugin) => plugin.pkg === pluginName || plugin.name === pluginName) };
         }
-        if (target.startsWith(SPEC_PREFIX)) {
+        if (targetBodyOfKind(target, 'spec') !== undefined) {
           return { target, installed: specInstalled(target, modules) };
         }
         const name = sharedNameOfTarget(target);

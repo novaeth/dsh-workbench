@@ -8,9 +8,7 @@ import {
   corePeerOfManifest,
   corePeerVerdictOf,
   declarationProblemsOf,
-  moduleCorePeerOf,
   probeRegistryPackage,
-  moduleRuntimeIncompatibleOf,
   PLUGIN_ID,
   readDeclaration,
   dshInstallAnchorOf,
@@ -108,7 +106,8 @@ export function moduleVersionsHandler(
     const dir = supply.modules.profileDirOf(ctx);
     const installAnchor = dshInstallAnchorOf(ctx);
     const dshVersion = dshVersionIn(installAnchor);
-    const unreadable = supply.modules.unreadableModules?.(dir) ?? [];
+    const roster = supply.modules.installedRoster(dir);
+    const unreadable = roster.unreadable();
     noteUnreadableModules(diag, unreadable);
     if (manager === undefined) {
       const payload: ModuleVersionsPayload = {
@@ -117,7 +116,7 @@ export function moduleVersionsHandler(
       };
       return { ok: true, ...payload };
     }
-    const found = supply.modules.profileModules(dir);
+    const found = roster.modules();
     const refusals = new Map<string, readonly string[]>(
       ((ctx.get(UNITS_SERVICE) as { refusals(): readonly UnitRefusal[] } | undefined)?.refusals() ?? [])
         .filter((one) => one.unit !== '')
@@ -178,7 +177,7 @@ export function moduleVersionsHandler(
                     : probed;
               const latest =
                 candidate !== undefined && !supply.modules.isNewerVersion(module.version, candidate) ? candidate : undefined;
-              const raw = supply.modules.moduleDeclarationOf(dir, module.pkg);
+              const raw = roster.packageOf(module.pkg).declaration;
               const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
               const title = titleOf(raw);
               const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
@@ -196,13 +195,9 @@ export function moduleVersionsHandler(
                   : updateBlockOf(latestRaw, declarationProblemsOf(module.pkg, latestRaw));
               const coreBlocked = corePeerBlockOf(corePeerOfManifest(latestManifest), running);
               const incompatible = visible.find((entry) => entry.version === latest)?.incompatible;
-              const installedIncompatible = moduleRuntimeIncompatibleOf({
-                profileDir: dir,
-                pkg: module.pkg,
-                ...(dshVersion === undefined ? {} : { dshVersion }),
-              });
+              const installedIncompatible = roster.incompatibleOf(module.pkg, dshVersion);
               const latestBlocked = coreBlocked ?? peerBlocked ?? dshBlockOf(incompatible);
-              const installedPeer = moduleCorePeerOf(dir, module.pkg);
+              const installedPeer = roster.packageOf(module.pkg).corePeer;
               const installedBlocked =
                 corePeerVerdictOf(installedPeer, running) === 'unsatisfied' &&
                 installedPeer !== undefined &&

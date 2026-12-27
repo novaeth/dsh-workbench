@@ -1,6 +1,5 @@
 import { basename } from 'node:path';
 import {
-  declaresPackage,
   dshVersionIn,
   PLUGIN_ID,
   type BundleManager,
@@ -40,9 +39,10 @@ export async function workbenchVersion(supply: SupplyPort, input: {
   readonly followUp?: WorkbenchMigrationFollowUp | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
 }): Promise<WorkbenchVersion | undefined> {
-  const read = supply.modules.readProfilePackage(input.dir, PLUGIN_ID);
+  const roster = supply.modules.installedRoster(input.dir);
+  const read = roster.packageOf(PLUGIN_ID).profilePackage;
   if (read === undefined) {
-    if (input.dir === null || !declaresPackage(input.dir, PLUGIN_ID)) return undefined;
+    if (input.dir === null || !roster.declaresPackage(PLUGIN_ID)) return undefined;
     return brokenWorkbench(supply.env, input.dir, dependencyReader(input.dir)(PLUGIN_ID));
   }
   const spec = dependencyReader(input.dir)(PLUGIN_ID);

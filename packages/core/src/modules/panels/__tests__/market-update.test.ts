@@ -9,7 +9,7 @@ import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundl
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
-import { moduleDeclarationOf, profileModules } from '@dsh-workbench/shared/host';
+import { rosterOf } from '@dsh-workbench/shared/host';
 import { createMarketService, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
 
 async function bundleOutcomeOf(market: MarketService, unit: string): Promise<BundleInstallOutcome> {
@@ -440,8 +440,7 @@ describe('更新到新版：新版清单里新加的依赖要跟着装上', () =
     const supply = {
       env: {},
       modules: {
-        moduleDeclarationOf,
-        profileModules,
+        installedRoster: () => rosterOf(dir),
         packageRouteOf: async () => ({ kind: 'dsh-module', pkg: PKG }),
         buildPolicyDirs: () => [],
         isolatedRoot: () => join(tmpdir(), 'wb-update-supply-root'),
@@ -457,7 +456,7 @@ describe('更新到新版：新版清单里新加的依赖要跟着装上', () =
       seam: fakeSeamOf(fake.shell, { allowHost: true }),
       bundles: bundlesOf(),
       installed: () => installed,
-      modules: () => profileModules(dir),
+      modules: () => rosterOf(dir).modules(),
       profileDir: dir,
       supply,
     });

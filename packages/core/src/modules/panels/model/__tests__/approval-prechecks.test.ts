@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DebugState } from '@dsh-workbench/shared/host';
-import { approvalPrecheckOf } from '../approval/approval-prechecks';
+import type { ApprovalCall, DebugState } from '@dsh-workbench/shared/host';
+import type { PanelApprovalProbes } from '../tools/tool-descriptor';
+import { panelsApprovalFor } from '../approval/approval-policy';
 import { panelsParseTable } from '../tools/parse-table';
 import {
   DIY_DEBUG_PAUSE_TOOL,
@@ -21,6 +22,11 @@ import {
 } from '../../unit';
 
 const table = panelsParseTable();
+
+function approvalPrecheckOf(call: ApprovalCall, probes: PanelApprovalProbes): string | undefined {
+  const verdict = panelsApprovalFor({ probes })(call);
+  return verdict?.kind === 'deny' ? verdict.reason : undefined;
+}
 
 function parseOf(name: string) {
   const entry = table.get(name);

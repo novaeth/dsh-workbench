@@ -15,11 +15,11 @@ describe('共享默认 supply 端口', () => {
     const one = port({ isolatedRoot: () => '/tmp/custom' });
 
     expect(one.env.latestVersion).toBeTypeOf('function');
-    expect(one.modules.profileModules).toBeTypeOf('function');
+    expect(one.modules.installedRoster).toBeTypeOf('function');
     expect(one.modules.isolatedRoot()).toBe('/tmp/custom');
     expect(one.modules.isolatedHome()).toBe('/tmp/home');
     expect('latestVersion' in one.modules).toBe(false);
-    expect('profileModules' in one.env).toBe(false);
+    expect('installedRoster' in one.env).toBe(false);
     expect('env' in one.env).toBe(false);
     expect('modules' in one.modules).toBe(false);
   });
@@ -32,7 +32,7 @@ describe('共享默认 supply 端口', () => {
     expect(one.modules.cliCatalogPath).toBeUndefined();
     expect(one.modules.vendorPluginsDir).toBeUndefined();
     expect(one.modules.pluginPackagePrefix).toBeUndefined();
-    expect(one.modules.unreadableModules).toBeUndefined();
+    expect(one.modules.installedRoster('/tmp/none').manifest).toBeUndefined();
   });
 
   it('自更新默认不起、恢复命令指向插件安装', async () => {

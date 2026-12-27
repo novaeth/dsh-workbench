@@ -13,6 +13,10 @@ describe('市场目标身份', () => {
     expect(targetIdOfId('mod')).toBe('unit:mod');
     expect(targetIdOfId('lib:foo')).toBe('shared:lib:foo');
     expect(targetIdOfId('extension:demo')).toBe('shared:extension:demo');
+    expect(targetIdOfId('bin:x')).toBe('unit:bin:x');
+    expect(targetIdOfId('unit:mod')).toBe('unit:mod');
+    expect(targetIdOfId('plugin:@p/x')).toBe('plugin:@p/x');
+    expect(targetIdOfId('shared:lib:foo')).toBe('unit:shared:lib:foo');
     expect(rowIdOfTarget('unit:mod')).toBe('mod');
     expect(rowIdOfTarget('shared:lib:foo')).toBe('lib:foo');
     expect(rowIdOfTarget('plugin:@p/x')).toBe('plugin:@p/x');

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { now, optionalOf } from '@dsh-workbench/shared/host';
+import { now, optionalOf, targetBodyOfKind, targetKindOf } from '@dsh-workbench/shared/host';
 import type {
   ActivityEntry,
   ActivityFailureCode,
@@ -97,9 +97,8 @@ const LEGACY_VERB: Readonly<Partial<Record<ActivityKind, MarketActionVerb>>> = {
 const FAILURE_OUTPUT_LIMIT = 4000;
 
 export function restartKindOf(target: string): 'module' | 'plugin' | 'shared' {
-  if (target.startsWith('plugin:')) return 'plugin';
-  if (target.startsWith('shared:')) return 'shared';
-  return 'module';
+  const kind = targetKindOf(target);
+  return kind === 'plugin' || kind === 'shared' ? kind : 'module';
 }
 
 function isWorkbenchActivity(entry: ActivityEntry): boolean {
@@ -175,8 +174,8 @@ function legacyOutcomeOf(entry: ActivityEntry): ActivityOutcome | undefined {
     };
   }
   if (state === undefined) return undefined;
-  if (target.startsWith('unit:')) {
-    const unit = target.slice('unit:'.length);
+  const unit = targetBodyOfKind(target, 'unit');
+  if (unit !== undefined) {
     return {
       kind: 'module',
       unit,
@@ -184,15 +183,16 @@ function legacyOutcomeOf(entry: ActivityEntry): ActivityOutcome | undefined {
       state,
     };
   }
-  if (target.startsWith('plugin:')) {
-    const pkg = target.slice('plugin:'.length);
+  const pkg = targetBodyOfKind(target, 'plugin');
+  if (pkg !== undefined) {
     return { kind: 'plugin', pkg, state };
   }
-  if (target.startsWith('shared:')) {
-    return { kind: 'dependency', id: target.slice('shared:'.length), state: 'installed' };
+  const dependencyId = targetBodyOfKind(target, 'shared');
+  if (dependencyId !== undefined) {
+    return { kind: 'dependency', id: dependencyId, state: 'installed' };
   }
-  if (target.startsWith('spec:')) {
-    const spec = target.slice('spec:'.length);
+  const spec = targetBodyOfKind(target, 'spec');
+  if (spec !== undefined) {
     const at = spec.lastIndexOf('@');
     const pkg = at > spec.lastIndexOf('/') ? spec.slice(0, at) : spec;
     return { kind: 'package', pkg, state };

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { now, recordOf, WorkbenchDataError } from '@dsh-workbench/shared/host';
+import { now, recordOf, targetBodyOfKind, WorkbenchDataError } from '@dsh-workbench/shared/host';
 import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
@@ -162,10 +162,10 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
       readonly module?: { readonly unit?: unknown };
     } | null;
     const unit = installed?.unit ?? installed?.entry?.unit ?? installed?.module?.unit;
-    if (journalTarget.startsWith('spec:') && typeof unit === 'string' && unit !== '') {
+    if (targetBodyOfKind(journalTarget, 'spec') !== undefined && typeof unit === 'string' && unit !== '') {
       journalTarget = `unit:${unit}`;
       journal.rekey(requestId, journalTarget);
-    } else if (journalTarget.startsWith('spec:')) {
+    } else if (targetBodyOfKind(journalTarget, 'spec') !== undefined) {
       const pkg = pluginPkgOf(settled, context.fallbackPkg);
       if (pkg !== undefined) {
         journalTarget = `plugin:${pkg}`;
@@ -191,7 +191,7 @@ async function journaled<T, O extends MarketWriteSupplyOptions | MarketWriteBund
       });
       return result;
     }
-    if (journalTarget.startsWith('spec:')) {
+    if (targetBodyOfKind(journalTarget, 'spec') !== undefined) {
       journal.landed(requestId);
       return result;
     }

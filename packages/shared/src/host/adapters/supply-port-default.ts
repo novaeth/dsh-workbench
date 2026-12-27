@@ -6,12 +6,8 @@ import { isNewerVersion } from '../runtime/version/version.js';
 import { createReleaseProbe } from '../supply/release/release-probe.js';
 import { createRegistryLookup } from '../supply/npm/registry-declaration.js';
 import {
-  declarationGaps,
-  moduleDeclarationOf,
   profileDirOf,
-  profileModules,
-  readInstalledModule,
-  readProfilePackage,
+  rosterOf,
 } from '../supply/install/installed-module.js';
 import { declarationRefusalOf, pathDeclarationOf } from '../unit/face/local-declaration.js';
 import type { EnvSupplyPort, ModulePort, SupplyPort } from './port-types.js';
@@ -56,14 +52,9 @@ export function createSupplyPort(overrides: SupplyPortOverrides): SupplyPort {
     beforeLibInstall: overrides.beforeLibInstall ?? (() => undefined),
     afterLibInstall: overrides.afterLibInstall ?? (() => undefined),
     profileDirOf: overrides.profileDirOf ?? profileDirOf,
-    profileModules: overrides.profileModules ?? profileModules,
-    readInstalledModule: overrides.readInstalledModule ?? readInstalledModule,
-    readProfilePackage: overrides.readProfilePackage ?? readProfilePackage,
+    installedRoster: overrides.installedRoster ?? rosterOf,
     readBundleManager: overrides.readBundleManager ?? readBundleManager,
     createRegistryNotebook: overrides.createRegistryNotebook ?? createRegistryNotebook,
-    ...(overrides.unreadableModules === undefined ? {} : { unreadableModules: overrides.unreadableModules }),
-    declarationGaps: overrides.declarationGaps ?? declarationGaps,
-    moduleDeclarationOf: overrides.moduleDeclarationOf ?? moduleDeclarationOf,
     registryDeclarationOf: overrides.registryDeclarationOf ?? registry.registryDeclarationOf,
     pathDeclarationOf: overrides.pathDeclarationOf ?? pathDeclarationOf,
     declarationRefusalOf: overrides.declarationRefusalOf ?? declarationRefusalOf,

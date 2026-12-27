@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DshHostContext } from '../../../api/dsh.js';
+import { optionalOf } from '../../../lib/optional.js';
 import { asRecord } from '../../../contract/guards.js';
 import { declarationProblemsOf, readDeclaration } from '../../../contract/unit/unit-declaration.js';
 import { corePeerOfManifest } from '../../runtime/version/core-peer.js';
@@ -15,12 +16,13 @@ import { scopeOf } from '../../adapters/adapter-types.js';
 import { workbenchRoot } from '../../data/data-root.js';
 import { isPackageName } from '../../data/spec.js';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '../../adapters/adapter-types.js';
+
 function asText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function manifestPathOf(profileDir: string, pkg: string): string {
-  return path.join(profileDir, 'node_modules', pkg, 'package.json');
+function stringsOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
 export interface UnitDeclarationSource {
@@ -30,156 +32,44 @@ export interface UnitDeclarationSource {
   readonly corePeer?: string;
 }
 
+/**
+ * 这份 profile 的宿主上下文里那一份目录；没配 profile 时为 null。
+ * @param ctx 宿主上下文。
+ * @returns profile 根目录，或 null。
+ */
 export function profileDirOf(ctx: DshHostContext): string | null {
   const profile = ctx.get('profileContext');
   const dir = typeof profile?.dir === 'string' ? profile.dir.trim() : '';
   return dir === '' ? null : dir;
 }
 
-function stringsOf(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+function manifestPathOf(profileDir: string, pkg: string): string {
+  return path.join(profileDir, 'node_modules', pkg, 'package.json');
 }
 
-export function profileManifestOf(profileDir: string | null): Readonly<Record<string, unknown>> | undefined {
-  if (profileDir === null) return undefined;
+function readFailureOf(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  if (code === 'ENOENT') return '找不到这个模块的文件';
+  if (code === 'EACCES' || code === 'EPERM') return '没有权限读这个模块';
+  return '这个模块的配置文件读不出来';
+}
+
+interface ManifestRead {
+  readonly manifest: Readonly<Record<string, unknown>> | undefined;
+  readonly reason: string | undefined;
+}
+
+function readManifestAt(file: string): ManifestRead {
+  let raw: unknown;
   try {
-    return asRecord(JSON.parse(fs.readFileSync(path.join(profileDir, 'package.json'), 'utf8')));
-  } catch {
-    return undefined;
+    raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    return { manifest: undefined, reason: readFailureOf(error) };
   }
-}
-
-export function declaresPackage(profileDir: string | null, pkg: string): boolean {
-  const manifest = profileManifestOf(profileDir);
-  if (manifest === undefined) return false;
-  if (typeof asRecord(manifest.dependencies)?.[pkg] === 'string') return true;
-  const bundles = asRecord(asRecord(manifest.dsh)?.profile)?.bundles;
-  return Array.isArray(bundles) && bundles.includes(pkg);
-}
-
-/**
- * 装在 profile 里的这一版是否自带 `dsh.bundle`。
- * @param profileDir profile 根目录。
- * @param pkg 包名。
- * @returns 清单里有 `dsh.bundle` 时为 true；读不到这个包时为 false。
- */
-export function declaresDshBundle(profileDir: string, pkg: string): boolean {
-  const dsh = asRecord(readJsonObject(manifestPathOf(profileDir, pkg))?.['dsh']);
-  return dsh !== undefined && 'bundle' in dsh;
-}
-
-/**
- * 读这份 profile 的精确版本豁免（`compatibility.json`）：键是 `包名@版本`，值是允许的 dsh 版本。
- * @param profileDir profile 根目录。
- * @returns 能读出来的豁免；文件缺失或读坏时为空。
- */
-export function profileCompatibilityOf(
-  profileDir: string | null,
-): Readonly<Record<string, readonly string[]>> {
-  const record = profileDir === null ? undefined : readJsonObject(path.join(profileDir, 'compatibility.json'));
-  if (record === undefined) return {};
-  const out: Record<string, readonly string[]> = {};
-  for (const [key, value] of Object.entries(record)) {
-    if (!Array.isArray(value)) continue;
-    const versions = value.filter((item): item is string => typeof item === 'string');
-    if (versions.length > 0) out[key] = versions;
-  }
-  return out;
-}
-
-export function modulePackageJsonOf(
-  profileDir: string | null,
-  pkg: string,
-): Readonly<Record<string, unknown>> | undefined {
-  if (profileDir === null) return undefined;
-  return readJsonObject(manifestPathOf(profileDir, pkg));
-}
-
-/**
- * 判一个已装模块在运行中的 dsh 上会不会被加载：按 dsh 的判据（`engines.dsh` 优先，否则每个 dsh peer），
- * 精确版本豁免（`compatibility.json`）算通过。
- * @param input profile 根目录、包名与运行中 dsh 的版本。
- * @returns 不兼容时给出没满足的要求与 dsh 版本；兼容、判不了或已被豁免时为 undefined。
- */
-export function moduleRuntimeIncompatibleOf(input: {
-  readonly profileDir: string | null;
-  readonly pkg: string;
-  readonly dshVersion?: string | undefined;
-}): { readonly requirements: Readonly<Record<string, string>>; readonly runtimeVersion: string } | undefined {
-  const manifest = modulePackageJsonOf(input.profileDir, input.pkg);
-  if (manifest === undefined) return undefined;
-  const requirements = dshRequirementsOf({
-    name: typeof manifest.name === 'string' ? manifest.name : input.pkg,
-    engines: asRecord(manifest.engines),
-    peerDependencies: asRecord(manifest.peerDependencies),
-  });
-  const unmet = dshUnsatisfiedOf({ requirements, dshVersion: input.dshVersion });
-  if (unmet === undefined || unmet.length === 0) return undefined;
-  const version = typeof manifest.version === 'string' ? manifest.version : '';
-  const exempt =
-    version === '' ? undefined : profileCompatibilityOf(input.profileDir)[`${input.pkg}@${version}`];
-  if (exempt !== undefined && input.dshVersion !== undefined && exempt.includes(input.dshVersion)) {
-    return undefined;
-  }
-  const byName: Record<string, string> = {};
-  for (const item of unmet) byName[item.source === 'engines' ? 'engines.dsh' : (item.peer ?? item.pkg)] = item.range;
-  return { requirements: byName, runtimeVersion: input.dshVersion ?? '' };
-}
-
-function declaredNamesOf(record: Readonly<Record<string, unknown>>): string[] {
-  const bundles = stringsOf(asRecord(asRecord(record.dsh)?.profile)?.bundles);
-  const dependencies = asRecord(record.dependencies) ?? {};
-  return [...new Set([...bundles, ...Object.keys(dependencies)])];
-}
-
-export function profileModules(profileDir: string | null): readonly ProfileModule[] {
-  const record = profileManifestOf(profileDir);
-  if (record === undefined || profileDir === null) return [];
-  const dependencies = asRecord(record.dependencies) ?? {};
-  const names = declaredNamesOf(record);
-  const found: ProfileModule[] = [];
-  const lock = lockLookupOf(profileDir);
-  for (const pkg of names) {
-    const read = readInstalledModule(profileDir, pkg, lock);
-    if (read.kind === 'module') {
-      const spec = asText(dependencies[read.pkg]);
-      found.push({
-        pkg: read.pkg,
-        unit: read.unit,
-        version: read.version,
-        ...(read.registry === undefined ? {} : { registry: read.registry }),
-        local: isLocalCopySpec(profileDir, spec),
-        fromRegistry: isRegistryDependencySpec(spec),
-        ...(declaresDshBundle(profileDir, read.pkg) ? { shipsBundle: true } : {}),
-      });
-    }
-  }
-  return found;
-}
-
-export function createDeclarationLookup(
-  profileDir: string | null,
-): (unit: string) => UnitDeclarationSource | undefined {
-  let roster: Map<string, string> | undefined;
-  const scan = (): Map<string, string> =>
-    new Map(profileModules(profileDir).map((row) => [row.unit, row.pkg]));
-  return (unit) => {
-    roster ??= scan();
-    let pkg = roster.get(unit);
-    if (pkg === undefined) {
-      roster = scan();
-      pkg = roster.get(unit);
-    }
-    if (pkg === undefined) return undefined;
-    const description = moduleDescriptionOf(profileDir, pkg);
-    const corePeer = moduleCorePeerOf(profileDir, pkg);
-    return {
-      pkg,
-      declaration: moduleDeclarationOf(profileDir, pkg),
-      ...(description === undefined ? {} : { description }),
-      ...(corePeer === undefined ? {} : { corePeer }),
-    };
-  };
+  const manifest = asRecord(raw);
+  return manifest === undefined
+    ? { manifest: undefined, reason: 'package.json 不是一份对象' }
+    : { manifest, reason: undefined };
 }
 
 function lockLookupOf(profileDir: string | null): ReadonlyMap<string, LockEntry> | undefined {
@@ -231,94 +121,22 @@ function registryOf(
   return locked === undefined ? registryFromNpmrc(profileDir, pkg) : locked;
 }
 
-function installedManifestOf(
-  profileDir: string | null,
-  pkg: string,
-): Readonly<Record<string, unknown>> | undefined {
-  if (profileDir === null || !isPackageName(pkg)) return undefined;
-  try {
-    return asRecord(JSON.parse(fs.readFileSync(manifestPathOf(profileDir, pkg), 'utf8')));
-  } catch {
-    return undefined;
+function compatibilityAt(file: string): Readonly<Record<string, readonly string[]>> {
+  const record = readJsonObject(file);
+  if (record === undefined) return {};
+  const out: Record<string, readonly string[]> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (!Array.isArray(value)) continue;
+    const versions = value.filter((item): item is string => typeof item === 'string');
+    if (versions.length > 0) out[key] = versions;
   }
+  return out;
 }
 
-export function moduleDeclarationOf(profileDir: string | null, pkg: string): unknown {
-  return asRecord(asRecord(installedManifestOf(profileDir, pkg)?.['dsh'])?.['workbench']);
-}
-
-export function moduleCorePeerOf(profileDir: string | null, pkg: string): string | undefined {
-  return corePeerOfManifest(installedManifestOf(profileDir, pkg));
-}
-
-export function moduleDescriptionOf(profileDir: string | null, pkg: string): string | undefined {
-  const description = asText(installedManifestOf(profileDir, pkg)?.['description']).trim();
-  return description === '' ? undefined : description;
-}
-
-export interface DeclarationGap {
-  readonly pkg: string;
-  readonly problems: readonly string[];
-}
-
-export function declarationGaps(profileDir: string | null): readonly DeclarationGap[] | undefined {
-  if (profileManifestOf(profileDir) === undefined) return undefined;
-  const gaps: DeclarationGap[] = [];
-  for (const module of profileModules(profileDir)) {
-    const problems = declarationProblemsOf(module.pkg, moduleDeclarationOf(profileDir, module.pkg));
-    if (problems.length > 0) gaps.push({ pkg: module.pkg, problems });
-  }
-  return gaps;
-}
-
-export function declaredPluginCommands(profileDir: string | null): ReadonlyMap<string, ReadonlySet<string>> {
-  const declared = new Map<string, Set<string>>();
-  for (const module of profileModules(profileDir)) {
-    const read = readDeclaration(module.pkg, moduleDeclarationOf(profileDir, module.pkg));
-    for (const need of read.manifest?.needs ?? []) {
-      if (need.kind !== 'extension') continue;
-      const name = need.name.trim();
-      if (name === '') continue;
-      const commands = declared.get(name) ?? new Set<string>();
-      for (const command of need.commands ?? []) commands.add(command);
-      declared.set(name, commands);
-    }
-  }
-  return declared;
-}
-
-export function readInstalledModule(
-  profileDir: string | null,
-  pkg: string,
-  lock?: ReadonlyMap<string, LockEntry> | undefined,
-): InstalledModule {
-  if (profileDir === null || !isPackageName(pkg)) return { kind: 'unknown', pkg };
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(fs.readFileSync(manifestPathOf(profileDir, pkg), 'utf8'));
-  } catch (error) {
-    return { kind: 'unknown', pkg, reason: readFailureOf(error) };
-  }
-  const record = asRecord(manifest);
-  if (record === undefined) return { kind: 'unknown', pkg, reason: 'package.json 不是一份对象' };
-  const declared = asRecord(asRecord(record.dsh)?.workbench);
-  const unit = declared === undefined ? '' : asText(declared.unit);
-  if (unit === '') return { kind: 'not-module', pkg };
-  const registry = registryOf(profileDir, pkg, record, lock);
-  return {
-    kind: 'module',
-    pkg,
-    unit,
-    version: asText(record.version),
-    ...(registry === undefined ? {} : { registry }),
-  };
-}
-
-function readFailureOf(error: unknown): string {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  if (code === 'ENOENT') return '找不到这个模块的文件';
-  if (code === 'EACCES' || code === 'EPERM') return '没有权限读这个模块';
-  return '这个模块的配置文件读不出来';
+function declaredNamesOf(record: Readonly<Record<string, unknown>>): string[] {
+  const bundles = stringsOf(asRecord(asRecord(record.dsh)?.profile)?.bundles);
+  const dependencies = asRecord(record.dependencies) ?? {};
+  return [...new Set([...bundles, ...Object.keys(dependencies)])];
 }
 
 export interface UnreadableModule {
@@ -326,17 +144,275 @@ export interface UnreadableModule {
   readonly reason: string;
 }
 
-export function unreadableModules(profileDir: string | null): readonly UnreadableModule[] {
-  const record = profileManifestOf(profileDir);
-  if (record === undefined || profileDir === null) return [];
-  const declared = new Set(Object.keys(asRecord(record.dependencies) ?? {}));
-  const found: UnreadableModule[] = [];
-  for (const pkg of declaredNamesOf(record)) {
-    if (!isPackageName(pkg) || !declared.has(pkg)) continue;
-    const read = readInstalledModule(profileDir, pkg);
-    if (read.kind === 'unknown') found.push({ pkg, reason: read.reason ?? '读不出来' });
+export interface DeclarationGap {
+  readonly pkg: string;
+  readonly problems: readonly string[];
+}
+
+export interface RuntimeIncompatibility {
+  readonly requirements: Readonly<Record<string, string>>;
+  readonly runtimeVersion: string;
+}
+
+/**
+ * profile 里某一个包在这次扫描里的全部结论：清单原文、模块身份、来源与声明。
+ * 同一份 `package.json` 一次扫描只读一次，派生值都从这里取。
+ */
+export interface InstalledPackage {
+  readonly pkg: string;
+  readonly manifest: Readonly<Record<string, unknown>> | undefined;
+  readonly unit: string;
+  readonly version: string;
+  readonly registry: string | undefined;
+  readonly declaration: unknown;
+  readonly description: string | undefined;
+  readonly corePeer: string | undefined;
+  readonly shipsBundle: boolean;
+  readonly spec: string;
+  readonly local: boolean;
+  readonly fromRegistry: boolean;
+  readonly module: InstalledModule;
+  readonly profilePackage: ProfilePackage | undefined;
+  readonly problems: readonly string[];
+}
+
+/**
+ * 「这份 profile 里装了哪些工作台模块」这一个概念的入口：一次扫描给出清单、读不出来的、
+ * 声明有缺的、声明过的插件命令，以及按包名的所有派生值。
+ */
+export interface InstalledRoster {
+  readonly profileDir: string | null;
+  readonly manifest: Readonly<Record<string, unknown>> | undefined;
+  readonly compatibility: Readonly<Record<string, readonly string[]>>;
+  readonly declaresPackage: (pkg: string) => boolean;
+  readonly modules: () => readonly ProfileModule[];
+  readonly unreadable: () => readonly UnreadableModule[];
+  readonly gaps: () => readonly DeclarationGap[] | undefined;
+  readonly pluginCommands: () => ReadonlyMap<string, ReadonlySet<string>>;
+  readonly packageOf: (pkg: string) => InstalledPackage;
+  readonly incompatibleOf: (pkg: string, dshVersion?: string | undefined) => RuntimeIncompatibility | undefined;
+}
+
+function readPackage(
+  profileDir: string | null,
+  pkg: string,
+  dependencies: Readonly<Record<string, unknown>>,
+  lock: ReadonlyMap<string, LockEntry> | undefined,
+): InstalledPackage {
+  const spec = asText(dependencies[pkg]);
+  const fromRegistry = isRegistryDependencySpec(spec);
+  if (profileDir === null || !isPackageName(pkg)) {
+    return {
+      pkg,
+      manifest: undefined,
+      unit: '',
+      version: '',
+      registry: undefined,
+      declaration: undefined,
+      description: undefined,
+      corePeer: undefined,
+      shipsBundle: false,
+      spec,
+      local: false,
+      fromRegistry,
+      module: { kind: 'unknown', pkg },
+      profilePackage: undefined,
+      problems: [],
+    };
   }
-  return found;
+  const read = readManifestAt(manifestPathOf(profileDir, pkg));
+  const manifest = read.manifest;
+  const dsh = asRecord(manifest?.dsh);
+  const declaration = asRecord(dsh?.workbench);
+  const unit = declaration === undefined ? '' : asText(declaration.unit);
+  const version = asText(manifest?.version);
+  const registry = manifest === undefined ? undefined : registryOf(profileDir, pkg, manifest, lock);
+  const local = isLocalCopySpec(profileDir, spec);
+  const description = asText(manifest?.['description']).trim();
+  const module: InstalledModule =
+    read.reason !== undefined
+      ? { kind: 'unknown', pkg, reason: read.reason }
+      : unit === ''
+        ? { kind: 'not-module', pkg }
+        : {
+            kind: 'module',
+            pkg,
+            unit,
+            version,
+            ...(registry === undefined ? {} : { registry }),
+          };
+  return {
+    pkg,
+    manifest,
+    unit,
+    version,
+    registry,
+    declaration,
+    description: description === '' ? undefined : description,
+    corePeer: corePeerOfManifest(manifest),
+    shipsBundle: dsh !== undefined && 'bundle' in dsh,
+    spec,
+    local,
+    fromRegistry,
+    module,
+    profilePackage:
+      manifest === undefined || version === ''
+        ? undefined
+        : {
+            pkg,
+            version,
+            ...(registry === undefined ? {} : { registry }),
+            ...(local ? { local: true } : {}),
+          },
+    problems: declaration === undefined ? [] : declarationProblemsOf(pkg, declaration),
+  };
+}
+
+/**
+ * 扫一份 profile 的已装清单。
+ * @param profileDir profile 根目录；null 表示没有 profile。
+ * @returns 一次扫描的清单入口：派生值只读一次文件，同一次扫描内复用。
+ */
+export function rosterOf(profileDir: string | null): InstalledRoster {
+  const lock = profileDir === null ? undefined : lockLookupOf(profileDir);
+  const manifest =
+    profileDir === null ? undefined : readManifestAt(path.join(profileDir, 'package.json')).manifest;
+  const dependencies = asRecord(manifest?.dependencies) ?? {};
+  const compatibility =
+    profileDir === null ? {} : compatibilityAt(path.join(profileDir, 'compatibility.json'));
+  const cache = new Map<string, InstalledPackage>();
+  const packageOf = (pkg: string): InstalledPackage => {
+    const hit = cache.get(pkg);
+    if (hit !== undefined) return hit;
+    const one = readPackage(profileDir, pkg, dependencies, lock);
+    cache.set(pkg, one);
+    return one;
+  };
+  let rows: readonly ProfileModule[] | undefined;
+  const modules = (): readonly ProfileModule[] => {
+    if (rows !== undefined) return rows;
+    const found: ProfileModule[] = [];
+    if (manifest !== undefined) {
+      for (const pkg of declaredNamesOf(manifest)) {
+        const one = packageOf(pkg);
+        if (one.module.kind !== 'module') continue;
+        found.push({
+          pkg: one.pkg,
+          unit: one.module.unit,
+          version: one.module.version,
+          ...(one.registry === undefined ? {} : { registry: one.registry }),
+          local: one.local,
+          fromRegistry: one.fromRegistry,
+          ...(one.shipsBundle ? { shipsBundle: true } : {}),
+        });
+      }
+    }
+    rows = found;
+    return rows;
+  };
+  const declaresPackage = (pkg: string): boolean => {
+    if (manifest === undefined) return false;
+    if (typeof dependencies[pkg] === 'string') return true;
+    const bundles = asRecord(asRecord(manifest.dsh)?.profile)?.bundles;
+    return Array.isArray(bundles) && bundles.includes(pkg);
+  };
+  return {
+    profileDir,
+    manifest,
+    compatibility,
+    declaresPackage,
+    modules,
+    unreadable(): readonly UnreadableModule[] {
+      if (manifest === undefined) return [];
+      const declared = new Set(Object.keys(dependencies));
+      const found: UnreadableModule[] = [];
+      for (const pkg of declaredNamesOf(manifest)) {
+        if (!isPackageName(pkg) || !declared.has(pkg)) continue;
+        const one = packageOf(pkg);
+        if (one.module.kind === 'unknown') found.push({ pkg, reason: one.module.reason ?? '读不出来' });
+      }
+      return found;
+    },
+    gaps(): readonly DeclarationGap[] | undefined {
+      if (manifest === undefined) return undefined;
+      const gaps: DeclarationGap[] = [];
+      for (const row of modules()) {
+        const problems = packageOf(row.pkg).problems;
+        if (problems.length > 0) gaps.push({ pkg: row.pkg, problems });
+      }
+      return gaps;
+    },
+    pluginCommands(): ReadonlyMap<string, ReadonlySet<string>> {
+      const declared = new Map<string, Set<string>>();
+      for (const row of modules()) {
+        const read = readDeclaration(row.pkg, packageOf(row.pkg).declaration);
+        for (const need of read.manifest?.needs ?? []) {
+          if (need.kind !== 'extension') continue;
+          const name = need.name.trim();
+          if (name === '') continue;
+          const commands = declared.get(name) ?? new Set<string>();
+          for (const command of need.commands ?? []) commands.add(command);
+          declared.set(name, commands);
+        }
+      }
+      return declared;
+    },
+    packageOf,
+    incompatibleOf(pkg: string, dshVersion?: string | undefined): RuntimeIncompatibility | undefined {
+      const one = packageOf(pkg);
+      if (one.manifest === undefined) return undefined;
+      const requirements = dshRequirementsOf({
+        name: typeof one.manifest.name === 'string' ? one.manifest.name : pkg,
+        engines: asRecord(one.manifest.engines),
+        peerDependencies: asRecord(one.manifest.peerDependencies),
+      });
+      const unmet = dshUnsatisfiedOf({ requirements, dshVersion });
+      if (unmet === undefined || unmet.length === 0) return undefined;
+      const exempt = one.version === '' ? undefined : compatibility[`${pkg}@${one.version}`];
+      if (exempt !== undefined && dshVersion !== undefined && exempt.includes(dshVersion)) return undefined;
+      const byName: Record<string, string> = {};
+      for (const item of unmet) byName[item.source === 'engines' ? 'engines.dsh' : (item.peer ?? item.pkg)] = item.range;
+      return { requirements: byName, runtimeVersion: dshVersion ?? '' };
+    },
+  };
+}
+
+/**
+ * 按 unit 找已装模块的声明来源；名单每次现扫，热装不用等重启。
+ * @param profileDir profile 根目录。
+ * @returns unit → 声明来源的查表；查不到时为 undefined。
+ */
+export function createDeclarationLookup(
+  profileDir: string | null,
+): (unit: string) => UnitDeclarationSource | undefined {
+  let roster = rosterOf(profileDir);
+  const hit = (one: InstalledRoster, unit: string): InstalledPackage | undefined => {
+    const row = one.modules().find((item) => item.unit === unit);
+    return row === undefined ? undefined : one.packageOf(row.pkg);
+  };
+  return (unit) => {
+    let found = hit(roster, unit);
+    if (found === undefined) {
+      roster = rosterOf(profileDir);
+      found = hit(roster, unit);
+    }
+    if (found === undefined) return undefined;
+    return {
+      pkg: found.pkg,
+      declaration: found.declaration,
+      ...optionalOf('description', found.description),
+      ...optionalOf('corePeer', found.corePeer),
+    };
+  };
+}
+
+/**
+ * 已装模块一共声明了哪些插件命令（合成插件工具时按它去重）。
+ * @param profileDir profile 根目录。
+ * @returns 插件名 → 命令集合；读不到清单时为空表。
+ */
+export function declaredPluginCommands(profileDir: string | null): ReadonlyMap<string, ReadonlySet<string>> {
+  return rosterOf(profileDir).pluginCommands();
 }
 
 const PACKED_ARTIFACT = /\.(?:tgz|tar\.gz|tar)$/i;
@@ -414,25 +490,14 @@ export function isRegistryDependencySpec(spec: string): boolean {
   return !NON_REGISTRY_SPEC.test(trimmed);
 }
 
-export function readProfilePackage(profileDir: string | null, pkg: string): ProfilePackage | undefined {
-  if (profileDir === null) return undefined;
-  const record = installedManifestOf(profileDir, pkg);
-  if (record === undefined) return undefined;
-  const version = asText(record.version);
-  if (version === '') return undefined;
-  const registry = registryOf(profileDir, pkg, record);
-  const dependencies = asRecord(profileManifestOf(profileDir)?.dependencies) ?? {};
-  const local = isLocalCopySpec(profileDir, asText(dependencies[pkg]));
-  return {
-    pkg,
-    version,
-    ...(registry === undefined ? {} : { registry }),
-    ...(local ? { local: true } : {}),
-  };
-}
-
+/**
+ * 正在跑的这一代是否就是 profile 里已装的那版工作台。
+ * @param profileDir profile 根目录。
+ * @param versionDir 正在跑的那一代目录（末段是版本号）。
+ * @returns 已装版本与目录末段一致时为 true。
+ */
 export function generationMatchesInstalled(profileDir: string | null, versionDir: string): boolean {
-  const version = readProfilePackage(profileDir, '@dsh-workbench/core')?.version;
+  const version = rosterOf(profileDir).packageOf('@dsh-workbench/core').profilePackage?.version;
   return version !== undefined && version === path.basename(versionDir);
 }
 

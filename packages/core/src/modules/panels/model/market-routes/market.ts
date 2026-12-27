@@ -36,18 +36,21 @@ import type { DependencyTarget, SharedDependency } from '../market-transaction/m
 import { installRouted, replaceRouted, type ReplaceBundleDeps } from './market-route';
 import { updateModuleBundle } from '../market-transaction/market-update-bundle';
 import { removeDshBundle, removeWorkbenchModule } from '../market-transaction/market-remove';
-import { routeDepsOf, syncModuleRowsOf } from './market-route-deps';
+import type { SyncRowsSnapshot } from './market-route';
 import { createMarketEntries, declaredNeedsOf, looseEntryOf } from '../market-transaction/market-entry';
 import { updateWorkbenchOnce } from '../market-transaction/market-workbench-update';
 import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from '../market-transaction/market-follow-up';
 import { createEnvDropper } from '../market-transaction/market-env';
 import type { RegistryFixDeps } from '../market-transaction/market-registry';
+import { rememberInstalledSource } from '../market-transaction/market-registry';
 import { createPluginActions, type PluginReferences } from '../publish/plugin-actions';
 import { noteInstalled } from '../market-transaction/market-adopt';
 import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
 import { createSupplyAfter } from '../market-transaction/market-supply-after';
+import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { createNeedsRun } from '../market-transaction/market-needs-run';
 import type { PluginLedger } from '../publish/plugin-ledger';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   BundleInstallOptions,
   BundleInstallOutcome,
@@ -147,11 +150,16 @@ export function createMarketService(options: {
   };
 
   const declaredNeeds = (unit: string): readonly Need[] | undefined =>
-    declaredNeedsOf(unit, { manifests: catalog, modules, profileDir, declarationOf: supply.modules.moduleDeclarationOf });
+    declaredNeedsOf(unit, {
+      manifests: catalog,
+      modules,
+      profileDir,
+      declarationOf: (dir, pkg) => supply.modules.installedRoster(dir).packageOf(pkg).declaration,
+    });
 
   const declaredOnDisk = (pkg: string): readonly Need[] | undefined => {
     if (profileDir === undefined || profileDir === null) return undefined;
-    return readDeclaration(pkg, supply.modules.moduleDeclarationOf(profileDir, pkg)).manifest?.needs;
+    return readDeclaration(pkg, supply.modules.installedRoster(profileDir).packageOf(pkg).declaration).manifest?.needs;
   };
 
   const looseEntry = (
@@ -277,16 +285,32 @@ export function createMarketService(options: {
     ...(logger === undefined ? {} : { logger }),
   };
 
-  const syncRows = syncModuleRowsOf(profileDir, supply.modules);
+  const syncRows = (): SyncRowsSnapshot | undefined => {
+    if (profileDir === undefined || profileDir === null) return undefined;
+    return syncModuleRows({ profileDir, modules: modules?.() ?? [] });
+  };
 
-  const routeDeps = (manager: BundleManager): ReplaceBundleDeps =>
-    routeDepsOf({
-      manager, command, supply, runAll, outputOf, registryFix, supplyAfter, profileDir, reconcile, syncRows,
-      ...(seam === undefined ? {} : { seam }),
-      ...(installed === undefined ? {} : { installed }),
-      ...(ledger === undefined ? {} : { ledger }),
-      ...(logger === undefined ? {} : { logger }),
-    });
+  const removeAt = (manager: BundleManager, pkg: string): Promise<BundleChange> =>
+    removeDshBundle({ manager, pkg, profileDir, registryFix, ...(logger === undefined ? {} : { logger }) });
+
+  const routeDeps = (manager: BundleManager): ReplaceBundleDeps => ({
+    manager,
+    command,
+    supply,
+    runAll,
+    outputOf,
+    profileDir,
+    syncRows,
+    supplyAfter,
+    reconcile,
+    rememberSource: (installedManager, pkg, registry, version) =>
+      rememberInstalledSource(registryFix, installedManager, pkg, registry, version),
+    remove: (pkg) => removeAt(manager, pkg),
+    ...(seam === undefined ? {} : { seam }),
+    ...(installed === undefined ? {} : { installed }),
+    ...(ledger === undefined ? {} : { ledger }),
+    ...(logger === undefined ? {} : { logger }),
+  });
 
   const plugins = createPluginActions({
     ...(ledger === undefined ? {} : { ledger }),
@@ -406,13 +430,7 @@ export function createMarketService(options: {
             ...(reconcile === undefined ? {} : { reconcile }),
             ...(logger === undefined ? {} : { logger }),
           })
-        : await removeDshBundle({
-            manager,
-            pkg,
-            profileDir,
-            registryFix,
-            ...(logger === undefined ? {} : { logger }),
-          });
+        : await removeAt(manager, pkg);
       const unitOf = unit === undefined ? {} : { unit };
       if (change.application !== 'applied' && change.application !== 'restart-required') {
         return { change, keptFor: [], ...unitOf };

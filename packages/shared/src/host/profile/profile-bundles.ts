@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonFile } from '../runtime/fs/fs-write.js';
-import { profileManifestOf } from '../supply/install/installed-module.js';
+import { rosterOf } from '../supply/install/installed-module.js';
 
 export const WORKBENCH_BUNDLE = '@dsh-workbench/core';
 
@@ -25,7 +25,7 @@ function stringsOf(value: unknown): readonly string[] {
 }
 
 export function profileBundlesOf(profileDir: string): readonly string[] {
-  const manifest = profileManifestOf(profileDir);
+  const manifest = rosterOf(profileDir).manifest;
   return stringsOf(recordOf(recordOf(manifest?.dsh).profile).bundles);
 }
 
@@ -39,7 +39,7 @@ export function profileBundlesOf(profileDir: string): readonly string[] {
  */
 export function ensureProfileBundle(profileDir: string, bundle: string = WORKBENCH_BUNDLE): ProfileBundleCheck {
   const path = join(profileDir, 'package.json');
-  const manifest = profileManifestOf(profileDir);
+  const manifest = rosterOf(profileDir).manifest;
   if (manifest === undefined || Array.isArray(manifest)) {
     return {
       path,

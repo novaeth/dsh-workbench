@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dayjs from 'dayjs';
-import { isNewerVersion, now, sharedNameOfTarget } from '@dsh-workbench/shared/host';
+import { isNewerVersion, now, sharedNameOfTarget, targetBodyOfKind } from '@dsh-workbench/shared/host';
 import { SELF_UPDATE_QUEUED_TTL_MS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   ActivityEntry,
@@ -11,11 +11,11 @@ import type {
 import type { LandingRead, MarketJournal } from '@/shared/api/host/market/market-journal';
 
 function unitOf(target: string): string | undefined {
-  return target.startsWith('unit:') ? target.slice('unit:'.length) : undefined;
+  return targetBodyOfKind(target, 'unit');
 }
 
 function pluginOf(target: string): string | undefined {
-  return target.startsWith('plugin:') ? target.slice('plugin:'.length) : undefined;
+  return targetBodyOfKind(target, 'plugin');
 }
 
 function versionCaughtUp(installed: string, latest: string): boolean {
@@ -56,8 +56,8 @@ function completePending<T>(created: PendingRead<T>, release: () => void): void 
 }
 
 function installedVersionOf(facts: MarketSnapshotFacts, target: string): string | undefined {
-  if (!target.startsWith('unit:')) return undefined;
-  const unit = target.slice('unit:'.length);
+  const unit = targetBodyOfKind(target, 'unit');
+  if (unit === undefined) return undefined;
   return facts.versions.find((one) => one.unit === unit)?.installed;
 }
 

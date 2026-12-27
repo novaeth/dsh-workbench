@@ -54,7 +54,9 @@ describe('启动这一拍点名旧包：还声明 dsh.bundle 的模块', () => {
     bootChores({
       ctx: {} as never,
       supply: {
-        profileModules: () => [{ pkg: '@a/old', unit: 'old', version: '1.0.0', shipsBundle: true }],
+        installedRoster: () => ({
+          modules: () => [{ pkg: '@a/old', unit: 'old', version: '1.0.0', shipsBundle: true }],
+        }),
         startSelfUpdate: () => ({ started: false, reason: 'none' }),
       } as never,
       home: root,

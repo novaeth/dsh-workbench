@@ -38,9 +38,9 @@ describe('supply port', () => {
     const supply = createSupplyPort();
     expect('latestVersion' in supply.env).toBe(true);
     expect('resolvePluginSource' in supply.env).toBe(true);
-    expect('profileModules' in supply.modules).toBe(true);
+    expect('installedRoster' in supply.modules).toBe(true);
     expect('startSelfUpdate' in supply.modules).toBe(true);
-    expect('profileModules' in supply).toBe(false);
+    expect('installedRoster' in supply).toBe(false);
     expect('createDataReader' in supply).toBe(false);
     expect('createDataReader' in supply.env).toBe(false);
     expect('createDataReader' in supply.modules).toBe(false);
@@ -57,7 +57,7 @@ describe('默认适配器集合', () => {
     expect(set.apiVersion).toBe(2);
     expect(set.supply).not.toBe(set.modules);
     expect('latestVersion' in set.supply).toBe(true);
-    expect('profileModules' in set.modules).toBe(true);
+    expect('installedRoster' in set.modules).toBe(true);
     expect(typeof set.probe.probeUnits).toBe('function');
     expect(typeof set.runtime.seed).toBe('function');
     expect(typeof set.data.submitPlan).toBe('function');

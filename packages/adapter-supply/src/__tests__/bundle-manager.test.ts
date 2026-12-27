@@ -6,7 +6,7 @@ import type { DshHostContext } from '@dsh-workbench/shared/host';
 import {
   alignWorkbenchLinks,
   generationPointerTarget,
-  readProfilePackage,
+  rosterOf,
   writeGenerationPointer,
 } from '@dsh-workbench/shared/host';
 import { readBundleManager } from '@dsh-workbench/shared/host';
@@ -426,7 +426,7 @@ describe('alignWorkbenchLinks：装模块前只在「已装 == 正在跑」时�
 
     expect(generationPointerTarget(profile)).toBe(installed);
     expect(readFileSync(join(profile, 'package.json'), 'utf8')).toBe(manifest);
-    expect(readProfilePackage(profile, '@dsh-workbench/core')?.version).toBe('1.5.0');
+    expect(rosterOf(profile).packageOf('@dsh-workbench/core').profilePackage?.version).toBe('1.5.0');
   });
 
   it('已装 == 正在跑 → 就地对齐到指针（清单改成不稳版本号的 spec）', () => {

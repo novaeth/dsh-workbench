@@ -10,7 +10,7 @@ import {
   generationPointerTarget,
   isGenerationPointerSpec,
 } from '../release/generation-pointer.js';
-import { generationMatchesInstalled, isManagedLinkSpec, readProfilePackage } from '../install/installed-module.js';
+import { generationMatchesInstalled, isManagedLinkSpec, rosterOf } from '../install/installed-module.js';
 
 const roots: string[] = [];
 
@@ -77,7 +77,7 @@ describe('generation pointer', () => {
       JSON.stringify({ dependencies: { '@dsh-workbench/core': generationPointerSpec('@dsh-workbench/core') } }),
     );
 
-    const read = readProfilePackage(profileDir, '@dsh-workbench/core');
+    const read = rosterOf(profileDir).packageOf('@dsh-workbench/core').profilePackage;
 
     expect(read?.version).toBe('1.5.0');
     expect(read?.local).toBeUndefined();

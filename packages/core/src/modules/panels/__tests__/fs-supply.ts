@@ -1,25 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
-import { createReleaseProbe, quoteShellArg } from '@dsh-workbench/shared/host';
-
-function readJson(at: string): Record<string, unknown> | undefined {
-  try {
-    return JSON.parse(readFileSync(at, 'utf8')) as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
-}
-
-function unitOf(dir: string, pkg: string): ProfileModule | undefined {
-  const manifest = readJson(join(dir, 'node_modules', pkg, 'package.json'));
-  const dsh = manifest?.['dsh'] as { workbench?: { unit?: unknown } } | undefined;
-  const unit = dsh?.workbench?.unit;
-  if (typeof unit !== 'string') return undefined;
-  const version = typeof manifest?.['version'] === 'string' ? (manifest['version'] as string) : '0.0.0';
-  return { pkg, unit, version };
-}
+import { createReleaseProbe, quoteShellArg, rosterOf } from '@dsh-workbench/shared/host';
 
 export function fsSupply(options: {
   readonly root: () => string;
@@ -30,11 +11,6 @@ export function fsSupply(options: {
 }): SupplyPort {
   const release = createReleaseProbe();
   const profileDirOf = (): string => options.profile();
-  const packagesOf = (dir: string): readonly string[] => {
-    const manifest = readJson(join(dir, 'package.json'));
-    const deps = manifest?.['dependencies'];
-    return deps === undefined || deps === null ? [] : Object.keys(deps as Record<string, string>);
-  };
   const port = {
     libUninstallCommand: (options: { need: { name: string } }) => `npm uninstall ${options.need.name}`,
     pluginPackagePrefix: () => 'opencli-plugin-',
@@ -51,28 +27,9 @@ export function fsSupply(options: {
     beforeLibInstall: () => undefined,
     afterLibInstall: () => undefined,
     profileDirOf,
-    profileModules: (dir: string | null): readonly ProfileModule[] => {
-      if (dir === null || !existsSync(dir)) return [];
-      return packagesOf(dir)
-        .map((pkg) => unitOf(dir, pkg))
-        .filter((row): row is ProfileModule => row !== undefined);
-    },
-    readInstalledModule: (dir: string | null, pkg: string): InstalledModule => {
-      if (dir === null) return { kind: 'unknown', pkg };
-      const row = unitOf(dir, pkg);
-      return row === undefined
-        ? { kind: 'not-module', pkg }
-        : { kind: 'module', pkg, unit: row.unit, version: row.version, local: true };
-    },
-    readProfilePackage: (dir: string | null, pkg: string) => {
-      if (dir === null) return undefined;
-      const row = unitOf(dir, pkg);
-      return row === undefined ? undefined : { pkg, version: row.version };
-    },
+    installedRoster: rosterOf,
     readBundleManager: () => undefined,
     createRegistryNotebook: () => ({}) as never,
-    declarationGaps: () => [],
-    moduleDeclarationOf: () => undefined,
     registryDeclarationOf: async () => undefined,
     pathDeclarationOf: () => undefined,
     declarationRefusalOf: () => [],
