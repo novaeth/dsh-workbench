@@ -785,24 +785,20 @@ describe('换版事务：失败不留半成品，提交后不再改判失败', (
     expect(linkedVersion(profileDir)).toBe(FROM);
   });
 
-  it('★ 清单写入失败：链接回到旧版，清单原文不动', async () => {
+  it('★ 锁格式不认识：清单与链接回到旧版，清单原文不动', async () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths, { at: AT });
     const profileDir = oldProfile(plan);
     const manifestBefore = readFileSync(join(profileDir, 'package.json'), 'utf8');
     const journalPath = updateJournalFile(paths.dir);
+    writeFileSync(join(profileDir, 'pnpm-lock.yaml'), "lockfileVersion: '6.0'\n");
     const processes = installing(plan.packages, paths.versionsDir, TO);
 
-    const result = await runSelfUpdateSteps(plan, {
-      processes: processes.host,
-      now: () => AT,
-      writeManifest: () => {
-        throw new Error('EACCES: 清单写不下去');
-      },
-    });
+    const result = await runSelfUpdateSteps(plan, { processes: processes.host, now: () => AT });
 
     expect(result.state).toBe('failed');
     expect(result.detail).toContain('清单、锁或链接没写成');
+    expect(result.detail).toContain('lockfileVersion');
     expect(linkedVersion(profileDir)).toBe(FROM);
     expect(readFileSync(join(profileDir, 'package.json'), 'utf8')).toBe(manifestBefore);
     expect(existsSync(journalPath)).toBe(false);

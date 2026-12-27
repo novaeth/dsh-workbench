@@ -390,4 +390,54 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(result.unsupported).toEqual([OBSOLETE]);
     expect(manifestSpecs(profile)[OBSOLETE]).toContain('versions/1.3.0/');
   });
+
+  it('★ 带安装集对齐时，清单里缺的托管条目会被补上，四处同代', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    delete manifest.dependencies['@dsh-workbench/shared'];
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const packages = ['@dsh-workbench/core', '@dsh-workbench/shared'];
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new, packages });
+
+    expect(result.unsupported).toEqual([]);
+    expect(result.changed).toContain('@dsh-workbench/shared');
+    expect(manifestSpecs(profile)['@dsh-workbench/shared']).toBe(
+      'link:.dsh-workbench/current/node_modules/@dsh-workbench/shared',
+    );
+    expect(generationAlignedProblems({ profileDir: profile, versionDir: versions.new, packages })).toEqual([]);
+  });
+
+  it('★ 带安装集对齐时，可更新的 registry spec 会被接过来改成指针', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['@dsh-workbench/core'] = '^1.3.0';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const packages = ['@dsh-workbench/core', '@dsh-workbench/shared'];
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new, packages });
+
+    expect(result.unsupported).toEqual([]);
+    expect(result.changed).toContain('@dsh-workbench/core');
+    expect(manifestSpecs(profile)['@dsh-workbench/core']).toBe(
+      'link:.dsh-workbench/current/node_modules/@dsh-workbench/core',
+    );
+    expect(generationAlignedProblems({ profileDir: profile, versionDir: versions.new, packages })).toEqual([]);
+  });
+
+  it('不带安装集对齐时，清单里缺的托管条目不补，也不报 unsupported', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    delete manifest.dependencies['@dsh-workbench/shared'];
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new });
+
+    expect(result.unsupported).toEqual([]);
+    expect(result.changed).toEqual(['@dsh-workbench/core']);
+    expect(manifestSpecs(profile)).not.toHaveProperty('@dsh-workbench/shared');
+  });
 });

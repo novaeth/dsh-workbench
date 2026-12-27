@@ -24,7 +24,6 @@ import {
   versionLinksOf,
   versionProjectFiles,
   versionSelfCheck,
-  writeProfileLinks,
 } from '../version-dir.js';
 import { switchJournalOf } from '../version-switch.js';
 
@@ -85,6 +84,14 @@ function fakeProfile(): string {
 
 function projectOf(profileDir: string, versionsDir: string, version: string) {
   return versionProjectFiles({ profileDir, versionsDir, version, packages: PACKAGES });
+}
+
+function writePointerSpecs(profileDir: string, packages: readonly string[]): void {
+  const manifestPath = join(profileDir, 'package.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies?: Record<string, string> };
+  const dependencies = { ...(manifest.dependencies ?? {}) };
+  for (const pkg of packages) dependencies[pkg] = `link:.dsh-workbench/current/node_modules/${pkg}`;
+  writeFileSync(manifestPath, `${JSON.stringify({ ...manifest, dependencies }, null, 2)}\n`);
 }
 
 describe('版本目录：自检与安装', () => {
@@ -215,32 +222,6 @@ describe('翻链：只换指针，不碰旧版本目录', () => {
       expect(JSON.parse(readFileSync(join(link, 'package.json'), 'utf8')).version).toBe(V1);
     }
     expect(existsSync(join(versionsDir, V2, 'node_modules', '@dsh-workbench/core', 'client.js'))).toBe(true);
-  });
-
-  it('依赖那几行改成 link:，别人的行与 bundles 一个字不动；写两遍幂等', () => {
-    const profileDir = fakeProfile();
-    const versionsDir = join(caseDir(), 'versions');
-    const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES });
-    writeProfileLinks({ profileDir, links });
-    const first = readFileSync(join(profileDir, 'package.json'), 'utf8');
-    writeProfileLinks({ profileDir, links });
-    expect(readFileSync(join(profileDir, 'package.json'), 'utf8')).toBe(first);
-
-    const manifest = JSON.parse(first) as {
-      dependencies: Record<string, string>;
-      dsh: { profile: { bundles: readonly string[] } };
-    };
-    for (const link of links) {
-      expect(manifest.dependencies[link.pkg]).toBe(link.spec);
-      expect(link.spec.startsWith('link:')).toBe(true);
-      expect(isManagedLinkSpec(link.spec, versionsDir, profileDir)).toBe(true);
-    }
-    expect(manifest.dependencies['@acme/module-cmdb']).toBe('1.1.5');
-    expect(manifest.dsh.profile.bundles).toEqual([
-      '@deepseek-ai/dsh-base',
-      '@deepseek-ai/dsh-web-app',
-      '@dsh-workbench/core',
-    ]);
   });
 
   it('只认自己管的版本目录：指向仓库的开发副本被拒', () => {
@@ -444,7 +425,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
 
     const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES });
     flipProfileLinks(links);
-    writeProfileLinks({ profileDir, links });
+    writePointerSpecs(profileDir, PACKAGES);
     const manifestNow = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>;
     };
@@ -482,7 +463,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
 
     const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES });
     flipProfileLinks(links);
-    writeProfileLinks({ profileDir, links });
+    writePointerSpecs(profileDir, PACKAGES);
     const restored = restoreUpdateJournal({ record: { ...record, state: 'manifest' }, file: journalPath });
 
     expect(restored.ok).toBe(true);
@@ -499,7 +480,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     fakeVersionDir(versionsDir, V2);
     const profileDir = linkedProfile(versionsDir, V1);
     const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES });
-    writeProfileLinks({ profileDir, links });
+    writePointerSpecs(profileDir, PACKAGES);
     const obsolete = '@dsh-workbench/adapter-profile';
     const spec = `link:.dsh-workbench/current/node_modules/${obsolete}`;
     const manifestPath = join(profileDir, 'package.json');
@@ -514,7 +495,7 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     expect(record.removed?.map((item) => item.pkg)).toEqual([obsolete]);
 
     flipProfileLinks(links);
-    writeProfileLinks({ profileDir, links });
+    writePointerSpecs(profileDir, PACKAGES);
     const pruned = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
     delete pruned.dependencies[obsolete];
     writeJsonFile(manifestPath, pruned);

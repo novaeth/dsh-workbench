@@ -376,6 +376,26 @@ export function isManagedLinkSpec(spec: string, versionsDir: string, baseDir: st
   }
 }
 
+export function isUpdatableRegistrySpec(spec: string): boolean {
+  const trimmed = spec.trim();
+  if (trimmed === '') return true;
+  if (trimmed.startsWith('npm:')) {
+    const rest = trimmed.slice('npm:'.length);
+    if (/^[a-z][a-z0-9+.-]*:/i.test(rest)) return false;
+    const match = /^(?:@[^/@]+\/)?[^@/]+(?:@(.+))?$/.exec(rest);
+    if (match === null) return false;
+    const target = match[1];
+    if (target === undefined) return true;
+    return !/[\\/]/.test(target) && !/^[a-z][a-z0-9+.-]*:/i.test(target);
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;
+  if (/^[^@/\s]+@[^:/\s]+:/.test(trimmed)) return false;
+  if (/[\\/]/.test(trimmed)) return false;
+  if (trimmed === '.' || trimmed === '..') return false;
+  if (/\.(?:tgz|tar\.gz|tar)$/i.test(trimmed)) return false;
+  return !/\s/.test(trimmed) || /^v?[<>=^~*\d]/.test(trimmed);
+}
+
 function isUnder(root: string, target: string): boolean {
   return target === root || target.startsWith(`${root}${path.sep}`);
 }

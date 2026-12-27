@@ -33,7 +33,6 @@ import {
   versionMissingOf,
   versionSelfCheck,
   versionTreeNoteOf,
-  writeProfileLinks,
   writeVersionProject,
   type VersionLink,
 } from './version/version-dir.js';
@@ -51,7 +50,6 @@ export interface SelfUpdateRunDeps {
   readonly now?: (() => string) | undefined;
   readonly sleep?: ((ms: number) => Promise<void>) | undefined;
   readonly flip?: ((links: readonly VersionLink[]) => void) | undefined;
-  readonly writeManifest?: ((input: { readonly profileDir: string; readonly links: readonly VersionLink[] }) => void) | undefined;
   readonly entryProbe?: VersionEntryProbe | undefined;
   readonly inUseWaitMs?: number | undefined;
   readonly diag?: import('@dsh-workbench/shared/host').DiagRecorder | undefined;
@@ -336,7 +334,6 @@ async function applyStep(
       const restored = restoreUpdateJournal({ record, file: journalPath, log });
       return { ok: false, detail: `${flipped.detail}；${restored.detail}` };
     }
-    const writeManifest = deps.writeManifest ?? writeProfileLinks;
     try {
       const unmanaged = unmanagedUpdateLinks({
         profileDir: step.profileDir,
@@ -347,7 +344,6 @@ async function applyStep(
         throw new Error(`这些依赖不是托管形态，先不切过去：${unmanaged.join('、')}`);
       }
       persist({ state: 'manifest' });
-      writeManifest({ profileDir: step.profileDir, links: step.links });
       const aligned = reconcileWorkbenchLinks({
         profileDir: step.profileDir,
         versionDir: plan.versionDir,

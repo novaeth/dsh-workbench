@@ -6,13 +6,13 @@ import {
   generationPointerSpec,
   generationPointerTarget,
   isManagedLinkSpec,
+  isUpdatableRegistrySpec,
   moveDir,
   relinkTo,
   removePath,
   replaceScopeRegistry,
   withReleaseAge,
   writeGenerationPointer,
-  writeJsonFile,
   writeTextFile,
 } from '@dsh-workbench/shared/host';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from '../../install/install-retry.js';
@@ -228,26 +228,6 @@ export function flipProfileLinks(links: readonly VersionLink[]): void {
   for (const link of links) relinkTo(link.link, generationPointerPackagePath(link.profileDir, link.pkg));
 }
 
-function isUpdatableRegistrySpec(spec: string): boolean {
-  const trimmed = spec.trim();
-  if (trimmed === '') return true;
-  if (trimmed.startsWith('npm:')) {
-    const rest = trimmed.slice('npm:'.length);
-    if (/^[a-z][a-z0-9+.-]*:/i.test(rest)) return false;
-    const match = /^(?:@[^/@]+\/)?[^@/]+(?:@(.+))?$/.exec(rest);
-    if (match === null) return false;
-    const target = match[1];
-    if (target === undefined) return true;
-    return !/[\\/]/.test(target) && !/^[a-z][a-z0-9+.-]*:/i.test(target);
-  }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return false;
-  if (/^[^@/\s]+@[^:/\s]+:/.test(trimmed)) return false;
-  if (/[\\/]/.test(trimmed)) return false;
-  if (trimmed === '.' || trimmed === '..') return false;
-  if (/\.(?:tgz|tar\.gz|tar)$/i.test(trimmed)) return false;
-  return !/\s/.test(trimmed) || /^v?[<>=^~*\d]/.test(trimmed);
-}
-
 export function unmanagedUpdateLinks(input: {
   readonly profileDir: string;
   readonly versionsDir: string;
@@ -264,25 +244,6 @@ export function unmanagedUpdateLinks(input: {
       if (spec === undefined) return false;
       return !isUpdatableRegistrySpec(spec) && !isManagedLinkSpec(spec, input.versionsDir, input.profileDir);
     });
-}
-
-export function writeProfileLinks(input: {
-  readonly profileDir: string;
-  readonly links: readonly VersionLink[];
-}): void {
-  const manifestPath = join(input.profileDir, 'package.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown> & {
-    dependencies?: Record<string, string> | undefined;
-  };
-  const dependencies = { ...(manifest.dependencies ?? {}) };
-  let changed = false;
-  for (const link of input.links) {
-    if (dependencies[link.pkg] === link.spec) continue;
-    dependencies[link.pkg] = link.spec;
-    changed = true;
-  }
-  if (!changed) return;
-  writeJsonFile(manifestPath, { ...manifest, dependencies });
 }
 
 function manifestOf(packages: readonly string[], version: string): Record<string, unknown> {

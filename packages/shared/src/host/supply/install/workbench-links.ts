@@ -1,19 +1,26 @@
-import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { linkDir, removePath, writeJsonFile, writeTextFile } from '../../runtime/fs/fs-write.js';
+import { linkDir, removePath, writeTextFile } from '../../runtime/fs/fs-write.js';
 import {
   generationLinkTarget,
   generationPointerPackagePath,
-  relinkTo,
-  generationPointerPath,
   generationPointerSpec,
   generationPointerTarget,
   writeGenerationPointer,
 } from '../release/generation-pointer.js';
-import { isManagedLinkSpec } from './installed-module.js';
+import { isManagedLinkSpec, isUpdatableRegistrySpec } from './installed-module.js';
+import {
+  LOCK_FILES,
+  manifestDependencies,
+  messageOf,
+  readLockText,
+  readText,
+  restoreSnapshot,
+  rewriteManifest,
+  snapshotOf,
+} from './workbench-manifest.js';
 
 const SCOPE = '@dsh-workbench';
-const LOCK_FILES = ['pnpm-lock.yaml', join('node_modules', '.pnpm', 'lock.yaml')];
 const SUPPORTED_LOCK_MAJOR = 9;
 
 export interface WorkbenchLinkReconcileInput {
@@ -26,14 +33,6 @@ export interface WorkbenchLinkReconcileInput {
 export interface WorkbenchLinkReconcileResult {
   readonly changed: readonly string[];
   readonly unsupported: readonly string[];
-}
-
-interface ReconcileSnapshot {
-  readonly manifestPath: string;
-  readonly manifestText: string | undefined;
-  readonly locks: readonly { readonly file: string; readonly text: string }[];
-  readonly pointer: string | undefined;
-  readonly links: readonly { readonly path: string; readonly target: string | undefined }[];
 }
 
 /**
@@ -65,6 +64,10 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
     const wanted = targetPackages.includes(pkg);
     const linkPath = join(input.profileDir, 'node_modules', pkg);
     if (!isManagedLinkSpec(spec, versionsDir, input.profileDir)) {
+      if (authoritative && present && wanted && isUpdatableRegistrySpec(spec) && isUsableLink(linkPath)) {
+        managed.push(pkg);
+        continue;
+      }
       if (present || wanted || (authoritative && family.has(pkg))) unsupported.push(pkg);
       continue;
     }
@@ -86,10 +89,19 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
     }
     managed.push(pkg);
   }
+  for (const pkg of targetPackages) {
+    if (!authoritative || Object.hasOwn(dependencies, pkg)) continue;
+    if (!versionPackages.includes(pkg)) continue;
+    if (!isUsableLink(join(input.profileDir, 'node_modules', pkg))) {
+      unsupported.push(pkg);
+      continue;
+    }
+    managed.push(pkg);
+  }
   if (unsupported.length > 0) return { changed: [], unsupported: unsupported.sort() };
   if (managed.length === 0 && obsolete.length === 0) return { changed: [], unsupported: [] };
   const specs = new Map(managed.map((pkg) => [pkg, generationPointerSpec(pkg)] as const));
-  const snapshot = snapshotOf(input.profileDir, [...managed, ...obsolete]);
+  const snapshot = snapshotOf(input.profileDir, [...managed, ...obsolete], resolveLinkTarget);
   const changed = new Set<string>();
   try {
     writeGenerationPointer(input.profileDir, input.versionDir);
@@ -160,73 +172,6 @@ function isUsableLink(path: string): boolean {
   return info === undefined || info.isSymbolicLink() || !info.isDirectory();
 }
 
-function snapshotOf(profileDir: string, packages: readonly string[]): ReconcileSnapshot {
-  const manifestPath = join(profileDir, 'package.json');
-  const locks: { file: string; text: string }[] = [];
-  for (const name of LOCK_FILES) {
-    const file = join(profileDir, name);
-    const text = readLockText(file);
-    if (text !== undefined) locks.push({ file, text });
-  }
-  const pointer = generationPointerTarget(profileDir);
-  return {
-    manifestPath,
-    manifestText: readText(manifestPath),
-    locks,
-    pointer: pointer === undefined ? undefined : resolve(pointer),
-    links: packages.map((pkg) => {
-      const path = join(profileDir, 'node_modules', pkg);
-      return { path, target: resolveLinkTarget(path) };
-    }),
-  };
-}
-
-function restoreSnapshot(snapshot: ReconcileSnapshot, profileDir: string): string[] {
-  const problems: string[] = [];
-  if (snapshot.manifestText !== undefined) {
-    try {
-      writeTextFile(snapshot.manifestPath, snapshot.manifestText);
-    } catch (error) {
-      problems.push(`清单没退回去（${messageOf(error)}）`);
-    }
-  }
-  for (const lock of snapshot.locks) {
-    try {
-      writeTextFile(lock.file, lock.text);
-    } catch (error) {
-      problems.push(`锁没退回去（${messageOf(error)}）`);
-    }
-  }
-  for (const link of snapshot.links) {
-    try {
-      if (link.target === undefined) removePath(link.path);
-      else relinkTo(link.path, link.target);
-    } catch (error) {
-      problems.push(`${link.path} 没退回去（${messageOf(error)}）`);
-    }
-  }
-  try {
-    if (snapshot.pointer === undefined) removePath(generationPointerPath(profileDir));
-    else writeGenerationPointer(profileDir, snapshot.pointer);
-  } catch (error) {
-    problems.push(`指针没退回去（${messageOf(error)}）`);
-  }
-  return problems;
-}
-
-function readText(file: string): string | undefined {
-  try {
-    return readFileSync(file, 'utf8');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw error;
-  }
-}
-
-function readLockText(file: string): string | undefined {
-  return readText(file);
-}
-
 function managedPackagesOf(versionDir: string): readonly string[] {
   const root = join(versionDir, 'node_modules', SCOPE);
   try {
@@ -238,50 +183,6 @@ function managedPackagesOf(versionDir: string): readonly string[] {
   } catch {
     return [];
   }
-}
-
-function manifestDependencies(profileDir: string): Record<string, string> | undefined {
-  const text = readText(join(profileDir, 'package.json'));
-  if (text === undefined) return undefined;
-  try {
-    const parsed = JSON.parse(text) as { readonly dependencies?: unknown };
-    const table = parsed.dependencies;
-    if (typeof table !== 'object' || table === null || Array.isArray(table)) return undefined;
-    const dependencies: Record<string, string> = {};
-    for (const [pkg, spec] of Object.entries(table as Record<string, unknown>)) {
-      if (typeof spec === 'string') dependencies[pkg] = spec;
-    }
-    return dependencies;
-  } catch {
-    return undefined;
-  }
-}
-
-function rewriteManifest(
-  profileDir: string,
-  specs: ReadonlyMap<string, string>,
-  remove: readonly string[],
-): readonly string[] {
-  const dependencies = manifestDependencies(profileDir);
-  if (dependencies === undefined) throw new Error('profile 的 package.json 读不出来');
-  const changed: string[] = [];
-  for (const [pkg, spec] of specs) {
-    if (!Object.hasOwn(dependencies, pkg)) continue;
-    if (dependencies[pkg] === spec) continue;
-    dependencies[pkg] = spec;
-    changed.push(pkg);
-  }
-  for (const pkg of remove) {
-    if (!Object.hasOwn(dependencies, pkg)) continue;
-    delete dependencies[pkg];
-    changed.push(pkg);
-  }
-  if (changed.length === 0) return [];
-  const text = readText(join(profileDir, 'package.json'));
-  if (text === undefined) throw new Error('profile 的 package.json 读不出来');
-  const parsed = JSON.parse(text) as Record<string, unknown>;
-  writeJsonFile(join(profileDir, 'package.json'), { ...parsed, dependencies });
-  return changed;
 }
 
 function packageOfEntry(name: string): string {
@@ -519,10 +420,6 @@ function importerEntriesOf(
     entries.set(pkg, found);
   }
   return entries;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function indentOf(line: string): number {
