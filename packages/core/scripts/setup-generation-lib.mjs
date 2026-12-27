@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { execa } from 'execa';
 import {
+  SELF_UPDATE_PACKAGES,
   compareVersions,
   generationAlignedProblems,
   generationPointerTarget,
@@ -44,23 +45,28 @@ export async function installGeneration(input) {
       message: `拒绝降级：profile 里是 ${installed}，要装的是 ${version}。确实要降级请加 --allow-downgrade`,
     };
   }
-  const project = versionProjectFiles({ profileDir: input.profileDir, versionsDir: join(root, 'versions'), version });
+  const project = versionProjectFiles({
+    profileDir: input.profileDir,
+    versionsDir: join(root, 'versions'),
+    version,
+    packages: SELF_UPDATE_PACKAGES,
+  });
   const coreDir = join(project.dir, 'node_modules', CORE);
-  if (versionSelfCheck({ versionDir: project.dir, version })) {
+  if (versionSelfCheck({ versionDir: project.dir, version, packages: SELF_UPDATE_PACKAGES })) {
     writeOut(coreDir);
     return { ok: true, code: 0, coreDir };
   }
   writeVersionProject(project);
   try {
     await runPnpm(project.dir);
-    if (!versionSelfCheck({ versionDir: project.dir, version })) {
+    if (!versionSelfCheck({ versionDir: project.dir, version, packages: SELF_UPDATE_PACKAGES })) {
       removePath(join(project.dir, 'node_modules'));
       await runPnpm(project.dir);
     }
   } catch (error) {
     return { ok: false, code: 1, message: `版本目录没装成：${messageOf(error)}` };
   }
-  if (!versionSelfCheck({ versionDir: project.dir, version })) {
+  if (!versionSelfCheck({ versionDir: project.dir, version, packages: SELF_UPDATE_PACKAGES })) {
     return { ok: false, code: 1, message: `版本目录仍然不全：${project.dir}` };
   }
   writeOut(coreDir);
@@ -73,7 +79,7 @@ export function adoptGeneration(input) {
   const version = versionOfProfile(input.profileDir, input.version);
   if (version === undefined) return { ok: false, code: 1, message: '读不到要迁到哪一代' };
   const versionDir = join(root, 'versions', version);
-  if (!versionSelfCheck({ versionDir, version })) {
+  if (!versionSelfCheck({ versionDir, version, packages: SELF_UPDATE_PACKAGES })) {
     return { ok: false, code: 1, message: `版本目录不全，不把 profile 指过去：${versionDir}` };
   }
   const result = reconcileWorkbenchLinks({ profileDir: input.profileDir, versionDir });

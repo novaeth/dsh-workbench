@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
-import { createWorkspaceStore, PROVISION_ACTIONS } from '@dsh-workbench/shared/host';
+import { createWorkspaceStore, isNewerVersion, PROVISION_ACTIONS } from '@dsh-workbench/shared/host';
 import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/host';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { BundleManager } from '@dsh-workbench/shared/host';
@@ -44,6 +44,7 @@ function pluginSupply(): SupplyPort {
     latestVersion: release.latestVersion,
     missingReleaseParts: release.missingReleaseParts,
     probeRelease: release.probeRelease,
+    isNewerVersion,
     isolatedRoot: () => '/tmp/wb-dispatch-runtime',
     isolatedHome: () => '/tmp/wb-dispatch-home',
     modules: { isolatedRoot: () => '/tmp/wb-dispatch-runtime', isolatedHome: () => '/tmp/wb-dispatch-home' },
@@ -194,13 +195,15 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-dispatch-'));
       const ledger = createPluginLedger({ store: createWorkspaceStore({ root }), home: '/tmp/wb-home' });
       ledger.intend({ package: '@a/plugin', registry: 'https://r.example/' });
-      const fake = createFakeShell((call) =>
-        call.command.startsWith('npm view')
-          ? { stdout: '1.0.1\n' }
-          : call.command.includes('share-data-root.mjs')
-            ? { stdout: '迁移完成：新增 2 个项目，补了 0 个文件；旧目录保留。\n' }
-            : { stdout: '' },
-      );
+      const fake = createFakeShell((call) => {
+        if (call.command.includes('dependencies optionalDependencies')) return { stdout: '' };
+        if (call.command.includes('dist.tarball')) return { stdout: 'https://r.example/pkg.tgz\n' };
+        if (call.command.startsWith('npm view')) return { stdout: '1.0.1\n' };
+        if (call.command.includes('share-data-root.mjs')) {
+          return { stdout: '迁移完成：新增 2 个项目，补了 0 个文件；旧目录保留。\n' };
+        }
+        return { stdout: '' };
+      });
       const market = createMarketService({
         supply: pluginSupply(),
       command: 'opencli',        manifests: [unit('issues')],
@@ -209,7 +212,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
         bundles: fakeBundles(),
         installed: (pkg) => ({ kind: 'unknown', pkg }),
         modules: () => [{ pkg: '@a/issues', unit: 'issues', version: '0.1.0' }],
-        workbench: (pkg) => ({ pkg, version: '0.1.0' }),
+        workbench: (pkg) => ({ pkg, version: '0.1.0', registry: 'https://r.example/' }),
         ledger,
         dshHome: () => homeRoot,
         profileName: () => 'workbench',
@@ -253,11 +256,18 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
   });
 
   it('★ 工作台那条路只认工作台自己那个包名（别的包不许借它进这台机器）', async () => {
+    const fake = createFakeShell((call) => {
+      if (call.command.includes('dependencies optionalDependencies')) return { stdout: '' };
+      if (call.command.includes('dist.tarball')) return { stdout: 'https://r.example/pkg.tgz\n' };
+      return call.command.startsWith('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
+    });
     const market = createMarketService({
 
       command: 'opencli',      manifests: [],
       bundles: fakeBundles(),
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+      seam: fakeSeamOf(fake.shell),
+      supply: pluginSupply(),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
       dshHome: () => '/tmp/dsh-home',
       profileName: () => 'workbench',
       selfUpdate: (request) => ({ started: true, paths: selfUpdatePathsOf(request.dshHome), forward: '' }),
