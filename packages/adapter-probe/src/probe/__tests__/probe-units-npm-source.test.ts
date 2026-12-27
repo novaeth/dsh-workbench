@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { probeUnits } from '../../index.js';
+import { createProbePort } from '../../index.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
 import type { SupplySource } from '@dsh-workbench/shared/host';
@@ -29,7 +29,7 @@ async function probeNpmSource(sources: readonly SupplySource[]) {
   vi.stubEnv('DSH_WORKBENCH_HOME', ROOT);
   const fake = createFakeShell([pluginsOf([{ name: 'other', commands: [] }])]);
 
-  const [result] = await probeUnits({
+  const [result] = await createProbePort().probeUnits({
     seam: seamFor(fake.shell),
     runtimeCommands: { opencli: 'opencli' },
     units: [

@@ -983,6 +983,11 @@ NeedState / UnitCapability
 `runtimeCommands` 已经喂进探针：探针不自己去读运行时的文件（见「现状」那一节）。扩展是否可用由
 命令面给出事实；通道自身声明的范围与版本仍由握手校验，判定权在探针与握手，模块与界面都不自己算。
 
+**依赖判定（dependency probe）** module（`adapter-probe/src/probe/dependency-probe.ts`）由每次
+`createProbePort()` 独立创建，拥有 TTL 缓存、在飞去重与缓存写回顺序；freshness 比较声明内容、
+运行时命令、平台与影响判定的环境输入。普通调用共享在飞结果，较旧 `force` 不覆盖较新请求已写入的
+缓存；`ProbePort` 调用形状、30 秒 TTL 与 `unchecked` 不缓存不变（ADR-0180）。
+
 运行时版本本身不是模块的判断依据：模块只说「我要哪个运行时的哪几条命令」，版本由适配器报，名字由
 适配器的 profile 给。
 
@@ -1132,6 +1137,8 @@ app/client.tsx
   菜单由开转关且最近一次按下不在 picker 内时，控制器给出一次 picker 关闭信号；picker 只消费信号，不再自己监听 document。
 - **会话搜索（session search）** module（`app/layouts/sidebar/search/session-search-session.ts`）拥有搜索防抖、重试退避、自动翻页、在飞去重与取消；`useSessionSearch` 只按上下文与范围订阅，并在现有钩子时机调用（ADR-0166）。
 - **左栏档位启停（sidebar edition boot）** module（`app/layouts/sidebar/sidebar-edition-boot.ts`）拥有槽位认领、官方 / 自有等待、失败回退、重试计数与重载预算；`client.tsx` 只启动一次尝试（ADR-0174）。
+- **面板列运行（panel column runtime）** module（`app/layouts/rightbar/runtime/panel-column-runtime.ts`）按实例拥有列选择、dsh 借道 / 回收、轨道呈现、长任务详情、宽度播种与启动清理；`client.tsx` 只交依赖，临时详情不跨实例，持久化的展开状态与当前列仍恢复（ADR-0179）。
+- **Workspace 添加与打开（workspace intake）** module（`app/layouts/sidebar/workspace-state/workspace-intake.ts`）拥有目录选择、创建、忙碌 / 失败、重复触发与晚到结果，以及已有 / 新 Workspace 的会话打开时序；React 只订阅快照。长任务按路径打开 Workspace 的唯一规则收在 `workspace-state/long-task-workspace.ts`，不再共享 `session-pick` 转发文件。
 - **审批画面（approval screens）** module（`app/layouts/approval-screens.ts`）以一张表拥有每种审批画面的匹配、行、提示与加载键；`approval-detail` 只做接线与座位渲染（ADR-0172）。
 - **启动体检视图（gate view）** module（`app/layouts/env-gate/gate-view.ts`）拥有启动体检的动作、提示、步骤、修复卡顺序与重试目标投影；修复卡顺序为唯一准绳，`boot-gate` / `gate-dom` 只接线（ADR-0167）。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。

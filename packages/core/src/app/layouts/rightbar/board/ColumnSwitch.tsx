@@ -4,7 +4,7 @@ import { IconBrandMark } from '@dsh-workbench/shared';
 import { Tip } from '@/shared/components/Tip';
 import { Button, IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
 import { pressedColumns, type RightbarColumn, type RightbarState } from '../shell/store';
-import type { DshColumnSource } from './dsh-column-source';
+import type { DshColumnSource } from '../runtime/dsh-column-source';
 import styles from './ColumnSwitch.module.css';
 
 export interface ColumnSwitchProps {

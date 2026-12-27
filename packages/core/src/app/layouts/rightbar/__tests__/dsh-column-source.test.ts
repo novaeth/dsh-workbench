@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDshColumnSource } from '../board/dsh-column-source';
+import { createDshColumnSource } from '../runtime/dsh-column-source';
 
 function fakeWatch() {
   const listeners = new Set<() => void>();

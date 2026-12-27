@@ -5,6 +5,7 @@ const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 const SIDEBAR = read('Sidebar.tsx');
+const INTAKE = read('workspace-state/workspace-intake.ts');
 const SIDEBAR_SEARCH = read('search/use-sidebar-search.ts');
 const LIST = read('session/SessionList.tsx');
 const RESULTS = read('search/SessionSearchResults.tsx');
@@ -49,9 +50,8 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(SIDEBAR).not.toContain('currentProjectId');
     expect(SIDEBAR).toContain('query={search.query}');
     expect(SIDEBAR).toContain('searchSessions={props.searchSessions}');
-    const start = SIDEBAR.indexOf('const pickProject = (workspaceId: string) => {');
-    const block = SIDEBAR.slice(start, SIDEBAR.indexOf('\n  };', start));
-    expect(block).toContain('input.search.onClose();');
+    expect(SIDEBAR).toContain('closeSearch: search.onClose');
+    expect(INTAKE).toContain('input.closeSearch();');
   });
 
   it('★ 客户端适配层把请求原样转给官方 searchStream（只做 SessionId 收窄）', () => {

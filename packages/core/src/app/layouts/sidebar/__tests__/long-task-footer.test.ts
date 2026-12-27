@@ -109,9 +109,8 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(WORKSPACE).toContain('environments: ctx.workspaces.environments.getSnapshot()');
     expect(WORKSPACE).toContain('sessionId: session');
     expect(WORKSPACE).toContain('void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);');
-    const pick = read('session/session-pick.ts');
-    expect(pick).toContain('one.sessionIds.includes(');
-    expect(pick).toContain('folderContainingPath(foldersOf(one), path)');
+    expect(WORKSPACE).toContain('one.sessionIds.includes(');
+    expect(WORKSPACE).toContain('folderContainingPath(foldersOf(one), path)');
   });
 
   it('★★ 收起态是一枚任务图标，状态点挂在它的右上角；全收尾就不挂点', () => {

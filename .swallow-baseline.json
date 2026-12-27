@@ -96,7 +96,7 @@
     "packages/core/src/app/layouts/market/discover/discover-view.ts|catch|57959ecfae8c": 1,
     "packages/core/src/app/layouts/market/discover/use-git-transport.ts|dotcatch|6ee877183f21": 1,
     "packages/core/src/app/layouts/rightbar/board/board-fact.ts|catch|4448e1dbcb7f": 1,
-    "packages/core/src/app/layouts/rightbar/board/dsh-borrow.ts|catch|90f8ab65d89a": 1,
+    "packages/core/src/app/layouts/rightbar/runtime/dsh-borrow.ts|catch|90f8ab65d89a": 1,
     "packages/core/src/app/layouts/rightbar/market-detail/market-detail-facts.ts|catch|f6a9ec893815": 1,
     "packages/core/src/app/layouts/sidebar/sidebar-edition-boot.ts|catch|3800bc3496cd": 2,
     "packages/core/src/app/layouts/sidebar/sidebar-edition-boot.ts|catch|4a7b773af23f": 1,

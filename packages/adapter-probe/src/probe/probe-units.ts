@@ -5,13 +5,11 @@ import { join } from 'node:path';
 import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.js';
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
-  PROBE_TTL_MS,
   binScopeOf,
   builtinCommandsOf,
   buildSupplyIndex,
   NEED_KIND_SPECS,
   needIdOf,
-  hostOsOf,
   noWrite,
   npmSourceOf,
   toolLookupOf,
@@ -34,7 +32,6 @@ import type {
   UnitCapability,
 } from '@dsh-workbench/shared/host';
 import { probeRelease } from './release-port.js';
-import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { releaseLatestOf } from './probe-release-bins.js';
 import { cliCatalogPath } from '@dsh-workbench/adapter-runtime';
@@ -45,12 +42,6 @@ export type { NeedProbeInput, NeedState, UnitCapability } from '@dsh-workbench/s
 const BINARY_PROBE_TIMEOUT_MS = 5_000;
 const PROBE_CONCURRENCY = 4;
 const KNOWN_RUNTIMES: readonly string[] = ['opencli'];
-
-function passedThrough<T extends object>(value: Record<string, unknown>): T {
-  const out: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value)) if (item !== undefined) out[key] = item;
-  return out as T;
-}
 
 function nodePlatformOf(platform: HostOs): NodeJS.Platform {
   return platform === 'other' ? process.platform : platform;
@@ -118,7 +109,7 @@ function conflictOf(index: SupplyIndex, need: ExtensionNeed | LibNeed): string |
 
 async function releasesOf(
   index: SupplyIndex,
-  options: { seam: Seam; force: boolean },
+  options: { seam: Seam; force: boolean; env: Readonly<Record<string, string | undefined>> },
 ): Promise<ReadonlyMap<string, PluginRelease>> {
   const entries = [...index.entries.values()].filter(
     (entry) => entry.kind === 'extension' && !entry.conflicted,
@@ -126,7 +117,7 @@ async function releasesOf(
   const signals = await mapWithLimit(entries, PROBE_CONCURRENCY, async (entry) => {
     const source = npmSourceOf(entry.sources);
     if (source === undefined) return undefined;
-    const registry = npmRegistryOf(source, process.env);
+    const registry = npmRegistryOf(source, options.env);
     return probeRelease({
       seam: options.seam,
       package: entry.package,
@@ -143,20 +134,6 @@ async function releasesOf(
   return found;
 }
 
-const pendingProbes = new Map<string, Promise<UnitCapability[]>>();
-
-function cacheKeyOf(commandKey: string, units: readonly NeedProbeInput[], unit: string): string {
-  const scope = units.map((one) => one.unit).sort().join('|');
-  return `${commandKey}:${scope}:${unit}`;
-}
-
-function commandKeyOf(
-  runtimeCommands: Readonly<Record<string, string>>,
-  platform: HostOs,
-): string {
-  return `${platform}:${Object.values(runtimeCommands).sort().join('|')}`;
-}
-
 function runtimeCommandOf(
   need: ExtensionNeed,
   runtimeCommands: Readonly<Record<string, string>>,
@@ -166,64 +143,22 @@ function runtimeCommandOf(
   return KNOWN_RUNTIMES.includes(need.runtime) ? need.runtime : undefined;
 }
 
-export async function probeUnits(options: {
-  seam: Seam;
-  runtimeCommands: Readonly<Record<string, string>>;
-  units: readonly NeedProbeInput[];
-  force?: boolean;
-  platform?: HostOs | undefined;
-  managedBinDirs?: readonly string[] | undefined;
-  binRoot?: string | undefined;
-  fetchLatest?: typeof fetch | undefined;
-}): Promise<UnitCapability[]> {
-  const { seam, runtimeCommands, units, force = false } = options;
-  const platform = options.platform ?? hostOsOf();
-  const commandKey = commandKeyOf(runtimeCommands, platform);
-
-  const hits = units.map((unit) => unitCache.get(cacheKeyOf(commandKey, units, unit.unit)));
-  if (!force && hits.every((hit) => hit !== undefined)) {
-    return hits as UnitCapability[];
-  }
-
-  const key = `${commandKey}:${units.map((unit) => unit.unit).join('|')}`;
-  if (!force) {
-    const shared = pendingProbes.get(key);
-    if (shared !== undefined) return shared;
-  }
-
-  const task = loadCapabilities(
-    passedThrough({
-      seam,
-      runtimeCommands,
-      units,
-      force,
-      platform,
-      managedBinDirs: options.managedBinDirs,
-      binRoot: options.binRoot,
-      fetchLatest: options.fetchLatest,
-    }),
-  );
-  pendingProbes.set(key, task);
-  try {
-    return await task;
-  } finally {
-    if (pendingProbes.get(key) === task) pendingProbes.delete(key);
-  }
+export interface CapabilityProbeOptions {
+  readonly seam: Seam;
+  readonly runtimeCommands: Readonly<Record<string, string>>;
+  readonly units: readonly NeedProbeInput[];
+  readonly force: boolean;
+  readonly platform: HostOs;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly managedBinDirs?: readonly string[] | undefined;
+  readonly binRoot?: string | undefined;
+  readonly fetchLatest?: typeof fetch | undefined;
 }
 
-async function loadCapabilities(options: {
-  seam: Seam;
-  runtimeCommands: Readonly<Record<string, string>>;
-  units: readonly NeedProbeInput[];
-  force: boolean;
-  platform: HostOs;
-  managedBinDirs?: readonly string[] | undefined;
-  binRoot?: string | undefined;
-  fetchLatest?: typeof fetch | undefined;
-}): Promise<UnitCapability[]> {
-  const { seam, runtimeCommands, units, force, platform } = options;
+export async function loadCapabilities(options: CapabilityProbeOptions): Promise<UnitCapability[]> {
+  const { seam, runtimeCommands, units, force, platform, env } = options;
   const index = buildSupplyIndex(units.map((unit) => ({ id: unit.unit, needs: unit.needs })), {
-    env: process.env,
+    env,
     packagePrefix: 'opencli-plugin-',
   });
 
@@ -243,7 +178,7 @@ async function loadCapabilities(options: {
   );
 
   const root = workbenchRoot();
-  const probeEnv: NodeJS.ProcessEnv = { ...process.env };
+  const probeEnv: NodeJS.ProcessEnv = { ...env };
   const seedPaths = runtimeSeedPaths(root, nodePlatformOf(platform));
   for (const dir of [seedPaths.opencliBinDir, libsBinDir(), seedPaths.entryDir]) prependPath(dir, probeEnv);
   const managedDirs = options.managedBinDirs ?? managedBinDirsOf(root, nodePlatformOf(platform));
@@ -292,7 +227,7 @@ async function loadCapabilities(options: {
     force,
     ...(options.fetchLatest === undefined ? {} : { fetchImpl: options.fetchLatest }),
   });
-  const releaseProbes = releasesOf(index, { seam, force });
+  const releaseProbes = releasesOf(index, { seam, force, env });
   const [, , libStates, releases, latestByRepo] = await Promise.all([
     binProbes,
     runtimeProbes,
@@ -322,7 +257,7 @@ async function loadCapabilities(options: {
         const repo = need.install?.kind === 'release' ? need.install.repo.trim() : '';
         return binStateOf(need, present, recordOf(need.name), latestByRepo.get(repo), probe?.failure);
       }
-      if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, process.env[need.name]);
+      if (probeClass === 'env' && need.kind === 'env') return envStateOf(need, env[need.name]);
       if (probeClass === 'package' && need.kind === 'lib') {
         return (
           libStates.get(libStateKeyOf(need)) ?? libStates.get(need.name) ?? {
@@ -372,49 +307,5 @@ async function loadCapabilities(options: {
       });
     });
 
-  return units.map((unit) => {
-    const capability = aggregate(
-      unit.unit,
-      unit.needs,
-      statesOfUnit(unit),
-    );
-    const cacheable =
-      capability.status !== 'unchecked' &&
-      !capability.needs.some((need) => need.kind === 'bin' && need.status === 'unchecked');
-    if (cacheable) {
-      unitCache.set(cacheKeyOf(commandKeyOf(runtimeCommands, platform), units, unit.unit), capability);
-    }
-    return capability;
-  });
+  return units.map((unit) => aggregate(unit.unit, unit.needs, statesOfUnit(unit)));
 }
-
-export async function probeUnitCommands(options: {
-  seam: Seam;
-  runtimeCommands?: Readonly<Record<string, string>> | undefined;
-  unit: NeedProbeInput;
-  force?: boolean;
-  catalog?: readonly NeedProbeInput[];
-  platform?: HostOs | undefined;
-}): Promise<UnitCapability> {
-  const units = options.catalog === undefined ? [options.unit] : options.catalog;
-  const all = await probeUnits(
-    passedThrough({
-      seam: options.seam,
-      runtimeCommands: options.runtimeCommands ?? {},
-      units,
-      force: options.force,
-      platform: options.platform,
-    }),
-  );
-  const found = all.find((item) => item.unit === options.unit.unit);
-  return (
-    found ?? aggregate(options.unit.unit, options.unit.needs, [])
-  );
-}
-
-const unitCache = createTimedMemo<UnitCapability>(PROBE_TTL_MS);
-
-export const resetProbeCache = (): void => {
-  unitCache.clear();
-  pendingProbes.clear();
-};

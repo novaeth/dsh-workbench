@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PROBE_TTL_MS } from '@dsh-workbench/shared/host';
-import { probeUnits, resetProbeCache } from '../../index.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PROBE_TTL_MS, type Seam } from '@dsh-workbench/shared/host';
+import { createProbePort, type WorkbenchProbePort } from '../../index.js';
 import { binNeedOf } from '@dsh-workbench/shared/testing';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
@@ -14,11 +14,15 @@ function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
 
 
 const homes: string[] = [];
+let probeUnits: WorkbenchProbePort['probeUnits'];
+
+beforeEach(() => {
+  probeUnits = createProbePort().probeUnits;
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  resetProbeCache();
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });
 });
 
@@ -45,6 +49,14 @@ const unitsOf = (id: string) => [
 const listOf = (commands: string[]) => ({
   stdout: JSON.stringify(commands.map((command) => ({ site: 'demo', name: command }))),
 });
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
 
 describe('probeUnits 的保鲜期', () => {
   it('保鲜期内**不重探**（一轮 `plugin list` 回答所有套件，重复读不吃进程）', async () => {
@@ -138,5 +150,60 @@ describe('probeUnits 的保鲜期', () => {
     expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('outdated');
     expect((await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units, force: true }))[0]?.status).toBe('ok');
     expect(fake.calls).toHaveLength(2);
+  });
+
+  it('两个 ProbePort 实例不共享缓存命中', async () => {
+    seedDemo();
+    const firstFake = createFakeShell([listOf(['issues'])]);
+    const secondFake = createFakeShell([listOf(['issues'])]);
+    const units = unitsOf('cache-instance');
+
+    await createProbePort().probeUnits({ seam: seamFor(firstFake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    await createProbePort().probeUnits({ seam: seamFor(secondFake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+
+    expect(firstFake.calls).toHaveLength(1);
+    expect(secondFake.calls).toHaveLength(1);
+  });
+
+  it('同一个单元 id 的声明变化后重新判定', async () => {
+    seedDemo();
+    const fake = createFakeShell([listOf(['issues']), listOf(['issues'])]);
+    const units = unitsOf('cache-declaration');
+    const changed = [{
+      unit: 'cache-declaration',
+      needs: [{ ...units[0]!.needs[0]!, purpose: '声明已经变化' }],
+    }];
+
+    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units });
+    await probeUnits({ seam: seamFor(fake.shell), runtimeCommands: { opencli: 'opencli' }, units: changed });
+
+    expect(fake.calls).toHaveLength(2);
+  });
+
+  it('较旧 force 晚完成也不覆盖较新 force 写入的缓存', async () => {
+    type RunResult = Awaited<ReturnType<Seam['run']>>;
+    const older = deferred<RunResult>();
+    const newer = deferred<RunResult>();
+    const run = vi.fn()
+      .mockImplementationOnce(() => older.promise)
+      .mockImplementationOnce(() => newer.promise);
+    const seam = { run } as unknown as Seam;
+    const port = createProbePort({ managedBinDirs: ['/opt/workbench/bin'] });
+    const input = {
+      seam,
+      runtimeCommands: {},
+      units: [{ unit: 'force-order', needs: [binNeedOf('gh')] }],
+      force: true,
+    };
+
+    const oldTask = port.probeUnits(input);
+    const newTask = port.probeUnits(input);
+    newer.resolve({ exitCode: 0, stdout: '/opt/workbench/bin/gh\n', stderr: '', timedOut: false, stalled: false, aborted: false } as RunResult);
+    expect((await newTask)[0]?.status).toBe('ok');
+    older.resolve({ exitCode: 1, stdout: '', stderr: '', timedOut: false, stalled: false, aborted: false } as RunResult);
+    await oldTask;
+
+    expect((await port.probeUnits({ ...input, force: false }))[0]?.status).toBe('ok');
+    expect(run).toHaveBeenCalledTimes(2);
   });
 });

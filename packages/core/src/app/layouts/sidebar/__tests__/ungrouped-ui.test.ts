@@ -12,6 +12,7 @@ const STATE = read('workspace-state/use-project-switcher-state.tsx');
 const ITEMS = read('workspace-state/workspace-items.tsx');
 const GROUP = read('recent/RecentGroup.tsx');
 const SECTION = read('workspace/WorkspaceSection.tsx');
+const INTAKE = read('workspace-state/workspace-intake.ts');
 
 describe('自定义左栏的未分组分组', () => {
   it('★ 从会话快照派生：不属于任何工作区的普通会话；当前会话未分组时左栏自动跟过去', () => {
@@ -71,10 +72,10 @@ describe('自定义左栏的未分组分组', () => {
   });
 
   it('★ 选中未分组走和切工作区同一条路：打开组内最该看的会话，不写工作区选择、也不在组内新建会话', () => {
-    expect(SIDEBAR).toContain('if (workspaceId === UNGROUPED_GROUP_ID) {');
-    expect(SIDEBAR).toContain('attentionSessionIdOf({');
-    expect(SIDEBAR).toContain('firstSessionIdOf(input.ungroupedWorkspace, input.sessions, input.archivedIds)');
-    expect(SIDEBAR).toContain('if (picked !== null) input.openSession(picked);');
+    expect(INTAKE).toContain('if (workspaceId === UNGROUPED_GROUP_ID) {');
+    expect(INTAKE).toContain('attentionSessionIdOf({');
+    expect(INTAKE).toContain('firstSessionIdOf(input.ungroupedWorkspace, input.sessions, input.archivedIds)');
+    expect(INTAKE).toContain('if (picked !== null) input.openSession(picked);');
     expect(SIDEBAR).toContain('canCreateSession={canCreateSession && !displayUngrouped}');
   });
 

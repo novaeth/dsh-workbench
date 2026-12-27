@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRightbarTrack } from '../board/rightbar-track';
+import { createRightbarTrack } from '../runtime/rightbar-track';
 
 interface State {
   shown: boolean;

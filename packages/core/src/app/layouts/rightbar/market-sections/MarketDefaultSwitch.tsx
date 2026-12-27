@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useEffect, useState } from 'react';
+import { Fragment, createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import { Tip } from '@/shared/components/Tip';
@@ -28,9 +28,7 @@ export function MarketDefaultSwitch({
 }) {
   const [confirmDefaultOn, setConfirmDefaultOn] = useState(false);
   const [lastDefault, setLastDefault] = useState(defaultShown);
-  useEffect(() => {
-    if (defaultShown !== undefined) setLastDefault(defaultShown);
-  }, [defaultShown]);
+  if (defaultShown !== undefined && defaultShown !== lastDefault) setLastDefault(defaultShown);
   const shownDefault = defaultShown ?? (fallbackDefault ? lastDefault : undefined);
   if (shownDefault === undefined) return null;
   return (

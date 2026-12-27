@@ -1,22 +1,46 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam, type NeedProbeInput, type Seam } from '@dsh-workbench/shared/host';
+import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { extensionNeedOf, envNeedOf, binNeedOf } from '@dsh-workbench/shared/testing';
 import type { Need, NeedState } from '@dsh-workbench/shared/host';
-import { probeUnitCommands, probeUnits, resetProbeCache } from '../../index.js';
+import { createProbePort, type WorkbenchProbePort } from '../../index.js';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
 }
 
+let probeUnits: WorkbenchProbePort['probeUnits'];
+
+beforeEach(() => {
+  probeUnits = createProbePort().probeUnits;
+});
+
+async function probeUnitCommands(options: {
+  seam: Seam;
+  runtimeCommands?: Readonly<Record<string, string>>;
+  unit: NeedProbeInput;
+  force?: boolean;
+  catalog?: readonly NeedProbeInput[];
+  platform?: HostOs;
+}) {
+  const units = options.catalog ?? [options.unit];
+  const found = await probeUnits({
+    seam: options.seam,
+    runtimeCommands: options.runtimeCommands ?? {},
+    units,
+    force: options.force,
+    platform: options.platform,
+  });
+  return found.find((item) => item.unit === options.unit.unit)!;
+}
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
-  resetProbeCache();
   for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true });
 });
 

@@ -99,4 +99,38 @@ describe('swapExternally：进程内换不掉时，从外部进程换一份', ()
     expect(seen[0]?.packages).toEqual([PKG, '@dsh-workbench/shared']);
     expect(seen[1]).not.toHaveProperty('packages');
   });
+
+  it('★ 标记还没落盘 → 按间隔再看，等到了就回盘上那一份', async () => {
+    const { marker, supply } = rig({ after: { kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' } });
+    const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
+    setTimeout(() => {
+      writeFileSync(marker, JSON.stringify({ pkg: PKG, state: 'ok', version: '0.1.1' }));
+    }, 5);
+
+    const after = await swapExternally({ ...base, supply, installed }, { pkg: PKG, from: '0.1.0', to: '0.1.1', pinned: true });
+
+    expect(after).toMatchObject({ kind: 'module', version: '0.1.1' });
+  });
+
+  it('★ 外部执行器报的错 → 转成警告，成功判定不变', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-swap-'));
+    const marker = join(dir, 'self-update.json');
+    const warned: string[] = [];
+    const supply = {
+      startSelfUpdate: (_request: SelfUpdateRequest, onError: (message: string) => void) => {
+        onError('下载失败');
+        writeFileSync(marker, JSON.stringify({ pkg: PKG, state: 'ok', version: '0.1.1' }));
+        return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
+      },
+    } as unknown as Pick<ModulePort, 'startSelfUpdate'>;
+    const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
+
+    const after = await swapExternally(
+      { ...base, supply, installed, logger: { warn: (line) => warned.push(line) } },
+      { pkg: PKG, from: '0.1.0', to: '0.1.1', pinned: true },
+    );
+
+    expect(after).toMatchObject({ kind: 'module', version: '0.1.1' });
+    expect(warned.join(' ')).toContain('下载失败');
+  });
 });

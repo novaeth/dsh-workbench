@@ -1,16 +1,36 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { probeUnitCommands } from '../../index.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createProbePort, type WorkbenchProbePort } from '../../index.js';
 import { resetReleaseCache } from '../release-port.js';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { createSeam } from '@dsh-workbench/shared/host';
+import { createSeam, type NeedProbeInput, type Seam } from '@dsh-workbench/shared/host';
 
 function seamFor(shell: Parameters<typeof createSeam>[0]['shell']) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });
 }
 
+let probeUnits: WorkbenchProbePort['probeUnits'];
+
+beforeEach(() => {
+  probeUnits = createProbePort().probeUnits;
+});
+
+async function probeUnitCommands(options: {
+  seam: Seam;
+  runtimeCommands: Readonly<Record<string, string>>;
+  unit: NeedProbeInput;
+  force?: boolean;
+}) {
+  const found = await probeUnits({
+    seam: options.seam,
+    runtimeCommands: options.runtimeCommands,
+    units: [options.unit],
+    force: options.force,
+  });
+  return found[0]!;
+}
 
 const homes: string[] = [];
 

@@ -5,7 +5,6 @@ import { SIDEBAR_CHILD_SLOTS } from '@dsh-workbench/shared';
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const SECTION = read('workspace/WorkspaceSection.tsx');
 const SIDEBAR = read('Sidebar.tsx');
-const PICK = read('session/session-pick.ts');
 
 describe('dsh 0.4 的 workspace 标题动作槽', () => {
   it('契约形状与上游的 list/root 一致', () => {
@@ -26,8 +25,7 @@ describe('dsh 0.4 的 workspace 标题动作槽', () => {
   });
 
   it('★ 添加入口走新会话语义（复用空白），不是打开历史首条', () => {
-    expect(SIDEBAR).toContain('onAdopted: openAdopted');
-    expect(SIDEBAR).toContain('openAddedProject(');
-    expect(PICK).toContain('export function openAddedProject');
+    expect(SIDEBAR).toContain('const { creating, busy, createFailed, pickProject, adoptWorkspace, addProject } = useWorkspaceIntake({');
+    expect(SIDEBAR).toContain('startSession: props.startSession,');
   });
 });

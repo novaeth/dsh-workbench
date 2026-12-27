@@ -2,9 +2,7 @@ import '@/shared/styles/index.css';
 import { createElement } from 'react';
 import type {
   DshClientContext,
-  DshLayoutPanels,
   MainPanelId,
-  PanelStep,
   SessionId,
   SessionTarget,
   WorkspaceId,
@@ -35,23 +33,15 @@ import { releaseGate } from '@/app/layouts/env-gate/gate-release';
 import { shellApprovalRenderer, WorkbenchApprovalDetail } from '@/app/layouts/approval-detail';
 import { currentSessionIdOf, currentWorkspacePathOf } from '@/app/layouts/approval-workspace';
 import { ColumnSwitch } from '@/app/layouts/rightbar/board/ColumnSwitch';
-import { createDshColumnSource } from '@/app/layouts/rightbar/board/dsh-column-source';
-import { createDshBorrow } from '@/app/layouts/rightbar/board/dsh-borrow';
-import { createPanelActiveSource, createRightbarTrack } from '@/app/layouts/rightbar/board/rightbar-track';
+import { createPanelColumnRuntime } from '@/app/layouts/rightbar/runtime/panel-column-runtime';
 import { Tip } from '@/shared/components/Tip';
 import { dockSessionId } from '@/app/layouts/flow/dock-session';
 import { FlowProgress } from '@/app/layouts/flow/FlowProgress';
-import { Rightbar } from '@/app/layouts/rightbar/shell/Rightbar';
 import { installContextChips } from '@/shared/api/context-chips';
 import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { reportBootOk } from '@/shared/hooks/runtime/boot-ok';
 import { currentSessionId, type SessionSearch } from '@/modules/sessions';
-import type { DshSidebarRight } from '@dsh-workbench/shared';
-import { createRightbarStore, type RightbarColumn, type RightbarState } from '@/app/layouts/rightbar/shell/store';
-import {
-  adoptRightbarWidth,
-  seedRightbarWidth,
-} from '@/app/layouts/rightbar/shell/rightbar-width';
+import { adoptRightbarWidth } from '@/app/layouts/rightbar/shell/rightbar-width';
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
 import { sidebarFactories } from '@/app/layouts/sidebar/factories';
 import { registerLeadingSeat } from '@/app/layouts/shell/register-leading';
@@ -66,7 +56,6 @@ import * as cardSummaryModule from '@/shared/hooks/unit/use-card-summary';
 import * as factsModule from '@/shared/hooks/data/use-facts';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
-import { openBootLongTaskDetail, setLongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import * as capabilityGateModule from '@/shared/hooks/runtime/use-capability-gate';
 import * as unitBoardModule from '@/shared/hooks/unit/use-unit-board';
 import * as visibleBusyModule from '@/shared/hooks/data/use-visible-busy';
@@ -137,13 +126,6 @@ function messagesOf(units: readonly UnitClientFace[]): MessagesContribution[] {
   }));
 }
 
-const rightbarStore = createRightbarStore();
-
-type RightbarObservable = {
-  getSnapshot(): RightbarState;
-  subscribe(listener: () => void): () => void;
-};
-
 export const inject = ['slots', 'locale', 'layout', 'uiWorkspace', 'workspaces', 'remote', 'remote:session', 'remote:agentPresets', 'inputTriggers', 'conversation', 'contextMenus', 'sessions'];
 
 export function apply(ctx: DshClientContext): void {
@@ -174,12 +156,6 @@ function mount(ctx: DshClientContext): void {
     assembleClientUnits(units);
   });
   attemptEntry('units-manifests', () => loadUnitManifests(units));
-  const store = rightbarStore;
-  const observable: RightbarObservable = {
-    getSnapshot: () => store.getSnapshot(),
-    subscribe: (listener) => store.subscribe(listener),
-  };
-
   const sessionNow = (): string | undefined => {
     const sessions = ctx.get('sessions');
     const snapshot = sessions?.list.getSnapshot();
@@ -246,116 +222,17 @@ function mount(ctx: DshClientContext): void {
     startSessionIn(workshop.workspace.workspaceId, prompt);
   };
 
-  const layoutPanels = (ctx.layout as typeof ctx.layout & { readonly panels?: DshLayoutPanels }).panels;
   attemptEntry('rightbar-width', () => adoptRightbarWidth());
-  const rightbarTrack = createRightbarTrack(ctx.layout);
-  ctx.effect(() => () => rightbarTrack.dispose(), 'dsh-workbench: 右栏轨道守护');
-  let rightbarWidthSeeded = false;
-  const seedWidthOnce = (): void => {
-    if (rightbarWidthSeeded) return;
-    rightbarWidthSeeded = true;
-    seedRightbarWidth(layoutPanels);
-  };
-
-  const rightbarActions = {
-    openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
-    applyRightbar: ({ shown, track, fullscreen }: { shown: boolean; track: boolean; fullscreen: boolean }) => {
-      rightbarTrack.apply({ shown, track, fullscreen });
-      if (shown) seedWidthOnce();
-    },
-    releaseRightbar: () => rightbarTrack.release(),
-    toggleRightbar: () => {
-      store.toggleExpanded();
-    },
-    setExpanded: (expanded: boolean) => {
-      store.setExpanded(expanded);
-    },
-    openPanel: (step: PanelStep) => store.open(step),
-    goToPanel: (index: number) => store.goTo(index),
-    closeDetail: () => store.closeDetail(),
+  const panelColumn = createPanelColumnRuntime({
+    ctx,
+    units,
     buildModule,
     reloadManifests: () => loadUnitManifests(units),
-  };
-  const rightbarHooks = { hooks: { rightbar: observable } };
-
-  const sidebarRight = (): DshSidebarRight | undefined => ctx.get('sidebarRight');
-
-  let workbenchColumnArmed = false;
-  let disposeWorkbenchColumn: (() => void) | undefined;
-
-  const armWorkbenchColumn = (): void => {
-    if (workbenchColumnArmed) return;
-    workbenchColumnArmed = true;
-    disposeWorkbenchColumn = ctx.slots.inject('rightbar', () =>
-      ctx.slots.register(
-        { name: 'rightbar', priority: -1, locale: LOCALE_NS, inject: () => ({ ...rightbarActions, hooks: { rightbar: observable, panelActive: createPanelActiveSource(ctx.layout.panelInfo) }, units }) },
-        boundaryOf('rightbar', Rightbar),
-      ),
-    );
-  };
-
-  const releaseWorkbenchColumn = (): void => {
-    workbenchColumnArmed = false;
-    disposeWorkbenchColumn?.();
-    disposeWorkbenchColumn = undefined;
-  };
-
-  const borrow = createDshBorrow({
-    official: sidebarRight,
-    yieldColumn: () => {
-      rightbarTrack.release();
-      store.setColumn('dsh');
-      ctx.layout.closeRightbar();
-      releaseWorkbenchColumn();
-    },
-    reclaimColumn: () => {
-      store.setColumn('workbench');
-      armWorkbenchColumn();
-      store.setExpanded(true);
-    },
-  });
-
-  const dshColumn = createDshColumnSource(() => borrow.open(), [
-    ctx.layout.panelInfo,
-    {
-      subscribe: (listener) => sidebarRight()?.mounted.subscribe(listener) ?? (() => undefined),
-    },
-    { subscribe: (listener) => store.subscribe(listener) },
-  ]);
-
-  const selectColumn = (column: RightbarColumn): void => {
-    if (store.getSnapshot().column === column) {
-      if (column === 'workbench') {
-        rightbarActions.toggleRightbar();
-        return;
-      }
-      borrow.toggle();
-      return;
-    }
-    if (column === 'workbench') {
-      borrow.back();
-      return;
-    }
-    borrow.use();
-  };
-
-  ctx.effect(() => () => borrow.dispose(), 'dsh-workbench: 官方椅面订阅与借道');
-  mountClientTeardown(ctx, store, rightbarTrack);
-
-  const openLongTaskDetail = (unit: string, id: string): void => {
-    borrow.back();
-    store.openDetail(unit, id);
-    store.setExpanded(true);
-  };
-  setLongTaskNavigation({
-    openDetail: openLongTaskDetail,
+    openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
     openWorkspace: longTaskWorkspaceOpener(ctx),
   });
-  openBootLongTaskDetail();
-
-  attemptEntry('rightbar-column', () => borrow.start());
-
-  if (store.getSnapshot().column === 'workbench') armWorkbenchColumn();
+  mountClientTeardown(ctx, panelColumn);
+  attemptEntry('rightbar-column', () => panelColumn.start());
 
   const longTaskEntry = <K extends 'sidebar.session.row.leading' | 'sidebar.session.row.hover'>(slot: K) => ({
     name: slot,
@@ -487,7 +364,11 @@ function mount(ctx: DshClientContext): void {
     renderShell: shellApprovalRenderer(units.declared, () => currentWorkspacePathOf(ctx), () => currentSessionIdOf(ctx)),
   });
   const inputDockInject = (session: unknown) => ({ t: ctx.locale.bind(LOCALE_NS), flowSessionId: dockSessionId(session) });
-  const headerCornerInject = () => ({ selectColumn, dshColumn, ...rightbarHooks });
+  const headerCornerInject = () => ({
+    selectColumn: panelColumn.selectColumn,
+    dshColumn: panelColumn.dshColumn,
+    ...panelColumn.rightbarHooks,
+  });
 
   const injectSeat = (
     name: string,

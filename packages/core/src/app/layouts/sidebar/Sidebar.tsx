@@ -1,4 +1,4 @@
-import { createElement as h, useMemo, useRef, useState } from 'react';
+import { createElement as h, useMemo } from 'react';
 import { Spinner } from '@dsh-workbench/shared';
 import type {
   DshContextMenuTarget,
@@ -20,17 +20,15 @@ import { useBoardWorkspace } from '@/app/layouts/rightbar/shell/use-panels';
 import {
   UNGROUPED_GROUP_ID,
   UNGROUPED_LABEL_KEY,
-  attentionSessionIdOf,
   sessionGroupSceneOf,
   workspaceSortRecencyOf,
-  type LongTaskPresence,
   type SessionSearch,
 } from '@/modules/sessions';
-import { firstSessionIdOf, openAddedProject, openPickedProject } from './session/session-pick';
+import { useWorkspaceIntake } from './workspace-state/workspace-intake';
 import { SidebarHeader } from './header/SidebarHeader';
 import { WorkspaceSection } from './workspace/WorkspaceSection';
 import { useSidebarAttention, useLongTaskPresence } from './workspace-state/use-attention';
-import { useSidebarSearch, type SidebarSearch } from './search/use-sidebar-search';
+import { useSidebarSearch } from './search/use-sidebar-search';
 import { usePanelEntries } from './panel/use-panel-entries';
 import { cx } from '@dsh-workbench/shared';
 
@@ -78,109 +76,6 @@ export type SidebarProps = SidebarActions & {
   searchSessions: SessionSearch;
 };
 
-function useWorkspaceAdd(input: {
-  readonly createWorkspace: SidebarActions['createWorkspace'];
-  readonly pickDirectory: SidebarActions['pickDirectory'];
-  readonly onPicked: (workspaceId: string) => void;
-  readonly onAdopted: (workspaceId: string) => void;
-}) {
-  const [stage, setStageState] = useState<'idle' | 'picking' | 'creating'>('idle');
-  const [createFailed, setCreateFailed] = useState(false);
-  const stageRef = useRef<'idle' | 'picking' | 'creating'>('idle');
-  const setStage = (next: 'idle' | 'picking' | 'creating') => {
-    stageRef.current = next;
-    setStageState(next);
-  };
-  const createAt = async (path: string, onCreated: (workspaceId: string) => void): Promise<boolean> => {
-    setStage('creating');
-    setCreateFailed(false);
-    try {
-      const view = await input.createWorkspace(path);
-      if (view?.workspaceId === undefined) {
-        setCreateFailed(true);
-        return false;
-      }
-      onCreated(view.workspaceId);
-      return true;
-    } catch (error) {
-      console.warn('[dsh-workbench] 工作区添加失败', error);
-      setCreateFailed(true);
-      return false;
-    } finally {
-      setStage('idle');
-    }
-  };
-  const adoptWorkspace = async (path: string): Promise<boolean> => {
-    if (path === '' || stageRef.current !== 'idle') return false;
-    return createAt(path, input.onAdopted);
-  };
-  const pickAndAdd = async (): Promise<void> => {
-    try {
-      const path = await input.pickDirectory();
-      if (path === null || path === '') {
-        setStage('idle');
-        return;
-      }
-      await createAt(path, input.onPicked);
-    } catch (error) {
-      console.warn('[dsh-workbench] 目录选择失败', error);
-      setStage('idle');
-    }
-  };
-  const addProject = () => {
-    if (stageRef.current !== 'idle') return;
-    setStage('picking');
-    setCreateFailed(false);
-    void pickAndAdd();
-  };
-  return { creating: stage === 'creating', busy: stage !== 'idle', createFailed, adoptWorkspace, addProject };
-}
-
-function useProjectOpen(input: {
-  readonly items: WorkspaceSnapshot['items'];
-  readonly sessions: SessionsSnapshot;
-  readonly statusById: SessionStatusSnapshot;
-  readonly archivedIds: ReadonlySet<string>;
-  readonly longTasks: LongTaskPresence;
-  readonly search: SidebarSearch;
-  readonly openSession: SidebarActions['openSession'];
-  readonly startSession: SidebarActions['startSession'];
-  readonly ungroupedWorkspace: WorkspaceView;
-}) {
-  const pickProject = (workspaceId: string) => {
-    input.search.onClose();
-    if (workspaceId === UNGROUPED_GROUP_ID) {
-      const picked =
-        attentionSessionIdOf({
-          workspace: input.ungroupedWorkspace,
-          sessions: input.sessions,
-          statusById: input.statusById,
-          archivedIds: input.archivedIds,
-          longTasks: input.longTasks,
-        }) ?? firstSessionIdOf(input.ungroupedWorkspace, input.sessions, input.archivedIds);
-      if (picked !== null) input.openSession(picked);
-      return;
-    }
-    openPickedProject({
-      workspaceId,
-      items: input.items,
-      sessions: input.sessions,
-      statusById: input.statusById,
-      archivedIds: input.archivedIds,
-      longTasks: input.longTasks,
-      openSession: input.openSession,
-      startSession: input.startSession,
-    });
-  };
-  const openAdopted = (workspaceId: string) => {
-    openAddedProject({
-      workspaceId,
-      startSession: input.startSession,
-    });
-  };
-  return { pickProject, openAdopted };
-}
-
 function useSidebarState(props: SidebarProps) {
   const { useWorkspaces, usePanelInfo } = props;
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
@@ -218,17 +113,18 @@ function useSidebarState(props: SidebarProps) {
   const recentSeats = useRecentSeats();
   const search = useSidebarSearch(props.openSession);
   const recency = useMemo(() => workspaceSortRecencyOf({ items, sessions, archivedIds: archivedSet }), [items, sessions, archivedSet]);
-  const { pickProject, openAdopted } = useProjectOpen({
-    items, sessions, statusById, archivedIds: archivedSet, longTasks, search,
-    openSession: props.openSession,
-    startSession: props.startSession,
+  const { creating, busy, createFailed, pickProject, adoptWorkspace, addProject } = useWorkspaceIntake({
+    items,
+    sessions,
+    statusById,
+    archivedIds: archivedSet,
+    longTasks,
     ungroupedWorkspace,
-  });
-  const { creating, busy, createFailed, adoptWorkspace, addProject } = useWorkspaceAdd({
+    closeSearch: search.onClose,
     createWorkspace: props.createWorkspace,
     pickDirectory: props.pickDirectory,
-    onPicked: pickProject,
-    onAdopted: openAdopted,
+    openSession: props.openSession,
+    startSession: props.startSession,
   });
   return {
     session: {

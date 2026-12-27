@@ -31,6 +31,7 @@ function manager(options: {
   resolved?: string | null;
   registriesThrows?: boolean;
   removed?: readonly (BundleChange | null)[];
+  removeThrows?: boolean;
 }): { readonly bundles: BundleManager; readonly removed: string[] } {
   const removed: string[] = [];
   const replies = [...(options.removed ?? [])];
@@ -45,6 +46,7 @@ function manager(options: {
       install: async () => null,
       remove: async (name) => {
         removed.push(name);
+        if (options.removeThrows === true) throw new Error('卸不掉');
         return replies.shift() ?? null;
       },
       cancel: async () => null,
@@ -202,5 +204,26 @@ describe('卸的时候撞上源：补一行再重试一次（ADR-0030）', () =>
     expect(threw).toBe(failed);
     expect(warned.join(' ')).toContain('补配置失败');
     expect(again).toBe(failed);
+  });
+
+  it('★ 问不到 profile 的源 → 照台账补齐再重试一次', async () => {
+    const { book, seen } = notebook({ sources: [{ scope: '@a', registry: 'https://r.example/' }] });
+    const second: BundleChange = { application: 'applied', stage: 'remove', changed: true, target: '@a/mod' };
+    const { bundles, removed } = manager({ registriesThrows: true, removed: [second] });
+
+    const change = await retryAfterRegistryFix({ registries: book }, bundles, '@a/mod', failed);
+
+    expect(seen).toEqual([[{ scope: '@a', registry: 'https://r.example/' }]]);
+    expect(removed).toEqual(['@a/mod']);
+    expect(change).toBe(second);
+  });
+
+  it('★ 第二次卸抛错 → 吃掉错误，交回第一次那份', async () => {
+    const { book } = notebook({ sources: [{ scope: '@a', registry: 'https://r.example/' }] });
+    const { bundles } = manager({ removeThrows: true });
+
+    const change = await retryAfterRegistryFix({ registries: book }, bundles, '@a/mod', failed);
+
+    expect(change).toBe(failed);
   });
 });
