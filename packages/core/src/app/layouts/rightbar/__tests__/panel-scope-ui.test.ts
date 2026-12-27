@@ -247,6 +247,10 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
 
     const section = readFileSync(new URL('../../market/market/section-check.tsx', import.meta.url), 'utf8');
     const versions = readFileSync(new URL('../../market/market/use-module-versions.ts', import.meta.url), 'utf8');
+    const versionsStore = readFileSync(
+      new URL('../../market/market/module-versions-store.ts', import.meta.url),
+      'utf8',
+    );
 
     expect(header).toContain('<MarketRefreshButton');
     expect(header).toContain("t('panels.market.checkAll')");
@@ -262,7 +266,7 @@ describe('市场页头：动作在飞，页头与列表里的钮一起禁用', (
     expect(seats).toContain("checkOf('plugins'");
     expect(seats).toContain('part={part}');
     expect(section).toContain('latestCheck={latest}');
-    expect(versions).toContain("export type VersionsScope = 'all' | 'modules' | 'plugins';");
+    expect(versionsStore).toContain("export type VersionsScope = 'all' | 'modules' | 'plugins';");
     expect(versions).toContain('workbenchCheck: workbenchCheckOf(value),');
   });
 });

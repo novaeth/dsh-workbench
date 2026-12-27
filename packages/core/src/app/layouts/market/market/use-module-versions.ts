@@ -1,134 +1,59 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import type { ApiResponse } from '@dsh-workbench/shared';
-import type {
-  ModuleVersion,
-  ModuleVersionsPayload,
-  WorkbenchSelfUpdate,
-  WorkbenchVersion,
-} from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { MarketInstalledPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
-import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
+import { useFactRevision } from '@/shared/hooks/data/use-facts';
 import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';
-import { useFactRevision } from '@/shared/hooks/data/use-facts';
 import { workbenchCheckOf } from './workbench-check';
+import { withMarketUpdates } from './market-version-merge';
 import {
-  withMarketUpdates,
-  withPreviousLatest,
-  withPreviousPluginLatest,
-  withPreviousWorkbenchLatest,
-  withoutMarketUpdate,
-} from './market-version-merge';
+  createModuleVersionsStore,
+  type InstalledReadOptions,
+  type ModuleVersionsRead,
+  type ModuleVersionsState,
+  type VersionsScope,
+} from './module-versions-store';
 
 export { withMarketUpdates };
-
-export type VersionsScope = 'all' | 'modules' | 'plugins';
-export type VersionsPart = Exclude<VersionsScope, 'all'>;
-
-export interface VersionsCheck {
-  readonly checking: boolean;
-  readonly failed: boolean;
-  readonly checkedAt: number | null;
-}
-
-export type VersionsReadFailureSource = 'versions' | 'market';
-
-export interface ModuleVersionsState {
-  readonly modules: readonly ModuleVersion[] | null;
-  readonly unreadable: readonly { readonly pkg: string; readonly reason: string }[];
-  readonly readFailure: string | null;
-  readonly readFailureSource: VersionsReadFailureSource | null;
-  readonly stale: boolean;
-  readonly plugins: readonly InstalledPlugin[] | null;
-  readonly pluginsFailure: string | null;
-  readonly workbench: WorkbenchVersion | null;
-  readonly selfUpdate: WorkbenchSelfUpdate | null;
-  readonly read: boolean;
-  readonly allChecking: boolean;
-  readonly marketProblem: MarketInstalledPayload['problem'] | null;
-  readonly modulesCheck: VersionsCheck;
-  readonly pluginsCheck: VersionsCheck;
-  readonly workbenchCheck: VersionsCheck;
-}
-
-export interface ModuleVersionsRead {
-  check?: boolean;
-  force?: boolean;
-  fresh?: boolean;
-  scope?: VersionsScope;
-}
-
-export interface InstalledReadOptions {
-  readonly fresh?: boolean;
-}
+export type {
+  InstalledReadOptions,
+  ModuleVersionsRead,
+  ModuleVersionsState,
+  VersionsCheck,
+  VersionsPart,
+  VersionsReadFailureSource,
+  VersionsScope,
+} from './module-versions-store';
 
 export interface ModuleVersionsView extends ModuleVersionsState {
   readonly checking: boolean;
   reload(options?: ModuleVersionsRead): void;
 }
 
-const IDLE: VersionsCheck = { checking: false, failed: false, checkedAt: null };
+function defaultStore() {
+  return createModuleVersionsStore({
+    readModuleVersions: (...args) => readModuleVersions(...args),
+    readInstalledPlugins: (...args) => readInstalledPlugins(...args),
+    readMarketInstalled: (...args) => readMarketInstalled(...args),
+    readWorkbenchVersion: (...args) => readWorkbenchVersion(...args),
+  });
+}
 
-const NOT_READ: ModuleVersionsState = {
-  modules: null,
-  unreadable: [],
-  readFailure: null,
-  readFailureSource: null,
-  stale: false,
-  plugins: null,
-  pluginsFailure: null,
-  workbench: null,
-  selfUpdate: null,
-  read: false,
-  allChecking: false,
-  marketProblem: null,
-  modulesCheck: IDLE,
-  pluginsCheck: IDLE,
-  workbenchCheck: IDLE,
-};
-
-let state: ModuleVersionsState = NOT_READ;
-const listeners = new Set<() => void>();
-const inFlight = new Map<string, { readonly epoch: number; readonly promise: Promise<void> }>();
-const seq: Record<VersionsPart, number> = { modules: 0, plugins: 0 };
-const checkSeq: Record<VersionsPart, number> = { modules: 0, plugins: 0 };
-const newestForceSeq: Record<VersionsPart, number> = { modules: -1, plugins: -1 };
-const newestDataSeq: Record<VersionsPart, number> = { modules: -1, plugins: -1 };
-let epoch = 0;
-let checkAllSeq = 0;
-let workbenchCheckSeq = 0;
-const marketInstalledInFlight = new Map<string, Promise<ApiResponse<MarketInstalledPayload>>>();
+let store = defaultStore();
 
 export function bumpModuleVersionsEpoch(): void {
-  epoch += 1;
+  store.bumpEpoch();
 }
 
 export function moduleVersionsValue(): ModuleVersionsState {
-  return state;
+  return store.value();
 }
 
 export function resetModuleVersions(): void {
-  state = NOT_READ;
-  checkAllSeq = 0;
-  workbenchCheckSeq = 0;
-  listeners.clear();
-  inFlight.clear();
-  seq.modules = 0;
-  seq.plugins = 0;
-  checkSeq.modules = 0;
-  checkSeq.plugins = 0;
-  newestForceSeq.modules = -1;
-  newestForceSeq.plugins = -1;
-  newestDataSeq.modules = -1;
-  newestDataSeq.plugins = -1;
-  epoch = 0;
-  marketInstalledInFlight.clear();
+  store = defaultStore();
 }
 
 export function subscribeModuleVersions(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
+  return store.subscribe(listener);
 }
 
 export function moduleVersionsCheckedAt(now: ModuleVersionsState): number | null {
@@ -142,356 +67,28 @@ export function moduleVersionsChecking(value: ModuleVersionsState): boolean {
   return value.allChecking || value.modulesCheck.checking || value.pluginsCheck.checking;
 }
 
-function publish(next: ModuleVersionsState): void {
-  state = next;
-  for (const listener of [...listeners]) listener();
-}
-
-function partsOf(scope: VersionsScope): readonly VersionsPart[] {
-  return scope === 'all' ? ['modules', 'plugins'] : [scope];
-}
-
-function checking(scope: VersionsScope): ModuleVersionsState {
-  const mark = (seat: VersionsCheck): VersionsCheck => (seat.checking ? seat : { ...seat, checking: true });
-  return {
-    ...state,
-    allChecking: scope === 'all' || state.allChecking,
-    modulesCheck: scope === 'plugins' ? state.modulesCheck : mark(state.modulesCheck),
-    pluginsCheck: scope === 'modules' ? state.pluginsCheck : mark(state.pluginsCheck),
-  };
-}
-
-function landed(seat: VersionsCheck, ticket: number, latest: number, ok: boolean, at: number): VersionsCheck {
-  return {
-    checking: ticket === latest ? false : seat.checking,
-    failed: !ok,
-    checkedAt: ok ? at : seat.checkedAt,
-  };
-}
-
-function released(seat: VersionsCheck, ticket: number, latest: number): VersionsCheck {
-  return ticket === latest && seat.checking ? { ...seat, checking: false } : seat;
-}
-
-function readMarketInstalledShared(force: boolean, check: boolean): Promise<ApiResponse<MarketInstalledPayload>> {
-  const key = `${check ? 'check' : 'data'}:${force ? 'force' : 'ttl'}`;
-  const running = marketInstalledInFlight.get(key);
-  if (running !== undefined) return running;
-  const promise = readMarketInstalled({ check, force }).finally(() => {
-    if (marketInstalledInFlight.get(key) === promise) marketInstalledInFlight.delete(key);
-  });
-  marketInstalledInFlight.set(key, promise);
-  return promise;
-}
-
-type ModulesReadResult =
-  | {
-      readonly ok: true;
-      readonly versions: ApiResponse<ModuleVersionsPayload>;
-      readonly market: ApiResponse<MarketInstalledPayload>;
-    }
-  | { readonly ok: false; readonly source: VersionsReadFailureSource; readonly message: string };
-
-type PluginsReadResult =
-  | { readonly ok: true; readonly response: ApiResponse<InstalledPluginsPayload> }
-  | { readonly ok: false; readonly message: string };
-
-function failureTextOf(reason: unknown): string {
-  return reason instanceof Error ? reason.message : String(reason);
-}
-
-function settledOf<T>(
-  promise: Promise<T>,
-): Promise<{ readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: unknown }> {
-  return promise.then(
-    (value) => ({ ok: true as const, value }),
-    (reason: unknown) => ({ ok: false as const, reason }),
-  );
-}
-
-async function readModulesOnce(
-  force: boolean,
-  check: boolean,
-  marketCheck: boolean,
-): Promise<ModulesReadResult> {
-  const [versions, market] = await Promise.all([
-    settledOf(readModuleVersions(force, check)),
-    settledOf(readMarketInstalledShared(force, marketCheck)),
-  ]);
-  if (!versions.ok) return { ok: false, source: 'versions', message: failureTextOf(versions.reason) };
-  if (!market.ok) return { ok: false, source: 'market', message: failureTextOf(market.reason) };
-  return { ok: true, versions: versions.value, market: market.value };
-}
-
-function readPluginsOnce(force: boolean, check: boolean): Promise<PluginsReadResult> {
-  return readInstalledPlugins(force, check).then(
-    (response) => ({ ok: true as const, response }),
-    (reason: unknown) => ({ ok: false as const, message: failureTextOf(reason) }),
-  );
-}
-
-interface ReadRun {
-  readonly kind: 'data' | 'check' | 'source';
-  readonly force: boolean;
-  readonly fresh: boolean;
-  readonly scope: VersionsScope;
-}
-
-function readKey(run: ReadRun): string {
-  return `${run.kind}:${run.scope}:${run.force ? 'force' : 'cached'}`;
-}
-
-function superseded(run: ReadRun, part: VersionsPart, ticket: number): boolean {
-  if (run.kind !== 'check') return ticket < newestDataSeq[part];
-  return !run.force && ticket < newestForceSeq[part];
-}
-
-function runRead(run: ReadRun): Promise<void> {
-  const at = epoch;
-  const key = readKey(run);
-  const running = inFlight.get(key);
-  if (!run.fresh && running !== undefined && running.epoch === at) return running.promise;
-  const check = run.kind === 'check';
-  const marketCheck = check || run.kind === 'source';
-  const checkAllTicket = check && run.scope === 'all' ? (checkAllSeq += 1) : checkAllSeq;
-  const tickets = new Map<VersionsPart, number>();
-  const checkTickets = new Map<VersionsPart, number>();
-  for (const part of partsOf(run.scope)) {
-    const ticket = (seq[part] += 1);
-    tickets.set(part, ticket);
-    if (check) {
-      checkSeq[part] += 1;
-      checkTickets.set(part, checkSeq[part]);
-    }
-    if (run.force) newestForceSeq[part] = ticket;
-    if (!check) newestDataSeq[part] = ticket;
-  }
-  if (check) publish(checking(run.scope));
-  const checkSeatOf = (part: VersionsPart): VersionsCheck =>
-    part === 'modules' ? state.modulesCheck : state.pluginsCheck;
-  const dropped = (part: VersionsPart, ticket: number, checkTicket: number): boolean => {
-    if (at === epoch && !superseded(run, part, ticket)) return false;
-    const seat = released(checkSeatOf(part), checkTicket, checkSeq[part]);
-    if (check && seat !== checkSeatOf(part)) {
-      publish(part === 'modules' ? { ...state, modulesCheck: seat } : { ...state, pluginsCheck: seat });
-    }
-    return true;
-  };
-  const modulesTicket = tickets.get('modules');
-  const pluginsTicket = tickets.get('plugins');
-  const modulesCheckTicket = checkTickets.get('modules') ?? 0;
-  const pluginsCheckTicket = checkTickets.get('plugins') ?? 0;
-  const publishReadFailure = (failure: { readonly source: VersionsReadFailureSource; readonly message: string }): void => {
-    publish({
-      ...state,
-      read: true,
-      readFailure: failure.message,
-      readFailureSource: failure.source,
-      stale: moduleVersionsValue().modules !== null,
-      ...(check
-        ? {
-            modulesCheck: landed(
-              state.modulesCheck,
-              modulesCheckTicket,
-              checkSeq.modules,
-              false,
-              Date.now(),
-            ),
-          }
-        : {}),
-    });
-  };
-  const modulesRead =
-    modulesTicket === undefined
-      ? null
-      : readModulesOnce(run.force, check, marketCheck).then((response) => {
-          if (dropped('modules', modulesTicket, modulesCheckTicket)) return;
-          if (!response.ok) {
-            publishReadFailure(response);
-            return;
-          }
-          const modules = response.versions;
-          const market = response.market;
-          const marketFailure = market.ok === true ? null : market.error.message;
-          if (modules.ok !== true) {
-            publishReadFailure({ source: 'versions', message: modules.error.message });
-            return;
-          }
-          const payload = modules;
-          const listed =
-            payload === null
-              ? null
-              : withMarketUpdates(payload.modules, market.ok === true ? market.modules : []);
-          const shown = listed === null ? null : check ? listed : withPreviousLatest(listed, state.modules ?? []);
-          publish({
-            ...state,
-            readFailure: marketFailure,
-            readFailureSource: marketFailure === null ? null : 'market',
-            stale: payload === null && moduleVersionsValue().modules !== null,
-            ...(marketCheck && market.ok === true ? { marketProblem: market.problem ?? null } : {}),
-            unreadable: check ? (payload?.unreadable ?? []) : state.unreadable,
-            modules: shown ?? state.modules,
-            workbench:
-              payload === null
-                ? state.workbench
-                : check
-                  ? (payload.workbench ?? null)
-                  : withPreviousWorkbenchLatest(payload.workbench ?? null, state.workbench),
-            selfUpdate: payload === null ? state.selfUpdate : (payload.selfUpdate ?? null),
-            read: true,
-            ...(check
-              ? {
-                  modulesCheck: landed(
-                    state.modulesCheck,
-                    modulesCheckTicket,
-                    checkSeq.modules,
-                    payload !== null,
-                    Date.now(),
-                  ),
-                }
-              : {}),
-          });
-        });
-  const pluginsRead =
-    pluginsTicket === undefined
-      ? null
-      : readPluginsOnce(run.force, check).then((response) => {
-          if (dropped('plugins', pluginsTicket, pluginsCheckTicket)) return;
-          if (!response.ok) {
-            publish({
-              ...state,
-              ...(check
-                ? {
-                    pluginsCheck: landed(
-                      state.pluginsCheck,
-                      pluginsCheckTicket,
-                      checkSeq.plugins,
-                      false,
-                      Date.now(),
-                    ),
-                  }
-                : { pluginsFailure: response.message }),
-            });
-            return;
-          }
-          const payload = response.response;
-          const ok = payload.ok === true;
-          publish({
-            ...state,
-            plugins: ok
-              ? check
-                ? payload.plugins
-                : withPreviousPluginLatest(payload.plugins, state.plugins ?? [])
-              : state.plugins,
-            pluginsFailure: ok ? null : check ? state.pluginsFailure : payload.error.message,
-            ...(check
-              ? {
-                  pluginsCheck: landed(
-                    state.pluginsCheck,
-                    pluginsCheckTicket,
-                    checkSeq.plugins,
-                    ok,
-                    Date.now(),
-                  ),
-                }
-              : {}),
-          });
-        });
-  const promise = Promise.all([modulesRead, pluginsRead])
-    .then(() => {
-      if (!check || run.scope !== 'all' || checkAllTicket !== checkAllSeq) return;
-      if (!state.allChecking) return;
-      publish({ ...state, allChecking: false });
-    })
-    .finally(() => {
-      if (inFlight.get(key)?.promise === promise) inFlight.delete(key);
-    });
-  inFlight.set(key, { epoch: at, promise });
-  return promise;
-}
-
 export function runModuleVersionsRead(
   force = false,
   fresh = false,
   scope: VersionsScope = 'all',
 ): Promise<void> {
-  return runRead({ kind: 'check', force, fresh, scope });
+  return store.reload({ check: true, force, fresh, scope });
 }
 
 export function runInstalledRead(options: InstalledReadOptions = {}): Promise<void> {
-  return runRead({ kind: 'data', force: false, fresh: options.fresh === true, scope: 'all' });
+  return store.reload({ fresh: options.fresh === true });
 }
 
 export function invalidateMarketSource(): void {
-  bumpModuleVersionsEpoch();
-  const modules = state.modules === null ? null : state.modules.map(withoutMarketUpdate);
-  const modulesChanged =
-    modules !== null && modules.some((module, index) => module !== state.modules?.[index]);
-  if (
-    modulesChanged ||
-    state.marketProblem !== null ||
-    state.readFailure !== null ||
-    state.readFailureSource !== null ||
-    state.stale
-  ) {
-    publish({
-      ...state,
-      ...(modules === null ? {} : { modules }),
-      marketProblem: null,
-      readFailure: null,
-      readFailureSource: null,
-      stale: false,
-    });
-  }
+  store.invalidateMarketSource();
 }
 
 export function refreshMarketSource(): Promise<void> {
-  invalidateMarketSource();
-  return runRead({ kind: 'source', force: false, fresh: true, scope: 'modules' });
-}
-
-function workbenchHasUpdate(workbench: WorkbenchVersion | null | undefined): boolean {
-  if (workbench === null || workbench === undefined || workbench.local === true) return false;
-  const older = workbench.diskOlder === true && workbench.running !== undefined;
-  const latestBlocking =
-    workbench.latestBlocked === undefined || workbench.latestBlocked.kind === 'unverified'
-      ? undefined
-      : workbench.latestBlocked;
-  const target = older
-    ? workbench.latest !== undefined && latestBlocking === undefined
-      ? workbench.latest
-      : workbench.running
-    : workbench.latest;
-  return target !== undefined && target !== workbench.installed;
+  return store.refreshMarketSource();
 }
 
 export function runWorkbenchVersionCheck(force = true): Promise<boolean | null> {
-  const ticket = (workbenchCheckSeq += 1);
-  publish({ ...state, workbenchCheck: { ...state.workbenchCheck, checking: true } });
-  const failed = (): null => {
-    if (ticket !== workbenchCheckSeq) return null;
-    publish({
-      ...state,
-      workbenchCheck: { checking: false, failed: true, checkedAt: state.workbenchCheck.checkedAt },
-    });
-    return null;
-  };
-  return readWorkbenchVersion(force).then(
-    (response) => {
-      if (ticket !== workbenchCheckSeq) return null;
-      if (response.ok !== true) return failed();
-      const workbench = response.workbench ?? state.workbench;
-      publish({
-        ...state,
-        read: true,
-        ...(response.workbench === undefined ? {} : { workbench: response.workbench }),
-        ...(response.selfUpdate === undefined ? {} : { selfUpdate: response.selfUpdate }),
-        workbenchCheck: { checking: false, failed: false, checkedAt: Date.now() },
-      });
-      return workbenchHasUpdate(workbench);
-    },
-    failed,
-  );
+  return store.checkWorkbench(force);
 }
 
 export function useModuleVersions(): ModuleVersionsView {
