@@ -4,9 +4,17 @@ import { marketActOf } from '../market-state/market-act';
 import type { MarketActionBegin, MarketActionRuntime } from '../market-state/market-action-runtime';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-pending-rows';
+import { rowOf as baseRowOf } from './row-fixture';
 
 function rowOf(id: string): MarketRow {
-  return { id, name: id, kind: 'plugin', titleKey: 'panels.market.sectionPlugins', pkg: id } as unknown as MarketRow;
+  return baseRowOf({
+    id,
+    kind: 'plugin',
+    titleKey: 'panels.market.sectionPlugins',
+    pkg: id,
+    canUpdate: true,
+    canUninstall: true,
+  });
 }
 
 const translate = ((key: string) => key) as never;

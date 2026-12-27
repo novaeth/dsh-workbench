@@ -19,6 +19,7 @@ import {
   verbOf,
   verbOfAction,
 } from '../market-state/market-action-spec';
+import { rowOf as baseRowOf } from './row-fixture';
 import { updateVerdictOf } from '../market-rows/market-update-verdict';
 
 const ALL_ACTIONS: readonly MarketRowAction[] = [
@@ -226,8 +227,8 @@ const BASE: Readonly<
   },
 };
 
-function rowOf(overrides: Partial<MarketRow> = {}): MarketRow {
-  return {
+function rowOf(overrides: Partial<Parameters<typeof baseRowOf>[0]> = {}): MarketRow {
+  return baseRowOf({
     id: 'argocd',
     titleKey: 'argocd.title',
     state: 'outdated',
@@ -237,7 +238,7 @@ function rowOf(overrides: Partial<MarketRow> = {}): MarketRow {
     pkg: '@p/argocd',
     version: { installed: '1.0.0', latest: '1.1.0' },
     ...overrides,
-  };
+  });
 }
 
 describe('市场行动语义表', () => {

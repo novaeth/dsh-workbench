@@ -1,4 +1,5 @@
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
+import { finalizeRow } from './market-row-projection';
 import type { MarketRow } from './market-rows';
 
 function noteOf(plugin: InstalledPlugin): MarketRow['note'] {
@@ -31,19 +32,15 @@ export function installedPluginRows(
             installed: plugin.installed,
             ...(plugin.latest === undefined ? {} : { latest: plugin.latest }),
           };
-    return {
+    return finalizeRow({
       id,
+      kind: 'plugin',
       titleKey: plugin.pkg,
       label: name,
-      plugin: true,
       state: outdated ? 'outdated' : plugin.broken === true ? 'broken' : 'installed',
       ...(plugin.broken === true ? { stateKey: 'panels.market.pluginBrokenShort' } : {}),
-      canInstall: false,
-      canUpdate: outdated,
-      canUninstall: true,
       ...(plugin.local === true ? { local: true } : {}),
       ...(plugin.installed !== undefined && plugin.local !== true ? { registryManaged: true } : {}),
-      ...(plugin.broken === true ? { broken: true } : {}),
       defaultShown: defaults.has(id),
       defaultKind: 'background',
       defaultChanged: changed[id] ?? 0,
@@ -53,6 +50,15 @@ export function installedPluginRows(
       ...(plugin.runtimeProblem === undefined ? {} : { runtimeProblem: plugin.runtimeProblem }),
       pkg: plugin.pkg,
       ...(version === undefined ? {} : { version }),
-    };
+      canInstall: false,
+      canUpdate: outdated,
+      canUninstall: true,
+      updateFix: false,
+      updateDependency: false,
+      askAgent: false,
+      installDeps: false,
+      removeViaBundle: false,
+      broken: plugin.broken === true,
+    });
   });
 }

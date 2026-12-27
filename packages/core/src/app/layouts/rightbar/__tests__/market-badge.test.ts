@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ActivityEntry, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { ClientFacts } from '../market-rows/market-display';
 import { buildMarketDisplay } from '../market-rows/market-display';
-import type { MarketRow } from '../market-rows/market-row-types';
-import type { MarketState } from '../market-rows/market-row-types';
+import type { MarketRow, MarketState } from '../market-rows/market-row-types';
+import { rowOf } from './row-fixture';
 
 const client: ClientFacts = { clientSessionStartedAt: 0 };
 
@@ -24,16 +24,8 @@ const snapshot = (activity: readonly ActivityEntry[] = []): MarketSnapshot => ({
   restartRequired: [],
 });
 
-function row(id: string, patch: Partial<MarketRow> = {}): MarketRow {
-  return {
-    id,
-    titleKey: id,
-    state: 'installed',
-    canInstall: false,
-    canUpdate: false,
-    canUninstall: false,
-    ...patch,
-  };
+function row(id: string, patch: Partial<Parameters<typeof rowOf>[0]> = {}): MarketRow {
+  return rowOf({ id, ...patch });
 }
 
 const badgeOf = (rows: readonly MarketRow[], activity: readonly ActivityEntry[] = []): ReturnType<typeof buildMarketDisplay>['badge'] =>
@@ -48,7 +40,7 @@ const working = (target: string): ActivityEntry => ({
   startedAt: 10,
 });
 
-const state = (level: MarketRow['level'], value: MarketState): Partial<MarketRow> => ({
+const state = (level: MarketRow['level'], value: MarketState): Partial<Parameters<typeof rowOf>[0]> => ({
   state: value,
   ...(level === undefined ? {} : { level }),
 });
@@ -94,7 +86,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
 
   it('★ 工作台自己坏了 → 红「工作台异常」压过模块异常', () => {
     const broken = row('workbench:self', {
-      workbench: true,
+      kind: 'workbench',
       broken: true,
       state: 'broken',
       problem: { kind: 'workbench-broken' },
@@ -140,7 +132,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
     };
     const display = buildMarketDisplay(snapshot([unconfirmed]), client, [row('a', { state: 'unknown' })]);
     expect(display.badge).toMatchObject({ labelKey: 'panels.market.unchecked', tone: 'warning' });
-    expect(display.marketRows[0]?.confirmRetry).toBe(true);
+    expect(display.marketRows[0]?.signals).toContain('retry');
   });
 
   it('进行中的行不算异常，也不落「状态未知」', () => {
@@ -157,7 +149,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
 
   it('★ 待重启 + 旧数据待迁移并存 → 「重启后生效」优先（重启后生效压过旧数据待迁移）', () => {
     const workbench = row('workbench:self', {
-      workbench: true,
+      kind: 'workbench',
       state: 'pending-restart',
       followUp: { id: 'data-root-migration', kind: 'data-migration', hard: false },
     });
@@ -169,7 +161,7 @@ describe('侧栏徽标：能不能用 / 该不该红', () => {
   });
 
   it('★ 待重启压过需重装：只显示第一个命中的提醒', () => {
-    const workbench = row('workbench:self', { workbench: true, state: 'pending-restart' });
+    const workbench = row('workbench:self', { kind: 'workbench', state: 'pending-restart' });
     const mismatch = row('a', { stateKey: 'panels.market.pluginVersionMismatch' });
 
     expect(badgeOf([mismatch, workbench])).toMatchObject({

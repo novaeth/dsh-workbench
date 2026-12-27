@@ -3,9 +3,10 @@ import { verbOf } from '../market-state/market-action-spec';
 import { marketActions } from '../market-rows/market-rows';
 import { ACTION_LABEL_KEY, UPDATE_ACTIONS } from '../market-rows/market-view-text';
 import type { MarketRow } from '../market-rows/market-row-types';
+import { rowOf as baseRowOf } from './row-fixture';
 
-function rowOf(overrides: Record<string, unknown>): MarketRow {
-  return { id: 'mcp', titleKey: 'mcp.title', state: 'installed', ...overrides } as unknown as MarketRow;
+function rowOf(overrides: Partial<Parameters<typeof baseRowOf>[0]>): MarketRow {
+  return baseRowOf({ id: 'mcp', titleKey: 'mcp.title', state: 'installed', ...overrides });
 }
 
 describe('「更新」的颜色口径跟着文案走', () => {
@@ -38,8 +39,15 @@ describe('「更新」的颜色口径跟着文案走', () => {
       rowOf({
         canUpdate: true,
         canUninstall: true,
-        moduleUpdate: { latest: '0.1.3' },
-        market: { registry: 'x', spec: 'mcp@0.1.3' },
+        moduleUpdate: { installed: '0.1.2', latest: '0.1.3' },
+        market: {
+          pkg: 'mcp',
+          unit: 'mcp',
+          version: '0.1.3',
+          sourceId: 's1',
+          sourceLabel: 's1',
+          source: { type: 'git', url: 'https://host/org/repo.git', commit: 'a'.repeat(40), path: 'packages/mcp' },
+        },
         pkg: 'mcp',
       }),
     );

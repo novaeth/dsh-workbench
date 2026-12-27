@@ -157,7 +157,7 @@ describe('sharedRows：处境与动作（点一行只有一行变）', () => {
     expect(row?.state).toBe('missing');
     expect(row?.canUpdate).toBe(false);
     expect(sharedActions(row as never)).toEqual([]);
-    expect(marketRows(manifests, { a: state })[0]?.canInstall).toBe(true);
+    expect(marketRows(manifests, { a: state })[0]?.actions).toContain('install');
   });
 
   it('★ 有新版本 → 「更新」（update-dependency），并给 `installed → latest`', () => {

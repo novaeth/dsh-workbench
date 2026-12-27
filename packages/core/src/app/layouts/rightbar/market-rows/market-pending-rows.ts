@@ -1,4 +1,5 @@
 import type { MarketNameMap } from './market-names';
+import { finalizeRow } from './market-row-projection';
 import type { MarketRow, MarketRowAction } from './market-rows';
 import { actionSpecOf } from '../market-state/market-action-spec';
 
@@ -70,15 +71,22 @@ export function pendingRowOf(input: {
   if (removing === null || pending === null) return undefined;
   if (input.rows.some((row) => row.id === removing)) return undefined;
   const name = pending.label ?? input.names.get(removing);
-  return {
+  return finalizeRow({
     id: removing,
+    kind: 'module',
     titleKey: pending.titleKey ?? removing,
     ...(name === undefined ? {} : { label: name }),
     state: 'installed',
+    ...(pending.pkg === undefined ? {} : { pkg: pending.pkg }),
+    ...(pending.version === undefined ? {} : { version: { installed: pending.version } }),
     canInstall: false,
     canUpdate: false,
     canUninstall: true,
-    ...(pending.pkg === undefined ? {} : { pkg: pending.pkg }),
-    ...(pending.version === undefined ? {} : { version: { installed: pending.version } }),
-  };
+    updateFix: false,
+    updateDependency: false,
+    askAgent: false,
+    installDeps: false,
+    removeViaBundle: false,
+    broken: false,
+  });
 }

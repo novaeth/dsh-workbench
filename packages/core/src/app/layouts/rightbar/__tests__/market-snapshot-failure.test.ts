@@ -10,6 +10,7 @@ import { snapshotNoticeCardOf, snapshotReadCardOf } from '../failure/market-prob
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketAct } from '../market-state/market-act';
 import { MarketBody } from '../market-detail/market-body';
+import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -20,14 +21,14 @@ const t: Translate = (key, params) => {
   );
 };
 
-const ROW: MarketRow = {
+const ROW: MarketRow = rowOf({
   id: 'a',
   titleKey: 'unit.a',
   state: 'unchecked',
   canInstall: false,
   canUpdate: false,
   canUninstall: false,
-} as MarketRow;
+});
 
 const working: ActivityEntry = {
   requestId: 'r1',
@@ -49,15 +50,15 @@ const withWorking = (): MarketSnapshot => ({ ...emptyMarketSnapshot(), activity:
 
 const act: MarketAct = Object.assign(async () => undefined, { many: async () => undefined });
 
-const SELF: MarketRow = {
+const SELF: MarketRow = rowOf({
   id: 'workbench:self',
   titleKey: 'panels.market.selfRow',
-  workbench: true,
+  kind: 'workbench',
   state: 'installed',
   canInstall: false,
   canUpdate: false,
   canUninstall: false,
-} as MarketRow;
+});
 
 function bodyHtml(
   card: ReturnType<typeof snapshotNoticeCardOf> | undefined,

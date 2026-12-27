@@ -41,9 +41,9 @@ export function MarketLineStatus({
       progress.phase !== 'interrupted' &&
       terminal === undefined;
   const holdRemoved =
-    snapshotLoading === true && (row.state === 'missing' || row.stateKey === 'panels.market.removed');
+    snapshotLoading === true && (row.state === 'missing' || row.signals.includes('removed'));
   if (quiet || busy || holdRemoved) return null;
-  if (running && row.workbench !== true) return null;
+  if (running && row.kind !== 'workbench') return null;
   const stateText = t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const terminalText = terminalTextOf(stateText, terminal, t);
   const hiddenNote = problemCardCarriesNote(row.problem);

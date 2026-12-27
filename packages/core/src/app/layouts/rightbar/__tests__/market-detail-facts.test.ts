@@ -3,19 +3,12 @@ import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { installSourceOf, isDirectSourceSpec, marketDetailFacts } from '../market-detail/market-detail-facts';
+import { rowOf as baseRowOf } from './row-fixture';
 
 const t = ((key: string) => key) as Translate;
 
-function rowOf(over: Partial<MarketRow> = {}): MarketRow {
-  return {
-    id: 'hello',
-    titleKey: 'hello.title',
-    state: 'installed',
-    canInstall: false,
-    canUpdate: false,
-    canUninstall: true,
-    ...over,
-  };
+function rowOf(over: Partial<Parameters<typeof baseRowOf>[0]> = {}): MarketRow {
+  return baseRowOf({ id: 'hello', titleKey: 'hello.title', canUninstall: true, ...over });
 }
 
 function factsOf(row: MarketRow): Readonly<Record<string, string>> {
@@ -95,7 +88,7 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
         id: 'plugin:/Users/me/my-plugin',
         pkg: '/Users/me/my-plugin',
         label: 'mine',
-        plugin: true,
+        kind: 'plugin',
         local: true,
         installedAt: '2026-09-30T08:00:00.000Z',
       }),
@@ -190,7 +183,7 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
         id: 'plugin:opencli-plugin-inventory',
         pkg: 'opencli-plugin-inventory',
         label: 'inventory',
-        plugin: true,
+        kind: 'plugin',
         registry: 'https://r.example/team/',
         installedAt: '2026-09-30T08:00:00.000Z',
       }),
@@ -207,7 +200,7 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
         id: 'plugin:opencli-plugin-inventory',
         pkg: 'opencli-plugin-inventory',
         label: 'inventory',
-        plugin: true,
+        kind: 'plugin',
         registry: 'https://r.example/team/',
         registryManaged: true,
       }),
@@ -315,7 +308,7 @@ describe('已安装包自己的元数据：作者 · 主页 · 关键词', () =>
 
 describe('插件的运行环境那一格', () => {
   it('★ 兼容时不占位（插件详情本来就短，不给一行废话）', () => {
-    const facts = factsOf(rowOf({ plugin: true, pkg: 'opencli-plugin-demo' }));
+    const facts = factsOf(rowOf({ kind: 'plugin', pkg: 'opencli-plugin-demo' }));
 
     expect(facts['panels.market.detailRuntime']).toBeUndefined();
   });
@@ -323,7 +316,7 @@ describe('插件的运行环境那一格', () => {
   it('★ 不兼容时点出两边：插件要的那条范围 + 机器上跑的版本', () => {
     const facts = factsOf(
       rowOf({
-        plugin: true,
+        kind: 'plugin',
         pkg: 'opencli-plugin-demo',
         runtimeProblem: { label: 'opencli', need: '>=2.0.0', have: '2.0.3' },
       }),
@@ -337,7 +330,7 @@ describe('工作台的运行环境那一格', () => {
   it('★ 就绪：一行灰字，运行时名 + 版本', () => {
     const facts = Object.fromEntries(
       marketDetailFacts(
-        rowOf({ workbench: true, id: 'workbench' }),
+        rowOf({ kind: 'workbench', id: 'workbench' }),
         t,
         null,
         { label: 'runtime', version: '2.0.3', ready: true },
@@ -350,7 +343,7 @@ describe('工作台的运行环境那一格', () => {
   it('★ 不就绪：说清哪一段没对上（那句人话由适配器给）', () => {
     const facts = Object.fromEntries(
       marketDetailFacts(
-        rowOf({ workbench: true, id: 'workbench' }),
+        rowOf({ kind: 'workbench', id: 'workbench' }),
         t,
         null,
         { label: 'runtime', ready: false, note: '适配器给的那句' },
@@ -363,7 +356,7 @@ describe('工作台的运行环境那一格', () => {
   it('★ 适配器没给话：退回中立的一句，不摆空白', () => {
     const facts = Object.fromEntries(
       marketDetailFacts(
-        rowOf({ workbench: true, id: 'workbench' }),
+        rowOf({ kind: 'workbench', id: 'workbench' }),
         t,
         null,
         { label: 'runtime', ready: false },
@@ -388,7 +381,7 @@ describe('工作台的运行环境那一格', () => {
 describe('运行环境旁边的事实：扩展版本 / 连通耗时 / 旧进程', () => {
   it('★ 有扩展与连通数据就摆出来，数字照抄不改写', () => {
     const facts = Object.fromEntries(
-      marketDetailFacts(rowOf({ workbench: true, id: 'workbench' }), t, null, {
+      marketDetailFacts(rowOf({ kind: 'workbench', id: 'workbench' }), t, null, {
         label: 'runtime',
         version: '2.0.3',
         ready: true,
@@ -403,7 +396,7 @@ describe('运行环境旁边的事实：扩展版本 / 连通耗时 / 旧进程'
 
   it('★ 后台服务是旧进程 → 点出「重启一次」，不写成故障', () => {
     const facts = Object.fromEntries(
-      marketDetailFacts(rowOf({ workbench: true, id: 'workbench' }), t, null, {
+      marketDetailFacts(rowOf({ kind: 'workbench', id: 'workbench' }), t, null, {
         label: 'runtime',
         ready: true,
         stale: true,
@@ -415,7 +408,7 @@ describe('运行环境旁边的事实：扩展版本 / 连通耗时 / 旧进程'
 
   it('★ 没有这些数据 → 一行都不摆（不写空值）', () => {
     const facts = Object.fromEntries(
-      marketDetailFacts(rowOf({ workbench: true, id: 'workbench' }), t, null, {
+      marketDetailFacts(rowOf({ kind: 'workbench', id: 'workbench' }), t, null, {
         label: 'runtime',
         version: '2.0.3',
         ready: true,

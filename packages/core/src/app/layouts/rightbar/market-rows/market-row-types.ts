@@ -165,8 +165,26 @@ export interface MarketFollowUp {
   readonly hard: boolean;
 }
 
+export type MarketRowKind = 'module' | 'plugin' | 'workbench';
+
+export type MarketRowSignal =
+  | 'unusable'
+  | 'fixable'
+  | 'needs-reinstall'
+  | 'needs-workbench-update'
+  | 'pending-restart'
+  | 'pending-follow-up'
+  | 'unchecked'
+  | 'has-new'
+  | 'removed'
+  | 'handoff-only'
+  | 'deps-install'
+  | 'reinstall'
+  | 'retry';
+
 export interface MarketRow {
   readonly id: string;
+  readonly kind?: MarketRowKind;
   readonly titleKey: string;
   readonly label?: string;
   readonly state: MarketState;
@@ -174,18 +192,11 @@ export interface MarketRow {
   readonly level?: MarketLevel;
   readonly noticeKey?: string;
   readonly noticeParams?: Readonly<Record<string, string>>;
-  readonly updateFix?: boolean;
-  readonly updateDependency?: boolean;
+  readonly actions: readonly MarketRowAction[];
+  readonly signals: readonly MarketRowSignal[];
   readonly dependencyIds?: readonly string[];
-  readonly askAgent?: boolean;
-  readonly installDeps?: boolean;
   readonly missingCommands?: readonly string[];
-  readonly canInstall: boolean;
-  readonly canUpdate: boolean;
   readonly canCheckUpdate?: boolean;
-  readonly canUninstall: boolean;
-  readonly plugin?: boolean;
-  readonly workbench?: boolean;
   readonly note?: MarketNote;
   readonly hint?: MarketHint;
   readonly rowHint?: MarketHint;
@@ -198,7 +209,6 @@ export interface MarketRow {
   readonly defaultShown?: boolean;
   readonly defaultKind?: 'panel' | 'background';
   readonly defaultChanged?: number;
-  readonly broken?: boolean;
   readonly problem?: MarketProblem;
   readonly followUp?: MarketFollowUp;
   readonly spec?: string;
@@ -209,7 +219,5 @@ export interface MarketRow {
   readonly runtimeProblem?:
     | { readonly label: string; readonly need: string; readonly have: string }
     | undefined;
-  readonly removeViaBundle?: boolean;
-  readonly confirmRetry?: boolean;
   readonly selfUpdateProgress?: (SelfUpdateProgress & { readonly slow?: true }) | undefined;
 }

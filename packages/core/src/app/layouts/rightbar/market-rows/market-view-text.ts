@@ -63,10 +63,8 @@ export function copyAgentPromptOf(t: Translate, row: MarketRow): string {
   return t('panels.market.copyAgentPrompt', { name: marketRowTitle(row, t), why });
 }
 
-const UPDATE_COPY: readonly string[] = ['panels.market.update', 'panels.market.updateDeps'];
-
-export const UPDATE_ACTIONS: readonly MarketRowAction[] = MARKET_ROW_ACTIONS.filter((action) =>
-  UPDATE_COPY.includes(ACTION_LABEL_KEY[action]),
+export const UPDATE_ACTIONS: readonly MarketRowAction[] = MARKET_ROW_ACTIONS.filter(
+  (action) => MARKET_ACTION_SPECS[action].highlight,
 );
 
 export function approveKeyOf(action: MarketRowAction | undefined): string {

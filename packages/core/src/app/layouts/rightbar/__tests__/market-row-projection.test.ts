@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { capabilityOf, libNeedOf, manifestOf, needStateOf } from '@dsh-workbench/shared/testing';
-import { projectMarketRow } from '../market-rows/market-row-projection';
+import {
+  projectMarketRow,
+  removedRow,
+  restartRequiredRow,
+  unconfirmedRow,
+} from '../market-rows/market-row-projection';
 
 function unit(id: string): UnitManifest {
   return manifestOf({ id, needs: [] });
@@ -26,7 +31,6 @@ describe('projectMarketRow', () => {
       changed: {},
     });
 
-    expect(row?.updateDependency).toBe(true);
     expect(row?.dependencyIds).toEqual(['lib:libfoo']);
   });
 
@@ -47,7 +51,7 @@ describe('projectMarketRow', () => {
       held: new Set(),
     });
 
-    expect(row?.updateDependency).toBe(true);
+    expect(row?.actions).toContain('update-dependency');
     expect(row?.dependencyIds).toEqual(['lib:libfoo']);
   });
 
@@ -172,8 +176,80 @@ describe('projectMarketRow', () => {
     expect(row).toMatchObject({
       state: 'installed',
       stateKey: 'panels.market.moduleOutdated',
-      updateFix: true,
+      actions: ['update-bundle', 'uninstall'],
+      signals: expect.arrayContaining(['fixable', 'has-new']),
       moduleUpdate: { installed: '1.0.0', latest: '2.0.0', pkg: '@a/issues' },
     });
+  });
+
+  it('语义只经 kind / actions / signals 暴露，旧布尔标志不再出现在行上', () => {
+    const cap = capabilityOf(
+      'inventory',
+      [needStateOf(libNeedOf('liba'), 'missing', { provision: 'ready' })],
+      { status: 'missing' },
+    );
+    const row = projectMarketRow({
+      source: 'catalog',
+      manifest: unit('inventory'),
+      capabilities: { inventory: cap },
+      entry: undefined,
+      defaults: new Set(),
+      changed: {},
+      held: new Set(),
+    });
+
+    expect(row).toMatchObject({ kind: 'module', actions: ['install'] });
+    for (const key of [
+      'canInstall',
+      'canUpdate',
+      'canUninstall',
+      'updateFix',
+      'updateDependency',
+      'askAgent',
+      'installDeps',
+      'removeViaBundle',
+      'broken',
+      'confirmRetry',
+      'plugin',
+      'workbench',
+    ]) {
+      expect(row, key).not.toHaveProperty(key);
+    }
+  });
+
+  it('overlay 重算语义：待重启收掉更新动作与「有新版本」，仍可卸载', () => {
+    const cap = capabilityOf('inventory', [], { status: 'ok' });
+    const row = projectMarketRow({
+      source: 'catalog',
+      manifest: unit('inventory'),
+      capabilities: { inventory: cap },
+      entry: { installed: '1.0.0', latest: '2.0.0', pkg: '@a/inventory' },
+      defaults: new Set(),
+      changed: {},
+      held: new Set(),
+    });
+
+    expect(row?.actions).toEqual(['update-bundle', 'uninstall']);
+    expect(row?.signals).toContain('has-new');
+
+    const next = restartRequiredRow(row!);
+    expect(next).toMatchObject({ state: 'inactive', actions: ['uninstall'] });
+    expect(next.signals).not.toContain('has-new');
+  });
+
+  it('overlay 重算语义：已卸载带 removed 信号，确认耗尽带 retry 信号', () => {
+    const cap = capabilityOf('inventory', [], { status: 'ok' });
+    const row = projectMarketRow({
+      source: 'catalog',
+      manifest: unit('inventory'),
+      capabilities: { inventory: cap },
+      entry: { installed: '1.0.0', latest: '2.0.0', pkg: '@a/inventory' },
+      defaults: new Set(),
+      changed: {},
+      held: new Set(),
+    })!;
+
+    expect(removedRow(row).signals).toContain('removed');
+    expect(unconfirmedRow(row).signals).toContain('retry');
   });
 });

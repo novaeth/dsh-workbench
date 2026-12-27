@@ -58,9 +58,9 @@ export function UninstallConfirm({
         const target = rowById.get(id);
         void act(
           id,
-          target?.plugin === true
+          target?.actions.includes('uninstall-plugin') === true
             ? 'uninstall-plugin'
-            : target?.removeViaBundle === true
+            : target?.actions.includes('remove-bundle') === true
               ? 'remove-bundle'
               : 'uninstall',
         );

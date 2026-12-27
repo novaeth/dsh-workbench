@@ -26,6 +26,7 @@ export interface MarketActionSpec {
   readonly swapUntil: boolean;
   readonly targetKind: MarketActionTargetKind;
   readonly updateVerdict: boolean;
+  readonly highlight: boolean;
   readonly copy: MarketActionCopy;
   readonly depsInstall?: MarketActionCopy;
   readonly reinstall?: MarketActionCopy;
@@ -49,6 +50,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'install',
       labelKey: 'panels.market.install',
@@ -72,6 +74,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: true,
     copy: {
       verb: 'update-deps',
       labelKey: 'panels.market.updateDeps',
@@ -92,6 +95,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: true,
+    highlight: true,
     copy: {
       verb: 'update',
       labelKey: 'panels.market.update',
@@ -109,6 +113,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'spec',
     updateVerdict: false,
+    highlight: true,
     copy: {
       verb: 'update-version',
       labelKey: 'panels.market.update',
@@ -132,6 +137,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'remove',
       labelKey: 'panels.market.uninstall',
@@ -149,6 +155,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'remove',
       labelKey: 'panels.market.uninstall',
@@ -166,6 +173,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'dependency',
     updateVerdict: false,
+    highlight: true,
     copy: {
       verb: 'update-deps',
       labelKey: 'panels.market.updateDeps',
@@ -183,6 +191,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: true,
     copy: {
       verb: 'update',
       labelKey: 'panels.market.update',
@@ -200,6 +209,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'remove',
       labelKey: 'panels.market.uninstall',
@@ -217,6 +227,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: true,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: true,
     copy: {
       verb: 'update-workbench',
       labelKey: 'panels.market.update',
@@ -234,6 +245,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'migrate-workbench',
       labelKey: 'panels.market.migrateAction',
@@ -250,6 +262,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'followup',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'dismiss-followup',
       labelKey: 'panels.market.dismissFollowUp',
@@ -266,6 +279,7 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: false,
     copy: {
       verb: 'update-deps',
       labelKey: 'askAgent.copy',
@@ -276,24 +290,15 @@ export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionS
 };
 
 export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAction): boolean {
-  if (action !== 'install' || row === undefined) return false;
-  if (row.stateKey === 'panels.market.removed') return false;
-  return row.local === true || row.version?.installed !== undefined;
-}
-
-function reinstallNeeded(row: MarketRow | undefined): boolean {
-  return (
-    row?.problem?.kind === 'drift' ||
-    row?.stateKey === 'panels.market.pluginVersionMismatch' ||
-    row?.state === 'broken' ||
-    row?.state === 'unusable'
-  );
+  return action === 'install' && row !== undefined && row.signals.includes('deps-install');
 }
 
 function copyOf(row: MarketRow | undefined, action: MarketRowAction): MarketActionCopy {
   const spec = MARKET_ACTION_SPECS[action];
   if (action === 'install' && depsOnlyInstall(row, action)) return spec.depsInstall ?? spec.copy;
-  if (action === 'install-version' && reinstallNeeded(row)) return spec.reinstall ?? spec.copy;
+  if (action === 'install-version' && row?.signals.includes('reinstall') === true) {
+    return spec.reinstall ?? spec.copy;
+  }
   return spec.copy;
 }
 

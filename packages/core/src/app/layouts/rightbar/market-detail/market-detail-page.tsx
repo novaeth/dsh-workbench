@@ -76,7 +76,7 @@ export function MarketDetailPage({
   const info = useInstalledInfo(row.pkg);
   const runtimes = useRuntimeStatuses();
   const runtime =
-    row.workbench === true
+    row.kind === 'workbench'
       ? workbenchRuntimeFact(runtimes, runtimeProfileValue()?.label ?? '', runtimeText)
       : undefined;
   return (

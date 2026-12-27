@@ -6,6 +6,7 @@ import { installedRows, marketRows } from '../market-rows/market-rows';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import { listReadCardOf, rowProblemCardOf, selfUpdateFailureCardOf } from '../failure/market-problem-card';
 import { actionLabelKey } from '../market-rows/market-view-text';
+import { rowOf } from './row-fixture';
 
 const CORE = '@dsh-workbench/core';
 
@@ -26,17 +27,14 @@ const MANIFEST: UnitManifest = {
   host: { inject: [] },
 };
 
-function row(over: Partial<MarketRow> = {}): MarketRow {
-  return {
+function row(over: Partial<Parameters<typeof rowOf>[0]> = {}): MarketRow {
+  return rowOf({
     id: 'issues',
     titleKey: 'issues.mine',
     label: 'issues',
-    state: 'installed',
-    canInstall: false,
-    canUpdate: false,
     canUninstall: true,
     ...over,
-  };
+  });
 }
 
 describe('市场行上的失败卡', () => {

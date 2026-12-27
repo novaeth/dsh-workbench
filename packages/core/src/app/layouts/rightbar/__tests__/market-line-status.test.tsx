@@ -5,6 +5,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketLineStatus } from '../market-sections/market-line-status';
+import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -15,14 +16,12 @@ const t: Translate = (key, params) => {
   );
 };
 
-const ROW: MarketRow = {
+const ROW: MarketRow = rowOf({
   id: 'fixture',
   titleKey: 'fixture.title',
   state: 'unknown',
-  canInstall: false,
-  canUpdate: false,
   canUninstall: true,
-};
+});
 
 describe('市场行：状态行', () => {
   it('★ unconfirmed + unknown 只留一句状态词', () => {
@@ -63,7 +62,7 @@ describe('市场行：状态行', () => {
     const html = renderToStaticMarkup(
       h(MarketLineStatus, {
         t,
-        row: { ...ROW, id: 'workbench:self', titleKey: 'panels.market.workbenchName', workbench: true, state: 'outdated' },
+        row: { ...ROW, id: 'workbench:self', titleKey: 'panels.market.workbenchName', kind: 'workbench', state: 'outdated' },
         quiet: false,
         running: true,
       }),
@@ -80,7 +79,7 @@ describe('市场行：状态行', () => {
           ...ROW,
           id: 'workbench:self',
           titleKey: 'panels.market.workbenchName',
-          workbench: true,
+          kind: 'workbench',
           state: 'outdated',
           note: { key: 'panels.market.selfUpdatePendingRestart', params: { host: 'dsh' }, tone: 'plain' },
         },

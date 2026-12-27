@@ -10,6 +10,7 @@ import { MarketSection } from '../market-sections/market-section';
 import { emptyMarketSnapshot } from '../display/market-empty-snapshot';
 import { buildMarketDisplay, type MarketProgress, type TerminalState } from '../market-rows/market-display';
 import { workbenchRow } from '../market-rows/market-workbench-row';
+import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -22,17 +23,14 @@ const t: Translate = (key, params) => {
 
 const act: MarketAct = Object.assign(async () => undefined, { many: async () => undefined });
 
-const WORKBENCH: MarketRow = {
+const WORKBENCH: MarketRow = rowOf({
   id: 'workbench:self',
   titleKey: 'panels.market.workbenchName',
-  workbench: true,
+  kind: 'workbench',
   state: 'pending-restart',
-  canInstall: false,
-  canUpdate: false,
-  canUninstall: false,
   version: { installed: '1.6.8' },
   note: { key: 'panels.market.selfUpdatePendingRestart', params: { host: 'dsh' }, tone: 'plain' },
-};
+});
 
 function section(
   row: MarketRow,
@@ -67,7 +65,7 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
 
   it('★ 还没落地（行上没有结论）→ 在途那一笔照旧说「正在更新…」', () => {
     const html = section(
-      { ...WORKBENCH, state: 'outdated', note: undefined, version: { installed: '1.6.7', latest: '1.6.8' } },
+      rowOf({ ...WORKBENCH, state: 'outdated', note: undefined, version: { installed: '1.6.7', latest: '1.6.8' } }),
       { id: 'workbench:self', action: 'update-workbench' },
     );
 
@@ -84,7 +82,7 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
 
   it('★ 别的模块行的在途进度不受这条规则牵连', () => {
     const html = section(
-      { ...WORKBENCH, id: 'issues', titleKey: 'issues.mine', workbench: false, state: 'outdated' },
+      rowOf({ ...WORKBENCH, id: 'issues', titleKey: 'issues.mine', kind: 'module', state: 'outdated' }),
       { id: 'issues', action: 'update-bundle' },
     );
 
@@ -228,13 +226,13 @@ describe('工作台那一行的「进度 / 结论」只留一句（渲染）', (
 describe('工作台那一行：进度进控件位，结论与进度互斥', () => {
   it('★ 正在换：进度只在控件位说一遍，状态行不再重复', () => {
     const html = section(
-      {
+      rowOf({
         ...WORKBENCH,
         state: 'outdated',
         note: undefined,
         version: { installed: '1.6.7', latest: '1.6.8' },
         selfUpdateProgress: { done: 2, total: 8, step: 'install' },
-      },
+      }),
       null,
     );
 
@@ -245,7 +243,7 @@ describe('工作台那一行：进度进控件位，结论与进度互斥', () =
 
   it('★ 已经待重启：进度不再和「重启后生效」并排', () => {
     const html = section(
-      { ...WORKBENCH, selfUpdateProgress: { done: 8, total: 8, step: 'expect-boot' } },
+      rowOf({ ...WORKBENCH, selfUpdateProgress: { done: 8, total: 8, step: 'expect-boot' } }),
       null,
     );
 
@@ -255,13 +253,13 @@ describe('工作台那一行：进度进控件位，结论与进度互斥', () =
 
   it('★ 进度停住：控件位补一句「仍在进行」', () => {
     const html = section(
-      {
+      rowOf({
         ...WORKBENCH,
         state: 'outdated',
         note: undefined,
         version: { installed: '1.6.7', latest: '1.6.8' },
         selfUpdateProgress: { done: 2, total: 8, step: 'install', slow: true },
-      },
+      }),
       null,
     );
 
@@ -270,16 +268,16 @@ describe('工作台那一行：进度进控件位，结论与进度互斥', () =
 
   it('★ 装好之后安静；有结论时必须说话', () => {
     const quiet = section(
-      { ...WORKBENCH, state: 'installed', note: undefined, version: { installed: '1.6.8' } },
+      rowOf({ ...WORKBENCH, state: 'installed', note: undefined, version: { installed: '1.6.8' } }),
       null,
     );
     const failed = section(
-      {
+      rowOf({
         ...WORKBENCH,
         state: 'installed',
         version: { installed: '1.6.8' },
         note: { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' },
-      },
+      }),
       null,
     );
 
@@ -289,13 +287,13 @@ describe('工作台那一行：进度进控件位，结论与进度互斥', () =
 
   it('★ 失败卡从行上的数据来：刷新也在，带重试与输出入口', () => {
     const html = section(
-      {
+      rowOf({
         ...WORKBENCH,
         state: 'outdated',
         version: { installed: '1.6.7', latest: '1.6.8' },
         note: { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' },
         problem: { kind: 'self-update', detail: '装这一版没成 / ERR_PNPM_FIXTURE' },
-      },
+      }),
       null,
     );
 

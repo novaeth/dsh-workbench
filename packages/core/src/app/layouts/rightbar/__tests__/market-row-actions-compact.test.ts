@@ -7,6 +7,7 @@ import { installedRows, marketActions } from '../market-rows/market-rows';
 import { MarketRowControls } from '../market-sections/market-section';
 import { MarketDefaultConfirm } from '../market-sections/MarketDefaultConfirm';
 import type { MarketRow } from '../market-rows/market-row-types';
+import { rowOf } from './row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();
@@ -90,15 +91,12 @@ describe('行内只留一颗主按钮', () => {
   });
 
   it('★ 插件行只剩卸载时列表同样不显示卸载', () => {
-    const row: MarketRow = {
+    const row: MarketRow = rowOf({
       id: 'plugin:@p/x',
       titleKey: 'X',
-      state: 'installed',
-      canInstall: false,
-      canUpdate: false,
       canUninstall: true,
-      plugin: true,
-    };
+      kind: 'plugin',
+    });
     expect(marketActions(row)).toEqual(['uninstall-plugin']);
     expect(controls(row, true)).not.toContain('<button');
     expect(controls(row, false)).toContain(t('panels.market.uninstall'));

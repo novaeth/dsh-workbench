@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { updatablePlugins } from '../market-rows/market-rows';
 import type { MarketRow } from '../market-rows/market-row-types';
+import { rowOf } from './row-fixture';
 
 function pluginRow(id: string, canUpdate: boolean): MarketRow {
-  return {
+  return rowOf({
     id,
     label: id,
     titleKey: 'panels.market.installed',
-    plugin: true,
+    kind: 'plugin',
     pkg: `opencli-plugin-${id}`,
     state: 'installed',
     canUpdate,
     canUninstall: true,
-  } as MarketRow;
+  });
 }
 
 describe('插件的「全部升级」：什么时候摆', () => {

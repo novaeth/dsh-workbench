@@ -3,6 +3,7 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketProgress } from '../market-rows/market-display-types';
 import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { aliasSpecProgress, progressStepOf } from '../market-rows/market-display';
+import { rowOf } from './row-fixture';
 
 const STEP = {
   kind: 'steps',
@@ -25,15 +26,14 @@ describe('更新进度：spec activity 映射回模块行', () => {
     const progress = new Map<string, MarketProgress>([
       ['spec:git+ssh://example/market.git#abc&path:/artifacts/@acme/module-argocd', entry],
     ]);
-    const row: MarketRow = {
+    const row: MarketRow = rowOf({
       id: 'argocd',
       titleKey: 'argocd',
       state: 'outdated',
-      canInstall: false,
       canUpdate: true,
       canUninstall: true,
       pkg: '@acme/module-argocd',
-    };
+    });
 
     aliasSpecProgress(progress, [row]);
 

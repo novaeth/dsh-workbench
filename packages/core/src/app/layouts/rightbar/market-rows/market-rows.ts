@@ -10,6 +10,7 @@ export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-inst
 
 import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
+  MARKET_STATE_KEY,
   dotOfLevel,
   dotOfState,
   dotTable,
@@ -26,7 +27,6 @@ import type {
   MarketState,
   ModuleUpdate,
 } from './market-row-types';
-import { workbenchActionsOf } from './market-workbench-row';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 
 export type {
@@ -35,44 +35,18 @@ export type {
   MarketNote,
   MarketRow,
   MarketRowAction,
+  MarketRowKind,
+  MarketRowSignal,
   MarketState,
   ModuleUpdate,
 } from './market-row-types';
 export type { SharedRow, SharedState } from '../market-detail/market-shared-rows';
 export { SHARED_DOT, SHARED_STATE_KEY, sharedActions, sharedRows } from '../market-detail/market-shared-rows';
+export { MARKET_STATE_KEY } from './market-level';
 export type { MarketDot };
 
-const MARKET_STATE_TABLE: Readonly<Record<MarketState, { readonly key: string }>> = {
-  checking: { key: 'panels.market.checking' },
-  installed: { key: 'panels.market.installed' },
-  inactive: { key: 'panels.market.notActive' },
-  unusable: { key: 'panels.market.notUsable' },
-  broken: { key: 'panels.market.broken' },
-  unsupported: { key: 'panels.market.notUsable' },
-  outdated: { key: 'panels.market.moduleOutdated' },
-  'needs-update': { key: 'panels.market.needsUpdate' },
-  'older-on-disk': { key: 'panels.market.olderOnDisk' },
-  'pending-restart': { key: 'panels.market.pendingRestart' },
-  'pending-followup': { key: 'panels.market.pendingFollowUp' },
-  missing: { key: 'panels.market.missing' },
-  unchecked: { key: 'panels.market.unchecked' },
-  unknown: { key: 'panels.market.unchecked' },
-  blocked: { key: 'panels.market.dshIncompatible' },
-};
-
-function columnOf<K extends string, T, R>(
-  table: Readonly<Record<K, T>>,
-  pick: (value: T) => R,
-): Readonly<Record<K, R>> {
-  const out: Partial<Record<K, R>> = {};
-  for (const key of Object.keys(table) as K[]) out[key] = pick(table[key] as T);
-  return out as Readonly<Record<K, R>>;
-}
-
-export const MARKET_STATE_KEY = columnOf(MARKET_STATE_TABLE, (value) => value.key);
-
 export const MARKET_DOT: Readonly<Record<MarketState, MarketDot>> = dotTable(
-  Object.keys(MARKET_STATE_TABLE) as MarketState[],
+  Object.keys(MARKET_STATE_KEY) as MarketState[],
   dotOfState,
 );
 
@@ -100,39 +74,11 @@ export function marketSwitchLocked(row: MarketRow): boolean {
 }
 
 export function marketActions(row: MarketRow): MarketRowAction[] {
-  if (row.workbench === true) return workbenchActionsOf(row);
-  const handoffOnly = row.askAgent === true && row.stateKey === 'panels.market.notLoaded';
-  if (row.plugin === true) {
-    return [
-      ...(row.canUpdate ? (['update-plugin'] as const) : []),
-      ...(row.canUninstall ? (['uninstall-plugin'] as const) : []),
-    ];
-  }
-  return [
-    ...(row.canInstall || row.installDeps === true ? (['install'] as const) : []),
-    ...(row.reinstall !== undefined
-      ? (['install-version'] as const)
-      : row.moduleUpdate === undefined
-        ? row.askAgent === true
-          ? (['ask-agent'] as const)
-          : row.canUpdate
-            ? [row.updateDependency === true ? ('update-dependency' as const) : ('update' as const)]
-            : []
-        : row.moduleUpdate.blocked === undefined
-          ? ([
-              row.market === undefined || row.pkg === undefined
-                ? ('update-bundle' as const)
-                : ('install-version' as const),
-            ])
-          : []),
-    ...(row.canUninstall && !handoffOnly
-      ? ([row.removeViaBundle === true ? 'remove-bundle' : 'uninstall'] as const)
-      : []),
-  ];
+  return [...row.actions];
 }
 
 export function updatablePlugins(rows: readonly MarketRow[]): readonly MarketRow[] {
-  const updatable = rows.filter((row) => row.canUpdate === true);
+  const updatable = rows.filter((row) => row.actions.includes('update-plugin'));
   return updatable.length > 1 ? updatable : [];
 }
 

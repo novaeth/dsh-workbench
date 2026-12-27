@@ -10,17 +10,18 @@ import {
   type HeldRow,
   type Pending,
 } from '../market-rows/market-pending-rows';
+import { rowOf } from './row-fixture';
 
-const row = (over: Partial<MarketRow> = {}): MarketRow => ({
-  id: 'delivery',
-  titleKey: 'delivery.cardTitle',
-  state: 'outdated',
-  canInstall: false,
-  canUpdate: true,
-  canUninstall: true,
-  pkg: '@p/module-delivery',
-  ...over,
-});
+const row = (over: Partial<Parameters<typeof rowOf>[0]> = {}): MarketRow =>
+  rowOf({
+    id: 'delivery',
+    titleKey: 'delivery.cardTitle',
+    state: 'outdated',
+    canUpdate: true,
+    canUninstall: true,
+    pkg: '@p/module-delivery',
+    ...over,
+  });
 
 const pending = (over: Partial<Pending> = {}): Pending => ({ id: 'delivery', action: 'update', ...over });
 
@@ -40,7 +41,7 @@ describe('点下去那一行：从点下去到真的安定，只有右边在变'
 
     expect(shown[0]).toBe(clicked);
     expect(shown[0]?.pkg).toBe('@p/module-delivery');
-    expect(shown[0]?.canUpdate).toBe(true);
+    expect(shown[0]?.actions).toContain('update');
   });
 
   it('★ 装完那一瞬间（名册还没回来）还是那一份；不再按时间丢', () => {

@@ -7,6 +7,7 @@ import { marketActOf } from '../market-state/market-act';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
 import { MarketRowFailure } from '../market-sections/market-section';
 import { toastTextOf } from '../market-rows/market-view-text';
+import { rowOf as baseRowOf } from './row-fixture';
 
 function seatsOf() {
   return {
@@ -19,7 +20,14 @@ function seatsOf() {
 }
 
 function rowOf(id: string): MarketRow {
-  return { id, name: id, kind: 'plugin', titleKey: 'panels.market.sectionPlugins', pkg: id } as unknown as MarketRow;
+  return baseRowOf({
+    id,
+    kind: 'plugin',
+    titleKey: 'panels.market.sectionPlugins',
+    pkg: id,
+    canUpdate: true,
+    canUninstall: true,
+  });
 }
 
 function actOf(rows: readonly MarketRow[]) {
@@ -40,12 +48,13 @@ function actOf(rows: readonly MarketRow[]) {
 
 describe('装/更新：把市场条目已知的形态一起交上去', () => {
   function moduleRowOf(market: Record<string, unknown>): MarketRow {
-    return {
+    return baseRowOf({
       id: 'mod',
-      name: 'mod',
       kind: 'module',
       titleKey: 'panels.market.sectionModules',
       pkg: '@t/mod',
+      state: 'outdated',
+      canUpdate: true,
       market: {
         pkg: '@t/mod',
         unit: 'mod',
@@ -60,17 +69,19 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
         },
         ...market,
       },
-    } as unknown as MarketRow;
+    });
   }
 
   it('★ 更新依赖：按模块声明的每条过期依赖逐个发，不是发模块 id', async () => {
-    const row = {
+    const row = baseRowOf({
       id: 'mod',
       titleKey: 'panels.market.sectionModules',
       pkg: '@t/mod',
+      state: 'outdated',
+      canUpdate: true,
       updateDependency: true,
       dependencyIds: ['extension:a', 'lib:b'],
-    } as unknown as MarketRow;
+    });
     const { act, sent } = actOf([row]);
 
     await act('mod', 'update-dependency');
@@ -93,17 +104,17 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
   });
 
   it('★ 本机已有：装依赖那一发的 verb 是 install-deps，和「安装」分开', async () => {
-    const local = {
+    const local = baseRowOf({
       id: 'mod',
       titleKey: 'panels.market.sectionModules',
       pkg: '@t/mod',
       local: true,
-    } as unknown as MarketRow;
-    const fresh = {
+    });
+    const fresh = baseRowOf({
       id: 'mod',
       titleKey: 'panels.market.sectionModules',
       pkg: '@t/mod',
-    } as unknown as MarketRow;
+    });
 
     const deps = actOf([local]);
     await deps.act('mod', 'install');
@@ -129,15 +140,14 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
   });
 
   it('★ 清单与盘上不一致那条：按行上的 reinstall 重装，不带 route', async () => {
-    const row = {
+    const row = baseRowOf({
       id: 'mod',
-      name: 'mod',
       kind: 'module',
       titleKey: 'panels.market.sectionModules',
       pkg: '@t/mod',
       reinstall: '@t/mod@1.1.8',
       canUpdate: true,
-    } as unknown as MarketRow;
+    });
     const { act, sent } = actOf([row]);
 
     await act('mod', 'install-version');

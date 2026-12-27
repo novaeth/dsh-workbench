@@ -15,7 +15,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'outdated',
-      canUpdate: true,
+      actions: ['update-workbench'],
       moduleUpdate: { installed: '0.1.18', latest: '0.1.19' },
       version: { installed: '0.1.18', latest: '0.1.19' },
       pkg: CORE,
@@ -29,7 +29,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
       { state: 'ok', busy: true },
     );
 
-    expect(row).toMatchObject({ state: 'outdated', canUpdate: false });
+    expect(row).toMatchObject({ state: 'outdated', actions: [] });
     expect(row?.note).toEqual({ key: 'panels.market.selfUpdateBusy', params: {}, tone: 'plain' });
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
@@ -49,7 +49,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'outdated',
-      canUpdate: false,
+      actions: [],
       hint: {
         key: 'panels.market.needsHostVersion',
         params: { host: 'dsh', version: '2.0.0', runtime: '1.0.0' },
@@ -70,7 +70,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'outdated',
-      canUpdate: true,
+      actions: ['update-workbench'],
       hint: { key: 'panels.market.updateUnverified' },
       moduleUpdate: { installed: '1.5.1', latest: '1.5.2-alpha.0', blocked: { kind: 'unverified' } },
       version: { installed: '1.5.1', latest: '1.5.2-alpha.0' },
@@ -93,7 +93,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'outdated',
-      canUpdate: false,
+      actions: [],
       hint: {
         key: 'panels.market.needsHostVersion',
         params: { host: 'dsh', version: '0.2.3-alpha.2', runtime: '0.2.2-rc.5' },
@@ -125,7 +125,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
       },
     );
 
-    expect(row).toMatchObject({ state: 'outdated', canUpdate: true });
+    expect(row).toMatchObject({ state: 'outdated', actions: ['update-workbench'] });
     expect(row?.hint).toEqual({ key: 'panels.market.updateUnverified' });
     expect(marketActions(row as MarketRow)).toEqual(['update-workbench']);
   });
@@ -133,7 +133,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
   it('② 已经最新 → 只显示版本，不给按钮（也不许说"有新版本"）', () => {
     const row = workbenchRow({ pkg: CORE, installed: '0.1.19', latest: '0.1.19' });
 
-    expect(row).toMatchObject({ state: 'installed', canUpdate: false, version: { installed: '0.1.19' } });
+    expect(row).toMatchObject({ state: 'installed', actions: [], version: { installed: '0.1.19' } });
     expect(row?.moduleUpdate).toBeUndefined();
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
@@ -155,7 +155,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
   it('③ 本仓那份（link: 装的）→ 不给更新，打「本地」标（源上有新版本也不比）', () => {
     const row = workbenchRow({ pkg: CORE, installed: '0.1.18', latest: '0.1.19', local: true });
 
-    expect(row).toMatchObject({ state: 'installed', canUpdate: false, local: true, version: { installed: '0.1.18' } });
+    expect(row).toMatchObject({ state: 'installed', actions: [], local: true, version: { installed: '0.1.18' } });
     expect(row?.note).toBeUndefined();
     expect(marketActions(row as MarketRow)).toEqual([]);
   });
@@ -165,7 +165,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'pending-restart',
-      canUpdate: false,
+      actions: [],
       version: { installed: '0.1.19' },
     });
     expect(row?.hint).toBeUndefined();
@@ -230,7 +230,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'older-on-disk',
-      canUpdate: true,
+      actions: ['update-workbench'],
       moduleUpdate: { installed: '0.1.18', latest: '0.1.19' },
       version: { installed: '0.1.18', latest: '0.1.19' },
       note: {
@@ -276,7 +276,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'older-on-disk',
-      canUpdate: true,
+      actions: ['update-workbench'],
       moduleUpdate: { installed: '0.1.18', latest: '0.1.19' },
     });
     expect(row?.hint).toBeUndefined();
@@ -360,7 +360,10 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
       followUp: { id: 'data-root-migration', kind: 'data-migration', hard: false },
     });
 
-    expect(row).toMatchObject({ state: 'pending-followup', canUpdate: true });
+    expect(row).toMatchObject({
+      state: 'pending-followup',
+      actions: ['migrate-workbench', 'dismiss-followup'],
+    });
     expect(marketActions(row as MarketRow)).toEqual(['migrate-workbench', 'dismiss-followup']);
   });
 
@@ -386,15 +389,13 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     const row = workbenchRow({ pkg: CORE, installed: '', broken: true, rescue });
 
     expect(row).toMatchObject({
-      workbench: true,
+      kind: 'workbench',
       state: 'broken',
-      broken: true,
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
+      actions: [],
       pkg: CORE,
       note: { key: 'panels.market.workbenchBroken', params: { command: rescue }, tone: 'alert' },
     });
+    expect(row?.signals).toContain('unusable');
     expect(row?.note?.params.command).toBe(rescue);
     expect(MARKET_STATE_KEY['broken']).toBe('panels.market.broken');
     expect(MARKET_DOT['broken']).toBe('error');
@@ -426,7 +427,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
 
     expect(row).toMatchObject({
       state: 'installed',
-      canUpdate: true,
+      actions: ['update-workbench'],
       note: { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' },
     });
     expect(row?.hint).toBeUndefined();
@@ -441,7 +442,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     );
 
     expect(withTail).toMatchObject({
-      canUpdate: true,
+      actions: ['update-workbench'],
       note: { key: 'panels.market.selfUpdateRetry', params: {}, tone: 'alert' },
     });
     expect(withTail?.hint).toBeUndefined();
@@ -569,9 +570,9 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
     const running = workbenchRow(version, { state: 'running', at: new Date().toISOString() }, undefined);
     const stale = workbenchRow(version, { state: 'running', at: '2020-01-01T00:00:00.000Z' }, undefined);
 
-    expect(running?.canUpdate).toBe(false);
+    expect(running?.actions).toEqual([]);
     expect(marketActions(running as MarketRow)).toEqual([]);
-    expect(stale?.canUpdate).toBe(false);
+    expect(stale?.actions).toEqual([]);
     expect(marketActions(stale as MarketRow)).toEqual([]);
   });
 });
@@ -592,7 +593,7 @@ describe('工作台那一行：不混进模块里，也不单占一段', () => {
     };
     const row = workbenchRow({ pkg: CORE, installed: '0.1.18', latest: '0.1.19' });
 
-    expect(row?.workbench).toBe(true);
+    expect(row?.kind).toBe('workbench');
     expect(marketRows(manifests, capabilities).map((item) => item.id)).toEqual(['issues']);
     expect(installedRows([{ unit: 'issues', pkg: '@a/issues', installed: '0.1.0' }], manifests, new Set()).map((item) => item.id)).toEqual(['issues']);
   });

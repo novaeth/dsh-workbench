@@ -6,6 +6,7 @@ import {
   selfUpdateSwapping,
   type SelfUpdateMark,
 } from '../market-state/market-settle';
+import { finalizeRow } from './market-row-projection';
 import type { MarketHint, MarketNote, MarketRow, MarketRowAction } from './market-row-types';
 import { updateBlockHintOf } from './market-update-block';
 
@@ -17,15 +18,20 @@ const RESULT_KINDS: ReadonlySet<SelfUpdateMark['kind']> = new Set(['restored', '
 
 function brokenRow(version: WorkbenchVersion): MarketRow {
   const command = version.rescue ?? '';
-  return {
+  return finalizeRow({
     id: WORKBENCH_ROW_ID,
+    kind: 'workbench',
     titleKey: WORKBENCH_TITLE_KEY,
-    workbench: true,
     broken: true,
     state: 'broken',
     canInstall: false,
     canUpdate: false,
     canUninstall: false,
+    updateFix: false,
+    updateDependency: false,
+    askAgent: false,
+    installDeps: false,
+    removeViaBundle: false,
     ...(version.spec === undefined ? {} : { spec: version.spec }),
     note:
       command === ''
@@ -36,7 +42,7 @@ function brokenRow(version: WorkbenchVersion): MarketRow {
         ? { kind: 'workbench-broken' as const }
         : { kind: 'workbench-broken' as const, command },
     pkg: version.pkg,
-  };
+  });
 }
 
 export function workbenchRow(
@@ -132,10 +138,10 @@ export function workbenchRow(
         : blocked.kind === 'incompatible'
           ? 'panels.market.notice.needsDsh'
           : 'panels.market.notice.unverifiedVersion';
-  return {
+  return finalizeRow({
     id: WORKBENCH_ROW_ID,
+    kind: 'workbench',
     titleKey: WORKBENCH_TITLE_KEY,
-    workbench: true,
     state: rowState,
     ...(rowState === 'installed' ? {} : { level }),
     ...(older ? { stateKey: 'panels.market.pendingRestartState' } : {}),
@@ -154,10 +160,7 @@ export function workbenchRow(
                   },
                 }),
           }),
-    canInstall: false,
-    canUpdate: !swapping && !busy && blocking === undefined && (update !== undefined || retry),
     ...(!local && rowState !== 'pending-restart' ? { canCheckUpdate: true } : {}),
-    canUninstall: false,
     ...(local ? { local: true } : {}),
     ...(stale || followUpState || blockedHint === undefined ? {} : { hint: blockedHint }),
     ...(note === undefined ? {} : { note }),
@@ -188,14 +191,20 @@ export function workbenchRow(
     ...(progress === undefined
       ? {}
       : { selfUpdateProgress: { ...progress, ...(slow ? { slow: true as const } : {}) } }),
-  };
+    canInstall: false,
+    canUpdate: !swapping && !busy && blocking === undefined && (update !== undefined || retry),
+    canUninstall: false,
+    updateFix: false,
+    updateDependency: false,
+    askAgent: false,
+    installDeps: false,
+    removeViaBundle: false,
+    broken: false,
+  });
 }
 
 export function workbenchActionsOf(row: MarketRow): MarketRowAction[] {
-  if (row.followUp !== undefined && row.state === 'pending-followup') {
-    return row.followUp.hard ? ['migrate-workbench'] : ['migrate-workbench', 'dismiss-followup'];
-  }
-  return row.canUpdate ? ['update-workbench'] : [];
+  return [...row.actions];
 }
 
 function reinstallNoteOf(update: WorkbenchSelfUpdate | null | undefined): MarketNote | undefined {

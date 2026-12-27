@@ -30,7 +30,7 @@ export function localPathOf(row: MarketRow): string | undefined {
   const prefixed = /^(?:link:|file:)(.+)$/i.exec(spec)?.[1]?.trim() ?? '';
   if (prefixed !== '') return prefixed;
   if (/^(?:\.{0,2}\/|\/)/.test(spec)) return spec;
-  if (row.plugin === true && row.local === true) {
+  if (row.kind === 'plugin' && row.local === true) {
     const path = row.pkg?.trim() ?? '';
     if (path !== '') return path;
   }
@@ -150,7 +150,7 @@ export function marketDetailFacts(
   if (!(managed && (source.text === registry || (registry === '' && unknownSource)))) {
     addFact(facts, 'panels.market.detailSource', source.text, source.code);
   }
-  if (row.plugin === true) {
+  if (row.kind === 'plugin') {
     addFact(facts,
       'panels.market.detailPluginName',
       row.label !== undefined && row.label !== row.pkg ? row.label : undefined,
@@ -188,9 +188,9 @@ export function marketDetailFacts(
       row.spec !== undefined && source.text !== row.spec ? row.spec : undefined,
       true,
     );
-    addFact(facts, 'panels.market.detailUnit', row.workbench === true ? undefined : row.id, true);
+    addFact(facts, 'panels.market.detailUnit', row.kind === 'workbench' ? undefined : row.id, true);
   }
-  if (row.workbench === true && runtime !== undefined) {
+  if (row.kind === 'workbench' && runtime !== undefined) {
     addFact(
       facts,
       'panels.market.detailRuntime',

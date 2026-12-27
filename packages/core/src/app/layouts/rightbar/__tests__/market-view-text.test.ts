@@ -121,7 +121,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(progressKeyOf(repaired, 'update-dependency')).toBe('panels.market.updatingDeps');
 
     const handoff = marketRows([unit], withoutCommand)[0];
-    expect(handoff?.askAgent).toBe(true);
+    expect(handoff?.actions).toContain('ask-agent');
     expect(actionLabelKey(handoff, 'ask-agent')).toBe('askAgent.copy');
 
     const newer = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];

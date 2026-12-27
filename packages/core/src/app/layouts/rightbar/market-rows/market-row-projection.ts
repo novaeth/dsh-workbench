@@ -2,7 +2,7 @@ import type { CapabilityPayload, MarketDecision, SupplySource, UnitManifest } fr
 import { depOnlyOutdated, marketBlockedOf, marketStatus, requirementsText, supplyNeedsOf } from '@dsh-workbench/shared';
 import { hostLabel } from '../../host-requirement';
 import { isOnMachine } from '../market-state/market-state';
-import { levelOfState, noticeKeyOf } from './market-level';
+import { levelOfState, MARKET_STATE_KEY, noticeKeyOf } from './market-level';
 import { moduleSourceFields } from './market-source-fields';
 import { updateBlockHintOf } from './market-update-block';
 import type {
@@ -10,6 +10,9 @@ import type {
   MarketHint,
   MarketNote,
   MarketRow,
+  MarketRowAction,
+  MarketRowKind,
+  MarketRowSignal,
   MarketState,
   ModuleUpdate,
 } from './market-row-types';
@@ -36,6 +39,208 @@ export interface InstalledRowSourceFacts {
 }
 
 export type MarketRowProjectionInput = CatalogRowSourceFacts | InstalledRowSourceFacts;
+
+export type MarketRowSeed = Omit<MarketRow, 'actions' | 'signals' | 'kind'> & {
+  readonly kind?: MarketRowKind;
+  readonly canInstall: boolean;
+  readonly canUpdate: boolean;
+  readonly canUninstall: boolean;
+  readonly updateFix: boolean;
+  readonly updateDependency: boolean;
+  readonly askAgent: boolean;
+  readonly installDeps: boolean;
+  readonly removeViaBundle: boolean;
+  readonly broken: boolean;
+  readonly confirmRetry?: boolean;
+};
+
+const SEEDS = new WeakMap<MarketRow, MarketRowSeed>();
+
+function actionsOf(seed: MarketRowSeed): MarketRowAction[] {
+  const kind = seed.kind ?? 'module';
+  if (kind === 'workbench') {
+    if (seed.followUp !== undefined && seed.state === 'pending-followup') {
+      return seed.followUp.hard ? ['migrate-workbench'] : ['migrate-workbench', 'dismiss-followup'];
+    }
+    return seed.canUpdate ? ['update-workbench'] : [];
+  }
+  const handoffOnly = seed.askAgent && seed.stateKey === 'panels.market.notLoaded';
+  if (kind === 'plugin') {
+    return [
+      ...(seed.canUpdate ? (['update-plugin'] as const) : []),
+      ...(seed.canUninstall ? (['uninstall-plugin'] as const) : []),
+    ];
+  }
+  return [
+    ...(seed.canInstall || seed.installDeps ? (['install'] as const) : []),
+    ...(seed.reinstall !== undefined
+      ? (['install-version'] as const)
+      : seed.moduleUpdate === undefined
+        ? seed.askAgent
+          ? (['ask-agent'] as const)
+          : seed.canUpdate
+            ? [seed.updateDependency ? ('update-dependency' as const) : ('update' as const)]
+            : []
+        : seed.moduleUpdate.blocked === undefined
+          ? [
+              seed.market === undefined || seed.pkg === undefined
+                ? ('update-bundle' as const)
+                : ('install-version' as const),
+            ]
+          : []),
+    ...(seed.canUninstall && !handoffOnly
+      ? [seed.removeViaBundle ? ('remove-bundle' as const) : ('uninstall' as const)]
+      : []),
+  ];
+}
+
+function signalsOf(seed: MarketRowSeed): MarketRowSignal[] {
+  const kind = seed.kind ?? 'module';
+  const signals: MarketRowSignal[] = [];
+  const unusable =
+    seed.level === 'unusable' ||
+    seed.state === 'unusable' ||
+    seed.state === 'unsupported' ||
+    seed.state === 'broken' ||
+    seed.state === 'blocked' ||
+    seed.broken ||
+    (seed.problem !== undefined && seed.problem.kind !== 'self-update');
+  if (unusable) signals.push('unusable');
+  if (seed.updateFix) signals.push('fixable');
+  if (seed.stateKey === 'panels.market.pluginVersionMismatch') signals.push('needs-reinstall');
+  if (
+    seed.state === 'older-on-disk' ||
+    seed.noticeKey === 'panels.market.notice.needsWorkbench' ||
+    seed.noticeKey === 'panels.market.notice.needsWorkbenchVersion'
+  ) {
+    signals.push('needs-workbench-update');
+  }
+  if (kind === 'workbench' && seed.state === 'pending-restart') signals.push('pending-restart');
+  if (seed.followUp !== undefined || seed.state === 'pending-followup') signals.push('pending-follow-up');
+  if (seed.state === 'unchecked' || seed.state === 'unknown') signals.push('unchecked');
+  if (
+    seed.state === 'outdated' ||
+    seed.stateKey === 'panels.market.moduleOutdated' ||
+    (seed.state === 'installed' && seed.updateFix)
+  ) {
+    signals.push('has-new');
+  }
+  if (seed.stateKey === 'panels.market.removed') signals.push('removed');
+  if (seed.askAgent && seed.stateKey === 'panels.market.notLoaded') signals.push('handoff-only');
+  if (
+    seed.stateKey !== 'panels.market.removed' &&
+    (seed.local === true || seed.version?.installed !== undefined)
+  ) {
+    signals.push('deps-install');
+  }
+  if (
+    seed.problem?.kind === 'drift' ||
+    seed.stateKey === 'panels.market.pluginVersionMismatch' ||
+    seed.state === 'broken' ||
+    seed.state === 'unusable'
+  ) {
+    signals.push('reinstall');
+  }
+  if (seed.confirmRetry === true) signals.push('retry');
+  return signals;
+}
+
+export function finalizeRow(seed: MarketRowSeed): MarketRow {
+  const {
+    canInstall: _canInstall,
+    canUpdate: _canUpdate,
+    canUninstall: _canUninstall,
+    updateFix: _updateFix,
+    updateDependency: _updateDependency,
+    askAgent: _askAgent,
+    installDeps: _installDeps,
+    removeViaBundle: _removeViaBundle,
+    broken: _broken,
+    confirmRetry: _confirmRetry,
+    ...fields
+  } = seed;
+  const row: MarketRow = {
+    ...fields,
+    kind: seed.kind ?? 'module',
+    actions: actionsOf(seed),
+    signals: signalsOf(seed),
+  };
+  SEEDS.set(row, seed);
+  return row;
+}
+
+function seedOf(row: MarketRow): MarketRowSeed {
+  const stored = SEEDS.get(row);
+  if (stored !== undefined) return stored;
+  const updateActions = row.actions.some(
+    (action) =>
+      action === 'update' ||
+      action === 'update-bundle' ||
+      action === 'install-version' ||
+      action === 'update-dependency' ||
+      action === 'update-plugin' ||
+      action === 'update-workbench',
+  );
+  return {
+    ...row,
+    kind: row.kind ?? 'module',
+    canInstall: row.actions.includes('install') && !row.signals.includes('deps-install'),
+    canUpdate: updateActions,
+    canUninstall:
+      row.actions.includes('uninstall') ||
+      row.actions.includes('remove-bundle') ||
+      row.actions.includes('uninstall-plugin') ||
+      row.signals.includes('handoff-only'),
+    updateFix: row.signals.includes('fixable'),
+    updateDependency: row.actions.includes('update-dependency'),
+    askAgent: row.actions.includes('ask-agent'),
+    installDeps: row.actions.includes('install') && row.signals.includes('deps-install'),
+    removeViaBundle: row.actions.includes('remove-bundle'),
+    broken:
+      row.signals.includes('unusable') &&
+      row.level !== 'unusable' &&
+      row.state !== 'unusable' &&
+      row.state !== 'unsupported' &&
+      row.state !== 'broken' &&
+      row.state !== 'blocked' &&
+      row.problem === undefined,
+    confirmRetry: row.signals.includes('retry'),
+  };
+}
+
+export function checkingRow(row: MarketRow): MarketRow {
+  if (row.state !== 'unknown') return row;
+  return finalizeRow({
+    ...seedOf(row),
+    state: 'checking',
+    stateKey: MARKET_STATE_KEY.checking,
+    hint: undefined,
+    note: undefined,
+  });
+}
+
+export function restartRequiredRow(row: MarketRow): MarketRow {
+  const { reinstall: _reinstall, moduleUpdate: _moduleUpdate, ...rest } = seedOf(row);
+  return finalizeRow({
+    ...rest,
+    state: 'inactive',
+    level: 'attention',
+    stateKey: MARKET_STATE_KEY.inactive,
+    canUpdate: false,
+    updateDependency: false,
+    dependencyIds: [],
+  });
+}
+
+export function removedRow(row: MarketRow): MarketRow {
+  const { level: _level, ...rest } = seedOf(row);
+  return finalizeRow({ ...rest, state: 'missing', stateKey: 'panels.market.removed' });
+}
+
+export function unconfirmedRow(row: MarketRow): MarketRow {
+  const { stateKey: _stateKey, note: _note, level: _level, ...rest } = seedOf(row);
+  return finalizeRow({ ...rest, state: 'unknown', confirmRetry: true });
+}
 
 function noticeParamsOf(
   decision: MarketDecision | undefined,
@@ -272,39 +477,36 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
           : shown === 'inactive'
             ? { key: 'panels.market.moduleRestartHint' }
             : undefined;
-  return {
+  const stateKey =
+    capability?.status === 'failed'
+      ? 'panels.market.startupFailed'
+      : drifted
+        ? 'panels.market.pluginVersionMismatch'
+        : capability?.released === true
+          ? 'panels.market.removed'
+          : entry === undefined && shown === 'missing'
+            ? install === false && undeclared !== undefined
+              ? 'panels.market.cannotInstall'
+              : 'panels.market.notInstalled'
+            : displayKey;
+  const problem: MarketRow['problem'] =
+    capability?.status === 'failed'
+      ? {
+          kind: 'startup',
+          ...(capability.detail === undefined ? {} : { detail: capability.detail }),
+        }
+      : undefined;
+  return finalizeRow({
     id: manifest.id,
+    kind: 'module',
     titleKey: manifest.titleKey,
     state: shown,
+    ...(stateKey === undefined ? {} : { stateKey }),
     level: drifted ? 'attention' : level,
-    ...(displayKey === undefined ? {} : { stateKey: displayKey }),
     ...(noticeKey === undefined ? {} : { noticeKey }),
     ...(noticeParams === undefined ? {} : { noticeParams }),
-    ...(updateFix ? { updateFix } : {}),
-    ...(updateDependency ? { updateDependency } : {}),
     ...(dependencyIds.length === 0 ? {} : { dependencyIds }),
-    ...(askAgent ? { askAgent } : {}),
-    ...(installDeps ? { installDeps } : {}),
     ...(missingCommands.length === 0 ? {} : { missingCommands }),
-    ...(drifted
-      ? { stateKey: 'panels.market.pluginVersionMismatch' }
-      : capability?.released === true
-        ? { stateKey: 'panels.market.removed' }
-        : entry === undefined && shown === 'missing'
-          ? install === false && undeclared !== undefined
-            ? { stateKey: 'panels.market.cannotInstall' }
-            : { stateKey: 'panels.market.notInstalled' }
-          : {}),
-    canInstall:
-      capability?.released === true
-        ? install || reAdopt
-        : !depsOnly &&
-          !builtinBroken &&
-          state !== 'installed' &&
-          levelOfState(state, entry !== undefined) !== 'unusable' &&
-          (install || reAdopt),
-    canUpdate: onMachine && isOutdated(capability),
-    canUninstall: entry !== undefined || isOnMachine(state),
     ...(staleDeps.length === 0 ? {} : { staleDeps: staleDeps.length }),
     ...(hint === undefined ? {} : { hint }),
     ...(entry === undefined
@@ -318,25 +520,32 @@ function catalogRowOf(input: CatalogRowSourceFacts): MarketRow | undefined {
         : { pkg: entry.market.pkg }
       : { pkg: entry.pkg }),
     ...(entry === undefined ? {} : moduleSourceFields(entry)),
-    ...(entry?.market === undefined ? {} : { removeViaBundle: true }),
     ...(drifted && entry?.declared !== undefined && driftPkg !== undefined
       ? { reinstall: `${driftPkg}@${entry.declared}` }
       : {}),
-    ...(moduleUpdate === undefined ? (note === undefined ? {} : { note }) : {}),
-    ...(capability?.status === 'failed'
-      ? {
-          stateKey: 'panels.market.startupFailed',
-          problem: {
-            kind: 'startup' as const,
-            ...(capability.detail === undefined ? {} : { detail: capability.detail }),
-          },
-        }
-      : {}),
+    ...(moduleUpdate === undefined && note !== undefined ? { note } : {}),
+    ...(problem === undefined ? {} : { problem }),
     ...(local ? { local: true } : {}),
     defaultShown: input.defaults.has(manifest.id),
     defaultKind: manifest.card === null ? 'background' : 'panel',
     defaultChanged: input.changed[manifest.id] ?? 0,
-  };
+    canInstall:
+      capability?.released === true
+        ? install || reAdopt
+        : !depsOnly &&
+          !builtinBroken &&
+          state !== 'installed' &&
+          levelOfState(state, entry !== undefined) !== 'unusable' &&
+          (install || reAdopt),
+    canUpdate: onMachine && isOutdated(capability),
+    canUninstall: entry !== undefined || isOnMachine(state),
+    updateFix,
+    updateDependency,
+    askAgent,
+    installDeps,
+    removeViaBundle: entry?.market !== undefined,
+    broken: false,
+  });
 }
 
 function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
@@ -425,8 +634,42 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
     registry: module.registry,
   });
   const noticeKey = fields?.noticeKey;
-  return {
+  const stateKey =
+    drifted && declared !== undefined
+      ? 'panels.market.pluginVersionMismatch'
+      : displayKey !== undefined && incompatible === undefined
+        ? displayKey
+        : refused.length > 0
+          ? 'panels.market.notLoaded'
+          : undefined;
+  const level =
+    drifted && declared !== undefined
+      ? 'attention'
+      : incompatible !== undefined
+        ? 'unusable'
+        : decision?.level;
+  const hint: MarketHint | undefined =
+    incompatible !== undefined
+      ? {
+          ...(incompatibleHint ?? {
+            key: 'panels.market.dshIncompatibleWaiting' as const,
+            params: { host: hostLabel() },
+          }),
+          detailOnly: true,
+        }
+      : unresolved && !outdated
+        ? {
+            key:
+              capability === undefined
+                ? ('panels.market.notMountedHint' as const)
+                : ('panels.market.uncheckedHint' as const),
+          }
+        : blocked !== undefined
+          ? updateBlockHintOf(blocked)
+          : undefined;
+  return finalizeRow({
     id: module.unit,
+    kind: 'module',
     titleKey: titleKey ?? module.unit,
     ...(remembered === undefined ? {} : { label: remembered }),
     state:
@@ -439,8 +682,7 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
             : unresolved
               ? 'unknown'
               : 'installed',
-    ...(refused.length > 0 ? { stateKey: 'panels.market.notLoaded' } : {}),
-    ...(displayKey === undefined || incompatible !== undefined ? {} : { stateKey: displayKey }),
+    ...(stateKey === undefined ? {} : { stateKey }),
     ...(incompatible !== undefined
       ? {
           rowHint: {
@@ -449,51 +691,15 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
           },
         }
       : {}),
-    ...(incompatible !== undefined
-      ? { level: 'unusable' as const }
-      : decision === undefined
-        ? {}
-        : { level: decision.level }),
+    ...(level === undefined ? {} : { level }),
     ...(noticeParams === undefined ? {} : { noticeParams }),
-    ...(updateFix ? { updateFix } : {}),
-    ...(fields?.updateDependency === true ? { updateDependency: true } : {}),
     ...(fields?.updateDependency === true ? { dependencyIds: fields.dependencyIds } : {}),
-    ...(fields?.installDeps === true ? { installDeps: true } : {}),
-    ...(fields?.askAgent === true ? { askAgent: true } : {}),
     ...(noticeKey === undefined ? {} : { noticeKey }),
-    ...(incompatible !== undefined
-      ? {
-          hint: {
-            ...(incompatibleHint ?? {
-              key: 'panels.market.dshIncompatibleWaiting' as const,
-              params: { host: hostLabel() },
-            }),
-            detailOnly: true,
-          },
-        }
-      : unresolved && !outdated
-        ? {
-            hint: {
-              key:
-                capability === undefined
-                  ? ('panels.market.notMountedHint' as const)
-                  : ('panels.market.uncheckedHint' as const),
-            },
-          }
-        : blocked !== undefined
-          ? { hint: updateBlockHintOf(blocked) }
-          : {}),
+    ...(hint === undefined ? {} : { hint }),
     ...(note === undefined ? {} : { note }),
     ...(module.local === true ? { local: true } : {}),
-    ...(drifted && declared !== undefined
-      ? {
-          stateKey: 'panels.market.pluginVersionMismatch',
-          level: 'attention' as const,
-        }
-      : {}),
     pkg: module.pkg,
     ...moduleSourceFields(module),
-    removeViaBundle: true,
     canInstall: decision?.fix.action === 'install',
     canUpdate: (outdated || drifted) && (blocked === undefined || blocked.kind === 'unverified'),
     canUninstall: true,
@@ -504,7 +710,13 @@ function installedRowOf(input: InstalledRowSourceFacts): MarketRow | undefined {
     defaultShown: input.defaults.has(module.unit),
     defaultKind: manifest?.card === null ? 'background' : 'panel',
     defaultChanged: input.changed[module.unit] ?? 0,
-  };
+    updateFix,
+    updateDependency: fields?.updateDependency === true,
+    askAgent: fields?.askAgent === true,
+    installDeps: fields?.installDeps === true,
+    removeViaBundle: true,
+    broken: false,
+  });
 }
 
 export function projectMarketRow(input: MarketRowProjectionInput): MarketRow | undefined {

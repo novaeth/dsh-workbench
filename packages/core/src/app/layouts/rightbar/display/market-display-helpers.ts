@@ -4,17 +4,8 @@ import type { MarketProgress, TerminalState } from '../market-rows/market-displa
 import type { MarketRow } from '../market-rows/market-row-types';
 import { targetIdOfId, targetIdOfRow } from '../market-state/market-target';
 
-function unusableRow(row: MarketRow): boolean {
-  const problem = row.problem;
-  return (
-    row.level === 'unusable' ||
-    row.state === 'unusable' ||
-    row.state === 'unsupported' ||
-    row.state === 'broken' ||
-    row.state === 'blocked' ||
-    row.broken === true ||
-    (problem !== undefined && problem.kind !== 'self-update')
-  );
+function hasSignal(row: MarketRow, signal: MarketRow['signals'][number]): boolean {
+  return row.signals.includes(signal);
 }
 
 export function badgeOfRows(
@@ -23,8 +14,8 @@ export function badgeOfRows(
   progress: ReadonlyMap<string, MarketProgress>,
 ): PanelHint | null {
   const idle = rows.filter((row) => !progress.has(targetIdOfId(row.id)));
-  const unfixable = idle.filter((row) => unusableRow(row) && row.updateFix !== true);
-  if (unfixable.some((row) => row.workbench === true)) {
+  const unfixable = idle.filter((row) => hasSignal(row, 'unusable') && !hasSignal(row, 'fixable'));
+  if (unfixable.some((row) => row.kind === 'workbench')) {
     return { labelKey: 'panels.market.workbenchProblem', tone: 'danger' };
   }
   if (unfixable.length > 0) {
@@ -42,34 +33,18 @@ export function badgeOfRows(
   ): PanelHint | null => (idle.some(test) ? { labelKey, tone: 'warning' } : null);
   return (
     warning(
-      (row) =>
-        terminal.get(targetIdOfId(row.id)) === 'restart-required' ||
-        (row.workbench === true && row.state === 'pending-restart'),
+      (row) => terminal.get(targetIdOfId(row.id)) === 'restart-required' || hasSignal(row, 'pending-restart'),
       'panels.market.pendingRestart',
     ) ??
-    warning((row) => row.stateKey === 'panels.market.pluginVersionMismatch', 'panels.market.needsReinstall') ??
+    warning((row) => hasSignal(row, 'needs-reinstall'), 'panels.market.needsReinstall') ??
+    warning((row) => hasSignal(row, 'needs-workbench-update'), 'panels.market.workbenchNeedsUpdate') ??
+    warning((row) => hasSignal(row, 'unusable') && hasSignal(row, 'fixable'), 'panels.market.needUpdate') ??
+    warning((row) => hasSignal(row, 'pending-follow-up'), 'panels.market.pendingFollowUp') ??
     warning(
-      (row) =>
-        row.state === 'older-on-disk' ||
-        row.noticeKey === 'panels.market.notice.needsWorkbench' ||
-        row.noticeKey === 'panels.market.notice.needsWorkbenchVersion',
-      'panels.market.workbenchNeedsUpdate',
-    ) ??
-    warning((row) => unusableRow(row) && row.updateFix === true, 'panels.market.needUpdate') ??
-    warning((row) => row.followUp !== undefined || row.state === 'pending-followup', 'panels.market.pendingFollowUp') ??
-    warning(
-      (row) =>
-        (row.state === 'unchecked' || row.state === 'unknown') &&
-        terminal.get(targetIdOfId(row.id)) === 'unconfirmed',
+      (row) => hasSignal(row, 'unchecked') && terminal.get(targetIdOfId(row.id)) === 'unconfirmed',
       'panels.market.unchecked',
     ) ??
-    warning(
-      (row) =>
-        row.state === 'outdated' ||
-        row.stateKey === 'panels.market.moduleOutdated' ||
-        (row.state === 'installed' && row.updateFix === true),
-      'panels.market.hasNew',
-    )
+    warning((row) => hasSignal(row, 'has-new'), 'panels.market.hasNew')
   );
 }
 

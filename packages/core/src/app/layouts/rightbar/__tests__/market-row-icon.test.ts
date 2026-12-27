@@ -10,6 +10,7 @@ import {
 } from '../market-rows/market-row-icon';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from '../market-rows/market-rows';
+import { rowOf } from './row-fixture';
 
 const KINDS: readonly PackageKind[] = ['module', 'plugin', 'lib', 'workbench'];
 
@@ -17,16 +18,8 @@ function typeOf(kind: PackageKind): unknown {
   return (packageIcon(kind) as { type?: unknown }).type;
 }
 
-function moduleRow(extra: Partial<MarketRow> = {}): MarketRow {
-  return {
-    id: 'x',
-    titleKey: 'x.title',
-    state: 'installed',
-    canInstall: false,
-    canUpdate: false,
-    canUninstall: false,
-    ...extra,
-  };
+function moduleRow(extra: Partial<Parameters<typeof rowOf>[0]> = {}): MarketRow {
+  return rowOf({ id: 'x', titleKey: 'x.title', ...extra });
 }
 
 function sharedRow(kind: 'extension' | 'lib'): SharedRow {
@@ -51,9 +44,8 @@ describe('包那一类行的图标', () => {
   it('模块行：默认是模块；插件行是插件；工作台那一行是工作台自己', () => {
     expect(marketRowKind(moduleRow())).toBe('module');
     expect(marketRowKind(moduleRow({ local: true }))).toBe('module');
-    expect(marketRowKind(moduleRow({ plugin: true }))).toBe('plugin');
-    expect(marketRowKind(moduleRow({ workbench: true }))).toBe('workbench');
-    expect(marketRowKind(moduleRow({ workbench: true, plugin: true }))).toBe('workbench');
+    expect(marketRowKind(moduleRow({ kind: 'plugin' }))).toBe('plugin');
+    expect(marketRowKind(moduleRow({ kind: 'workbench' }))).toBe('workbench');
   });
 
   it('共用依赖那些行：插件一份、普通 npm 包另一份', () => {

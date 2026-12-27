@@ -5,19 +5,20 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import { marketActOf } from '../market-state/market-act';
 import { marketRowTitle } from '../market-rows/market-rows';
 import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
+import { rowOf } from './row-fixture';
 
 const t = ((key: string) => key) as unknown as Translate;
 
-const row = (id: string): MarketRow => ({
-  id,
-  titleKey: `${id}.mine`,
-  state: 'outdated',
-  canInstall: false,
-  canUpdate: true,
-  canUninstall: true,
-  pkg: `@p/${id}`,
-  version: { installed: '0.8.0', latest: '0.9.0' },
-});
+const row = (id: string): MarketRow =>
+  rowOf({
+    id,
+    titleKey: `${id}.mine`,
+    state: 'outdated',
+    canUpdate: true,
+    canUninstall: true,
+    pkg: `@p/${id}`,
+    version: { installed: '0.8.0', latest: '0.9.0' },
+  });
 
 function seatsOf() {
   const seen = {
@@ -83,7 +84,7 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
 
   const followUpRow = (hard: boolean): MarketRow => ({
     ...row('workbench'),
-    workbench: true,
+    kind: 'workbench',
     state: 'pending-followup',
     followUp: { id: 'data-root-migration', kind: 'data-migration', hard },
   });

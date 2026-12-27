@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { marketActOf } from '../market-state/market-act';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
+import { rowOf } from './row-fixture';
 
-const row: MarketRow = {
+const row: MarketRow = rowOf({
   id: 'mod',
-  name: 'mod',
   kind: 'module',
   titleKey: 'panels.market.sectionModules',
   pkg: '@t/mod',
   state: 'installed',
-} as unknown as MarketRow;
+});
 
 function rig(outcome: unknown) {
   const sent: Record<string, unknown>[] = [];

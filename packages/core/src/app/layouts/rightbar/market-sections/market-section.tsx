@@ -151,7 +151,7 @@ export function MarketRowControls({
   readonly onDefault?: ((next: boolean) => void) | undefined;
   readonly compact?: boolean | undefined;
 }) {
-  const awaitingRestart = row.workbench === true && row.state === 'pending-restart';
+  const awaitingRestart = row.signals.includes('pending-restart');
   const running = pending !== null && pending.id === row.id ? pending : null;
   const locked = pending !== null || progress !== undefined;
   const allActions = marketActions(row);
@@ -193,7 +193,7 @@ export function MarketRowControls({
           <span className={styles.marketStep}>{selfStep}</span>
           {selfSlow === null ? null : <span className={styles.marketReason}>{selfSlow}</span>}
         </span>
-      ) : row.confirmRetry === true && onRetry !== undefined ? (
+      ) : row.signals.includes('retry') && onRetry !== undefined ? (
         <Button type="button" size="sm" variant="outline" disabled={locked} onClick={onRetry}>
           {t('panels.market.retry')}
         </Button>
@@ -234,7 +234,7 @@ export function MarketRowControls({
       <MarketDefaultSwitch
         t={t}
         name={marketRowTitle(row, t)}
-        plugin={row.plugin === true}
+        plugin={row.kind === 'plugin'}
         label={t(defaultBackground ? 'panels.market.defaultBackgroundLabel' : 'panels.market.defaultLabel')}
         hint={t(
           depsLocked
@@ -303,7 +303,7 @@ function MarketLine({
   const title = marketRowTitle(row, t);
   const running = pending !== null && pending.id === row.id;
   const quiet =
-    row.workbench === true &&
+    row.kind === 'workbench' &&
     row.state === 'installed' &&
     row.hint === undefined &&
     row.problem === undefined &&

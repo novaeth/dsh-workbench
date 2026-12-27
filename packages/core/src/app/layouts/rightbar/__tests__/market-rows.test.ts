@@ -72,9 +72,7 @@ describe('marketRows', () => {
 
     expect(row?.state).toBe('unknown');
     expect(MARKET_STATE_KEY.unknown).not.toBe(MARKET_STATE_KEY.missing);
-    expect(row?.canInstall).toBe(false);
-    expect(row?.canUpdate).toBe(false);
-    expect(row?.canUninstall).toBe(false);
+    expect(row?.actions).toEqual([]);
     expect(row?.note).toBeUndefined();
     expect(row?.hint).toEqual({ key: 'panels.market.uncheckedHint' });
   });
@@ -92,18 +90,14 @@ describe('marketRows', () => {
     const row = marketRows([unit('issues')], missing({ provision: 'ready' }))[0];
 
     expect(row?.state).toBe('missing');
-    expect(row?.canInstall).toBe(true);
-    expect(row?.canUpdate).toBe(false);
-    expect(row?.canUninstall).toBe(false);
+    expect(row?.actions).toEqual(['install']);
   });
 
   it('★ 全都好用 → **不给「更新」**', () => {
     const row = marketRows([unit('issues')], installed())[0];
 
     expect(row?.state).toBe('installed');
-    expect(row?.canInstall).toBe(false);
-    expect(row?.canUpdate).toBe(false);
-    expect(row?.canUninstall).toBe(true);
+    expect(row?.actions).toEqual(['uninstall']);
   });
 
   it('★ 源上的新版要更新的工作台 → 说「有新版本」，但不给更新按钮，并说清为什么', () => {
@@ -136,7 +130,7 @@ describe('marketRows', () => {
     const row = marketRows([unit('issues')], missing({ provision: 'ready' }))[0];
 
     expect(row?.state).toBe('missing');
-    expect(row?.canInstall).toBe(true);
+    expect(row?.actions).toEqual(['install']);
     expect(row?.stateKey).toBe('panels.market.notInstalled');
     expect(row?.note).toBeUndefined();
   });
@@ -151,7 +145,7 @@ describe('marketRows', () => {
     expect(row?.state).toBe('missing');
     expect(row?.note?.key).toBe('panels.market.needBinary');
     expect(row?.note?.params).toEqual({ command: 'gitops' });
-    expect(row?.canInstall).toBe(false);
+    expect(row?.actions).not.toContain('install');
   });
 
   it('★ 缺必需命令 → 状态是「需要更新」，这时才给「更新」', () => {
@@ -159,8 +153,7 @@ describe('marketRows', () => {
 
     expect(row?.state).toBe('needs-update');
     expect(MARKET_STATE_KEY['needs-update']).toBe('panels.market.needsUpdate');
-    expect(row?.canUpdate).toBe(true);
-    expect(row?.canInstall).toBe(false);
+    expect(row?.actions).toEqual(['ask-agent', 'uninstall']);
   });
 
   it('★ 缺命令、依赖也有新版本：副注仍说「缺命令」，不让依赖那句抢主句', () => {
@@ -184,7 +177,7 @@ describe('marketRows', () => {
     )[0];
 
     expect(row?.state).toBe('installed');
-    expect(row?.canUpdate).toBe(false);
+    expect(row?.actions).toEqual(['uninstall']);
     expect(row?.note).toBeUndefined();
     expect(JSON.stringify(row)).not.toContain('1.0.39');
     expect(JSON.stringify(row)).not.toContain('1.0.40');
@@ -198,7 +191,7 @@ describe('marketRows', () => {
     )[0];
 
     expect(row?.state).toBe('installed');
-    expect(row?.canUpdate).toBe(false);
+    expect(row?.actions).toEqual(['uninstall']);
     expect(row?.note).toBeUndefined();
   });
 
@@ -206,7 +199,7 @@ describe('marketRows', () => {
     const row = marketRows([unit('issues')], capsOf('issues', 'unchecked', [needStateOf(DEMO, 'unchecked', { provision: 'ready' })]))[0];
 
     expect(row?.state).toBe('unchecked');
-    expect(row?.canInstall).toBe(true);
+    expect(row?.actions).toContain('install');
     expect(row?.hint).toEqual({ key: 'panels.market.uncheckedHint' });
   });
 
@@ -215,7 +208,7 @@ describe('marketRows', () => {
       [unit('issues', [extensionNeedOf('demo', { sources: [{ kind: 'local', env: 'DSH_WORKBENCH_DEMO_PLUGIN' }] })])],
       missing({ provision: 'env-missing' }),
     )[0];
-    expect(local?.canInstall).toBe(false);
+    expect(local?.actions).not.toContain('install');
     expect(local?.note).toEqual({
       key: 'panels.market.needEnv',
       params: { env: 'DSH_WORKBENCH_DEMO_PLUGIN' },
@@ -231,7 +224,7 @@ describe('marketRows', () => {
       ],
       missing({ provision: 'env-missing' }),
     )[0];
-    expect(npmEnv?.canInstall).toBe(false);
+    expect(npmEnv?.actions).not.toContain('install');
     expect(npmEnv?.note).toEqual({
       key: 'panels.market.needEnv',
       params: { env: 'DSH_WORKBENCH_DEMO_REGISTRY' },
@@ -257,7 +250,7 @@ describe('marketRows', () => {
     )[0];
 
     expect(row?.note).toEqual({ key: 'panels.market.needBuiltinMissing', params: {} });
-    expect(row?.canInstall).toBe(false);
+    expect(row?.actions).not.toContain('install');
   });
 
   it('已装时不给"点不动"的理由（那是未装才有的问题）', () => {
@@ -303,8 +296,7 @@ describe('marketRows：共用同一份安装', () => {
   it('没装的时候本来就没有卸载', () => {
     const row = marketRows([unit('issues'), unit('builds')], missing({ provision: 'ready' }))[0];
 
-    expect(row?.canUninstall).toBe(false);
-    expect(row?.canInstall).toBe(true);
+    expect(row?.actions).toEqual(['install']);
   });
 });
 
@@ -318,7 +310,7 @@ describe('marketRows：卸载过的模块（released）', () => {
 
     expect(row?.state).toBe('missing');
     expect(marketActions(row as never)).toEqual(['install']);
-    expect(row?.canUninstall).toBe(false);
+    expect(row?.actions).not.toContain('uninstall');
   });
 
   it('★ 卸载过、来源拿不到 → 不给按钮，但仍给能照做的话', () => {
@@ -335,7 +327,7 @@ describe('marketRows：卸载过的模块（released）', () => {
     )[0];
 
     expect(row?.state).toBe('missing');
-    expect(row?.canInstall).toBe(false);
+    expect(row?.actions).not.toContain('install');
     expect(row?.note?.key).toBe('panels.market.needEnv');
   });
 
@@ -401,21 +393,21 @@ describe('marketActions', () => {
       new Set(),
     );
 
-    expect(rows[0]?.askAgent).toBe(true);
+    expect(rows[0]?.signals).toContain('handoff-only');
     expect(marketActions(rows[0] as never)).toEqual(['ask-agent']);
   });
 
   it('★ 缺依赖不是死路：行上给「安装依赖」，走模块的安装动作', () => {
     const row = marketRows([unit('issues')], missing(), { issues: { installed: '1.1.9', pkg: '@a/issues' } })[0];
 
-    expect(row?.installDeps).toBe(true);
+    expect(row?.signals).toContain('deps-install');
     expect(marketActions(row as never)).toEqual(['install', 'uninstall']);
     expect(actionLabelKey(row, 'install')).toBe('panels.market.installDeps');
   });
 
   it('★ 缺命令且没有可执行命令 → [复制给 agent][卸载]', () => {
     const row = marketRows([unit('issues')], outdated())[0];
-    expect(row?.askAgent).toBe(true);
+    expect(row?.actions).toContain('ask-agent');
     expect(row?.missingCommands).toEqual(['x']);
     expect(marketActions(row as never)).toEqual(['ask-agent', 'uninstall']);
   });

@@ -1,7 +1,7 @@
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { MarketNameMap } from './market-names';
-import { projectMarketRow } from './market-row-projection';
+import { finalizeRow, projectMarketRow } from './market-row-projection';
 import type { InstalledWorkbenchModule, MarketRow } from './market-row-types';
 
 export type { InstalledWorkbenchModule } from './market-row-types';
@@ -38,19 +38,26 @@ export function refusalRows(
     if (refusal.kind === 'no-manifest') continue;
     if (refusal.unit === '' || known.has(refusal.unit) || seen.has(refusal.unit)) continue;
     seen.add(refusal.unit);
-    out.push({
-      id: refusal.unit,
-      titleKey: refusal.unit,
-      state: 'unusable',
-      stateKey: 'panels.market.notLoaded',
-
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: true,
-      note: { key: 'panels.market.moduleRefused', params: {} },
-      askAgent: true,
-      ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
-    });
+    out.push(
+      finalizeRow({
+        id: refusal.unit,
+        kind: 'module',
+        titleKey: refusal.unit,
+        state: 'unusable',
+        stateKey: 'panels.market.notLoaded',
+        note: { key: 'panels.market.moduleRefused', params: {} },
+        ...(refusal.pkg === undefined ? {} : { pkg: refusal.pkg }),
+        canInstall: false,
+        canUpdate: false,
+        canUninstall: true,
+        updateFix: false,
+        updateDependency: false,
+        askAgent: true,
+        installDeps: false,
+        removeViaBundle: false,
+        broken: false,
+      }),
+    );
   }
   return out;
 }

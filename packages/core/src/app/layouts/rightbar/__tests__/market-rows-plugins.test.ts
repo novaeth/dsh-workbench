@@ -23,7 +23,7 @@ describe('「已安装 opencli 插件」的行：干净（名字 + 版本 + 更�
 
     expect(row?.label).toBe('inventory');
     expect(row?.pkg).toBe('opencli-plugin-inventory');
-    expect(row?.plugin).toBe(true);
+    expect(row?.kind).toBe('plugin');
     expect(row?.registryManaged).toBe(true);
     expect(row?.state).toBe('outdated');
     expect(row?.version).toEqual({ installed: '1.0.24', latest: '1.0.25' });
@@ -82,8 +82,8 @@ it('★ 插件名 ≠ 包名 → 标题给插件名，版本号只给版本不�
   it('★ 装坏了（目录在但看不出是个插件）→ 行上直说，并给卸载与指路', () => {
     const row = installedPluginRows([{ pkg: 'opencli-plugin-inventory', name: 'inventory', broken: true }])[0];
 
-    expect(row?.plugin).toBe(true);
-    expect(row?.broken).toBe(true);
+    expect(row?.kind).toBe('plugin');
+    expect(row?.signals).toContain('unusable');
     expect(row?.state).toBe('broken');
     expect(MARKET_STATE_KEY.broken).toBe('panels.market.broken');
     expect(MARKET_DOT.broken).toBe('error');
@@ -140,7 +140,7 @@ describe('插件行上那颗「默认启用」：与模块行同一笔账', () =
   it('★ 装坏了那一行照画这颗钮，但**禁用它**（行上已经写着为什么；钮不给动）', () => {
     const row = installedPluginRows([{ ...Inventory, broken: true }], new Set([ID]), { [ID]: 1 })[0];
 
-    expect(row?.broken).toBe(true);
+    expect(row?.signals).toContain('unusable');
     expect(row?.defaultShown).toBe(true);
     expect(row?.defaultChanged).toBe(1);
     expect(marketSwitchLocked(row as never)).toBe(true);

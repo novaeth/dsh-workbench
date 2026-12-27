@@ -2,8 +2,8 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { dictionaries, type Translate } from '@dsh-workbench/shared';
-import type { MarketRow } from '../market-rows/market-row-types';
 import { UninstallConfirm } from '../market-detail/market-uninstall';
+import { rowOf } from './row-fixture';
 
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>();
@@ -27,7 +27,7 @@ const t = ((key: string, params?: Readonly<Record<string, string>>) => {
   return text;
 }) as unknown as Translate;
 
-const row = { id: 'argocd', label: 'argocd', state: 'installed' } as unknown as MarketRow;
+const row = rowOf({ id: 'argocd', label: 'argocd', state: 'installed', canUninstall: true });
 
 describe('卸载确认迁到单测', () => {
   it('★ 问一遍「卸载 argocd？」，勾确认后才落笔（原 market-confirm）', () => {

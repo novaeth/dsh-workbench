@@ -4,21 +4,19 @@ import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { TerminalState } from '../market-rows/market-display';
 import { MarketDetail } from '../market-detail/market-detail';
+import { rowOf } from './row-fixture';
 
 const t = ((key: string) => key) as Translate;
 
-const ROW: MarketRow = {
+const ROW: MarketRow = rowOf({
   id: 'hello',
   titleKey: 'hello.title',
-  state: 'installed',
-  canInstall: false,
-  canUpdate: false,
   canUninstall: true,
   pkg: '@a/hello',
   spec: '^0.1.2',
   registry: 'https://r.example/team/',
   version: { installed: '0.1.2' },
-};
+});
 
 function texts(node: unknown, out: string[] = []): string[] {
   if (node === null || node === undefined || typeof node === 'boolean') return out;

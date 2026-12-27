@@ -172,7 +172,7 @@ export function MarketDetail({
                 {detailFacts({ t, facts })}
               </section>
             )}
-            {row.plugin === true || row.workbench === true
+            {row.kind === 'plugin' || row.kind === 'workbench'
               ? null
               : dependenciesSectionOf(t, row, dependencies, pending, onRequest, depsUnknown)}
           </Fragment>

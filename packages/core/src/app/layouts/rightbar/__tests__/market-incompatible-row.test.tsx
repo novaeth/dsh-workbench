@@ -5,6 +5,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { dictionaries } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { MarketLineStatus } from '../market-sections/market-line-status';
+import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -15,13 +16,11 @@ const t: Translate = (key, params) => {
   );
 };
 
-const ROW: MarketRow = {
+const ROW: MarketRow = rowOf({
   id: 'coding-missions',
   titleKey: 'coding.missions',
   state: 'blocked',
   level: 'unusable',
-  canInstall: false,
-  canUpdate: false,
   canUninstall: true,
   rowHint: {
     key: 'panels.market.dshIncompatibleHost',
@@ -43,7 +42,7 @@ const ROW: MarketRow = {
     tone: 'alert',
     detailOnly: true,
   },
-};
+});
 
 describe('市场行：dsh 拒载的文案', () => {
   it('★ 状态是「不兼容」，副标题写明与当前宿主不兼容，完整内容进详情', () => {

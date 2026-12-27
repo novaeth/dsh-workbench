@@ -113,23 +113,21 @@ describe('装没装：本机的名单说了算，没得探不等于不知道', (
     const row = marketRows([unit('hello')], {}, { hello: { installed: '0.1.0' } })[0];
 
     expect(row?.state).toBe('installed');
-    expect(row?.canUninstall).toBe(true);
-    expect(row?.canInstall).toBe(false);
-    expect(marketActions(row as never)).toEqual(['uninstall']);
+    expect(row?.actions).toEqual(['uninstall']);
   });
 
   it('★ 但要探依赖时，没结论仍旧是「状态未知」—— 但装着的就能卸', () => {
     const row = marketRows([unit('issues', 'demo')], {}, { issues: { installed: '0.1.0' } })[0];
 
     expect(row?.state).toBe('unknown');
-    expect(row?.canUninstall).toBe(true);
+    expect(row?.actions).toEqual(['uninstall']);
   });
 
   it('★ 本机名单里没有它、又没结论 → 还是「状态未知」（不是已安装）', () => {
     const row = marketRows([unit('hello')], {})[0];
 
     expect(row?.state).toBe('unknown');
-    expect(row?.canUninstall).toBe(false);
+    expect(row?.actions).toEqual([]);
   });
 });
 
@@ -155,8 +153,7 @@ describe('本机那份（link: 装的，含 DIY 工坊造的）', () => {
     )[0];
 
     expect(local?.local).toBe(true);
-    expect(local?.canUpdate).toBe(false);
-    expect(marketActions(local as never)).toEqual(['uninstall']);
+    expect(local?.actions).toEqual(['uninstall']);
     expect(fromRegistry?.local).toBeUndefined();
   });
 
@@ -204,7 +201,7 @@ describe('为什么该更新：一句话 + 底下说清缘由', () => {
     );
 
     expect(rows[0]?.state).toBe('installed');
-    expect(rows[0]?.canUpdate).toBe(true);
+    expect(rows[0]?.actions).toEqual(['install-version', 'remove-bundle']);
     expect(rows[0]?.reinstall).toBe('@p/mod@1.1.8');
     expect(rows[0]?.note).toMatchObject({
       key: 'panels.market.configDriftedNote',

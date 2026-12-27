@@ -12,6 +12,7 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import { buildMarketDisplay } from '../market-rows/market-display';
 import { displayOfPending } from './display-fixture';
 import { marketDotOf } from '../market-rows/market-rows';
+import { rowOf as baseRowOf } from './row-fixture';
 
 const client = (sessionStartedAt: number, rowTargets?: ReadonlySet<string>): ClientFacts => ({
   ...(rowTargets === undefined ? {} : { rowTargets }),
@@ -27,14 +28,8 @@ const write = (
 
 const read = (entry: ReadEntry): ReadEntry => entry;
 
-const rowOf = (id: string, state: MarketRow['state']): MarketRow => ({
-  id,
-  titleKey: id,
-  state,
-  canInstall: false,
-  canUpdate: false,
-  canUninstall: false,
-});
+const rowOf = (id: string, state: MarketRow['state']): MarketRow =>
+  baseRowOf({ id, titleKey: id, state });
 
 const snapshot = (parts: {
   readonly activity?: readonly ActivityEntry[];
@@ -95,7 +90,7 @@ describe('market activity slice', () => {
   });
 
   it('shared:bin 的进度/失败按 origin 挂回发起动作的模块行', () => {
-    const row = { id: 'mod', titleKey: 'mod.mine', state: 'installed' } as unknown as MarketRow;
+    const row = baseRowOf({ id: 'mod', titleKey: 'mod.mine', state: 'installed' });
     const display = buildMarketDisplay(
       run({
         activity: [
@@ -335,13 +330,13 @@ describe('market activity slice', () => {
   });
 
   it('插件 removal 终态后行消失，文件 kept 也不留行', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'plugin:@p/x',
       titleKey: '@p/x',
-      plugin: true,
+      kind: 'plugin',
       pkg: '@p/x',
       state: 'installed',
-    } as unknown as MarketRow;
+    });
     const display = buildMarketDisplay(
       run({
         activity: [
@@ -513,7 +508,7 @@ describe('market activity slice', () => {
         ],
       }),
       client(0),
-      [{ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canInstall: false, canUpdate: false, canUninstall: true }],
+      [baseRowOf({ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canUninstall: true })],
     );
 
     expect(display.marketRows[0]).toMatchObject({ state: 'inactive' });
@@ -524,7 +519,7 @@ describe('market activity slice', () => {
     const unknown = buildMarketDisplay(
       run({ activity: [write('unconfirmed', 10)] }),
       client(0),
-      [{ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canInstall: false, canUpdate: false, canUninstall: true }],
+      [baseRowOf({ id: 'a', titleKey: 'a', state: 'installed', level: 'usable', canUninstall: true })],
     );
     expect(unknown.marketRows[0]).toMatchObject({ state: 'unknown' });
     expect('level' in (unknown.marketRows[0] as object)).toBe(false);
@@ -899,14 +894,11 @@ describe('market activity slice', () => {
   });
 
   it('overlays progress onto a real MarketRow without moving it out of its section', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'a',
       titleKey: 'unit.a',
       state: 'unchecked',
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0), [row]);
     expect(display.marketRows).toEqual([row]);
     expect(display.inProgress).toEqual([row]);
@@ -915,14 +907,11 @@ describe('market activity slice', () => {
   });
 
   it('feeds a real MarketBody consumer from displayOfPending', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'a',
       titleKey: 'unit.a',
       state: 'unchecked',
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
-    } as MarketRow;
+    });
     const pending = { id: 'a', action: 'install', since: 0 } as const;
     const working = displayOfPending([row], pending, false);
     expect(working.marketRows).toEqual([row]);
@@ -958,29 +947,23 @@ describe('market activity slice', () => {
   });
 
   it('keeps a succeeded target in checking until capability lands', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'a',
       titleKey: 'a',
       state: 'unknown',
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(run({ activity: [write('succeeded', 0)] }), client(0), [row]);
     expect(display.marketRows[0]?.state).toBe('checking');
     expect(display.marketRows[0]?.stateKey).toBe('panels.market.checking');
   });
 
   it('★ 自更新已经落地（待重启 / 已确认）→ 那条「正在更新…」当场收掉，别和「重启后生效」并排挂着', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'workbench:self',
       titleKey: 'a',
-      workbench: true,
+      kind: 'workbench',
       state: 'pending-restart',
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
-    } as MarketRow;
+    });
     const activity: readonly ActivityEntry[] = [
       {
         requestId: 'r-wb',
@@ -1020,28 +1003,22 @@ describe('market activity slice', () => {
   });
 
   it('★ 工作台待重启要在侧栏徽标上说「重启后生效」', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'workbench:self',
       titleKey: 'a',
-      workbench: true,
+      kind: 'workbench',
       state: 'pending-restart',
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(run({}), client(0), [row]);
     expect(display.badge?.labelKey).toBe('panels.market.pendingRestart');
   });
 
   it('does not turn a row in progress into the unknown badge', () => {
-    const row = {
+    const row = baseRowOf({
       id: 'a',
       titleKey: 'a',
       state: 'unknown',
-      canInstall: false,
-      canUpdate: false,
-      canUninstall: false,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(run({ activity: [write('working', 0)] }), client(0), [row]);
     expect(display.progress.size).toBe(1);
     expect(display.badge).toBeNull();
@@ -1097,15 +1074,15 @@ describe('market activity slice', () => {
 describe('spec 上的安装挂回模块行', () => {
   const PKG = '@p/module-argocd';
   const SPEC = `spec:git+ssh://git@host/market.git#abc&path:/artifacts/${PKG}`;
-  const row = (): MarketRow => ({
-    id: 'argocd',
-    titleKey: 'argocd',
-    state: 'installed',
-    canInstall: false,
-    canUpdate: true,
-    canUninstall: true,
-    pkg: PKG,
-  });
+  const row = (): MarketRow =>
+    baseRowOf({
+      id: 'argocd',
+      titleKey: 'argocd',
+      state: 'installed',
+      canUpdate: true,
+      canUninstall: true,
+      pkg: PKG,
+    });
   const removal = (startedAt: number): ActivityEntry => ({
     requestId: 'r-remove',
     target: 'unit:argocd',

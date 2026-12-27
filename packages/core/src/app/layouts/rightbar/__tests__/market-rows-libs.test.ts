@@ -44,8 +44,8 @@ describe('marketRows：交叉依赖（env.libs）', () => {
     expect(row?.state).toBe('installed');
     expect(row?.staleDeps).toBe(1);
     expect(row?.moduleUpdate).toBeUndefined();
-    expect(row?.canUpdate).toBe(true);
-    expect(row?.canInstall).toBe(false);
+    expect(row?.actions).toContain('update-dependency');
+    expect(row?.actions).not.toContain('install');
 
     const shared = sharedRows(manifests, withLib);
     const libRow = shared.find((item) => item.id === 'lib:opencli-workflow');
@@ -67,7 +67,7 @@ describe('marketRows：交叉依赖（env.libs）', () => {
     const row = marketRows([unit('inventory', 'inventory')], missingLib)[0];
 
     expect(row?.state).toBe('missing');
-    expect(row?.canInstall).toBe(true);
+    expect(row?.actions).toContain('install');
   });
 
   it('★ 库在、但装的不是声明要的那一支 → 也算"没装好"：模块行「未装」+「安装」；共用依赖行「版本不对」+「更新」', () => {
@@ -100,7 +100,7 @@ describe('marketRows：交叉依赖（env.libs）', () => {
 
     const row = marketRows(manifests, mismatch)[0];
     expect(row?.state).toBe('missing');
-    expect(row?.canInstall).toBe(true);
+    expect(row?.actions).toContain('install');
 
     const libRow = sharedRows(manifests, mismatch).find((item) => item.id === 'lib:opencli-workflow');
     expect(libRow?.state).toBe('unsatisfied');
@@ -137,6 +137,6 @@ describe('marketRows：件自己已经有一行', () => {
     const held = marketRows(manifests, withLib, {}, new Set(), {}, new Set(['opencli-workflow']))[0];
     expect(held?.staleDeps).toBeUndefined();
     expect(held?.state).toBe('installed');
-    expect(held?.canUpdate).toBe(true);
+    expect(held?.actions).toContain('update-dependency');
   });
 });

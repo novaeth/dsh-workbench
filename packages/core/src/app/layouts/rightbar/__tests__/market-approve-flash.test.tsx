@@ -12,6 +12,7 @@ import type { SharedRow } from '../market-detail/market-shared-rows';
 import { MarketBody } from '../market-detail/market-body';
 import { MarketSceneView } from '../market-sections/market-scene-view';
 import { buildMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
+import { rowOf } from './row-fixture';
 
 const t: Translate = (key, params) => {
   const text = (dictionaries.zh as Record<string, string>)[key] ?? key;
@@ -24,16 +25,15 @@ const t: Translate = (key, params) => {
 
 const act: MarketAct = Object.assign(async () => undefined, { many: async () => undefined });
 
-const moduleRow: MarketRow = {
+const moduleRow: MarketRow = rowOf({
   id: 'issues',
   titleKey: 'issues.mine',
   state: 'installed',
-  canInstall: false,
   canUpdate: true,
   canUninstall: true,
   updateDependency: true,
   dependencyIds: ['lib:sharp'],
-};
+});
 
 const sharedRow: SharedRow = {
   id: 'lib:sharp',

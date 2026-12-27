@@ -32,7 +32,7 @@ import { depsUnknownOf as capabilityUnknownOf, problemsOf } from './market-read-
 import type { MarketReadState } from './market-read-problems';
 import type { MarketSection } from '../market-sections/market-sections';
 import type { PanelHint } from '../../panel-hint';
-import { MARKET_STATE_KEY } from './market-rows';
+import { checkingRow, removedRow, restartRequiredRow, unconfirmedRow } from './market-row-projection';
 import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketRow } from './market-row-types';
 import { pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';
@@ -81,7 +81,7 @@ function workbenchUpdateLanded(facts: MarketSnapshotFacts): boolean {
 }
 
 function workbenchRowInFlight(rows: readonly MarketRow[]): boolean {
-  const row = rows.find((one) => one.workbench === true);
+  const row = rows.find((one) => one.kind === 'workbench');
   return row?.selfUpdateProgress !== undefined;
 }
 
@@ -113,45 +113,16 @@ function holdWorkbenchProgress(input: {
 
 function withChecking(rows: readonly MarketRow[], checking: boolean): MarketRow[] {
   if (!checking) return [...rows];
-  return rows.map((row): MarketRow =>
-    row.state === 'unknown'
-      ? { ...row, state: 'checking' as const, stateKey: 'panels.market.checking', hint: undefined, note: undefined }
-      : row,
-  );
+  return rows.map((row) => checkingRow(row));
 }
 
 function withTerminal(rows: readonly MarketRow[], terminal: ReadonlyMap<string, TerminalState>): MarketRow[] {
   return rows.map((row): MarketRow => {
     const state = terminal.get(targetIdOfRow(row));
-    if (state === 'restart-required') {
-      const { reinstall: _reinstall, moduleUpdate: _moduleUpdate, ...rest } = row;
-      return {
-        ...rest,
-        state: 'inactive' as const,
-        level: 'attention' as const,
-        stateKey: MARKET_STATE_KEY.inactive,
-        canUpdate: false,
-        updateDependency: false,
-        dependencyIds: [],
-      };
-    }
-    if (state === 'removed') {
-      const { level: _level, ...rest } = row;
-      return { ...rest, state: 'missing' as const, stateKey: 'panels.market.removed' };
-    }
-    if (state === 'unconfirmed') {
-      const { stateKey: _stateKey, note: _note, level: _level, ...rest } = row;
-      return { ...rest, state: 'unknown' as const, confirmRetry: true };
-    }
-    if (state === 'succeeded' && row.state === 'unknown') {
-      return {
-        ...row,
-        state: 'checking' as const,
-        stateKey: 'panels.market.checking',
-        hint: undefined,
-        note: undefined,
-      };
-    }
+    if (state === 'restart-required') return restartRequiredRow(row);
+    if (state === 'removed') return removedRow(row);
+    if (state === 'unconfirmed') return unconfirmedRow(row);
+    if (state === 'succeeded' && row.state === 'unknown') return checkingRow(row);
     return row;
   });
 }
@@ -235,7 +206,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
     }
   }
   for (const row of rows) {
-    if (row.plugin === true || row.workbench === true) continue;
+    if (row.kind === 'plugin' || row.kind === 'workbench') continue;
     const unitTarget = targetIdOfRow(row);
     if (!unitTarget.startsWith('unit:')) continue;
     const spec = newestSpecEntryOf(row, latest);
@@ -361,11 +332,11 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
   const displayRows = withTerminal(withChecking(rows, clientFacts.checking === true), terminal).filter(
     (row) => !(terminal.get(targetIdOfRow(row)) === 'removed' && row.version?.installed !== undefined),
   );
-  const mainRows = displayRows.filter((row) => row.plugin !== true && row.workbench !== true);
+  const mainRows = displayRows.filter((row) => row.kind !== 'plugin' && row.kind !== 'workbench');
   aliasSpecProgress(progress, mainRows);
   const inProgress = mainRows.filter((row) => progress.has(targetIdOfRow(row)));
   const pluginRows = displayRows.filter(
-    (row) => row.plugin === true && terminal.get(targetIdOfRow(row)) !== 'removed',
+    (row) => row.kind === 'plugin' && terminal.get(targetIdOfRow(row)) !== 'removed',
   );
   const sections: MarketSection[] = [
     ...marketSections(mainRows),
@@ -421,9 +392,9 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
   })();
   return {
     marketRows: displayRows,
-    self: displayRows.find((row) => row.workbench === true),
+    self: displayRows.find((row) => row.kind === 'workbench'),
     installedList: displayRows.filter(
-      (row) => row.plugin !== true && row.workbench !== true && (row.state === 'installed' || row.state === 'inactive'),
+      (row) => row.kind !== 'plugin' && row.kind !== 'workbench' && (row.state === 'installed' || row.state === 'inactive'),
     ),
     pluginList: pluginRows,
     inProgress,

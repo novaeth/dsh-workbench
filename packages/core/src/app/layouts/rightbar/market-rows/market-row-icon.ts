@@ -27,8 +27,8 @@ export function packageIcon(kind: PackageKind) {
 }
 
 export function marketRowKind(row: MarketRow): PackageKind {
-  if (row.workbench === true) return 'workbench';
-  if (row.plugin === true) return 'plugin';
+  if (row.kind === 'workbench') return 'workbench';
+  if (row.kind === 'plugin') return 'plugin';
   return 'module';
 }
 

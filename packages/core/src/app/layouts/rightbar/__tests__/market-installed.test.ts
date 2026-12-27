@@ -35,7 +35,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       titleKey: 'hello.mine',
       state: 'installed',
       pkg: '@dsh-workbench/module-hello',
-      canUninstall: true,
+      actions: ['remove-bundle'],
     });
     expect(rows[0]?.hint).toBeUndefined();
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
@@ -125,7 +125,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       [unit('coding-missions')],
       new Set(),
     );
-    expect(rows[0]?.updateFix).toBeUndefined();
+    expect(rows[0]?.signals).not.toContain('fixable');
     expect(rows[0]).toMatchObject({
       state: 'blocked',
       hint: {
@@ -136,7 +136,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
         },
         detailOnly: true,
       },
-      canUpdate: false,
+      actions: ['remove-bundle'],
     });
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
   });
@@ -159,11 +159,11 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       [unit('coding-missions')],
       new Set(),
     );
+    expect(rows[0]?.signals).toContain('fixable');
     expect(rows[0]).toMatchObject({
       state: 'blocked',
-      updateFix: true,
       hint: { key: 'panels.market.dshIncompatibleHint', detailOnly: true },
-      canUpdate: true,
+      actions: ['update-bundle', 'remove-bundle'],
     });
     expect(marketActions(rows[0]!)).toContain('update-bundle');
   });
@@ -230,8 +230,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       new Set(),
     );
     expect(rows[0]?.note).toEqual({ key: 'panels.market.latestNoRegistry', params: {} });
-    expect(rows[0]?.canUpdate).toBe(false);
-    expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
+    expect(rows[0]?.actions).toEqual(['remove-bundle']);
   });
 
   it('★ 问了但没问成 → 另一句话（和"没配来源"分开说）', () => {
@@ -379,7 +378,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
     expect(rows[0]).toMatchObject({
       state: 'installed',
       moduleUpdate: { installed: '0.1.1', latest: '0.1.2' },
-      canUpdate: true,
+      actions: ['update-bundle', 'remove-bundle'],
     });
     expect(marketActions(rows[0]!)).toEqual(['update-bundle', 'remove-bundle']);
   });
@@ -404,7 +403,7 @@ describe('市场页的「已装（本机）」那半（module-distribution spec 
       level: 'attention',
       noticeKey: 'panels.market.notice.needsWorkbench',
       moduleUpdate: { installed: '0.1.1', latest: '0.2.0', blocked: { kind: 'needs-workbench' } },
-      canUpdate: false,
+      actions: ['remove-bundle'],
       hint: { key: 'panels.market.updateNeedsWorkbench' },
     });
     expect(marketActions(rows[0]!)).toEqual(['remove-bundle']);
@@ -570,8 +569,9 @@ describe('拒因兜底行：不在目录也不在本机名册的单元也要有�
       new Set(),
     );
 
-    expect(bare?.askAgent).toBe(true);
-    expect(named?.askAgent).toBe(true);
+    expect(bare?.actions).toEqual(['ask-agent']);
+    expect(bare?.signals).toContain('handoff-only');
+    expect(named?.actions).toEqual(['ask-agent']);
   });
 
   it('已经在别的行里出现过的不重复；「没有清单」那一类照旧不报', () => {

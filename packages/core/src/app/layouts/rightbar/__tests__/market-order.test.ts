@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketRow } from '../market-rows/market-row-types';
 import { marketOrder } from '../market-sections/market-sections';
+import { rowOf } from './row-fixture';
 
 describe('marketOrder', () => {
-  const line = (id: string, titleKey: string): MarketRow => ({
-    id,
-    titleKey,
-    state: 'installed',
-    canInstall: false,
-    canUpdate: false,
-    canUninstall: true,
-  });
+  const line = (id: string, titleKey: string): MarketRow =>
+    rowOf({ id, titleKey, canUninstall: true });
 
   it('★ 显示顺序与"这一行从哪份名单来"无关：同一批行、两种输入顺序 → 同一个序', () => {
     const lines = [line('delivery', 'delivery.mine'), line('inventory', '构建发布'), line('issues', '缺陷看板')];

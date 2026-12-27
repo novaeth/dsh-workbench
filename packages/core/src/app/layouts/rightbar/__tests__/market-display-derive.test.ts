@@ -4,17 +4,18 @@ import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/mar
 import { deriveMarketDisplay, emptyMarketSnapshot } from '../market-rows/market-display';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { Pending } from '../market-rows/market-pending-rows';
+import { rowOf } from './row-fixture';
 
-const row = (over: Partial<MarketRow> = {}): MarketRow => ({
-  id: 'delivery',
-  titleKey: 'delivery.cardTitle',
-  state: 'outdated',
-  canInstall: false,
-  canUpdate: true,
-  canUninstall: true,
-  pkg: '@p/module-delivery',
-  ...over,
-});
+const row = (over: Partial<Parameters<typeof rowOf>[0]> = {}): MarketRow =>
+  rowOf({
+    id: 'delivery',
+    titleKey: 'delivery.cardTitle',
+    state: 'outdated',
+    canUpdate: true,
+    canUninstall: true,
+    pkg: '@p/module-delivery',
+    ...over,
+  });
 
 const snapshot = (over: Partial<MarketSnapshot> = {}): MarketSnapshot => ({
   ...emptyMarketSnapshot(),
@@ -52,7 +53,7 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
       names: new Map([['gadget', '小工具']]),
     });
     const byId = new Map(display.marketRows.map((one) => [one.id, one]));
-    expect(byId.get('delivery')).toMatchObject({ state: 'inactive', canUpdate: false });
+    expect(byId.get('delivery')).toMatchObject({ state: 'inactive', actions: ['uninstall'] });
     expect(byId.get('inventory')).toMatchObject({
       state: 'checking',
       stateKey: 'panels.market.checking',
@@ -93,9 +94,9 @@ describe('市场显示一次推导：行事实与宿主事实合到一个结果'
       snapshot: snapshot(),
       facts: { clientSessionStartedAt: 0, pending: removal },
       rows: [row({ id: 'delivery', state: 'unknown' })],
-      self: row({ id: 'workbench', workbench: true, state: 'installed' }),
+      self: row({ id: 'workbench', kind: 'workbench', state: 'installed' }),
       installedList: [row({ id: 'installed', state: 'installed' })],
-      pluginList: [row({ id: 'plugin', plugin: true, state: 'installed' })],
+      pluginList: [row({ id: 'plugin', kind: 'plugin', state: 'installed' })],
       pinned: row({ state: 'outdated' }),
       removing: 'gadget',
       names: new Map(),

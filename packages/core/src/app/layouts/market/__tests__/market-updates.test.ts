@@ -4,6 +4,7 @@ import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/proto
 import type { MarketRow } from '../../rightbar/market-rows/market-rows';
 import { marketActions } from '../../rightbar/market-rows/market-rows';
 import { withMarketUpdates } from '../market/use-module-versions';
+import { rowOf as baseRowOf } from '../../rightbar/__tests__/row-fixture';
 
 const market: MarketInstalledModule = {
   pkg: '@t/a',
@@ -21,16 +22,16 @@ const moduleOf = (over: Partial<ModuleVersion> = {}): ModuleVersion => ({
   ...over,
 });
 
-const rowOf = (over: Partial<MarketRow> = {}): MarketRow => ({
-  id: 'a',
-  titleKey: 'dsh-workbench.unit.a.title',
-  state: 'outdated',
-  canInstall: false,
-  canUpdate: true,
-  canUninstall: true,
-  pkg: '@t/a',
-  ...over,
-});
+const rowOf = (over: Partial<Parameters<typeof baseRowOf>[0]> = {}): MarketRow =>
+  baseRowOf({
+    id: 'a',
+    titleKey: 'dsh-workbench.unit.a.title',
+    state: 'outdated',
+    canUpdate: true,
+    canUninstall: true,
+    pkg: '@t/a',
+    ...over,
+  });
 
 describe('已安装页：索引里那条新版，走的是索引自己的更新路', () => {
   it('★ 索引说有新版本 → 补上 latest 并记住它是从哪来的', () => {

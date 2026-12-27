@@ -14,6 +14,7 @@ import { MarketDetail } from '../market-detail/market-detail';
 import { buildMarketDisplay } from '../market-rows/market-display';
 import { displayOfPending } from './display-fixture';
 import { emptyMarketSnapshot } from '../market-rows/market-display';
+import { rowOf } from './row-fixture';
 
 const CORE = '@dsh-workbench/core';
 const AT = '2026-11-27T00:00:00.000Z';
@@ -55,14 +56,14 @@ function section(rows: readonly MarketRow[], failureOf: (id: string) => MarketFa
 
 describe('市场页上的进行中分组（渲染）', () => {
   it('★ 有 display 时渲染 in-progress，进行中的行不从列表消失', () => {
-    const row = {
+    const row = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'unchecked',
       canInstall: false,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
+    });
     const display = displayOfPending([row], { id: 'a', action: 'install', since: 0 }, false);
     const html = renderToStaticMarkup(
       h(MarketBody, {
@@ -93,22 +94,22 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ 完整行集合里的 installed/refusal 行不因 display 丢失', () => {
-    const a = {
+    const a = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'unchecked',
       canInstall: false,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
-    const b = {
+    });
+    const b = rowOf({
       id: 'b',
       titleKey: 'B',
       state: 'unchecked',
       canInstall: false,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
+    });
     const display = displayOfPending([a, b], null, false);
     const html = renderToStaticMarkup(
       h(MarketBody, {
@@ -137,22 +138,22 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ display 路径仍按可见名字排序', () => {
-    const a = {
+    const a = rowOf({
       id: 'a',
       titleKey: '甲',
       state: 'unchecked',
       canInstall: false,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
-    const b = {
+    });
+    const b = rowOf({
       id: 'b',
       titleKey: '乙',
       state: 'unchecked',
       canInstall: false,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
+    });
     const display = displayOfPending([b, a], null, false);
     const html = renderToStaticMarkup(
       h(MarketBody, {
@@ -180,14 +181,14 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ display.terminal 被行状态消费', () => {
-    const row = {
+    const row = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'unchecked',
       canInstall: false,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
+    });
     const snapshot = {
       ...emptyMarketSnapshot(),
       activity: [
@@ -229,7 +230,7 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ 更新进行中：行上只显示正在更新，不露出旧快照的「有新版本」', () => {
-    const row = {
+    const row = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'outdated',
@@ -237,7 +238,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canInstall: false,
       canUpdate: true,
       canUninstall: true,
-    } as MarketRow;
+    });
     const html = renderToStaticMarkup(
       h(MarketSection, {
         t,
@@ -256,7 +257,7 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ 装依赖进行中写「正在安装依赖」，不退回「正在安装」', () => {
-    const row = {
+    const row = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'installed',
@@ -264,7 +265,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canInstall: false,
       canUpdate: false,
       canUninstall: true,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(
       {
         ...emptyMarketSnapshot(),
@@ -310,7 +311,7 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ 卸载后重装还在跑：不显示已卸载与旧提示，只跟进度走', () => {
-    const row = {
+    const row = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'missing',
@@ -319,7 +320,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canInstall: true,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(
       {
         ...emptyMarketSnapshot(),
@@ -366,7 +367,7 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ 刷新后首帧还没拿到市场快照：先别闪一下已卸载与旧提示', () => {
-    const row = {
+    const row = rowOf({
       id: 'a',
       titleKey: 'A',
       state: 'missing',
@@ -375,7 +376,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canInstall: true,
       canUpdate: false,
       canUninstall: false,
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(emptyMarketSnapshot(), { clientSessionStartedAt: 0, snapshotLoading: true }, [
       row,
     ]);
@@ -406,7 +407,7 @@ describe('市场页上的进行中分组（渲染）', () => {
   });
 
   it('★ 卸载进行中：刷新后仍显示正在卸载，不退回已安装', () => {
-    const row = {
+    const row = rowOf({
       id: 'argocd',
       titleKey: 'ArgoCD',
       state: 'installed',
@@ -414,7 +415,7 @@ describe('市场页上的进行中分组（渲染）', () => {
       canUpdate: true,
       canUninstall: true,
       pkg: '@p/module-argocd',
-    } as MarketRow;
+    });
     const display = buildMarketDisplay(
       {
         ...emptyMarketSnapshot(),
@@ -622,14 +623,14 @@ describe('详情页与列表行的说明同口径', () => {
   });
 
   it('★ 配置不一致由卡说：那句话在列表行与详情页各只出现一次（卡与副注不重复）', () => {
-    const drift = {
+    const drift = rowOf({
       ...(installedRows(
         [{ unit: 'issues', pkg: 'pkg-issues', installed: '1.0.0', declared: '2.0.0' }],
         [MANIFEST],
         new Set(),
       )[0] as MarketRow),
       problem: { kind: 'drift' as const, declared: '2.0.0', installed: '1.0.0' },
-    } as MarketRow;
+    });
     const text = t(drift.note?.key ?? '', drift.note?.params);
     const seen = (markup: string): number => markup.split(text).length - 1;
     expect(text).not.toBe('');
