@@ -69,6 +69,28 @@ describe('宿主起来时把上次排队那条接着排', () => {
     expect(seen).toHaveLength(1);
   });
 
+  it('★ 标记里带着安装集 → 恢复时原样复用它；旧标记没有就不补', () => {
+    const { root, marker, profileDir } = fresh();
+    const seen: SelfUpdateRequest[] = [];
+    const supply = supplyWith(seen);
+    writer(marker, {
+      pkg: '@dsh-workbench/core',
+      state: 'queued',
+      from: '1.2.2',
+      to: '1.2.3',
+      pid: 999_999,
+      packages: ['@dsh-workbench/core', '@dsh-workbench/shared'],
+    });
+
+    expect(resumeQueuedSelfUpdate(ctx, { supply, home: root, profileDir })).toBe(true);
+    expect(seen[0]?.packages).toEqual(['@dsh-workbench/core', '@dsh-workbench/shared']);
+
+    writer(marker, { pkg: '@dsh-workbench/core', state: 'queued', from: '1.2.2', to: '1.2.3', pid: 999_999 });
+
+    expect(resumeQueuedSelfUpdate(ctx, { supply, home: root, profileDir })).toBe(true);
+    expect(seen[1]).not.toHaveProperty('packages');
+  });
+
   it('★ 不是 queued（已装好 / 已还原 / 没有 marker）→ 都不动', () => {
     const { root, marker, profileDir } = fresh();
     const seen: SelfUpdateRequest[] = [];

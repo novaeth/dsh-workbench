@@ -37,6 +37,7 @@ export interface SelfUpdateMarkerData {
   readonly phase?: UpdateJournalState | undefined;
   readonly committed?: boolean | undefined;
   readonly progress?: SelfUpdateProgress | undefined;
+  readonly packages?: readonly string[] | undefined;
 }
 
 export type SelfUpdateMarker = SelfUpdateRequest & SelfUpdateMarkerData & {
@@ -152,8 +153,30 @@ function requirementsOf(value: unknown): Readonly<Record<string, string>> | unde
   return found.length === 0 ? undefined : Object.fromEntries(found);
 }
 
+function packagesOf(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const names = [
+    ...new Set(
+      value
+        .filter((one): one is string => typeof one === 'string' && one.trim() !== '')
+        .map((one) => one.trim()),
+    ),
+  ];
+  return names.length === 0 ? undefined : names;
+}
+
+type MarkerDraft = { -readonly [K in keyof SelfUpdateMarkerData]: SelfUpdateMarkerData[K] };
+
+function putValue<K extends keyof SelfUpdateMarkerData>(
+  draft: MarkerDraft,
+  key: K,
+  value: SelfUpdateMarkerData[K],
+): void {
+  if (value !== undefined) draft[key] = value;
+}
+
 function markerDataOf(raw: Readonly<Record<string, unknown>>): SelfUpdateMarkerData {
-  const result: { -readonly [K in keyof SelfUpdateMarkerData]: SelfUpdateMarkerData[K] } = {};
+  const result: MarkerDraft = {};
   const texts = [
     'dshHome',
     'profile',
@@ -172,21 +195,16 @@ function markerDataOf(raw: Readonly<Record<string, unknown>>): SelfUpdateMarkerD
     if (value !== undefined) result[key] = value;
   }
   if (typeof raw['pinned'] === 'boolean') result.pinned = raw['pinned'];
-  const state = stateOf(raw['state']);
-  if (state !== undefined) result.state = state;
-  const reason = reasonOf(raw['reason']);
-  if (reason !== undefined) result.reason = reason;
-  const failure = failureOf(raw['failure']);
-  if (failure !== undefined) result.failure = failure;
-  const phase = phaseOf(raw['phase']);
-  if (phase !== undefined) result.phase = phase;
+  putValue(result, 'state', stateOf(raw['state']));
+  putValue(result, 'reason', reasonOf(raw['reason']));
+  putValue(result, 'failure', failureOf(raw['failure']));
+  putValue(result, 'phase', phaseOf(raw['phase']));
   if (raw['migration'] === true) result.migration = true;
   if (typeof raw['committed'] === 'boolean') result.committed = raw['committed'];
   if (typeof raw['pid'] === 'number') result.pid = raw['pid'];
-  const requirements = requirementsOf(raw['requirements']);
-  if (requirements !== undefined) result.requirements = requirements;
-  const progress = progressOf(raw['progress']);
-  if (progress !== undefined) result.progress = progress;
+  putValue(result, 'requirements', requirementsOf(raw['requirements']));
+  putValue(result, 'progress', progressOf(raw['progress']));
+  putValue(result, 'packages', packagesOf(raw['packages']));
   return result;
 }
 

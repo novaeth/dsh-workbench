@@ -348,7 +348,11 @@ async function applyStep(
       }
       persist({ state: 'manifest' });
       writeManifest({ profileDir: step.profileDir, links: step.links });
-      const aligned = reconcileWorkbenchLinks({ profileDir: step.profileDir, versionDir: plan.versionDir });
+      const aligned = reconcileWorkbenchLinks({
+        profileDir: step.profileDir,
+        versionDir: plan.versionDir,
+        packages: plan.packages,
+      });
       if (aligned.unsupported.length > 0) {
         throw new Error(`这些依赖不是托管形态，先不切过去：${aligned.unsupported.join('、')}`);
       }

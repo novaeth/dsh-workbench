@@ -23,6 +23,7 @@ export function resumeQueuedSelfUpdate(ctx: DshHostContext, input: SelfUpdateRes
       from: marker.from ?? '',
       to: marker.to ?? '',
       ...(marker.registry === undefined ? {} : { registry: marker.registry }),
+      ...(marker.packages === undefined ? {} : { packages: marker.packages }),
       ...(dshVersion === undefined ? {} : { dshVersion }),
       pinned: false,
     },

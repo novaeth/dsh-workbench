@@ -128,7 +128,10 @@ export function selfUpdateStepsOf(
 ): SelfUpdateSteps {
   const profileDir = join(request.dshHome, 'profiles', request.profile);
   const version = request.to === '' ? request.from : request.to;
-  const packages = SELF_UPDATE_PACKAGES;
+  const packages =
+    request.packages !== undefined && request.packages.length > 0
+      ? request.packages
+      : SELF_UPDATE_PACKAGES;
   const versionDir = versionDirOf(paths.versionsDir, version);
   const proc = options.proc ?? process;
   const exists = options.exists ?? existsSync;

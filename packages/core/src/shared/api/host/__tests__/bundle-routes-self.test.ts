@@ -43,8 +43,37 @@ function fakeContext(
 
 type Source = Readonly<Record<string, readonly string[]>>;
 
+const WORKBENCH_DEPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  '@dsh-workbench/core': {
+    '@dsh-workbench/adapters-default': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/adapters-default': {
+    '@dsh-workbench/adapter-probe': '0.1.19',
+    '@dsh-workbench/adapter-runtime': '0.1.19',
+    '@dsh-workbench/adapter-supply': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/adapter-probe': {
+    '@dsh-workbench/adapter-runtime': '0.1.19',
+    '@dsh-workbench/adapter-supply': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/adapter-runtime': { '@dsh-workbench/shared': '0.1.19' },
+  '@dsh-workbench/adapter-supply': {
+    '@dsh-workbench/adapter-runtime': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/shared': {},
+};
+
 const versionViews = (lines: readonly string[]) =>
-  lines.filter((line) => line.includes('npm view') && !line.includes('dist.tarball'));
+  lines.filter(
+    (line) =>
+      line.includes('npm view') &&
+      !line.includes('dist.tarball') &&
+      !line.includes('dependencies optionalDependencies'),
+  );
 
 function shellWith(
   source: Source,
@@ -62,6 +91,10 @@ function shellWith(
     const known = source[name] ?? [];
     const hit = asked === '' ? known.at(-1) : known.includes(asked) ? asked : undefined;
     if (hit === undefined) return { exitCode: 1, stdout: '', stderr: 'npm error code E404' };
+    if (call.command.includes('dependencies optionalDependencies')) {
+      const deps = WORKBENCH_DEPS[name] ?? {};
+      return { stdout: Object.keys(deps).length === 0 ? '' : JSON.stringify(deps) };
+    }
     if (call.command.includes('dist.tarball')) {
       return { stdout: `https://registry.invalid/${name.replace('/', '-')}-${hit}.tgz\n` };
     }
@@ -80,6 +113,14 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
   const SHARED = '@dsh-workbench/shared';
   const TOOLS = '@dsh-workbench/module-tools';
   const SIBLINGS = RELEASE_PACKAGES.filter((name) => name !== CORE);
+  const CLOSURE = [
+    CORE,
+    '@dsh-workbench/adapters-default',
+    '@dsh-workbench/adapter-probe',
+    '@dsh-workbench/adapter-runtime',
+    '@dsh-workbench/adapter-supply',
+    SHARED,
+  ];
 
   const released = (version: string): Source =>
     Object.fromEntries(RELEASE_PACKAGES.map((name) => [name, [version]]));
@@ -135,7 +176,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
     const views = versionViews(commands());
     const tarballs = commands().filter((line) => line.includes('dist.tarball'));
     expect(views).toHaveLength(1);
-    expect(tarballs).toHaveLength(SIBLINGS.length + 1);
+    expect(tarballs).toHaveLength(CLOSURE.length + 1);
     expect([...views, ...tarballs].every((line) => line.includes('https://self.example/'))).toBe(true);
     expect(result.modules).toEqual([]);
     expect(result.workbench).toEqual({
@@ -384,6 +425,7 @@ describe('工作台自己那份的新版（与模块同一条探针里一起回�
     )) as { workbench?: Record<string, unknown> };
 
     expect(versionViews(commands())).toHaveLength(1);
+    expect(commands().some((line) => line.includes('dependencies optionalDependencies'))).toBe(false);
     expect(result.workbench).toEqual({
       pkg: CORE,
       installed: '0.1.19',

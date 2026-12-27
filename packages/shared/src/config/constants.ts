@@ -44,6 +44,9 @@ export const CHANNEL_API_VERSION = 1;
 
 export const OPENCLI_NPM_PACKAGE = "@jackwener/opencli";
 
+/** 更新检测固定要核的同伴包：工坊工具链不随工作台自更新安装，但缺了会让新旧代错配。 */
+export const WORKBENCH_RELEASE_COMPANIONS = ['@dsh-workbench/module-tools'] as const;
+
 export const OPENCLI_CATALOG_ENV = "DSH_WB_OPENCLI_CATALOG";
 
 /** 想换源（内网镜像 / 离线）就设它，默认走官方源。 */

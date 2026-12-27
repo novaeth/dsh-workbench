@@ -54,6 +54,7 @@ describe('读 marker 文件：只留认得的那几样', () => {
         progress: { done: 2, total: 5, step: 'install' },
         phase: 'committed',
         committed: true,
+        packages: ['@dsh-workbench/core', '@dsh-workbench/shared'],
       }),
     );
     expect(readSelfUpdateMarkerFile(file)).toEqual({
@@ -73,6 +74,7 @@ describe('读 marker 文件：只留认得的那几样', () => {
       progress: { done: 2, total: 5, step: 'install' },
       phase: 'committed',
       committed: true,
+      packages: ['@dsh-workbench/core', '@dsh-workbench/shared'],
     });
   });
 
@@ -86,12 +88,14 @@ describe('读 marker 文件：只留认得的那几样', () => {
         requirements: { 'engines.dsh': '>=0.2.0', bad: 2 },
         migration: true,
         runtimeVersion: '0.2.0',
+        packages: ['@a/b', 2, '@a/b', ''],
       }),
     );
     expect(readSelfUpdateMarkerFile(file)).toEqual({
       requirements: { 'engines.dsh': '>=0.2.0' },
       migration: true,
       runtimeVersion: '0.2.0',
+      packages: ['@a/b'],
     });
   });
 

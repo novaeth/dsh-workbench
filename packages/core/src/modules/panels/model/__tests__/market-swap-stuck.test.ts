@@ -76,4 +76,27 @@ describe('swapExternally：进程内换不掉时，从外部进程换一份', ()
 
     expect(seen?.registry).toBe('https://mine.example/');
   });
+
+  it('★ 请求带安装集 → 原样传给外部换版；没带就不补', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wb-swap-'));
+    const marker = join(dir, 'self-update.json');
+    const seen: SelfUpdateRequest[] = [];
+    const supply = {
+      startSelfUpdate: (request: SelfUpdateRequest) => {
+        seen.push(request);
+        writeFileSync(marker, JSON.stringify({ pkg: PKG, state: 'ok', version: '0.1.1' }));
+        return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
+      },
+    } as unknown as Pick<SupplyPort, 'startSelfUpdate'>;
+    const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
+
+    await swapExternally(
+      { ...base, supply, installed },
+      { pkg: PKG, from: '0.1.0', to: '0.1.1', pinned: true, packages: [PKG, '@dsh-workbench/shared'] },
+    );
+    await swapExternally({ ...base, supply, installed }, { pkg: PKG, from: '0.1.0', to: '0.1.1', pinned: true });
+
+    expect(seen[0]?.packages).toEqual([PKG, '@dsh-workbench/shared']);
+    expect(seen[1]).not.toHaveProperty('packages');
+  });
 });

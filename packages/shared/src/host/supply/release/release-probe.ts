@@ -3,23 +3,20 @@ import type { Seam } from '../../seam/run.js';
 import { productWrite } from '../../seam/intent.js';
 import type { PluginRelease } from '../../../contract/unit.js';
 
-import { RELEASE_PACKAGES } from '../release-packages.generated.js';
 import {
   LEDGER_READ_TIMEOUT_MS,
+  PLUGIN_ID,
   REGISTRY_PROBE_TIMEOUT_MS,
   VERSION_CHECK_FAILURE_TTL_MS,
-  VERSION_CHECK_TIMEOUT_MS,
   VERSION_CHECK_TTL_MS,
   VERSION_CHECK_UNCONFIRMED_TTL_MS,
+  WORKBENCH_RELEASE_COMPANIONS,
 } from '../../../config/constants.js';
 import { compareVersions, isNewerVersion, isValidVersion, prereleaseChannelOf } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../shell/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
-
-function cacheFlag(cacheDir: string | undefined): string {
-  return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
-}
+import { cacheFlag, depsOfVersion, viewOnce, type DepsEntry, type DepsRead } from './release-metadata.js';
 
 export function parseLedgerVersion(
   stdout: string,
@@ -64,36 +61,6 @@ interface CacheEntry {
   readonly ttl: number;
 }
 
-type ViewRead =
-  | { readonly ok: true; readonly stdout: string }
-  | { readonly ok: false; readonly reason: 'absent' | 'unknown' };
-
-const ABSENT_MARKERS = ['E404', 'ERR_PNPM_FETCH_404', 'ETARGET', 'No match found', 'is not in this registry'] as const;
-
-function absentIn(text: string): boolean {
-  return ABSENT_MARKERS.some((marker) => text.includes(marker));
-}
-
-async function viewOnce(seam: Seam, commands: readonly string[], timeoutMs = VERSION_CHECK_TIMEOUT_MS): Promise<ViewRead> {
-  let absent = false;
-  for (const command of commands) {
-    const result = await seam
-      .run({
-        command,
-        intent: productWrite(),
-        retry: 'safe',
-        timeoutMs,
-        bestEffort: true,
-      })
-      .catch(() => undefined);
-    if (result === undefined) continue;
-    const stdout = result.exitCode === 0 ? result.stdout.trim() : '';
-    if (stdout !== '') return { ok: true, stdout };
-    if (!result.timedOut && absentIn(`${result.stderr}\n${result.stdout}`)) absent = true;
-  }
-  return { ok: false, reason: absent ? 'absent' : 'unknown' };
-}
-
 function cacheTtlOf(read: string | undefined, unconfirmed: boolean): number {
   if (read !== undefined) return VERSION_CHECK_TTL_MS;
   return unconfirmed ? VERSION_CHECK_UNCONFIRMED_TTL_MS : VERSION_CHECK_FAILURE_TTL_MS;
@@ -116,19 +83,29 @@ export function createReleaseProbe(input: { readonly head?: TarballHead | undefi
   const latestCache = new Map<string, CacheEntry>();
   const existsCache = new Map<string, ExistsEntry>();
   const manifestCache = new Map<string, ManifestEntry>();
+  const depsCache = new Map<string, DepsEntry>();
   const head = input.head ?? defaultHead;
   const ready = (call: { seam: Seam; name: string; version: string; registry: string; force: boolean; cacheDir?: string | undefined }) =>
     versionExists(existsCache, { ...call, head });
+  const deps = (call: {
+    seam: Seam;
+    name: string;
+    version: string;
+    registry: string;
+    force?: boolean;
+    cacheDir?: string | undefined;
+  }) => depsOfVersion(depsCache, call);
 
   return {
     latestVersion: async (options) => latestVersionOf(latestCache, ready, options),
-    missingReleaseParts: async (options) => missingPartsOf(ready, options),
+    missingReleaseParts: async (options) => missingPartsOf(ready, deps, options),
     probeRelease: async (options) => probeOf(latestCache, ready, options),
     versionManifestOf: async (options) => manifestOfVersion(manifestCache, options),
     reset: () => {
       latestCache.clear();
       existsCache.clear();
       manifestCache.clear();
+      depsCache.clear();
     },
   };
 }
@@ -265,6 +242,7 @@ export type ReleaseProbeVerdict = 'ready' | 'missing' | 'unknown';
 export type TarballHead = (url: string) => Promise<ReleaseProbeVerdict>;
 
 export interface ReleasePartsCheck {
+  readonly packages: readonly string[];
   readonly missing: readonly string[];
   readonly unconfirmed: readonly string[];
 }
@@ -383,6 +361,14 @@ async function manifestOfVersion(
 
 async function missingPartsOf(
   ready: ReadyOf,
+  deps: (call: {
+    readonly seam: Seam;
+    readonly name: string;
+    readonly version: string;
+    readonly registry: string;
+    readonly force?: boolean;
+    readonly cacheDir?: string | undefined;
+  }) => Promise<DepsRead>,
   options: {
     seam: Seam;
     name: string;
@@ -393,19 +379,35 @@ async function missingPartsOf(
   },
 ): Promise<ReleasePartsCheck> {
   const { seam, name, registry, version, force = false, cacheDir } = options;
-  const checked = await Promise.all(
-    RELEASE_PACKAGES.filter((part) => part !== name).map(async (part) => ({
-      part,
-      entry: await ready({ seam, name: part, version, registry, force, cacheDir }),
-    })),
-  );
-  const missing: string[] = [];
-  const unconfirmed: string[] = [];
-  for (const one of checked) {
-    if (one.entry.check === 'ready') continue;
-    (one.entry.check === 'missing' ? missing : unconfirmed).push(one.part);
+  const packages = new Set<string>();
+  const missing = new Set<string>();
+  const unconfirmed = new Set<string>();
+  const queue: string[] = [name];
+  while (queue.length > 0) {
+    const part = queue.shift() as string;
+    if (packages.has(part)) continue;
+    packages.add(part);
+    const read = await deps({ seam, name: part, version, registry, force, cacheDir });
+    if (!read.ok) {
+      (read.reason === 'absent' ? missing : unconfirmed).add(part);
+      continue;
+    }
+    for (const dep of read.names) {
+      if (!packages.has(dep)) queue.push(dep);
+    }
+    const entry = await ready({ seam, name: part, version, registry, force, cacheDir });
+    if (entry.check === 'ready') continue;
+    (entry.check === 'missing' ? missing : unconfirmed).add(part);
   }
-  return { missing, unconfirmed };
+  if (name === PLUGIN_ID) {
+    for (const companion of WORKBENCH_RELEASE_COMPANIONS) {
+      if (packages.has(companion)) continue;
+      const entry = await ready({ seam, name: companion, version, registry, force, cacheDir });
+      if (entry.check === 'ready') continue;
+      (entry.check === 'missing' ? missing : unconfirmed).add(companion);
+    }
+  }
+  return { packages: [...packages].sort(), missing: [...missing].sort(), unconfirmed: [...unconfirmed].sort() };
 }
 
 

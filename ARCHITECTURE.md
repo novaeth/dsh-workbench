@@ -191,6 +191,7 @@ module client
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader | `@dsh-workbench/adapter-runtime` |
 | `packages/adapter-supply/` | 供给、已安装模块、插件来源、registry | `@dsh-workbench/adapter-supply` |
 | `packages/adapter-probe/` | preflight、探测、工具链、self-update | `@dsh-workbench/adapter-probe` |
+| `packages/adapter-profile/` | 已弃用的兼容空壳；旧版本更新检测仍会探测它 | `@dsh-workbench/adapter-profile` |
 | `packages/adapters-default/` | 默认适配器集合 | `@dsh-workbench/adapters-default` |
 | `packages/adapters-chrome-mcp/` | 实验的第二份适配器集合（stdio + 仓内 stub MCP server） | 私有，不发布 |
 | `packages/adapter-fixture/` | 最小 `AdapterSet` 夹具，只给集成测试与 selfcheck | 私有，不发布 |

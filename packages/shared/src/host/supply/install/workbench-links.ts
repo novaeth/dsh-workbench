@@ -19,6 +19,7 @@ const SUPPORTED_LOCK_MAJOR = 9;
 export interface WorkbenchLinkReconcileInput {
   readonly profileDir: string;
   readonly versionDir: string;
+  readonly packages?: readonly string[] | undefined;
   readonly write?: ((file: string, text: string) => void) | undefined;
 }
 
@@ -45,37 +46,65 @@ interface ReconcileSnapshot {
  * @returns 被改动的包名，以及 node_modules 里改不动的包名。
  */
 export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): WorkbenchLinkReconcileResult {
-  const packages = managedPackagesOf(input.versionDir);
-  if (packages.length === 0) return { changed: [], unsupported: [] };
+  const versionPackages = managedPackagesOf(input.versionDir);
+  const authoritative = input.packages !== undefined;
+  const targetPackages = authoritative ? [...input.packages] : versionPackages;
+  if (versionPackages.length === 0 && targetPackages.length === 0) return { changed: [], unsupported: [] };
   const versionsDir = dirname(input.versionDir);
   const dependencies = manifestDependencies(input.profileDir);
   if (dependencies === undefined) throw new Error('profile 的 package.json 读不出来，这一代不动');
   const unsupported: string[] = [];
   const managed: string[] = [];
+  const obsolete: string[] = [];
   for (const [pkg, spec] of Object.entries(dependencies)) {
-    const present = packages.includes(pkg);
+    const present = versionPackages.includes(pkg);
+    const wanted = targetPackages.includes(pkg);
+    const linkPath = join(input.profileDir, 'node_modules', pkg);
     if (!isManagedLinkSpec(spec, versionsDir, input.profileDir)) {
-      if (present) unsupported.push(pkg);
+      if (present || wanted) unsupported.push(pkg);
       continue;
     }
-    if (!present || !isUsableLink(join(input.profileDir, 'node_modules', pkg))) {
+    if (!wanted) {
+      if (
+        authoritative &&
+        pkg.startsWith(`${SCOPE}/`) &&
+        isUsableLink(linkPath)
+      ) {
+        obsolete.push(pkg);
+        continue;
+      }
+      unsupported.push(pkg);
+      continue;
+    }
+    if (!present || !isUsableLink(linkPath)) {
       unsupported.push(pkg);
       continue;
     }
     managed.push(pkg);
   }
   if (unsupported.length > 0) return { changed: [], unsupported: unsupported.sort() };
-  if (managed.length === 0) return { changed: [], unsupported: [] };
+  if (managed.length === 0 && obsolete.length === 0) return { changed: [], unsupported: [] };
   const specs = new Map(managed.map((pkg) => [pkg, generationPointerSpec(pkg)] as const));
-  const snapshot = snapshotOf(input.profileDir, managed);
+  const snapshot = snapshotOf(input.profileDir, [...managed, ...obsolete]);
   const changed = new Set<string>();
   try {
     writeGenerationPointer(input.profileDir, input.versionDir);
-    for (const pkg of rewriteManifest(input.profileDir, specs)) changed.add(pkg);
+    for (const pkg of rewriteManifest(input.profileDir, specs, obsolete)) changed.add(pkg);
     for (const file of LOCK_FILES) {
-      for (const pkg of rewriteLock(join(input.profileDir, file), specs, input.write).changed) changed.add(pkg);
+      for (const pkg of rewriteLock(join(input.profileDir, file), specs, obsolete, input.write).changed) {
+        changed.add(pkg);
+      }
     }
     for (const pkg of relinkPackages(input.profileDir, managed)) changed.add(pkg);
+    for (const pkg of obsolete) {
+      const link = join(input.profileDir, 'node_modules', pkg);
+      if (!existsSync(link) && lstatSync(link, { throwIfNoEntry: false }) === undefined) {
+        changed.add(pkg);
+        continue;
+      }
+      removePath(link);
+      changed.add(pkg);
+    }
     const problems = generationAlignedProblems({
       profileDir: input.profileDir,
       versionDir: input.versionDir,
@@ -229,7 +258,11 @@ function manifestDependencies(profileDir: string): Record<string, string> | unde
   }
 }
 
-function rewriteManifest(profileDir: string, specs: ReadonlyMap<string, string>): readonly string[] {
+function rewriteManifest(
+  profileDir: string,
+  specs: ReadonlyMap<string, string>,
+  remove: readonly string[],
+): readonly string[] {
   const dependencies = manifestDependencies(profileDir);
   if (dependencies === undefined) throw new Error('profile 的 package.json 读不出来');
   const changed: string[] = [];
@@ -237,6 +270,11 @@ function rewriteManifest(profileDir: string, specs: ReadonlyMap<string, string>)
     if (!Object.hasOwn(dependencies, pkg)) continue;
     if (dependencies[pkg] === spec) continue;
     dependencies[pkg] = spec;
+    changed.push(pkg);
+  }
+  for (const pkg of remove) {
+    if (!Object.hasOwn(dependencies, pkg)) continue;
+    delete dependencies[pkg];
     changed.push(pkg);
   }
   if (changed.length === 0) return [];
@@ -254,6 +292,7 @@ function packageOfEntry(name: string): string {
 function rewriteLock(
   file: string,
   specs: ReadonlyMap<string, string>,
+  remove: readonly string[],
   write: ((file: string, text: string) => void) | undefined,
 ): { readonly changed: readonly string[] } {
   let text: string | undefined;
@@ -268,7 +307,9 @@ function rewriteLock(
   if (major !== SUPPORTED_LOCK_MAJOR) {
     throw new Error(`${file} 是 lockfileVersion ${String(major)}，先运行一次 pnpm install 生成 v${String(SUPPORTED_LOCK_MAJOR)} 锁再迁移`);
   }
-  const next = text.includes('importers:') ? rewriteImporters(text, specs) : rewriteLinkLines(text, specs);
+  const next = text.includes('importers:')
+    ? rewriteImporters(text, specs, remove)
+    : rewriteLinkLines(text, specs);
   if (next.changed.length === 0) return { changed: [] };
   (write ?? writeTextFile)(file, next.text);
   return { changed: next.changed };
@@ -330,11 +371,31 @@ function importersBlockOf(lines: readonly string[]): ImportersBlock | undefined 
 function rewriteImporters(
   text: string,
   specs: ReadonlyMap<string, string>,
+  remove: readonly string[],
 ): { readonly text: string; readonly changed: readonly string[] } {
   const lines = text.split('\n');
-  const block = importersBlockOf(lines);
+  let block = importersBlockOf(lines);
   if (block === undefined) return { text, changed: [] };
   const changed = new Set<string>();
+  for (const pkg of remove) {
+    const entryAt = findEntryLine(lines, block.rootAt, block.blockEnd, pkg);
+    if (entryAt === -1) continue;
+    const entryIndent = indentOf(lines[entryAt] as string);
+    let end = entryAt + 1;
+    while (end < block.blockEnd) {
+      const line = lines[end] as string;
+      if (line.trim() === '') {
+        end += 1;
+        continue;
+      }
+      if (indentOf(line) <= entryIndent) break;
+      end += 1;
+    }
+    lines.splice(entryAt, end - entryAt);
+    changed.add(pkg);
+  }
+  block = importersBlockOf(lines);
+  if (block === undefined) return { text: lines.join('\n'), changed: [...changed].sort() };
   const missing: [string, string][] = [];
   for (const [pkg, spec] of specs) {
     const entryAt = findEntryLine(lines, block.rootAt, block.blockEnd, pkg);

@@ -22,6 +22,7 @@ profile**（插件页一条龙，见 ADR-0037）。
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader |
 | `packages/adapter-supply/` | 供给、已安装模块、插件来源、registry |
 | `packages/adapter-probe/` | preflight、探测、工具链、self-update |
+| `packages/adapter-profile/` | 已弃用的兼容空壳；只为旧版本编译进清单的包名保留，新代码不依赖、不探测、不安装 |
 | `packages/adapters-default/` | 默认适配器集合；core 只依赖它 |
 | `packages/adapter-fixture/` | 最小 `AdapterSet` 夹具，只给集成测试与 selfcheck；私有，不发布 |
 | `packages/testkit/` | 测试工具包：World、投影、不变量、契约 golden 与真实宿主 parity 捕获；私有，不发布 |

@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -146,6 +146,73 @@ describe('自更新：编排是一份有序步骤（不是脚本）', () => {
       expect(link.link).toBe(join(plan.profileDir, 'node_modules', link.pkg));
       expect(isManagedLinkSpec(link.spec, plan.versionsDir, plan.profileDir)).toBe(true);
     }
+  });
+
+  it('★ 计划带安装集时，manifest / 链接 / 校验都只认它，并在序列化后保留', () => {
+    const { request, paths } = caseDirs();
+    const packages = [CORE, '@dsh-workbench/shared'];
+    const plan = planOf({ ...request, packages }, paths);
+
+    expect(plan.packages).toEqual(packages);
+    const version = plan.steps.find((step) => step.kind === 'version') as {
+      project: { manifest: string };
+    };
+    expect(JSON.parse(version.project.manifest).dependencies).toEqual({
+      [CORE]: TO,
+      '@dsh-workbench/shared': TO,
+    });
+    const links = (plan.steps.find((step) => step.kind === 'switch') as { links: readonly VersionLink[] }).links;
+    expect(links.map((link) => link.pkg)).toEqual(packages);
+    const verify = plan.steps.find((step) => step.kind === 'verify') as { packages: readonly string[] };
+    expect(verify.packages).toEqual(packages);
+    const roundTrip = JSON.parse(JSON.stringify(plan.steps)) as typeof plan.steps;
+    expect((roundTrip.find((step) => step.kind === 'verify') as { packages: readonly string[] }).packages).toEqual(
+      packages,
+    );
+  });
+
+  it('★ 目标集合里没有旧包时，装与校验都不再要求它', async () => {
+    const { request, paths } = caseDirs();
+    const packages = [CORE, '@dsh-workbench/shared'];
+    const plan = planOf({ ...request, packages }, paths);
+    const processes = installing(packages, paths.versionsDir, TO);
+
+    const result = await runSelfUpdateSteps(plan, {
+      processes: processes.host,
+      now: () => '2026-11-10T12:01:00.000Z',
+    });
+
+    expect(result.ok).toBe(true);
+    const manifest = JSON.parse(readFileSync(join(plan.profileDir, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    expect(Object.keys(manifest.dependencies).filter((name) => name.startsWith('@dsh-workbench/'))).toEqual(packages);
+  });
+
+  it('★ 切版本时顺手清掉 profile 里不再属于安装集的托管旧条目', async () => {
+    const { request, paths } = caseDirs();
+    const profileDir = join(request.dshHome, 'profiles', request.profile);
+    const obsolete = '@dsh-workbench/adapter-profile';
+    const manifestPath = join(profileDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[obsolete] = `link:.dsh-workbench/current/node_modules/${obsolete}`;
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const link = join(profileDir, 'node_modules', '@dsh-workbench', 'adapter-profile');
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(`../../.dsh-workbench/current/node_modules/${obsolete}`, link);
+
+    const packages = [CORE, '@dsh-workbench/shared'];
+    const plan = planOf({ ...request, packages }, paths);
+    const processes = installing(packages, paths.versionsDir, TO);
+    const result = await runSelfUpdateSteps(plan, {
+      processes: processes.host,
+      now: () => '2026-11-10T12:01:00.000Z',
+    });
+
+    expect(result.ok).toBe(true);
+    const after = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    expect(after.dependencies).not.toHaveProperty(obsolete);
+    expect(lstatSync(link, { throwIfNoEntry: false })).toBeUndefined();
   });
 
   it('同一份编排跑三平台：步骤一样，只有装那一步的命令与 env 不同', () => {

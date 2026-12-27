@@ -80,6 +80,7 @@ export interface SelfUpdateRequest {
   readonly dshVersion?: string | undefined;
   readonly pinned: boolean;
   readonly registry?: string | undefined;
+  readonly packages?: readonly string[] | undefined;
 }
 
 export interface SelfUpdateStart {

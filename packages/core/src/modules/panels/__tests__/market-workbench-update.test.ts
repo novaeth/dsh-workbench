@@ -1,10 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { call, fakeBundles, harness } from './market-tools-harness';
 import { updateWorkbenchOnce } from '../model/market-update/market-workbench-update';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { MODULES_UPDATE_WORKBENCH_TOOL } from '../unit';
+
+const CLOSURE = [
+  '@dsh-workbench/adapter-probe',
+  '@dsh-workbench/adapter-runtime',
+  '@dsh-workbench/adapter-supply',
+  '@dsh-workbench/adapters-default',
+  '@dsh-workbench/core',
+  '@dsh-workbench/shared',
+];
 
 beforeEach(() => {
 });
@@ -167,6 +176,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         to: '0.1.19',
         registry: 'https://r.example/',
         pinned: true,
+        packages: CLOSURE,
       },
     ]);
   });
@@ -193,6 +203,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         to: '0.1.21-rc.0',
         registry: 'https://r.example/',
         pinned: true,
+        packages: CLOSURE,
       },
     ]);
   });
@@ -219,6 +230,7 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         to: '0.1.19',
         registry: 'https://r.example/',
         pinned: true,
+        packages: CLOSURE,
       },
     ]);
   });
@@ -314,22 +326,32 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
 
   it('★ profile 的 spec 里没写 registry → 拿兜底那个问（问到了就钉住那一版，不是 @latest）', async () => {
     const seen: SelfUpdateRequest[] = [];
-    const outcome = await updateWorkbenchOnce({
-      asked: '',
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
-      installed: (pkg) => ({ kind: 'unknown', pkg }),
-      seam: fakeSeamOf(
-        createFakeShell((call) => (call.command.includes('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' }))
-          .shell,
-      ),
-      profileRegistry: async () => 'https://r.example/',
-      dshHome: () => '/tmp/dsh-home',
-      profileName: () => 'workbench',
-      selfUpdate: recorder(seen),
-    });
+    vi.stubGlobal('fetch', async () => ({ ok: true, status: 200 }));
+    try {
+      const outcome = await updateWorkbenchOnce({
+        asked: '',
+        workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+        installed: (pkg) => ({ kind: 'unknown', pkg }),
+        seam: fakeSeamOf(
+          createFakeShell((call) => {
+            if (call.command.includes('dependencies optionalDependencies')) return { stdout: '' };
+            if (call.command.includes('dist.tarball')) {
+              return { stdout: 'https://r.example/pkg.tgz\n' };
+            }
+            return call.command.includes('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
+          }).shell,
+        ),
+        profileRegistry: async () => 'https://r.example/',
+        dshHome: () => '/tmp/dsh-home',
+        profileName: () => 'workbench',
+        selfUpdate: recorder(seen),
+      });
 
-    expect(seen[0]).toMatchObject({ to: '0.1.19', pinned: true });
-    expect(outcome.change).toMatchObject({ target: '@dsh-workbench/core@0.1.19' });
+      expect(seen[0]).toMatchObject({ to: '0.1.19', pinned: true });
+      expect(outcome.change).toMatchObject({ target: '@dsh-workbench/core@0.1.19' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('★ 连兜底也拿不到 → 老老实实装 @latest（不许瞎猜一个版本）', async () => {

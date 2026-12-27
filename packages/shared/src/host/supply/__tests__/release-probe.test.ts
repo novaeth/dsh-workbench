@@ -11,7 +11,6 @@ import {
 } from '../../../config/constants.js';
 import { createFakeShell } from '../../../testing/host-fakes.js';
 import { candidatesOf, createReleaseProbe, type ReleaseProbeVerdict } from '../release/release-probe.js';
-import { RELEASE_PACKAGES } from '../release-packages.generated.js';
 import { createSeam } from '../../seam/run.js';
 
 const ROOT = join(tmpdir(), 'dsh-wb-release-probe');
@@ -29,12 +28,25 @@ function viewsOf(fake: { calls: readonly { command?: string | undefined }[] }) {
   });
 }
 
-function harness(replies: Replies, input: { head?: ReleaseProbeVerdict; tarballReadable?: boolean } = {}) {
+function harness(
+  replies: Replies,
+  input: {
+    head?: ReleaseProbeVerdict;
+    tarballReadable?: boolean;
+    deps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  } = {},
+) {
   const verdict = input.head ?? 'ready';
   const tarballReadable = input.tarballReadable ?? true;
   let plain = 0;
   const fake = createFakeShell((call) => {
     const line = String(call.command ?? '');
+    if (input.deps !== undefined && line.includes('dependencies optionalDependencies')) {
+      const spec = (/npm view '([^']+)'/.exec(line)?.[1] ?? '').replace(/^'|'$/g, '');
+      const cut = spec.lastIndexOf('@');
+      const name = cut <= 0 ? spec : spec.slice(0, cut);
+      return { stdout: JSON.stringify(input.deps[name] ?? {}) };
+    }
     const pinned = /@([0-9][^'"\s]*)/.exec(line)?.[1];
     if (line.includes('dist.tarball')) {
       return tarballReadable ? { stdout: `https://r.example/pkg-${pinned ?? 'x'}.tgz\n` } : {};
@@ -177,7 +189,8 @@ describe('本地账本与「有没有这一版」', () => {
     const options = { seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY } as const;
 
     await expect(probe.missingReleaseParts(options)).resolves.toEqual({
-      missing: [...RELEASE_PACKAGES],
+      packages: ['@a/mod'],
+      missing: ['@a/mod'],
       unconfirmed: [],
     });
     const first = fake.calls.length;
@@ -196,8 +209,9 @@ describe('本地账本与「有没有这一版」', () => {
     const options = { seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY } as const;
 
     await expect(probe.missingReleaseParts(options)).resolves.toEqual({
+      packages: ['@a/mod'],
       missing: [],
-      unconfirmed: [...RELEASE_PACKAGES],
+      unconfirmed: ['@a/mod'],
     });
     const first = fake.calls.length;
     expect(first).toBeGreaterThan(0);
@@ -216,7 +230,7 @@ describe('本地账本与「有没有这一版」', () => {
 
     await expect(
       createReleaseProbe().missingReleaseParts({ seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY }),
-    ).resolves.toEqual({ missing: [], unconfirmed: [...RELEASE_PACKAGES] });
+    ).resolves.toEqual({ packages: ['@a/mod'], missing: [], unconfirmed: ['@a/mod'] });
   });
 });
 
@@ -296,12 +310,12 @@ describe('检测结果以 tarball 为准，不只信 npm view', () => {
     expect(seen.some((url) => url !== '')).toBe(true);
   });
 
-  it('★ 发布不完整（有包 tarball 拉不到）→ 报缺哪一个', async () => {
-    const { probe, seam } = harness(() => ({ stdout: 'https://r.example/x.tgz\n' }));
+  it('★ 这一版的 tarball 拉不到 → 记成缺', async () => {
+    const { probe, seam } = harness(() => ({ stdout: '' }), { head: 'missing' });
 
     await expect(
       probe.missingReleaseParts({ seam, name: '@a/mod', version: '1.0.0', registry: REGISTRY }),
-    ).resolves.toEqual({ missing: [], unconfirmed: [] });
+    ).resolves.toEqual({ packages: ['@a/mod'], missing: ['@a/mod'], unconfirmed: [] });
   });
 });
 
@@ -460,7 +474,7 @@ describe('鉴权拿不到时的兜底', () => {
     try {
       await expect(
         probe.missingReleaseParts({ seam, name: '@a/mod', version: '1.1.0', registry: REGISTRY }),
-      ).resolves.toEqual({ missing: [], unconfirmed: [...RELEASE_PACKAGES] });
+      ).resolves.toEqual({ packages: ['@a/mod'], missing: [], unconfirmed: ['@a/mod'] });
       await expect(probe.latestVersion({ seam, name: '@a/mod', registry: REGISTRY })).resolves.toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
@@ -483,7 +497,7 @@ describe('鉴权拿不到时的兜底', () => {
     try {
       await expect(
         createReleaseProbe().missingReleaseParts({ seam, name: '@a/mod', version: '1.1.0', registry: REGISTRY }),
-      ).resolves.toEqual({ missing: [], unconfirmed: [...RELEASE_PACKAGES] });
+      ).resolves.toEqual({ packages: ['@a/mod'], missing: [], unconfirmed: ['@a/mod'] });
     } finally {
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();

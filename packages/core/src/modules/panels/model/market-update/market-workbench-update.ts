@@ -4,6 +4,37 @@ import type { BundleManager, InstalledModule, ProfilePackage, SupplyPort } from 
 import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import type { BundleInstallOutcome } from './market-types';
 
+export interface WorkbenchReleaseInput {
+  readonly pkg: string;
+  readonly seam: Seam;
+  readonly registry: string;
+  readonly version: string;
+}
+
+export async function workbenchReleasePackages(
+  supply: Pick<SupplyPort, 'missingReleaseParts'>,
+  input: WorkbenchReleaseInput,
+): Promise<readonly string[]> {
+  const check = await supply.missingReleaseParts({
+    seam: input.seam,
+    name: input.pkg,
+    registry: input.registry,
+    version: input.version,
+    force: true,
+  });
+  if (check.missing.length > 0) {
+    throw new Error(
+      `源上已有 ${input.pkg}@${input.version}，但这次发布还不完整：${check.missing.join('、')} 在这个版本上仍然拉不到。安装后会缺少依赖，稍后重试；模块市场页的「重新检查」会重新探测。`,
+    );
+  }
+  if (check.unconfirmed.length > 0) {
+    throw new Error(
+      `源上已有 ${input.pkg}@${input.version}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表源上尚未发布完整）。先不更新，稍后再试；模块市场页的「重新检查」会重新探测。`,
+    );
+  }
+  return check.packages;
+}
+
 export interface WorkbenchUpdateDeps {
   readonly asked: string;
   readonly workbench?: ((pkg: string) => ProfilePackage | undefined) | undefined;
@@ -70,24 +101,9 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       `这次探到的源上版本是 ${askedLatest}，比已装的 ${read.version} 还旧 —— 可能是探测没探全，先不更新；稍后重试或点「重新检查」。`,
     );
   }
+  let packages: readonly string[] | undefined;
   if (seam !== undefined && registry !== undefined && askedLatest !== undefined) {
-    const check = await supply.missingReleaseParts({
-      seam,
-      name: read.pkg,
-      registry,
-      version: askedLatest,
-      force: true,
-    });
-    if (check.missing.length > 0) {
-      throw new Error(
-        `源上已有 ${read.pkg}@${askedLatest}，但这次发布还不完整：${check.missing.join('、')} 在这个版本上仍然拉不到。安装后会缺少依赖，稍后重试；模块市场页的「重新检查」会重新探测。`,
-      );
-    }
-    if (check.unconfirmed.length > 0) {
-      throw new Error(
-        `源上已有 ${read.pkg}@${askedLatest}，但这次没探通 ${check.unconfirmed.join('、')}（超时或网络问题，不代表源上尚未发布完整）。先不更新，稍后再试；模块市场页的「重新检查」会重新探测。`,
-      );
-    }
+    packages = await workbenchReleasePackages(supply, { pkg: read.pkg, seam, registry, version: askedLatest });
   }
   const home = deps.dshHome?.();
   const profile = deps.profileName?.();
@@ -114,6 +130,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       ...(dshVersion === undefined || dshVersion === '' ? {} : { dshVersion }),
       ...(registry === undefined ? {} : { registry }),
       pinned: askedLatest !== undefined,
+      ...(packages === undefined ? {} : { packages }),
     },
     (message: string) => {
       failure = message;

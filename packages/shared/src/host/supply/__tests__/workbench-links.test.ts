@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import { generationAlignedProblems, reconcileWorkbenchLinks } from '../install/w
 const POINTER_SPEC = (pkg: string): string => `link:.dsh-workbench/current/node_modules/@dsh-workbench/${pkg}`;
 
 const PKGS = ['core', 'shared'] as const;
+const OBSOLETE = '@dsh-workbench/adapter-profile';
 
 const roots: string[] = [];
 
@@ -77,6 +78,28 @@ function fixture(options: { lock?: boolean; oldAsDir?: boolean } = {}): Fixture 
 
 function manifestSpecs(profile: string): Record<string, string> {
   return JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')).dependencies as Record<string, string>;
+}
+
+function addObsolete(profile: string, versions: { readonly old: string }): void {
+  writePackage(join(versions.old, 'node_modules', '@dsh-workbench', 'adapter-profile'), '1.3.0');
+  const manifestPath = join(profile, 'package.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+  manifest.dependencies[OBSOLETE] =
+    'link:../../workbench/versions/1.3.0/node_modules/@dsh-workbench/adapter-profile';
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+  symlinkSync(
+    '../../../../workbench/versions/1.3.0/node_modules/@dsh-workbench/adapter-profile',
+    join(profile, 'node_modules', '@dsh-workbench', 'adapter-profile'),
+  );
+  const lockPath = join(profile, 'pnpm-lock.yaml');
+  const entry =
+    `      '${OBSOLETE}':\n` +
+    `        specifier: link:../../../workbench/versions/1.3.0/node_modules/${OBSOLETE}\n` +
+    `        version: link:../../../workbench/versions/1.3.0/node_modules/${OBSOLETE}\n`;
+  writeFileSync(
+    lockPath,
+    readFileSync(lockPath, 'utf8').replace('    dependencies:\n', `    dependencies:\n${entry}`),
+  );
 }
 
 describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对齐）', () => {
@@ -286,5 +309,56 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(result.changed).toEqual([]);
     expect(result.unsupported).toEqual([]);
     expect(manifestSpecs(profile)['@dsh-workbench/core']).toContain('versions/1.3.0/');
+  });
+
+  it('★ 带安装集对齐时，清掉不在新集合里的托管旧条目（清单 / 锁 / 链接）', () => {
+    const { profile, versions } = fixture();
+    addObsolete(profile, versions);
+    const packages = ['@dsh-workbench/core', '@dsh-workbench/shared'];
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new, packages });
+
+    expect(result.unsupported).toEqual([]);
+    expect(result.changed).toContain(OBSOLETE);
+    expect(manifestSpecs(profile)).not.toHaveProperty(OBSOLETE);
+    expect(readFileSync(join(profile, 'pnpm-lock.yaml'), 'utf8')).not.toContain(OBSOLETE);
+    expect(lstatSync(join(profile, 'node_modules', '@dsh-workbench', 'adapter-profile'), { throwIfNoEntry: false })).toBeUndefined();
+    expect(generationAlignedProblems({ profileDir: profile, versionDir: versions.new, packages })).toEqual([]);
+  });
+
+  it('★ 移出集合但写成非托管 spec → 原样保留，不自动删除', () => {
+    const { profile, versions } = fixture();
+    addObsolete(profile, versions);
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[OBSOLETE] = '^1.3.0';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+
+    const result = reconcileWorkbenchLinks({
+      profileDir: profile,
+      versionDir: versions.new,
+      packages: ['@dsh-workbench/core', '@dsh-workbench/shared'],
+    });
+
+    expect(result.unsupported).toEqual([]);
+    expect(manifestSpecs(profile)[OBSOLETE]).toBe('^1.3.0');
+  });
+
+  it('★ 移出集合但 node_modules 里是真目录 → 不删，记 unsupported', () => {
+    const { profile, versions } = fixture();
+    addObsolete(profile, versions);
+    const link = join(profile, 'node_modules', '@dsh-workbench', 'adapter-profile');
+    rmSync(link, { recursive: true, force: true });
+    writePackage(link, '1.3.0');
+
+    const result = reconcileWorkbenchLinks({
+      profileDir: profile,
+      versionDir: versions.new,
+      packages: ['@dsh-workbench/core', '@dsh-workbench/shared'],
+    });
+
+    expect(result.changed).toEqual([]);
+    expect(result.unsupported).toEqual([OBSOLETE]);
+    expect(manifestSpecs(profile)[OBSOLETE]).toContain('versions/1.3.0/');
   });
 });

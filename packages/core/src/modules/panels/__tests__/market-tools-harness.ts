@@ -18,6 +18,30 @@ import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import { registerMarketTools, type MarketSourceGateway } from '../model/market-routes/market-tools';
 
+const WORKBENCH_DEPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  '@dsh-workbench/core': {
+    '@dsh-workbench/adapters-default': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/adapters-default': {
+    '@dsh-workbench/adapter-probe': '0.1.19',
+    '@dsh-workbench/adapter-runtime': '0.1.19',
+    '@dsh-workbench/adapter-supply': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/adapter-probe': {
+    '@dsh-workbench/adapter-runtime': '0.1.19',
+    '@dsh-workbench/adapter-supply': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/adapter-runtime': { '@dsh-workbench/shared': '0.1.19' },
+  '@dsh-workbench/adapter-supply': {
+    '@dsh-workbench/adapter-runtime': '0.1.19',
+    '@dsh-workbench/shared': '0.1.19',
+  },
+  '@dsh-workbench/shared': {},
+};
+
 export function unit(id: string, plugin: string, sources?: readonly SupplySource[]): UnitManifest {
   return {
     id,
@@ -151,6 +175,12 @@ export function harness(options: {
     }
     if ((options.npmUnconfirmed ?? []).some((name) => call.command.includes(name))) {
       return { exitCode: 1, stdout: '', stderr: 'ETIMEDOUT' };
+    }
+    if (call.command.includes('dependencies optionalDependencies')) {
+      const spec = /'([^']*@[^']*)'/.exec(call.command)?.[1] ?? '';
+      const name = spec.slice(0, spec.lastIndexOf('@'));
+      const deps = WORKBENCH_DEPS[name] ?? {};
+      return { stdout: Object.keys(deps).length === 0 ? '' : JSON.stringify(deps) };
     }
     if (call.command.includes('dist.tarball')) {
       const spec = /'([^']*@[^']*)'/.exec(call.command)?.[1] ?? 'x';

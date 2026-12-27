@@ -5,13 +5,35 @@ import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { declarationProblemsOf, isNewerVersion } from '@dsh-workbench/shared/host';
-import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
+import type { InstalledModule, ProfileModule, SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import type { ReplaceBundleDeps } from '../model/market-routes/market-route';
 import type { ActionProgressReport, MarketEntry } from '../model/market-update/market-types';
 import { updateModuleBundle } from '../model/market-update/market-update-bundle';
 
 const PKG = '@a/mod';
 const CORE = '@dsh-workbench/core';
+const SWAP_PACKAGES = [CORE, '@dsh-workbench/shared'];
+function swapSupply(input: {
+  readonly packages?: readonly string[];
+  readonly missing?: readonly string[];
+  readonly latest?: string;
+  readonly onStart: (request: SelfUpdateRequest) => unknown;
+}): SupplyPort {
+  return {
+    latestVersion: async () => input.latest,
+    missingReleaseParts: async () => ({
+      packages: input.packages ?? SWAP_PACKAGES,
+      missing: input.missing ?? [],
+      unconfirmed: [],
+    }),
+    isNewerVersion,
+    versionManifestOf: async () => undefined,
+    registryDeclarationOf: async () => undefined,
+    declarationRefusalOf: () => [],
+    packageRouteOf: async () => undefined,
+    startSelfUpdate: input.onStart,
+  } as unknown as SupplyPort;
+}
 const change = (over: Partial<BundleChange> = {}): BundleChange => ({
   application: 'applied',
   stage: 'install',
@@ -117,18 +139,22 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     let version = '0.1.0';
     const dir = mkdtempSync(join(tmpdir(), 'wb-swap-'));
     const marker = join(dir, 'self-update.json');
+    const seen: SelfUpdateRequest[] = [];
     const outcome = await updateModuleBundle(
       'mod',
       depsOf({
-        installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version }),
+        installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version, registry: 'https://r.example/' }),
         install: async () => change({ application: 'failed', stage: 'remove', errorCode: 'stop-profile' }),
         modules: () => [{ pkg: CORE, unit: 'mod', version: '0.1.0' }],
+        seam: {} as unknown as Seam,
         dshHome: dir,
         profileName: 'workbench',
         swapWaitMs: 3000,
         swapPollMs: 1,
-        supply: {
-          startSelfUpdate: () => {
+        supply: swapSupply({
+          latest: '0.1.1',
+          onStart: (request: SelfUpdateRequest) => {
+            seen.push(request);
             version = '0.1.1';
             writeFileSync(
               marker,
@@ -136,7 +162,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
             );
             return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
           },
-        } as unknown as SupplyPort,
+        }),
       }),
     );
 
@@ -144,6 +170,7 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     expect(outcome?.change.version).toBe('0.1.1');
     expect(outcome?.module).toMatchObject({ kind: 'module', version: '0.1.1' });
     expect(outcome?.remedy).toBeUndefined();
+    expect(seen[0]).toMatchObject({ to: '0.1.1', pinned: true, packages: SWAP_PACKAGES });
   });
 
   it('★ 第三方模块卸不掉 → 不碰工作台的版本目录，回落成命令（模块版本号不等于工作台版本号）', async () => {
@@ -173,27 +200,78 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
     const outcome = await updateModuleBundle(
       'mod',
       depsOf({
-        installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0' }),
+        installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0', registry: 'https://r.example/' }),
         install: async () => change({ application: 'failed', stage: 'remove', errorCode: 'stop-profile' }),
         modules: () => [{ pkg: CORE, unit: 'mod', version: '0.1.0' }],
+        seam: {} as unknown as Seam,
         dshHome: dir,
         profileName: 'workbench',
         swapWaitMs: 200,
         swapPollMs: 5,
-        supply: {
-          startSelfUpdate: () => {
+        supply: swapSupply({
+          latest: '0.1.1',
+          onStart: () => {
             writeFileSync(
               marker,
               JSON.stringify({ pkg: CORE, profile: 'workbench', from: '0.1.0', to: '0.1.1', state: 'failed', version: '0.1.0' }),
             );
             return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
           },
-        } as unknown as SupplyPort,
+        }),
       }),
     );
 
     expect(outcome?.change.application).toBe('failed');
     expect(outcome?.remedy?.command).toContain('dsh plugin --profile workbench add');
+  });
+
+  it('★ 外部换版前先解析目标发布：缺包就不启动，错误口径不变', async () => {
+    let started = 0;
+    await expect(
+      updateModuleBundle(
+        'mod',
+        depsOf({
+          installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0', registry: 'https://r.example/' }),
+          install: async () => change({ application: 'failed', stage: 'remove', errorCode: 'stop-profile' }),
+          modules: () => [{ pkg: CORE, unit: 'mod', version: '0.1.0' }],
+          seam: {} as unknown as Seam,
+          dshHome: mkdtempSync(join(tmpdir(), 'wb-swap-')),
+          profileName: 'workbench',
+          supply: swapSupply({
+            latest: '0.1.1',
+            missing: ['@dsh-workbench/shared'],
+            onStart: () => {
+              started += 1;
+              throw new Error('发布还不完整时不该启动外部换版');
+            },
+          }),
+        }),
+      ),
+    ).rejects.toThrow(/还不完整：@dsh-workbench\/shared/);
+    expect(started).toBe(0);
+  });
+
+  it('★ 外部换版前探不到目标版本 → 不启动，仍给可照做的错误', async () => {
+    let started = 0;
+    await expect(
+      updateModuleBundle(
+        'mod',
+        depsOf({
+          installed: () => ({ kind: 'module', pkg: CORE, unit: 'mod', version: '0.1.0' }),
+          install: async () => change({ application: 'failed', stage: 'remove', errorCode: 'stop-profile' }),
+          modules: () => [{ pkg: CORE, unit: 'mod', version: '0.1.0' }],
+          dshHome: mkdtempSync(join(tmpdir(), 'wb-swap-')),
+          profileName: 'workbench',
+          supply: {
+            startSelfUpdate: () => {
+              started += 1;
+              throw new Error('没探到目标版本时不该启动外部换版');
+            },
+          } as unknown as SupplyPort,
+        }),
+      ),
+    ).rejects.toThrow(/没探到源上的版本/);
+    expect(started).toBe(0);
   });
 
   it('本地那份不给升；不在花名册里回 null', async () => {

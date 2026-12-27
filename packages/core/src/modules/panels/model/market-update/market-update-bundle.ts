@@ -18,6 +18,7 @@ import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';
 import { verifyBundleUpdate } from './market-verify';
 import { swapExternally } from './market-swap-stuck';
+import { workbenchReleasePackages } from './market-workbench-update';
 import type { ActionProgressReport, BundleInstallOutcome } from './market-types';
 
 export interface BundleUpdateDeps {
@@ -225,29 +226,43 @@ export async function updateModuleBundle(
   let change = verified.change;
   let restoredVersion = verified.restored;
   const precheckRefused = forwarded !== null && forwarded.step === 'check';
-  const swap =
+  const swapWanted =
     !precheckRefused &&
     pkg === PLUGIN_ID &&
     stillStuck(change, after, before) &&
     before !== undefined &&
     deps.dshHome !== undefined &&
-    deps.profileName !== undefined
-      ? await swapExternally(
-          Object.assign(
-            { supply, installed: deps.installed, dshHome: deps.dshHome, profile: deps.profileName },
-            deps.logger === undefined ? {} : { logger: deps.logger },
-            deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs },
-            deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs },
-          ),
-          {
-            pkg,
-            from: before,
-            to: latest ?? '',
-            pinned: latest !== undefined,
-            ...(registry === undefined ? {} : { registry }),
-          },
-        )
-      : undefined;
+    deps.profileName !== undefined;
+  let swap: InstalledModule | undefined;
+  if (swapWanted) {
+    if (deps.seam === undefined || registry === undefined || latest === undefined) {
+      throw new Error(
+        '这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。',
+      );
+    }
+    const packages = await workbenchReleasePackages(supply, {
+      pkg,
+      seam: deps.seam,
+      registry,
+      version: latest,
+    });
+    swap = await swapExternally(
+      Object.assign(
+        { supply, installed: deps.installed, dshHome: deps.dshHome, profile: deps.profileName },
+        deps.logger === undefined ? {} : { logger: deps.logger },
+        deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs },
+        deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs },
+      ),
+      {
+        pkg,
+        from: before,
+        to: latest,
+        pinned: true,
+        registry,
+        packages,
+      },
+    );
+  }
   if (swap !== undefined) {
     const swapVersion = swap.kind === 'module' ? swap.version : '';
     after = swap;
