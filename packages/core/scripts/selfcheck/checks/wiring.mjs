@@ -166,7 +166,8 @@ export const checks = [
         'app/layouts/workbench-settings/items/ConfigSyncItem.tsx',
         'app/layouts/workbench-settings/items/NewWorkbenchItem.tsx',
         'app/layouts/workbench-settings/items/SidebarEditionItem.tsx',
-        'app/layouts/workbench-settings/options/use-workbench-settings.ts',
+        'app/layouts/workbench-settings/items/UpdatePrereleaseItem.tsx',
+        'app/layouts/workbench-settings/items/WorkbenchToggleItem.tsx',
       ];
       const missingBusy = floorSites.filter((file) => !busySites.includes(file));
       const strayBusy = busySites.filter(

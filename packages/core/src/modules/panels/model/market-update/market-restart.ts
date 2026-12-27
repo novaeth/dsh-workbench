@@ -1,4 +1,4 @@
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostSurface } from '@dsh-workbench/shared/host';
 
 export function restartLogLine(change: BundleChange | null | undefined): string | undefined {

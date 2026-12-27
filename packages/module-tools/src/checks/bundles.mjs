@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inlinedShellRules } from '../build/css-shell.mjs';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 
 const CLIENT_FORBIDDEN = [
   ['node 内置', /\bnode:[a-z]/],
@@ -36,7 +35,7 @@ function fixtureMarkersIn(source) {
 }
 
 export async function run(options = {}) {
-  const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modulePackages = scopedModulePackages(options);
   const problems = [];
   let checked = 0;
 

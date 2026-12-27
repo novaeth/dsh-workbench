@@ -10,7 +10,7 @@ import {
   toastTextOf,
   verbOfAction,
 } from '../market-rows/market-view-text';
-import { MARKET_PROGRESS_KEY } from '../market-state/market-actions';
+import { MARKET_PROGRESS_KEY } from '../market-state/market-action-spec';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 

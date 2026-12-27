@@ -16,7 +16,7 @@ import { MARKET_PANEL_ID, registerMarketPanel } from '@/app/layouts/market/panel
 import { startMarketAutoCheck } from '@/app/layouts/market/market/market-auto-check';
 import { startMarketActionRuntime } from '@/app/layouts/rightbar/market-state/market-action-runtime';
 import { registerFooterActions } from '@/app/layouts/sidebar/footer/footer-actions';
-import { connectLongTaskWorkspace } from '@/app/layouts/sidebar/workspace-state/long-task-workspace';
+import { longTaskWorkspaceOpener } from '@/app/layouts/sidebar/workspace-state/long-task-workspace';
 import { clientSurface } from '@/shared/api/platform/client';
 import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/options/register';
 import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions } from '@/shared/api/diy';
@@ -66,7 +66,7 @@ import * as cardSummaryModule from '@/shared/hooks/unit/use-card-summary';
 import * as factsModule from '@/shared/hooks/data/use-facts';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
-import { openBootLongTaskDetail, setLongTaskDetailOpener } from '@/shared/hooks/data/long-task-detail';
+import { openBootLongTaskDetail, setLongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import * as capabilityGateModule from '@/shared/hooks/runtime/use-capability-gate';
 import * as unitBoardModule from '@/shared/hooks/unit/use-unit-board';
 import * as visibleBusyModule from '@/shared/hooks/data/use-visible-busy';
@@ -347,8 +347,10 @@ function mount(ctx: DshClientContext): void {
     store.openDetail(unit, id);
     store.setExpanded(true);
   };
-  setLongTaskDetailOpener(openLongTaskDetail);
-  connectLongTaskWorkspace(ctx);
+  setLongTaskNavigation({
+    openDetail: openLongTaskDetail,
+    openWorkspace: longTaskWorkspaceOpener(ctx),
+  });
   openBootLongTaskDetail();
 
   attemptEntry('rightbar-column', () => borrow.start());

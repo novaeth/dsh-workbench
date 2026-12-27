@@ -13,7 +13,7 @@ import {
 } from '@dsh-workbench/shared/host';
 import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule, ProfileModule } from '@dsh-workbench/shared/host';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';
 import { verifyBundleUpdate } from './market-verify';

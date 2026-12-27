@@ -1,4 +1,4 @@
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import { registryFailure, sameRegistry, scopeOf } from '@dsh-workbench/shared/host';
 import type { RegistryNotebook } from '@dsh-workbench/shared/host';

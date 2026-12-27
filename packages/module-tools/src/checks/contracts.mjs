@@ -39,6 +39,7 @@ import { writeToolProbeProblems } from '../support/write-tool-probe.mjs';
 import { readDesignRecord, readsOf, writesOf } from '../contract/design-record.mjs';
 import { DEFAULT_FACES } from '../contract/faces.mjs';
 import { datasourceProblemOf } from '../contract/datasource-file.mjs';
+import { sourceFilesOf } from '../support/files.mjs';
 import { sitesProblemOf } from '../contract/sites-file.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
 
@@ -340,25 +341,6 @@ function productsTextOf(dir) {
     if (existsSync(full)) text += `\n${readFileSync(full, 'utf8')}`;
   }
   return text;
-}
-
-function sourceFilesOf(dir) {
-  const srcDir = join(dir, 'src');
-  if (!existsSync(srcDir)) return [];
-  const found = [];
-  const walk = (at) => {
-    for (const entry of readdirSync(at, { withFileTypes: true })) {
-      const full = join(at, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
-        walk(full);
-      } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
-        found.push(full);
-      }
-    }
-  };
-  walk(srcDir);
-  return found;
 }
 
 function pluginLiteralsOf(line) {
@@ -663,7 +645,7 @@ export async function run(options = {}) {
       const bare = declaredToolsWithoutKey(dsh.workbench);
       const literals = [];
       const generated = join(pkg.dir, DECLARED_TOOLS_FILE);
-      for (const file of sourceFilesOf(pkg.dir)) {
+      for (const file of sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
         if (file === generated) continue;
         const text = readFileSync(file, 'utf8');
         for (const tool of dsh.workbench.tools) {
@@ -821,7 +803,7 @@ export async function run(options = {}) {
 
       const declaredPlugins = new Set(extensions.map((one) => text(one?.name)).filter((one) => one !== ''));
       if (declaredPlugins.size > 0) {
-        for (const file of sourceFilesOf(pkg.dir)) {
+        for (const file of sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
           readFileSync(file, 'utf8')
             .split('\n')
             .forEach((line, index) => {
@@ -838,7 +820,7 @@ export async function run(options = {}) {
         }
       }
 
-      const usesLibPort = sourceFilesOf(pkg.dir).some((file) =>
+      const usesLibPort = sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true }).some((file) =>
         /(?:\blibs\.load\b|\bworkflowFromLibs\b|\bLibReader\b)/.test(readFileSync(file, 'utf8')),
       );
       if (
@@ -906,7 +888,7 @@ export async function run(options = {}) {
 
     if (sites !== undefined) {
       let dynamicSites = false;
-      for (const file of sourceFilesOf(pkg.dir)) {
+      for (const file of sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
         if (file.endsWith(join('src', 'sites.ts')) || file.endsWith(join('src', 'datasource.ts'))) continue;
         const source = withoutComments(readFileSync(file, 'utf8'));
         const mask = visibleMask(source);
@@ -1285,16 +1267,7 @@ export async function run(options = {}) {
   if (shellPkg !== undefined) {
     const suspects = [join(shellPkg.dir, 'package.json')];
     const srcDir = join(shellPkg.dir, 'src');
-    if (existsSync(srcDir)) {
-      const walk = (dir) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-          const full = join(dir, entry.name);
-          if (entry.isDirectory()) walk(full);
-          else if (/\.tsx?$/.test(entry.name)) suspects.push(full);
-        }
-      };
-      walk(srcDir);
-    }
+    if (existsSync(srcDir)) suspects.push(...sourceFilesOf(srcDir, { skipDirs: [], skipTests: false }));
     for (const file of suspects) {
       const text = readFileSync(file, 'utf8');
       const hit = /(?:@[a-z0-9-]+\/)?dsh-workbench-module-[a-z0-9-]+/.exec(text);

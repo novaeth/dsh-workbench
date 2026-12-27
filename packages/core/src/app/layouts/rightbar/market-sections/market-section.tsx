@@ -13,7 +13,7 @@ import {
   marketSwitchLocked,
 } from '../market-rows/market-rows';
 import { MarketLineStatus } from './market-line-status';
-import { CONFIRM_ACTIONS } from '../market-state/market-actions';
+import { CONFIRM_ACTIONS } from '../market-state/market-action-spec';
 import {
   progressLabelOf,
   progressRowStepText,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { factOfRoute } from '@dsh-workbench/shared';
-import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
+import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import {
   invalidateCapabilities,
   markNextProbeSilent,

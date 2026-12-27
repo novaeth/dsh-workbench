@@ -1,4 +1,4 @@
-import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { ModuleVersion, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import type { VersionsCheck } from '../../market/market/use-module-versions';
 import { useMarketJournal } from '../hooks/use-market-snapshot';

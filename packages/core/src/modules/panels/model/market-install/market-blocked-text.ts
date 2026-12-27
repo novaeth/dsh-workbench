@@ -1,4 +1,4 @@
-import type { ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
+import type { ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 export function installedBlockedText(block: ModuleUpdateBlock | undefined): string {
   if (block === undefined) return '';

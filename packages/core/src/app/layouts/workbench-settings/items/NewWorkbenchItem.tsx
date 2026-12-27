@@ -1,6 +1,6 @@
 import { Fragment, createElement as h, useCallback, useMemo, useState } from 'react';
-import type { ProfileCreateApplied, ProfileCreateSnapshot } from '@/kernel/contract/profile-create';
-import { PROFILE_CREATE_RESOURCE, PROFILE_CREATE_ROUTE } from '@/kernel/contract/profile-create';
+import type { ProfileCreateApplied, ProfileCreateSnapshot } from '@dsh-workbench/shared/contract/protocol/profile-create';
+import { PROFILE_CREATE_RESOURCE, PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
 import type { Translate } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS, Note, SelectField, TextField } from '@dsh-workbench/shared';
 import { Button, Checkbox, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives';

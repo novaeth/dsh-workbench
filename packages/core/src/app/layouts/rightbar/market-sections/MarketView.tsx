@@ -25,7 +25,7 @@ import { MarketSceneView } from './market-scene-view';
 import type { TitleResolve } from '../market-rows/market-names';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import type { ModuleUpdateMap } from '../market-rows/market-rows';
-import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { marketActOf } from '../market-state/market-act';
 import { usePublishMarketBusy } from '../market-state/market-busy';
 import { useMarketDefault } from '../hooks/use-market-default';
@@ -190,44 +190,45 @@ export function MarketView(props: MarketViewProps) {
   const { effective, manifests } = scene;
   return (
     <MarketSceneView
-      t={t}
-      runtimePluginMarket={runtimePluginMarket}
-      self={self}
-      shown={shown}
-      display={display}
-      pluginList={pluginList}
-      installedList={installedList}
-      unreadable={unreadable}
-      pending={pending}
-      failed={failed}
-      notice={displayNotice ?? notice}
-      noticeAction={display.notice?.action}
-      onNoticeAction={() => onChanged()}
-      noticeCard={noticeCard}
-      onSnapshotRetry={retrySnapshot}
-      snapshotRetrying={display.snapshotRetrying}
-      act={act}
-      onConfirming={setConfirming}
-      setDefault={setDefault}
-      boardBusy={boardBusy}
-      checks={checks}
-      workbenchCheck={props.workbenchCheck}
-      onCheckWorkbench={props.onCheckWorkbench}
-      onRecheck={recheck}
-      rechecking={checkingShown}
-      onOpenDetail={setDetailId}
-      detailRow={detailRow}
-      detailDependencies={
-        detailRow === undefined ? [] : detailDependenciesFor(effective, manifests, detailRow.id)
-      }
-      detailShared={detailShared}
-      confirming={confirming}
-      confirmingRow={confirmingRow}
-      rowById={rowById}
-      settled={props.check.settled}
-      nothing={nothing}
-      onBuildModule={onBuildModule}
-      onBack={() => setDetailId(null)}
+      scene={{
+        t,
+        runtimePluginMarket,
+        self,
+        shown,
+        display,
+        pluginList,
+        installedList,
+        unreadable,
+        pending,
+        failed,
+        notice: displayNotice ?? notice,
+        noticeAction: display.notice?.action,
+        onNoticeAction: () => onChanged(),
+        noticeCard,
+        onSnapshotRetry: retrySnapshot,
+        snapshotRetrying: display.snapshotRetrying,
+        act,
+        onConfirming: setConfirming,
+        setDefault,
+        boardBusy,
+        checks,
+        workbenchCheck: props.workbenchCheck,
+        onCheckWorkbench: props.onCheckWorkbench,
+        onRecheck: recheck,
+        rechecking: checkingShown,
+        onOpenDetail: setDetailId,
+        detailRow,
+        detailDependencies:
+          detailRow === undefined ? [] : detailDependenciesFor(effective, manifests, detailRow.id),
+        detailShared,
+        confirming,
+        confirmingRow,
+        rowById,
+        settled: props.check.settled,
+        nothing,
+        onBuildModule,
+        onBack: () => setDetailId(null),
+      }}
     />
   );
 }

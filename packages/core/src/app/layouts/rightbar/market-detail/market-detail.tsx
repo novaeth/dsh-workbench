@@ -23,8 +23,8 @@ import {
   installedDescription,
   installedDetailPanel,
   marketDetailShell,
+  type InstalledDetailCommonProps,
 } from './installed-detail-parts';
-import type { InstalledDetailRecheckProps, InstalledDetailTabProps } from './installed-detail-types';
 import styles from '../../market/MarketPage.module.css';
 
 const DEPENDENCY_ICON_KIND: Readonly<Record<DetailDependency['kind'], PackageKind>> = {
@@ -50,7 +50,7 @@ const DEPENDENCY_KIND_KEY: Readonly<Record<DetailDependency['kind'], string>> = 
 };
 
 
-export interface MarketDetailProps extends InstalledDetailTabProps, InstalledDetailRecheckProps {
+export interface MarketDetailProps extends InstalledDetailCommonProps {
   readonly t: Translate;
   readonly row: MarketRow;
   readonly pending: Pending | null;

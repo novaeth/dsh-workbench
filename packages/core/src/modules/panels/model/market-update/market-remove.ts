@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host';
 import { forgetPackageSource, forgetUserRegistry, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
 import { retryLocalSubdep } from '../market-install/market-install-lines';

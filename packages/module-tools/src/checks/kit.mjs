@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flagOf, isOnly } from '../support/check-context.mjs';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 import { memberFilesOf } from '../contract/shell-type-files.mjs';
 import { shellClientPathOf, shellKitOf } from './shell-artifact.mjs';
 
@@ -130,7 +129,7 @@ export async function run(options = {}) {
   let noShell = 0;
   const override = process.env.DSH_WB_CORE_CLIENT;
   const shells = [];
-  const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modulePackages = scopedModulePackages(options);
 
   for (const pkg of modulePackages) {
     const name = pkg.manifest.name;

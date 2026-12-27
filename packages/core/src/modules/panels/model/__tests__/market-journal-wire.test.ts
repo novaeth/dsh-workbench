@@ -1,7 +1,23 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
 import { MARKET_JOURNAL_SERVICE } from '@dsh-workbench/shared/host';
 import { wireMarketJournal } from '../market-install/market-journal-wire';
+
+let home = '';
+
+beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'wb-journal-wire-'));
+  process.env.DSH_WORKBENCH_HOME = home;
+});
+
+afterEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  delete process.env.DSH_WORKBENCH_HOME;
+  rmSync(home, { recursive: true, force: true });
+});
 
 describe('市场 journal 接线', () => {
   it('把 journal 提供成服务并订上事实', () => {

@@ -5,13 +5,11 @@ import {
   createDiagRecorder,
   workbenchRoot,
   createNodeProcessHost,
-  markerTransitionOf,
   readUpdateJournal,
-  readSelfUpdateMarkerFile,
   recoverUpdateJournal,
   releaseUpdateLease,
   rewriteUpdateLease,
-  writeJsonFile,
+  writeSelfUpdateMarker,
 } from '@dsh-workbench/shared/host';
 import type { DiagHost } from '@dsh-workbench/shared/host';
 import { runSelfUpdateSteps, selfUpdateJournalPath } from './self-update-run.js';
@@ -68,14 +66,10 @@ function recoverOnSignal(plan: SelfUpdateSteps, signal: string): void {
         : `收到 ${signal}，换版已经提交，日志清掉了`,
     );
     try {
-      writeJsonFile(
+      writeSelfUpdateMarker(
         plan.markerPath,
-        markerTransitionOf({
-          kind: 'committed',
-          marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
-          version: recovered.to,
-          at: new Date().toISOString(),
-        }),
+        { kind: 'committed', version: recovered.to, at: new Date().toISOString() },
+        plan.marker,
       );
     } catch (error) {
       report(`状态文件没写成：${String(error)}`);
@@ -132,13 +126,10 @@ async function main(): Promise<number> {
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
   try {
-    writeJsonFile(
+    writeSelfUpdateMarker(
       plan.markerPath,
-      markerTransitionOf({
-        kind: 'runner',
-        marker: readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker,
-        pid: process.pid,
-      }),
+      { kind: 'runner', pid: process.pid },
+      plan.marker,
     );
     const processes = createNodeProcessHost();
     const diagnosed = diagHostOfRunner();
@@ -175,23 +166,20 @@ async function main(): Promise<number> {
       report(`换版日志没处理成：${String(journalError)}`);
     }
     try {
-      const marker = readSelfUpdateMarkerFile(plan.markerPath) ?? plan.marker;
-      writeJsonFile(
-        plan.markerPath,
-        committed
-          ? markerTransitionOf({
-              kind: 'committed',
-              marker,
-              version: plan.version,
-              at: new Date().toISOString(),
-            })
-          : markerTransitionOf({
-              kind: 'failed',
-              marker,
-              version: plan.marker.from,
-              at: new Date().toISOString(),
-            }),
-      );
+      const at = new Date().toISOString();
+      if (committed) {
+        writeSelfUpdateMarker(
+          plan.markerPath,
+          { kind: 'committed', version: plan.version, at },
+          plan.marker,
+        );
+      } else {
+        writeSelfUpdateMarker(
+          plan.markerPath,
+          { kind: 'failed', version: plan.marker.from, at },
+          plan.marker,
+        );
+      }
     } catch (markerError) {
       report(`连 marker 都写不下去：${String(markerError)}`);
     }

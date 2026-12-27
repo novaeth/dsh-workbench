@@ -2,8 +2,8 @@ import { Fragment, createElement as h, useEffect, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Note } from '@dsh-workbench/shared';
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { BundleRegistries, PackageRegistryPayload } from '@/kernel/contract/bundle-install';
-import { PACKAGE_REGISTRY_RESOURCE } from '@/kernel/contract/bundle-install';
+import type { BundleRegistries, PackageRegistryPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { PACKAGE_REGISTRY_RESOURCE } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { readBundleRegistries, readPackageRegistryProbe } from '@/shared/hooks/data/bundle-queries';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import {

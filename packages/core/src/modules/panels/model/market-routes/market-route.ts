@@ -6,7 +6,7 @@ import type {
   ProfileReload,
   Seam,
 } from '@dsh-workbench/shared/host';
-import type { BundleChange, BundleInstalledPlugin } from '@/kernel/contract/bundle-install';
+import type { BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   declaresDshBundle, hostCommandStep, marketSpecPackage, PlanCancelledError, PlanStepError, planStepText,
   profileBundlesOf,

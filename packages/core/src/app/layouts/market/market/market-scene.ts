@@ -3,7 +3,7 @@ import type { Translate, UnitManifest } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import { useCapabilityMap, type CapabilityMapView } from '@/shared/hooks/runtime/use-capability-gate';
-import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledWorkbenchModule, MarketRow, ModuleUpdateMap, SharedRow } from '../../rightbar/market-rows/market-rows';
 import { marketUpdatesOf, withClientRefusals } from '../../rightbar/market-rows/market-rows';
 import type { MarketNameMap, TitleResolve } from '../../rightbar/market-rows/market-names';

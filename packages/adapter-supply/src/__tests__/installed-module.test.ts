@@ -15,7 +15,7 @@ import {
   profileModules,
   readInstalledModule,
   readProfilePackage,
-} from '../index.js';
+} from '@dsh-workbench/shared/host';
 
 const dirs: string[] = [];
 

@@ -1,6 +1,6 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { AdapterSet, Seam } from '@dsh-workbench/shared/host';
-import { ADAPTER_SET_API_VERSION, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
+import { ADAPTER_SET_API_VERSION, dshPluginsHandler, profileDirOf, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
 import {
   createCommandReader,
   createDataReader,
@@ -13,7 +13,6 @@ import {
   type QueueWaitEvent,
   type SaveBytesInput,
 } from '@dsh-workbench/adapter-runtime';
-import { dshPluginsHandler, profileDirOf } from '@dsh-workbench/adapter-supply';
 import { createHostActions } from '@dsh-workbench/shared/host';
 import { createProbePort, createSupplyPort, readSelfUpdateView } from '@dsh-workbench/adapter-probe';
 import { createPluginSurface } from './plugin-surface.js';

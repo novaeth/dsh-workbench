@@ -1,43 +1,13 @@
-import { useCallback, useState } from 'react';
-import {
-  answerRouteOf,
-  longTaskStageById,
-  recheckRouteOf,
-  seenRouteOf,
-  stopRouteOf,
-  type LongTaskStage,
-  type ShellLongTaskRow,
-  type Translate,
-} from '@dsh-workbench/shared';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import { postWrite } from '../runtime/use-host-write';
 import { useExternalActions } from '../unit/use-external-actions';
+import { createLongTaskActionStore } from './long-task-action-store';
 
-type Kind = 'stop' | 'recheck' | 'answer';
-
-interface Busy {
-  readonly kind: Kind;
-  readonly id: string;
-}
-
-interface Failed extends Busy {
-  readonly text: string;
-}
-
-const NETWORK: Readonly<Record<Kind, string>> = {
-  stop: 'longTask.error.stopNetwork',
-  recheck: 'longTask.error.recheckNetwork',
-  answer: 'longTask.error.answerNetwork',
-};
-
-export function longTaskHandledIntentOf(stage: LongTaskStage): 'check' | 'confirm' | null {
-  if (stage.wait === undefined) return 'check';
-  return (stage.intervention?.fields ?? []).length === 0 ? 'confirm' : null;
-}
-
-export function longTaskRecheckIntentOf(row: ShellLongTaskRow, stageId: string): 'check' | 'confirm' {
-  const stage = longTaskStageById(row.snapshot.stages, stageId);
-  return (stage === null ? null : longTaskHandledIntentOf(stage)) ?? 'check';
-}
+export {
+  longTaskHandledIntentOf,
+  longTaskRecheckIntentOf,
+} from './long-task-action-store';
 
 export interface LongTaskActions {
   readonly stopping: string | null;
@@ -48,6 +18,7 @@ export interface LongTaskActions {
   readonly answerFailed: string | null;
   readonly answeredAt: number;
   readonly copied: string | null;
+  failedTextOf(rowId: string, kind: 'stop' | 'recheck' | 'answer'): string | null;
   stop(row: ShellLongTaskRow): void;
   recheck(row: ShellLongTaskRow, stageId: string): void;
   answer(row: ShellLongTaskRow, stageId: string, values: Readonly<Record<string, string>>): void;
@@ -56,76 +27,22 @@ export interface LongTaskActions {
   copy(text: string): void;
 }
 
-function resourceOf(kind: Kind, unit: string): string {
-  if (kind === 'stop') return stopRouteOf(unit);
-  if (kind === 'recheck') return recheckRouteOf(unit);
-  return answerRouteOf(unit);
-}
-
 export function useLongTaskActions(t: Translate): LongTaskActions {
+  const [store] = useState(() =>
+    createLongTaskActionStore({
+      translate: () => t,
+      write: (resource, body, networkText) => postWrite('actions', resource, body, networkText),
+    }),
+  );
+  useEffect(() => {
+    store.setTranslate(() => t);
+  }, [store, t]);
+  const state = useSyncExternalStore(store.subscribe, store.getState, store.getState);
   const external = useExternalActions(() => undefined);
-  const [busy, setBusy] = useState<Busy | null>(null);
-  const [failed, setFailed] = useState<Failed | null>(null);
-  const [answeredAt, setAnsweredAt] = useState(0);
-
-  const run = useCallback(
-    async (kind: Kind, row: ShellLongTaskRow, body: Record<string, unknown>): Promise<void> => {
-      setBusy({ kind, id: row.id });
-      setFailed(null);
-      try {
-        const outcome = await postWrite(
-          'actions',
-          resourceOf(kind, row.unit),
-          body,
-          t(NETWORK[kind]),
-        );
-        if (!outcome.ok) setFailed({ kind, id: row.id, text: outcome.message });
-        if (outcome.ok && kind === 'answer') setAnsweredAt((count) => count + 1);
-      } finally {
-        setBusy((current) =>
-          current?.kind === kind && current.id === row.id ? null : current,
-        );
-      }
-    },
-    [t],
-  );
-
-  const stop = useCallback(
-    (row: ShellLongTaskRow): void => {
-      void run('stop', row, { id: row.id });
-    },
-    [run],
-  );
-  const recheck = useCallback(
-    (row: ShellLongTaskRow, stageId: string): void => {
-      void run('recheck', row, {
-        id: row.id,
-        stageId,
-        intent: longTaskRecheckIntentOf(row, stageId),
-      });
-    },
-    [run],
-  );
-  const answer = useCallback(
-    (row: ShellLongTaskRow, stageId: string, values: Readonly<Record<string, string>>): void => {
-      void run('answer', row, { id: row.id, stageId, values });
-    },
-    [run],
-  );
-  const seen = useCallback((row: ShellLongTaskRow): void => {
-    void postWrite(
-      'actions',
-      seenRouteOf(row.unit),
-      { id: row.id },
-      t('longTask.error.seenNetwork'),
-    );
-  }, [t]);
-
   const activeOf = (kind: 'stop' | 'recheck' | 'answer'): string | null =>
-    busy?.kind === kind ? busy.id : null;
+    state.busy?.kind === kind ? state.busy.id : null;
   const failureOf = (kind: 'stop' | 'recheck' | 'answer'): string | null =>
-    failed?.kind === kind ? failed.text : null;
-
+    state.failed?.kind === kind ? state.failed.text : null;
   return {
     stopping: activeOf('stop'),
     stopFailed: failureOf('stop'),
@@ -133,14 +50,38 @@ export function useLongTaskActions(t: Translate): LongTaskActions {
     recheckFailed: failureOf('recheck'),
     answering: activeOf('answer'),
     answerFailed: failureOf('answer'),
-    answeredAt,
+    answeredAt: state.answeredAt,
     copied: external.copied,
-    stop,
-    recheck,
-    answer,
-    seen,
+    failedTextOf: (rowId, kind) =>
+      state.failed?.id === rowId && state.failed.kind === kind ? state.failed.text : null,
+    stop: store.stop,
+    recheck: store.recheck,
+    answer: store.answer,
+    seen: store.seen,
     open: external.open,
     copy: external.copy,
+  };
+}
+
+export function longTaskRowPropsOf(
+  actions: LongTaskActions,
+  rowId: string,
+): {
+  readonly stopping: string | null;
+  readonly stopFailed: string | null;
+  readonly rechecking: string | null;
+  readonly recheckFailed: string | null;
+  readonly answering: string | null;
+  readonly answerFailed: string | null;
+} {
+  const active = (current: string | null): string | null => (current === rowId ? rowId : null);
+  return {
+    stopping: active(actions.stopping),
+    stopFailed: actions.failedTextOf(rowId, 'stop'),
+    rechecking: active(actions.rechecking),
+    recheckFailed: actions.failedTextOf(rowId, 'recheck'),
+    answering: active(actions.answering),
+    answerFailed: actions.failedTextOf(rowId, 'answer'),
   };
 }
 

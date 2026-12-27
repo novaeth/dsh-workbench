@@ -1,7 +1,6 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { RiskConfirmation } from '@deepseek-ai/dsh-client-ui-primitives';
-import { riskConfirmationCommon } from './risk-confirmation-props';
 
 export function MarketRiskConfirm({
   t,
@@ -30,7 +29,12 @@ export function MarketRiskConfirm({
       description={description}
       acknowledgeLabel={acknowledge}
       confirmLabel={confirm}
-      {...riskConfirmationCommon(t, acknowledged, setAcknowledged, onCancel, onConfirm)}
+      cancelLabel={t('panels.market.confirmNo')}
+      closeLabel={t('panels.market.confirmNo')}
+      acknowledged={acknowledged}
+      onAcknowledgedChange={setAcknowledged}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
     />
   );
 }

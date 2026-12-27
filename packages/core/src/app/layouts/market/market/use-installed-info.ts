@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { InstalledPackageInfo } from '@/kernel/contract/market-index';
+import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readInstalledInfo } from '@/shared/hooks/data/market-queries';
 
 export interface LoadedInfo {

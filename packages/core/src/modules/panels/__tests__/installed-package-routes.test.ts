@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MARKET_INSTALLED_INFO_ROUTE } from '@/kernel/contract/market-index';
+import { MARKET_INSTALLED_INFO_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { installedPackageRoutes } from '../model/market-routes/installed-package-routes';
 
 describe('已安装包信息路由', () => {

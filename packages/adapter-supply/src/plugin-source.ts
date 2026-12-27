@@ -21,8 +21,6 @@ export type {
   PluginSourceOptions,
   ResolvedPluginSource,
 } from '@dsh-workbench/shared';
-export { npmRegistryOf } from '@dsh-workbench/shared/host';
-
 function envValue(
   env: Readonly<Record<string, string | undefined>>,
   name: string,

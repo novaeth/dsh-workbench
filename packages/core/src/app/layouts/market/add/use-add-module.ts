@@ -19,8 +19,8 @@ import type {
   BundleModulePayload,
   BundleRemovePayload,
   BundleSupplyPayload,
-} from '@/kernel/contract/bundle-install';
-import type { InstallRoute } from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readBundleInspection, readBundleRegistries } from '@/shared/hooks/data/bundle-queries';
 import { dropCapabilityConclusion } from '@/shared/hooks/runtime/capability-store';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';

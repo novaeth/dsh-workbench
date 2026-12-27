@@ -1,10 +1,9 @@
 import {
   markerConfirmedOf,
-  markerTransitionOf,
   nowIso,
   readSelfUpdateMarkerFile,
   workbenchSelfUpdateMarker,
-  writeJsonFile,
+  writeSelfUpdateMarker,
 } from '@dsh-workbench/shared/host';
 
 export function settlePendingSelfUpdate(running: string | undefined): boolean {
@@ -12,14 +11,6 @@ export function settlePendingSelfUpdate(running: string | undefined): boolean {
   const file = workbenchSelfUpdateMarker();
   const marker = readSelfUpdateMarkerFile(file);
   if (!markerConfirmedOf(marker, running)) return false;
-  writeJsonFile(
-    file,
-    markerTransitionOf({
-      kind: 'ok',
-      marker: marker ?? {},
-      version: running,
-      at: nowIso(),
-    }),
-  );
+  writeSelfUpdateMarker(file, { kind: 'ok', version: running, at: nowIso() }, marker ?? {});
   return true;
 }

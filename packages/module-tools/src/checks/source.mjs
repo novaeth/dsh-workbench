@@ -1,8 +1,8 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import ts from 'typescript';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { sourceFilesOf } from '../support/files.mjs';
+import { cssCommentRanges, tsCommentRanges } from '../support/comments.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
 import { LIB_CAPABILITIES, importsPreferred } from '@dsh-workbench/shared/host';
 
@@ -35,67 +35,8 @@ const SIDE_TEXT = {
 const COMMENT_EXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.css']);
 const COMMENT_DIRECTIVE = /^(?:\/\/|\/\*)\s*(?:!?\s*@(?:license|preserve)\b|eslint-(?:disable|enable)\b|@ts-(?:ignore|expect-error|nocheck|check)\b|@vitest-|@jest-|@flow\b|@jsx|prettier-ignore\b|global\b|exported\b|c8\b|v8\b|istanbul\b|#\s*sourceMappingURL\b|@__PURE__|#__PURE__|\/?\s*<reference\b)/u;
 
-function codeFiles(dir, acc = []) {
-  if (!existsSync(dir)) return acc;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      codeFiles(full, acc);
-      continue;
-    }
-    const ext = entry.name.slice(entry.name.lastIndexOf('.'));
-    if (COMMENT_EXT.has(ext)) acc.push(full);
-  }
-  return acc;
-}
-
-function tsCommentRanges(text) {
-  const source = ts.createSourceFile('scan.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const found = new Map();
-  const add = (ranges) => {
-    for (const range of ranges ?? []) found.set(range.pos, range);
-  };
-  const visit = (node) => {
-    add(ts.getLeadingCommentRanges(text, node.getFullStart()));
-    add(ts.getTrailingCommentRanges(text, node.getEnd()));
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  add(ts.getLeadingCommentRanges(text, 0));
-  add(ts.getTrailingCommentRanges(text, text.length));
-  return [...found.values()].sort((a, b) => a.pos - b.pos);
-}
-
-function cssCommentRanges(text) {
-  const found = [];
-  let at = 0;
-  let quote = null;
-  while (at < text.length) {
-    const ch = text[at];
-    if (quote !== null) {
-      if (ch === '\\') at += 2;
-      else {
-        if (ch === quote) quote = null;
-        at += 1;
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      at += 1;
-      continue;
-    }
-    if (ch === '/' && text[at + 1] === '*') {
-      const end = text.indexOf('*/', at + 2);
-      if (end === -1) break;
-      found.push({ pos: at, end: end + 2 });
-      at = end + 2;
-      continue;
-    }
-    at += 1;
-  }
-  return found;
+function codeFiles(dir) {
+  return sourceFilesOf(dir, { extensions: COMMENT_EXT, skipDirs: ['node_modules', 'dist'] });
 }
 
 export function commentViolationsOf(text, { css = false } = {}) {
@@ -133,19 +74,6 @@ function sharedProblem(name, rel, specifier, side, dynamic) {
     `只有宿主侧能引用（这个文件${SIDE_TEXT[side]}）；浏览器产物无法包含它。` +
     `浏览器侧需要的纯函数通过 kit（@dsh-workbench/core/client）获取，或自行实现一个；只取类型就写 \`import type\``
   );
-}
-
-function sourceFiles(dir, acc = []) {
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      if (entry === '__tests__' || entry === 'node_modules') continue;
-      sourceFiles(full, acc);
-    } else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) {
-      acc.push(full);
-    }
-  }
-  return acc;
 }
 
 function resolveLocal(pkgDir, unit, fromFile, specifier) {
@@ -202,7 +130,7 @@ function hasPlatformPackage(manifest) {
 export const title = '模块源码边界与零注释';
 
 export async function run(options = {}) {
-  const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modulePackages = scopedModulePackages(options);
   const problems = [];
   let scanned = 0;
   let seedUsers = 0;
@@ -243,7 +171,7 @@ export async function run(options = {}) {
       return 'orphan';
     };
 
-    for (const file of sourceFiles(srcDir)) {
+    for (const file of sourceFilesOf(srcDir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
       scanned += 1;
       const rel = relative(pkg.dir, file);
       const text = readFileSync(file, 'utf8');

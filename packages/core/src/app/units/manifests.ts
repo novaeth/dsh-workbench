@@ -1,5 +1,5 @@
 import { apiGet, factOfRoute } from '@dsh-workbench/shared';
-import { UNIT_MANIFESTS_ROUTE, type UnitManifestsPayload } from '@/kernel/contract/unit-manifests';
+import { UNIT_MANIFESTS_ROUTE, type UnitManifestsPayload } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { ClientUnitRegistry } from '@/kernel/client/registry';
 

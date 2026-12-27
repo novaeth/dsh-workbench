@@ -15,5 +15,4 @@ export {
   mcpServerCommand,
   type McpRuntimePortOptions,
 } from './runtime-port.js';
-export { createPluginSurface } from './plugin-surface.js';
 export { createSupplyPort } from './supply-port.js';

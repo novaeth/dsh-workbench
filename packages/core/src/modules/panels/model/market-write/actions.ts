@@ -1,5 +1,5 @@
 import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/host';
-import type { BundleCancellation, BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleCancellation, BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { SharedDependency } from '../market-install/market-dependency';
 import type { BundleSupply, MarketEntry } from '../market-update/market-types';

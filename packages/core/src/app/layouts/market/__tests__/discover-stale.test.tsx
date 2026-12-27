@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DiscoverPayload } from '@/kernel/contract/market-index';
+import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { staleHintOf } from '../discover/DiscoverPanel';
 
 const SOURCE = { id: 's1', label: '夹具市场', kind: 'git' as const, url: 'git@git.example:wb/market.git', writable: null };

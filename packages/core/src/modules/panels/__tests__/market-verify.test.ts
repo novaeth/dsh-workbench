@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
 import type { DependencyTarget } from '../model/market-install/market-dependency';
 import {

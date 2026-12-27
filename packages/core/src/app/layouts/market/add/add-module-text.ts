@@ -10,7 +10,7 @@ import type {
   BundleSpecKind,
   BundleSupplyPayload,
   RestartReason,
-} from '@/kernel/contract/bundle-install';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 export type AddModulePhase = 'idle' | 'inspecting' | 'preview' | 'installing' | 'result';
 

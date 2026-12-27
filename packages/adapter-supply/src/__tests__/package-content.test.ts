@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import { createSeam } from '@dsh-workbench/shared/host';
-import { withPackageDir } from '../index.js';
+import { withPackageDir } from '@dsh-workbench/shared/host';
 
 function seamFor(shell: DshShell) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });

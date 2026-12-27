@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { WorkbenchModelChoice } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchModelChoice } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { createDshAi } from '../tool/ai-adapter';
 import { moduleModelOf } from '../module/module-model';
 import { contentBlocksOf, type AttachmentStore } from '../tool/ai-blocks';

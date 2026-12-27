@@ -11,7 +11,7 @@ import {
   DiffBlock,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { ConfigSyncRow } from '@/kernel/contract/config-sync';
+import type { ConfigSyncRow } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import styles from './ConfigSyncRows.module.css';
 
 const DIFF_MAX_LINES = 9;

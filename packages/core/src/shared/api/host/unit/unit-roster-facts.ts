@@ -1,4 +1,4 @@
-import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
+import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 
 function rosterKeyOf(units: UnitRegistry): string {

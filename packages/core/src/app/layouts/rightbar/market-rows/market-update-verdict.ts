@@ -1,5 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketRowAction } from './market-row-types';
 import { updateVerdictApplies } from '../market-state/market-action-spec';
 

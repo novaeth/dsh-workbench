@@ -35,6 +35,7 @@ export * from './contract/readme.js';
 export * from './contract/readers/cli.js';
 export * from './api/dsh.js';
 export * from './host/adapters/adapter-contract.js';
+export * from './host/adapters/adapter-defaults.js';
 export * from './host/adapters/adapter-set.js';
 export * from './host/adapters/adapter-types.js';
 export * from './host/adapters/adapters.js';

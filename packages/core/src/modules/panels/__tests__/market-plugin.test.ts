@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
-import type { BundleChange, BundleInstallRequest } from '@/kernel/contract/bundle-install';
+import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, SupplyPort } from '@dsh-workbench/shared/host';
 import { createPackageRouter, planStepText } from '@dsh-workbench/shared/host';
 import { installRouted, type BundleInstallDeps } from '../model/market-routes/market-route';

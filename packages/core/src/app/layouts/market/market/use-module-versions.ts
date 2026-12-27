@@ -5,8 +5,8 @@ import type {
   ModuleVersionsPayload,
   WorkbenchSelfUpdate,
   WorkbenchVersion,
-} from '@/kernel/contract/bundle-install';
-import type { MarketInstalledPayload } from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketInstalledPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';

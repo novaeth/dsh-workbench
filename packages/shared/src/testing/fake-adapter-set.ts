@@ -8,28 +8,16 @@ import type {
   RequestRecipe,
 } from '../contract/readers/data.js';
 import type { AdapterSet } from '../host/adapters/adapters.js';
-import type { EnvSupplyPort, ModulePort, ProbePort, ProfilePort, RuntimePort, SupplyPort } from '../host/adapters/port-types.js';
+import type { EnvSupplyPort, ProbePort, ProfilePort, RuntimePort } from '../host/adapters/port-types.js';
 import type { HostActions } from '../host/adapters/port-types.js';
 import type { PluginSurface } from '../host/adapters/port-types.js';
 import { ADAPTER_SET_API_VERSION } from '../host/adapters/adapters.js';
-import { readBundleManager } from '../host/profile/bundle-manager.js';
-import {
-  declarationGaps,
-  moduleDeclarationOf,
-  profileDirOf,
-  profileModules,
-  readInstalledModule,
-  readProfilePackage,
-} from '../host/supply/install/installed-module.js';
-import { isNewerVersion } from '../host/runtime/version/version.js';
-import { refusalReason } from '../host/data/spec.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../contract/plugin-source.js';
 import { quoteShellArg } from '../host/platform/ops/shell-text.js';
-import { PLUGIN_ID } from '../config/constants.js';
-import { declarationRefusalOf, pathDeclarationOf } from '../host/unit/face/local-declaration.js';
 import { createRegistryLookup } from '../host/supply/npm/registry-declaration.js';
 import { createPackageRouter } from '../host/supply/install/package-route.js';
-import { createReleaseProbe } from '../host/supply/release/release-probe.js';
+import { createPluginSurface, createProbePort, createProfilePort } from '../host/adapters/adapter-defaults.js';
+import { createSupplyPort } from '../host/adapters/supply-port-default.js';
 import { confirmEachStep } from './data.js';
 
 export const FAKE_ADAPTER_MARKER = { adapterSet: 'fake' } as const;
@@ -86,12 +74,7 @@ export const EMPTY_ENV_SUPPLY: EnvSupplyPort = {
   splitNpmSpec: () => undefined,
 };
 
-const supply: EnvSupplyPort = {
-  ...EMPTY_ENV_SUPPLY,
-  recoveryCommand: ({ profile, version }) => `dsh plugin --profile ${profile} add ${PLUGIN_ID}@${version}`,
-};
-
-const modules: ModulePort = {
+const layout = {
   isolatedRoot: () => '/tmp/dsh-workbench-fake',
   isolatedHome: () => '/tmp/dsh-workbench-fake/home',
   pluginPackagePrefix: () => 'fake-plugin-',
@@ -99,36 +82,14 @@ const modules: ModulePort = {
   cliCatalogPath: () => '/tmp/dsh-workbench-fake/catalog.json',
   vendorPluginsDir: () => '/tmp/dsh-workbench-fake/plugins',
   runtimeInstallCommand: () => 'npm i -g fake-runtime',
-  beforeLibInstall: () => undefined,
-  afterLibInstall: () => undefined,
-  profileDirOf: (ctx) => profileDirOf(ctx),
-  profileModules,
-  readInstalledModule,
-  readProfilePackage,
-  readBundleManager,
-  createRegistryNotebook: () => ({}) as never,
-  declarationGaps,
-  moduleDeclarationOf,
-  registryDeclarationOf: async () => undefined,
-  pathDeclarationOf,
-  declarationRefusalOf,
-  refusalReason,
-  packageRouteOf: async () => undefined,
-  isNewerVersion,
-  startSelfUpdate: () => ({}) as never,
 };
 
-export const EMPTY_PROFILE_PORT: ProfilePort = {
+export const EMPTY_PROFILE_PORT: ProfilePort = createProfilePort({
   dirOf: () => null,
   dshPlugins: () => () => ({ ok: true, plugins: [] }),
-  selfUpdateView: () => undefined,
-};
+});
 
-export const EMPTY_PROBE_PORT: ProbePort = {
-  probeUnits: async () => [],
-  registerPreflight: () => undefined,
-  declaredPluginCommands: () => new Map(),
-};
+export const EMPTY_PROBE_PORT: ProbePort = createProbePort();
 
 const profile = EMPTY_PROFILE_PORT;
 
@@ -161,15 +122,7 @@ const runtimePreset = (capabilities: RuntimePort['capabilities'] extends never ?
   seed: () => undefined,
 });
 
-const plugins: PluginSurface = {
-  declarationLookup: () => () => undefined,
-  createUnits: () => ({
-    refresh: async () => ({ units: [] }),
-    touch: () => undefined,
-    report: () => ({ units: [] }),
-    dispose: () => undefined,
-  }),
-};
+const plugins: PluginSurface = createPluginSurface();
 
 const actions: HostActions = {
   configSyncHandler: () => (async () => ({ ok: true })) as never,
@@ -179,30 +132,22 @@ const actions: HostActions = {
 };
 
 export function fakeAdapterSet(overrides: Partial<AdapterSet> = {}): AdapterSet {
-  const release = createReleaseProbe();
   const registry = createRegistryLookup();
   const router = createPackageRouter({ manifestFile: 'fake-plugin.json', dshLookup: registry.registryDshOf });
-  const withRelease: EnvSupplyPort = {
-    ...supply,
-    latestVersion: release.latestVersion,
-    missingReleaseParts: release.missingReleaseParts,
-    probeRelease: release.probeRelease,
-    versionManifestOf: release.versionManifestOf,
-  };
+  const fakeSupply = createSupplyPort({
+    ...layout,
+    resolvePluginSource: EMPTY_ENV_SUPPLY.resolvePluginSource,
+    packageRouteOf: router.packageRouteOf,
+    createRegistryNotebook: () => ({}) as never,
+    startSelfUpdate: () => ({}) as never,
+  });
   return {
     apiVersion: ADAPTER_SET_API_VERSION,
     id: 'fake-adapter-set',
     version: '0.0.0',
     data,
-    supply: {
-      ...withRelease,
-      ...modules,
-      env: withRelease,
-      modules,
-      registryDeclarationOf: registry.registryDeclarationOf,
-      packageRouteOf: router.packageRouteOf,
-    } as SupplyPort,
-    modules,
+    supply: fakeSupply,
+    modules: fakeSupply,
     profile,
     probe,
     runtime: runtimePreset({

@@ -12,6 +12,7 @@ const read = (name: string): string =>
 
 const VIEW = read('SchemaLongTaskView.tsx');
 const HOOK = read('../../hooks/data/use-long-task-actions.ts');
+const STORE = read('../../hooks/data/long-task-action-store.ts');
 const TREE = read('LongTaskStageTree.tsx');
 const AT = '2026-12-01T10:00:00+08:00';
 
@@ -138,8 +139,9 @@ describe('「我已处理」的 intent：有等待且不要回执才发 confirm'
   });
 
   it('★★ 判定只有一份：发送点与阶段树都从这里取，带 fields 的等待不画确认钮', () => {
-    expect(HOOK).toContain('export function longTaskHandledIntentOf');
-    expect(HOOK).toContain('intent: longTaskRecheckIntentOf(row, stageId)');
+    expect(STORE).toContain('export function longTaskHandledIntentOf');
+    expect(STORE).toContain('intent: longTaskRecheckIntentOf(row, stageId)');
+    expect(HOOK).toContain("} from './long-task-action-store';");
     expect(TREE).toContain('longTaskHandledIntentOf(stage) !== null');
   });
 });

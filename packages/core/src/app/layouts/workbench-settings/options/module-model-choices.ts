@@ -1,5 +1,5 @@
 import type { SelectFieldOption } from '@dsh-workbench/shared';
-import type { WorkbenchModelChoice, WorkbenchModelGroup } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchModelChoice, WorkbenchModelGroup } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 
 export interface ModuleModelChoices {
   readonly options: readonly SelectFieldOption[];

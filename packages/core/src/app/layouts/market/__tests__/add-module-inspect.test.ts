@@ -4,7 +4,7 @@ import type {
   BundleInspectionPayload,
   BundleInspectionAccepted,
   BundleInspectionPlugin,
-} from '@/kernel/contract/bundle-install';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { readBundleInspection } from '@/shared/hooks/data/bundle-queries';
 import { INSPECT_TIMEOUT_MS, inspectBundle, inspectionSettleOf } from '../add/use-add-module';
 

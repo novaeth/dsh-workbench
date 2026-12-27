@@ -3,11 +3,11 @@ import type {
   SidebarEdition,
   SidebarEditionApplied,
   SidebarEditionSnapshot,
-} from '@/kernel/contract/sidebar-edition';
+} from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import {
   SIDEBAR_EDITION_RESOURCE,
   SIDEBAR_EDITION_ROUTE,
-} from '@/kernel/contract/sidebar-edition';
+} from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import type { Translate } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { Button, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives';

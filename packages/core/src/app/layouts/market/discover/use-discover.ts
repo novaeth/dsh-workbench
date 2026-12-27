@@ -8,7 +8,7 @@ import type {
   DiscoverVersionRow,
   GitTransportKind,
   MarketSourceConfig,
-} from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/market-index';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { readMarketDiscover, readMarketSources } from '@/shared/hooks/data/market-queries';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { ClientUnitRegistry, ManifestReadProblem } from '@/kernel/client/registry';
-import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
+import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 
 const sources: FakeEventSource[] = [];
 

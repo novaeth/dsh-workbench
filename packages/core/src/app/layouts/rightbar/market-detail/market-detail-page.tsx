@@ -7,7 +7,6 @@ import { targetIdOfRow } from '../market-state/market-target';
 import { actionSpecOf } from '../market-state/market-action-spec';
 import type { MarketDisplayState } from '../market-rows/market-display';
 import { MarketDetail } from './market-detail';
-import { UninstallConfirm } from './market-uninstall';
 import { PackageRegistryDialog } from '../../market/registry/PackageRegistryDialog';
 import { pushMarketToast } from '../market-state/market-action-runtime';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
@@ -24,9 +23,6 @@ export function MarketDetailPage({
   failure,
   notice,
   boardBusy,
-  confirming,
-  confirmingRow,
-  rowById,
   onBack,
   onConfirming,
   onDefault,
@@ -43,9 +39,6 @@ export function MarketDetailPage({
   readonly failure: MarketFailure | null;
   readonly notice: string | null;
   readonly boardBusy?: boolean | undefined;
-  readonly confirming: string | null;
-  readonly confirmingRow: MarketRow | undefined;
-  readonly rowById: ReadonlyMap<string, MarketRow>;
   readonly onBack: () => void;
   readonly onConfirming: (id: string | null) => void;
   readonly onDefault: (id: string, next: boolean) => Promise<void>;
@@ -112,14 +105,6 @@ export function MarketDetailPage({
         {...(depsUnknown === undefined ? {} : { depsUnknown })}
         runtime={runtime}
         {...(onEditRegistry === undefined ? {} : { onEditRegistry })}
-      />
-      <UninstallConfirm
-        t={t}
-        confirming={confirming}
-        row={confirmingRow}
-        onClose={() => onConfirming(null)}
-        act={onAct}
-        rowById={rowById}
       />
       {registryOpen && displayRow.pkg !== undefined && displayRow.pkg !== '' ? (
         <PackageRegistryDialog

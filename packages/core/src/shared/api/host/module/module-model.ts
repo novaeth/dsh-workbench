@@ -3,8 +3,8 @@ import type {
   WorkbenchModelChoice,
   WorkbenchModelGroup,
   WorkbenchModuleModelsSnapshot,
-} from '@/kernel/contract/workbench-settings';
-import { WORKBENCH_MODULE_MODELS_ROUTE } from '@/kernel/contract/workbench-settings';
+} from '@dsh-workbench/shared/contract/protocol/workbench-settings';
+import { WORKBENCH_MODULE_MODELS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '../workbench/workbench-settings';
 
 interface ProviderRow {

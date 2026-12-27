@@ -2,50 +2,28 @@ import { createElement as h, useCallback, useEffect, useId, useState } from 'rea
 import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
 import {
   LONG_TASK_GROUP_ORDER,
-  answerRouteOf,
   longTaskDot,
   longTaskGroupOf,
   longTaskIsLive,
   pathBase,
-  recheckRouteOf,
-  seenRouteOf,
-  stopRouteOf,
   type LongTaskGroup,
 } from '@dsh-workbench/shared';
 import { IconChecklistOutlineRegular, Menu, StateDot, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
-import { postWrite } from '@/shared/hooks/runtime/use-host-write';
-import { useExternalActions } from '@/shared/hooks/unit/use-external-actions';
-import { longTaskRecheckIntentOf } from '@/shared/hooks/data/use-long-task-actions';
+import {
+  longTaskActionProps,
+  longTaskRowPropsOf,
+  useLongTaskActions,
+} from '@/shared/hooks/data/use-long-task-actions';
 import { useShellLongTasks } from '@/shared/hooks/data/use-shell-long-tasks';
-import { openLongTaskDetailOf } from '@/shared/hooks/data/long-task-detail';
+import { openLongTaskDetailOf, openLongTaskWorkspace } from '@/shared/hooks/data/long-task-navigation';
 import { SchemaLongTaskView } from '@/shared/components/long-task/SchemaLongTaskView';
-import type { SchemaLongTaskViewProps } from '@/shared/components/long-task/SchemaLongTaskView';
-import { openLongTaskWorkspace } from '../workspace-state/long-task-workspace';
+import { longTaskExternalUrlOf } from '@/shared/components/long-task/long-task-links';
 import styles from './LongTaskFooterAction.module.css';
 
 export interface LongTaskFooterActionProps {
   readonly wide?: boolean | undefined;
   readonly t: Translate;
 }
-
-type DoneKind = 'stop' | 'recheck' | 'answer';
-
-interface Busy {
-  readonly kind: DoneKind;
-  readonly id: string;
-}
-
-interface Failed extends Busy {
-  readonly text: string;
-}
-
-const NETWORK: Readonly<Record<DoneKind, string>> = {
-  stop: '网络不通，停止请求没发出去',
-  recheck: '网络不通，重查请求没发出去',
-  answer: '网络不通，回执没交出去',
-};
-
-const URL_PATTERN = /^https?:\/\//i;
 
 const ACK_DWELL_MS = 1500;
 
@@ -55,16 +33,6 @@ const GROUP_TITLE = {
   problem: 'longTask.group.problem',
   settled: 'longTask.group.settled',
 } as const;
-
-function failedTextOf(failed: Failed | null, kind: DoneKind, id: string): string | null {
-  return failed?.kind === kind && failed.id === id ? failed.text : null;
-}
-
-function resourceOf(kind: DoneKind, unit: string): string {
-  if (kind === 'stop') return stopRouteOf(unit);
-  if (kind === 'recheck') return recheckRouteOf(unit);
-  return answerRouteOf(unit);
-}
 
 export function ackableLongTaskRows(rows: readonly ShellLongTaskRow[]): ShellLongTaskRow[] {
   return rows.filter((row) => !longTaskIsLive(row.status) && row.seen !== true);
@@ -76,10 +44,10 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
     setOpen(false);
     openLongTaskWorkspace(path, session);
   };
-  const external = useExternalActions(() => undefined);
+  const actions = useLongTaskActions(t);
+  const { seen } = actions;
+  const actionProps = longTaskActionProps(actions);
   const [filter, setFilter] = useState<LongTaskGroup | null>(null);
-  const [busy, setBusy] = useState<Busy | null>(null);
-  const [failed, setFailed] = useState<Failed | null>(null);
   const [open, setOpen] = useState(false);
   const dominant: LongTaskGroup | null = rows.some(
     (row) => row.status === 'needs-human',
@@ -89,31 +57,17 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
       ? 'problem'
       : null;
   const badgeTone = dominant === 'problem' ? 'problem' : 'warning';
-  const [acked] = useState<Set<string>>(() => new Set());
   const listId = useId();
   const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
 
-  const ackOne = useCallback((row: ShellLongTaskRow): void => {
-    if (acked.has(row.id)) return;
-    acked.add(row.id);
-    void postWrite(
-      'actions',
-      seenRouteOf(row.unit),
-      { id: row.id },
-      '网络不通，标记为已查看的请求没发出去',
-    ).then((outcome) => {
-      if (!outcome.ok) acked.delete(row.id);
-    });
-  }, [acked]);
-
   const openRowDetail = useCallback(
     (row: ShellLongTaskRow): void => {
-      ackOne(row);
+      seen(row);
       openLongTaskDetailOf(row.unit, row.id);
       setVisible(new Set());
       setOpen(false);
     },
-    [ackOne],
+    [seen],
   );
 
   useEffect(() => {
@@ -150,18 +104,18 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
     if (!open) return undefined;
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
     for (const row of ackableLongTaskRows(rows)) {
-      if (acked.has(row.id) || !visible.has(row.id)) continue;
+      if (!visible.has(row.id)) continue;
       timers.set(
         row.id,
         setTimeout(() => {
-          ackOne(row);
+          seen(row);
         }, ACK_DWELL_MS),
       );
     }
     return () => {
       for (const timer of timers.values()) clearTimeout(timer);
     };
-  }, [open, rows, visible, ackOne, acked]);
+  }, [open, rows, visible, seen]);
 
   if (rows.length === 0) return null;
 
@@ -202,21 +156,9 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
   const visibleGroups: readonly LongTaskGroup[] =
     activeFilter === null ? LONG_TASK_GROUP_ORDER : [activeFilter];
 
-  const run = async (kind: DoneKind, row: ShellLongTaskRow, body: Record<string, unknown>): Promise<void> => {
-    setBusy({ kind, id: row.id });
-    setFailed(null);
-    try {
-      const outcome = await postWrite('actions', resourceOf(kind, row.unit), body, NETWORK[kind]);
-      if (!outcome.ok) setFailed({ kind, id: row.id, text: outcome.message });
-    } finally {
-      setBusy((current) => (current?.kind === kind && current.id === row.id ? null : current));
-    }
-  };
-
-  const busyIdOf = (kind: DoneKind, id: string): string | null =>
-    busy?.kind === kind && busy.id === id ? id : null;
-  const openSafe = (url: string): void => {
-    if (URL_PATTERN.test(url)) external.open(url);
+  const safeOpen = (url: string): void => {
+    const safe = longTaskExternalUrlOf(url);
+    if (safe !== null) actions.open(safe);
   };
 
   const entry = h(
@@ -266,20 +208,6 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
       : null,
   );
 
-  const wiringOf = (
-    row: ShellLongTaskRow,
-  ): Pick<
-    SchemaLongTaskViewProps,
-    'stopping' | 'stopFailed' | 'rechecking' | 'recheckFailed' | 'answering' | 'answerFailed'
-  > => ({
-    stopping: busyIdOf('stop', row.id),
-    stopFailed: failedTextOf(failed, 'stop', row.id),
-    rechecking: busyIdOf('recheck', row.id),
-    recheckFailed: failedTextOf(failed, 'recheck', row.id),
-    answering: busyIdOf('answer', row.id),
-    answerFailed: failedTextOf(failed, 'answer', row.id),
-  });
-
   const rowOf = (row: ShellLongTaskRow): JSX.Element =>
     h(
       'div',
@@ -296,28 +224,10 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
           name: pathBase(row.workspace) || row.workspace,
         }),
         onContextPress: openOf(row.workspace, row.session),
-      ...wiringOf(row),
-      t,
-      onStop: (one: ShellLongTaskRow) => {
-        void run('stop', one, { id: one.id });
-      },
-      onRecheck: (one: ShellLongTaskRow, stageId: string) => {
-        void run('recheck', one, {
-          id: one.id,
-          stageId,
-          intent: longTaskRecheckIntentOf(one, stageId),
-        });
-      },
-      onAnswer: (
-        one: ShellLongTaskRow,
-        stageId: string,
-        values: Readonly<Record<string, string>>,
-      ) => {
-        void run('answer', one, { id: one.id, stageId, values });
-      },
-      onOpenUrl: openSafe,
-      onCopy: external.copy,
-      copied: external.copied,
+        ...actionProps,
+        ...longTaskRowPropsOf(actions, row.id),
+        onOpenUrl: safeOpen,
+        t,
         dense: true,
       }),
     );

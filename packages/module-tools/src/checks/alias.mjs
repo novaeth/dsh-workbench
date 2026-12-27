@@ -1,24 +1,14 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { sourceFilesOf } from '../support/files.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 
 const SPECIFIER = /(?:from|import)\s*\(?\s*['"](@\/[^'"]+)['"]/g;
-
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry === 'dist') continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, acc);
-    else if (/\.tsx?$/.test(entry)) acc.push(full);
-  }
-  return acc;
-}
 
 export const title = '模块不指向工作台';
 
 export async function run(options = {}) {
-  const modules = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modules = scopedModulePackages(options);
   const problems = [];
   for (const pkg of modules) {
     const unit = pkg.manifest.dsh?.workbench?.unit;
@@ -27,7 +17,7 @@ export async function run(options = {}) {
       Object.keys({ ...(pkg.manifest.dependencies ?? {}), ...(pkg.manifest.devDependencies ?? {}) }).join(' '),
     );
     if (unit === undefined) continue;
-    for (const file of walk(src)) {
+    for (const file of sourceFilesOf(src)) {
       const text = readFileSync(file, 'utf8');
       text.split('\n').forEach((line, index) => {
         for (const match of line.matchAll(SPECIFIER)) {

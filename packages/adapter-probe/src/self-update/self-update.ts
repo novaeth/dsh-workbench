@@ -7,6 +7,7 @@ import {
   now as clockNow,
   readSelfUpdateMarkerFile,
   writeJsonFile,
+  writeSelfUpdateMarker,
   writeTextFile,
   type Seam,
   type SelfUpdatePaths,
@@ -130,14 +131,10 @@ export function startSelfUpdate(
   }
   if (!runDetached(plan.command, onError, seam)) {
     lease.release();
-    writeJsonFile(
+    writeSelfUpdateMarker(
       plan.paths.marker,
-      markerTransitionOf({
-        kind: 'failed',
-        marker: readSelfUpdateMarkerFile(plan.paths.marker) ?? plan.marker,
-        version: plan.marker.from,
-        at: new Date(clockNow()).toISOString(),
-      }),
+      { kind: 'failed', version: plan.marker.from, at: new Date(clockNow()).toISOString() },
+      plan.marker,
     );
     return { started: false, paths: plan.paths, forward };
   }

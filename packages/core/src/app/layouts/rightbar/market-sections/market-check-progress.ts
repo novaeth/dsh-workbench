@@ -1,5 +1,5 @@
 import type { ProgressReport, ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { ModuleVersion, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 
 export interface CheckProgress {

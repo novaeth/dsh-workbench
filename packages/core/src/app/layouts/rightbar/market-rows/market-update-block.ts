@@ -1,4 +1,4 @@
-import type { ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
+import type { ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketHint } from './market-row-types';
 import { hostRequirementParams } from '../../host-requirement';
 

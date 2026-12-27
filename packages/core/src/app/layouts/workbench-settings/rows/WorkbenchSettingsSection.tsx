@@ -9,6 +9,7 @@ import { SidebarEditionItem } from '../items/SidebarEditionItem';
 import { settingsPickRows } from '../options/settings-picks';
 import { UpdatePrereleaseItem } from '../items/UpdatePrereleaseItem';
 import { newWorkbenchVisibleOf } from '../options/new-workbench-visibility';
+import { WorkbenchSettingsProvider } from '../options/workbench-settings-section';
 import styles from './WorkbenchSettingsSection.module.css';
 
 export function WorkbenchSettingsSection({
@@ -22,6 +23,7 @@ export function WorkbenchSettingsSection({
   const pageTitleId = useId();
   const advancedTitleId = useId();
   return (
+    <WorkbenchSettingsProvider>
     <section className={styles.page} aria-labelledby={pageTitleId}>
       <header className={styles.head}>
         <h2 id={pageTitleId} className={styles.title}>{t('workbenchSettings.nav')}</h2>
@@ -39,5 +41,6 @@ export function WorkbenchSettingsSection({
         {showNewWorkbench ? <NewWorkbenchItem t={t} /> : null}
       </section>
     </section>
+    </WorkbenchSettingsProvider>
   );
 }

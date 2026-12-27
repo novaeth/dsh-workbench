@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { discoverModulePackages, manifestOf } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { manifestOf } from '../support/discover.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 import { clientContextOf, fakeDshPackage, fakeKit, fakeReact, loadFace } from '../support/client-face.mjs';
 import { shellClientPathOf, shellKitOf, shellSchemaCardOf } from './shell-artifact.mjs';
 
@@ -552,7 +552,7 @@ function shellVersionNotes(shellClients, modulePackages, shellDictionaries) {
 }
 
 export async function run(options = {}) {
-  const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modulePackages = scopedModulePackages(options);
   const problems = [];
   const rows = [];
   const footnotes = [];

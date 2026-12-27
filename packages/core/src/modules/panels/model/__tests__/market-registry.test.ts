@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host';
 import { packageSourceOf } from '@dsh-workbench/shared/host';

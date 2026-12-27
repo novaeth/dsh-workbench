@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { rememberPackageSource } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from './seam-fake';
-import { BUNDLE_REGISTRY_DEFAULT } from '@/kernel/contract/bundle-install';
+import { BUNDLE_REGISTRY_DEFAULT } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   bundleInspectHandler,
   bundleRegistriesHandler,

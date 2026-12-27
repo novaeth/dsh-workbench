@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BUNDLE_REGISTRIES_ROUTE, RESTART_REASONS } from '../bundle-install';
-import { CONFIG_SYNC_ROUTE } from '../config-sync';
-import { DIY_PRESET_ID } from '../diy';
-import { DSH_PLUGINS_ROUTE } from '../dsh-plugins';
-import { LONG_TASKS_ROUTE } from '../long-tasks';
-import type { HostSurface } from '../platform';
-import { WAKE_BROWSER_ROUTE } from '../preflight-wake';
-import { PROFILE_CREATE_ROUTE } from '../profile-create';
-import { RECENT_SEATS_ROUTE } from '../recent-seats';
-import { SIDEBAR_EDITION_ROUTE } from '../sidebar-edition';
-import { UNIT_MANIFESTS_ROUTE } from '../unit-manifests';
+import { BUNDLE_REGISTRIES_ROUTE, RESTART_REASONS } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
+import { DIY_PRESET_ID } from '@dsh-workbench/shared/contract/protocol/diy';
+import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
+import { LONG_TASKS_ROUTE } from '@dsh-workbench/shared/contract/protocol/long-tasks';
+import type { HostSurface } from '@dsh-workbench/shared/contract/protocol/platform';
+import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
+import { PROFILE_CREATE_ROUTE } from '@dsh-workbench/shared/contract/protocol/profile-create';
+import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
+import { SIDEBAR_EDITION_ROUTE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
+import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 
 describe('kernel contract', () => {
   it('keeps the route ids and static unions stable', () => {

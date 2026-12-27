@@ -3,14 +3,9 @@ import type { ReactNode } from 'react';
 import type { SelectFieldOption, Translate } from '@dsh-workbench/shared';
 import { Note, SelectField } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
-import type {
-  WorkbenchSettings,
-  WorkbenchSettingsApplied,
-  WorkbenchSettingsSnapshot,
-} from '@/kernel/contract/workbench-settings';
-import { WORKBENCH_SETTINGS_RESOURCE, WORKBENCH_SETTINGS_ROUTE } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
-import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
+import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
 import { SettingsRow } from './SettingsRow';
 import styles from './SettingsPickItem.module.css';
 
@@ -23,6 +18,7 @@ export interface SettingsPickView {
 export interface SettingsPickItemProps<TCatalog> {
   readonly t: Translate;
   readonly official: Translate;
+  readonly rowKey: string;
   readonly title: string;
   readonly description: string;
   readonly catalogRoute: string;
@@ -50,16 +46,11 @@ export interface SettingsPickItemProps<TCatalog> {
 export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog>): JSX.Element {
   const [revision, setRevision] = useState(0);
   const [override, setOverride] = useState<string | undefined>(undefined);
-  const snapshot = useApiResource<WorkbenchSettingsSnapshot>(WORKBENCH_SETTINGS_ROUTE, {}, revision);
+  const settings = useWorkbenchSettingsRow(props.rowKey, props.t, props.saveFailedText);
   const catalog = useApiResource<TCatalog>(props.catalogRoute, {}, revision);
-  const write = useHostWrite<WorkbenchSettingsApplied>({
-    channel: 'actions',
-    resource: WORKBENCH_SETTINGS_RESOURCE,
-    networkText: props.saveFailedText,
-  });
-  const settingsFailed = snapshot.phase === 'error';
+  const settingsFailed = settings.readFailed;
   const catalogFailed = catalog.phase === 'error';
-  const storedSettings = snapshot.value?.settings;
+  const storedSettings = settings.snapshot?.settings;
   const stored = storedSettings === undefined ? undefined : props.storedOf(storedSettings);
   const current = override ?? stored ?? '';
   const view = props.viewOf({
@@ -77,18 +68,21 @@ export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog
   const choose = (value: string): void => {
     const previous = override;
     setOverride(value);
-    void write.send(props.requestOf(value)).then((outcome) => {
+    void settings.send(props.requestOf(value)).then((outcome) => {
       if (!outcome.ok) setOverride(previous);
     });
   };
-  const retry = (): void => setRevision((value) => value + 1);
+  const retry = (): void => {
+    settings.retry();
+    setRevision((value) => value + 1);
+  };
 
   return (
     <SettingsRow
       title={props.title}
       description={props.description}
       error={
-        write.failed ??
+        settings.writeFailed ??
         (settingsFailed ? props.settingsFailedText : catalogFailed ? props.catalogFailedText : null)
       }
       control={
@@ -103,7 +97,7 @@ export function SettingsPickItem<TCatalog>(props: SettingsPickItemProps<TCatalog
             options={view.options}
             renderValue={props.renderValue ?? ((option) => option?.label)}
             onChange={choose}
-            disabled={stored === undefined || write.busy}
+            disabled={stored === undefined || settings.busy}
             loading={reading}
             loadingText={props.loadingText}
             search={view.options.length > 4}

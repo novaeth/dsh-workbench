@@ -8,7 +8,7 @@ export {
 } from './market-installed-rows';
 export type { InstalledWorkbenchModule, LatestCheckSummary } from './market-installed-rows';
 
-import type { ModuleVersion } from '@/kernel/contract/bundle-install';
+import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   dotOfLevel,
   dotOfState,

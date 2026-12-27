@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
-  awaitsReadBack,
   selfUpdateMark,
   selfUpdateNote,
   selfUpdateStop,
   selfUpdateSwapping,
   swapUntil,
 } from '../market-state/market-settle';
+import { awaitsReadBackOf } from '../market-state/market-action-spec';
 
 const update = (state: WorkbenchSelfUpdate['state'], extra: Partial<WorkbenchSelfUpdate> = {}): WorkbenchSelfUpdate => ({
   state,
@@ -21,15 +21,15 @@ describe('市场落地的读回判定', () => {
     expect(swapUntil('update-workbench', 'applied', '1.2.0')).toBeUndefined();
   });
 
-  it('awaitsReadBack 只对 applied 的写动作要求读回', () => {
-    expect(awaitsReadBack('update', 'applied', undefined)).toBe(true);
-    expect(awaitsReadBack('uninstall', 'applied', undefined)).toBe(true);
-    expect(awaitsReadBack('update-bundle', 'applied', undefined)).toBe(false);
-    expect(awaitsReadBack('update-bundle', 'applied', '1.2.0')).toBe(true);
-    expect(awaitsReadBack('install-version', 'applied', undefined)).toBe(false);
-    expect(awaitsReadBack('install-version', 'applied', '1.2.0')).toBe(true);
-    expect(awaitsReadBack('update', 'restart-required', undefined)).toBe(false);
-    expect(awaitsReadBack('dismiss-followup', 'applied', undefined)).toBe(false);
+  it('awaitsReadBackOf 只对 applied 的写动作要求读回', () => {
+    expect(awaitsReadBackOf('update', 'applied', undefined)).toBe(true);
+    expect(awaitsReadBackOf('uninstall', 'applied', undefined)).toBe(true);
+    expect(awaitsReadBackOf('update-bundle', 'applied', undefined)).toBe(false);
+    expect(awaitsReadBackOf('update-bundle', 'applied', '1.2.0')).toBe(true);
+    expect(awaitsReadBackOf('install-version', 'applied', undefined)).toBe(false);
+    expect(awaitsReadBackOf('install-version', 'applied', '1.2.0')).toBe(true);
+    expect(awaitsReadBackOf('update', 'restart-required', undefined)).toBe(false);
+    expect(awaitsReadBackOf('dismiss-followup', 'applied', undefined)).toBe(false);
   });
 });
 

@@ -10,7 +10,9 @@ import { SharedDetailPage } from '../market-detail/market-shared-detail';
 import { UninstallConfirm } from '../market-detail/market-uninstall';
 import { failureForId } from '../failure/market-failure-pick';
 
-export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
+export type MarketScene = MarketBodyProps & MarketSceneExtras;
+
+export function MarketSceneView({ scene }: { readonly scene: MarketScene }) {
   const {
     t,
     display,
@@ -34,13 +36,14 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
     nothing,
     onBack,
     onBuildModule,
-  } = props;
+  } = scene;
   const detailCommon = { t, display, pending, onBack, onRecheck, rechecking };
   const readFailure = display?.readFailure ?? null;
   const failureFor = (id: string): typeof failed => failureForId(display, failed, id);
+  let content: JSX.Element;
   if (detailShared !== undefined) {
     const sharedFailure = failureFor(detailShared.id);
-    return (
+    content = (
       <SharedDetailPage
         key={detailShared.id}
         row={detailShared}
@@ -54,10 +57,9 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
         }}
       />
     );
-  }
-  if (detailRow !== undefined) {
+  } else if (detailRow !== undefined) {
     const moduleFailure = failureFor(detailRow.id);
-    return (
+    content = (
       <MarketDetailPage
         key={detailRow.id}
         row={detailRow}
@@ -67,20 +69,16 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
         failure={moduleFailure}
         notice={notice}
         boardBusy={boardBusy}
-        confirming={confirming}
-        confirmingRow={confirmingRow}
-        rowById={rowById}
         onConfirming={onConfirming}
         onDefault={setDefault}
         onAct={act}
       />
     );
-  }
-  if (!settled) {
+  } else if (!settled) {
     const capabilityProblem = display?.problems.capability ?? null;
     if (capabilityProblem !== null) {
       const card = problemCardOf(t, capabilityProblem);
-      return (
+      content = (
         <FailureCard
           t={t}
           model={card}
@@ -89,20 +87,22 @@ export function MarketSceneView(props: MarketBodyProps & MarketSceneExtras) {
           rechecking={rechecking}
         />
       );
+    } else {
+      content = <MarketChecking t={t} />;
     }
-    return <MarketChecking t={t} />;
-  }
-  if (nothing && readFailure === null) {
-    return (
+  } else if (nothing && readFailure === null) {
+    content = (
       <>
         {h(MarketUnreadableBadge, { t, rows: unreadable })}
         <MarketEmpty t={t} {...(onBuildModule === undefined ? {} : { onBuildModule })} />
       </>
     );
+  } else {
+    content = <MarketBody {...scene} />;
   }
   return (
     <>
-      <MarketBody {...props} />
+      {content}
       <UninstallConfirm
         t={t}
         confirming={confirming}

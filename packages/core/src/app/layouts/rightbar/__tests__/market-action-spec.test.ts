@@ -9,6 +9,7 @@ import {
   actionSpecOf,
   assumedAppliedOf,
   awaitsReadBackOf,
+  CONFIRM_ACTIONS,
   confirmActionsOf,
   depsOnlyInstall,
   progressKeyOf,
@@ -18,7 +19,6 @@ import {
   verbOf,
   verbOfAction,
 } from '../market-state/market-action-spec';
-import { CONFIRM_ACTIONS } from '../market-state/market-actions';
 import { updateVerdictOf } from '../market-rows/market-update-verdict';
 
 const ALL_ACTIONS: readonly MarketRowAction[] = [

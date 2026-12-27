@@ -1,5 +1,5 @@
 import type { ShellLongTaskRow, Translate } from '@dsh-workbench/shared';
-import { openLongTaskDetailOf } from '@/shared/hooks/data/long-task-detail';
+import { openLongTaskDetailOf } from '@/shared/hooks/data/long-task-navigation';
 import { longTaskActionProps, type LongTaskActions } from '@/shared/hooks/data/use-long-task-actions';
 
 export function longTaskViewProps(

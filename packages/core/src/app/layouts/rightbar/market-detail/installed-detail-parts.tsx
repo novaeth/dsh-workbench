@@ -1,9 +1,18 @@
 import { createElement as h } from 'react';
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
+import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MarketDetailTop } from './market-detail-top';
 import { DiscoverDocPanel } from '../../market/discover/discover-doc';
 import { DetailTabs, detailTabItems, type DetailTab } from '../../market/detail/detail-tabs';
 import styles from '../../market/MarketPage.module.css';
+
+export interface InstalledDetailCommonProps {
+  readonly tab?: DetailTab | undefined;
+  readonly onTab?: ((tab: DetailTab) => void) | undefined;
+  readonly info?: InstalledPackageInfo | null | undefined;
+  readonly onRecheck: () => void;
+  readonly rechecking: boolean;
+}
 
 export function installedDetailTabs({
   t,

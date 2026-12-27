@@ -1,6 +1,6 @@
 import { apiGet } from '@dsh-workbench/shared';
-import type { SidebarEditionSnapshot } from '@/kernel/contract/sidebar-edition';
-import { SIDEBAR_EDITION_ROUTE } from '@/kernel/contract/sidebar-edition';
+import type { SidebarEditionSnapshot } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
+import { SIDEBAR_EDITION_ROUTE } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 
 export async function readSidebarEdition(): Promise<SidebarEditionSnapshot | undefined> {
   try {

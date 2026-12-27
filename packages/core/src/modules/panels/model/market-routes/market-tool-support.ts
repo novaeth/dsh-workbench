@@ -1,6 +1,6 @@
 import type { ApprovalCall, DshHostContext, DshToolDefinition, Parsed } from '@dsh-workbench/shared/host';
 import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
-import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@/kernel/contract/bundle-install';
+import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiscoverPayload, MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import { moduleVersionsHandler } from '@/shared/api/host/release/bundle-routes';

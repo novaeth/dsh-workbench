@@ -1,12 +1,17 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { AdapterSet, Seam } from '@dsh-workbench/shared/host';
-import { ADAPTER_SET_API_VERSION, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
+import {
+  ADAPTER_SET_API_VERSION,
+  createPluginSurface,
+  createProbePort,
+  createProfilePort,
+  runningVersionOf,
+  seamOf,
+} from '@dsh-workbench/shared/host';
 
 import { createHostActions } from '@dsh-workbench/shared/host';
-import { dshPluginsHandler, profileDirOf } from '@dsh-workbench/shared/host';
 import { createMcpClient } from './mcp-client.js';
 import { createMcpDataReader } from './data-reader.js';
-import { createPluginSurface } from './plugin-surface.js';
 import { createRuntimePort, mcpServerCommand } from './runtime-port.js';
 import { createSupplyPort } from './supply-port.js';
 
@@ -45,16 +50,8 @@ export function createAdapterSet(ctx: DshHostContext, options: McpAdapterSetOpti
     }),
     supply,
     modules: supply,
-    profile: {
-      dirOf: profileDirOf,
-      dshPlugins: dshPluginsHandler,
-      selfUpdateView: () => undefined,
-    },
-    probe: {
-      probeUnits: async () => [],
-      registerPreflight: () => undefined,
-      declaredPluginCommands: () => new Map(),
-    },
+    profile: createProfilePort(),
+    probe: createProbePort(),
     runtime: createRuntimePort({ ...(seam === undefined ? {} : { seam }) }),
     plugins: createPluginSurface(),
     actions: createHostActions(),

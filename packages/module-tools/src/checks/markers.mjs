@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import { discoverPackages } from '../support/discover.mjs';
+import { sourceFilesOf } from '../support/files.mjs';
 import { scopedPackages } from '../support/scope.mjs';
 
 const MARKERS_ENV = 'DSH_WB_INTERNAL_MARKERS';
@@ -47,16 +48,6 @@ function configured() {
   return { markers, problems };
 }
 
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir)) {
-    if (SKIP.has(entry)) continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, acc);
-    else acc.push(full);
-  }
-  return acc;
-}
-
 export const title = '公开包无内部标识';
 
 export async function run(options = {}) {
@@ -77,7 +68,7 @@ export async function run(options = {}) {
   );
   const problems = [];
   for (const pkg of publicPackages) {
-    for (const file of walk(pkg.dir)) {
+    for (const file of sourceFilesOf(pkg.dir, { extensions: null, skipDirs: [...SKIP] })) {
       let text;
       try {
         text = readFileSync(file, 'utf8');

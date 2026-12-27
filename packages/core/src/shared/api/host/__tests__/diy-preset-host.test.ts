@@ -8,7 +8,7 @@ import type {
   DshAgentPresetUnregister,
   DshHostContext,
 } from '@dsh-workbench/shared/host';
-import type { WorkbenchSettings } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { mountDiyPreset } from '../diy-preset/diy-preset-host';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';
 

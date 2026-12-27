@@ -6,7 +6,7 @@ import type {
   DiscoverEntry,
   DiscoverVersionRow,
   GitTransportKind,
-} from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/market-index';
 import { Button, IconWarningOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
 import { displayTitleOf, installBlockedOf, sourceFactsOf } from './discover-view';
 import { DiscoverTransport } from './discover-transport';

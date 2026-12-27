@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gitTransportCandidates } from '@dsh-workbench/shared';
-import type { GitProbeStatus, GitTransportKind, MarketIndexGitSource } from '@/kernel/contract/market-index';
+import type { GitProbeStatus, GitTransportKind, MarketIndexGitSource } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readGitProbe } from '@/shared/hooks/data/market-queries';
 
 export type TransportProbe = GitProbeStatus | 'checking' | 'unknown';

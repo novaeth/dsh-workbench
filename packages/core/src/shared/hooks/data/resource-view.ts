@@ -22,6 +22,15 @@ export interface TaggedState<T> {
   readonly state: ResourceState<T>;
 }
 
+export function errorStateOf<T>(previous: ResourceState<T>, error: ApiError): ResourceState<T> {
+  return {
+    phase: 'error',
+    error,
+    ...(previous.value === undefined ? {} : { value: previous.value, stale: true }),
+    ...(previous.at === undefined ? {} : { at: previous.at }),
+  };
+}
+
 export function failureViewOf<T>(previous: ResourceState<T> | undefined, error: ApiError): ResourceState<T> {
   const value = previous?.value;
   if (value === undefined) return { phase: 'error', error };

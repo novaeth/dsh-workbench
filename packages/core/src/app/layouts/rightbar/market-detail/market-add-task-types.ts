@@ -3,8 +3,8 @@ import type {
   BundleInstalledPlugin,
   BundleModulePayload,
   BundleSupplyPayload,
-} from '@/kernel/contract/bundle-install';
-import type { InstallRoute } from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { InstallRoute } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketAddTaskFailure, MarketAddTaskLate } from './market-add-task-late';
 
 export interface MarketAddTaskOutcome {

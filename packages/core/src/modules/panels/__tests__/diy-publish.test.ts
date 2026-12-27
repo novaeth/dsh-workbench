@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { marketSourceKey } from '@dsh-workbench/shared/host';
-import type { MarketSourceConfig } from '@/kernel/contract/market-index';
+import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
 import { PUBLISH_TIMEOUT_MS, registerPublishTool } from '../model/diy/diy-publish';
 import { createGatePassStore } from '../model/diy/diy-gate';

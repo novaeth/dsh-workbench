@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, RegistryNotebook } from '@dsh-workbench/shared/host';
 import { packageSourceOf, rememberPackageSource } from '@dsh-workbench/shared/host';
 import { removeDshBundle } from '../market-update/market-remove';

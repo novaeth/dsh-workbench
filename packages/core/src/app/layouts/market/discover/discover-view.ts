@@ -7,7 +7,7 @@ import type {
   DiscoverSourceRow,
   DiscoverVersionRow,
   MarketSourceConfig,
-} from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/market-index';
 
 dayjs.extend(localizedFormat);
 

@@ -5,11 +5,11 @@ import type {
   WorkbenchDiyPresetsSnapshot,
   WorkbenchModuleModelsSnapshot,
   WorkbenchSettings,
-} from '@/kernel/contract/workbench-settings';
+} from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import {
   WORKBENCH_DIY_PRESETS_ROUTE,
   WORKBENCH_MODULE_MODELS_ROUTE,
-} from '@/kernel/contract/workbench-settings';
+} from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { diyPresetChoicesOf } from './diy-preset-choices';
 import {
   moduleModelChoiceOf,
@@ -102,6 +102,7 @@ function propsOf(
   return {
     t,
     official,
+    rowKey: spec.id,
     title: t(key('nav')),
     description: t(key('lead')),
     catalogRoute: spec.route,

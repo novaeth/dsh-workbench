@@ -17,14 +17,14 @@ import {
   installedDescription,
   installedDetailPanel,
   marketDetailShell,
+  type InstalledDetailCommonProps,
 } from './installed-detail-parts';
-import type { InstalledDetailRecheckProps, InstalledDetailTabProps } from './installed-detail-types';
 import type { DetailTab } from '../../market/detail/detail-tabs';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import styles from '../../market/MarketPage.module.css';
 
 
-export interface SharedDetailProps extends InstalledDetailTabProps, InstalledDetailRecheckProps {
+export interface SharedDetailProps extends InstalledDetailCommonProps {
   readonly t: Translate;
   readonly row: SharedRow;
   readonly display?: MarketDisplayState | undefined;

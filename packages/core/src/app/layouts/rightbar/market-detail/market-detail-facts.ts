@@ -1,5 +1,5 @@
 import { marketInstallTarget, type RuntimeStatus, type Translate } from '@dsh-workbench/shared';
-import type { InstalledPackageInfo } from '@/kernel/contract/market-index';
+import type { InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { SharedRow } from './market-shared-rows';
 

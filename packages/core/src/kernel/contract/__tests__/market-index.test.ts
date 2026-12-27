@@ -6,7 +6,7 @@ import {
   MARKET_SOURCES_RESOURCE,
   MARKET_SOURCES_ROUTE,
   MARKET_WORKBENCH_LABEL,
-} from '../market-index';
+} from '@dsh-workbench/shared/contract/protocol/market-index';
 
 describe('市场索引契约的转发入口', () => {
   it('常量与 format 1 / 发现路由一致', () => {

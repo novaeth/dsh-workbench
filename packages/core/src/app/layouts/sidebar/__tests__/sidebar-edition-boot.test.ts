@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshClientContext } from '@dsh-workbench/shared';
-import type { SidebarEditionSnapshot } from '@/kernel/contract/sidebar-edition';
+import type { SidebarEditionSnapshot } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { createSidebarEditionBoot, type SidebarEditionRetryStore } from '../sidebar-edition-boot';
 import { runtimeSidebarEdition, setRuntimeSidebarEdition } from '../edition';
 

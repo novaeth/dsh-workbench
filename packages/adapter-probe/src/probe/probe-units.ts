@@ -20,6 +20,7 @@ import {
   releaseRecordOf,
   releaseRecordPathOf,
   workbenchRoot,
+  npmRegistryOf,
 } from '@dsh-workbench/shared/host';
 import type {
   Seam,
@@ -32,7 +33,6 @@ import type {
   SupplyIndex,
   UnitCapability,
 } from '@dsh-workbench/shared/host';
-import { npmRegistryOf } from '@dsh-workbench/adapter-supply';
 import { probeRelease } from './release-port.js';
 import { createTimedMemo } from './probe-cache.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';

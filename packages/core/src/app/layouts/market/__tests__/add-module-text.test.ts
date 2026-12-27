@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries, zh } from '@dsh-workbench/shared';
 import type { Translate } from '@dsh-workbench/shared';
-import { RESTART_REASONS, type BundleChange } from '@/kernel/contract/bundle-install';
+import { RESTART_REASONS, type BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   GUIDE_ITEMS,
   customRegistryAllowed,

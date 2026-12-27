@@ -2,10 +2,14 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scopedPackagesOf, scopedRosterOf } from '@dsh-workbench/shared/host';
 
-import { discoverPackageRoster } from './discover.mjs';
+import { discoverModulePackages, discoverPackageRoster } from './discover.mjs';
 
 export function scopedPackages(packages, scope) {
   return scopedPackagesOf(packages, scope);
+}
+
+export function scopedModulePackages(options = {}) {
+  return scopedPackages(discoverModulePackages({ root: options.root ?? process.cwd() }), options.scope);
 }
 
 export function scopeNote(scope) {

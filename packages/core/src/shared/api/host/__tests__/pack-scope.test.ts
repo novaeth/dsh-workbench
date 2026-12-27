@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { MCP_TOOLS_SERVICE, TOOLBOX_SERVICE } from '@dsh-workbench/shared/host';
 import type { McpToolsPort } from '@dsh-workbench/shared/host';
-import type { WorkbenchSettings } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { createMcpScope } from '../prompt/pack-scope';
 import type { WorkbenchSettingsStore } from '../workbench/workbench-settings';
 

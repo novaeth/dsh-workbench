@@ -334,6 +334,8 @@ export function confirmActionsOf(): readonly MarketRowAction[] {
   );
 }
 
+export const CONFIRM_ACTIONS = confirmActionsOf();
+
 export function awaitsReadBackOf(
   action: MarketRowAction,
   application: string | undefined,

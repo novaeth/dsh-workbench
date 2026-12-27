@@ -1,13 +1,20 @@
-type LongTaskDetailOpener = (unit: string, id: string) => void;
+export interface LongTaskNavigation {
+  openDetail(unit: string, id: string): void;
+  openWorkspace(path: string, session?: string): void;
+}
 
-let opener: LongTaskDetailOpener | null = null;
+let navigation: LongTaskNavigation | null = null;
 
-export function setLongTaskDetailOpener(next: LongTaskDetailOpener | null): void {
-  opener = next;
+export function setLongTaskNavigation(next: LongTaskNavigation | null): void {
+  navigation = next;
 }
 
 export function openLongTaskDetailOf(unit: string, id: string): void {
-  opener?.(unit, id);
+  navigation?.openDetail(unit, id);
+}
+
+export function openLongTaskWorkspace(path: string, session?: string): void {
+  navigation?.openWorkspace(path, session);
 }
 
 export function openBootLongTaskDetail(): void {
@@ -20,6 +27,6 @@ export function openBootLongTaskDetail(): void {
   url.searchParams.delete('wbLongTask');
   globalThis.history.replaceState(null, '', url);
   globalThis.setTimeout(() => {
-    opener?.(param.slice(0, cut), param.slice(cut + 1));
+    navigation?.openDetail(param.slice(0, cut), param.slice(cut + 1));
   }, 0);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
-import type { BundleInspectProblem } from '@/kernel/contract/bundle-install';
+import type { BundleInspectProblem } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { previewOf, previewSourceOf, problemKey } from '../add/add-module-text';
 
 const PROBLEM_TEXT: Readonly<Record<BundleInspectProblem, string>> = {

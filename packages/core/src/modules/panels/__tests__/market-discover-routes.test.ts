@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DiscoverDoc, DiscoverPayload } from '@/kernel/contract/market-index';
-import { MARKET_DISCOVER_ROUTE, MARKET_DOC_ROUTE } from '@/kernel/contract/market-index';
+import type { DiscoverDoc, DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { MARKET_DISCOVER_ROUTE, MARKET_DOC_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { marketDiscoverRoutes } from '../model/market-routes/market-discover-routes';
 
 describe('发现页的只读路由', () => {

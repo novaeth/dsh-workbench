@@ -1,4 +1,4 @@
-import type { BundleChange, BundleSupplyPayload } from '@/kernel/contract/bundle-install';
+import type { BundleChange, BundleSupplyPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { AddModulePhase } from './add-module-text';
 
 export type AddModuleTaskPhase = 'installing' | 'settled' | 'failed';

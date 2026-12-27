@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { DiscoverDoc, DiscoverDocKind } from '@/kernel/contract/market-index';
+import type { DiscoverDoc, DiscoverDocKind } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readMarketDoc } from '@/shared/hooks/data/market-queries';
 import styles from '../MarketPage.module.css';
 

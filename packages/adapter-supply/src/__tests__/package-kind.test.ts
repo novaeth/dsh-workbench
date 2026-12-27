@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { OPENCLI_MANIFEST_FILE, isCommandFile, splitNpmSpec, verdictOf } from '../index.js';
+import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';
+import { isCommandFile, splitNpmSpec, verdictOf } from '@dsh-workbench/shared/host';
 
 const roots: string[] = [];
 

@@ -1,5 +1,5 @@
 import { apiGet } from '@dsh-workbench/shared';
-import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
+import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 
 export async function readRecentSeats(): Promise<RecentSeatsSnapshot | undefined> {
   try {

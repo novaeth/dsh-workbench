@@ -1,5 +1,5 @@
 import type { InstallFailure } from '@dsh-workbench/shared';
-import type { BundleChange, BundleInspectProblem, BundleSupplyState } from '@/kernel/contract/bundle-install';
+import type { BundleChange, BundleInspectProblem, BundleSupplyState } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type {
   AddModuleOutcome,
   AddModulePhase,

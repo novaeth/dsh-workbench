@@ -5,7 +5,7 @@ import type {
   UnitToolRuntime,
 } from '@dsh-workbench/shared';
 import { bumpedVersionOf, marketSourceOf, uniqueTrimmedStringsOf } from '@dsh-workbench/shared';
-import type { MarketSourcesPayload, PublishPreview } from '@/kernel/contract/market-index';
+import type { MarketSourcesPayload, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   ALL_TOOLS,
   DIY_DEBUG_RESUME_TOOL,

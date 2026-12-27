@@ -179,20 +179,22 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
     });
     const html = renderToStaticMarkup(
       h(MarketSceneView, {
-        ...bodyProps,
-        display,
-        pending,
-        failed: null,
-        detailRow: moduleRow,
-        detailShared: undefined,
-        detailDependencies: [],
-        confirming: null,
-        confirmingRow: undefined,
-        rowById: new Map([[moduleRow.id, moduleRow]]),
-        settled: true,
-        nothing: false,
-        onOpenDetail: () => undefined,
-        onBack: () => undefined,
+        scene: {
+          ...bodyProps,
+          display,
+          pending,
+          failed: null,
+          detailRow: moduleRow,
+          detailShared: undefined,
+          detailDependencies: [],
+          confirming: null,
+          confirmingRow: undefined,
+          rowById: new Map([[moduleRow.id, moduleRow]]),
+          settled: true,
+          nothing: false,
+          onOpenDetail: () => undefined,
+          onBack: () => undefined,
+        },
       }),
     );
     expect(html).toContain(t('panels.market.updatingDeps'));
@@ -213,20 +215,22 @@ describe('更新依赖触发批准：点同意后在途期间不再闪旧 journa
     });
     const html = renderToStaticMarkup(
       h(MarketSceneView, {
-        ...bodyProps,
-        display,
-        pending: sharedPending,
-        failed: null,
-        detailRow: undefined,
-        detailShared: sharedRow,
-        detailDependencies: [],
-        confirming: null,
-        confirmingRow: undefined,
-        rowById: new Map(),
-        settled: true,
-        nothing: false,
-        onOpenDetail: () => undefined,
-        onBack: () => undefined,
+        scene: {
+          ...bodyProps,
+          display,
+          pending: sharedPending,
+          failed: null,
+          detailRow: undefined,
+          detailShared: sharedRow,
+          detailDependencies: [],
+          confirming: null,
+          confirmingRow: undefined,
+          rowById: new Map(),
+          settled: true,
+          nothing: false,
+          onOpenDetail: () => undefined,
+          onBack: () => undefined,
+        },
       }),
     );
     expect(html).toContain(t('panels.market.updatingDeps'));

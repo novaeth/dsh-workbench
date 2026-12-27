@@ -2,7 +2,7 @@ import type { BundleManager, InstalledModule, ProfileReload, Seam, SupplyPort } 
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import type { SyncRowsSnapshot } from './market-route';
 import type { InstallRunner } from '../market-install/market-install-run';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { RegistryFixDeps } from '../market-update/market-registry';
 import { rememberInstalledSource } from '../market-update/market-registry';
 import { removeDshBundle } from '../market-update/market-remove';

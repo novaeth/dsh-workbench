@@ -9,7 +9,7 @@ import { pendingBuildsOf, profileModules, recordPendingBuilds, setUserRegistry }
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from './seam-fake';
 import type { DshShell } from '@dsh-workbench/shared/host';
-import type { BundleChange, BundleInstallRequest } from '@/kernel/contract/bundle-install';
+import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, ProvisionProblem, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { diagnoseInstallFailure, planStepText, PlanStepError, refusalReason } from '@dsh-workbench/shared/host';
 import { createMarketService } from '../model/market-routes/market';

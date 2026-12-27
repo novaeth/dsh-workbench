@@ -1,7 +1,7 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { ConfirmBar } from '@dsh-workbench/shared';
-import type { DiscoverSourceRow } from '@/kernel/contract/market-index';
+import type { DiscoverSourceRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
 import {
   Button,

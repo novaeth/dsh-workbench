@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zh } from '@dsh-workbench/shared';
-import type { WorkbenchDiyPresetSource } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchDiyPresetSource } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { diyPresetChoicesOf, diyPresetLabelOf } from '../workbench-settings/options/diy-preset-choices';
 
 const t = (key: string, params?: Record<string, unknown>): string => {

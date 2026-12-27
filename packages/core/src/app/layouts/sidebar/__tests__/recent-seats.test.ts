@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
+import type { RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { createRecentSeatsClientStore } from '../recent/recent-seats';
 
 function snapshot(

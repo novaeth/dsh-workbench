@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { UnitModuleFace } from '@dsh-workbench/shared/host';
 import { createFactLog } from '@dsh-workbench/shared/host';
 import { factOfRoute } from '@dsh-workbench/shared';
-import { UNIT_MANIFESTS_ROUTE } from '@/kernel/contract/unit-manifests';
+import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import { createUnitRegistry } from '@/kernel/host/unit-registry';
 import { bindRosterFacts } from '../unit/unit-roster-facts';
 

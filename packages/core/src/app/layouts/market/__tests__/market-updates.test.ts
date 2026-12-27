@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ModuleVersion } from '@/kernel/contract/bundle-install';
-import type { MarketInstalledModule } from '@/kernel/contract/market-index';
+import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketRow } from '../../rightbar/market-rows/market-rows';
 import { marketActions } from '../../rightbar/market-rows/market-rows';
 import { withMarketUpdates } from '../market/use-module-versions';

@@ -1,6 +1,6 @@
 import { marketInstallTarget } from '@dsh-workbench/shared';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
 import { marketRowTitle, type MarketRowAction } from '../market-rows/market-rows';
 import { changeFailure, changeOf } from './market-change';

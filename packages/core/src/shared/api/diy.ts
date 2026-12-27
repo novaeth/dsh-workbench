@@ -1,6 +1,6 @@
-import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT, WORKSHOP_RELATIVE } from '@/kernel/contract/diy';
+import { DIY_PRESET_ID, DIY_PRESET_SOURCE_DEFAULT, WORKSHOP_RELATIVE } from '@dsh-workbench/shared/contract/protocol/diy';
 
-export { DIY_PRESET_ID, WORKSHOP_PAST_TITLES, WORKSHOP_RELATIVE, WORKSHOP_TITLE } from '@/kernel/contract/diy';
+export { DIY_PRESET_ID, WORKSHOP_PAST_TITLES, WORKSHOP_RELATIVE, WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 
 
 export function isWorkshopPath(path: string): boolean {

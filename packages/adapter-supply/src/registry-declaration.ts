@@ -1,16 +1,6 @@
 import type { Seam } from '@dsh-workbench/shared/host';
 import { createRegistryLookup } from '@dsh-workbench/shared/host';
 
-export {
-  declarationRefusalOf,
-  dshRecordOf,
-  localDirOf,
-  packageManifestOf,
-  packageNameOf,
-  pathDeclarationOf,
-} from '@dsh-workbench/shared/host';
-export type { RegistryDshLookup } from '@dsh-workbench/shared/host';
-
 const lookup = createRegistryLookup();
 
 export async function registryDshOf(options: {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { verbOf } from '../market-state/market-actions';
+import { verbOf } from '../market-state/market-action-spec';
 import { marketActions } from '../market-rows/market-rows';
 import { ACTION_LABEL_KEY, UPDATE_ACTIONS } from '../market-rows/market-view-text';
 import type { MarketRow } from '../market-rows/market-row-types';

@@ -7,7 +7,7 @@ import type {
   ProgressReport,
 } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketProgress } from './market-display';
-import { MARKET_PROGRESS_KEY } from '../market-state/market-actions';
+import { MARKET_PROGRESS_KEY } from '../market-state/market-action-spec';
 
 export function progressLabelOf(t: Translate, progress: MarketProgress): string {
   if (progress.phase === 'interrupted') return t('panels.market.interrupted');

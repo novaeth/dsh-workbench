@@ -7,7 +7,7 @@ import {
   type BundleManager,
   type Seam,
 } from '@dsh-workbench/shared/host';
-import type { WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { WorkbenchMigrationFollowUp } from '../migrate/migration-follow-up.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';
 import { dshBlockOf, judgedBlockOf, latestIfReleaseReady, visibleVersions } from './bundle-version-blocks.js';

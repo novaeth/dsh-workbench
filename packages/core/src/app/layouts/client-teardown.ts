@@ -1,6 +1,5 @@
 import type { DshClientContext } from '@dsh-workbench/shared';
-import { setLongTaskDetailOpener } from '@/shared/hooks/data/long-task-detail';
-import { setLongTaskWorkspaceOpener } from './sidebar/workspace-state/long-task-workspace';
+import { setLongTaskNavigation } from '@/shared/hooks/data/long-task-navigation';
 import { setRuntimeTextResolver } from '@/shared/hooks/runtime/locale-text';
 import { setWriteSessionSource } from '@/shared/hooks/runtime/write-session';
 import { setRuntimeSidebarEdition } from './sidebar/edition';
@@ -18,8 +17,7 @@ export function mountClientTeardown(ctx: DshClientContext, store: RightbarStore,
   }, 'dsh-workbench: 卸载时收起工作台自己开着的右栏');
   ctx.effect(() => () => {
     setRuntimeTextResolver();
-    setLongTaskDetailOpener(null);
-    setLongTaskWorkspaceOpener(null);
+    setLongTaskNavigation(null);
     setWriteSessionSource(() => undefined);
     setRuntimeSidebarEdition('official');
   }, 'dsh-workbench: 卸载时把模块级入口复位');

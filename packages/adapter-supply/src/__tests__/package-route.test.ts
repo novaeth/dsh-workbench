@@ -7,7 +7,7 @@ import type { DshShell } from '@dsh-workbench/shared/host';
 import type { LibNeed } from '@dsh-workbench/shared/host';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { isolatedInstallCommand, libInstallCommand } from '@dsh-workbench/adapter-runtime';
-import { OPENCLI_MANIFEST_FILE } from '../index.js';
+import { OPENCLI_MANIFEST_FILE } from '@dsh-workbench/adapter-runtime';
 import { LOCAL_PLUGIN_ENV, packageRouteOf, pluginInstallPlan, resetPackageRouteCache } from '../index.js';
 
 const DSH_HOME = '/tmp/dshhome';

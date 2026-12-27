@@ -1,6 +1,6 @@
 import type { DshClientContext } from '@dsh-workbench/shared';
 import { SIDEBAR_CHILD_SLOTS, SIDEBAR_FACTORY_CHILD_SLOTS } from '@dsh-workbench/shared';
-import type { SidebarEdition, SidebarEditionSnapshot } from '@/kernel/contract/sidebar-edition';
+import type { SidebarEdition, SidebarEditionSnapshot } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
 import { readSidebarEdition } from '@/shared/hooks/runtime/sidebar-edition';
 import { runtimeSidebarEdition, setRuntimeSidebarEdition } from './edition';
 

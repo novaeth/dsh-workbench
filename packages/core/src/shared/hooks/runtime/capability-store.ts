@@ -1,6 +1,7 @@
 import type { ApiResponse, CapabilityPayload } from '@dsh-workbench/shared';
 
 import { readCapabilityTransport } from '../data/fact-transports';
+import { createRetrySchedule } from '../data/retry-schedule';
 
 export type CapabilityMap = Record<string, CapabilityPayload>;
 
@@ -48,8 +49,6 @@ const UNCHECKED_RETRY_MS: readonly number[] = [3000, 10000, 30000];
 
 const FAILURE_RETRY_MS = 2000;
 
-const FAILURE_MAX_RETRIES = 3;
-
 function sameNeeds(left: CapabilityPayload['needs'], right: CapabilityPayload['needs']): boolean {
   if (left.length !== right.length) return false;
   const keyOf = (need: CapabilityPayload['needs'][number]): string => `${need.kind}:${need.name}`;
@@ -81,10 +80,6 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   let shared: { readonly force: boolean; readonly epoch: number; readonly promise: Promise<CapabilityMap | null> } | null = null;
   let epoch = 0;
   let reprobe: ReturnType<typeof setTimeout> | undefined;
-  let uncheckedTimer: ReturnType<typeof setTimeout> | undefined;
-  let uncheckedAttempts = 0;
-  let failureTimer: ReturnType<typeof setTimeout> | undefined;
-  let failureAttempts = 0;
   let current: CapabilityMap | null = null;
   const listeners = new Set<() => void>();
   let readSeq = 0;
@@ -101,16 +96,25 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
     for (const listener of [...probeListeners]) listener();
   }
 
+  const uncheckedRetry = createRetrySchedule(UNCHECKED_RETRY_MS, () => {
+    bumpEpoch();
+    void read({ mode: 'force', silent: true });
+  });
+
+  const failureRetry = createRetrySchedule(
+    [FAILURE_RETRY_MS, FAILURE_RETRY_MS, FAILURE_RETRY_MS],
+    () => {
+      bumpEpoch();
+      void read({ mode: 'force', silent: true });
+    },
+  );
+
   function clearUncheckedRetry(): void {
-    if (uncheckedTimer !== undefined) clearTimeout(uncheckedTimer);
-    uncheckedTimer = undefined;
-    uncheckedAttempts = 0;
+    uncheckedRetry.reset();
   }
 
   function clearFailureRetry(): void {
-    if (failureTimer !== undefined) clearTimeout(failureTimer);
-    failureTimer = undefined;
-    failureAttempts = 0;
+    failureRetry.reset();
   }
 
   function anyUnchecked(map: CapabilityMap | null): boolean {
@@ -171,26 +175,11 @@ export function createCapabilityStore(options: CapabilityStoreOptions = {}): Cap
   }
 
   function scheduleFailureRetry(): void {
-    if (failureTimer !== undefined) return;
-    if (failureAttempts >= FAILURE_MAX_RETRIES) return;
-    failureTimer = setTimeout(() => {
-      failureTimer = undefined;
-      failureAttempts += 1;
-      bumpEpoch();
-      void read({ mode: 'force', silent: true });
-    }, FAILURE_RETRY_MS);
+    failureRetry.schedule();
   }
 
   function scheduleUncheckedRetry(): void {
-    if (uncheckedTimer !== undefined) return;
-    const delay = UNCHECKED_RETRY_MS[uncheckedAttempts];
-    if (delay === undefined) return;
-    uncheckedTimer = setTimeout(() => {
-      uncheckedTimer = undefined;
-      uncheckedAttempts += 1;
-      bumpEpoch();
-      void read({ mode: 'force', silent: true });
-    }, delay);
+    uncheckedRetry.schedule();
   }
 
   function read(readOptions: CapabilityReadOptions): Promise<void> {

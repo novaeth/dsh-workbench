@@ -1,4 +1,4 @@
-import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   selfUpdateMark,
   selfUpdateNote,

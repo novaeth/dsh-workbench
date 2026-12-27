@@ -1,5 +1,5 @@
 import type { Translate } from '@dsh-workbench/shared';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { isShippedApplication } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { failureCode, failureReason } from '../../market/add/add-module-text';
 

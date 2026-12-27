@@ -1,6 +1,6 @@
 import { createElement as h } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
-import type { DiscoverEntry, DiscoverVersionRow } from '@/kernel/contract/market-index';
+import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import { installBlockedOf, latestVersionOf, publishDateText, versionFlagsOf } from './discover-view';
 import { useAddTask } from '../add/use-add-task';

@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import type { FactLog, ProfilePort, RouteTable } from '@dsh-workbench/shared/host';
 import { changesHandler, healthHandler, seamOf } from '@dsh-workbench/shared/host';
 import type { RuntimeStatus } from '@dsh-workbench/shared/host';
-import { DSH_PLUGINS_ROUTE } from '@/kernel/contract/dsh-plugins';
+import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
 import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '@/shared/api/host/workbench/workbench-settings';
 import {
   bundleInspectHandler,
@@ -19,8 +19,8 @@ import {
   BUNDLE_REGISTRIES_ROUTE,
   MODULE_VERSIONS_ROUTE,
   PACKAGE_REGISTRY_PROBE_ROUTE,
-} from '@/kernel/contract/bundle-install';
-import { MARKET_GIT_PROBE_ROUTE } from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { MARKET_GIT_PROBE_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 export function createHostRoutes(input: {
   readonly ctx: DshHostContext;

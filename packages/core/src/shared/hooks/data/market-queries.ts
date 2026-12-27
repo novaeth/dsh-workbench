@@ -18,7 +18,7 @@ import {
   type MarketInstalledPayload,
   type MarketSourcesPayload,
   type PublishPreview,
-} from '@/kernel/contract/market-index';
+} from '@dsh-workbench/shared/contract/protocol/market-index';
 
 export function readMarketDiscover(options: { readonly force?: boolean } = {}): Promise<ApiResponse<DiscoverPayload>> {
   return apiGet<DiscoverPayload>(MARKET_DISCOVER_ROUTE, options.force === true ? { force: '1' } : {});

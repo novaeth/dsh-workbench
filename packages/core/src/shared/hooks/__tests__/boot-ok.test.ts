@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOT_OK_ROUTE } from '@/kernel/contract/boot-ok';
+import { BOOT_OK_ROUTE } from '@dsh-workbench/shared/contract/protocol/boot-ok';
 import { reportBootOk } from '../runtime/boot-ok';
 
 describe('reportBootOk', () => {

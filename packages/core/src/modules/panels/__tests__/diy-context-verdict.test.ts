@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { verdictOf } from '../model/diy/diy-context';
 
 function change(over: Partial<BundleChange>): BundleChange {

@@ -1,17 +1,15 @@
 import { createElement as h, useState } from 'react';
-import type { Translate } from '@dsh-workbench/shared';
 import { IconChevronDownOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { PrereleaseChannel } from '@/kernel/contract/workbench-settings';
-import { PRERELEASE_CHANNELS } from '@/kernel/contract/workbench-settings';
+import type { Translate } from '@dsh-workbench/shared';
+import { MIN_BUSY_MS } from '@dsh-workbench/shared';
+import type { PrereleaseChannel } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
+import { PRERELEASE_CHANNELS } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
+import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
+import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
 import { SettingsControl } from '../rows/SettingsControl';
 import { SettingsRow } from '../rows/SettingsRow';
-import { useWorkbenchSettings } from '../options/use-workbench-settings';
 import styles from './UpdatePrereleaseItem.module.css';
-
-export interface UpdatePrereleaseItemProps {
-  readonly t: Translate;
-}
 
 const LABEL_KEYS: Readonly<Record<PrereleaseChannel, string>> = {
   rc: 'updatePrerelease.channel.rc',
@@ -23,13 +21,19 @@ function isChannel(value: string): value is PrereleaseChannel {
   return (PRERELEASE_CHANNELS as readonly string[]).includes(value);
 }
 
+export interface UpdatePrereleaseItemProps {
+  readonly t: Translate;
+}
+
+
 export function UpdatePrereleaseItem({ t }: UpdatePrereleaseItemProps): JSX.Element {
-  const settings = useWorkbenchSettings(t, t('updatePrerelease.failed'));
+  const settings = useWorkbenchSettingsRow('updatePrerelease', t, t('updatePrerelease.failed'));
+  const busy = useVisibleBusy(settings.busy, MIN_BUSY_MS);
   const [open, setOpen] = useState(false);
   const [override, setOverride] = useState<readonly PrereleaseChannel[] | null>(null);
   const stored = settings.snapshot?.settings.prereleaseChannels;
   const selected = override ?? stored ?? [];
-  const disabled = stored === undefined || settings.busy;
+  const disabled = stored === undefined || busy.busy;
 
   const toggle = (id: string): void => {
     if (!isChannel(id)) return;

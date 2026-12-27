@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
-import type { DiscoverDoc, InstalledPackageInfo } from '@/kernel/contract/market-index';
+import type { DiscoverDoc, InstalledPackageInfo } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readInstalledInfo, readMarketDoc } from '@/shared/hooks/data/market-queries';
 import { loadDiscoverDoc } from '../discover/discover-doc';
 import { nextLoadedInfo, readInstalledInfoSafely } from '../market/use-installed-info';

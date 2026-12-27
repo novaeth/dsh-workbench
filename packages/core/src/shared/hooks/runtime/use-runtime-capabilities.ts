@@ -6,6 +6,7 @@ import type {
   RuntimeStatus,
 } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '../data/runtime-queries';
+import { createRetrySchedule } from '../data/retry-schedule';
 
 let value: RuntimeCapabilities | undefined;
 let profile: RuntimeProfile | undefined;
@@ -13,13 +14,14 @@ let surface: HostSurface | undefined;
 let runtimes: Readonly<Record<string, RuntimeStatus>> | undefined;
 let started = false;
 
-const HEALTH_MAX_ATTEMPTS = 3;
 const HEALTH_RETRY_MS = 2_000;
 
-let attempts = 0;
-let retryTimer: ReturnType<typeof setTimeout> | undefined;
-
 const listeners = new Set<() => void>();
+
+const healthRetry = createRetrySchedule([HEALTH_RETRY_MS, HEALTH_RETRY_MS], () => {
+  if (started || value !== undefined) return;
+  load();
+});
 
 function publish(
   next: RuntimeCapabilities | undefined,
@@ -54,14 +56,8 @@ export function runtimeStatusesValue(): Readonly<Record<string, RuntimeStatus>> 
   return runtimes;
 }
 
-function clearRetry(): void {
-  if (retryTimer !== undefined) clearTimeout(retryTimer);
-  retryTimer = undefined;
-}
-
 export function resetRuntimeCapabilities(): void {
-  clearRetry();
-  attempts = 0;
+  healthRetry.reset();
   value = undefined;
   profile = undefined;
   surface = undefined;
@@ -71,14 +67,8 @@ export function resetRuntimeCapabilities(): void {
 }
 
 function retryLater(): void {
-  if (retryTimer !== undefined) return;
-  if (attempts >= HEALTH_MAX_ATTEMPTS) return;
   if (listeners.size === 0) return;
-  retryTimer = setTimeout(() => {
-    retryTimer = undefined;
-    if (started || value !== undefined) return;
-    load();
-  }, HEALTH_RETRY_MS);
+  healthRetry.schedule();
 }
 
 function failed(): void {
@@ -89,15 +79,14 @@ function failed(): void {
 
 function load(): void {
   started = true;
-  attempts += 1;
+  healthRetry.clear();
   void readRuntimeCapabilities().then(
     (answer) => {
       if (!answer.ok) {
         failed();
         return;
       }
-      attempts = 0;
-      clearRetry();
+      healthRetry.reset();
       publish(
         answer.capabilities,
         answer.runtimeProfile ?? undefined,

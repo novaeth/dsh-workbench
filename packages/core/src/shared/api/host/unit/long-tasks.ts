@@ -1,7 +1,7 @@
 import { longTaskRowOf } from '@dsh-workbench/shared/contract/long-task/row';
 import { longTaskRowsCollapsed } from '@dsh-workbench/shared/contract/long-task/tree';
 import type { LongTaskTreeRuns } from '@dsh-workbench/shared/host';
-import type { ShellLongTaskRow } from '@/kernel/contract/long-tasks';
+import type { ShellLongTaskRow } from '@dsh-workbench/shared/contract/protocol/long-tasks';
 
 export function shellLongTaskRows(
   runs: ReadonlyMap<string, LongTaskTreeRuns>,

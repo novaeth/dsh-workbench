@@ -6,8 +6,8 @@ import type {
   RouteTable,
 } from '@dsh-workbench/shared/host';
 import { diyPresetSourcesOf, presetPluginsOf } from '@dsh-workbench/shared/host';
-import type { WorkbenchDiyPresetsSnapshot } from '@/kernel/contract/workbench-settings';
-import { WORKBENCH_DIY_PRESETS_ROUTE } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchDiyPresetsSnapshot } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
+import { WORKBENCH_DIY_PRESETS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 
 function brokenIdsOf(rows: readonly { readonly id: string; readonly broken?: string | undefined }[]): Set<string> {
   const broken = new Set<string>();

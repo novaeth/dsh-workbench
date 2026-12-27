@@ -1,7 +1,7 @@
 import { Fragment, createElement as h, useMemo, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { marketText } from '@dsh-workbench/shared';
-import type { DiscoverEntry, DiscoverVersionRow } from '@/kernel/contract/market-index';
+import type { DiscoverEntry, DiscoverVersionRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   IconWarningOutlineRegular,
   Tag,

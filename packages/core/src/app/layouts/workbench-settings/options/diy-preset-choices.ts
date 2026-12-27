@@ -1,5 +1,5 @@
 import type { SelectFieldOption, Translate } from '@dsh-workbench/shared';
-import type { WorkbenchDiyPresetSource } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchDiyPresetSource } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 
 const BUILT_IN_COPY_KEYS: Readonly<Record<string, string>> = {
   standard: 'presetStandardName',

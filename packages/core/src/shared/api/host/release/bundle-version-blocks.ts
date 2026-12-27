@@ -7,7 +7,7 @@ import {
   SUPPORTED_API_VERSIONS,
   supplyPortOf,
 } from '@dsh-workbench/shared/host';
-import type { BundleIncompatible, ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
+import type { BundleIncompatible, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 const holdLog = new Map<string, string>();
 

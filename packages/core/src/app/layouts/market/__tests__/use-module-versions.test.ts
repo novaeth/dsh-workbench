@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type { InstalledPluginsPayload } from '@/shared/api/installed-plugins';
-import type { ModuleVersionsPayload } from '@/kernel/contract/bundle-install';
-import type { MarketInstalledModule } from '@/kernel/contract/market-index';
+import type { ModuleVersionsPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readInstalledPlugins, readModuleVersions, readWorkbenchVersion } from '@/shared/hooks/data/bundle-queries';
 import { readMarketInstalled } from '@/shared/hooks/data/market-queries';
 import {

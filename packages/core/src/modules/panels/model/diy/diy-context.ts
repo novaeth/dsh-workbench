@@ -2,7 +2,7 @@ import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-
 import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostSurface } from '@dsh-workbench/shared/host';
 import { supplyPortOf } from '@dsh-workbench/shared/host';
 import type { PanelsService } from '../service';

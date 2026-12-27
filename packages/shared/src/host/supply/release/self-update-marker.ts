@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { readJsonObject } from '../../runtime/fs/read-json.js';
+import { writeJsonFile } from '../../runtime/fs/fs-write.js';
 import type { SelfUpdateRequest } from '../../adapters/adapter-types.js';
 import {
   SELF_UPDATE_FAILURES,
@@ -91,6 +92,12 @@ export interface SelfUpdateMarkerOk {
   readonly phase?: UpdateJournalState | undefined;
   readonly committed?: boolean | undefined;
 }
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export type SelfUpdateMarkerWrite =
+  | SelfUpdateMarkerStart
+  | DistributiveOmit<Exclude<SelfUpdateMarkerEvent, SelfUpdateMarkerStart>, 'marker'>;
 
 export type SelfUpdateMarkerEvent =
   | SelfUpdateMarkerStart
@@ -241,6 +248,19 @@ export function markerTransitionOf(event: SelfUpdateMarkerEvent): SelfUpdateMark
     phase: event.phase,
     committed: event.committed,
   });
+}
+
+export function writeSelfUpdateMarker(
+  file: string,
+  event: SelfUpdateMarkerWrite,
+  fallback: SelfUpdateMarkerData = {},
+): SelfUpdateMarkerData {
+  const next =
+    event.kind === 'start'
+      ? markerTransitionOf(event)
+      : markerTransitionOf({ ...event, marker: readSelfUpdateMarkerFile(file) ?? fallback });
+  writeJsonFile(file, next);
+  return next;
 }
 
 export function markerBusyOf(

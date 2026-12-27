@@ -1,5 +1,5 @@
-import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
-import type { MarketInstalledModule } from '@/kernel/contract/market-index';
+import type { ModuleVersion, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 
 function byPkgOf<T extends { readonly pkg: string }>(items: readonly T[]): ReadonlyMap<string, T> {

@@ -9,7 +9,7 @@ import {
   readProfilePackage,
   writeGenerationPointer,
 } from '@dsh-workbench/shared/host';
-import { readBundleManager } from '../index.js';
+import { readBundleManager } from '@dsh-workbench/shared/host';
 
 function fakeContext(manager: unknown): DshHostContext {
   return { get: (name: string) => (name === 'pluginManager' ? manager : undefined) } as unknown as DshHostContext;

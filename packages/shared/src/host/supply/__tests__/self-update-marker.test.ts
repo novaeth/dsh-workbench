@@ -11,6 +11,7 @@ import {
   markerViewStateOf,
   markerWith,
   readSelfUpdateMarkerFile,
+  writeSelfUpdateMarker,
 } from '../release/self-update-marker.js';
 
 const AT = '2026-11-10T12:00:00.000Z';
@@ -318,5 +319,50 @@ describe('已生效判定：实际运行版本 === marker.version', () => {
     expect(markerConfirmedOf({ state: 'running', version: '2.0.0' }, '2.0.0')).toBe(false);
     expect(markerConfirmedOf({ state: 'ok', version: '2.0.0' }, '2.0.0')).toBe(false);
     expect(markerConfirmedOf(undefined, '2.0.0')).toBe(false);
+  });
+});
+
+describe('marker 写协议：读当前 → 回退 → 迁移 → 落盘', () => {
+  it('★ 文件不在时用 fallback 做底，写出迁移后的整份 marker', () => {
+    const file = markerFile(undefined);
+    const fallback = { ...REQUEST, state: 'running' as const, version: '1.0.0', at: AT };
+    const written = writeSelfUpdateMarker(
+      file,
+      { kind: 'committed', version: '2.0.0', at: '2026-11-10T12:05:00.000Z' },
+      fallback,
+    );
+    expect(written).toMatchObject({ pkg: '@dsh-workbench/core', state: 'pending-restart', version: '2.0.0' });
+    expect(readSelfUpdateMarkerFile(file)).toMatchObject({
+      dshHome: '/home/test',
+      profile: 'desktop',
+      from: '1.0.0',
+      to: '2.0.0',
+      state: 'pending-restart',
+      version: '2.0.0',
+    });
+  });
+
+  it('★ 文件已在时以文件里的当前状态为底，fallback 只兜底', () => {
+    const file = markerFile(JSON.stringify({ pkg: '@dsh-workbench/core', state: 'pending-restart', version: '2.0.0', at: AT }));
+    writeSelfUpdateMarker(
+      file,
+      { kind: 'ok', version: '2.0.0', at: '2026-11-10T12:06:00.000Z' },
+      { pkg: 'fallback-had-lost' },
+    );
+    expect(readSelfUpdateMarkerFile(file)).toMatchObject({ pkg: '@dsh-workbench/core', state: 'ok', version: '2.0.0' });
+  });
+
+  it('★ start 事件直接落请求里的起始状态', () => {
+    const file = markerFile(undefined);
+    writeSelfUpdateMarker(file, { kind: 'start', request: REQUEST, at: AT });
+    expect(readSelfUpdateMarkerFile(file)).toMatchObject({ pkg: '@dsh-workbench/core', state: 'running', version: '1.0.0' });
+  });
+
+  it('★ runner / progress / failed 事件都带上当前 marker 的其他字段', () => {
+    const file = markerFile(JSON.stringify({ ...REQUEST, state: 'running', version: '1.0.0', at: AT }));
+    writeSelfUpdateMarker(file, { kind: 'progress', progress: { done: 1, total: 3, step: 'install' }, at: '2026-11-10T12:01:00.000Z' });
+    expect(readSelfUpdateMarkerFile(file)).toMatchObject({ pkg: '@dsh-workbench/core', progress: { done: 1, total: 3, step: 'install' } });
+    writeSelfUpdateMarker(file, { kind: 'failed', version: '1.0.0', at: '2026-11-10T12:02:00.000Z', failure: 'incompatible' });
+    expect(readSelfUpdateMarkerFile(file)).toMatchObject({ pkg: '@dsh-workbench/core', state: 'failed', failure: 'incompatible' });
   });
 });

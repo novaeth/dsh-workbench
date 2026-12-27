@@ -7,7 +7,7 @@ import type { VersionsCheck } from '../../market/market/use-module-versions';
 import type { VersionsPart } from '../../market/market/use-module-versions';
 import { sectionChecksOf } from '../market-sections/market-section-checks';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
-import type { ModuleVersion } from '@/kernel/contract/bundle-install';
+import type { ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { latestCheckSummary } from '../market-rows/market-rows';
 import type { MarketCheckState } from './market-check';
 

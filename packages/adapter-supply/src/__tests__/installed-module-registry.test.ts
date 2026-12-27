@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { forgetUserRegistry, rememberPackageSource, setUserRegistry } from '@dsh-workbench/shared/host';
-import { isRegistryDependencySpec, readInstalledModule, readProfilePackage } from '../index.js';
+import { isRegistryDependencySpec, readInstalledModule, readProfilePackage } from '@dsh-workbench/shared/host';
 
 const dirs: string[] = [];
 

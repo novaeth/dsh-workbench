@@ -1,5 +1,5 @@
 import type { InstalledModule, SupplyPort } from '@dsh-workbench/shared/host';
-import { readSelfUpdateMarker } from '@/shared/api/host/release/self-update-marker';
+import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host';
 
 export interface ExternalSwapDeps {
   readonly supply: Pick<SupplyPort, 'startSelfUpdate'>;
@@ -61,7 +61,7 @@ export async function swapExternally(
   const deadline = Date.now() + (deps.waitMs ?? DEFAULT_WAIT_MS);
   let state = 'timeout';
   while (Date.now() < deadline) {
-    const read = readSelfUpdateMarker(marker);
+    const read = readSelfUpdateMarkerFile(marker) ?? {};
     if (read.pkg === input.pkg && read.state !== undefined && read.state !== 'running') {
       state = read.state;
       break;

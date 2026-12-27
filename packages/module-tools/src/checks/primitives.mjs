@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { flagOf, isOnly } from '../support/check-context.mjs';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { sourceFilesOf } from '../support/files.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 import {
   PRIMITIVES_SPECIFIER,
   installedPrimitives,
@@ -29,20 +29,6 @@ function declares(declared, specifier) {
   if (declared.has(specifier)) return true;
   const short = specifier.replace(/^@deepseek-ai\/(dsh-client-)?/, '');
   return declared.has(short);
-}
-
-function sourceFiles(dir, acc = []) {
-  if (!existsSync(dir)) return acc;
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      if (entry === '__tests__' || entry === 'node_modules') continue;
-      sourceFiles(full, acc);
-    } else if (/\.tsx?$/.test(entry) && !/\.test\.tsx?$/.test(entry)) {
-      acc.push(full);
-    }
-  }
-  return acc;
 }
 
 export const title = 'dsh 原语只从模块表获取';
@@ -234,7 +220,7 @@ function versionOf(manifestPath) {
 }
 
 export async function run(options = {}) {
-  const modulePackages = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modulePackages = scopedModulePackages(options);
   const face = isOnly(options.context, 'primitives')
     ? faceOf(modulePackages, options.context)
     : { notes: ['（查看 dsh 原语内容：dsh-wb-module check --only primitives）'], payload: undefined };
@@ -248,7 +234,7 @@ export async function run(options = {}) {
     const declared = new Set(pkg.manifest.dsh?.client?.external ?? []);
     const used = new Map();
 
-    for (const file of sourceFiles(join(pkg.dir, 'src'))) {
+    for (const file of sourceFilesOf(join(pkg.dir, 'src'), { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
       const text = readFileSync(file, 'utf8');
       for (const match of text.matchAll(IMPORT)) {
         const specifier = match[1] ?? match[2];

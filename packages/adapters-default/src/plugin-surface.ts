@@ -1,10 +1,7 @@
 import type { PluginSurface, Seam } from '@dsh-workbench/shared/host';
 import { createOpencli } from '@dsh-workbench/adapter-runtime';
-import {
-  createDeclarationLookup,
-  createPluginCatalog,
-  createPluginUnits,
-} from '@dsh-workbench/adapter-supply';
+import { createDeclarationLookup } from '@dsh-workbench/shared/host';
+import { createPluginCatalog, createPluginUnits } from '@dsh-workbench/adapter-supply';
 
 export function createPluginSurface(options: {
   readonly seam?: Seam | undefined;

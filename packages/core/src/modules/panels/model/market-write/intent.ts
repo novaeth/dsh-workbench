@@ -1,7 +1,7 @@
 import type { ActivityKind, LandingKind, MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { provisionActionSpecOf, provisionJournalTargetOf, provisionTargetOf } from '@dsh-workbench/shared/host';
 import type { ProvisionAction, ProvisionActionSpec } from '@dsh-workbench/shared/host';
-import type { BundleCancellation } from '@/kernel/contract/bundle-install';
+import type { BundleCancellation } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { SharedDependency } from '../market-install/market-dependency';
 import type {
   BundleInstallOptions,

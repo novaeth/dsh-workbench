@@ -1,11 +1,11 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DSW_PREFIX, dshHome, nearestTokens, readTokens, workbenchRoot } from '@dsh-workbench/shared/host';
 import { shellRulesIn } from '../build/css-shell.mjs';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { sourceFilesOf } from '../support/files.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 import { auditFontSizes, fontScaleNotes, fontScaleOf } from '../build/font-scale.mjs';
 
 const BARE_ANCHOR = /(?<![\w$])(?:h\(\s*['"]a['"]|jsx\(\s*['"]a['"]|<a(?=[\s>/]))/g;
@@ -299,16 +299,6 @@ function contractOf(moduleDir, onBroken = () => {}) {
 
 export const title = '样式归属';
 
-function walk(dir, acc = []) {
-  for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry === 'dist') continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walk(full, acc);
-    else acc.push(full);
-  }
-  return acc;
-}
-
 function isTestSource(file) {
   return /(^|[\\/])__tests__[\\/]/.test(file) || /\.test\.[cm]?tsx?$/.test(file);
 }
@@ -327,7 +317,7 @@ export async function run(options = {}) {
   const actionAreaHits = new Set();
   const formHits = new Set();
   const anchorHits = new Set();
-  const modules = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modules = scopedModulePackages(options);
   const parseProblems = [];
   const onBroken = (message) => {
     if (!parseProblems.includes(message)) parseProblems.push(message);
@@ -350,7 +340,7 @@ export async function run(options = {}) {
     const source = `${versionOf(tokens.dsw, 'dsh 主题')} + ${versionOf(tokens.wb, '工作台')}`;
     const hits = [];
     for (const pkg of modules) {
-      for (const file of walk(pkg.dir)) {
+      for (const file of sourceFilesOf(pkg.dir, { extensions: null, skipDirs: ['node_modules', 'dist'] })) {
         if (!/\.(css|ts|tsx)$/.test(file) || isTestSource(file)) continue;
         let text;
         try {
@@ -389,7 +379,7 @@ export async function run(options = {}) {
   }
   for (const pkg of modules) {
     const contract = contracts.get(pkg.dir);
-    for (const file of walk(pkg.dir)) {
+    for (const file of sourceFilesOf(pkg.dir, { extensions: null, skipDirs: ['node_modules', 'dist'] })) {
       if (!/\.(css|ts|tsx)$/.test(file)) continue;
       let text;
       try {
@@ -517,12 +507,12 @@ export async function run(options = {}) {
   const bindings = [];
   for (const pkg of modules) {
     const defined = new Map();
-    for (const file of walk(pkg.dir)) {
+    for (const file of sourceFilesOf(pkg.dir, { extensions: null, skipDirs: ['node_modules', 'dist'] })) {
       if (!/\.module\.css$/.test(file)) continue;
       const text = readFileSync(file, 'utf8').replace(/:global\([^)]*\)/g, '');
       defined.set(file, new Set(Array.from(text.matchAll(/\.([A-Za-z][\w-]*)/g), (m) => m[1])));
     }
-    for (const file of walk(pkg.dir)) {
+    for (const file of sourceFilesOf(pkg.dir, { extensions: null, skipDirs: ['node_modules', 'dist'] })) {
       if (!/\.tsx?$/.test(file) || isTestSource(file)) continue;
       const text = readFileSync(file, 'utf8');
       for (const hit of text.matchAll(/import\s+([A-Za-z_$][\w$]*)\s+from\s+'([^']*\.module\.css)'/g)) {

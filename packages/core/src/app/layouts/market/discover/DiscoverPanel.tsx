@@ -1,7 +1,7 @@
 import { Fragment, createElement as h, useLayoutEffect } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
 import { Button, IconWarningOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { DiscoverPayload } from '@/kernel/contract/market-index';
+import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DiscoverDetail } from './discover-detail';
 import { DiscoverDialogs } from './discover-dialogs';
 import { DiscoverRows } from './discover-rows';

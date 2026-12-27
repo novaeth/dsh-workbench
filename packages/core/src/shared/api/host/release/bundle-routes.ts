@@ -34,7 +34,7 @@ import {
   type ModuleVersionsPayload,
   type BundleInspection,
   type WorkbenchSelfUpdate,
-} from '@/kernel/contract/bundle-install';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketJournal } from '../market/market-journal.js';
 import { checkReadProgressOf, probeableModuleOf } from '../module/module-version-progress.js';
 import { workbenchVersion } from './bundle-workbench-version.js';

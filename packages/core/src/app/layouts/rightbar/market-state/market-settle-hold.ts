@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { readText, writeText, type Translate } from '@dsh-workbench/shared';
-import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
 import type { MarketFailure } from '../market-rows/market-row-types';
 import { selfUpdateFailureCardOf } from '../failure/market-problem-card';

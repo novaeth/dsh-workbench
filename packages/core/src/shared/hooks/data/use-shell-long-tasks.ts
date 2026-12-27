@@ -5,7 +5,7 @@ import {
   LONG_TASKS_ROUTE,
   type ShellLongTaskRow,
   type ShellLongTasksPayload,
-} from '@/kernel/contract/long-tasks';
+} from '@dsh-workbench/shared/contract/protocol/long-tasks';
 import { requestResource } from './use-api-resource';
 import { factTransportMode, subscribeFactTransportMode } from './fact-transport';
 import { subscribeFactRevision } from './use-facts';

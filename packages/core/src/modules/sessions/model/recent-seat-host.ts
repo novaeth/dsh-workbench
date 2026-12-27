@@ -8,8 +8,8 @@ import type {
   DshWorkspaceRegistry,
   RouteTable,
 } from '@dsh-workbench/shared/host';
-import { RECENT_SEATS_ROUTE } from '@/kernel/contract/recent-seats';
-import type { RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
+import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
+import type { RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { createRecentSeatStore, type RecentSeatStore } from './recent-seat-store';
 import {
   recentSeatInput,

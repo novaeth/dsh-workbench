@@ -4,7 +4,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import { createSeam } from '@dsh-workbench/shared/host';
-import { declarationRefusalOf, pathDeclarationOf, registryDeclarationOf } from '../index.js';
+import { declarationRefusalOf, pathDeclarationOf } from '@dsh-workbench/shared/host';
+import { registryDeclarationOf } from '../index.js';
 
 function seamFor(shell: DshShell) {
   return createSeam({ shell, runtimeRoot: '/tmp/wb-seam-test' });

@@ -1,5 +1,5 @@
-import type { BundleVersionList, LatestUnavailable, ModuleUpdateBlock } from '@/kernel/contract/bundle-install';
-import type { MarketInstalledModule } from '@/kernel/contract/market-index';
+import type { BundleVersionList, LatestUnavailable, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketInstalledModule } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstallFailure, MarketBlockedSource, MarketLevel, UnitTitle } from '@dsh-workbench/shared';
 import type { SelfUpdateProgress } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { ActivityFailureCode, ActivityKind } from '@dsh-workbench/shared/contract/protocol/market-activity';

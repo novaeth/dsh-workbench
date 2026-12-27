@@ -4,8 +4,8 @@ import type {
   ConfigSyncProfile,
   ConfigSyncRow,
   ConfigSyncSnapshot,
-} from '@/kernel/contract/config-sync';
-import { CONFIG_SYNC_RESOURCE, CONFIG_SYNC_ROUTE } from '@/kernel/contract/config-sync';
+} from '@dsh-workbench/shared/contract/protocol/config-sync';
+import { CONFIG_SYNC_RESOURCE, CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 import { Spinner } from '@dsh-workbench/shared';
 import type { ModuleBlocker, Translate } from '@dsh-workbench/shared';
 import { MIN_BUSY_MS, Note, SkeletonRows, blockerOfError } from '@dsh-workbench/shared';

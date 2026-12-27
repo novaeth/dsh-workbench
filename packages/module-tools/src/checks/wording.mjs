@@ -1,8 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { moduleMessagesOf } from '../support/messages.mjs';
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { sourceFilesOf as filesIn } from '../support/files.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 import { COLLOQUIAL, INTERNAL_UI, UI_COLLOQUIAL, matches } from '../copy-terms.mjs';
 import { tooltipLengthFindings } from '../tooltip-length.mjs';
 
@@ -17,22 +17,10 @@ function label(left, right) {
   return right === '' ? `删掉「${left}」` : `把「${left}」改成「${right}」`;
 }
 
-function sourceFilesOf(dir) {
-  const out = [];
-  if (!existsSync(dir)) return out;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '__tests__') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...sourceFilesOf(full));
-    else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.[tj]sx?$/.test(entry.name)) out.push(full);
-  }
-  return out;
-}
-
 export const title = '模块文案';
 
 export async function run(options = {}) {
-  const modules = scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope);
+  const modules = scopedModulePackages(options);
   const problems = [];
   const skipped = [];
   let checked = 0;
@@ -64,7 +52,7 @@ export async function run(options = {}) {
         problems.push(`${pkg.manifest.name}: messages.zh.${key} ${label(term, replacement)}（内部词不上屏）`);
       }
     }
-    for (const file of sourceFilesOf(join(pkg.dir, 'src'))) {
+    for (const file of filesIn(join(pkg.dir, 'src'), { skipDirs: ['node_modules', '__tests__'], skipTests: true })) {
       const sourceText = readFileSync(file, 'utf8');
       const fileName = relative(pkg.dir, file);
       for (const item of tooltipLengthFindings({ sourceText, fileName, zh, en: messages.en ?? {} })) {

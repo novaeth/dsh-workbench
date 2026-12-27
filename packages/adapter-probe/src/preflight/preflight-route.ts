@@ -6,6 +6,7 @@ import type { RouteTable } from '@dsh-workbench/shared/host';
 import { OPENCLI_PIN, OPENCLI_PIN_ENV, PREFLIGHT_INSTALL_TIMEOUT_MS, PREFLIGHT_VERSION_TIMEOUT_MS, VERIFIED_DSH, dshHome, dshHostGapOf, dshInstallAnchorOf, dshTierOf, dshVersionFrom, param, preflightHandler, runtimePinOf, type Seam, workbenchRoot } from '@dsh-workbench/shared/host';
 import { opencliBuiltAt, opencliPackageDir, toolchainDir, toolchainInstallStateOf, upgradeLegacyOpencliPlugins } from '@dsh-workbench/adapter-runtime';
 import { WAKE_BROWSER_ROUTE } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
+import { profileDirOf } from '@dsh-workbench/shared/host';
 import { runBootstrapCommand } from '../runtime/bootstrap-run.js';
 import { createDiyPresetProbe, DIY_UPGRADE_COMMAND } from './diy-preset-health.js';
 import { installIsolatedRuntime } from '../install/isolated-install.js';
@@ -16,7 +17,6 @@ import { hostSurface } from '../runtime/platform.js';
 import { createPreflight } from './preflight.js';
 import { probeDesktopToolchain } from '../toolchain/toolchain-probe.js';
 import { createDesktopBrowser, type DesktopBrowser } from '../runtime/browser-wake.js';
-import { profileDirOf } from '@dsh-workbench/adapter-supply';
 import { holdToolchainLock } from '../toolchain/toolchain-lock.js';
 
 function desktopBrowserOf(input: {

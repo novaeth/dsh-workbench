@@ -1,7 +1,7 @@
 import type { RuntimeProfile, Translate } from '@dsh-workbench/shared';
 import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host';
 import styles from './BootGate.module.css';
-import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@/kernel/contract/preflight-wake';
+import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@dsh-workbench/shared/contract/protocol/preflight-wake';
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';

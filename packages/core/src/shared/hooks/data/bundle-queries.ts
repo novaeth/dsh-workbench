@@ -9,7 +9,7 @@ import {
   type BundleRegistriesPayload,
   type ModuleVersionsPayload,
   type PackageRegistryProbePayload,
-} from '@/kernel/contract/bundle-install';
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
   INSTALLED_PLUGINS_ROUTE,
   type InstalledPluginsPayload,

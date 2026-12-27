@@ -1,8 +1,8 @@
 import dayjs from 'dayjs';
 import { hostLabel, hostRequirementParams } from '../../host-requirement';
-import type { WorkbenchSelfUpdate } from '@/kernel/contract/bundle-install';
+import type { WorkbenchSelfUpdate } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketNote, MarketRowAction } from '../market-rows/market-row-types';
-import { actionSpecOf, awaitsReadBackOf } from './market-action-spec';
+import { actionSpecOf } from './market-action-spec';
 
 export function swapUntil(
   action: MarketRowAction,
@@ -11,14 +11,6 @@ export function swapUntil(
 ): string | undefined {
   if (!actionSpecOf(action).swapUntil || application !== 'restart-required') return undefined;
   return latest;
-}
-
-export function awaitsReadBack(
-  action: MarketRowAction,
-  application: string | undefined,
-  version: string | undefined,
-): boolean {
-  return awaitsReadBackOf(action, application, version);
 }
 
 export type SelfUpdateCause = NonNullable<WorkbenchSelfUpdate['reason']>;

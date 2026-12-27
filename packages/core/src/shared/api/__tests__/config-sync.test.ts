@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readPatchDocument } from '@dsh-workbench/shared/host';
-import { CONFIG_SYNC_RESOURCE, CONFIG_SYNC_ROUTE } from '@/kernel/contract/config-sync';
+import { CONFIG_SYNC_RESOURCE, CONFIG_SYNC_ROUTE } from '@dsh-workbench/shared/contract/protocol/config-sync';
 
 describe('配置同步的契约', () => {
   it('读走 GET 的标准路由表，写走面板自己的 actions 通道', () => {

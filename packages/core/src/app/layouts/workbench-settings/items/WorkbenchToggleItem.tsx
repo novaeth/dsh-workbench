@@ -1,10 +1,12 @@
 import { createElement as h, useState } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
+import { MIN_BUSY_MS } from '@dsh-workbench/shared';
 import { Switch } from '@deepseek-ai/dsh-client-ui-primitives';
-import type { WorkbenchSettings } from '@/kernel/contract/workbench-settings';
+import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { SettingsControl } from '../rows/SettingsControl';
 import { SettingsRow } from '../rows/SettingsRow';
-import { useWorkbenchSettings } from '../options/use-workbench-settings';
+import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
+import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 
 export type WorkbenchToggleField = 'mcpOnDemand';
 
@@ -23,7 +25,8 @@ export function WorkbenchToggleItem({
   description,
   failed,
 }: WorkbenchToggleItemProps): JSX.Element {
-  const settings = useWorkbenchSettings(t, failed);
+  const settings = useWorkbenchSettingsRow(field, t, failed);
+  const busy = useVisibleBusy(settings.busy, MIN_BUSY_MS);
   const [override, setOverride] = useState<boolean | null>(null);
   const stored: WorkbenchSettings[WorkbenchToggleField] | undefined = settings.snapshot?.settings[field];
   const checked = override ?? stored ?? false;
@@ -44,7 +47,7 @@ export function WorkbenchToggleItem({
         <SettingsControl t={t} readFailed={settings.readFailed} onRetry={settings.retry}>
           <Switch
             checked={checked}
-            disabled={stored === undefined || settings.busy}
+            disabled={stored === undefined || busy.busy}
             label={title}
             onChange={toggle}
           />

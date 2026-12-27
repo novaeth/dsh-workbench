@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { ApiError } from '@dsh-workbench/shared';
 import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract/facts';
 import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { fetchMarketJournal } from '@/shared/hooks/data/market-queries';
-import { useFactInvalidate, useFactRevision } from '@/shared/hooks/data/use-facts';
+import { useFactInvalidate } from '@/shared/hooks/data/use-facts';
+import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
+import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
+import { errorStateOf } from '@/shared/hooks/data/resource-view';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
-import { createMarketSnapshotStore, errorStateOf } from './market-snapshot-store';
+import { createMarketSnapshotStore } from './market-snapshot-store';
 
 export { marketSessionStartedAt } from './market-snapshot-store';
 
@@ -14,9 +16,14 @@ export function useMarketSnapshotRefresh(): () => void {
   return useCallback(() => invalidate(MARKET_FACT), [invalidate]);
 }
 
-export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSnapshot> {
-  const [store] = useState(() => createMarketSnapshotStore());
-  const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
+interface RefreshableStore<T> {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): ResourceState<T>;
+  refresh(): Promise<void>;
+}
+
+function useRefreshableStore<T>(store: RefreshableStore<T>, refreshToken: number): ResourceState<T> {
+  const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const token = useRef(refreshToken);
   useEffect(() => {
     if (token.current === refreshToken) return;
@@ -26,37 +33,61 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
   return state;
 }
 
-export function useMarketJournal(refreshToken: number): ResourceState<MarketJournalSnapshot> {
-  const revision = useFactRevision(MARKET_JOURNAL_FACT);
-  const [state, setState] = useState<ResourceState<MarketJournalSnapshot>>({ phase: 'loading' });
+export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSnapshot> {
+  const [store] = useState(() => createMarketSnapshotStore());
+  return useRefreshableStore(store, refreshToken);
+}
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let alive = true;
-    const fail = (error: ApiError): void => {
-      if (!alive) return;
-      setState((previous) => errorStateOf(previous, error));
-    };
-    const read = async (): Promise<void> => {
-      try {
-        const response = await fetchMarketJournal(controller.signal);
-        if (!alive) return;
-        if (response.ok) {
-          setState({ phase: 'ready', value: response as unknown as MarketJournalSnapshot, at: Date.now() });
-          return;
-        }
-        fail(response.error);
-      } catch (error) {
-        if (!alive || controller.signal.aborted) return;
-        fail({ code: 'network', message: error instanceof Error ? error.message : String(error) });
+function createMarketJournalClientStore(): {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): ResourceState<MarketJournalSnapshot>;
+  refresh(): Promise<void>;
+} {
+  let state: ResourceState<MarketJournalSnapshot> = { phase: 'loading' };
+  let controller: AbortController | null = null;
+  let ticket = 0;
+  let notify: () => void = () => {};
+  const refresh = async (): Promise<boolean | void> => {
+    controller?.abort();
+    const current = new AbortController();
+    controller = current;
+    const id = (ticket += 1);
+    try {
+      const response = await fetchMarketJournal(current.signal);
+      if (id !== ticket) return;
+      if (response.ok) {
+        state = { phase: 'ready', value: response as unknown as MarketJournalSnapshot, at: Date.now() };
+        notify();
+        return true;
       }
-    };
-    void read();
-    return () => {
-      alive = false;
-      controller.abort();
-    };
-  }, [refreshToken, revision]);
+      state = errorStateOf(state, response.error);
+      notify();
+      return false;
+    } catch (error) {
+      if (id !== ticket || current.signal.aborted) return;
+      state = errorStateOf(state, {
+        code: 'network',
+        message: error instanceof Error ? error.message : String(error),
+      });
+      notify();
+      return false;
+    }
+  };
+  const { store, notify: publish } = createFactBackedStore({
+    subscribeFact: (listener) => subscribeFactRevision(MARKET_JOURNAL_FACT, listener),
+    refresh,
+    getSnapshot: () => state,
+    onStop: () => {
+      controller?.abort();
+      controller = null;
+      ticket += 1;
+    },
+  });
+  notify = publish;
+  return store;
+}
 
-  return state;
+export function useMarketJournal(refreshToken: number): ResourceState<MarketJournalSnapshot> {
+  const [store] = useState(() => createMarketJournalClientStore());
+  return useRefreshableStore(store, refreshToken);
 }

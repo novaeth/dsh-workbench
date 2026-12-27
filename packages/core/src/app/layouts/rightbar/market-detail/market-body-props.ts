@@ -1,16 +1,12 @@
 import type { ReactNode, Translate } from '@dsh-workbench/shared';
 import type { FailureCardExtras, FailureCardModel } from '../failure/failure-card-text';
-import type {
-  DetailDependency,
-  MarketAct,
-  MarketDisplayState,
-  MarketFailure,
-  MarketRow,
-  Pending,
-  SharedRow,
-  VersionsCheck,
-  VersionsPart,
-} from './market-body-types';
+import type { MarketAct } from '../market-state/market-act';
+import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
+import type { MarketDisplayState } from '../market-rows/market-display';
+import type { Pending } from '../market-rows/market-pending-rows';
+import type { DetailDependency } from './market-detail-deps';
+import type { SharedRow } from './market-shared-rows';
+import type { VersionsCheck, VersionsPart } from '../../market/market/use-module-versions';
 
 export interface MarketBodyProps {
   readonly t: Translate;

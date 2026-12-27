@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshHostContext, RouteTable } from '@dsh-workbench/shared/host';
-import { RECENT_SEATS_ROUTE } from '@/kernel/contract/recent-seats';
+import { RECENT_SEATS_ROUTE } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 import { mountRecentSeats, recentSeatsHandler } from '../recent-seat-host';
 import { createRecentSeatStore } from '../recent-seat-store';
 

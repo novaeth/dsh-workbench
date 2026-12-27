@@ -1,10 +1,9 @@
-import { discoverModulePackages } from '../support/discover.mjs';
-import { scopedPackages } from '../support/scope.mjs';
+import { scopedModulePackages } from '../support/scope.mjs';
 
 export const title = '工作台模块不声明 dsh.bundle';
 
 function publishableModules(options) {
-  return scopedPackages(discoverModulePackages({ root: process.cwd() }), options.scope).filter(
+  return scopedModulePackages(options).filter(
     (pkg) => pkg.manifest.dsh?.workbench?.unit !== undefined && pkg.manifest.private !== true,
   );
 }

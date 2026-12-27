@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DiscoverSourceRow } from '@/kernel/contract/market-index';
+import type { DiscoverSourceRow } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { mergeKnownSources } from '../discover/use-discover';
 
 function source(id: string): DiscoverSourceRow {

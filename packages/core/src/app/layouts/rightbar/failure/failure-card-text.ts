@@ -1,6 +1,6 @@
 import type { InstallFailure, Translate } from '@dsh-workbench/shared';
 import type { ActivityFailureCode } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { failureCode } from '../../market/add/add-module-text';
 import { hostLabel } from '../../host-requirement';
 

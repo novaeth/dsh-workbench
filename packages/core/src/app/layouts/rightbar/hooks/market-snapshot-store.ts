@@ -4,6 +4,7 @@ import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/mar
 import { fetchMarketSnapshot } from '@/shared/hooks/data/market-queries';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
+import { errorStateOf } from '@/shared/hooks/data/resource-view';
 import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
 
 let sessionStartedAt: number | null = null;
@@ -30,15 +31,6 @@ export interface MarketSnapshotClientStore {
   refresh(): Promise<void>;
 }
 
-export function errorStateOf<T>(previous: ResourceState<T>, error: ApiError): ResourceState<T> {
-  return {
-    phase: 'error',
-    error,
-    ...(previous.value === undefined ? {} : { value: previous.value, stale: true }),
-    ...(previous.at === undefined ? {} : { at: previous.at }),
-  };
-}
-
 function loadingStateOf(previous: ResourceState<MarketSnapshot>): ResourceState<MarketSnapshot> {
   return {
     phase: 'loading',
@@ -50,9 +42,6 @@ function loadingStateOf(previous: ResourceState<MarketSnapshot>): ResourceState<
 
 export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps): MarketSnapshotClientStore {
   let state: ResourceState<MarketSnapshot> = { phase: 'loading' };
-  let running = false;
-  let retry: ReturnType<typeof globalThis.setTimeout> | null = null;
-  let attempts = 0;
   let controller: AbortController | null = null;
   let timeout: ReturnType<typeof globalThis.setTimeout> | null = null;
   let queued = false;
@@ -64,36 +53,18 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
     notify();
   };
 
-  const clearRetry = (): void => {
-    if (retry === null) return;
-    globalThis.clearTimeout(retry);
-    retry = null;
-  };
-
   const clearReadTimeout = (): void => {
     if (timeout === null) return;
     globalThis.clearTimeout(timeout);
     timeout = null;
   };
 
-  function scheduleRetry(): void {
-    clearRetry();
-    retry = globalThis.setTimeout(() => {
-      retry = null;
-      if (!running) return;
-      attempts += 1;
-      void startRead();
-    }, SNAPSHOT_RETRY_MS);
-  }
-
   function reportReadFailure(error: ApiError, id: number): void {
     if (id !== ticket) return;
     apply(errorStateOf(state, error));
-    if (running && attempts + 1 < SNAPSHOT_MAX_ATTEMPTS) scheduleRetry();
   }
 
-  async function startRead(): Promise<void> {
-    clearRetry();
+  async function startRead(): Promise<boolean | void> {
     if (controller !== null) {
       queued = true;
       return;
@@ -114,7 +85,7 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
       return next;
     };
 
-    const read = async (): Promise<void> => {
+    const read = async (): Promise<boolean | void> => {
       let response: ApiResponse<MarketSnapshot>;
       try {
         response = await deps.read(current.signal);
@@ -127,13 +98,11 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
           reportReadFailure({ code: 'network', message: error instanceof Error ? error.message : String(error) }, id);
         }
         if (next) void startRead();
-        return;
+        return false;
       }
       const next = finish();
       if (id !== ticket) return;
       if (response.ok) {
-        attempts = 0;
-        clearRetry();
         const value = response as unknown as MarketSnapshot;
         if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) {
           const known = lastAccepted;
@@ -149,24 +118,22 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
           sessionStartedAt ??= value.serverNow;
           apply({ phase: 'ready', value, at: Date.now() });
         }
-      } else {
-        reportReadFailure(response.error, id);
+        if (next) void startRead();
+        return true;
       }
+      reportReadFailure(response.error, id);
       if (next) void startRead();
+      return false;
     };
-    await read();
+    return read();
   }
 
   const { store, notify: publish } = createFactBackedStore({
     subscribeFact: deps.subscribeFact,
     refresh: () => startRead(),
     getSnapshot: () => state,
-    onStart: () => {
-      running = true;
-    },
+    retry: { maxAttempts: SNAPSHOT_MAX_ATTEMPTS, retryMs: SNAPSHOT_RETRY_MS },
     onStop: () => {
-      running = false;
-      clearRetry();
       ticket += 1;
       clearReadTimeout();
       if (controller !== null) {

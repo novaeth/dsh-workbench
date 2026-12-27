@@ -6,7 +6,7 @@ import type {
 } from '@dsh-workbench/shared/host';
 import { now } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
-import { WORKSHOP_TITLE } from '@/kernel/contract/diy';
+import { WORKSHOP_TITLE } from '@dsh-workbench/shared/contract/protocol/diy';
 import { workshopPathOf } from '../diy/diy';
 
 const RETRY_MS = 250;

@@ -1,6 +1,6 @@
 import type { Need } from '@dsh-workbench/shared';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
-import type { BundleChange } from '@/kernel/contract/bundle-install';
+import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { pendingBuildsOfError } from './market-pending-builds';
 import type { BundleSupply, MarketEntry, SupplyInstallOptions } from './market-types';
 

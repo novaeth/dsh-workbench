@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReadEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import type { ModuleVersion, WorkbenchVersion } from '@/kernel/contract/bundle-install';
+import type { ModuleVersion, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { checkDoneOf, checkProgressOf, checkTotalOf } from '../market-sections/market-check-progress';
 

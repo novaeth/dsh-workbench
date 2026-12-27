@@ -3,7 +3,7 @@ import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
 import { readRecentSeats } from '@/shared/hooks/runtime/recent-seats';
 import type { RecentSeatRow } from '@dsh-workbench/shared';
-import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@/kernel/contract/recent-seats';
+import { RECENT_SEATS_ROUTE, type RecentSeatsSnapshot } from '@dsh-workbench/shared/contract/protocol/recent-seats';
 
 export interface RecentSeatsClientState {
   readonly order: readonly string[];

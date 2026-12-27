@@ -8,7 +8,7 @@ import type {
   DshHostContext,
 } from '@dsh-workbench/shared/host';
 import { diyPresetFrom, now, presetPluginsOf, presetSourceNameOf } from '@dsh-workbench/shared/host';
-import { DIY_PRESET_SOURCE_DEFAULT } from '@/kernel/contract/diy';
+import { DIY_PRESET_SOURCE_DEFAULT } from '@dsh-workbench/shared/contract/protocol/diy';
 
 const RETRY_MS = 250;
 const DEADLINE_MS = 15_000;

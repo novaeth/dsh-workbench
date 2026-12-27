@@ -1,5 +1,5 @@
 import { apiPost } from '@dsh-workbench/shared';
-import { BOOT_OK_ROUTE } from '@/kernel/contract/boot-ok';
+import { BOOT_OK_ROUTE } from '@dsh-workbench/shared/contract/protocol/boot-ok';
 
 let reported = false;
 

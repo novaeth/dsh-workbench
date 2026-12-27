@@ -1,6 +1,6 @@
 import type { Need } from '@dsh-workbench/shared';
 import type { ProvisionAction, ProvisionInstallRoute } from '@dsh-workbench/shared/host';
-import type { BundleCancellation, BundleChange, BundleInstalledPlugin } from '@/kernel/contract/bundle-install';
+import type { BundleCancellation, BundleChange, BundleInstalledPlugin } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
 import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plugin-actions';

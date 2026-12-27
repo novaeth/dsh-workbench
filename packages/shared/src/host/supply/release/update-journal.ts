@@ -8,7 +8,7 @@ import { readJsonObject } from '../../runtime/fs/read-json.js';
 import { relinkTo } from './generation-pointer.js';
 import { clearReinstallRecord, readReinstallRecord, reinstallRecordFile } from '../install/reinstall-record.js';
 import { restoreManifest, rollForward } from './update-journal-manifest.js';
-import { markerTransitionOf, readSelfUpdateMarkerFile, type SelfUpdateMarkerData } from './self-update-marker.js';
+import { readSelfUpdateMarkerFile, writeSelfUpdateMarker, type SelfUpdateMarkerData, type SelfUpdateMarkerWrite } from './self-update-marker.js';
 import {
   UPDATE_JOURNAL_LINK_KINDS,
   UPDATE_JOURNAL_STATES,
@@ -402,28 +402,22 @@ function snapshotIntact(record: UpdateJournalRecord): boolean {
 
 function markCommitted(input: UpdateJournalRecoveryInput, record: UpdateJournalRecord): void {
   if (markerIsOk(input, record.to)) return;
-  writeMarker(input, (marker) =>
-    markerTransitionOf({
-      kind: 'committed',
-      marker,
-      version: record.to,
-      at: input.at ?? new Date().toISOString(),
-    }),
-  );
+  writeMarker(input, {
+    kind: 'committed',
+    version: record.to,
+    at: input.at ?? new Date().toISOString(),
+  });
 }
 
 function markFailed(input: UpdateJournalRecoveryInput, record: UpdateJournalRecord): void {
   if (markerIsOk(input, record.to)) return;
   const current = readMarker(input);
   if (current?.state === 'failed' && current.version === record.from) return;
-  writeMarker(input, (marker) =>
-    markerTransitionOf({
-      kind: 'failed',
-      marker,
-      version: record.from,
-      at: input.at ?? new Date().toISOString(),
-    }),
-  );
+  writeMarker(input, {
+    kind: 'failed',
+    version: record.from,
+    at: input.at ?? new Date().toISOString(),
+  });
 }
 
 function markerIsOk(input: UpdateJournalRecoveryInput, version: string): boolean {
@@ -436,10 +430,10 @@ function readMarker(input: UpdateJournalRecoveryInput): SelfUpdateMarkerData | u
   return readSelfUpdateMarkerFile(input.markerPath);
 }
 
-function writeMarker(input: UpdateJournalRecoveryInput, transition: (marker: SelfUpdateMarkerData) => SelfUpdateMarkerData): void {
+function writeMarker(input: UpdateJournalRecoveryInput, event: SelfUpdateMarkerWrite): void {
   if (input.markerPath === undefined) return;
   try {
-    writeJsonFile(input.markerPath, transition(readSelfUpdateMarkerFile(input.markerPath) ?? {}));
+    writeSelfUpdateMarker(input.markerPath, event);
   } catch {
     return;
   }

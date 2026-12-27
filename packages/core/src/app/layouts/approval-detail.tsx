@@ -12,7 +12,7 @@ import type {
 import { ApprovalDetail, ApprovalPlan } from '@dsh-workbench/shared';
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives';
 import { PlanCard } from './approval-plan';
-import type { PublishChangelog } from '@/kernel/contract/market-index';
+import type { PublishChangelog } from '@dsh-workbench/shared/contract/protocol/market-index';
 import styles from './approval-detail.module.css';
 import {
   approvalScreenOf,
