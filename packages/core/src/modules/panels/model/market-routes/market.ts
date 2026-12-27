@@ -30,12 +30,8 @@ import type {
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallControl, createInstallRunner } from '../market-transaction/market-install-run';
 import { updateDependency } from '../market-transaction/market-bin-update';
-import {
-  affectedUnitsOf,
-  findDependency,
-  sharedDependencies,
-  sourceProblemText,
-} from '../market-transaction/market-dependency';
+import { findDependency, sharedDependencies, sourceProblemText } from '../market-transaction/market-dependency';
+import { affectedUnitsOf } from '../policy/panels-policy';
 import type { DependencyTarget, SharedDependency } from '../market-transaction/market-dependency';
 import { installRouted, replaceRouted, type ReplaceBundleDeps } from './market-route';
 import { updateModuleBundle } from '../market-transaction/market-update-bundle';

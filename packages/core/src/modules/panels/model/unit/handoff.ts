@@ -11,7 +11,7 @@ import {
   MARKET_FACT,
   PANELS_FACT,
 } from '@dsh-workbench/shared/contract/facts';
-import { affectedUnitsOf } from '../market-transaction/market-dependency';
+import { affectedUnitsOf } from '../policy/panels-policy';
 import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
 import {
   DIY_DEBUG_PAUSE_TOOL,

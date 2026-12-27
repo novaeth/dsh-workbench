@@ -102,28 +102,6 @@ export function findDependency(
   };
 }
 
-function dependencyIdsOf(manifest: UnitManifest): readonly string[] {
-  return needsOf(manifest).map((need) => needIdOf(need));
-}
-
-export function affectedUnitsOf(
-  manifests: readonly UnitManifest[],
-  request: { readonly id?: string | undefined; readonly unit?: string | undefined },
-): readonly string[] {
-  if (request.id !== undefined) {
-    const target = findDependency(manifests, request.id);
-    return target === undefined ? [] : target.declarers.map((manifest) => manifest.id);
-  }
-  const unit = request.unit ?? '';
-  const manifest = manifests.find((item) => item.id === unit);
-  if (manifest === undefined) return [];
-  const ids = new Set(dependencyIdsOf(manifest));
-  const sharing = manifests.filter(
-    (item) => item.id !== unit && dependencyIdsOf(item).some((id) => ids.has(id)),
-  );
-  return [...new Set([unit, ...sharing.map((item) => item.id)])];
-}
-
 const RANK: Readonly<Record<NeedState['status'], number>> = {
   unchecked: 0,
   ok: 1,

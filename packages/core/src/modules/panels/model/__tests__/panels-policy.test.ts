@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
+import { extensionNeedOf } from '@dsh-workbench/shared/testing';
 import type { ToolScopeContext } from '@dsh-workbench/shared/host';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import type { PackEntry } from '../tools/toolbox';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
+  affectedUnitsOf,
   denyReasonOf,
   moduleDenyReasonOf,
   moduleManifestsOf,
@@ -118,14 +120,32 @@ describe('panels-policy', () => {
     expect(previewOf).toHaveBeenLastCalledWith('/w', 'demo', { author: 'a', source: 's' });
   });
 
-  it('moduleDenyReasonOf：在模块清单或已装里就放行，否则点名可用项', () => {
-    expect(moduleDenyReasonOf({ unit: 'demo', moduleIds: ['demo'], profileUnits: [] })).toBeUndefined();
-    expect(moduleDenyReasonOf({ unit: 'demo', moduleIds: [], profileUnits: ['demo'] })).toBeUndefined();
+  it('affectedUnitsOf：按模块 id → 该模块 + 与它共用依赖的模块；按依赖 id → 所有声明者；不认识的 → 空', () => {
+    const demo = extensionNeedOf('demo');
+    const manifests = [
+      unitOf('a', { needs: [demo] }),
+      unitOf('b', { needs: [demo] }),
+      unitOf('c'),
+    ];
 
-    const reason = moduleDenyReasonOf({ unit: 'nope', moduleIds: ['demo'], profileUnits: [] });
+    expect(affectedUnitsOf(manifests, { unit: 'a' })).toEqual(['a', 'b']);
+    expect(affectedUnitsOf(manifests, { id: 'extension:demo' })).toEqual(['a', 'b']);
+    expect(affectedUnitsOf([unitOf('a')], { id: 'extension:nope' })).toEqual([]);
+    expect(affectedUnitsOf([unitOf('a')], { unit: 'nope' })).toEqual([]);
+  });
+
+  it('moduleDenyReasonOf：在模块清单或已装里就放行，否则点名可用项', () => {
+    expect(moduleDenyReasonOf({ unit: 'demo', moduleIds: ['demo'], profileUnits: () => [] })).toBeUndefined();
+    expect(moduleDenyReasonOf({ unit: 'demo', moduleIds: [], profileUnits: () => ['demo'] })).toBeUndefined();
+
+    const profileUnits = vi.fn(() => [] as readonly string[]);
+    expect(moduleDenyReasonOf({ unit: 'demo', moduleIds: ['demo'], profileUnits })).toBeUndefined();
+    expect(profileUnits).not.toHaveBeenCalled();
+
+    const reason = moduleDenyReasonOf({ unit: 'nope', moduleIds: ['demo'], profileUnits: () => [] });
     expect(reason).toContain('没有这个模块：nope');
     expect(reason).toContain('demo');
-    expect(moduleDenyReasonOf({ unit: 'nope', moduleIds: [], profileUnits: [] })).toContain('（空）');
+    expect(moduleDenyReasonOf({ unit: 'nope', moduleIds: [], profileUnits: () => [] })).toContain('（空）');
   });
 
   it('pluginDenyReasonOf：没有记录时列出已知插件；本地或无 registry 更新时拒绝；其余放行', () => {
@@ -134,36 +154,42 @@ describe('panels-policy', () => {
       name: 'x',
       updating: false,
       entry: undefined,
-      known: ['a', 'b'],
+      known: () => ['a', 'b'],
       registry: undefined,
     });
     expect(none).toContain('插件记录中没有「x」');
     expect(none).toContain('a、b');
     expect(
-      pluginDenyReasonOf({ name: 'x', updating: false, entry: undefined, known: [], registry: undefined }),
+      pluginDenyReasonOf({ name: 'x', updating: false, entry: undefined, known: () => [], registry: undefined }),
     ).toContain('（空）');
+
+    const known = vi.fn(() => [] as readonly string[]);
+    expect(
+      pluginDenyReasonOf({ name: 'x', updating: false, entry, known, registry: undefined }),
+    ).toBeUndefined();
+    expect(known).not.toHaveBeenCalled();
 
     expect(
       pluginDenyReasonOf({
         name: 'x',
         updating: true,
         entry: { ...entry, local: true },
-        known: [],
+        known: () => [],
         registry: undefined,
       }),
     ).toContain('从本地安装');
     expect(
-      pluginDenyReasonOf({ name: 'x', updating: true, entry, known: [], registry: undefined }),
+      pluginDenyReasonOf({ name: 'x', updating: true, entry, known: () => [], registry: undefined }),
     ).toContain('没有可查询的新版本');
     expect(
-      pluginDenyReasonOf({ name: 'x', updating: true, entry, known: [], registry: 'https://r' }),
+      pluginDenyReasonOf({ name: 'x', updating: true, entry, known: () => [], registry: 'https://r' }),
     ).toBeUndefined();
     expect(
       pluginDenyReasonOf({
         name: 'x',
         updating: false,
         entry: { ...entry, local: true },
-        known: [],
+        known: () => [],
         registry: undefined,
       }),
     ).toBeUndefined();

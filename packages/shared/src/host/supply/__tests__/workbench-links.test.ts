@@ -409,6 +409,22 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(generationAlignedProblems({ profileDir: profile, versionDir: versions.new, packages })).toEqual([]);
   });
 
+  it('★ 带安装集对齐时，清单里缺且版本目录里也没有的条目报 unsupported，不补声明', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    delete manifest.dependencies['@dsh-workbench/shared'];
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const before = readFileSync(manifestPath, 'utf8');
+    const packages = ['@dsh-workbench/core', '@dsh-workbench/shared', '@dsh-workbench/absent'];
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new, packages });
+
+    expect(result.changed).toEqual([]);
+    expect(result.unsupported).toEqual(['@dsh-workbench/absent']);
+    expect(readFileSync(manifestPath, 'utf8')).toBe(before);
+  });
+
   it('★ 带安装集对齐时，可更新的 registry spec 会被接过来改成指针', () => {
     const { profile, versions } = fixture();
     const manifestPath = join(profile, 'package.json');

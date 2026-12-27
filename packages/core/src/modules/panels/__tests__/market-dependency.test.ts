@@ -3,7 +3,6 @@ import { capabilityOf, extensionNeedOf, libNeedOf, manifestOf, needStateOf } fro
 import { effectiveNeedsOf } from '@dsh-workbench/shared';
 import { planStepText, type NeedState, type UnitManifest } from '@dsh-workbench/shared/host';
 import {
-  affectedUnitsOf,
   dependencyCommandPlan,
   dependencyId,
   findDependency,
@@ -139,23 +138,6 @@ describe('findDependency', () => {
     const manifests = [unit('a', [{ kind: 'bin', name: 'gitops', purpose: '测试' }])];
     expect(findDependency(manifests, 'bin:gitops')).toBeUndefined();
     expect(sharedDependencies({ manifests, capabilities: new Map([['a', capabilityOf('a', [])]]) })).toEqual([]);
-  });
-});
-
-describe('affectedUnitsOf', () => {
-  it('按模块 id → 该模块 + 与它共用依赖的模块', () => {
-    const demo = extensionNeedOf('demo');
-    expect(affectedUnitsOf([unit('a', [demo]), unit('b', [demo]), unit('c', [])], { unit: 'a' })).toEqual(['a', 'b']);
-  });
-
-  it('按依赖 id → 所有声明者', () => {
-    const demo = extensionNeedOf('demo');
-    expect(affectedUnitsOf([unit('a', [demo]), unit('b', [demo])], { id: 'extension:demo' })).toEqual(['a', 'b']);
-  });
-
-  it('不认识的 id / 模块 → 空', () => {
-    expect(affectedUnitsOf([unit('a', [])], { id: 'extension:nope' })).toEqual([]);
-    expect(affectedUnitsOf([unit('a', [])], { unit: 'nope' })).toEqual([]);
   });
 });
 

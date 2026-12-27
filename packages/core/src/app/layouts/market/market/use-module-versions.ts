@@ -100,11 +100,7 @@ export function useModuleVersions(): ModuleVersionsView {
   }, [factRev]);
 
   const reload = useCallback((options?: ModuleVersionsRead): void => {
-    if (options?.check === true) {
-      void runModuleVersionsRead(options.force === true, options.fresh === true, options.scope ?? 'all');
-      return;
-    }
-    void runInstalledRead({ fresh: options?.fresh === true });
+    void store.reload(options);
   }, []);
 
   return {

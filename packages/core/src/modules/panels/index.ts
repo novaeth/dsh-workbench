@@ -34,7 +34,6 @@ import { createMarketDocReader } from '@/shared/api/host/market/market-doc';
 import { createInstalledPackageReader } from '@/shared/api/host/module/installed-package';
 import { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { createMarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
-import { affectedUnitsOf } from './model/market-transaction/market-dependency';
 import { dispatchMarket } from './model/market-routes/market-dispatch';
 import { wireMarketJournal } from './model/market-transaction/market-journal-wire';
 import { withMarketJournal } from './model/market-transaction/market-journal-write';
@@ -61,6 +60,7 @@ import { recordFlowOf } from './model/flow/runs';
 import { diyFlowRoutes } from './model/flow/step-tool';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import {
+  affectedUnitsOf,
   denyReasonOf,
   hiddenUnitToolsOf,
   moduleDenyReasonOf,
@@ -292,7 +292,7 @@ export const panelsHost: UnitOwnedFace = {
         moduleDenyReasonOf({
           unit,
           moduleIds: moduleManifests().map((manifest) => manifest.id),
-          profileUnits: (supply.modules.profileModules(profileDir) ?? []).map((module) => module.unit),
+          profileUnits: () => (supply.modules.profileModules(profileDir) ?? []).map((module) => module.unit),
         }),
       debugOf: () => debug.live(Date.now()),
       pluginDenyOf: (name, updating) => {
@@ -301,7 +301,7 @@ export const panelsHost: UnitOwnedFace = {
           name,
           updating,
           entry,
-          known: ledger.list().map((one) => one.name ?? one.package),
+          known: () => ledger.list().map((one) => one.name ?? one.package),
           registry: entry === undefined ? undefined : (userRegistryOf(profileDir, entry.package) ?? entry.registry),
         });
       },
@@ -417,7 +417,7 @@ export const panelsHost: UnitOwnedFace = {
             tool,
             context,
             sets: denySets(context),
-            closedPackOf: (name, one) => toolbox.closedPackOf(name, one),
+            closedPackOf: toolbox.closedPackOf,
           }),
         subscribe: (listener) => {
           const offFlow = diyRuns.subscribe(() => listener());

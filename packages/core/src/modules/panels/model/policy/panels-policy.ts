@@ -1,11 +1,12 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { supplyNeedsOf } from '@dsh-workbench/shared/host';
+import { needIdOf, needsOf, supplyNeedsOf } from '@dsh-workbench/shared/host';
 import type { PluginLedgerEntry, ToolScopeContext } from '@dsh-workbench/shared/host';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import type { ScopeBoards } from '../config';
 import { resolveScope } from '../config';
 import { foreignDomainText } from '../diy-record/diy-record';
+import { findDependency } from '../market-transaction/market-dependency';
 import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from '../tools/closed-tool';
 import type { PackEntry } from '../tools/toolbox';
 import type { PublishPreviewLookup } from '../tools/tool-descriptor';
@@ -16,6 +17,10 @@ export interface ToolDenySets {
   readonly screen: ReadonlySet<string>;
 }
 
+function visibleOf(manifest: UnitManifest, boards: ScopeBoards, owned: ReadonlySet<string>): boolean {
+  return owned.has(manifest.id) || resolveScope({ id: manifest.id, boards });
+}
+
 export function visibleUnitsOf(input: {
   readonly manifests: readonly UnitManifest[];
   readonly boards: ScopeBoards;
@@ -23,9 +28,27 @@ export function visibleUnitsOf(input: {
 }): ReadonlySet<string> {
   return new Set(
     input.manifests
-      .filter((manifest) => input.owned.has(manifest.id) || resolveScope({ id: manifest.id, boards: input.boards }))
+      .filter((manifest) => visibleOf(manifest, input.boards, input.owned))
       .map((manifest) => manifest.id),
   );
+}
+
+export function affectedUnitsOf(
+  manifests: readonly UnitManifest[],
+  request: { readonly id?: string | undefined; readonly unit?: string | undefined },
+): readonly string[] {
+  if (request.id !== undefined) {
+    const target = findDependency(manifests, request.id);
+    return target === undefined ? [] : target.declarers.map((manifest) => manifest.id);
+  }
+  const unit = request.unit ?? '';
+  const manifest = manifests.find((item) => item.id === unit);
+  if (manifest === undefined) return [];
+  const ids = new Set(needsOf(manifest).map((need) => needIdOf(need)));
+  const sharing = manifests.filter(
+    (item) => item.id !== unit && needsOf(item).some((need) => ids.has(needIdOf(need))),
+  );
+  return [...new Set([unit, ...sharing.map((item) => item.id)])];
 }
 
 export function moduleManifestsOf(input: {
@@ -46,7 +69,7 @@ export function hiddenUnitToolsOf(input: {
 }): ReadonlyMap<string, string> {
   const hiddenUnitOf = new Map<string, string>();
   for (const manifest of input.manifests) {
-    if (input.owned.has(manifest.id) || resolveScope({ id: manifest.id, boards: input.boards })) continue;
+    if (visibleOf(manifest, input.boards, input.owned)) continue;
     for (const tool of manifest.tools) hiddenUnitOf.set(tool.name, manifest.id);
   }
   return hiddenUnitOf;
@@ -101,10 +124,10 @@ export function publishApprovalOf(
 export function moduleDenyReasonOf(input: {
   readonly unit: string;
   readonly moduleIds: readonly string[];
-  readonly profileUnits: readonly string[];
+  readonly profileUnits: () => readonly string[];
 }): string | undefined {
   if (input.moduleIds.includes(input.unit)) return undefined;
-  if (input.profileUnits.includes(input.unit)) return undefined;
+  if (input.profileUnits().includes(input.unit)) return undefined;
   return `没有这个模块：${input.unit}（可用：${input.moduleIds.join(', ') || '（空）'}）`;
 }
 
@@ -112,11 +135,11 @@ export function pluginDenyReasonOf(input: {
   readonly name: string;
   readonly updating: boolean;
   readonly entry: PluginLedgerEntry | undefined;
-  readonly known: readonly string[];
+  readonly known: () => readonly string[];
   readonly registry: string | undefined;
 }): string | undefined {
   if (input.entry === undefined) {
-    return `插件记录中没有「${input.name}」（包名与插件名均可）；已安装插件：${input.known.join('、') || '（空）'}`;
+    return `插件记录中没有「${input.name}」（包名与插件名均可）；已安装插件：${input.known().join('、') || '（空）'}`;
   }
   if (input.updating && (input.entry.local === true || input.registry === undefined)) {
     return `「${input.entry.package}」从本地安装，没有可查询的新版本。`;
