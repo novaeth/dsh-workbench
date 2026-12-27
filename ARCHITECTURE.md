@@ -758,7 +758,7 @@ ctx.get('workbenchUnits').registerUnit({
   能给出理由的名字，必须在 `deniedTools` 里。
 - `mount()` 失败要撤回已注册工具（路由在 mount 成功后才收）。
 - 清单 `tools[].name` 与 `registerTools()` 实际名字对账；`writes: true` 必须有审批。
-- DIY 流程的步骤字段 / schema / 下一步 / 错工具提示由**步骤描述表（DIY step spec）** module（`modules/panels/model/flow/step-spec.ts`）拥有；方案提交资格由 `flow/plan-call.ts` 唯一判定，parse、审批与执行依次调用同一判定（ADR-0157）。
+- DIY 流程的步骤字段 / schema / 下一步 / 错工具提示由**流程定义** module（`modules/panels/model/flow/definitions.ts`）拥有；方案提交资格由 `flow/plan.ts` 唯一判定，parse、审批与执行依次调用同一判定（ADR-0157）。
 
 ### 5.6.1 工具包（按需加载）
 

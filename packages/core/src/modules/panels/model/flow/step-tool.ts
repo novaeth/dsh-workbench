@@ -1,23 +1,94 @@
-import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type {
+  DshHostContext,
+  DshToolRunContext,
+  RouteTable,
+} from '@dsh-workbench/shared/host';
 import {
   README_SECTION_KEYS,
   README_SOURCE_FILE,
   readJsonObject,
   sessionIdOf,
+  TOOLBOX_SERVICE,
 } from '@dsh-workbench/shared/host';
 import { join } from 'node:path';
+import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
+import { presetOfSession } from '@/shared/api/host/prompt/preset-scope';
+import { toolScopeContextOf } from '@/shared/api/host/tool/tool-scope';
 import { panelsToolDefinitionOf, registerTools } from '../tools/tool-registry-guard';
+import { flowPacksOf } from '../tools/toolbox';
 import { DIY_STEP_TOOL } from '../../unit';
 import { modulesOf, plainJson, workspaceOf } from '../diy/diy-context';
-import { HEADLESS_LABELS, SECTION_LABELS } from './definitions';
-import { nextStepTextOf } from './next-step';
-import { STEP_SPECS, stepSpecOf } from './step-spec';
-import { positionOf, titleOf } from './position';
-import { PROGRESS_OUTPUT } from './progress-output';
+import {
+  flowFor,
+  HEADLESS_LABELS,
+  nextStepTextOf,
+  planBaselineOf,
+  positionOf,
+  SECTION_LABELS,
+  STEP_SPECS,
+  stepSpecOf,
+  titleOf,
+  visibleStepsOf,
+  type PlanBaseline,
+} from './definitions';
 import type { DiyFlowRuns } from './runs';
-import { packNoteOf } from './pack-note';
-import { planBaselineOf, type PlanBaseline } from './plan-step';
+import { textOutput } from '../tools/tool-output';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+
+interface PackPort {
+  packsOf(session: string | null, preset: string | null): ReadonlySet<string>;
+}
+
+export const PROGRESS_OUTPUT = textOutput({
+  step: { type: 'string' },
+  index: { type: 'number' },
+  total: { type: 'number' },
+  remaining: { type: 'number' },
+  done: { type: 'boolean' },
+  restarted: { type: 'boolean' },
+  baseline: { type: 'object', additionalProperties: true },
+});
+
+export function packNoteOf(ctx: DshHostContext, exec: DshToolRunContext, step: string | null): string {
+  if (step === null) return '';
+  const session = sessionIdOf(exec);
+  if (session === null) return '';
+  const context = toolScopeContextOf(exec.agent, (handle) => presetOfSession(ctx, handle));
+  if (context === null) return '';
+  const port = ctx.get(TOOLBOX_SERVICE) as PackPort | undefined;
+  if (port === undefined) return '';
+  const open = port.packsOf(session, context.preset);
+  const missing = flowPacksOf(step).filter((pack) => !open.has(pack));
+  if (missing.length === 0) return '';
+  return `这一步需要工具包 ${missing.join(' / ')}，当前未开启。先调用 workbench_toolbox_open（targets: ${JSON.stringify(missing)}），再继续。`;
+}
+
+export interface FlowStepView {
+  readonly id: string;
+  readonly title: string;
+}
+
+export function flowSteps(
+  input: Readonly<Record<string, unknown>> = {},
+  values: Readonly<Record<string, unknown>> = {},
+): readonly FlowStepView[] {
+  const destination = typeof input['destination'] === 'string' ? input['destination'] : null;
+  return visibleStepsOf(flowFor(destination), destination, values);
+}
+
+export function diyFlowRoutes(runs: DiyFlowRuns): RouteTable {
+  return {
+    [DIY_FLOW_ROUTE]: (params) => {
+      const session = params.get('session');
+      const step = session === null ? null : runs.stepOf(session);
+      const steps = flowSteps(session === null ? {} : runs.inputOf(session), session === null ? {} : runs.valuesOf(session));
+      const current = step === null ? null : (steps.find((one) => one.id === step.id) ?? null);
+      const destination = session === null ? null : runs.inputOf(session)['destination'];
+      const kind = destination === 'write-record' ? 'record' : 'flow';
+      return { ok: true, kind, steps, current };
+    },
+  };
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};

@@ -1,4 +1,6 @@
 import type { FlowHost, FlowNodeStep, FlowProvideResult, FlowSession } from '@dsh-workbench/shared/host';
+import { recordOpenGapsOf } from '../diy-record/diy-record-text';
+import type { RecordFlowPort } from '../diy-record/record-flow-port';
 import type { DiyFlow } from './definitions';
 import { flowFor } from './definitions';
 
@@ -142,5 +144,29 @@ export function createDiyFlowRuns(options: {
       }
       for (const [session] of active) notify(session);
     },
+  };
+}
+
+export function recordFlowOf(runs: DiyFlowRuns): RecordFlowPort {
+  return {
+    flowOf: (session) => {
+      const flow = runs.flowOf(session);
+      return flow === null ? null : { id: flow.id };
+    },
+    stepOf: (session) => {
+      const step = runs.stepOf(session);
+      return step === null ? null : { id: step.id, ...(step.title === undefined ? {} : { title: step.title }) };
+    },
+    start: (session) => {
+      if (runs.flowOf(session) !== null) return;
+      runs.start(session, { destination: 'write-record' });
+    },
+    advance: async (session, value) => {
+      await runs.advance(session, value);
+    },
+    finish: async (session) => {
+      await runs.advance(session, { done: true });
+    },
+    gaps: (session) => recordOpenGapsOf(runs.valuesOf(session)),
   };
 }

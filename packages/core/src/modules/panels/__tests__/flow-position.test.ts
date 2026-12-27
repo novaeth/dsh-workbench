@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { positionOf, visibleSteps, visibleStepsOf } from '../model/flow/position';
+import { positionOf, visibleSteps, visibleStepsOf } from '../model/flow/definitions';
 import { flowFor } from '../model/flow/definitions';
-import { PROGRESS_OUTPUT } from '../model/flow/progress-output';
+import { PROGRESS_OUTPUT } from '../model/flow/step-tool';
 
 describe('第几步与还剩几步', () => {
   it('★★ 两条路都是六步，顺序就是跑的顺序', () => {

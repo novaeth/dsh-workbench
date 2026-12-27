@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planDraftOf, planProblemOf } from '../model/flow/plan-draft';
+import { planDraftOf, planProblemOf } from '../model/flow/plan';
 
 const CARD = { caption: '库存卡片', ascii: '库存 8 件' };
 const APPROVAL_SHOT = { kind: 'approval', caption: '审批屏 · 修改阈值', ascii: '库存阈值 10 → 20' };

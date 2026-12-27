@@ -2,7 +2,7 @@ import type { ApprovalCall, ApprovalVerdict } from '@dsh-workbench/shared/host';
 import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import { DIY_PLAN_TOOL } from '../../unit';
 import { argsOf, askOf, pair } from './approval';
-import { planCallOf, type Destination } from '../flow/plan-call';
+import { planCallOf, type Destination } from '../flow/plan';
 import type { PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 
 export type { PlanFlowInputOf, PlanFlowStep, PlanFlowStepOf } from '../tools/tool-descriptor';

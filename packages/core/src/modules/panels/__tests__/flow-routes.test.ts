@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIY_FLOW_ROUTE } from '@dsh-workbench/shared/contract/protocol/panels';
-import { diyFlowRoutes, flowSteps } from '../model/flow/routes';
+import { diyFlowRoutes, flowSteps } from '../model/flow/step-tool';
 import type { DiyFlowRuns } from '../model/flow/runs';
 
 function runsWith(step: { id: string; title?: string } | null): DiyFlowRuns {

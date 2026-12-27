@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createFlowHost, README_SOURCE_FILE } from '@dsh-workbench/shared/host';
 import type { DshToolRunContext } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW, DIY_TWEAK_FLOW, DIY_WRITE_RECORD_FLOW, type DiyFlow } from '../model/flow/definitions';
-import { nextStepTextOf } from '../model/flow/next-step';
+import { nextStepTextOf } from '../model/flow/definitions';
 import { createDiyFlowRuns } from '../model/flow/runs';
 import { registerDiyStepTool } from '../model/flow/step-tool';
 

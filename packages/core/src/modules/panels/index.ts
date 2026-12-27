@@ -57,10 +57,10 @@ import { installedPackageRoutes } from './model/market-routes/installed-package-
 import { createToolbox, flowPacksOf } from './model/tools/toolbox';
 import { createFlowHost } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW } from './model/flow/definitions';
-import { BEFORE_FLOW, deniedAtStep } from './model/flow/gate';
+import { BEFORE_FLOW, deniedAtStep } from './model/flow/definitions';
 import { createDiyFlowRuns } from './model/flow/runs';
-import { recordFlowOf } from './model/flow/record-flow';
-import { diyFlowRoutes } from './model/flow/routes';
+import { recordFlowOf } from './model/flow/runs';
+import { diyFlowRoutes } from './model/flow/step-tool';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from './model/tools/closed-tool';
 import { installRunLogStore } from '@/shared/api/host/diag/run-log';

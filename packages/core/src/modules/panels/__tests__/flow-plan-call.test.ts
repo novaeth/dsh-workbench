@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { hasPlanContent, planArgsProblemOf, planCallOf } from '../model/flow/plan-call';
-import type { Destination } from '../model/flow/plan-types';
+import { hasPlanContent, planArgsProblemOf, planCallOf } from '../model/flow/plan';
+import type { Destination } from '../model/flow/plan';
 
 const CARD = { caption: '库存卡片', ascii: '库存 8 件' };
 const BOARD_PLAN = {

@@ -12,7 +12,7 @@ import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/mar
 import { panelsToolDefinitionsOf, registerDefinitions, withToolRegistry } from './tool-registry-guard';
 import { panelToolDescriptors } from './tools';
 import { marketToolDescriptors } from '../market-routes/market-tools';
-import { planToolDescriptors } from '../flow/plan-tool';
+import { planToolDescriptors } from '../flow/plan';
 import { stepToolDescriptors } from '../flow/step-tool';
 import { diyToolDescriptors } from '../diy/diy-tools';
 import { registerDiyTools } from '../diy/diy-tools';

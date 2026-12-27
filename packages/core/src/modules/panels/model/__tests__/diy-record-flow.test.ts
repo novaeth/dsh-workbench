@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, ARM_OK, heldStore, URL } from '../../__tests__/record-fixtures';
 import type { RecordFlowPort } from '../diy-record/record-flow-port';
-import { recordFlowOf } from '../flow/record-flow';
+import { recordFlowOf } from '../flow/runs';
 import type { DiyFlowRuns } from '../flow/runs';
 import { DIY_RECORD_PREPARE_TOOL, DIY_RECORD_STOP_TOOL } from '../../unit';
 

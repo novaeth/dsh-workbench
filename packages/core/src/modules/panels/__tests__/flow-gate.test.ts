@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFlowHost } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW, DIY_WRITE_RECORD_FLOW } from '../model/flow/definitions';
-import { deniedAtStep } from '../model/flow/gate';
+import { deniedAtStep } from '../model/flow/definitions';
 import { createDiyFlowRuns } from '../model/flow/runs';
 
 describe('这一步拒什么', () => {

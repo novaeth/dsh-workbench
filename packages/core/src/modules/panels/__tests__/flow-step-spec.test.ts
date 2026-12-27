@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STEP_SPECS, stepSpecOf } from '../model/flow/step-spec';
+import { STEP_SPECS, stepSpecOf } from '../model/flow/definitions';
 
 const STEPS = ['probe', 'scan', 'build', 'install', 'verify', 'ledger'] as const;
 

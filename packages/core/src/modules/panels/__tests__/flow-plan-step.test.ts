@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFlowHost } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW } from '../model/flow/definitions';
-import { planStep } from '../model/flow/plan-step';
+import { planStep } from '../model/flow/plan';
 import { createDiyFlowRuns } from '../model/flow/runs';
 
 const CARD = { caption: '库存卡片', ascii: '库存 8 件' };
