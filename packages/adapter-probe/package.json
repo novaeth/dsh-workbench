@@ -20,7 +20,6 @@
     "coverage": "vitest run --coverage --coverage.reporter=text-summary --testTimeout=20000"
   },
   "dependencies": {
-    "@dsh-workbench/adapter-profile": "workspace:*",
     "@dsh-workbench/adapter-runtime": "workspace:*",
     "@dsh-workbench/adapter-supply": "workspace:*",
     "@dsh-workbench/shared": "workspace:*",

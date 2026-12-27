@@ -93,7 +93,7 @@ describe('发布审批：版本单独一行，仓库 / 分支 / 两个 commit �
     };
     expect(viaShell.props.workspace).toBe('/w/repo');
     expect((viaShell.props as { readonly session?: string }).session).toBe('s1');
-    expect(read('approval-detail.tsx')).toContain(
+    expect(read('approval-screens.ts')).toContain(
       'readPublishPreview(unit, version, author, changelog, changelogType, workspace, target, source, session)',
     );
   });

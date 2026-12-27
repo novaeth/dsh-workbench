@@ -5,7 +5,7 @@ import { libInstallCommand } from '@dsh-workbench/adapter-runtime';
 import { needIdOf, npmSourceOf, mapWithLimit } from '@dsh-workbench/shared/host';
 import { libDir } from '@dsh-workbench/adapter-runtime';
 import { npmRegistryOf } from '@dsh-workbench/adapter-supply';
-import { isNewerVersion } from '@dsh-workbench/adapter-profile';
+import { isNewerVersion } from '@dsh-workbench/shared/host';
 import { latestVersion, resetReleaseCache } from './release-port.js';
 import { checkVersionRange } from '../self-update/version/version-range.js';
 

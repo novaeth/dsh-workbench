@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INDEX_DIR } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -6,14 +6,20 @@ import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
   gitUrlOk,
-  marketEntryFilesOfLegacy,
   marketBranchOk,
+  marketEntryFilesOfLegacy,
   marketSourceKey,
   tailLines,
   writeTextFile,
 } from '@dsh-workbench/shared/host';
 import type { GitRunner } from '../git/git-process';
 import { runGitProcess } from '../git/git-process';
+import {
+  MARKET_SANDBOX_DETAIL,
+  forgetMarketSourceCache,
+  marketIndexBaseOf,
+  sandboxBlockedText,
+} from './market-source-cache';
 import type { MarketSourcesStore } from './market-sources-store';
 
 export interface MarketSourceInitRequest {
@@ -40,40 +46,14 @@ export interface MarketSourceInitOptions {
 }
 
 const DEFAULT_TIMEOUT_MS = 120 * 1000;
-const CACHE_FILES = ['repo.git', 'index.json', 'meta.json'];
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-const SANDBOX_TEXT = '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录';
-
-function sandboxBlocked(text: string): boolean {
-  const lower = text.toLowerCase();
-  return lower.includes('operation not permitted') || /\beperm\b/.test(lower);
-}
-
 export function createMarketSourceInitializer(options: MarketSourceInitOptions): MarketSourceInitializer {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const runGit = options.runGit ?? runGitProcess;
-
-  function forget(source: MarketSourceConfig, next: MarketSourceConfig): void {
-    const base = join(options.root, 'market-index');
-    const oldKey = marketSourceKey(source);
-    const nextKey = marketSourceKey(next);
-    if (oldKey !== nextKey) {
-      const worktree = join(base, oldKey, 'worktree');
-      const target = join(base, nextKey, 'worktree');
-      if (existsSync(worktree) && !existsSync(target)) {
-        mkdirSync(join(base, nextKey), { recursive: true });
-        renameSync(worktree, target);
-      }
-      rmSync(join(base, oldKey), { recursive: true, force: true });
-    }
-    for (const name of CACHE_FILES) {
-      rmSync(join(base, nextKey, name), { recursive: true, force: true });
-    }
-  }
 
   return async (request) => {
     const source = options.store.read().sources.find((one) => one.id === request.id);
@@ -90,13 +70,13 @@ export function createMarketSourceInitializer(options: MarketSourceInitOptions):
         throw new Error(`git 跑不起来：${messageOf(error)}`, { cause: error });
       }
     };
-    const workdir = join(options.root, 'market-index', marketSourceKey(source), 'worktree');
+    const workdir = join(marketIndexBaseOf(options.root), marketSourceKey(source), 'worktree');
     mkdirSync(dirname(workdir), { recursive: true });
     if (!existsSync(join(workdir, '.git'))) {
       const cloned = await git(['clone', source.url, workdir]);
       if (cloned.exitCode !== 0) {
         rmSync(workdir, { recursive: true, force: true });
-        if (sandboxBlocked(cloned.stderr)) throw new Error(SANDBOX_TEXT);
+        if (sandboxBlockedText(cloned.stderr)) throw new Error(MARKET_SANDBOX_DETAIL);
         throw new Error(`索引仓库克隆不下来：${tailLines(cloned.stderr || cloned.stdout, 4)}`);
       }
     }
@@ -178,7 +158,7 @@ export function createMarketSourceInitializer(options: MarketSourceInitOptions):
 
     const next: MarketSourceConfig = { ...source, policy: 'artifacts-in-repo', ref: branch };
     await options.store.apply({ action: 'save', source: next });
-    forget(source, next);
+    forgetMarketSourceCache(options.root, source, next);
     return { source: next, branch, commit, created: written, changed: written.length > 0 };
   };
 }

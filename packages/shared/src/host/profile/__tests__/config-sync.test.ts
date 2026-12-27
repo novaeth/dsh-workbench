@@ -1,19 +1,19 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readPatchDocument } from '@dsh-workbench/shared/host';
+import { readPatchDocument } from '../../patch/patch-document.js';
 import { describe, expect, it } from 'vitest';
-import type { PatchBlock } from '../index.js';
+import type { PatchBlock } from '../../patch/patch-document.js';
 import {
   configSyncApply,
   configSyncHandler,
   configSyncSnapshot,
   mergeBlocks,
   normalizeBlock,
-  patchBlocks,
   readPatchBlocks,
   syncRows,
-  writePatchFile,
-} from '../index.js';
+} from '../config-sync.js';
+import { patchBlocks } from '../../patch/patch-blocks.js';
+import { writePatchFile } from '../../patch/patch.js';
 import { OWN_PATCH, WEB_PATCH, homeOf } from './config-sync-home';
 
 function idBlocksOf(text: string): PatchBlock[] {

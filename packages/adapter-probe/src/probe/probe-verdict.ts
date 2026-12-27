@@ -12,7 +12,7 @@ import type {
 import { binInstallCommand } from '@dsh-workbench/adapter-runtime';
 import { binScopeOf, checkVersionRange, needIdOf } from '@dsh-workbench/shared/host';
 import { resolvePluginSource } from '@dsh-workbench/adapter-supply';
-import { isNewerVersion } from '@dsh-workbench/adapter-profile';
+import { isNewerVersion } from '@dsh-workbench/shared/host';
 import { currentHostOs } from '../runtime/platform.js';
 
 const RANK: Readonly<Record<NeedState['status'], number>> = {

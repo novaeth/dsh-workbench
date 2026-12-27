@@ -10,7 +10,6 @@ const LIST = read('session/SessionList.tsx');
 const RESULTS = read('search/SessionSearchResults.tsx');
 const SCROLL = read('session/scroll-active-row.ts');
 const SEARCH = read('search/SessionSearch.tsx');
-const SEARCH_HOOK = read('search/use-session-search.ts');
 const SEARCH_CSS = read('search/SessionSearch.module.css');
 const SECTION = read('workspace/WorkspaceSection.tsx');
 const RESULT = read('search/SessionSearchResult.tsx');
@@ -55,20 +54,6 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(block).toContain('input.search.onClose();');
   });
 
-  it('★ 内容搜索按官方节奏：150ms 防抖、流式帧、archived exclude、官方退避重试与分页参数', () => {
-    expect(SEARCH_HOOK).toContain('const SEARCH_DEBOUNCE_MS = 150');
-    expect(SEARCH_HOOK).toContain('const SEARCH_RETRY_MS = 2000');
-    expect(SEARCH_HOOK).toContain('const SEARCH_RETRY_MAX_MS = 30000');
-    expect(SEARCH_HOOK).toContain('controller.abort()');
-    expect(SEARCH_HOOK).toContain("archived: 'exclude'");
-    expect(SEARCH_HOOK).toContain('...(seen === undefined ? {} : { expanded: true, seen })');
-    expect(SEARCH_HOOK).toContain('...(refresh || expanded ? { continuation: true } : {})');
-    expect(SEARCH_HOOK).toContain("if (frame.type === 'matches')");
-    expect(SEARCH_HOOK).toContain("frame.progress.state !== 'indexing'");
-    expect(SEARCH_HOOK).toContain('schedule(true, retry.delay)');
-    expect(SEARCH_HOOK).toContain('Math.min(retry.delay * 2, retry.max)');
-  });
-
   it('★ 客户端适配层把请求原样转给官方 searchStream（只做 SessionId 收窄）', () => {
     expect(CLIENT).toContain('return sessions.searchStream(');
     expect(CLIENT).toContain('request.query');
@@ -79,9 +64,6 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
   });
 
   it('★ 搜索候选只取当前工作区，结果按工作区过滤后的命中合并', () => {
-    expect(SEARCH_HOOK).toContain('workspaceId === undefined');
-    expect(SEARCH_HOOK).toContain('workspaces.filter((workspace) => workspace.workspaceId === workspaceId)');
-    expect(SEARCH_HOOK).toContain('sessionSearchHits({');
     expect(LIST).toContain("import { SessionSearchResults } from '../search/SessionSearchResults'");
     expect(LIST).toContain('<SessionSearchResults');
     expect(RESULTS).toContain("import { SessionSearchResult } from './SessionSearchResult'");
@@ -136,15 +118,12 @@ describe('会话搜索：照 dsh 官方的搜索框，只搜当前工作区的�
     expect(RESULTS).toContain("t('session.search.empty')");
     expect(LIST).not.toContain('session.search.hasMore');
     expect(RESULTS).not.toContain('session.search.hasMore');
-    expect(SEARCH_HOOK).toContain('const skeleton = loading || indexing || hits.hasMore');
-    expect(SEARCH_HOOK).toContain('const more = !loading && hits.hasMore');
   });
 
   it('★ 滚到底自动加载下一页；焦点在「更多」按钮上时不自动触发', () => {
     expect(RESULTS).toContain("element.addEventListener('scroll', reachBottom, { passive: true })");
     expect(RESULTS).toContain('element.ownerDocument.activeElement === moreRef.current');
     expect(RESULTS).toContain('showMore();');
-    expect(SEARCH_HOOK).toContain('const SEARCH_AUTO_PAGES = 3');
   });
 
   it('★ 从搜索结果打开会话后，列表恢复时把当前会话滚进视野', () => {

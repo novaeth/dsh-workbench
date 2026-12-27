@@ -8,16 +8,21 @@ import {
   SHOT_KINDS,
   callsProblemOf,
   describeRecipe,
-  envelopePathOf,
   readDeclaration,
-  recipeProblemOf,
   readmeShotLines,
   resolveRecipeOf,
 } from '@dsh-workbench/shared/host';
-import { readsOf, writesOf } from './datasource-file.mjs';
+import {
+  DESIGN_FILE,
+  readDesignRecord,
+  readsOf,
+  recipeCellProblemsOf,
+  resolvedForDesign,
+  writesOf,
+} from './design-record.mjs';
 import { cardTitleFromMessages } from '../support/messages.mjs';
 
-export const DESIGN_FILE = 'design.json';
+export { DESIGN_FILE };
 export const DEVELOPING_FILE = 'DEVELOPING.md';
 export const START_MARK = '<!-- dsh-wb:design:start -->';
 export const END_MARK = '<!-- dsh-wb:design:end -->';
@@ -149,45 +154,6 @@ function declarationReadOf(root) {
   return raw === undefined ? undefined : readDeclaration(text(manifest?.name), raw);
 }
 
-function resolvedForDesign(recipe, sites) {
-  const got = resolveRecipeOf(recipe, sites);
-  return got.ok ? { recipe: got.value } : { problem: got.problem.message };
-}
-
-function envelopeOfDesign(recipe, sites) {
-  if (recipe.envelope === false) return false;
-  if (recipe.envelope !== undefined) return recipe.envelope;
-  if (sites === undefined) return undefined;
-  const site = text(recipe.site);
-  return site === '' ? undefined : sites?.[site]?.envelope;
-}
-
-function recipeCellProblemsOf(label, recipe, sites, calls) {
-  if (recipe === undefined || recipe === null) return [];
-  const resolved = resolvedForDesign(recipe, sites);
-  if (resolved.problem !== undefined) return [`${label}.recipe（${resolved.problem}）`];
-  const problem = recipeProblemOf(resolved.recipe);
-  if (problem !== undefined) return [`${label}.recipe（${problem}）`];
-  const cells = [];
-  if (recipe.envelope !== undefined) {
-    const own = envelopePathOf(undefined, recipe.envelope);
-    if (!own.ok) cells.push(`${label}.recipe.envelope（${own.problem}）`);
-  }
-  const envelope = envelopeOfDesign(recipe, sites);
-  if ((resolved.recipe.response?.kind ?? 'json') === 'json') {
-    const got = envelopePathOf(resolved.recipe.response?.path, envelope);
-    if (!got.ok) cells.push(`${label}.recipe.response.path（${got.problem}）`);
-  }
-  if (calls !== undefined && calls !== null) {
-    for (const [name, call] of Object.entries(calls)) {
-      if ((call?.response?.kind ?? 'json') !== 'json') continue;
-      const got = envelopePathOf(call?.response?.path, envelope);
-      if (!got.ok) cells.push(`${label}.calls.${name}.response.path（${got.problem}）`);
-    }
-  }
-  return cells;
-}
-
 function pending(value) {
   return text(value) === '' || text(value) === PENDING;
 }
@@ -222,14 +188,12 @@ function requiredStatesOf(design) {
 }
 
 export function readDesign(root) {
-  const file = join(root, DESIGN_FILE);
-  if (!existsSync(file)) return undefined;
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'));
-  } catch (error) {
-    console.error(`✖ ${DESIGN_FILE} 不是合法 JSON：${error.message}`);
+  const record = readDesignRecord(root);
+  if (!record.ok) {
+    console.error(`✖ ${DESIGN_FILE} 不是合法 JSON：${record.problem}`);
     process.exit(1);
   }
+  return record.value;
 }
 
 export function acceptanceOf(root) {

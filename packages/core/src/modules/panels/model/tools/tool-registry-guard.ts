@@ -19,14 +19,28 @@ export function toolRegistryOf(ctx: DshHostContext, skip: string): DshToolRegist
   };
 }
 
+export function registerDefinitions(
+  tools: DshToolRegistry,
+  definitions: readonly DshToolDefinition[],
+): Array<() => void> {
+  return definitions.map((definition) => tools.register(definition));
+}
+
+export function withToolRegistry(
+  ctx: DshHostContext,
+  skip: string,
+  apply: (tools: DshToolRegistry) => Array<() => void>,
+): Array<() => void> {
+  const tools = toolRegistryOf(ctx, skip);
+  return tools === undefined ? [] : apply(tools);
+}
+
 export function registerTools(
   ctx: DshHostContext,
   skip: string,
   definitions: readonly DshToolDefinition[],
 ): Array<() => void> {
-  const tools = toolRegistryOf(ctx, skip);
-  if (tools === undefined) return [];
-  return definitions.map((definition) => tools.register(definition));
+  return withToolRegistry(ctx, skip, (tools) => registerDefinitions(tools, definitions));
 }
 
 export function readOnlyToolOf(

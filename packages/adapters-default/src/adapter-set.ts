@@ -14,7 +14,7 @@ import {
   type SaveBytesInput,
 } from '@dsh-workbench/adapter-runtime';
 import { dshPluginsHandler, profileDirOf } from '@dsh-workbench/adapter-supply';
-import { createHostActions } from '@dsh-workbench/adapter-profile';
+import { createHostActions } from '@dsh-workbench/shared/host';
 import { createProbePort, createSupplyPort, readSelfUpdateView } from '@dsh-workbench/adapter-probe';
 import { createPluginSurface } from './plugin-surface.js';
 import { createRuntimePort } from './runtime-port.js';

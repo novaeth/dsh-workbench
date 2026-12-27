@@ -25,6 +25,9 @@ export type MergeResult =
 
 export interface PatchDocument {
   blocks(): readonly SpannedBlock[];
+  blockById(id: string): PatchBlock | undefined;
+  blockDisabled(id: string): boolean;
+  withBlockDisabled(id: string, disabled: boolean): string;
   moduleRows(): readonly ModuleRow[];
   replaceBlocks(blocks: readonly PatchBlock[]): string;
   appendBlocks(blocks: readonly PatchBlock[]): string;
@@ -42,6 +45,7 @@ const PARSE_PREFIX = 'cordis.patch.yml 无法解析：';
 const GUARD = `      disabled: !!js "!ctx.get('workbenchSeam')"`;
 const GUARD_LINE = /^\s+disabled:\s*!!js\b/;
 const DISABLED_TRUE = /^\s+disabled:\s*true\s*$/;
+const BLOCK_DISABLED_TRUE = /^[ \t]+disabled:[ \t]*true[ \t]*(?:#.*)?$/;
 const jsTag = {
   tag: 'tag:yaml.org,2002:js',
   resolve: (source: string) => ({ __jsExpr: source }),
@@ -402,8 +406,18 @@ export function readPatchDocument(text: string): PatchDocumentRead {
     }
     return { ok: true, text: nextText, written, skipped };
   };
+  const blockById = (id: string): PatchBlock | undefined =>
+    blocks().find((block) => !block.insert && block.id === id);
+  const blockDisabled = (id: string): boolean => {
+    const block = blockById(id);
+    if (block === undefined) return false;
+    return block.body.split('\n').some((line) => BLOCK_DISABLED_TRUE.test(line));
+  };
   const document: PatchDocument = {
     blocks,
+    blockById,
+    blockDisabled,
+    withBlockDisabled: (id: string, disabled: boolean): string => withBlockDisabled(text, id, disabled),
     moduleRows,
     replaceBlocks,
     appendBlocks,
@@ -413,6 +427,48 @@ export function readPatchDocument(text: string): PatchDocumentRead {
     text: () => text,
   };
   return { ok: true, document };
+}
+
+export function withBlockDisabled(source: string, id: string, disabled: boolean): string {
+  const lines = source.split('\n');
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const startPattern = new RegExp(`^- id:[ \\t]*(?:"${escaped}"|${escaped})[ \\t]*(?:#.*)?\\r?$`);
+  const from = lines.findIndex((line) => startPattern.test(line));
+  if (from < 0) {
+    if (!disabled) return source;
+    const base = source
+      .split('\n')
+      .filter((line) => line.trim() !== '[]')
+      .join('\n')
+      .replace(/\s+$/, '');
+    return `${base === '' ? '' : `${base}\n\n`}- id: ${id}\n  disabled: true\n`;
+  }
+  let to = from + 1;
+  while (to < lines.length && !/^- /.test(lines[to] ?? '')) to += 1;
+  const span = { from, to };
+  if (disabled) {
+    const next = [...lines];
+    for (let index = span.from + 1; index < span.to; index += 1) {
+      if (/^[ \t]+disabled:/.test(next[index] ?? '')) {
+        next[index] = '  disabled: true';
+        return `${next.join('\n').replace(/\s+$/, '')}\n`;
+      }
+    }
+    let at = span.to;
+    while (at > span.from + 1 && (next[at - 1] ?? '').trim() === '') at -= 1;
+    next.splice(at, 0, '  disabled: true');
+    return `${next.join('\n').replace(/\s+$/, '')}\n`;
+  }
+  const block = lines.slice(span.from, span.to).filter((line) => !/^[ \t]+disabled:/.test(line));
+  const own = block.slice(1).filter((line) => line.trim() !== '' && !/^[ \t]*#/.test(line));
+  if (own.length > 0) {
+    const next = [...lines.slice(0, span.from), ...block, ...lines.slice(span.to)];
+    return `${next.join('\n').replace(/\s+$/, '')}\n`;
+  }
+  let dropFrom = span.from;
+  if (dropFrom > 0 && (lines[dropFrom - 1] ?? '').trim() === '') dropFrom -= 1;
+  const next = [...lines.slice(0, dropFrom), ...lines.slice(span.to)];
+  return `${next.join('\n').replace(/\s+$/, '')}\n`;
 }
 
 export function nestedIdsOf(body: string): readonly string[] {

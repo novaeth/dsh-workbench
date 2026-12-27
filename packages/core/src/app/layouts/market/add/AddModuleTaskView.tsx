@@ -11,6 +11,8 @@ import {
   type AddModuleResultView,
 } from './AddModuleStages';
 import type { AddModuleInstallTarget, AddModuleState } from './use-add-module';
+import { addModuleFlowViewOf, type AddModuleFlowView } from './add-module-flow';
+import { AddModuleResultActions } from './AddModuleResultActions';
 import {
   clearMarketAddTask,
   pushMarketToast,
@@ -26,15 +28,13 @@ function targetOf(task: MarketAddTask): AddModuleInstallTarget {
   };
 }
 
-function buildsOf(task: MarketAddTask): readonly string[] {
-  const outcome = task.outcome;
-  return [
-    ...new Set([
-      ...(outcome?.change.pendingBuilds ?? []),
-      ...(outcome?.supply.pendingBuilds ?? []),
-      ...(task.failure?.pendingBuilds ?? []),
-    ]),
-  ];
+function flowOf(task: MarketAddTask): AddModuleFlowView {
+  return addModuleFlowViewOf({
+    taskPhase: task.phase,
+    outcome: task.outcome,
+    failureText: task.failure?.message ?? null,
+    failureBuilds: task.failure?.pendingBuilds,
+  });
 }
 
 function viewOf(task: MarketAddTask): AddModuleResultView {
@@ -43,7 +43,7 @@ function viewOf(task: MarketAddTask): AddModuleResultView {
     failure: task.failure?.message ?? null,
     installFailure: task.failure?.installFailure ?? null,
     detail: task.failure?.detail ?? null,
-    builds: buildsOf(task),
+    builds: flowOf(task).builds,
   };
 }
 
@@ -94,9 +94,6 @@ function AddModuleTaskFooter({
   readonly onReopen: () => void;
 }) {
   const outcome = task.outcome;
-  const builds = buildsOf(task);
-  const failed = task.phase === 'failed' || outcome === null || outcome.change.application === 'failed';
-  const notModule = outcome?.supply.state === 'not-a-module';
   if (task.phase === 'installing') {
     return (
       <Fragment>
@@ -118,39 +115,18 @@ function AddModuleTaskFooter({
     );
   }
   return (
-    <Fragment>
-      {notModule ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          className="wb-dangerAction"
-          disabled={state.removing}
-          aria-busy={state.removing}
-          onClick={() => state.removeIt(outcome?.module.pkg)}
-        >
-          {state.removing ? <Spinner size={12} /> : null}
-          {t(state.removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')}
-        </Button>
-      ) : null}
-      <Button type="button" variant="outline" size="md" onClick={onClose}>
-        {t('panels.market.add.close')}
-      </Button>
-      {builds.length > 0 ? (
-        <Button type="button" variant="primary" size="md" onClick={onApprove}>
-          {t('panels.market.approve.install')}
-        </Button>
-      ) : failed ? (
-        <Fragment>
-          <Button type="button" variant="outline" size="md" onClick={onReopen}>
-            {t('panels.market.add.changeRegistry')}
-          </Button>
-          <Button type="button" variant="primary" size="md" onClick={onRetry}>
-            {t('panels.market.add.retry')}
-          </Button>
-        </Fragment>
-      ) : null}
-    </Fragment>
+    <AddModuleResultActions
+      t={t}
+      view={flowOf(task)}
+      removing={state.removing}
+      callbacks={{
+        onRemove: () => state.removeIt(outcome?.module.pkg),
+        onClose,
+        onApprove,
+        onChangeRegistry: onReopen,
+        onRetry,
+      }}
+    />
   );
 }
 
@@ -189,7 +165,7 @@ export function AddModuleTaskModal({
   };
   const approveTask = (): void => {
     const target = targetOf(task);
-    const approved = buildsOf(task);
+    const approved = flowOf(task).builds;
     clearMarketAddTask();
     state.install(approved, target);
   };

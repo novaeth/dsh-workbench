@@ -38,9 +38,12 @@ describe('每一次异步操作都要自己显形（ADR-0039）', () => {
     expect(read('rightbar/market-rows/market-view-text.ts')).toContain('PROGRESS_KEY[action]');
     expect(row).toContain('<Spinner size={14} />');
     for (const screen of [task, wizard]) {
-      expect(screen).toContain("t(state.removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')");
-      expect(screen).toContain('disabled={state.removing}');
+      expect(screen).toContain('<AddModuleResultActions');
+      expect(screen).toContain('removing={state.removing}');
     }
+    const actions = read('market/add/AddModuleResultActions.tsx');
+    expect(actions).toContain("t(removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')");
+    expect(actions).toContain('disabled={removing}');
   });
 
   it('★ 快的那一档不许一闪：下限常量只认 MIN_BUSY_MS（不是各处自己写毫秒）', () => {

@@ -1,6 +1,5 @@
 export * from '@dsh-workbench/adapter-runtime';
 export * from '@dsh-workbench/adapter-supply';
-export * from '@dsh-workbench/adapter-profile';
 export * from '@dsh-workbench/adapter-probe';
 
 export interface AdapterDescriptor {

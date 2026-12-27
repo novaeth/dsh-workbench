@@ -40,7 +40,6 @@
    adapters-default
      ├── adapter-runtime
      ├── adapter-supply
-     ├── adapter-profile
      └── adapter-probe
           │
           ▼
@@ -191,7 +190,6 @@ module client
 | `packages/project-overview/` | 工作台里跑通的模块样本：项目概览卡片、笔记写入、示例长任务 | 私有，不发布 |
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader | `@dsh-workbench/adapter-runtime` |
 | `packages/adapter-supply/` | 供给、已安装模块、插件来源、registry | `@dsh-workbench/adapter-supply` |
-| `packages/adapter-profile/` | profile、配置同步、registry、发布 | `@dsh-workbench/adapter-profile` |
 | `packages/adapter-probe/` | preflight、探测、工具链、self-update | `@dsh-workbench/adapter-probe` |
 | `packages/adapters-default/` | 默认适配器集合 | `@dsh-workbench/adapters-default` |
 | `packages/adapters-chrome-mcp/` | 实验的第二份适配器集合（stdio + 仓内 stub MCP server） | 私有，不发布 |
@@ -208,8 +206,7 @@ module client
   └── (dynamic fallback) @dsh-workbench/adapters-default
         ├── @dsh-workbench/adapter-runtime
         ├── @dsh-workbench/adapter-supply  → runtime
-        ├── @dsh-workbench/adapter-profile
-        └── @dsh-workbench/adapter-probe   → runtime / supply / profile
+        └── @dsh-workbench/adapter-probe   → runtime / supply
 ```
 
 规则：
@@ -377,6 +374,7 @@ packages/core/src/
 `AdapterSet` 是组合根交给业务的唯一适配器对象；`WorkbenchAdapters` 是保留的别名。
 `DataReader` 是模块作者最常用的端口；模块不 import adapter 包。
 `CliPort` 仍存在，但它由 `runtime.commands(ctx)` 派生，不再是 `AdapterSet` 的成员。
+**供给端口默认（supply port default）** module（`shared/src/host/adapters/supply-port-default.ts`）给出 `SupplyPort` 的完整默认实现与 `createSupplyPort(overrides)`：默认只做固定拒绝 / no-op，`adapter-probe` 与 `adapters-chrome-mcp` 只写差异，`adapters-default` 复用 `adapter-probe` 的端口（ADR-0177）。
 
 ### 4.2 组合根
 
@@ -505,6 +503,7 @@ data.submit(recipe, overrides?)           // 写工具里调
   覆盖配方的同名默认值；一条失败不连累其余（逐格映射页面码）。
 - 页面码 → `DataError` 的映射带 `pageCode`：`auth` / `permission-denied` / `http` / `timeout` / `parse` / `browser`。
 - **页面侧取数内核（page probe runtime）** module（`shared/src/host/data/page-probe-runtime.ts`）拥有生成页面脚本共用的请求校验与页面运行时错误协议；recipe / many / plan 只交请求描述与循环 / 输出描述，各自的返回 envelope 与独有能力保持（ADR-0160）。
+- **配方线上请求（recipe wire）** module（`shared/src/host/data/recipe-wire.ts`）先校验配方再推导一次线上请求（origin / method / url / headers / body / contentType / auth / response / authLoss）；页面脚本、描述与公共通道都从同一份推导读取（ADR-0175）。
 - 模块宿主 `mount({ data })`，卡片只消费模块路由，不直接读。
 
 ### 4.4.2 读取计划（plan）
@@ -703,6 +702,7 @@ ctx.get('workbenchUnits').register(face);
 
 挂载面拿到的 `HostKit` 有两把会话读法：`sessionWorkspace(exec)` 是原始 cwd；`workspaceRootOf(exec)` 是**工作台目录根**（按 ADR-0134 解析）。模块与宿主插件工具写目录级状态、读看板配置时统一用 `workspaceRootOf`，不自己判断 cwd 归属。
 - 面板套件自己的工具由**工具描述表（panels tool descriptor）** module（`modules/panels/model/tools/tool-descriptor.ts` 定义描述符与编译；`panels-tool-descriptors.ts` 汇总各家族）按工具声明 parameters / output / parse / precheck / approval / execute；工具注册、ParseTable 与审批策略从同一份列表编译，`unit.ts` 的 manifest `writes` 与 pack 归属仍单独声明（ADR-0158）。
+- **面板工具面（panels tool surface）** module（`modules/panels/model/tools/tool-surface.ts`）拥有工具家族表、descriptor 绑参与 surface 编译 / 注册；`panels/index.ts` 只交出运行依赖，不再逐个调用注册函数（ADR-0173）。
 
 ### 5.4 浏览器面
 
@@ -873,9 +873,11 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - profile 的 `cordis.patch.yml` 由**patch 文档（patch document）** module（`shared/src/host/patch/patch-document.ts`）用 YAML AST 读块与元数据，并在上面提供模块行同步与 config-sync 合并；两种写法的字节与错误出口保持（ADR-0164）。
+- 左栏档位的块停用 / 启用并回 patch 文档：`sidebar-edition.ts` 只经 `readPatchDocument` 的 `blockById` / `blockDisabled` / `withBlockDisabled` 读写 `ui-sidebar` 块，保留现有 disabled 语义（含注释 / CRLF 容忍与 `!!js` 守卫行不改写）（ADR-0168）。
 - 卡片不直接写，写入走 prefs / actions / agent 工具。
 - 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 - **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
+- **市场来源缓存（market source cache）** module（`shared/api/host/market/market-source-cache.ts`）拥有缓存目录路径、git show 命令、git 失败分类、陈旧锁清理与切换来源时的缓存处理；索引读取、来源初始化与发现只交来源事实（ADR-0169）。
 - **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
 - **市场行投影（market row projection）** module（`app/layouts/rightbar/market-rows/market-row-projection.ts`）拥有从来源事实到 `MarketRow` 的字段推导：`marketRows`（模块清单来源）与 `installedRows`（已安装来源）只交各自的事实，投影内的两个来源分支共用决策字段映射；已发布行按来源过滤——模块清单来源在 `capability.released === true` 且存在 `entry` 时返回 `undefined`，已安装来源在 `capability.released === true` 时一律返回 `undefined`；`dependencyIds` 两边统一按 `command !== undefined || release === true` 收集，`requirementsText` 统一用 shared 的短格式 helper（ADR-0145）。
 
@@ -1127,6 +1129,10 @@ app/client.tsx
   按动作 id、标签与主菜单序号识别删除项，并拥有 document 捕获点击拦截；点击删除后关闭官方菜单并升起删除请求，
   界面只订阅并显示工作台自己的确认对话框，其余动作仍由官方菜单调用原回调。菜单开关与指针是否在 picker 内的时间序也由这个 module 判定：
   菜单由开转关且最近一次按下不在 picker 内时，控制器给出一次 picker 关闭信号；picker 只消费信号，不再自己监听 document。
+- **会话搜索（session search）** module（`app/layouts/sidebar/search/session-search-session.ts`）拥有搜索防抖、重试退避、自动翻页、在飞去重与取消；`useSessionSearch` 只按上下文与范围订阅，并在现有钩子时机调用（ADR-0166）。
+- **左栏档位启停（sidebar edition boot）** module（`app/layouts/sidebar/sidebar-edition-boot.ts`）拥有槽位认领、官方 / 自有等待、失败回退、重试计数与重载预算；`client.tsx` 只启动一次尝试（ADR-0174）。
+- **审批画面（approval screens）** module（`app/layouts/approval-screens.ts`）以一张表拥有每种审批画面的匹配、行、提示与加载键；`approval-detail` 只做接线与座位渲染（ADR-0172）。
+- **启动体检视图（gate view）** module（`app/layouts/env-gate/gate-view.ts`）拥有启动体检的动作、提示、步骤、修复卡顺序与重试目标投影；修复卡顺序为唯一准绳，`boot-gate` / `gate-dom` 只接线（ADR-0167）。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
 - 市场校验（`market-snapshot-source` 的 `verify`）只报告目标是否装着；可用性仍由市场显示（market display）module 的能力推导给出，校验结果不再携带一个没人读的 `usable`。
@@ -1140,6 +1146,7 @@ app/client.tsx
 - **会话分组（session group）** module（`modules/sessions/model/session-groups.ts`）拥有未分组身份、显示标签键、成员判定、当前会话所属分组与未分组可见性；浏览器侧的显示用 workspace 形态与未分组会话目录根在 `modules/sessions/model/session-group-paths.ts`（使用 shared 浏览器入口的纯路径规则，不把宿主入口带进浏览器图）；`Sidebar`、`ProjectSwitcher`、`SessionList`、`RecentGroup`、`suite-world` 与 `current-context` 消费同一份结果，不再各自合成假的 `WorkspaceView`。
 - **最近分组成员（recent seats）** 由宿主拥有：快照的 `order` 是宿主接纳的有序成员，`rows` 给每行最小归属元数据（工作区标签或未分组）；客户端在加载后只按 `order` + `rows` 投影，不再自己判准入或分类，加载前用本地候选兜底；本地缺少会话摘要的行仍跳过。
 - **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示（market display）module 给出。
+- **加模块流程（add-module flow）** module（`app/layouts/market/add/add-module-flow.ts`）拥有加模块的结果 / 安装中 / 失败 / 非模块判定、待构建并集与结果动作矩阵；向导与任务视图共用同一视图与结果按钮组件（ADR-0171）。
 
 ## 8. 模块工具与 skills
 
@@ -1157,6 +1164,7 @@ dsh-wb-module init      从模板建模块
 - 判据的 only / flags 走 **判据调用上下文（check invocation context）** module（`src/support/check-context.mjs`）；runner 构造上下文传给每个判据的 `run({ scope, context })`，`scope` 只由 runner 参数传入、不在 context 里重复保存；判据不读 `DSH_WB_ONLY` / `DSH_WB_ONLY_ARGS`。
 - 文案校验规则由 shared 的 **文案校验（i18n validation）** module（`i18n/validate.ts`）拥有；运行时词表合并与 module-tools 的文案判据共用同一份问题列表。
 - 工作区包与模块清单的发现由 shared 的 **工作区清单（workspace roster）** module（`shared/src/host/workspace/roster.ts`）拥有；check 侧与 DIY 侧各自保留根查找模式、`dsh.workbench` 谓词与 scope 语义，只共用底层展开与清单读取（ADR-0161）。
+- **设计记录（design record）** module（`module-tools/src/contract/design-record.mjs`）拥有 `design.json` 的读取、`reads` / `writes` 归一、配方解析与响应路径校验；`design` 命令与 `contracts` 判据共用同一规则（ADR-0176）。
 
 ### 8.2 skills
 
@@ -1219,8 +1227,7 @@ profile
         └── @dsh-workbench/adapters-default
               ├── adapter-runtime
               ├── adapter-supply
-              ├── adapter-profile
-              └── adapter-probe
+                       └── adapter-probe
 
 module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
   └── dsh.workbench 清单 + 两个面

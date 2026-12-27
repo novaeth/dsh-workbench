@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 
 import type {
   GitTransportKind,
@@ -8,6 +8,7 @@ import type {
   MarketSourcesPayload,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { currentMarketSourceOf, parseMarketSources, writeJsonFileAsync } from '@dsh-workbench/shared/host';
+import { marketSourcesFileOf } from './market-source-cache';
 
 export type MarketSourcesWrite = Exclude<
   MarketSourcesAction,
@@ -27,10 +28,6 @@ export interface MarketSourcesStoreOptions {
 
 export function selectedMarketSource(payload: MarketSourcesPayload): MarketSourceConfig | undefined {
   return currentMarketSourceOf(payload);
-}
-
-function fileOf(root: string): string {
-  return join(root, 'market-index', 'sources.json');
 }
 
 function readPayload(path: string, logger?: { warn?(message: string): void }): MarketSourcesPayload {
@@ -61,7 +58,7 @@ function upsert(sources: readonly MarketSourceConfig[], source: MarketSourceConf
 }
 
 export function createMarketSourcesStore(options: MarketSourcesStoreOptions): MarketSourcesStore {
-  const path = fileOf(options.root);
+  const path = marketSourcesFileOf(options.root);
 
   function read(): MarketSourcesPayload {
     return readPayload(path, options.logger);

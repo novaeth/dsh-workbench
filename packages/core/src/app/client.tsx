@@ -55,7 +55,7 @@ import {
 import { Sidebar } from '@/app/layouts/sidebar/Sidebar';
 import { sidebarFactories } from '@/app/layouts/sidebar/factories';
 import { registerLeadingSeat } from '@/app/layouts/shell/register-leading';
-import { bootSidebarEdition } from '@/app/layouts/sidebar/edition-boot';
+import { createSidebarEditionBoot } from '@/app/layouts/sidebar/sidebar-edition-boot';
 import { mountClientTeardown } from '@/app/layouts/client-teardown';
 import { LongTaskDot } from '@/app/layouts/sidebar/footer/LongTaskDot';
 import { LongTaskSection } from '@/shared/components/long-task/LongTaskSection';
@@ -424,7 +424,7 @@ function mount(ctx: DshClientContext): void {
       );
     });
   };
-  attemptEntry('sidebar', () => bootSidebarEdition(ctx, registerOwnSidebar));
+  attemptEntry('sidebar', () => createSidebarEditionBoot({ ctx, register: registerOwnSidebar }).start());
   attemptEntry('shell-leading', () => {
     registerLeadingSeat(ctx, { startSession: (workspaceId) => startSessionIn(workspaceId) });
   });

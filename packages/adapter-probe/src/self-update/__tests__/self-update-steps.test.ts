@@ -135,12 +135,12 @@ describe('自更新：编排是一份有序步骤（不是脚本）', () => {
     }
   });
 
-  it('切换那一步：七个包都是自己管的 link:，包名与版本目录对得上', () => {
+  it('切换那一步：自更新清单里的包都是自己管的 link:，包名与版本目录对得上', () => {
     const { request, paths } = caseDirs();
     const plan = planOf(request, paths);
     const step = plan.steps.find((item) => item.kind === 'switch');
     const links = (step as { links: readonly VersionLink[] }).links;
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(SELF_UPDATE_PACKAGES.length);
     for (const link of links) {
       expect(link.target).toBe(join(plan.versionDir, 'node_modules', link.pkg));
       expect(link.link).toBe(join(plan.profileDir, 'node_modules', link.pkg));

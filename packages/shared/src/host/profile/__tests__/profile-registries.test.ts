@@ -2,18 +2,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { BundleChange } from '../../../contract/protocol/bundle-install.js';
 import {
   REGISTRY_MARKER,
   createRegistryNotebook,
   mergeRegistryConfig,
+  replaceScopeRegistry,
+  sourcesFromLockfile,
+} from '../profile-registries.js';
+import {
   normalizeRegistry,
   registryFailure,
-  replaceScopeRegistry,
   sameRegistry,
   scopeOf,
-  sourcesFromLockfile,
-} from '../index.js';
+} from '../../adapters/adapter-types.js';
 
 const LOCKFILE = `lockfileVersion: '9.0'
 

@@ -16,7 +16,6 @@ const ADAPTERS = [
   'adapter-runtime',
   'adapter-probe',
   'adapter-supply',
-  'adapter-profile',
   'adapters-default',
   'adapters-chrome-mcp',
 ].map((name) => join(REPO, 'packages', name, 'src'));

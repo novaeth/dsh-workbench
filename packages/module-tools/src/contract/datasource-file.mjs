@@ -1,25 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { callsProblemOf, envelopePathOf, recipeProblemOf, resolveRecipeOf } from '@dsh-workbench/shared/host';
+import { readsOf, writesOf } from './design-record.mjs';
+
+export { readsOf, writesOf };
 
 export const DATASOURCE_FILE = 'src/datasource.ts';
 
 function text(value) {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-export function readsOf(design) {
-  const list = design?.reads;
-  if (Array.isArray(list) && list.length > 0) return list;
-  const one = design?.datasource;
-  return one === undefined || one === null || typeof one !== 'object' ? [] : [one];
-}
-
-export function writesOf(design) {
-  const list = design?.writes;
-  if (Array.isArray(list) && list.length > 0) return list;
-  const one = design?.write;
-  return one === undefined || one === null || typeof one !== 'object' ? [] : [one];
 }
 
 function expandedResponseOf(response, envelope) {

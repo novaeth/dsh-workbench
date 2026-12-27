@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { profileCreateApply, profileCreateHandler, profileCreateSnapshot } from '../index.js';
+import { profileCreateApply, profileCreateHandler, profileCreateSnapshot } from '../profile-create.js';
 
 function homeOf(): string {
   const home = mkdtempSync(join(tmpdir(), 'wb-profile-'));

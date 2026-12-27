@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type {
   DiscoverCompat,
@@ -27,12 +26,16 @@ import {
   marketSourceOf,
   mapWithLimit,
   noWrite,
-  quoteShellArg,
   runningVersionOf,
   type Seam,
 } from '@dsh-workbench/shared/host';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
+import {
+  gitShowCommandOf,
+  marketSourcePathsOf,
+  sourceFilePath,
+} from '@/shared/api/host/market/market-source-cache';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 
 export interface MarketDiscover {
@@ -50,6 +53,7 @@ export interface MarketDiscoverOptions {
   readonly modules: () => readonly ProfileModule[];
   readonly defaultRegistry: () => Promise<string | undefined>;
   readonly profilePath?: string | undefined;
+  readonly root?: string | undefined;
   readonly seam?: Seam | undefined;
   readonly shellVersion?: string | undefined;
   readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
@@ -102,11 +106,13 @@ export function installTargetOf(
 }
 
 export function createMarketDiscover(options: MarketDiscoverOptions): MarketDiscover {
-  const now = options.now ?? Date.now;
-  const peerTtlMs = options.peerTtlMs ?? DEFAULT_PEER_TTL_MS;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const shellVersion = options.shellVersion ?? runningVersionOf(import.meta.url);
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const {
+    now = Date.now,
+    peerTtlMs = DEFAULT_PEER_TTL_MS,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    shellVersion = runningVersionOf(import.meta.url),
+    fetchImpl = globalThis.fetch,
+  } = options;
   const peerCache = new Map<string, { readonly at: number; readonly peer?: string }>();
 
   function compatOf(peer: string | undefined): DiscoverCompat {
@@ -146,12 +152,11 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     const key = `${git.commit}|${git.path ?? ''}`;
     const cached = peerCache.get(key);
     if (cached !== undefined && now() - cached.at < peerTtlMs) return cached.peer;
-    const repo = join(options.reader.pathOf(source), 'repo.git');
-    const directory = (git.path ?? '').replace(/^\/+|\/+$/g, '');
-    const file = directory === '' ? 'package.json' : `${directory}/package.json`;
+    const repo = marketSourcePathsOf(options.root ?? '', source).repo;
+    const file = sourceFilePath(git.path, 'package.json');
     try {
       const result = await options.seam.run({
-        command: `git -C ${quoteShellArg(repo)} show ${git.commit}:${quoteShellArg(file)}`,
+        command: gitShowCommandOf(repo, git.commit, file),
         intent: noWrite(),
         retry: 'safe',
         timeoutMs,

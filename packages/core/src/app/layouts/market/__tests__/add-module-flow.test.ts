@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import type { BundleSupplyState } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { addModuleBuildsOf, addModuleFlowViewOf } from '../add/add-module-flow';
+
+function outcomeOf(application: 'applied' | 'failed', supplyState: BundleSupplyState): {
+  change: { readonly application: 'applied' | 'failed'; readonly pendingBuilds?: readonly string[] | undefined };
+  supply: { readonly state: BundleSupplyState; readonly pendingBuilds?: readonly string[] | undefined };
+  readonly module: { readonly pkg: string };
+} {
+  return {
+    change: { application },
+    supply: { state: supplyState },
+    module: { pkg: '@acme/widgets' },
+  };
+}
+
+describe('add-module-flow：统一的 builds 口径与结果动作矩阵', () => {
+  it('★ builds 取 change ∪ supply ∪ failure.pendingBuilds 去重', () => {
+    expect(
+      addModuleBuildsOf({
+        outcome: {
+          change: { pendingBuilds: ['esbuild', 'sharp'] },
+          supply: { pendingBuilds: ['sharp'] },
+        },
+        failureBuilds: ['rollup'],
+      }),
+    ).toEqual(['esbuild', 'sharp', 'rollup']);
+    expect(addModuleBuildsOf({ outcome: null })).toEqual([]);
+  });
+
+  it('★ 失败且无待装构建：换来源 + 重试；失败但仍有待装构建：只给批准安装', () => {
+    const failed = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('failed', 'installed') });
+    expect(failed.failed).toBe(true);
+    expect(failed.actions).toEqual(['close', 'changeRegistry', 'retry']);
+
+    const pending = addModuleFlowViewOf({
+      phase: 'result',
+      outcome: outcomeOf('failed', 'installed'),
+      failureBuilds: ['esbuild'],
+    });
+    expect(pending.builds).toEqual(['esbuild']);
+    expect(pending.actions).toEqual(['close', 'approve']);
+  });
+
+  it('★ 非模块态：先移除，再关闭；成功装完只留关闭', () => {
+    const notModule = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('failed', 'not-a-module') });
+    expect(notModule.notModule).toBe(true);
+    expect(notModule.removePkg).toBe('@acme/widgets');
+    expect(notModule.actions).toEqual(['remove', 'close', 'changeRegistry', 'retry']);
+
+    const done = addModuleFlowViewOf({ phase: 'result', outcome: outcomeOf('applied', 'installed') });
+    expect(done.failed).toBe(false);
+    expect(done.actions).toEqual(['close']);
+  });
+
+  it('★ 任务弹层口径与向导一致：task failed 按失败算，settled 按结果算，installing 无结果动作', () => {
+    const taskFailed = addModuleFlowViewOf({
+      taskPhase: 'failed',
+      outcome: outcomeOf('applied', 'installed'),
+    });
+    expect(taskFailed.result).toBe(true);
+    expect(taskFailed.failed).toBe(true);
+    expect(taskFailed.actions).toEqual(['close', 'changeRegistry', 'retry']);
+
+    const installing = addModuleFlowViewOf({ taskPhase: 'installing', outcome: null });
+    expect(installing.installing).toBe(true);
+    expect(installing.result).toBe(false);
+    expect(installing.actions).toEqual([]);
+  });
+});

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
-export const ADAPTER_IMPL_PACKAGES = ['adapter-runtime', 'adapter-supply', 'adapter-profile', 'adapter-probe'];
+export const ADAPTER_IMPL_PACKAGES = ['adapter-runtime', 'adapter-supply', 'adapter-probe'];
 
 export const ADAPTER_CONTRACT_SETS = [
   { name: '@dsh-workbench/adapters-default', surface: 'required', cliDirs: 'required' },

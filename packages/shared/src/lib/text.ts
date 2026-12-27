@@ -43,6 +43,22 @@ const MARKDOWN_LINK = /\[([^\]]*)\]\([^)]*\)/g;
 const MARKDOWN_MARKS = /[*`_>#]/g;
 
 /**
+ * 取一段数组里的非空字符串：去首尾空白、去掉空串，按首次出现顺序去重。
+ * @param value - 任意值；非数组按空数组处理，非字符串元素跳过。
+ * @returns 去空白、去重后的字符串列表；不修改入参。
+ */
+export function uniqueTrimmedStringsOf(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  for (const one of value) {
+    if (typeof one !== 'string') continue;
+    const trimmed = one.trim();
+    if (trimmed !== '') seen.add(trimmed);
+  }
+  return [...seen];
+}
+
+/**
  * 把一段 Markdown 压成一行纯文本摘要：图片剥掉、链接只留可见文字、标记符号压成空格，超长按字符截断。
  * @param text - 原文；`null` / `undefined` 当空串。
  * @param limit - 摘要最多多少字符，默认 80。

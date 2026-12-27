@@ -1,10 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import {
   CHANNEL_API_VERSION,
-  DEFAULT_RECIPE_MAX_BYTES,
   PlanStepError,
   productWrite,
   quoteShellArg,
+  recipeAuthOf,
+  recipeBodyTextOf,
+  recipeWireOf,
   runPlan,
   type Seam,
 } from '@dsh-workbench/shared/host';
@@ -25,52 +27,27 @@ export interface ChannelCall {
   readonly timeoutMs: number;
 }
 
-function authOf(recipe: RequestRecipe): RecipeAuth {
-  return recipe.auth ?? { source: { kind: 'cookie' }, place: { in: 'cookie' } };
-}
-
-function eligible(recipe: RequestRecipe): { readonly kind: 'cookie' } | { readonly kind: 'cookieValue'; readonly name: string } | undefined {
-  const auth = authOf(recipe);
+function eligibleOf(auth: RecipeAuth): { readonly kind: 'cookie' } | { readonly kind: 'cookieValue'; readonly name: string } | undefined {
   if (auth.kind === 'none') return undefined;
   if (auth.source.kind === 'cookie') return auth.place.in === 'cookie' ? { kind: 'cookie' } : undefined;
   if (auth.source.kind === 'cookieValue') return { kind: 'cookieValue', name: auth.source.name };
   return undefined;
 }
 
-function queryOf(recipe: RequestRecipe, overrides: CallOverrides): Record<string, string> {
-  const query: Record<string, string> = {};
-  for (const [name, value] of Object.entries(recipe.request.query ?? {})) query[name] = String(value);
-  for (const [name, value] of Object.entries(overrides.query ?? {})) query[name] = String(value);
-  return query;
-}
-
 export function channelUrlOf(recipe: RequestRecipe, overrides: CallOverrides): string {
-  if (recipe.origin === undefined || recipe.origin === '') {
-    throw new Error('这条配方只写了 site，没经过宿主解析');
-  }
-  const path = overrides.path ?? recipe.request.path;
-  const url = new URL(path.startsWith('/') ? `${recipe.origin}${path}` : path);
-  for (const [name, value] of Object.entries(queryOf(recipe, overrides))) url.searchParams.set(name, value);
-  return url.toString();
+  return recipeWireOf(recipe, overrides).url;
 }
 
 export function wireBodyOf(
   recipe: RequestRecipe,
   overrides: CallOverrides,
 ): { readonly contentType: 'json' | 'form'; readonly body: string | undefined } {
-  const contentType = recipe.request.contentType ?? 'json';
-  const value = overrides.body !== undefined ? overrides.body : recipe.request.body;
-  if (value === undefined) return { contentType, body: undefined };
-  if (contentType === 'form') {
-    const params = new URLSearchParams();
-    for (const [name, entry] of Object.entries(value as Record<string, unknown>)) params.set(name, String(entry));
-    return { contentType, body: params.toString() };
-  }
-  return { contentType, body: typeof value === 'string' ? value : JSON.stringify(value) };
+  const wire = recipeWireOf(recipe, overrides);
+  return { contentType: wire.contentType, body: recipeBodyTextOf(wire) };
 }
 
 function placeArgsOf(recipe: RequestRecipe): readonly string[] {
-  const auth = authOf(recipe);
+  const auth = recipeAuthOf(recipe);
   if (auth.kind === 'none' || auth.place.in === 'cookie') return [];
   if (auth.place.in === 'header') {
     const prefix = auth.place.prefix;
@@ -89,10 +66,12 @@ export function channelCallOf(
   overrides: CallOverrides,
   command: string,
 ): ChannelCall | undefined {
-  const source = eligible(recipe);
+  const auth = recipeAuthOf(recipe);
+  const source = eligibleOf(auth);
   if (source === undefined) return undefined;
-  const write = recipe.request.method !== 'GET';
-  const { contentType, body } = wireBodyOf(recipe, overrides);
+  const wire = recipeWireOf(recipe, overrides);
+  const write = wire.method !== 'GET';
+  const body = write ? recipeBodyTextOf(wire) : undefined;
   const argv = [
     command,
     'workbench',
@@ -100,25 +79,20 @@ export function channelCallOf(
     '--api',
     String(CHANNEL_API_VERSION),
     '--url',
-    channelUrlOf(recipe, overrides),
+    wire.url,
     '--jar',
     'cookie',
     ...(source.kind === 'cookieValue' ? ['--cookie', source.name] : []),
     ...placeArgsOf(recipe),
-    ...(Object.keys(recipe.request.headers ?? {}).length === 0 && Object.keys(overrides.headers ?? {}).length === 0
-      ? []
-      : [
-          '--headers',
-          JSON.stringify({ ...(recipe.request.headers ?? {}), ...(overrides.headers ?? {}) }),
-        ]),
+    ...(Object.keys(wire.headers).length === 0 ? [] : ['--headers', JSON.stringify(wire.headers)]),
     '--kind',
-    recipe.response?.kind ?? 'json',
+    wire.response.kind,
     '--maxBytes',
-    String(recipe.response?.maxBytes ?? DEFAULT_RECIPE_MAX_BYTES),
+    String(wire.response.maxBytes),
     '-f',
     'json',
-    ...(write ? ['--method', recipe.request.method] : []),
-    ...(write ? ['--content-type', contentType] : []),
+    ...(write ? ['--method', wire.method] : []),
+    ...(write ? ['--content-type', wire.contentType] : []),
     ...(write && body !== undefined ? ['--body', body] : []),
   ];
   return { argv, timeoutMs: recipe.timeoutMs ?? 25_000 };

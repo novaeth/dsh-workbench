@@ -164,3 +164,42 @@ describe('patch 文档：两种写法与字节', () => {
     expect(docOf(restored).moduleRows()).toEqual([HELLO]);
   });
 });
+
+describe('patch 文档：按 id 取块与设 disabled', () => {
+  const text = "- id: ui-theme\n  config:\n    preference: dark\n\n- id: ui-sidebar\n  disabled: true # 临时关掉\n";
+
+  it('blockById 只认顶层非 insert 块；blockDisabled 认尾注释、不认 false', () => {
+    const document = docOf(text);
+    expect(document.blockById('ui-sidebar')?.key).toBe('id:ui-sidebar');
+    expect(document.blockById('missing')).toBeUndefined();
+    expect(document.blockDisabled('ui-sidebar')).toBe(true);
+    expect(document.blockDisabled('missing')).toBe(false);
+    expect(document.blockDisabled('ui-theme')).toBe(false);
+    const insertOnly = docOf('- insert:\n    - id: ui-sidebar\n      disabled: true\n');
+    expect(insertOnly.blockById('ui-sidebar')).toBeUndefined();
+    expect(insertOnly.blockDisabled('ui-sidebar')).toBe(false);
+  });
+
+  it('withBlockDisabled：无块时追加；已有 disabled 行就改写成 true；关掉时只删 disabled，空块整块移除', () => {
+    const appended = docOf("- id: ui-theme\n  config:\n    preference: dark\n").withBlockDisabled('ui-sidebar', true);
+    expect(appended.endsWith('- id: ui-sidebar\n  disabled: true\n')).toBe(true);
+    expect(appended).toContain('ui-theme');
+    expect(docOf(appended).blockDisabled('ui-sidebar')).toBe(true);
+
+    const toggled = docOf('- id: ui-sidebar\n  disabled: false\n').withBlockDisabled('ui-sidebar', true);
+    expect(toggled).toBe('- id: ui-sidebar\n  disabled: true\n');
+
+    const kept = docOf("- id: ui-sidebar\n  name: '@deepseek-ai/dsh-client-ui-sidebar'\n  disabled: true\n").withBlockDisabled(
+      'ui-sidebar',
+      false,
+    );
+    expect(kept).toContain("name: '@deepseek-ai/dsh-client-ui-sidebar'");
+    expect(kept).not.toContain('disabled:');
+
+    const removed = docOf("- id: ui-theme\n\n- id: ui-sidebar\n  disabled: true\n").withBlockDisabled('ui-sidebar', false);
+    expect(removed).toBe('- id: ui-theme\n');
+    expect(docOf('- id: ui-sidebar\n  disabled: true\n').withBlockDisabled('missing', false)).toBe(
+      '- id: ui-sidebar\n  disabled: true\n',
+    );
+  });
+});

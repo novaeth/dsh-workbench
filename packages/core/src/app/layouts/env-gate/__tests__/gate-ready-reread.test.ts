@@ -23,7 +23,6 @@ vi.mock('@/shared/hooks/runtime/capability-store', () => ({
 }));
 
 import { releaseGate } from '../gate-release';
-import { releaseCapability } from '../gate-release-capability';
 
 beforeEach(() => {
   intents.order.length = 0;
@@ -34,7 +33,10 @@ beforeEach(() => {
 
 describe('gate 就绪 → 补读 capability 并回到工作台', () => {
   it('★ 放行先把在飞读数失效，再静默强探一次，最后排一次 3 秒复探', async () => {
-    releaseCapability();
+    releaseGate({
+      panelInfo: { getSnapshot: () => ({ activePanelId: null }) },
+      selectPanel: vi.fn(),
+    });
     await Promise.resolve();
 
     expect(intents.order).toEqual(['invalidate', 'read:force:silent', 'schedule']);

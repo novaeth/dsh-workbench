@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PLUGIN_ID, RELEASE_PACKAGES } from '@dsh-workbench/shared/host';
 import { createFakeShell, type ShellCall, type ShellReply } from '@dsh-workbench/shared/testing';
 import { createSeam } from '@dsh-workbench/shared/host';
-import { createReleasePort, isNewerVersion, parseLedgerVersion } from '../index.js';
+import { createReleasePort, isNewerVersion, parseLedgerVersion } from '../release-port.js';
 
 const release = createReleasePort({
   prefix: '/tmp/wb-release-prefix',

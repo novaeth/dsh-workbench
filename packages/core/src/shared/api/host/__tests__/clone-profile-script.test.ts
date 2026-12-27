@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../../../../packages/core', 'scripts', 'clone-profile.mjs');
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../../../../../scripts', 'clone-profile.mjs');
 
 function homeOf(): string {
   const home = mkdtempSync(join(tmpdir(), 'wb-clone-'));

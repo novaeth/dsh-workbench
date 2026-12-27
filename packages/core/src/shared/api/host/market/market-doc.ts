@@ -1,11 +1,11 @@
-import { join } from 'node:path';
 import type {
   DiscoverDoc,
   DiscoverDocKind,
   MarketIndexSource,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { DEFAULT_NPM_REGISTRY, marketSourceKey } from '@dsh-workbench/shared/host';
+import { DEFAULT_NPM_REGISTRY } from '@dsh-workbench/shared/host';
+import { marketSourcePathsOf, missingGitText, sourceFilePath } from './market-source-cache';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
 
@@ -46,10 +46,6 @@ function clipped(text: string, maxBytes: number): string {
   return buffer.subarray(0, maxBytes).toString('utf8');
 }
 
-function missingText(text: string): boolean {
-  return /does not exist|exists on disk, but not in|path .* not in|unknown revision|not found/i.test(text);
-}
-
 export function createMarketDocReader(options: MarketDocReaderOptions): MarketDocReader {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
@@ -76,9 +72,8 @@ export function createMarketDocReader(options: MarketDocReaderOptions): MarketDo
     const key = `${git.commit}|${git.path ?? ''}|${kind}`;
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
-    const directory = (git.path ?? '').replace(/^\/+|\/+$/g, '');
-    const file = directory === '' ? FILES[kind] : `${directory}/${FILES[kind]}`;
-    const repo = join(options.root, 'market-index', marketSourceKey(source), 'repo.git');
+    const file = sourceFilePath(git.path, FILES[kind]);
+    const repo = marketSourcePathsOf(options.root, source).repo;
     const show = () => runGit(['show', `${git.commit}:${file}`], { cwd: repo, timeoutMs, maxBytes });
     const hasCommit = async (): Promise<boolean> => {
       const checked = await runGit(['cat-file', '-e', `${git.commit}^{commit}`], { cwd: repo, timeoutMs });
@@ -92,7 +87,7 @@ export function createMarketDocReader(options: MarketDocReaderOptions): MarketDo
       }
       if (result.exitCode !== 0) {
         const text = result.stderr.trim();
-        return missingText(text)
+        return missingGitText(text)
           ? fail(kind, target.version, 'missing')
           : fail(kind, target.version, 'unavailable', text);
       }

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { DshHostContext, PostResource, RouteHandler } from '@dsh-workbench/shared/host';
 import type { SidebarEdition, SidebarEditionApplied } from '@/kernel/contract/sidebar-edition';
 import { SIDEBAR_EDITION_RESOURCE } from '@/kernel/contract/sidebar-edition';
-import { patchBlocks, PLUGIN_ID, readJsonObject, SHELL_PACKAGE, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host';
+import { PLUGIN_ID, readJsonObject, readPatchDocument, SHELL_PACKAGE, withBlockDisabled, writeJsonFile, writePatchFile } from '@dsh-workbench/shared/host';
 
 export interface SidebarEditionDeps {
   readonly profileDir: string | null;
@@ -14,12 +14,14 @@ export interface SidebarEditionDeps {
 const UI_SIDEBAR = 'ui-sidebar';
 const WORKBENCH_ROW = 'workbench';
 const PREFERENCE_FILE = '.dsh-workbench-sidebar-edition.json';
-const BLOCK_START = /^- id:[ \t]*"?ui-sidebar"?[ \t]*(?:#.*)?\r?$/;
-const TOP_LEVEL = /^- /;
-const DISABLED_LINE = /^[ \t]+disabled:[ \t]*true[ \t]*(?:#.*)?\r?$/;
 
 function lf(text: string): string {
   return text.replace(/\r\n/g, '\n');
+}
+
+function documentOf(text: string) {
+  const read = readPatchDocument(lf(text));
+  return read.ok ? read.document : undefined;
 }
 
 function patchPathOf(deps: SidebarEditionDeps): string | null {
@@ -27,74 +29,14 @@ function patchPathOf(deps: SidebarEditionDeps): string | null {
 }
 
 export function editionOfPatch(text: string): SidebarEdition {
-  let blocks: ReturnType<typeof patchBlocks>;
-  try {
-    blocks = patchBlocks(lf(text));
-  } catch {
-    return 'official';
-  }
-  const block = blocks.find((one) => !one.insert && one.id === UI_SIDEBAR);
-  if (block === undefined) return 'official';
-  return block.body.split('\n').some((line) => DISABLED_LINE.test(line)) ? 'custom' : 'official';
-}
-
-function spanOf(lines: readonly string[]): { readonly from: number; readonly to: number } | null {
-  const from = lines.findIndex((line) => BLOCK_START.test(line));
-  if (from < 0) return null;
-  let to = from + 1;
-  while (to < lines.length && !TOP_LEVEL.test(lines[to] ?? '')) to += 1;
-  return { from, to };
-}
-
-function withoutPlaceholder(text: string): string {
-  return text
-    .split('\n')
-    .filter((line) => line.trim() !== '[]')
-    .join('\n')
-    .replace(/\s+$/, '');
-}
-
-function withDisabled(lines: string[], span: { from: number; to: number }): string[] {
-  const next = [...lines];
-  for (let index = span.from + 1; index < span.to; index += 1) {
-    if (/^[ \t]+disabled:/.test(next[index] ?? '')) {
-      next[index] = '  disabled: true';
-      return next;
-    }
-  }
-  let at = span.to;
-  while (at > span.from + 1 && (next[at - 1] ?? '').trim() === '') at -= 1;
-  next.splice(at, 0, '  disabled: true');
-  return next;
-}
-
-function withoutDisabled(lines: string[], span: { from: number; to: number }): string[] {
-  const block = lines.slice(span.from, span.to).filter((line) => !/^[ \t]+disabled:/.test(line));
-  const own = block.slice(1).filter((line) => line.trim() !== '' && !/^[ \t]*#/.test(line));
-  if (own.length > 0) {
-    const next = [...lines.slice(0, span.from), ...block, ...lines.slice(span.to)];
-    return next;
-  }
-  let dropFrom = span.from;
-  if (dropFrom > 0 && (lines[dropFrom - 1] ?? '').trim() === '') dropFrom -= 1;
-  return [...lines.slice(0, dropFrom), ...lines.slice(span.to)];
+  const document = documentOf(text);
+  return document !== undefined && document.blockDisabled(UI_SIDEBAR) ? 'custom' : 'official';
 }
 
 export function withEdition(text: string, edition: SidebarEdition): string {
   const source = lf(text);
   if (editionOfPatch(source) === edition) return source;
-  const lines = source.split('\n');
-  if (edition === 'custom') {
-    const span = spanOf(lines);
-    if (span === null) {
-      const base = withoutPlaceholder(source);
-      return `${base === '' ? '' : `${base}\n\n`}- id: ${UI_SIDEBAR}\n  disabled: true\n`;
-    }
-    return `${withDisabled(lines, span).join('\n').replace(/\s+$/, '')}\n`;
-  }
-  const span = spanOf(lines);
-  if (span === null) return source;
-  return `${withoutDisabled(lines, span).join('\n').replace(/\s+$/, '')}\n`;
+  return withBlockDisabled(source, UI_SIDEBAR, edition === 'custom');
 }
 
 function readText(deps: SidebarEditionDeps): { readonly path: string; readonly text: string } | { readonly error: string } {
@@ -133,16 +75,12 @@ function selectedBundles(profileDir: string): readonly string[] | undefined {
 }
 
 function rowDisabled(text: string, id: string, warn?: (message: string) => void): boolean {
-  let blocks: ReturnType<typeof patchBlocks>;
-  try {
-    blocks = patchBlocks(lf(text));
-  } catch (error) {
-    warn?.(`[dsh-workbench] cordis.patch.yml 读不了，先不动左栏：${String(error)}`);
+  const read = readPatchDocument(lf(text));
+  if (!read.ok) {
+    warn?.(`[dsh-workbench] cordis.patch.yml 读不了，先不动左栏：${read.reason}`);
     return false;
   }
-  const block = blocks.find((one) => !one.insert && one.id === id);
-  if (block === undefined) return false;
-  return block.body.split('\n').some((line) => DISABLED_LINE.test(line));
+  return read.document.blockDisabled(id);
 }
 
 export function workbenchWanted(deps: SidebarEditionDeps): boolean {

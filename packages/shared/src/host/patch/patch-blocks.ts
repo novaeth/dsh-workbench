@@ -1,6 +1,6 @@
 import { readPatchDocument, type PatchBlock, type SpannedBlock } from './patch-document.js';
 
-export { nestedIdsOf, readPatchDocument } from './patch-document.js';
+export { nestedIdsOf, readPatchDocument, withBlockDisabled } from './patch-document.js';
 export type {
   MergeResult,
   PatchBlock,

@@ -1,5 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 
 import type {
   DiscoverProblem,
@@ -17,9 +16,13 @@ import {
   writeJsonFileAsync,
   writeTextFileAsync,
 } from '@dsh-workbench/shared/host';
-import { withoutAskpassNoise } from '../git/git-exec.js';
 import type { GitRunner } from '../git/git-process.js';
 import { runGitProcess } from '../git/git-process.js';
+import {
+  classifyGitFailure,
+  clearStaleMarketLock,
+  marketSourcePathsOf,
+} from './market-source-cache';
 
 export interface CachedIndex {
   readonly index: MarketIndex;
@@ -43,7 +46,6 @@ export type IndexRead =
 export interface MarketIndexReader {
   read(source: MarketSourceConfig, options?: { readonly force?: boolean }): Promise<IndexRead>;
   cached(source: IndexSourceSpec): CachedIndex | undefined;
-  pathOf(source: IndexSourceSpec): string;
 }
 
 export interface MarketIndexReaderOptions {
@@ -65,22 +67,6 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function directoryOf(root: string, source: IndexSourceSpec): string {
-  return join(root, 'market-index', marketSourceKey(source));
-}
-
-function indexFileOf(root: string, source: IndexSourceSpec): string {
-  return join(directoryOf(root, source), 'index.json');
-}
-
-function metaFileOf(root: string, source: IndexSourceSpec): string {
-  return join(directoryOf(root, source), 'meta.json');
-}
-
-function repoOf(root: string, source: IndexSourceSpec): string {
-  return join(directoryOf(root, source), 'repo.git');
-}
-
 function writeMeta(path: string, meta: { readonly fetchedAt: number; readonly commit?: string }): Promise<void> {
   return writeJsonFileAsync(path, meta);
 }
@@ -99,13 +85,14 @@ function readMeta(path: string): { readonly fetchedAt: number; readonly commit?:
 }
 
 function readCached(root: string, source: IndexSourceSpec): CachedIndex | undefined {
+  const paths = marketSourcePathsOf(root, source);
   let text: string;
   try {
-    text = readFileSync(indexFileOf(root, source), 'utf8');
+    text = readFileSync(paths.indexFile, 'utf8');
   } catch {
     return undefined;
   }
-  const meta = readMeta(metaFileOf(root, source));
+  const meta = readMeta(paths.metaFile);
   if (meta === undefined) return undefined;
   const parsed = parseMarketIndexJson(text);
   if (!parsed.ok) return undefined;
@@ -126,57 +113,6 @@ function gitProblemOf(source: MarketSourceConfig): DiscoverProblem | undefined {
     return { kind: 'git-network', detail: 'git 地址不合格（只收 https / ssh / scp 形式，且不能带凭据）' };
   }
   return undefined;
-}
-
-function tail(text: string): string {
-  const lines = withoutAskpassNoise(text)
-    .split('\n')
-    .filter((line) => line !== '');
-  return lines.slice(-3).join(' ');
-}
-
-function classifyGitError(stderr: string, timedOut: boolean): DiscoverProblem {
-  if (timedOut) return { kind: 'timeout', detail: 'git 拉取超时' };
-  const text = stderr.toLowerCase();
-  if (text.includes('operation not permitted') || /\beperm\b/.test(text)) {
-    return { kind: 'sandbox', detail: '被系统拦住了：这个 profile 的可写根盖不住工作台的缓存目录' };
-  }
-  if (/couldn'?t find remote ref\s+["']?head/.test(text) || /could not find remote ref\s+["']?head/.test(text)) {
-    return { kind: 'git-empty', detail: '仓库还没有任何提交' };
-  }
-  if (/couldn'?t find remote ref|could not find remote ref|not found in upstream origin/.test(text)) {
-    return { kind: 'git-file', detail: '这个分支在仓库里不存在' };
-  }
-  if (text.includes('permission denied') || text.includes('authentication failed') || text.includes('could not read username')) {
-    return { kind: 'git-auth', detail: tail(stderr) };
-  }
-  if (text.includes('does not exist') || text.includes('exists on disk, but not in')) {
-    return { kind: 'git-file', detail: tail(stderr) };
-  }
-  return { kind: 'git-network', detail: tail(stderr) };
-}
-
-const STALE_LOCK_MS = 5_000;
-const LOCK_CREATE = /unable to create '([^']+\.lock)': file exists/i;
-
-type LockLogger = { warn?(message: string): void } | undefined;
-
-function clearStaleLock(repo: string, stderr: string, at: number, logger: LockLogger): boolean {
-  const named = LOCK_CREATE.exec(stderr)?.[1];
-  if (named === undefined) return false;
-  const file = resolve(named);
-  try {
-    const root = realpathSync(repo);
-    const directory = realpathSync(dirname(file));
-    if (directory !== root && !directory.startsWith(`${root}${sep}`)) return false;
-    const info = statSync(file);
-    if (!info.isFile() || at - info.mtimeMs < STALE_LOCK_MS) return false;
-    rmSync(file, { force: true });
-    return true;
-  } catch (error) {
-    logger?.warn?.(`[dsh-workbench] 清理缓存仓库里的 ${file} 失败：${String(error)}`);
-    return false;
-  }
 }
 
 export function createMarketIndexReader(options: MarketIndexReaderOptions): MarketIndexReader {
@@ -222,9 +158,10 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
       };
     }
     const fetchedAt = now();
-    mkdirSync(directoryOf(options.root, source), { recursive: true });
-    await writeTextFileAsync(indexFileOf(options.root, source), text);
-    await writeMeta(metaFileOf(options.root, source), { fetchedAt });
+    const paths = marketSourcePathsOf(options.root, source);
+    mkdirSync(paths.directory, { recursive: true });
+    await writeTextFileAsync(paths.indexFile, text);
+    await writeMeta(paths.metaFile, { fetchedAt });
     return { ok: true, index: parsed.index, fetchedAt };
   }
 
@@ -238,7 +175,7 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
         maxBytes,
       });
       if (result.exitCode !== 0) {
-        return { ok: false, problem: classifyGitError(result.stderr, result.timedOut), stderr: result.stderr };
+        return { ok: false, problem: classifyGitFailure(result.stderr, result.timedOut), stderr: result.stderr };
       }
       return { ok: true, stdout: result.stdout };
     } catch (error) {
@@ -254,7 +191,7 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
     const args = ['fetch', '--depth', '1', 'origin', ref === '' ? 'HEAD' : ref];
     const first = await run(args, repo);
     if (first.ok) return first;
-    if (!clearStaleLock(repo, first.stderr ?? '', now(), options.logger)) return first;
+    if (!clearStaleMarketLock(repo, first.stderr ?? '', now(), options.logger)) return first;
     return run(args, repo);
   }
 
@@ -276,11 +213,12 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
   async function readGit(source: MarketSourceConfig): Promise<IndexRead> {
     const bad = gitProblemOf(source);
     if (bad !== undefined) return { ok: false, problem: bad };
-    const repo = repoOf(options.root, source);
+    const paths = marketSourcePathsOf(options.root, source);
+    const repo = paths.repo;
     const path = ((source.path ?? MARKET_INDEX_DIR).replace(/^\/+/, '') || MARKET_INDEX_DIR).replace(/\/+$/, '');
     const ref = (source.ref ?? '').trim();
     let revision = 'FETCH_HEAD';
-    mkdirSync(directoryOf(options.root, source), { recursive: true });
+    mkdirSync(paths.directory, { recursive: true });
     if (!existsSync(repo)) {
       const cloned = await run([
         'clone',
@@ -338,8 +276,8 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
     );
     const finish = async (index: MarketIndex, text: string): Promise<IndexRead> => {
       const fetchedAt = now();
-      await writeTextFileAsync(indexFileOf(options.root, source), text);
-      await writeMeta(metaFileOf(options.root, source), { fetchedAt, commit });
+      await writeTextFileAsync(paths.indexFile, text);
+      await writeMeta(paths.metaFile, { fetchedAt, commit });
       return { ok: true, index, fetchedAt, commit };
     };
     const readLegacy = async (file: string): Promise<IndexRead | undefined> => {
@@ -424,6 +362,5 @@ export function createMarketIndexReader(options: MarketIndexReaderOptions): Mark
   return {
     read,
     cached: (source) => readCached(options.root, source),
-    pathOf: (source) => directoryOf(options.root, source),
   };
 }

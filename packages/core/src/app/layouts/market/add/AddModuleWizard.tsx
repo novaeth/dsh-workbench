@@ -13,6 +13,8 @@ import {
   AddModuleResult,
 } from './AddModuleStages';
 import type { AddModuleState } from './use-add-module';
+import { addModuleFlowViewOf } from './add-module-flow';
+import { AddModuleResultActions } from './AddModuleResultActions';
 
 export function AddModuleWizardBody({ t, state }: { readonly t: Translate; readonly state: AddModuleState }) {
   return (
@@ -40,9 +42,12 @@ export function AddModuleWizardFooter({
   const installing = state.phase === 'installing';
   const checking = state.phase === 'inspecting';
   const empty = state.spec.trim() === '';
-  const failed = state.outcome === null || state.outcome.change.application === 'failed';
-  const builds = state.builds;
-  const notModule = state.outcome?.supply.state === 'not-a-module';
+  const flow = addModuleFlowViewOf({
+    phase: state.phase,
+    outcome: state.outcome,
+    failureText: state.failure,
+    failureBuilds: state.failureBuilds,
+  });
   return (
     <Fragment>
       {state.phase === 'idle' ? (
@@ -94,41 +99,19 @@ export function AddModuleWizardFooter({
         </Button>
       ) : null}
 
-      {state.phase === 'result' ? (
-        <Fragment>
-          {failed && builds.length === 0 ? (
-            <Button type="button" variant="outline" size="md" onClick={state.edit}>
-              {t('panels.market.add.changeRegistry')}
-            </Button>
-          ) : null}
-          {notModule ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              className="wb-dangerAction"
-              disabled={state.removing}
-              aria-busy={state.removing}
-              onClick={() => state.removeIt()}
-            >
-              {state.removing ? <Spinner size={12} /> : null}
-              {t(state.removing ? 'panels.market.uninstalling' : 'panels.market.add.remove')}
-            </Button>
-          ) : null}
-          <Button type="button" variant="outline" size="md" onClick={onClose}>
-            {t('panels.market.add.close')}
-          </Button>
-          {builds.length === 0 ? null : (
-            <Button type="button" variant="primary" size="md" onClick={() => state.install(builds)}>
-              {t('panels.market.approve.install')}
-            </Button>
-          )}
-          {failed && builds.length === 0 ? (
-            <Button type="button" variant="primary" size="md" onClick={() => state.install()}>
-              {t('panels.market.add.retry')}
-            </Button>
-          ) : null}
-        </Fragment>
+      {flow.result ? (
+        <AddModuleResultActions
+          t={t}
+          view={flow}
+          removing={state.removing}
+          callbacks={{
+            onRemove: () => state.removeIt(),
+            onClose,
+            onApprove: () => state.install(flow.builds),
+            onChangeRegistry: state.edit,
+            onRetry: () => state.install(),
+          }}
+        />
       ) : null}
     </Fragment>
   );

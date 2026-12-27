@@ -17,6 +17,7 @@ import { MARKET_INDEX_DIR } from '@dsh-workbench/shared/contract/protocol/market
 import {
   CHANGELOG_FILE,
   assembleMarketIndex,
+  bumpedVersionOf,
   compareVersions,
   CHANGELOG_KINDS,
   changelogDate,
@@ -33,6 +34,7 @@ import {
   planChangelog,
   publishableSourcesOf,
   readJsonObject,
+  uniqueTrimmedStringsOf,
   workbenchRoot,
 } from '@dsh-workbench/shared/host';
 import type { ChangelogKind } from '@dsh-workbench/shared/host';
@@ -42,7 +44,6 @@ import { modulesIn, readDesignOfModule } from '../diy/diy-modules';
 import { authorOf } from '../module/package-author';
 
 const ARTIFACTS = ['dist', 'client.js', 'cordis.patch.yml', 'README.md', 'CHANGELOG.md', 'package.json'];
-const SEMVER = /^(\d+)\.(\d+)\.(\d+)/;
 
 interface SourcesSnapshot {
   readonly payload: MarketSourcesPayload;
@@ -116,17 +117,6 @@ function publishedEntryOf(index: MarketIndex | undefined, name: string): MarketI
   return index?.plugins.find((one) => one.name === name);
 }
 
-function bumped(version: string, kind: string): string {
-  const match = SEMVER.exec(version);
-  if (match === null) return version;
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  const patch = Number(match[3]);
-  if (kind === 'major') return `${major + 1}.0.0`;
-  if (kind === 'minor') return `${major}.${minor + 1}.0`;
-  return `${major}.${minor}.${patch + 1}`;
-}
-
 function highestOf(version: string, published: readonly string[]): string {
   return published.reduce((highest, one) => {
     const order = compareVersions(one, highest);
@@ -140,7 +130,7 @@ function nextVersionOf(version: string, published: readonly string[] | undefined
   const base = highestOf(version, published);
   if (!exists(base)) return base;
   for (const kind of ['patch', 'minor', 'major'] as const) {
-    const candidate = bumped(base, kind);
+    const candidate = bumpedVersionOf(base, kind) ?? base;
     if (!exists(candidate)) return candidate;
   }
   return undefined;
@@ -372,7 +362,7 @@ export function publishPreviewOf(
   };
 }
 
-function categoryOfManifest(record: Record<string, unknown>): string {
+function marketBlockOf(record: Record<string, unknown>): Record<string, unknown> | undefined {
   const dsh = record['dsh'];
   const workbench =
     dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>)['workbench'] : undefined;
@@ -380,25 +370,16 @@ function categoryOfManifest(record: Record<string, unknown>): string {
     workbench !== null && typeof workbench === 'object'
       ? (workbench as Record<string, unknown>)['market']
       : undefined;
-  const category =
-    market !== null && typeof market === 'object' ? (market as Record<string, unknown>)['category'] : undefined;
+  return market !== null && typeof market === 'object' ? (market as Record<string, unknown>) : undefined;
+}
+
+function categoryOfManifest(record: Record<string, unknown>): string {
+  const category = marketBlockOf(record)?.['category'];
   return typeof category === 'string' ? category.trim() : '';
 }
 
 function labelsOfManifest(record: Record<string, unknown>): readonly string[] {
-  const dsh = record['dsh'];
-  const workbench =
-    dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>)['workbench'] : undefined;
-  const market =
-    workbench !== null && typeof workbench === 'object'
-      ? (workbench as Record<string, unknown>)['market']
-      : undefined;
-  const labels =
-    market !== null && typeof market === 'object' ? (market as Record<string, unknown>)['labels'] : undefined;
-  if (!Array.isArray(labels)) return [];
-  return [
-    ...new Set(labels.flatMap((one) => (typeof one === 'string' && one.trim() !== '' ? [one.trim()] : []))),
-  ];
+  return uniqueTrimmedStringsOf(marketBlockOf(record)?.['labels']);
 }
 
 function targetVersionOf(
@@ -407,7 +388,7 @@ function targetVersionOf(
   market: MarketPublishDestination | undefined,
 ): string {
   if (asked === '') return market?.nextVersion ?? version;
-  if (/^(major|minor|patch)$/.test(asked)) return bumped(version, asked) ?? version;
+  if (/^(major|minor|patch)$/.test(asked)) return bumpedVersionOf(version, asked) ?? version;
   return asked;
 }
 

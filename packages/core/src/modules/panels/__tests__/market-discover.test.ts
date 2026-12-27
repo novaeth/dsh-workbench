@@ -66,7 +66,6 @@ function setup(options: {
   const reader: MarketIndexReader = {
     read: options.read ?? (async () => ({ ok: true, index: options.index, fetchedAt: 1000 })),
     cached: () => undefined,
-    pathOf: () => options.repoDir ?? '/tmp/none',
   };
   const docs: MarketDocReader = options.docs ?? {
     read: async (_source, target, kind) => ({ ok: true, kind, version: target.version, text: `# ${kind}` }),
@@ -75,6 +74,7 @@ function setup(options: {
     store,
     reader,
     docs,
+    root: options.repoDir ?? '/tmp/none',
     ...(options.installedDocs === undefined ? {} : { installedDocs: options.installedDocs }),
     modules: () => options.installed ?? [],
     defaultRegistry: async () => 'https://npm.company.com/',
@@ -333,7 +333,6 @@ describe('发现域 · 沙箱拦住时给得出怎么修', () => {
     const reader: MarketIndexReader = {
       read: async () => ({ ok: false, problem: { kind: 'sandbox', detail: 'x' } }),
       cached: () => undefined,
-      pathOf: () => '/tmp/none',
     };
     const docs: MarketDocReader = {
       read: async (_source, target, kind) => ({ ok: true, kind, version: target.version, text: '' }),

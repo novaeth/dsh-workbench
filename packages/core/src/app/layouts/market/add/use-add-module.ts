@@ -27,7 +27,6 @@ import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { useVisibleBusy } from '@/shared/hooks/data/use-visible-busy';
 import {
   heldWizardPhase,
-  pendingBuildsOfOutcome,
   previewOf,
   registryChoiceFrom,
   registryOf,
@@ -44,6 +43,7 @@ import {
   writeRegistryCustom,
 } from './add-module-registry-prefs';
 import { appliedUnitsOf } from '../../rightbar/market-state/market-change';
+import { addModuleBuildsOf } from './add-module-flow';
 
 export type { AddModulePhase, AddModulePreview } from './add-module-text';
 
@@ -94,6 +94,7 @@ export interface AddModuleState {
   readonly removing: boolean;
   readonly cancelling: boolean;
   readonly builds: readonly string[];
+  readonly failureBuilds: readonly string[];
   setSpec(value: string): void;
   setChoice(choice: RegistryChoice): void;
   setCustom(value: string): void;
@@ -187,6 +188,7 @@ export function useAddModule(options: {
   const [outcome, setOutcome] = useState<AddModuleOutcome | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [installFailure, setInstallFailure] = useState<InstallFailure | null>(null);
+  const [failureBuilds, setFailureBuilds] = useState<readonly string[]>([]);
   const [requestId, setRequestId] = useState<string | null>(null);
   const generationRef = useRef(0);
   const requestIdRef = useRef('');
@@ -223,6 +225,7 @@ export function useAddModule(options: {
       setRequestId(id);
       setFailure(null);
       setInstallFailure(null);
+      setFailureBuilds([]);
       const name = preset?.name ?? preview?.name;
       const started = beginMarketAddTask({
         requestId: id,
@@ -266,12 +269,14 @@ export function useAddModule(options: {
               ...(response.failure === undefined ? {} : { installFailure: response.failure }),
               ...(response.pendingBuilds === undefined ? {} : { pendingBuilds: response.pendingBuilds }),
             });
+            setFailureBuilds(response.pendingBuilds ?? []);
             return;
           }
           const value = response.value;
           const change = value.change;
           if (change === undefined || value.module === undefined || value.supply === undefined) {
             failMarketAddTask(id, { message: failedText });
+            setFailureBuilds([]);
             return;
           }
           settleMarketAddTask(id, {
@@ -298,6 +303,7 @@ export function useAddModule(options: {
     setProblem(null);
     setFailure(null);
     setInstallFailure(null);
+    setFailureBuilds([]);
     setPreview(null);
     setOutcome(null);
     setRequestId(null);
@@ -381,6 +387,7 @@ export function useAddModule(options: {
     setProblem(null);
     setFailure(null);
     setInstallFailure(null);
+    setFailureBuilds([]);
     setPreview(null);
     setPhase('idle');
   }, []);
@@ -411,7 +418,8 @@ export function useAddModule(options: {
     requestId,
     removing,
     cancelling,
-    builds: outcome === null ? [] : pendingBuildsOfOutcome(outcome),
+    builds: addModuleBuildsOf({ outcome, failureBuilds }),
+    failureBuilds,
     setSpec,
     setChoice: choose,
     setCustom: chooseCustom,

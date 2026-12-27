@@ -10,8 +10,6 @@ import { panelsApprovalFor } from './model/approval/approval-policy';
 import { panelsParseTable } from './model/tools/parse-table';
 import type { PanelApprovalProbes } from './model/approval/approval-prechecks';
 import { resolveScope } from './model/config';
-import { registerLongTaskTools } from './model/tools/long-task-tools';
-import { registerDiyTools } from './model/diy/diy-tools';
 import { unitsOf } from './model/diy/diy-context';
 import { foreignDomainText } from './model/diy-record/diy-record';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
@@ -19,7 +17,6 @@ import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/
 import { stopObservers, withObserverCleanup } from './model/diy-browser/diy-observers';
 import { diyDebugRoutes } from './model/diy-browser/diy-debug-routes';
 import { diyRecordRoutes } from './model/diy-record/diy-record-routes';
-import { registerRecordTools } from './model/diy-record/diy-record-tools';
 import { releaseQuietly } from './model/diy-record/diy-record';
 import { createMarketService } from './model/market-routes/market';
 import { createProfileReconcile } from './model/market-update/market-reconcile';
@@ -46,7 +43,6 @@ import { withMarketJournal } from './model/market-install/market-journal-write';
 import { marketActionRoutes } from './model/market-routes/market-action-routes';
 import { marketSnapshotRoutes } from './model/market-routes/market-snapshot-routes';
 import { createMarketSnapshotSource } from './model/market-update/market-snapshot-source';
-import { registerMarketTools } from './model/market-routes/market-tools';
 import { applyPanelsPref, PANELS_PREF_RESOURCE } from './model/tools/prefs';
 import { panelsFactsOf } from './model/unit/handoff';
 import { createPanelsService } from './model/service';
@@ -58,23 +54,19 @@ import { installedPlugins, pluginRoutes } from './model/publish/plugin-section';
 import { createMarketLanding } from './model/market-install/market-landing';
 import { pluginDirOf } from './model/publish/plugin-name';
 import { installedPackageRoutes } from './model/market-routes/installed-package-routes';
-import { registerPanelTools } from './model/tools/tools';
 import { createToolbox, flowPacksOf } from './model/tools/toolbox';
 import { createFlowHost } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW } from './model/flow/definitions';
 import { BEFORE_FLOW, deniedAtStep } from './model/flow/gate';
-import { registerDiyPlanTool } from './model/flow/plan-tool';
-import { registerDiyStepTool } from './model/flow/step-tool';
 import { createDiyFlowRuns } from './model/flow/runs';
 import { recordFlowOf } from './model/flow/record-flow';
 import { diyFlowRoutes } from './model/flow/routes';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
 import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from './model/tools/closed-tool';
-import { registerToolboxTools } from './model/tools/toolbox-tools';
-import { registerDiagnoseTools } from './model/tools/diag-tool';
 import { installRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api/host/release/bin-release-install';
 import { registerUnitSkills } from './model/unit/unit-skills';
+import { registerPanelsToolSurface } from './model/tools/tool-surface';
 import { unitSkillsDepsOf } from './model/unit/unit-catalog';
 import { panelsUnit, screenOnlyToolsFor } from './unit';
 import { createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE, type WorkbenchState } from './model/runtime-state';
@@ -272,6 +264,7 @@ export const panelsHost: UnitOwnedFace = {
       installedDocs: (name, version, kind) => installedPackages.doc(name, version, kind),
       modules: () => supply.profileModules(profileDir),
       ...(profileDir === null ? {} : { profilePath: profileDir }),
+      root: marketRoot,
       defaultRegistry: async () => {
         try {
           return (await bundles?.registries())?.resolved ?? undefined;
@@ -365,33 +358,28 @@ export const panelsHost: UnitOwnedFace = {
         ),
       },
       registerTools: () => [
-        ...registerToolboxTools(ctx, toolbox),
-        ...registerDiagnoseTools(ctx),
-        ...registerPanelTools(ctx, panels, values),
-        ...registerMarketTools(
-          ctx,
-          marketWithJournal,
-          {
+        ...registerPanelsToolSurface(ctx, {
+          toolbox,
+          panels,
+          ...(values === undefined ? {} : { values }),
+          market: marketWithJournal,
+          marketSourceGateway: {
             read: () => marketSources.read(),
             init: marketInit,
             readOnly: (id) => markSourceReadOnly(marketSources, id),
           },
-          () => discover.snapshot(),
-        ),
-        ...registerDiyTools(
-          ctx,
-          marketWithJournal,
-          panels,
+          categories: () => discover.snapshot(),
           debug,
-          publishPreviewOf,
-          inferredAuthor,
-          diyState,
-          installRuns,
-        ),
-        ...registerDiyPlanTool(ctx, diyRuns),
-        ...registerDiyStepTool(ctx, diyRuns),
-        ...registerRecordTools(ctx, record, diyState.live, diyState.record, recordFlowOf(diyRuns), deployment, diyState.held),
-        ...registerLongTaskTools(ctx, longTaskRuns),
+          previewOf: publishPreviewOf,
+          inferredAuthorOf: inferredAuthor,
+          state: diyState,
+          ...(installRuns === undefined ? {} : { installRuns }),
+          record,
+          recordFlow: recordFlowOf(diyRuns),
+          deployment,
+          ...(longTaskRuns === undefined ? {} : { longTaskRuns }),
+          diyRuns,
+        }),
         ...registerUnitSkills(
           unitSkillsDepsOf({
             ctx,

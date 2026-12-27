@@ -1,6 +1,5 @@
 export const RELEASE_PACKAGES = [
   '@dsh-workbench/adapter-probe',
-  '@dsh-workbench/adapter-profile',
   '@dsh-workbench/adapter-runtime',
   '@dsh-workbench/adapter-supply',
   '@dsh-workbench/adapters-default',
@@ -12,7 +11,6 @@ export const RELEASE_PACKAGES = [
 
 export const SELF_UPDATE_PACKAGES = [
   '@dsh-workbench/adapter-probe',
-  '@dsh-workbench/adapter-profile',
   '@dsh-workbench/adapter-runtime',
   '@dsh-workbench/adapter-supply',
   '@dsh-workbench/adapters-default',

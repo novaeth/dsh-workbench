@@ -21,7 +21,6 @@ profile**（插件页一条龙，见 ADR-0037）。
 | `packages/project-overview/` | 模块作者视角跑通的整条链路样本：`init` 建出、`design` / `readme` 填满、卡片与工具在面板上验证过、发布到测试市场；私有，不发布 |
 | `packages/adapter-runtime/` | opencli、浏览器读、DataReader |
 | `packages/adapter-supply/` | 供给、已安装模块、插件来源、registry |
-| `packages/adapter-profile/` | profile、配置同步、registry、发布 |
 | `packages/adapter-probe/` | preflight、探测、工具链、self-update |
 | `packages/adapters-default/` | 默认适配器集合；core 只依赖它 |
 | `packages/adapter-fixture/` | 最小 `AdapterSet` 夹具，只给集成测试与 selfcheck；私有，不发布 |

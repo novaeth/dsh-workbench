@@ -1,45 +1,56 @@
-import type { Translate } from '@dsh-workbench/shared';
-import type { PreflightSnapshot, PreflightStep, PreflightStepId } from '@dsh-workbench/shared/host';
+import type { RuntimeProfile, Translate } from '@dsh-workbench/shared';
+import type { PreflightSnapshot, PreflightStepId } from '@dsh-workbench/shared/host';
 import styles from './BootGate.module.css';
 import { WAKE_BROWSER_ROUTE, type WakeBrowserReply } from '@/kernel/contract/preflight-wake';
 import { apiGet } from '@dsh-workbench/shared';
 import { LOCALE_NS } from '@dsh-workbench/shared';
 import { runtimeProfileValue } from '@/shared/hooks/runtime/use-runtime-capabilities';
-import { gateHintOf, stepDetailText, stepLabelText } from './gate-text';
-import type { RuntimeProfile } from '@dsh-workbench/shared';
 import { readRuntimeCapabilities } from '@/shared/hooks/data/runtime-queries';
-import { brandMarkIcon, el, spinnerIcon } from './gate-dom';
-import { createForcePlan, retryTargetOf } from './force-plan';
-import { logAtBottom } from './log-follow';
+import { brandMarkIcon, createFixCard, el, spinnerIcon, type FixCardView } from './gate-dom';
+import { gateViewOf, type GateStepView, type GateViewEnv } from './gate-view';
 import { deploymentOf, hostLabel } from '@/app/layouts/host-requirement';
 import { openDataReadGate } from '@/shared/hooks/data/data-read-gate';
-import { bridgeFallbackOf } from './fault-card';
-import { bridgeFixOf, createFixCard, diyFixOf, failureFixOf, fallbackFixOf, hostFixOf, type FixCardView } from './fix-card';
 
 const POLL_MS = 400;
+const BOTTOM_SLACK_PX = 2;
 
 function nullOnFailure<T>(promise: Promise<T>): Promise<T | null> {
   return promise.catch(() => null);
 }
 
-function stepMark(step: PreflightStep): string {
-  if (step.status === 'running') return '▸';
-  if (step.status === 'ok') return '✓';
-  if (step.status === 'warn') return '!';
-  if (step.status === 'failed') return '×';
-  return '-';
+function applyCard(card: FixCardView, value: Parameters<FixCardView['set']>[0] | undefined): void {
+  if (value === undefined) card.root.hidden = true;
+  else card.set(value);
+}
+
+function logAtBottom(viewport: { readonly scrollTop: number; readonly scrollHeight: number; readonly clientHeight: number }): boolean {
+  const rest = viewport.scrollHeight - viewport.clientHeight;
+  if (rest <= BOTTOM_SLACK_PX) return true;
+  return rest - viewport.scrollTop <= BOTTOM_SLACK_PX;
+}
+
+function createForcePlan(): {
+  next(): { hard?: 1; only?: string };
+  again(only?: string | undefined): void;
+} {
+  let asked: string | undefined;
+  let hard = false;
+  return {
+    next() {
+      const query = hard ? { hard: 1 as const } : asked === undefined ? {} : { only: asked };
+      hard = false;
+      asked = undefined;
+      return query;
+    },
+    again(only?: string | undefined) {
+      if (only === undefined) hard = true;
+      else asked = only;
+    },
+  };
 }
 
 export interface BootGate {
   close(): void;
-}
-
-export function gateActionOf(snapshot: PreflightSnapshot): 'close' | 'hold' | 'wait' {
-  if (snapshot.phase === 'failed') return 'hold';
-  if (snapshot.phase !== 'ready') return 'wait';
-  if ((snapshot.bridgeIssues?.length ?? 0) > 0) return 'hold';
-  if (snapshot.hostGap !== undefined) return 'hold';
-  return snapshot.diyGap === undefined ? 'close' : 'hold';
 }
 
 export function createBootGate(
@@ -97,6 +108,7 @@ export function createBootGate(
   let cancelled = false;
   const forcePlan = createForcePlan();
   let lastSnapshot: PreflightSnapshot | null = null;
+  let lastRetryTarget: string | undefined;
   let runtimeProfile: RuntimeProfile | undefined;
   let retried = 0;
   const unreachable = (message: string | undefined): PreflightSnapshot => ({
@@ -133,8 +145,8 @@ export function createBootGate(
   const rows = new Map<PreflightStepId, StepRow>();
   let renderedOrder = '';
 
-  function ensureRow(step: PreflightStep): StepRow {
-    const existing = rows.get(step.id);
+  function ensureRow(stepView: GateStepView): StepRow {
+    const existing = rows.get(stepView.id);
     if (existing !== undefined) return existing;
     const item = el('li', styles.step);
     const head = el('div', styles.head);
@@ -158,7 +170,7 @@ export function createBootGate(
     row.arrow.setAttribute('aria-hidden', 'true');
     row.arrow.hidden = true;
     row.log.hidden = true;
-    head.append(mark, el('span', styles.label, stepLabelText(step, t)), row.detail, row.arrow);
+    head.append(mark, el('span', styles.label, stepView.label), row.detail, row.arrow);
     item.append(head, row.log);
     const toggle = (): void => {
       if (!row.expandable) return;
@@ -179,51 +191,59 @@ export function createBootGate(
       event.preventDefault();
       toggle();
     });
-    rows.set(step.id, row);
+    rows.set(stepView.id, row);
     return row;
   }
 
-  function render(snapshot: PreflightSnapshot): void {
+  function envOf(): GateViewEnv {
+    return {
+      deployment: deploymentOf(),
+      retried,
+      host: hostLabel(),
+      bridgeFixes: runtimeProfile?.bridge ?? runtimeProfileValue()?.bridge,
+    };
+  }
+
+  function render(snapshot: PreflightSnapshot): 'close' | 'hold' | 'wait' {
     lastSnapshot = snapshot;
+    const view = gateViewOf(snapshot, envOf(), t);
+    lastRetryTarget = view.retryTarget;
     bridgeCard.status(undefined);
     bridgeCard.openStatus(undefined);
     const installing = snapshot.phase === 'installing';
     if (installing) {
-      bootHint.textContent = gateHintOf(snapshot, t);
+      bootHint.textContent = view.hint;
       bootHint.hidden = false;
     } else {
       if (bootHintShown && (snapshot.phase !== 'idle' || snapshot.steps.length > 0)) bootHintShown = false;
       bootHint.hidden = !bootHintShown;
     }
 
-    const items = snapshot.steps.map((step) => {
-      const row = ensureRow(step);
+    const items = view.steps.map((stepView) => {
+      const row = ensureRow(stepView);
       const wasStatus = row.status;
-      row.item.dataset.status = step.status;
-      if (row.status !== step.status) {
-        row.status = step.status;
+      row.item.dataset.status = stepView.status;
+      if (row.status !== stepView.status) {
+        row.status = stepView.status;
         row.mark.replaceChildren();
-        if (step.status === 'running') {
+        if (stepView.status === 'running') {
           row.mark.append(spinnerIcon(14));
         } else {
-          row.mark.textContent = stepMark(step);
+          row.mark.textContent = stepView.mark;
         }
       }
-      row.detail.textContent = stepDetailText(step, snapshot, t);
-      const logText = step.log?.length
-        ? step.log.join('\n')
-        : (step.detail?.trim() ?? '');
-      row.expandable = logText !== '';
+      row.detail.textContent = stepView.detail;
+      row.expandable = stepView.expandable;
       row.item.dataset.expandable = row.expandable ? 'true' : 'false';
       row.arrow.hidden = !row.expandable;
-      if (row.log.textContent !== logText) row.log.textContent = logText;
+      if (row.log.textContent !== stepView.log) row.log.textContent = stepView.log;
       if (!row.expandable && row.expanded) {
         row.expanded = false;
         row.log.hidden = true;
         row.head.setAttribute('aria-expanded', 'false');
         row.item.dataset.expanded = 'false';
       }
-      if (step.status === 'failed' && wasStatus !== 'failed' && row.expandable) {
+      if (stepView.status === 'failed' && wasStatus !== 'failed' && row.expandable) {
         row.expanded = true;
         row.follow = false;
         row.log.hidden = false;
@@ -235,37 +255,21 @@ export function createBootGate(
       return row.item;
     });
 
-    const order = snapshot.steps.map((step) => step.id).join(',');
+    const order = view.steps.map((step) => step.id).join(',');
     if (order !== renderedOrder) {
       renderedOrder = order;
       list.replaceChildren(...items);
     }
 
-    const gateFacts = { deployment: deploymentOf(), retried, host: hostLabel() };
     openExtensionsAllowed = snapshot.canWakeBrowser === true;
 
-    const failure = failureFixOf(snapshot, t);
-    if (failure === undefined) failureCard.root.hidden = true;
-    else failureCard.set(failure);
-
-    const bridgeFallback = bridgeFallbackOf(snapshot, gateFacts, t);
-    if (bridgeFallback !== undefined) {
-      bridgeCard.set(fallbackFixOf(bridgeFallback));
-    } else {
-      const bridge = bridgeFixOf(snapshot, t, runtimeProfile?.bridge ?? runtimeProfileValue()?.bridge);
-      if (bridge === undefined) bridgeCard.root.hidden = true;
-      else bridgeCard.set(bridge);
-    }
-
-    const diy = diyFixOf(snapshot, gateFacts, t);
-    if (diy === undefined) diyCard.root.hidden = true;
-    else diyCard.set(diy);
-
-    const host = hostFixOf(snapshot, t, gateFacts.deployment);
-    if (host === undefined) hostCard.root.hidden = true;
-    else hostCard.set(host);
+    applyCard(failureCard, view.cards.failure);
+    applyCard(bridgeCard, view.cards.bridge);
+    applyCard(diyCard, view.cards.diy);
+    applyCard(hostCard, view.cards.host);
 
     for (const one of cards) one.setBusy(false);
+    return view.action;
   }
 
   async function poll(): Promise<void> {
@@ -288,8 +292,7 @@ export function createBootGate(
 
     let action: 'close' | 'hold' | 'wait';
     try {
-      render(response);
-      action = gateActionOf(response);
+      action = render(response);
     } catch (error) {
       failures += 1;
       console.warn('[workbench] 启动页快照没画出来，继续轮询', error);
@@ -308,7 +311,7 @@ export function createBootGate(
 
   function retryNow(): void {
     retried += 1;
-    forcePlan.again(retryTargetOf(lastSnapshot));
+    forcePlan.again(lastRetryTarget);
     for (const one of cards) {
       one.root.hidden = true;
       one.setBusy(true);

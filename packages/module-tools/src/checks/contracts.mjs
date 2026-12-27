@@ -36,7 +36,7 @@ import { messagesProblemsOf } from '../support/messages.mjs';
 import { writeToolLegacyNotes } from '../support/compat.mjs';
 import { stampProblemOf } from '../support/stamp.mjs';
 import { writeToolProbeProblems } from '../support/write-tool-probe.mjs';
-import { readDesign } from '../contract/design.mjs';
+import { readDesignRecord, readsOf, writesOf } from '../contract/design-record.mjs';
 import { DEFAULT_FACES } from '../contract/faces.mjs';
 import { datasourceProblemOf } from '../contract/datasource-file.mjs';
 import { sitesProblemOf } from '../contract/sites-file.mjs';
@@ -379,12 +379,9 @@ function hostProductOf(dir) {
 }
 
 function designRowsOf(dir, key) {
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(join(dir, 'design.json'), 'utf8'));
-  } catch {
-    return undefined;
-  }
+  const record = readDesignRecord(dir);
+  if (!record.ok || record.value === undefined) return undefined;
+  const parsed = record.value;
   return Array.isArray(parsed?.[key]) ? parsed[key] : [];
 }
 
@@ -873,25 +870,17 @@ export async function run(options = {}) {
       );
     }
 
-    const design = readDesign(pkg.dir);
+    const record = readDesignRecord(pkg.dir);
+    const design = record.ok ? record.value : undefined;
+    if (!record.ok) problems.push(`${name}: design.json 不是合法 JSON：${record.problem}`);
     const sites = manifest?.host.sites;
     const datasourceProblem = datasourceProblemOf(pkg.dir, design, sites);
     if (datasourceProblem !== undefined) problems.push(`${name}: ${datasourceProblem}`);
     const sitesProblem = sitesProblemOf(pkg.dir, sites);
     if (sitesProblem !== undefined) problems.push(`${name}: ${sitesProblem}`);
 
-    const reads =
-      design !== undefined && Array.isArray(design.reads) && design.reads.length > 0
-        ? design.reads
-        : design !== undefined && design.datasource !== undefined
-          ? [design.datasource]
-          : [];
-    const writes =
-      design !== undefined && Array.isArray(design.writes) && design.writes.length > 0
-        ? design.writes
-        : design !== undefined && design.write !== undefined
-          ? [design.write]
-          : [];
+    const reads = readsOf(design);
+    const writes = writesOf(design);
     const usedSites = new Set();
     const recipeRows = [...reads, ...writes];
     for (const read of recipeRows) {

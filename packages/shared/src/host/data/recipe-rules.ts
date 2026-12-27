@@ -98,7 +98,7 @@ function authProblem(value: unknown, origin: string | undefined): string | undef
   return placeProblem(auth['place'], auth['source'] as CredentialSource);
 }
 
-function authOf(recipe: RequestRecipe): RecipeAuth {
+export function recipeAuthOf(recipe: RequestRecipe): RecipeAuth {
   return recipe.auth ?? { source: { kind: 'cookie' }, place: { in: 'cookie' } };
 }
 
@@ -111,7 +111,7 @@ function overrideProblemOf(recipe: RequestRecipe, overrides: CallOverrides): str
     contentType: recipe.request?.contentType ?? 'json',
   });
   if (problems.length > 0) return problems[0]!.problem;
-  const auth = authOf(recipe);
+  const auth = recipeAuthOf(recipe);
   const place = auth.kind === 'none' ? undefined : auth.place;
   if (place?.in === 'body' && overrides.body !== undefined && recordOf(overrides.body) === undefined) {
     return 'auth.place 是 body 时 overrides.body 要是对象';

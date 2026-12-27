@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../../../../packages/core', 'scripts', 'share-data-root.mjs');
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../../../../../scripts', 'share-data-root.mjs');
 
 const LEGACY_ROWS = `# workbench profile 的会话/存储隔离层（片段）。
 
