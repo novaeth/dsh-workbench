@@ -22,11 +22,11 @@ export default defineConfig({
           { title: "三种装法", view: "install" },
           { title: "面板与模块", view: "modules" },
           { title: "数据与设置", view: "data" },
+          { title: "架构", view: "architecture" },
         ],
       },
       { title: "常见问题", view: "faq" },
       { title: "更新日志", view: "changelog" },
-      { title: "架构", view: "guide/architecture" },
     ],
     layout: {
       responsive: true,

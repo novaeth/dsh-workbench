@@ -1,6 +1,6 @@
 # 指南
 
-按你要办的事选择一条。四条路径互不依赖。
+按你要办的事选择一条。五条路径互不依赖。
 
 ## 安装并启动
 
@@ -17,6 +17,10 @@
 ## 数据放在哪
 
 <PagodaDocLinkToView view="guide/data">数据与设置</PagodaDocLinkToView>：会话、项目、附件放在 `~/.dsh` 下，安装或卸载工作台都不会修改；模型、主题、插件沿用 Desktop 的配置，工作台自己的开关只影响这份工作台；备份与清理都在这一页。
+
+## 修改工作台
+
+<PagodaDocLinkToView view="guide/architecture">架构</PagodaDocLinkToView>：层序、两个运行时、单元协议、门禁那条链，以及为什么全仓零注释。
 
 :::tip 找不到答案
 <PagodaDocLinkToView view="faq">常见问题</PagodaDocLinkToView> 按症状分类：启动失败、界面不对、浏览器连不上。
