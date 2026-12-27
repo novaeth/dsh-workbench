@@ -1,6 +1,6 @@
 import type { DataError, DataErrorCode, DataFailure, DataResult } from '@dsh-workbench/shared/host';
+import { dataCodeOfPage, pageFailureFactsOf } from '@dsh-workbench/shared/host';
 import type { BrowserReadResult } from '../browser/index.js';
-import { blockerOf } from '../browser/page-value.js';
 
 export function failure(code: DataErrorCode, message: string, extra: Partial<DataError> = {}): DataFailure {
   return { ok: false, error: { code, message, ...extra } };
@@ -18,36 +18,17 @@ export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
 }
 
-function dataCodeOf(pageCode: string): DataErrorCode {
-  const code = pageCode.trim().toUpperCase().replace(/-/g, '_');
-  const blocker = blockerOf(pageCode);
-  if (blocker === 'auth-required') return 'auth';
-  if (blocker === 'permission-denied') return 'permission-denied';
-  if (code === 'TIMEOUT' || code === 'CLI_TIMEOUT') return 'timeout';
-  if (code === 'ABORTED' || code === 'CANCELLED') return 'aborted';
-  if (code === 'HTTP_403') return 'permission-denied';
-  if (/^HTTP_\d{3}$/.test(code)) return 'http';
-  if (code === 'PARSE' || code === 'SHAPE' || code === 'PATH_MISSING') return 'parse';
-  return 'browser';
-}
-
-function statusOf(pageCode: string): number | undefined {
-  const match = /^http-(\d{3})$/i.exec(pageCode.trim());
-  return match === null ? undefined : Number(match[1]);
-}
-
 export function browserFailure(result: BrowserReadResult, loginUrl?: string): DataFailure {
   const pageCode = result.pageCode ?? result.code;
-  const mapped = dataCodeOf(result.code);
-  const code = mapped === 'browser' ? dataCodeOf(pageCode) : mapped;
-  const status = statusOf(result.code) ?? statusOf(pageCode);
-  const helpUrl = result.helpUrl ?? (code === 'auth' ? loginUrl : undefined);
+  const mapped = dataCodeOfPage(result.code);
+  const facts = pageFailureFactsOf(mapped === 'browser' ? pageCode : result.code, loginUrl);
+  const helpUrl = result.helpUrl ?? facts.helpUrl;
   return {
     ok: false,
     error: {
-      code,
+      code: facts.code,
       message: result.message,
-      ...(status === undefined ? {} : { status }),
+      ...(facts.status === undefined ? {} : { status: facts.status }),
       ...(result.detail === undefined ? {} : { detail: result.detail }),
       ...(result.hint === undefined ? {} : { hint: result.hint }),
       ...(helpUrl === undefined ? {} : { helpUrl }),
@@ -57,17 +38,12 @@ export function browserFailure(result: BrowserReadResult, loginUrl?: string): Da
 }
 
 export function pageFailure(pageCode: string, message: string, loginUrl?: string): DataFailure {
-  const code = dataCodeOf(pageCode);
-  const status = statusOf(pageCode);
-  const helpUrl = code === 'auth' ? loginUrl : undefined;
+  const facts = pageFailureFactsOf(pageCode, loginUrl);
   return {
     ok: false,
     error: {
-      code,
+      ...facts,
       message,
-      ...(status === undefined ? {} : { status }),
-      ...(helpUrl === undefined ? {} : { helpUrl }),
-      ...(pageCode === '' ? {} : { pageCode }),
     },
   };
 }

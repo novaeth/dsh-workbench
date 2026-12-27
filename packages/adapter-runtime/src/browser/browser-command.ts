@@ -9,7 +9,7 @@ import {
   type SessionDialect,
 } from '../cli/index.js';
 import { opencliResultOf } from '../cli/opencli-wire.js';
-import { PERMISSION_CODES, urlOf } from './page-value.js';
+import { isPermissionPageCode, urlOf } from './page-value.js';
 
 export const BROWSER_COMMAND_RETRY_MS = 1200;
 const URL_TIMEOUT_MS = 8000;
@@ -140,8 +140,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function forbiddenOf(stderr: string): boolean {
-  const normalized = stderr.trim().toUpperCase().replace(/-/g, '_');
-  return [...PERMISSION_CODES].some((one) => normalized.includes(one));
+  return isPermissionPageCode(stderr);
 }
 
 export function browserSessionOf(options: BrowserSessionOptions): BrowserSession {

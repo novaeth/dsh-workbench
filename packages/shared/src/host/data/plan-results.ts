@@ -1,42 +1,13 @@
 import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/readers/data.js';
-
-const CODE_MAP: Readonly<Record<string, DataError['code']>> = {
-  'not-logged-in': 'auth',
-  forbidden: 'permission-denied',
-  'not-on-site': 'browser',
-  http: 'http',
-  'fetch-failed': 'browser',
-  'too-large': 'parse',
-  shape: 'parse',
-  parse: 'parse',
-  'ref-missing': 'parse',
-  'path-missing': 'parse',
-  'too-many-steps': 'invalid-request',
-  'too-many-iterations': 'invalid-request',
-  'repeat-invalid': 'invalid-request',
-  aborted: 'aborted',
-  timeout: 'timeout',
-};
+import { pageFailureFactsOf } from './page-code.js';
 
 function stepError(one: Record<string, unknown>, loginUrl: string | undefined): DataError {
   const pageCode = typeof one['code'] === 'string' ? one['code'] : 'shape';
-  const mapped = CODE_MAP[pageCode];
-  const httpMatch = /^http-(\d{3})$/i.exec(pageCode);
-  const status = httpMatch === null ? undefined : Number(httpMatch[1]);
-  const code: DataError['code'] =
-    mapped ??
-    (status !== undefined
-      ? 'http'
-      : pageCode === 'auth' || pageCode === 'http' || pageCode === 'timeout'
-        ? (pageCode as DataError['code'])
-        : 'browser');
   return {
-    code,
     message: typeof one['message'] === 'string' ? one['message'] : '这一步没读成',
+    ...pageFailureFactsOf(pageCode, loginUrl),
     pageCode,
-    ...(status === undefined ? {} : { status }),
     ...(typeof one['hint'] === 'string' && one['hint'] !== '' ? { hint: one['hint'] } : {}),
-    ...(code === 'auth' && loginUrl !== undefined ? { helpUrl: loginUrl } : {}),
   };
 }
 

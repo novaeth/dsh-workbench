@@ -53,6 +53,7 @@ export * from './host/data/data-error.js';
 export * from './host/data/data-plan-check.js';
 export * from './host/data/data-plan.js';
 export * from './host/data/data-root.js';
+export * from './host/data/page-code.js';
 export * from './host/data/payload.js';
 export * from './host/data/plan-results.js';
 export * from './host/data/plan-run.js';

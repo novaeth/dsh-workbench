@@ -1,16 +1,6 @@
 import { opencliResultOf } from '../cli/opencli-wire.js';
 
-export const AUTH_CODES = new Set([
-  'NOT_LOGGED_IN',
-  'NOT_LOGIN',
-  'AUTH_FAILED',
-  'AUTH_REQUIRED',
-  'UNAUTHENTICATED',
-  'UNAUTHORIZED',
-  'TOKEN_EXPIRED',
-]);
-
-export const PERMISSION_CODES = new Set(['FORBIDDEN', 'PERMISSION_DENIED', 'NO_PERMISSION', 'EACCES']);
+export { isPermissionPageCode, pageBlockerOf as blockerOf } from '@dsh-workbench/shared/host';
 
 export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
@@ -18,16 +8,6 @@ export function asRecord(value: unknown): Record<string, unknown> | undefined {
 
 export function textOf(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-export function blockerOf(code: string): 'auth-required' | 'permission-denied' | undefined {
-  const normalized = code.trim().toUpperCase().replace(/-/g, '_');
-  if (normalized === '') return undefined;
-  const matches = (set: Set<string>): boolean =>
-    [...set].some((one) => normalized === one || normalized.endsWith(`_${one}`));
-  if (matches(PERMISSION_CODES)) return 'permission-denied';
-  if (matches(AUTH_CODES) || normalized.includes('UNAUTH')) return 'auth-required';
-  return undefined;
 }
 
 export function urlOf(stdout: string): string {
