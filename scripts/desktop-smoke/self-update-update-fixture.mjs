@@ -43,6 +43,7 @@ async function main() {
   const plan = await distModule(ROOT, 'adapter-probe', 'dist', 'self-update', 'self-update-plan.js');
   const bundles = await distModule(ROOT, 'shared', 'dist', 'host', 'profile', 'profile-bundles.js');
   const files = await distModule(ROOT, 'shared', 'dist', 'host', 'runtime', 'fs', 'fs-write.js');
+  const markers = await distModule(ROOT, 'shared', 'dist', 'host', 'supply', 'release', 'self-update-marker.js');
   const versionApi = await distModule(ROOT, 'shared', 'dist', 'host', 'runtime', 'version', 'version.js');
   const release = await distModule(ROOT, 'shared', 'dist', 'host', 'supply', 'release-packages.generated.js');
   const packages = plan.SELF_UPDATE_PACKAGES;
@@ -109,9 +110,16 @@ async function main() {
   const kept = typeof settings === 'object' && settings !== null && !Array.isArray(settings) ? settings : {};
   files.writeJsonFile(settingsFile, { ...kept, includePrerelease: true, prereleaseChannels: CHANNELS });
 
+  const markerRequest = { dshHome, profile, pkg: CORE, from, to: from, pinned: false };
+  const markerAt = new Date().toISOString();
   files.writeJsonFile(
     paths.marker,
-    plan.selfUpdateMarker({ dshHome, profile, pkg: CORE, from, to: from, pinned: false }, 'ok', from, new Date().toISOString()),
+    markers.markerTransitionOf({
+      kind: 'ok',
+      marker: markers.markerTransitionOf({ kind: 'start', request: markerRequest, at: markerAt }),
+      version: from,
+      at: markerAt,
+    }),
   );
 
   out(`profile=${profile}`);
