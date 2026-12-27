@@ -445,9 +445,8 @@ export const panelsHost: UnitOwnedFace = {
           effective: (pkg) => {
             const plugin = ledger.read(pkg);
             if (plugin !== undefined) return userRegistryOf(profileDir, pkg) ?? plugin.registry;
-            const found = roster().packageOf(pkg).module;
-            if (found.kind === 'module') return found.registry;
-            return roster().packageOf(pkg).profilePackage?.registry;
+            const one = roster().packageOf(pkg);
+            return one.module.kind === 'module' ? one.module.registry : one.profilePackage?.registry;
           },
         }),
       ],
