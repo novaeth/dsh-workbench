@@ -101,13 +101,13 @@ export function createMarketService(options: {
   removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
   runLog?: RunLogStore | undefined;
 }): MarketService {
+  const { command, supply } = options;
   const {
     manifests,
     manifestsNow,
     probe,
     seam,
     logger,
-    supply: supplyOption,
     onInstalled,
     onUninstalled,
     isReleased,
@@ -128,8 +128,6 @@ export function createMarketService(options: {
     removeReleaseBin,
     runLog,
   } = options;
-  const supply = supplyOption;
-  const command = options.command;
   const catalog = (): readonly UnitManifest[] => manifestsNow?.() ?? manifests;
 
   const { capabilityOf, requireEntry, entryOf } = createMarketEntries({
@@ -149,18 +147,16 @@ export function createMarketService(options: {
     return requireEntry(unit);
   };
 
+  const declarationAt = (pkg: string): unknown =>
+    profileDir === undefined || profileDir === null
+      ? undefined
+      : supply.modules.installedRoster(profileDir).packageOf(pkg).declaration;
+  const needsDeclaredBy = (pkg: string): readonly Need[] | undefined =>
+    profileDir === undefined || profileDir === null
+      ? undefined
+      : readDeclaration(pkg, declarationAt(pkg)).manifest?.needs;
   const declaredNeeds = (unit: string): readonly Need[] | undefined =>
-    declaredNeedsOf(unit, {
-      manifests: catalog,
-      modules,
-      profileDir,
-      declarationOf: (dir, pkg) => supply.modules.installedRoster(dir).packageOf(pkg).declaration,
-    });
-
-  const declaredOnDisk = (pkg: string): readonly Need[] | undefined => {
-    if (profileDir === undefined || profileDir === null) return undefined;
-    return readDeclaration(pkg, supply.modules.installedRoster(profileDir).packageOf(pkg).declaration).manifest?.needs;
-  };
+    declaredNeedsOf(unit, { manifests: catalog, modules, profileDir, declarationOf: (_dir, pkg) => declarationAt(pkg) });
 
   const looseEntry = (
     unit: string,
@@ -274,7 +270,7 @@ export function createMarketService(options: {
 
   const supplyAfter = createSupplyAfter({
     declaredNeeds,
-    declaredOnDisk,
+    declaredOnDisk: needsDeclaredBy,
     install: (unit, options, declared) =>
       needsRun.install(unit, declared ?? declaredNeeds(unit), options),
   });
@@ -467,7 +463,7 @@ export function createMarketService(options: {
         buildPolicyDirs: supply.modules.buildPolicyDirs?.() ?? [],
         routeDeps: routeDeps(manager),
         ...(options?.report === undefined ? {} : { report: options.report }),
-        declaredOnDisk,
+        declaredOnDisk: needsDeclaredBy,
         sweep: async () => {
           await plugins.sweep((plugin) => envDropper.usersOf(plugin, undefined, catalog()));
         },

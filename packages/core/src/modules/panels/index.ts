@@ -1,7 +1,7 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
 import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host';
-import type { McpToolsPort, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
+import type { InstalledRoster, McpToolsPort, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
@@ -198,7 +198,7 @@ export const panelsHost: UnitOwnedFace = {
     const moduleManifests = (): readonly UnitManifest[] =>
       moduleManifestsOf({ manifests: manifests(), installable: installable === undefined ? undefined : installable() });
     const bundles = supply.modules.readBundleManager(ctx);
-    const roster = supply.modules.installedRoster(profileDir);
+    const roster = (): InstalledRoster => supply.modules.installedRoster(profileDir);
     const market = createMarketService({
       manifests: moduleManifests(),
       manifestsNow: moduleManifests,
@@ -209,16 +209,16 @@ export const panelsHost: UnitOwnedFace = {
       bundles,
       installRelease: createReleaseBinInstaller(),
       removeReleaseBin: createReleaseBinRemover(),
-      installed: (pkg) => roster.packageOf(pkg).module,
-      modules: () => roster.modules(),
-      workbench: (pkg) => roster.packageOf(pkg).profilePackage,
+      installed: (pkg) => roster().packageOf(pkg).module,
+      modules: () => roster().modules(),
+      workbench: (pkg) => roster().packageOf(pkg).profilePackage,
       prereleaseChannels,
       reconcile,
       registries: supply.modules.createRegistryNotebook(profileDir),
       profileDir, installAnchor: dshInstallAnchorOf(ctx),
       ledger,
       references: () => {
-        const gaps = roster.gaps();
+        const gaps = roster().gaps();
         return gaps === undefined
           ? { trustworthy: false, unreadable: [] }
           : { trustworthy: gaps.length === 0, unreadable: gaps.map((gap: { pkg: string }) => gap.pkg) };
@@ -241,9 +241,9 @@ export const panelsHost: UnitOwnedFace = {
     const marketWithJournal = withMarketJournal(market, marketJournal);
     const snapshotSource = createMarketSnapshotSource({
       profileDir,
-      modules: () => roster.modules(),
+      modules: () => roster().modules(),
       readWorkbench: () => {
-        const found = roster.packageOf(SHELL_PACKAGE).profilePackage;
+        const found = roster().packageOf(SHELL_PACKAGE).profilePackage;
         return found === undefined ? null : { pkg: found.pkg, installed: found.version, ...(found.local === true ? { local: true } : {}) };
       },
       readSources: () => marketSources.read(), cached: (source) => marketIndex.cached(source)?.index,
@@ -265,7 +265,7 @@ export const panelsHost: UnitOwnedFace = {
       reader: marketIndex,
       docs: marketDocs,
       installedDocs: (name, version, kind) => installedPackages.doc(name, version, kind),
-      modules: () => roster.modules(),
+      modules: () => roster().modules(),
       ...(profileDir === null ? {} : { profilePath: profileDir }),
       root: marketRoot,
       defaultRegistry: async () => {
@@ -293,7 +293,7 @@ export const panelsHost: UnitOwnedFace = {
         moduleDenyReasonOf({
           unit,
           moduleIds: moduleManifests().map((manifest) => manifest.id),
-          profileUnits: () => roster.modules().map((module) => module.unit),
+          profileUnits: () => roster().modules().map((module) => module.unit),
         }),
       debugOf: () => debug.live(Date.now()),
       pluginDenyOf: (name, updating) => {
@@ -437,17 +437,17 @@ export const panelsHost: UnitOwnedFace = {
           profileDir,
           specOf: (pkg) => dependencyReader(profileDir)(pkg),
           installed: (pkg) => {
-            const found = roster.packageOf(pkg).module;
+            const found = roster().packageOf(pkg).module;
             return found.kind === 'module' ? found : undefined;
           },
           plugin: (pkg) => ledger.read(pkg),
-          workbench: (pkg) => roster.packageOf(pkg).profilePackage,
+          workbench: (pkg) => roster().packageOf(pkg).profilePackage,
           effective: (pkg) => {
             const plugin = ledger.read(pkg);
             if (plugin !== undefined) return userRegistryOf(profileDir, pkg) ?? plugin.registry;
-            const found = roster.packageOf(pkg).module;
+            const found = roster().packageOf(pkg).module;
             if (found.kind === 'module') return found.registry;
-            return roster.packageOf(pkg).profilePackage?.registry;
+            return roster().packageOf(pkg).profilePackage?.registry;
           },
         }),
       ],

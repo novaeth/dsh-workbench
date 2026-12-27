@@ -274,17 +274,32 @@ function readPackage(
  * @returns 一次扫描的清单入口：派生值只读一次文件，同一次扫描内复用。
  */
 export function rosterOf(profileDir: string | null): InstalledRoster {
-  const lock = profileDir === null ? undefined : lockLookupOf(profileDir);
-  const manifest =
-    profileDir === null ? undefined : readManifestAt(path.join(profileDir, 'package.json')).manifest;
-  const dependencies = asRecord(manifest?.dependencies) ?? {};
-  const compatibility =
-    profileDir === null ? {} : compatibilityAt(path.join(profileDir, 'compatibility.json'));
+  let lock: ReadonlyMap<string, LockEntry> | undefined;
+  const lockNow = (): ReadonlyMap<string, LockEntry> | undefined => {
+    lock ??= profileDir === null ? undefined : lockLookupOf(profileDir);
+    return lock;
+  };
+  let manifest: Readonly<Record<string, unknown>> | undefined;
+  let manifestRead = false;
+  const manifestNow = (): Readonly<Record<string, unknown>> | undefined => {
+    if (!manifestRead) {
+      manifestRead = true;
+      manifest = profileDir === null ? undefined : readManifestAt(path.join(profileDir, 'package.json')).manifest;
+    }
+    return manifest;
+  };
+  const dependenciesNow = (): Readonly<Record<string, unknown>> => asRecord(manifestNow()?.dependencies) ?? {};
+  let compatibility: Readonly<Record<string, readonly string[]>> | undefined;
+  const compatibilityNow = (): Readonly<Record<string, readonly string[]>> => {
+    compatibility ??=
+      profileDir === null ? {} : compatibilityAt(path.join(profileDir, 'compatibility.json'));
+    return compatibility;
+  };
   const cache = new Map<string, InstalledPackage>();
   const packageOf = (pkg: string): InstalledPackage => {
     const hit = cache.get(pkg);
     if (hit !== undefined) return hit;
-    const one = readPackage(profileDir, pkg, dependencies, lock);
+    const one = readPackage(profileDir, pkg, dependenciesNow(), lockNow());
     cache.set(pkg, one);
     return one;
   };
@@ -292,8 +307,9 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
   const modules = (): readonly ProfileModule[] => {
     if (rows !== undefined) return rows;
     const found: ProfileModule[] = [];
-    if (manifest !== undefined) {
-      for (const pkg of declaredNamesOf(manifest)) {
+    const declared = manifestNow();
+    if (declared !== undefined) {
+      for (const pkg of declaredNamesOf(declared)) {
         const one = packageOf(pkg);
         if (one.module.kind !== 'module') continue;
         found.push({
@@ -311,30 +327,36 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
     return rows;
   };
   const declaresPackage = (pkg: string): boolean => {
-    if (manifest === undefined) return false;
-    if (typeof dependencies[pkg] === 'string') return true;
-    const bundles = asRecord(asRecord(manifest.dsh)?.profile)?.bundles;
+    const declared = manifestNow();
+    if (declared === undefined) return false;
+    if (typeof asRecord(declared.dependencies)?.[pkg] === 'string') return true;
+    const bundles = asRecord(asRecord(declared.dsh)?.profile)?.bundles;
     return Array.isArray(bundles) && bundles.includes(pkg);
   };
   return {
     profileDir,
-    manifest,
-    compatibility,
+    get manifest() {
+      return manifestNow();
+    },
+    get compatibility() {
+      return compatibilityNow();
+    },
     declaresPackage,
     modules,
     unreadable(): readonly UnreadableModule[] {
-      if (manifest === undefined) return [];
-      const declared = new Set(Object.keys(dependencies));
+      const declaredManifest = manifestNow();
+      if (declaredManifest === undefined) return [];
+      const dependencies = new Set(Object.keys(asRecord(declaredManifest.dependencies) ?? {}));
       const found: UnreadableModule[] = [];
-      for (const pkg of declaredNamesOf(manifest)) {
-        if (!isPackageName(pkg) || !declared.has(pkg)) continue;
+      for (const pkg of declaredNamesOf(declaredManifest)) {
+        if (!isPackageName(pkg) || !dependencies.has(pkg)) continue;
         const one = packageOf(pkg);
         if (one.module.kind === 'unknown') found.push({ pkg, reason: one.module.reason ?? '读不出来' });
       }
       return found;
     },
     gaps(): readonly DeclarationGap[] | undefined {
-      if (manifest === undefined) return undefined;
+      if (manifestNow() === undefined) return undefined;
       const gaps: DeclarationGap[] = [];
       for (const row of modules()) {
         const problems = packageOf(row.pkg).problems;
@@ -368,7 +390,7 @@ export function rosterOf(profileDir: string | null): InstalledRoster {
       });
       const unmet = dshUnsatisfiedOf({ requirements, dshVersion });
       if (unmet === undefined || unmet.length === 0) return undefined;
-      const exempt = one.version === '' ? undefined : compatibility[`${pkg}@${one.version}`];
+      const exempt = one.version === '' ? undefined : compatibilityNow()[`${pkg}@${one.version}`];
       if (exempt !== undefined && dshVersion !== undefined && exempt.includes(dshVersion)) return undefined;
       const byName: Record<string, string> = {};
       for (const item of unmet) byName[item.source === 'engines' ? 'engines.dsh' : (item.peer ?? item.pkg)] = item.range;
