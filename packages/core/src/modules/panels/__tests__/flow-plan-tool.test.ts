@@ -28,7 +28,6 @@ const APPROVAL_SHOT = { kind: 'approval', caption: '审批屏 · 修改阈值', 
 async function atPlan(runs: ReturnType<typeof rig>['runs']): Promise<void> {
   runs.start('s-1', { destination: 'board', summary: '盯库存' });
   runs.provide('s-1', { sites: [] });
-  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function rig() {
@@ -105,7 +104,6 @@ describe('计划工具', () => {
     if (tool === undefined) throw new Error('没有注册上');
     runs.start('s-1', { destination: 'board', summary: '盯库存' });
     runs.provide('s-1', { sites: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     await expect(
       tool.execute(
@@ -455,7 +453,6 @@ describe('方案基线与表现约束', () => {
     if (tool === undefined) throw new Error('没有注册上');
     runs.start('s-1', { destination: 'headless', summary: '查库存' });
     runs.provide('s-1', { sites: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     await expect(
       tool.execute({ destination: 'headless', summary: '查库存', do: ['定时触发'], agent: ['只读'], data: ['库存表'] }, exec),

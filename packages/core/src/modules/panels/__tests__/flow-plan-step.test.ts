@@ -85,7 +85,6 @@ describe('计划工具推进流程', () => {
     expect(first.text).toContain('workbench_diy_step');
 
     runs.provide('s-1', { sites: ['库存表'] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const second = await planStep(runs, 's-1', BOARD_PLAN);
 
@@ -97,9 +96,7 @@ describe('计划工具推进流程', () => {
     const { runs } = runsOf();
     await planStep(runs, 's-1', { destination: 'board', summary: '盯库存' });
     runs.provide('s-1', { sites: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
     await planStep(runs, 's-1', { ...BOARD_PLAN, summary: '盯库存' });
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const again = await planStep(runs, 's-1', { ...BOARD_PLAN, summary: '盯库存' });
 

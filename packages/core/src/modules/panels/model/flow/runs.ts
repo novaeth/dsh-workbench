@@ -114,15 +114,12 @@ export function createDiyFlowRuns(options: {
       const provided = run.session.provide(before, value);
       if (!provided.ok) return { ok: false, problem: provided.problem, step: stepAt(run) };
       run.values[before] = value;
-      for (let round = 0; round < 20; round += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        const after = run.session.current()?.stepId ?? undefined;
-        if (after !== before) {
-          notify(session);
-          return { ok: true, step: after === undefined ? null : runs.get(session) === undefined ? null : stepAt(run) };
-        }
-      }
-      return { ok: true, step: stepAt(run) };
+      notify(session);
+      if (provided.next === null) return { ok: true, step: null };
+      return {
+        ok: true,
+        step: run.flow.steps.find((step) => step.id === provided.next?.stepId) ?? null,
+      };
     },
 
     stop(session) {

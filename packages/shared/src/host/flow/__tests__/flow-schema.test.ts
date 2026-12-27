@@ -44,7 +44,10 @@ describe('外部递进来的值，引擎自己校验', () => {
   it('★ 合规的值才推进，且原样记下', async () => {
     const session = createFlowHost().open({ flow: chart, input: {}, onStep: () => {} });
 
-    expect(session.provide('a', { destination: 'board', summary: '盯库存' })).toEqual({ ok: true });
+    expect(session.provide('a', { destination: 'board', summary: '盯库存' })).toEqual({
+      ok: true,
+      next: null,
+    });
 
     const result = await session.result;
 

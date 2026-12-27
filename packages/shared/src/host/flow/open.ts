@@ -7,7 +7,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
   const steps: Record<string, unknown> = {};
   let current: FlowStepPosition | null = null;
   let schemaOfCurrent: unknown;
-  let pending: { readonly stepId: string; readonly resolve: (value: unknown) => void } | null = null;
+  let pendingStepId: string | null = null;
   let stopped = false;
   let settle: (result: FlowResult) => void = () => {};
 
@@ -22,14 +22,19 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
     settle = resolve;
   });
 
-  const wait = (stepId: string): Promise<unknown> =>
-    new Promise<unknown>((resolve) => {
-      pending = { stepId, resolve };
+  const finish = (): void => {
+    settle({
+      status: stopped ? 'stopped' : 'ok',
+      target: targetOf(options.flow, { in: options.input, steps }),
+      steps,
     });
+  };
 
-  void (async () => {
-    for (const [index, step] of options.flow.steps.entries()) {
+  const advanceFrom = (start: number): void => {
+    for (let index = start; index < options.flow.steps.length; index += 1) {
       if (stopped) break;
+      const step = options.flow.steps[index];
+      if (step === undefined) continue;
       const title = step.title ?? step.id;
       if (step.when !== undefined && !evalPredicate(step.when, { in: options.input, steps })) {
         emit({ stepId: step.id, title, status: 'skipped' });
@@ -43,40 +48,37 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
       }
       current = { index, stepId: step.id, title };
       schemaOfCurrent = 'schema' in step ? step.schema : undefined;
+      pendingStepId = step.id;
       emit({ stepId: step.id, title, status: 'running' });
-      const value = await wait(step.id);
-      pending = null;
-      if (stopped) break;
-      steps[step.id] = value;
-      current = null;
+      return;
     }
-    settle({
-      status: stopped ? 'stopped' : 'ok',
-      target: targetOf(options.flow, { in: options.input, steps }),
-      steps,
-    });
-  })();
+    current = null;
+    pendingStepId = null;
+    finish();
+  };
+
+  advanceFrom(0);
 
   return {
     result,
     current: () => current,
     provide(stepId, value) {
-      if (pending === null || pending.stepId !== stepId || stopped) {
+      if (pendingStepId === null || pendingStepId !== stepId || stopped) {
         return { ok: false, problem: `现在不是在等 ${stepId} 的结果` };
       }
       const problem = schemaProblem(value, schemaOfCurrent, '结果');
       if (problem !== null) return { ok: false, problem };
-      const resolve = pending.resolve;
-      pending = null;
-      resolve(value);
-      return { ok: true };
+      steps[stepId] = value;
+      pendingStepId = null;
+      const index = current?.index ?? -1;
+      advanceFrom(index + 1);
+      return { ok: true, next: current };
     },
     abort() {
+      if (stopped) return;
       stopped = true;
-      const waiting = pending;
-      pending = null;
-      waiting?.resolve(undefined);
+      pendingStepId = null;
+      finish();
     },
   };
 }
-

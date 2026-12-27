@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { createFlowHost } from '../kit.js';
 import type { FlowDefinition, FlowStepEvent } from '../types.js';
 
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
 const flow: FlowDefinition = {
   id: 'chart',
   title: '图',
@@ -26,13 +24,16 @@ describe('open：引擎不执行步骤，由外部逐步推进', () => {
 
     expect(session.current()).toEqual({ index: 0, stepId: 'a', title: 'A' });
     expect(session.provide('b', 1).ok).toBe(false);
-    await tick();
-    expect(session.provide('a', { go: true }).ok).toBe(true);
-    await tick();
+    expect(session.provide('a', { go: true })).toEqual({
+      ok: true,
+      next: { index: 1, stepId: 'b', title: 'B' },
+    });
     expect(session.current()?.stepId).toBe('b');
-    session.provide('b', 2);
-    await tick();
-    session.provide('c', 3);
+    expect(session.provide('b', 2)).toEqual({
+      ok: true,
+      next: { index: 2, stepId: 'c', title: 'C' },
+    });
+    expect(session.provide('c', 3)).toEqual({ ok: true, next: null });
 
     const result = await session.result;
 
@@ -46,7 +47,7 @@ describe('open：引擎不执行步骤，由外部逐步推进', () => {
     expect(session.current()).toBeNull();
   });
 
-  it('★ 条件不成立就跳过，进度事件里是 skipped', async () => {
+  it('★ 条件不成立就跳过，进度事件里是 skipped，下一次位置直接跳过它', async () => {
     const gated: FlowDefinition = {
       id: 'gated',
       title: '带条件',
@@ -58,8 +59,10 @@ describe('open：引擎不执行步骤，由外部逐步推进', () => {
     };
     const { session, events } = openOf(gated);
 
-    session.provide('a', { go: false });
-    await tick();
+    expect(session.provide('a', { go: false })).toEqual({
+      ok: true,
+      next: { index: 2, stepId: 'c', title: 'C' },
+    });
 
     expect(session.current()?.stepId).toBe('c');
     expect(events.map((one) => `${one.stepId}:${one.status}`)).toContain('b:skipped');

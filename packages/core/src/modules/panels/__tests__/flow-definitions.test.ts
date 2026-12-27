@@ -3,8 +3,6 @@ import { createFlowHost } from '@dsh-workbench/shared/host';
 import type { FlowStepEvent } from '@dsh-workbench/shared/host';
 import { DIY_BOARD_FLOW, DIY_BOARD_STEPS, DIY_TWEAK_FLOW } from '../model/flow/definitions';
 
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-
 function openBoard(destination = 'board') {
   const events: FlowStepEvent[] = [];
   const session = createFlowHost().open({
@@ -56,11 +54,12 @@ describe('DIY 流程定义', () => {
       ledger: { design: 'design.json' },
     };
 
-    for (const stepId of DIY_BOARD_STEPS) {
+    for (const [at, stepId] of DIY_BOARD_STEPS.entries()) {
       expect(session.current()?.stepId).toBe(stepId);
       seen.push(stepId);
-      expect(session.provide(stepId, values[stepId])).toEqual({ ok: true });
-      await tick();
+      const next = DIY_BOARD_STEPS[at + 1] ?? null;
+      expect(session.provide(stepId, values[stepId])).toMatchObject({ ok: true });
+      expect(session.current()?.stepId ?? null).toBe(next);
     }
 
     const result = await session.result;
@@ -82,11 +81,13 @@ describe('DIY 流程定义', () => {
       verify: { passed: [], unverified: [] },
       ledger: { design: 'design.json' },
     };
-    for (const stepId of ['probe', 'plan', 'build', 'install', 'verify', 'ledger']) {
+    const steps = ['probe', 'plan', 'build', 'install', 'verify', 'ledger'];
+    for (const [at, stepId] of steps.entries()) {
       expect(session.current()?.stepId).toBe(stepId);
       seen.push(stepId);
-      expect(session.provide(stepId, values[stepId])).toEqual({ ok: true });
-      await tick();
+      const next = steps[at + 1] ?? null;
+      expect(session.provide(stepId, values[stepId])).toMatchObject({ ok: true });
+      expect(session.current()?.stepId ?? null).toBe(next);
     }
 
     const result = await session.result;
@@ -99,8 +100,10 @@ describe('DIY 流程定义', () => {
   it('★ 方案少写四段就递不上去，卡上不会是一张空壳', async () => {
     const { session } = openBoard();
 
-    expect(session.provide('probe', { sites: [] })).toEqual({ ok: true });
-    await tick();
+    expect(session.provide('probe', { sites: [] })).toMatchObject({
+      ok: true,
+      next: { index: 1, stepId: 'plan', title: '确认方案' },
+    });
 
     const refused = session.provide('plan', {});
 

@@ -281,8 +281,10 @@ export interface FlowStepPosition {
   readonly title: string;
 }
 
-/** 递结果的结果：值不合这一步的约定就拒收，并说清哪里不对。 */
-export type FlowProvideResult = { readonly ok: true } | { readonly ok: false; readonly problem: string };
+/** 递结果的结果：值不合这一步的约定就拒收并说清哪里不对；收下后直接给出下一步位置（走完为 null）。 */
+export type FlowProvideResult =
+  | { readonly ok: true; readonly next: FlowStepPosition | null }
+  | { readonly ok: false; readonly problem: string };
 
 /** 一条进行中的流程：递结果、问当前步、中止。 */
 export interface FlowSession {

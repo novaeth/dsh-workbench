@@ -10,7 +10,6 @@ import { createDiyFlowRuns } from '../model/flow/runs';
 import { registerDiyStepTool } from '../model/flow/step-tool';
 
 const exec = { agent: { session: { id: 's-1' } } } as unknown as DshToolRunContext;
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 const BASELINE = {
   baseline: true,
   see: ['库存 低于 10'],
@@ -54,7 +53,6 @@ async function atLedger(
     { passed: [], unverified: [] },
   ]) {
     runs.provide('s-1', value);
-    await tick();
   }
 }
 
@@ -70,7 +68,6 @@ async function atTweakLedger(
     { passed: [], unverified: [] },
   ]) {
     runs.provide('s-1', value);
-    await tick();
   }
 }
 
@@ -99,9 +96,7 @@ describe('流程递交工具', () => {
     const { runs, tool } = rig();
     runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });
     runs.provide('s-1', { sites: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
     runs.provide('s-1', { see: ['一眼'], do: ['一点'], agent: ['一件'], data: ['一处'] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const out = (await tool.execute({ unit: 'stock-tool' }, exec)) as { text: string };
 
@@ -141,15 +136,10 @@ describe('流程递交工具', () => {
     const { runs, tool } = rig();
     runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });
     runs.provide('s-1', { sites: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
     runs.provide('s-1', { see: ['一眼'], do: ['一点'], agent: ['一件'], data: ['一处'] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
     runs.provide('s-1', { unit: 'stock-tool' });
-    await new Promise((resolve) => setTimeout(resolve, 0));
     runs.provide('s-1', { unit: 'stock-tool', installed: true });
-    await new Promise((resolve) => setTimeout(resolve, 0));
     runs.provide('s-1', { passed: [], unverified: [] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const out = (await tool.execute({ design: 'design.json' }, exec)) as {
       step: string;
@@ -193,10 +183,8 @@ describe('流程递交工具', () => {
     const record = rig(undefined, DIY_WRITE_RECORD_FLOW);
     record.runs.start('s-1', { destination: 'write-record' });
     record.runs.provide('s-1', { rows: [] });
-    await tick();
     expect(record.runs.stepOf('s-1')?.id).toBe('scan');
     record.runs.provide('s-1', { needsSupplement: false, gaps: [] });
-    await tick();
     expect(record.runs.stepOf('s-1')?.id).toBe('finish');
 
     await expect(record.tool.execute({}, exec)).rejects.toThrow(/当前停在「完成」.*workbench_diy_record_stop/);
@@ -210,9 +198,7 @@ describe('流程递交工具', () => {
     await expect(record.tool.execute({}, exec)).rejects.toThrow(/当前停在「录制」.*workbench_diy_record_read/);
 
     record.runs.provide('s-1', { rows: [] });
-    await tick();
     record.runs.provide('s-1', { needsSupplement: true, gaps: ['缺少请求体'] });
-    await tick();
     expect(record.runs.stepOf('s-1')?.id).toBe('supplement');
 
     await expect(record.tool.execute({}, exec)).rejects.toThrow(/当前停在「补录」.*workbench_diy_record_prepare/);
