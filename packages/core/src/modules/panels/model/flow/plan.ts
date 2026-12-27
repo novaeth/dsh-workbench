@@ -1,4 +1,6 @@
 import type {
+  ApprovalCall,
+  ApprovalVerdict,
   DshHostContext,
   DshToolRunContext,
   FlowNodeStep,
@@ -6,6 +8,7 @@ import type {
   ReadmeDraft,
   ReadmeShot,
 } from '@dsh-workbench/shared/host';
+import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/approval';
 import {
   ok,
   README_SECTION_KEYS,
@@ -17,8 +20,8 @@ import { DIY_PLAN_TOOL } from '../../unit';
 import { plainJson } from '../diy/diy-context';
 import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import { recordOf } from '../tools/tool-params';
-import { confirmVerdictFor } from '../approval/approval-plan';
-import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import { argsOf, askOf, pair } from '../approval/approval';
+import type { PanelsToolDescriptor, PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 import {
   HEADLESS_LABELS,
   nextStepTextOf,
@@ -34,6 +37,7 @@ import { PROGRESS_OUTPUT, packNoteOf } from './step-tool';
 import type { DiyFlowRuns } from './runs';
 
 export type { PlanApproval, PlanBaseline } from './definitions';
+export type { PlanFlowInputOf, PlanFlowStep, PlanFlowStepOf } from '../tools/tool-descriptor';
 
 export type Destination = 'board' | 'headless' | 'tweak';
 
@@ -300,6 +304,40 @@ function planStepMismatchText(step: PlanStepRef | null, destination: string): st
   return undefined;
 }
 
+const PLAN_HEADLINE_PREFIX = '批准方案：';
+
+function planAskVerdict(summary: string): ApprovalVerdict {
+  const room = APPROVAL_HEADLINE_TITLE_LIMIT - [...PLAN_HEADLINE_PREFIX].length;
+  const chars = [...summary];
+  const short = chars.length > room ? `${chars.slice(0, room - 1).join('')}…` : summary;
+  const title = pair(`${PLAN_HEADLINE_PREFIX}${short}`, `Approve plan: ${short}`);
+  return askOf('diy plan: create or change a module once the user approves the plan', title, title);
+}
+
+export function confirmVerdictFor(
+  call: ApprovalCall,
+  flowStepOf?: PlanFlowStepOf,
+  flowInputOf?: PlanFlowInputOf,
+): ApprovalVerdict | undefined {
+  if (call.name !== DIY_PLAN_TOOL) return undefined;
+  const raw = argsOf(call);
+  const summaryValue = raw['summary'];
+  const summary = typeof summaryValue === 'string' ? summaryValue.trim() : '';
+  const destination = (typeof raw['destination'] === 'string' ? raw['destination'].trim() : '') as Destination;
+  const step = call.session === undefined || flowStepOf === undefined ? null : flowStepOf(call.session);
+  const input = call.session === undefined || flowInputOf === undefined ? null : flowInputOf(call.session);
+  const decided = planCallOf({
+    record: raw,
+    flowStep: step,
+    flowInput: input,
+    restart: raw['restart'] === true,
+    destination,
+  });
+  if (decided.kind === 'deny') return { kind: 'deny', reason: decided.reason };
+  if (decided.kind === 'start') return { kind: 'allow' };
+  return planAskVerdict(summary);
+}
+
 export function planCallOf(context: PlanCallContext): PlanCall {
   const { record, flowStep, flowInput, restart, destination } = context;
   const raw = { ...record };
@@ -383,32 +421,16 @@ function planValue(input: PlanInput): Record<string, unknown> {
 }
 
 function refused(input: PlanInput, problem: string): PlanResult {
-  const position = positionOf(null, input.destination);
-  return {
-    ok: false,
-    step: null,
-    index: 0,
-    total: position.total,
-    remaining: 0,
-    done: false,
-    text: problem,
-  };
+  const { total } = positionOf(null, input.destination);
+  return { ok: false, step: null, index: 0, total, remaining: 0, done: false, text: problem };
 }
 
 function advanced(step: FlowNodeStep | null, destination: Destination): PlanResult {
+  const position = positionOf(step?.id ?? null, destination);
   if (step === null) {
-    const position = positionOf(null, destination);
-    return {
-      ok: true,
-      step: null,
-      index: 0,
-      total: position.total,
-      remaining: 0,
-      done: true,
-      text: '流程已完成。',
-    };
+    return { ok: true, step: null, index: 0, total: position.total, remaining: 0, done: true, text: '流程已完成。' };
   }
-  const position = positionOf(step.id, destination);
+  const next = nextStepTextOf(step.id, destination);
   return {
     ok: true,
     step: step.id,
@@ -416,10 +438,7 @@ function advanced(step: FlowNodeStep | null, destination: Destination): PlanResu
     total: position.total,
     remaining: position.remaining,
     done: false,
-    text: `停在第 ${position.index}/${position.total} 步（${titleOf(step.id, destination)}）。下一步：${nextStepTextOf(
-      step.id,
-      destination,
-    )}。`,
+    text: `停在第 ${position.index}/${position.total} 步（${titleOf(step.id, destination)}）。下一步：${next}。`,
   };
 }
 

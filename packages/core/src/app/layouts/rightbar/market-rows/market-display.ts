@@ -32,7 +32,7 @@ import { depsUnknownOf as capabilityUnknownOf, problemsOf } from './market-read-
 import type { MarketReadState } from './market-read-problems';
 import type { MarketSection } from '../market-sections/market-sections';
 import type { PanelHint } from '../../panel-hint';
-import { checkingRow, removedRow, restartRequiredRow, unconfirmedRow } from './market-row-projection';
+import { checkingRow, removedRow, restartRequiredRow, unconfirmedRow } from './market-row-finalize';
 import { WORKBENCH_ROW_ID } from './market-workbench-row';
 import type { MarketRow } from './market-row-types';
 import { pendingRowOf, withPinnedRow, type Pending } from './market-pending-rows';

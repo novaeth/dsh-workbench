@@ -1,7 +1,8 @@
 import type { CapabilityMap } from '@/shared/hooks/runtime/use-capabilities';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { MarketNameMap } from './market-names';
-import { finalizeRow, projectMarketRow } from './market-row-projection';
+import { finalizeRow } from './market-row-finalize';
+import { projectMarketRow } from './market-row-projection';
 import type { InstalledWorkbenchModule, MarketRow } from './market-row-types';
 
 export type { InstalledWorkbenchModule } from './market-row-types';

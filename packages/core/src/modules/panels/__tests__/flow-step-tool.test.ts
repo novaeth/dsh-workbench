@@ -80,6 +80,14 @@ function writeReadme(dir: string, value: Record<string, unknown>): void {
 }
 
 describe('流程递交工具', () => {
+  it('runs 查得到会话当前的流程与输入', () => {
+    const { runs } = rig();
+    expect(runs.flowOf('s-1')).toBeNull();
+    runs.start('s-1', { destination: 'headless', summary: '加个查库存的工具' });
+    expect(runs.flowOf('s-1')?.id).toBe(DIY_BOARD_FLOW.id);
+    expect(runs.inputOf('s-1')).toEqual({ destination: 'headless', summary: '加个查库存的工具' });
+  });
+
   it('★★ 站探那步把站点递上去，流程走到确认方案', async () => {
     const { runs, tool } = rig();
     if (tool === undefined) throw new Error('没有注册上');

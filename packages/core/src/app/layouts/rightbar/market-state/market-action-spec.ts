@@ -40,253 +40,183 @@ const notSharedTarget = (target: string): boolean => !target.startsWith('shared:
 const workbenchTarget = (target: string): boolean => target === 'workbench:self';
 const otherUpdatingTarget = (target: string): boolean => target !== 'workbench:self' && !pluginTarget(target);
 
+function copy(
+  verb: MarketActionVerb,
+  labelKey: string,
+  progressKey: string,
+  toastKey?: string,
+): MarketActionCopy {
+  return { verb, labelKey, progressKey, ...(toastKey === undefined ? {} : { toastKey }) };
+}
+
+interface SpecOptions {
+  readonly confirm?: boolean;
+  readonly removalPlaceholder?: boolean;
+  readonly readBack?: MarketActionReadBack;
+  readonly assumedApplied?: boolean;
+  readonly steady?: boolean;
+  readonly swapUntil?: boolean;
+  readonly updateVerdict?: boolean;
+  readonly highlight?: boolean;
+  readonly depsInstall?: MarketActionCopy;
+  readonly reinstall?: MarketActionCopy;
+  readonly activity?: readonly MarketActionActivityRule[];
+}
+
+function specOf(
+  targetKind: MarketActionTargetKind,
+  actionCopy: MarketActionCopy,
+  options: SpecOptions = {},
+): MarketActionSpec {
+  return {
+    confirm: options.confirm ?? false,
+    removalPlaceholder: options.removalPlaceholder ?? false,
+    readBack: options.readBack ?? 'none',
+    assumedApplied: options.assumedApplied ?? false,
+    steady: options.steady ?? false,
+    swapUntil: options.swapUntil ?? false,
+    targetKind,
+    updateVerdict: options.updateVerdict ?? false,
+    highlight: options.highlight ?? false,
+    copy: actionCopy,
+    ...(options.depsInstall === undefined ? {} : { depsInstall: options.depsInstall }),
+    ...(options.reinstall === undefined ? {} : { reinstall: options.reinstall }),
+    activity: options.activity ?? [],
+  };
+}
+
+const INSTALL_COPY = copy(
+  'install',
+  'panels.market.install',
+  'panels.market.installing',
+  'panels.market.toastInstalled',
+);
+const UPDATE_DEPS_COPY = copy(
+  'update-deps',
+  'panels.market.updateDeps',
+  'panels.market.updatingDeps',
+  'panels.market.toastDepsUpdated',
+);
+const UPDATE_COPY = copy(
+  'update',
+  'panels.market.update',
+  'panels.market.updating',
+  'panels.market.toastUpdated',
+);
+const REMOVE_COPY = copy(
+  'remove',
+  'panels.market.uninstall',
+  'panels.market.uninstalling',
+  'panels.market.toastUninstalled',
+);
+const UPDATE_ACTION_OPTIONS: SpecOptions = {
+  readBack: 'always',
+  assumedApplied: true,
+  highlight: true,
+};
+
 export const MARKET_ACTION_SPECS: Readonly<Record<MarketRowAction, MarketActionSpec>> = {
-  install: {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'none',
-    assumedApplied: false,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'unit',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'install',
-      labelKey: 'panels.market.install',
-      progressKey: 'panels.market.installing',
-      toastKey: 'panels.market.toastInstalled',
-    },
-    depsInstall: {
-      verb: 'install-deps',
-      labelKey: 'panels.market.installDeps',
-      progressKey: 'panels.market.installingDeps',
-      toastKey: 'panels.market.toastDepsInstalled',
-    },
+  install: specOf('unit', INSTALL_COPY, {
+    depsInstall: copy(
+      'install-deps',
+      'panels.market.installDeps',
+      'panels.market.installingDeps',
+      'panels.market.toastDepsInstalled',
+    ),
     activity: [{ kind: 'installing' }, { kind: 'installing-deps' }],
-  },
-  update: {
-    confirm: false,
-    removalPlaceholder: false,
+  }),
+  update: specOf('unit', UPDATE_DEPS_COPY, {
     readBack: 'always',
     assumedApplied: true,
     steady: true,
-    swapUntil: false,
-    targetKind: 'unit',
-    updateVerdict: false,
     highlight: true,
-    copy: {
-      verb: 'update-deps',
-      labelKey: 'panels.market.updateDeps',
-      progressKey: 'panels.market.updatingDeps',
-      toastKey: 'panels.market.toastDepsUpdated',
-    },
     activity: [
       { kind: 'updating', target: otherUpdatingTarget },
       { kind: 'updating-deps', target: notSharedTarget },
     ],
-  },
-  'update-bundle': {
-    confirm: false,
-    removalPlaceholder: false,
+  }),
+  'update-bundle': specOf('unit', UPDATE_COPY, {
     readBack: 'versioned',
     assumedApplied: true,
     steady: true,
-    swapUntil: false,
-    targetKind: 'unit',
     updateVerdict: true,
     highlight: true,
-    copy: {
-      verb: 'update',
-      labelKey: 'panels.market.update',
-      progressKey: 'panels.market.updating',
-      toastKey: 'panels.market.toastUpdated',
+  }),
+  'install-version': specOf(
+    'spec',
+    copy(
+      'update-version',
+      'panels.market.update',
+      'panels.market.updating',
+      'panels.market.toastUpdated',
+    ),
+    {
+      readBack: 'versioned',
+      steady: true,
+      highlight: true,
+      reinstall: copy(
+        'update-version',
+        'panels.market.reinstall',
+        'panels.market.updating',
+        'panels.market.toastReinstalled',
+      ),
     },
-    activity: [],
-  },
-  'install-version': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'versioned',
-    assumedApplied: false,
-    steady: true,
-    swapUntil: false,
-    targetKind: 'spec',
-    updateVerdict: false,
-    highlight: true,
-    copy: {
-      verb: 'update-version',
-      labelKey: 'panels.market.update',
-      progressKey: 'panels.market.updating',
-      toastKey: 'panels.market.toastUpdated',
-    },
-    reinstall: {
-      verb: 'update-version',
-      labelKey: 'panels.market.reinstall',
-      progressKey: 'panels.market.updating',
-      toastKey: 'panels.market.toastReinstalled',
-    },
-    activity: [],
-  },
-  uninstall: {
+  ),
+  uninstall: specOf('unit', REMOVE_COPY, {
     confirm: true,
     removalPlaceholder: true,
     readBack: 'always',
     assumedApplied: true,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'unit',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'remove',
-      labelKey: 'panels.market.uninstall',
-      progressKey: 'panels.market.uninstalling',
-      toastKey: 'panels.market.toastUninstalled',
-    },
     activity: [{ kind: 'removing', target: notPluginTarget }],
-  },
-  'remove-bundle': {
+  }),
+  'remove-bundle': specOf('name', REMOVE_COPY, {
     confirm: true,
     removalPlaceholder: true,
     readBack: 'always',
     assumedApplied: true,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'name',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'remove',
-      labelKey: 'panels.market.uninstall',
-      progressKey: 'panels.market.uninstalling',
-      toastKey: 'panels.market.toastUninstalled',
-    },
-    activity: [],
-  },
-  'update-dependency': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'always',
-    assumedApplied: true,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'dependency',
-    updateVerdict: false,
-    highlight: true,
-    copy: {
-      verb: 'update-deps',
-      labelKey: 'panels.market.updateDeps',
-      progressKey: 'panels.market.updatingDeps',
-      toastKey: 'panels.market.toastDepsUpdated',
-    },
+  }),
+  'update-dependency': specOf('dependency', UPDATE_DEPS_COPY, {
+    ...UPDATE_ACTION_OPTIONS,
     activity: [{ kind: 'updating-deps', target: sharedTarget }],
-  },
-  'update-plugin': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'always',
-    assumedApplied: true,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'name',
-    updateVerdict: false,
-    highlight: true,
-    copy: {
-      verb: 'update',
-      labelKey: 'panels.market.update',
-      progressKey: 'panels.market.updating',
-      toastKey: 'panels.market.toastUpdated',
-    },
+  }),
+  'update-plugin': specOf('name', UPDATE_COPY, {
+    ...UPDATE_ACTION_OPTIONS,
     activity: [{ kind: 'updating', target: pluginTarget }],
-  },
-  'uninstall-plugin': {
+  }),
+  'uninstall-plugin': specOf('name', REMOVE_COPY, {
     confirm: true,
-    removalPlaceholder: false,
     readBack: 'always',
     assumedApplied: true,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'name',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'remove',
-      labelKey: 'panels.market.uninstall',
-      progressKey: 'panels.market.uninstalling',
-      toastKey: 'panels.market.toastUninstalled',
-    },
     activity: [{ kind: 'removing', target: pluginTarget }],
-  },
-  'update-workbench': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'none',
-    assumedApplied: false,
-    steady: false,
-    swapUntil: true,
-    targetKind: 'name',
-    updateVerdict: false,
-    highlight: true,
-    copy: {
-      verb: 'update-workbench',
-      labelKey: 'panels.market.update',
-      progressKey: 'panels.market.updating',
-      toastKey: 'panels.market.toastWorkbenchUpdated',
+  }),
+  'update-workbench': specOf(
+    'name',
+    copy(
+      'update-workbench',
+      'panels.market.update',
+      'panels.market.updating',
+      'panels.market.toastWorkbenchUpdated',
+    ),
+    {
+      swapUntil: true,
+      highlight: true,
+      activity: [{ kind: 'updating', target: workbenchTarget }],
     },
-    activity: [{ kind: 'updating', target: workbenchTarget }],
-  },
-  'migrate-workbench': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'none',
-    assumedApplied: false,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'name',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'migrate-workbench',
-      labelKey: 'panels.market.migrateAction',
-      progressKey: 'panels.market.migrating',
-    },
-    activity: [{ kind: 'migrating' }],
-  },
-  'dismiss-followup': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'none',
-    assumedApplied: false,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'followup',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'dismiss-followup',
-      labelKey: 'panels.market.dismissFollowUp',
-      progressKey: 'panels.market.dismissing',
-    },
-    activity: [{ kind: 'dismissing' }],
-  },
-  'ask-agent': {
-    confirm: false,
-    removalPlaceholder: false,
-    readBack: 'none',
-    assumedApplied: false,
-    steady: false,
-    swapUntil: false,
-    targetKind: 'unit',
-    updateVerdict: false,
-    highlight: false,
-    copy: {
-      verb: 'update-deps',
-      labelKey: 'askAgent.copy',
-      progressKey: 'panels.market.working',
-    },
-    activity: [],
-  },
+  ),
+  'migrate-workbench': specOf(
+    'name',
+    copy('migrate-workbench', 'panels.market.migrateAction', 'panels.market.migrating'),
+    { activity: [{ kind: 'migrating' }] },
+  ),
+  'dismiss-followup': specOf(
+    'followup',
+    copy('dismiss-followup', 'panels.market.dismissFollowUp', 'panels.market.dismissing'),
+    { activity: [{ kind: 'dismissing' }] },
+  ),
+  'ask-agent': specOf(
+    'unit',
+    copy('update-deps', 'askAgent.copy', 'panels.market.working'),
+  ),
 };
 
 export function depsOnlyInstall(row: MarketRow | undefined, action: MarketRowAction): boolean {
@@ -299,13 +229,6 @@ function copyOf(row: MarketRow | undefined, action: MarketRowAction): MarketActi
   if (action === 'install-version' && row?.signals.includes('reinstall') === true) {
     return spec.reinstall ?? spec.copy;
   }
-  return spec.copy;
-}
-
-function copyOfVariant(action: MarketRowAction, variant?: 'depsInstall' | 'reinstall'): MarketActionCopy {
-  const spec = MARKET_ACTION_SPECS[action];
-  if (variant === 'depsInstall') return spec.depsInstall ?? spec.copy;
-  if (variant === 'reinstall') return spec.reinstall ?? spec.copy;
   return spec.copy;
 }
 
@@ -374,7 +297,7 @@ export function actionOfActivity(kind: ActivityKind, target: string): MarketRowA
 
 export const MARKET_PROGRESS_KEY: Readonly<Record<ActivityKind | 'checking', string>> = {
   installing: MARKET_ACTION_SPECS.install.copy.progressKey,
-  'installing-deps': copyOfVariant('install', 'depsInstall').progressKey,
+  'installing-deps': (MARKET_ACTION_SPECS.install.depsInstall ?? MARKET_ACTION_SPECS.install.copy).progressKey,
   updating: MARKET_ACTION_SPECS['update-bundle'].copy.progressKey,
   'updating-deps': MARKET_ACTION_SPECS.update.copy.progressKey,
   removing: MARKET_ACTION_SPECS.uninstall.copy.progressKey,

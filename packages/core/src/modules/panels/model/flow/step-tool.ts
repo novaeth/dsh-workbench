@@ -29,8 +29,8 @@ import {
   stepSpecOf,
   titleOf,
   visibleStepsOf,
-  type PlanBaseline,
 } from './definitions';
+import type { PlanBaseline } from './definitions';
 import type { DiyFlowRuns } from './runs';
 import { textOutput } from '../tools/tool-output';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';

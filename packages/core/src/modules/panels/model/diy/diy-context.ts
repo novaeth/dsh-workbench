@@ -113,9 +113,13 @@ export interface KnownUnit {
   readonly installed: boolean;
 }
 
-export function unitsOf(ctx: DshHostContext, root: string) {
+function installedUnitsOf(ctx: DshHostContext): string[] {
   const supply = adaptersOf(ctx).modules;
-  const installed = supply.profileModules(supply.profileDirOf(ctx)).map((row: { unit: string }) => row.unit) as string[];
+  return supply.profileModules(supply.profileDirOf(ctx)).map((row: { unit: string }) => row.unit) as string[];
+}
+
+export function unitsOf(ctx: DshHostContext, root: string) {
+  const installed = installedUnitsOf(ctx);
   const modules = modulesIn(root, installed);
   const here = new Set(modules.map((one) => one.unit));
   const onlyInstalled = installed
@@ -128,8 +132,7 @@ export function unitsOf(ctx: DshHostContext, root: string) {
 }
 
 export function modulesOf(ctx: DshHostContext, root: string) {
-  const supply = adaptersOf(ctx).modules;
-  const installed = supply.profileModules(supply.profileDirOf(ctx)).map((row: { unit: string }) => row.unit) as string[];
+  const installed = installedUnitsOf(ctx);
   return { installed, modules: modulesIn(root, installed) };
 }
 

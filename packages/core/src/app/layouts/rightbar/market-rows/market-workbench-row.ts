@@ -6,9 +6,9 @@ import {
   selfUpdateSwapping,
   type SelfUpdateMark,
 } from '../market-state/market-settle';
-import { finalizeRow } from './market-row-projection';
+import { finalizeRow } from './market-row-finalize';
 import type { MarketHint, MarketNote, MarketRow, MarketRowAction } from './market-row-types';
-import { updateBlockHintOf } from './market-update-block';
+import { updateBlockHintOf } from './market-update-verdict';
 
 export const WORKBENCH_ROW_ID = 'workbench:self';
 

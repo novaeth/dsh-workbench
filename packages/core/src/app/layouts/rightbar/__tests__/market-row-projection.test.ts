@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { UnitManifest } from '@dsh-workbench/shared';
 import { capabilityOf, libNeedOf, manifestOf, needStateOf } from '@dsh-workbench/shared/testing';
 import {
-  projectMarketRow,
   removedRow,
   restartRequiredRow,
   unconfirmedRow,
-} from '../market-rows/market-row-projection';
+} from '../market-rows/market-row-finalize';
+import { projectMarketRow } from '../market-rows/market-row-projection';
 
 function unit(id: string): UnitManifest {
   return manifestOf({ id, needs: [] });

@@ -1,6 +1,7 @@
 import type { Translate } from '@dsh-workbench/shared';
-import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { MarketRowAction } from './market-row-types';
+import type { BundleChange, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { MarketHint, MarketRowAction } from './market-row-types';
+import { hostRequirementParams } from '../../host-requirement';
 import { updateVerdictApplies } from '../market-state/market-action-spec';
 
 export interface UpdatedModule {
@@ -67,4 +68,12 @@ export function updateVerdictText(
     });
   }
   return undefined;
+}
+
+export function updateBlockHintOf(block: ModuleUpdateBlock): MarketHint {
+  if (block.kind === 'needs-workbench') return { key: 'panels.market.updateNeedsWorkbench' };
+  if (block.kind === 'unverified') return { key: 'panels.market.updateUnverified' };
+  const params = hostRequirementParams(block.requirements, block.runtimeVersion);
+  if (params === undefined) return { key: 'panels.market.updateIncompatible' };
+  return { key: 'panels.market.needsHostVersion', params };
 }

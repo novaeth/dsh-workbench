@@ -641,3 +641,169 @@ describe('journal 持久化与旧记录回填', () => {
     expect(dismissed.snapshot(facts, 100).activity[0]?.result).toBeUndefined();
   });
 });
+
+describe('journal 公开操作', () => {
+  it('unreadable 标记与清除', () => {
+    const journal = new MarketJournal();
+    journal.markUnreadable('坏了');
+    expect(journal.snapshot(facts, 100).journalError).toBe('坏了');
+    journal.clearUnreadable();
+    expect(journal.snapshot(facts, 100).journalError).toBeUndefined();
+    journal.clearUnreadable();
+  });
+
+  it('fail / cancel / overriddenActivity / cancelActivity 各自落状态', () => {
+    const journal = new MarketJournal();
+    for (const requestId of ['r1', 'r2', 'r3', 'r4']) {
+      journal.begin({ requestId, target: 'unit:a', kind: 'installing', landing: 'roster' });
+    }
+    journal.fail('r1', 'boom', 'unknown');
+    journal.cancel('r2');
+    journal.overriddenActivity('r3');
+    journal.cancelActivity('r4');
+    const activity = journal.snapshot(facts, 100).activity;
+    expect(activity.find((one) => one.requestId === 'r1')).toMatchObject({
+      status: 'failed',
+      failure: 'boom',
+      reason: 'unknown',
+    });
+    expect(activity.find((one) => one.requestId === 'r2')).toMatchObject({ status: 'cancelled' });
+    expect(activity.find((one) => one.requestId === 'r3')).toMatchObject({
+      status: 'overridden',
+      failureCode: 'overridden',
+    });
+    expect(activity.find((one) => one.requestId === 'r4')).toMatchObject({ status: 'cancelled' });
+  });
+
+  it('failLandingReads 把读与等待落地的条目一起判失败', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+    journal.landing('r1', '1.0.0');
+    journal.readStart({
+      readId: 'read1',
+      requestId: 'r1',
+      purpose: 'landing',
+      scope: { mode: 'targets', targets: ['unit:a'] },
+    });
+    journal.failLandingReads(
+      [{ readId: 'read1', target: 'unit:a', requestId: 'r1' }],
+      'probe-error',
+      100,
+    );
+    const snapshot = journal.snapshot(facts, 100);
+    expect(snapshot.reads.find((one) => one.readId === 'read1')).toMatchObject({
+      status: 'failed',
+      reason: 'probe-error',
+    });
+    expect(snapshot.activity.find((one) => one.requestId === 'r1')).toMatchObject({
+      status: 'failed',
+      failureCode: 'read-failed',
+    });
+  });
+
+  it('timeoutRunning 按目标或全部把运行中的读判超时', () => {
+    const journal = new MarketJournal();
+    journal.readStart({ readId: 'all', purpose: 'global', scope: { mode: 'all' } });
+    journal.readStart({
+      readId: 'target',
+      purpose: 'landing',
+      scope: { mode: 'targets', targets: ['unit:a'] },
+    });
+    journal.readStart({
+      readId: 'other',
+      purpose: 'landing',
+      scope: { mode: 'targets', targets: ['unit:b'] },
+    });
+    journal.timeoutRunning(['unit:a']);
+    const snapshot = journal.snapshot(facts, 100);
+    expect(snapshot.reads.find((one) => one.readId === 'all')).toMatchObject({
+      status: 'failed',
+      reason: 'timeout',
+    });
+    expect(snapshot.reads.find((one) => one.readId === 'target')).toMatchObject({ status: 'failed' });
+    expect(snapshot.reads.find((one) => one.readId === 'other')).toMatchObject({ status: 'running' });
+    journal.timeoutRunning();
+    expect(journal.snapshot(facts, 100).reads.find((one) => one.readId === 'other')).toMatchObject({
+      status: 'failed',
+      reason: 'timeout',
+    });
+  });
+
+  it('confirmTarget 对不上安装结果时判失败并把重启标记打回 pending', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+    journal.landing('r1', '1.0.0');
+    journal.restartRequired({
+      target: 'unit:a',
+      kind: 'module',
+      requestId: 'r1',
+      reason: 'applied',
+      version: '1.0.0',
+    });
+    expect(journal.confirmTarget('unit:a', false, '1.0.0')).toBe(true);
+    const snapshot = journal.snapshot(facts, 100);
+    expect(snapshot.activity.find((one) => one.requestId === 'r1')).toMatchObject({
+      status: 'failed',
+      failureCode: 'confirmation-failed',
+    });
+    expect(snapshot.restartRequired.find((one) => one.target === 'unit:a')?.state).toBe('pending');
+  });
+
+  it('unconfirm 有活动条目与只剩重启标记两条路都把标记打回 pending', () => {
+    const withEntry = new MarketJournal();
+    withEntry.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+    withEntry.landing('r1', '1.0.0');
+    withEntry.restartRequired({
+      target: 'unit:a',
+      kind: 'module',
+      requestId: 'r1',
+      reason: 'applied',
+    });
+    withEntry.interrupt();
+    withEntry.unconfirm('unit:a');
+    const snapshot = withEntry.snapshot(facts, 100);
+    expect(snapshot.activity.find((one) => one.requestId === 'r1')).toMatchObject({
+      status: 'unconfirmed',
+      failureCode: 'confirmation-failed',
+    });
+    expect(snapshot.restartRequired.find((one) => one.target === 'unit:a')?.state).toBe('pending');
+
+    const onlyRestart = new MarketJournal();
+    onlyRestart.restartRequired({
+      target: 'plugin:p',
+      kind: 'plugin',
+      requestId: 'r2',
+      reason: 'applied',
+    });
+    onlyRestart.interrupt();
+    onlyRestart.unconfirm('plugin:p');
+    expect(onlyRestart.snapshot(facts, 100).restartRequired.find((one) => one.target === 'plugin:p')?.state).toBe(
+      'pending',
+    );
+  });
+
+  it('interrupt 跳过已有标记与同一目标重复条目，并给 workbench 留待落地', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+    journal.begin({ requestId: 'r1b', target: 'unit:a', kind: 'installing', landing: 'roster' });
+    journal.begin({ requestId: 'r2', target: 'plugin:p', kind: 'updating', landing: 'plugin' });
+    journal.begin({ requestId: 'r3', target: 'workbench:self', kind: 'updating', landing: 'roster' });
+    journal.landing('r1', '1.0.0');
+    journal.landing('r1b', '1.0.0');
+    journal.landing('r2');
+    journal.landing('r3');
+    journal.restartRequired({
+      target: 'plugin:p',
+      kind: 'plugin',
+      requestId: 'r2',
+      reason: 'applied',
+    });
+    journal.interrupt();
+    const snapshot = journal.snapshot(facts, 100);
+    expect(snapshot.restartRequired.filter((one) => one.target === 'unit:a')).toHaveLength(1);
+    expect(snapshot.restartRequired.find((one) => one.target === 'plugin:p')?.state).toBe('confirming');
+    expect(snapshot.activity.find((one) => one.requestId === 'r3')).toMatchObject({
+      status: 'awaiting-landing',
+    });
+  });
+});

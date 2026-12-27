@@ -147,9 +147,11 @@ describe('录一次写：窗口与段归流程管，不归 agent 记', () => {
     expect(port.flowOf('s1')).toBeNull();
     expect(port.stepOf('s1')).toEqual({ id: 'record', title: '录制' });
     port.start('s1');
+    await port.advance('s1', { rows: [] });
     await port.finish('s1');
     expect(calls).toEqual([
       ['start', 's1', { destination: 'write-record' }],
+      ['advance', 's1', { rows: [] }],
       ['advance', 's1', { done: true }],
     ]);
     expect(Array.isArray(port.gaps('s1'))).toBe(true);

@@ -1,5 +1,5 @@
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
-import { finalizeRow } from './market-row-projection';
+import { finalizeRow } from './market-row-finalize';
 import type { MarketRow } from './market-rows';
 
 function noteOf(plugin: InstalledPlugin): MarketRow['note'] {

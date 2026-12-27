@@ -1,5 +1,5 @@
 import type { MarketNameMap } from './market-names';
-import { finalizeRow } from './market-row-projection';
+import { finalizeRow } from './market-row-finalize';
 import type { MarketRow, MarketRowAction } from './market-rows';
 import { actionSpecOf } from '../market-state/market-action-spec';
 

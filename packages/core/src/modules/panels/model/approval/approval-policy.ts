@@ -8,7 +8,7 @@ import type {
   PublishPreviewAsk,
   PublishPreviewLookup,
 } from './approval';
-import type { PlanFlowInputOf, PlanFlowStepOf } from './approval-plan';
+import type { PlanFlowInputOf, PlanFlowStepOf } from '../tools/tool-descriptor';
 import type { PanelApprovalProbes } from './approval-prechecks';
 import { compilePanelsApprovalPolicy } from '../tools/tool-descriptor';
 import { panelsToolDescriptorsOf } from '../tools/panels-tool-descriptors';

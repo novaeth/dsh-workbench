@@ -11,8 +11,8 @@ import {
   workbenchRoot,
   workspaceWrite,
   writeBuildPush,
-  type WriteIntent,
 } from '@dsh-workbench/shared/host';
+import type { WriteIntent } from '@dsh-workbench/shared/host';
 import type { DiyModule } from '@/shared/api/host/diy/diy-modules';
 import { insideRoot } from '@/shared/api/host/diy/diy-modules';
 import { toolchainArgvOf } from '@/shared/api/host/diy-recon/diy-surface';
