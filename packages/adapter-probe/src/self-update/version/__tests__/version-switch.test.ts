@@ -492,6 +492,43 @@ describe('换版事务日志：快照先落盘，失败按快照恢复', () => {
     expect(existsSync(journalPath)).toBe(false);
   });
 
+  it('★ 回滚把对齐时删掉的托管旧条目也放回清单与链接', () => {
+    const base = caseDir();
+    const versionsDir = join(base, 'versions');
+    fakeVersionDir(versionsDir, V1);
+    fakeVersionDir(versionsDir, V2);
+    const profileDir = linkedProfile(versionsDir, V1);
+    const links = versionLinksOf({ profileDir, versionDir: join(versionsDir, V2), packages: PACKAGES });
+    writeProfileLinks({ profileDir, links });
+    const obsolete = '@dsh-workbench/adapter-profile';
+    const spec = `link:.dsh-workbench/current/node_modules/${obsolete}`;
+    const manifestPath = join(profileDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies[obsolete] = spec;
+    writeJsonFile(manifestPath, manifest);
+    const link = join(profileDir, 'node_modules', '@dsh-workbench', 'adapter-profile');
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(`../../.dsh-workbench/current/node_modules/${obsolete}`, link);
+    const journalPath = updateJournalFile(base);
+    const record = journalFor(profileDir, versionsDir, V1, V2);
+    expect(record.removed?.map((item) => item.pkg)).toEqual([obsolete]);
+
+    flipProfileLinks(links);
+    writeProfileLinks({ profileDir, links });
+    const pruned = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    delete pruned.dependencies[obsolete];
+    writeJsonFile(manifestPath, pruned);
+    rmSync(link);
+
+    const restored = restoreUpdateJournal({ record: { ...record, state: 'manifest' }, file: journalPath });
+
+    expect(restored.ok).toBe(true);
+    const back = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    expect(back.dependencies[obsolete]).toBe(spec);
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    for (const pkg of PACKAGES) expect(linkedVersion(profileDir, pkg)).toBe(V1);
+  });
+
   it('★ 前滚中途有一条换链失败：已经换过的那条按快照退回，现场不留半截', () => {
     const base = caseDir();
     const versionsDir = join(base, 'versions');

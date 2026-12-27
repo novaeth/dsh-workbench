@@ -16,7 +16,7 @@ import {
   writeTextFile,
 } from '@dsh-workbench/shared/host';
 import { installWithRetry, type InstallAttempt, type InstallRetryResult } from '../../install/install-retry.js';
-import { CORE_ARTIFACTS, SELF_UPDATE_PACKAGES } from '../self-update-plan.js';
+import { CORE_ARTIFACTS } from '../self-update-plan.js';
 import { isRealDir } from './version-migrate.js';
 
 export { isManagedLinkSpec };
@@ -55,10 +55,10 @@ export function versionProjectFiles(input: {
   readonly profileDir: string;
   readonly versionsDir: string;
   readonly version: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
   readonly registry?: string | undefined;
 }): VersionProject {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   const workspacePath = join(input.profileDir, 'pnpm-workspace.yaml');
   const npmrcPath = join(input.profileDir, '.npmrc');
   const workspace = existsSync(workspacePath) ? readFileSync(workspacePath, 'utf8') : DEFAULT_WORKSPACE;
@@ -84,9 +84,9 @@ export function writeVersionProject(project: VersionProject): void {
 export function versionMissingOf(input: {
   readonly versionDir: string;
   readonly version: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): readonly string[] {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   const missing: string[] = [];
   for (const pkg of packages) {
     const manifest = join(input.versionDir, 'node_modules', pkg, 'package.json');
@@ -112,16 +112,16 @@ export function versionMissingOf(input: {
 export function versionSelfCheck(input: {
   readonly versionDir: string;
   readonly version: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): boolean {
   return versionMissingOf(input).length === 0;
 }
 
 export function versionTreeNoteOf(input: {
   readonly versionDir: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): string {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   const notes: string[] = [];
   for (const pkg of packages) {
     const dir = join(input.versionDir, 'node_modules', pkg);
@@ -139,9 +139,9 @@ export async function installVersionDir(input: {
   readonly version: string;
   readonly command: string;
   readonly deps: VersionInstallDeps;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): Promise<InstallRetryResult> {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   writeVersionProject(input.project);
   return installWithRetry(
     {
@@ -166,9 +166,9 @@ export async function installVersionDir(input: {
 export function versionLinksOf(input: {
   readonly profileDir: string;
   readonly versionDir: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): readonly VersionLink[] {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   return packages.map((pkg) => profileLinkOf(input.profileDir, pkg, input.versionDir));
 }
 
@@ -187,9 +187,9 @@ export function previousVersionLinksOf(input: {
   readonly profileDir: string;
   readonly versionsDir: string;
   readonly version: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): readonly VersionLink[] {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   const kept = versionDirOf(input.versionsDir, input.version);
   const versionDir = generationPointerTarget(input.profileDir) ?? kept;
   return packages.map((pkg) => profileLinkOf(input.profileDir, pkg, versionDir));
@@ -199,9 +199,9 @@ export function carryPreviousVersion(input: {
   readonly profileDir: string;
   readonly versionsDir: string;
   readonly version: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
 }): readonly string[] {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   const kept = versionDirOf(input.versionsDir, input.version);
   const moved: string[] = [];
   for (const pkg of packages) {

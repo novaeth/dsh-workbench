@@ -8,57 +8,148 @@ import {
   PLUGIN_ID,
   REGISTRY_PROBE_TIMEOUT_MS,
   VERSION_CHECK_FAILURE_TTL_MS,
+  VERSION_CHECK_TIMEOUT_MS,
   VERSION_CHECK_TTL_MS,
   VERSION_CHECK_UNCONFIRMED_TTL_MS,
   WORKBENCH_RELEASE_COMPANIONS,
 } from '../../../config/constants.js';
-import { compareVersions, isNewerVersion, isValidVersion, prereleaseChannelOf } from '../../runtime/version/version.js';
+import { isNewerVersion } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../shell/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
-import { cacheFlag, depsOfVersion, viewOnce, type DepsEntry, type DepsRead } from './release-metadata.js';
+import { candidatesOf, parseLedgerVersion, parseVersion } from './release-versions.js';
 
-export function parseLedgerVersion(
-  stdout: string,
-  name: string,
-): string | undefined {
-  const parsed = parseJsonLoose(stdout);
-  if (typeof parsed !== "object" || parsed === null) return undefined;
-  const entry = (parsed as { dependencies?: Record<string, unknown> })
-    .dependencies?.[name];
-  if (typeof entry !== "object" || entry === null) return undefined;
-  const version = (entry as { version?: unknown }).version;
-  return typeof version === "string" && isValidVersion(version.trim())
-    ? version.trim()
-    : undefined;
+function cacheFlag(cacheDir: string | undefined): string {
+  return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
 }
 
-function parseVersion(stdout: string): string | undefined {
-  const value = stdout.trim();
-  return isValidVersion(value) ? value : undefined;
+function npmViewLinesOf(rest: string): readonly string[] {
+  const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
+  return [`npm view ${rest}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${rest}`];
 }
 
-export function candidatesOf(stdout: string, channels: readonly string[]): readonly string[] {
-  if (channels.length === 0) {
-    const one = parseVersion(stdout);
-    return one === undefined ? [] : [one];
-  }
-  const parsed = parseJsonLoose(stdout);
-  const list = Array.isArray(parsed) ? parsed : typeof parsed === 'string' ? [parsed] : [];
-  return list
-    .filter((value): value is string => typeof value === 'string' && isValidVersion(value))
-    .map((value) => value.trim())
-    .filter((value) => {
-      const channel = prereleaseChannelOf(value);
-      return channel === undefined || channels.includes(channel);
-    })
-    .sort((left, right) => (compareVersions(right, left) ?? 0));
-}
+export { candidatesOf, parseLedgerVersion } from './release-versions.js';
 
 interface CacheEntry {
   readonly at: number;
   readonly value: string | undefined;
   readonly ttl: number;
+}
+
+type ViewRead =
+  | { readonly ok: true; readonly stdout: string }
+  | { readonly ok: false; readonly reason: 'absent' | 'unknown' };
+
+const ABSENT_MARKERS = ['E404', 'ERR_PNPM_FETCH_404', 'ETARGET', 'No match found', 'is not in this registry'] as const;
+
+function absentIn(text: string): boolean {
+  return ABSENT_MARKERS.some((marker) => text.includes(marker));
+}
+
+const WORKBENCH_SCOPE = '@dsh-workbench/';
+
+interface DepsEntry {
+  readonly at: number;
+  readonly reason: 'ok' | 'absent' | 'unknown';
+  readonly names: readonly string[];
+}
+
+type DepsRead =
+  | { readonly ok: true; readonly names: readonly string[] }
+  | { readonly ok: false; readonly reason: 'absent' | 'unknown' };
+
+function scopedNamesOf(value: Readonly<Record<string, unknown>>): readonly string[] {
+  const nested = ['dependencies', 'optionalDependencies']
+    .map((key) => value[key])
+    .filter((one): one is Readonly<Record<string, unknown>> => typeof one === 'object' && one !== null && !Array.isArray(one));
+  const source = nested.length > 0 ? nested : [value];
+  const names = new Set<string>();
+  for (const record of source) {
+    for (const name of Object.keys(record)) {
+      if (name.startsWith(WORKBENCH_SCOPE)) names.add(name);
+    }
+  }
+  return [...names].sort();
+}
+
+function depsCommandOf(input: {
+  readonly name: string;
+  readonly version: string;
+  readonly registry: string;
+  readonly cacheDir?: string | undefined;
+}): readonly string[] {
+  const spec = quoteShellArg(`${input.name}@${input.version}`);
+  const tail = `dependencies optionalDependencies --json --registry ${quoteShellArg(input.registry)}${cacheFlag(input.cacheDir)}`;
+  return npmViewLinesOf(`${spec} ${tail}`);
+}
+
+async function depsOnce(seam: Seam, commands: readonly string[]): Promise<DepsRead> {
+  const read = await viewOnce(seam, commands, VERSION_CHECK_TIMEOUT_MS, true);
+  if (!read.ok) return read;
+  if (read.stdout === '') return { ok: true, names: [] };
+  const parsed = parseJsonLoose(read.stdout);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return { ok: false, reason: 'unknown' };
+  }
+  return { ok: true, names: scopedNamesOf(parsed as Readonly<Record<string, unknown>>) };
+}
+
+async function depsOfVersion(
+  cache: Map<string, DepsEntry>,
+  options: {
+    readonly seam: Seam;
+    readonly name: string;
+    readonly version: string;
+    readonly registry: string;
+    readonly force?: boolean;
+    readonly cacheDir?: string | undefined;
+  },
+): Promise<DepsRead> {
+  const { seam, name, version, registry, force = false, cacheDir } = options;
+  const key = `${registry}|${name}@${version}`;
+  const hit = cache.get(key);
+  const ttl =
+    hit === undefined || hit.reason === 'ok'
+      ? VERSION_CHECK_TTL_MS
+      : hit.reason === 'unknown'
+        ? VERSION_CHECK_UNCONFIRMED_TTL_MS
+        : VERSION_CHECK_FAILURE_TTL_MS;
+  if (!force && hit !== undefined && now() - hit.at < ttl) {
+    return hit.reason === 'ok' ? { ok: true, names: hit.names } : { ok: false, reason: hit.reason };
+  }
+  const read = await depsOnce(seam, depsCommandOf({ name, version, registry, cacheDir }));
+  cache.set(
+    key,
+    read.ok
+      ? { at: now(), reason: 'ok', names: read.names }
+      : { at: now(), reason: read.reason, names: [] },
+  );
+  return read;
+}
+
+async function viewOnce(
+  seam: Seam,
+  commands: readonly string[],
+  timeoutMs = VERSION_CHECK_TIMEOUT_MS,
+  acceptEmpty = false,
+): Promise<ViewRead> {
+  let absent = false;
+  for (const command of commands) {
+    const result = await seam
+      .run({
+        command,
+        intent: productWrite(),
+        retry: 'safe',
+        timeoutMs,
+        bestEffort: true,
+      })
+      .catch(() => undefined);
+    if (result === undefined) continue;
+    const stdout = result.exitCode === 0 ? result.stdout.trim() : '';
+    if (stdout !== '' || (acceptEmpty && result.exitCode === 0)) return { ok: true, stdout };
+    if (!result.timedOut && absentIn(`${result.stderr}\n${result.stdout}`)) absent = true;
+  }
+  return { ok: false, reason: absent ? 'absent' : 'unknown' };
 }
 
 function cacheTtlOf(read: string | undefined, unconfirmed: boolean): number {
@@ -163,8 +254,7 @@ function viewCommandOf(input: {
     ? `${quoteShellArg(input.name)} versions --json`
     : `${quoteShellArg(input.name)} version`;
   const tail = `--registry ${quoteShellArg(input.registry)}${cacheFlag(input.cacheDir)}`;
-  const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
-  return [`npm view ${target} ${tail}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${target} ${tail}`];
+  return npmViewLinesOf(`${target} ${tail}`);
 }
 
 export type RegistryPackageProbe =
@@ -306,10 +396,9 @@ async function entryOf(input: {
   cacheDir?: string | undefined;
 }): Promise<ExistsEntry> {
   const { seam, name, version, registry, head, cacheDir } = input;
-  const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
   const commandsOf = (args: string): readonly string[] => {
-    const spec = `${quoteShellArg(`${name}@${version}`)} ${args} --registry ${quoteShellArg(registry)}${cacheFlag(cacheDir)}`;
-    return [`npm view ${spec}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${spec}`];
+    const tail = `${args} --registry ${quoteShellArg(registry)}${cacheFlag(cacheDir)}`;
+    return npmViewLinesOf(`${quoteShellArg(`${name}@${version}`)} ${tail}`);
   };
   const tarball = await viewOnce(seam, commandsOf('dist.tarball'));
   if (!tarball.ok) return { at: now(), check: tarball.reason === 'absent' ? 'missing' : 'unknown' };
@@ -347,9 +436,8 @@ async function manifestOfVersion(
   const hit = cache.get(key);
   const ttl = hit?.value === undefined ? VERSION_CHECK_FAILURE_TTL_MS : VERSION_CHECK_TTL_MS;
   if (!force && hit !== undefined && now() - hit.at < ttl) return hit.value;
-  const pnpm = process.env.DSH_WB_PNPM?.trim() ?? '';
-  const spec = `${quoteShellArg(`${name}@${version}`)} engines peerDependencies name --json --registry ${quoteShellArg(registry)}${cacheFlag(cacheDir)}`;
-  const found = await viewOnce(seam, [`npm view ${spec}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${spec}`]);
+  const tail = `engines peerDependencies name --json --registry ${quoteShellArg(registry)}${cacheFlag(cacheDir)}`;
+  const found = await viewOnce(seam, npmViewLinesOf(`${quoteShellArg(`${name}@${version}`)} ${tail}`));
   const parsed = found.ok ? parseJsonLoose(found.stdout) : undefined;
   const value =
     typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)

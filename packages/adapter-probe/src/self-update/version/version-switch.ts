@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { generationPointerPath, type UpdateJournalCarry, type UpdateJournalLink, type UpdateJournalRecord, type UpdateJournalPointer } from '@dsh-workbench/shared/host';
+import { generationPointerPath, isManagedLinkSpec, parseJsonLoose, type UpdateJournalCarry, type UpdateJournalLink, type UpdateJournalRecord, type UpdateJournalPointer } from '@dsh-workbench/shared/host';
 import type { SelfUpdateCarry } from '../self-update-steps.js';
 import { versionDirOf, type VersionLink } from './version-dir.js';
 import { isRealDir } from './version-migrate.js';
@@ -27,10 +27,17 @@ export interface VersionSwitchJournalInput {
   readonly at: string;
 }
 
+const SCOPE = '@dsh-workbench/';
+
 export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournalRecord {
   const manifestPath = join(input.profileDir, 'package.json');
   const manifestText = readFileSync(manifestPath, 'utf8');
-  const manifestDeps = manifestDepsOf(manifestText, input.links);
+  const dependencies = dependenciesOf(manifestText);
+  const wanted = new Set(input.links.map((link) => link.pkg));
+  const removed = Object.entries(dependencies)
+    .filter(([pkg, spec]) => pkg.startsWith(SCOPE) && !wanted.has(pkg) && isManagedLinkSpec(spec, input.versionsDir, input.profileDir))
+    .map(([pkg]) => linkSnapshotOf({ pkg, link: join(input.profileDir, 'node_modules', pkg) }));
+  const manifestDeps = manifestDepsOf(dependencies, [...wanted, ...removed.map((item) => item.pkg)]);
   const carry: UpdateJournalCarry[] = [];
   if (input.carry !== undefined && input.carry.version !== input.to) {
     const kept = versionDirOf(input.versionsDir, input.carry.version);
@@ -52,6 +59,7 @@ export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournal
     manifestText,
     manifestDeps,
     links: input.links.map(linkSnapshotOf),
+    ...(removed.length === 0 ? {} : { removed }),
     pointer: pointerSnapshotOf(input.profileDir),
     carry,
     cursor: 0,
@@ -60,23 +68,26 @@ export function switchJournalOf(input: VersionSwitchJournalInput): UpdateJournal
   };
 }
 
-function manifestDepsOf(manifestText: string, links: readonly VersionLink[]): Readonly<Record<string, string | null>> {
-  let dependencies: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(manifestText);
-    if (typeof parsed === 'object' && parsed !== null) {
-      const table = (parsed as Readonly<Record<string, unknown>>)['dependencies'];
-      if (typeof table === 'object' && table !== null && !Array.isArray(table)) {
-        dependencies = { ...(table as Readonly<Record<string, unknown>>) };
-      }
-    }
-  } catch {
-    // 清单坏了就别改它；记录成空对象，回滚时不碰依赖
+function dependenciesOf(manifestText: string): Readonly<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const parsed = parseJsonLoose(manifestText);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return out;
+  const table = (parsed as Readonly<Record<string, unknown>>)['dependencies'];
+  if (typeof table !== 'object' || table === null || Array.isArray(table)) return out;
+  for (const [pkg, spec] of Object.entries(table as Readonly<Record<string, unknown>>)) {
+    if (typeof spec === 'string') out[pkg] = spec;
   }
+  return out;
+}
+
+function manifestDepsOf(
+  dependencies: Readonly<Record<string, string>>,
+  packages: readonly string[],
+): Readonly<Record<string, string | null>> {
   const deps: Record<string, string | null> = {};
-  for (const link of links) {
-    const spec = dependencies[link.pkg];
-    deps[link.pkg] = typeof spec === 'string' ? spec : null;
+  for (const pkg of packages) {
+    const spec = dependencies[pkg];
+    deps[pkg] = spec === undefined ? null : spec;
   }
   return deps;
 }
@@ -94,16 +105,16 @@ function pointerSnapshotOf(profileDir: string): UpdateJournalPointer {
   }
 }
 
-function linkSnapshotOf(link: VersionLink): UpdateJournalLink {
+function linkSnapshotOf(input: { readonly pkg: string; readonly link: string }): UpdateJournalLink {
   try {
-    const info = lstatSync(link.link);
+    const info = lstatSync(input.link);
     if (info.isSymbolicLink()) {
-      return { pkg: link.pkg, path: link.link, kind: 'symlink', target: readlinkSync(link.link) };
+      return { pkg: input.pkg, path: input.link, kind: 'symlink', target: readlinkSync(input.link) };
     }
-    if (info.isDirectory()) return { pkg: link.pkg, path: link.link, kind: 'dir' };
-    return { pkg: link.pkg, path: link.link, kind: 'other' };
+    if (info.isDirectory()) return { pkg: input.pkg, path: input.link, kind: 'dir' };
+    return { pkg: input.pkg, path: input.link, kind: 'other' };
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { pkg: link.pkg, path: link.link, kind: 'missing' };
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { pkg: input.pkg, path: input.link, kind: 'missing' };
     throw error;
   }
 }

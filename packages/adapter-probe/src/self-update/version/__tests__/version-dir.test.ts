@@ -6,6 +6,7 @@ import { versionDirOf, versionProjectFiles, writeVersionProject } from '../versi
 
 const ROOT = mkdtempSync(join(tmpdir(), 'dsh-wb-version-dir-'));
 const VERSION = '1.2.3-beta.3';
+const PACKAGES = ['@dsh-workbench/core', '@dsh-workbench/shared'];
 
 afterAll(() => {
   rmSync(ROOT, { recursive: true, force: true });
@@ -31,12 +32,12 @@ function profileWith(workspace?: string, npmrc?: string): string {
   return dir;
 }
 
-function projectAt(profileDir: string, packages?: readonly string[]) {
+function projectAt(profileDir: string, packages: readonly string[] = PACKAGES) {
   return versionProjectFiles({
     profileDir,
     versionsDir: join(ROOT, 'versions'),
     version: VERSION,
-    ...(packages === undefined ? {} : { packages }),
+    packages,
   });
 }
 
@@ -97,6 +98,7 @@ describe('版本目录：项目文件从 profile 搬过来', () => {
       profileDir: profileWith(PROFILE_WORKSPACE, npmrc),
       versionsDir: join(ROOT, 'versions'),
       version: VERSION,
+      packages: PACKAGES,
       registry: 'https://new.example/',
     });
     expect(project.npmrc).toContain('@dsh-workbench:registry=https://new.example/');

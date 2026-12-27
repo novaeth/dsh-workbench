@@ -326,7 +326,7 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
     expect(generationAlignedProblems({ profileDir: profile, versionDir: versions.new, packages })).toEqual([]);
   });
 
-  it('★ 移出集合但写成非托管 spec → 原样保留，不自动删除', () => {
+  it('★ 移出集合又写成非托管 spec → 拒绝切换并点名，不猜测用户意图', () => {
     const { profile, versions } = fixture();
     addObsolete(profile, versions);
     const manifestPath = join(profile, 'package.json');
@@ -340,8 +340,37 @@ describe('reconcileWorkbenchLinks（换版时把清单、锁、软链一起对�
       packages: ['@dsh-workbench/core', '@dsh-workbench/shared'],
     });
 
-    expect(result.unsupported).toEqual([]);
+    expect(result.changed).toEqual([]);
+    expect(result.unsupported).toEqual([OBSOLETE]);
     expect(manifestSpecs(profile)[OBSOLETE]).toBe('^1.3.0');
+  });
+
+  it('★ 用户自己的工作台外依赖原样保留，不记 unsupported', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['left-pad'] = '^1.3.0';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const packages = ['@dsh-workbench/core', '@dsh-workbench/shared'];
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new, packages });
+
+    expect(result.unsupported).toEqual([]);
+    expect(manifestSpecs(profile)['left-pad']).toBe('^1.3.0');
+  });
+
+  it('★ 不属于工作台发布族的 @dsh-workbench/* 模块依赖原样保留', () => {
+    const { profile, versions } = fixture();
+    const manifestPath = join(profile, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['@dsh-workbench/module-hello'] = 'link:/hello';
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`);
+    const packages = ['@dsh-workbench/core', '@dsh-workbench/shared'];
+
+    const result = reconcileWorkbenchLinks({ profileDir: profile, versionDir: versions.new, packages });
+
+    expect(result.unsupported).toEqual([]);
+    expect(manifestSpecs(profile)['@dsh-workbench/module-hello']).toBe('link:/hello');
   });
 
   it('★ 移出集合但 node_modules 里是真目录 → 不删，记 unsupported', () => {

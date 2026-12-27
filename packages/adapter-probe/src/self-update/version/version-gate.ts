@@ -10,7 +10,6 @@ import {
   type DshCompatibility,
   type DshRequirement,
 } from '@dsh-workbench/shared/host';
-import { SELF_UPDATE_PACKAGES } from '../self-update-plan.js';
 
 export type VersionEntryProbe = (input: {
   readonly file: string;
@@ -19,7 +18,7 @@ export type VersionEntryProbe = (input: {
 
 export interface VersionGateInput {
   readonly versionDir: string;
-  readonly packages?: readonly string[] | undefined;
+  readonly packages: readonly string[];
   readonly dshVersion?: string | undefined;
   readonly probe?: VersionEntryProbe | undefined;
 }
@@ -32,7 +31,7 @@ export interface VersionGateResult {
 }
 
 export function versionGateOf(input: VersionGateInput): VersionGateResult {
-  const packages = input.packages ?? SELF_UPDATE_PACKAGES;
+  const { packages } = input;
   const violations: string[] = [];
   const entries: string[] = [];
   const requirements: DshRequirement[] = [];

@@ -53,6 +53,10 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
   const versionsDir = dirname(input.versionDir);
   const dependencies = manifestDependencies(input.profileDir);
   if (dependencies === undefined) throw new Error('profile 的 package.json 读不出来，这一代不动');
+  const family = new Set(versionPackages);
+  if (authoritative) for (const entry of readdirSync(versionsDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) for (const pkg of managedPackagesOf(join(versionsDir, entry.name))) family.add(pkg);
+  }
   const unsupported: string[] = [];
   const managed: string[] = [];
   const obsolete: string[] = [];
@@ -61,7 +65,7 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
     const wanted = targetPackages.includes(pkg);
     const linkPath = join(input.profileDir, 'node_modules', pkg);
     if (!isManagedLinkSpec(spec, versionsDir, input.profileDir)) {
-      if (present || wanted) unsupported.push(pkg);
+      if (present || wanted || (authoritative && family.has(pkg))) unsupported.push(pkg);
       continue;
     }
     if (!wanted) {
@@ -97,12 +101,7 @@ export function reconcileWorkbenchLinks(input: WorkbenchLinkReconcileInput): Wor
     }
     for (const pkg of relinkPackages(input.profileDir, managed)) changed.add(pkg);
     for (const pkg of obsolete) {
-      const link = join(input.profileDir, 'node_modules', pkg);
-      if (!existsSync(link) && lstatSync(link, { throwIfNoEntry: false }) === undefined) {
-        changed.add(pkg);
-        continue;
-      }
-      removePath(link);
+      removePath(join(input.profileDir, 'node_modules', pkg));
       changed.add(pkg);
     }
     const problems = generationAlignedProblems({

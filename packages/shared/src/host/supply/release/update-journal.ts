@@ -123,6 +123,14 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
   const links = record['links'].map(linkOf);
   const carry = record['carry'].map(carryOf);
   if (links.some((item) => item === undefined) || carry.some((item) => item === undefined)) return undefined;
+  const removedRaw = record['removed'];
+  let removed: readonly UpdateJournalLink[] | undefined;
+  if (removedRaw !== undefined) {
+    if (!Array.isArray(removedRaw)) return undefined;
+    const parsedRemoved = removedRaw.map(linkOf);
+    if (parsedRemoved.some((item) => item === undefined)) return undefined;
+    removed = parsedRemoved as readonly UpdateJournalLink[];
+  }
   const pointer = pointerOf(record['pointer']);
   if (record['pointer'] !== undefined && pointer === undefined) return undefined;
   const manifestDeps = manifestDepsOf(record['manifestDeps']);
@@ -140,6 +148,7 @@ function recordOf(raw: unknown): UpdateJournalRecord | undefined {
     manifestText: record['manifestText'],
     ...(manifestDeps === undefined ? {} : { manifestDeps }),
     links: links as readonly UpdateJournalLink[],
+    ...(removed === undefined ? {} : { removed }),
     ...(pointer === undefined ? {} : { pointer }),
     carry: carry as readonly UpdateJournalCarry[],
     cursor,
@@ -170,6 +179,13 @@ export function restoreUpdateJournal(input: UpdateJournalRestoreInput): UpdateJo
     }
   }
   for (const link of [...input.record.links].reverse()) {
+    try {
+      restoreLink(link, input.record);
+    } catch (error) {
+      errors.push(`${link.pkg}：${messageOf(error)}`);
+    }
+  }
+  for (const link of [...(input.record.removed ?? [])].reverse()) {
     try {
       restoreLink(link, input.record);
     } catch (error) {

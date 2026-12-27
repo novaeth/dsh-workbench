@@ -37,6 +37,7 @@ export interface UpdateJournalRecord {
   readonly manifestText: string;
   readonly manifestDeps?: Readonly<Record<string, string | null>> | undefined;
   readonly links: readonly UpdateJournalLink[];
+  readonly removed?: readonly UpdateJournalLink[] | undefined;
   readonly pointer?: UpdateJournalPointer | undefined;
   readonly carry: readonly UpdateJournalCarry[];
   readonly cursor: number;

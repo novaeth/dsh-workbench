@@ -128,10 +128,10 @@ export function selfUpdateStepsOf(
 ): SelfUpdateSteps {
   const profileDir = join(request.dshHome, 'profiles', request.profile);
   const version = request.to === '' ? request.from : request.to;
-  const packages =
-    request.packages !== undefined && request.packages.length > 0
-      ? request.packages
-      : SELF_UPDATE_PACKAGES;
+  if (request.packages !== undefined && request.packages.length === 0) {
+    throw new Error('自更新请求的安装集是空的，无法生成更新计划。');
+  }
+  const packages = request.packages ?? SELF_UPDATE_PACKAGES;
   const versionDir = versionDirOf(paths.versionsDir, version);
   const proc = options.proc ?? process;
   const exists = options.exists ?? existsSync;

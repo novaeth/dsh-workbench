@@ -282,6 +282,19 @@ describe('probeRelease', () => {
       expect(result).toEqual({ packages: [...CLOSURE, OPTIONAL].sort(), missing: [], unconfirmed: [] });
     });
 
+    it('范围外的依赖名不进入安装集，也不去探测', async () => {
+      const extras = {
+        ...GRAPH,
+        [ROOT]: { ...GRAPH[ROOT], yaml: '^2.9.1', '@acme/plugin': '1.0.0' },
+      };
+      const fake = sourceShell(allPublished, extras);
+
+      const result = await missingReleaseParts({ seam: fake.seam, name: ROOT, registry: REGISTRY, version: VERSION });
+
+      expect(result).toEqual({ packages: CLOSURE, missing: [], unconfirmed: [] });
+      expect(fake.commands().some((line) => line.includes('yaml') || line.includes('@acme/plugin'))).toBe(false);
+    });
+
     it('某个依赖包目标版本还没铺到 → 记缺并点名；记住之后不再重问，force 才重问', async () => {
       const published = { ...allPublished, [RUNTIME]: ['0.2.0'] };
       const fake = sourceShell(published, GRAPH);
@@ -330,6 +343,17 @@ describe('probeRelease', () => {
         missing: [],
         unconfirmed: [],
       });
+    });
+
+    it('旧版本编译清单逐包都铺到目标版本 → 老代码那一轮检查也能过', async () => {
+      const legacy = Object.fromEntries(RELEASE_PACKAGES.map((name) => [name, [VERSION]]));
+      const fake = sourceShell(legacy, GRAPH);
+
+      for (const name of RELEASE_PACKAGES) {
+        const result = await missingReleaseParts({ seam: fake.seam, name, registry: REGISTRY, version: VERSION });
+        expect(result.missing).toEqual([]);
+        expect(result.unconfirmed).toEqual([]);
+      }
     });
 
     it('元数据或 tarball 没探通 → 未确认，不冒充缺包', async () => {

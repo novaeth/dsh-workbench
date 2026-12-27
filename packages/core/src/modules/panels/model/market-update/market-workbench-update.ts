@@ -4,6 +4,9 @@ import type { BundleManager, InstalledModule, ProfilePackage, SupplyPort } from 
 import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import type { BundleInstallOutcome } from './market-types';
 
+export const UNPROBED_VERSION_PROBLEM =
+  '这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。';
+
 export interface WorkbenchReleaseInput {
   readonly pkg: string;
   readonly seam: Seam;
@@ -11,7 +14,7 @@ export interface WorkbenchReleaseInput {
   readonly version: string;
 }
 
-export async function workbenchReleasePackages(
+export async function resolveWorkbenchReleasePackages(
   supply: Pick<SupplyPort, 'missingReleaseParts'>,
   input: WorkbenchReleaseInput,
 ): Promise<readonly string[]> {
@@ -93,29 +96,25 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       );
     }
   }
-  if (seam !== undefined && registry !== undefined && askedLatest === undefined) {
-    throw new Error('这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。');
-  }
   if (askedLatest !== undefined && supply.isNewerVersion(read.version, askedLatest)) {
     throw new Error(
       `这次探到的源上版本是 ${askedLatest}，比已装的 ${read.version} 还旧 —— 可能是探测没探全，先不更新；稍后重试或点「重新检查」。`,
     );
-  }
-  let packages: readonly string[] | undefined;
-  if (seam !== undefined && registry !== undefined && askedLatest !== undefined) {
-    packages = await workbenchReleasePackages(supply, { pkg: read.pkg, seam, registry, version: askedLatest });
   }
   const home = deps.dshHome?.();
   const profile = deps.profileName?.();
   if (home === undefined || profile === undefined || profile === null) {
     throw new Error('读不到 DSH_HOME 或工作台配置名称；自更新需要在外部进程运行，无法继续。');
   }
-  const targetVersion = askedLatest ?? read.version;
+  if (seam === undefined || registry === undefined || askedLatest === undefined) {
+    throw new Error(UNPROBED_VERSION_PROBLEM);
+  }
+  const packages = await resolveWorkbenchReleasePackages(supply, { pkg: read.pkg, seam, registry, version: askedLatest });
+  const targetVersion = askedLatest;
   if (targetVersion === read.version && deps.running !== undefined && deps.running !== read.version) {
     throw new Error('这个版本已经安装完成，先重启工作台再更新。');
   }
-  const spec =
-    askedLatest === undefined ? `${read.pkg}@latest` : `${read.pkg}@${askedLatest}`;
+  const spec = `${read.pkg}@${askedLatest}`;
   const run = deps.selfUpdate ?? deps.supply?.startSelfUpdate ?? (() => { throw new Error('自动更新组件未提供'); });
   let failure = '';
   const dshVersion = deps.dshVersion?.();
@@ -125,12 +124,12 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       profile,
       pkg: read.pkg,
       from: read.version,
-      to: askedLatest ?? '',
+      to: askedLatest,
       ...(deps.running === undefined ? {} : { running: deps.running }),
       ...(dshVersion === undefined || dshVersion === '' ? {} : { dshVersion }),
-      ...(registry === undefined ? {} : { registry }),
-      pinned: askedLatest !== undefined,
-      ...(packages === undefined ? {} : { packages }),
+      registry,
+      pinned: true,
+      packages,
     },
     (message: string) => {
       failure = message;
@@ -141,7 +140,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
     throw new Error(failure === '' ? '工作台更新没有开始；稍后重试。' : failure);
   }
   deps.logger?.info?.(
-    `[dsh-workbench] 自更新交给外部执行器（${started.paths.planFile}）：${read.version} → ${askedLatest ?? '最新版'}，本次操作不删除自己那一行`,
+    `[dsh-workbench] 自更新交给外部执行器（${started.paths.planFile}）：${read.version} → ${askedLatest}，本次操作不删除自己那一行`,
   );
   return {
     change: {

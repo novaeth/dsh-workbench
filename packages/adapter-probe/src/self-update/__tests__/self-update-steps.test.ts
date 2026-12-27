@@ -171,6 +171,12 @@ describe('自更新：编排是一份有序步骤（不是脚本）', () => {
     );
   });
 
+  it('★ 请求带了空安装集 → 当作调用错误，不退回旧清单', () => {
+    const { request, paths } = caseDirs();
+
+    expect(() => planOf({ ...request, packages: [] }, paths)).toThrow(/安装集是空的/);
+  });
+
   it('★ 目标集合里没有旧包时，装与校验都不再要求它', async () => {
     const { request, paths } = caseDirs();
     const packages = [CORE, '@dsh-workbench/shared'];

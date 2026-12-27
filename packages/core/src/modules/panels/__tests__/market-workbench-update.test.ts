@@ -23,7 +23,8 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
     const h = harness({
       manifests: [],
       bundles: fakeBundles(),
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      npmLatest: '0.1.19',
     });
 
     const payload = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {});
@@ -34,11 +35,13 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
         profile: 'workbench',
         pkg: '@dsh-workbench/core',
         from: '0.1.18',
-        to: '',
-        pinned: false,
+        to: '0.1.19',
+        registry: 'https://r.example/',
+        pinned: true,
+        packages: CLOSURE,
       },
     ]);
-    expect(payload.change).toMatchObject({ stage: 'install', target: '@dsh-workbench/core@latest' });
+    expect(payload.change).toMatchObject({ stage: 'install', target: '@dsh-workbench/core@0.1.19' });
     expect((payload.change as { application?: string }).application).toBe('restart-required');
   });
 
@@ -67,7 +70,8 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
           bundle: '@dsh-workbench/core',
         }),
       }),
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      npmLatest: '0.1.19',
     });
 
     const payload = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {});
@@ -97,7 +101,8 @@ describe('workbench_modules_update_workbench（工作台自己那一份）', () 
           return { application: 'applied', stage: 'remove', changed: true, target: name };
         },
       }),
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      npmLatest: '0.1.19',
     });
 
     const payload = await call(h, MODULES_UPDATE_WORKBENCH_TOOL, {});
@@ -354,27 +359,36 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
     }
   });
 
-  it('★ 连兜底也拿不到 → 老老实实装 @latest（不许瞎猜一个版本）', async () => {
+  it('★ 连兜底也拿不到 → 不启动自更新，给一句能照做的人话', async () => {
     const seen: SelfUpdateRequest[] = [];
-    await updateWorkbenchOnce({
-      asked: '',
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
-      seam: fakeSeamOf(createFakeShell(() => ({ stdout: '0.1.19\n' })).shell),
-      profileRegistry: async () => undefined,
-      dshHome: () => '/tmp/dsh-home',
-      profileName: () => 'workbench',
-      selfUpdate: recorder(seen),
-    });
-
-    expect(seen[0]).toMatchObject({ to: '', pinned: false });
+    await expect(
+      updateWorkbenchOnce({
+        asked: '',
+        workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+        seam: fakeSeamOf(createFakeShell(() => ({ stdout: '0.1.19\n' })).shell),
+        profileRegistry: async () => undefined,
+        dshHome: () => '/tmp/dsh-home',
+        profileName: () => 'workbench',
+        selfUpdate: recorder(seen),
+      }),
+    ).rejects.toThrow(/没探到源上的版本/);
+    expect(seen).toEqual([]);
   });
 
   it('★ 接到手上的现场：pkg / profile / from / to 一处都不许错', async () => {
     const seen: SelfUpdateRequest[] = [];
+    const seam = fakeSeamOf(
+      createFakeShell((call) => {
+        if (call.command.includes('dependencies optionalDependencies')) return { stdout: '' };
+        if (call.command.includes('dist.tarball')) return { stdout: 'https://r.example/pkg.tgz\n' };
+        return call.command.includes('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
+      }).shell,
+    );
     const outcome = await updateWorkbenchOnce({
       asked: '',
-      workbench: (pkg) => ({ pkg, version: '0.1.18' }),
+      workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
       installed: (pkg) => ({ kind: 'unknown', pkg }),
+      seam,
       dshHome: () => '/tmp/dsh-home',
       profileName: () => 'workbench',
       selfUpdate: recorder(seen),
@@ -386,14 +400,55 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
         profile: 'workbench',
         pkg: '@dsh-workbench/core',
         from: '0.1.18',
-        to: '',
-        pinned: false,
+        to: '0.1.19',
+        registry: 'https://r.example/',
+        pinned: true,
+        packages: ['@dsh-workbench/core'],
       },
     ]);
     expect(outcome.change).toMatchObject({
       application: 'restart-required',
-      target: '@dsh-workbench/core@latest',
+      target: '@dsh-workbench/core@0.1.19',
       changed: false,
     });
+  });
+
+  it('★ 补发完整后重试 → force 重新探测，恢复并带上安装集', async () => {
+    const seen: SelfUpdateRequest[] = [];
+    const dep = '@dsh-workbench/shared';
+    let sharedTarballs = 0;
+    const seam = fakeSeamOf(
+      createFakeShell((call) => {
+        if (call.command.includes('dependencies optionalDependencies')) {
+          return call.command.includes('@dsh-workbench/core@')
+            ? { stdout: JSON.stringify({ [dep]: '0.1.19' }) }
+            : { stdout: '' };
+        }
+        if (call.command.includes('dist.tarball')) {
+          if (call.command.includes(dep)) {
+            sharedTarballs += 1;
+            if (sharedTarballs <= 2) return { exitCode: 1, stdout: '', stderr: 'npm error code E404' };
+          }
+          return { stdout: 'https://r.example/pkg.tgz\n' };
+        }
+        return call.command.includes('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
+      }).shell,
+    );
+    const base = {
+      asked: '',
+      workbench: (pkg: string) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
+      installed: (pkg: string) => ({ kind: 'unknown' as const, pkg }),
+      seam,
+      dshHome: () => '/tmp/dsh-home',
+      profileName: () => 'workbench',
+      selfUpdate: recorder(seen),
+    };
+
+    await expect(updateWorkbenchOnce(base)).rejects.toThrow(/还不完整/);
+    expect(seen).toEqual([]);
+    const outcome = await updateWorkbenchOnce(base);
+
+    expect(outcome.change).toMatchObject({ target: '@dsh-workbench/core@0.1.19' });
+    expect(seen[0]).toMatchObject({ to: '0.1.19', packages: ['@dsh-workbench/core', dep].sort() });
   });
 });

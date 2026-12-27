@@ -18,7 +18,7 @@ import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';
 import { verifyBundleUpdate } from './market-verify';
 import { swapExternally } from './market-swap-stuck';
-import { workbenchReleasePackages } from './market-workbench-update';
+import { UNPROBED_VERSION_PROBLEM, resolveWorkbenchReleasePackages } from './market-workbench-update';
 import type { ActionProgressReport, BundleInstallOutcome } from './market-types';
 
 export interface BundleUpdateDeps {
@@ -236,11 +236,9 @@ export async function updateModuleBundle(
   let swap: InstalledModule | undefined;
   if (swapWanted) {
     if (deps.seam === undefined || registry === undefined || latest === undefined) {
-      throw new Error(
-        '这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。',
-      );
+      throw new Error(UNPROBED_VERSION_PROBLEM);
     }
-    const packages = await workbenchReleasePackages(supply, {
+    const packages = await resolveWorkbenchReleasePackages(supply, {
       pkg,
       seam: deps.seam,
       registry,
