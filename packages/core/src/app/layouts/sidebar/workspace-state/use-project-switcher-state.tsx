@@ -85,7 +85,7 @@ export function useProjectSwitcherState({
         items,
         {
           workspaces: t('project.group.workspaces'),
-          defaultWorkspace: t('project.group.defaultWorkspace'),
+          defaultWorkspace: t('project.group.other'),
           workshop: t('project.group.workshop'),
         },
         {

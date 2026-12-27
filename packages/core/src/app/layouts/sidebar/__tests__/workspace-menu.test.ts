@@ -260,3 +260,13 @@ describe('工作区行标签、tooltip 与全文件夹搜索', () => {
     expect(SWITCHER).toContain("matchWorkspaces([workspace], query, environments, t('project.group.defaultWorkspace'))");
   });
 });
+
+describe('项目切换器的分组标题', () => {
+  it('★ 默认工作区那组叫「其他」，默认工作区自己的名字不变', () => {
+    expect(STATE).toContain("defaultWorkspace: t('project.group.other'),");
+    expect(dictionaries.zh['project.group.other']).toBe('其他');
+    expect(dictionaries.en['project.group.other']).toBe('Other');
+    expect(dictionaries.zh['project.group.defaultWorkspace']).toBe('默认工作区');
+    expect(dictionaries.en['project.group.defaultWorkspace']).toBe('Default workspace');
+  });
+});

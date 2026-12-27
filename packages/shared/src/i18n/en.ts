@@ -22,6 +22,7 @@ export const en: Record<keyof WorkbenchMessages, string> = {
   'project.search.empty': 'No project matches “{query}”.',
   'project.group.workspaces': 'Workspaces',
   'project.group.defaultWorkspace': 'Default workspace',
+  'project.group.other': 'Other',
   'project.group.workshop': 'Workshop',
   'project.workshop.notMain': 'The workshop folder is not the main folder. In “Edit workspace…”, make the workshop folder the main folder before building a module.',
   'project.workshop.presetFailed': 'The workshop session was not switched to Workbench DIY mode. Select it in the mode picker.',

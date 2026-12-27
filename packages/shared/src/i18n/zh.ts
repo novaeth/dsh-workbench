@@ -21,6 +21,7 @@ export const zh = {
   'project.search.empty': '没有匹配「{query}」的项目。',
   'project.group.workspaces': '工作区',
   'project.group.defaultWorkspace': '默认工作区',
+  'project.group.other': '其他',
   'project.group.workshop': '工坊',
   'project.workshop.notMain': '工坊目录不是主目录。请在「编辑工作区…」中把工坊目录设为「主目录」，再创建模块。',
   'project.workshop.presetFailed': '工坊会话未切换到「工作台 DIY 模式」。请在模式选择器中选择它。',
