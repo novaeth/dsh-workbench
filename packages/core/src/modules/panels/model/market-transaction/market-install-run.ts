@@ -16,10 +16,10 @@ import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
 import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
 import { installError } from './market-install-error';
 import { installAuthGap } from '@dsh-workbench/shared/host';
-import type { BundleInstallOptions } from '../market-update/market-types';
-import type { ActionProgress, InstallRunOptions, InstallRunner } from '../market-update/market-run-types';
+import type { BundleInstallOptions } from './market-types';
+import type { ActionProgress, InstallRunOptions, InstallRunner } from './market-run-types';
 
-export type { InstallRunOptions, InstallRunner } from '../market-update/market-run-types';
+export type { InstallRunOptions, InstallRunner } from './market-run-types';
 
 export interface InstallRunDeps {
   readonly seam?: Seam | undefined;

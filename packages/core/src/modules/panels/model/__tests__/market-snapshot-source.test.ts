@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setUserRegistry } from '@dsh-workbench/shared/host';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { createMarketSnapshotSource } from '../market-update/market-snapshot-source';
+import { createMarketSnapshotSource } from '../market-transaction/market-snapshot-source';
 
 const sourceOf = (id: string): MarketSourceConfig => ({
   id,

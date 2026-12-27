@@ -28,29 +28,29 @@ import type {
   UnitMountDeps,
 } from '@dsh-workbench/shared/host';
 import type { RunLogStore } from '@/shared/api/host/diag/run-log';
-import { createInstallControl, createInstallRunner } from '../market-install/market-install-run';
-import { updateDependency } from '../market-install/market-bin-update';
+import { createInstallControl, createInstallRunner } from '../market-transaction/market-install-run';
+import { updateDependency } from '../market-transaction/market-bin-update';
 import {
   affectedUnitsOf,
   findDependency,
   sharedDependencies,
   sourceProblemText,
-} from '../market-install/market-dependency';
-import type { DependencyTarget, SharedDependency } from '../market-install/market-dependency';
+} from '../market-transaction/market-dependency';
+import type { DependencyTarget, SharedDependency } from '../market-transaction/market-dependency';
 import { installRouted, replaceRouted, type ReplaceBundleDeps } from './market-route';
-import { updateModuleBundle } from '../market-update/market-update-bundle';
-import { removeDshBundle, removeWorkbenchModule } from '../market-update/market-remove';
+import { updateModuleBundle } from '../market-transaction/market-update-bundle';
+import { removeDshBundle, removeWorkbenchModule } from '../market-transaction/market-remove';
 import { routeDepsOf, syncModuleRowsOf } from './market-route-deps';
-import { createMarketEntries, declaredNeedsOf, looseEntryOf } from '../market-install/market-entry';
-import { updateWorkbenchOnce } from '../market-update/market-workbench-update';
-import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from '../market-install/market-follow-up';
-import { createEnvDropper } from '../market-install/market-env';
-import type { RegistryFixDeps } from '../market-update/market-registry';
+import { createMarketEntries, declaredNeedsOf, looseEntryOf } from '../market-transaction/market-entry';
+import { updateWorkbenchOnce } from '../market-transaction/market-workbench-update';
+import { createWorkbenchFollowUps, type WorkbenchFollowUpDeps } from '../market-transaction/market-follow-up';
+import { createEnvDropper } from '../market-transaction/market-env';
+import type { RegistryFixDeps } from '../market-transaction/market-registry';
 import { createPluginActions, type PluginReferences } from '../publish/plugin-actions';
-import { noteInstalled } from '../market-install/market-adopt';
-import { approveBuildsOrProblem } from '../market-update/market-pending-builds';
-import { createSupplyAfter } from '../market-update/market-supply-after';
-import { createNeedsRun } from '../market-update/market-needs-run';
+import { noteInstalled } from '../market-transaction/market-adopt';
+import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
+import { createSupplyAfter } from '../market-transaction/market-supply-after';
+import { createNeedsRun } from '../market-transaction/market-needs-run';
 import type { PluginLedger } from '../publish/plugin-ledger';
 import type {
   BundleInstallOptions,
@@ -59,8 +59,8 @@ import type {
   MarketEntry,
   MarketService,
   SupplyInstallOptions,
-} from '../market-update/market-types';
-export type { SharedDependency } from '../market-install/market-dependency';
+} from '../market-transaction/market-types';
+export type { SharedDependency } from '../market-transaction/market-dependency';
 export type {
   BundleInstallOptions,
   BundleInstallOutcome,
@@ -70,7 +70,7 @@ export type {
   MarketEntry,
   MarketService,
   UninstallResult,
-} from '../market-update/market-types';
+} from '../market-transaction/market-types';
 
 export function createMarketService(options: {
   manifests: readonly UnitManifest[];

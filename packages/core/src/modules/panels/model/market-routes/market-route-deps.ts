@@ -1,11 +1,11 @@
 import type { BundleManager, InstalledModule, ModulePort, ProfileReload, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import type { SyncRowsSnapshot } from './market-route';
-import type { InstallRunner } from '../market-install/market-install-run';
+import type { InstallRunner } from '../market-transaction/market-install-run';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { RegistryFixDeps } from '../market-update/market-registry';
-import { rememberInstalledSource } from '../market-update/market-registry';
-import { removeDshBundle } from '../market-update/market-remove';
+import type { RegistryFixDeps } from '../market-transaction/market-registry';
+import { rememberInstalledSource } from '../market-transaction/market-registry';
+import { removeDshBundle } from '../market-transaction/market-remove';
 import type { ReplaceBundleDeps } from './market-route';
 import type { PluginLedger } from '../publish/plugin-ledger';
 

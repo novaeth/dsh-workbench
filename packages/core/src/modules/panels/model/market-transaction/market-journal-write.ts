@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { now, recordOf, WorkbenchDataError } from '@dsh-workbench/shared/host';
-import type { ActionProgressReport, MarketService } from '../market-update/market-types';
+import type { ActionProgressReport, MarketService } from './market-types';
 import type { MarketWriteBundleOptions, MarketWriteSupplyOptions, MarketWriter } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS, type MarketWriteBinding, type MarketWriteMethod } from '../market-write/actions';
 import { MarketJournal, restartKindOf } from '@/shared/api/host/market/market-journal';

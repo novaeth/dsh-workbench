@@ -38,8 +38,8 @@
 **本地补丁**
 
 - 安装/记录来源时，把 `@scope:registry` 追加到 profile `.npmrc`（[profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts)），把按包来源写进 `.dsh-workbench-sources.json`。
-- 卸载前用 `swapScope` 临时把 scope 指到按包来源，结束后恢复（[market-remove.ts](../../packages/core/src/modules/panels/model/market-update/market-remove.ts)）。
-- 卸载撞源时按 lockfile 补 scope 再重试一次（[market-registry.ts](../../packages/core/src/modules/panels/model/market-update/market-registry.ts)）。
+- 卸载前用 `swapScope` 临时把 scope 指到按包来源，结束后恢复（[market-remove.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts)）。
+- 卸载撞源时按 lockfile 补 scope 再重试一次（[market-registry.ts](../../packages/core/src/modules/panels/model/market-transaction/market-registry.ts)）。
 
 **边界**
 
@@ -57,8 +57,8 @@
 
 **本地补丁（`8f840f3a`）**
 
-- `SelfUpdateRequest` 增加 `registry`（[adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts)）；工作台更新把有效源传进自更新（[market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-update/market-workbench-update.ts)）。
-- 队列恢复、外部换版、marker 都带这个值（[self-update-resume.ts](../../packages/core/src/shared/api/host/release/self-update-resume.ts)、[market-swap-stuck.ts](../../packages/core/src/modules/panels/model/market-update/market-swap-stuck.ts)）。
+- `SelfUpdateRequest` 增加 `registry`（[adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts)）；工作台更新把有效源传进自更新（[market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-transaction/market-workbench-update.ts)）。
+- 队列恢复、外部换版、marker 都带这个值（[self-update-resume.ts](../../packages/core/src/shared/api/host/release/self-update-resume.ts)、[market-swap-stuck.ts](../../packages/core/src/modules/panels/model/market-transaction/market-swap-stuck.ts)）。
 - 生成版本目录时用 `replaceScopeRegistry` 只改 `@dsh-workbench` 这一行，其他行和凭据保留（[version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts)）。
 
 **现状**：已由本地补丁覆盖；升级时确认补丁仍匹配 dsh 的接口。
@@ -83,7 +83,7 @@
 
 **本地补丁**
 
-- 市场索引里 npm 来源的模块一旦有按包源，不再被索引覆盖（[market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts)）。
+- 市场索引里 npm 来源的模块一旦有按包源，不再被索引覆盖（[market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-transaction/market-snapshot-source.ts)）。
 - replace/重装按「按包注册表 → 已装有效源 → profile 默认」回退（[market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts)）。
 - 没有改 dsh 的逐次 `--registry` 或 `registryPlan` 重试/回滚；0.4 的多源重试由上游负责。
 
@@ -193,9 +193,9 @@
 
 | 补丁 | 代码 | 测试 |
 |---|---|---|
-| 按包源记录、profile `.npmrc`、`swapScope` | [profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts) · [market-remove.ts](../../packages/core/src/modules/panels/model/market-update/market-remove.ts) · [market-registry.ts](../../packages/core/src/modules/panels/model/market-update/market-registry.ts) | [profile-registries.test.ts](../../packages/shared/src/host/profile/__tests__/profile-registries.test.ts) · [market-swap-stuck.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-swap-stuck.test.ts) |
-| 自更新 registry 贯穿 | [adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts) · [market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-update/market-workbench-update.ts) · [version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts) | [version-dir.test.ts](../../packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts) · [self-update.test.ts](../../packages/adapter-probe/src/self-update/__tests__/self-update.test.ts) · [self-update-resume.test.ts](../../packages/core/src/shared/api/host/__tests__/self-update-resume.test.ts) · [market-workbench-update.test.ts](../../packages/core/src/modules/panels/__tests__/market-workbench-update.test.ts) |
-| 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-update/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
+| 按包源记录、profile `.npmrc`、`swapScope` | [profile-registries.ts](../../packages/shared/src/host/profile/profile-registries.ts) · [market-remove.ts](../../packages/core/src/modules/panels/model/market-transaction/market-remove.ts) · [market-registry.ts](../../packages/core/src/modules/panels/model/market-transaction/market-registry.ts) | [profile-registries.test.ts](../../packages/shared/src/host/profile/__tests__/profile-registries.test.ts) · [market-swap-stuck.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-swap-stuck.test.ts) |
+| 自更新 registry 贯穿 | [adapter-types.ts](../../packages/shared/src/host/adapters/adapter-types.ts) · [market-workbench-update.ts](../../packages/core/src/modules/panels/model/market-transaction/market-workbench-update.ts) · [version-dir.ts](../../packages/adapter-probe/src/self-update/version/version-dir.ts) | [version-dir.test.ts](../../packages/adapter-probe/src/self-update/version/__tests__/version-dir.test.ts) · [self-update.test.ts](../../packages/adapter-probe/src/self-update/__tests__/self-update.test.ts) · [self-update-resume.test.ts](../../packages/core/src/shared/api/host/__tests__/self-update-resume.test.ts) · [market-workbench-update.test.ts](../../packages/core/src/modules/panels/__tests__/market-workbench-update.test.ts) |
+| 市场索引 detach、replace 回退 | [market-snapshot-source.ts](../../packages/core/src/modules/panels/model/market-transaction/market-snapshot-source.ts) · [market.ts](../../packages/core/src/modules/panels/model/market-routes/market.ts) | [market-snapshot-source.test.ts](../../packages/core/src/modules/panels/model/__tests__/market-snapshot-source.test.ts) · [market-route.test.ts](../../packages/core/src/modules/panels/__tests__/market-route.test.ts) |
 | 右栏轨道守护与官方面板列协调 | [rightbar-track.ts](../../packages/core/src/app/layouts/rightbar/board/rightbar-track.ts) · [client.tsx](../../packages/core/src/app/client.tsx) · [Rightbar.tsx](../../packages/core/src/app/layouts/rightbar/shell/Rightbar.tsx) · [use-rightbar-presentation.ts](../../packages/core/src/app/layouts/rightbar/shell/use-rightbar-presentation.ts) · [client-teardown.ts](../../packages/core/src/app/layouts/client-teardown.ts) | [rightbar-track.test.ts](../../packages/core/src/app/layouts/rightbar/__tests__/rightbar-track.test.ts) · [client-apply.test.ts](../../packages/core/src/app/__tests__/client-apply.test.ts) |
 | 左栏官方菜单/新建会话/快捷键对齐与删除确认 | [workspace-menu.ts](../../packages/core/src/app/layouts/sidebar/workspace-menu/workspace-menu.ts) · [use-project-switcher-state.tsx](../../packages/core/src/app/layouts/sidebar/workspace-state/use-project-switcher-state.tsx) · [sidebar-inject.ts](../../packages/core/src/app/layouts/sidebar/sidebar-inject.ts) · [ProjectSwitcher.tsx](../../packages/core/src/app/layouts/sidebar/workspace/ProjectSwitcher.tsx) · [WorkspaceDeleteDialog.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceDeleteDialog.tsx) · [session-pick.ts](../../packages/core/src/app/layouts/sidebar/session/session-pick.ts) · [Sidebar.tsx](../../packages/core/src/app/layouts/sidebar/Sidebar.tsx) · [SidebarHeader.tsx](../../packages/core/src/app/layouts/sidebar/header/SidebarHeader.tsx) · [WorkspaceSection.tsx](../../packages/core/src/app/layouts/sidebar/workspace/WorkspaceSection.tsx) | [workspace-menu-controller.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/workspace-menu-controller.test.ts) · [workspace-menu-registry.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/workspace-menu-registry.test.ts) · [workspace-menu.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/workspace-menu.test.ts) · [session-pick.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/session-pick.test.ts) · [panel-pins.test.ts](../../packages/core/src/app/layouts/sidebar/__tests__/panel-pins.test.ts) |
 | 启动页放行后切回对话 | [gate-release.ts](../../packages/core/src/app/layouts/env-gate/gate-release.ts) · [client.tsx](../../packages/core/src/app/client.tsx) | [gate-release.test.ts](../../packages/core/src/app/layouts/env-gate/__tests__/gate-release.test.ts) · [gate-ready-reread.test.ts](../../packages/core/src/app/layouts/env-gate/__tests__/gate-ready-reread.test.ts) |

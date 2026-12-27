@@ -2,7 +2,7 @@ import type { ActivityKind, LandingKind, MarketActionVerb } from '@dsh-workbench
 import { provisionActionSpecOf, provisionJournalTargetOf, provisionTargetOf } from '@dsh-workbench/shared/host';
 import type { ProvisionAction, ProvisionActionSpec } from '@dsh-workbench/shared/host';
 import type { BundleCancellation } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import type { SharedDependency } from '../market-install/market-dependency';
+import type { SharedDependency } from '../market-transaction/market-dependency';
 import type {
   BundleInstallOptions,
   BundleInstallOutcome,
@@ -11,7 +11,7 @@ import type {
   SupplyInstallOptions,
   UninstallResult,
   UpdateBundleResult,
-} from '../market-update/market-types';
+} from '../market-transaction/market-types';
 import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plugin-actions';
 
 interface MarketWriteContext {

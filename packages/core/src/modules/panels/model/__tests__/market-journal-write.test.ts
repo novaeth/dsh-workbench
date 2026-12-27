@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketService } from '../market-routes/market';
 import { MarketJournal, emptyMarketFacts } from '@/shared/api/host/market/market-journal';
-import { withMarketJournal } from '../market-install/market-journal-write';
-import type { ActionProgressReport } from '../market-update/market-types';
-import { marketLandedOf } from '../market-install/market-landing';
+import { withMarketJournal } from '../market-transaction/market-journal-write';
+import type { ActionProgressReport } from '../market-transaction/market-types';
+import { marketLandedOf } from '../market-transaction/market-landing';
 import { marketWriteIntentOf } from '../market-write/intent';
 import { MARKET_WRITE_BINDINGS } from '../market-write/actions';
 

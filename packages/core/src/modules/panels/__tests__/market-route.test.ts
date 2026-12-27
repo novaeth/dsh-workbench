@@ -13,10 +13,10 @@ import type { BundleChange, BundleInstallRequest } from '@dsh-workbench/shared/c
 import type { BundleManager, ProvisionProblem, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { diagnoseInstallFailure, planStepText, PlanStepError, refusalReason } from '@dsh-workbench/shared/host';
 import { createMarketService } from '../model/market-routes/market';
-import { sourceProblemText } from '../model/market-install/market-dependency';
-import { installError } from '../model/market-install/market-install-error';
+import { sourceProblemText } from '../model/market-transaction/market-dependency';
+import { installError } from '../model/market-transaction/market-install-error';
 import { bundleNameOf, installRouted, replaceRouted, type BundleInstallDeps, type ReplaceBundleDeps } from '../model/market-routes/market-route';
-import type { BundleInstallOutcome } from '../model/market-update/market-types';
+import type { BundleInstallOutcome } from '../model/market-transaction/market-types';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 
 const REGISTRY = 'https://npm.example.com/team/';

@@ -2,10 +2,10 @@ import { join } from 'node:path';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, PluginPlanStep, ProfileReload } from '@dsh-workbench/shared/host';
 import { forgetPackageSource, forgetUserRegistry, hostCommandStep, packageSourceOf, PlanStepError, profilePnpmCommand, quoteShellArg, scopeOf } from '@dsh-workbench/shared/host';
-import { retryLocalSubdep } from '../market-install/market-install-lines';
+import { retryLocalSubdep } from './market-install-lines';
 import { retryAfterRegistryFix, type RegistryFixDeps } from './market-registry';
 import type { SyncRowsSnapshot } from '../market-routes/market-route';
-import type { InstallRunOptions } from '../market-install/market-install-run';
+import type { InstallRunOptions } from './market-install-run';
 import type { ActionProgressReport } from './market-types';
 
 export interface RemoveBundleOptions {

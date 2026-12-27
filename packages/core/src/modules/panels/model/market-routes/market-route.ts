@@ -13,10 +13,10 @@ import {
   recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
 } from '@dsh-workbench/shared/host';
 import { localDirOf, type ModulePort, type SupplyPort } from '@dsh-workbench/shared/host';
-import { approveBuildsOrProblem } from '../market-update/market-pending-builds';
-import { sourceProblemText } from '../market-install/market-dependency';
+import { approveBuildsOrProblem } from '../market-transaction/market-pending-builds';
+import { sourceProblemText } from '../market-transaction/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
-import { installedNameOf } from '../market-install/market-installed-name';
+import { installedNameOf } from '../market-transaction/market-installed-name';
 import type { PluginLedger } from '../publish/plugin-ledger';
 import type {
   ActionProgressReport,
@@ -24,8 +24,8 @@ import type {
   BundleInstallOutcome,
   BundleSupply,
   SupplyInstallOptions,
-} from '../market-update/market-types';
-import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-install/market-install-lines';
+} from '../market-transaction/market-types';
+import { moduleInstallLine, profileRepairLine, realignProfile, retryLocalSubdep } from '../market-transaction/market-install-lines';
 
 export interface SyncRowsSnapshot {
   readonly added: readonly string[];

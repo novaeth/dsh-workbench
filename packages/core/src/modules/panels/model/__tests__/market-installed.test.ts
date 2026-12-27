@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { IndexRead } from '@/shared/api/host/market/market-index-fetch';
-import { installedFromIndexes, marketInstalledPortsOf } from '../market-install/market-installed';
+import { installedFromIndexes, marketInstalledPortsOf } from '../market-transaction/market-installed';
 
 const source = (id: string, url = 'https://host/org/repo.git'): MarketSourceConfig => ({
   id,

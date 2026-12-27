@@ -4,7 +4,7 @@ import { MARKET_ACTION_ROUTE } from '@dsh-workbench/shared/contract/protocol/mar
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import { emptyMarketFacts, KEEP_MS, MarketJournal } from '@/shared/api/host/market/market-journal';
 import { dispatchMarket } from '../model/market-routes/market-dispatch';
-import { withMarketJournal } from '../model/market-install/market-journal-write';
+import { withMarketJournal } from '../model/market-transaction/market-journal-write';
 import { marketActionRoutes } from '../model/market-routes/market-action-routes';
 import type { MarketService } from '../model/market-routes/market';
 import {

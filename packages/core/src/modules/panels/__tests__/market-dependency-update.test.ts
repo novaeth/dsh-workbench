@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { planStepText, type UnitCapability } from '@dsh-workbench/shared/host';
 import type { UnitManifest } from '@dsh-workbench/shared';
-import { dependencyStillBehind } from '../model/market-update/market-verify';
-import { updateDependencyRow } from '../model/market-install/market-dependency-update';
-import { findDependency } from '../model/market-install/market-dependency';
+import { dependencyStillBehind } from '../model/market-transaction/market-verify';
+import { updateDependencyRow } from '../model/market-transaction/market-dependency-update';
+import { findDependency } from '../model/market-transaction/market-dependency';
 
 const unit: UnitManifest = {
   id: 'a',

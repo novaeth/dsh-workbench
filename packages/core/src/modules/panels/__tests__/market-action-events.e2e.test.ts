@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WorkbenchDataError } from '@dsh-workbench/shared/host';
 import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
-import { createMarketLanding } from '../model/market-install/market-landing';
+import { createMarketLanding } from '../model/market-transaction/market-landing';
 import { toastTextOf } from '@/app/layouts/rightbar/market-rows/market-view-text';
-import { withMarketJournal } from '../model/market-install/market-journal-write';
+import { withMarketJournal } from '../model/market-transaction/market-journal-write';
 import { dispatchMarket } from '../model/market-routes/market-dispatch';
 import type { MarketService } from '../model/market-routes/market';
 

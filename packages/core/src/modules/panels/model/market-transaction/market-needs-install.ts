@@ -1,7 +1,7 @@
 import type { Need, NeedState, PluginPlanStep, UnitManifest } from '@dsh-workbench/shared/host';
 import type { BinNeed } from '@dsh-workbench/shared/host';
 import { sourceEnvOf, sourceProblemText } from './market-dependency';
-import { runInstallStep } from '../market-update/market-pending-builds';
+import { runInstallStep } from './market-pending-builds';
 
 export interface MissingNeedsDeps {
   readonly declared: readonly Need[] | undefined;

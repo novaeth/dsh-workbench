@@ -196,6 +196,14 @@ export default {
           'journal 的 begin / landing / terminal 三段状态迁移共享同一组 patch 与 trace 逻辑，' +
           '按阶段拆文件会把状态机切碎；先保留单文件，等 trace 契约稳定后再拆。',
       },
+      {
+        rule: 'S27',
+        glob: 'src/modules/panels/model/market-transaction/**',
+        reason:
+          '市场事务是一个 module：安装 / 更新 / 移除 / 校验共用一套事务契约与类型，' +
+          '文件按角色平铺（types、entry、needs、verify、reconcile…）正是它收掉 install/update 互引后的形状；' +
+          '再按子目录切开就会把刚收拢的 seam 又拆回去，等事务内部出现独立子域再分。',
+      },
     ],
   },
 };

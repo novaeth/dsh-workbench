@@ -7,7 +7,7 @@ import type { PluginUninstallOutcome, PluginUpdateOutcome } from '../publish/plu
 import type { ActionProgressReport } from './market-run-types';
 
 export type { ActionProgress, ActionProgressReport } from './market-run-types';
-import type { SharedDependency } from '../market-install/market-dependency';
+import type { SharedDependency } from './market-dependency';
 
 export type MarketAction = ProvisionAction;
 

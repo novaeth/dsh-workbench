@@ -8,7 +8,7 @@ import type {
 import { readUserRegistries, sharedNameOfTarget } from '@dsh-workbench/shared/host';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
-import { installedFromIndexes } from '../market-install/market-installed';
+import { installedFromIndexes } from './market-installed';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
 
 type Workbench = NonNullable<MarketSnapshotFacts['workbenchVersion']>;

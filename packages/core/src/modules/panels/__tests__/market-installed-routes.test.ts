@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DiscoverProblem } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { marketInstalledRoutes } from '../model/market-install/market-installed';
+import { marketInstalledRoutes } from '../model/market-transaction/market-installed';
 
 const setup = (
   problem?: DiscoverProblem,

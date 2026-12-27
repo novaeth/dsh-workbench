@@ -417,7 +417,7 @@ describe('市场自己报的失败码都有专属文案', () => {
   const GENERIC_OK = new Set(['operation-error']);
 
   it('★ 装/卸两条路里写死的码都落在专属句上，不落回「原因不明」', () => {
-    const source = ['market-routes/market-route.ts', 'market-update/market-remove.ts']
+    const source = ['market-routes/market-route.ts', 'market-transaction/market-remove.ts']
       .map((name) => readFileSync(new URL(`../../../../modules/panels/model/${name}`, import.meta.url), 'utf8'))
       .join('\n');
     const codes = new Set([...source.matchAll(/errorCode: '([a-z-]+)'/g)].map((match) => match[1]));

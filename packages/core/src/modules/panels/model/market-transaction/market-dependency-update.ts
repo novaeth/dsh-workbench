@@ -4,10 +4,10 @@ import {
   type DependencyTarget,
   type SharedDependency,
 } from './market-dependency';
-import { dependencyStillBehind } from '../market-update/market-verify';
-import { runInstallStep } from '../market-update/market-pending-builds';
+import { dependencyStillBehind } from './market-verify';
+import { runInstallStep } from './market-pending-builds';
 import type { InstallRunOptions } from './market-install-run';
-import type { ActionProgressReport } from '../market-update/market-types';
+import type { ActionProgressReport } from './market-types';
 
 export interface DependencyUpdateDeps {
   readonly capabilityOf: (unit: string, force?: boolean) => Promise<UnitCapability>;

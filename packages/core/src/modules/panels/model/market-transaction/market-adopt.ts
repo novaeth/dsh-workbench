@@ -1,5 +1,5 @@
-import { restartLogLine } from '../market-update/market-restart';
-import type { BundleInstallOutcome } from '../market-update/market-types';
+import { restartLogLine } from './market-restart';
+import type { BundleInstallOutcome } from './market-types';
 
 const ADOPTED: ReadonlySet<string> = new Set(['applied', 'restart-required']);
 

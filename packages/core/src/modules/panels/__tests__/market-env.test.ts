@@ -8,7 +8,7 @@ import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import type { NeedState, SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { binNeedOf, extensionNeedOf, libNeedOf, needStateOf } from '@dsh-workbench/shared/testing';
-import { createEnvDropper } from '../model/market-install/market-env';
+import { createEnvDropper } from '../model/market-transaction/market-env';
 import { createMarketService } from '../model/market-routes/market';
 import { createPluginLedger } from '../model/publish/plugin-ledger';
 
