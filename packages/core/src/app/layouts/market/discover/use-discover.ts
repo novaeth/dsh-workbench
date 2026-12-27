@@ -7,10 +7,12 @@ import type {
   DiscoverSourceRow,
   DiscoverVersionRow,
   GitTransportKind,
+  MarketSourcesPayload,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { useHostWrite } from '@/shared/hooks/runtime/use-host-write';
 import { readMarketDiscover, readMarketSources } from '@/shared/hooks/data/market-queries';
+import { createLatestRead } from '@/shared/hooks/data/read-request';
 import { CAPABILITY_FACT } from '@/shared/hooks/runtime/use-capabilities';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import {
@@ -133,8 +135,8 @@ export function useDiscover(
   const [pendingSourceId, setPendingSourceId] = useState<string | null>(null);
   const [knownSources, setKnownSources] = useState<KnownSources | null>(null);
   const loaded = useRef(false);
-  const loadTicket = useRef(0);
-  const sourceTicket = useRef(0);
+  const latestLoad = useRef(createLatestRead<DiscoverPayload>());
+  const latestSources = useRef(createLatestRead<MarketSourcesPayload>());
   const locale = useMemo(() => localeNow(), []);
 
   const sources = useHostWrite({
@@ -144,21 +146,13 @@ export function useDiscover(
   });
 
   const loadSources = useCallback(async (): Promise<void> => {
-    const ticket = sourceTicket.current + 1;
-    sourceTicket.current = ticket;
-    let response: Awaited<ReturnType<typeof readMarketSources>>;
-    try {
-      response = await readMarketSources();
-    } catch {
-      if (sourceTicket.current !== ticket) return;
+    const outcome = await latestSources.current.run(() => readMarketSources());
+    if (outcome.kind === 'aborted') return;
+    if (outcome.kind === 'error') {
       setFailure(t('panels.discover.unreadable'));
       return;
     }
-    if (sourceTicket.current !== ticket) return;
-    if (!response.ok) {
-      setFailure(t('panels.discover.unreadable'));
-      return;
-    }
+    const response = outcome.value;
 
     setKnownSources((current) =>
       mergeKnownSources(current, {
@@ -171,19 +165,18 @@ export function useDiscover(
 
   const load = useCallback(
     async (force = false): Promise<void> => {
-      const ticket = loadTicket.current + 1;
-      loadTicket.current = ticket;
       setLoading(true);
       setSlow(false);
       setFailure(null);
-      const response = await readMarketDiscover({ force }).catch(() => null);
-      if (loadTicket.current !== ticket) return;
+      const outcome = await latestLoad.current.run(() => readMarketDiscover({ force }));
+      if (outcome.kind === 'aborted') return;
       setLoading(false);
       setSlow(false);
-      if (response === null || !response.ok) {
+      if (outcome.kind === 'error') {
         setFailure(t('panels.discover.unreadable'));
         return;
       }
+      const response = outcome.value;
       setPayload(response);
       setKnownSources((current) =>
         mergeKnownSources(current, { sources: response.sources, selected: response.selected }),
@@ -194,8 +187,8 @@ export function useDiscover(
   );
 
   const beginSwitch = (): void => {
-    loadTicket.current += 1;
-    sourceTicket.current += 1;
+    latestLoad.current.cancel();
+    latestSources.current.cancel();
     setFailure(null);
     setPayload(null);
     setLoading(true);

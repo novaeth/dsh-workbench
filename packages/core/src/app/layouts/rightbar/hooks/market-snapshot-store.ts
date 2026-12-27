@@ -1,4 +1,4 @@
-import type { ApiError, ApiResponse } from '@dsh-workbench/shared';
+import type { ApiResponse } from '@dsh-workbench/shared';
 import { MARKET_FACT } from '@dsh-workbench/shared/contract/facts';
 import type { MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { fetchMarketSnapshot } from '@/shared/hooks/data/market-queries';
@@ -6,6 +6,7 @@ import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { errorStateOf } from '@/shared/hooks/data/resource-view';
 import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
+import { createLatestRead } from '@/shared/hooks/data/read-request';
 
 let sessionStartedAt: number | null = null;
 let lastEpoch: string | null = null;
@@ -42,90 +43,56 @@ function loadingStateOf(previous: ResourceState<MarketSnapshot>): ResourceState<
 
 export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps): MarketSnapshotClientStore {
   let state: ResourceState<MarketSnapshot> = { phase: 'loading' };
-  let controller: AbortController | null = null;
-  let timeout: ReturnType<typeof globalThis.setTimeout> | null = null;
   let queued = false;
-  let ticket = 0;
   let notify: () => void = () => {};
+  const latest = createLatestRead<MarketSnapshot>({ timeoutMs: SNAPSHOT_TIMEOUT_MS });
 
   const apply = (next: ResourceState<MarketSnapshot>): void => {
     state = next;
     notify();
   };
 
-  const clearReadTimeout = (): void => {
-    if (timeout === null) return;
-    globalThis.clearTimeout(timeout);
-    timeout = null;
-  };
-
-  function reportReadFailure(error: ApiError, id: number): void {
-    if (id !== ticket) return;
-    apply(errorStateOf(state, error));
+  function accept(value: MarketSnapshot): void {
+    if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) {
+      const known = lastAccepted;
+      if (known !== null) apply({ phase: 'ready', value: known, at: Date.now() });
+      return;
+    }
+    if (lastEpoch !== value.epoch) {
+      lastEpoch = value.epoch;
+      lastRevision = value.revision;
+    } else {
+      lastRevision = Math.max(lastRevision, value.revision);
+    }
+    lastAccepted = value;
+    sessionStartedAt ??= value.serverNow;
+    apply({ phase: 'ready', value, at: Date.now() });
   }
 
   async function startRead(): Promise<boolean | void> {
-    if (controller !== null) {
+    if (latest.busy) {
       queued = true;
       return;
     }
-    const id = ++ticket;
-    const current = new AbortController();
-    controller = current;
     queued = false;
-    timeout = globalThis.setTimeout(() => current.abort(), SNAPSHOT_TIMEOUT_MS);
     apply(loadingStateOf(state));
-
-    const finish = (): boolean => {
-      if (id !== ticket) return false;
-      clearReadTimeout();
-      if (controller === current) controller = null;
-      const next = queued;
-      queued = false;
-      return next;
-    };
-
-    const read = async (): Promise<boolean | void> => {
-      let response: ApiResponse<MarketSnapshot>;
-      try {
-        response = await deps.read(current.signal);
-      } catch (error) {
-        const next = finish();
-        if (id !== ticket) return;
-        if (current.signal.aborted) {
-          reportReadFailure({ code: 'timeout', message: error instanceof Error ? error.message : String(error) }, id);
-        } else {
-          reportReadFailure({ code: 'network', message: error instanceof Error ? error.message : String(error) }, id);
-        }
-        if (next) void startRead();
-        return false;
-      }
-      const next = finish();
-      if (id !== ticket) return;
-      if (response.ok) {
-        const value = response as unknown as MarketSnapshot;
-        if (lastEpoch !== null && value.epoch === lastEpoch && value.revision < lastRevision) {
-          const known = lastAccepted;
-          if (known !== null) apply({ phase: 'ready', value: known, at: Date.now() });
-        } else {
-          if (lastEpoch !== value.epoch) {
-            lastEpoch = value.epoch;
-            lastRevision = value.revision;
-          } else {
-            lastRevision = Math.max(lastRevision, value.revision);
-          }
-          lastAccepted = value;
-          sessionStartedAt ??= value.serverNow;
-          apply({ phase: 'ready', value, at: Date.now() });
-        }
-        if (next) void startRead();
-        return true;
-      }
-      reportReadFailure(response.error, id);
+    const outcome = await latest.run(deps.read);
+    const next = queued;
+    queued = false;
+    if (outcome.kind === 'ok') {
+      accept(outcome.value);
+      if (next) void startRead();
+      return true;
+    }
+    if (outcome.kind === 'error') {
+      apply(errorStateOf(state, outcome.error));
       if (next) void startRead();
       return false;
-    };
-    return read();
+    }
+    if (!outcome.timedOut) return undefined;
+    apply(errorStateOf(state, { code: 'timeout', message: outcome.message }));
+    if (next) void startRead();
+    return false;
   }
 
   const { store, notify: publish } = createFactBackedStore({
@@ -134,12 +101,7 @@ export function createMarketSnapshotClientStore(deps: MarketSnapshotClientDeps):
     getSnapshot: () => state,
     retry: { maxAttempts: SNAPSHOT_MAX_ATTEMPTS, retryMs: SNAPSHOT_RETRY_MS },
     onStop: () => {
-      ticket += 1;
-      clearReadTimeout();
-      if (controller !== null) {
-        controller.abort();
-        controller = null;
-      }
+      latest.cancel();
       queued = false;
     },
   });

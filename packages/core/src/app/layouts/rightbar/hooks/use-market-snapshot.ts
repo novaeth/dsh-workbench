@@ -6,6 +6,7 @@ import { useFactInvalidate } from '@/shared/hooks/data/use-facts';
 import { createFactBackedStore, type FactBackedStore } from '@/shared/hooks/data/fact-store';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import { errorStateOf } from '@/shared/hooks/data/resource-view';
+import { createLatestRead } from '@/shared/hooks/data/read-request';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
 import { createMarketSnapshotStore } from './market-snapshot-store';
 
@@ -37,43 +38,28 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
 
 function createMarketJournalClientStore(): FactBackedStore<ResourceState<MarketJournalSnapshot>> {
   let state: ResourceState<MarketJournalSnapshot> = { phase: 'loading' };
-  let controller: AbortController | null = null;
-  let ticket = 0;
   let notify: () => void = () => {};
+  const latest = createLatestRead<MarketJournalSnapshot>();
   const refresh = async (): Promise<boolean | void> => {
-    controller?.abort();
-    const current = new AbortController();
-    controller = current;
-    const id = (ticket += 1);
-    try {
-      const response = await fetchMarketJournal(current.signal);
-      if (id !== ticket) return;
-      if (response.ok) {
-        state = { phase: 'ready', value: response as unknown as MarketJournalSnapshot, at: Date.now() };
-        notify();
-        return true;
-      }
-      state = errorStateOf(state, response.error);
+    const outcome = await latest.run(fetchMarketJournal);
+    if (outcome.kind === 'ok') {
+      state = { phase: 'ready', value: outcome.value, at: Date.now() };
       notify();
-      return false;
-    } catch (error) {
-      if (id !== ticket || current.signal.aborted) return;
-      state = errorStateOf(state, {
-        code: 'network',
-        message: error instanceof Error ? error.message : String(error),
-      });
+      return true;
+    }
+    if (outcome.kind === 'error') {
+      state = errorStateOf(state, outcome.error);
       notify();
       return false;
     }
+    return undefined;
   };
   const { store, notify: publish } = createFactBackedStore({
     subscribeFact: (listener) => subscribeFactRevision(MARKET_JOURNAL_FACT, listener),
     refresh,
     getSnapshot: () => state,
     onStop: () => {
-      controller?.abort();
-      controller = null;
-      ticket += 1;
+      latest.cancel();
     },
   });
   notify = publish;
