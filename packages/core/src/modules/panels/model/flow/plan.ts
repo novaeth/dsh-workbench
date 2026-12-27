@@ -387,9 +387,7 @@ export async function planStep(
       runs.stop(session);
       restarted = true;
     } else if (at === 'plan') {
-      const planned = await runs.advance(session, planValue(input));
-      if (!planned.ok) return refused(input, planned.problem ?? '方案未提交');
-      return advanced(planned.step, input.destination);
+      return advancePlan(runs, session, input);
     }
   }
 
@@ -397,13 +395,13 @@ export async function planStep(
   const first = runs.stepOf(session);
   const result =
     first?.id === 'plan' && hasPlanContent({ ...input })
-      ? await submitNewPlan(runs, session, input)
+      ? await advancePlan(runs, session, input)
       : advanced(first, input.destination);
   if (!result.ok) runs.stop(session);
   return restarted ? { ...result, restarted: true, text: `这次会从头来，进度已重置。${result.text}` } : result;
 }
 
-async function submitNewPlan(runs: DiyFlowRuns, session: string, input: PlanInput): Promise<PlanResult> {
+async function advancePlan(runs: DiyFlowRuns, session: string, input: PlanInput): Promise<PlanResult> {
   const planned = await runs.advance(session, planValue(input));
   if (!planned.ok) return refused(input, planned.problem ?? '方案未提交');
   return advanced(planned.step, input.destination);

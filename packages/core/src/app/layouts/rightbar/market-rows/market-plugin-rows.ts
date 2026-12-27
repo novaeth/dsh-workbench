@@ -3,15 +3,12 @@ import { finalizeRow } from './market-row-finalize';
 import type { MarketRow } from './market-rows';
 
 function noteOf(plugin: InstalledPlugin): MarketRow['note'] {
-  if (plugin.broken === true) {
-    return {
-      key: 'panels.market.pluginBroken' as const,
-      params: {} as Readonly<Record<string, string>>,
-      tone: 'alert' as const,
-    };
-  }
-  if (plugin.local === true) return undefined;
-  return undefined;
+  if (plugin.broken !== true) return undefined;
+  return {
+    key: 'panels.market.pluginBroken' as const,
+    params: {} as Readonly<Record<string, string>>,
+    tone: 'alert' as const,
+  };
 }
 
 export function installedPluginRows(

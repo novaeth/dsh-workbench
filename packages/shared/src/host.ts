@@ -189,7 +189,6 @@ export * from './host/supply/release-packages.generated.js';
 export * from './host/supply/release/bin-release.js';
 export * from './host/supply/release/generation-pointer.js';
 export * from './host/supply/release/release-probe.js';
-export * from './host/supply/release/release-versions.js';
 export * from './host/supply/release/self-update-marker.js';
 export * from './host/supply/release/self-update-packages.js';
 export * from './host/supply/release/update-journal-manifest.js';

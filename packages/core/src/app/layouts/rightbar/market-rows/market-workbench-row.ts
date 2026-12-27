@@ -7,7 +7,7 @@ import {
   type SelfUpdateMark,
 } from '../market-state/market-settle';
 import { finalizeRow } from './market-row-finalize';
-import type { MarketHint, MarketNote, MarketRow, MarketRowAction } from './market-row-types';
+import type { MarketHint, MarketNote, MarketRow } from './market-row-types';
 import { updateBlockHintOf } from './market-update-verdict';
 
 export const WORKBENCH_ROW_ID = 'workbench:self';
@@ -201,10 +201,6 @@ export function workbenchRow(
     removeViaBundle: false,
     broken: false,
   });
-}
-
-export function workbenchActionsOf(row: MarketRow): MarketRowAction[] {
-  return [...row.actions];
 }
 
 function reinstallNoteOf(update: WorkbenchSelfUpdate | null | undefined): MarketNote | undefined {

@@ -82,7 +82,7 @@ export interface ActivitySettlement {
   readonly terminal?: boolean;
 }
 
-type JournalBumpReason = 'structural' | 'progress';
+export type JournalBumpReason = 'structural' | 'progress';
 
 const LEGACY_VERB: Readonly<Partial<Record<ActivityKind, MarketActionVerb>>> = {
   installing: 'install',
@@ -188,9 +188,6 @@ function legacyOutcomeOf(entry: ActivityEntry): ActivityOutcome | undefined {
     const pkg = target.slice('plugin:'.length);
     return { kind: 'plugin', pkg, state };
   }
-  if (target.startsWith('shared:bin:')) {
-    return { kind: 'dependency', id: target.slice('shared:'.length), state: 'installed' };
-  }
   if (target.startsWith('shared:')) {
     return { kind: 'dependency', id: target.slice('shared:'.length), state: 'installed' };
   }
@@ -224,6 +221,10 @@ function resultOf(outcome: ActivityOutcome | undefined): 'installed' | 'removed'
   if (outcome.kind === 'dependency') return 'installed';
   if (outcome.kind === 'workbench') return 'installed';
   return undefined;
+}
+
+function landedResultOf(entry: ActivityEntry): 'installed' | 'removed' {
+  return resultOf(entry.outcome) ?? (entry.kind === 'removing' ? 'removed' : 'installed');
 }
 
 function latestTargetEntryOf(activity: readonly ActivityEntry[], target: string): ActivityEntry | undefined {
@@ -493,7 +494,7 @@ export class MarketJournal {
     this.patchActivity(requestId, (one) => ({
       ...one,
       status: 'succeeded',
-      ...optionalOf('result', resultOf(one.outcome) ?? (one.kind === 'removing' ? 'removed' : 'installed')),
+      ...optionalOf('result', landedResultOf(one)),
     }));
     this.recordTrace({ type: 'terminal', requestId, target: entry?.target, status: 'succeeded', at: now() });
     if (entry !== undefined) this.clearRestartOf(requestId);
@@ -654,8 +655,7 @@ export class MarketJournal {
       const entry = byRequest.get(hit.requestId);
       const ok = entry !== undefined && landed(entry);
       if (ok && entry !== undefined) {
-        const result = resultOf(entry.outcome) ?? (entry.kind === 'removing' ? 'removed' : 'installed');
-        results.set(entry.requestId, result);
+        results.set(entry.requestId, landedResultOf(entry));
       }
       return { ...read, status: 'completed', outcome: ok ? 'landed' : 'not-landed', concludedAt: at } as ReadEntry;
     });

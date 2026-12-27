@@ -254,10 +254,10 @@ function recordToolProblemsOf(input) {
     problems.push('workbench_diy_step 仍能直接提交 finish 步（绕过 record_stop 清理）');
   }
   if (!/step === 'finish'[^}]*workbench_diy_record_stop/u.test(input.next)) {
-    problems.push('next-step.ts 的 finish 提示没指到 workbench_diy_record_stop');
+    problems.push('definitions.ts 的 finish 提示没指到 workbench_diy_record_stop');
   }
   if (!/step === 'record'[^}]*workbench_diy_record_read/u.test(input.next)) {
-    problems.push('next-step.ts 的 record 提示没指到 workbench_diy_record_read（会落到兜底，误报用 workbench_diy_step）');
+    problems.push('definitions.ts 的 record 提示没指到 workbench_diy_record_read（会落到兜底，误报用 workbench_diy_step）');
   }
   if (!/上一段结束后再调/u.test(input.family) || !/上一段仍在录制会被当场拒/u.test(input.family)) {
     problems.push('FAMILY.md 没写清补录条件（上一段结束后再调 prepare；上一段仍在录制会被当场拒）');
@@ -290,7 +290,7 @@ function recordToolCoverage() {
   return {
     problems: recordToolProblemsOf(input),
     negative: dirty.length === 8,
-    clean: '录制流程推进 / 结束工具与补录条件在提示词 / skill / step-tool / next-step 一致 · 8 条负例全被认出',
+    clean: '录制流程推进 / 结束工具与补录条件在提示词 / skill / step-tool / definitions 一致 · 8 条负例全被认出',
   };
 }
 

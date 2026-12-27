@@ -9,6 +9,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
   let schemaOfCurrent: unknown;
   let pendingStepId: string | null = null;
   let stopped = false;
+  let finished = false;
   let settle: (result: FlowResult) => void = () => {};
 
   const emit = (event: FlowStepEvent): void => {
@@ -23,6 +24,8 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
   });
 
   const finish = (): void => {
+    if (finished) return;
+    finished = true;
     settle({
       status: stopped ? 'stopped' : 'ok',
       target: targetOf(options.flow, { in: options.input, steps }),
@@ -75,7 +78,7 @@ export function openFlow(options: FlowOpenOptions): FlowSession {
       return { ok: true, next: current };
     },
     abort() {
-      if (stopped) return;
+      if (stopped || finished) return;
       stopped = true;
       pendingStepId = null;
       finish();

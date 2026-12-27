@@ -44,13 +44,12 @@ describe('按会话跑的流程', () => {
     expect(runs.stepOf('s-2')).toBeNull();
   });
 
-  it('★★ 每递一次结果就前进一步，闸跟着换', async () => {
+  it('★★ 每递一次结果就前进一步，闸跟着换', () => {
     const runs = runsOf();
     runs.start('s-1', { destination: 'board', summary: '盯库存' });
 
     expect(runs.stepOf('s-1')?.id).toBe('probe');
     runs.provide('s-1', { sites: [] });
-    await Promise.resolve();
     expect(runs.stepOf('s-1')?.id).toBe('plan');
   });
 
@@ -75,12 +74,11 @@ describe('按会话跑的流程', () => {
     expect(changes).toBe(3);
   });
 
-  it('★ 停掉之后不再有流程，重复开始会重新起一条', async () => {
+  it('★ 停掉之后不再有流程，重复开始会重新起一条', () => {
     const runs = runsOf();
     runs.start('s-1', { destination: 'board', summary: '盯库存' });
 
     runs.stop('s-1');
-    await Promise.resolve();
 
     expect(runs.stepOf('s-1')).toBeNull();
     expect(runs.start('s-1', { destination: 'board', summary: '盯库存' }).id).toBe('probe');

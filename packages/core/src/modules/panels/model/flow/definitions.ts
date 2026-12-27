@@ -247,8 +247,6 @@ export const DIY_BOARD_STEPS = DIY_BOARD_FLOW.steps.map((step) => step.id);
 
 const RECORD_SCHEMA = schemaOf(['rows'], { rows: { type: 'array' } });
 
-const SUPPLEMENT_SCHEMA = RECORD_SCHEMA;
-
 const FINISH_SCHEMA = {
   type: 'object',
   required: ['done'],
@@ -276,7 +274,7 @@ export const DIY_WRITE_RECORD_FLOW: DiyFlow = {
       title: '补录',
       when: { $eq: [{ $ref: 'steps.scan.needsSupplement' }, { $lit: true }] },
       tools: { deny: [...WRITE, DIY_RECORD_STOP_TOOL] },
-      schema: SUPPLEMENT_SCHEMA,
+      schema: RECORD_SCHEMA,
     },
     {
       id: 'finish',

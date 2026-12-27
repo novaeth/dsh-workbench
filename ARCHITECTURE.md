@@ -396,13 +396,13 @@ ctx.provide(WORKBENCH_ADAPTERS, adapters);
 - 完整第三方 set 不建默认 set；`runtime.seed` 由 `apply` 无条件调一次（默认集合与第三方集合同一条路，工厂自己不 seed）。
 
 业务模块通过 `adaptersOf(ctx)` 拿 `data` / `supply` / `modules` / `profile` / `probe`，不取具体实现。
-`supplyPortOf(ctx)` 把 `supply` 与 `modules` 合成旧的 `SupplyPort` facade，给尚未迁移的调用点。
+需要整份 `SupplyPort` 的调用点自行组合 `{ env: adapters.supply, modules: adapters.modules }`，不再经过扁平 facade。
 
 ### 4.2.1 端口流
 
 ```text
 业务模块 / 工作台单元
-     │ adaptersOf(ctx) / supplyPortOf(ctx)
+     │ adaptersOf(ctx)
      ▼
 AdapterSet
   ├── data     ──► adapter-runtime.data ──► http / browser / command
