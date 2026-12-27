@@ -1,6 +1,6 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import type { McpToolsPort, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
@@ -9,9 +9,7 @@ import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { panelsApprovalFor } from './model/approval/approval-policy';
 import { panelsParseTable } from './model/tools/parse-table';
 import type { PanelApprovalProbes } from './model/approval/approval-prechecks';
-import { resolveScope } from './model/config';
 import { unitsOf } from './model/diy/diy-context';
-import { foreignDomainText } from './model/diy-record/diy-record';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import { stopObservers, withObserverCleanup } from './model/diy-browser/diy-observers';
@@ -19,10 +17,10 @@ import { diyDebugRoutes } from './model/diy-browser/diy-debug-routes';
 import { diyRecordRoutes } from './model/diy-record/diy-record-routes';
 import { releaseQuietly } from './model/diy-record/diy-record';
 import { createMarketService } from './model/market-routes/market';
-import { createProfileReconcile } from './model/market-update/market-reconcile';
+import { createProfileReconcile } from './model/market-transaction/market-reconcile';
 import { createMarketDiscover } from './model/market-routes/market-discover';
 import { marketDiscoverRoutes } from './model/market-routes/market-discover-routes';
-import { marketInstalledPortsOf, marketInstalledRoutes, transportOfSpec } from './model/market-install/market-installed';
+import { marketInstalledPortsOf, marketInstalledRoutes, transportOfSpec } from './model/market-transaction/market-installed';
 import { dependencyReader } from '@/shared/api/host/workbench/profile-dependencies';
 import { probeGitAddressCached } from '@/shared/api/host/git/git-probe';
 import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';
@@ -36,13 +34,13 @@ import { createMarketDocReader } from '@/shared/api/host/market/market-doc';
 import { createInstalledPackageReader } from '@/shared/api/host/module/installed-package';
 import { createMarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
 import { createMarketSourceInitializer } from '@/shared/api/host/market/market-source-init';
-import { affectedUnitsOf } from './model/market-install/market-dependency';
+import { affectedUnitsOf } from './model/market-transaction/market-dependency';
 import { dispatchMarket } from './model/market-routes/market-dispatch';
-import { wireMarketJournal } from './model/market-install/market-journal-wire';
-import { withMarketJournal } from './model/market-install/market-journal-write';
+import { wireMarketJournal } from './model/market-transaction/market-journal-wire';
+import { withMarketJournal } from './model/market-transaction/market-journal-write';
 import { marketActionRoutes } from './model/market-routes/market-action-routes';
 import { marketSnapshotRoutes } from './model/market-routes/market-snapshot-routes';
-import { createMarketSnapshotSource } from './model/market-update/market-snapshot-source';
+import { createMarketSnapshotSource } from './model/market-transaction/market-snapshot-source';
 import { applyPanelsPref, PANELS_PREF_RESOURCE } from './model/tools/prefs';
 import { panelsFactsOf } from './model/unit/handoff';
 import { createPanelsService } from './model/service';
@@ -51,7 +49,7 @@ import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '@/share
 import { createPluginLedger } from './model/publish/plugin-ledger';
 import { pluginPanelRefs } from './model/publish/plugin-panel';
 import { installedPlugins, pluginRoutes } from './model/publish/plugin-section';
-import { createMarketLanding } from './model/market-install/market-landing';
+import { createMarketLanding } from './model/market-transaction/market-landing';
 import { pluginDirOf } from './model/publish/plugin-name';
 import { installedPackageRoutes } from './model/market-routes/installed-package-routes';
 import { createToolbox, flowPacksOf } from './model/tools/toolbox';
@@ -62,7 +60,17 @@ import { createDiyFlowRuns } from './model/flow/runs';
 import { recordFlowOf } from './model/flow/runs';
 import { diyFlowRoutes } from './model/flow/step-tool';
 import { DIY_PRESET_ID } from '@/shared/api/diy';
-import { absentScreenReason, diyManageAbsentReason, offBoardReason, packClosedReason } from './model/tools/closed-tool';
+import {
+  denyReasonOf,
+  hiddenUnitToolsOf,
+  moduleDenyReasonOf,
+  moduleManifestsOf,
+  pluginDenyReasonOf,
+  publishApprovalOf,
+  recordUrlDenyReasonOf,
+  visibleUnitsOf,
+  type ToolDenySets,
+} from './model/policy/panels-policy';
 import { installRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createReleaseBinInstaller, createReleaseBinRemover } from '@/shared/api/host/release/bin-release-install';
 import { registerUnitSkills } from './model/unit/unit-skills';
@@ -101,15 +109,12 @@ export const panelsHost: UnitOwnedFace = {
       logger,
     });
     ctx.provide(PANELS_SERVICE, panels);
-    const visibleUnits = (workspace: string | null): ReadonlySet<string> => {
-      const boards = panels.boards(workspace);
-      const owned = new Set(ownedUnits());
-      return new Set(
-        manifests()
-          .filter((manifest) => owned.has(manifest.id) || resolveScope({ id: manifest.id, boards }))
-          .map((manifest) => manifest.id),
-      );
-    };
+    const visibleUnits = (workspace: string | null): ReadonlySet<string> =>
+      visibleUnitsOf({
+        manifests: manifests(),
+        boards: panels.boards(workspace),
+        owned: new Set(ownedUnits()),
+      });
     const diyRuns = createDiyFlowRuns({
       host: createFlowHost(),
       flow: DIY_BOARD_FLOW,
@@ -190,12 +195,8 @@ export const panelsHost: UnitOwnedFace = {
     const seam = seamOf(ctx);
     const git = seam === undefined ? runGitProcess : createGitRunner(seam);
     const inferredAuthor = (root: string, unit: string) => inferredAuthorOf(root, unit, git);
-    const moduleManifests = (): readonly UnitManifest[] => {
-      const list = manifests();
-      if (installable === undefined) return list.filter((manifest) => supplyNeedsOf(manifest).length > 0);
-      const ids = new Set(installable());
-      return list.filter((manifest) => ids.has(manifest.id));
-    };
+    const moduleManifests = (): readonly UnitManifest[] =>
+      moduleManifestsOf({ manifests: manifests(), installable: installable === undefined ? undefined : installable() });
     const bundles = supply.modules.readBundleManager(ctx);
     const market = createMarketService({
       manifests: moduleManifests(),
@@ -287,23 +288,22 @@ export const panelsHost: UnitOwnedFace = {
     });
     const approvalProbes: PanelApprovalProbes = {
       switchDenyOf: (id) => panels.switchDenyOf(id),
-      moduleDenyOf: (unit) => {
-        if (moduleManifests().some((manifest) => manifest.id === unit)) return undefined;
-        if ((supply.modules.profileModules(profileDir) ?? []).some((module) => module.unit === unit)) return undefined;
-        return `没有这个模块：${unit}（可用：${moduleManifests().map((manifest) => manifest.id).join(', ') || '（空）'}）`;
-      },
+      moduleDenyOf: (unit) =>
+        moduleDenyReasonOf({
+          unit,
+          moduleIds: moduleManifests().map((manifest) => manifest.id),
+          profileUnits: (supply.modules.profileModules(profileDir) ?? []).map((module) => module.unit),
+        }),
       debugOf: () => debug.live(Date.now()),
       pluginDenyOf: (name, updating) => {
         const entry = ledger.read(name) ?? ledger.heldAsPlugin(name);
-        if (entry === undefined) {
-          const known = ledger.list().map((one) => one.name ?? one.package);
-          return `插件记录中没有「${name}」（包名与插件名均可）；已安装插件：${known.join('、') || '（空）'}`;
-        }
-        const registry = userRegistryOf(profileDir, entry.package) ?? entry.registry;
-        if (updating && (entry.local === true || registry === undefined)) {
-          return `「${entry.package}」从本地安装，没有可查询的新版本。`;
-        }
-        return undefined;
+        return pluginDenyReasonOf({
+          name,
+          updating,
+          entry,
+          known: ledger.list().map((one) => one.name ?? one.package),
+          registry: entry === undefined ? undefined : (userRegistryOf(profileDir, entry.package) ?? entry.registry),
+        });
       },
       debugUnitsOf: (workspace, session) => {
         const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session);
@@ -312,27 +312,21 @@ export const panelsHost: UnitOwnedFace = {
       recordUrlDenyOf: ({ unit, url, workspace, session }) => {
         const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session);
         if (root === null) return undefined;
-        const found = unitsOf(ctx, root).units.find((one) => one.unit === unit);
-        if (found === undefined || found.dir === '') return undefined;
-        const foreign = foreignDomainText(readDesignOfModule(found.dir), url);
-        return foreign === '' ? undefined : foreign;
+        return recordUrlDenyReasonOf({ unit, url, units: unitsOf(ctx, root).units, designOf: readDesignOfModule });
       },
     };
 
     const deployment = hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) }).deployment;
 
-    const denySets = (context: ToolScopeContext) => {
-      const boards = panels.boards(context.workspace);
-      const owned = new Set(ownedUnits());
+    const denySets = (context: ToolScopeContext): ToolDenySets => {
       const surface = hostSurface({ profile: profileDir === null ? undefined : basename(profileDir) });
-      const hiddenUnitOf = new Map<string, string>();
-      for (const manifest of manifests()) {
-        if (owned.has(manifest.id) || resolveScope({ id: manifest.id, boards })) continue;
-        for (const tool of manifest.tools) hiddenUnitOf.set(tool.name, manifest.id);
-      }
       return {
         packs: toolbox.deniedTools(context),
-        hiddenUnitOf,
+        hiddenUnitOf: hiddenUnitToolsOf({
+          manifests: manifests(),
+          boards: panels.boards(context.workspace),
+          owned: new Set(ownedUnits()),
+        }),
         screen: new Set<string>(screenOnlyToolsFor(surface.capabilities.pageDebug)),
       };
     };
@@ -397,22 +391,16 @@ export const panelsHost: UnitOwnedFace = {
       needsApproval: panelsApprovalFor(
         longTaskRuns,
         () => record.live(Date.now()),
-        ({ workspace, session, unit, author, source }) => {
-          const root = workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session);
-          if (root === null) {
-            return { ok: false, reason: '读不到这条会话的登记工作区，发布不会进行。先在左栏选中这个项目再重试；发布只会写当前工作区。' };
-          }
-          const preview = publishPreviewOf(root, unit, { author, source });
-          if (preview === null) {
-            return {
-              ok: false,
-              reason:
-                `当前工作区（${root}）里没有模块「${unit}」，发布不会进行。` +
-                '先用 workbench_diy_status 确认工作区与模块标识；模块在别的项目里，就切到那个项目再发。',
-            };
-          }
-          return { ok: true, preview };
-        },
+        ({ workspace, session, unit, author, source }) =>
+          publishApprovalOf(
+            {
+              root: workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session),
+              unit,
+              author,
+              source,
+            },
+            { previewOf: publishPreviewOf },
+          ),
         marketSources,
         (session) => diyRuns.stepOf(session),
         publishPreflight,
@@ -424,17 +412,13 @@ export const panelsHost: UnitOwnedFace = {
           const sets = denySets(context);
           return [...new Set([...sets.packs, ...sets.hiddenUnitOf.keys(), ...sets.screen])];
         },
-        denyReason: (tool, context) => {
-          const sets = denySets(context);
-          if (sets.screen.has(tool)) return absentScreenReason(tool);
-          const diy = context.preset === DIY_PRESET_ID;
-          const unit = sets.hiddenUnitOf.get(tool);
-          if (unit !== undefined) return offBoardReason(tool, unit, diy);
-          const pack = toolbox.closedPackOf(tool, context);
-          if (pack === undefined) return undefined;
-          if (diy && pack.id === 'manage') return diyManageAbsentReason(tool);
-          return packClosedReason(tool, pack);
-        },
+        denyReason: (tool, context) =>
+          denyReasonOf({
+            tool,
+            context,
+            sets: denySets(context),
+            closedPackOf: (name, one) => toolbox.closedPackOf(name, one),
+          }),
         subscribe: (listener) => {
           const offFlow = diyRuns.subscribe(() => listener());
           const offPanels = panels.subscribe(listener);
