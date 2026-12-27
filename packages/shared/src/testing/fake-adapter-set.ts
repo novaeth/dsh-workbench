@@ -74,7 +74,7 @@ export const EMPTY_ENV_SUPPLY: EnvSupplyPort = {
   splitNpmSpec: () => undefined,
 };
 
-const layout = {
+const supplyOverrides = {
   isolatedRoot: () => '/tmp/dsh-workbench-fake',
   isolatedHome: () => '/tmp/dsh-workbench-fake/home',
   pluginPackagePrefix: () => 'fake-plugin-',
@@ -135,8 +135,10 @@ export function fakeAdapterSet(overrides: Partial<AdapterSet> = {}): AdapterSet 
   const registry = createRegistryLookup();
   const router = createPackageRouter({ manifestFile: 'fake-plugin.json', dshLookup: registry.registryDshOf });
   const fakeSupply = createSupplyPort({
-    ...layout,
+    ...supplyOverrides,
     resolvePluginSource: EMPTY_ENV_SUPPLY.resolvePluginSource,
+    splitNpmSpec: EMPTY_ENV_SUPPLY.splitNpmSpec,
+    registryDeclarationOf: registry.registryDeclarationOf,
     packageRouteOf: router.packageRouteOf,
     createRegistryNotebook: () => ({}) as never,
     startSelfUpdate: () => ({}) as never,

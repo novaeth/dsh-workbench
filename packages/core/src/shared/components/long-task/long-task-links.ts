@@ -1,5 +1,4 @@
 const URL_PATTERN = /^https?:\/\//i;
-const EXTERNAL_URL_PATTERN = /^https?:\/\//i;
 const HOST_PATTERN = /^https?:\/\/([^/?#]+)/i;
 
 export function longTaskUrlOf(href: string): string | null {
@@ -13,5 +12,5 @@ export function longTaskHostOf(href: string): string {
 }
 
 export function longTaskExternalUrlOf(href: string): string | null {
-  return EXTERNAL_URL_PATTERN.test(href) ? href : null;
+  return URL_PATTERN.test(href) ? href : null;
 }

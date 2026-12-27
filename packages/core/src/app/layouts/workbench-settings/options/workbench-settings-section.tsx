@@ -12,6 +12,7 @@ import { useApiResource } from '@/shared/hooks/data/use-api-resource';
 import { postWrite } from '@/shared/hooks/runtime/use-host-write';
 import {
   createWorkbenchSettingsWrites,
+  type SettingsRowKey,
   type SettingsWriteState,
 } from './workbench-settings-writes';
 
@@ -20,11 +21,11 @@ interface WorkbenchSettingsSectionValue {
   readonly readFailed: boolean;
   retry(): void;
   send(
-    key: string,
+    key: SettingsRowKey,
     request: WorkbenchSettingsRequest,
     networkText: string,
   ): Promise<{ readonly ok: boolean }>;
-  writeOf(key: string): SettingsWriteState;
+  writeOf(key: SettingsRowKey): SettingsWriteState;
 }
 
 export interface WorkbenchSettingsRowHandle {
@@ -52,7 +53,10 @@ export function WorkbenchSettingsProvider({ children }: { readonly children: Rea
   const snapshot = state.phase === 'ready' ? state.value : undefined;
   const readFailed = state.phase === 'error';
   const retry = useCallback((): void => setRevision((current) => current + 1), []);
-  const writeOf = useCallback((key: string): SettingsWriteState => writes[key] ?? { busy: false, failed: null }, [writes]);
+  const writeOf = useCallback(
+    (key: SettingsRowKey): SettingsWriteState => writes[key] ?? { busy: false, failed: null },
+    [writes],
+  );
   const value = useMemo<WorkbenchSettingsSectionValue>(
     () => ({ snapshot, readFailed, retry, send: store.send, writeOf }),
     [snapshot, readFailed, retry, store, writeOf],
@@ -67,7 +71,7 @@ export function useWorkbenchSettingsSection(): WorkbenchSettingsSectionValue {
 }
 
 export function useWorkbenchSettingsRow(
-  key: string,
+  key: SettingsRowKey,
   t: Translate,
   networkText: string,
 ): WorkbenchSettingsRowHandle {

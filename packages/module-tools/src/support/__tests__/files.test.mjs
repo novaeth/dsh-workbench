@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sourceFilesOf } from '../files.mjs';
+import { moduleSourceFilesOf, sourceFilesOf } from '../files.mjs';
 import { scopedModulePackages } from '../scope.mjs';
 
 let root = '';
@@ -67,6 +67,16 @@ describe('模块工具的共享 walker', () => {
 
   it('目录不存在时返回空表', () => {
     expect(sourceFilesOf(join(root, 'missing'))).toEqual([]);
+  });
+
+  it('moduleSourceFilesOf 只看包内 src，跳过测试 / 依赖 / 根与 dist', () => {
+    put('pkg/src/a.ts');
+    put('pkg/src/a.test.ts');
+    put('pkg/src/__tests__/b.ts');
+    put('pkg/src/node_modules/x.ts');
+    put('pkg/vitest.config.ts');
+    put('pkg/dist/out.ts');
+    expect(moduleSourceFilesOf(join(root, 'pkg'))).toEqual([join(root, 'pkg', 'src', 'a.ts')]);
   });
 });
 

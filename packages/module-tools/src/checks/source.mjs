@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { sourceFilesOf } from '../support/files.mjs';
+import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
 import { cssCommentRanges, tsCommentRanges } from '../support/comments.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
@@ -171,7 +171,7 @@ export async function run(options = {}) {
       return 'orphan';
     };
 
-    for (const file of sourceFilesOf(srcDir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
+    for (const file of moduleSourceFilesOf(pkg.dir)) {
       scanned += 1;
       const rel = relative(pkg.dir, file);
       const text = readFileSync(file, 'utf8');

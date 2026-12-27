@@ -3,7 +3,7 @@ import { MARKET_FACT, MARKET_JOURNAL_FACT } from '@dsh-workbench/shared/contract
 import type { MarketJournalSnapshot, MarketSnapshot } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { fetchMarketJournal } from '@/shared/hooks/data/market-queries';
 import { useFactInvalidate } from '@/shared/hooks/data/use-facts';
-import { createFactBackedStore } from '@/shared/hooks/data/fact-store';
+import { createFactBackedStore, type FactBackedStore } from '@/shared/hooks/data/fact-store';
 import { subscribeFactRevision } from '@/shared/hooks/data/use-facts';
 import { errorStateOf } from '@/shared/hooks/data/resource-view';
 import type { ResourceState } from '@/shared/hooks/data/use-api-resource';
@@ -16,13 +16,10 @@ export function useMarketSnapshotRefresh(): () => void {
   return useCallback(() => invalidate(MARKET_FACT), [invalidate]);
 }
 
-interface RefreshableStore<T> {
-  subscribe(listener: () => void): () => void;
-  getSnapshot(): ResourceState<T>;
-  refresh(): Promise<void>;
-}
-
-function useRefreshableStore<T>(store: RefreshableStore<T>, refreshToken: number): ResourceState<T> {
+function useRefreshableStore<T>(
+  store: FactBackedStore<ResourceState<T>>,
+  refreshToken: number,
+): ResourceState<T> {
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const token = useRef(refreshToken);
   useEffect(() => {
@@ -38,11 +35,7 @@ export function useMarketSnapshot(refreshToken: number): ResourceState<MarketSna
   return useRefreshableStore(store, refreshToken);
 }
 
-function createMarketJournalClientStore(): {
-  subscribe(listener: () => void): () => void;
-  getSnapshot(): ResourceState<MarketJournalSnapshot>;
-  refresh(): Promise<void>;
-} {
+function createMarketJournalClientStore(): FactBackedStore<ResourceState<MarketJournalSnapshot>> {
   let state: ResourceState<MarketJournalSnapshot> = { phase: 'loading' };
   let controller: AbortController | null = null;
   let ticket = 0;

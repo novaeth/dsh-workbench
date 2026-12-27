@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { flagOf, isOnly } from '../support/check-context.mjs';
-import { sourceFilesOf } from '../support/files.mjs';
+import { moduleSourceFilesOf } from '../support/files.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import {
   PRIMITIVES_SPECIFIER,
@@ -234,7 +234,7 @@ export async function run(options = {}) {
     const declared = new Set(pkg.manifest.dsh?.client?.external ?? []);
     const used = new Map();
 
-    for (const file of sourceFilesOf(join(pkg.dir, 'src'), { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
+    for (const file of moduleSourceFilesOf(pkg.dir)) {
       const text = readFileSync(file, 'utf8');
       for (const match of text.matchAll(IMPORT)) {
         const specifier = match[1] ?? match[2];

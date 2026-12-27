@@ -6,6 +6,7 @@ import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { WorkbenchSettings } from '@dsh-workbench/shared/contract/protocol/workbench-settings';
 import { useApiResource } from '@/shared/hooks/data/use-api-resource';
 import { useWorkbenchSettingsRow } from '../options/workbench-settings-section';
+import type { SettingsRowKey } from '../options/workbench-settings-writes';
 import { SettingsRow } from './SettingsRow';
 import styles from './SettingsPickItem.module.css';
 
@@ -18,7 +19,7 @@ export interface SettingsPickView {
 export interface SettingsPickItemProps<TCatalog> {
   readonly t: Translate;
   readonly official: Translate;
-  readonly rowKey: string;
+  readonly rowKey: SettingsRowKey;
   readonly title: string;
   readonly description: string;
   readonly catalogRoute: string;

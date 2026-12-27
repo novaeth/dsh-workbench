@@ -54,18 +54,18 @@ describe('设置 section 的写状态：按行 key 隔离', () => {
     const { store } = setup(
       () => new Promise((resolve) => pending.push(() => resolve({ ok: true, value: undefined }))),
     );
-    const first = store.send('a', { a: 1 }, '失败 A');
-    const second = store.send('b', { b: 1 }, '失败 B');
-    expect(store.writeOf('a').busy).toBe(true);
-    expect(store.writeOf('b').busy).toBe(true);
+    const first = store.send('moduleModel', { moduleModel: null }, '失败 A');
+    const second = store.send('diyPresetSource', { diyPresetSource: 'x' }, '失败 B');
+    expect(store.writeOf('moduleModel').busy).toBe(true);
+    expect(store.writeOf('diyPresetSource').busy).toBe(true);
     pending[0]?.();
     await first;
     await settle();
-    expect(store.writeOf('a').busy).toBe(false);
-    expect(store.writeOf('b').busy).toBe(true);
+    expect(store.writeOf('moduleModel').busy).toBe(false);
+    expect(store.writeOf('diyPresetSource').busy).toBe(true);
     pending[1]?.();
     await second;
     await settle();
-    expect(store.writeOf('b').busy).toBe(false);
+    expect(store.writeOf('diyPresetSource').busy).toBe(false);
   });
 });

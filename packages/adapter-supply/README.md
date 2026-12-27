@@ -12,7 +12,8 @@
 ## 入口
 
 ```ts
-import { profileDirOf, profileModules, readInstalledModule } from '@dsh-workbench/adapter-supply';
+import { packageRouteOf, registryDeclarationOf } from '@dsh-workbench/adapter-supply';
+import { profileDirOf, profileModules, readInstalledModule } from '@dsh-workbench/shared/host';
 ```
 
 ## 边界

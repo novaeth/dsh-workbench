@@ -46,7 +46,7 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
   };
   const actions = useLongTaskActions(t);
   const { seen } = actions;
-  const actionProps = longTaskActionProps(actions);
+  const { onStop, onRecheck, onAnswer, onCopy, copied } = longTaskActionProps(actions);
   const [filter, setFilter] = useState<LongTaskGroup | null>(null);
   const [open, setOpen] = useState(false);
   const dominant: LongTaskGroup | null = rows.some(
@@ -224,8 +224,12 @@ export function LongTaskFooterAction({ wide, t }: LongTaskFooterActionProps) {
           name: pathBase(row.workspace) || row.workspace,
         }),
         onContextPress: openOf(row.workspace, row.session),
-        ...actionProps,
         ...longTaskRowPropsOf(actions, row.id),
+        onStop,
+        onRecheck,
+        onAnswer,
+        onCopy,
+        copied,
         onOpenUrl: safeOpen,
         t,
         dense: true,

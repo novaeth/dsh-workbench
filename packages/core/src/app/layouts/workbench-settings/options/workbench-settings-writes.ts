@@ -1,5 +1,7 @@
 import type { WriteOutcome } from '@dsh-workbench/shared';
 
+export type SettingsRowKey = 'moduleModel' | 'diyPresetSource' | 'mcpOnDemand' | 'updatePrerelease';
+
 export interface SettingsWriteState {
   readonly busy: boolean;
   readonly failed: string | null;
@@ -7,10 +9,10 @@ export interface SettingsWriteState {
 
 export interface WorkbenchSettingsWrites {
   subscribe(listener: () => void): () => void;
-  getSnapshot(): Readonly<Record<string, SettingsWriteState>>;
-  writeOf(key: string): SettingsWriteState;
+  getSnapshot(): Readonly<Partial<Record<SettingsRowKey, SettingsWriteState>>>;
+  writeOf(key: SettingsRowKey): SettingsWriteState;
   send(
-    key: string,
+    key: SettingsRowKey,
     request: Record<string, unknown>,
     networkText: string,
   ): Promise<{ readonly ok: boolean }>;
@@ -28,13 +30,13 @@ const IDLE: SettingsWriteState = { busy: false, failed: null };
 export function createWorkbenchSettingsWrites(
   options: WorkbenchSettingsWritesOptions,
 ): WorkbenchSettingsWrites {
-  let state: Readonly<Record<string, SettingsWriteState>> = {};
+  let state: Readonly<Partial<Record<SettingsRowKey, SettingsWriteState>>> = {};
   const listeners = new Set<() => void>();
-  const publish = (next: Readonly<Record<string, SettingsWriteState>>): void => {
+  const publish = (next: Readonly<Partial<Record<SettingsRowKey, SettingsWriteState>>>): void => {
     state = next;
     for (const listener of [...listeners]) listener();
   };
-  const put = (key: string, next: SettingsWriteState): void => {
+  const put = (key: SettingsRowKey, next: SettingsWriteState): void => {
     publish({ ...state, [key]: next });
   };
   return {

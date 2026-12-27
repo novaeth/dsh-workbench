@@ -19,6 +19,7 @@ import {
 } from './module-model-choices';
 import type { SettingsPickItemProps, SettingsPickView } from '../rows/SettingsPickItem';
 import { SettingsPickItem } from '../rows/SettingsPickItem';
+import type { SettingsRowKey } from './workbench-settings-writes';
 
 type PickCatalog = WorkbenchModuleModelsSnapshot | WorkbenchDiyPresetsSnapshot;
 
@@ -30,7 +31,7 @@ interface PickInput {
 }
 
 interface SettingsPickSpec {
-  readonly id: 'moduleModel' | 'diyPresetSource';
+  readonly id: Extract<SettingsRowKey, 'moduleModel' | 'diyPresetSource'>;
   readonly route: string;
   readonly settingsFailedKey: string;
   readonly emptyKey?: string | undefined;

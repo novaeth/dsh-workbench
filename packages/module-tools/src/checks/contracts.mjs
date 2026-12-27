@@ -39,7 +39,7 @@ import { writeToolProbeProblems } from '../support/write-tool-probe.mjs';
 import { readDesignRecord, readsOf, writesOf } from '../contract/design-record.mjs';
 import { DEFAULT_FACES } from '../contract/faces.mjs';
 import { datasourceProblemOf } from '../contract/datasource-file.mjs';
-import { sourceFilesOf } from '../support/files.mjs';
+import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
 import { sitesProblemOf } from '../contract/sites-file.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
 
@@ -645,7 +645,7 @@ export async function run(options = {}) {
       const bare = declaredToolsWithoutKey(dsh.workbench);
       const literals = [];
       const generated = join(pkg.dir, DECLARED_TOOLS_FILE);
-      for (const file of sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
+      for (const file of moduleSourceFilesOf(pkg.dir)) {
         if (file === generated) continue;
         const text = readFileSync(file, 'utf8');
         for (const tool of dsh.workbench.tools) {
@@ -803,7 +803,7 @@ export async function run(options = {}) {
 
       const declaredPlugins = new Set(extensions.map((one) => text(one?.name)).filter((one) => one !== ''));
       if (declaredPlugins.size > 0) {
-        for (const file of sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
+        for (const file of moduleSourceFilesOf(pkg.dir)) {
           readFileSync(file, 'utf8')
             .split('\n')
             .forEach((line, index) => {
@@ -820,7 +820,7 @@ export async function run(options = {}) {
         }
       }
 
-      const usesLibPort = sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true }).some((file) =>
+      const usesLibPort = moduleSourceFilesOf(pkg.dir).some((file) =>
         /(?:\blibs\.load\b|\bworkflowFromLibs\b|\bLibReader\b)/.test(readFileSync(file, 'utf8')),
       );
       if (
@@ -888,7 +888,7 @@ export async function run(options = {}) {
 
     if (sites !== undefined) {
       let dynamicSites = false;
-      for (const file of sourceFilesOf(pkg.dir, { skipDirs: ['__tests__', 'node_modules'], skipTests: true })) {
+      for (const file of moduleSourceFilesOf(pkg.dir)) {
         if (file.endsWith(join('src', 'sites.ts')) || file.endsWith(join('src', 'datasource.ts'))) continue;
         const source = withoutComments(readFileSync(file, 'utf8'));
         const mask = visibleMask(source);
