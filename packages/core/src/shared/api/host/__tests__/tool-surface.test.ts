@@ -6,7 +6,7 @@ import { registerMarketTools } from '@/modules/panels/model/market-routes/market
 import { registerDiyTools } from '@/modules/panels/model/diy/diy-tools';
 import { registerRecordTools } from '@/modules/panels/model/diy-record/diy-record-tools';
 import { registerLongTaskTools } from '@/modules/panels/model/tools/long-task-tools';
-import { registerDiyPlanTool } from '@/modules/panels/model/flow/plan-tool';
+import { registerDiyPlanTool } from '@/modules/panels/model/flow/plan';
 import { registerDiyStepTool } from '@/modules/panels/model/flow/step-tool';
 import { createDiyFlowRuns } from '@/modules/panels/model/flow/runs';
 import { DIY_BOARD_FLOW } from '@/modules/panels/model/flow/definitions';

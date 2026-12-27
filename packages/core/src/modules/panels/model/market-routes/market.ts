@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
-import { definedOf } from '@/shared/api/host/market/market-journal-kit';
 import type { Need, UnitManifest } from '@dsh-workbench/shared';
 import {
   dshVersionIn,
+  optionalOf,
   hasModuleRow,
   marketSpecPackage,
   needsOf as needsOfManifest,
@@ -473,12 +473,12 @@ export function createMarketService(options: {
       return updateWorkbenchOnce({
         supply,
         asked: pkg,
-        ...definedOf('workbench', workbench),
-        ...definedOf('seam', seam),
-        ...definedOf('installed', installed),
-        ...definedOf('dshHome', dshHome),
-        ...definedOf('profileName', profileName),
-        ...definedOf('manager', bundles),
+        ...optionalOf('workbench', workbench),
+        ...optionalOf('seam', seam),
+        ...optionalOf('installed', installed),
+        ...optionalOf('dshHome', dshHome),
+        ...optionalOf('profileName', profileName),
+        ...optionalOf('manager', bundles),
         profileRegistry: async () => {
           try {
             return (await requireBundles().registries())?.resolved ?? undefined;

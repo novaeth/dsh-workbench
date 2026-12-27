@@ -18,6 +18,7 @@ export * from './contract/long-task/tree.js';
 export * from './contract/long-task/presentation.js';
 export * from './contract/long-task/wait.js';
 export * from './lib/text.js';
+export * from './lib/optional.js';
 export { bumpedVersionOf } from './lib/market-index.js';
 export * from './lib/market-shared-target.js';
 export * from './lib/ui.js';

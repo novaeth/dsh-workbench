@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { dshHome, workbenchRoot } from '@dsh-workbench/shared/host';
+import { dshHome, optionalOf, workbenchRoot } from '@dsh-workbench/shared/host';
 import {
   listLogFiles,
   readLogHead,
@@ -8,7 +8,6 @@ import {
   type LogRead,
   type LogReadOptions,
 } from './log-files';
-import { definedOf } from '../market/market-journal-kit';
 import { readRunLog, runLogFiles } from './run-log';
 
 export const STARTUP_LOG_NAME = /^startup-[A-Za-z0-9._-]+\.log$/;
@@ -46,16 +45,16 @@ function infoOf(source: LogSource, entry: LogFileEntry): LogFileInfo {
   const head = readLogHead(logDirOf(source), entry.name, HEAD_BYTES);
   if (source === 'install') {
     const profile = fieldOf(head, /^# profile\s+(.+)$/mu);
-    return { ...entry, ...definedOf('profile', profile) };
+    return { ...entry, ...optionalOf('profile', profile) };
   }
   const profile = fieldOf(head, /^\s*profile:\s*'([^']*)'/mu);
   const version = fieldOf(head, /^\s*dshVersion:\s*'([^']*)'/mu);
   const atIso = fieldOf(head, /^\s*timestamp:\s*'([^']*)'/mu);
   return {
     ...entry,
-    ...definedOf('profile', profile),
-    ...definedOf('version', version),
-    ...definedOf('atIso', atIso),
+    ...optionalOf('profile', profile),
+    ...optionalOf('version', version),
+    ...optionalOf('atIso', atIso),
   };
 }
 

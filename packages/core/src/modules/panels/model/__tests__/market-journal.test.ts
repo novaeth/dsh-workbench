@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { emptyMarketFacts, MarketJournal } from '@/shared/api/host/market/market-journal';
+import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
+  emptyMarketFacts,
+  MarketJournal,
   restartKindOf,
   WORKBENCH_FAST_WINDOW_MS,
   WORKING_MAX_AGE_MS,
-} from '@/shared/api/host/market/market-journal-kit';
+} from '@/shared/api/host/market/market-journal';
 
 const facts = emptyMarketFacts();
 
@@ -552,5 +554,90 @@ describe('动作预算与落地修正（B2/B3）', () => {
     journal.completeLandingReads(second, () => false, at + 2800);
     journal.exhaust(at + 2800);
     expect(journal.snapshot(facts, at + 2800).activity[0]).toMatchObject({ status: 'awaiting-landing' });
+  });
+});
+
+describe('journal 持久化与旧记录回填', () => {
+  const legacy = (over: Partial<ActivityEntry>): ActivityEntry =>
+    ({
+      requestId: 'r1',
+      target: 'unit:a',
+      kind: 'installing',
+      status: 'succeeded',
+      landing: 'roster',
+      startedAt: Date.now(),
+      ...over,
+    }) as ActivityEntry;
+
+  it('restore 后 snapshot 带 revision/epoch，serialize 可再读', () => {
+    const journal = new MarketJournal();
+    journal.restore(JSON.stringify({ revision: 3, epoch: 'e3', activity: [], reads: [], restartRequired: [] }));
+    const snapshot = journal.snapshot(facts, 100);
+    expect(snapshot).toMatchObject({ revision: 4, epoch: 'e3', serverNow: 100, activity: [] });
+    expect(JSON.parse(journal.serialize())).toMatchObject({ revision: 4, epoch: 'e3' });
+  });
+
+  it('按 kind/target/result 回填 verb 与 outcome', () => {
+    const journal = new MarketJournal();
+    journal.restore(
+      JSON.stringify({
+        revision: 0,
+        epoch: 'e0',
+        activity: [
+          legacy({ requestId: 'r1', result: 'installed' }),
+          legacy({ requestId: 'r2', target: 'plugin:@p/x', kind: 'removing', result: 'removed' }),
+        ],
+        reads: [],
+        restartRequired: [],
+      }),
+    );
+    const activity = journal.snapshot(facts, 100).activity;
+    expect(activity.find((one) => one.requestId === 'r1')).toMatchObject({
+      verb: 'install',
+      outcome: { kind: 'module', unit: 'a', state: 'installed' },
+    });
+    expect(activity.find((one) => one.requestId === 'r2')).toMatchObject({
+      verb: 'remove',
+      outcome: { kind: 'plugin', pkg: '@p/x', state: 'removed' },
+    });
+  });
+
+  it('failed 旧条目补 write-failed，未知目标不伪造 outcome', () => {
+    const journal = new MarketJournal();
+    journal.restore(
+      JSON.stringify({
+        revision: 0,
+        epoch: 'e0',
+        activity: [legacy({ status: 'failed', failure: 'boom', target: 'what:ever' })],
+        reads: [],
+        restartRequired: [],
+      }),
+    );
+    const entry = journal.snapshot(facts, 100).activity[0];
+    expect(entry?.failureCode).toBe('write-failed');
+    expect(entry?.outcome).toBeUndefined();
+  });
+
+  it('outcome 派生 result', () => {
+    const journal = new MarketJournal();
+    journal.begin({ requestId: 'r1', target: 'unit:a', kind: 'installing', landing: 'roster' });
+    journal.setOutcome('r1', {
+      outcome: { kind: 'module', unit: 'a', state: 'removed' },
+      terminal: true,
+    });
+    expect(journal.snapshot(facts, 100).activity[0]?.result).toBe('removed');
+
+    const kept = new MarketJournal();
+    kept.begin({ requestId: 'r2', target: 'plugin:p', kind: 'updating', landing: 'plugin' });
+    kept.setOutcome('r2', {
+      outcome: { kind: 'plugin', pkg: 'p', state: 'kept' },
+      terminal: true,
+    });
+    expect(kept.snapshot(facts, 100).activity[0]?.result).toBe('removed');
+
+    const dismissed = new MarketJournal();
+    dismissed.begin({ requestId: 'r3', target: 'unit:a', kind: 'dismissing', landing: 'none' });
+    dismissed.setOutcome('r3', { outcome: { kind: 'dismiss' }, terminal: true });
+    expect(dismissed.snapshot(facts, 100).activity[0]?.result).toBeUndefined();
   });
 });

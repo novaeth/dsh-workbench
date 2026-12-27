@@ -39,6 +39,14 @@ export type ActivityStatus =
   | 'cancelled'
   | 'overridden';
 
+export const TERMINAL_STATUSES: ReadonlySet<ActivityStatus> = new Set([
+  'succeeded',
+  'failed',
+  'cancelled',
+  'overridden',
+  'unconfirmed',
+]);
+
 export type LandingKind =
   | 'roster'
   | 'version'
