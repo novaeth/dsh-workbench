@@ -1,4 +1,6 @@
 <script setup>
+import { computed, ref } from "vue";
+
 defineOptions({
   meta: {
     title: "首页",
@@ -6,6 +8,236 @@ defineOptions({
     headerShadow: false,
   },
 });
+
+const roles = [
+  {
+    id: "ops",
+    name: "电商运营",
+    beforeTitle: "多个后台来回切换",
+    before: [
+      { app: "商家后台", task: "看待发货订单" },
+      { app: "表格", task: "整理发货表" },
+      { app: "退款后台", task: "核对超时退款" },
+      { app: "商家后台", task: "标记已发货" },
+      { app: "评价后台", task: "回复新增差评" },
+    ],
+    stats: ["切换 4 次", "登录 3 个后台", "手工搬运 3 次"],
+    afterTitle: "一句话问清今天最急的事",
+    gain: "多后台切换 → 一句话加一次审批",
+    dialogue: [
+      {
+        from: "user",
+        text: "看下今天待发货、待处理退款和新增差评，把最急的排前面。",
+      },
+      {
+        from: "agent",
+        text: "我先读取订单、退款和评价。",
+        tools: ["读取订单", "读取退款", "读取评价"],
+        text2: "今天有 12 单待发货、3 笔退款待处理、2 条新差评；其中 1 笔退款已超时。",
+      },
+      {
+        from: "approval",
+        text: "把超时退款置顶，并为 2 条差评生成回复草稿",
+      },
+      {
+        from: "user",
+        text: "允许",
+      },
+      {
+        from: "agent",
+        text: "已更新看板，最急的排在前面：",
+        order: ["退款 3", "差评 2", "待发货 12"],
+      },
+      {
+        from: "trace",
+        text: "全程留痕：3 次读取 · 1 次写入 · 1 次确认",
+      },
+    ],
+  },
+  {
+    id: "marketing",
+    name: "市场投放",
+    beforeTitle: "数据分散在多个后台",
+    before: [
+      { app: "广告后台", task: "看各渠道花费" },
+      { app: "表格", task: "合并导出数据" },
+      { app: "内容后台", task: "导出投放数据" },
+      { app: "报表系统", task: "下载汇总表" },
+      { app: "广告后台", task: "暂停异常计划" },
+    ],
+    stats: ["切换 4 次", "登录 3 个后台", "手工合并 3 份表"],
+    afterTitle: "一句话拿到昨天的结论",
+    gain: "导出拼接 → 直接看结论，操作可控",
+    dialogue: [
+      {
+        from: "user",
+        text: "汇总昨天各渠道花费和转化，把异常计划标出来。",
+      },
+      {
+        from: "agent",
+        text: "我先读取投放后台、内容后台和报表。",
+        tools: ["读取投放", "读取内容", "读取报表"],
+        text2: "昨天总花费上涨、转化下降；有 2 个计划消耗异常。",
+      },
+      {
+        from: "approval",
+        text: "暂停这 2 个异常计划，并调整预算",
+      },
+      {
+        from: "user",
+        text: "允许",
+      },
+      {
+        from: "agent",
+        text: "已更新看板：",
+        order: ["异常计划 2", "渠道汇总", "内容数据"],
+      },
+      {
+        from: "trace",
+        text: "全程留痕：3 次读取 · 2 次写入 · 1 次确认",
+      },
+    ],
+  },
+  {
+    id: "hr",
+    name: "HR / 招聘",
+    beforeTitle: "简历、邮件、表格三处看",
+    before: [
+      { app: "招聘网站", task: "翻本周候选人" },
+      { app: "表格", task: "登记约面进度" },
+      { app: "邮箱", task: "翻候选人回复" },
+      { app: "招聘网站", task: "发面试邀请" },
+      { app: "表格", task: "改约面时间" },
+    ],
+    stats: ["切换 4 次", "登录 3 个系统", "手工登记 2 次"],
+    afterTitle: "一屏跟进本周约面",
+    gain: "反复切换与手工登记 → 一屏跟进",
+    dialogue: [
+      {
+        from: "user",
+        text: "整理本周待安排的面试，按岗位排一下。",
+      },
+      {
+        from: "agent",
+        text: "我先读取招聘网站、邮箱和日程。",
+        tools: ["读取招聘", "读取邮箱", "读取日程"],
+        text2: "本周有 6 位候选人待约面，2 位已确认时间、4 位还没回复。",
+      },
+      {
+        from: "approval",
+        text: "给 4 位候选人发送面试邀请",
+      },
+      {
+        from: "user",
+        text: "允许",
+      },
+      {
+        from: "agent",
+        text: "已更新看板：",
+        order: ["待约面 4", "已确认 2", "已面试 3"],
+      },
+      {
+        from: "trace",
+        text: "全程留痕：3 次读取 · 1 次写入 · 1 次确认",
+      },
+    ],
+  },
+  {
+    id: "finance",
+    name: "财务 / 行政",
+    beforeTitle: "多套系统逐行核对",
+    before: [
+      { app: "支付平台", task: "导出付款记录" },
+      { app: "发票系统", task: "导出发票明细" },
+      { app: "报销单", task: "导出本月报销单" },
+      { app: "表格", task: "逐行比对金额" },
+      { app: "支付平台", task: "核对差异单据" },
+    ],
+    stats: ["切换 4 次", "登录 3 个系统", "手工比对 3 份表"],
+    afterTitle: "先看差异，再处理",
+    gain: "逐行比对 → 先看差异，写入留痕",
+    dialogue: [
+      {
+        from: "user",
+        text: "核对本月报销单和付款记录，列出对不上的。",
+      },
+      {
+        from: "agent",
+        text: "我先读取报销单、付款记录和发票。",
+        tools: ["读取报销单", "读取付款记录", "读取发票"],
+        text2: "本月 48 笔报销，发现 3 笔金额不一致、2 笔缺少发票。",
+      },
+      {
+        from: "approval",
+        text: "把 5 笔差异标记为待核对",
+      },
+      {
+        from: "user",
+        text: "允许",
+      },
+      {
+        from: "agent",
+        text: "已更新看板：",
+        order: ["待核对 5", "已匹配 43", "缺少发票 2"],
+      },
+      {
+        from: "trace",
+        text: "全程留痕：3 次读取 · 1 次写入 · 1 次确认",
+      },
+    ],
+  },
+  {
+    id: "support",
+    name: "客服",
+    beforeTitle: "工单散在多个窗口",
+    before: [
+      { app: "客服系统", task: "看新增工单" },
+      { app: "表格", task: "按类型归类" },
+      { app: "群消息", task: "翻用户反馈" },
+      { app: "客服系统", task: "回复并关闭工单" },
+      { app: "表格", task: "补录处理状态" },
+    ],
+    stats: ["切换 4 次", "登录 3 个窗口", "手工搬运 3 次"],
+    afterTitle: "按优先级处理今天工单",
+    gain: "翻多个窗口 → 按优先级处理",
+    dialogue: [
+      {
+        from: "user",
+        text: "把今天的工单按问题类型归类，列出还没回复的。",
+      },
+      {
+        from: "agent",
+        text: "我先读取工单和会话记录。",
+        tools: ["读取工单", "读取会话记录"],
+        text2: "今天 36 条工单，归为 4 类；有 7 条还没回复，其中 2 条超时。",
+      },
+      {
+        from: "approval",
+        text: "批量发送这 7 条工单的首次回复",
+      },
+      {
+        from: "user",
+        text: "允许",
+      },
+      {
+        from: "agent",
+        text: "已更新看板：",
+        order: ["超时 2", "未回复 7", "已回复 27"],
+      },
+      {
+        from: "trace",
+        text: "全程留痕：2 次读取 · 1 次写入 · 1 次确认",
+      },
+    ],
+  },
+];
+
+const activeRole = ref("ops");
+const current = computed(() => roles.find((role) => role.id === activeRole.value) ?? roles[0]);
+const switchLabel = (steps, index) => {
+  const app = steps[index].app;
+  return steps.slice(0, index).some((step) => step.app === app) ? "切回" : "切到";
+};
 </script>
 
 <template>
@@ -27,14 +259,14 @@ defineOptions({
         </div>
 
         <h1 class="hero-title">
-          <span class="line">少切换。</span>
-          <span class="line">更<span class="grad">专注</span>。</span>
+          <span class="line">一句话，</span>
+          <span class="line">定制你的 <span class="grad">AI 工作流</span>。</span>
         </h1>
 
         <p class="hero-desc">
-          看板由你定义。只取所需，一屏尽览。<br />
-          即使平台不提供接口，agent 也能读取与操作。<br />
-          agent 动手之前，先问你。账号与数据，都留在原处。
+          把多个平台上的日常流程，集中到一块看板。<br />
+          读取、整理、判断、执行，交给 agent 端到端做完。<br />
+          写入之前先审批。
         </p>
 
         <div class="hero-cta">
@@ -65,7 +297,7 @@ defineOptions({
             view="guide/modules"
             class="btn-ghost"
           >
-            看板如何定义
+            定制你的看板
             <svg
               width="14"
               height="14"
@@ -108,67 +340,144 @@ defineOptions({
       </div>
     </section>
 
-    <!-- ====== 痛点 ====== -->
-    <section class="problems">
+    <!-- ====== 场景对比 ====== -->
+    <section class="scenarios">
       <div class="section-header">
-        <span class="section-eyebrow">WHY</span>
-        <h2>不是你不专注，而是平台太分散。</h2>
-        <p>每一次切换，都要重新找回状态。</p>
+        <span class="section-eyebrow">SCENARIOS</span>
+        <h2>同一个任务，之前和之后。</h2>
+        <p>左边是原来的工作流，右边是 AI 端到端。</p>
       </div>
 
-      <div class="p-grid">
-        <div
-          class="p-card"
-          style="--c: var(--cyan)"
+      <div class="role-tabs">
+        <button
+          v-for="role in roles"
+          :key="role.id"
+          class="role-tab"
+          :class="{ active: role.id === activeRole }"
+          type="button"
+          @click="activeRole = role.id"
         >
-          <span class="p-index">01 · 切换</span>
-          <h3>切换，打断专注。</h3>
-          <p>登录、查找、比对。通知散落各处，思路一次次中断。</p>
-          <div class="p-fix">
-            <span class="p-fix-tag">一屏尽览</span>
-            <span class="p-fix-text">项目、对话与数据，同屏呈现。</span>
+          {{ role.name }}
+        </button>
+      </div>
+
+      <div class="scenario-grid">
+        <div class="s-card">
+          <span class="s-badge">之前 · 人工操作</span>
+          <h3>{{ current.beforeTitle }}</h3>
+          <ol class="s-steps">
+            <li
+              v-for="(step, index) in current.before"
+              :key="step.app + step.task"
+            >
+              <span class="s-step-index">{{ index + 1 }}</span>
+              <span
+                v-if="index > 0"
+                class="s-step-switch"
+              >{{ switchLabel(current.before, index) }}</span>
+              <span class="s-step-app">{{ step.app }}</span>
+              <span class="s-step-task">{{ step.task }}</span>
+            </li>
+          </ol>
+          <div class="s-pain-stats">
+            <span
+              v-for="stat in current.stats"
+              :key="stat"
+              class="s-pain-stat"
+            >{{ stat }}</span>
           </div>
         </div>
-
-        <div
-          class="p-card"
-          style="--c: var(--purple)"
-        >
-          <span class="p-index">02 · 过载</span>
-          <h3>功能很多，用到的很少。</h3>
-          <p>全量功能堆在眼前，日常只需两三处。其余都是干扰。</p>
-          <div class="p-fix">
-            <span class="p-fix-tag">只取所需</span>
-            <span class="p-fix-text">以模块为界，按需安装。</span>
-          </div>
-        </div>
-
-        <div
-          class="p-card"
-          style="--c: var(--amber)"
-        >
-          <span class="p-index">03 · 封闭</span>
-          <h3>平台封闭，AI 无从下手。</h3>
-          <p>接口不开放，数据留在页面里，执行停在最后一步。</p>
-          <div class="p-fix">
-            <span class="p-fix-tag">让 AI 进来</span>
-            <span class="p-fix-text">借登录状态读取，写入留痕。</span>
+        <div class="s-card after">
+          <span class="s-badge brand">之后 · AI 端到端</span>
+          <h3>{{ current.afterTitle }}</h3>
+          <div class="s-chat">
+            <template
+              v-for="(msg, index) in current.dialogue"
+              :key="index"
+            >
+              <div
+                v-if="msg.from === 'user'"
+                class="chat-row right"
+              >
+                <div class="chat-bubble user">{{ msg.text }}</div>
+                <span class="chat-avatar user">你</span>
+              </div>
+              <div
+                v-else-if="msg.from === 'agent'"
+                class="chat-row left"
+              >
+                <span class="chat-avatar agent">AI</span>
+                <div class="chat-bubble agent">
+                  <span>{{ msg.text }}</span>
+                  <div
+                    v-if="msg.tools"
+                    class="chat-tools"
+                  >
+                    <span
+                      v-for="tool in msg.tools"
+                      :key="tool"
+                      class="chat-tool"
+                    >{{ tool }}</span>
+                  </div>
+                  <span v-if="msg.text2">{{ msg.text2 }}</span>
+                  <div
+                    v-if="msg.order"
+                    class="chat-order"
+                  >
+                    <template
+                      v-for="(item, i) in msg.order"
+                      :key="item"
+                    >
+                      <span
+                        v-if="i > 0"
+                        class="chat-arrow"
+                      >→</span>
+                      <span
+                        class="chat-chip"
+                        :class="{ focus: i === 0 }"
+                      >{{ item }}</span>
+                    </template>
+                  </div>
+                </div>
+              </div>
+              <div
+                v-else-if="msg.from === 'approval'"
+                class="chat-row left"
+              >
+                <span class="chat-avatar agent">AI</span>
+                <div class="chat-approval">
+                  <span class="chat-approval-label">需要你确认</span>
+                  <span class="chat-approval-text">{{ msg.text }}</span>
+                  <div class="chat-approval-actions">
+                    <span class="mock-btn primary">允许</span>
+                    <span class="mock-btn">取消</span>
+                  </div>
+                </div>
+              </div>
+              <div
+                v-else
+                class="chat-trace"
+              >
+                <span class="chat-trace-dot"></span>
+                <span>{{ msg.text }}</span>
+              </div>
+            </template>
           </div>
         </div>
       </div>
 
-      <p class="p-outro">
-        平台，还是原来的平台。账号与数据，都留在原处。<br />
-        工作台只做一件事：把所需收进一屏，把复杂操作交给 agent。
-      </p>
+      <div class="s-gain">
+        <span class="s-gain-label">收益</span>
+        <span class="s-gain-text">{{ current.gain }}</span>
+      </div>
     </section>
 
     <!-- ====== 能力 ====== -->
     <section class="features">
       <div class="section-header">
-        <span class="section-eyebrow">CUSTOMIZE</span>
-        <h2>看板，由你定义。</h2>
-        <p>安装、启用、排序、配置、创建。一张按需增减的看板。</p>
+        <span class="section-eyebrow">WHY</span>
+        <h2>快速定制，端到端完成。</h2>
+        <p>看板按你的工作来，操作交给 agent，确认权留给你。</p>
       </div>
 
       <div class="feature-grid">
@@ -189,130 +498,9 @@ defineOptions({
               <path d="M3 8l9 5 9-5M12 13v8" />
             </svg>
           </div>
-          <h3>安装。以模块为单位。</h3>
-          <p>缺陷、构建、分析。需要什么，安装什么。</p>
+          <h3>快速定制。</h3>
+          <p>看板上装什么模块、怎么排序，说一句就行；缺少的视角，agent 现场创建。不需要等排期，也不需要写代码。</p>
         </div>
-        <div class="f-card">
-          <div
-            class="f-icon"
-            style="--c: var(--indigo)"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <rect
-                x="3"
-                y="3"
-                width="18"
-                height="18"
-                rx="3"
-              />
-              <line
-                x1="3"
-                y1="9"
-                x2="21"
-                y2="9"
-              />
-              <line
-                x1="9"
-                y1="21"
-                x2="9"
-                y2="9"
-              />
-            </svg>
-          </div>
-          <h3>启用与排序。一项目一板。</h3>
-          <p>模块与顺序都由你定；拖动可以调整。</p>
-        </div>
-        <div class="f-card">
-          <div
-            class="f-icon"
-            style="--c: #f59e0b"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
-              <line
-                x1="4"
-                y1="21"
-                x2="4"
-                y2="14"
-              />
-              <line
-                x1="4"
-                y1="10"
-                x2="4"
-                y2="3"
-              />
-              <line
-                x1="12"
-                y1="21"
-                x2="12"
-                y2="12"
-              />
-              <line
-                x1="12"
-                y1="8"
-                x2="12"
-                y2="3"
-              />
-              <line
-                x1="20"
-                y1="21"
-                x2="20"
-                y2="16"
-              />
-              <line
-                x1="20"
-                y1="12"
-                x2="20"
-                y2="3"
-              />
-              <line
-                x1="1"
-                y1="14"
-                x2="7"
-                y2="14"
-              />
-              <line
-                x1="9"
-                y1="8"
-                x2="15"
-                y2="8"
-              />
-              <line
-                x1="17"
-                y1="16"
-                x2="23"
-                y2="16"
-              />
-            </svg>
-          </div>
-          <h3>配置与创建。</h3>
-          <p>每个模块都有它的设置。缺少什么，让 agent 创建。</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====== 能力：和 agent 一起干活 ====== -->
-    <section class="features features-next">
-      <div class="section-header">
-        <span class="section-eyebrow">TOGETHER</span>
-        <h2>和 agent，一起工作。</h2>
-        <p>同屏。同事实。同权限。</p>
-      </div>
-
-      <div class="feature-grid">
         <div class="f-card">
           <div
             class="f-icon"
@@ -326,11 +514,11 @@ defineOptions({
               stroke="currentColor"
               stroke-width="1.8"
             >
-              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
             </svg>
           </div>
-          <h3>同屏。</h3>
-          <p>对话、模块、详情，并排。</p>
+          <h3>端到端。</h3>
+          <p>读取、整理、判断、执行，agent 一路做完；看板只保留轻交互，写入前先审批。</p>
         </div>
         <div class="f-card">
           <div
@@ -345,35 +533,11 @@ defineOptions({
               stroke="currentColor"
               stroke-width="1.8"
             >
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
-              <circle
-                cx="12"
-                cy="12"
-                r="3"
-              />
-            </svg>
-          </div>
-          <h3>同事实。</h3>
-          <p>agent 读得到看板数据，也清楚哪个模块会变。</p>
-        </div>
-        <div class="f-card">
-          <div
-            class="f-icon"
-            style="--c: #f43f5e"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            >
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
           </div>
-          <h3>同权限。</h3>
-          <p>看板轻交互。写入有记录。谁改的，查得到。</p>
+          <h3>可控可查。</h3>
+          <p>账号、权限、数据留在原处，本地运行；谁改的、改了什么，对话里全程留痕。</p>
         </div>
       </div>
     </section>
@@ -383,7 +547,7 @@ defineOptions({
       <div class="section-header">
         <span class="section-eyebrow">GET STARTED</span>
         <h2>开始使用。</h2>
-        <p>安装工作台、首次打开、安装第一个模块。遇到问题，也有答案。</p>
+        <p>安装工作台、首次打开、定制你的第一块看板。遇到问题，也有答案。</p>
       </div>
 
       <div class="qs-entry">
@@ -429,8 +593,8 @@ defineOptions({
               <path d="M3 17l9 5 9-5" />
             </svg>
           </div>
-          <h3>看板如何定义</h3>
-          <p>安装模块，在看板中启用，拖动排序。缺少什么，让 agent 创建。</p>
+          <h3>定制你的看板</h3>
+          <p>安装模块，在看板中启用、排序；缺少什么，让 agent 创建。</p>
           <PagodaDocLinkToView
             view="guide/modules"
             class="qs-link"
@@ -484,8 +648,8 @@ defineOptions({
     <!-- ====== 底部 ====== -->
     <section class="footer-cta">
       <div class="footer-cta-inner">
-        <h2>从一张看板开始。</h2>
-        <p>安装在 Desktop 中，会话与项目沿用现有的那一份。账号与权限，留在原处。不需要时，从插件页移除工作台，界面恢复原样。</p>
+        <h2>从一句话开始。</h2>
+        <p>安装在 Desktop 中，会话与项目沿用现有的那一份。账号与权限留在原处。不需要时，从插件页移除工作台，界面恢复原样。</p>
         <a
           href="#/guide/quickstart"
           class="btn-primary"
@@ -652,7 +816,7 @@ defineOptions({
   font-size: 17px;
   line-height: 1.7;
   color: var(--text-3);
-  max-width: 540px;
+  max-width: 560px;
   margin: 0 auto 40px;
 }
 
@@ -742,98 +906,12 @@ defineOptions({
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* ====== 痛点 ====== */
-.p-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
-.p-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 30px 28px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
-  transition:
-    border-color 0.3s,
-    background 0.3s;
-}
-
-.p-card:hover {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.p-index {
-  display: inline-block;
-  margin-bottom: 18px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--c);
-}
-
-.p-card h3 {
-  font-size: 17px !important;
-  font-weight: 600 !important;
-  color: var(--text-1) !important;
-  line-height: 1.35 !important;
-  margin: 0 0 10px !important;
-  letter-spacing: -0.01em;
-}
-
-.p-card > p {
-  flex: 1;
-  font-size: 13.5px !important;
-  color: var(--text-4) !important;
-  line-height: 1.65 !important;
-  margin: 0 0 22px !important;
-}
-
-.p-fix {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.p-fix-tag {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c);
-}
-
-.p-fix-text {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-2);
-}
-
-.p-outro {
-  max-width: 720px;
-  margin: 28px auto 0 !important;
-  text-align: center;
-  font-size: 14px !important;
-  line-height: 1.7 !important;
-  color: var(--text-4) !important;
-}
-
 /* ====== 通用 Section ====== */
-.problems,
+.scenarios,
 .features,
-.download,
 .quickstart {
   padding: 80px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-.features-next {
-  padding-top: 12px;
-  border-top: none;
 }
 
 .section-header {
@@ -862,6 +940,351 @@ defineOptions({
   font-size: 15px !important;
   color: var(--text-4) !important;
   margin: 0 !important;
+}
+
+/* ====== 场景对比 ====== */
+.role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.role-tab {
+  padding: 8px 18px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.role-tab:hover {
+  color: var(--text-1);
+  border-color: var(--border-hover);
+}
+
+.role-tab.active {
+  color: var(--text-1);
+  background: rgba(179, 154, 255, 0.12);
+  border-color: rgba(179, 154, 255, 0.4);
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.s-card {
+  padding: 28px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+}
+
+.s-card.after {
+  border-color: rgba(179, 154, 255, 0.28);
+  background: rgba(179, 154, 255, 0.06);
+}
+
+.s-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.08);
+  margin-bottom: 16px;
+}
+
+.s-badge.brand {
+  color: var(--purple);
+  background: rgba(179, 154, 255, 0.14);
+}
+
+.s-card h3 {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  color: var(--text-1) !important;
+  margin: 0 0 14px !important;
+  line-height: 1.35 !important;
+}
+
+.s-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.s-steps li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.s-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-4);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.s-step-switch {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.s-step-app {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hover);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.s-step-task {
+  color: var(--text-2);
+}
+
+.s-pain-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.s-pain-stat {
+  padding: 4px 10px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.s-gain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 14px;
+}
+
+.s-gain-label {
+  color: var(--text-5);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.s-gain-text {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+/* ====== 对话演示 ====== */
+.s-chat {
+  display: grid;
+  gap: 12px;
+}
+
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.chat-row.right {
+  justify-content: flex-end;
+}
+
+.chat-row.left {
+  justify-content: flex-start;
+}
+
+.chat-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.chat-avatar.user {
+  border: 1px solid var(--border-hover);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-2);
+}
+
+.chat-avatar.agent {
+  border: 1px solid rgba(179, 154, 255, 0.35);
+  background: rgba(179, 154, 255, 0.12);
+  color: var(--purple);
+}
+
+.chat-bubble {
+  max-width: 84%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  box-sizing: border-box;
+}
+
+.chat-bubble.user {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-1);
+}
+
+.chat-bubble.agent {
+  display: grid;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+}
+
+.chat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chat-tool {
+  padding: 3px 10px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-4);
+  font-size: 12px;
+}
+
+.chat-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-chip {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chat-chip.focus {
+  color: var(--purple);
+  border-color: rgba(179, 154, 255, 0.4);
+}
+
+.chat-arrow {
+  color: var(--text-5);
+  font-size: 12px;
+}
+
+.chat-approval {
+  display: grid;
+  gap: 10px;
+  max-width: 88%;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(179, 154, 255, 0.35);
+  background: rgba(179, 154, 255, 0.06);
+  box-sizing: border-box;
+}
+
+.chat-approval-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--purple);
+}
+
+.chat-approval-text {
+  font-size: 13.5px;
+  color: var(--text-1);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.chat-approval-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mock-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+}
+
+.mock-btn.primary {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: #0a0a14;
+}
+
+.chat-trace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--text-4);
+  font-size: 12.5px;
+}
+
+.chat-trace-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--purple);
 }
 
 /* ====== 特性卡片 ====== */
@@ -911,111 +1334,6 @@ defineOptions({
   color: var(--text-4) !important;
   line-height: 1.6 !important;
   margin: 0 !important;
-}
-
-/* ====== 下载区 ====== */
-.download-card {
-  position: relative;
-  max-width: 720px;
-  margin: 0 auto 32px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.download-card-bg {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(168, 85, 247, 0.15), transparent 50%),
-    radial-gradient(circle at 100% 100%, rgba(6, 182, 212, 0.12), transparent 50%);
-  z-index: -1;
-}
-
-.download-card-content {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 28px 32px;
-}
-
-.download-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(179, 154, 255, 0.2), rgba(129, 140, 241, 0.15));
-  color: var(--purple);
-  border: 1px solid rgba(179, 154, 255, 0.2);
-}
-
-.download-info {
-  flex: 1;
-}
-
-.download-info h3 {
-  font-size: 17px !important;
-  font-weight: 600 !important;
-  color: var(--text-1) !important;
-  margin: 0 0 4px !important;
-  letter-spacing: -0.01em;
-}
-
-.download-info p {
-  font-size: 13.5px !important;
-  color: var(--text-4) !important;
-  margin: 0 !important;
-}
-
-.download-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 20px;
-  background: var(--text-1);
-  color: #0a0a14;
-  font-size: 13.5px;
-  font-weight: 600;
-  border-radius: 8px;
-  text-decoration: none;
-  transition: all 0.2s;
-  flex-shrink: 0;
-  border-bottom: none !important;
-}
-
-.download-btn:hover {
-  background: #fff;
-  transform: translateY(-1px);
-}
-
-.browser-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.browser-item {
-  padding: 6px 14px;
-  font-size: 12.5px;
-  color: var(--text-5);
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
-}
-
-.browser-item.active {
-  color: var(--text-2);
-  background: rgba(168, 85, 247, 0.1);
-  border-color: rgba(168, 85, 247, 0.25);
 }
 
 /* ====== 快速开始 ====== */
@@ -1166,7 +1484,7 @@ defineOptions({
 }
 
 @media (max-width: 900px) {
-  .p-grid {
+  .scenario-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1193,17 +1511,13 @@ defineOptions({
     grid-template-columns: 1fr;
   }
 
-  .download-card-content {
-    flex-direction: column;
-    text-align: center;
-  }
-
   .section-header h2 {
     font-size: 28px !important;
   }
 
-  .browser-row {
-    padding: 0 16px;
+  .chat-bubble,
+  .chat-approval {
+    max-width: 100%;
   }
 }
 </style>

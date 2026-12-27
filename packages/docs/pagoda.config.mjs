@@ -5,9 +5,9 @@ export default defineConfig({
   site: {
     headerTitle: "dsh-workbench",
     title: "dsh-workbench · Agent 工作台",
-    subtitle: "少切换。更专注。",
+    subtitle: "一句话，定制你的个人工作流。AI 端到端做完。",
     description:
-      "只取平台里你真正用得上的部分，收进一屏；即使平台不提供接口，agent 也能读取与操作。看板轻交互；写入留痕，复杂操作交给 agent。",
+      "把多个平台上的日常流程集中到一块看板，一句话定制成你的工作流：agent 读取、整理、执行，写入前先审批，全程留痕。",
     defaultRoute: "index",
     icon: "/logo.svg",
     logoLink: "index",
@@ -22,11 +22,11 @@ export default defineConfig({
           { title: "三种装法", view: "install" },
           { title: "面板与模块", view: "modules" },
           { title: "数据与设置", view: "data" },
-          { title: "架构", view: "architecture" },
         ],
       },
       { title: "常见问题", view: "faq" },
       { title: "更新日志", view: "changelog" },
+      { title: "架构", view: "guide/architecture" },
     ],
     layout: {
       responsive: true,
