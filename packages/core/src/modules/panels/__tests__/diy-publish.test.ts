@@ -639,7 +639,7 @@ describe('workbench_diy_publish · 推断的署名就是发布用的署名', () 
 describe('workbench_diy_publish · 审批', () => {
   it('★★ 预览按这次调用所在的工作区取：拿得到就不退回「只写本机」那句', () => {
     const seen: Array<string | undefined> = [];
-    const policy = panelsApprovalFor(undefined, undefined, ({ workspace, unit }) => {
+    const policy = panelsApprovalFor({ publishPreview: ({ workspace, unit }) => {
       seen.push(workspace);
       if (unit !== 'argocd') {
         return { ok: false, reason: `当前工作区里没有模块「${unit}」，发布不会进行。` };
@@ -655,7 +655,7 @@ describe('workbench_diy_publish · 审批', () => {
           nextVersion: '1.1.9',
         },
       });
-    });
+    } });
 
     const verdict = policy({
       name: DIY_PUBLISH_TOOL,
@@ -674,7 +674,7 @@ describe('workbench_diy_publish · 审批', () => {
 
   it('★★ 读不到工作区或模块：直接拒，不给信息不全的审批屏', () => {
     const denied = (reason: string) =>
-      panelsApprovalFor(undefined, undefined, () => ({ ok: false, reason }))({
+      panelsApprovalFor({ publishPreview: () => ({ ok: false, reason }) })({
         name: DIY_PUBLISH_TOOL,
         arguments: { unit: 'argocd' },
       });
@@ -689,11 +689,11 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('发布不跟工坊整族 allow 走：要一次审批，reason 里点名包与版本', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       registry: 'https://npm.demo.test/',
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
 
     expect(verdict?.kind).toBe('ask');
@@ -703,11 +703,11 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('四种出口说的是四件事：团队源 / 公开 npm / 安装包 / git 源码也推', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       registry: 'https://npm.demo.test/',
-    }));
+    }) });
     const question = (target: string): string => {
       const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target } });
       return verdict?.kind === 'ask' ? verdict.question.zh : '';
@@ -724,7 +724,7 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('配了可写索引源时默认发市场，标题点名仓库地址', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -736,7 +736,7 @@ describe('workbench_diy_publish · 审批', () => {
         artifactPath: 'artifacts/demo',
         files: ['package.json'],
       },
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
 
     expect(verdict?.kind).toBe('ask');
@@ -747,7 +747,7 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('只刷元数据（refresh）：问一次，说的是「不升版本、不重发产物」', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -759,7 +759,7 @@ describe('workbench_diy_publish · 审批', () => {
         artifactPath: 'artifacts/demo',
         files: ['package.json'],
       },
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', refresh: true } });
 
     expect(verdict?.kind).toBe('ask');
@@ -770,11 +770,11 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('★ 这一版没有更新日志又没带 changelogNote：不弹审批屏，直接拒给 agent 改法', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       changelog: { version: '0.1.0', missing: true },
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
 
     expect(verdict?.kind).toBe('deny');
@@ -782,35 +782,35 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('带了更新日志、或这一版已有，就照常问一次；只刷元数据不查更新日志', () => {
-    const missing = panelsApprovalFor(undefined, undefined, () => ok({
+    const missing = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
       changelog: { version: '0.1.0', missing: true },
-    }));
+    }) });
     expect(missing({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', changelogNote: '一条' } })?.kind).toBe('ask');
     expect(
       missing({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', refresh: true, category: '任务与协作' } })?.kind,
     ).toBe('ask');
 
-    const has = panelsApprovalFor(undefined, undefined, () => ok({
+    const has = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
       changelog: { version: '0.1.0', text: '- 一条' },
-    }));
+    }) });
     expect(has({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } })?.kind).toBe('ask');
   });
 
   it('只核验（verify）不问：它不发任何东西', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({ name: '@demo/probe', version: '0.1.0' }));
+    const policy = panelsApprovalFor({ publishPreview: () => ok({ name: '@demo/probe', version: '0.1.0' }) });
     expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target: 'team', verify: true } })).toEqual({
       kind: 'allow',
     });
   });
 
   it('★ 市场里还没有分类又没传 category：不弹审批屏，直接拒并给改法', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       market: {
@@ -819,7 +819,7 @@ describe('workbench_diy_publish · 审批', () => {
         artifactPath: 'artifacts/demo',
         files: ['package.json'],
       },
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
 
     expect(verdict?.kind).toBe('deny');
@@ -828,7 +828,7 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('★ 带了分类就照常问；条目已有分类时可以不传（标签可选）', () => {
-    const bare = panelsApprovalFor(undefined, undefined, () => ok({
+    const bare = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       market: {
@@ -837,13 +837,13 @@ describe('workbench_diy_publish · 审批', () => {
         artifactPath: 'artifacts/demo',
         files: ['package.json'],
       },
-    }));
+    }) });
     expect(bare({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', category: '任务与协作' } })?.kind).toBe(
       'ask',
     );
     expect(bare({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', labels: ['探针'] } })?.kind).toBe('deny');
 
-    const categorised = panelsApprovalFor(undefined, undefined, () => ok({
+    const categorised = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -854,12 +854,12 @@ describe('workbench_diy_publish · 审批', () => {
         artifactPath: 'artifacts/demo',
         files: ['package.json'],
       },
-    }));
+    }) });
     expect(categorised({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } })?.kind).toBe('ask');
   });
 
   it('标签最多两个：三个就不弹审批屏', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -870,7 +870,7 @@ describe('workbench_diy_publish · 审批', () => {
         artifactPath: 'artifacts/demo',
         files: ['package.json'],
       },
-    }));
+    }) });
     const verdict = policy({
       name: DIY_PUBLISH_TOOL,
       arguments: { unit: 'demo', labels: ['一', '二', '三'] },
@@ -881,7 +881,7 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('市场里同名归别人：审批直接拒，不让人点同意', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -894,7 +894,7 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
       claim: { state: 'conflict', owner: '甲 <a@example.com>' },
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
 
     expect(verdict?.kind).toBe('deny');
@@ -903,7 +903,7 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('别的模块已占这个 unit：审批直接拒', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -916,7 +916,7 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
       claim: { state: 'unit-taken', entry: '@demo/other' },
-    }));
+    }) });
     const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
 
     expect(verdict?.kind).toBe('deny');
@@ -925,7 +925,7 @@ describe('workbench_diy_publish · 审批', () => {
   });
 
   it('参数带了这个署名：认领按这次的署名判，不拿模块里那个', () => {
-    const policy = panelsApprovalFor(undefined, undefined, (ask) => ok({
+    const policy = panelsApprovalFor({ publishPreview: (ask) => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -939,13 +939,13 @@ describe('workbench_diy_publish · 审批', () => {
       },
       claim:
         ask.author === '乙' ? { state: 'conflict', owner: '甲 <a@example.com>' } : { state: 'owned', owner: '甲 <a@example.com>' },
-    }));
+    }) });
     expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } })?.kind).toBe('ask');
     expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', author: '乙' } })?.kind).toBe('deny');
   });
 
   it('点名了别的索引源：审批不拦，交给 release 判', () => {
-    const policy = panelsApprovalFor(undefined, undefined, () => ok({
+    const policy = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
       version: '0.1.0',
       labels: ['探针'],
@@ -958,7 +958,7 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
       claim: { state: 'conflict', owner: '甲 <a@example.com>' },
-    }));
+    }) });
     expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', source: 'other' } })?.kind).toBe('ask');
   });
 });

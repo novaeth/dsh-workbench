@@ -3,6 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import type { TerminalState } from '../market-rows/market-display-types';
 import type { MarketRow } from '../market-rows/market-row-types';
 import type { MarketTone } from '../market-rows/market-level';
+import { targetKindOf } from './market-target';
 
 export const TERMINAL_KEY: Partial<Record<TerminalState, string>> = {
   failed: 'panels.market.terminalFailed',
@@ -52,7 +53,7 @@ export function newestSpecEntryOf(
   if (pkg === undefined || pkg === '') return undefined;
   let newest: ActivityEntry | undefined;
   for (const [target, entry] of latest) {
-    if (!target.startsWith('spec:') || !target.includes(pkg)) continue;
+    if (targetKindOf(target) !== 'spec' || !target.includes(pkg)) continue;
     if (newest === undefined || entry.startedAt > newest.startedAt) newest = entry;
   }
   return newest;

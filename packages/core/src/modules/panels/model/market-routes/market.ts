@@ -277,9 +277,11 @@ export function createMarketService(options: {
     ...(logger === undefined ? {} : { logger }),
   };
 
+  const syncRows = syncModuleRowsOf(profileDir, supply.modules);
+
   const routeDeps = (manager: BundleManager): ReplaceBundleDeps =>
     routeDepsOf({
-      manager, command, supply, runAll, outputOf, registryFix, supplyAfter, profileDir, reconcile,
+      manager, command, supply, runAll, outputOf, registryFix, supplyAfter, profileDir, reconcile, syncRows,
       ...(seam === undefined ? {} : { seam }),
       ...(installed === undefined ? {} : { installed }),
       ...(ledger === undefined ? {} : { ledger }),
@@ -399,7 +401,7 @@ export function createMarketService(options: {
             profileDir,
             pkg,
             runAll,
-            syncRows: syncModuleRowsOf(profileDir, supply.modules),
+            syncRows,
             ...(options?.report === undefined ? {} : { report: options.report }),
             ...(reconcile === undefined ? {} : { reconcile }),
             ...(logger === undefined ? {} : { logger }),

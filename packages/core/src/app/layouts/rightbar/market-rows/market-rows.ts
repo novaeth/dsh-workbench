@@ -58,9 +58,13 @@ export function marketRowTitle(row: MarketRow, t: Translate): string {
 
 const SWITCH_LOCKED: ReadonlySet<MarketState> = new Set(['unusable', 'broken', 'blocked']);
 
+function missingButOnDisk(row: MarketRow): boolean {
+  return row.state === 'missing' && row.version?.installed !== undefined;
+}
+
 export function marketDotOf(row: MarketRow): MarketDot {
   if (row.level !== undefined && row.state !== 'checking') return dotOfLevel(row.level);
-  if (row.state === 'missing' && row.version?.installed !== undefined) return 'error';
+  if (missingButOnDisk(row)) return 'error';
   return dotOfState(row.state);
 }
 
@@ -70,7 +74,7 @@ export function marketToneOf(row: MarketRow): MarketTone {
 
 export function marketSwitchLocked(row: MarketRow): boolean {
   if (SWITCH_LOCKED.has(row.state)) return true;
-  return row.state === 'missing' && row.version?.installed !== undefined;
+  return missingButOnDisk(row);
 }
 
 export function marketActions(row: MarketRow): MarketRowAction[] {

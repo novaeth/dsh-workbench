@@ -40,7 +40,7 @@ import type { MarketNameMap } from './market-names';
 import type { SharedRow } from '../market-detail/market-shared-rows';
 import { marketSections } from '../market-sections/market-sections';
 import { newestSpecEntryOf, terminalOfEntry } from '../market-state/market-terminal';
-import { originTargetOf, rowIdOfEntry, targetIdOfRow } from '../market-state/market-target';
+import { originTargetOf, rowIdOfEntry, targetIdOfRow, targetKindOf } from '../market-state/market-target';
 import {
   aliasSpecProgress,
   badgeOfRows,
@@ -208,7 +208,7 @@ export function deriveMarketDisplay(input: MarketDisplayInput): MarketDisplaySta
   for (const row of rows) {
     if (row.kind === 'plugin' || row.kind === 'workbench') continue;
     const unitTarget = targetIdOfRow(row);
-    if (!unitTarget.startsWith('unit:')) continue;
+    if (targetKindOf(unitTarget) !== 'unit') continue;
     const spec = newestSpecEntryOf(row, latest);
     if (spec === undefined) continue;
     const direct = latest.get(unitTarget);

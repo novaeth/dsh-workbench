@@ -36,10 +36,10 @@ describe('发布审批的预检', () => {
 
   it('★ 判定里带上预检：工作区、模块与这次参数原样交出去，只在要问的那条路上', async () => {
     const seen: unknown[] = [];
-    const policy = panelsApprovalFor(undefined, undefined, preview, undefined, undefined, async (ask) => {
+    const policy = panelsApprovalFor({ publishPreview: preview, publishPreflight: async (ask) => {
       seen.push(ask);
       return '发布前检查未通过，这次发布没有发起审批：团队源尚未登录';
-    });
+    } });
     const call = { name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', category: '任务与协作' }, workspace: '/w/repo' };
 
     const verdict = policy(call);
@@ -53,14 +53,7 @@ describe('发布审批的预检', () => {
   });
 
   it('不问的那几条（verify / local）不带预检', () => {
-    const policy = panelsApprovalFor(
-      undefined,
-      undefined,
-      preview,
-      undefined,
-      undefined,
-      async () => '不该跑到这里',
-    );
+    const policy = panelsApprovalFor({ publishPreview: preview, publishPreflight: async () => '不该跑到这里' });
 
     expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', verify: true } })).toEqual({ kind: 'allow' });
     expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target: 'local' } })).toEqual({ kind: 'allow' });

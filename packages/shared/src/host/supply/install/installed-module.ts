@@ -19,6 +19,10 @@ function asText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+function manifestPathOf(profileDir: string, pkg: string): string {
+  return path.join(profileDir, 'node_modules', pkg, 'package.json');
+}
+
 export interface UnitDeclarationSource {
   readonly pkg: string;
   readonly declaration: unknown;
@@ -60,13 +64,8 @@ export function declaresPackage(profileDir: string | null, pkg: string): boolean
  * @returns 清单里有 `dsh.bundle` 时为 true；读不到这个包时为 false。
  */
 export function declaresDshBundle(profileDir: string, pkg: string): boolean {
-  try {
-    const record = asRecord(JSON.parse(fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8')));
-    const dsh = asRecord(record?.['dsh']);
-    return dsh !== undefined && 'bundle' in dsh;
-  } catch {
-    return false;
-  }
+  const dsh = asRecord(readJsonObject(manifestPathOf(profileDir, pkg))?.['dsh']);
+  return dsh !== undefined && 'bundle' in dsh;
 }
 
 /**
@@ -93,7 +92,7 @@ export function modulePackageJsonOf(
   pkg: string,
 ): Readonly<Record<string, unknown>> | undefined {
   if (profileDir === null) return undefined;
-  return readJsonObject(path.join(profileDir, 'node_modules', pkg, 'package.json'));
+  return readJsonObject(manifestPathOf(profileDir, pkg));
 }
 
 /**
@@ -238,7 +237,7 @@ function installedManifestOf(
 ): Readonly<Record<string, unknown>> | undefined {
   if (profileDir === null || !isPackageName(pkg)) return undefined;
   try {
-    return asRecord(JSON.parse(fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8')));
+    return asRecord(JSON.parse(fs.readFileSync(manifestPathOf(profileDir, pkg), 'utf8')));
   } catch {
     return undefined;
   }
@@ -296,7 +295,7 @@ export function readInstalledModule(
   if (profileDir === null || !isPackageName(pkg)) return { kind: 'unknown', pkg };
   let manifest: unknown;
   try {
-    manifest = JSON.parse(fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8'));
+    manifest = JSON.parse(fs.readFileSync(manifestPathOf(profileDir, pkg), 'utf8'));
   } catch (error) {
     return { kind: 'unknown', pkg, reason: readFailureOf(error) };
   }
@@ -416,14 +415,8 @@ export function isRegistryDependencySpec(spec: string): boolean {
 }
 
 export function readProfilePackage(profileDir: string | null, pkg: string): ProfilePackage | undefined {
-  if (profileDir === null || !isPackageName(pkg)) return undefined;
-  let manifest: unknown;
-  try {
-    manifest = JSON.parse(fs.readFileSync(path.join(profileDir, 'node_modules', pkg, 'package.json'), 'utf8'));
-  } catch {
-    return undefined;
-  }
-  const record = asRecord(manifest);
+  if (profileDir === null) return undefined;
+  const record = installedManifestOf(profileDir, pkg);
   if (record === undefined) return undefined;
   const version = asText(record.version);
   if (version === '') return undefined;

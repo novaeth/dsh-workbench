@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MarketState } from '../market-rows/market-row-types';
-import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf } from '../market-rows/market-rows';
+import { MARKET_DOT, MARKET_STATE_KEY, marketDotOf, marketSwitchLocked } from '../market-rows/market-rows';
 import { toneOfDot } from '../market-rows/market-level';
 
 const ALL_STATES: Readonly<Record<MarketState, true>> = {
@@ -43,6 +43,16 @@ describe('marketRows：状态点', () => {
 
     expect(marketDotOf(depsMissing)).toBe('error');
     expect(marketDotOf(notInstalled)).toBe('idle');
+  });
+
+  it('★ 缺状态但盘上有已装版本：红点与锁定开关是同一条例外，不许只改一处', () => {
+    const installedOnDisk = { id: 'six', state: 'missing', version: { installed: '0.1.0' }, actions: [] } as never;
+    const absent = { id: 'seven', state: 'missing', actions: [] } as never;
+
+    expect(marketDotOf(installedOnDisk)).toBe('error');
+    expect(marketSwitchLocked(installedOnDisk)).toBe(true);
+    expect(marketDotOf(absent)).toBe('idle');
+    expect(marketSwitchLocked(absent)).toBe(false);
   });
 
   it('已装是绿点、检测中会动、不知道是灰的', () => {

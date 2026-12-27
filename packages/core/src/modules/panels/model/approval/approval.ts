@@ -3,7 +3,7 @@ import { APPROVAL_HEADLINE_TITLE_LIMIT } from '@dsh-workbench/shared/contract/ap
 import type { LongTaskRunsLookup } from '../tools/tool-descriptor';
 import { LONG_TASKS_STOP_TOOL } from '../../unit';
 
-export type { MarketSourceLookup } from '../tools/tool-descriptor';
+export type { MarketSourceLookup, PanelsToolApprovalDeps } from '../tools/tool-descriptor';
 
 export { publishVerdictFor } from '../publish/publish-approval';
 export type {

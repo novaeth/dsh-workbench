@@ -8,13 +8,13 @@ describe('停长任务那一档（ADR-0070）：自己的免问、别人的/用�
   const stop = { name: LONG_TASKS_STOP_TOOL, arguments: { unit: 'inventory', id: 'run-1' } } as const;
 
   it('★ 自己起的：allow（不问）', () => {
-    const policy = panelsApprovalFor(stopRuns({ session: 's1' }));
+    const policy = panelsApprovalFor({ longTaskRuns: stopRuns({ session: 's1' }) });
 
     expect(policy({ ...stop, session: 's1' })).toEqual({ kind: 'allow' });
   });
 
   it('★ 别人的会话起的：ask，说清是别的会话 + 那一趟的名字', () => {
-    const verdict = panelsApprovalFor(stopRuns({ session: 's9' }))({ ...stop, session: 's1' });
+    const verdict = panelsApprovalFor({ longTaskRuns: stopRuns({ session: 's9' }) })({ ...stop, session: 's1' });
 
     expect(verdict?.kind).toBe('ask');
     expect(verdict?.kind === 'ask' ? verdict.reason : '').toContain(LONG_TASKS_STOP_TOOL);
@@ -24,7 +24,7 @@ describe('停长任务那一档（ADR-0070）：自己的免问、别人的/用�
   });
 
   it('★ 用户自己按的那一趟（没有来源）：ask，兜底句与问句都点名"用户自己按的"', () => {
-    const verdict = panelsApprovalFor(stopRuns())({ ...stop, session: 's1' });
+    const verdict = panelsApprovalFor({ longTaskRuns: stopRuns() })({ ...stop, session: 's1' });
 
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
@@ -38,7 +38,7 @@ describe('停长任务那一档（ADR-0070）：自己的免问、别人的/用�
   });
 
   it('★ 不认识的 id / 不认识的单元 / 没给 id：allow（无可停 = 无可写；处理函数会回那句"没有这一趟"）', () => {
-    const policy = panelsApprovalFor(stopRuns());
+    const policy = panelsApprovalFor({ longTaskRuns: stopRuns() });
 
     expect(policy({ name: LONG_TASKS_STOP_TOOL, arguments: { unit: 'inventory', id: 'run-9' } })).toEqual({ kind: 'allow' });
     expect(policy({ name: LONG_TASKS_STOP_TOOL, arguments: { unit: 'demo', id: 'run-1' } })).toEqual({ kind: 'allow' });
@@ -47,12 +47,12 @@ describe('停长任务那一档（ADR-0070）：自己的免问、别人的/用�
   });
 
   it('★ 没交注册表（老外壳 / 老套件）时按"别人的"问：保守的那一侧，不静默放行', () => {
-    expect(panelsApprovalFor(undefined)(stop)?.kind).toBe('ask');
+    expect(panelsApprovalFor()(stop)?.kind).toBe('ask');
     expect(panelsApprovalFor()(stop)?.kind).toBe('ask');
   });
 
   it('★ 目标名再长也不许把上屏那句顶爆：截到 20 字加省略号，整句仍在装配上限内', () => {
-    const verdict = panelsApprovalFor(stopRuns({ target: 'x'.repeat(40) }))({ ...stop, session: 's1' });
+    const verdict = panelsApprovalFor({ longTaskRuns: stopRuns({ target: 'x'.repeat(40) }) })({ ...stop, session: 's1' });
 
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;

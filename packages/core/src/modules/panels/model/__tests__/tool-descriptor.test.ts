@@ -208,7 +208,7 @@ describe('descriptor 分类矩阵：一份列表即整套工具', () => {
       data: ['公司库存表，只读'],
       shots: [{ caption: '库存卡片', ascii: '库存 8 件' }],
     };
-    const atPlan = panelsApprovalFor(undefined, undefined, undefined, undefined, () => ({ id: 'plan', title: '确认方案' }));
+    const atPlan = panelsApprovalFor({ planStepOf: () => ({ id: 'plan', title: '确认方案' }) });
     expect(
       atPlan({
         name: DIY_PLAN_TOOL,
@@ -217,10 +217,10 @@ describe('descriptor 分类矩阵：一份列表即整套工具', () => {
       })?.kind,
     ).toBe('ask');
     const stop = { name: LONG_TASKS_STOP_TOOL, arguments: { unit: 'inventory', id: 'run-1' }, session: 's1' };
-    expect(panelsApprovalFor(stopRuns({ session: 's1' }))(stop)).toEqual({ kind: 'allow' });
+    expect(panelsApprovalFor({ longTaskRuns: stopRuns({ session: 's1' }) })(stop)).toEqual({ kind: 'allow' });
     expect(panelsApprovalFor()(stop)?.kind).toBe('ask');
-    expect(panelsApprovalFor(stopRuns())(stop)?.kind).toBe('ask');
-    expect(panelsApprovalFor(stopRuns())({ name: LONG_TASKS_STOP_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
+    expect(panelsApprovalFor({ longTaskRuns: stopRuns() })(stop)?.kind).toBe('ask');
+    expect(panelsApprovalFor({ longTaskRuns: stopRuns() })({ name: LONG_TASKS_STOP_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
   });
 
   it('★ 录制准备的特殊分支优先级：步骤 → 已持有 → 站点 → ask', () => {

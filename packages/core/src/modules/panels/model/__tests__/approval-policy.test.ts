@@ -7,6 +7,19 @@ describe('审批策略入口', () => {
     expect(panelsApprovalFor()({ name: LONG_TASKS_STOP_TOOL, arguments: {} })).toEqual({ kind: 'allow' });
   });
 
+  it('★ 依赖按名字交，不用背 8 个位置参数的顺序', () => {
+    const held = {
+      sessionId: 's-1',
+      url: 'https://example.com',
+      captureFile: 'shots/rec-x.jsonl',
+      startedAt: 1,
+    };
+    const policy = panelsApprovalFor({ recording: () => held as never });
+
+    expect(policy({ name: DIY_RECORD_PREPARE_TOOL, arguments: {}, session: 's-1' })?.kind).toBe('deny');
+    expect(policy({ name: DIY_RECORD_PREPARE_TOOL, arguments: {}, session: 's-2' })?.kind).toBe('deny');
+  });
+
   it('★ 录制还占着：同会话再 prepare 就说 already-held，别的会话说 held-by-other', () => {
     const held = {
       sessionId: 's-1',
@@ -14,7 +27,7 @@ describe('审批策略入口', () => {
       captureFile: 'shots/rec-x.jsonl',
       startedAt: 1,
     };
-    const policy = panelsApprovalFor(undefined, () => held as never, undefined, undefined);
+    const policy = panelsApprovalFor({ recording: () => held as never });
 
     const same = policy({ name: DIY_RECORD_PREPARE_TOOL, arguments: {}, session: 's-1' });
     const other = policy({ name: DIY_RECORD_PREPARE_TOOL, arguments: {}, session: 's-2' });

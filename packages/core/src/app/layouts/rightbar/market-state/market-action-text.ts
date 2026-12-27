@@ -4,15 +4,13 @@ import { specNameOf } from '../../market/add/add-module-text';
 import type { MarketActionSeed } from './market-action-adoption';
 import type { MarketAddTaskSeed, MarketAddTaskTexts } from '../market-detail/market-add-task-types';
 import { toastTextOf } from '../market-rows/market-view-text';
+import { targetBodyOf, targetKindOf } from './market-target';
 
 function actionLabelOfTarget(target: string): string {
-  if (target.startsWith('spec:')) {
-    return specNameOf(target.slice('spec:'.length)) ?? target;
-  }
-  if (target.startsWith('unit:')) return target.slice('unit:'.length);
-  if (target.startsWith('plugin:')) return target.slice('plugin:'.length);
-  if (target.startsWith('shared:')) return target.slice('shared:'.length);
-  return target;
+  const kind = targetKindOf(target);
+  if (kind === 'spec') return specNameOf(targetBodyOf(target)) ?? target;
+  if (kind === 'workbench') return target;
+  return targetBodyOf(target);
 }
 
 export function actionToastOf(seed: MarketActionSeed, t: Translate): string | undefined {

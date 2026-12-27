@@ -2,6 +2,17 @@ import type { ActivityKind, MarketJournalSnapshot } from '@dsh-workbench/shared/
 import type { MarketRowAction } from '../market-rows/market-rows';
 import type { MarketAddTaskSeed } from '../market-detail/market-add-task-types';
 import { actionOfActivity } from './market-action-spec';
+import { pluginPkgOfTarget, specOfTarget, targetKindOf } from './market-target';
+
+const LIVE_STATUS: readonly string[] = ['queued', 'working', 'awaiting-landing'];
+
+function liveInstallOf(entry: MarketJournalSnapshot['activity'][number]): boolean {
+  return (
+    LIVE_STATUS.includes(entry.status) &&
+    (entry.kind === 'installing' || entry.kind === 'installing-deps') &&
+    targetKindOf(entry.target) === 'spec'
+  );
+}
 
 export interface MarketActionSeed {
   readonly requestId: string;
@@ -16,17 +27,12 @@ export interface MarketActionSeed {
 
 export function adoptableAddOf(snapshot: MarketJournalSnapshot): MarketAddTaskSeed | null {
   const active = snapshot.activity
-    .filter(
-      (entry) =>
-        (entry.status === 'queued' || entry.status === 'working' || entry.status === 'awaiting-landing') &&
-        (entry.kind === 'installing' || entry.kind === 'installing-deps') &&
-        entry.target.startsWith('spec:'),
-    )
+    .filter(liveInstallOf)
     .sort((left, right) => right.startedAt - left.startedAt);
   const entry = active[0];
   if (entry === undefined) return null;
-  const spec = entry.target.slice('spec:'.length).trim();
-  if (spec === '') return null;
+  const spec = specOfTarget(entry.target);
+  if (spec === undefined) return null;
   return {
     requestId: entry.requestId,
     spec,
@@ -42,18 +48,14 @@ export function adoptableActionsOf(
   return snapshot.activity
     .filter((entry) => {
       if (skip.has(entry.requestId)) return false;
-      if (
-        (entry.kind === 'installing' || entry.kind === 'installing-deps') &&
-        entry.target.startsWith('spec:')
-      ) {
-        return false;
-      }
-      return entry.status === 'queued' || entry.status === 'working' || entry.status === 'awaiting-landing';
+      if (liveInstallOf(entry)) return false;
+      return LIVE_STATUS.includes(entry.status);
     })
     .sort((left, right) => left.startedAt - right.startedAt)
     .flatMap((entry): MarketActionSeed[] => {
       const action = actionOfActivity(entry.kind, entry.target);
       if (action === undefined) return [];
+      const pkg = pluginPkgOfTarget(entry.target);
       return [
         {
           requestId: entry.requestId,
@@ -62,9 +64,7 @@ export function adoptableActionsOf(
           kind: entry.kind,
           since: entry.startedAt,
           ...(entry.label === undefined ? {} : { label: entry.label }),
-          ...(entry.target.startsWith('plugin:')
-            ? { pkg: entry.target.slice('plugin:'.length) }
-            : {}),
+          ...(pkg === undefined ? {} : { pkg }),
           ...(entry.origin === undefined ? {} : { origin: entry.origin }),
         },
       ];

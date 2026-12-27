@@ -68,4 +68,18 @@ describe('市场装模块时给路由那一头的依赖', () => {
     expect(deps.remove).toBeTypeOf('function');
     expect(remove).not.toHaveBeenCalled();
   });
+
+  it('★ 交进来的 supplyAfter 原样传到路由，不被重排层换掉', async () => {
+    const supplyAfter = async () => ({ state: 'no-needs' as const });
+    const deps = routeDepsOf({
+      manager,
+      command: 'opencli',
+      supply: supplyOf([]),
+      runAll: async () => undefined,
+      registryFix: {},
+      supplyAfter,
+    });
+
+    expect(deps.supplyAfter).toBe(supplyAfter);
+  });
 });

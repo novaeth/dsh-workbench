@@ -1,5 +1,6 @@
 import type { ActivityKind, MarketActionVerb } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
+import { targetKindOf } from './market-target';
 
 export type MarketActionTargetKind = 'unit' | 'name' | 'spec' | 'dependency' | 'followup';
 
@@ -33,10 +34,10 @@ export interface MarketActionSpec {
   readonly activity: readonly MarketActionActivityRule[];
 }
 
-const pluginTarget = (target: string): boolean => target.startsWith('plugin:');
-const notPluginTarget = (target: string): boolean => !target.startsWith('plugin:');
-const sharedTarget = (target: string): boolean => target.startsWith('shared:');
-const notSharedTarget = (target: string): boolean => !target.startsWith('shared:');
+const pluginTarget = (target: string): boolean => targetKindOf(target) === 'plugin';
+const notPluginTarget = (target: string): boolean => !pluginTarget(target);
+const sharedTarget = (target: string): boolean => targetKindOf(target) === 'shared';
+const notSharedTarget = (target: string): boolean => !sharedTarget(target);
 const workbenchTarget = (target: string): boolean => target === 'workbench:self';
 const otherUpdatingTarget = (target: string): boolean => target !== 'workbench:self' && !pluginTarget(target);
 

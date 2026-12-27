@@ -35,7 +35,7 @@ const callWith = (destination: string, plan: Record<string, unknown>, extra: Rec
   session: 's1',
 });
 const call = (destination: string, extra: Record<string, unknown> = {}) => callWith(destination, BODY, extra);
-const atPlan = panelsApprovalFor(undefined, undefined, undefined, undefined, () => ({ id: 'plan', title: '确认方案' }));
+const atPlan = panelsApprovalFor({ planStepOf: () => ({ id: 'plan', title: '确认方案' }) });
 
 describe('三个计划去向都在方案提交时问一句', () => {
   it('★★ 标题带上这次复述，且不超过十五个字', () => {
@@ -98,7 +98,7 @@ describe('三个计划去向都在方案提交时问一句', () => {
 
 describe('审批只问会真正记下的那一次', () => {
   const at = (step: { readonly id: string; readonly title?: string } | null) =>
-    panelsApprovalFor(undefined, undefined, undefined, undefined, () => step);
+    panelsApprovalFor({ planStepOf: () => step });
 
   it('★★ 还没开始流程就带完整方案：不弹，直接拒，并说清先交什么', () => {
     const verdict = at(null)(call('board'));
@@ -130,16 +130,7 @@ describe('审批只问会真正记下的那一次', () => {
   });
 
   it('★★ 复述变了没带 restart：审批前就拒，不弹那张注定被拒的卡', () => {
-    const policy = panelsApprovalFor(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      () => ({ id: 'plan', title: '确认方案' }),
-      undefined,
-      undefined,
-      () => ({ destination: 'board', summary: '旧复述' }),
-    );
+    const policy = panelsApprovalFor({ planStepOf: () => ({ id: 'plan', title: '确认方案' }), planInputOf: () => ({ destination: 'board', summary: '旧复述' }) });
 
     const verdict = policy(call('board'));
 
@@ -148,16 +139,7 @@ describe('审批只问会真正记下的那一次', () => {
   });
 
   it('★ 去向变了：审批前就拒，不弹卡', () => {
-    const policy = panelsApprovalFor(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      () => ({ id: 'plan', title: '确认方案' }),
-      undefined,
-      undefined,
-      () => ({ destination: 'headless', summary: SUMMARY }),
-    );
+    const policy = panelsApprovalFor({ planStepOf: () => ({ id: 'plan', title: '确认方案' }), planInputOf: () => ({ destination: 'headless', summary: SUMMARY }) });
 
     const verdict = policy(call('board'));
 
@@ -166,16 +148,7 @@ describe('审批只问会真正记下的那一次', () => {
   });
 
   it('★ 复述变了但带 restart: true：照常弹卡', () => {
-    const policy = panelsApprovalFor(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      () => ({ id: 'plan', title: '确认方案' }),
-      undefined,
-      undefined,
-      () => ({ destination: 'board', summary: '旧复述' }),
-    );
+    const policy = panelsApprovalFor({ planStepOf: () => ({ id: 'plan', title: '确认方案' }), planInputOf: () => ({ destination: 'board', summary: '旧复述' }) });
 
     const verdict = policy(call('board', { restart: true }));
 
@@ -190,16 +163,7 @@ describe('审批只问会真正记下的那一次', () => {
   });
 
   it('★★ 去向锁先于字段问题', () => {
-    const policy = panelsApprovalFor(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      () => ({ id: 'plan', title: '确认方案' }),
-      undefined,
-      undefined,
-      () => ({ destination: 'headless', summary: SUMMARY }),
-    );
+    const policy = panelsApprovalFor({ planStepOf: () => ({ id: 'plan', title: '确认方案' }), planInputOf: () => ({ destination: 'headless', summary: SUMMARY }) });
 
     const verdict = policy(call('board', { shots: [] }));
 

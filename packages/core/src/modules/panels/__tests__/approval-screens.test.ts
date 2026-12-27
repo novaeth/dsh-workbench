@@ -85,7 +85,7 @@ function screenPlan(tool: string, args: Readonly<Record<string, unknown>>): Appr
 async function screenOf(tool: string): Promise<readonly string[]> {
   const args = (WRITE_CALLS[tool] ?? {}) as Record<string, unknown>;
   const call: ApprovalCall = { name: tool, arguments: args };
-  const decision = await approvalFor(call, { writes: true, policy: panelsApprovalFor(stopRuns()) });
+  const decision = await approvalFor(call, { writes: true, policy: panelsApprovalFor({ longTaskRuns: stopRuns() }) });
   const title = decision?.kind === 'ask' ? decision.displayReason.zh : '（不问）';
 
   return [

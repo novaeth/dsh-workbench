@@ -388,10 +388,10 @@ export const panelsHost: UnitOwnedFace = {
       ],
       factsOf: (call) => panelsFactsOf(call, manifests()),
       parses: panelsParseTable(),
-      needsApproval: panelsApprovalFor(
+      needsApproval: panelsApprovalFor({
         longTaskRuns,
-        () => record.live(Date.now()),
-        ({ workspace, session, unit, author, source }) =>
+        recording: () => record.live(Date.now()),
+        publishPreview: ({ workspace, session, unit, author, source }) =>
           publishApprovalOf(
             {
               root: workspace === undefined ? null : registeredWorkspacePathOf(ctx, workspace, session),
@@ -402,11 +402,11 @@ export const panelsHost: UnitOwnedFace = {
             { previewOf: publishPreviewOf },
           ),
         marketSources,
-        (session) => diyRuns.stepOf(session),
+        planStepOf: (session) => diyRuns.stepOf(session),
         publishPreflight,
-        approvalProbes,
-        (session) => diyRuns.inputOf(session),
-      ),
+        probes: approvalProbes,
+        planInputOf: (session) => diyRuns.inputOf(session),
+      }),
       gate: {
         deniedTools: (context) => {
           const sets = denySets(context);

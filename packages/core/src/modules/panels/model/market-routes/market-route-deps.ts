@@ -2,11 +2,10 @@ import type { BundleManager, InstalledModule, ModulePort, ProfileReload, Seam, S
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import type { SyncRowsSnapshot } from './market-route';
 import type { InstallRunner } from '../market-transaction/market-install-run';
-import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { RegistryFixDeps } from '../market-transaction/market-registry';
 import { rememberInstalledSource } from '../market-transaction/market-registry';
 import { removeDshBundle } from '../market-transaction/market-remove';
-import type { ReplaceBundleDeps } from './market-route';
+import type { BundleInstallDeps, ReplaceBundleDeps } from './market-route';
 import type { PluginLedger } from '../publish/plugin-ledger';
 
 export interface RouteDepsInput {
@@ -16,7 +15,7 @@ export interface RouteDepsInput {
   readonly runAll: InstallRunner['runAll'];
   readonly outputOf?: (() => string) | undefined;
   readonly registryFix: RegistryFixDeps;
-  readonly supplyAfter: (module: InstalledModule, change: BundleChange) => Promise<never> | Promise<unknown>;
+  readonly supplyAfter: BundleInstallDeps['supplyAfter'];
   readonly profileDir?: string | null | undefined;
   readonly seam?: Seam | undefined;
   readonly installed?: ((pkg: string) => InstalledModule) | undefined;
@@ -24,6 +23,7 @@ export interface RouteDepsInput {
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   readonly reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
   readonly modules?: (() => readonly { readonly pkg: string }[]) | undefined;
+  readonly syncRows?: (() => SyncRowsSnapshot | undefined) | undefined;
 }
 
 export function syncModuleRowsOf(
@@ -45,11 +45,11 @@ export function routeDepsOf(input: RouteDepsInput): ReplaceBundleDeps {
     runAll: input.runAll,
     ...(input.outputOf === undefined ? {} : { outputOf: input.outputOf }),
     profileDir,
-    syncRows: syncModuleRowsOf(profileDir, input.supply.modules),
+    syncRows: input.syncRows ?? syncModuleRowsOf(profileDir, input.supply.modules),
     modules: () => input.supply.modules.profileModules?.(profileDir ?? null) ?? [],
     rememberSource: (manager, pkg, registry, version) =>
       rememberInstalledSource(registryFix, manager, pkg, registry, version),
-    supplyAfter: input.supplyAfter as ReplaceBundleDeps['supplyAfter'],
+    supplyAfter: input.supplyAfter,
     remove: (pkg) =>
       removeDshBundle({ manager, pkg, profileDir, registryFix, ...(logger === undefined ? {} : { logger }) }),
     ...(input.seam === undefined ? {} : { seam: input.seam }),

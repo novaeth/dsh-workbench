@@ -27,3 +27,32 @@ export function originTargetOf(entry: Pick<ActivityEntry, 'origin'>): string | u
 export function rowIdOfEntry(entry: Pick<ActivityEntry, 'origin' | 'target'>): string {
   return rowIdOfTarget(originTargetOf(entry) ?? entry.target);
 }
+
+export type MarketTargetKind = 'unit' | 'plugin' | 'shared' | 'spec' | 'workbench';
+
+const TARGET_PREFIXES: readonly { readonly kind: MarketTargetKind; readonly prefix: string }[] = [
+  { kind: 'spec', prefix: 'spec:' },
+  { kind: 'plugin', prefix: 'plugin:' },
+  { kind: 'shared', prefix: 'shared:' },
+  { kind: 'workbench', prefix: 'workbench:' },
+  { kind: 'unit', prefix: 'unit:' },
+];
+
+export function targetKindOf(target: string): MarketTargetKind {
+  return TARGET_PREFIXES.find((one) => target.startsWith(one.prefix))?.kind ?? 'unit';
+}
+
+export function targetBodyOf(target: string): string {
+  const found = TARGET_PREFIXES.find((one) => target.startsWith(one.prefix));
+  return found === undefined ? target : target.slice(found.prefix.length);
+}
+
+export function specOfTarget(target: string): string | undefined {
+  if (targetKindOf(target) !== 'spec') return undefined;
+  const spec = targetBodyOf(target).trim();
+  return spec === '' ? undefined : spec;
+}
+
+export function pluginPkgOfTarget(target: string): string | undefined {
+  return targetKindOf(target) === 'plugin' ? targetBodyOf(target) : undefined;
+}
