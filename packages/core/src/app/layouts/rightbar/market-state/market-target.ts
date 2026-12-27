@@ -3,7 +3,7 @@ import type { ActivityEntry } from '@dsh-workbench/shared/contract/protocol/mark
 import type { MarketRow } from '../market-rows/market-row-types';
 
 export function targetIdOfId(id: string): string {
-  if (id.startsWith('unit:') || id.startsWith('plugin:') || id.startsWith('workbench:') || id.startsWith('spec:')) return id;
+  if (hasTargetPrefix(id) && !id.startsWith('shared:')) return id;
   if (id.startsWith('extension:')) return `shared:${id}`;
   if (id.startsWith('lib:')) return `shared:${id}`;
   return `unit:${id}`;
@@ -14,7 +14,7 @@ export function targetIdOfRow(row: MarketRow): string {
 }
 
 export function rowIdOfTarget(target: string): string {
-  if (target.startsWith('unit:')) return target.slice('unit:'.length);
+  if (target.startsWith('unit:')) return targetBodyOf(target);
   const shared = sharedIdOfTarget(target);
   if (shared !== undefined) return shared;
   return target;
@@ -37,6 +37,10 @@ const TARGET_PREFIXES: readonly { readonly kind: MarketTargetKind; readonly pref
   { kind: 'workbench', prefix: 'workbench:' },
   { kind: 'unit', prefix: 'unit:' },
 ];
+
+function hasTargetPrefix(target: string): boolean {
+  return TARGET_PREFIXES.some((one) => target.startsWith(one.prefix));
+}
 
 export function targetKindOf(target: string): MarketTargetKind {
   return TARGET_PREFIXES.find((one) => target.startsWith(one.prefix))?.kind ?? 'unit';

@@ -1,5 +1,5 @@
 import type { DataError, DataErrorCode, DataFailure, DataResult } from '@dsh-workbench/shared/host';
-import { dataCodeOfPage, pageFailureFactsOf } from '@dsh-workbench/shared/host';
+import { dataCodeOfPage, pageFailureOf, pageStatusOf } from '@dsh-workbench/shared/host';
 import type { BrowserReadResult } from '../browser/index.js';
 
 export function failure(code: DataErrorCode, message: string, extra: Partial<DataError> = {}): DataFailure {
@@ -21,14 +21,15 @@ export function asRecord(value: unknown): Record<string, unknown> | undefined {
 export function browserFailure(result: BrowserReadResult, loginUrl?: string): DataFailure {
   const pageCode = result.pageCode ?? result.code;
   const mapped = dataCodeOfPage(result.code);
-  const facts = pageFailureFactsOf(mapped === 'browser' ? pageCode : result.code, loginUrl);
+  const facts = pageFailureOf(mapped === 'browser' ? pageCode : result.code, loginUrl);
   const helpUrl = result.helpUrl ?? facts.helpUrl;
+  const status = pageStatusOf(result.code) ?? pageStatusOf(pageCode);
   return {
     ok: false,
     error: {
       code: facts.code,
       message: result.message,
-      ...(facts.status === undefined ? {} : { status: facts.status }),
+      ...(status === undefined ? {} : { status }),
       ...(result.detail === undefined ? {} : { detail: result.detail }),
       ...(result.hint === undefined ? {} : { hint: result.hint }),
       ...(helpUrl === undefined ? {} : { helpUrl }),
@@ -38,7 +39,7 @@ export function browserFailure(result: BrowserReadResult, loginUrl?: string): Da
 }
 
 export function pageFailure(pageCode: string, message: string, loginUrl?: string): DataFailure {
-  const facts = pageFailureFactsOf(pageCode, loginUrl);
+  const facts = pageFailureOf(pageCode, loginUrl);
   return {
     ok: false,
     error: {

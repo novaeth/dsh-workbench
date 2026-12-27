@@ -12,11 +12,7 @@ const AUTH_CODES: readonly string[] = [
 
 const PERMISSION_CODES: readonly string[] = ['FORBIDDEN', 'PERMISSION_DENIED', 'NO_PERMISSION', 'EACCES'];
 
-const PLAN_ONLY_CODES: Readonly<Record<string, DataErrorCode>> = {
-  'too-many-steps': 'invalid-request',
-  'too-many-iterations': 'invalid-request',
-  'repeat-invalid': 'invalid-request',
-};
+const INVALID_REQUEST_CODES: readonly string[] = ['TOO_MANY_STEPS', 'TOO_MANY_ITERATIONS', 'REPEAT_INVALID'];
 
 const PARSE_CODES: readonly string[] = ['PARSE', 'SHAPE', 'PATH_MISSING', 'TOO_LARGE', 'REF_MISSING'];
 
@@ -72,12 +68,10 @@ export function dataCodeOfPage(pageCode: string): DataErrorCode {
   if (status === 403) return 'permission-denied';
   if (status !== undefined) return 'http';
   if (PARSE_CODES.includes(normalized)) return 'parse';
-  const planOnly = PLAN_ONLY_CODES[pageCode.trim()];
-  if (planOnly !== undefined) return planOnly;
+  if (INVALID_REQUEST_CODES.includes(normalized)) return 'invalid-request';
   if (normalized === 'AUTH' || normalized === 'HTTP') {
     return normalized.toLowerCase() as DataErrorCode;
   }
-  if (normalized === 'NOT_ON_SITE' || normalized === 'FETCH_FAILED') return 'browser';
   return 'browser';
 }
 
@@ -87,7 +81,7 @@ export function dataCodeOfPage(pageCode: string): DataErrorCode {
  * @param loginUrl 站点的登录地址，只在归成 auth 时带上。
  * @returns 错误码与可选的 status / pageCode / helpUrl。
  */
-export function pageFailureFactsOf(
+export function pageFailureOf(
   pageCode: string,
   loginUrl?: string | undefined,
 ): Pick<DataError, 'code'> & Partial<Pick<DataError, 'status' | 'pageCode' | 'helpUrl'>> {
@@ -99,4 +93,13 @@ export function pageFailureFactsOf(
     ...(pageCode === '' ? {} : { pageCode }),
     ...(code === 'auth' && loginUrl !== undefined ? { helpUrl: loginUrl } : {}),
   };
+}
+
+/**
+ * 从页面码里取 HTTP 状态码，认连字符与下划线两种写法。
+ * @param pageCode 页面脚本或通道回的原始码。
+ * @returns `http-NNN` / `HTTP_NNN` 形态时为那个三位数，否则 undefined。
+ */
+export function pageStatusOf(pageCode: string): number | undefined {
+  return statusOf(pageCode);
 }

@@ -1,11 +1,11 @@
 import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/readers/data.js';
-import { pageFailureFactsOf } from './page-code.js';
+import { pageFailureOf } from './page-code.js';
 
 function stepError(one: Record<string, unknown>, loginUrl: string | undefined): DataError {
   const pageCode = typeof one['code'] === 'string' ? one['code'] : 'shape';
   return {
     message: typeof one['message'] === 'string' ? one['message'] : '这一步没读成',
-    ...pageFailureFactsOf(pageCode, loginUrl),
+    ...pageFailureOf(pageCode, loginUrl),
     pageCode,
     ...(typeof one['hint'] === 'string' && one['hint'] !== '' ? { hint: one['hint'] } : {}),
   };

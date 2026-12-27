@@ -79,4 +79,31 @@ describe('同一个页内码，换一条读路径也得是同一个结论', () =
       if (!out['rows']?.ok) expect(out['rows'].error.code).toBe('invalid-request');
     }
   });
+
+  it('★ 同一个码换大小写或连字符写法，归类不变（模块内只有一套归一化）', async () => {
+    for (const code of ['TOO-MANY-STEPS', 'too_many_steps', 'Too-Many-Steps']) {
+      const out = await planReader(code).plan(PLAN);
+      if (!out['rows']?.ok) expect(out['rows'].error.code).toBe('invalid-request');
+    }
+    for (const code of ['TOO-LARGE', 'too_large']) {
+      const out = await planReader(code).plan(PLAN);
+      if (!out['rows']?.ok) expect(out['rows'].error.code).toBe('parse');
+    }
+  });
+
+  it('★ requestMany 也走同一份归类：每条各自归 auth，不是一边 auth 一边 browser', async () => {
+    const page = {
+      ok: true,
+      results: {
+        a: { ok: false, code: 'auth-failed', message: '缺凭据' },
+        b: { ok: false, code: 'too-large', message: '超限' },
+      },
+    };
+    const out = await recipeReader(page).requestMany(RECIPE, { a: {}, b: {} });
+
+    expect(out['a']?.ok).toBe(false);
+    expect(out['b']?.ok).toBe(false);
+    if (!out['a']?.ok) expect(out['a'].error.code).toBe('auth');
+    if (!out['b']?.ok) expect(out['b'].error.code).toBe('parse');
+  });
 });
