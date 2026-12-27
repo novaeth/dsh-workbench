@@ -21,6 +21,7 @@ const sourcesOf = () => ({
   index: read(pkg('src/modules/panels/index.ts')),
   unit: read(pkg('src/modules/panels/unit.ts')),
   toolbox: read(pkg('src/modules/panels/model/tools/toolbox.ts')),
+  surface: read(pkg('src/modules/panels/model/tools/tool-surface.ts')),
 });
 
 const subpackWired = (toolbox) =>
@@ -53,7 +54,7 @@ export const checks = [
   {
     title: '★ DIY 那一跳是窄门工具：只装本工作区里的模块（不接任意路径），装完顺手在会话的工作区上板',
     run(_ctx, report) {
-      const { tools, unit, index } = sourcesOf();
+      const { tools, unit, surface } = sourcesOf();
       const doorKept =
         tools.includes('insideRoot(root, found.dir)') &&
         tools.includes('modulesIn(root') &&
@@ -64,7 +65,7 @@ export const checks = [
           tools.includes('market.installBundle(found.dir') &&
           tools.includes('showOrReason(panels, found.unit, root)') &&
           unit.includes('DIY_TOOL') &&
-          index.includes('registerDiyTools('),
+          surface.includes('registerDiyTools('),
         doorKept ? '' : '它开始接调用方给的路径了 / 窄门守卫或上板那一步没了',
       );
     },
@@ -84,11 +85,12 @@ export const checks = [
     title: '★ DIY 那一族收在六个 DIY 子包里：开包才进上下文，调到时还有一道自己的落点闸',
     run(_ctx, report) {
 
-      const { tools, index, toolbox } = sourcesOf();
+      const { tools, index, toolbox, surface } = sourcesOf();
       const visibility =
         subpackWired(toolbox) &&
+        surface.includes('PANELS_TOOL_FAMILIES.toolbox') &&
         index.includes('toolbox.deniedTools(') &&
-        index.includes('registerToolboxTools(');
+        index.includes('registerPanelsToolSurface(');
       const door = tools.includes('workspaceOf(ctx, exec)') && tools.includes('throw new Error');
       report(
         '★ DIY 那一族收在六个 DIY 子包里：开包才进上下文，调到时还有一道自己的落点闸',
@@ -288,6 +290,7 @@ export const checks = [
         read(pkg('src/modules/panels/model/diy-record/diy-record-prepare-tool.ts')),
       ].join('\n');
       const index = read(pkg('src/modules/panels/index.ts'));
+      const surface = read(pkg('src/modules/panels/model/tools/tool-surface.ts'));
       const writes = blockOf(unit, 'WRITE_TOOLS');
       const reads = blockOf(unit, 'READ_TOOLS');
       const wrong = !writes.includes('DIY_RECORD_PREPARE_TOOL')
@@ -302,8 +305,9 @@ export const checks = [
                 ? '收工没收干净：停捕获与收标签都要走 releaseRecord'
                 : !index.includes('DIY_RECORD_SERVICE') ||
                     !index.includes('diyRecordRoutes(record)') ||
-                    !/registerRecordTools\(ctx, record[,)]/.test(index)
-                  ? '这一族没在 index.ts 里接上（服务 / 路由 / 工具三处）'
+                    !surface.includes('record: recordToolDescriptors') ||
+                    !surface.includes('PANELS_TOOL_FAMILIES.record')
+                  ? '这一族没在宿主接线里接上（服务 / 路由 / 工具三处）'
                   : '';
       report(
         '★ 录制交接只碰自己那一扇窗，且收工收干净（ADR-0064）',

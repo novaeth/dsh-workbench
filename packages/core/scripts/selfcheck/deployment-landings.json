@@ -110,36 +110,24 @@
       "reason": "启动页把部署形态交给修复卡；只消费 host-requirement 的 deploymentOf",
       "tests": {
         "web": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-view.test.ts",
           "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
         ],
         "desktop": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts",
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-view.test.ts",
           "packages/core/src/app/layouts/__tests__/host-requirement.test.ts"
         ]
       }
     },
-    "ui.fault-card": {
-      "path": "packages/core/src/app/layouts/env-gate/fault-card.ts",
-      "reason": "启动页故障卡：Desktop 不带宿主升级命令，复制给 agent 时写对部署形态",
+    "ui.gate-view": {
+      "path": "packages/core/src/app/layouts/env-gate/gate-view.ts",
+      "reason": "启动页修复卡与故障卡：Desktop 不带宿主升级命令，复制给 agent 时写对部署形态",
       "tests": {
         "web": [
-          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-view.test.ts"
         ],
         "desktop": [
-          "packages/core/src/app/layouts/env-gate/__tests__/fault-card.test.ts"
-        ]
-      }
-    },
-    "ui.fix-card": {
-      "path": "packages/core/src/app/layouts/env-gate/fix-card.ts",
-      "reason": "启动页修复卡：Desktop 不给命令行，换成不带冒号的升级步骤",
-      "tests": {
-        "web": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
-        ],
-        "desktop": [
-          "packages/core/src/app/layouts/env-gate/__tests__/gate-host-version.test.ts"
+          "packages/core/src/app/layouts/env-gate/__tests__/gate-view.test.ts"
         ]
       }
     },

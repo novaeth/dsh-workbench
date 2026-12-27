@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { read, SHARED_SRC, SRC, walk } from '../lib.mjs';
 
 const SURFACE_ROWS = [
-  '启动页兜底卡|core|app/layouts/env-gate/fault-card.ts|mode: \'fallback\'|prompt:',
-  '启动页兜底卡的出口按钮|core|app/layouts/env-gate/fix-card.ts|askAgent.copy|writeClipboard',
+  '启动页兜底卡|core|app/layouts/env-gate/gate-view.ts|mode: \'fallback\'|prompt:',
+  '启动页兜底卡的出口按钮|core|app/layouts/env-gate/gate-dom.ts|askAgent.copy|writeClipboard',
   '模块卡阻断|shared|api/blocker-table.ts|ask-agent|askAgentActionOf',
   '看板读失败|core|app/layouts/rightbar/board/BoardReadFailed.tsx|askAgentActionOf',
   '卡片渲染崩溃|shared|components/card/frame/CardBoundary.tsx|askAgent.copy|askAgent.copied',

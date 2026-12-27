@@ -243,12 +243,12 @@ export const checks = [
     }),
   check('★ DIY 模式挂不起来时，启动体检会摆出来并停在那一页（不是进去才发现）', (_ctx, report) => {
 
-      const [preflight, route, health, gate, gateText, launcher] = [
+      const [preflight, route, health, gate, gateView, launcher] = [
         read(pkg('../adapter-probe/src/preflight/preflight.ts')),
         read(pkg('../adapter-probe/src/preflight/preflight-route.ts')),
         read(pkg('../adapter-probe/src/preflight/diy-preset-health.ts')),
         read(pkg('src/app/layouts/env-gate/boot-gate.ts')),
-        read(pkg('src/app/layouts/env-gate/gate-text.ts')),
+        read(pkg('src/app/layouts/env-gate/gate-view.ts')),
         read(pkg('bin/dsh-workbench')),
       ];
       const command = /DIY_UPGRADE_COMMAND = '([^']+)'/.exec(health)?.[1];
@@ -256,7 +256,10 @@ export const checks = [
         preflight.includes('diyGap') && preflight.includes('probeDiy') && health.includes('agentPresets');
       const routeSide = route.includes('createDiyPresetProbe');
       const clientSide =
-        gate.includes('diyGap') && gateText.includes("t('env.diy.ok')") && gateText.includes("t('env.diy.short')");
+        gate.includes('gateViewOf(') &&
+        gateView.includes('diyGap') &&
+        gateView.includes("t('env.diy.ok')") &&
+        gateView.includes("t('env.diy.short')");
       const sameCommand = command !== undefined && launcher.includes(command);
       report(
         '★ DIY 模式挂不起来时，启动体检会摆出来并停在那一页（不是进去才发现）',
