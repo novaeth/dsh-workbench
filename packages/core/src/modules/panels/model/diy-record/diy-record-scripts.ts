@@ -1,9 +1,16 @@
-import { CALL_CAP, BODY_MAX, RECORD_BAR_KEY, RECORD_FRESH_KEY, RECORD_KEY, RECORD_KEEP_KEY, RECORD_OFF_KEY } from './diy-record-keys';
+import { CALL_CAP, BODY_MAX } from './diy-record-keys';
 import {
   RECORD_ARM_BAR_ITEMS_SCRIPT,
   RECORD_ARM_BAR_SCRIPT,
   RECORD_ARM_BAR_WIRING_SCRIPT,
 } from './diy-record-bar-scripts';
+import {
+  RECORD_BLANK_STATE,
+  clearWindowKeysLoopSnippet,
+  recordKeyConst,
+  recordKeysConst,
+  removeRecordBarResizeSnippet,
+} from './diy-record-script-fragments';
 
 export {
   RECORD_ARM_BAR_ITEMS_SCRIPT,
@@ -20,11 +27,10 @@ export {
 } from './diy-record-keys';
 
 export const RECORD_ARM_STATE_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const KEEP = ${JSON.stringify(RECORD_KEEP_KEY)};
+${recordKeysConst(['KEY', 'KEEP'])}
   const CAP = ${String(CALL_CAP)};
   const BODY_MAX = ${String(BODY_MAX)};
-  const blank = () => ({ phase: 'recording', t0: Date.now(), t1: null, href: location.href, dropped: 0, calls: [], shots: 0 });
+  const blank = () => (${RECORD_BLANK_STATE});
   const readKeep = () => {
     try {
       const raw = sessionStorage.getItem(KEEP);
@@ -121,7 +127,7 @@ export const RECORD_ARM_STATE_SCRIPT = `(() => {
 })()`;
 
 export const RECORD_ARM_SNAP_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
+${recordKeyConst('KEY')}
   const state = window[KEY];
   if (state === null || typeof state !== 'object') return { ok: false, code: 'not-armed' };
   const keep = state.__api !== undefined && typeof state.__api.keep === 'function' ? state.__api.keep : () => {};
@@ -214,11 +220,9 @@ export const RECORD_ARM_SNAP_SCRIPT = `(() => {
 })()`;
 
 export const RECORD_ARM_NET_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const OFF = ${JSON.stringify(RECORD_OFF_KEY)};
-  const FRESH = ${JSON.stringify(RECORD_FRESH_KEY)};
+${recordKeysConst(['KEY', 'OFF', 'FRESH'])}
   const END_WINDOW_MS = 4000;
-  const BAR = ${JSON.stringify(RECORD_BAR_KEY)};
+${recordKeyConst('BAR')}
   const state = window[KEY];
   if (state === null || typeof state !== 'object') return { ok: false, code: 'not-armed' };
   if (typeof window[OFF] === 'function') {
@@ -316,11 +320,7 @@ export const RECORD_ARM_NET_SCRIPT = `(() => {
       } catch (error) {}
     }
     const shell = window[BAR];
-    if (shell !== null && typeof shell === 'object' && typeof shell.removeResize === 'function') {
-      try {
-        shell.removeResize();
-      } catch (error) {}
-    }
+${removeRecordBarResizeSnippet('    ')}
   };
   window[FRESH] = true;
   state.__ready = true;
@@ -336,25 +336,16 @@ export const RECORD_ARM_NET_SCRIPT = `(() => {
 })()`;
 
 export const RECORD_RESET_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const KEEP = ${JSON.stringify(RECORD_KEEP_KEY)};
-  const OFF = ${JSON.stringify(RECORD_OFF_KEY)};
-  const BAR = ${JSON.stringify(RECORD_BAR_KEY)};
-  const FRESH = ${JSON.stringify(RECORD_FRESH_KEY)};
+${recordKeysConst(['KEY', 'KEEP', 'OFF', 'BAR', 'FRESH'])}
   try {
     sessionStorage.removeItem(KEEP);
   } catch (error) {}
-  for (const name of [KEY, OFF, BAR, FRESH]) {
-    try {
-      delete window[name];
-    } catch (error) {}
-    window[name] = undefined;
-  }
+${clearWindowKeysLoopSnippet()}
   return { ok: true };
 })()`;
 
 export const RECORD_READY_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
+${recordKeyConst('KEY')}
   const state = window[KEY];
   return {
     ready: state !== null && typeof state === 'object' && state.__ready === true,

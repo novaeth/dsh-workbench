@@ -1,19 +1,14 @@
-import { RECORD_BAR_KEY, RECORD_FRESH_KEY, RECORD_KEY, RECORD_KEEP_KEY, RECORD_OFF_KEY } from './diy-record-scripts';
+import {
+  clearWindowKeysSnippet,
+  readRecordStateSnippet,
+  recordKeysConst,
+  removeRecordBarResizeSnippet,
+} from './diy-record-script-fragments';
 
 export const RECORD_READ_SCRIPT = `(async () => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const KEEP = ${JSON.stringify(RECORD_KEEP_KEY)};
-  const OFF = ${JSON.stringify(RECORD_OFF_KEY)};
+${recordKeysConst(['KEY', 'KEEP', 'OFF'])}
   const BEAT_WAIT = 3000;
-  let state = window[KEY] !== null && typeof window[KEY] === 'object' ? window[KEY] : null;
-  if (state === null) {
-    try {
-      const raw = sessionStorage.getItem(KEEP);
-      state = raw === null ? null : JSON.parse(raw);
-    } catch (error) {
-      state = null;
-    }
-  }
+${readRecordStateSnippet()}
   if (state === null || typeof state !== 'object') return { ok: false, code: 'not-armed', phase: 'none', calls: [], hooked: false };
   const page = (hooked) => ({
     ok: true,
@@ -47,20 +42,8 @@ export const RECORD_READ_SCRIPT = `(async () => {
 })()`;
 
 export const RECORD_STOP_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const KEEP = ${JSON.stringify(RECORD_KEEP_KEY)};
-  const OFF = ${JSON.stringify(RECORD_OFF_KEY)};
-  const BAR = ${JSON.stringify(RECORD_BAR_KEY)};
-  const FRESH = ${JSON.stringify(RECORD_FRESH_KEY)};
-  let state = window[KEY] !== null && typeof window[KEY] === 'object' ? window[KEY] : null;
-  if (state === null) {
-    try {
-      const raw = sessionStorage.getItem(KEEP);
-      state = raw === null ? null : JSON.parse(raw);
-    } catch (error) {
-      state = null;
-    }
-  }
+${recordKeysConst(['KEY', 'KEEP', 'OFF', 'BAR', 'FRESH'])}
+${readRecordStateSnippet()}
   let unhooked = 0;
   if (typeof window[OFF] === 'function') {
     try {
@@ -69,37 +52,14 @@ export const RECORD_STOP_SCRIPT = `(() => {
     } catch (error) {}
   }
   const shell = window[BAR];
-  if (shell !== null && typeof shell === 'object' && typeof shell.removeResize === 'function') {
-    try {
-      shell.removeResize();
-    } catch (error) {}
-  }
+${removeRecordBarResizeSnippet()}
   const bar = document.getElementById('__dsh-record-bar');
   if (bar !== null) bar.remove();
   const glow = document.getElementById('__dsh-record-glow');
   if (glow !== null) glow.remove();
   const sheet = document.getElementById('__dsh-record-bar-style');
   if (sheet !== null) sheet.remove();
-  try {
-    delete window[KEY];
-  } catch (error) {
-    window[KEY] = undefined;
-  }
-  try {
-    delete window[OFF];
-  } catch (error) {
-    window[OFF] = undefined;
-  }
-  try {
-    delete window[BAR];
-  } catch (error) {
-    window[BAR] = undefined;
-  }
-  try {
-    delete window[FRESH];
-  } catch (error) {
-    window[FRESH] = undefined;
-  }
+${clearWindowKeysSnippet()}
   try {
     sessionStorage.removeItem(KEEP);
   } catch (error) {}
@@ -107,17 +67,8 @@ export const RECORD_STOP_SCRIPT = `(() => {
 })()`;
 
 export const RECORD_SNAP_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const KEEP = ${JSON.stringify(RECORD_KEEP_KEY)};
-  let state = window[KEY] !== null && typeof window[KEY] === 'object' ? window[KEY] : null;
-  if (state === null) {
-    try {
-      const raw = sessionStorage.getItem(KEEP);
-      state = raw === null ? null : JSON.parse(raw);
-    } catch (error) {
-      state = null;
-    }
-  }
+${recordKeysConst(['KEY', 'KEEP'])}
+${readRecordStateSnippet()}
   if (state === null || typeof state !== 'object') return { ok: false, code: 'not-armed' };
   const snap = state.snap;
   if (snap === null || typeof snap !== 'object') return { ok: false, code: 'no-snap' };

@@ -1,8 +1,9 @@
 import {
-  RECORD_BAR_KEY,
-  RECORD_FRESH_KEY,
-  RECORD_KEY,
-} from './diy-record-keys';
+  RECORD_BLANK_STATE,
+  recordKeyConst,
+  recordKeysConst,
+  removeRecordBarResizeSnippet,
+} from './diy-record-script-fragments';
 
 
 const CROP_SVG =
@@ -27,19 +28,14 @@ const CROP_ICON = iconHtmlOf(CROP_SVG, 13);
 const SQUARE_ICON = iconHtmlOf(SQUARE_SVG, 12);
 
 export const RECORD_ARM_BAR_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const BAR = ${JSON.stringify(RECORD_BAR_KEY)};
+${recordKeysConst(['KEY', 'BAR'])}
   if (window[KEY] === null || typeof window[KEY] !== 'object') {
-    window[KEY] = { phase: 'recording', t0: Date.now(), t1: null, href: location.href, dropped: 0, calls: [], shots: 0 };
+    window[KEY] = ${RECORD_BLANK_STATE};
   }
   const state = window[KEY];
   const recent = window[BAR];
   const shell = recent !== null && typeof recent === 'object' ? recent : {};
-  if (recent !== null && typeof recent === 'object' && typeof recent.removeResize === 'function') {
-    try {
-      recent.removeResize();
-    } catch (error) {}
-  }
+${removeRecordBarResizeSnippet('  ', 'recent')}
   let bar = document.getElementById('__dsh-record-bar');
   if (bar === null) {
     bar = document.createElement('div');
@@ -143,7 +139,7 @@ export const RECORD_ARM_BAR_SCRIPT = `(() => {
 })()`;
 
 export const RECORD_ARM_BAR_ITEMS_SCRIPT = `(() => {
-  const BAR = ${JSON.stringify(RECORD_BAR_KEY)};
+${recordKeyConst('BAR')}
   const shell = window[BAR];
   if (shell === null || typeof shell !== 'object' || shell.bar === null || typeof shell.bar !== 'object') {
     return { ok: false, code: 'no-bar' };
@@ -169,9 +165,7 @@ export const RECORD_ARM_BAR_ITEMS_SCRIPT = `(() => {
 })()`;
 
 export const RECORD_ARM_BAR_WIRING_SCRIPT = `(() => {
-  const KEY = ${JSON.stringify(RECORD_KEY)};
-  const BAR = ${JSON.stringify(RECORD_BAR_KEY)};
-  const FRESH = ${JSON.stringify(RECORD_FRESH_KEY)};
+${recordKeysConst(['KEY', 'BAR', 'FRESH'])}
   const state = window[KEY];
   const shell = window[BAR];
   if (state === null || typeof state !== 'object' || shell === null || typeof shell !== 'object' || shell.nodes === undefined) {
