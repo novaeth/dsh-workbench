@@ -93,7 +93,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
       seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
     });
 
-    await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
+    await expect(set.modules.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['issues'] },
     ]);
   });
@@ -103,7 +103,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
     writeSite(home, 'demo', '1.0.0');
     const set = createAdapterSet({ get: () => undefined } as never, {});
 
-    await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
+    await expect(set.modules.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['issues'] },
     ]);
   });
@@ -120,7 +120,7 @@ describe('AdapterSet · 2.2.x 已装扩展可见性', () => {
       seam: createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-visibility-seam' }),
     });
 
-    await expect(set.supply.installedPluginSites?.()).resolves.toEqual([
+    await expect(set.modules.installedPluginSites?.()).resolves.toEqual([
       { name: 'demo', version: '1.0.0', commands: ['builds'] },
     ]);
   });

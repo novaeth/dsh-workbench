@@ -1,8 +1,8 @@
-import type { InstalledModule, SupplyPort } from '@dsh-workbench/shared/host';
+import type { InstalledModule, ModulePort } from '@dsh-workbench/shared/host';
 import { readSelfUpdateMarkerFile } from '@dsh-workbench/shared/host';
 
 export interface ExternalSwapDeps {
-  readonly supply: Pick<SupplyPort, 'startSelfUpdate'>;
+  readonly supply: Pick<ModulePort, 'startSelfUpdate'>;
   readonly installed: ((pkg: string) => InstalledModule) | undefined;
   readonly dshHome: string;
   readonly profile: string;

@@ -196,34 +196,37 @@ export function harness(options: {
   const selfUpdates: SelfUpdateRequest[] = [];
   const release = createReleaseProbe();
   const supply = {
-    beforeLibInstall: () => undefined,
-    afterLibInstall: () => undefined,
-    latestVersion: release.latestVersion,
-    missingReleaseParts: release.missingReleaseParts,
-    probeRelease: release.probeRelease,
-    versionManifestOf: release.versionManifestOf,
-    isolatedRoot: () => '/tmp/wb-harness-runtime',
-    isolatedHome: () => '/tmp/wb-harness-home',
-    modules: { isolatedRoot: () => '/tmp/wb-harness-runtime', isolatedHome: () => '/tmp/wb-harness-home' },
-    packageRouteOf: async () => undefined,
-    isNewerVersion,
-    pluginInstallPlan: (plan: { spec: string; command: string }) => ({
-      ok: true,
-      steps: [
-        { kind: 'run', line: `npm i --prefix '/tmp/wb-harness-plugins' '${plan.spec}'` },
-        { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
-      ],
-    }),
-    resolvePluginSource: (
-      _source: SupplySource | undefined,
-      _env: Readonly<Record<string, string | undefined>>,
-      options?: { readonly command?: string; readonly plugin?: string; readonly mode?: string },
-    ) => {
-      if (options?.mode === 'remove') {
-        const line = `${quoteShellArg(options.command ?? 'opencli')} plugin uninstall ${quoteShellArg(options.plugin ?? '')}`;
-        return { ok: true, steps: [{ kind: 'run', line }], line };
-      }
-      return { ok: false, problem: 'not-declared' };
+    env: {
+      latestVersion: release.latestVersion,
+      missingReleaseParts: release.missingReleaseParts,
+      probeRelease: release.probeRelease,
+      versionManifestOf: release.versionManifestOf,
+      pluginInstallPlan: (plan: { spec: string; command: string }) => ({
+        ok: true,
+        steps: [
+          { kind: 'run', line: `npm i --prefix '/tmp/wb-harness-plugins' '${plan.spec}'` },
+          { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
+        ],
+      }),
+      resolvePluginSource: (
+        _source: SupplySource | undefined,
+        _env: Readonly<Record<string, string | undefined>>,
+        options?: { readonly command?: string; readonly plugin?: string; readonly mode?: string },
+      ) => {
+        if (options?.mode === 'remove') {
+          const line = `${quoteShellArg(options.command ?? 'opencli')} plugin uninstall ${quoteShellArg(options.plugin ?? '')}`;
+          return { ok: true, steps: [{ kind: 'run', line }], line };
+        }
+        return { ok: false, problem: 'not-declared' };
+      },
+    },
+    modules: {
+      beforeLibInstall: () => undefined,
+      afterLibInstall: () => undefined,
+      isolatedRoot: () => '/tmp/wb-harness-runtime',
+      isolatedHome: () => '/tmp/wb-harness-home',
+      packageRouteOf: async () => undefined,
+      isNewerVersion,
     },
   } as unknown as SupplyPort;
   const market = createMarketService({

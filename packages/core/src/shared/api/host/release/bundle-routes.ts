@@ -1,6 +1,7 @@
 import { basename, dirname } from 'node:path';
 import type { DiagRecorder, DshHostContext } from '@dsh-workbench/shared/host';
 import {
+  adaptersOf,
   builtinCommandsOf,
   builtinMissingOf,
   corePeerBlockOf,
@@ -16,10 +17,11 @@ import {
   dshVersionIn,
   isValidVersion,
   param,
-  supplyPortOf,
   UNITS_SERVICE,
   type BundleManager,
+  type ModulePort,
   type RouteHandler,
+  type SupplyPort,
   type UnitTitle,
   seamOf,
   type Seam,
@@ -53,8 +55,7 @@ function registryOf(search: URLSearchParams): BundleRegistry | undefined {
 
 export function bundleRegistriesHandler(ctx: DshHostContext): RouteHandler {
   return async () => {
-    const supply = supplyPortOf(ctx);
-    const manager = supply.readBundleManager(ctx);
+    const manager = adaptersOf(ctx).modules.readBundleManager(ctx);
     const payload: BundleRegistriesPayload =
       manager === undefined
         ? { available: false, registries: null }
@@ -100,13 +101,14 @@ export function moduleVersionsHandler(
   journal?: MarketJournal | undefined,
 ): RouteHandler {
   return async (search) => {
-    const supply = supplyPortOf(ctx);
+    const adapters = adaptersOf(ctx);
+    const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
     const channelsNow = prereleaseChannels?.() ?? [];
-    const manager = supply.readBundleManager(ctx);
-    const dir = supply.profileDirOf(ctx);
+    const manager = supply.modules.readBundleManager(ctx);
+    const dir = supply.modules.profileDirOf(ctx);
     const installAnchor = dshInstallAnchorOf(ctx);
     const dshVersion = dshVersionIn(installAnchor);
-    const unreadable = supply.unreadableModules?.(dir) ?? [];
+    const unreadable = supply.modules.unreadableModules?.(dir) ?? [];
     noteUnreadableModules(diag, unreadable);
     if (manager === undefined) {
       const payload: ModuleVersionsPayload = {
@@ -115,7 +117,7 @@ export function moduleVersionsHandler(
       };
       return { ok: true, ...payload };
     }
-    const found = supply.profileModules(dir);
+    const found = supply.modules.profileModules(dir);
     const refusals = new Map<string, readonly string[]>(
       ((ctx.get(UNITS_SERVICE) as { refusals(): readonly UnitRefusal[] } | undefined)?.refusals() ?? [])
         .filter((one) => one.unit !== '')
@@ -146,7 +148,7 @@ export function moduleVersionsHandler(
               const probed =
                 !probeable || seam === undefined || registry === undefined
                   ? undefined
-                  : await supply.latestVersion({
+                  : await supply.env.latestVersion({
                       seam,
                       name: module.pkg,
                       registry,
@@ -161,7 +163,7 @@ export function moduleVersionsHandler(
                 seam !== undefined &&
                 registry !== undefined &&
                 probed !== undefined &&
-                supply.isNewerVersion(probed, module.version) &&
+                supply.modules.isNewerVersion(probed, module.version) &&
                 manager.listVersions !== undefined
                   ? await manager.listVersions(module.pkg, registry).catch(() => null)
                   : null;
@@ -171,23 +173,23 @@ export function moduleVersionsHandler(
               const candidate =
                 newest === undefined
                   ? probed
-                  : probed === undefined || supply.isNewerVersion(newest, probed)
+                  : probed === undefined || supply.modules.isNewerVersion(newest, probed)
                     ? newest
                     : probed;
               const latest =
-                candidate !== undefined && !supply.isNewerVersion(module.version, candidate) ? candidate : undefined;
-              const raw = supply.moduleDeclarationOf(dir, module.pkg);
+                candidate !== undefined && !supply.modules.isNewerVersion(module.version, candidate) ? candidate : undefined;
+              const raw = supply.modules.moduleDeclarationOf(dir, module.pkg);
               const declared = raw === undefined ? [] : declarationProblemsOf(module.pkg, raw);
               const title = titleOf(raw);
               const refused = refusals.get(module.unit) ?? (declared.length === 0 ? undefined : declared);
               const latestRaw =
                 latest === undefined || latest === module.version || seam === undefined || registry === undefined
                   ? undefined
-                  : await supply.registryDeclarationOf({ seam, name: module.pkg, registry, force });
+                  : await supply.modules.registryDeclarationOf({ seam, name: module.pkg, registry, force });
               const latestManifest =
                 latest === undefined || latest === module.version || seam === undefined || registry === undefined
                   ? undefined
-                  : await supply.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
+                  : await supply.env.versionManifestOf({ seam, name: module.pkg, version: latest, registry, force });
               const peerBlocked =
                 latestRaw === undefined
                   ? undefined
@@ -302,7 +304,7 @@ function refusedInspection(problems: readonly string[]): BundleInspection | unde
 }
 
 async function rawDeclarationOf(
-  supply: ReturnType<typeof supplyPortOf>,
+  supply: Pick<ModulePort, 'pathDeclarationOf' | 'registryDeclarationOf'>,
   spec: string,
   inspection: BundleInspection,
   ctx: DshHostContext,
@@ -331,7 +333,7 @@ async function rawDeclarationOf(
 }
 
 async function packageOverride(
-  supply: ReturnType<typeof supplyPortOf>,
+  supply: SupplyPort,
   spec: string,
   inspection: BundleInspection,
   ctx: DshHostContext,
@@ -344,14 +346,14 @@ async function packageOverride(
   const registry =
     fromInspection ??
     (typeof asked === 'string' ? asked : ((await manager.registries())?.resolved ?? undefined));
-  const route = await supply.packageRouteOf({
+  const route = await supply.modules.packageRouteOf({
     spec,
     ...(seam === undefined ? {} : { seam }),
     ...(registry === undefined ? {} : { registry }),
   });
   if (route !== undefined && route.kind === 'dsh-module') {
     if (inspection.status === 'accepted') return undefined;
-    const ref = supply.splitNpmSpec(spec);
+    const ref = supply.env.splitNpmSpec(spec);
     const pkg = route.pkg ?? ref?.name ?? spec.trim();
     const local = spec.startsWith('/') || /^[A-Za-z]:[\\/]/.test(spec);
     return {
@@ -365,7 +367,7 @@ async function packageOverride(
   }
   if (route !== undefined && route.kind === 'runtime-plugin') {
     if (inspection.status !== 'refused') return undefined;
-    const ref = supply.splitNpmSpec(spec);
+    const ref = supply.env.splitNpmSpec(spec);
     return {
       status: 'plugin',
       pkg: route.pkg ?? ref?.name ?? spec.trim(),
@@ -375,7 +377,7 @@ async function packageOverride(
     };
   }
   return route?.kind === 'neither' && inspection.status === 'accepted'
-    ? { status: 'refused', problem: 'not-a-module-or-plugin', reason: supply.refusalReason() }
+    ? { status: 'refused', problem: 'not-a-module-or-plugin', reason: supply.modules.refusalReason() }
     : undefined;
 }
 
@@ -385,8 +387,9 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
     if (spec === undefined) {
       return { ok: false, error: { code: 'workbench/no-spec', message: '要预检哪个包？缺 spec。' } };
     }
-    const supply = supplyPortOf(ctx);
-    const manager = supply.readBundleManager(ctx);
+    const adapters = adaptersOf(ctx);
+    const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
+    const manager = supply.modules.readBundleManager(ctx);
     if (manager === undefined) {
       return {
         ok: false,
@@ -402,18 +405,18 @@ export function bundleInspectHandler(ctx: DshHostContext): RouteHandler {
       };
     }
     const override = await packageOverride(supply, spec, inspection, ctx, manager, asked);
-    const declared = override === undefined ? await rawDeclarationOf(supply, spec, inspection, ctx, manager) : undefined;
+    const declared = override === undefined ? await rawDeclarationOf(supply.modules, spec, inspection, ctx, manager) : undefined;
     const refused =
       override ??
       (declared === undefined
         ? undefined
-        : refusedInspection(supply.declarationRefusalOf(declared.subject, declared.raw)));
+        : refusedInspection(supply.modules.declarationRefusalOf(declared.subject, declared.raw)));
     let finalInspection = refused ?? inspection;
     if (finalInspection.status === 'accepted' && declared !== undefined) {
       const manifest = readDeclaration(declared.subject, declared.raw).manifest;
       const origins = manifest?.host.origins;
       if (origins !== undefined) finalInspection = { ...finalInspection, origins };
-      const catalogPath = supply.cliCatalogPath?.();
+      const catalogPath = supply.modules.cliCatalogPath?.();
       if (manifest !== undefined && catalogPath !== undefined) {
         const missing = builtinMissingOf(manifest.needs, builtinCommandsOf(catalogPath));
         if (missing.length > 0) {

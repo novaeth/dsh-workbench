@@ -1,11 +1,10 @@
-import type { Seam } from '@dsh-workbench/shared/host';
+import type { EnvSupplyPort, Seam } from '@dsh-workbench/shared/host';
 import {
   declarationApiVersionOf,
   dshCompatibilityOf,
   dshRequirementsOf,
   prereleaseChannelOf,
   SUPPORTED_API_VERSIONS,
-  supplyPortOf,
 } from '@dsh-workbench/shared/host';
 import type { BundleIncompatible, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 
@@ -34,7 +33,7 @@ export function updateBlockOf(raw: unknown, problems: readonly string[]): Module
 }
 
 export async function judgedBlockOf(
-  supply: ReturnType<typeof supplyPortOf>,
+  supply: Pick<EnvSupplyPort, 'versionManifestOf'>,
   input: {
     readonly seam: Seam | undefined;
     readonly name: string;
@@ -79,7 +78,7 @@ export function dshBlockOf(incompatible: BundleIncompatible | undefined): Module
 }
 
 export async function latestIfReleaseReady(
-  supply: ReturnType<typeof supplyPortOf>,
+  supply: Pick<EnvSupplyPort, 'missingReleaseParts'>,
   input: {
     readonly pkg: string;
     readonly version: string;

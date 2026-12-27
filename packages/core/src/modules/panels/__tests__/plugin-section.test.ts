@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
 import { installedPlugins, pluginRoutes } from '../model/publish/plugin-section';
@@ -63,7 +63,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     putPlugin('inventory');
     const fake = planShellOf('1.0.24', '1.0.25');
 
-    const rows = await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) });
+    const rows = await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) });
 
     expect(rows).toMatchObject([
       {
@@ -91,7 +91,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
         : { stdout: JSON.stringify(['1.0.24', '1.0.25-beta.0', '1.0.25-rc.1']) },
     );
 
-    const rows = await installedPlugins({
+    const rows = await installedPlugins({ supply: fakeSupplyPort().env,
       ledger,
       seam: fakeSeamOf(fake.shell),
       prereleaseChannels: ['rc'],
@@ -108,7 +108,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     putPlugin('inventory');
     const fake = planShellOf('1.0.24', '1.0.25');
 
-    const rows = await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell), check: false });
+    const rows = await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell), check: false });
 
     expect(rows).toMatchObject([{ pkg: PKG, installed: '1.0.24' }]);
     expect(rows[0]?.latest).toBeUndefined();
@@ -119,9 +119,10 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     const ledger = rig();
     ledger.intend({ package: PKG, registry: REGISTRY });
     const fake = planShellOf('1.0.24', '1.0.25');
+    const supply = fakeSupplyPort().env;
 
-    await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) });
-    await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) });
+    await installedPlugins({ supply, ledger, seam: fakeSeamOf(fake.shell) });
+    await installedPlugins({ supply, ledger, seam: fakeSeamOf(fake.shell) });
 
     const views = versionViews(fake);
     const lists = fake.commands().filter((line) => line.startsWith('npm ls'));
@@ -134,8 +135,8 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     ledger.intend({ package: PKG, registry: REGISTRY });
     const fake = planShellOf('1.0.24', '1.0.25');
 
-    await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) });
-    await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell), force: true });
+    await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) });
+    await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell), force: true });
 
     expect(versionViews(fake)).toHaveLength(2);
   });
@@ -149,7 +150,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     ledger.intend({ package: at, local: true });
     const fake = planShellOf('1.0.24', '1.0.25');
 
-    const rows = await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) });
+    const rows = await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) });
 
     expect(rows).toMatchObject([{ pkg: at, local: true, installedAt: expect.any(String) }]);
     expect(fake.commands()).toEqual([]);
@@ -162,7 +163,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     other.intend({ package: 'opencli-plugin-other', registry: REGISTRY });
     const fake = planShellOf('1.0.24', '1.0.25');
 
-    const rows = await installedPlugins({ ledger: mine, seam: fakeSeamOf(fake.shell) });
+    const rows = await installedPlugins({ supply: fakeSupplyPort().env, ledger: mine, seam: fakeSeamOf(fake.shell) });
 
     expect(rows.map((row) => row.pkg)).toEqual([PKG]);
   });
@@ -171,7 +172,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     const ledger = rig();
     ledger.intend({ package: PKG, registry: REGISTRY });
     const fake = planShellOf('1.0.24', '1.0.25');
-    const handler = pluginRoutes({ ledger, seam: fakeSeamOf(fake.shell) })[INSTALLED_PLUGINS_ROUTE];
+    const handler = pluginRoutes({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) })[INSTALLED_PLUGINS_ROUTE];
 
     const answer = (await handler?.(new URLSearchParams())) as {
       ok: boolean;
@@ -188,7 +189,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     ledger.complete(PKG, 'inventory');
     const fake = planShellOf('1.0.24', '1.0.25');
 
-    const [row] = await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) });
+    const [row] = await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) });
 
     expect(row?.broken).toBe(true);
     expect(row?.name).toBe('inventory');
@@ -198,10 +199,10 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     const ledger = rig();
     ledger.intend({ package: PKG, registry: REGISTRY });
     const fake = planShellOf('1.0.24', '1.0.25');
-    expect((await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) })).map((row) => row.pkg)).toEqual([PKG]);
+    expect((await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) })).map((row) => row.pkg)).toEqual([PKG]);
 
     ledger.drop(PKG);
 
-    expect(await installedPlugins({ ledger, seam: fakeSeamOf(fake.shell) })).toEqual([]);
+    expect(await installedPlugins({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) })).toEqual([]);
   });
 });

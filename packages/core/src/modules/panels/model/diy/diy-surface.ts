@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { dshHome, hostSurface, readTokens, seamOf, supplyPortOf } from '@dsh-workbench/shared/host';
+import { adaptersOf, dshHome, hostSurface, readTokens, seamOf } from '@dsh-workbench/shared/host';
 import {
   filesOf,
   findFileOf,
@@ -163,7 +163,7 @@ export const surfaceToolDescriptors: readonly PanelsToolDescriptor<SurfaceToolRu
         });
       }
       if (scope === 'tokens' || name.startsWith('--')) {
-        const profile = supplyPortOf(ctx).profileDirOf(ctx);
+        const profile = adaptersOf(ctx).modules.profileDirOf(ctx);
         const dirs = [profile ?? '', join(dshHome(), 'profiles'), root, ...moduleDirsOf(root)];
         const tokens = readTokens(dirs);
         const text = renderTokensText(tokens, { name, bucket, all, searched: dirs });

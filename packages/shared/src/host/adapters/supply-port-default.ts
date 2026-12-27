@@ -14,58 +14,75 @@ import {
   readProfilePackage,
 } from '../supply/install/installed-module.js';
 import { declarationRefusalOf, pathDeclarationOf } from '../unit/face/local-declaration.js';
-import type { SupplyPort } from './port-types.js';
+import type { EnvSupplyPort, ModulePort, SupplyPort } from './port-types.js';
 
 const NO_PLUGINS = { ok: false, problem: 'not-declared' } as const;
 
-export type SupplyPortOverrides = Partial<Omit<SupplyPort, 'env' | 'modules'>> & {
-  readonly isolatedRoot: SupplyPort['isolatedRoot'];
-  readonly isolatedHome: SupplyPort['isolatedHome'];
-};
+export type SupplyPortOverrides = Partial<EnvSupplyPort> &
+  Partial<ModulePort> & {
+    readonly isolatedRoot: ModulePort['isolatedRoot'];
+    readonly isolatedHome: ModulePort['isolatedHome'];
+  };
 
 export function createSupplyPort(overrides: SupplyPortOverrides): SupplyPort {
   const release = createReleaseProbe();
   const registry = createRegistryLookup();
-  const port = {
-    resolvePluginSource: () => NO_PLUGINS,
-    libInstallCommand: () => '',
-    libUninstallCommand: () => '',
-    pluginInstallPlan: () => NO_PLUGINS,
-    recoveryCommand: (options: { readonly profile: string; readonly version: string }) =>
-      `dsh plugin --profile ${options.profile} add ${PLUGIN_ID}@${options.version}`,
-    latestVersion: release.latestVersion,
-    missingReleaseParts: release.missingReleaseParts,
-    probeRelease: release.probeRelease,
-    versionManifestOf: release.versionManifestOf,
-    splitNpmSpec,
-    beforeLibInstall: () => undefined,
-    afterLibInstall: () => undefined,
-    profileDirOf,
-    profileModules,
-    readInstalledModule,
-    readProfilePackage,
-    readBundleManager,
-    createRegistryNotebook,
-    declarationGaps,
-    moduleDeclarationOf,
-    registryDeclarationOf: registry.registryDeclarationOf,
-    pathDeclarationOf,
-    declarationRefusalOf,
-    refusalReason,
-    packageRouteOf: async () => undefined,
-    isNewerVersion,
-    startSelfUpdate: (request: { readonly dshHome: string }) => ({
-      started: false,
-      paths: {
-        dir: `${request.dshHome}/self-update`,
-        planFile: '',
-        marker: '',
-        log: '',
-        versionsDir: '',
-      },
-      forward: '',
-    }),
-    ...overrides,
+  const env: EnvSupplyPort = {
+    resolvePluginSource: overrides.resolvePluginSource ?? (() => NO_PLUGINS),
+    libInstallCommand: overrides.libInstallCommand ?? (() => ''),
+    libUninstallCommand: overrides.libUninstallCommand ?? (() => ''),
+    pluginInstallPlan: overrides.pluginInstallPlan ?? (() => NO_PLUGINS),
+    recoveryCommand:
+      overrides.recoveryCommand ??
+      ((options) => `dsh plugin --profile ${options.profile} add ${PLUGIN_ID}@${options.version}`),
+    latestVersion: overrides.latestVersion ?? release.latestVersion,
+    missingReleaseParts: overrides.missingReleaseParts ?? release.missingReleaseParts,
+    probeRelease: overrides.probeRelease ?? release.probeRelease,
+    versionManifestOf: overrides.versionManifestOf ?? release.versionManifestOf,
+    splitNpmSpec: overrides.splitNpmSpec ?? splitNpmSpec,
   };
-  return { ...port, env: port, modules: port };
+  const modules: ModulePort = {
+    isolatedRoot: overrides.isolatedRoot,
+    isolatedHome: overrides.isolatedHome,
+    ...(overrides.pluginPackagePrefix === undefined ? {} : { pluginPackagePrefix: overrides.pluginPackagePrefix }),
+    ...(overrides.pluginManifestFile === undefined ? {} : { pluginManifestFile: overrides.pluginManifestFile }),
+    ...(overrides.cliCatalogPath === undefined ? {} : { cliCatalogPath: overrides.cliCatalogPath }),
+    ...(overrides.vendorPluginsDir === undefined ? {} : { vendorPluginsDir: overrides.vendorPluginsDir }),
+    ...(overrides.installedPluginSites === undefined ? {} : { installedPluginSites: overrides.installedPluginSites }),
+    ...(overrides.buildPolicyDirs === undefined ? {} : { buildPolicyDirs: overrides.buildPolicyDirs }),
+    ...(overrides.runtimeInstallCommand === undefined
+      ? {}
+      : { runtimeInstallCommand: overrides.runtimeInstallCommand }),
+    beforeLibInstall: overrides.beforeLibInstall ?? (() => undefined),
+    afterLibInstall: overrides.afterLibInstall ?? (() => undefined),
+    profileDirOf: overrides.profileDirOf ?? profileDirOf,
+    profileModules: overrides.profileModules ?? profileModules,
+    readInstalledModule: overrides.readInstalledModule ?? readInstalledModule,
+    readProfilePackage: overrides.readProfilePackage ?? readProfilePackage,
+    readBundleManager: overrides.readBundleManager ?? readBundleManager,
+    createRegistryNotebook: overrides.createRegistryNotebook ?? createRegistryNotebook,
+    ...(overrides.unreadableModules === undefined ? {} : { unreadableModules: overrides.unreadableModules }),
+    declarationGaps: overrides.declarationGaps ?? declarationGaps,
+    moduleDeclarationOf: overrides.moduleDeclarationOf ?? moduleDeclarationOf,
+    registryDeclarationOf: overrides.registryDeclarationOf ?? registry.registryDeclarationOf,
+    pathDeclarationOf: overrides.pathDeclarationOf ?? pathDeclarationOf,
+    declarationRefusalOf: overrides.declarationRefusalOf ?? declarationRefusalOf,
+    refusalReason: overrides.refusalReason ?? refusalReason,
+    packageRouteOf: overrides.packageRouteOf ?? (async () => undefined),
+    isNewerVersion: overrides.isNewerVersion ?? isNewerVersion,
+    startSelfUpdate:
+      overrides.startSelfUpdate ??
+      ((request) => ({
+        started: false,
+        paths: {
+          dir: `${request.dshHome}/self-update`,
+          planFile: '',
+          marker: '',
+          log: '',
+          versionsDir: '',
+        },
+        forward: '',
+      })),
+  };
+  return { env, modules };
 }

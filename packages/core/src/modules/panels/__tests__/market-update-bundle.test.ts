@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { BundleManager, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { declarationProblemsOf, isNewerVersion } from '@dsh-workbench/shared/host';
+import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
 import type { InstalledModule, ProfileModule, SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import type { ReplaceBundleDeps } from '../model/market-routes/market-route';
 import type { ActionProgressReport, MarketEntry } from '../model/market-update/market-types';
@@ -20,18 +21,22 @@ function swapSupply(input: {
   readonly onStart: (request: SelfUpdateRequest) => unknown;
 }): SupplyPort {
   return {
-    latestVersion: async () => input.latest,
-    missingReleaseParts: async () => ({
-      packages: input.packages ?? SWAP_PACKAGES,
-      missing: input.missing ?? [],
-      unconfirmed: [],
-    }),
-    isNewerVersion,
-    versionManifestOf: async () => undefined,
-    registryDeclarationOf: async () => undefined,
-    declarationRefusalOf: () => [],
-    packageRouteOf: async () => undefined,
-    startSelfUpdate: input.onStart,
+    env: {
+      latestVersion: async () => input.latest,
+      missingReleaseParts: async () => ({
+        packages: input.packages ?? SWAP_PACKAGES,
+        missing: input.missing ?? [],
+        unconfirmed: [],
+      }),
+      versionManifestOf: async () => undefined,
+    },
+    modules: {
+      isNewerVersion,
+      registryDeclarationOf: async () => undefined,
+      declarationRefusalOf: () => [],
+      packageRouteOf: async () => undefined,
+      startSelfUpdate: input.onStart,
+    },
   } as unknown as SupplyPort;
 }
 const change = (over: Partial<BundleChange> = {}): BundleChange => ({
@@ -76,13 +81,14 @@ function depsOf(input: {
     rememberSource: async () => undefined,
     supplyAfter: async () => ({ state: 'no-needs' }),
     remove: async () => change({ stage: 'remove' }),
+    supply: fakeSupplyPort(),
     ...(input.route === undefined ? {} : input.route),
   };
   return {
     modules: input.modules ?? (() => [{ pkg: PKG, unit: 'mod', version: '0.1.0' }]),
     installed: input.installed,
     seam: input.seam,
-    ...(input.supply === undefined ? {} : { supply: input.supply }),
+    supply: input.supply ?? fakeSupplyPort(),
     ...(input.profile === undefined ? {} : { profile: input.profile }),
     ...(input.profileDir === undefined ? {} : { profileDir: input.profileDir }),
     ...(input.profileName === undefined ? {} : { profileName: input.profileName }),
@@ -182,8 +188,11 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
         dshHome: mkdtempSync(join(tmpdir(), 'wb-swap-')),
         profileName: 'workbench',
         supply: {
-          startSelfUpdate: () => {
-            throw new Error('第三方模块不该走外部换版');
+          env: {},
+          modules: {
+            startSelfUpdate: () => {
+              throw new Error('第三方模块不该走外部换版');
+            },
           },
         } as unknown as SupplyPort,
       }),
@@ -263,9 +272,12 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
           dshHome: mkdtempSync(join(tmpdir(), 'wb-swap-')),
           profileName: 'workbench',
           supply: {
-            startSelfUpdate: () => {
-              started += 1;
-              throw new Error('没探到目标版本时不该启动外部换版');
+            env: {},
+            modules: {
+              startSelfUpdate: () => {
+                started += 1;
+                throw new Error('没探到目标版本时不该启动外部换版');
+              },
             },
           } as unknown as SupplyPort,
         }),
@@ -299,19 +311,23 @@ describe('模块更新那一跳：跑完重新读盘对账', () => {
 
   function supplyOf(apiVersion: number, peer?: string): SupplyPort {
     return {
-      latestVersion: async () => '0.2.0',
-      versionManifestOf: async () => (peer === undefined ? {} : { peerDependencies: { '@dsh-workbench/core': peer } }),
-      registryDeclarationOf: async () => ({
-        apiVersion,
-        unit: 'mod',
-        title: { zh: '模块', en: 'Module' },
-        card: null,
-        tools: [],
-        host: { inject: [] },
-      }),
-      declarationRefusalOf: (_name: string, raw: unknown) => declarationProblemsOf(PKG, raw),
-      packageRouteOf: async () => ({ kind: 'dsh-bundle' }),
-      isNewerVersion,
+      env: {
+        latestVersion: async () => '0.2.0',
+        versionManifestOf: async () => (peer === undefined ? {} : { peerDependencies: { '@dsh-workbench/core': peer } }),
+      },
+      modules: {
+        registryDeclarationOf: async () => ({
+          apiVersion,
+          unit: 'mod',
+          title: { zh: '模块', en: 'Module' },
+          card: null,
+          tools: [],
+          host: { inject: [] },
+        }),
+        declarationRefusalOf: (_name: string, raw: unknown) => declarationProblemsOf(PKG, raw),
+        packageRouteOf: async () => ({ kind: 'dsh-bundle' }),
+        isNewerVersion,
+      },
     } as unknown as SupplyPort;
   }
 
@@ -563,13 +579,18 @@ describe('行加载的模块：更新只走 profile，不叫 dsh 的插件管理
 
   function supplyWith(latest: string, kind: 'dsh-module' | 'dsh-bundle' = 'dsh-module'): SupplyPort {
     return {
-      latestVersion: async () => latest,
-      versionManifestOf: async () => undefined,
-      registryDeclarationOf: async () => undefined,
-      declarationRefusalOf: () => [],
-      packageRouteOf: async () => ({ kind, pkg: PKG }),
-      isNewerVersion,
-      modules: { isolatedRoot: () => '/tmp/wb-row-root', isolatedHome: () => '/tmp/wb-row-home' },
+      env: {
+        latestVersion: async () => latest,
+        versionManifestOf: async () => undefined,
+      },
+      modules: {
+        registryDeclarationOf: async () => undefined,
+        declarationRefusalOf: () => [],
+        packageRouteOf: async () => ({ kind, pkg: PKG }),
+        isNewerVersion,
+        isolatedRoot: () => '/tmp/wb-row-root',
+        isolatedHome: () => '/tmp/wb-row-home',
+      },
     } as unknown as SupplyPort;
   }
 

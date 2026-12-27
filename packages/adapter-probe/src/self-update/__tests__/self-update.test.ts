@@ -497,6 +497,6 @@ describe('运行中那一版：加载那一刻定住', () => {
 describe('供应端口把执行缝一起带下去', () => {
   it('★ startSelfUpdate 起得来那个 runner；拿不到 DSH_HOME/profile 就不硬来', () => {
     const port = createSupplyPort({} as never);
-    expect(typeof port.startSelfUpdate).toBe('function');
+    expect(typeof port.modules.startSelfUpdate).toBe('function');
   });
 });

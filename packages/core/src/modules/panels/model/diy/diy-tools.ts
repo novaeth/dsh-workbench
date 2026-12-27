@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { DebugStore, PanelStateStore } from '@dsh-workbench/shared/host';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, sessionIdOf, supplyPortOf } from '@dsh-workbench/shared/host';
-import type { AdapterSet, LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
+import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host';
+import type { AdapterSet, LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host';
 import { registerSurfaceTool } from './diy-surface';
 import { registerDebugTools } from '../diy-browser/diy-debug-tools';
 import { registerLogTools } from './diy-logs';
@@ -92,7 +92,7 @@ export interface DiyToolRuntime {
   readonly ctx: DshHostContext;
   readonly market: MarketWriter;
   readonly panels: PanelsService;
-  readonly supply: ReturnType<typeof supplyPortOf>;
+  readonly supply: ModulePort;
   readonly previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null;
   readonly gates: DiyState['gates'];
   readonly installRuns?: LongTaskTreeRegistry | undefined;
@@ -414,7 +414,7 @@ export function registerDiyTools(
   state: DiyState = createDiyState(),
   installRuns?: LongTaskTreeRegistry,
 ): Array<() => void> {
-  const supply = supplyPortOf(ctx);
+  const supply = adaptersOf(ctx).modules;
   const tools = toolRegistryOf(ctx, '跳过 DIY 工具注册');
   if (tools === undefined) return [];
   const runtime: DiyToolRuntime = {

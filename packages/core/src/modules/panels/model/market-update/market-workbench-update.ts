@@ -1,6 +1,5 @@
 import { PLUGIN_ID, type Seam } from '@dsh-workbench/shared/host';
-import { requireSupply } from '@dsh-workbench/shared/host';
-import type { BundleManager, InstalledModule, ProfilePackage, SupplyPort } from '@dsh-workbench/shared/host';
+import type { BundleManager, EnvSupplyPort, InstalledModule, ProfilePackage, SupplyPort } from '@dsh-workbench/shared/host';
 import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import type { BundleInstallOutcome } from './market-types';
 
@@ -15,7 +14,7 @@ export interface WorkbenchReleaseInput {
 }
 
 export async function resolveWorkbenchReleasePackages(
-  supply: Pick<SupplyPort, 'missingReleaseParts'>,
+  supply: Pick<EnvSupplyPort, 'missingReleaseParts'>,
   input: WorkbenchReleaseInput,
 ): Promise<readonly string[]> {
   const check = await supply.missingReleaseParts({
@@ -53,12 +52,12 @@ export interface WorkbenchUpdateDeps {
   readonly running?: string | undefined;
   readonly dshVersion?: (() => string | undefined) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
-  readonly supply?: SupplyPort | undefined;
+  readonly supply: SupplyPort;
   readonly manager?: BundleManager | undefined;
 }
 
 export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<BundleInstallOutcome> {
-  const supply = deps.supply ?? requireSupply();
+  const supply = deps.supply;
   const asked = deps.asked.trim();
   const target = asked === '' ? PLUGIN_ID : asked;
   if (target !== PLUGIN_ID) {
@@ -76,7 +75,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
   const askedLatest =
     seam === undefined || registry === undefined
       ? undefined
-      : await supply.latestVersion({
+      : await supply.env.latestVersion({
           seam,
           name: read.pkg,
           registry,
@@ -96,7 +95,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
       );
     }
   }
-  if (askedLatest !== undefined && supply.isNewerVersion(read.version, askedLatest)) {
+  if (askedLatest !== undefined && supply.modules.isNewerVersion(read.version, askedLatest)) {
     throw new Error(
       `这次探到的源上版本是 ${askedLatest}，比已装的 ${read.version} 还旧 —— 可能是探测没探全，先不更新；稍后重试或点「重新检查」。`,
     );
@@ -109,13 +108,13 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
   if (seam === undefined || registry === undefined || askedLatest === undefined) {
     throw new Error(UNPROBED_VERSION_PROBLEM);
   }
-  const packages = await resolveWorkbenchReleasePackages(supply, { pkg: read.pkg, seam, registry, version: askedLatest });
+  const packages = await resolveWorkbenchReleasePackages(supply.env, { pkg: read.pkg, seam, registry, version: askedLatest });
   const targetVersion = askedLatest;
   if (targetVersion === read.version && deps.running !== undefined && deps.running !== read.version) {
     throw new Error('这个版本已经安装完成，先重启工作台再更新。');
   }
   const spec = `${read.pkg}@${askedLatest}`;
-  const run = deps.selfUpdate ?? deps.supply?.startSelfUpdate ?? (() => { throw new Error('自动更新组件未提供'); });
+  const run = deps.selfUpdate ?? supply.modules.startSelfUpdate;
   let failure = '';
   const dshVersion = deps.dshVersion?.();
   const started = run(

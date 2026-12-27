@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
@@ -75,7 +75,7 @@ afterEach(() => {
 
 describe('createMarketService：目录', () => {
   it('★ 目录不看"有没有依赖要装"：没有 needs 的模块也在目录里', async () => {
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo', [GIT]), uiUnit],
       probe: probeWith({ issues: { unit: 'issues', status: 'ok', needs: [okState()] } }),
@@ -90,7 +90,7 @@ describe('createMarketService：目录', () => {
   });
 
   it('★ 共用依赖按 need 聚合：两个模块声明同一份 → 一行，usedBy 是那两个', async () => {
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo', [GIT]), unit('builds', 'demo', [GIT])],
       probe: probeWith({}),
@@ -106,7 +106,7 @@ describe('createMarketService：目录', () => {
 describe('createMarketService：install', () => {
   it('★ 本机 link 装的单元不在市场目录里：装依赖照跑，不报「市场里没有这个模块」', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [uiUnit],
       modules: () => [
@@ -161,7 +161,7 @@ describe('createMarketService：install', () => {
           ? { unit: id, status: 'unchecked', needs: [], detail: '单元还没注册' }
           : { unit: id, status: 'missing', needs: [missingState()] },
     );
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [uiUnit],
       modules: () => [{ unit: 'argocd', pkg, version: '1.1.9' }],
@@ -187,7 +187,7 @@ describe('createMarketService：install', () => {
         ? { unit: id, status: 'unchecked', needs: [], detail: '还没结论' }
         : { unit: id, status: 'missing', needs: [missingState()] };
     });
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [unit('issues')],
       probe,
@@ -209,7 +209,7 @@ describe('createMarketService：install', () => {
         stderr: 'ERR_PNPM_IGNORED_BUILDS  Ignored build scripts: @jackwener/opencli\nRun "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.\n',
       },
     ]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [unit('issues')],
       probe: probeWith({
@@ -228,7 +228,7 @@ describe('createMarketService：install', () => {
     recordPendingBuilds(dir, 'Ignored build scripts: @jackwener/opencli');
     const command = `pnpm add --dir '${dir}' 'opencli-plugin-demo@1.0.0' --allow-build=opencli-plugin-demo`;
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [unit('issues')],
       probe: probeWith({
@@ -248,7 +248,7 @@ describe('createMarketService：install', () => {
   it('★ 装之前**强探** —— 幂等判断不许拿缓存的旧结论', async () => {
     const probe = probeWith({ issues: { unit: 'issues', status: 'missing', needs: [missingState()] } });
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({ command: 'opencli', manifests: [unit('issues')], probe, seam: fakeSeamOf(fake.shell) });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues')], probe, seam: fakeSeamOf(fake.shell) });
 
     await market.install('issues');
 
@@ -258,7 +258,7 @@ describe('createMarketService：install', () => {
   it('★ 装完那一跳：受影响的行逐个强探，不只第一份', async () => {
     const probe = probeWith({ issues: { unit: 'issues', status: 'missing', needs: [missingState()] } });
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [unit('issues'), unit('builds')],
       probe,
@@ -273,7 +273,7 @@ describe('createMarketService：install', () => {
   it('跑探测给出的那条安装命令，并通知装配方', async () => {
     const onInstalled = vi.fn();
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({ issues: { unit: 'issues', status: 'missing', needs: [missingState()] } }),
@@ -296,7 +296,7 @@ describe('createMarketService：install', () => {
       { kind: 'run' as const, line: "'opencli' plugin uninstall 'demo'", optional: true as const },
       { kind: 'run' as const, line: "'opencli' plugin install '/x/node_modules/demo'" },
     ];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({ issues: { unit: 'issues', status: 'missing', needs: [missingState('demo', { steps })] } }),
@@ -314,7 +314,7 @@ describe('createMarketService：install', () => {
   it('本来就能用（幂等早返回）也要通知 —— 用户按的是"安装"，但一条命令都不跑', async () => {
     const onInstalled = vi.fn();
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({ issues: { unit: 'issues', status: 'ok', needs: [okState()] } }),
@@ -330,7 +330,7 @@ describe('createMarketService：install', () => {
 
   it('★ 来源解析不出（env-missing）→ 抛，且**一条命令都不跑**', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo', [{ kind: 'local', env: 'DSH_WORKBENCH_TEST_UNSET' }])],
       probe: probeWith({
@@ -349,7 +349,7 @@ describe('createMarketService：install', () => {
 
   it('★ 命令非零退出 → 界面句带退出码，原文进 detail（不是裸错）', async () => {
     const fake = createFakeShell([{ exitCode: 1, stderr: 'npm ERR! EACCES: permission denied' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({ issues: { unit: 'issues', status: 'missing', needs: [missingState()] } }),
@@ -371,7 +371,7 @@ describe('createMarketService：update', () => {
     const onInstalled = vi.fn();
     const fake = createFakeShell([{ stdout: '' }]);
     let first = true;
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async (id: string): Promise<UnitCapability> => {
@@ -412,7 +412,7 @@ describe('createMarketService：update', () => {
         stderr: 'ERR_PNPM_IGNORED_BUILDS  Ignored build scripts: sharp\nRun "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.\n',
       },
     ]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [unit('issues')],
       probe,
@@ -436,7 +436,7 @@ describe('createMarketService：update', () => {
       };
     };
     const retried = createFakeShell([{ stdout: '' }]);
-    const again = createMarketService({
+    const again = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [unit('issues')],
       probe: retryProbe,
@@ -452,7 +452,7 @@ describe('createMarketService：update', () => {
 
   it('★ 更新命令跑完还是旧的样子 → 抛出原因（不许静默）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({ issues: { unit: 'issues', status: 'outdated', needs: [outdatedState()] } }),
@@ -491,7 +491,7 @@ describe('createMarketService：update 同批依赖', () => {
             outdatedState('two', { command: commandOf('two', '2.0.0') }),
           ],
     }));
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
       command: 'opencli',
       manifests: [two],
       probe,
@@ -512,7 +512,7 @@ describe('createMarketService：uninstall', () => {
   it('★ 还有别的模块要它 → 那份安装留着，同时把主张者说出来', async () => {
     const onUninstalled = vi.fn();
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues'), unit('builds')],
       probe: probeWith({}),
@@ -530,7 +530,7 @@ describe('createMarketService：uninstall', () => {
 
   it('独一份 → 真的卸掉', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({}),
@@ -546,7 +546,7 @@ describe('createMarketService：uninstall', () => {
 
   it('★ 别的模块已经放手（released）→ 不算主张者，安装照卸', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues'), unit('builds')],
       probe: probeWith({}),
@@ -564,7 +564,7 @@ describe('createMarketService：uninstall', () => {
   it('★ 引用不可信 → 插件那侧一根手指都不碰，还说清为什么', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeWith({}),

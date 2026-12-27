@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { binNeedOf, libNeedOf } from '@dsh-workbench/shared/testing';
 import type { NeedState, UnitManifest } from '@dsh-workbench/shared';
@@ -83,18 +83,18 @@ const unknown: InstalledModule = { kind: 'unknown', pkg: '@dsh-workbench/module-
 
 describe('市场装模块包：装前装后的护栏与连带供给', () => {
   it('没有插件管理器 → 说不清就别说，直接抛一句人话', async () => {
-    const market = createMarketService({ command: 'opencli', manifests: [] });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [] });
     await expect(market.installBundle('@a/b')).rejects.toThrow(/没有插件管理器/);
   });
 
   it('管理器回的东西看不懂 → 抛，不编一个"装好了"', async () => {
-    const market = createMarketService({ command: 'opencli', manifests: [], bundles: bundlesOf({ install: async () => null }) });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: bundlesOf({ install: async () => null }) });
     await expect(market.installBundle('@a/b')).rejects.toThrow(/看不懂/);
   });
 
   it('spec / registry / approvedBuilds / requestId 原样透传给管理器', async () => {
     const seen: unknown[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({
@@ -117,7 +117,7 @@ describe('市场装模块包：装前装后的护栏与连带供给', () => {
 
   it('★ 装好一个工作台模块，连带把它声明的 opencli 供给也装上', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => missingPlugin,
@@ -133,7 +133,7 @@ describe('市场装模块包：装前装后的护栏与连带供给', () => {
 
   it('★ 装进来的不是工作台模块 → 说清是 not-a-module（界面据此提示 + 给「移除」）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => missingPlugin,
@@ -148,7 +148,7 @@ describe('市场装模块包：装前装后的护栏与连带供给', () => {
 
   it('是工作台模块但没声明任何外部供给 → no-needs（不问、不装）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [plainUnit],
       seam: fakeSeamOf(fake.shell),
@@ -160,7 +160,7 @@ describe('市场装模块包：装前装后的护栏与连带供给', () => {
   });
 
   it('★ 要重启的那种装法：模块还没进花名册 → pending-restart（别假装它已经能用）', async () => {
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({ install: async () => change({ application: 'restart-required' }) }),
@@ -170,7 +170,7 @@ describe('市场装模块包：装前装后的护栏与连带供给', () => {
   });
 
   it('供给装不上 → failed 带原因，不把整个安装说成失败', async () => {
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => missingPlugin,
@@ -185,7 +185,7 @@ describe('市场装模块包：装前装后的护栏与连带供给', () => {
 
   it('管理器没给包名时，按 spec 去掉版本号当包名（@scope/name@1.2.3 → @scope/name）', async () => {
     const asked: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({ install: async () => change({ bundle: undefined }) }),
@@ -204,7 +204,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
   it('★ 卸成功 → 卸掉它的供给，并通知面板放开它', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const onUninstalled = vi.fn();
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => capability('ok'),
@@ -223,7 +223,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
   it('★ 卸失败 → 一根手指都不碰它的供给（否则模块还在、插件先没了）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const onUninstalled = vi.fn();
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => capability('ok'),
@@ -240,7 +240,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
 
   it('卸的包根本不是工作台模块 → 只卸包，不去猜它的供给', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => capability('ok'),
@@ -254,7 +254,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
 
   it('★ 供给被别的模块共用 → 记进 keptFor，不卸（引用计数照旧）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues'), unit('demo-other')],
       probe: async () => capability('ok'),
@@ -271,7 +271,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
   it('★ 卸一个模块会整份 profile 重载（旧册子清空）—— 共用的插件不能跟着没', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     let live: readonly UnitManifest[] = [unit('issues'), unit('demo-other')];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: live,
       manifestsNow: () => live,
@@ -308,7 +308,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
       needs: [LIB],
     });
     let live: readonly UnitManifest[] = [libUnit('cmdb'), libUnit('argo')];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: live,
       manifestsNow: () => live,
@@ -331,7 +331,7 @@ describe('市场卸模块包：先记下它要什么，卸成功再按引用计�
   });
 
   it('取消：照抄管理器的三种取值', async () => {
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: bundlesOf({ cancel: async () => 'too-late' }),
@@ -347,7 +347,7 @@ describe('列表那行的「卸载」：已出包的模块走真卸包', () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const onUninstalled = vi.fn();
     const removed: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => capability('ok'),
@@ -376,7 +376,7 @@ describe('列表那行的「卸载」：已出包的模块走真卸包', () => {
   it('★ 包没卸成 → 退回原条目、不碰供给、也不标记"卸过"', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const onUninstalled = vi.fn();
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => capability('ok'),
@@ -398,7 +398,7 @@ describe('列表那行的「卸载」：已出包的模块走真卸包', () => {
   it('没出包的老模块（花名册里查不到包名）→ 走老路：清供给 + 标记，不碰管理器', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const removed: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: async () => capability('ok'),
@@ -432,7 +432,7 @@ const binOnly: UnitManifest = {
 };
 
 const binOnlyMarket = (onInstalled: () => void) =>
-  createMarketService({
+  createMarketService({ supply: fakeSupplyPort(),
     command: 'opencli',
     manifests: [binOnly],
     bundles: bundlesOf(),

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore, planStepText } from '@dsh-workbench/shared/host';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { createPluginActions } from '../model/publish/plugin-actions';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
@@ -131,7 +131,7 @@ describe('用户持有的 opencli 插件：更新与卸载（台账那一笔说�
   });
 
   it('台账里没有的那一笔更新不了（不猜一个包名去装）', async () => {
-    const actions = createPluginActions({ ledger: ledgerAt(dirOf('store')), command: 'opencli', runAll: async () => {} });
+    const actions = createPluginActions({ supply: fakeSupplyPort(), ledger: ledgerAt(dirOf('store')), command: 'opencli', runAll: async () => {} });
 
     await expect(actions.update('opencli-plugin-nope')).rejects.toThrow('插件记录中');
   });
@@ -190,7 +190,7 @@ describe('用户持有的 opencli 插件：更新与卸载（台账那一笔说�
   });
 
   it('没有台账就没有这两件事可做（不假装成功）', async () => {
-    const actions = createPluginActions({ command: 'opencli', runAll: async () => {} });
+    const actions = createPluginActions({ supply: fakeSupplyPort(), command: 'opencli', runAll: async () => {} });
 
     await expect(actions.update(PKG)).rejects.toThrow('插件记录');
     await expect(actions.uninstall(PKG)).rejects.toThrow('插件记录');
@@ -208,7 +208,7 @@ describe('物理去留：谁主张谁说话（动作永远可用，删不删看�
   it('★ 引用可信 + 没人用它 → 真删：跑一次 opencli 的卸载，台账那一笔也忘掉', async () => {
     const ledger = heldLedger();
     const runs: string[][] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -231,7 +231,7 @@ describe('物理去留：谁主张谁说话（动作永远可用，删不删看�
     const ledger = heldLedger();
     const logs: string[] = [];
     const runs: string[][] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -260,7 +260,7 @@ describe('物理去留：谁主张谁说话（动作永远可用，删不删看�
     const ledger = heldLedger();
     const logs: string[] = [];
     const runs: string[][] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -284,7 +284,7 @@ describe('物理去留：谁主张谁说话（动作永远可用，删不删看�
   it('没接上可信度探针 → 也按不可信办（忘接线不会变成"见谁都删"）', async () => {
     const ledger = heldLedger();
     const runs: string[][] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -313,7 +313,7 @@ describe('自动清：先前放手、现在没人要的那一份，跟着删掉'
     const ledger = releasedLedger();
     const logs: string[] = [];
     const runs: string[][] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -334,7 +334,7 @@ describe('自动清：先前放手、现在没人要的那一份，跟着删掉'
 
   it('还有人用 → 不清（那一条本来就在「共用依赖」里）', async () => {
     const ledger = releasedLedger();
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -351,7 +351,7 @@ describe('自动清：先前放手、现在没人要的那一份，跟着删掉'
 
   it('引用不可信 → 不清（等这台机器的模块都说清自己用什么，它自己会放开）', async () => {
     const ledger = releasedLedger();
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -370,7 +370,7 @@ describe('自动清：先前放手、现在没人要的那一份，跟着删掉'
     const ledger = ledgerAt(dirOf('store'));
     ledger.intend({ package: PKG, registry: REGISTRY });
     ledger.complete(PKG, 'inventory');
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -388,7 +388,7 @@ describe('自动清：先前放手、现在没人要的那一份，跟着删掉'
   it('清不动（命令失败）→ 那一笔留着，下一次再试，不静默丢账', async () => {
     const ledger = releasedLedger();
     const logs: string[] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -474,7 +474,7 @@ describe('插件名：台账没记上就现读一次（名字也是主张的键�
     const ledger = unnamedLedger();
     const logs: string[] = [];
     const runs: string[][] = [];
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',
@@ -497,7 +497,7 @@ describe('插件名：台账没记上就现读一次（名字也是主张的键�
     pluginHome({ name: 'inventory' }, []);
     const ledger = unnamedLedger();
     ledger.release(PKG);
-    const actions = createPluginActions({
+    const actions = createPluginActions({ supply: fakeSupplyPort(),
       ledger,
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell),
       command: 'opencli',

@@ -11,7 +11,7 @@ import {
   runPlan,
   storeMismatchIn,
 } from '@dsh-workbench/shared/host';
-import type { PluginPlanStep, Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import type { ModulePort, PluginPlanStep, Seam } from '@dsh-workbench/shared/host';
 import { gitCredentialEnvOf } from '@dsh-workbench/shared/host';
 import type { RunLogHandle, RunLogStore } from '@/shared/api/host/diag/run-log';
 import { installError } from './market-install-error';
@@ -23,7 +23,7 @@ export type { InstallRunOptions, InstallRunner } from '../market-update/market-r
 
 export interface InstallRunDeps {
   readonly seam?: Seam | undefined;
-  readonly supply: SupplyPort;
+  readonly supply: Pick<ModulePort, 'isolatedRoot'>;
   readonly runLog?: RunLogStore | undefined;
 }
 
@@ -85,7 +85,7 @@ export function createInstallRunner(deps: InstallRunDeps): InstallRunner {
     if (seam === undefined) {
       throw new Error('本机没有 shell 服务，无法安装或卸载。');
     }
-    const root = supply.modules.isolatedRoot();
+    const root = supply.isolatedRoot();
     const slow = slowCommandMs();
     let last: ActionProgress | undefined;
     const onStep =

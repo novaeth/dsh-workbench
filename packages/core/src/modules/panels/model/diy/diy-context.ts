@@ -1,10 +1,9 @@
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
+import { adaptersOf, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
 import { sessionWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { hostSurface } from '@dsh-workbench/shared/host';
-import { supplyPortOf } from '@dsh-workbench/shared/host';
 import type { PanelsService } from '../service';
 import { textOutput } from '../tools/tool-output';
 
@@ -115,7 +114,7 @@ export interface KnownUnit {
 }
 
 export function unitsOf(ctx: DshHostContext, root: string) {
-  const supply = supplyPortOf(ctx);
+  const supply = adaptersOf(ctx).modules;
   const installed = supply.profileModules(supply.profileDirOf(ctx)).map((row: { unit: string }) => row.unit) as string[];
   const modules = modulesIn(root, installed);
   const here = new Set(modules.map((one) => one.unit));
@@ -129,7 +128,7 @@ export function unitsOf(ctx: DshHostContext, root: string) {
 }
 
 export function modulesOf(ctx: DshHostContext, root: string) {
-  const supply = supplyPortOf(ctx);
+  const supply = adaptersOf(ctx).modules;
   const installed = supply.profileModules(supply.profileDirOf(ctx)).map((row: { unit: string }) => row.unit) as string[];
   return { installed, modules: modulesIn(root, installed) };
 }

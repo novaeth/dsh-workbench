@@ -160,7 +160,7 @@ export interface ModulePort {
   startSelfUpdate(request: SelfUpdateRequest, onError: (message: string) => void): SelfUpdateStart;
 }
 
-export interface SupplyPort extends EnvSupplyPort, ModulePort {
+export interface SupplyPort {
   readonly env: EnvSupplyPort;
   readonly modules: ModulePort;
 }

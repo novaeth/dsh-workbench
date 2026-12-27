@@ -11,6 +11,7 @@ import type { AdapterSet } from '../host/adapters/adapters.js';
 import type { EnvSupplyPort, ProbePort, ProfilePort, RuntimePort } from '../host/adapters/port-types.js';
 import type { HostActions } from '../host/adapters/port-types.js';
 import type { PluginSurface } from '../host/adapters/port-types.js';
+import type { SupplyPort } from '../host/adapters/port-types.js';
 import { ADAPTER_SET_API_VERSION } from '../host/adapters/adapters.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../contract/plugin-source.js';
 import { quoteShellArg } from '../host/platform/ops/shell-text.js';
@@ -148,8 +149,8 @@ export function fakeAdapterSet(overrides: Partial<AdapterSet> = {}): AdapterSet 
     id: 'fake-adapter-set',
     version: '0.0.0',
     data,
-    supply: fakeSupply,
-    modules: fakeSupply,
+    supply: fakeSupply.env,
+    modules: fakeSupply.modules,
     profile,
     probe,
     runtime: runtimePreset({
@@ -161,4 +162,9 @@ export function fakeAdapterSet(overrides: Partial<AdapterSet> = {}): AdapterSet 
     actions,
     ...overrides,
   };
+}
+
+export function fakeSupplyPort(): SupplyPort {
+  const set = fakeAdapterSet();
+  return { env: set.supply, modules: set.modules };
 }

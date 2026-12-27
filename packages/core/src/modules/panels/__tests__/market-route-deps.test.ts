@@ -21,8 +21,11 @@ function profileDir(): string {
 
 function supplyOf(modules: readonly InstalledModule[]): SupplyPort {
   return {
-    profileModules: () => modules,
-    packageRouteOf: async () => undefined,
+    env: {},
+    modules: {
+      profileModules: () => modules,
+      packageRouteOf: async () => undefined,
+    },
   } as unknown as SupplyPort;
 }
 
@@ -47,7 +50,7 @@ describe('市场装模块时给路由那一头的依赖', () => {
   });
 
   it('没有 profile 目录时同步动作什么都不做', () => {
-    const sync = syncModuleRowsOf(null, supplyOf([]));
+    const sync = syncModuleRowsOf(null, supplyOf([]).modules);
     expect(() => sync()).not.toThrow();
   });
 

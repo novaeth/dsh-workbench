@@ -63,21 +63,21 @@ describe('市场 · 多模块共享一份扩展', () => {
     const seam = createSeam({ shell: fake.shell, runtimeRoot: '/tmp/wb-market-adapter-seam' });
     const set = fakeAdapterSet();
     const supply: SupplyPort = {
-      ...set.supply,
-      ...set.modules,
-      env: set.supply,
-      modules: set.modules,
-      resolvePluginSource: (_source, _env, options) => {
-        if (options?.mode !== 'remove') return { ok: false, problem: 'not-declared' };
-        return {
-          ok: true,
-          line: 'remove demo',
-          steps: [
-            { kind: 'remove', path: site },
-            { kind: 'remove', path: packageDir },
-          ],
-        };
+      env: {
+        ...set.supply,
+        resolvePluginSource: (_source, _env, options) => {
+          if (options?.mode !== 'remove') return { ok: false, problem: 'not-declared' };
+          return {
+            ok: true,
+            line: 'remove demo',
+            steps: [
+              { kind: 'remove', path: site },
+              { kind: 'remove', path: packageDir },
+            ],
+          };
+        },
       },
+      modules: set.modules,
     };
     const released = new Set<string>();
     const probe = async (unitId: string): Promise<UnitCapability> => ({

@@ -12,7 +12,7 @@ import {
   profileBundlesOf,
   recordPendingBuilds, refusalReason, splitNpmSpec, storeMismatchIn, WorkbenchDataError,
 } from '@dsh-workbench/shared/host';
-import { requireSupply, localDirOf, type SupplyPort } from '@dsh-workbench/shared/host';
+import { localDirOf, type ModulePort, type SupplyPort } from '@dsh-workbench/shared/host';
 import { approveBuildsOrProblem } from '../market-update/market-pending-builds';
 import { sourceProblemText } from '../market-install/market-dependency';
 import { pluginNameOf, type PluginFiles } from '../publish/plugin-name';
@@ -41,7 +41,7 @@ export interface BundleInstallDeps {
   readonly registry?: string | undefined;
   readonly command: string;
   readonly seam?: Seam | undefined;
-  readonly supply?: SupplyPort | undefined;
+  readonly supply: SupplyPort;
   readonly manager: BundleManager;
   readonly installed?: ((pkg: string) => InstalledModule) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
@@ -219,8 +219,7 @@ export async function replaceRouted(
   const { remove: _remove, ...rest } = deps;
   if (options?.route === 'module') return installAsModule(rest, spec, options, options.pkg);
   if (options?.route === 'bundle') return retryBundle(deps, spec, options, true);
-  const supply = deps.supply ?? requireSupply();
-  const route = await probeOf(supply, spec, deps.seam, deps.registry);
+  const route = await probeOf(deps.supply.modules, spec, deps.seam, deps.registry);
   if (route?.kind === 'dsh-module') {
     return installAsModule(rest, spec, options, route.pkg ?? options?.pkg ?? pkgNameOf(spec));
   }
@@ -274,7 +273,7 @@ function pkgNameOf(spec: string): string {
   return marketSpecPackage(spec) ?? splitNpmSpec(spec)?.name ?? spec.trim();
 }
 
-function probeOf(supply: SupplyPort, spec: string, seam: Seam | undefined, registry: string | undefined) {
+function probeOf(supply: Pick<ModulePort, 'packageRouteOf'>, spec: string, seam: Seam | undefined, registry: string | undefined) {
   return supply.packageRouteOf({
     spec,
     ...(seam === undefined ? {} : { seam }),
@@ -380,7 +379,7 @@ async function installModuleRow(
   const approved = deps.options?.approvedBuilds;
   if (approved !== undefined && approved.length > 0) {
     try {
-      const problem = approveBuildsOrProblem(approved, [profileDir, ...(deps.supply?.buildPolicyDirs?.() ?? [])]);
+      const problem = approveBuildsOrProblem(approved, [profileDir, ...(deps.supply.modules.buildPolicyDirs?.() ?? [])]);
       if (problem !== undefined) return routedFailure(deps, pkg, problem);
     } catch (error) {
       return routedFailure(deps, pkg, error instanceof Error ? error.message : String(error));
@@ -477,8 +476,7 @@ export async function installRouted(deps: BundleInstallDeps): Promise<BundleInst
   const { spec, options, registry, seam } = deps;
   if (options?.route === 'module') return installAsModule(deps, spec, options, options.pkg);
   if (options?.route === 'bundle') return retryBundle(deps, spec, options, false);
-  const supply = deps.supply ?? requireSupply();
-  const route = await probeOf(supply, spec, seam, registry);
+  const route = await probeOf(deps.supply.modules, spec, seam, registry);
   if (route?.kind === 'dsh-module') {
     return installModuleRow(deps, spec, route.pkg ?? options?.pkg ?? pkgNameOf(spec));
   }
@@ -499,7 +497,7 @@ export async function installRouted(deps: BundleInstallDeps): Promise<BundleInst
     });
   }
 
-  const plan = supply.pluginInstallPlan({
+  const plan = deps.supply.env.pluginInstallPlan({
     spec,
     command: deps.command,
     ...(registry === undefined ? {} : { registry }),

@@ -4,6 +4,7 @@ import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundl
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { RegistryEntry, RegistryNotebook } from '@dsh-workbench/shared/host';
 import { createMarketService } from '../model/market-routes/market';
+import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org/';
 const PRIVATE_REGISTRY = 'https://npm.example.com/team/';
@@ -56,7 +57,7 @@ function notebookOf(entries: readonly RegistryEntry[] = [{ scope: '@scope', regi
 describe('装的时候把私有 scope 的源记一行', () => {
   it('★ 用户挑了自定义源装 → 记进 profile 的 .npmrc（卸载只认 pnpm 的配置）', async () => {
     const book = notebookOf();
-    const market = createMarketService({ command: 'opencli', manifests: [manifest], bundles: bundlesOf(), registries: book });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [manifest], bundles: bundlesOf(), registries: book });
 
     await market.installBundle('@scope/name@1.2.3', { registry: PRIVATE_REGISTRY });
 
@@ -65,7 +66,7 @@ describe('装的时候把私有 scope 的源记一行', () => {
 
   it('没带源 → 不写（默认源本来就问得到）', async () => {
     const book = notebookOf();
-    const market = createMarketService({ command: 'opencli', manifests: [manifest], bundles: bundlesOf(), registries: book });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [manifest], bundles: bundlesOf(), registries: book });
 
     await market.installBundle('@scope/name');
 
@@ -74,7 +75,7 @@ describe('装的时候把私有 scope 的源记一行', () => {
 
   it('带的就是 pnpm 自己那个源 → 不写（写了也只是噪声）', async () => {
     const book = notebookOf();
-    const market = createMarketService({ command: 'opencli', manifests: [manifest], bundles: bundlesOf(), registries: book });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [manifest], bundles: bundlesOf(), registries: book });
 
     await market.installBundle('@scope/name', { registry: DEFAULT_REGISTRY });
 
@@ -83,7 +84,7 @@ describe('装的时候把私有 scope 的源记一行', () => {
 
   it('没有 scope 的包 → 不写（一行 scope 表达不了它）', async () => {
     const book = notebookOf();
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [manifest],
       bundles: bundlesOf({ install: async () => change({ bundle: 'plain-pkg' }) }),
@@ -100,7 +101,7 @@ describe('卸失败撞上源 → 补一行再卸一次', () => {
   it('★ 第一次 404 → 从 lockfile 推出的源补进 .npmrc → 重试成功（用户只看到"转久一点"）', async () => {
     let calls = 0;
     const book = notebookOf();
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [manifest],
       bundles: bundlesOf({
@@ -122,7 +123,7 @@ describe('卸失败撞上源 → 补一行再卸一次', () => {
   it('★ 重试还是失败 → 如实把第二次的结果交出去（别假装成功）', async () => {
     let calls = 0;
     const book = notebookOf();
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [manifest],
       bundles: bundlesOf({
@@ -143,7 +144,7 @@ describe('卸失败撞上源 → 补一行再卸一次', () => {
   it('不是源的问题（比如还有东西在用）→ 只卸一次，一个字都不写', async () => {
     const book = notebookOf();
     const remove = vi.fn(async () => change({ stage: 'remove', application: 'failed', changed: false }));
-    const market = createMarketService({ command: 'opencli', manifests: [manifest], bundles: bundlesOf({ remove }), registries: book });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [manifest], bundles: bundlesOf({ remove }), registries: book });
 
     const outcome = await market.removeBundle('@scope/name');
 
@@ -155,7 +156,7 @@ describe('卸失败撞上源 → 补一行再卸一次', () => {
   it('lockfile 里推不出任何私有源 → 不重试（省一次白等）', async () => {
     const book = notebookOf([]);
     const remove = vi.fn(async () => notFound());
-    const market = createMarketService({ command: 'opencli', manifests: [manifest], bundles: bundlesOf({ remove }), registries: book });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [manifest], bundles: bundlesOf({ remove }), registries: book });
 
     const outcome = await market.removeBundle('@scope/name');
 
@@ -166,7 +167,7 @@ describe('卸失败撞上源 → 补一行再卸一次', () => {
   it('源已经在 lockfile 里、且等于 pnpm 自己那个 → 不写也不重试', async () => {
     const book = notebookOf([{ scope: '@scope', registry: DEFAULT_REGISTRY }]);
     const remove = vi.fn(async () => notFound());
-    const market = createMarketService({ command: 'opencli', manifests: [manifest], bundles: bundlesOf({ remove }), registries: book });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [manifest], bundles: bundlesOf({ remove }), registries: book });
 
     await market.removeBundle('@scope/name');
 

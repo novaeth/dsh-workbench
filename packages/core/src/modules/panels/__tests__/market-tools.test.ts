@@ -20,6 +20,7 @@ import {
 } from '../unit';
 import { call, cleanupRoots, fakeBundles, harness, ledgerWith, libUnit, unit } from './market-tools-harness';
 import { panelsParseTable } from '../model/tools/parse-table';
+import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
 
 const table = panelsParseTable();
 
@@ -242,7 +243,7 @@ describe('workbench_modules_*：一个动词一把工具', () => {
 
   it('★ 没有 tools 服务 → 不注册也不抛（降级）', async () => {
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } };
-    const market = createMarketService({ command: 'opencli', manifests: [unit('issues', 'demo')] });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues', 'demo')] });
 
     expect(registerMarketTools(ctx as never, market, undefined)).toEqual([]);
   });

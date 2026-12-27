@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import type { SupplyPort } from '@dsh-workbench/shared/host';
+import type { ModulePort } from '@dsh-workbench/shared/host';
 import { createRunLogStore } from '@/shared/api/host/diag/run-log';
 import { createInstallRunner } from '../model/market-install/market-install-run';
 import { fakeSeamOf } from './seam-fake';
@@ -17,9 +17,7 @@ afterAll(() => {
 
 const TARGET = join(SCRATCH, 'p');
 
-const SUPPLY = {
-  modules: { isolatedRoot: () => ROOT, isolatedHome: () => `${ROOT}-home` },
-} as unknown as SupplyPort;
+const SUPPLY: Pick<ModulePort, 'isolatedRoot'> = { isolatedRoot: () => ROOT };
 
 function runnerWith(replies: Parameters<typeof createFakeShell>[0], seam?: ReturnType<typeof fakeSeamOf>) {
   const fake = createFakeShell(replies);

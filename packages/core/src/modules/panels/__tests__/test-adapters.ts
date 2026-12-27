@@ -138,8 +138,8 @@ export function testAdaptersWith(paths: {
   return {
     ...base,
     data: createFakeDataReader(),
-    supply,
-    modules: supply,
+    supply: supply.env,
+    modules: supply.modules,
     runtime: {
       ...base.runtime,
       capabilities: () => ({ console: true, pluginMarket: true, browserBridge: true }),

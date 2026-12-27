@@ -63,14 +63,17 @@ function ledgerAt(root: string): PluginLedger {
 function pluginSupply(): SupplyPort {
   const router = createPackageRouter({ manifestFile: 'opencli-plugin.json' });
   return {
-    isolatedRoot: () => '/tmp/wb-plugin-runtime',
-    isolatedHome: () => '/tmp/wb-plugin-home',
-    modules: { isolatedRoot: () => '/tmp/wb-plugin-runtime', isolatedHome: () => '/tmp/wb-plugin-home' },
-    packageRouteOf: router.packageRouteOf,
-    pluginInstallPlan: (plan: { spec: string; command: string }) => ({
-      ok: true,
-      steps: [{ kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` }],
-    }),
+    env: {
+      pluginInstallPlan: (plan: { spec: string; command: string }) => ({
+        ok: true,
+        steps: [{ kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` }],
+      }),
+    },
+    modules: {
+      isolatedRoot: () => '/tmp/wb-plugin-runtime',
+      isolatedHome: () => '/tmp/wb-plugin-home',
+      packageRouteOf: router.packageRouteOf,
+    },
   } as unknown as SupplyPort;
 }
 

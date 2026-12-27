@@ -1,7 +1,7 @@
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { DshHostContext, LongTaskTreeRegistry, RecordStore, UnitOwnedFace } from '@dsh-workbench/shared/host';
-import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, supplyPortOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host';
-import type { McpToolsPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
+import { DIY_DEBUG_SERVICE, DIY_RECORD_SERVICE, MCP_TOOLS_SERVICE, TOOLBOX_SERVICE, adaptersOf, createDebugStore, createRecordStore, dshInstallAnchorOf, hostSurface, supplyNeedsOf, PANELS_SERVICE, SHELL_PACKAGE, dshHome, seamOf, userRegistryOf, workbenchRoot } from '@dsh-workbench/shared/host';
+import type { McpToolsPort, SupplyPort, ToolboxPort, ToolScopeContext } from '@dsh-workbench/shared/host';
 import { basename, join } from 'node:path';
 import { registeredWorkspacePathOf } from '@/shared/api/host/workbench/workspace-root';
 import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
@@ -82,12 +82,13 @@ export const panelsHost: UnitOwnedFace = {
     if (providedState === undefined) {
       ctx.effect?.(() => () => diyState.dispose(), 'panels: 卸载时收起 DIY 运行时状态');
     }
-    const supply = supplyPortOf(ctx);
-    const pluginDir = supply.vendorPluginsDir?.();
-    const pluginManifest = supply.pluginManifestFile?.();
+    const adapters = adaptersOf(ctx);
+    const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
+    const pluginDir = supply.modules.vendorPluginsDir?.();
+    const pluginManifest = supply.modules.pluginManifestFile?.();
     const ledger = createPluginLedger({
       store,
-      home: supply.isolatedHome(),
+      home: supply.modules.isolatedHome(),
       ...(pluginDir === undefined || pluginManifest === undefined
         ? {}
         : { pluginFiles: { dir: pluginDir, manifest: pluginManifest } }),
@@ -174,10 +175,10 @@ export const panelsHost: UnitOwnedFace = {
     };
     ctx.provide(DIY_RECORD_SERVICE, record);
 
-    const profileDir = supply.profileDirOf(ctx);
+    const profileDir = supply.modules.profileDirOf(ctx);
     const installedPackages = createInstalledPackageReader({
       profileDir,
-      sharedLibsDir: join(supply.isolatedRoot(), 'libs', 'node_modules'),
+      sharedLibsDir: join(supply.modules.isolatedRoot(), 'libs', 'node_modules'),
       pluginDirOf: (pkg) => {
         const entry = ledger.read(pkg);
         return entry === undefined ? undefined : pluginDirOf(entry, ledger.pluginFiles);
@@ -195,7 +196,7 @@ export const panelsHost: UnitOwnedFace = {
       const ids = new Set(installable());
       return list.filter((manifest) => ids.has(manifest.id));
     };
-    const bundles = supply.readBundleManager(ctx);
+    const bundles = supply.modules.readBundleManager(ctx);
     const market = createMarketService({
       manifests: moduleManifests(),
       manifestsNow: moduleManifests,
@@ -206,16 +207,16 @@ export const panelsHost: UnitOwnedFace = {
       bundles,
       installRelease: createReleaseBinInstaller(),
       removeReleaseBin: createReleaseBinRemover(),
-      installed: (pkg) => supply.readInstalledModule(profileDir, pkg),
-      modules: () => supply.profileModules(profileDir),
-      workbench: (pkg) => supply.readProfilePackage(profileDir, pkg),
+      installed: (pkg) => supply.modules.readInstalledModule(profileDir, pkg),
+      modules: () => supply.modules.profileModules(profileDir),
+      workbench: (pkg) => supply.modules.readProfilePackage(profileDir, pkg),
       prereleaseChannels,
       reconcile,
-      registries: supply.createRegistryNotebook(profileDir),
+      registries: supply.modules.createRegistryNotebook(profileDir),
       profileDir, installAnchor: dshInstallAnchorOf(ctx),
       ledger,
       references: () => {
-        const gaps = supply.declarationGaps(profileDir);
+        const gaps = supply.modules.declarationGaps(profileDir);
         return gaps === undefined
           ? { trustworthy: false, unreadable: [] }
           : { trustworthy: gaps.length === 0, unreadable: gaps.map((gap: { pkg: string }) => gap.pkg) };
@@ -238,17 +239,17 @@ export const panelsHost: UnitOwnedFace = {
     const marketWithJournal = withMarketJournal(market, marketJournal);
     const snapshotSource = createMarketSnapshotSource({
       profileDir,
-      modules: () => supply.profileModules(profileDir) ?? [],
+      modules: () => supply.modules.profileModules(profileDir) ?? [],
       readWorkbench: () => {
-        const found = supply.readProfilePackage(profileDir, SHELL_PACKAGE);
+        const found = supply.modules.readProfilePackage(profileDir, SHELL_PACKAGE);
         return found === undefined ? null : { pkg: found.pkg, installed: found.version, ...(found.local === true ? { local: true } : {}) };
       },
       readSources: () => marketSources.read(), cached: (source) => marketIndex.cached(source)?.index,
-      dependencyOf: dependencyReader(profileDir), isNewer: supply.isNewerVersion,
+      dependencyOf: dependencyReader(profileDir), isNewer: supply.modules.isNewerVersion,
       preferred: (host) => marketSources.read().transports?.[host],
       probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: git }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
-      plugins: () => installedPlugins({ ledger, check: false, supply, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
+      plugins: () => installedPlugins({ ledger, check: false, supply: supply.env, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
       selfUpdate: () => adaptersOf(ctx).profile.selfUpdateView(profileDir === null ? '' : basename(profileDir)) ?? null,
     });
     const marketLanding = createMarketLanding(marketJournal, () => snapshotSource.facts(), (targets) => snapshotSource.verify(targets));
@@ -262,7 +263,7 @@ export const panelsHost: UnitOwnedFace = {
       reader: marketIndex,
       docs: marketDocs,
       installedDocs: (name, version, kind) => installedPackages.doc(name, version, kind),
-      modules: () => supply.profileModules(profileDir),
+      modules: () => supply.modules.profileModules(profileDir),
       ...(profileDir === null ? {} : { profilePath: profileDir }),
       root: marketRoot,
       defaultRegistry: async () => {
@@ -288,7 +289,7 @@ export const panelsHost: UnitOwnedFace = {
       switchDenyOf: (id) => panels.switchDenyOf(id),
       moduleDenyOf: (unit) => {
         if (moduleManifests().some((manifest) => manifest.id === unit)) return undefined;
-        if ((supply.profileModules(profileDir) ?? []).some((module) => module.unit === unit)) return undefined;
+        if ((supply.modules.profileModules(profileDir) ?? []).some((module) => module.unit === unit)) return undefined;
         return `没有这个模块：${unit}（可用：${moduleManifests().map((manifest) => manifest.id).join(', ') || '（空）'}）`;
       },
       debugOf: () => debug.live(Date.now()),
@@ -339,7 +340,7 @@ export const panelsHost: UnitOwnedFace = {
     return {
       routes: {
         ...panelRoutes(panels, values),
-        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply, journal: marketJournal, ...(seam === undefined ? {} : { seam }), prereleaseChannels }),
+        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply: supply.env, journal: marketJournal, ...(seam === undefined ? {} : { seam }), prereleaseChannels }),
         ...diyDebugRoutes(debug),
         ...diyFlowRoutes(diyRuns),
         ...diyRecordRoutes(record),
@@ -451,17 +452,17 @@ export const panelsHost: UnitOwnedFace = {
           profileDir,
           specOf: (pkg) => dependencyReader(profileDir)(pkg),
           installed: (pkg) => {
-            const found = supply.readInstalledModule(profileDir, pkg);
+            const found = supply.modules.readInstalledModule(profileDir, pkg);
             return found.kind === 'module' ? found : undefined;
           },
           plugin: (pkg) => ledger.read(pkg),
-          workbench: (pkg) => supply.readProfilePackage(profileDir, pkg),
+          workbench: (pkg) => supply.modules.readProfilePackage(profileDir, pkg),
           effective: (pkg) => {
             const plugin = ledger.read(pkg);
             if (plugin !== undefined) return userRegistryOf(profileDir, pkg) ?? plugin.registry;
-            const found = supply.readInstalledModule(profileDir, pkg);
+            const found = supply.modules.readInstalledModule(profileDir, pkg);
             if (found.kind === 'module') return found.registry;
-            return supply.readProfilePackage(profileDir, pkg)?.registry;
+            return supply.modules.readProfilePackage(profileDir, pkg)?.registry;
           },
         }),
       ],

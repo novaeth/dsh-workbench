@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { ProgressStage } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import {
-  requireSupply,
   param,
   mapWithLimit,
   now,
+  type EnvSupplyPort,
   type RouteTable,
   type Seam,
-  type SupplyPort,
 } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
@@ -64,12 +63,12 @@ export async function installedPlugins(options: {
   readonly force?: boolean;
   readonly check?: boolean;
   readonly prereleaseChannels?: readonly string[];
-  readonly supply?: SupplyPort | undefined;
+  readonly supply: Pick<EnvSupplyPort, 'probeRelease'>;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly onProgress?: ((progress: PluginCheckProgress) => void) | undefined;
 }): Promise<readonly InstalledPlugin[]> {
   const { ledger, seam, force = false, check = true, prereleaseChannels = [] } = options;
-  const supply = options.supply ?? requireSupply();
+  const supply = options.supply;
   const entries = ledger.list();
   const registryOf = (entry: { readonly package: string; readonly registry?: string | undefined }): string | undefined =>
     options.readRegistry?.(entry.package) ?? entry.registry;
@@ -116,7 +115,7 @@ type PluginRoutesOptions = {
   readonly ledger: PluginLedger;
   readonly seam?: Seam | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
-  readonly supply?: SupplyPort | undefined;
+  readonly supply: Pick<EnvSupplyPort, 'probeRelease'>;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly journal?: MarketJournal | undefined;
 };
@@ -133,10 +132,10 @@ function pluginsReadOptions(
     force: param(search, 'force') === '1',
     check,
     prereleaseChannels: options.prereleaseChannels?.() ?? [],
+    supply: options.supply,
   };
   const labels = {
     ...(options.seam === undefined ? {} : { seam: options.seam }),
-    ...(options.supply === undefined ? {} : { supply: options.supply }),
     ...(onProgress === undefined ? {} : { onProgress }),
   };
   return { ...base, ...labels };

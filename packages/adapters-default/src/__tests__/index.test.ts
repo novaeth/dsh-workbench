@@ -36,9 +36,14 @@ describe('adapters-default', () => {
 describe('supply port', () => {
   it('only exposes the port members, not the whole adapters-default namespace', () => {
     const supply = createSupplyPort();
-    expect('profileModules' in supply).toBe(true);
-    expect('startSelfUpdate' in supply).toBe(true);
+    expect('latestVersion' in supply.env).toBe(true);
+    expect('resolvePluginSource' in supply.env).toBe(true);
+    expect('profileModules' in supply.modules).toBe(true);
+    expect('startSelfUpdate' in supply.modules).toBe(true);
+    expect('profileModules' in supply).toBe(false);
     expect('createDataReader' in supply).toBe(false);
+    expect('createDataReader' in supply.env).toBe(false);
+    expect('createDataReader' in supply.modules).toBe(false);
     expect('createOpencli' in supply).toBe(false);
     expect('probeUnits' in supply).toBe(false);
     expect('DEFAULT_ADAPTERS' in supply).toBe(false);
@@ -50,7 +55,9 @@ describe('默认适配器集合', () => {
     tempHome('wb-default-set-');
     const set = createAdapterSet({ get: () => undefined } as never);
     expect(set.apiVersion).toBe(2);
-    expect(set.supply).toBe(set.modules);
+    expect(set.supply).not.toBe(set.modules);
+    expect('latestVersion' in set.supply).toBe(true);
+    expect('profileModules' in set.modules).toBe(true);
     expect(typeof set.probe.probeUnits).toBe('function');
     expect(typeof set.runtime.seed).toBe('function');
     expect(typeof set.data.submitPlan).toBe('function');

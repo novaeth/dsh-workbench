@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
@@ -59,7 +59,7 @@ afterEach(() => {
 describe('模块放手（卸掉一个模块）时，它带来的那份安装谁说了算', () => {
   it('★ 别的模块也**放手**了（卸过）→ 那份安装才真的删掉（死角就没了）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo'), unit('builds', 'demo')],
       probe: probeOf({ issues: 'ok', builds: 'ok' }),
@@ -86,7 +86,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
       ],
     };
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [twoNeeds, unit('builds', 'demo')],
       probe: probeOf({ issues: 'ok', builds: 'ok' }, ['demo', 'deploy']),
@@ -103,7 +103,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
 
   it('独占插件 → 真的卸', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -119,7 +119,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
   it('★ 引用不可信 → 模块放手也不动文件，并说清为什么（今天这台机器就是这一档）', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -146,7 +146,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
     ledger.complete('opencli-plugin-demo', 'demo');
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -172,7 +172,7 @@ describe('模块放手（卸掉一个模块）时，它带来的那份安装谁�
     ledger.release('opencli-plugin-deploy');
     const fake = createFakeShell([{ stdout: '' }]);
     const logs: string[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -423,7 +423,7 @@ describe('自动清的另一个时机：模块更新（它的声明可能变了�
     ledger.complete('opencli-plugin-deploy', 'deploy');
     ledger.release('opencli-plugin-deploy');
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues', 'demo')],
       probe: probeOf({ issues: 'ok' }),
@@ -460,20 +460,18 @@ describe('装 / 升 / 卸共用库：命令跑之前先拆 peer 链接，跑完�
 
   function supplyWith(order: string[]): SupplyPort {
     return {
-      beforeLibInstall: () => order.push('detach'),
-      afterLibInstall: () => order.push('attach'),
-      libInstallCommand: ({ need }: { need: { name: string } }) => `pnpm add --dir '${LIBS}' '${need.name}'`,
-      libUninstallCommand: ({ need }: { need: { name: string } }) => `pnpm remove --dir '${LIBS}' '${need.name}'`,
-      isolatedRoot: () => '/tmp/wb-market-root',
-      isolatedHome: () => '/tmp/wb-market-home',
-      pluginPackagePrefix: () => 'opencli-plugin-',
-      vendorPluginsDir: () => '/tmp/wb-market-vendor',
-      pluginManifestFile: () => 'opencli-plugin.json',
+      env: {
+        libInstallCommand: ({ need }: { need: { name: string } }) => `pnpm add --dir '${LIBS}' '${need.name}'`,
+        libUninstallCommand: ({ need }: { need: { name: string } }) => `pnpm remove --dir '${LIBS}' '${need.name}'`,
+      },
       modules: {
+        beforeLibInstall: () => order.push('detach'),
+        afterLibInstall: () => order.push('attach'),
         isolatedRoot: () => '/tmp/wb-market-root',
         isolatedHome: () => '/tmp/wb-market-home',
-        beforeLibInstall: () => undefined,
-        afterLibInstall: () => undefined,
+        pluginPackagePrefix: () => 'opencli-plugin-',
+        vendorPluginsDir: () => '/tmp/wb-market-vendor',
+        pluginManifestFile: () => 'opencli-plugin.json',
       },
     } as unknown as SupplyPort;
   }

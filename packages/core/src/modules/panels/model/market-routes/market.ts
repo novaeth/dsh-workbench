@@ -7,7 +7,6 @@ import {
   marketSpecPackage,
   needsOf as needsOfManifest,
   readDeclaration,
-  requireSupply,
   runningVersionOf,
   splitNpmSpec,
   userRegistryOf,
@@ -98,7 +97,7 @@ export function createMarketService(options: {
   reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
   runMigration?: WorkbenchFollowUpDeps['runMigration'];
   logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
-  supply?: SupplyPort | undefined;
+  supply: SupplyPort;
   installRelease?: ((need: BinNeed) => Promise<string>) | undefined;
   removeReleaseBin?: ((name: string) => Promise<boolean>) | undefined;
   runLog?: RunLogStore | undefined;
@@ -130,7 +129,7 @@ export function createMarketService(options: {
     removeReleaseBin,
     runLog,
   } = options;
-  const supply = supplyOption ?? requireSupply();
+  const supply = supplyOption;
   const command = options.command;
   const catalog = (): readonly UnitManifest[] => manifestsNow?.() ?? manifests;
 
@@ -139,7 +138,7 @@ export function createMarketService(options: {
     ...(probe === undefined ? {} : { probe }),
   });
 
-  const { run, runAll, outputOf } = createInstallRunner({ seam, supply, runLog });
+  const { run, runAll, outputOf } = createInstallRunner({ seam, supply: supply.modules, runLog });
 
   const manifestOf = (unit: string): UnitManifest | undefined =>
     catalog().find((item) => item.id === unit);
@@ -152,11 +151,11 @@ export function createMarketService(options: {
   };
 
   const declaredNeeds = (unit: string): readonly Need[] | undefined =>
-    declaredNeedsOf(unit, { manifests: catalog, modules, profileDir, declarationOf: supply.moduleDeclarationOf });
+    declaredNeedsOf(unit, { manifests: catalog, modules, profileDir, declarationOf: supply.modules.moduleDeclarationOf });
 
   const declaredOnDisk = (pkg: string): readonly Need[] | undefined => {
     if (profileDir === undefined || profileDir === null) return undefined;
-    return readDeclaration(pkg, supply.moduleDeclarationOf(profileDir, pkg)).manifest?.needs;
+    return readDeclaration(pkg, supply.modules.moduleDeclarationOf(profileDir, pkg)).manifest?.needs;
   };
 
   const looseEntry = (
@@ -185,13 +184,13 @@ export function createMarketService(options: {
     looseEntry,
     probeSharing,
     installRelease,
-    buildPolicyDirs: () => supply.buildPolicyDirs?.() ?? [],
+    buildPolicyDirs: () => supply.modules.buildPolicyDirs?.() ?? [],
     pluginUpdatePlan: (plugin) =>
-      supply.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'update' }),
+      supply.env.resolvePluginSource(undefined, process.env, { command, plugin, mode: 'update' }),
     run,
     runAll,
-    beforeLib: () => supply.beforeLibInstall(),
-    afterLib: () => supply.afterLibInstall(),
+    beforeLib: () => supply.modules.beforeLibInstall(),
+    afterLib: () => supply.modules.afterLibInstall(),
     onInstalled,
     ...(logger === undefined ? {} : { logger }),
   });
@@ -210,7 +209,7 @@ export function createMarketService(options: {
   }
 
   function requireDependency(id: string): DependencyTarget {
-    const target = findDependency(catalog(), id, isReleased, supply.pluginPackagePrefix?.());
+    const target = findDependency(catalog(), id, isReleased, supply.modules.pluginPackagePrefix?.());
     if (target === undefined) {
       const known = sharedDependencies({ manifests: catalog(), capabilities: new Map() }).map((item) => item.id);
       throw new Error(`市场里没有这份依赖：${id}（可用的：${known.join(', ') || '（空）'}）`);
@@ -222,7 +221,7 @@ export function createMarketService(options: {
     return updateDependency({
       id, options, catalog, requireDependency, capabilityOf, runAll, installRelease,
       snapshot: async () => (await snapshot()).shared,
-      buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
+      buildPolicyDirs: supply.modules.buildPolicyDirs?.() ?? [],
       reprobe: () => probeSharing({ action: 'update-dependency', id }),
       ...(logger === undefined ? {} : { logger }),
     });
@@ -240,7 +239,7 @@ export function createMarketService(options: {
     ...(references === undefined ? {} : { references }),
     run,
     removePlugin: async (need) => {
-      const plan = supply.resolvePluginSource(need.sources?.[0], process.env, {
+      const plan = supply.env.resolvePluginSource(need.sources?.[0], process.env, {
         command,
         plugin: need.name,
         mode: 'remove',
@@ -249,10 +248,10 @@ export function createMarketService(options: {
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
       await runAll(plan.steps);
     },
-    libUninstallCommand: (need) => supply.libUninstallCommand({ need: need as LibNeed }),
+    libUninstallCommand: (need) => supply.env.libUninstallCommand({ need: need as LibNeed }),
     ...(removeReleaseBin === undefined ? {} : { removeReleaseBin }),
-    beforeLibCommand: () => supply.beforeLibInstall(),
-    afterLibCommand: () => supply.afterLibInstall(),
+    beforeLibCommand: () => supply.modules.beforeLibInstall(),
+    afterLibCommand: () => supply.modules.afterLibInstall(),
     ...(logger === undefined ? {} : { logger }),
   });
 
@@ -404,7 +403,7 @@ export function createMarketService(options: {
             profileDir,
             pkg,
             runAll,
-            syncRows: syncModuleRowsOf(profileDir, supply),
+            syncRows: syncModuleRowsOf(profileDir, supply.modules),
             ...(options?.report === undefined ? {} : { report: options.report }),
             ...(reconcile === undefined ? {} : { reconcile }),
             ...(logger === undefined ? {} : { logger }),
@@ -449,7 +448,7 @@ export function createMarketService(options: {
         ...(home === undefined ? {} : { dshHome: home }),
         ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
         ...(options?.approvedBuilds === undefined ? {} : { approvedBuilds: options.approvedBuilds }),
-        buildPolicyDirs: supply.buildPolicyDirs?.() ?? [],
+        buildPolicyDirs: supply.modules.buildPolicyDirs?.() ?? [],
         routeDeps: routeDeps(manager),
         ...(options?.report === undefined ? {} : { report: options.report }),
         declaredOnDisk,
@@ -468,7 +467,7 @@ export function createMarketService(options: {
         : { kind: 'module' as const };
     },
     async updateWorkbench(pkg, installOptions) {
-      const dirs = [profileDir, ...(supply.buildPolicyDirs?.() ?? [])];
+      const dirs = [profileDir, ...(supply.modules.buildPolicyDirs?.() ?? [])];
       const problem = approveBuildsOrProblem(installOptions?.approvedBuilds, dirs);
       if (problem !== undefined) throw new Error(problem);
       return updateWorkbenchOnce({

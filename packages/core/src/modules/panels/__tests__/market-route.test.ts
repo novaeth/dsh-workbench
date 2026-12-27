@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 const PLUGIN_MANIFEST_FILE = 'opencli-plugin.json';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { pendingBuildsOf, profileModules, recordPendingBuilds, setUserRegistry } from '@dsh-workbench/shared/host';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { fakeSeamOf } from './seam-fake';
@@ -41,19 +41,23 @@ function pluginSupply(
   style: 'plugin-only' | 'npm-then-plugin' = 'plugin-only',
 ): SupplyPort {
   return {
-    env: { isolatedRoot: () => '/tmp/wb-route-runtime', isolatedHome: () => '/tmp/wb-route-home' },
-    packageRouteOf: async (options: { spec: string }) => route(options) as never,
-    pluginInstallPlan: (plan: { spec: string; command: string }) => ({
-      ok: true,
-      steps:
-        style === 'plugin-only'
-          ? [{ kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` }]
-          : [
-              { kind: 'run', line: `npm i --prefix '/tmp/wb-route-plugins' '${plan.spec}'` },
-              { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
-            ],
-    }),
-    modules: { isolatedRoot: () => '/tmp/wb-route-runtime', isolatedHome: () => '/tmp/wb-route-home' },
+    env: {
+      pluginInstallPlan: (plan: { spec: string; command: string }) => ({
+        ok: true,
+        steps:
+          style === 'plugin-only'
+            ? [{ kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` }]
+            : [
+                { kind: 'run', line: `npm i --prefix '/tmp/wb-route-plugins' '${plan.spec}'` },
+                { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
+              ],
+      }),
+    },
+    modules: {
+      isolatedRoot: () => '/tmp/wb-route-runtime',
+      isolatedHome: () => '/tmp/wb-route-home',
+      packageRouteOf: async (options: { spec: string }) => route(options) as never,
+    },
   } as unknown as SupplyPort;
 }
 
@@ -164,10 +168,10 @@ function rig(options: {
       },
       supplyAfter: async () => ({ state: 'no-needs' }),
       rememberSource: async () => {},
+      supply: options.supply ?? fakeSupplyPort(),
       ...(options.seam === undefined ? {} : { seam: options.seam }),
       ...(options.registry === undefined ? {} : { registry: options.registry }),
       ...(options.ledger === undefined ? {} : { ledger: options.ledger }),
-      ...(options.supply === undefined ? {} : { supply: options.supply }),
     },
   };
 }
@@ -301,10 +305,12 @@ describe('插件那条路失败：回结构化失败（不抛），诊断信息�
 
   function planSupplyOf(plan: { readonly ok: false; readonly problem: ProvisionProblem; readonly env?: string }): SupplyPort {
     return {
-      env: { isolatedRoot: () => '/tmp/wb-route-runtime', isolatedHome: () => '/tmp/wb-route-home' },
-      packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
-      pluginInstallPlan: () => plan,
-      modules: { isolatedRoot: () => '/tmp/wb-route-runtime', isolatedHome: () => '/tmp/wb-route-home' },
+      env: { pluginInstallPlan: () => plan },
+      modules: {
+        isolatedRoot: () => '/tmp/wb-route-runtime',
+        isolatedHome: () => '/tmp/wb-route-home',
+        packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
+      },
     } as unknown as SupplyPort;
   }
 
@@ -469,7 +475,7 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
   });
 
   it('★ 没有插件管理器 → 还是先抛那句人话（路由不许把老错误吞掉）', async () => {
-    const market = createMarketService({ command: 'opencli', manifests: [] });
+    const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [] });
 
     await expect(market.installBundle('@a/b')).rejects.toThrow(/没有插件管理器/);
   });
@@ -487,17 +493,21 @@ describe('接线：市场那条路交给路由，且没有插件管理器时还�
       seam: fakeSeamOf(fake.shell),
       bundles: manager,
       supply: {
-        env: { isolatedRoot: () => '/tmp/wb-route-runtime', isolatedHome: () => '/tmp/wb-route-home' },
-        packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
-        pluginInstallPlan: () => ({
-          ok: true,
-          steps: [
-            { kind: 'remove', path: doomed },
-            { kind: 'mkdir', path: made },
-            { kind: 'run', line: `'opencli' plugin install '${at}'` },
-          ],
-        }),
-        modules: { isolatedRoot: () => '/tmp/wb-route-runtime', isolatedHome: () => '/tmp/wb-route-home' },
+        env: {
+          pluginInstallPlan: () => ({
+            ok: true,
+            steps: [
+              { kind: 'remove', path: doomed },
+              { kind: 'mkdir', path: made },
+              { kind: 'run', line: `'opencli' plugin install '${at}'` },
+            ],
+          }),
+        },
+        modules: {
+          isolatedRoot: () => '/tmp/wb-route-runtime',
+          isolatedHome: () => '/tmp/wb-route-home',
+          packageRouteOf: async () => ({ kind: 'runtime-plugin', pkg: '@t/plugin-a', pluginName: 'plugina' }),
+        },
       } as unknown as SupplyPort,
     });
 
@@ -545,9 +555,12 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
       seam: fakeSeamOf(fake.shell, { allowHost: true }),
       bundles: manager,
       supply: {
-        ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })),
-        moduleDeclarationOf: () => declarationOfModule(),
-        profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+        env: pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).env,
+        modules: {
+          ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).modules,
+          moduleDeclarationOf: () => declarationOfModule(),
+          profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+        },
       } as unknown as SupplyPort,
       profileDir: dir,
       modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
@@ -573,8 +586,11 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
       seam: fakeSeamOf(createFakeShell([{ stdout: '' }]).shell, { allowHost: true }),
       bundles: manager,
       supply: {
-        ...pluginSupply(() => ({ kind: 'dsh-bundle' })),
-        moduleDeclarationOf: () => declarationOfModule(),
+        env: pluginSupply(() => ({ kind: 'dsh-bundle' })).env,
+        modules: {
+          ...pluginSupply(() => ({ kind: 'dsh-bundle' })).modules,
+          moduleDeclarationOf: () => declarationOfModule(),
+        },
       } as unknown as SupplyPort,
       profileDir: dir,
       modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
@@ -597,9 +613,12 @@ describe('接线：市场里更新工作台模块要真的叫 dsh 热加载', ()
       seam: fakeSeamOf(fake.shell, { allowHost: true }),
       bundles: manager,
       supply: {
-        ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })),
-        moduleDeclarationOf: () => declarationOfModule(),
-        profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+        env: pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).env,
+        modules: {
+          ...pluginSupply(() => ({ kind: 'dsh-module', pkg: '@t/module-a' })).modules,
+          moduleDeclarationOf: () => declarationOfModule(),
+          profileModules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
+        },
       } as unknown as SupplyPort,
       profileDir: dir,
       modules: () => [{ pkg: '@t/module-a', unit: 'a', version: '1.2.0' }],
@@ -1248,9 +1267,10 @@ describe('模块安装遇到被拦的构建脚本：记账、可批准、批准�
     const profileDir = profileWith('packages:\n  - .\nallowBuilds:\n  sharp: set this to true or false\n');
     const vendorDir = dirOf('vendor');
     recordPendingBuilds(vendorDir, 'Ignored build scripts: @jackwener/opencli');
+    const baseSupply = moduleSupply({ kind: 'dsh-module', pkg: '@t/module-a' });
     const supply = {
-      ...moduleSupply({ kind: 'dsh-module', pkg: '@t/module-a' }),
-      buildPolicyDirs: () => [vendorDir],
+      env: baseSupply.env,
+      modules: { ...baseSupply.modules, buildPolicyDirs: () => [vendorDir] },
     } as SupplyPort;
     const { deps } = rig({ spec: '@t/module-a', supply });
 

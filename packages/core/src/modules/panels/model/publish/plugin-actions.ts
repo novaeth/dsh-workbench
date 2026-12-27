@@ -1,6 +1,6 @@
 import { pluginRetentionOf, type PluginLedgerEntry } from '@dsh-workbench/shared/host';
 import type { ActivityKept } from '@dsh-workbench/shared/contract/protocol/market-activity';
-import { requireSupply, type PluginPlanStep, type Seam, type SupplyPort } from '@dsh-workbench/shared/host';
+import type { PluginPlanStep, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { sourceProblemText } from '../market-install/market-dependency';
 import { runInstallStep } from '../market-update/market-pending-builds';
 import type { ActionProgressReport, InstallRunOptions } from '../market-update/market-run-types';
@@ -71,15 +71,15 @@ export function createPluginActions(options: {
   readonly claimedBy?: ((plugin: string) => readonly string[]) | undefined;
   readonly references?: (() => PluginReferences) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
-  readonly supply?: SupplyPort | undefined;
+  readonly supply: SupplyPort;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
 }): PluginActions {
   const { ledger, seam, command, runAll, logger } = options;
-  const supply = options.supply ?? requireSupply();
+  const supply = options.supply;
   const pluginFilesOf = (): PluginFiles | undefined => {
-    const dir = supply.vendorPluginsDir?.();
-    const manifest = supply.pluginManifestFile?.();
+    const dir = supply.modules.vendorPluginsDir?.();
+    const manifest = supply.modules.pluginManifestFile?.();
     return dir === undefined || manifest === undefined ? undefined : { dir, manifest };
   };
 
@@ -125,7 +125,7 @@ export function createPluginActions(options: {
   async function removeFiles(plugin: string, packageName: string, report?: ActionProgressReport): Promise<void> {
     if (seam === undefined) throw new Error('本机没有 shell 服务，无法删除插件文件。');
     const options: InstallRunOptions | undefined = report === undefined ? undefined : { report, source: 'plugin-remove' };
-    const plan = supply.resolvePluginSource(undefined, process.env, {
+    const plan = supply.env.resolvePluginSource(undefined, process.env, {
       command,
       plugin,
       package: packageName,
@@ -143,7 +143,7 @@ export function createPluginActions(options: {
         throw new Error(`「${entry.package}」从本地安装，没有可查询的新版本。`);
       }
       if (seam === undefined) throw new Error('本机没有 shell 服务，无法更新。');
-      const latest = await supply.latestVersion({
+      const latest = await supply.env.latestVersion({
         seam,
         name: entry.package,
         registry,
@@ -151,7 +151,7 @@ export function createPluginActions(options: {
         prereleaseChannels: options.prereleaseChannels?.() ?? [],
       });
       if (latest === undefined) throw new Error(`读不到「${entry.package}」的新版本。`);
-      const plan = supply.pluginInstallPlan({
+      const plan = supply.env.pluginInstallPlan({
         spec: `${entry.package}@${latest}`,
         command,
         registry,
@@ -160,7 +160,7 @@ export function createPluginActions(options: {
       if (!plan.ok) throw new Error(sourceProblemText(plan.problem, plan.env));
       const runOptions: InstallRunOptions | undefined =
         updateOptions?.report === undefined ? undefined : { report: updateOptions.report, source: 'plugin-update' };
-      await runInstallStep({ command: plan.line, steps: plan.steps }, updateOptions?.approvedBuilds, supply.buildPolicyDirs?.() ?? [], {
+      await runInstallStep({ command: plan.line, steps: plan.steps }, updateOptions?.approvedBuilds, supply.modules.buildPolicyDirs?.() ?? [], {
         run: (line) => runAll([{ kind: 'run', line }], runOptions),
         runAll: (steps) => runAll(steps, runOptions),
       });

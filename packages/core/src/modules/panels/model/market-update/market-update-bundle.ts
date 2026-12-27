@@ -7,7 +7,6 @@ import {
   hasModuleRow,
   profileBundlesOf,
   quoteShellArg,
-  requireSupply,
   runningVersionOf,
   storeMismatchIn,
 } from '@dsh-workbench/shared/host';
@@ -31,7 +30,7 @@ export interface BundleUpdateDeps {
   readonly refreshSupply: (unit: string, declared?: readonly Need[] | undefined) => Promise<void>;
   readonly declaredOnDisk?: ((pkg: string) => readonly Need[] | undefined) | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
-  readonly supply?: SupplyPort | undefined;
+  readonly supply: SupplyPort;
   readonly profile?: string | undefined;
   readonly profileDir?: string | null | undefined;
   readonly dshHome?: string | undefined;
@@ -128,7 +127,7 @@ export async function updateModuleBundle(
   unit: string,
   deps: BundleUpdateDeps,
 ): Promise<BundleInstallOutcome | null> {
-  const supply = deps.supply ?? requireSupply();
+  const supply = deps.supply;
   const problem = approveBuildsOrProblem(deps.approvedBuilds, [
     deps.profileDir,
     ...(deps.buildPolicyDirs ?? []),
@@ -146,17 +145,17 @@ export async function updateModuleBundle(
   const latest =
     deps.seam === undefined || registry === undefined
       ? undefined
-      : await supply.latestVersion({
+      : await supply.env.latestVersion({
           seam: deps.seam,
           name: pkg,
           registry,
           force: true,
           prereleaseChannels: deps.prereleaseChannels?.() ?? [],
         });
-  if (latest !== undefined && supply.isNewerVersion(before, latest)) return null;
+  if (latest !== undefined && supply.modules.isNewerVersion(before, latest)) return null;
   const running = deps.runningVersion ?? runningVersionOf(import.meta.url);
   if (latest !== undefined && deps.seam !== undefined && registry !== undefined) {
-    const manifest = await supply.versionManifestOf({
+    const manifest = await supply.env.versionManifestOf({
       seam: deps.seam,
       name: pkg,
       version: latest,
@@ -169,13 +168,13 @@ export async function updateModuleBundle(
         `源上的新版要求工作台 ${peer}，当前 ${running ?? '未知'} —— 先升级工作台，再更新这个模块。`,
       );
     }
-    const declared = await supply.registryDeclarationOf({
+    const declared = await supply.modules.registryDeclarationOf({
       seam: deps.seam,
       name: pkg,
       registry,
       force: true,
     });
-    if (declared !== undefined && supply.declarationRefusalOf(pkg, declared).length > 0) {
+    if (declared !== undefined && supply.modules.declarationRefusalOf(pkg, declared).length > 0) {
       throw new Error('源上的新版和当前工作台的版本不匹配 —— 先升级工作台，再更新这个模块。');
     }
   }
@@ -185,7 +184,7 @@ export async function updateModuleBundle(
   const target =
     deps.seam === undefined || registry === undefined
       ? undefined
-      : await supply.packageRouteOf({ spec, seam: deps.seam, registry });
+      : await supply.modules.packageRouteOf({ spec, seam: deps.seam, registry });
   const delegated =
     !rowModule &&
     target?.kind !== 'dsh-module' &&
@@ -238,7 +237,7 @@ export async function updateModuleBundle(
     if (deps.seam === undefined || registry === undefined || latest === undefined) {
       throw new Error(UNPROBED_VERSION_PROBLEM);
     }
-    const packages = await resolveWorkbenchReleasePackages(supply, {
+    const packages = await resolveWorkbenchReleasePackages(supply.env, {
       pkg,
       seam: deps.seam,
       registry,
@@ -246,7 +245,7 @@ export async function updateModuleBundle(
     });
     swap = await swapExternally(
       Object.assign(
-        { supply, installed: deps.installed, dshHome: deps.dshHome, profile: deps.profileName },
+        { supply: supply.modules, installed: deps.installed, dshHome: deps.dshHome, profile: deps.profileName },
         deps.logger === undefined ? {} : { logger: deps.logger },
         deps.swapWaitMs === undefined ? {} : { waitMs: deps.swapWaitMs },
         deps.swapPollMs === undefined ? {} : { pollMs: deps.swapPollMs },

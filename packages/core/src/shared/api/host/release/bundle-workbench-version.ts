@@ -3,9 +3,10 @@ import {
   declaresPackage,
   dshVersionIn,
   PLUGIN_ID,
-  supplyPortOf,
   type BundleManager,
+  type EnvSupplyPort,
   type Seam,
+  type SupplyPort,
 } from '@dsh-workbench/shared/host';
 import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { WorkbenchMigrationFollowUp } from '../migrate/migration-follow-up.js';
@@ -13,7 +14,7 @@ import { dependencyReader } from '../workbench/profile-dependencies.js';
 import { dshBlockOf, judgedBlockOf, latestIfReleaseReady, visibleVersions } from './bundle-version-blocks.js';
 
 export function brokenWorkbench(
-  supply: ReturnType<typeof supplyPortOf>,
+  supply: Pick<EnvSupplyPort, 'recoveryCommand'>,
   dir: string,
   spec: string | undefined,
 ): WorkbenchVersion {
@@ -26,7 +27,7 @@ export function brokenWorkbench(
   };
 }
 
-export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, input: {
+export async function workbenchVersion(supply: SupplyPort, input: {
   readonly dir: string | null;
   readonly installAnchor?: string | null | undefined;
   readonly seam: Seam | undefined;
@@ -39,10 +40,10 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
   readonly followUp?: WorkbenchMigrationFollowUp | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
 }): Promise<WorkbenchVersion | undefined> {
-  const read = supply.readProfilePackage(input.dir, PLUGIN_ID);
+  const read = supply.modules.readProfilePackage(input.dir, PLUGIN_ID);
   if (read === undefined) {
     if (input.dir === null || !declaresPackage(input.dir, PLUGIN_ID)) return undefined;
-    return brokenWorkbench(supply, input.dir, dependencyReader(input.dir)(PLUGIN_ID));
+    return brokenWorkbench(supply.env, input.dir, dependencyReader(input.dir)(PLUGIN_ID));
   }
   const spec = dependencyReader(input.dir)(PLUGIN_ID);
   const registry = read.registry ?? input.fallback;
@@ -50,7 +51,7 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
   const queried =
     read.local === true || !input.check || seam === undefined || registry === undefined
       ? undefined
-      : await supply.latestVersion({
+      : await supply.env.latestVersion({
           seam,
           name: read.pkg,
           registry,
@@ -63,7 +64,7 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
     queried === undefined ||
     seam === undefined ||
     registry === undefined ||
-    !supply.isNewerVersion(queried, read.version) ||
+    !supply.modules.isNewerVersion(queried, read.version) ||
     input.manager?.listVersions === undefined
       ? null
       : await input.manager.listVersions(read.pkg, registry).then((value) => value, () => null);
@@ -71,16 +72,16 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
   const visible = visibleVersions(versions, input.prereleaseChannels);
   const newest = visible[0]?.version;
   const chosen =
-    newest !== undefined && (queried === undefined || supply.isNewerVersion(newest, queried))
+    newest !== undefined && (queried === undefined || supply.modules.isNewerVersion(newest, queried))
       ? newest
       : queried;
   const latest =
     chosen === undefined ||
     seam === undefined ||
     registry === undefined ||
-    !supply.isNewerVersion(chosen, read.version)
+    !supply.modules.isNewerVersion(chosen, read.version)
       ? undefined
-      : await latestIfReleaseReady(supply, {
+      : await latestIfReleaseReady(supply.env, {
           pkg: read.pkg,
           version: chosen,
           registry,
@@ -95,7 +96,7 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
       ? undefined
       : listedEntry !== undefined
         ? dshBlockOf(listedEntry.incompatible)
-        : await judgedBlockOf(supply, {
+        : await judgedBlockOf(supply.env, {
             seam,
             name: read.pkg,
             version: latest,
@@ -107,7 +108,7 @@ export async function workbenchVersion(supply: ReturnType<typeof supplyPortOf>, 
     read.local !== true &&
     input.running !== undefined &&
     input.running !== read.version &&
-    supply.isNewerVersion(input.running, read.version);
+    supply.modules.isNewerVersion(input.running, read.version);
   return {
     pkg: read.pkg,
     installed: read.version,

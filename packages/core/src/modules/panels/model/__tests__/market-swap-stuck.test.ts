@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { SupplyPort } from '@dsh-workbench/shared/host';
+import type { ModulePort } from '@dsh-workbench/shared/host';
 import type { InstalledModule, SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { swapExternally } from '../market-update/market-swap-stuck';
 
@@ -23,7 +23,7 @@ function rig(input: {
       }
       return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
     },
-  } as unknown as Pick<SupplyPort, 'startSelfUpdate'>;
+  } as unknown as Pick<ModulePort, 'startSelfUpdate'>;
   return { dir, marker, supply };
 }
 
@@ -66,7 +66,7 @@ describe('swapExternally：进程内换不掉时，从外部进程换一份', ()
         writeFileSync(marker, JSON.stringify({ pkg: PKG, state: 'ok', version: '0.1.1' }));
         return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
       },
-    } as unknown as Pick<SupplyPort, 'startSelfUpdate'>;
+    } as unknown as Pick<ModulePort, 'startSelfUpdate'>;
     const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
 
     await swapExternally(
@@ -87,7 +87,7 @@ describe('swapExternally：进程内换不掉时，从外部进程换一份', ()
         writeFileSync(marker, JSON.stringify({ pkg: PKG, state: 'ok', version: '0.1.1' }));
         return { started: true, paths: { dir, planFile: '', marker, log: '', versionsDir: '' }, forward: '' };
       },
-    } as unknown as Pick<SupplyPort, 'startSelfUpdate'>;
+    } as unknown as Pick<ModulePort, 'startSelfUpdate'>;
     const installed = (): InstalledModule => ({ kind: 'module', pkg: PKG, unit: 'mod', version: '0.1.1' });
 
     await swapExternally(

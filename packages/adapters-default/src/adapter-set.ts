@@ -80,8 +80,8 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
           git: createGitReader({ seam, ...(logger === undefined ? {} : { logger }) }),
           commands: createCommandReader({ seam, source: 'unit' }),
         }),
-    supply,
-    modules: supply,
+    supply: supply.env,
+    modules: supply.modules,
     profile: {
       dirOf: profileDirOf,
       dshPlugins: dshPluginsHandler,

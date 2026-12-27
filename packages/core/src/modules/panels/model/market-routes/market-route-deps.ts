@@ -1,4 +1,4 @@
-import type { BundleManager, InstalledModule, ProfileReload, Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import type { BundleManager, InstalledModule, ModulePort, ProfileReload, Seam, SupplyPort } from '@dsh-workbench/shared/host';
 import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import type { SyncRowsSnapshot } from './market-route';
 import type { InstallRunner } from '../market-install/market-install-run';
@@ -28,7 +28,7 @@ export interface RouteDepsInput {
 
 export function syncModuleRowsOf(
   profileDir: string | null | undefined,
-  supply: Pick<SupplyPort, 'profileModules'>,
+  supply: Pick<ModulePort, 'profileModules'>,
 ): () => SyncRowsSnapshot | undefined {
   return () => {
     if (profileDir === undefined || profileDir === null) return undefined;
@@ -45,8 +45,8 @@ export function routeDepsOf(input: RouteDepsInput): ReplaceBundleDeps {
     runAll: input.runAll,
     ...(input.outputOf === undefined ? {} : { outputOf: input.outputOf }),
     profileDir,
-    syncRows: syncModuleRowsOf(profileDir, input.supply),
-    modules: () => input.supply.profileModules?.(profileDir ?? null) ?? [],
+    syncRows: syncModuleRowsOf(profileDir, input.supply.modules),
+    modules: () => input.supply.modules.profileModules?.(profileDir ?? null) ?? [],
     rememberSource: (manager, pkg, registry, version) =>
       rememberInstalledSource(registryFix, manager, pkg, registry, version),
     supplyAfter: input.supplyAfter as ReplaceBundleDeps['supplyAfter'],

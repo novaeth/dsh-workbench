@@ -25,7 +25,7 @@ describe('beforeLibInstall', () => {
 
     expect(existsSync(join(root, 'opencli', 'libs'))).toBe(false);
 
-    port.beforeLibInstall();
+    port.modules.beforeLibInstall();
 
     expect(existsSync(join(root, 'opencli', 'libs'))).toBe(true);
   });

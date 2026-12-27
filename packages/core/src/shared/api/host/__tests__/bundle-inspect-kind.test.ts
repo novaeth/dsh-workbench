@@ -12,15 +12,27 @@ import { bundleInspectHandler } from '../release/bundle-routes';
 function opencliSupply(): SupplyPort {
   const router = createPackageRouter({ manifestFile: PLUGIN_MANIFEST_FILE });
   return {
-    pluginManifestFile: () => PLUGIN_MANIFEST_FILE,
-    splitNpmSpec,
-    packageRouteOf: router.packageRouteOf,
-    modules: { isolatedRoot: () => '/tmp/wb-inspect-runtime', isolatedHome: () => '/tmp/wb-inspect-home' },
+    env: { splitNpmSpec },
+    modules: {
+      pluginManifestFile: () => PLUGIN_MANIFEST_FILE,
+      packageRouteOf: router.packageRouteOf,
+      readBundleManager: (ctx: DshHostContext) => ctx.get('pluginManager') as never,
+      refusalReason: () => '',
+      pathDeclarationOf: () => undefined,
+      registryDeclarationOf: async () => undefined,
+      declarationRefusalOf: () => [],
+      isolatedRoot: () => '/tmp/wb-inspect-runtime',
+      isolatedHome: () => '/tmp/wb-inspect-home',
+    },
   } as unknown as SupplyPort;
 }
 
 function fakeContext(manager: unknown, shell?: unknown): DshHostContext {
-  const known: Record<string, unknown> = { pluginManager: manager, workbenchAdapters: { supply: opencliSupply() } };
+  const adapters = opencliSupply();
+  const known: Record<string, unknown> = {
+    pluginManager: manager,
+    workbenchAdapters: { supply: adapters.env, modules: adapters.modules },
+  };
   if (shell !== undefined) {
     known.shell = shell;
     known.workbenchSeam = fakeSeamOf(shell as never);

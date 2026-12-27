@@ -39,9 +39,8 @@ function fakeContext(input: {
     readProfilePackage: () => undefined,
     unreadableModules: () => [],
     registryDeclarationOf: async () => undefined,
-    versionManifestOf: async () => undefined,
   };
-  const supply = { latestVersion: input.latestVersion };
+  const supply = { latestVersion: input.latestVersion, versionManifestOf: async () => undefined };
   const adapters = { supply, modules };
   return { get: (name: string) => (name === WORKBENCH_ADAPTERS ? adapters : undefined) } as unknown as DshHostContext;
 }

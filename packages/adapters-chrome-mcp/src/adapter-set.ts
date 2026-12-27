@@ -48,8 +48,8 @@ export function createAdapterSet(ctx: DshHostContext, options: McpAdapterSetOpti
           ? Promise.reject(new Error('宿主未提供执行缝，MCP 客户端无法启动'))
           : client.callTool(name, args),
     }),
-    supply,
-    modules: supply,
+    supply: supply.env,
+    modules: supply.modules,
     profile: createProfilePort(),
     probe: createProbePort(),
     runtime: createRuntimePort({ ...(seam === undefined ? {} : { seam }) }),

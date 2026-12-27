@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { call, fakeBundles, harness } from './market-tools-harness';
 import { updateWorkbenchOnce } from '../model/market-update/market-workbench-update';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { MODULES_UPDATE_WORKBENCH_TOOL } from '../unit';
 
@@ -326,14 +326,14 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
   };
 
   it('★ 不是工作台那个包名 → 当场拒（这条路只服务自己那一份）', async () => {
-    await expect(updateWorkbenchOnce({ asked: 'left-pad' })).rejects.toThrow(/只更新工作台自身/);
+    await expect(updateWorkbenchOnce({ supply: fakeSupplyPort(), asked: 'left-pad' })).rejects.toThrow(/只更新工作台自身/);
   });
 
   it('★ profile 的 spec 里没写 registry → 拿兜底那个问（问到了就钉住那一版，不是 @latest）', async () => {
     const seen: SelfUpdateRequest[] = [];
     vi.stubGlobal('fetch', async () => ({ ok: true, status: 200 }));
     try {
-      const outcome = await updateWorkbenchOnce({
+      const outcome = await updateWorkbenchOnce({ supply: fakeSupplyPort(),
         asked: '',
         workbench: (pkg) => ({ pkg, version: '0.1.18' }),
         installed: (pkg) => ({ kind: 'unknown', pkg }),
@@ -362,7 +362,7 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
   it('★ 连兜底也拿不到 → 不启动自更新，给一句能照做的人话', async () => {
     const seen: SelfUpdateRequest[] = [];
     await expect(
-      updateWorkbenchOnce({
+      updateWorkbenchOnce({ supply: fakeSupplyPort(),
         asked: '',
         workbench: (pkg) => ({ pkg, version: '0.1.18' }),
         seam: fakeSeamOf(createFakeShell(() => ({ stdout: '0.1.19\n' })).shell),
@@ -384,7 +384,7 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
         return call.command.includes('npm view') ? { stdout: '0.1.19\n' } : { stdout: '' };
       }).shell,
     );
-    const outcome = await updateWorkbenchOnce({
+    const outcome = await updateWorkbenchOnce({ supply: fakeSupplyPort(),
       asked: '',
       workbench: (pkg) => ({ pkg, version: '0.1.18', registry: 'https://r.example/' }),
       installed: (pkg) => ({ kind: 'unknown', pkg }),
@@ -442,6 +442,7 @@ describe('updateWorkbenchOnce：外面那个进程收到的现场', () => {
       dshHome: () => '/tmp/dsh-home',
       profileName: () => 'workbench',
       selfUpdate: recorder(seen),
+      supply: fakeSupplyPort(),
     };
 
     await expect(updateWorkbenchOnce(base)).rejects.toThrow(/还不完整/);

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createFakeShell } from '@dsh-workbench/shared/testing';
+import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { createWorkspaceStore, isNewerVersion, PROVISION_ACTIONS } from '@dsh-workbench/shared/host';
 import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/host';
@@ -39,23 +39,26 @@ function pluginSupply(): SupplyPort {
   const release = createReleaseProbe();
   const router = createPackageRouter({ manifestFile: 'opencli-plugin.json' });
   return {
-    beforeLibInstall: () => undefined,
-    afterLibInstall: () => undefined,
-    latestVersion: release.latestVersion,
-    missingReleaseParts: release.missingReleaseParts,
-    probeRelease: release.probeRelease,
-    isNewerVersion,
-    isolatedRoot: () => '/tmp/wb-dispatch-runtime',
-    isolatedHome: () => '/tmp/wb-dispatch-home',
-    modules: { isolatedRoot: () => '/tmp/wb-dispatch-runtime', isolatedHome: () => '/tmp/wb-dispatch-home' },
-    packageRouteOf: router.packageRouteOf,
-    pluginInstallPlan: (plan: { spec: string; command: string }) => ({
-      ok: true,
-      steps: [
-        { kind: 'run', line: `npm i --prefix '/tmp/wb-dispatch-plugins' '${plan.spec}'` },
-        { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
-      ],
-    }),
+    env: {
+      latestVersion: release.latestVersion,
+      missingReleaseParts: release.missingReleaseParts,
+      probeRelease: release.probeRelease,
+      pluginInstallPlan: (plan: { spec: string; command: string }) => ({
+        ok: true,
+        steps: [
+          { kind: 'run', line: `npm i --prefix '/tmp/wb-dispatch-plugins' '${plan.spec}'` },
+          { kind: 'run', line: `'${plan.command}' plugin install '${plan.spec}'` },
+        ],
+      }),
+    },
+    modules: {
+      beforeLibInstall: () => undefined,
+      afterLibInstall: () => undefined,
+      isNewerVersion,
+      isolatedRoot: () => '/tmp/wb-dispatch-runtime',
+      isolatedHome: () => '/tmp/wb-dispatch-home',
+      packageRouteOf: router.packageRouteOf,
+    },
   } as unknown as SupplyPort;
 }
 
@@ -163,7 +166,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
 
   it('按 action 分发：老的 install 照旧走供给安装', async () => {
     const fake = createFakeShell([{ stdout: '' }]);
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [unit('issues')],
       probe: probeOf('missing'),
@@ -284,8 +287,8 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
   });
 
   it('★ 读不到 profile 里装的那份 / 读出来是源码目录那份 → 抛一句能照做的（不假装升了）', async () => {
-    const missing = createMarketService({ command: 'opencli', manifests: [], bundles: fakeBundles(), workbench: () => undefined });
-    const local = createMarketService({
+    const missing = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [], bundles: fakeBundles(), workbench: () => undefined });
+    const local = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: fakeBundles(),
@@ -298,7 +301,7 @@ describe('市场动作分发（HTTP 通道与 agent 工具共用同一套动作�
 
   it('装模块包：registry 与 approvedBuilds 从请求体传到管理器（HTTP 只做形状校验）', async () => {
     const seen: unknown[] = [];
-    const market = createMarketService({
+    const market = createMarketService({ supply: fakeSupplyPort(),
 
       command: 'opencli',      manifests: [],
       bundles: {

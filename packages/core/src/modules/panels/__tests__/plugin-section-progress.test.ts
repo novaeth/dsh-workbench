@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Seam, SupplyPort } from '@dsh-workbench/shared/host';
+import type { EnvSupplyPort, Seam } from '@dsh-workbench/shared/host';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
 import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
 import { MarketJournal } from '@/shared/api/host/market/market-journal';
@@ -20,7 +20,7 @@ interface Deferred<T> {
 }
 
 interface Gate {
-  readonly supply: SupplyPort;
+  readonly supply: Pick<EnvSupplyPort, 'probeRelease'>;
   readonly gates: Map<string, Deferred<undefined>>;
 }
 
@@ -46,7 +46,7 @@ function gatedSupply(): Gate {
       gates.set(options.package, gate);
       return gate.promise;
     },
-  } as unknown as SupplyPort;
+  } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
   return { supply, gates };
 }
 
@@ -147,7 +147,7 @@ describe('检查更新的逐插件进度', () => {
       probeRelease: async () => {
         throw new Error('probe-boom');
       },
-    } as unknown as SupplyPort;
+    } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
     const journal = new MarketJournal();
     const handler = pluginRoutes({ ledger, seam, supply, journal })[INSTALLED_PLUGINS_ROUTE];
 
@@ -163,7 +163,7 @@ describe('检查更新的逐插件进度', () => {
   it('★ check=0：不建读', async () => {
     const ledger = rig();
     ledger.intend({ package: ONE, registry: REGISTRY });
-    const supply = { probeRelease: async () => undefined } as unknown as SupplyPort;
+    const supply = { probeRelease: async () => undefined } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
     const journal = new MarketJournal();
     const handler = pluginRoutes({ ledger, seam, supply, journal })[INSTALLED_PLUGINS_ROUTE];
 
