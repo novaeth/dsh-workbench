@@ -210,5 +210,7 @@ export async function plantCopiedVersion(input) {
     throw new Error(`版本目录自检没过（包或客户端产物不全）：${versionDir}`);
   }
   log(`版本 ${version}：内容取自 ${newest} 的安装树（版本号改写），${join(versionDir, 'node_modules')}`);
+  rmSync(newestDir, { recursive: true, force: true });
+  log(`已删掉预装的目标版本目录，自更新会重新安装 ${newest}：${newestDir}`);
   return { versions, paths, profileDir, versionDir, newestDir, newest };
 }
