@@ -1,4 +1,4 @@
-import { createElement as h, useState } from 'react';
+import { createElement as h, useCallback, useState } from 'react';
 import type {
   BoardModule,
   BoardModuleProps,
@@ -34,6 +34,10 @@ export function ModuleHost({
     onSummary: (id: string, summary: ModuleSummary) => void;
   }) {
   const [ownToken, setOwnToken] = useState(0);
+  const reportSummary = useCallback(
+    (next: ModuleSummary) => onSummary(module.id, next),
+    [module.id, onSummary],
+  );
   void onPanelRefresh;
 
   const View = step === undefined ? module.View : (module.steps?.[step]?.View ?? module.View);
@@ -43,7 +47,7 @@ export function ModuleHost({
       {...rest}
       refreshToken={panelToken + ownToken}
       onRefresh={() => setOwnToken((value) => value + 1)}
-      onSummary={(next) => onSummary(module.id, next)}
+      onSummary={reportSummary}
     />
   );
 }
