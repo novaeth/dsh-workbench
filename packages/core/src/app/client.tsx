@@ -67,7 +67,7 @@ import { useUnitSetup } from '@/shared/hooks/unit/use-unit-setup';
 import {
   ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor, CardBoundary,
   CardHead, CenteredState, ChoiceGroup, ConfirmBar, EmptyState, Field, Form, FormActions, FormRow, FormRows,
-  IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconOpencli, IconPanelScreen, Link, LongTaskRow,
+  IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconPanelScreen, Link, LongTaskRow,
 } from '@dsh-workbench/shared';
 import {
   longTaskIsLive,
@@ -86,7 +86,7 @@ import { boundaryOf } from '@/shared/components/EntryBoundary';
 const cardComponents = {
   ActivityAction, ActivityBlock, ActivityLine, ApprovalDetail, ApprovalPlan, Card, CardAnchor, CardBoundary,
   CardHead, CenteredState, ChoiceGroup, ConfirmBar, EmptyState, Field, Form, FormActions, FormRow, FormRows,
-  IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconOpencli, IconPanelScreen, Link, LongTaskRow,
+  IconBrandMark, IconConversation, IconModuleMark, IconNpm, IconPanelScreen, Link, LongTaskRow,
   Note, Row, Rows,
 };
 

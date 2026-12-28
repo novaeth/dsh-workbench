@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 import {
   LIVE_POLL_MS,
   captureTickOnce,
@@ -109,7 +110,7 @@ describe('captureTickOnce', () => {
   it('跑一次快照：写 .first，把过滤后的行追加进文件', async () => {
     writeFileSync(file, '', 'utf8');
     const { seam, lines } = fakeShell([{ stdout: JSON.stringify({ entries: [{ url: 'https://a.test/api/x' }] }) }]);
-    const round = await captureTickOnce(seam, 'opencli', 'sess', file);
+    const round = await captureTickOnce(fakeBrowserBridgeOf(seam), 'sess', file);
 
     expect(round).toBe('ok');
     expect(lines[0]).toContain(`'network' '--all' '--raw'`);
@@ -120,7 +121,7 @@ describe('captureTickOnce', () => {
   it('快照失败：.first 记 fail，文件不追加', async () => {
     writeFileSync(file, '', 'utf8');
     const { seam } = fakeShell([{ exitCode: 1 }]);
-    expect(await captureTickOnce(seam, 'opencli', 'sess', file)).toBe('fail');
+    expect(await captureTickOnce(fakeBrowserBridgeOf(seam), 'sess', file)).toBe('fail');
     expect(readCaptureRound(file)).toBe('fail');
     expect(readFileSync(file, 'utf8')).toBe('');
   });
@@ -131,7 +132,7 @@ describe('live capture registry', () => {
     writeFileSync(file, 'old\n', 'utf8');
     const { seam, lines } = fakeShell([{ stdout: 'armed\n' }]);
 
-    expect(await live.start({ seam, command: 'opencli', session: 'sess', file })).toBe(true);
+    expect(await live.start({ bridge: fakeBrowserBridgeOf(seam), session: 'sess', file })).toBe(true);
     expect(lines[0]).toContain(`'network' '--follow' '--all'`);
     expect(readFileSync(file, 'utf8')).toContain('armed');
     expect(live.has(file)).toBe(true);
@@ -151,7 +152,7 @@ describe('live capture registry', () => {
       },
     };
     const seam = fakeSeamOf(shell as unknown as DshShell);
-    expect(await live.start({ seam, command: 'opencli', session: 'sess', file })).toBe(false);
+    expect(await live.start({ bridge: fakeBrowserBridgeOf(seam), session: 'sess', file })).toBe(false);
     expect(live.has(file)).toBe(false);
   });
 });
@@ -161,7 +162,7 @@ describe('轮询排拍', () => {
     vi.useFakeTimers();
     try {
       const { seam, lines } = fakeShell([{ stdout: 'armed\n' }, { stdout: '' }]);
-      await live.start({ seam, command: 'opencli', session: 'sess', file });
+      await live.start({ bridge: fakeBrowserBridgeOf(seam), session: 'sess', file });
       const ticks = (): number => lines.filter((one) => one.includes("'network' '--all' '--raw'")).length;
 
       expect(ticks()).toBe(0);
@@ -180,14 +181,14 @@ describe('轮询排拍', () => {
     vi.useFakeTimers();
     try {
       const { seam, lines } = fakeShell([{ stdout: 'armed\n' }, { stdout: '' }]);
-      await live.start({ seam, command: 'opencli', session: 'sess', file });
+      await live.start({ bridge: fakeBrowserBridgeOf(seam), session: 'sess', file });
       const ticks = (): number => lines.filter((one) => one.includes("'network' '--all' '--raw'")).length;
 
       expect(live.stopAll()).toBe(1);
       await vi.advanceTimersByTimeAsync(LIVE_POLL_MS * 3);
 
       expect(ticks()).toBe(0);
-      await expect(live.start({ seam, command: 'opencli', session: 'sess', file })).rejects.toThrow('已卸载');
+      await expect(live.start({ bridge: fakeBrowserBridgeOf(seam), session: 'sess', file })).rejects.toThrow('已卸载');
     } finally {
       vi.useRealTimers();
     }

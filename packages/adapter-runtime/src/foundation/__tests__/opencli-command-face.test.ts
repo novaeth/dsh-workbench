@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OPENCLI_CATALOG_ENV, OPENCLI_NPM_PACKAGE } from '@dsh-workbench/shared/host';
+import { OPENCLI_CATALOG_ENV, OPENCLI_NPM_PACKAGE } from '../opencli-identity.js';
 import {
   opencliCatalogOf,
   opencliCatalogPathOf,

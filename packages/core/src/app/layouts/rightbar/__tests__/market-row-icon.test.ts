@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { IconBrandMarkColor, IconNpm, IconOpencli } from '@dsh-workbench/shared';
-import { PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives';
+import { IconBrandMarkColor, IconNpm } from '@dsh-workbench/shared';
+import { IconCordisPluginOutlineRegular, PluginArtworkDefault } from '@deepseek-ai/dsh-client-ui-primitives';
 import {
   marketRowKind,
   packageIcon,
@@ -61,8 +61,16 @@ describe('包那一类行的图标', () => {
     expect((packageIcon('module') as { type?: unknown }).type).toBe(PluginArtworkDefault);
   });
 
-  it('★ opencli 插件那枚用的是 opencli 的终端方块（不是箱子、也不是 npm 字标）', () => {
-    expect((packageIcon('plugin') as { type?: unknown }).type).toBe(IconOpencli);
+  it('★ 插件那枚由适配器交的品牌标画：给了 data URL 就是 img，没给就落通用插件标', () => {
+    const brand = 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C%2Fsvg%3E';
+    const el = packageIcon('plugin', brand) as { type?: unknown; props?: { src?: string } };
+    expect(el.type).toBe('img');
+    expect(el.props?.src).toBe(brand);
+    expect((packageIcon('plugin', undefined) as { type?: unknown }).type).toBe(IconCordisPluginOutlineRegular);
+  });
+
+  it('★ 适配器没给品牌标时回落到 dsh 的通用插件标', () => {
+    expect((packageIcon('plugin') as { type?: unknown }).type).toBe(IconCordisPluginOutlineRegular);
   });
 
   it('★ npm 包那枚用的是 npm 自己的字标（不是模块的四宫格、也不是插件图）', () => {

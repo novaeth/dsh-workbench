@@ -85,6 +85,12 @@ current adapter implements it. Use `fakeAdapterSet()` from `@dsh-workbench/share
 adapter package that owns them. Test files live in a `__tests__/` folder next to the code
 they cover — never scattered next to it (S73).
 
+One deliberate exception is the browser bridge path: the DIY browser and record suites use
+a port double that models a command-based runtime, and those suites may assert the command
+line and window environment the double receives so the workbench's browser flow is covered
+end to end. Adapter packages still own the real runtime's command grammar; WB-A3 keeps
+adapter names out of `packages/core` production sources.
+
 Assert **which key** the code used, not how the sentence reads. A UI assertion
 should read the text from the dictionary (`dictionaries.zh['panels.market.…']`, or
 `zh['env.bridge.…']`) or assert the key itself through a pass-through `t`; a bare

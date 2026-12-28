@@ -5,9 +5,9 @@ import {
   INSTALL_TIMEOUT_MS,
   LOCALE_NS,
   LOCALES,
-  OPENCLI_TIMEOUT_MS,
   PREFLIGHT_DOCTOR_TIMEOUT_MS,
   PREFLIGHT_INSTALL_TIMEOUT_MS,
+  PREFLIGHT_VERSION_TIMEOUT_MS,
   PLUGIN_ID,
   STORAGE_KEY_PANEL_PINS,
   STORAGE_KEY_RECENT_COLLAPSED,
@@ -22,8 +22,8 @@ describe('constants', () => {
     expect(API_PREFIX).not.toContain('?');
   });
 
-  it('本地命令的超时短于外部 CLI 的超时', () => {
-    expect(GIT_TIMEOUT_MS).toBeLessThan(OPENCLI_TIMEOUT_MS);
+  it('本地命令的超时是正的、短于预检的兜底', () => {
+    expect(GIT_TIMEOUT_MS).toBeLessThan(PREFLIGHT_VERSION_TIMEOUT_MS);
     expect(GIT_TIMEOUT_MS).toBeGreaterThan(0);
   });
 

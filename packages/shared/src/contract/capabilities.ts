@@ -27,6 +27,7 @@ export interface RuntimeProfile {
   readonly installHint: RuntimeText;
   readonly diagnose: Readonly<Partial<Record<'exec' | 'login' | 'bridge', RuntimeText>>>;
   readonly bridge?: Readonly<Partial<Record<string, RuntimeBridgeFix>>>;
+  readonly brandIcon?: string;
 }
 
 export interface BrowserExtension {

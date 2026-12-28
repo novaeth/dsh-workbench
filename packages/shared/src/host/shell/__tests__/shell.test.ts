@@ -99,10 +99,10 @@ describe('runShell', () => {
       }),
     } as unknown as DshShell;
 
-    await runShell(shell, 'node --version', { env: { OPENCLI_WINDOW: 'background' } });
+    await runShell(shell, 'node --version', { env: { WB_TEST_ENV: 'background' } });
 
     expect(seen[0]?.command).toBe('node --version');
-    expect(seen[0]?.env).toEqual({ OPENCLI_WINDOW: 'background' });
+    expect(seen[0]?.env).toEqual({ WB_TEST_ENV: 'background' });
   });
 
   it('★ 宿主自己抛错 → 照旧抛出去，不吞成 stalled', async () => {

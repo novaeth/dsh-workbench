@@ -4,6 +4,7 @@ import { openRecordPage, samePageOf } from '../diy-record/diy-record-open';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { captureFixture } from '../../__tests__/record-fixtures';
 
 const WANT = 'https://tracker.example.com/p/DEMO/assignments/issues';
@@ -34,15 +35,6 @@ function planShellOf(plan: readonly Plan[], seen: string[]) {
 }
 
 const href = (url: string): string => `{"href":${JSON.stringify(url)}}`;
-
-const wireRead = (raw: string): unknown => {
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== 'object' || parsed === null) return parsed;
-  const box = parsed as Record<string, unknown>;
-  if (typeof box['ok'] !== 'boolean') return parsed;
-  return typeof box['data'] === 'string' ? JSON.parse(box['data']) : box['data'];
-};
-
 
 function urlShellOf(
   plan: { readonly start: string; readonly afterOpen: string; readonly wrapped?: boolean },
@@ -80,12 +72,10 @@ const call = (shell: DshShell) =>
   openRecordPage({
     live: createLiveCaptures(),
     record: createRecordSession(),
-    seam: fakeSeamOf(shell),
-    command: '',
     session: 'workbench-rec',
     url: WANT,
     captureFile: captureFixture(),
-    wire: { read: wireRead },
+    wire: fakeBrowserWire(fakeSeamOf(shell)),
   });
 
 describe('开录制那一页：开完必须核地址，核不过就回落到 open', () => {

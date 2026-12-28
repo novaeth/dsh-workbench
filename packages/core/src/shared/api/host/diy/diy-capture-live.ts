@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
-import type { BrowserCaptureRow } from '@dsh-workbench/shared/host';
-import { appendTextFile, asRecord, productWrite, writeTextFile, type Seam } from '@dsh-workbench/shared/host';
+import type { BrowserBridgePort, BrowserBridgeResult, BrowserCaptureRow } from '@dsh-workbench/shared/host';
+import { appendTextFile, asRecord, productWrite, writeTextFile } from '@dsh-workbench/shared/host';
 
 export const LIVE_POLL_MS = 3000;
 export const LIVE_ARM_MS = 2000;
@@ -16,24 +16,18 @@ export type CaptureRowReader = (text: string) => readonly BrowserCaptureRow[];
 
 interface LiveCapture {
   readonly file: string;
-  readonly seam: Seam;
-  readonly command: string;
+  readonly bridge: BrowserBridgePort;
   readonly session: string;
-  readonly line: LiveLine | undefined;
   readonly rows: CaptureRowReader | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
   stopped: boolean;
 }
 
-export type LiveLine = (command: string, argv: readonly string[]) => string;
-
 export interface LiveCaptureInput {
-  readonly seam: Seam;
-  readonly command: string;
+  readonly bridge: BrowserBridgePort;
   readonly session: string;
   readonly file: string;
   readonly rows?: CaptureRowReader | undefined;
-  readonly line?: LiveLine | undefined;
 }
 
 export interface LiveCaptures {
@@ -66,13 +60,11 @@ export function createLiveCaptures(): LiveCaptures {
     if (entry.stopped) return;
     try {
       await captureTickOnce(
-        entry.seam,
-        entry.command,
+        entry.bridge,
         entry.session,
         entry.file,
         LIVE_SNAP_TIMEOUT_MS,
         entry.rows,
-        entry.line,
       );
     } catch {
       entry.timer = undefined;
@@ -95,16 +87,12 @@ export function createLiveCaptures(): LiveCaptures {
   return {
     async start(input: LiveCaptureInput): Promise<boolean> {
       if (closed) throw new Error('工作台录制状态已卸载，不能再开始捕获');
-      const { seam, command, session, file, line } = input;
+      const { bridge, session, file } = input;
       stop(file);
       writeTextFile(file, '');
       for (const suffix of ['.first', '.last', '.round', '.pid', '.reaper']) rmSync(`${file}${suffix}`, { force: true });
       try {
-        const arm = await seam.run({
-          ...requestOf(line, command, session, ['network', '--follow', '--all']),
-          intent: productWrite(),
-          timeoutMs: LIVE_ARM_MS,
-        });
+        const arm = await networkStepOf(bridge, session, 'network-watch', LIVE_ARM_MS);
         if (!arm.timedOut && arm.exitCode !== 0) return false;
         if (closed) return false;
         const text = input.rows === undefined ? arm.stdout.trim() : normalizedOf(input.rows, arm.stdout).trim();
@@ -112,7 +100,7 @@ export function createLiveCaptures(): LiveCaptures {
       } catch {
         return false;
       }
-      const entry: LiveCapture = { file, seam, command, session, line, rows: input.rows, timer: undefined, stopped: false };
+      const entry: LiveCapture = { file, bridge, session, rows: input.rows, timer: undefined, stopped: false };
       live.set(file, entry);
       scheduleTick(entry);
       return true;
@@ -128,15 +116,13 @@ export function createLiveCaptures(): LiveCaptures {
   };
 }
 
-function requestOf(
-  line: LiveLine | undefined,
-  command: string,
+function networkStepOf(
+  bridge: BrowserBridgePort,
   session: string,
-  args: readonly string[],
-): { readonly argv: string[] } | { readonly command: string } {
-  const bin = command === '' ? 'runtime' : command;
-  const argv = ['browser', session, ...args, '--window', 'background'];
-  return line === undefined ? { argv: [bin, ...argv] } : { command: line(bin, argv) };
+  kind: 'network-watch' | 'network-read',
+  timeoutMs: number,
+): Promise<BrowserBridgeResult> {
+  return bridge.run({ op: { kind }, session, window: 'background', timeoutMs, intent: productWrite() });
 }
 
 function parsedRecord(text: string): Record<string, unknown> | undefined {
@@ -174,19 +160,13 @@ export function filterStaticLines(raw: string): string {
 }
 
 export async function captureTickOnce(
-  seam: Seam,
-  command: string,
+  bridge: BrowserBridgePort,
   session: string,
   file: string,
   timeoutMs = LIVE_SNAP_TIMEOUT_MS,
   rows?: CaptureRowReader,
-  line?: LiveLine,
 ): Promise<string> {
-  const step = await seam.run({
-    ...requestOf(line, command, session, ['network', '--all', '--raw']),
-    intent: productWrite(),
-    timeoutMs,
-  });
+  const step = await networkStepOf(bridge, session, 'network-read', timeoutMs);
   const round = step.exitCode === 0 ? 'ok' : 'fail';
   writeTextFile(`${file}.first`, round);
   const text = rows === undefined ? filterStaticLines(step.stdout) : normalizedOf(rows, step.stdout);

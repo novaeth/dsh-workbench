@@ -2,12 +2,12 @@ import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { linkDir, pathKeyOf, pathWithBinsOf, removePath } from '@dsh-workbench/shared/host';
 import {
-  OPENCLI_NPM_PACKAGE,
   libsBinDir,
   libsPrefix,
   toolchainOpencliDir,
   vendorPluginsDir,
 } from '../foundation/paths.js';
+import { OPENCLI_NPM_PACKAGE } from '../foundation/opencli-identity.js';
 
 
 export function ensureLibsBinOnPath(env: NodeJS.ProcessEnv = process.env): boolean {

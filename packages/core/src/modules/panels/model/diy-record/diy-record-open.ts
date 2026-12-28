@@ -2,8 +2,7 @@ import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';
 import { recordEval, type RecordSession } from './diy-record-tab';
 import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import type { Wire } from '../diy-browser/diy-browser';
-import { payloadOf, runForegroundStep } from '../diy-browser/diy-browser';
-import type { Seam } from '@dsh-workbench/shared/host';
+import { runForegroundStep } from '../diy-browser/diy-browser';
 import { OPEN_TIMEOUT_MS, SETTLE_MS, releaseQuietly } from './diy-record';
 import { RECORD_ARM_BAR_SCRIPT } from './diy-record-bar-scripts';
 
@@ -15,8 +14,6 @@ export function samePageOf(here: string, want: string): boolean {
 async function waitPageOf(
   input: {
     readonly record: RecordSession;
-    readonly seam: Seam;
-    readonly command: string;
     readonly session: string;
     readonly wire?: Wire | undefined;
   },
@@ -33,18 +30,13 @@ async function waitPageOf(
 
 async function paintAtOf(input: {
   readonly record: RecordSession;
-  readonly seam: Seam;
-  readonly command: string;
   readonly session: string;
   readonly wire?: Wire | undefined;
 }): Promise<{ readonly href: string; readonly why: string }> {
   const step = await actBrowser(
-    input.seam,
-    input.command,
+    input.wire,
     input.session,
     recordEval(RECORD_ARM_BAR_SCRIPT, input.record),
-    undefined,
-    input.wire,
   );
   if (!step.ok) return { href: '', why: actErrorOf(step) };
   const href = step.payload === undefined ? undefined : step.payload['href'];
@@ -55,8 +47,6 @@ async function paintAtOf(input: {
 interface OpenRecordInput {
   readonly record: RecordSession;
   readonly live: LiveCaptures;
-  readonly seam: Seam;
-  readonly command: string;
   readonly session: string;
   readonly url: string;
   readonly captureFile: string;
@@ -86,11 +76,10 @@ export async function openRecordPage(input: OpenRecordInput): Promise<{
   const reuse = input.tab !== undefined && input.tab !== '';
   if (!reuse) await releaseQuietly(input);
   const opened = reuse ? undefined : await runForegroundStep(
-        input.seam,
-        input.command,
-        ['browser', input.session, 'tab', 'new', input.url, '--window', 'foreground'],
-        OPEN_TIMEOUT_MS,
         input.wire,
+        input.session,
+        { op: { kind: 'open', url: input.url, newTab: true } },
+        OPEN_TIMEOUT_MS,
       );
   if (opened !== undefined && !opened.ok) {
     return {
@@ -102,7 +91,7 @@ export async function openRecordPage(input: OpenRecordInput): Promise<{
         '先让用户把工作台切回前台（首次打开必须如此），或运行运行时自检（doctor），确认扩展是否已连接。',
     };
   }
-  const openedBox = opened === undefined ? undefined : payloadOf(opened.stdout, input.wire?.read);
+  const openedBox = opened?.payload;
   const openedPage = openedBox === undefined ? undefined : openedBox['page'];
   const openedTab = openedBox === undefined ? undefined : openedBox['tab'];
   const carried = typeof openedTab === 'string' ? openedTab : undefined;
@@ -110,11 +99,10 @@ export async function openRecordPage(input: OpenRecordInput): Promise<{
   let seen = await waitPageOf(input, input.url);
   if (!samePageOf(seen.href, input.url)) {
     await runForegroundStep(
-      input.seam,
-      input.command,
-      ['browser', input.session, 'open', input.url, '--window', 'foreground'],
-      OPEN_TIMEOUT_MS,
       input.wire,
+      input.session,
+      { op: { kind: 'open', url: input.url } },
+      OPEN_TIMEOUT_MS,
     );
     seen = await waitPageOf(input, input.url);
   }
@@ -135,7 +123,7 @@ export async function openRecordPage(input: OpenRecordInput): Promise<{
 }
 
 async function tabIdAtOf(input: OpenRecordInput, url: string): Promise<string | undefined> {
-  const step = await actBrowser(input.seam, input.command, input.session, ['tab', 'list'], undefined, input.wire);
+  const step = await actBrowser(input.wire, input.session, { op: { kind: 'tabs' } });
   if (!step.ok) return undefined;
   const rows = Array.isArray(step.payload) ? step.payload : undefined;
   const list = rows === undefined ? asRowsOf(step.stdout) : rows;

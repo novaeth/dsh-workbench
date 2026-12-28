@@ -1,71 +1,25 @@
 import { text as textOf } from '@dsh-workbench/shared/host';
 export { textOf };
 import { PLUGIN_ID, productWrite, quoteShellArg, type DshHostContext, type Seam, type WriteIntent } from '@dsh-workbench/shared/host';
-import { browserReadOf, surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
+import type { BrowserBridgeOp, BrowserBridgePort, BrowserBridgeResult, BrowserWindowMode } from '@dsh-workbench/shared/host';
+import { browserBridgeOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE } from '../diy/diy-scripts';
 import { evalPayloadOf } from '../diy/diy-eval';
 
-const BACKGROUND_ENV: Readonly<Record<string, string>> = { OPENCLI_WINDOW: 'background' };
-const FOREGROUND_ENV: Readonly<Record<string, string>> = { OPENCLI_WINDOW: 'foreground' };
-
 export const LOOK_TIMEOUT_MS = 30000;
 
-export interface BrowserStep {
-  readonly ok: boolean;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly exitCode: number | null;
-  readonly timedOut: boolean;
-  readonly truncated: boolean;
+export interface BrowserStep extends BrowserBridgeResult {
+  readonly payload?: Record<string, unknown> | undefined;
 }
 
-export type LineMaker = (command: string, argv: readonly string[]) => string;
+export interface BrowserCall {
+  readonly op: BrowserBridgeOp;
+  readonly tab?: string | undefined;
+}
 
 export function plainLine(command: string, argv: readonly string[]): string {
   return [command, ...argv].map(quoteShellArg).join(' ');
 }
-
-async function runStep(
-  env: Readonly<Record<string, string>>,
-  seam: Seam,
-  command: string,
-  argv: readonly string[],
-  timeoutMs: number,
-  wire: Wire,
-  intent: WriteIntent,
-): Promise<BrowserStep> {
-  const result = await seam.run({
-    command: (wire.line ?? plainLine)(command, argv),
-    intent,
-    timeoutMs,
-    env,
-  });
-  return {
-    ok: result.exitCode === 0 && !result.timedOut,
-    stdout: result.stdout.trim(),
-    stderr: result.stderr.trim(),
-    exitCode: result.exitCode,
-    timedOut: result.timedOut,
-    truncated: result.truncated,
-  };
-}
-
-function stepper(env: Readonly<Record<string, string>>) {
-  return async function step(
-    seam: Seam,
-    command: string,
-    argv: readonly string[],
-    timeoutMs = LOOK_TIMEOUT_MS,
-    wire: Wire = {},
-    intent: WriteIntent = productWrite(),
-  ): Promise<BrowserStep> {
-    return runStep(env, seam, command, argv, timeoutMs, wire, intent);
-  };
-}
-
-export const runBrowserStep = stepper(BACKGROUND_ENV);
-
-export const runForegroundStep = stepper(FOREGROUND_ENV);
 
 export function jsonOf(raw: string): Record<string, unknown> | undefined {
   const start = raw.indexOf('{');
@@ -82,17 +36,12 @@ export function jsonOf(raw: string): Record<string, unknown> | undefined {
 export type WireRead = (stdout: string) => unknown;
 
 export interface Wire {
-  readonly read?: WireRead;
-  readonly line?: LineMaker;
+  readonly bridge?: BrowserBridgePort | undefined;
 }
 
 export function wireOf(ctx: DshHostContext): Wire {
-  const surface = surfaceOf(ctx);
-  const read = browserReadOf(ctx);
-  return {
-    ...(read === undefined ? {} : { read }),
-    ...(surface?.background === undefined ? {} : { line: surface.background }),
-  };
+  const bridge = browserBridgeOf(ctx);
+  return bridge === undefined ? {} : { bridge };
 }
 
 export function payloadOf(raw: string, read?: WireRead): Record<string, unknown> | undefined {
@@ -108,6 +57,52 @@ export function payloadOf(raw: string, read?: WireRead): Record<string, unknown>
   return jsonOf(text);
 }
 
+function withPayload(result: BrowserBridgeResult): BrowserStep {
+  const value = result.value;
+  const payload =
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : typeof value === 'string'
+        ? jsonOf(value)
+        : jsonOf(result.stdout);
+  return payload === undefined ? { ...result } : { ...result, payload };
+}
+
+async function runBrowserWindow(
+  wire: Wire | undefined,
+  session: string,
+  call: BrowserCall,
+  window: BrowserWindowMode,
+  timeoutMs: number,
+  intent: WriteIntent,
+): Promise<BrowserStep> {
+  const bridge = wire?.bridge;
+  if (bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法驱动浏览器');
+  const result = await bridge.run({
+    op: call.op,
+    session,
+    window,
+    ...(call.tab === undefined ? {} : { tab: call.tab }),
+    timeoutMs,
+    intent,
+  });
+  return withPayload(result);
+}
+
+function stepperOf(window: BrowserWindowMode) {
+  return (
+    wire: Wire | undefined,
+    session: string,
+    call: BrowserCall,
+    timeoutMs: number = LOOK_TIMEOUT_MS,
+    intent: WriteIntent = productWrite(),
+  ): Promise<BrowserStep> => runBrowserWindow(wire, session, call, window, timeoutMs, intent);
+}
+
+export const runBrowserStep = stepperOf('background');
+
+export const runForegroundStep = stepperOf('foreground');
+
 export interface BoundTab {
   readonly ok: boolean;
   readonly url: string;
@@ -116,14 +111,12 @@ export interface BoundTab {
 }
 
 export async function bindCurrentTab(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
   timeoutMs?: number,
-  wire: Wire = {},
 ): Promise<BoundTab> {
-  const step = await runBrowserStep(seam, command, ['browser', session, 'bind', '--window', 'background'], timeoutMs, wire);
-  const parsed = payloadOf(step.stdout, wire.read);
+  const step = await runBrowserStep(wire, session, { op: { kind: 'bind' } }, timeoutMs);
+  const parsed = step.payload;
   if (parsed === undefined) {
     return { ok: false, url: '', title: '', reason: step.timedOut ? '没在 30 秒内返回' : step.stderr || step.stdout };
   }
@@ -146,19 +139,11 @@ export interface WorkbenchPage {
 }
 
 export async function workbenchPageOf(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
-  wire: Wire = {},
 ): Promise<WorkbenchPage> {
-  const step = await runBrowserStep(
-    seam,
-    command,
-    ['browser', session, 'eval', evalPayloadOf(PAGE_PROBE), '--window', 'background'],
-    undefined,
-    wire,
-  );
-  const parsed = payloadOf(step.stdout, wire.read);
+  const step = await runBrowserStep(wire, session, { op: { kind: 'eval', script: evalPayloadOf(PAGE_PROBE) } });
+  const parsed = step.payload;
   if (parsed === undefined) return { ok: false, url: '', title: '', where: '', board: '', open: null, shown: false };
   const raw = parsed['open'];
   return {
@@ -186,18 +171,16 @@ export interface PageHandshake {
 }
 
 export async function readyPageOf(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
-  wire: Wire = {},
 ): Promise<PageHandshake> {
-  const already = await workbenchPageOf(seam, command, session, wire);
+  const already = await workbenchPageOf(wire, session);
   if (already.ok) return { ok: true, bound: false, page: already, reason: '' };
-  const bound = await bindCurrentTab(seam, command, session, undefined, wire);
+  const bound = await bindCurrentTab(wire, session);
   if (!bound.ok) {
     return { ok: false, bound: false, page: already, reason: bound.reason };
   }
-  const after = await workbenchPageOf(seam, command, session, wire);
+  const after = await workbenchPageOf(wire, session);
   return { ok: after.ok, bound: true, page: after, reason: '' };
 }
 

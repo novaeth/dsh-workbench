@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toolchainInstallStateOf } from '@dsh-workbench/adapter-runtime';
-import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { cleanupToolchainSiblings, installIsolatedRuntime, rollbackToolchain } from '../isolated-install.js';
 import { installRecordFile, readInstallRecord } from '../install-record.js';
 import type { IsolatedInstallDeps } from '../isolated-install.js';

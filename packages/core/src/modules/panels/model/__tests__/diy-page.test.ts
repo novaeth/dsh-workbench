@@ -63,12 +63,12 @@ describe('那一页的握手：看一眼与动手共用同一条路', () => {
     expect(loose.unit).toBe('demo');
   });
 
-  it('★ 这台机器上没有 shell ⇒ 老实说动不了浏览器', async () => {
+  it('★ 当前运行时没有浏览器桥 ⇒ 老实说动不了浏览器', async () => {
     const built = rig.harness({ withTools: true });
 
     await expect(
       pageAt(built.ctx as unknown as DshHostContext, rig.diyExec() as DshToolRunContext, { unit: 'demo' }),
-    ).rejects.toThrow('shell');
+    ).rejects.toThrow('当前运行时没有浏览器桥');
   });
 });
 

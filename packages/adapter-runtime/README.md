@@ -5,9 +5,9 @@
 ## 模块
 
 ```text
-src/foundation/  命令解析、隔离路径、session、错误形状
+src/foundation/  命令解析、隔离路径、session、错误形状、运行时身份常量（版本 / 包名 / 环境变量）
 src/cli/         opencli 命令、隔离运行时、窗口参数
-src/browser/     页面读取与查找、浏览器扩展副本落盘
+src/browser/     页面读取与查找、浏览器桥（语义操作与 14 个浏览器工具到命令行的翻译）、浏览器扩展副本落盘
 src/data/        DataReader（http / browser / command / recipe / 批量 recipe / 公共通道）
 src/git/         git 读端口
 src/libs/        本机库读端口
@@ -38,6 +38,8 @@ import { scriptOf, scriptOfMany, describeRecipe } from '@dsh-workbench/shared/ho
 
 只依赖 `@dsh-workbench/shared`；不依赖 supply、profile、probe，也不依赖 core 内部。
 `src/data` 可以依赖 `src/browser`，`src/browser` 可以依赖 `src/cli`，反向禁止。
+浏览器桥把工作台的语义请求编成命令行的动词、旗标、窗口 / tab 与环境变量；这些知识只在这份适配器里出现，
+工作台经 `RuntimePort.browserBridge` 拿端口、经 `RuntimeProfile.brandIcon` 拿品牌标。
 
 ## 验证
 

@@ -20,6 +20,7 @@ import type { InstalledRoster } from '../supply/install/installed-module.js';
 import type { PostResource, RouteHandler, RouteTable } from '../runtime/http.js';
 import type { PluginSourceOptions, ResolvedPluginSource } from '../../contract/plugin-source.js';
 import type { ReleasePartsCheck } from '../supply/release/release-probe.js';
+import type { BrowserBridgePort } from './browser-bridge.js';
 
 export interface LoggerLike {
   info?(message: string): void;
@@ -202,7 +203,6 @@ export interface RuntimeCommandSurface {
   readonly pluginPrefix: string;
   invoke(site: string, command?: string): string;
   help(site: string): string;
-  browser?(verb: readonly string[]): string;
   commandResult?(stdout: string): unknown;
   browserCapture?(text: string): readonly BrowserCaptureRow[];
   background?(command: string, argv: readonly string[]): string;
@@ -224,6 +224,7 @@ export interface RuntimePort {
   bringToFront?(ctx: DshHostContext, app: string): Promise<boolean>;
   raiseBrowser?(ctx: DshHostContext): Promise<boolean>;
   browserExtension?(ctx: DshHostContext): BrowserExtension | undefined;
+  browserBridge?(ctx: DshHostContext): BrowserBridgePort | undefined;
 }
 
 export interface PluginDeclarationSource {

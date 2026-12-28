@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { probeOpencliVersion, type OpencliVersionRun } from '../version-probe.js';
 
 function probe(stdout: string) {

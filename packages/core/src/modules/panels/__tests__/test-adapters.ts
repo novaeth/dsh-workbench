@@ -2,31 +2,10 @@ import type { BrowserCaptureRow, RuntimeCommandSurface, WorkbenchAdapters } from
 import { quoteShellArg } from '@dsh-workbench/shared/host';
 import { createFakeDataReader, fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { fsSupply } from './fs-supply';
+import { fakeBrowserBridgeFor } from './fake-browser-bridge';
+import { commandResultOf } from './command-result';
 
 const base = fakeAdapterSet();
-
-export function commandResultOf(stdout: string): unknown {
-  const start = stdout.indexOf('{');
-  const end = stdout.lastIndexOf('}');
-  if (start === -1 || end <= start) return undefined;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdout.slice(start, end + 1));
-  } catch {
-    return undefined;
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return parsed;
-  const box = parsed as Record<string, unknown>;
-  if (typeof box['ok'] !== 'boolean') return parsed;
-  if (!box['ok']) return { error: box['error'] };
-  const data = box['data'];
-  if (typeof data !== 'string') return data;
-  try {
-    return JSON.parse(data) as unknown;
-  } catch {
-    return data;
-  }
-}
 
 function objectOfRow(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -143,6 +122,7 @@ export function testAdaptersWith(paths: {
     runtime: {
       ...base.runtime,
       capabilities: () => ({ console: true, pluginMarket: true, browserBridge: true }),
+      browserBridge: (ctx) => fakeBrowserBridgeFor(ctx),
       ...(surface === null ? { commandSurface: () => undefined } : { commandSurface: () => surface }),
     },
   };

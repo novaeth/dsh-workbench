@@ -4,6 +4,7 @@ import { armRecordPage } from '../diy-record/diy-record';
 import { RECORD_ARM_SCRIPT, RECORD_ARM_SCRIPTS } from '../diy-record/diy-record-scripts';
 import { armFailureText } from '../diy-record/diy-record-text';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 
 const WINDOWS_LINE_CAP = 8191;
 
@@ -39,17 +40,12 @@ function shellOf(plan: readonly Plan[], seen: string[]): DshShell {
   } as unknown as DshShell;
 }
 
-const wireRead = (raw: string): unknown => {
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== 'object' || parsed === null) return parsed;
-  const box = parsed as Record<string, unknown>;
-  if (typeof box['ok'] !== 'boolean') return parsed;
-  return typeof box['data'] === 'string' ? JSON.parse(box['data']) : box['data'];
-};
-
 const armed = (plan: readonly Plan[]) => {
   const seen: string[] = [];
-  return { seen, out: armRecordPage(fakeSeamOf(shellOf(plan, seen)), '', 'workbench-rec', { read: wireRead }) };
+  return {
+    seen,
+    out: armRecordPage({ bridge: fakeBrowserBridgeOf(fakeSeamOf(shellOf(plan, seen))) }, 'workbench-rec'),
+  };
 };
 
 describe('浮条分段注入：每段都离 Windows 的命令行上限有余量', () => {

@@ -1,4 +1,5 @@
-import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS, now } from '@dsh-workbench/shared/host';
+import { now } from '@dsh-workbench/shared/host';
+import { OPENCLI_MAX_CONCURRENT, OPENCLI_TIMEOUT_MS } from '../foundation/opencli-identity.js';
 import { parseJsonLoose } from '@dsh-workbench/shared/host';
 import { opencliErrorOf, opencliResultOf } from './opencli-wire.js';
 import { productWrite, quoteShellArgFor, tailLines } from '@dsh-workbench/shared/host';

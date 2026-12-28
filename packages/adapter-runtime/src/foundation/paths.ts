@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import { OPENCLI_NPM_PACKAGE, runtimeLayoutOf } from '@dsh-workbench/shared/host';
+import { runtimeLayoutOf } from '@dsh-workbench/shared/host';
+import { OPENCLI_NPM_PACKAGE } from './opencli-identity.js';
 import { opencliRuntimePathsOf } from './opencli-command-face.js';
 
 export const OPENCLI_RUNTIME_ID = 'opencli';

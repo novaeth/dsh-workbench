@@ -3,7 +3,6 @@ import {
   BROWSER_RECORD_SESSION,
   type DshHostContext,
   type RecordStore,
-  type Seam,
 } from '@dsh-workbench/shared/host';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import type { Wire } from '../diy-browser/diy-browser';
@@ -26,7 +25,9 @@ function shotFileOf(captureFile: string, unit: string, n: number, seg: number): 
 
 async function takeShotOf(input: WatchFinishDeps, unit: string, n: number, seg: number): Promise<void> {
   const path = shotFileOf(input.captureFile, unit, n, seg);
-  const step = await actBrowser(input.seam, input.command, BROWSER_RECORD_SESSION, ['screenshot', path], undefined, input.wire);
+  const step = await actBrowser(input.wire, BROWSER_RECORD_SESSION, {
+    op: { kind: 'tool', tool: 'screenshot', args: [path] },
+  });
   if (step.ok) input.store.shotSeen(input.sessionId, n, Date.now());
 }
 
@@ -34,8 +35,6 @@ export interface WatchFinishDeps {
   readonly ctx: DshHostContext;
   readonly live: LiveCaptures;
   readonly record: RecordSession;
-  readonly seam: Seam;
-  readonly command: string;
   readonly sessionId: string;
   readonly store: RecordStore;
   readonly url: string;
@@ -47,8 +46,6 @@ export interface WatchFinishDeps {
 
 async function releaseLeftoversOf(input: WatchFinishDeps): Promise<void> {
   await releaseQuietly({
-    seam: input.seam,
-    command: input.command,
     session: BROWSER_RECORD_SESSION,
     url: input.url,
     captureFile: input.captureFile,
@@ -61,7 +58,7 @@ async function releaseLeftoversOf(input: WatchFinishDeps): Promise<void> {
 
 async function healRecordPage(input: WatchFinishDeps): Promise<void> {
   try {
-    await armRecordPage(input.seam, input.command, BROWSER_RECORD_SESSION, input.wire, {}, input.record);
+    await armRecordPage(input.wire, BROWSER_RECORD_SESSION, {}, input.record);
   } catch {}
 }
 
@@ -75,7 +72,7 @@ async function stopCaptureQuiet(input: WatchFinishDeps): Promise<boolean> {
 
 async function recordTabCount(input: WatchFinishDeps): Promise<number> {
   try {
-    const step = await actBrowser(input.seam, input.command, BROWSER_RECORD_SESSION, ['tab', 'list'], undefined, input.wire);
+    const step = await actBrowser(input.wire, BROWSER_RECORD_SESSION, { op: { kind: 'tabs' } });
     const box = step.payload;
     const rows = Array.isArray(box) ? box : Array.isArray(box?.['data']) ? box['data'] : undefined;
     return rows === undefined ? -1 : rows.length;
@@ -97,18 +94,15 @@ async function finishWatcher(
   if (keepCapture) await stopCaptureQuiet(input);
   try {
     const step = await actBrowser(
-      input.seam,
-      input.command,
+      input.wire,
       BROWSER_RECORD_SESSION,
       recordEval(RECORD_READ_SCRIPT, input.record),
-      undefined,
-      input.wire,
     );
     const page = recordPageOf(step.payload);
     if (page.ok) await keepHookCalls(input, page.calls, state);
   } catch {}
   await bringBackWorkbench(input.ctx, input.record, input.deployment ?? 'desktop');
-  await takeSnapOf(input.seam, input.command, input.captureFile, input.record, input.wire);
+  await takeSnapOf(input.wire, input.captureFile, input.record);
   return { stop: true, delivered: false };
 }
 
@@ -140,12 +134,9 @@ export async function watchFinishStepOf(
   let page: ReturnType<typeof recordPageOf>;
   try {
     const step = await actBrowser(
-      input.seam,
-      input.command,
+      input.wire,
       BROWSER_RECORD_SESSION,
       recordEval(RECORD_READ_SCRIPT, input.record),
-      undefined,
-      input.wire,
     );
     page = recordPageOf(step.payload);
   } catch {
@@ -166,7 +157,7 @@ export async function watchFinishStepOf(
   if (page.shots > held.shotsSeen) await takeShotOf(input, held.unit, page.shots, held.startedAt);
   if (page.phase === 'finished' && page.t1 !== null) {
     if (page.t1 < held.startedAt) {
-      await armRecordPage(input.seam, input.command, BROWSER_RECORD_SESSION, input.wire, { reset: true }, input.record);
+      await armRecordPage(input.wire, BROWSER_RECORD_SESSION, { reset: true }, input.record);
       return { stop: false, delivered: false };
     }
     const now = Date.now();
@@ -179,7 +170,7 @@ export async function watchFinishStepOf(
     const web = !workbenchFocusBackOf(input.deployment ?? 'desktop');
     const back = await bringBackWorkbench(input.ctx, input.record, input.deployment ?? 'desktop');
     await keepHookCalls(input, page.calls);
-    await takeSnapOf(input.seam, input.command, input.captureFile, input.record, input.wire);
+    await takeSnapOf(input.wire, input.captureFile, input.record);
     const summary = `工作台 DIY：录制完成（${String(caught)} 条）`;
     deliverDebugNotice(
       input.ctx.get('agents') as AgentsLookup | undefined,

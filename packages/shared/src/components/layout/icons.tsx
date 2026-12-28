@@ -108,37 +108,6 @@ export function IconBrandMarkColor({ size = 24 }: IconProps) {
 }
 
 /**
- * opencli 的标：包类型那一格用它；颜色写死的品牌物，不跟主题走。默认 16px。
- * @returns 一枚 `aria-hidden` 的 svg。
- */
-export function IconOpencli({ size = 16 }: IconProps) {
-  return (
-    <Shell size={size} viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="opencli-mark" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00e5a0" />
-          <stop offset="50%" stopColor="#00b4d8" />
-          <stop offset="100%" stopColor="#7b61ff" />
-        </linearGradient>
-      </defs>
-      <rect width={64} height={64} rx={14} fill="#0a0a0f" />
-      <text
-        x="50%"
-        y="54%"
-        dominantBaseline="middle"
-        textAnchor="middle"
-        fontFamily="monospace"
-        fontWeight={700}
-        fontSize={28}
-        fill="url(#opencli-mark)"
-      >
-        &gt;_
-      </text>
-    </Shell>
-  );
-}
-
-/**
  * npm 的标：包类型那一格用它；保留品牌红，不跟主题走。默认 16px。
  * @returns 一枚 `aria-hidden` 的 svg。
  */

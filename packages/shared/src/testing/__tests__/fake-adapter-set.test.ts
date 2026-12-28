@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adapterContractGaps } from '../../host/adapters/adapter-contract.js';
+import { BROWSER_TOOL_KINDS } from '../../host/adapters/browser-bridge.js';
 import { fakeAdapterSet } from '../fake-adapter-set.js';
 
 const ctx = { get: () => undefined } as never;
@@ -24,5 +25,73 @@ describe('假集合：证明协议是闭合的', () => {
       browserBridge: false,
     }) } });
     expect(set.runtime.capabilities(ctx).console).toBe(true);
+  });
+
+  it('浏览器桥能力开着但端口没给，契约要点出来', () => {
+    const base = fakeAdapterSet();
+    const set = fakeAdapterSet({
+      runtime: {
+        ...base.runtime,
+        capabilities: () => ({ console: false, pluginMarket: false, browserBridge: true }),
+      },
+    });
+
+    expect(adapterContractGaps(set, ctx)).toContain(
+      'capabilities.browserBridge 为真，但 runtime.browserBridge(ctx) 没给端口',
+    );
+  });
+
+  it('浏览器桥端口给了，但工具面缺一种或参数说明为空，契约要点出来', () => {
+    const base = fakeAdapterSet();
+    const set = fakeAdapterSet({
+      runtime: {
+        ...base.runtime,
+        capabilities: () => ({ console: false, pluginMarket: false, browserBridge: true }),
+        browserBridge: () => ({
+          tools: () =>
+            BROWSER_TOOL_KINDS.filter((kind) => kind !== 'dialog').map((kind) => ({
+              kind,
+              argsHelp: kind === 'click' ? '' : '参数说明',
+            })),
+          run: async () => ({
+            ok: true,
+            stdout: '',
+            stderr: '',
+            exitCode: 0,
+            timedOut: false,
+            truncated: false,
+          }),
+        }),
+      },
+    });
+    const gaps = adapterContractGaps(set, ctx);
+
+    expect(gaps).toContain('browserBridge.tools() 缺 dialog 的参数说明');
+    expect(gaps).toContain('browserBridge.tools() 的 click 没有参数说明');
+  });
+
+  it('品牌标给了空串，契约要点出来', () => {
+    const base = fakeAdapterSet();
+    const profile = base.runtime.profile?.(ctx);
+    if (profile === undefined) throw new Error('假集合没给 profile');
+    const set = fakeAdapterSet({
+      runtime: {
+        ...base.runtime,
+        profile: () => ({ ...profile, brandIcon: '' }),
+      },
+    });
+
+    expect(adapterContractGaps(set, ctx)).toContain('runtime.profile().brandIcon 给了但不是非空字符串');
+  });
+
+  it('测试替身的默认命令是中性名字，命令面不再带 browser', () => {
+    const set = fakeAdapterSet();
+    const surface = set.runtime.commandSurface?.(ctx);
+    expect(surface?.name).toBe('fake');
+    expect(surface).not.toHaveProperty('browser');
+
+    const resolved = set.supply.resolvePluginSource(undefined, {}, { mode: 'update', plugin: 'demo' });
+    expect(resolved.ok).toBe(true);
+    if (resolved.ok) expect(resolved.line).toContain('fake-runtime');
   });
 });

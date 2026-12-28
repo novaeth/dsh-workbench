@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN } from '../foundation/opencli-identity.js';
 import { opencliBuiltAt, toolchainDir, toolchainInstallStateOf } from '../index.js';
 
 function seedProject(projectDir: string, version: string, main: boolean): void {

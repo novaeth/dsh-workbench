@@ -3,6 +3,7 @@ import { createHeldNotices, hostHeldNotices, resetHeldNotices } from '@/shared/a
 import { noticeMessage } from '@/shared/api/host/diy/diy-debug-act';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { createDiyState, createWorkbenchState, mountWorkbenchState, WORKBENCH_STATE } from '../runtime-state';
+import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 
 function lifecycleCtx() {
   const effects: Array<() => void> = [];
@@ -49,7 +50,7 @@ describe('DiyState：插件实例状态容器', () => {
     expect(state.gates.get('k')).toBeUndefined();
     expect(state.record.tab()).toBeUndefined();
     await expect(
-      state.live.start({ seam: {} as never, command: '', session: 's', file: '/tmp/nope.jsonl' }),
+      state.live.start({ bridge: fakeBrowserBridgeOf({} as never), session: 's', file: '/tmp/nope.jsonl' }),
     ).rejects.toThrow('已卸载');
   });
 

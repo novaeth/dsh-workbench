@@ -1,9 +1,8 @@
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { BROWSER_SCREEN_SESSION, seamOf, type Seam } from '@dsh-workbench/shared/host';
+import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host';
 import { DIY_DEBUG_SERVICE, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { DebugState, DebugStore } from '@dsh-workbench/shared/host';
 import { boardFactOf, boardSituation, type BoardFactState, type BoardProbe, type BoardSituation } from '@dsh-workbench/shared/host';
-import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { hostSurface } from '@dsh-workbench/shared/host';
 import { asRecord, asText, unitsOf, workspaceOf } from '../diy/diy-context';
@@ -16,8 +15,6 @@ export interface PageHandle {
   readonly artifactsDir: string;
   readonly unit: string;
   readonly args: Record<string, unknown>;
-  readonly seam: Seam;
-  readonly command: string;
   readonly session: string;
   readonly wire?: Wire;
   readonly bound: boolean;
@@ -147,8 +144,8 @@ export async function pageAt(
   if (wanted === '' && options.requireUnit !== false) {
     throw new Error(`查看需要一个 unit（已安装的：${pool.join(', ') || '（空）'}）`);
   }
-  const seam = seamOf(ctx);
-  if (seam === undefined) throw new Error('这台机器上没有 shell 服务，无法操作浏览器');
+  const wire = wireOf(ctx);
+  if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法操作浏览器');
   const store = ctx.get(DIY_DEBUG_SERVICE) as DebugStore | undefined;
   const held = store?.live(Date.now()) ?? null;
   const sessionId = sessionIdOf(exec);
@@ -159,10 +156,8 @@ export async function pageAt(
     if (held.sessionId !== sessionId) throw new Error(debugForeignPactText(held));
     if (held.phase === 'paused') throw new Error(debugPausedText(held));
   }
-  const command = cliCommandOf(ctx);
   const session = asText(args['session']) || BROWSER_SCREEN_SESSION;
-  const wire = wireOf(ctx);
-  const handshake = await readyPageOf(seam, command, session, wire);
+  const handshake = await readyPageOf(wire, session);
   if (!handshake.ok && options.requireWorkbench !== false && !hostSurface().capabilities.pageDebug) {
     throw new Error(desktopPageText(handshake.page));
   }
@@ -192,8 +187,6 @@ export async function pageAt(
     artifactsDir: artifactsDirOf(root),
     unit: wanted,
     args,
-    seam,
-    command,
     session,
     wire,
     bound: handshake.bound,

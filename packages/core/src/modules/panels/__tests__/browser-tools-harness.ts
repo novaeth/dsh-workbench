@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { DIY_DEBUG_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, createDebugStore, createSeam } from '@dsh-workbench/shared/host';
 import { opencliSurface } from './test-adapters';
+import { fakeBrowserBridgeOf } from './fake-browser-bridge';
 import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import type { RecordSession } from '../model/diy-record/diy-record-tab';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';
@@ -141,6 +142,7 @@ export function createBrowserRig() {
           return {
             runtime: {
               commandSurface: () => opencliSurface,
+              browserBridge: () => fakeBrowserBridgeOf(seam, 'opencli'),
               capabilities: () => ({ browserBridge: true }),
             },
           } as never;

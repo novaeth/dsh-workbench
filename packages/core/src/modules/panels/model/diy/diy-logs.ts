@@ -147,7 +147,7 @@ async function runLog(
   script: string,
 ) {
   const page = await pageAt(ctx, exec, raw, { requireUnit: false, requireWorkbench: false });
-  const step = await actBrowser(page.seam, page.command, page.session, ['eval', script], undefined, page.wire);
+  const step = await actBrowser(page.wire, page.session, { op: { kind: 'eval', script } });
   return { page, step };
 }
 

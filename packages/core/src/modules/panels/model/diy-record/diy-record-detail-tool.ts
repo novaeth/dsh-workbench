@@ -1,5 +1,5 @@
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, cliCommandOf, seamOf, sessionIdOf } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { RecordStore } from '@dsh-workbench/shared/host';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { asRecord, asText, OUTPUT, plainJson, workspaceOf } from '../diy/diy-context';
@@ -60,8 +60,8 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
     const { ctx, store, record } = runtime;
     const { root } = await workspaceOf(ctx, exec);
     const artifactsDir = artifactsDirOf(root);
-    const seam = seamOf(ctx);
-    if (seam === undefined) throw new Error('本机没有 shell 服务，无法读取详情');
+    const wire = wireOf(ctx);
+    if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法读取详情');
     const args = asRecord(raw);
     const unit = asText(args['unit']);
     const askedKey = asText(args['key']).trim();
@@ -82,8 +82,6 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
         `本次录制已不存在（已结束、已过期，或不属于当前会话）。提供 unit（从取证目录的 artifacts/<工作区>-<hash>/ 读取 rec-<unit>.jsonl.last），或重新调用 ${DIY_RECORD_PREPARE_TOOL} 开始一场。`,
       );
     }
-    const command = cliCommandOf(ctx);
-  const wire = wireOf(ctx);
     let key = askedKey;
     let page: RecordPageRead | null = null;
     if (key === '') {
@@ -92,7 +90,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
         throw new Error('录制结束后只能使用 key：index 是该场清单中的序号，本场清单已清除。');
       }
       page = recordPageOf(
-        (await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record), undefined, wire)).payload,
+        (await actBrowser(wire, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record))).payload,
       );
       const bundle = bundleOf(captureReadOf(file), page, held, browserRowsOf(ctx));
       const row = bundle.rows[index];
@@ -117,7 +115,7 @@ export const recordDetailToolDescriptor: PanelsToolDescriptor<RecordDetailToolRu
     const livePage =
       page !== null || over
         ? page
-        : recordPageOf((await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record), undefined, wire)).payload);
+        : recordPageOf((await actBrowser(wire, BROWSER_RECORD_SESSION, recordEval(RECORD_READ_SCRIPT, record))).payload);
     const call = livePage === null ? null : hookCallOf(livePage, key);
     if (call !== null) return detailOfCall(call, maxBytes);
     return plainJson({

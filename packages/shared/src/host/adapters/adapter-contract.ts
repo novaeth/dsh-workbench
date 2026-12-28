@@ -2,6 +2,7 @@ import type { DshHostContext } from '../../api/dsh.js';
 import type { RuntimeCapabilities } from '../../contract/capabilities.js';
 import type { AdapterSet } from './adapters.js';
 import { validateAdapterSet } from './adapter-set.js';
+import { BROWSER_TOOL_KINDS } from './browser-bridge.js';
 
 const CAPABILITY_KEYS = ['console', 'pluginMarket', 'browserBridge'] as const satisfies readonly (keyof RuntimeCapabilities)[];
 
@@ -36,6 +37,26 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   for (const key of CAPABILITY_KEYS) {
     if (typeof capabilities[key] !== 'boolean') gaps.push(`capabilities.${key} 不是布尔值`);
   }
+  if (capabilities.browserBridge) {
+    const bridge = set.runtime.browserBridge?.(ctx);
+    if (bridge === undefined) {
+      gaps.push('capabilities.browserBridge 为真，但 runtime.browserBridge(ctx) 没给端口');
+    } else {
+      if (typeof bridge.run !== 'function') gaps.push('browserBridge.run 不是函数');
+      if (typeof bridge.tools !== 'function') {
+        gaps.push('browserBridge.tools 不是函数');
+      } else {
+        const faces = bridge.tools();
+        for (const kind of BROWSER_TOOL_KINDS) {
+          const face = faces.find((one) => one.kind === kind);
+          if (face === undefined) gaps.push(`browserBridge.tools() 缺 ${kind} 的参数说明`);
+          else if (!isNonEmptyString(face.argsHelp)) {
+            gaps.push(`browserBridge.tools() 的 ${kind} 没有参数说明`);
+          }
+        }
+      }
+    }
+  }
 
   if (typeof set.runtime.profile === 'function') {
     const profile = set.runtime.profile(ctx);
@@ -48,6 +69,9 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
     }
     if (!isNonEmptyString(profile?.installHint?.zh) || !isNonEmptyString(profile?.installHint?.en)) {
       gaps.push('runtime.profile().installHint 要给 zh / en 两份非空文案');
+    }
+    if (profile?.brandIcon !== undefined && !isNonEmptyString(profile.brandIcon)) {
+      gaps.push('runtime.profile().brandIcon 给了但不是非空字符串');
     }
   }
 

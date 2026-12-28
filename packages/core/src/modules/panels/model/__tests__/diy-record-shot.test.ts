@@ -5,6 +5,7 @@ import { POST, URL, captureFixture, heldStore } from '../../__tests__/record-fix
 import { watchRoundOf } from '../diy-record/diy-record-watch';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
+import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 
 const pageOf = (extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ ok: true, phase: 'recording', t0: 1, t1: null, calls: [POST()], shots: 0, ...extra });
@@ -20,8 +21,7 @@ describe('他自己按「截图」：一次按一次落图，不按不落', () =
     ctx: built.ctx as unknown as DshHostContext,
     live: createLiveCaptures(),
     record: createRecordSession(),
-    seam: built.ctx.get('workbenchSeam') as unknown as Seam,
-    command: '',
+    wire: fakeBrowserWire(built.ctx.get('workbenchSeam') as unknown as Seam),
     sessionId: 's1',
     store: record,
     url: URL,

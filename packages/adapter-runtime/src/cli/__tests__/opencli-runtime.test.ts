@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OPENCLI_CATALOG_ENV, OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_CATALOG_ENV, OPENCLI_PIN } from '../../foundation/opencli-identity.js';
 
 async function load(dshHome: string, home: string) {
   vi.resetModules();

@@ -31,26 +31,12 @@ export const DIY_RECORD_ACT_PATH = `${DIY_RECORD_PATH}/act`;
 /** 面板运行态的路由前缀，挂在外壳 API 下：上报口用它，拒报回 report-refused。 */
 export const PANEL_STATE_PREFIX = `${API_PREFIX}/${PANEL_STATE_PATH}`;
 
-/** 钉住的运行时版本：隔离运行时按它校验、取那一份。 */
 export const DEFAULT_NPM_REGISTRY = "https://registry.npmjs.org";
-
-export const OPENCLI_PIN = "2.2.0";
-
-export const OPENCLI_SUPPORTED_RANGE = ">=2.2.0 <3.0.0";
-
-export const OPENCLI_PIN_ENV = "DSH_WB_OPENCLI_PIN";
 
 export const CHANNEL_API_VERSION = 1;
 
-export const OPENCLI_NPM_PACKAGE = "@jackwener/opencli";
-
 /** 更新检测固定要核的同伴包：工坊工具链不随工作台自更新安装，但缺了会让新旧代错配。 */
 export const WORKBENCH_RELEASE_COMPANIONS = ['@dsh-workbench/module-tools'] as const;
-
-export const OPENCLI_CATALOG_ENV = "DSH_WB_OPENCLI_CATALOG";
-
-/** 想换源（内网镜像 / 离线）就设它，默认走官方源。 */
-export const OPENCLI_REGISTRY_ENV = "DSH_WB_OPENCLI_REGISTRY";
 
 /** 缺陷看板模块的 dsh 服务名（`workbenchIssues`）：模块照它登记自己那份服务。 */
 export const ISSUES_SERVICE = "workbenchIssues";
@@ -85,12 +71,6 @@ export const SESSION_PROJECTIONS_SERVICE = "sessionProjections";
 /** 面板清单一次取回的行数上限（条）：外部模块拿它当分页参数。 */
 export const PANEL_LIST_LIMIT = 50;
 
-/** 单次运行时调用的默认超时（毫秒）；调用点没传 `timeoutMs` 时按它算。 */
-export const OPENCLI_TIMEOUT_MS = 120_000;
-
-/** 同时最多几条运行时调用在跑（条）：超出就排队。 */
-export const OPENCLI_MAX_CONCURRENT = 4;
-
 /** 同时留着的读会话上限（个）：每个会话是运行时容器窗口里的一个标签，等于「同时在读几个站点」。 */
 export const BROWSER_READ_SESSIONS = 8;
 
@@ -106,13 +86,13 @@ export const PREFLIGHT_FRESH_MS = 30_000;
 /** 装 / 卸模块包的超时（毫秒）：pnpm 与取包内容都按它算。 */
 export const INSTALL_TIMEOUT_MS = 300_000;
 
-/** 启动体检里查版本号那一条的超时（毫秒）：只印个版本号，留够 opencli 每次调用约 5 秒的开销。 */
+/** 启动体检里查版本号那一条的超时（毫秒）：只印个版本号，留够运行时每次调用约 5 秒的开销。 */
 export const PREFLIGHT_VERSION_TIMEOUT_MS = 30_000;
 
-/** 启动体检里 `opencli doctor` 那一跳的超时（毫秒）：要起浏览器会话，另按它算，不占运行时调用的默认超时。 */
+/** 启动体检里运行时自检（doctor）那一跳的超时（毫秒）：要起浏览器会话，另按它算，不占运行时调用的默认超时。 */
 export const PREFLIGHT_DOCTOR_TIMEOUT_MS = 30_000;
 
-/** 启动体检里装 opencli / provision 本地 pnpm 的超时（毫秒）：冷装走网络，2 分钟；模块装卸仍按 `INSTALL_TIMEOUT_MS`。 */
+/** 启动体检里装运行时 / provision 本地 pnpm 的超时（毫秒）：冷装走网络，2 分钟；模块装卸仍按 `INSTALL_TIMEOUT_MS`。 */
 export const PREFLIGHT_INSTALL_TIMEOUT_MS = 120_000;
 
 /** 查 registry 版本那一次请求的超时（毫秒）：慢私有源单次十几到几十秒是常态，按公网定的 10 秒会把答案砍在到达前。 */
@@ -141,7 +121,7 @@ export const MIN_BUSY_MS = 500;
 /** 工具读出来的值交给面板后的保留时长（毫秒）：过期就不再算这一拍。 */
 export const HANDOFF_TTL_MS = 15_000;
 
-/** 跑本地 git 命令的超时（毫秒）；短于对外的 `OPENCLI_TIMEOUT_MS`。 */
+/** 跑本地 git 命令的超时（毫秒）；短于对外运行时调用的默认超时。 */
 export const GIT_TIMEOUT_MS = 10_000;
 
 /** 面板轮询事实的间隔（毫秒）：SSE 断了走这条兜底轮询。 */

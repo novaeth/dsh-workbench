@@ -12,7 +12,7 @@ const list = (text) => text.trim().split(/\s+/);
 
 const FROZEN = {
   api: list('CONTEXT_SOURCE addContextChip apiGet apiPost installContextChips serializeChipRef'),
-  components: list('ActivityAction ActivityBlock ActivityLine ApprovalDetail ApprovalPlan BlockerState Card CardAnchor CardBoundary CardHead CenteredState ChoiceGroup EmptyState Field Form FormActions FormRow FormRows IconBrandMark IconConversation IconModuleMark IconNpm IconOpencli IconPanelScreen Link LongTaskRow Note Row Rows SaveBar SelectField SettingsSection SetupShell SkeletonRows Spinner Stack StateBlock TextField Tip UnitBlocker'),
+  components: list('ActivityAction ActivityBlock ActivityLine ApprovalDetail ApprovalPlan BlockerState Card CardAnchor CardBoundary CardHead CenteredState ChoiceGroup EmptyState Field Form FormActions FormRow FormRows IconBrandMark IconConversation IconModuleMark IconNpm IconPanelScreen Link LongTaskRow Note Row Rows SaveBar SelectField SettingsSection SetupShell SkeletonRows Spinner Stack StateBlock TextField Tip UnitBlocker'),
   hooks: list('busyView heldPhase readKeyOf requestResource resourceIdentity subscribeFactRevision useApiResource useCapabilityGate useCapabilityMap useCardSummary useFactInvalidate useFactRevision useHostWrite useUnitBoard useUnitSetup useVisibleBusy'),
   lib: list('MIN_BUSY_MS blockerOfCapability blockerOfError cardIdOf cx defaultSelectFilter duplicateKeysOf errorReasonOf excerpt filterSelectOptions firstProblemOf formFirstProblemOf formValuesOf holdBusy parseJsonLoose parseLocalTimestamp readText relativeTime relativeTimeAgo relativeTimeBucket relativeTimeCompact revealFirstProblem searchTextOf selectCursorValue selectEntries shortenPath stepSelectCursor writeText'),
 };

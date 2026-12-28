@@ -49,8 +49,8 @@
 
 默认装哪份集合由 `packages/core/package.json` 的 `workbench.adapterSet` 决定 —— 工作台按这个 spec 动态装载，
 `packages/core/src` 里不出现任何适配器包名（S69 钉着）。协议只有三样东西：`AdapterSet`（成员与版本）、
-`RuntimeCapabilities`（三个 boolean：`console` / `pluginMarket` / `browserBridge`）、`RuntimeProfile`（叫法、术语与
-排障话术）。界面按能力渲染入口，不按适配器 id 分支（S72）。
+`RuntimeCapabilities`（三个 boolean：`console` / `pluginMarket` / `browserBridge`）、`RuntimeProfile`（叫法、术语、
+品牌标与排障话术）。界面按能力渲染入口，不按适配器 id 分支（S72）。
 
 第二份实现是同仓的 `@dsh-workbench/adapters-chrome-mcp`（实验包，`private: true`，stdio + 仓内 stub MCP server）。
 它跟默认集合跑**同一份** `node scripts/check-adapter-contract.mjs` 契约检查；要切它，只改 profile 里的一行 `adapterSet`，
@@ -366,7 +366,7 @@ packages/core/src/
 | `EnvSupplyPort` | `shared/host/adapters/port-types.ts` | 供给窄口：插件来源、安装/卸载命令、救法命令、release（10 个方法） |
 | `ModulePort` | `shared/host/adapters/port-types.ts` | 已安装模块、registry、bundle、profile 包、自更新 |
 | `ProbePort` | `shared/host/adapters/port-types.ts` | `probeUnits` / `registerPreflight` / `declaredPluginCommands` |
-| `RuntimePort` | `shared/host/adapters/port-types.ts` | 包根、能力、运行时命令/执行器/状态（按名字给）、自举、运行时根 |
+| `RuntimePort` | `shared/host/adapters/port-types.ts` | 包根、能力、运行时命令/执行器/状态（按名字给）、自举、运行时根；可选浏览器桥端口 `browserBridge(ctx)` |
 | `PluginSurface` | `shared/host/adapters/port-types.ts` | 插件清单、已装插件合成单元 |
 | `HostActions` | `shared/host/adapters/port-types.ts` | config sync / profile create 的 handler 与写动作 |
 | `LibReader` / `GitReader` / `CommandReader` | `shared/contract/{lib,git,command}.ts` | 三个可选读端口：本机库 / git / 命令面；挂在 `AdapterSet.libs` / `.git` / `.commands` |
@@ -424,7 +424,7 @@ AdapterSet
 ```text
 adapter-runtime/src/
   cli/        opencli 命令、隔离运行时、窗口参数、安装命令
-  browser/    页面读、DOM 查找、浏览器扩展副本写入固定目录（vendor → 稳定目录）
+  browser/    页面读、DOM 查找、浏览器桥（语义操作与 14 个浏览器工具的动词 / 旗标）、浏览器扩展副本写入固定目录（vendor → 稳定目录）
   data/       DataReader 的 http / browser / command 实现
 ```
 
@@ -437,6 +437,8 @@ cli ← browser ← data
 `browser` 不依赖 `data`；`data` 不反向依赖 cli 之外的业务。
 
 opencli 的运行时路径、`cli-manifest.json` catalog 与用户 site 命令面由 adapter-runtime 的 **opencli 命令面（opencli-command-face）** module（`foundation/opencli-command-face.ts`）拥有；adapter-supply 与 adapter-probe 经 adapter-runtime 的公开导出消费；module-tools 的判据保留自己的开发期静态读取（ADR-0207）。
+
+**浏览器桥（browser bridge）** module（`browser/browser-bridge.ts`）拥有浏览器操作的适配器机制：语义操作（bind / eval / open / url / tabs / close-tab / close / network-watch / network-read）与 14 个浏览器工具的动词、旗标位置、卡片作用域注入、截图路径注入、窗口环境变量与结果解码；工作台只提交语义请求并读 `BrowserBridgeResult`，不再持有命令行方言（ADR-0211）。
 
 ### 4.4 DataReader
 
@@ -1351,11 +1353,12 @@ Type-3（结构相似）与 Type-4（语义）没开门禁。
 pnpm run check:gates:target
 ```
 
-当前目标报告是 **35 绿 / 0 红**。重点判据：
+当前目标报告是 **36 绿 / 0 红**。重点判据：
 
 | 判据 | 判什么 |
 |---|---|
 | `WB-A1` | 只有组合根可以 import `adapters-default` / 具体 adapter |
+| `WB-A3` | `shared` / `core` 的非测试源码不出现适配器知识（适配器名、包名、环境变量、清单名、浏览器命令旗标与命令字面量）；浏览器桥、`RuntimeProfile` 与命令面契约承接这些知识 |
 | `SH-A1` | shared 不依赖、不 import adapter / core；`shared/src/adapters` 为空（例外只有三个统一入口模块：`src/host/seam/process.ts` 可用 execa、`src/host/runtime/fs/fs-write.ts` 可用 write-file-atomic、`src/host/runtime/lease.ts` 可用 proper-lockfile —— 它们是统一入口的机制，不是适配器实现） |
 | `TEST-1` | 全仓测试文件都在同目录的 `__tests__/` 下（模板 `.tpl` 也算） |
 | `SK-2 / SK-3` | skill 链接与 SKILL.md 索引 |

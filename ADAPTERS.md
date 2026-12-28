@@ -41,7 +41,11 @@ interface AdapterSet {
 - `ProbePort`：`probeUnits` / `registerPreflight` / `declaredPluginCommands`。
 - `RuntimePort`：必需 `packageRoot` / `capabilities` / `commands` / `runners` / `health` / `seed`；
   可选 `profile` / `platformName` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
-  `browserExtension`。
+  `browserExtension` / `browserBridge`。
+  `browserBridge(ctx)` 交出浏览器桥端口（`tools()` + `run(request)`）：工作台只发语义操作
+  （绑定、eval、开关页、标签读写、网络观察与 14 个浏览器工具），命令动词、旗标、窗口 / tab 语义、
+  卡片作用域注入、截图路径与结果解码都归适配器。浏览器桥能力为真时，契约要求端口在场、
+  `tools()` 覆盖全部 14 种工具且每种都有参数说明。
   `browserExtension` 给出浏览器扩展副本的目录、版本，以及来源是用户自备还是随包带的那份；
   适配器负责把它写入固定目录（只替换文件、路径不变），启动检查只读取这个值，工作台不自行拼接路径。
   `platformName` 回一个平台名（`darwin` / `win32` / `linux` / `other`），给诊断导出这类只需要
@@ -51,6 +55,8 @@ interface AdapterSet {
   `raiseBrowser` 把浏览器整体抬到系统最前（录制的窗口只在 Chrome 内部置顶，系统级那一步归它）
   —— 录制开窗后立刻调一次，失败就静默跳过。
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
+  `profile` 可带 `brandIcon`（SVG data URL）：市场行的插件图标由适配器交品牌标，工作台只做通用渲染，
+  没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。
 - `PluginSurface`：`declarationLookup` / `createUnits`。
 - `HostActions`：config sync 与 profile create 的 handler/action。
 
@@ -140,3 +146,7 @@ pnpm add @acme/adapters-set@1.0.0
 `import(/* @vite-ignore */ …)`、无空格的 `from'…'`、`adapter-*` 与子路径——都判红。
 `core` 的 `app/host.ts` 走动态 spec，本来就不在字面量范围内。门禁只认字面量：
 `import(pkg)`、模板串与字符串拼接不在这条范围内，那类写法靠 review。
+
+目标门禁里的 `WB-A3` 钉住另一条边界：`shared` 与 `core` 的非测试源码不出现适配器知识
+（适配器名 / 包名 / 环境变量、npm scope、清单文件名、浏览器命令旗标与 `['browser', …]` 字面量）。
+适配器的名字、包名、版本、清单与浏览器命令机制经 `RuntimeProfile`、浏览器桥与命令面契约交给工作台。

@@ -1,12 +1,12 @@
 import type { ApprovalCall, DshHostContext, DshToolRunContext, Parsed, RecordExpect, RecordStore } from '@dsh-workbench/shared/host';
-import { BROWSER_RECORD_SESSION, cliCommandOf, ok, refuse, seamOf, sessionIdOf } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION, ok, refuse, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { HeldNotices } from '@/shared/api/host/diy/held-notices';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
 import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import type { LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
-import { browserRowsOf, surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
+import { browserRowsOf } from '@/shared/api/host/workbench/runtime-surface';
 import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
-import { plainLine, wireOf } from '../diy-browser/diy-browser';
+import { wireOf } from '../diy-browser/diy-browser';
 import { openRecordWithRetryOf } from './diy-record-open';
 import { armRecordPage, bringBackWorkbench, closeLeftoverTabOf, frontAppNow, raiseBrowserNow, rememberWorkbenchApp } from './diy-record';
 import { armFailureText, moveOrThrow, recordPageOf, recordRefusalText, recordSegmentCapTextOf, recordStepRefusalText, recordTalkOf } from './diy-record-text';
@@ -137,10 +137,8 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
     const method = asText(rawExpect['method']).toUpperCase();
     const urlContains = asText(rawExpect['urlContains']);
     const expect: RecordExpect | null = method === '' && urlContains === '' ? null : { method, urlContains };
-    const seam = seamOf(ctx);
-    if (seam === undefined) throw new Error('本机没有 shell 服务，无法打开录制窗口');
     const wire = wireOf(ctx);
-    const command = cliCommandOf(ctx);
+    if (wire.bridge === undefined) throw new Error('当前运行时没有浏览器桥，无法打开录制窗口');
     let held = store.live(Date.now());
     const captureFile = captureFileOf(artifactsDir, unit);
     if (held !== null && held.phase === 'finished') {
@@ -169,13 +167,11 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
     }
 
     rememberWorkbenchApp(record, await frontAppNow(ctx));
-    await closeLeftoverTabOf(record, seam, command, url, wire);
+    await closeLeftoverTabOf(record, wire, url);
     try {
       const opened = await openRecordWithRetryOf({
         record,
         live,
-        seam,
-        command,
         session: BROWSER_RECORD_SESSION,
         url,
         captureFile,
@@ -186,7 +182,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
       if (opened.page !== undefined) record.remember(opened.page, url);
       await raiseBrowserNow(ctx);
 
-      const armed = await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, { reset: true }, record);
+      const armed = await armRecordPage(wire, BROWSER_RECORD_SESSION, { reset: true }, record);
       const page = recordPageOf(armed.step.payload);
       const net = netFactsOf(armed.step.payload);
       if (armed.step.ok && page.ok && net !== undefined && !net.ready) {
@@ -208,16 +204,14 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
       }
       live.stop(captureFile);
       const capture = await startRecordCapture(
-        seam,
-        command,
+        wire,
         BROWSER_RECORD_SESSION,
         captureFile,
         live,
         browserRowsOf(ctx),
-        surfaceOf(ctx)?.background ?? plainLine,
       );
       record.watch(
-        watchRecordFinish({ ctx, live, record, seam, command, sessionId, store, url, captureFile, wire, deployment, held: notices }),
+        watchRecordFinish({ ctx, live, record, sessionId, store, url, captureFile, wire, deployment, held: notices }),
       );
       const talk = recordTalkOf();
       segments.set(sessionId, used + 1);
@@ -239,7 +233,7 @@ export const recordPrepareToolDescriptor: PanelsToolDescriptor<RecordToolRuntime
           : `${talk}（捕获未启动，本次只有页面钩子）`,
       });
     } catch (error) {
-      await releaseQuietly({ record, live, seam, command, session: BROWSER_RECORD_SESSION, url, captureFile, tab: record.tab() });
+      await releaseQuietly({ record, live, session: BROWSER_RECORD_SESSION, url, captureFile, tab: record.tab() });
       await bringBackWorkbench(ctx, record, deployment);
       store.stop(sessionId, Date.now());
       throw error;

@@ -1,7 +1,7 @@
-import { BROWSER_RECORD_SESSION, type Seam } from '@dsh-workbench/shared/host';
+import { BROWSER_RECORD_SESSION } from '@dsh-workbench/shared/host';
 import { formSnapOf, writeFormFields, writeFormHtml, type FormSnap } from '@/shared/api/host/diy/diy-form-file';
 import { actBrowser } from '../diy-browser/diy-browser-act';
-import type { Wire } from '../diy-browser/diy-browser';
+import type { BrowserCall, Wire } from '../diy-browser/diy-browser';
 import { RECORD_SNAP_SCRIPT } from './diy-record-read-scripts';
 import { evalPayloadOf } from '../diy/diy-eval';
 
@@ -77,14 +77,12 @@ const snapOfPayload = (payload: Record<string, unknown> | undefined): TakenSnap 
 };
 
 export async function takeSnapOf(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   captureFile: string,
   record: RecordSession,
-  wire?: Wire,
 ): Promise<boolean> {
   try {
-    const step = await actBrowser(seam, command, BROWSER_RECORD_SESSION, recordEval(RECORD_SNAP_SCRIPT, record), undefined, wire);
+    const step = await actBrowser(wire, BROWSER_RECORD_SESSION, recordEval(RECORD_SNAP_SCRIPT, record));
     const snap = snapOfPayload(step.payload);
     if (!step.ok || snap === null) return false;
     const written = writeFormHtml(captureFile, snap.html);
@@ -110,8 +108,8 @@ export function snapViewOf(snap: FormSnap | null): FormSnapView | null {
   };
 }
 
-export function recordEval(script: string, record?: RecordSession): readonly string[] {
+export function recordEval(script: string, record?: RecordSession): BrowserCall {
   const tab = record?.tab();
   const payload = evalPayloadOf(script);
-  return tab === undefined ? ['eval', payload] : ['eval', '--tab', tab, payload];
+  return { op: { kind: 'eval', script: payload }, ...(tab === undefined ? {} : { tab }) };
 }

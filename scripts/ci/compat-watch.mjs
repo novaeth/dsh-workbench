@@ -2,12 +2,15 @@ import { readFileSync } from 'node:fs';
 import { latestDesktopOf } from '../desktop-smoke/remote.mjs';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('../desktop-smoke/fixture.json', import.meta.url), 'utf8'));
-const CONSTANTS = readFileSync(new URL('../../packages/shared/src/config/constants.ts', import.meta.url), 'utf8');
+const CONSTANTS = readFileSync(
+  new URL('../../packages/adapter-runtime/src/foundation/opencli-identity.ts', import.meta.url),
+  'utf8',
+);
 const EXTENSION_BACKGROUND = readFileSync(
   new URL('../../packages/adapter-runtime/vendor/browser-extension/dist/background.js', import.meta.url),
   'utf8',
 );
-const CLI_PIN = /OPENCLI_PIN\s*=\s*"([^"]+)"/u.exec(CONSTANTS)?.[1] ?? '';
+const CLI_PIN = /OPENCLI_PIN\s*=\s*'([^']+)'/u.exec(CONSTANTS)?.[1] ?? '';
 const EXTENSION_COMPAT_RANGE = /compatRange:\s*"([^"]+)"/u.exec(EXTENSION_BACKGROUND)?.[1] ?? '';
 const json = process.argv.includes('--json');
 const heartbeat = process.argv.includes('--heartbeat');

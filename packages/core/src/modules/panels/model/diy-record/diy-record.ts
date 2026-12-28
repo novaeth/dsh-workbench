@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { RecordState } from '@dsh-workbench/shared/host';
-import { adaptersOf, BROWSER_RECORD_SESSION, isBrowserAppName, type Seam } from '@dsh-workbench/shared/host';
+import { adaptersOf, BROWSER_RECORD_SESSION, isBrowserAppName } from '@dsh-workbench/shared/host';
 import {
   LIVE_TAIL_LINES,
   keepCaptureFile,
@@ -11,7 +11,6 @@ import {
   readCaptureText,
   stopLiveCapture,
   type LiveCaptures,
-  type LiveLine,
 } from '@/shared/api/host/diy/diy-capture-live';
 import { workbenchFocusBackOf } from '@/shared/api/host/workbench/workbench-environment';
 
@@ -47,20 +46,18 @@ export interface ArmOptions {
 }
 
 export async function armRecordPage(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
-  wire?: Wire,
   options: ArmOptions = {},
   record?: RecordSession,
 ): Promise<ArmOutcome> {
   if (options.reset === true) {
-    await actBrowser(seam, command, session, recordEval(RECORD_RESET_SCRIPT, record), undefined, wire);
+    await actBrowser(wire, session, recordEval(RECORD_RESET_SCRIPT, record));
   }
   const parts = RECORD_ARM_SCRIPTS.length;
   let out: ArmOutcome | undefined;
   for (const [index, script] of RECORD_ARM_SCRIPTS.entries()) {
-    const step = await actBrowser(seam, command, session, recordEval(script, record), undefined, wire);
+    const step = await actBrowser(wire, session, recordEval(script, record));
     out = { step, part: index + 1, parts };
     if (!step.ok) break;
   }
@@ -145,15 +142,14 @@ export function lastCaptureFileOf(file: string): string {
 }
 
 export async function startRecordCapture(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
   file: string,
   live: LiveCaptures,
   rows?: CaptureRows,
-  line?: LiveLine,
 ): Promise<boolean> {
-  return live.start({ seam, command, session, file, rows, line });
+  if (wire?.bridge === undefined) return false;
+  return live.start({ bridge: wire.bridge, session, file, rows });
 }
 
 export interface CaptureRead {
@@ -329,20 +325,20 @@ function tabsOf(raw: string): readonly Record<string, unknown>[] | null {
   }
 }
 
-async function sweepBlanksOf(seam: Seam, command: string, session: string, wire?: Wire): Promise<void> {
-  const listed = await actBrowser(seam, command, session, ['tab', 'list'], undefined, wire);
+async function sweepBlanksOf(wire: Wire | undefined, session: string): Promise<void> {
+  const listed = await actBrowser(wire, session, { op: { kind: 'tabs' } });
   const pages = tabsOf(listed.stdout);
   if (pages === null) return;
   for (const one of blanksOf(pages, '')) {
-    await actBrowser(seam, command, session, ['tab', 'close', one], undefined, wire);
+    await actBrowser(wire, session, { op: { kind: 'close-tab', tab: one } });
   }
 }
 
-export async function closeLeftoverTabOf(session: RecordSession, seam: Seam, command: string, url: string, wire?: Wire): Promise<void> {
+export async function closeLeftoverTabOf(session: RecordSession, wire: Wire | undefined, url: string): Promise<void> {
   const tab = session.tab();
   if (tab === undefined) return;
   try {
-    await closeRecordTab(session, seam, command, BROWSER_RECORD_SESSION, url, wire, tab);
+    await closeRecordTab(session, wire, BROWSER_RECORD_SESSION, url, tab);
   } catch {
     // 收不掉也当这一场结束：下一拍要开新窗，不能继续指着旧页。
   } finally {
@@ -352,14 +348,12 @@ export async function closeLeftoverTabOf(session: RecordSession, seam: Seam, com
 
 export async function closeRecordTab(
   record: RecordSession,
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
   url: string,
-  wire?: Wire,
   tab?: string,
 ): Promise<boolean> {
-  const listed = await actBrowser(seam, command, session, ['tab', 'list'], undefined, wire);
+  const listed = await actBrowser(wire, session, { op: { kind: 'tabs' } });
   const pages = tabsOf(listed.stdout);
   if (pages !== null && pages.length === 0) return true;
   const named = tab !== undefined && tab !== '' ? tab : '';
@@ -368,19 +362,19 @@ export async function closeRecordTab(
   const found = exact === undefined ? '' : typeof exact['page'] === 'string' ? exact['page'] : '';
   const page = known !== '' ? known : found;
   if (page === '') {
-    const released = await actBrowser(seam, command, session, ['close'], undefined, wire);
+    const released = await actBrowser(wire, session, { op: { kind: 'close' } });
     return released.ok;
   }
-  const done = await actBrowser(seam, command, session, ['tab', 'close', page], undefined, wire);
+  const done = await actBrowser(wire, session, { op: { kind: 'close-tab', tab: page } });
   if (!done.ok) {
-    const released = await actBrowser(seam, command, session, ['close'], undefined, wire);
+    const released = await actBrowser(wire, session, { op: { kind: 'close' } });
     return released.ok;
   }
   for (const one of blanksOf(pages, page)) {
-    await actBrowser(seam, command, session, ['tab', 'close', one], undefined, wire);
+    await actBrowser(wire, session, { op: { kind: 'close-tab', tab: one } });
   }
-  await sweepBlanksOf(seam, command, session, wire);
-  await actBrowser(seam, command, session, ['close'], undefined, wire);
+  await sweepBlanksOf(wire, session);
+  await actBrowser(wire, session, { op: { kind: 'close' } });
   record.forget();
   return true;
 }
@@ -388,8 +382,6 @@ export async function closeRecordTab(
 export interface RecordRelease {
   readonly record: RecordSession;
   readonly live: LiveCaptures;
-  readonly seam: Seam;
-  readonly command: string;
   readonly session: string;
   readonly url: string;
   readonly captureFile: string;
@@ -400,7 +392,7 @@ export interface RecordRelease {
 export async function releaseRecord(input: RecordRelease): Promise<{ readonly tab: boolean; readonly capture: boolean }> {
   const capture = stopLiveCapture(input.live, input.captureFile);
   try {
-    const tab = await closeRecordTab(input.record, input.seam, input.command, input.session, input.url, input.wire, input.tab);
+    const tab = await closeRecordTab(input.record, input.wire, input.session, input.url, input.tab);
     return { tab, capture };
   } finally {
     input.record.forget();

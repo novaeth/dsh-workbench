@@ -6,6 +6,8 @@ import {
   backgroundLine,
   browserExtensionOf,
   libsBinDir,
+  opencliBrowserBridge,
+  OPENCLI_BRAND_ICON,
   upgradeLegacyOpencliPlugins,
   type BrowserExtensionOptions,
 } from '@dsh-workbench/adapter-runtime';
@@ -134,6 +136,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
             },
           },
         },
+        brandIcon: OPENCLI_BRAND_ICON,
       };
     },
 
@@ -144,13 +147,16 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
         invoke: (site: string, command?: string) =>
           command === undefined || command === '' ? `opencli ${site}` : `opencli ${site} ${command}`,
         help: (site: string) => `opencli ${site} --help`,
-        browser: (verb: readonly string[]) => `opencli browser ${verb.join(' ')}`,
         commandResult: (stdout: string) => opencliResultOf(stdout),
         browserCapture: (text: string) => opencliBrowserCaptureOf(text),
         background: (command: string, argv: readonly string[]) =>
           backgroundLine(command, argv, { dialect: sessionDialectOf(opencliRuntimeOf().report.cli) }),
         authorHint: 'opencli skills read opencli-adapter-author',
       };
+    },
+
+    browserBridge(ctx) {
+      return opencliBrowserBridge(ctx);
     },
 
     commands(ctx) {

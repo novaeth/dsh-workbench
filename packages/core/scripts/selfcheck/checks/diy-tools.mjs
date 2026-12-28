@@ -174,7 +174,11 @@ export const checks = [
       const missing = constants.filter((one) => !listed.has(one[1]));
 
       const browserSource = read(pkg('src/modules/panels/model/diy-browser/diy-browser-tools.ts'));
-      const rows = [...browserSource.matchAll(/tool:\s*(DIY_[A-Z_]+_TOOL)/g)].map((one) => one[1]);
+      const namesFrom = browserSource.indexOf('const TOOL_NAMES');
+      const namesTo = browserSource.indexOf('];', namesFrom);
+      const rows = [...browserSource.slice(namesFrom, namesTo).matchAll(/\b(DIY_[A-Z_]+_TOOL)\b/g)].map(
+        (one) => one[1],
+      );
       const family = new Set(
         ['DIY_TOOLS', 'PAGE_TOOLS', 'DIY_FLOW_FAMILY', 'DIY_PROBE_FAMILY', 'DIY_BUILD_FAMILY', 'DIY_LOGS_FAMILY'].flatMap(
           (name) => [...namesOf(blockOf(unit, name))],

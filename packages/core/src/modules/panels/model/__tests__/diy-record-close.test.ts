@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BROWSER_RECORD_SESSION, WORKBENCH_ADAPTERS } from '@dsh-workbench/shared/host';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
 import { createRecordSession } from '../diy-record/diy-record-tab';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
@@ -119,8 +120,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -160,8 +160,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -189,8 +188,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -211,7 +209,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
-      seam: fakeSeamOf(
+      wire: fakeBrowserWire(fakeSeamOf(
         recordingShell(
           [
             { stdout: finishedPayload() },
@@ -220,8 +218,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
           ],
           order,
         ),
-      ),
-      command: '',
+      )),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -256,7 +253,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx,
-      seam: fakeSeamOf(
+      wire: fakeBrowserWire(fakeSeamOf(
         recordingShell(
           [
             { stdout: finishedPayload() },
@@ -265,8 +262,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
           ],
           order,
         ),
-      ),
-      command: '',
+      )),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -300,8 +296,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const cleaned = await releaseRecord({
       live,
       record: session,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       session: BROWSER_RECORD_SESSION,
       url: URL,
       captureFile: captureFixture(),
@@ -341,8 +336,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx,
-      seam: fakeSeamOf(throwing),
-      command: '',
+      wire: fakeBrowserWire(fakeSeamOf(throwing)),
       sessionId: 's1',
       store: held(),
       url: URL,
@@ -386,14 +380,13 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx,
-      seam: fakeSeamOf(recordingShell(
+      wire: fakeBrowserWire(fakeSeamOf(recordingShell(
         [
           { stdout: closed },
           { stdout: '[]' },
         ],
         order,
-      )),
-      command: '',
+      ))),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -413,7 +406,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx,
-      seam: fakeSeamOf(recordingShell(
+      wire: fakeBrowserWire(fakeSeamOf(recordingShell(
         [
           {
             stdout: JSON.stringify({
@@ -431,8 +424,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
           { stdout: '[]' },
         ],
         [],
-      )),
-      command: '',
+      ))),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -456,8 +448,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -493,8 +484,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
       live,
       record: session,
       ctx: { get: () => undefined } as unknown as DshHostContext,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL,
@@ -512,8 +502,7 @@ describe('录制结束那一刻就关窗：先叫醒、再收掉那一扇', () =
     const cleaned = await releaseRecord({
       live,
       record: session,
-      seam: fakeSeamOf(fake.shell),
-      command: '',
+      wire: fakeBrowserWire(fakeSeamOf(fake.shell)),
       session: BROWSER_RECORD_SESSION,
       url: URL,
       captureFile: captureFixture(),

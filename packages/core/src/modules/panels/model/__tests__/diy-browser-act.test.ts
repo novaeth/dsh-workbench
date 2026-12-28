@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DshShell } from '@dsh-workbench/shared/host';
-import { quoteShellArg } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 import { ACT_TIMEOUT_MS, actBrowser, actErrorOf, type ActStep } from '../diy-browser/diy-browser-act';
 
 interface Step {
@@ -43,14 +43,14 @@ function step(payload: Record<string, unknown> | undefined, extra: Partial<ActSt
   return { ok: true, stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false, payload, ...extra };
 }
 
-const backgroundLine = (command: string, argv: readonly string[]): string =>
-  [quoteShellArg(command), ...argv.map(quoteShellArg)].join(' ');
 const withoutCallOperator = (line: string): string => line.replace(/^& /u, '');
 
 describe('actBrowser：把子命令原样挂到 opencli browser <会话> 上', () => {
   it('★★ 参数各自引号、背景前缀与 --window background 都带上，超时默认 15 秒', async () => {
     const rig = fakeShell([{ stdout: 'noise {"clicked":true} tail' }]);
-    const got = await actBrowser(rig.seam, 'opencli', 'workbench', ['click', '.wb-cardOpen'], undefined, { line: backgroundLine });
+    const got = await actBrowser({ bridge: fakeBrowserBridgeOf(rig.seam) }, 'workbench', {
+      op: { kind: 'tool', tool: 'click', args: ['.wb-cardOpen'] },
+    });
 
     expect(withoutCallOperator(rig.lines[0]!)).toBe(
       "'opencli' 'browser' 'workbench' 'click' '.wb-cardOpen' '--window' 'background'",
@@ -63,8 +63,9 @@ describe('actBrowser：把子命令原样挂到 opencli browser <会话> 上', (
 
   it('★ 超时可传；抠不出 JSON 时 payload 是 undefined（不假装读到）', async () => {
     const rig = fakeShell([{ stdout: '没有什么 JSON' }, { stdout: '{"matches_n":2}' }]);
-    const first = await actBrowser(rig.seam, 'opencli', 'workbench', ['state'], 1234, { line: backgroundLine });
-    const second = await actBrowser(rig.seam, 'opencli', 'workbench', ['find', '.a'], undefined, { line: backgroundLine });
+    const wire = { bridge: fakeBrowserBridgeOf(rig.seam) };
+    const first = await actBrowser(wire, 'workbench', { op: { kind: 'tool', tool: 'state', args: [] } }, 1234);
+    const second = await actBrowser(wire, 'workbench', { op: { kind: 'tool', tool: 'find', args: ['.a'] } });
 
     expect(rig.timeouts[0]).toBe(1234);
     expect(first.payload).toBeUndefined();
@@ -73,7 +74,9 @@ describe('actBrowser：把子命令原样挂到 opencli browser <会话> 上', (
 
   it('★ truncated / exitCode 原样跟着回来', async () => {
     const rig = fakeShell([{ stdout: 'x', stderr: 'boom', exitCode: 3, truncated: true }]);
-    const got = await actBrowser(rig.seam, 'opencli', 'workbench', ['state']);
+    const got = await actBrowser({ bridge: fakeBrowserBridgeOf(rig.seam) }, 'workbench', {
+      op: { kind: 'tool', tool: 'state', args: [] },
+    });
 
     expect(got.ok).toBe(false);
     expect(got.exitCode).toBe(3);

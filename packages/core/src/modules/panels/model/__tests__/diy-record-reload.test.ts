@@ -7,6 +7,7 @@ import { RECORD_ARM_SCRIPT, RECORD_KEEP_KEY } from '../diy-record/diy-record-scr
 import { watchRoundOf } from '../diy-record/diy-record-watch';
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
+import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 
 const armedPage = (storage?: FakeStorage): Harness => {
   const harness = makeHarness(storage === undefined ? {} : { storage });
@@ -73,8 +74,7 @@ describe('宿主守夜时发现文档被换掉：自己把浮条装回去，不�
     ctx: built.ctx as unknown as DshHostContext,
     live: createLiveCaptures(),
     record: createRecordSession(),
-    seam: built.ctx.get('workbenchSeam') as unknown as Seam,
-    command: '',
+    wire: fakeBrowserWire(built.ctx.get('workbenchSeam') as unknown as Seam),
     sessionId: 's1',
     store: record,
     url: URL,

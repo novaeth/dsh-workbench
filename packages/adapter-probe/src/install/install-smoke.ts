@@ -1,4 +1,5 @@
-import { OPENCLI_PIN, OPENCLI_PIN_ENV, quoteShellArgFor, runtimePinOf } from '@dsh-workbench/shared/host';
+import { quoteShellArgFor, runtimePinOf } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, OPENCLI_PIN_ENV } from '@dsh-workbench/adapter-runtime';
 
 export interface InstallSmokeRun {
   readonly ok: boolean;

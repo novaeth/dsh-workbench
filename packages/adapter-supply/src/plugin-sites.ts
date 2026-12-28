@@ -1,11 +1,11 @@
 import {
-  OPENCLI_TIMEOUT_MS,
   productWrite,
   quoteShellArgFor,
   text,
   texts,
   type Seam,
 } from '@dsh-workbench/shared/host';
+import { OPENCLI_TIMEOUT_MS } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { opencliInstalledSitesOf, opencliResultOf } from '@dsh-workbench/adapter-runtime';
 import { listInvocation } from './plugin-command.js';

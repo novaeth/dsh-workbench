@@ -1,9 +1,8 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { DebugStore } from '@dsh-workbench/shared/host';
 import { join } from 'node:path';
-import { BROWSER_SCREEN_SESSION, seamOf } from '@dsh-workbench/shared/host';
+import { BROWSER_SCREEN_SESSION } from '@dsh-workbench/shared/host';
 import { artifactsDirOf } from '@/shared/api/host/diy/diy-artifacts';
-import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { actBrowser, SWEEP_TIMEOUT_MS } from './diy-browser-act';
 import { wireOf } from './diy-browser';
 import { liveCaptureOf, stopLiveCapture, type LiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
@@ -24,16 +23,14 @@ export async function stopObservers(
   live: LiveCaptures,
   session: string = BROWSER_SCREEN_SESSION,
 ): Promise<ObserverCleanup> {
-  const seam = seamOf(ctx);
-  if (workspace === null || workspace === undefined || workspace === '' || seam === undefined) {
+  const wire = wireOf(ctx);
+  if (workspace === null || workspace === undefined || workspace === '' || wire.bridge === undefined) {
     return { net: false, logs: false };
   }
   const file = join(artifactsDirOf(workspace), `net-${session}.jsonl`);
-  const command = cliCommandOf(ctx);
-  const wire = wireOf(ctx);
   const [stopped, step] = await Promise.all([
     Promise.resolve(stopLiveCapture(live, file)),
-    actBrowser(seam, command, session, ['eval', LOGS_STOP_SCRIPT], SWEEP_TIMEOUT_MS, wire),
+    actBrowser(wire, session, { op: { kind: 'eval', script: LOGS_STOP_SCRIPT } }, SWEEP_TIMEOUT_MS),
   ]);
   return { net: stopped || !liveCaptureOf(live, file), logs: typeof step.payload?.['unhooked'] === 'number' };
 }

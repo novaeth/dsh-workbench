@@ -54,7 +54,7 @@ function legacyPluginPlan(
 ): ResolvedPluginSource {
   const plugin = options?.plugin?.trim() ?? '';
   if (plugin === '') return { ok: false, problem: 'malformed' };
-  const line = `${quoteShellArg(options?.command ?? 'opencli')} plugin ${verb} ${quoteShellArg(plugin)}`;
+  const line = `${quoteShellArg(options?.command ?? 'fake-runtime')} plugin ${verb} ${quoteShellArg(plugin)}`;
   return { ok: true, steps: [{ kind: 'run', line }], line };
 }
 
@@ -115,7 +115,6 @@ const runtimePreset = (capabilities: RuntimePort['capabilities'] extends never ?
     pluginPrefix: 'fake-plugin-',
     invoke: (site: string, command?: string) => (command === undefined ? `fake ${site}` : `fake ${site} ${command}`),
     help: (site: string) => `fake ${site} --help`,
-    browser: (verb: readonly string[]) => `fake browser ${verb.join(' ')}`,
   }),
   commands: () => ({}),
   runners: () => ({}),

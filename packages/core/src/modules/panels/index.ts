@@ -14,6 +14,7 @@ import { readDesignOfModule } from '@/shared/api/host/diy/diy-modules';
 import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
 import { stopObservers, withObserverCleanup } from './model/diy-browser/diy-observers';
 import { diyDebugRoutes } from './model/diy-browser/diy-debug-routes';
+import { wireOf } from './model/diy-browser/diy-browser';
 import { diyRecordRoutes } from './model/diy-record/diy-record-routes';
 import { releaseQuietly } from './model/diy-record/diy-record';
 import { createMarketService } from './model/market-routes/market';
@@ -165,13 +166,11 @@ export const panelsHost: UnitOwnedFace = {
     const record: RecordStore = {
       ...base,
       release: (state) => {
-        const seamNow = seamOf(ctx);
-        if (seamNow === undefined) return Promise.resolve({ tab: false, capture: false });
+        const wireNow = wireOf(ctx);
+        if (wireNow.bridge === undefined) return Promise.resolve({ tab: false, capture: false });
         return releaseQuietly({
           record: diyState.record,
           live: diyState.live,
-          seam: seamNow,
-          command: cliCommandOf(ctx),
           session: BROWSER_RECORD_SESSION,
           url: state.url,
           captureFile: state.captureFile,

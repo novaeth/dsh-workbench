@@ -3,8 +3,6 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  OPENCLI_CATALOG_ENV,
-  OPENCLI_NPM_PACKAGE,
   UNITS_SERVICE,
   buildSupplyIndex,
   readDeclaration,
@@ -54,6 +52,10 @@ const PLATFORMS = new Set(['web']);
 const UNIT_ID = /^[a-z][a-z0-9-]*$/;
 
 const SHELL = '@dsh-workbench/core';
+
+const OPENCLI_NPM_PACKAGE = '@jackwener/opencli';
+
+const OPENCLI_CATALOG_ENV = 'DSH_WB_OPENCLI_CATALOG';
 
 export { HEAD_BUDGETS } from '../support/approval-plan.mjs';
 

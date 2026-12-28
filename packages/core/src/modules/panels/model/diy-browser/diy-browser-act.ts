@@ -1,5 +1,5 @@
-import { type Seam } from '@dsh-workbench/shared/host';
-import { payloadOf, runBrowserStep, textOf, type BrowserStep, type Wire } from './diy-browser';
+import type { BrowserWindowMode } from '@dsh-workbench/shared/host';
+import { runBrowserStep, runForegroundStep, textOf, type BrowserCall, type BrowserStep, type Wire } from './diy-browser';
 
 export const ACT_TIMEOUT_MS = 15000;
 
@@ -8,22 +8,17 @@ export interface ActStep extends BrowserStep {
 }
 
 export async function actBrowser(
-  seam: Seam,
-  command: string,
+  wire: Wire | undefined,
   session: string,
-  argv: readonly string[],
+  call: BrowserCall,
   timeoutMs = ACT_TIMEOUT_MS,
-  wire: Wire = {},
-  window = 'background',
+  window: BrowserWindowMode = 'background',
 ): Promise<ActStep> {
-  const step = await runBrowserStep(
-    seam,
-    command,
-    ['browser', session, ...argv, '--window', window],
-    timeoutMs,
-    wire,
-  );
-  return { ...step, payload: payloadOf(step.stdout, wire.read) };
+  const step =
+    window === 'background'
+      ? await runBrowserStep(wire, session, call, timeoutMs)
+      : await runForegroundStep(wire, session, call, timeoutMs);
+  return { ...step, payload: step.payload };
 }
 
 export function actErrorOf(step: ActStep): string {
@@ -70,4 +65,3 @@ function traceOf(error: Record<string, unknown> | undefined): string {
 }
 
 export const SWEEP_TIMEOUT_MS = 4000;
-

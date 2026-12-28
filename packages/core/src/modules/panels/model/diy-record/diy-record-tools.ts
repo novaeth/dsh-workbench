@@ -64,11 +64,11 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
     output: OUTPUT,
     async execute(raw: unknown, exec: DshToolRunContext, runtime: RecordToolRuntime) {
       const { ctx, store, record, flow, notices, segments } = runtime;
-      const { seam, wire, sessionId, held, command } = doorOf(
+      const { wire, sessionId, held } = doorOf(
         ctx,
         store,
         exec,
-        '本机没有 shell 服务，无法读取录制',
+        '当前运行时没有浏览器桥，无法读取录制',
       );
       const budget = waitOf(asRecord(raw)['waitMs']);
       const opened = budget === 0 ? 0 : Date.now();
@@ -85,14 +85,11 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
         }
       };
       const over = held.phase === 'finished';
-      if (!over) await armRecordPage(seam, command, BROWSER_RECORD_SESSION, wire, {}, record);
+      if (!over) await armRecordPage(wire, BROWSER_RECORD_SESSION, {}, record);
       let step = await actBrowser(
-        seam,
-        command,
+        wire,
         BROWSER_RECORD_SESSION,
         recordEval(RECORD_READ_SCRIPT, record),
-        undefined,
-        wire,
       );
       let page = recordPageOf(step.payload);
       const stepOk = step.ok;
@@ -100,12 +97,9 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
       while (budget > 0 && page.phase !== 'finished' && Date.now() < deadline) {
         await pauseFor(Math.min(POLL_MS, Math.max(0, deadline - Date.now())));
         step = await actBrowser(
-          seam,
-          command,
+          wire,
           BROWSER_RECORD_SESSION,
           recordEval(RECORD_READ_SCRIPT, record),
-          undefined,
-          wire,
         );
         const next = recordPageOf(step.payload);
         if (next.ok) page = next;
@@ -224,10 +218,10 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
             '确实无法补齐时传 force: true 与 forceWhy，并把缺口如实写入交代。',
         });
       }
-      const { seam, wire, sessionId, held, command } = doorOf(ctx, store, exec, '本机没有 shell 服务，无法结束录制');
+      const { wire, sessionId, held } = doorOf(ctx, store, exec, '当前运行时没有浏览器桥，无法结束录制');
       const force = asRecord(raw)['force'] === true;
       const forceWhy = asText(asRecord(raw)['forceWhy']).trim();
-      const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(seam, command, wire, record);
+      const page = held.phase === 'finished' ? recordPageOf(undefined) : await stopPageOf(wire, record);
       const capture = captureReadOf(held.captureFile);
       const bundle = bundleOf(capture, page, held, browserRowsOf(ctx));
       const hookCaught = page.calls.length;
@@ -253,13 +247,11 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
           text: '使用 force 结束必须提供 forceWhy，说明这些材料为何无法补齐。',
         });
       }
-      const snapFile = page.snap === null ? '' : await saveSnapFile(seam, command, held.captureFile, record, wire);
+      const snapFile = page.snap === null ? '' : await saveSnapFile(wire, held.captureFile, record);
       const kept = keepCaptureOf(held.captureFile);
       const cleaned = await releaseQuietly({
         record,
         live,
-        seam,
-        command,
         session: BROWSER_RECORD_SESSION,
         url: held.url,
         captureFile: held.captureFile,

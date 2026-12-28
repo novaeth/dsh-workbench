@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { plainLine } from '../diy-browser/diy-browser';
-import type { DshShell } from '@dsh-workbench/shared/host';
-import { quoteShellArg } from '@dsh-workbench/shared/host';
+import type { DshShell, Seam } from '@dsh-workbench/shared/host';
 import { actBrowser } from '../diy-browser/diy-browser-act';
 import { bindCurrentTab, jsonOf, payloadOf, readyPageOf, runBrowserStep, runForegroundStep, writeShotsDir } from '../diy-browser/diy-browser';
 import { cardSelectorOf } from '../diy/diy-scripts';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserBridgeOf } from '../../__tests__/fake-browser-bridge';
 
-const backgroundLine = (command: string, argv: readonly string[]): string =>
-  [quoteShellArg(command), ...argv.map(quoteShellArg)].join(' ');
+const wireFor = (seam: Seam) => ({ bridge: fakeBrowserBridgeOf(seam) });
 
 interface Step {
   readonly stdout?: string;
@@ -47,16 +46,12 @@ function fakeShell(steps: readonly Step[]) {
 
 const withoutCallOperator = (line: string): string => line.replace(/^& /u, '');
 
-describe('跑一条 opencli：argv 原样交给执行缝，窗口模式钉在 env 上', () => {
+describe('跑一条浏览器步骤：argv 由适配器拼，窗口模式由适配器落到 env', () => {
   it('★★ 每个参数各自引号，会话与子命令一个不改', async () => {
     const rig = fakeShell([{ stdout: 'ok' }]);
-    const step = await runBrowserStep(
-      rig.seam,
-      'opencli',
-      ['browser', 'workbench', 'state', '--source', 'ax', '--window', 'background'],
-      undefined,
-      { line: backgroundLine },
-    );
+    const step = await runBrowserStep(wireFor(rig.seam), 'workbench', {
+      op: { kind: 'tool', tool: 'state', args: ['--source', 'ax'] },
+    });
 
     expect(withoutCallOperator(rig.lines[0]!)).toBe(
       "'opencli' 'browser' 'workbench' 'state' '--source' 'ax' '--window' 'background'",
@@ -69,8 +64,9 @@ describe('跑一条 opencli：argv 原样交给执行缝，窗口模式钉在 en
     const failed = fakeShell([{ exitCode: 3, stdout: 'out', stderr: 'boom' }]);
     const slow = fakeShell([{ timedOut: true, exitCode: null }]);
     const cut = fakeShell([{ stdout: 'x', truncated: true }]);
+    const call = { op: { kind: 'tool', tool: 'state', args: [] } } as const;
 
-    expect(await runBrowserStep(failed.seam, 'opencli', ['browser', 'workbench', 'state'], undefined, { line: backgroundLine })).toMatchObject({
+    expect(await runBrowserStep(wireFor(failed.seam), 'workbench', call)).toMatchObject({
       ok: false,
       exitCode: 3,
       timedOut: false,
@@ -78,24 +74,26 @@ describe('跑一条 opencli：argv 原样交给执行缝，窗口模式钉在 en
       stdout: 'out',
       stderr: 'boom',
     });
-    expect(await runBrowserStep(slow.seam, 'opencli', ['browser', 'workbench', 'state'], undefined, { line: backgroundLine })).toMatchObject({
+    expect(await runBrowserStep(wireFor(slow.seam), 'workbench', call)).toMatchObject({
       ok: false,
       timedOut: true,
     });
-    expect(await runBrowserStep(cut.seam, 'opencli', ['browser', 'workbench', 'state'], undefined, { line: backgroundLine })).toMatchObject({
+    expect(await runBrowserStep(wireFor(cut.seam), 'workbench', call)).toMatchObject({
       ok: true,
       truncated: true,
     });
   });
 });
 
-describe('窗口模式钉在执行缝里（ADR-0036）', () => {
-  it('★★ 默认那条口子一律 background —— 调用点忘了写 --window 也压不回来', async () => {
+describe('窗口模式：默认后台，只有前台口子发前台（ADR-0036）', () => {
+  it('★★ 默认那条口子一律 background', async () => {
     const rig = fakeShell([{ stdout: 'ok' }, { stdout: 'ok' }, { stdout: 'ok' }]);
 
-    await runBrowserStep(rig.seam, 'opencli', ['browser', 'workbench', 'eval', '1']);
-    await bindCurrentTab(rig.seam, 'opencli', 'workbench');
-    await actBrowser(rig.seam, 'opencli', 'workbench-rec', ['screenshot', '/tmp/a.png']);
+    await runBrowserStep(wireFor(rig.seam), 'workbench', { op: { kind: 'eval', script: '1' } });
+    await bindCurrentTab(wireFor(rig.seam), 'workbench');
+    await actBrowser(wireFor(rig.seam), 'workbench-rec', {
+      op: { kind: 'tool', tool: 'screenshot', args: ['/tmp/a.png'] },
+    });
 
     expect(rig.envs.map((env) => env?.['OPENCLI_WINDOW'])).toEqual([
       'background',
@@ -107,8 +105,12 @@ describe('窗口模式钉在执行缝里（ADR-0036）', () => {
   it('★★ 要前台必须显式换口子：只有 runForegroundStep 发 foreground', async () => {
     const rig = fakeShell([{ stdout: 'ok' }, { stdout: 'ok' }]);
 
-    await runForegroundStep(rig.seam, 'opencli', ['browser', 'workbench-rec', 'tab', 'new', 'https://x', '--window', 'foreground']);
-    await runBrowserStep(rig.seam, 'opencli', ['browser', 'workbench-rec', 'wait', 'time', '2']);
+    await runForegroundStep(wireFor(rig.seam), 'workbench-rec', {
+      op: { kind: 'open', url: 'https://x', newTab: true },
+    });
+    await runBrowserStep(wireFor(rig.seam), 'workbench-rec', {
+      op: { kind: 'tool', tool: 'wait', args: ['time', '2'] },
+    });
 
     expect(rig.envs[0]?.['OPENCLI_WINDOW']).toBe('foreground');
     expect(rig.envs[1]?.['OPENCLI_WINDOW']).toBe('background');
@@ -126,7 +128,7 @@ describe('抠 JSON 与那一页的握手', () => {
 
   it('★ 连不上/不是工作台都有话说（不给用户看一句空错）', async () => {
     const bad = fakeShell([{ stdout: JSON.stringify({ error: { code: 'no-extension', message: '扩展没连上' } }) }]);
-    const bound = await bindCurrentTab(bad.seam, 'opencli', 'workbench', undefined, { line: backgroundLine });
+    const bound = await bindCurrentTab(wireFor(bad.seam), 'workbench');
 
     expect(bound.ok).toBe(false);
     expect(bound.reason).toContain('扩展没连上');
@@ -136,7 +138,7 @@ describe('抠 JSON 与那一页的握手', () => {
     const good = fakeShell([
       { stdout: JSON.stringify({ session: 'workbench', url: 'http://127.0.0.1:3081/', title: '工作台' }) },
     ]);
-    expect(await bindCurrentTab(good.seam, 'opencli', 'workbench')).toMatchObject({
+    expect(await bindCurrentTab(wireFor(good.seam), 'workbench')).toMatchObject({
       ok: true,
       url: 'http://127.0.0.1:3081/',
       title: '工作台',
@@ -147,7 +149,7 @@ describe('抠 JSON 与那一页的握手', () => {
     const rig = fakeShell([
       { stdout: JSON.stringify({ plugin: '@dsh-workbench/core', pid: 1, url: 'u', title: 't' }) },
     ]);
-    const handshake = await readyPageOf(rig.seam, 'opencli', 'workbench');
+    const handshake = await readyPageOf(wireFor(rig.seam), 'workbench');
 
     expect(handshake.ok).toBe(true);
     expect(handshake.bound).toBe(false);
@@ -161,7 +163,7 @@ describe('抠 JSON 与那一页的握手', () => {
       { stdout: JSON.stringify({ session: 'workbench', url: 'http://127.0.0.1:3081/', title: '工作台' }) },
       { stdout: JSON.stringify({ plugin: '@dsh-workbench/core', pid: 1, url: 'http://127.0.0.1:3081/', title: '工作台' }) },
     ]);
-    const handshake = await readyPageOf(rig.seam, 'opencli', 'workbench');
+    const handshake = await readyPageOf(wireFor(rig.seam), 'workbench');
 
     expect(handshake).toMatchObject({ ok: true, bound: true });
     expect(rig.lines[1]).toContain("'bind'");
@@ -194,7 +196,7 @@ describe('运行时输出怎么读：由命令面决定，外壳只负责托着'
     expect(payloadOf(JSON.stringify({ ok: true, data: { href: 'u' } }), read)).toMatchObject({ href: 'u' });
   });
 
-  it('★★ 那一页的握手把同一个读法传下去（2.x 的 data 里才有 url / title）', async () => {
+  it('★★ 桥已经把信封拆开了（2.x 的 data 里才有 url / title）', async () => {
     const rig = fakeShell([
       {
         stdout: JSON.stringify({
@@ -203,7 +205,7 @@ describe('运行时输出怎么读：由命令面决定，外壳只负责托着'
         }),
       },
     ]);
-    expect(await readyPageOf(rig.seam, 'opencli', 'workbench', { read })).toMatchObject({ ok: true, bound: false });
+    expect(await readyPageOf(wireFor(rig.seam), 'workbench')).toMatchObject({ ok: true, bound: false });
   });
 });
 

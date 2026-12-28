@@ -1,11 +1,9 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import {
-  OPENCLI_PIN,
-  OPENCLI_PIN_ENV,
-  OPENCLI_SUPPORTED_RANGE,
   checkVersionRange,
   runtimePinOf,
 } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN, OPENCLI_PIN_ENV, OPENCLI_SUPPORTED_RANGE } from '@dsh-workbench/adapter-runtime';
 
 export type OpencliVersionRun =
   | { kind: 'ok'; stdout: string }

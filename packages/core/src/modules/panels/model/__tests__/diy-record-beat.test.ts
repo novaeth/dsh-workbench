@@ -10,6 +10,7 @@ import { watchRecordFinish, watchRoundOf } from '../diy-record/diy-record-watch'
 import { createLiveCaptures } from '@/shared/api/host/diy/diy-capture-live';
 import { createRecordSession } from '../diy-record/diy-record-tab';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 
 const recording = (extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ ok: true, phase: 'recording', t0: 1, t1: null, calls: [], ...extra });
@@ -29,8 +30,7 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
     ctx: built.ctx as unknown as DshHostContext,
     live: createLiveCaptures(),
     record: createRecordSession(),
-    seam: built.ctx.get('workbenchSeam') as unknown as Seam,
-    command: '',
+    wire: fakeBrowserWire(built.ctx.get('workbenchSeam') as unknown as Seam),
     sessionId: 's1',
     store: record,
     url: URL,
@@ -94,8 +94,7 @@ describe('录制交接的轮询：一轮一条 eval，页面说结束了就做�
       ctx: {} as DshHostContext,
       live: createLiveCaptures(),
       record: createRecordSession(),
-      seam: fakeSeamOf(broken),
-      command: '',
+      wire: fakeBrowserWire(fakeSeamOf(broken)),
       sessionId: 's1',
       store: record,
       url: URL,

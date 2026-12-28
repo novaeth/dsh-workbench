@@ -7,6 +7,7 @@ import { RECORD_STALE_MS } from '@dsh-workbench/shared/host';
 import type { DshHostContext, DshShell } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
 import { fakeSeamOf } from '../../__tests__/seam-fake';
+import { fakeBrowserWire } from '../../__tests__/fake-browser-bridge';
 import { takeHeldNotices } from '@/shared/api/host/diy/diy-debug-act';
 import { createDiyRig } from '../../__tests__/diy-harness';
 import { armProbe, captureFixture, GET, POST, heldStore, line } from '../../__tests__/record-fixtures';
@@ -217,8 +218,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       releaseQuietly({
         live: diyState.live,
         record: diyState.record,
-        seam: fakeSeamOf(broken),
-        command: 'opencli',
+        wire: fakeBrowserWire(fakeSeamOf(broken), 'opencli'),
         session: BROWSER_RECORD_SESSION,
         url: 'https://inventory.example.com/env',
         captureFile: captureFixture(),
@@ -369,8 +369,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       live: diyState.live,
       record: diyState.record,
       ctx,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL2,
@@ -380,8 +379,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       live: diyState.live,
       record: diyState.record,
       ctx,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL2,
@@ -414,8 +412,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       live: diyState.live,
       record: diyState.record,
       ctx,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's1',
       store: record,
       url: URL2,
@@ -442,8 +439,7 @@ describe('录制交接：半路失败与实话（每一档都单独说）', () =
       live: diyState.live,
       record: diyState.record,
       ctx,
-      seam,
-      command: '',
+      wire: fakeBrowserWire(seam),
       sessionId: 's9',
       store: record,
       url: URL2,

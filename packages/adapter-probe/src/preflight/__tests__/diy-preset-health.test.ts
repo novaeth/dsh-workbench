@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { OPENCLI_PIN, createSeam } from '@dsh-workbench/shared/host';
+import { createSeam } from '@dsh-workbench/shared/host';
+import { OPENCLI_PIN } from '@dsh-workbench/adapter-runtime';
 import { brokenRowsOf, createDiyPresetProbe, diyPresetVerdictOf } from '../../index.js';
 import { createPreflight } from '../preflight.js';
 
