@@ -546,11 +546,13 @@ async function waitMarketOutcome(cdp, budgetMs) {
   throw new Error('market-install 等不到结果：浮层与页面都没有「已安装 / 安装失败 / 已取消」');
 }
 
-async function clickLabelPrefix(cdp, prefixes) {
+async function clickLabelPrefix(cdp, prefixes, root = 'document') {
   const result = await cdp.send('Runtime.evaluate', {
     expression: `(() => {
+      const root = ${root};
+      if (root === null || root === undefined) return 'missing';
       const prefixes = ${JSON.stringify(prefixes)};
-      const button = [...document.querySelectorAll('button')].find((node) => {
+      const button = [...root.querySelectorAll('button')].find((node) => {
         const label = node.getAttribute('aria-label') ?? '';
         return node.getClientRects().length > 0 && prefixes.some((prefix) => label.startsWith(prefix));
       });
@@ -1360,10 +1362,12 @@ async function smokeMarket(cdp) {
   mark('market-listed');
   writeText(`${prefix}-market-body.txt`, body);
 
-  let installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes);
+  const entryRoot = `[...document.querySelectorAll('[data-market-entry]')].find((node) => node.getAttribute('data-market-entry') === ${JSON.stringify(moduleName)})`;
+  const detailRoot = `[...document.querySelectorAll('[data-market-detail]')].find((node) => node.getAttribute('data-market-detail') === ${JSON.stringify(moduleName)})`;
+  let installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes, entryRoot);
   log(`STEP row install: ${JSON.stringify(installClicked)}`);
   if (installClicked === 'missing') {
-    const opened = await clickLabelPrefix(cdp, marketOpenEntryPrefixes);
+    const opened = await clickLabelPrefix(cdp, marketOpenEntryPrefixes, entryRoot);
     log(`STEP open entry: ${JSON.stringify(opened)}`);
     if (opened === 'missing') {
       await fail(cdp, '市场条目上既没有安装按钮，也没有打开详情的入口', body);
@@ -1371,7 +1375,7 @@ async function smokeMarket(cdp) {
     const until = Date.now() + remaining('等市场版本列表里的安装按钮', 30_000);
     while (Date.now() < until) {
       await sleep(500);
-      installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes);
+      installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes, detailRoot);
       if (installClicked !== 'missing') break;
     }
     log(`STEP version install: ${JSON.stringify(installClicked)}`);
