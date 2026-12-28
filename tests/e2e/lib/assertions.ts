@@ -36,7 +36,7 @@ export async function tryDismissBootGate(page: Page): Promise<boolean> {
   for (const key of CONTINUE_KEYS) {
     const button = gate.getByRole('button', { name: copyFirst(key) }).first();
     if (await button.isVisible().catch(() => false)) {
-      await button.evaluate((node) => (node as HTMLElement).click());
+      await button.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
       await expect(gate).toBeHidden({ timeout: 10_000 });
       return true;
     }
@@ -49,21 +49,23 @@ export async function dismissOnboarding(page: Page): Promise<void> {
   if (await dialog.isVisible().catch(() => false)) {
     const close = dialog.getByRole('button', { name: /关闭|Close/u }).first();
     if (await close.isVisible().catch(() => false)) {
-      await close.evaluate((node) => (node as HTMLElement).click());
+      await close.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
       await expect(dialog).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
       return;
     }
   }
   const later = page.getByRole('button', { name: /稍后配置|Set up later|Later/u }).first();
   if (!(await later.isVisible().catch(() => false))) return;
-  await later.click();
+  await later.click({ timeout: 10_000 });
   await expect(page.getByText(/开始使用|Get started/u).first()).toBeHidden({ timeout: 10_000 }).catch(() => undefined);
 }
 
 export async function openPanelConfig(page: Page): Promise<void> {
   await dismissOnboarding(page);
   const trigger = page.getByRole('button', { name: copyFirst('panels.title'), exact: true }).first();
-  if (await trigger.isVisible().catch(() => false)) await trigger.evaluate((node) => (node as HTMLElement).click());
+  if (await trigger.isVisible().catch(() => false)) {
+    await trigger.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
+  }
   const dialog = page.getByRole('dialog', { name: copyFirst('panels.title') }).first();
   await expect(dialog).toBeVisible({ timeout: 10_000 });
   await expect(dialog.getByText(copyFirst('panels.title')).first()).toBeVisible({ timeout: 10_000 });
@@ -75,12 +77,12 @@ export async function openMarketPanel(page: Page): Promise<void> {
   const nav = page.getByRole('button', { name: MARKET_NAV }).first();
   await waitEntry(page, nav);
   if (!(await nav.isVisible().catch(() => false))) return;
-  await nav.evaluate((node) => (node as HTMLElement).click());
+  await nav.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 15_000 });
   await expect(page.getByText('添加模块').first()).toBeVisible({ timeout: 10_000 }).catch(() => undefined);
   await dismissOnboarding(page);
   const installed = page.getByRole('button', { name: copyFirst('panels.market.tabInstalled'), exact: true }).first();
   if (await installed.isVisible().catch(() => false)) {
-    await installed.evaluate((node) => (node as HTMLElement).click());
+    await installed.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 10_000 });
     await page.waitForTimeout(200);
   }
   await stripOverlays(page);
@@ -110,12 +112,14 @@ export async function openAddDialog(page: Page): Promise<void> {
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
   try {
-    if (await nav.isVisible().catch(() => false)) await nav.evaluate((node) => (node as HTMLElement).click());
+    if (await nav.isVisible().catch(() => false)) {
+      await nav.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 15_000 });
+    }
     await dismissOnboarding(page);
     const add = page.getByRole('button', { name: copyFirst('panels.market.add.open'), exact: true }).first();
     await add.waitFor({ state: 'visible', timeout: 15_000 });
     trail = await selectionTrail(page);
-    await add.evaluate((node) => (node as HTMLElement).click());
+    await add.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 15_000 });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
   } catch (error) {
     const after = await panelProbe(page);

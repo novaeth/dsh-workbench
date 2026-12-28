@@ -12,7 +12,7 @@ export async function expectBodyNotText(page: Page, text: string): Promise<void>
 
 export async function clickShown(locator: Locator, timeout = 15_000): Promise<void> {
   await locator.waitFor({ state: 'visible', timeout });
-  await locator.evaluate((node) => (node as HTMLElement).click());
+  await locator.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout });
 }
 
 export async function clickButton(page: Page, name: string): Promise<void> {

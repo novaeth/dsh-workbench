@@ -21,7 +21,7 @@ export async function clickThrough(page: Page, role: 'button' | 'link', name: st
   await stripOverlays(page);
   const button = page.getByRole(role, { name, exact: true }).first();
   await button.waitFor({ state: 'attached', timeout: 15_000 });
-  await button.evaluate((node) => (node as HTMLElement).click());
+  await button.evaluate((node) => (node as HTMLElement).click(), undefined, { timeout: 15_000 });
 }
 
 export function bootGate(page: Page): Locator {
