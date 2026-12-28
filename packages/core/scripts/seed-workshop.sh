@@ -434,7 +434,7 @@ NODE
 
   log_line "→ 在工坊里 pnpm install（增量，用 .npmrc 里那份 store/cache）"
   local out="" ok=1
-  out="$( (cd "$DIY_DIR" && eval "$pnpm_run install") 2>&1 )" || ok=0
+  out="$( (cd "$DIY_DIR" && eval "$pnpm_run install --no-frozen-lockfile") 2>&1 )" || ok=0
   # 原话照录：失败时"为什么"全在这几行里，不能让用户只看到一句"装不上"。
   [ -z "$out" ] || printf '%s\n' "$out" >>"$SEED_LOG" 2>/dev/null || true
 
@@ -702,7 +702,7 @@ elif ! command -v pnpm >/dev/null 2>&1; then
 else
   echo "→ 装工坊依赖（第一次会下载 react / typescript / vitest，几百 MB，之后不再下）"
   install_log="${TMPDIR:-/tmp}/dsh-wb-install.$$.log"
-  if (cd "$DIY_DIR" && pnpm install >"$install_log" 2>&1); then
+  if (cd "$DIY_DIR" && pnpm install --no-frozen-lockfile >"$install_log" 2>&1); then
     tail -6 "$install_log"
     rm -f "$install_log"
   else

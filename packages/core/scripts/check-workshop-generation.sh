@@ -54,6 +54,7 @@ setup_shell() {
 #!/bin/sh
 echo "FAKE-PNPM-RAW mode=$FAKE_PNPM_MODE"
 echo called >>"$SYNC_PROBE_MARK"
+echo "$*" >>"$SYNC_PROBE_MARK.args"
 echo started >"$SYNC_PROBE_MARK.started"
 target="$(node -e 'process.stdout.write(String(require(process.argv[1]).devDependencies["@dsh-workbench/core"]).replace("^",""))' "$FAKE_PNPM_DIY/package.json")"
 echo "$target" >>"$SYNC_PROBE_MARK.target"
@@ -188,6 +189,7 @@ c8() {
   wait_state "$h" '"ok"' || fail "⑧ 没装成 ok"
   [ "$(head -n 1 "$h/pnpm.called.target")" = "0.3.1" ] || fail "⑧ 目标不是基准那一代（$(head -n 1 "$h/pnpm.called.target")）"
   [ "$(installed_v "$h")" = "0.3.1" ] || fail "⑧ 装完不是基准那一代"
+  grep -q -- "--no-frozen-lockfile" "$h/pnpm.called.args" || fail "⑧ 自愈没带 --no-frozen-lockfile"
   echo "⑧ 目标取基准那一代（^0.3.1），不是跑脚本这份 0.2.0 ✅"
 }
 

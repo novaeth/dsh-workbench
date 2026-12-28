@@ -256,7 +256,7 @@ function manifestCoreSpec() {
 
 function install() {
   say('装工坊依赖（第一次会下载 react / typescript / vitest）...');
-  return execa(pnpm.file, [...pnpm.args, 'install'], {
+  return execa(pnpm.file, [...pnpm.args, 'install', '--no-frozen-lockfile'], {
     cwd: diy,
     stdio: 'inherit',
     env: process.env,

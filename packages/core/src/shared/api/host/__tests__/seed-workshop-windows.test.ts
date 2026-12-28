@@ -45,6 +45,7 @@ function fakePnpm(root: string, pauseMs = 0): string {
 import { join } from 'node:path';
 if (${pauseMs} > 0) await new Promise((resolve) => setTimeout(resolve, ${pauseMs}));
 appendFileSync(join(process.env.DSH_HOME, 'pnpm-calls.log'), process.cwd() + '\\n');
+appendFileSync(join(process.env.DSH_HOME, 'pnpm-args.log'), process.argv.slice(2).join(' ') + '\\n');
 const dir = join(process.cwd(), 'node_modules', '@dsh-workbench', 'core');
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'package.json'), '{"version":"9.9.9"}');
@@ -57,7 +58,7 @@ writeFileSync(join(dir, 'package.json'), '{"version":"9.9.9"}');
   const file = join(bin, 'pnpm');
   writeFileSync(
     file,
-    `#!/bin/sh\n${pauseMs > 0 ? `sleep ${pauseMs / 1000}` : ''}\nprintf "%s\\n" "$PWD" >> "$DSH_HOME/pnpm-calls.log"\nmkdir -p node_modules/@dsh-workbench/core\nprintf '{"version":"9.9.9"}' > node_modules/@dsh-workbench/core/package.json\n`,
+    `#!/bin/sh\n${pauseMs > 0 ? `sleep ${pauseMs / 1000}` : ''}\nprintf "%s\\n" "$PWD" >> "$DSH_HOME/pnpm-calls.log"\nprintf "%s\\n" "$*" >> "$DSH_HOME/pnpm-args.log"\nmkdir -p node_modules/@dsh-workbench/core\nprintf '{"version":"9.9.9"}' > node_modules/@dsh-workbench/core/package.json\n`,
     'utf8',
   );
   chmodSync(file, 0o755);
@@ -155,6 +156,10 @@ describe('Windows 工坊 Node seed', () => {
     expect(JSON.parse(readFileSync(join(root, 'workbench', 'diy', '.sync.json'), 'utf8')).state).toBe('ok');
     expect(JSON.parse(readFileSync(join(root, 'workbench', 'diy', '.sync.json'), 'utf8')).version).toBe('10.0.0');
     expect(readFileSync(join(root, 'pnpm-calls.log'), 'utf8').trim().split('\n')).toHaveLength(2);
+    expect(readFileSync(join(root, 'pnpm-args.log'), 'utf8').trim().split('\n')).toEqual([
+      'install --no-frozen-lockfile',
+      'install --no-frozen-lockfile',
+    ]);
   });
 
   it('★ 安装期间 .sync.json 心跳持续写 syncing', async () => {
