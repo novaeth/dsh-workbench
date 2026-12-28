@@ -1,5 +1,3 @@
-import semver from 'semver';
-
 import type {
   MarketIndexSource,
   MarketLocalizedText,
@@ -39,50 +37,6 @@ export function marketText(value: MarketLocalizedText | undefined, locale: strin
   const zh = value.zh ?? '';
   const en = value.en ?? '';
   return locale.toLowerCase().startsWith('zh') ? zh || en : en || zh;
-}
-
-export function bumpedVersionOf(version: string, kind: string): string | undefined {
-  if (kind !== 'major' && kind !== 'minor' && kind !== 'patch') return undefined;
-  const normalized = semver.valid(version.trim());
-  if (normalized === null) return undefined;
-  return semver.inc(normalized, kind) ?? undefined;
-}
-
-export function prereleaseChannelOf(version: string): string | undefined {
-  const parsed = semver.prerelease(version.trim());
-  if (parsed === null || parsed.length === 0) return undefined;
-  const first = String(parsed[0]).trim().toLowerCase();
-  return first === '' ? undefined : first;
-}
-
-export function visibleLatestVersionOf(
-  versions: readonly string[],
-  channels: readonly string[],
-): string | undefined {
-  const allowed = new Set(
-    channels
-      .map((one) => one.trim().toLowerCase())
-      .filter((one) => one !== ''),
-  );
-  return highestVersionOf(
-    versions.filter((version) => {
-      const channel = prereleaseChannelOf(version);
-      return channel === undefined || allowed.has(channel);
-    }),
-  );
-}
-
-export function highestVersionOf(versions: readonly string[]): string | undefined {
-  let latest: string | undefined;
-  let latestNormalized: string | undefined;
-  for (const version of versions) {
-    const normalized = semver.valid(version.trim());
-    if (normalized === null) continue;
-    if (latestNormalized !== undefined && semver.compare(normalized, latestNormalized) <= 0) continue;
-    latest = version;
-    latestNormalized = normalized;
-  }
-  return latest;
 }
 
 export function marketInstallTarget(

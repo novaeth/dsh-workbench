@@ -333,7 +333,8 @@ export function publishPreviewOf(
             }),
           ),
         ].sort((left, right) => left.localeCompare(right, 'zh'));
-  const target = targetVersionOf(version, (options.version ?? '').trim(), market?.market);
+  const askedVersion = (options.version ?? '').trim();
+  const target = targetVersionOf(version, askedVersion, market?.market);
   const askedAuthor = (options.author ?? '').trim();
   const author = askedAuthor === '' ? authorOf(record) : askedAuthor;
   const claim =
@@ -357,6 +358,7 @@ export function publishPreviewOf(
     ...(categories === undefined ? {} : { categories }),
     ...(typeof registry === 'string' && registry !== '' ? { registry } : {}),
     ...(market === undefined ? {} : { market: market.market }),
+    ...(askedVersion === '' ? {} : { targetVersion: target }),
     ...(sources === undefined ? {} : { sources }),
     ...(marketScope && !snapshot.readable ? { sourcesProblem: 'unreadable' as const } : {}),
     ...(sourceProblem === undefined ? {} : { sourceProblem }),

@@ -256,6 +256,21 @@ describe('workbench_diy_publish · 预览', () => {
     }
   });
 
+  it('带版本参数时预览给出宿主演算好的目标版本；不填时不给', () => {
+    rig.scaffold('demo');
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    process.env.DSH_WORKBENCH_HOME = path.join(rig.root(), 'workbench');
+    try {
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo', { version: 'patch' })?.targetVersion).toBe('0.0.1');
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo', { version: 'minor' })?.targetVersion).toBe('0.1.0');
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo', { version: '2.0.0' })?.targetVersion).toBe('2.0.0');
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo')?.targetVersion).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+    }
+  });
+
   it('带着 source 发市场时预览那个源，不是选中的那个；非市场出口不画市场行', () => {
     rig.scaffold('demo');
     const previous = process.env.DSH_WORKBENCH_HOME;

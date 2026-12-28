@@ -66,10 +66,10 @@ describe('发布审批：版本单独一行，仓库 / 分支 / 两个 commit �
 
   it('★ 版本行显示 0.0.1 → 0.0.2，模块行只放包名', () => {
     expect(versionLineOf('0.0.1', '', '0.0.2')).toBe('0.0.1 → 0.0.2');
-    expect(versionLineOf('0.0.1', 'patch', undefined)).toBe('0.0.1 → 0.0.2');
-    expect(versionLineOf('0.0.1-alpha.0', 'patch', undefined)).toBe('0.0.1-alpha.0 → 0.0.1');
-    expect(versionLineOf('0.0.1', 'minor', undefined)).toBe('0.0.1 → 0.1.0');
-    expect(versionLineOf('0.0.1', '2.0.0', undefined)).toBe('0.0.1 → 2.0.0');
+    expect(versionLineOf('0.0.1', 'patch', '0.0.2')).toBe('0.0.1 → 0.0.2');
+    expect(versionLineOf('0.0.1-alpha.0', 'patch', '0.0.1')).toBe('0.0.1-alpha.0 → 0.0.1');
+    expect(versionLineOf('0.0.1', 'minor', '0.1.0')).toBe('0.0.1 → 0.1.0');
+    expect(versionLineOf('0.0.1', '2.0.0', '2.0.0')).toBe('0.0.1 → 2.0.0');
     expect(versionLineOf('0.0.1', '', undefined)).toBe('0.0.1');
   });
 
@@ -116,6 +116,15 @@ describe('发布审批：版本单独一行，仓库 / 分支 / 两个 commit �
       ['自动检查', '发布时会再运行一次（构建 / 类型 / 测试 / 自检 / 模块检查 / 设计检查）'],
       ['可能失败', '网络、验证码或索引冲突时会中途停下；重试要重新审批一次，已写的更新日志不回滚。'],
     ]);
+  });
+
+  it('★ 关键字版本：审批行直接用预览里宿主算好的目标版本', () => {
+    const rows = publishRows(
+      { unit: 'probe', version: 'patch' },
+      { ...preview, targetVersion: '0.0.2' },
+      t,
+    );
+    expect(rows.find((row) => row.label === '版本')?.value).toBe('0.0.1 → 0.0.2');
   });
 
   it('★ 分类不在索引现有词表里：把现有分类摆出来（软提示，不拦）', () => {

@@ -4,7 +4,7 @@ import type {
   UnitManifest,
   UnitToolRuntime,
 } from '@dsh-workbench/shared';
-import { bumpedVersionOf, marketSourceOf, uniqueTrimmedStringsOf } from '@dsh-workbench/shared';
+import { marketSourceOf, uniqueTrimmedStringsOf } from '@dsh-workbench/shared';
 import type { MarketSourcesPayload, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   ALL_TOOLS,
@@ -76,15 +76,10 @@ function targetText(target: string, t: Translate): string {
   return key === undefined ? target : t(key);
 }
 
-export function versionLineOf(from: string, asked: string, auto: string | undefined): string {
+export function versionLineOf(from: string, asked: string, target: string | undefined): string {
   if (from === '') return asked === '' ? '—' : asked;
-  const target =
-    asked === ''
-      ? (auto ?? from)
-      : /^(major|minor|patch)$/.test(asked)
-        ? (bumpedVersionOf(from, asked) ?? asked)
-        : asked;
-  return target === from ? from : `${from} → ${target}`;
+  const to = target ?? (asked === '' ? from : asked);
+  return to === from ? from : `${from} → ${to}`;
 }
 
 export function publishRows(
@@ -117,7 +112,7 @@ export function publishRows(
             ? version === ''
               ? '—'
               : version
-            : versionLineOf(preview.version, version, preview.market?.nextVersion),
+            : versionLineOf(preview.version, version, preview.targetVersion ?? preview.market?.nextVersion),
     },
     { label: t('approval.publish.target'), value: targetText(target, t) },
     {

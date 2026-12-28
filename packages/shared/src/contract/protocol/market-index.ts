@@ -301,6 +301,7 @@ export interface PublishChangelog {
 export interface PublishPreview {
   readonly name: string;
   readonly version: string;
+  readonly targetVersion?: string;
   readonly author?: string;
   readonly labels?: readonly string[];
   readonly category?: string;
