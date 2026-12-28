@@ -260,7 +260,7 @@ pin_instance_port
 # 骨架 + 依赖 + 稳定入口都交给 `scripts/seed-workshop.sh` —— 启动器（bin/dsh-workbench）
 # 每次启动也调它（幂等），所以"干净机器上工坊是空的"这件事不再需要人来处理。
 if ! bash "$REPO_DIR/scripts/seed-workshop.sh"; then
-  echo "seed-profile: ⚠️ 工坊依赖没装成（profile 照常可用）—— 修好 pnpm 后重跑 setup，或到 $WORKBENCH_HOME/diy 跑 pnpm install。" >&2
+  echo "seed-profile: ⚠️ 工坊依赖没有安装完成（profile 照常可用）—— 处理 pnpm 的问题后重新运行 setup，或到 $WORKBENCH_HOME/diy 执行 pnpm install。" >&2
 fi
 
 # 装 bundle 的目标：开发态是这个仓库（link），安装包态是源上那个包。

@@ -3,7 +3,6 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Spinner } from '@dsh-workbench/shared';
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives';
 import { AddModuleModal } from './AddModuleShell';
-import styles from './AddModule.module.css';
 import {
   AddModuleFailure,
   AddModuleLateResult,
@@ -14,6 +13,7 @@ import {
 import type { AddModuleInstallTarget, AddModuleState } from './use-add-module';
 import { addModuleFlowViewOf, type AddModuleFlowView } from './add-module-flow';
 import { AddModuleResultActions } from './AddModuleResultActions';
+import { AddModuleWarning } from './AddModuleWarning';
 import {
   clearMarketAddTask,
   pushMarketToast,
@@ -63,11 +63,7 @@ function AddModuleTaskBody({
       {task.phase === 'installing' ? (
         <Fragment>
           <AddModulePendingLive t={t} requestId={task.requestId} />
-          {failureText === '' ? null : (
-            <p className={styles.resultWarn} role="alert">
-              {failureText}
-            </p>
-          )}
+          {failureText === '' ? null : <AddModuleWarning>{failureText}</AddModuleWarning>}
         </Fragment>
       ) : task.phase === 'settled' ? (
         task.outcome === null ? (
@@ -78,7 +74,7 @@ function AddModuleTaskBody({
             application={task.late?.application}
           />
         ) : (
-          <AddModuleResult t={t} state={viewOf(task)} />
+          <AddModuleResult t={t} state={{ ...viewOf(task), failure: failure ?? viewOf(task).failure }} />
         )
       ) : (
         <AddModuleFailure t={t} state={viewOf(task)} />

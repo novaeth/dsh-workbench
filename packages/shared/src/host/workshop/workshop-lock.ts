@@ -64,11 +64,15 @@ function writeLockMetadata(lock: string, targetVersion: string, owner: string, w
   return outcomeOf(() => write(join(lock, 'heartbeat'), '')).ok;
 }
 
-function removeLock(lock: string, owner: string, allowMissingOwner: boolean): void {
+function deleteLock(lock: string): void {
+  outcomeOf(() => rmSync(lock, { recursive: true, force: true }));
+}
+
+function discardNewLock(lock: string, owner: string): void {
   if (owner === '') return;
   const held = lockOwner(lock);
-  if (held !== owner && !(allowMissingOwner && held === '')) return;
-  outcomeOf(() => rmSync(lock, { recursive: true, force: true }));
+  if (held !== '' && held !== owner) return;
+  deleteLock(lock);
 }
 
 async function waitForLock(runtime: WorkshopLockRuntime, held: string, targetVersion: string): Promise<void> {
@@ -87,7 +91,7 @@ export async function acquireLock(
     if (outcomeOf(() => mkdirSync(runtime.paths.syncLock)).ok) {
       const owner = `${process.pid}-${randomUUID()}`;
       if (!writeLockMetadata(runtime.paths.syncLock, targetVersion, owner, write)) {
-        removeLock(runtime.paths.syncLock, owner, true);
+        discardNewLock(runtime.paths.syncLock, owner);
         return { kind: 'unwritable', owner: '' };
       }
       return { kind: 'acquired', owner };
@@ -142,5 +146,6 @@ export function startHeartbeat(lock: string, owner: string): ReturnType<typeof s
 }
 
 export function releaseLock(lock: string, owner: string): void {
-  removeLock(lock, owner, false);
+  if (owner === '' || lockOwner(lock) !== owner) return;
+  deleteLock(lock);
 }

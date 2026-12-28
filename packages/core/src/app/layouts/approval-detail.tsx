@@ -55,6 +55,7 @@ interface ApprovalLoadState {
 function useApprovalScreenLoad(load: ApprovalLoad | undefined): ApprovalScreenLoaded {
   const key = load?.key;
   const [state, setState] = useState<ApprovalLoadState>({ key: undefined, loaded: {} });
+  if (state.key !== key) setState({ key, loaded: {} });
   const latest = useRef(load);
   useEffect(() => {
     latest.current = load;

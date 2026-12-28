@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# 工坊代际自愈的行为探针（selfcheck 调它；十八格各自独立、**并行**跑）。
+# 工坊代际自愈的行为探针（selfcheck 调它；二十格各自独立、**并行**跑）。
 #
 # 不变量：工坊里那三个 @dsh-workbench/* 必须与**正在跑的那份外壳**同代。坏法全都**不报错**
 # （agent 拿到的判据 / 模板 / 报错话术属于错的那一代，而读起来像"你写错了"），所以只能连行为一起钉。
@@ -12,9 +12,10 @@
 # 不等墙钟）、锁等待压到 1 秒（SYNC_LOCK_WAIT_SECONDS 在 seed-workshop.sh 里可覆盖）。
 # 负数格（"不该动"）仍需等一拍：它们彼此重叠，总时长由最慢那格（⑩/⑫）决定。
 #
-# 十八格：① 同代 / ② 不同代 / ③ 退避 / ④ 无参 setup / ⑤ 首次无基准 / ⑥ 装成才 ok /
+# 二十格：① 同代 / ② 不同代 / ③ 退避 / ④ 无参 setup / ⑤ 首次无基准 / ⑥ 装成才 ok /
 # ⑦ 漂移（启动器不降级）/ ⑧ 目标取基准 / ⑨ 没基准一个字节不动 / ⑩ 撞锁目标不同要排队 /
-# ⑪ 撞锁目标相同看心跳 / ⑫ 被抢锁后不碰别人的锁 / ⑬–⑱ 不再挂 DIY skill 软链。
+# ⑪ 撞锁目标相同看心跳 / ⑫ 被抢锁后不碰别人的锁 / ⑬–⑱ 不再挂 DIY skill 软链 /
+# ⑲ 未知模式拒绝 / ⑳ skeleton 等同 full。
 #
 # 用法: bash scripts/check-workshop-generation.sh   # 成功打印 ALL OK，失败打印 FAIL: ...
 
@@ -216,7 +217,7 @@ c10() {
   lock="$j/workbench/diy/.sync.lock"
   mkdir -p "$lock"; printf '1.1.1\n' >"$lock/target"; printf 'other\n' >"$lock/owner"; touch "$lock/heartbeat"
   # 放锁要等**证据**（脚本已经撞上这把锁、把"等一轮"那句写进日志了），不能盲等一个秒数：
-  # 十八格是并行起的，机器有负载时脚本可能 >1 秒才走到锁，那时锁已经被放掉 —— "等一轮再抢"
+  # 二十格是并行起的，机器有负载时脚本可能 >1 秒才走到锁，那时锁已经被放掉 —— "等一轮再抢"
   # 那条路根本没走，日志里自然没那句，这格就成了假红（2026-10-19 整链实测：同一份代码单跑
   # ALL OK、整链里 ⑩ 红）。等证据之后放锁，脚本正好还在它那一轮 sleep 里，下一枪就抢到。
   (
@@ -329,6 +330,25 @@ c18() {
   echo "⑱ 那儿是别人的真目录就不碰 ✅"
 }
 
+c19() {
+  xu="$work/xu"; setup_shell "$xu" 9.9.9 0.0.1
+  if run_it "$xu" bogus; then fail "⑲ 未知模式没被拒绝"; fi
+  [ ! -f "$xu/pnpm.called" ] || fail "⑲ 未知模式起了安装进程"
+  [ ! -f "$xu/workbench/diy/.sync.json" ] || fail "⑲ 未知模式写了状态"
+  [ ! -e "$xu/workbench/bin/dsh-wb-module" ] || fail "⑲ 未知模式写了入口"
+  echo "⑲ 显式未知模式在写文件、起进程前拒绝并非零退出 ✅"
+}
+
+c20() {
+  xf="$work/xf"; setup_shell "$xf" 9.9.9 none
+  rm -f "$xf/workbench/diy/package.json"
+  run_it "$xf" skeleton launcher none || fail "⑳ skeleton 没按 full 执行"
+  [ -f "$xf/workbench/diy/package.json" ] || fail "⑳ skeleton 没建工坊骨架"
+  [ -f "$xf/workbench/diy/AGENTS.md" ] || fail "⑳ skeleton 建出的骨架缺 AGENTS.md"
+  [ -f "$xf/pnpm.called" ] || fail "⑳ skeleton 没装依赖"
+  echo "⑳ 显式 skeleton 等同 full：建骨架并装依赖 ✅"
+}
+
 # 每格一个文件记结果：子 shell 不继承父的 EXIT trap（bash 语义），所以 $work 不会被谁提前删。
 cell() {
   n="$1"; shift
@@ -338,10 +358,11 @@ cell() {
 cell 1 c1 & cell 2 c2 & cell 3 c3 & cell 4 c4 & cell 5 c5 & cell 6 c6 &
 cell 7 c7 & cell 8 c8 & cell 9 c9 & cell 10 c10 & cell 11 c11 & cell 12 c12 &
 cell 13 c13 & cell 14 c14 & cell 15 c15 & cell 16 c16 & cell 17 c17 & cell 18 c18 &
+cell 19 c19 & cell 20 c20 &
 wait
 
 bad=""
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
   cat "$work/cell.$n.log" 2>/dev/null || true
   [ -f "$work/cell.$n.ok" ] || bad="$bad $n"
 done

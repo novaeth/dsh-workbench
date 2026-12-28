@@ -6,6 +6,7 @@ import { PROGRESS_CATEGORY_ORDER, progressCategoryOf } from '../../rightbar/mark
 import type { ProgressCategory } from '@dsh-workbench/shared/contract/protocol/market-activity';
 import { runtimeTermsOf } from '@/shared/hooks/data/runtime-terms';
 import styles from './AddModule.module.css';
+import { AddModuleWarning } from './AddModuleWarning';
 
 import {
   IconCheckCircleFillRegular,
@@ -208,11 +209,7 @@ export function AddModuleFailure({ t, state }: { t: Translate; state: AddModuleR
         title={t('panels.market.add.failedTitle')}
       />
 
-      {state.failure === null ? null : (
-        <p className={styles.resultWarn} role="alert">
-          {state.failure}
-        </p>
-      )}
+      {state.failure === null ? null : <AddModuleWarning>{state.failure}</AddModuleWarning>}
 
       {detail === '' ? null : (
         <Fragment>
@@ -312,9 +309,7 @@ export function AddModuleResult({ t, state }: { t: Translate; state: AddModuleRe
       {approving ? null : kind === 'plugin' && plugin !== undefined ? (
         <p className={styles.result}>{t('panels.market.add.installedPlugin', { ...runtimeTermsOf(t), name: plugin.name ?? plugin.pkg })}</p>
       ) : kind === 'failed' ? (
-        <p className={styles.resultWarn} role="alert">
-          {t('panels.market.add.failed', { reason })}
-        </p>
+        <AddModuleWarning>{t('panels.market.add.failed', { reason })}</AddModuleWarning>
       ) : kind === 'restart' ? (
         <Fragment>
           <p className={styles.resultWarn}>{t('panels.market.add.doneRestart')}</p>

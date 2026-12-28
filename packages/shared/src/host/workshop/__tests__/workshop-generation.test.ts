@@ -768,6 +768,29 @@ describe('seedWorkshop sync 同步与复核', () => {
     expect(state).toMatchObject({ state: 'ok', version: '9.9.9' });
   });
 
+  it('★ full 带基准时沿用装后版本判据：退出码非 0 但版本全等仍 synced', async () => {
+    const root = makeRoot();
+    const { env, paths } = workspaceOf(root);
+    const shell = shellRootOf(root, '9.9.9');
+    const packageRoot = packageRootOf(root);
+    seedManifest(paths);
+    const installer = installWith(paths, '9.9.9', 1);
+    const result = await seedWorkshop({
+      mode: 'full',
+      packageRoot,
+      shellRoot: shell,
+      env,
+      install: installer.install,
+      detachSync: () => {},
+      waitMs: 0,
+    });
+    expect(result).toEqual({ exitCode: 0, action: 'synced', version: '9.9.9' });
+    expect(JSON.parse(readFileSync(paths.syncState, 'utf8'))).toMatchObject({
+      state: 'ok',
+      version: '9.9.9',
+    });
+  });
+
   it('★ 安装期间状态是 syncing，装完写 ok', async () => {
     const world = setup();
     const seen: string[] = [];

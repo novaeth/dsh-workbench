@@ -245,7 +245,7 @@ grep -q "dsh-web-search-exa" "$work/layer.out" &&
 grep -q "dsh plugin --profile probe add @dsh-workbench/core" "$work/layer.out" ||
   fail "⑩ 没给重装工作台的修复命令"
 
-# ⑪ 工坊依赖装失败不阻断 setup：profile 照常建出，只留一条明确的工坊依赖失败提示
+# ⑪ 工坊依赖安装失败不阻断 setup：profile 照常建出，只留一条明确的工坊依赖失败提示
 home="$work/wbfail-home"
 mkdir -p "$home"
 fake_bin "$work/wbfail-bin"
@@ -257,7 +257,7 @@ if ! PATH="$work/wbfail-bin:$PATH" \
   fail "⑪ 工坊依赖失败把 setup 带崩了"
 fi
 [ -f "$home/profiles/wbfail/package.json" ] || fail "⑪ 工坊依赖失败时 profile 没建出来"
-[ "$(grep -c "工坊依赖没装成" "$work/wbfail.out")" = "1" ] ||
+[ "$(grep -c "工坊依赖没有安装完成" "$work/wbfail.out")" = "1" ] ||
   fail "⑪ 工坊依赖失败提示不是恰好一条"
 
 echo "ALL OK"

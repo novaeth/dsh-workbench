@@ -322,6 +322,38 @@ describe('审批详情的加载状态：key 一变就当次渲染丢掉旧值', 
     expect(readPublishPreview).toHaveBeenCalledTimes(2);
   });
 
+  it('★ A→B→A：切回之前加载过的 key 也先读取中，不恢复上一轮的旧预览', async () => {
+    const first = deferred<Awaited<ReturnType<typeof readPublishPreview>>>();
+    const second = deferred<Awaited<ReturnType<typeof readPublishPreview>>>();
+    const third = deferred<Awaited<ReturnType<typeof readPublishPreview>>>();
+    let call = 0;
+    vi.mocked(readPublishPreview).mockImplementation(() => {
+      call += 1;
+      return call === 1 ? first.promise : call === 2 ? second.promise : third.promise;
+    });
+
+    const argsA = { unit: 'alpha', target: 'market' };
+    const argsB = { unit: 'beta', target: 'market' };
+    render(seatOf(DIY_PUBLISH_TOOL, argsA));
+    first.resolve({ ok: true, preview: PREVIEW_A });
+    await flushed();
+    const loadedA = render(seatOf(DIY_PUBLISH_TOOL, argsA));
+    expect(valueOf(loadedA, 'approval.publish.module')).toBe('@demo/alpha');
+
+    render(seatOf(DIY_PUBLISH_TOOL, argsB));
+    const back = render(seatOf(DIY_PUBLISH_TOOL, argsA));
+    expect(valueOf(back, 'approval.publish.module')).toBe(t('approval.publish.reading'));
+    expect(JSON.stringify(rowsOf(back))).not.toContain('@demo/alpha');
+    expect(JSON.stringify(rowsOf(back))).not.toContain('Old Owner');
+    expect(call).toBe(3);
+
+    third.resolve({ ok: true, preview: PREVIEW_A });
+    await flushed();
+    const reloaded = render(seatOf(DIY_PUBLISH_TOOL, argsA));
+    expect(valueOf(reloaded, 'approval.publish.module')).toBe('@demo/alpha');
+    expect(valueOf(reloaded, 'approval.publish.owner')).toBe('Old Owner');
+  });
+
   it('★ 市场来源 key 固定：首次读取中，回来后显示来源，同一座再渲染不重读', async () => {
     const pending = deferred<Awaited<ReturnType<typeof readMarketSources>>>();
     vi.mocked(readMarketSources).mockImplementation(() => pending.promise);

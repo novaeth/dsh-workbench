@@ -402,8 +402,10 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     publish();
   };
 
-  const actionFailureOf = (reasonKey: string): string =>
-    deps.translate()('panels.market.failed', { reason: deps.translate()(reasonKey) });
+  const actionFailureOf = (reasonKey: string): string => {
+    const t = deps.translate();
+    return t('panels.market.failed', { reason: t(reasonKey) });
+  };
 
   const cancelInstall = (requestIdOverride?: string): void => {
     cancelling = true;

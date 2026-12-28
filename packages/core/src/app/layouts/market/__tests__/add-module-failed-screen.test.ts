@@ -349,3 +349,31 @@ describe('添加模块：取消安装失败留在任务视图里', () => {
     expect(cancelInstall).toHaveBeenCalledWith('r-cancel');
   });
 });
+
+describe('添加模块：移除失败留在任务视图里', () => {
+  it('★ 移除请求 reject 后，落定任务视图显示失败且移除按钮恢复可点', () => {
+    const done = stateOf('not-a-module');
+    const failure = zh['panels.market.failed'].replace('{reason}', 'remove failed');
+    const state = { ...done, failure, removing: false, removeIt: vi.fn() } as unknown as AddModuleState;
+    const task = {
+      requestId: 'r-remove',
+      spec: done.spec,
+      phase: 'settled',
+      since: 1,
+      outcome: done.outcome,
+      failure: null,
+      late: null,
+    } as unknown as MarketAddTask;
+    const modal = invoke(
+      AddModuleTaskModal({ t, task, state, onClose: () => undefined }),
+    ) as unknown as { readonly props: { readonly children?: unknown; readonly footer?: unknown } };
+    const body = texts(modal.props.children).join('|');
+
+    expect(body).toContain(failure);
+    const remove = buttonsOf(modal.props.footer).find(
+      (one) => one.label === zh['panels.market.add.remove'],
+    );
+    expect(remove).toBeDefined();
+    expect(remove?.disabled).toBe(false);
+  });
+});
