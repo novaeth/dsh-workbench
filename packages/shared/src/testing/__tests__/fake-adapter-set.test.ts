@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adapterContractGaps } from '../../host/adapters/adapter-contract.js';
+import { adapterContractGaps, adapterContractProblems } from '../../host/adapters/adapter-contract.js';
 import { BROWSER_TOOL_KINDS } from '../../host/adapters/browser-bridge.js';
 import { fakeAdapterSet } from '../fake-adapter-set.js';
 
@@ -37,7 +37,7 @@ describe('假集合：证明协议是闭合的', () => {
     });
 
     expect(adapterContractGaps(set, ctx)).toContain(
-      'capabilities.browserBridge 为真，但 runtime.browserBridge(ctx) 没给端口',
+      'runtime.capabilities().browserBridge 为真，但没给浏览器桥端口（AdapterSet.browserBridge 或 runtime.browserBridge(ctx)）',
     );
   });
 
@@ -68,6 +68,32 @@ describe('假集合：证明协议是闭合的', () => {
 
     expect(gaps).toContain('browserBridge.tools() 缺 dialog 的参数说明');
     expect(gaps).toContain('browserBridge.tools() 的 click 没有参数说明');
+  });
+
+  it('顶层浏览器桥声明不支持 tools → 不要求 14 种工具，也不再看 runtime 的能力位', () => {
+    const set = fakeAdapterSet({
+      browserBridge: {
+        tools: () => [],
+        run: async () => ({ ok: true, stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false }),
+        capabilities: () => ({ tools: false, record: true }),
+      },
+    });
+
+    expect(adapterContractGaps(set, ctx)).toEqual([]);
+  });
+
+  it('契约检查自己抛错时收成一条 problem，不让装载过程炸掉', () => {
+    const base = fakeAdapterSet();
+    const set = fakeAdapterSet({
+      runtime: {
+        ...base.runtime,
+        capabilities: () => {
+          throw new Error('boom');
+        },
+      },
+    });
+
+    expect(adapterContractProblems(set, ctx)).toEqual(['检查适配器契约时抛错：boom']);
   });
 
   it('品牌标给了空串，契约要点出来', () => {

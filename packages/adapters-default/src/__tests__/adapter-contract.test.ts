@@ -26,13 +26,14 @@ describe('适配器契约（默认集合）', () => {
     expect(adapterContractGaps(set, ctx)).toEqual([]);
   });
 
-  it('能力表把 opencli 的五项都打开', () => {
+  it('能力表声明 CLI 与插件市场；浏览器桥由顶层端口给出', () => {
     tempHome();
     const set = createAdapterSet(ctx);
     expect(set.runtime.capabilities(ctx)).toEqual({
       console: true,
       pluginMarket: true,
-      browserBridge: true,
+      browserBridge: false,
     });
+    expect(set.browserBridge).toBeDefined();
   });
 });

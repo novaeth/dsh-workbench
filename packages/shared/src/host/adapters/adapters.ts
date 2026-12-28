@@ -3,6 +3,7 @@ import type { DataReader } from '../../contract/readers/data.js';
 import type { LibReader } from '../../contract/readers/lib.js';
 import type { GitReader } from '../../contract/readers/git.js';
 import type { CommandReader } from '../../contract/readers/command.js';
+import type { BrowserBridgePort } from './browser-bridge.js';
 import type {
   EnvSupplyPort,
   HostActions,
@@ -27,6 +28,7 @@ export interface AdapterSet {
   readonly libs?: LibReader | undefined;
   readonly git?: GitReader | undefined;
   readonly commands?: CommandReader | undefined;
+  readonly browserBridge?: BrowserBridgePort | undefined;
   readonly supply: EnvSupplyPort;
   readonly modules: ModulePort;
   readonly profile: ProfilePort;
@@ -40,6 +42,9 @@ export type CoreAdapterSet = Pick<
   AdapterSet,
   'apiVersion' | 'id' | 'version' | 'data' | 'supply' | 'profile' | 'probe'
 >;
+
+export type AdapterOverride = Pick<AdapterSet, 'apiVersion' | 'id' | 'version'> &
+  Partial<Omit<AdapterSet, 'apiVersion' | 'id' | 'version'>>;
 
 export type WorkbenchAdapters = AdapterSet;
 

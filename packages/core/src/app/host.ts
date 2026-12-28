@@ -8,6 +8,7 @@ import { bootOkAction } from '@/shared/api/host/host/boot-ok';
 import { diagClientAction } from '@/shared/api/host/diag/diag-client-act';
 import { createGitRunner, runGitProcess } from '@/shared/api/host/git/git-process';
 import { browserExtensionInputOf, shippedAdapterSet } from '@/shared/api/host/workbench/shipped-adapter-set';
+import { ensurePreflightRoute } from '@/shared/api/host/workbench/preflight-fallback';
 import { createHostRoutes } from '@/shared/api/host/host/host-routes';
 import { diagHostOf, diagRoutesOf } from '@/shared/api/host/diag/diag-routes';
 import { assembleHostUnits } from '@/app/units/host';
@@ -16,7 +17,8 @@ import { takeHeldNotices, type AgentsLookup } from '@/shared/api/host/diy/diy-de
 import { registerDiyActs } from '@/shared/api/host/diy/diy-acts';
 import type { PostWrite } from '@dsh-workbench/shared/host';
 import {
-  capabilityHandler, dshHome, hostSurface, registerApi, registerPanelState, runningVersionOf, workbenchRoot,
+  adapterContractProblems, capabilityHandler, dshHome, hostSurface, registerApi, registerPanelState, runningVersionOf,
+  runtimeCapabilitiesOf, workbenchRoot,
 } from '@dsh-workbench/shared/host';
 import { PANEL_STATE_SERVICE, createFactLog, createPanelStateStore, toolUnits } from '@dsh-workbench/shared/host';
 
@@ -94,6 +96,8 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     ctx.logger?.warn?.(`[dsh-workbench] 适配器集合没生效（${loaded.failure}）：${loaded.detail}；先用默认集合`);
   }
   ctx.provide(WORKBENCH_ADAPTERS, adapters);
+  const adapterProblems = adapterContractProblems(adapters, ctx);
+  for (const problem of adapterProblems) warn(ctx, `[dsh-workbench] 适配器契约：${problem}`);
   ctx.effect(() => () => adapters.data.dispose?.(), `${PLUGIN_ID}: 卸载时停掉数据侧的空闲回收`);
   const runtimeCommands = adapters.runtime.commands(ctx);
   const runtimeHealth = adapters.runtime.health(ctx);
@@ -117,7 +121,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   const baseHealth = routes.health;
   const adapterFailure = loaded.ok || loaded.failure === 'not-configured' ? null : loaded.failure;
   const adapterSpec = loaded.spec ?? null;
-  const capabilities = adapters.runtime.capabilities(ctx);
+  const capabilities = runtimeCapabilitiesOf(adapters, ctx);
   const runtimeProfile = adapters.runtime.profile?.(ctx) ?? null;
   const runtimeCheck = adapters.runtime.check;
   bootChores({ ctx, supply: adapters.modules, home: dshHome(), profileDir, log: (message) => warn(ctx, message) });
@@ -133,6 +137,8 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       id: adapters.id,
       version: adapters.version,
       usesDefaults: resolved.usedDefaults,
+      defaulted: resolved.defaulted,
+      problems: adapterProblems,
       failure: adapterFailure,
       detail: adapterFailure === null ? null : !loaded.ok ? loaded.detail : null,
       messageKey: adapterFailure === null ? null : `adapterSet.${adapterFailure}`,
@@ -295,18 +301,22 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
   if (seam === undefined) {
     ctx.logger?.warn?.('[dsh-workbench] 没有 shell 服务：需要执行缝的模块会降级');
   } else {
-    adapters.probe.registerPreflight({
-      routes,
-      ctx,
-      seam,
-      runtimeCommands,
-      ...browserExtensionInputOf(adapters.runtime, ctx),
-      runtimeCapabilities: capabilities,
-      ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
-      ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
-      warmReads: () => lifecycle.warmReads(),
-      diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
-    });
+    try {
+      adapters.probe.registerPreflight({
+        routes,
+        ctx,
+        seam,
+        runtimeCommands,
+        ...browserExtensionInputOf(adapters.runtime, ctx),
+        runtimeCapabilities: capabilities,
+        ...(runtimeCheck === undefined ? {} : { runtimeCheck: () => runtimeCheck(ctx) }),
+        ...(runtimeProfile === null ? {} : { runtimeLabel: runtimeProfile.label }),
+        warmReads: () => lifecycle.warmReads(),
+        diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder,
+      });
+    } catch (error) {
+      warn(ctx, `适配器注册预检失败：${error instanceof Error ? error.message : String(error)}`);
+    }
     routes.capability = capabilityHandler(async (unit, force) => {
       if (unit === undefined) {
         const common = {
@@ -324,6 +334,11 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
       return probeOne(unit, force);
     });
   }
+  ensurePreflightRoute(routes, {
+    ...(runtimeCheck === undefined ? {} : { check: () => runtimeCheck(ctx) }),
+    ...(runtimeProfile === null ? {} : { label: runtimeProfile.label }),
+    log: (message) => warn(ctx, `[dsh-workbench] 预检：${message}`),
+  });
 
   sync();
 

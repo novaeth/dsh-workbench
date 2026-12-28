@@ -15,7 +15,8 @@ import { panelToolDescriptors } from './tools';
 import { marketToolDescriptors } from '../market-routes/market-tools';
 import { planToolDescriptors } from '../flow/plan';
 import { stepToolDescriptors } from '../flow/step-tool';
-import { diyToolDescriptors, diyResolveOf, diyToolRuntimeOf, browserBridgeOn } from '../diy/diy-tools';
+import { diyToolDescriptors, diyResolveOf, diyToolRuntimeOf } from '../diy/diy-tools';
+import { browserBridgeOn, browserRecordOn } from '../browser-capability';
 import { surfaceToolDescriptors, surfaceToolRuntimeOf } from '../diy/diy-surface';
 import { specToolDescriptors, specToolRuntimeOf } from '../diy/diy-spec';
 import { logToolDescriptors, logToolRuntimeOf } from '../diy/diy-logs';
@@ -233,6 +234,7 @@ export const PANELS_TOOL_SURFACE: readonly PanelsToolSurfaceRuntimeEntry[] = [
   {
     family: 'record',
     descriptors: PANELS_TOOL_FAMILIES.record,
+    enabledOf: browserRecordOn,
     runtimeOf: (ctx, deps) =>
       recordToolRuntimeOf(
         ctx,

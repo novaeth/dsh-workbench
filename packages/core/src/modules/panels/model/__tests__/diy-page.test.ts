@@ -64,7 +64,7 @@ describe('那一页的握手：看一眼与动手共用同一条路', () => {
   });
 
   it('★ 当前运行时没有浏览器桥 ⇒ 老实说动不了浏览器', async () => {
-    const built = rig.harness({ withTools: true });
+    const built = rig.harness({ withTools: true, bridge: false });
 
     await expect(
       pageAt(built.ctx as unknown as DshHostContext, rig.diyExec() as DshToolRunContext, { unit: 'demo' }),

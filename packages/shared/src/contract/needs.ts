@@ -140,6 +140,20 @@ export interface LibNeed extends NeedCommon {
 }
 
 /**
+ * 装一个共用依赖包时要给的参数：哪条 need、用哪个 npm 来源、装哪个版本。
+ */
+export interface LibInstallRequest {
+  readonly need: LibNeed;
+  readonly source: Extract<SupplySource, { kind: 'npm' }>;
+  readonly version?: string | undefined;
+}
+
+/**
+ * 拼「装这个共用依赖」的那条命令。
+ */
+export type LibInstallCommand = (options: LibInstallRequest) => string;
+
+/**
  * 跑起来时要有这个环境变量；`secret` 为真时任何地方都不回显它的值。
  */
 export interface EnvNeed extends NeedCommon {

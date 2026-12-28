@@ -40,3 +40,9 @@ export interface ConfigSyncRequest {
   readonly keys: readonly string[];
   readonly overwrite: readonly string[];
 }
+
+export type ConfigSyncRouteReply = { readonly ok: true } & ConfigSyncSnapshot;
+
+export type ConfigSyncApplyFailure = { readonly ok: false; readonly text: string };
+
+export type ConfigSyncApplyReply = ({ readonly ok: true } & ConfigSyncApplied) | ConfigSyncApplyFailure;

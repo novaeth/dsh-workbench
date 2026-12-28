@@ -105,6 +105,7 @@ export function testAdaptersWith(paths: {
   readonly plugins?: () => string | undefined;
   readonly surface?: RuntimeCommandSurface | null;
   readonly cliDirs?: boolean | undefined;
+  readonly bridge?: boolean | undefined;
 }): WorkbenchAdapters {
   const surface = paths.surface === undefined ? opencliSurface : paths.surface;
   const supply = fsSupply({
@@ -114,6 +115,7 @@ export function testAdaptersWith(paths: {
     plugins: paths.plugins ?? (() => undefined),
     ...(paths.cliDirs === undefined ? {} : { cliDirs: paths.cliDirs }),
   });
+  const bridge = paths.bridge ?? true;
   return {
     ...base,
     data: createFakeDataReader(),
@@ -121,8 +123,8 @@ export function testAdaptersWith(paths: {
     modules: supply.modules,
     runtime: {
       ...base.runtime,
-      capabilities: () => ({ console: true, pluginMarket: true, browserBridge: true }),
-      browserBridge: (ctx) => fakeBrowserBridgeFor(ctx),
+      capabilities: () => ({ console: true, pluginMarket: true, browserBridge: bridge }),
+      ...(bridge ? { browserBridge: (ctx) => fakeBrowserBridgeFor(ctx) } : {}),
       ...(surface === null ? { commandSurface: () => undefined } : { commandSurface: () => surface }),
     },
   };

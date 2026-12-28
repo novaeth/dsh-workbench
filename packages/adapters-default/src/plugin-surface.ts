@@ -7,9 +7,12 @@ export function createPluginSurface(options: {
   readonly seam?: Seam | undefined;
   readonly command: string;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
+  readonly declaredPluginCommands: (profileDir: string | null) => ReadonlyMap<string, ReadonlySet<string>>;
 }): PluginSurface {
   return {
     declarationLookup: createDeclarationLookup,
+
+    declaredPluginCommands: options.declaredPluginCommands,
 
     createUnits(input) {
       const seam = options.seam;

@@ -87,7 +87,6 @@ const supplyOverrides = {
 
 export const EMPTY_PROFILE_PORT: ProfilePort = createProfilePort({
   dirOf: () => null,
-  dshPlugins: () => () => ({ ok: true, plugins: [] }),
 });
 
 export const EMPTY_PROBE_PORT: ProbePort = createProbePort();

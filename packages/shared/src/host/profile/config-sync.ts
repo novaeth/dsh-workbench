@@ -1,7 +1,13 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
-import type { ConfigSyncProfile, ConfigSyncRow, ConfigSyncSnapshot } from '../../contract/protocol/config-sync.js';
+import type {
+  ConfigSyncApplyReply,
+  ConfigSyncProfile,
+  ConfigSyncRouteReply,
+  ConfigSyncRow,
+  ConfigSyncSnapshot,
+} from '../../contract/protocol/config-sync.js';
 import { CONFIG_SYNC_RESOURCE } from '../../contract/protocol/config-sync.js';
 import { writePatchFile } from '../patch/patch.js';
 import { readPatchDocument, type PatchBlock } from '../patch/patch-document.js';
@@ -86,7 +92,7 @@ export interface ConfigSyncDeps {
   readonly reconcile?: (() => Promise<boolean | void>) | undefined;
 }
 
-export function configSyncHandler(deps: ConfigSyncDeps): RouteHandler {
+export function configSyncHandler(deps: ConfigSyncDeps): RouteHandler<ConfigSyncRouteReply> {
   return (search) => ({ ok: true, ...configSyncSnapshot(deps, search.get('source') ?? undefined) });
 }
 
@@ -184,7 +190,7 @@ export function configSyncSnapshot(deps: ConfigSyncDeps, asked?: string): Config
 export async function configSyncApply(
   deps: ConfigSyncDeps,
   payload: unknown,
-): Promise<{ ok: true; written: string[]; skipped: string[]; verified: boolean } | { ok: false; text: string }> {
+): Promise<ConfigSyncApplyReply> {
   if (deps.profileDir === null) return { ok: false, text: '无法读取当前工作台配置目录，本次未做任何写入' };
   const body = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
   const source = textOf(body['source']);
@@ -249,7 +255,7 @@ export async function configSyncApply(
   return { ok: true, written: merged.written, skipped: merged.skipped, verified: true };
 }
 
-export function configSyncAction(deps: ConfigSyncDeps): PostResource {
+export function configSyncAction(deps: ConfigSyncDeps): PostResource<ConfigSyncApplyReply> {
   return {
     resource: CONFIG_SYNC_RESOURCE,
     handle: (payload: unknown) => configSyncApply(deps, payload),

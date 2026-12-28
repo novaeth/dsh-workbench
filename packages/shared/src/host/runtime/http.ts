@@ -16,7 +16,7 @@ import { writeResultForClient } from './fs/write-result.js';
 import type { DiagRecorder } from './diag/diag-records.js';
 import { firstLineOfText } from './diag/diag-text.js';
 
-export type RouteHandler = (search: URLSearchParams) => Promise<unknown> | unknown;
+export type RouteHandler<Result = unknown> = (search: URLSearchParams) => Promise<Result> | Result;
 
 export type RouteTable = Record<string, RouteHandler>;
 
@@ -238,11 +238,11 @@ export function registerProvision(
   });
 }
 
-export interface PostResource {
+export interface PostResource<Result = unknown> {
   readonly resource: string;
   readonly unit?: string;
   readonly redact?: boolean | undefined;
-  handle(payload: unknown): Promise<unknown> | unknown;
+  handle(payload: unknown): Promise<Result> | Result;
 }
 
 export interface PostWrite {

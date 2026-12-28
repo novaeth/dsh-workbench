@@ -3,8 +3,9 @@ import { join, resolve, sep } from 'node:path';
 import type { PostResource, RouteHandler } from '../runtime/http.js';
 import { quoteShellArgFor, shellKindOf } from '../shell/shell-text.js';
 import type {
-  ProfileCreateApplied,
+  ProfileCreateApplyReply,
   ProfileCreateProfile,
+  ProfileCreateRouteReply,
   ProfileCreateSnapshot,
 } from '../../contract/protocol/profile-create.js';
 import { PROFILE_CREATE_RESOURCE } from '../../contract/protocol/profile-create.js';
@@ -45,7 +46,7 @@ export function profileCreateSnapshot(deps: ProfileCreateDeps): ProfileCreateSna
   return { current: deps.self, profiles };
 }
 
-export function profileCreateHandler(deps: ProfileCreateDeps): RouteHandler {
+export function profileCreateHandler(deps: ProfileCreateDeps): RouteHandler<ProfileCreateRouteReply> {
   return () => ({ ok: true, ...profileCreateSnapshot(deps) });
 }
 
@@ -64,7 +65,7 @@ function startCommandOf(deps: ProfileCreateDeps, profile: string): string | unde
 export async function profileCreateApply(
   deps: ProfileCreateDeps,
   payload: unknown,
-): Promise<ProfileCreateApplied | { ok: false; text: string }> {
+): Promise<ProfileCreateApplyReply> {
   const body = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {};
   const profile = textOf(body['profile']).trim();
   const source = textOf(body['source']).trim();
@@ -132,7 +133,7 @@ export async function profileCreateApply(
   };
 }
 
-export function profileCreateAction(deps: ProfileCreateDeps): PostResource {
+export function profileCreateAction(deps: ProfileCreateDeps): PostResource<ProfileCreateApplyReply> {
   return {
     resource: PROFILE_CREATE_RESOURCE,
     handle: (payload: unknown) => profileCreateApply(deps, payload),

@@ -31,3 +31,7 @@ export interface ProfileCreateApplied {
   readonly command?: string;
   readonly copied: readonly string[];
 }
+
+export type ProfileCreateRouteReply = { readonly ok: true } & ProfileCreateSnapshot;
+
+export type ProfileCreateApplyReply = ProfileCreateApplied | { readonly ok: false; readonly text: string };

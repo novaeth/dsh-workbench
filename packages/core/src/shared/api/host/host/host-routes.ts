@@ -1,7 +1,7 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import { basename } from 'node:path';
 import type { FactLog, ProfilePort, RouteTable } from '@dsh-workbench/shared/host';
-import { changesHandler, healthHandler, seamOf } from '@dsh-workbench/shared/host';
+import { changesHandler, dshPluginsHandler, healthHandler, seamOf } from '@dsh-workbench/shared/host';
 import type { RuntimeStatus } from '@dsh-workbench/shared/host';
 import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
 import { prereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
@@ -37,7 +37,7 @@ export function createHostRoutes(input: {
   return {
     health: healthHandler(ctx, runtimes),
     changes: changesHandler(facts),
-    [DSH_PLUGINS_ROUTE]: profile.dshPlugins(ctx),
+    [DSH_PLUGINS_ROUTE]: dshPluginsHandler(ctx),
     [BUNDLE_REGISTRIES_ROUTE]: bundleRegistriesHandler(ctx),
     [PACKAGE_REGISTRY_PROBE_ROUTE]: packageRegistryProbeHandler(seamOf(ctx)),
     [BUNDLE_INSPECT_ROUTE]: bundleInspectHandler(ctx),

@@ -5,15 +5,15 @@ import type {
   PluginUnitsPort,
   RouteTable,
 } from '@dsh-workbench/shared/host';
-import { PANELS_SERVICE, PLUGIN_ID } from '@dsh-workbench/shared/host';
-import type { HostUnit } from '@/kernel/host/unit-registry';
+import { PANELS_SERVICE, PLUGIN_ID, declaredPluginCommandsOf } from '@dsh-workbench/shared/host';
+import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { warn } from '@/shared/api/host/host/host-args';
 
 export function mountPluginTools(input: {
   readonly ctx: DshHostContext;
   readonly seam: unknown;
   readonly adapters: AdapterSet;
-  readonly units: { readonly all: () => readonly HostUnit[] };
+  readonly units: Pick<UnitRegistry, 'all' | 'registerPlugin'>;
   readonly routes: RouteTable;
   readonly profileDir: string | null;
   readonly unitsOfTool: () => ReadonlyMap<string, unknown>;
@@ -21,9 +21,9 @@ export function mountPluginTools(input: {
   const { ctx, adapters, units, routes, profileDir } = input;
   if (input.seam === undefined) return undefined;
   const pluginTools: PluginUnitsPort = adapters.plugins.createUnits({
-    registry: units as never,
+    registry: units,
     rows: () => (ctx.get(PANELS_SERVICE) as PluginRowsSource | undefined)?.listPlugins(null) ?? [],
-    declared: (plugin) => adapters.probe.declaredPluginCommands(profileDir).get(plugin) ?? new Set<string>(),
+    declared: (plugin) => declaredPluginCommandsOf(adapters, profileDir).get(plugin) ?? new Set<string>(),
     toolNames: () => new Set(input.unitsOfTool().keys()),
     logger: ctx.logger,
   });

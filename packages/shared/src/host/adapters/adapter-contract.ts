@@ -3,6 +3,7 @@ import type { RuntimeCapabilities } from '../../contract/capabilities.js';
 import type { AdapterSet } from './adapters.js';
 import { validateAdapterSet } from './adapter-set.js';
 import { BROWSER_TOOL_KINDS } from './browser-bridge.js';
+import { browserBridgeCapabilitiesOf, browserBridgeOfAdapter } from './adapter-capabilities.js';
 
 const CAPABILITY_KEYS = ['console', 'pluginMarket', 'browserBridge'] as const satisfies readonly (keyof RuntimeCapabilities)[];
 
@@ -37,22 +38,21 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   for (const key of CAPABILITY_KEYS) {
     if (typeof capabilities[key] !== 'boolean') gaps.push(`capabilities.${key} 不是布尔值`);
   }
-  if (capabilities.browserBridge) {
-    const bridge = set.runtime.browserBridge?.(ctx);
-    if (bridge === undefined) {
-      gaps.push('capabilities.browserBridge 为真，但 runtime.browserBridge(ctx) 没给端口');
-    } else {
-      if (typeof bridge.run !== 'function') gaps.push('browserBridge.run 不是函数');
-      if (typeof bridge.tools !== 'function') {
-        gaps.push('browserBridge.tools 不是函数');
-      } else {
-        const faces = bridge.tools();
-        for (const kind of BROWSER_TOOL_KINDS) {
-          const face = faces.find((one) => one.kind === kind);
-          if (face === undefined) gaps.push(`browserBridge.tools() 缺 ${kind} 的参数说明`);
-          else if (!isNonEmptyString(face.argsHelp)) {
-            gaps.push(`browserBridge.tools() 的 ${kind} 没有参数说明`);
-          }
+  const bridge = browserBridgeOfAdapter(set, ctx);
+  if (capabilities.browserBridge && bridge === undefined) {
+    gaps.push('runtime.capabilities().browserBridge 为真，但没给浏览器桥端口（AdapterSet.browserBridge 或 runtime.browserBridge(ctx)）');
+  }
+  if (bridge !== undefined) {
+    if (typeof bridge.run !== 'function') gaps.push('browserBridge.run 不是函数');
+    if (typeof bridge.tools !== 'function') {
+      gaps.push('browserBridge.tools 不是函数');
+    } else if (browserBridgeCapabilitiesOf(bridge).tools) {
+      const faces = bridge.tools();
+      for (const kind of BROWSER_TOOL_KINDS) {
+        const face = faces.find((one) => one.kind === kind);
+        if (face === undefined) gaps.push(`browserBridge.tools() 缺 ${kind} 的参数说明`);
+        else if (!isNonEmptyString(face.argsHelp)) {
+          gaps.push(`browserBridge.tools() 的 ${kind} 没有参数说明`);
         }
       }
     }
@@ -120,4 +120,14 @@ export function adapterContractGaps(set: AdapterSet, ctx: DshHostContext): reado
   if (typeof set.probe.registerPreflight !== 'function') gaps.push('probe.registerPreflight 不是函数');
 
   return gaps;
+}
+
+export function adapterContractProblems(set: AdapterSet, ctx: DshHostContext): readonly string[] {
+  const problems: string[] = [];
+  try {
+    problems.push(...adapterContractGaps(set, ctx));
+  } catch (error) {
+    problems.push(`检查适配器契约时抛错：${error instanceof Error ? error.message : String(error)}`);
+  }
+  return problems;
 }

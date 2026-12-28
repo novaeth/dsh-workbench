@@ -17,6 +17,7 @@ interface AdapterSet {
   readonly libs?: LibReader | undefined;
   readonly git?: GitReader | undefined;
   readonly commands?: CommandReader | undefined;
+  readonly browserBridge?: BrowserBridgePort | undefined;
   readonly supply: EnvSupplyPort;
   readonly modules: ModulePort;
   readonly profile: ProfilePort;
@@ -38,14 +39,10 @@ interface AdapterSet {
 - `ModulePort` 是模块/profile/registry/自更新那一组；`supply` 与 `modules` 分开，
   `supply` 给探针、市场与工坊 recon 用。可选 `installedPluginSites` 交出隔离运行时里已装的用户 adapter
   站点（站名、版本、命令面），工坊 recon 与探针读同一份。
-- `ProbePort`：`probeUnits` / `registerPreflight` / `declaredPluginCommands`。
+- `ProbePort`：`probeUnits` / `registerPreflight`。
 - `RuntimePort`：必需 `packageRoot` / `capabilities` / `commands` / `runners` / `health` / `seed`；
   可选 `profile` / `platformName` / `commandSurface` / `check` / `frontApp` / `bringToFront` / `raiseBrowser` /
-  `browserExtension` / `browserBridge`。
-  `browserBridge(ctx)` 交出浏览器桥端口（`tools()` + `run(request)`）：工作台只发语义操作
-  （绑定、eval、开关页、标签读写、网络观察与 14 个浏览器工具），命令动词、旗标、窗口 / tab 语义、
-  卡片作用域注入、截图路径与结果解码都归适配器。浏览器桥能力为真时，契约要求端口在场、
-  `tools()` 覆盖全部 14 种工具且每种都有参数说明。
+  `browserExtension`；旧位置 `browserBridge(ctx)` 仍作兼容读取。
   `browserExtension` 给出浏览器扩展副本的目录、版本，以及来源是用户自备还是随包带的那份；
   适配器负责把它写入固定目录（只替换文件、路径不变），启动检查只读取这个值，工作台不自行拼接路径。
   `platformName` 回一个平台名（`darwin` / `win32` / `linux` / `other`），给诊断导出这类只需要
@@ -57,8 +54,19 @@ interface AdapterSet {
   它是**中立**的：端口不点名任何具体运行时，运行时叫什么由模块清单的 `runtime` / `runs` 声明。
   `profile` 可带 `brandIcon`（SVG data URL）：市场行的插件图标由适配器交品牌标，工作台只做通用渲染，
   没给时回落到 dsh 自带插件标；适配器契约要求给出来的值非空。
-- `PluginSurface`：`declarationLookup` / `createUnits`。
-- `HostActions`：config sync 与 profile create 的 handler/action。
+- `browserBridge`（顶层可选成员）：交出浏览器桥端口（`tools()` + `run(request)` + 可选
+  `capabilities(): { tools, record }`）。工作台只发语义操作（绑定、eval、开关页、标签读写、网络观察与
+  14 个浏览器工具），命令动词、旗标、窗口 / tab 语义、卡片作用域注入、截图路径与结果解码都归适配器。
+  有效 `browserBridge` 能力由端口在场派生，默认 `tools` / `record` 都为真；`tools` 为真时要求
+  `tools()` 覆盖全部 14 种工具且每种都有参数说明。`runtime.capabilities().browserBridge` 不再是开关；
+  旧集合仍可把桥放在 `runtime.browserBridge(ctx)`，外壳两处都读、顶层优先。
+- `PluginSurface`：`declarationLookup` / `createUnits`，以及可选的 `declaredPluginCommands`；`createUnits` 的注册口
+  用工作台单元面类型约束。`profile.dshPlugins` 已从端口移除，`dsh-plugins` 路由由 core 固定装
+  shared 的 handler，不再让适配器改。
+- `declaredPluginCommands` 在新的 `plugins` 位置是可选的；旧集合仍可只把它放在 `probe.declaredPluginCommands`，
+  工作台先读 `plugins`，没有再退到旧位置（两处都没有时当空表）。
+- `HostActions`：config sync 与 profile create 的 handler/action，返回值按协议类型化
+  （`ConfigSyncSnapshot` / `ConfigSyncApplyReply` / `ProfileCreateSnapshot` / `ProfileCreateApplyReply`）。
 
 ## 默认实现
 
@@ -95,12 +103,35 @@ export function createAdapterSet(ctx): AdapterSet {
 }
 ```
 
-只替换一部分时，可以只交 `CoreAdapterSet`（`apiVersion` / `id` / `version` + `data` / `supply` / `profile` / `probe`）；
-`modules` / `runtime` / `plugins` / `actions` 由默认 set 补齐。
+`AdapterOverride` 的任意成员都可选；给了的成员按端口逐个校验，没给的成员由默认 set 补齐。
+旧的 `CoreAdapterSet`（`apiVersion` / `id` / `version` + `data` / `supply` / `profile` / `probe`）仍是简写。
+部分覆写会继承默认集合的能力、预检与其余端口，不是只换一个通道；默认集合的 `opencli` 环境也会一起留下。
+完整集合不造默认 set。
 
 `DataReader` 必须有 `plan`（多跳读取）与 `submitPlan`（写计划，见 [ARCHITECTURE §4.4.2](ARCHITECTURE.md)）。
-只交 `CoreAdapterSet` 的第三方集合也一样：没实现会在加载时报 `missing-member`，然后回退默认集合。
+只要提供了 `data` 成员，缺这两个方法就会在加载时报 `missing-member`；完全没提供 `data` 则由默认集合补齐。
 适配器协议现在是 **v2**；v1 集合要补 `data.plan` 与 `data.submitPlan` 并升 `apiVersion`，加载失败时 `detail` 会点明缺的是哪个。
+
+把默认集合当基座、只覆写自己那部分：
+
+```ts
+import { createAdapterSet as defaultSet } from '@dsh-workbench/adapters-default';
+import { overlayAdapterSet } from '@dsh-workbench/shared/host';
+
+export function createAdapterSet(ctx) {
+  return overlayAdapterSet(defaultSet(ctx), {
+    apiVersion: 2,
+    id: '@acme/adapters-set',
+    version: '1.0.0',
+    browserBridge: myBrowserBridge,
+  });
+}
+```
+
+从零拼完整集合时，`@dsh-workbench/shared/host` 提供每个端口的默认工厂与检查器：
+`createSupplyPort` / `createProfilePort` / `createProbePort` / `createPluginSurface` / `createRuntimePort` /
+`createRuntimePreflight` / `createHostActions` / `overlayAdapterSet` / `adapterContractGaps`。最小 runtime 默认无能力、无 CLI，
+第三方只需覆写自己真有的能力与命令面。
 
 安装与配置：
 
@@ -119,9 +150,9 @@ pnpm add @acme/adapters-set@1.0.0
 不写 `adapterSet` = 默认 set，行为与以前一致。值只接受包名；
 `file:` / `http:` / 绝对路径 / 相对路径都是 `malformed`。
 
-设置 → 工作台设置 → 适配器集合 只在「配了集合」或「加载失败」时出现：显示当前 `id@version`、
-是否由默认成员补齐，以及失败原因；默认集合正常生效时整条不占位。
-失败主句用 `adapterSet.*` 文案键，技术原文仍进 `detail` / 日志。
+`/health` 的 `adapterSet` 是诊断入口：显示当前 `id@version`、`usesDefaults`、`defaulted`（哪些成员来自
+默认集合）、`failure` / `detail` 与 `problems`（语义契约问题）。失败主句可用 `adapterSet.*` 文案键，
+技术原文仍进 `detail` / 日志。
 
 ## 加载与回退
 
@@ -132,12 +163,49 @@ pnpm add @acme/adapters-set@1.0.0
    读不到再 `createRequire(profile/package.json).resolve(spec)` 兜底；
 2. `import(url)`；
 3. 取 `createAdapterSet`（或 `default`）；
-4. 校验 `apiVersion`、`id` / `version`、core 四个成员及其关键方法；完整 set 还校验 `modules` / `runtime` / `plugins` / `actions` 及其方法；
+4. 校验 `apiVersion`、`id` / `version`：至少提供一个成员；每个提供了的成员按端口校验关键方法；
+   没提供的成员由默认 set 补齐，全部必备成员都在才算完整集合；
 5. 失败不抛：`apply` 用默认 set，启动日志与 `/health` 的 `adapterSet` 里可见
-   `failure` / `detail`。
+   `failure` / `detail`；部分覆写的成员来源在 `usesDefaults` / `defaulted`。
 
 加载不依赖 bundle 顺序：它在 `apply` 里显式发生，晚于 profile 合并、早于
 `createHostRoutes` / `mountUnits`。
+
+## 语义契约诊断
+
+装载期只挡结构性问题（身份、方法、版本）；语义问题（能力布尔、`RuntimeProfile` 文案、health / commands
+对齐、浏览器桥工具面、品牌标）由 `adapterContractProblems` 在默认集合补齐并 `seed` 之后检查。
+它不拒绝加载，只把结果逐条写进启动日志与 `/health` 的 `adapterSet.problems`。检查本身抛错也收成一条 problem。
+
+## 测试自己的集合
+
+在自己的包里用 vitest 直接跑同一份判据：
+
+```ts
+import { expect, it } from 'vitest';
+import { adapterContractGaps } from '@dsh-workbench/shared/host';
+import { createAdapterSet } from './index.js';
+
+const ctx = { get: () => undefined } as never;
+
+it('过适配器契约', () => {
+  expect(adapterContractGaps(createAdapterSet(ctx), ctx)).toEqual([]);
+});
+```
+
+仓库里的两份集合另外由 `scripts/check-adapter-contract.mjs` 检查命令面与 CLI 目录的取舍；
+第三方至少应过 `adapterContractGaps`，再按自己实际有的能力补断言。
+
+## 兼容策略
+
+- 本轮仍为 **v2**：放宽校验、新增可选成员、删除适配器定制点、能力由端口派生，都不要求旧集合改代码；旧集合多给的字段被忽略。
+- 新增能力先做成可选成员并提供缺省回落（例如顶层 `browserBridge` 与旧 `runtime.browserBridge` 并存、
+  `plugins.declaredPluginCommands` 与旧 `probe` 位置并存）；不往已有端口追加必选方法 —— 那需要升 `apiVersion`。
+- 能力开关以端口 / 端口声明的在场为准；`RuntimeCapabilities` 里被派生的那一项只是兼容字段，不再作为开关。
+- 删除或移动仍在被工作台消费的端口方法要写进本文件与 ADR，并保留一段兼容读取窗口；
+  没有消费者的字段（如 `profile.dshPlugins`）可直接删，旧集合多给会被忽略。
+- 以上是运行时兼容口径；类型收窄过的端口（`HostActions` 返回值、`PluginUnitsInput.registry`、`AdapterOverride`）
+  在升级共享类型后可能要求更新一次类型标注，旧 JS 集合不受影响。
 
 ## 门禁
 

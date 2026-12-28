@@ -95,10 +95,11 @@ function argvOf(request: BrowserBridgeRequest): { readonly argv: readonly string
   return { argv: ['browser', session, ...verb, ...args, ...tabs, ...tail], verb: verb.join(' '), args };
 }
 
-export function fakeBrowserBridgeOf(seam: Seam, command = 'opencli'): BrowserBridgePort {
+export function fakeBrowserBridgeOf(seam: Seam | undefined, command = 'opencli'): BrowserBridgePort {
   return {
     tools: () => (Object.keys(VERBS) as BrowserToolKind[]).map((kind) => ({ kind, argsHelp: ARGS_HELP[kind] })),
     async run(request): Promise<BrowserBridgeResult> {
+      if (seam === undefined) throw new Error('测试夹具没有执行缝，无法驱动浏览器');
       const built = argvOf(request);
       const text = [command, ...built.argv].map(quoteShellArg).join(' ');
       const result = await seam.run({
@@ -128,7 +129,7 @@ export function fakeBrowserWire(seam: Seam, command = 'opencli'): { readonly bri
   return { bridge: fakeBrowserBridgeOf(seam, command) };
 }
 
-export function fakeBrowserBridgeFor(ctx: DshHostContext): BrowserBridgePort | undefined {
+export function fakeBrowserBridgeFor(ctx: DshHostContext): BrowserBridgePort {
   const seam = ctx.get('workbenchSeam') as Seam | undefined;
-  return seam === undefined ? undefined : fakeBrowserBridgeOf(seam, 'opencli');
+  return fakeBrowserBridgeOf(seam, 'opencli');
 }

@@ -67,7 +67,13 @@ export interface BrowserToolFace {
   readonly argsHelp: string;
 }
 
+export interface BrowserBridgeCapabilities {
+  readonly tools: boolean;
+  readonly record: boolean;
+}
+
 export interface BrowserBridgePort {
   tools(): readonly BrowserToolFace[];
   run(request: BrowserBridgeRequest): Promise<BrowserBridgeResult>;
+  capabilities?(): BrowserBridgeCapabilities;
 }

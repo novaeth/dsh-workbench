@@ -198,7 +198,7 @@ export function createDiyRig() {
     cliDirs = on;
   }
 
-  function adapters(): ReturnType<typeof testAdaptersWith> {
+  function adapters(bridge?: boolean): ReturnType<typeof testAdaptersWith> {
     return testAdaptersWith({
       root: () => root,
       profile: PROFILE,
@@ -206,6 +206,7 @@ export function createDiyRig() {
       plugins: () => pluginsPath,
       ...(surfaceOverride === undefined ? {} : { surface: surfaceOverride }),
       cliDirs,
+      ...(bridge === undefined ? {} : { bridge }),
     });
   }
 
@@ -227,6 +228,7 @@ export function createDiyRig() {
       preview?: (root: string, unit: string) => PublishPreview | null;
       authorHint?: (root: string, unit: string) => Promise<string | undefined>;
       installRuns?: LongTaskTreeRegistry;
+      bridge?: boolean | undefined;
     } = {},
   ) {
     const specs: string[] = [];
@@ -283,7 +285,7 @@ export function createDiyRig() {
             },
           };
         }
-        if (key === WORKBENCH_ADAPTERS) return adapters();
+        if (key === WORKBENCH_ADAPTERS) return adapters(options.bridge);
         if (key === UNITS_SERVICE) return registry;
         if (key === PANEL_STATE_SERVICE) return panelState;
         if (key === DIY_DEBUG_SERVICE) return debug;

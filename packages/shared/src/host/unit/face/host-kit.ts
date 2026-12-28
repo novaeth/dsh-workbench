@@ -1,5 +1,5 @@
 import type { HostSurface } from '../../../contract/protocol/platform.js';
-import type { EnvSupplyPort } from '../../adapters/port-types.js';
+import type { LibInstallCommand } from '../../../contract/needs.js';
 import type { UnitSeam } from '../../seam/unit-seam.js';
 import { createFlowHost, type FlowHost } from '../../flow/kit.js';
 import type { FlowAgentPort, FlowDataPort } from '../../flow/types.js';
@@ -21,7 +21,7 @@ export interface HostKit {
   /** 从工具执行上下文读会话的工作台目录根（按 ADR-0134 解析）；没有会话时 null。 */
   readonly workspaceRootOf: (exec: ToolRunContext | undefined) => Promise<string | null>;
   /** 拼共用依赖的安装提示；只展示、不执行。 */
-  readonly libInstallCommand: EnvSupplyPort['libInstallCommand'];
+  readonly libInstallCommand: LibInstallCommand;
   /** 工作台平台信息：deployment / capabilities / toolchain。 */
   readonly surface: HostSurface;
   /** 按 unit 绑定的受控执行缝；清单没声明 host.writes 时是 undefined。 */
@@ -44,7 +44,7 @@ export interface HostKit {
  * @returns flow / sessionIdOf / sessionWorkspace / libInstallCommand / surface，有门面时带上 seam，有模型时带上 ai，有草稿库时带上 drafts。
  */
 export function createHostKit(parts: {
-  readonly libInstallCommand: EnvSupplyPort['libInstallCommand'];
+  readonly libInstallCommand: LibInstallCommand;
   readonly surface: HostSurface;
   readonly workspaceRootOf: HostKit['workspaceRootOf'];
   readonly seam?: UnitSeam | undefined;

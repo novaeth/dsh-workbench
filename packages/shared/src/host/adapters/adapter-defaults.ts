@@ -1,11 +1,10 @@
-import type { PluginSurface, ProbePort, ProfilePort } from './port-types.js';
-import { dshPluginsHandler } from '../profile/dsh-plugins.js';
+import type { PluginSurface, ProbePort, ProfilePort, RuntimePort } from './port-types.js';
 import { profileDirOf } from '../supply/install/installed-module.js';
+import { packageRootOf } from '../supply/install/module-root.js';
 
 export function createProfilePort(overrides: Partial<ProfilePort> = {}): ProfilePort {
   return {
     dirOf: profileDirOf,
-    dshPlugins: dshPluginsHandler,
     selfUpdateView: () => undefined,
     ...overrides,
   };
@@ -15,7 +14,6 @@ export function createProbePort(overrides: Partial<ProbePort> = {}): ProbePort {
   return {
     probeUnits: async () => [],
     registerPreflight: () => undefined,
-    declaredPluginCommands: () => new Map(),
     ...overrides,
   };
 }
@@ -29,6 +27,19 @@ export function createPluginSurface(overrides: Partial<PluginSurface> = {}): Plu
       report: () => ({ units: [] }),
       dispose: () => undefined,
     }),
+    declaredPluginCommands: () => new Map(),
+    ...overrides,
+  };
+}
+
+export function createRuntimePort(overrides: Partial<RuntimePort> = {}): RuntimePort {
+  return {
+    packageRoot: packageRootOf,
+    capabilities: () => ({ console: false, pluginMarket: false, browserBridge: false }),
+    commands: () => ({}),
+    runners: () => ({}),
+    health: () => ({}),
+    seed: () => undefined,
     ...overrides,
   };
 }

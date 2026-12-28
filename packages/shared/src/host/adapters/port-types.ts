@@ -4,11 +4,13 @@ import type { Seam } from '../seam/run.js';
 import type { BrowserExtension, RuntimeCapabilities, RuntimeProfile } from '../../contract/capabilities.js';
 import type { BrowserCaptureRow } from '../../contract/readers/data.js';
 import type { PluginPackageKind } from '../../contract/protocol/bundle-install.js';
-import type { LibNeed, SupplySource } from '../../contract/needs.js';
+import type { LibInstallCommand, LibNeed, SupplySource } from '../../contract/needs.js';
 import type { NeedProbeInput, UnitCapability } from '../../contract/unit/unit-capability.js';
 import type { DataReader } from '../../contract/readers/data.js';
 import type { LibRunner } from '../../contract/readers/runner.js';
 import type { WorkbenchSelfUpdate } from '../../contract/protocol/bundle-install.js';
+import type { ConfigSyncApplyReply, ConfigSyncRouteReply } from '../../contract/protocol/config-sync.js';
+import type { ProfileCreateApplyReply, ProfileCreateRouteReply } from '../../contract/protocol/profile-create.js';
 import type {
   BundleManager,
   RegistryNotebook,
@@ -21,6 +23,7 @@ import type { PostResource, RouteHandler, RouteTable } from '../runtime/http.js'
 import type { PluginSourceOptions, ResolvedPluginSource } from '../../contract/plugin-source.js';
 import type { ReleasePartsCheck } from '../supply/release/release-probe.js';
 import type { BrowserBridgePort } from './browser-bridge.js';
+import type { UnitOwnedFace } from '../unit/face/unit-face.js';
 
 export interface LoggerLike {
   info?(message: string): void;
@@ -29,7 +32,6 @@ export interface LoggerLike {
 
 export interface ProfilePort {
   dirOf(ctx: DshHostContext): string | null;
-  dshPlugins(ctx: DshHostContext): RouteHandler;
   selfUpdateView(profile: string): WorkbenchSelfUpdate | undefined;
 }
 
@@ -104,11 +106,7 @@ export interface EnvSupplyPort {
     env: Readonly<Record<string, string | undefined>>,
     options?: PluginSourceOptions,
   ): ResolvedPluginSource;
-  libInstallCommand(options: {
-    readonly need: LibNeed;
-    readonly source: Extract<SupplySource, { kind: 'npm' }>;
-    readonly version?: string | undefined;
-  }): string;
+  libInstallCommand: LibInstallCommand;
   libUninstallCommand(options: { readonly need: LibNeed }): string;
   pluginInstallPlan(options: SupplyPluginInstallOptions): ResolvedPluginSource;
   recoveryCommand(options: { readonly profile: string; readonly version: string }): string;
@@ -183,7 +181,7 @@ export interface ProbePreflightInput {
 export interface ProbePort {
   probeUnits(options: ProbeUnitsOptions): Promise<UnitCapability[]>;
   registerPreflight(input: ProbePreflightInput): void;
-  declaredPluginCommands(profileDir: string | null): ReadonlyMap<string, ReadonlySet<string>>;
+  declaredPluginCommands?(profileDir: string | null): ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 export interface RuntimeSeedOptions {
@@ -251,16 +249,21 @@ export interface PluginUnitsPort {
 }
 
 export interface PluginUnitsInput {
-  readonly registry: { registerPlugin(face: unknown): () => void };
+  readonly registry: PluginUnitRegistry;
   readonly rows: () => readonly PluginRowRef[];
   readonly declared: (plugin: string) => ReadonlySet<string>;
   readonly toolNames?: () => ReadonlySet<string>;
   readonly logger?: LoggerLike | undefined;
 }
 
+export interface PluginUnitRegistry {
+  registerPlugin(face: UnitOwnedFace): () => void;
+}
+
 export interface PluginSurface {
   declarationLookup(profileDir: string | null): (unit: string) => PluginDeclarationSource | undefined;
   createUnits(input: PluginUnitsInput): PluginUnitsPort;
+  declaredPluginCommands?(profileDir: string | null): ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 export interface ConfigSyncInput {
@@ -280,8 +283,8 @@ export interface ProfileCreateInput {
 }
 
 export interface HostActions {
-  configSyncHandler(input: ConfigSyncInput): RouteHandler;
-  profileCreateHandler(input: ProfileCreateInput): RouteHandler;
-  configSyncAction(input: ConfigSyncInput): PostResource;
-  profileCreateAction(input: ProfileCreateInput): PostResource;
+  configSyncHandler(input: ConfigSyncInput): RouteHandler<ConfigSyncRouteReply>;
+  profileCreateHandler(input: ProfileCreateInput): RouteHandler<ProfileCreateRouteReply>;
+  configSyncAction(input: ConfigSyncInput): PostResource<ConfigSyncApplyReply>;
+  profileCreateAction(input: ProfileCreateInput): PostResource<ProfileCreateApplyReply>;
 }

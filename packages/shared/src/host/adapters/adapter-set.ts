@@ -3,11 +3,10 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { DshHostContext } from '../../api/dsh.js';
-import type { DataReader } from '../../contract/readers/data.js';
-import type { EnvSupplyPort, ProbePort, ProfilePort } from './port-types.js';
 import {
   ADAPTER_SET_API_VERSION,
   SUPPORTED_ADAPTER_API_VERSIONS,
+  type AdapterOverride,
   type AdapterSet,
   type CoreAdapterSet,
 } from './adapters.js';
@@ -30,7 +29,7 @@ export type AdapterSetFailure =
   | 'missing-member';
 
 export type AdapterSetLoad =
-  | { readonly ok: true; readonly spec: string; readonly set: CoreAdapterSet }
+  | { readonly ok: true; readonly spec: string; readonly set: AdapterOverride }
   | {
       readonly ok: false;
       readonly spec?: string;
@@ -41,12 +40,16 @@ export type AdapterSetLoad =
 
 const ADAPTER_METHODS = {
   data: ['read', 'request', 'requestMany', 'submit', 'plan', 'submitPlan'],
+  libs: ['load'],
+  git: ['origin', 'branch', 'head'],
+  commands: ['run'],
+  browserBridge: ['tools', 'run'],
   supply: [
     'resolvePluginSource', 'libInstallCommand', 'libUninstallCommand', 'pluginInstallPlan', 'recoveryCommand',
     'latestVersion', 'missingReleaseParts', 'probeRelease', 'versionManifestOf', 'splitNpmSpec',
   ],
-  profile: ['dirOf', 'dshPlugins', 'selfUpdateView'],
-  probe: ['probeUnits', 'registerPreflight', 'declaredPluginCommands'],
+  profile: ['dirOf', 'selfUpdateView'],
+  probe: ['probeUnits', 'registerPreflight'],
   modules: [
     'isolatedRoot', 'isolatedHome', 'beforeLibInstall', 'afterLibInstall', 'profileDirOf', 'installedRoster',
     'readBundleManager', 'createRegistryNotebook', 'registryDeclarationOf', 'pathDeclarationOf',
@@ -57,11 +60,16 @@ const ADAPTER_METHODS = {
   actions: ['configSyncHandler', 'profileCreateHandler', 'configSyncAction', 'profileCreateAction'],
 } as const;
 
+export const ADAPTER_MEMBERS = [
+  'data', 'libs', 'git', 'commands', 'browserBridge', 'supply', 'profile', 'probe',
+  'modules', 'runtime', 'plugins', 'actions',
+] as const;
+
+export type AdapterMember = (typeof ADAPTER_MEMBERS)[number];
+
 function methodsOf<const M extends keyof typeof ADAPTER_METHODS>(member: M) {
   return ADAPTER_METHODS[member].map((method) => [member, method] as const);
 }
-
-const CORE_MEMBERS = ['data', 'supply', 'profile', 'probe'] as const;
 
 export const CORE_METHODS = [
   ...methodsOf('data'),
@@ -70,34 +78,36 @@ export const CORE_METHODS = [
   ...methodsOf('probe'),
 ] as const;
 
-type ListedMethodFor<M extends string> = Extract<
-  (typeof CORE_METHODS)[number],
-  readonly [M, string]
->[1];
+type ListedMethodFor<M extends AdapterMember> = (typeof ADAPTER_METHODS)[M][number];
 
-type Covered<Keys extends string, M extends string> = Exclude<Keys, ListedMethodFor<M>> extends never
+type Covered<Keys extends string, M extends AdapterMember> = Exclude<Keys, ListedMethodFor<M>> extends never
   ? true
   : false;
 
 type RequiredKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
 
-const DATA_METHODS_COVERED: Covered<RequiredKeys<DataReader>, 'data'> = true;
-const SUPPLY_METHODS_COVERED: Covered<keyof EnvSupplyPort, 'supply'> = true;
-const PROFILE_METHODS_COVERED: Covered<keyof ProfilePort, 'profile'> = true;
-const PROBE_METHODS_COVERED: Covered<keyof ProbePort, 'probe'> = true;
-void DATA_METHODS_COVERED;
-void SUPPLY_METHODS_COVERED;
-void PROFILE_METHODS_COVERED;
-void PROBE_METHODS_COVERED;
+type PortOf<M extends AdapterMember> = Exclude<AdapterSet[M], undefined>;
 
-const FULL_MEMBERS = ['modules', 'runtime', 'plugins', 'actions'] as const;
+type RequiredOnlyMembers =
+  | 'data' | 'libs' | 'probe' | 'browserBridge' | 'modules' | 'runtime' | 'plugins' | 'actions';
 
-const FULL_METHODS = [
-  ...methodsOf('modules'),
-  ...methodsOf('runtime'),
-  ...methodsOf('plugins'),
-  ...methodsOf('actions'),
-] as const;
+type MethodKeys<M extends AdapterMember> = M extends RequiredOnlyMembers
+  ? RequiredKeys<PortOf<M>>
+  : keyof PortOf<M>;
+
+type AllMembersCovered = {
+  [M in AdapterMember]: Covered<MethodKeys<M>, M>;
+}[AdapterMember];
+
+const ADAPTER_METHODS_COVERED: AllMembersCovered extends true ? true : false = true;
+void ADAPTER_METHODS_COVERED;
+
+const REQUIRED_MEMBERS = ['data', 'supply', 'profile', 'probe', 'modules', 'runtime', 'plugins', 'actions'] as const;
+
+function memberPresent(value: object, member: AdapterMember): boolean {
+  const part = (value as Record<string, unknown>)[member];
+  return part !== undefined && part !== null;
+}
 
 
 function methodOf(value: Record<string, unknown>, member: string, method: string): unknown {
@@ -194,19 +204,19 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
       spec,
     );
   }
-  const missing: string[] = CORE_MEMBERS.filter(
-    (member) => record[member] === undefined || record[member] === null,
-  );
-  for (const [member, method] of CORE_METHODS) {
-    if (typeof methodOf(record, member, method) !== 'function') missing.push(`${member}.${method}`);
-  }
+  const missing: string[] = [];
   if (typeof record['id'] !== 'string' || record['id'].trim() === '') missing.push('id');
   if (typeof record['version'] !== 'string' || record['version'].trim() === '') missing.push('version');
-  if (FULL_MEMBERS.some((member) => record[member] !== undefined)) {
-    for (const member of FULL_MEMBERS) {
-      if (typeof record[member] !== 'object' || record[member] === null) missing.push(member);
+  let provided = 0;
+  for (const member of ADAPTER_MEMBERS) {
+    const part = record[member];
+    if (part === undefined || part === null) continue;
+    provided += 1;
+    if (typeof part !== 'object') {
+      missing.push(member);
+      continue;
     }
-    for (const [member, method] of FULL_METHODS) {
+    for (const method of ADAPTER_METHODS[member]) {
       if (typeof methodOf(record, member, method) !== 'function') missing.push(`${member}.${method}`);
     }
   }
@@ -218,7 +228,10 @@ export function validateAdapterSet(value: unknown, spec: string): AdapterSetLoad
         : '';
     return failure('missing-member', `${spec} 少了 ${missing.join(' / ')}${hint}`, spec);
   }
-  return { ok: true, spec, set: record as unknown as CoreAdapterSet };
+  if (provided === 0) {
+    return failure('missing-member', `${spec} 没有覆盖任何适配器成员；至少给一个端口（data / supply / profile / probe 等）`, spec);
+  }
+  return { ok: true, spec, set: record as unknown as AdapterOverride };
 }
 
 export async function loadAdapterSet(
@@ -264,45 +277,58 @@ export async function loadAdapterSet(
   return validateAdapterSet(value, wanted);
 }
 
-export function withDefaultAdapterSet(defaults: AdapterSet, loaded: AdapterSetLoad): AdapterSet {
-  if (!loaded.ok) return defaults;
-  const set = loaded.set as Partial<AdapterSet>;
+export function overlayAdapterSet(defaults: AdapterSet, overrides: AdapterOverride): AdapterSet {
   return {
-    apiVersion: set.apiVersion ?? defaults.apiVersion,
-    id: set.id ?? defaults.id,
-    version: set.version ?? defaults.version,
-    data: set.data ?? defaults.data,
-    libs: set.libs ?? defaults.libs,
-    supply: set.supply ?? defaults.supply,
-    modules: set.modules ?? defaults.modules,
-    profile: set.profile ?? defaults.profile,
-    probe: set.probe ?? defaults.probe,
-    runtime: set.runtime ?? defaults.runtime,
-    plugins: set.plugins ?? defaults.plugins,
-    actions: set.actions ?? defaults.actions,
+    ...defaults,
+    ...definedMembersOf(overrides),
+    apiVersion: overrides.apiVersion,
+    id: overrides.id,
+    version: overrides.version,
   };
 }
 
-function isFullAdapterSet(value: CoreAdapterSet): value is AdapterSet {
+function definedMembersOf(overrides: AdapterOverride): Partial<AdapterSet> {
+  const picked: Record<string, unknown> = {};
+  for (const member of ADAPTER_MEMBERS) {
+    const value = overrides[member];
+    if (value !== undefined && value !== null) picked[member] = value;
+  }
+  return picked as Partial<AdapterSet>;
+}
+
+export function withDefaultAdapterSet(defaults: AdapterSet, loaded: AdapterSetLoad): AdapterSet {
+  if (!loaded.ok) return defaults;
+  return overlayAdapterSet(defaults, loaded.set);
+}
+
+function isFullAdapterSet(value: AdapterOverride): value is AdapterSet {
   const candidate = value as unknown as Record<string, unknown>;
-  return ['modules', 'runtime', 'plugins', 'actions'].every(
-    (member) => typeof candidate[member] === 'object' && candidate[member] !== null,
-  );
+  return REQUIRED_MEMBERS.every((member) => typeof candidate[member] === 'object' && candidate[member] !== null);
+}
+
+export interface AdapterSetResolution {
+  readonly set: AdapterSet;
+  readonly load: AdapterSetLoad;
+  readonly usedDefaults: boolean;
+  readonly defaulted: readonly AdapterMember[];
 }
 
 export async function resolveAdapterSet(
   ctx: DshHostContext,
   spec: string | undefined,
   makeDefaults: () => Promise<AdapterSet>,
-): Promise<{ readonly set: AdapterSet; readonly load: AdapterSetLoad; readonly usedDefaults: boolean }> {
+): Promise<AdapterSetResolution> {
   const load = await loadAdapterSet(ctx, spec);
   if (load.ok && isFullAdapterSet(load.set)) {
-    return { set: load.set, load, usedDefaults: false };
+    return { set: load.set, load, usedDefaults: false, defaulted: [] };
   }
   const defaults = await makeDefaults();
   const set = withDefaultAdapterSet(defaults, load);
   if (set.data !== defaults.data) defaults.data.dispose?.();
-  return { set, load, usedDefaults: true };
+  const defaulted = load.ok
+    ? ADAPTER_MEMBERS.filter((member) => !memberPresent(load.set, member))
+    : [...ADAPTER_MEMBERS];
+  return { set, load, usedDefaults: true, defaulted };
 }
 
-export type { AdapterSet, CoreAdapterSet };
+export type { AdapterOverride, AdapterSet, CoreAdapterSet };

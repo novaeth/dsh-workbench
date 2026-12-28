@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { PanelStateStore } from '@dsh-workbench/shared/host';
-import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host';
-import type { AdapterSet, LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host';
+import { PANEL_STATE_SERVICE, UNITS_SERVICE, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host';
+import type { LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host';
 import { gateStateOf } from './diy-gate';
 import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
@@ -50,12 +50,6 @@ const UNIT_PARAMETERS = {
   required: ['unit'],
   additionalProperties: false,
 } as const;
-
-export function browserBridgeOn(ctx: DshHostContext): boolean {
-  const adapters = ctx.get(WORKBENCH_ADAPTERS, false) as AdapterSet | undefined;
-  if (adapters === undefined) return true;
-  return adapters.runtime.capabilities(ctx).browserBridge;
-}
 
 function unitAmong(units: readonly KnownUnit[], raw: unknown): KnownUnit {
   const unit = asText(asRecord(raw)['unit']);

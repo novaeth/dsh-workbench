@@ -1,11 +1,12 @@
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { AdapterSet, Seam } from '@dsh-workbench/shared/host';
-import { ADAPTER_SET_API_VERSION, dshPluginsHandler, profileDirOf, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
+import { ADAPTER_SET_API_VERSION, declaredPluginCommands, profileDirOf, runningVersionOf, seamOf } from '@dsh-workbench/shared/host';
 import {
   createCommandReader,
   createDataReader,
   createGitReader,
   createLibReader,
+  opencliBrowserBridge,
   opencliCommandOf,
   opencliRuntimeOf,
   sessionDialectOf,
@@ -74,6 +75,7 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
       ...(saveBytes === undefined ? {} : { saveBytes }),
     }),
     libs: createLibReader(),
+    browserBridge: opencliBrowserBridge(ctx),
     ...(seam === undefined
       ? {}
       : {
@@ -84,7 +86,6 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
     modules: supply.modules,
     profile: {
       dirOf: profileDirOf,
-      dshPlugins: dshPluginsHandler,
       selfUpdateView: (profile: string) => readSelfUpdateView(profile),
     },
     probe: createProbePort(),
@@ -92,6 +93,7 @@ export function createAdapterSet(ctx: DshHostContext, options: DefaultAdapterSet
     plugins: createPluginSurface({
       seam,
       command: opencli.command,
+      declaredPluginCommands,
       ...(logger === undefined ? {} : { logger }),
     }),
     actions: createHostActions(),

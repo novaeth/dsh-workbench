@@ -6,7 +6,6 @@ import { MODULE_VERSIONS_ROUTE } from '@dsh-workbench/shared/contract/protocol/b
 
 const profile = {
   dirOf: () => null,
-  dshPlugins: () => async () => ({ ok: true, plugins: [] }),
   selfUpdateView: () => ({}),
 } as unknown as ProfilePort;
 

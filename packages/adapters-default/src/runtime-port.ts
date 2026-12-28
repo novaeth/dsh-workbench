@@ -6,7 +6,6 @@ import {
   backgroundLine,
   browserExtensionOf,
   libsBinDir,
-  opencliBrowserBridge,
   OPENCLI_BRAND_ICON,
   upgradeLegacyOpencliPlugins,
   type BrowserExtensionOptions,
@@ -69,7 +68,7 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
       return {
         console: true,
         pluginMarket: true,
-        browserBridge: true,
+        browserBridge: false,
       };
     },
 
@@ -153,10 +152,6 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
           backgroundLine(command, argv, { dialect: sessionDialectOf(opencliRuntimeOf().report.cli) }),
         authorHint: 'opencli skills read opencli-adapter-author',
       };
-    },
-
-    browserBridge(ctx) {
-      return opencliBrowserBridge(ctx);
     },
 
     commands(ctx) {

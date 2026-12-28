@@ -28,11 +28,16 @@ export async function stopObservers(
     return { net: false, logs: false };
   }
   const file = join(artifactsDirOf(workspace), `net-${session}.jsonl`);
-  const [stopped, step] = await Promise.all([
-    Promise.resolve(stopLiveCapture(live, file)),
-    actBrowser(wire, session, { op: { kind: 'eval', script: LOGS_STOP_SCRIPT } }, SWEEP_TIMEOUT_MS),
-  ]);
-  return { net: stopped || !liveCaptureOf(live, file), logs: typeof step.payload?.['unhooked'] === 'number' };
+  try {
+    const [stopped, step] = await Promise.all([
+      Promise.resolve(stopLiveCapture(live, file)),
+      actBrowser(wire, session, { op: { kind: 'eval', script: LOGS_STOP_SCRIPT } }, SWEEP_TIMEOUT_MS),
+    ]);
+    return { net: stopped || !liveCaptureOf(live, file), logs: typeof step.payload?.['unhooked'] === 'number' };
+  } catch (error) {
+    ctx.logger?.warn?.(`结束阶段没能停下观察：${error instanceof Error ? error.message : String(error)}`);
+    return { net: false, logs: false };
+  }
 }
 
 export function withObserverCleanup(

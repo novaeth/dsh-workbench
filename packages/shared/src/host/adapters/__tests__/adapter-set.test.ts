@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DshHostContext } from '../../../api/dsh.js';
-import { loadAdapterSet, resolveAdapterSet } from '../adapter-set.js';
+import { overlayAdapterSet, loadAdapterSet, resolveAdapterSet, validateAdapterSet } from '../adapter-set.js';
+import { fakeAdapterSet } from '../../../testing/fake-adapter-set.js';
 
 const dirs: string[] = [];
 
@@ -81,13 +82,11 @@ const FULL = `{
   },
   profile: {
     dirOf: () => null,
-    dshPlugins: () => () => ({ ok: true, plugins: [] }),
     selfUpdateView: () => undefined,
   },
   probe: {
     probeUnits: async () => [],
     registerPreflight: () => {},
-    declaredPluginCommands: () => new Map(),
   },
 }`;
 
@@ -173,16 +172,61 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     expect(loaded).toMatchObject({ ok: false, failure: 'incompatible-version' });
   });
 
-  it('少成员 → missing-member，点名缺哪个', async () => {
+  it('没有覆盖任何成员 → missing-member', async () => {
     const dir = profileOf();
     install(
       dir,
       'fixture-set',
-      'export function createAdapterSet() { return { apiVersion: 2, id: "fixture", version: "1.0.0", data: { read: async () => ({ ok: true, data: {} }) }, profile: { dirOf: () => null }, probe: { probeUnits: async () => [] } }; }',
+      'export function createAdapterSet() { return { apiVersion: 2, id: "fixture", version: "1.0.0" }; }',
     );
     const loaded = await loadAdapterSet(ctxOf(dir), 'fixture-set');
     expect(loaded).toMatchObject({ ok: false, failure: 'missing-member' });
-    if (!loaded.ok) expect(loaded.detail).toContain('supply');
+    if (!loaded.ok) expect(loaded.detail).toContain('没有覆盖任何');
+  });
+
+  it('只覆写一个成员也能加载，未提供的成员留给默认集合', async () => {
+    const dir = profileOf();
+    install(
+      dir,
+      'runtime-only-set',
+      'export function createAdapterSet() { return { apiVersion: 2, id: "runtime-only", version: "1.0.0", runtime: { packageRoot: () => "/tmp", capabilities: () => ({ console: false, pluginMarket: false, browserBridge: false }), commands: () => ({}), runners: () => ({}), health: () => ({}), seed: () => undefined } }; }',
+    );
+    const resolved = await resolveAdapterSet(ctxOf(dir), 'runtime-only-set', async () => fakeAdapterSet());
+    expect(resolved.load.ok).toBe(true);
+    expect(resolved.usedDefaults).toBe(true);
+    expect(resolved.set.runtime.packageRoot('/x')).toBe('/tmp');
+    expect(resolved.defaulted).not.toContain('runtime');
+    expect(resolved.defaulted).toContain('data');
+  });
+
+  it('合并保留 git / commands / browserBridge 默认值', () => {
+    const defaults = fakeAdapterSet({
+      git: { origin: async () => ({ kind: 'no-origin' }), branch: async () => ({ kind: 'no-branch' }), head: async () => ({ kind: 'no-head' }) },
+      commands: { run: async () => ({ stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false, filePaths: [] }) },
+      browserBridge: {
+        tools: () => [],
+        run: async () => ({ ok: true, stdout: '', stderr: '', exitCode: 0, timedOut: false, truncated: false }),
+      },
+    });
+    const loaded = validateAdapterSet({ apiVersion: 2, id: 'only-data', version: '1.0.0', data: fakeAdapterSet().data }, 'only-data');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    const merged = overlayAdapterSet(defaults, loaded.set);
+    expect(merged.git).toBe(defaults.git);
+    expect(merged.commands).toBe(defaults.commands);
+    expect(merged.browserBridge).toBe(defaults.browserBridge);
+    expect(merged.runtime).toBe(defaults.runtime);
+    expect(merged.data).toBe(loaded.set.data);
+  });
+
+  it('覆写集合的成员来源可区分：完整集合没有默认成员', async () => {
+    const dir = profileOf();
+    install(dir, 'full-set-2', `export function createAdapterSet() { return ${FULL.replace('  probe: {', '  modules: new Proxy({}, { get: () => () => undefined }), runtime: new Proxy({}, { get: () => () => undefined }), plugins: new Proxy({}, { get: () => () => undefined }), actions: new Proxy({}, { get: () => () => undefined }),\n  probe: {')}; }`);
+    const resolved = await resolveAdapterSet(ctxOf(dir), 'full-set-2', async () => {
+      throw new Error('完整 set 不该建默认');
+    });
+    expect(resolved.usedDefaults).toBe(false);
+    expect(resolved.defaulted).toEqual([]);
   });
 
   it('缺 id / version → missing-member，点名', async () => {
@@ -195,6 +239,22 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     const loaded = await loadAdapterSet(ctxOf(dir), 'fixture-set');
     expect(loaded).toMatchObject({ ok: false, failure: 'missing-member' });
     if (!loaded.ok) expect(loaded.detail).toContain('id');
+  });
+
+  it('旧插件面没有 declaredPluginCommands 仍能过校验：新方法是可选能力', () => {
+    const loaded = validateAdapterSet(
+      {
+        apiVersion: 2,
+        id: 'legacy-plugins',
+        version: '1.0.0',
+        plugins: {
+          declarationLookup: () => () => undefined,
+          createUnits: () => ({ refresh: async () => ({}), touch: () => {}, report: () => ({}), dispose: () => {} }),
+        },
+      },
+      'legacy-plugins',
+    );
+    expect(loaded.ok).toBe(true);
   });
 
   it('supply 少了 libUninstallCommand → missing-member（加载期就点名）', async () => {
@@ -230,6 +290,7 @@ describe('loadAdapterSet：从 profile 解析 set，失败不抛', () => {
     });
     expect(resolved.load.ok).toBe(true);
     expect(resolved.usedDefaults).toBe(false);
+    expect(resolved.defaulted).toEqual([]);
     expect(resolved.set.id).toBe('fixture');
   });
 
