@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setUserRegistry } from '@dsh-workbench/shared/host';
+import { compareVersions, setUserRegistry } from '@dsh-workbench/shared/host';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { createMarketSnapshotSource } from '../market-transaction/market-snapshot-source';
 
@@ -190,5 +190,33 @@ describe('市场 snapshot 事实源', () => {
     expect((await snapshot.facts()).installed[0]).toMatchObject({ version: '1.2.0', sourceId: 's1' });
     selected = 's2';
     expect((await snapshot.facts()).installed[0]).toMatchObject({ version: '1.3.0', sourceId: 's2' });
+  });
+
+  it('★ 已安装检查跟着当前预发布通道设置走：空通道不提示 alpha，开 alpha 才提示', async () => {
+    let channels: readonly string[] = [];
+    const index: MarketIndex = {
+      format: 1,
+      plugins: [
+        {
+          name: 'pkg-a',
+          versions: [
+            { version: '1.9.0-alpha.0', source: { type: 'npm' } },
+            { version: '1.8.0', source: { type: 'npm' } },
+          ],
+        },
+      ],
+    };
+    const snapshot = createMarketSnapshotSource({
+      ...deps,
+      modules: () => [{ pkg: 'pkg-a', unit: 'a', version: '1.8.0' }],
+      readSources: () => ({ sources: [sourceOf('s1')], selected: 's1', transports: {} }),
+      cached: () => index,
+      isNewer: (latest, installed) => (compareVersions(latest, installed) ?? 0) > 0,
+      prereleaseChannels: () => channels,
+    });
+
+    expect((await snapshot.facts()).installed).toEqual([]);
+    channels = ['alpha'];
+    expect((await snapshot.facts()).installed[0]).toMatchObject({ pkg: 'pkg-a', version: '1.9.0-alpha.0' });
   });
 });

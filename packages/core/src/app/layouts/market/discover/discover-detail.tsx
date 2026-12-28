@@ -111,7 +111,7 @@ function OverviewPanel({ t, locale, entry, latest, market, onInstall }: Overview
           <FactRow kind={t('panels.discover.factMarket')}>{market}</FactRow>
         </div>
       </section>
-      {latest === undefined ? null : (
+      {entry.versions.length === 0 ? null : (
         <section className={styles.discoverSection}>
           <h4 className={styles.discoverSectionTitle}>{t('panels.discover.detailVersions')}</h4>
           <DiscoverVersions

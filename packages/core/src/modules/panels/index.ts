@@ -249,6 +249,7 @@ export const panelsHost: UnitOwnedFace = {
       readSources: () => marketSources.read(), cached: (source) => marketIndex.cached(source)?.index,
       dependencyOf: dependencyReader(profileDir), isNewer: supply.modules.isNewerVersion,
       preferred: (host) => marketSources.read().transports?.[host],
+      prereleaseChannels,
       probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: git }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
       plugins: () => installedPlugins({ ledger, check: false, supply: supply.env, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
@@ -276,6 +277,7 @@ export const panelsHost: UnitOwnedFace = {
         }
       },
       seam,
+      prereleaseChannels,
       ...(logger === undefined ? {} : { logger }),
     });
 

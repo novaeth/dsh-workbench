@@ -52,6 +52,7 @@ function setup(options: {
   readonly seam?: Seam | undefined;
   readonly repoDir?: string | undefined;
   readonly docs?: MarketDocReader | undefined;
+  readonly prereleaseChannels?: readonly string[] | undefined;
   readonly installedDocs?:
     | ((name: string, version: string, kind: 'readme' | 'changelog') => { ok: true; kind: 'readme' | 'changelog'; version: string; text: string } | { ok: false; kind: 'readme' | 'changelog'; version: string; reason: 'missing' | 'unavailable' })
     | undefined;
@@ -81,6 +82,9 @@ function setup(options: {
     shellVersion: '0.3.11',
     ...(options.seam === undefined ? {} : { seam: options.seam }),
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+    ...(options.prereleaseChannels === undefined
+      ? {}
+      : { prereleaseChannels: () => options.prereleaseChannels ?? [] }),
     now: () => 1000,
   });
 }
@@ -193,6 +197,38 @@ describe('发现域', () => {
     const payload = await discover.snapshot();
     const target = installTargetOf(payload.entries[0]!, '0.1.1');
     expect(target?.spec).toBe(`git+https://git.company.com/wb/market.git#${'a'.repeat(40)}&path:/packages/x`);
+  });
+
+  it('★ 预发布按通道选可见最新版：空通道不算更新，开 alpha 才算；列表仍能手动装预发布', async () => {
+    const alpha = {
+      version: '1.9.0-alpha.0',
+      source: { type: 'git' as const, url: SOURCE.url, commit: 'a'.repeat(40), path: 'packages/x' },
+    };
+    const stable = {
+      version: '1.8.0',
+      source: { type: 'git' as const, url: SOURCE.url, commit: 'b'.repeat(40), path: 'packages/x' },
+    };
+    const marketEntry = { ...entry('@a/x', '1.8.0'), versions: [alpha, stable] };
+    const base = {
+      index: indexOf([marketEntry]),
+      installed: [{ pkg: '@a/x', unit: 'x', version: '1.7.0' }],
+    };
+    const hidden = await setup({ ...base, prereleaseChannels: [] }).snapshot();
+    const hiddenRow = hidden.entries[0]!;
+    expect(hiddenRow.latestVersion).toBe('1.8.0');
+    expect(hiddenRow.versions.map((one) => [one.version, one.install])).toEqual([
+      ['1.9.0-alpha.0', 'different-version'],
+      ['1.8.0', 'update-available'],
+    ]);
+    expect(installTargetOf(hiddenRow, '1.9.0-alpha.0')?.spec).toContain('&path:/packages/x');
+
+    const seen = await setup({ ...base, prereleaseChannels: ['alpha'] }).snapshot();
+    const seenRow = seen.entries[0]!;
+    expect(seenRow.latestVersion).toBe('1.9.0-alpha.0');
+    expect(seenRow.versions.map((one) => [one.version, one.install])).toEqual([
+      ['1.9.0-alpha.0', 'update-available'],
+      ['1.8.0', 'different-version'],
+    ]);
   });
 });
 

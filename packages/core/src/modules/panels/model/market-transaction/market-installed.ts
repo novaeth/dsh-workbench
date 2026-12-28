@@ -7,6 +7,7 @@ import {
   gitTransportCandidates,
   mapWithLimit,
   param,
+  visibleLatestVersionOf,
 } from '@dsh-workbench/shared/host';
 import type {
   DiscoverProblem,
@@ -32,6 +33,7 @@ export interface InstalledIndexInput {
   readonly isNewer: (latest: string, installed: string) => boolean;
   readonly probe?: ((url: string) => Promise<GitProbeStatus>) | undefined;
   readonly preferred?: ((host: string) => GitTransportKind | undefined) | undefined;
+  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
 }
 
 async function transportOf(
@@ -70,6 +72,7 @@ export async function installedFromIndexes(
   const modules = new Map(input.modules.map((module) => [module.pkg, module] as const));
   const jobs: RowJob[] = [];
   const seen = new Set<string>();
+  const channels = input.prereleaseChannels?.() ?? [];
   for (const source of input.sources) {
     const index = input.cached(source);
     if (index === undefined) continue;
@@ -77,8 +80,13 @@ export async function installedFromIndexes(
     const preferred = host === undefined ? undefined : input.preferred?.(host);
     for (const entry of index.plugins) {
       const module = modules.get(entry.name);
-      const newest = entry.versions[0];
-      if (module === undefined || newest === undefined || seen.has(entry.name)) continue;
+      if (module === undefined || seen.has(entry.name)) continue;
+      const latestVersion = visibleLatestVersionOf(
+        entry.versions.map((one) => one.version),
+        channels,
+      );
+      const newest = entry.versions.find((one) => one.version === latestVersion);
+      if (newest === undefined) continue;
       if (!input.isNewer(newest.version, module.version)) continue;
       seen.add(entry.name);
       jobs.push({

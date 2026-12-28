@@ -4,6 +4,7 @@ import type { MarketAddTask } from '../../rightbar/market-state/market-action-ru
 import { entryPendingOf, installingEntryOf } from '../discover/discover-rows';
 import {
   filterEntries,
+  latestVersionOf,
   publishDateText,
   sortEntries,
   sourceFromUrl,
@@ -26,13 +27,15 @@ function version(overrides: Partial<DiscoverVersionRow> = {}): DiscoverVersionRo
 }
 
 function entry(overrides: Partial<DiscoverEntry> = {}): DiscoverEntry {
+  const versions = overrides.versions ?? [version()];
   return {
     name: '@a/module-alpha',
     title: { zh: '阿尔法', en: 'Alpha' },
     description: { zh: '一个模块', en: 'a module' },
     author: 'ada',
     labels: ['workbench'],
-    versions: [version()],
+    versions,
+    latestVersion: versions[0]?.version,
     ...overrides,
   };
 }
@@ -97,6 +100,36 @@ describe('发现页的纯展示逻辑', () => {
       incompatible: false,
       unknown: true,
     });
+  });
+
+  it('latestVersion 指的那个才是「最新」：列表里更高的预发布不算', () => {
+    const hidden = entry({
+      versions: [
+        version({ version: '1.9.0-alpha.0', publishTimestamp: 300 }),
+        version({ version: '1.8.0', publishTimestamp: 100 }),
+      ],
+      latestVersion: '1.8.0',
+    });
+    expect(latestVersionOf(hidden)?.version).toBe('1.8.0');
+    expect(latestVersionOf({ ...hidden, latestVersion: undefined })).toBeUndefined();
+    expect(latestVersionOf({ ...hidden, latestVersion: '1.9.0-alpha.0' })?.version).toBe('1.9.0-alpha.0');
+  });
+
+  it('排序按可见最新版的发布时间，不看被隐藏的预发布', () => {
+    const hiddenAlpha = entry({
+      name: '@a/hidden',
+      versions: [
+        version({ version: '1.9.0-alpha.0', publishTimestamp: 300 }),
+        version({ version: '1.8.0', publishTimestamp: 100 }),
+      ],
+      latestVersion: '1.8.0',
+    });
+    const newer = entry({
+      name: '@a/newer',
+      latestVersion: '1.0.0',
+      versions: [version({ version: '1.0.0', publishTimestamp: 200 })],
+    });
+    expect(sortEntries([hiddenAlpha, newer], 'published').map((one) => one.name)).toEqual(['@a/newer', '@a/hidden']);
   });
 
   it('来源事实：npm 给包名与注册表，git 给仓库、完整 commit 与目录', () => {

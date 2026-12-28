@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bumpedVersionOf } from '../market-index';
+import { bumpedVersionOf, visibleLatestVersionOf } from '../market-index';
 
 describe('版本自增按 SemVer 计算', () => {
   it('稳定版本按 patch / minor / major 升位', () => {
@@ -22,5 +22,25 @@ describe('版本自增按 SemVer 计算', () => {
   it('非法版本或不认识的档位给不出版本', () => {
     expect(bumpedVersionOf('abc', 'patch')).toBeUndefined();
     expect(bumpedVersionOf('1.8.0', 'prerelease')).toBeUndefined();
+  });
+});
+
+describe('可见最新版按预发布通道选择', () => {
+  it('空通道只取稳定版，忽略更高的预发布', () => {
+    expect(visibleLatestVersionOf(['1.9.0-alpha.0', '1.8.0'], [])).toBe('1.8.0');
+  });
+
+  it('开了通道就能取该通道的预发布；稳定版仍参与比较', () => {
+    expect(visibleLatestVersionOf(['1.9.0-alpha.1', '1.9.0-alpha.0', '1.8.0'], ['alpha'])).toBe('1.9.0-alpha.1');
+    expect(visibleLatestVersionOf(['1.9.0-alpha.1', '1.9.0', '1.8.0'], ['alpha'])).toBe('1.9.0');
+  });
+
+  it('没开的预发布通道不参与；只剩不可见版本时就没有最新版', () => {
+    expect(visibleLatestVersionOf(['2.0.0-beta.0', '1.9.0-alpha.0', '1.8.0'], ['alpha'])).toBe('1.9.0-alpha.0');
+    expect(visibleLatestVersionOf(['2.0.0-beta.0'], ['alpha'])).toBeUndefined();
+  });
+
+  it('预发布标识符大小写沿用归一后的通道比较', () => {
+    expect(visibleLatestVersionOf(['1.9.0-Alpha.0'], ['alpha'])).toBe('1.9.0-Alpha.0');
   });
 });

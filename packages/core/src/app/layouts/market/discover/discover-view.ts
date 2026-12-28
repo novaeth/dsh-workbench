@@ -48,7 +48,8 @@ export function installBlockedOf(task: { readonly phase: string } | null): boole
 }
 
 export function latestVersionOf(entry: DiscoverEntry): DiscoverVersionRow | undefined {
-  return entry.versions[0];
+  if (entry.latestVersion === undefined) return undefined;
+  return entry.versions.find((one) => one.version === entry.latestVersion);
 }
 
 function haystackOf(entry: DiscoverEntry, locale: string): string {

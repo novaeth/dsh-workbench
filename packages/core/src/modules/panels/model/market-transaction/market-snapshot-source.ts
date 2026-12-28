@@ -28,6 +28,7 @@ export interface MarketSnapshotSourceDeps {
   readonly probeUnit: ((unit: string) => Promise<Capability | undefined>) | undefined;
   readonly plugins: () => readonly InstalledPlugin[] | Promise<readonly InstalledPlugin[]>;
   readonly selfUpdate: () => MarketSnapshotFacts['selfUpdate'];
+  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
 }
 
 export interface MarketSnapshotSource {
@@ -78,6 +79,7 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
       isNewer: deps.isNewer,
       preferred: deps.preferred,
       probe: deps.probeGit,
+      ...(deps.prereleaseChannels === undefined ? {} : { prereleaseChannels: deps.prereleaseChannels }),
     };
   };
 

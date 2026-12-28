@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { IndexRead } from '@/shared/api/host/market/market-index-fetch';
+import { compareVersions } from '@dsh-workbench/shared/host';
 import { installedFromIndexes, marketInstalledPortsOf } from '../market-transaction/market-installed';
 
 const source = (id: string, url = 'https://host/org/repo.git'): MarketSourceConfig => ({
@@ -38,6 +39,8 @@ function moduleOf(pkg: string, version: string, unit = pkg): ProfileModule {
 
 const newer = (latest: string, installed: string): boolean =>
   latest.localeCompare(installed, undefined, { numeric: true }) > 0;
+
+const semverNewer = (latest: string, installed: string): boolean => (compareVersions(latest, installed) ?? 0) > 0;
 
 const SPEC_HTTPS = 'git+https://host/org/repo.git#' + 'a'.repeat(40) + '&path:/packages/@t/a';
 const SPEC_SSH = 'git+ssh://git@host/org/repo.git#' + 'a'.repeat(40) + '&path:/packages/@t/a';
@@ -178,6 +181,63 @@ describe('已安装页问索引：谁有新版本', () => {
       isNewer: newer,
     });
     expect(rows).toEqual([]);
+  });
+
+  it('★ 已安装检查按预发布通道选最新：空通道不因 alpha 提示更新，开 alpha 才提示', async () => {
+    const index: MarketIndex = {
+      format: 1,
+      plugins: [
+        {
+          name: '@t/a',
+          versions: [
+            { version: '1.9.0-alpha.0', source: { type: 'npm' } },
+            { version: '1.8.0', source: { type: 'npm' } },
+          ],
+        },
+      ],
+    };
+    const base = {
+      sources: [source('s1')],
+      cached: () => index,
+      modules: [moduleOf('@t/a', '1.8.0', 'a')],
+      dependencyOf: () => undefined,
+      isNewer: semverNewer,
+    };
+    expect(await installedFromIndexes(base)).toEqual([]);
+    const opened = await installedFromIndexes({ ...base, prereleaseChannels: () => ['alpha'] });
+    expect(opened).toHaveLength(1);
+    expect(opened[0]?.version).toBe('1.9.0-alpha.0');
+    const installedAlpha = await installedFromIndexes({
+      ...base,
+      modules: [moduleOf('@t/a', '1.9.0-alpha.1', 'a')],
+      prereleaseChannels: () => [],
+    });
+    expect(installedAlpha).toEqual([]);
+  });
+
+  it('同核正式版发布后按 semver 排在预发布之上', async () => {
+    const index: MarketIndex = {
+      format: 1,
+      plugins: [
+        {
+          name: '@t/a',
+          versions: [
+            { version: '1.9.0', source: { type: 'npm' } },
+            { version: '1.9.0-alpha.0', source: { type: 'npm' } },
+          ],
+        },
+      ],
+    };
+    const rows = await installedFromIndexes({
+      sources: [source('s1')],
+      cached: () => index,
+      modules: [moduleOf('@t/a', '1.9.0-alpha.0', 'a')],
+      dependencyOf: () => undefined,
+      isNewer: semverNewer,
+      prereleaseChannels: () => ['alpha'],
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.version).toBe('1.9.0');
   });
 
 });

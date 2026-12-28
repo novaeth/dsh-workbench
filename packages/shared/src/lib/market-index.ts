@@ -48,6 +48,36 @@ export function bumpedVersionOf(version: string, kind: string): string | undefin
   return semver.inc(normalized, kind) ?? undefined;
 }
 
+function prereleaseChannelOfVersion(version: string): string | undefined {
+  const parsed = semver.prerelease(version.trim());
+  if (parsed === null || parsed.length === 0) return undefined;
+  const first = String(parsed[0]).trim().toLowerCase();
+  return first === '' ? undefined : first;
+}
+
+export function visibleLatestVersionOf(
+  versions: readonly string[],
+  channels: readonly string[],
+): string | undefined {
+  const allowed = new Set(
+    channels
+      .map((one) => one.trim().toLowerCase())
+      .filter((one) => one !== ''),
+  );
+  let latest: string | undefined;
+  let latestNormalized: string | undefined;
+  for (const version of versions) {
+    const normalized = semver.valid(version.trim());
+    if (normalized === null) continue;
+    const channel = prereleaseChannelOfVersion(version);
+    if (channel !== undefined && !allowed.has(channel)) continue;
+    if (latestNormalized !== undefined && semver.compare(normalized, latestNormalized) <= 0) continue;
+    latest = version;
+    latestNormalized = normalized;
+  }
+  return latest;
+}
+
 export function marketInstallTarget(
   name: string,
   version: string,

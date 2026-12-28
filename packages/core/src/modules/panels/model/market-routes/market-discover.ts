@@ -27,6 +27,7 @@ import {
   mapWithLimit,
   noWrite,
   runningVersionOf,
+  visibleLatestVersionOf,
   type Seam,
 } from '@dsh-workbench/shared/host';
 import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
@@ -60,6 +61,7 @@ export interface MarketDiscoverOptions {
   readonly now?: (() => number) | undefined;
   readonly peerTtlMs?: number | undefined;
   readonly timeoutMs?: number | undefined;
+  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
 }
 
@@ -188,8 +190,8 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     entry: MarketIndexEntry,
     source: MarketSourceConfig,
     installed: ProfileModule | undefined,
+    latest: string,
   ): Promise<readonly DiscoverVersionRow[]> {
-    const latest = entry.versions[0]?.version ?? '';
     return mapWithLimit(entry.versions, VERSION_CONCURRENCY, async (version) => {
       const peer = await peerOf(source, entry.name, version);
       return {
@@ -216,8 +218,13 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     const eligible = index.plugins.filter(isWorkbenchEntry);
     const filtered = filterMarketIndex({ ...index, plugins: eligible }, filter);
     const byPkg = new Map(options.modules().map((item) => [item.pkg, item] as const));
+    const channels = options.prereleaseChannels?.() ?? [];
     const entries = await mapWithLimit(filtered, ENTRY_CONCURRENCY, async (entry) => {
       const installed = byPkg.get(entry.name);
+      const latestVersion = visibleLatestVersionOf(
+        entry.versions.map((one) => one.version),
+        channels,
+      );
       return {
         name: entry.name,
         ...(entry.title === undefined ? {} : { title: entry.title }),
@@ -228,7 +235,8 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
         ...(entry.metadata?.category === undefined ? {} : { category: entry.metadata.category }),
         labels: marketEntryLabels(entry),
         ...(installed === undefined ? {} : { installedVersion: installed.version }),
-        versions: await rowsOf(entry, source, installed),
+        ...(latestVersion === undefined ? {} : { latestVersion }),
+        versions: await rowsOf(entry, source, installed, latestVersion ?? ''),
       };
     });
     return {
