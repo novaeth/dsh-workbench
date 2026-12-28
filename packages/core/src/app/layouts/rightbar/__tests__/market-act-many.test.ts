@@ -48,11 +48,11 @@ function actOf(rows: readonly MarketRow[]) {
 }
 
 describe('装/更新：把市场条目已知的形态一起交上去', () => {
-  function moduleRowOf(market: Record<string, unknown>): MarketRow {
+  function moduleRowOf(market: Record<string, unknown>, titleKey = 'panels.market.sectionModules'): MarketRow {
     return baseRowOf({
       id: 'mod',
       kind: 'module',
-      titleKey: 'panels.market.sectionModules',
+      titleKey,
       pkg: '@t/mod',
       state: 'outdated',
       canUpdate: true,
@@ -127,9 +127,7 @@ describe('装/更新：把市场条目已知的形态一起交上去', () => {
   });
 
   it('★ 条目说是工作台模块 → install-version 带上 route=module', async () => {
-    const { act, sent } = actOf([
-      { ...moduleRowOf({ route: 'module' }), titleKey: 'ArgoCD' } as MarketRow,
-    ]);
+    const { act, sent } = actOf([moduleRowOf({ route: 'module' }, 'ArgoCD')]);
 
     await act('mod', 'install-version');
 

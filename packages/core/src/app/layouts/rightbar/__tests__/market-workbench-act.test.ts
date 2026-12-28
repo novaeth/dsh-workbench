@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import { unitTitleKey } from '@dsh-workbench/shared';
 import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketRowSeed } from '../market-rows/market-row-finalize';
 import { marketActOf } from '../market-state/market-act';
 import { marketRowTitle } from '../market-rows/market-rows';
 import { pendingRowOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
@@ -9,7 +10,7 @@ import { rowOf } from './row-fixture';
 
 const t = ((key: string) => key) as unknown as Translate;
 
-const row = (id: string): MarketRow =>
+const row = (id: string, over: Partial<MarketRowSeed> = {}): MarketRow =>
   rowOf({
     id,
     titleKey: `${id}.mine`,
@@ -18,6 +19,7 @@ const row = (id: string): MarketRow =>
     canUninstall: true,
     pkg: `@p/${id}`,
     version: { installed: '0.8.0', latest: '0.9.0' },
+    ...over,
   });
 
 function seatsOf() {
@@ -82,8 +84,7 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
     expect(last?.toastKey).toBe('panels.market.toastWorkbenchUpdated');
   });
 
-  const followUpRow = (hard: boolean): MarketRow => ({
-    ...row('workbench'),
+  const followUpRow = (hard: boolean): MarketRow => row('workbench', {
     kind: 'workbench',
     state: 'pending-followup',
     followUp: { id: 'data-root-migration', kind: 'data-migration', hard },
@@ -186,7 +187,7 @@ describe('工作台自己那一行的更新：只走三拍，不额外加话', (
     const { seen, seats } = seatsOf();
     const act = marketActOf({
       t,
-      rowOf: () => ({ ...row('hello'), version: undefined }),
+      rowOf: () => row('hello', { version: undefined }),
       seats,
       send: async () => landed('applied'),
       onChanged: () => undefined,
@@ -437,8 +438,7 @@ describe('卸载：名字在点下去那一刻就快照下来', () => {
     const { seen, seats } = seatsOf();
     const act = marketActOf({
       t: titleOf as unknown as Translate,
-      rowOf: () => ({
-        ...row('delivery'),
+      rowOf: () => row('delivery', {
         titleKey: unitTitleKey('delivery'),
         state: 'installed',
         canUpdate: false,
