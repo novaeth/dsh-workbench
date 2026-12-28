@@ -63,4 +63,51 @@ describe('校验器本身', () => {
     expect(schemaProblem({ a: 1 }, { properties: { a: { type: 'string' } } }, '值')).toBe('值.a 要是 string');
     expect(schemaProblem(true, undefined, '值')).toBeNull();
   });
+
+  it('★ integer 与非整数、type 数组与不在其中的值都会拒', () => {
+    expect(schemaProblem(2, { type: 'integer' }, '值')).toBeNull();
+    expect(schemaProblem(2.5, { type: 'integer' }, '值')).toBe('值 要是 integer');
+    expect(schemaProblem('3', { type: ['string', 'number'] }, '值')).toBeNull();
+    expect(schemaProblem(3, { type: ['string', 'number'] }, '值')).toBeNull();
+    expect(schemaProblem(true, { type: ['string', 'number'] }, '值')).toBe('值 要是 string | number');
+    expect(schemaProblem([1, 2], { type: 'array', items: { type: 'integer' } }, '值')).toBeNull();
+    expect(schemaProblem([1, 2.5], { type: 'array', items: { type: 'integer' } }, '值')).toBe('值[1] 要是 integer');
+  });
+
+  it('★ 显式 undefined 仍按缺字段处理（流程既有语义）', () => {
+    expect(schemaProblem({ a: undefined }, { required: ['a'] }, '值')).toBe('值.a 要给');
+    expect(schemaProblem({ a: undefined }, { properties: { a: { type: 'string' } } }, '值')).toBeNull();
+  });
+
+  it('★ integer 与 type 数组真的落到流程步骤校验里', () => {
+    const typed: FlowDefinition = {
+      id: 'typed-extra',
+      title: '整数与联合类型',
+      steps: [
+        {
+          id: 'a',
+          title: 'A',
+          schema: {
+            type: 'object',
+            required: ['count', 'label'],
+            properties: {
+              count: { type: 'integer' },
+              label: { type: ['string', 'number'] },
+            },
+          },
+        },
+      ],
+    };
+    const session = createFlowHost().open({ flow: typed, input: {}, onStep: () => {} });
+
+    expect(session.provide('a', { count: 1.5, label: 'x' })).toEqual({
+      ok: false,
+      problem: '结果.count 要是 integer',
+    });
+    expect(session.provide('a', { count: 2, label: true })).toEqual({
+      ok: false,
+      problem: '结果.label 要是 string | number',
+    });
+    expect(session.provide('a', { count: 2, label: 'x' })).toEqual({ ok: true, next: null });
+  });
 });

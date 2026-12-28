@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { marketSourceKey } from '@dsh-workbench/shared/host';
 import { marketPublishedVersions } from '../market/market-index.mjs';
@@ -68,6 +68,48 @@ function writeMarket(home, versions) {
             ],
     }),
   );
+}
+
+function parsedSourceOf(rawPath) {
+  const trimmed = String(rawPath ?? '').trim();
+  return trimmed === '' ? sourceOf() : { ...sourceOf(), path: trimmed };
+}
+
+function writeSourcesWithPath(home, rawPath) {
+  const source = { ...sourceOf(), ...(rawPath === undefined ? {} : { path: rawPath }) };
+  const file = join(home, 'workbench', 'market-index', 'sources.json');
+  mkdirSync(join(home, 'workbench', 'market-index'), { recursive: true });
+  writeFileSync(file, JSON.stringify({ sources: [source], selected: 'team' }));
+}
+
+function entryOf(name, versions) {
+  return { name, versions: versions.map((version) => ({ version, source: { type: 'npm' } })) };
+}
+
+function sceneWithMarket({ path = '', files = {}, dirs = [] } = {}) {
+  const base = mkdtempSync(join(tmpdir(), 'wb-release-version-'));
+  roots.push(base);
+  const root = join(base, 'module');
+  const home = join(base, 'home');
+  const out = join(base, 'out');
+  mkdirSync(root, { recursive: true });
+  mkdirSync(home, { recursive: true });
+  mkdirSync(out, { recursive: true });
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ name: '@t/demo', version: '1.8.0', dsh: { workbench: { unit: 'demo' } } }),
+  );
+  writeSourcesWithPath(home, path);
+  const source = parsedSourceOf(path);
+  const worktree = join(home, 'workbench', 'market-index', marketSourceKey(source), 'worktree');
+  mkdirSync(worktree, { recursive: true });
+  for (const dir of dirs) mkdirSync(join(worktree, dir), { recursive: true });
+  for (const [rel, text] of Object.entries(files)) {
+    const target = join(worktree, ...rel.split('/'));
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
+  return { root, home, out };
 }
 
 function sceneOf({ version = '1.8.0', marketVersions } = {}) {
@@ -202,5 +244,98 @@ describe('发布版本决策', () => {
     expect(versions).toEqual([]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('索引仓库无法克隆');
+  });
+
+  it('索引目录按写入侧规则归一：空白 / 空串 / 首尾斜杠都读到同一份条目目录', async () => {
+    const cases = [
+      { raw: '  /custom/  ', dir: 'custom' },
+      { raw: 'custom', dir: 'custom' },
+      { raw: '', dir: 'market' },
+      { raw: '   ', dir: 'market' },
+      { raw: '///', dir: 'market' },
+    ];
+    for (const one of cases) {
+      const scene = sceneWithMarket({
+        path: one.raw,
+        files: {
+          [`${one.dir}/@t/demo.json`]: JSON.stringify(entryOf('@t/demo', ['1.9.0'])),
+        },
+      });
+      expect(await changelogVersionOf(scene, ['--version', 'minor'])).toBe('1.10.0');
+      expect(
+        marketPublishedVersions({
+          plan: { source: parsedSourceOf(one.raw) },
+          exec: fakeExec(),
+          home: scene.home,
+          name: '@t/demo',
+        }),
+      ).toEqual(['1.9.0']);
+    }
+  });
+
+  it('entry 目录存在但为空时不回退 legacy', async () => {
+    const scene = sceneWithMarket({
+      path: '',
+      dirs: ['market'],
+      files: {
+        'market.json': JSON.stringify({ format: 1, plugins: [entryOf('@t/demo', ['1.9.0'])] }),
+      },
+    });
+    expect(await changelogVersionOf(scene, ['--version', 'minor'])).toBe('1.9.0');
+    expect(
+      marketPublishedVersions({
+        plan: { source: sourceOf() },
+        exec: fakeExec(),
+        home: scene.home,
+        name: '@t/demo',
+      }),
+    ).toEqual([]);
+  });
+
+  it('目录与 legacy 都没有时按空索引处理，不产生 warn', async () => {
+    const scene = sceneWithMarket();
+    const warnings = [];
+    expect(
+      marketPublishedVersions({
+        plan: { source: sourceOf() },
+        exec: fakeExec(),
+        home: scene.home,
+        name: '@t/demo',
+        warn: (message) => warnings.push(message),
+      }),
+    ).toEqual([]);
+    expect(warnings).toEqual([]);
+    expect(await changelogVersionOf(scene, ['--version', 'minor'])).toBe('1.9.0');
+  });
+
+  it('坏条目与坏 legacy 仍变成 warn，并回退为空列表', () => {
+    const badEntry = sceneWithMarket({ files: { 'market/@t/demo.json': '{' } });
+    const entryWarnings = [];
+    expect(
+      marketPublishedVersions({
+        plan: { source: sourceOf() },
+        exec: fakeExec(),
+        home: badEntry.home,
+        name: '@t/demo',
+        warn: (message) => entryWarnings.push(message),
+      }),
+    ).toEqual([]);
+    expect(entryWarnings).toHaveLength(1);
+    expect(entryWarnings[0]).toContain('market/ 里有不合规的条目');
+    const badLegacy = sceneWithMarket({
+      files: { 'market.json': JSON.stringify({ format: 2, plugins: [] }) },
+    });
+    const legacyWarnings = [];
+    expect(
+      marketPublishedVersions({
+        plan: { source: sourceOf() },
+        exec: fakeExec(),
+        home: badLegacy.home,
+        name: '@t/demo',
+        warn: (message) => legacyWarnings.push(message),
+      }),
+    ).toEqual([]);
+    expect(legacyWarnings).toHaveLength(1);
+    expect(legacyWarnings[0]).toContain('market.json 不合 format 1');
   });
 });

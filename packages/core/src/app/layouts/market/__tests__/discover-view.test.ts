@@ -6,8 +6,10 @@ import {
   filterEntries,
   latestVersionOf,
   publishDateText,
+  SOURCE_FACT_LABEL_KEYS,
   sortEntries,
   sourceFromUrl,
+  sourceFactRowsOf,
   sourceFactsOf,
   sourceLabelsOf,
   sourceStateOf,
@@ -156,6 +158,47 @@ describe('发现页的纯展示逻辑', () => {
         version({ source: { type: 'git', url: 'ssh://git/r.git', commit: 'b'.repeat(40), path: 'packages/b' } }),
       ),
     ).toContainEqual({ kind: 'directory', value: 'packages/b' });
+  });
+
+  it('★ 5 种来源事实各有标签 key，行投影保持顺序与值', () => {
+    expect(SOURCE_FACT_LABEL_KEYS).toEqual({
+      package: 'panels.discover.factPackage',
+      registry: 'panels.discover.factRegistry',
+      repository: 'panels.discover.factRepository',
+      commit: 'panels.discover.factCommit',
+      directory: 'panels.discover.factDirectory',
+    });
+    expect(sourceFactRowsOf('@a/b', version())).toEqual([
+      { kind: 'package', labelKey: 'panels.discover.factPackage', value: '@a/b' },
+    ]);
+    expect(
+      sourceFactRowsOf('@a/b', version({ source: { type: 'npm', registry: 'https://r.example/' } })),
+    ).toEqual([
+      { kind: 'package', labelKey: 'panels.discover.factPackage', value: '@a/b' },
+      { kind: 'registry', labelKey: 'panels.discover.factRegistry', value: 'https://r.example/' },
+    ]);
+    const git = version({
+      source: { type: 'git', url: 'ssh://git/r.git', commit: 'b'.repeat(40), path: 'packages/b' },
+    });
+    expect(sourceFactRowsOf('@a/b', git)).toEqual([
+      { kind: 'repository', labelKey: 'panels.discover.factRepository', value: 'ssh://git/r.git' },
+      { kind: 'commit', labelKey: 'panels.discover.factCommit', value: 'b'.repeat(40) },
+      { kind: 'directory', labelKey: 'panels.discover.factDirectory', value: 'packages/b' },
+    ]);
+  });
+
+  it('★ omit 显式过滤 repository，其余来源事实顺序不变', () => {
+    const git = version({
+      source: { type: 'git', url: 'ssh://git/r.git', commit: 'b'.repeat(40), path: 'packages/b' },
+    });
+    expect(sourceFactRowsOf('@a/b', git, { omit: ['repository'] })).toEqual([
+      { kind: 'commit', labelKey: 'panels.discover.factCommit', value: 'b'.repeat(40) },
+      { kind: 'directory', labelKey: 'panels.discover.factDirectory', value: 'packages/b' },
+    ]);
+    expect(sourceFactRowsOf('@a/b', git, { omit: ['directory'] }).map((row) => row.kind)).toEqual([
+      'repository',
+      'commit',
+    ]);
   });
 
   it('发布时间按语言格式化；秒级时间戳；没有就不显示', () => {

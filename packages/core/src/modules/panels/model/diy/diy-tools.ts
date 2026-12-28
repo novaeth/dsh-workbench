@@ -1,18 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
-import type { DebugStore, PanelStateStore } from '@dsh-workbench/shared/host';
+import type { PanelStateStore } from '@dsh-workbench/shared/host';
 import { PANEL_STATE_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, adaptersOf, sessionIdOf } from '@dsh-workbench/shared/host';
 import type { AdapterSet, LongTaskTreeRegistry, ModulePort } from '@dsh-workbench/shared/host';
-import { registerSurfaceTool } from './diy-surface';
-import { registerDebugTools } from '../diy-browser/diy-debug-tools';
-import { registerLogTools } from './diy-logs';
-import { registerBrowserTools } from '../diy-browser/diy-browser-tools';
-import { registerSpecTool } from './diy-spec';
-import { registerBuildTool } from './diy-build';
-import { gateStateOf, registerGateTool } from './diy-gate';
-import { createDiyState, type DiyState } from '../runtime-state';
-import { registerPublishTool } from './diy-publish';
+import { gateStateOf } from './diy-gate';
+import type { DiyState } from '../runtime-state';
 import { releaseJournalOf } from '@/shared/api/host/diy-recon/diy-release-staging';
 import type { UnitRegistry } from '@/kernel/host/unit-registry';
 import { keywordsOf, reconOf } from '@/shared/api/host/diy-recon/diy-recon';
@@ -20,7 +12,7 @@ import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { reconCatalogOf } from '@/shared/api/host/diy-recon/diy-recon-fs';
 import { healthOf, publishStatusOf, renderPanel, renderStatus, statusOf, type ModuleStatus } from './diy-report';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { insideRoot } from '@/shared/api/host/diy/diy-modules';
+import { insideRoot, type DiyModule } from '@/shared/api/host/diy/diy-modules';
 import {
   asRecord,
   asText,
@@ -88,14 +80,17 @@ function unitOf(ctx: DshHostContext, root: string, raw: unknown) {
   return found;
 }
 
-export interface DiyToolRuntime {
-  readonly ctx: DshHostContext;
+export interface DiyToolRuntimeDeps {
   readonly market: MarketWriter;
   readonly panels: PanelsService;
-  readonly supply: ModulePort;
   readonly previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null;
   readonly gates: DiyState['gates'];
   readonly installRuns?: LongTaskTreeRegistry | undefined;
+}
+
+export interface DiyToolRuntime extends DiyToolRuntimeDeps {
+  readonly ctx: DshHostContext;
+  readonly supply: ModulePort;
 }
 
 export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[] = [
@@ -404,58 +399,18 @@ export const diyToolDescriptors: readonly PanelsToolDescriptor<DiyToolRuntime>[]
   },
 ];
 
-export function registerDiyTools(
-  ctx: DshHostContext,
-  market: MarketWriter,
-  panels: PanelsService,
-  debug: DebugStore,
-  previewOf: (root: string, unit: string, options?: { readonly source?: string }) => PublishPreview | null = () => null,
-  inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined> = async () => undefined,
-  state: DiyState = createDiyState(),
-  installRuns?: LongTaskTreeRegistry,
-): Array<() => void> {
-  const supply = adaptersOf(ctx).modules;
-  const tools = toolRegistryOf(ctx, '跳过 DIY 工具注册');
-  if (tools === undefined) return [];
-  const runtime: DiyToolRuntime = {
-    ctx,
-    market,
-    panels,
-    supply,
-    previewOf,
-    gates: state.gates,
-    ...(installRuns === undefined ? {} : { installRuns }),
-  };
-  const own = new Map(
-    diyToolDescriptors.map((descriptor) => [
-      descriptor.name,
-      panelsToolDefinitionOf(descriptor as PanelsToolDescriptor<DiyToolRuntime>, runtime),
-    ]),
-  );
-  const definitionOf = (name: string) => {
-    const definition = own.get(name);
-    if (definition === undefined) throw new Error(`缺少 DIY 工具描述：${name}`);
-    return tools.register(definition);
-  };
+export function diyResolveOf(ctx: DshHostContext): (root: string, raw: unknown) => DiyModule {
+  return (root, raw) => unitOf(ctx, root, raw);
+}
 
-  return [
-    definitionOf(DIY_STATUS_TOOL),
-    definitionOf(DIY_PANEL_TOOL),
-    ...registerSurfaceTool(ctx, tools),
-    definitionOf(DIY_RECON_TOOL),
-    ...registerSpecTool(ctx, tools),
-    ...registerLogTools(ctx, tools),
-    ...(browserBridgeOn(ctx) ? registerBrowserTools(ctx, tools, state.record) : []),
-    ...registerDebugTools(ctx, tools, debug),
-    definitionOf(DIY_SHOW_TOOL),
-    definitionOf(DIY_INSTALL_TOOL),
-    registerBuildTool(ctx, tools, { resolve: (root, raw) => unitOf(ctx, root, raw) }),
-    registerGateTool(ctx, tools, { resolve: (root, raw) => unitOf(ctx, root, raw) }, state.gates),
-    registerPublishTool(ctx, tools, {
-      gates: state.gates,
-      resolve: (root, raw) => unitOf(ctx, root, raw),
-      previewOf,
-      inferredAuthorOf,
-    }),
-  ];
+export function diyToolRuntimeOf(ctx: DshHostContext, deps: DiyToolRuntimeDeps): DiyToolRuntime {
+  return {
+    ctx,
+    market: deps.market,
+    panels: deps.panels,
+    supply: adaptersOf(ctx).modules,
+    previewOf: deps.previewOf,
+    gates: deps.gates,
+    ...(deps.installRuns === undefined ? {} : { installRuns: deps.installRuns }),
+  };
 }

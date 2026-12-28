@@ -405,7 +405,7 @@ describe('宿主整链：模块等待 → 路由 → 引擎 → 阶段收尾', (
       await drainUntil(() => stageOf(runOf(chain.transport)).state === 'waiting');
       expect(runOf(chain.transport).status).toBe('needs-human');
       expect(chain.timeline.waiting()).toBe(1);
-      const ack = chain.transport.post(stopRouteOf(UNIT), { id: started.id });
+      const ack = chain.transport.post(stopRouteOf(UNIT), { id: started.id, workspace: WORKSPACE });
       expect(runOf(chain.transport).status).toBe('stopping');
       expect(await ack).toEqual({ ok: true, stopped: true });
       const done = await within(settle, '停止后没有收尾，卡在 stopping');

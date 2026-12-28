@@ -116,6 +116,45 @@ describe('请求计划', () => {
     });
   });
 
+  it('步骤失败缺码 / 缺消息 / 空消息与 hint 都按既有规则落', () => {
+    const missing = planResultsOf({ steps: { key: { ok: false } } }, ['key']);
+    expect(missing['key']).toEqual({
+      ok: false,
+      error: { code: 'parse', pageCode: 'shape', message: '这一步没读成' },
+    });
+
+    const withHint = planResultsOf(
+      { steps: { key: { ok: false, code: 'http-500', message: 'HTTP 500 boom', hint: '稍后重试', elapsedMs: 3 } } },
+      ['key'],
+    );
+    expect(withHint['key']).toEqual({
+      ok: false,
+      elapsedMs: 3,
+      error: {
+        code: 'http',
+        status: 500,
+        pageCode: 'http-500',
+        message: 'HTTP 500 boom',
+        hint: '稍后重试',
+      },
+    });
+
+    const emptyMessage = planResultsOf(
+      { steps: { key: { ok: false, code: 'shape', message: '', hint: '' } } },
+      ['key'],
+    );
+    expect(emptyMessage['key']).toEqual({
+      ok: false,
+      error: { code: 'parse', pageCode: 'shape', message: '' },
+    });
+
+    const emptyCode = planResultsOf({ steps: { key: { ok: false, code: '', message: 'x' } } }, ['key']);
+    expect(emptyCode['key']).toEqual({
+      ok: false,
+      error: { code: 'browser', pageCode: '', message: 'x' },
+    });
+  });
+
   it('计划级失败（aborted / too-many-steps）铺到每一步', () => {
     expect(planResultsOf({ ok: false, code: 'aborted', message: '已停止' }, ['a', 'b'])).toMatchObject({
       a: { ok: false, error: { code: 'aborted' } },

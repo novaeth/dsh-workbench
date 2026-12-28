@@ -1,15 +1,14 @@
 import { join } from 'node:path';
 import {
   DEFAULT_NPM_REGISTRY,
-  OPENCLI_CATALOG_ENV,
   OPENCLI_REGISTRY_ENV,
   quoteShellArg,
 } from '@dsh-workbench/shared/host';
+import { opencliCatalogPathOf } from '../foundation/opencli-command-face.js';
 import {
   OPENCLI_NPM_PACKAGE,
   isolatedRoot,
   libsPrefix,
-  toolchainOpencliDir,
 } from '../foundation/paths.js';
 import { isolatedOpencliPathOf, opencliPin, toolchainDir } from './opencli-status.js';
 import { jsonAt, textOf } from './json-file.js';
@@ -38,10 +37,7 @@ export function opencliBuiltAt(projectDir: string): string | undefined {
 }
 
 export function cliCatalogPath(): string {
-  const override = process.env[OPENCLI_CATALOG_ENV]?.trim();
-  return override === undefined || override === ''
-    ? join(toolchainOpencliDir(), 'cli-manifest.json')
-    : override;
+  return opencliCatalogPathOf();
 }
 
 export function isolatedCommand(): string {

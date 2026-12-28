@@ -6,14 +6,15 @@ import {
   IconWarningOutlineRegular,
   Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayTitleOf, latestVersionOf, publishDateText, sourceFactsOf } from './discover-view';
-import type { SourceFact } from './discover-view';
+import { displayTitleOf, latestVersionOf, publishDateText, sourceFactRowsOf } from './discover-view';
+import { DiscoverFacts } from './discover-facts';
 import { EntryAction, MarketIcon } from './discover-rows';
 import { DiscoverVersions } from './discover-versions';
 import { DiscoverDocPanel } from './discover-doc';
 import { DetailTabs, detailTabItems, type DetailTab } from '../detail/detail-tabs';
 import { MarketDetailTop } from '../../rightbar/market-detail/market-detail-top';
 import styles from '../MarketPage.module.css';
+import factStyles from './discover-facts.module.css';
 
 export interface DiscoverDetailProps {
   readonly t: Translate;
@@ -25,25 +26,11 @@ export interface DiscoverDetailProps {
   readonly onShowInstalled: (name: string) => void;
 }
 
-function factLabel(t: Translate, fact: SourceFact): string {
-  return t(
-    fact.kind === 'package'
-      ? 'panels.discover.factPackage'
-      : fact.kind === 'registry'
-        ? 'panels.discover.factRegistry'
-        : fact.kind === 'repository'
-          ? 'panels.discover.factRepository'
-          : fact.kind === 'commit'
-            ? 'panels.discover.factCommit'
-            : 'panels.discover.factDirectory',
-  );
-}
-
 function FactRow({ kind, children }: { readonly kind: string; readonly children: ReturnType<typeof h> | string }) {
   return (
-    <div className={styles.discoverFactRow}>
-      <span className={styles.discoverFactKind}>{kind}</span>
-      <span className={styles.discoverFactValue}>{children}</span>
+    <div className={factStyles.discoverFactRow}>
+      <span className={factStyles.discoverFactKind}>{kind}</span>
+      <span className={factStyles.discoverFactValue}>{children}</span>
     </div>
   );
 }
@@ -60,7 +47,7 @@ interface OverviewPanelProps {
 function OverviewPanel({ t, locale, entry, latest, market, onInstall }: OverviewPanelProps) {
   const description = marketText(entry.description, locale);
   const date = publishDateText(latest?.publishTimestamp, locale, 'long');
-  const facts = latest === undefined ? [] : sourceFactsOf(entry.name, latest);
+  const rows = latest === undefined ? [] : sourceFactRowsOf(entry.name, latest);
   return (
     <>
       {description === '' ? null : <p className={styles.discoverDetailText}>{description}</p>}
@@ -90,11 +77,7 @@ function OverviewPanel({ t, locale, entry, latest, market, onInstall }: Overview
               </a>
             </FactRow>
           )}
-          {facts.map((fact) => (
-            <FactRow key={`${fact.kind}:${fact.value}`} kind={factLabel(t, fact)}>
-              <code className={styles.discoverCode}>{fact.value}</code>
-            </FactRow>
-          ))}
+          <DiscoverFacts t={t} rows={rows} />
           {latest === undefined ? null : <FactRow kind={t('panels.discover.factPublished')}>{date}</FactRow>}
           {entry.category === undefined ? null : (
             <FactRow kind={t('panels.discover.factCategory')}>{entry.category}</FactRow>

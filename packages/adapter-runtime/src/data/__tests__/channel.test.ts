@@ -206,6 +206,28 @@ describe('channel · 端口怎么用', () => {
     }
   });
 
+  it('通道失败缺消息回退到读不到（码），不带 hint', async () => {
+    const { reader } = readerOf(
+      [{ stdout: JSON.stringify({ ok: false, code: 'shape', hint: '重试' }) }],
+      true,
+      false,
+    );
+    const result = await reader.request(COOKIE);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'parse', pageCode: 'shape', message: '读不到（shape）' },
+    });
+  });
+
+  it('通道失败缺码和消息时按 unknown 兜底', async () => {
+    const { reader } = readerOf([{ stdout: JSON.stringify({ ok: false }) }], true, false);
+    const result = await reader.request(COOKIE);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'browser', message: '读不到（unknown）' },
+    });
+  });
+
   it('text 响应原样回字符串', async () => {
     const { reader } = readerOf(
       [{ stdout: JSON.stringify({ ok: true, text: '<rss />' }) }],

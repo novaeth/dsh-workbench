@@ -17,6 +17,7 @@ const INTERNAL = new Set([
   'host/data/page-probe-runtime.ts',
   'host/data/page-probe-script.ts',
   'host/data/page-probe-types.ts',
+  'host/schema/json-schema.ts',
   'host/patch/patch-document.ts',
   'host/supply/install/workbench-manifest.ts',
   'host/supply/release/release-versions.ts',

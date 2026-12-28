@@ -27,35 +27,131 @@ export type PublishPreviewOf = (
 
 export type PublishAuthorHint = (root: string, unit: string) => Promise<string | undefined>;
 
-function labelsOf(value: unknown): readonly string[] {
-  if (!Array.isArray(value) || value.length === 0) return [];
-  const labels = value.flatMap((one) => (typeof one === 'string' ? [one.trim()] : []));
-  if (labels.length !== value.length || labels.some((one) => one === '' || /[\r\n]/u.test(one))) {
-    throw new Error('标签是 1–2 个短词：每项一行非空文字');
+export type PublishRequestResult =
+  | { readonly ok: true; readonly request: PublishRequest }
+  | { readonly ok: false; readonly problem: string };
+
+export interface PublishRequestOptions {
+  readonly labelsTooMany?: 'request' | 'approval' | undefined;
+}
+
+export interface PublishCoordinate {
+  readonly target: string;
+  readonly source?: string;
+}
+
+export interface PublishCoordinateAsk {
+  readonly target?: string | undefined;
+  readonly refresh?: boolean | undefined;
+}
+
+const TEXT_FIELDS = [
+  'target',
+  'source',
+  'version',
+  'license',
+  'changelogNote',
+  'changelogType',
+  'category',
+  'author',
+] as const;
+
+function textFieldsOf(
+  args: Readonly<Record<string, unknown>>,
+): Pick<PublishRequest, (typeof TEXT_FIELDS)[number]> {
+  return Object.fromEntries(TEXT_FIELDS.map((key) => [key, asText(args[key])])) as Pick<
+    PublishRequest,
+    (typeof TEXT_FIELDS)[number]
+  >;
+}
+
+function labelsOf(
+  value: unknown,
+  labelsTooMany: 'request' | 'approval',
+): { readonly labels: readonly string[] } | { readonly problem: string } {
+  if (!Array.isArray(value) || value.length === 0) return { labels: [] };
+  const labels: string[] = [];
+  for (const one of value) {
+    if (typeof one !== 'string') return { problem: '标签是 1–2 个短词：每项一行非空文字' };
+    const trimmed = one.trim();
+    if (trimmed === '' || /[\r\n]/u.test(trimmed)) {
+      return { problem: '标签是 1–2 个短词：每项一行非空文字' };
+    }
+    labels.push(trimmed);
   }
   const unique = [...new Set(labels)];
   if (unique.length > 2) {
-    throw new Error(`标签最多两个（收到 ${String(unique.length)} 个）；挑选最能说明模块用途的`);
+    return {
+      problem:
+        labelsTooMany === 'approval'
+          ? `标签最多两个（收到 ${String(unique.length)} 个）。挑选最能说明该模块用途的 1–2 个。`
+          : `标签最多两个（收到 ${String(unique.length)} 个）；挑选最能说明模块用途的`,
+    };
   }
-  return unique;
+  return { labels: unique };
 }
 
-export function publishRequestOf(raw: unknown): PublishRequest {
+function requestProblemOf(request: Omit<PublishRequest, 'labels'>): string | undefined {
+  if (request.target === 'local' && (request.refresh || request.verify)) {
+    return 'target=local 不能和 refresh / verify 一起用：留在本机既没有元数据可刷，也没有可核验的发布。';
+  }
+  if (request.refresh && request.target !== '' && request.target !== 'market') {
+    return '刷新只对模块市场：target 只能空（按市场）或 market，其余出口不支持 refresh。';
+  }
+  if (request.refresh && request.version !== '') {
+    return '刷新市场元数据不接受 version：它不升版本、不重发产物。去掉 version 再来一次。';
+  }
+  if (
+    !request.verify &&
+    request.target !== 'local' &&
+    request.target !== '' &&
+    request.target !== 'market' &&
+    request.source !== '' &&
+    !request.refresh
+  ) {
+    return 'source 只用于模块市场：其他出口不接受 source，不能静默写索引。';
+  }
+  if (/[\r\n]/u.test(request.category)) {
+    return '分类只接受一个短词，不能包含换行。';
+  }
+  return undefined;
+}
+
+export function publishRequestOf(
+  raw: unknown,
+  options: PublishRequestOptions = {},
+): PublishRequestResult {
   const args = asRecord(raw);
-  return {
-    target: asText(args['target']),
-    source: asText(args['source']),
-    version: asText(args['version']),
-    license: asText(args['license']),
-    changelogNote: asText(args['changelogNote']),
-    changelogType: asText(args['changelogType']),
-    labels: labelsOf(args['labels']),
-    category: asText(args['category']),
-    author: asText(args['author']),
+  const fields: Omit<PublishRequest, 'labels'> = {
+    ...textFieldsOf(args),
     verify: args['verify'] === true,
     resume: args['resume'] === true,
     refresh: args['refresh'] === true,
   };
+  const problem = requestProblemOf(fields);
+  if (problem !== undefined) return { ok: false, problem };
+  const labels = labelsOf(args['labels'], options.labelsTooMany ?? 'request');
+  if (!('labels' in labels)) return { ok: false, problem: labels.problem };
+  const request: PublishRequest = { ...fields, labels: labels.labels };
+  return { ok: true, request };
+}
+
+export function publishCoordinateOf(
+  preview: PublishPreview | null,
+  asked: PublishCoordinateAsk = {},
+): PublishCoordinate {
+  const target =
+    asked.refresh === true
+      ? 'market'
+      : asked.target !== undefined && asked.target !== ''
+        ? asked.target
+        : preview?.market !== undefined
+          ? 'market'
+          : preview?.registry !== undefined
+            ? 'team'
+            : 'tarball';
+  const source = target === 'market' ? preview?.market?.sourceId : undefined;
+  return { target, ...(source === undefined ? {} : { source }) };
 }
 
 export async function publishAuthorOf(

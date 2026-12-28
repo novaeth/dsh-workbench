@@ -1,14 +1,13 @@
 import type { DataError, PlanResults, PlanStepResult, RequestPlan } from '../../contract/readers/data.js';
-import { pageFailureOf } from './page-code.js';
+import { pageErrorOf, readPageAnswer } from './page-answer.js';
 
 function stepError(one: Record<string, unknown>, loginUrl: string | undefined): DataError {
-  const pageCode = typeof one['code'] === 'string' ? one['code'] : 'shape';
-  return {
-    message: typeof one['message'] === 'string' ? one['message'] : '这一步没读成',
-    ...pageFailureOf(pageCode, loginUrl),
-    pageCode,
-    ...(typeof one['hint'] === 'string' && one['hint'] !== '' ? { hint: one['hint'] } : {}),
-  };
+  const answer = readPageAnswer(one, { defaultPageCode: 'shape' });
+  const error = pageErrorOf(answer, {
+    ...(loginUrl === undefined ? {} : { loginUrl }),
+    defaultMessage: typeof one['message'] === 'string' ? one['message'] : '这一步没读成',
+  });
+  return typeof one['code'] === 'string' && one['code'] === '' ? { ...error, pageCode: '' } : error;
 }
 
 function elapsedOf(one: Record<string, unknown>): { readonly elapsedMs?: number } {

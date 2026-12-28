@@ -6,7 +6,7 @@ import { Button, PluginArtworkDefault, Tag, Tooltip } from '@deepseek-ai/dsh-cli
 import { displayTitleOf, installBlockedOf, latestVersionOf, publishDateText } from './discover-view';
 import { useAddTask } from '../add/use-add-task';
 import type { MarketAddTask } from '../../rightbar/market-state/market-action-runtime';
-import { progressKeyOf } from '../../rightbar/market-rows/market-view-text';
+import { progressKeyOf } from '../../rightbar/market-state/market-action-spec';
 import type { Pending } from '../../rightbar/market-rows/market-pending-rows';
 import { useMarketTransient } from '../../rightbar/market-state/market-transient-state';
 import styles from '../MarketPage.module.css';

@@ -24,10 +24,9 @@ describe('市场中间态单据只从 MarketDisplayState 来', () => {
 
   it('失败卡与依赖未知都从 display 取', () => {
     const scene = read('market-sections/market-scene-view.tsx');
-    expect(scene).toContain('problems.capability');
+    expect(scene).toContain('marketSceneCardsOf');
     expect(scene).toContain('depsUnknownOf');
     const body = read('market-detail/market-body.tsx');
-    expect(body).toContain('problems?.list');
-    expect(body).toContain('problemCardOf');
+    expect(body).toContain('marketSceneCardsOf');
   });
 });

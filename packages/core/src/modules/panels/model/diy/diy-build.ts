@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   BUILD_ARTIFACTS,
   buildPushFilesOf,
@@ -21,7 +21,6 @@ import { toolchainRun, unitToolchainOf } from './diy-toolchain';
 import { DIY_BUILD_TOOL } from '../../unit';
 import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 export const BUILD_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -168,15 +167,6 @@ export const buildToolDescriptors: readonly PanelsToolDescriptor<BuildToolRuntim
   },
 ];
 
-export function registerBuildTool(
-  ctx: DshHostContext,
-  tools: DshToolRegistry,
-  deps: BuildToolDeps,
-): () => void {
-  return tools.register(
-    panelsToolDefinitionOf(buildToolDescriptors[0] as PanelsToolDescriptor<BuildToolRuntime>, {
-      ctx,
-      resolve: deps.resolve,
-    }),
-  );
+export function buildToolRuntimeOf(ctx: DshHostContext, deps: BuildToolDeps): BuildToolRuntime {
+  return { ctx, resolve: deps.resolve };
 }

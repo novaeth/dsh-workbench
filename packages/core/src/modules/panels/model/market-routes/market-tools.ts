@@ -71,9 +71,8 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
     output: MODULE_MARKET_OUTPUT,
     async execute(_raw: unknown, _exec: DshToolRunContext, runtime: MarketToolRuntime) {
       const { modules, shared } = await runtime.market.list();
-      const versions = new Map(
-        (await readModuleVersions(runtime.ctx, runtime.readPrereleaseChannels)).map((one) => [one.unit, one]),
-      );
+      const read = await readModuleVersions(runtime.ctx, runtime.readPrereleaseChannels);
+      const versions = new Map((read.ok ? read.modules : []).map((one) => [one.unit, one]));
       const listed: ListedModule[] = modules.map((entry) => {
         const version = versions.get(entry.unit);
         if (version === undefined) return entry;
@@ -85,7 +84,15 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
           ...(version.installedBlocked === undefined ? {} : { installedBlocked: version.installedBlocked }),
         };
       });
-      return { modules: listed, shared, text: render(listed, shared) };
+      const base = render(listed, shared);
+      return read.ok
+        ? { modules: listed, shared, text: base }
+        : {
+            modules: listed,
+            shared,
+            versionsProblem: read.message,
+            text: `${base}\n\n已安装模块版本信息读取失败：${read.message}`,
+          };
     },
   },
   {

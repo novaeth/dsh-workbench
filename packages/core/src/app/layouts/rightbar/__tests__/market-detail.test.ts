@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Translate } from '@dsh-workbench/shared';
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives';
@@ -268,5 +269,40 @@ describe('模块 / 插件详情页：dsh 插件详情页那套（面包屑 · �
     expect(shown).toContain('panels.market.localMark');
     expect(shown).toContain('/Users/me/my-plugin');
     expect(shown).toContain('panels.market.detailLocalDirectory');
+  });
+
+  it('★ registry 覆盖走 MarketDetail 单独入参，不修改行对象', () => {
+    const row = rowOf({
+      id: 'hello',
+      titleKey: 'hello.title',
+      pkg: '@a/hello',
+      spec: '^0.1.2',
+      registry: 'https://r.example/old/',
+      registryManaged: true,
+    });
+    const tree = MarketDetail({
+      t,
+      row,
+      pending: null,
+      failure: null,
+      notice: null,
+      onBack: () => undefined,
+      onRequest: () => undefined,
+      onRecheck: () => undefined,
+      rechecking: false,
+      registryOverride: 'https://r.example/new/',
+    });
+    const shown = texts(tree);
+
+    expect(shown).toContain('https://r.example/new/');
+    expect(shown).not.toContain('https://r.example/old/');
+    expect(row.registry).toBe('https://r.example/old/');
+  });
+
+  it('★ 详情页不再克隆行改 registry，覆盖经单独入参传给 MarketDetail', () => {
+    const page = readFileSync(new URL('../market-detail/market-detail-page.tsx', import.meta.url), 'utf8');
+
+    expect(page).not.toContain('{ ...row, registry');
+    expect(page).toContain('registryOverride={savedRegistry}');
   });
 });

@@ -111,7 +111,7 @@ export function createLongTaskActionStore(deps: LongTaskActionStoreDeps): LongTa
       translate = next;
     },
     stop(row) {
-      void run('stop', row, { id: row.id });
+      void run('stop', row, { id: row.id, workspace: row.workspace });
     },
     recheck(row, stageId) {
       void run('recheck', row, {

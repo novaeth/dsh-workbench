@@ -9,6 +9,7 @@ import type { MarketDisplayState } from '../market-rows/market-display';
 import { MarketDetail } from './market-detail';
 import { PackageRegistryDialog } from '../../market/registry/PackageRegistryDialog';
 import { pushMarketToast } from '../market-state/market-action-runtime';
+import { marketApprovalOf } from '../failure/market-failure-seat';
 import { useInstalledInfo } from '../../market/market/use-installed-info';
 import { runtimeProfileValue, useRuntimeStatuses } from '@/shared/hooks/runtime/use-runtime-capabilities';
 import { runtimeText } from '@/shared/hooks/runtime/locale-text';
@@ -59,17 +60,15 @@ export function MarketDetailPage({
   >(null);
   const savedRegistry =
     saved !== null && saved.rowId === row.id && saved.from === row.registry ? saved.registry : undefined;
-  const displayRow = savedRegistry === undefined ? row : { ...row, registry: savedRegistry ?? undefined };
   const onEditRegistry =
-    displayRow.registryManaged === true && displayRow.pkg !== undefined
+    row.registryManaged === true && row.pkg !== undefined
       ? () => setRegistryOpen(true)
       : undefined;
-  const retryAction = failure?.action;
-  const retryBuilds = failure?.pendingBuilds;
+  const approval = marketApprovalOf(failure);
   const onApproveBuilds =
-    retryAction === undefined || retryBuilds === undefined
+    approval === null
       ? undefined
-      : (): void => void onAct(row.id, retryAction, { approvedBuilds: retryBuilds });
+      : (): void => void onAct(row.id, approval.action, { approvedBuilds: approval.approvedBuilds });
   const target = targetIdOfRow(row);
   const progress = display?.progress.get(target);
   const terminal = display?.terminal.get(target);
@@ -83,7 +82,8 @@ export function MarketDetailPage({
     <>
       <MarketDetail
         t={t}
-        row={displayRow}
+        row={row}
+        registryOverride={savedRegistry}
         pending={pending}
         {...(progress === undefined ? {} : { progress })}
         {...(terminal === undefined ? {} : { terminal })}
@@ -106,11 +106,11 @@ export function MarketDetailPage({
         runtime={runtime}
         {...(onEditRegistry === undefined ? {} : { onEditRegistry })}
       />
-      {registryOpen && displayRow.pkg !== undefined && displayRow.pkg !== '' ? (
+      {registryOpen && row.pkg !== undefined && row.pkg !== '' ? (
         <PackageRegistryDialog
           t={t}
-          pkg={displayRow.pkg}
-          current={displayRow.registry}
+          pkg={row.pkg}
+          current={savedRegistry === undefined ? row.registry : savedRegistry ?? undefined}
           onClose={() => setRegistryOpen(false)}
           onSaved={(registry) => {
             setRegistryOpen(false);

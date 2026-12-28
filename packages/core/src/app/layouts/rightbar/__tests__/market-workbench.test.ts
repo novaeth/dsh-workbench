@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dictionaries } from '@dsh-workbench/shared';
 import { MARKET_DOT, MARKET_STATE_KEY, installedRows, marketActions, marketRows } from '../market-rows/market-rows';
-import { ACTION_LABEL_KEY } from '../market-rows/market-view-text';
+import { actionLabelKey } from '../market-state/market-action-spec';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import type { MarketRow } from '../market-rows/market-rows';
 
@@ -517,7 +517,7 @@ describe('市场里「工作台」自己那一行（四种处境）', () => {
   });
 
   it('★ 那颗钮就叫「更新」：Desktop 与 dsh web 一样，重启交给用户自己点', () => {
-    expect(ACTION_LABEL_KEY['update-workbench']).toBe('panels.market.update');
+    expect(actionLabelKey(undefined, 'update-workbench')).toBe('panels.market.update');
     expect(dictionaries.zh['panels.market.update']).toBe('更新');
     expect(dictionaries.en['panels.market.update']).toBe('Update');
     expect((dictionaries.zh as Record<string, string>)['panels.market.updateAndRestart']).toBeUndefined();

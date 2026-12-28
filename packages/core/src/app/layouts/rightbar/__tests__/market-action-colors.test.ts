@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { verbOf } from '../market-state/market-action-spec';
+import { MARKET_ACTION_SPECS, actionLabelKey, isHighlightAction, verbOf } from '../market-state/market-action-spec';
 import { marketActions } from '../market-rows/market-rows';
-import { ACTION_LABEL_KEY, UPDATE_ACTIONS } from '../market-rows/market-view-text';
-import type { MarketRow } from '../market-rows/market-row-types';
+import type { MarketRow, MarketRowAction } from '../market-rows/market-row-types';
 import { rowOf as baseRowOf } from './row-fixture';
 
 function rowOf(overrides: Partial<Parameters<typeof baseRowOf>[0]>): MarketRow {
@@ -12,9 +11,9 @@ function rowOf(overrides: Partial<Parameters<typeof baseRowOf>[0]>): MarketRow {
 describe('「更新」的颜色口径跟着文案走', () => {
   it('凡是文案写「更新」或「更新依赖」的动作都在更新色名单里', () => {
     const updateCopy = ['panels.market.update', 'panels.market.updateDeps'];
-    for (const action of Object.keys(ACTION_LABEL_KEY) as (keyof typeof ACTION_LABEL_KEY)[]) {
-      if (updateCopy.includes(ACTION_LABEL_KEY[action])) {
-        expect(UPDATE_ACTIONS, action).toContain(action);
+    for (const action of Object.keys(MARKET_ACTION_SPECS) as MarketRowAction[]) {
+      if (updateCopy.includes(actionLabelKey(undefined, action))) {
+        expect(isHighlightAction(action), action).toBe(true);
       }
     }
   });
@@ -30,8 +29,8 @@ describe('「更新」的颜色口径跟着文案走', () => {
   });
 
   it('依赖行的「更新依赖」也是更新色，和主按钮同一种黄', () => {
-    expect(ACTION_LABEL_KEY['update-dependency']).toBe('panels.market.updateDeps');
-    expect(UPDATE_ACTIONS).toContain('update-dependency');
+    expect(actionLabelKey(undefined, 'update-dependency')).toBe('panels.market.updateDeps');
+    expect(isHighlightAction('update-dependency')).toBe(true);
   });
 
   it('有新版本、但要走「装指定版本」的那一行：动作是 install-version，它必须带更新色', () => {
@@ -53,7 +52,7 @@ describe('「更新」的颜色口径跟着文案走', () => {
     );
 
     expect(actions).toContain('install-version');
-    expect(ACTION_LABEL_KEY['install-version']).toBe('panels.market.update');
-    expect(UPDATE_ACTIONS).toContain('install-version');
+    expect(actionLabelKey(undefined, 'install-version')).toBe('panels.market.update');
+    expect(isHighlightAction('install-version')).toBe(true);
   });
 });

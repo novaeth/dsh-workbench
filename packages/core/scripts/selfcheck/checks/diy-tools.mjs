@@ -55,6 +55,38 @@ export const checks = [
     title: '★ DIY 那一跳是窄门工具：只装本工作区里的模块（不接任意路径），装完顺手在会话的工作区上板',
     run(_ctx, report) {
       const { tools, unit, surface } = sourcesOf();
+      const oldWrappers = [
+        'registerDiyTools',
+        'registerSurfaceTool',
+        'registerSpecTool',
+        'registerLogTools',
+        'registerBuildTool',
+        'registerGateTool',
+        'registerPublishTool',
+        'registerBrowserTools',
+        'registerDebugTools',
+        'registerRecordTools',
+      ];
+      const familyFiles = [
+        'src/modules/panels/model/tools/tool-surface.ts',
+        'src/modules/panels/model/diy/diy-tools.ts',
+        'src/modules/panels/model/diy/diy-surface.ts',
+        'src/modules/panels/model/diy/diy-spec.ts',
+        'src/modules/panels/model/diy/diy-logs.ts',
+        'src/modules/panels/model/diy/diy-build.ts',
+        'src/modules/panels/model/diy/diy-gate.ts',
+        'src/modules/panels/model/diy/diy-publish.ts',
+        'src/modules/panels/model/diy-browser/diy-browser-tools.ts',
+        'src/modules/panels/model/diy-browser/diy-debug-tools.ts',
+        'src/modules/panels/model/diy-record/diy-record-tools.ts',
+      ];
+      const staleWrappers = oldWrappers.filter((name) =>
+        familyFiles.some((rel) => read(pkg(rel)).includes(name)),
+      );
+      const surfaceKept =
+        surface.includes('PANELS_TOOL_SURFACE') &&
+        surface.includes('registerPanelsToolSurface(') &&
+        staleWrappers.length === 0;
       const doorKept =
         tools.includes('insideRoot(root, found.dir)') &&
         tools.includes('modulesIn(root') &&
@@ -65,8 +97,16 @@ export const checks = [
           tools.includes('market.installBundle(found.dir') &&
           tools.includes('showOrReason(panels, found.unit, root)') &&
           unit.includes('DIY_TOOL') &&
-          surface.includes('registerDiyTools('),
-        doorKept ? '' : '它开始接调用方给的路径了 / 窄门守卫或上板那一步没了',
+          surface.includes('PANELS_TOOL_SURFACE') &&
+          surface.includes('registerPanelsToolSurface(') &&
+          staleWrappers.length === 0,
+        doorKept
+          ? staleWrappers.length === 0
+            ? surfaceKept
+              ? ''
+              : '统一家族 surface 表没接上（工具注册不再由 tool-surface 的单一表驱动）'
+            : `旧的家族注册包装还在：${staleWrappers.join('、')}`
+          : '它开始接调用方给的路径了 / 窄门守卫或上板那一步没了',
       );
     },
   },

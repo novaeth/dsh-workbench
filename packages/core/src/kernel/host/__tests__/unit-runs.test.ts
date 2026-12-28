@@ -109,7 +109,7 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     expect(read?.(new URLSearchParams())).toEqual({ ok: true, runs: [] });
   });
 
-  it('★★ 停止：stoppableOf 才发；stopping 不发', () => {
+  it('★★ 停止：带工作区且 stoppableOf 才发；stopping 不发', () => {
     const stopped: string[] = [];
     const facade = facadeOf([snapshotOf()], {
       stop: (id) => {
@@ -120,13 +120,85 @@ describe('withRunsRoute：阶段树的读口与动作', () => {
     });
     const mounted = withRunsRoute(mountResult(), 'unit', facade);
     const handle = actionOf(mounted, stopRouteOf('unit'));
-    expect(handle({ id: 'run-1' })).toEqual({ ok: true, stopped: true });
+    expect(handle({ id: 'run-1', workspace: '/w/a' })).toEqual({ ok: true, stopped: true });
     expect(stopped).toEqual(['run-1']);
     const closed = facadeOf([snapshotOf({ status: 'stopping' })], { stoppableOf: () => true });
-    expect(actionOf(withRunsRoute(mountResult(), 'unit', closed), stopRouteOf('unit'))({ id: 'run-1' })).toEqual({
+    expect(
+      actionOf(withRunsRoute(mountResult(), 'unit', closed), stopRouteOf('unit'))({
+        id: 'run-1',
+        workspace: '/w/a',
+      }),
+    ).toEqual({
       ok: false,
       text: '这条任务正在停止，等它结束后再试。',
     });
+  });
+
+  it('★★ 停止：根工作区可停子目录里的任务', () => {
+    const stopped: string[] = [];
+    const facade = facadeOf([snapshotOf({ workspace: '/w/a/sub' })], {
+      stoppableOf: () => true,
+      stop: (id) => {
+        stopped.push(id);
+        return true;
+      },
+    });
+    const handle = actionOf(withRunsRoute(mountResult(), 'unit', facade), stopRouteOf('unit'));
+    expect(handle({ id: 'run-1', workspace: '/w/a' })).toEqual({ ok: true, stopped: true });
+    expect(stopped).toEqual(['run-1']);
+  });
+
+  it('★★ 停止：缺 id / 没有这条任务保持原句；缺工作区 / 外区 / 不可停 / 已结束明确拒绝', () => {
+    const never: string[] = [];
+    const facade = facadeOf([snapshotOf({ target: 'env-prod' })], {
+      stoppableOf: () => false,
+      stop: (id) => {
+        never.push(id);
+        return true;
+      },
+    });
+    const handle = actionOf(withRunsRoute(mountResult(), 'unit', facade), stopRouteOf('unit'));
+    expect(handle({ id: 'run-1' })).toEqual({
+      ok: false,
+      text: '这条长任务不在当前工作区（位于 /w/a），未执行停止。',
+    });
+    expect(handle({ id: 'run-1', workspace: '' })).toEqual({
+      ok: false,
+      text: '这条长任务不在当前工作区（位于 /w/a），未执行停止。',
+    });
+    expect(handle({ workspace: '/w/a' })).toEqual({
+      ok: false,
+      text: '没有指明要停哪一趟，请重试。',
+    });
+    expect(handle({ id: 'run-9', workspace: '/w/a' })).toEqual({
+      ok: false,
+      text: '没有这条任务，列表可能已经变化。请重新打开面板。',
+    });
+    expect(handle({ id: 'run-1', workspace: '/w/a' })).toEqual({
+      ok: false,
+      text: '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。',
+    });
+    expect(never).toEqual([]);
+    const outside = facadeOf([snapshotOf({ workspace: '/w/b' })], { stoppableOf: () => true });
+    expect(
+      actionOf(withRunsRoute(mountResult(), 'unit', outside), stopRouteOf('unit'))({
+        id: 'run-1',
+        workspace: '/w/a',
+      }),
+    ).toEqual({
+      ok: false,
+      text: '这条长任务不在当前工作区（位于 /w/b），未执行停止。',
+    });
+    const ended = facadeOf([snapshotOf({ status: 'ok' })], {
+      stoppableOf: () => true,
+      stop: () => false,
+    });
+    expect(
+      actionOf(withRunsRoute(mountResult(), 'unit', ended), stopRouteOf('unit'))({
+        id: 'run-1',
+        workspace: '/w/a',
+      }),
+    ).toEqual({ ok: false, text: '这条任务已经结束，不能再停。' });
   });
 
   it('★★ seen 只有收尾后才成', () => {

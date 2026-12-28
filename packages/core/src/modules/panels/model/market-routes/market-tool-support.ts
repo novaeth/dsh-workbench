@@ -3,7 +3,7 @@ import { depOnlyOutdated, hostSurface, ok, refuse, runningVersionOf, seamOf } fr
 import type { BundleChange, ModuleUpdateBlock, ModuleVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { DiscoverPayload, MarketSourcesPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
-import { moduleVersionsHandler } from '@/shared/api/host/release/bundle-routes';
+import { moduleVersionFactsOf } from '@/shared/api/host/release/module-version-facts';
 import type { BundleSupply, MarketEntry } from './market';
 import type { MarketWriter } from '../market-write/intent';
 import type { SharedDependency } from '../market-transaction/market-dependency';
@@ -21,25 +21,27 @@ export interface ListedModule extends MarketEntry {
   readonly installedBlocked?: ModuleUpdateBlock;
 }
 
+export type ModuleVersionsRead =
+  | { readonly ok: true; readonly modules: readonly ModuleVersion[] }
+  | { readonly ok: false; readonly message: string };
+
 export async function readModuleVersions(
   ctx: DshHostContext,
   readPrereleaseChannels: PrereleaseChannelsOf,
-): Promise<readonly ModuleVersion[]> {
+): Promise<ModuleVersionsRead> {
   try {
-    const payload = (await moduleVersionsHandler(
+    const facts = await moduleVersionFactsOf({
       ctx,
-      seamOf(ctx),
+      seam: seamOf(ctx),
       readPrereleaseChannels,
-      runningVersionOf(import.meta.url),
-    )(new URLSearchParams())) as {
-      readonly modules?: readonly ModuleVersion[];
-    };
-    return payload.modules ?? [];
+      running: runningVersionOf(import.meta.url),
+      options: { force: false, check: true, scope: 'all' },
+    });
+    return { ok: true, modules: facts.modules };
   } catch (error) {
-    ctx.logger?.warn?.(
-      `[dsh-workbench] 读模块版本失败：${error instanceof Error ? error.message : String(error)}`,
-    );
-    return [];
+    const message = error instanceof Error ? error.message : String(error);
+    ctx.logger?.warn?.(`[dsh-workbench] 读模块版本失败：${message}`);
+    return { ok: false, message };
   }
 }
 

@@ -1,22 +1,23 @@
 import { join } from 'node:path';
 import { OPENCLI_NPM_PACKAGE, runtimeLayoutOf } from '@dsh-workbench/shared/host';
+import { opencliRuntimePathsOf } from './opencli-command-face.js';
 
 export const OPENCLI_RUNTIME_ID = 'opencli';
-export const OPENCLI_MANIFEST_FILE = 'opencli-plugin.json';
+export { OPENCLI_MANIFEST_FILE } from './opencli-command-face.js';
 export { OPENCLI_NPM_PACKAGE };
 
 const layout = (): ReturnType<typeof runtimeLayoutOf> => runtimeLayoutOf(OPENCLI_RUNTIME_ID);
 
 export function isolatedRoot(): string {
-  return layout().root;
+  return opencliRuntimePathsOf().root;
 }
 
 export function isolatedHome(): string {
-  return layout().home;
+  return opencliRuntimePathsOf().home;
 }
 
 export function userAdapterSitesDir(): string {
-  return join(isolatedHome(), '.opencli', 'clis');
+  return opencliRuntimePathsOf().sitesDir;
 }
 
 export function userAdapterSiteDir(site: string): string {
@@ -58,7 +59,7 @@ export function libsBinDir(): string {
 }
 
 export function toolchainOpencliDir(): string {
-  return join(isolatedRoot(), 'toolchain', 'node_modules', ...OPENCLI_NPM_PACKAGE.split('/'));
+  return opencliRuntimePathsOf().toolchainDir;
 }
 
 export function npmCacheDir(): string {

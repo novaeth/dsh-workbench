@@ -16,20 +16,20 @@ import { MARKET_INDEX_DIR, MARKET_INDEX_PATH } from '@dsh-workbench/shared/contr
 import {
   MARKET_ENTRIES_README_LINES,
   MARKET_INDEX_README_LINES,
-  assembleMarketIndex,
   claimOf,
-  collectMarketEntryFiles,
   gitUrlOk,
   marketArtifactPath,
   marketArtifactRoot,
   marketEntryFileOf,
   marketEntryFilesOfLegacy,
+  marketIndexDirOf,
   marketSourceKey,
   marketSourceOf,
   parseMarketIndexJson,
   parseMarketSources,
   publishDestinationOf,
   publishableSourcesOf,
+  readPublishedMarket,
   sortMarketVersions,
   workbenchRootOf,
 } from '@dsh-workbench/shared/host';
@@ -144,34 +144,15 @@ function unitOf(manifest) {
   return typeof unit === 'string' ? unit.trim() : '';
 }
 
-function indexPathOf(plan) {
-  const asked = (plan.source.path ?? '').trim();
-  const base = asked === '' ? MARKET_DIR : asked.replace(/^\/+/, '');
-  return base.replace(/\/+$/, '') || MARKET_DIR;
-}
-
-function readWorktreeIndex(workdir, dir) {
-  const root = join(workdir, dir);
-  if (existsSync(root)) {
-    const assembled = assembleMarketIndex(collectMarketEntryFiles(root));
-    if (!assembled.ok) {
-      throw new MarketIndexError(
-        `${dir}/ 里有不合规的条目：${assembled.problems.map((one) => one.detail).join('；')}`,
-        'index-write',
-      );
-    }
-    return assembled.index;
+function readWorktreeIndex(workdir, sourcePath) {
+  const published = readPublishedMarket({ worktree: workdir, sourcePath });
+  if (published.index !== undefined) return published.index;
+  if (published.problems.length === 0) return { format: 1, plugins: [] };
+  const detail = published.problems.map((one) => one.detail).join('；');
+  if (existsSync(join(workdir, published.indexPath))) {
+    throw new MarketIndexError(`${published.indexPath}/ 里有不合规的条目：${detail}`, 'index-write');
   }
-  const legacy = join(workdir, LEGACY_FILE);
-  if (!existsSync(legacy)) return { format: 1, plugins: [] };
-  const parsed = parseMarketIndexJson(readFileSync(legacy, 'utf8'));
-  if (!parsed.ok) {
-    throw new MarketIndexError(
-      `${LEGACY_FILE} 不合 format 1：${parsed.problems.map((one) => one.detail).join('；')}`,
-      'index-write',
-    );
-  }
-  return parsed.index;
+  throw new MarketIndexError(`${LEGACY_FILE} 不合 format 1：${detail}`, 'index-write');
 }
 
 function ensureClaimFree(workdir, dir, input) {
@@ -649,7 +630,7 @@ function publishSourceOf(publish) {
 
 export function marketClaim({ plan, exec, home, name, unit, publisher }) {
   const workdir = worktreeOf(plan, exec, home);
-  return claimOf(readWorktreeIndex(workdir, indexPathOf(plan)), {
+  return claimOf(readWorktreeIndex(workdir, plan.source.path), {
     name,
     publisher,
     unit,
@@ -674,7 +655,7 @@ export function updateMarketIndex(options) {
   };
   try {
     const workdir = worktreeOf(plan, exec, home);
-    const dir = indexPathOf(plan);
+    const dir = marketIndexDirOf(plan.source.path);
     const branch = plan.source.ref ?? resume?.branch ?? currentBranch(exec, workdir);
     base = { ...base, branch };
     if (resume !== undefined) {
@@ -839,7 +820,7 @@ export function refreshMarketEntry(options) {
   let phase = 'start';
   try {
     const workdir = worktreeOf(plan, exec, home);
-    const dir = indexPathOf(plan);
+    const dir = marketIndexDirOf(plan.source.path);
     if (publisher === '') throw new MarketIndexError(missingPublisherText(), 'market-owner');
     assertClean(exec, workdir);
     const branch = plan.source.ref ?? currentBranch(exec, workdir);
@@ -1003,7 +984,7 @@ export function initializeMarketRepo(options) {
 export function marketPublishedVersions({ plan, exec, home, name, warn = () => {} }) {
   try {
     const workdir = worktreeOf(plan, exec, home);
-    const entry = readWorktreeIndex(workdir, indexPathOf(plan)).plugins.find((one) => one.name === name);
+    const entry = readWorktreeIndex(workdir, plan.source.path).plugins.find((one) => one.name === name);
     return entry?.versions.map((one) => one.version) ?? [];
   } catch (error) {
     warn(messageOf(error));

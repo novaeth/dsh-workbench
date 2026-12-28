@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   commandsDigestOf,
   gatePassKeyOf,
@@ -14,7 +14,6 @@ import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { DIY_GATE_TOOL } from '../../unit';
 import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 export const GATE_TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -175,17 +174,10 @@ export const gateToolDescriptors: readonly PanelsToolDescriptor<GateToolRuntime>
   },
 ];
 
-export function registerGateTool(
+export function gateToolRuntimeOf(
   ctx: DshHostContext,
-  tools: DshToolRegistry,
   deps: GateToolDeps,
   gates: GatePassStore,
-): () => void {
-  return tools.register(
-    panelsToolDefinitionOf(gateToolDescriptors[0] as PanelsToolDescriptor<GateToolRuntime>, {
-      ctx,
-      resolve: deps.resolve,
-      gates,
-    }),
-  );
+): GateToolRuntime {
+  return { ctx, resolve: deps.resolve, gates };
 }

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createDebugStore, createWorkspaceStore } from '@dsh-workbench/shared/host';
 import type { LongTaskTreeRegistry } from '@dsh-workbench/shared/host';
 import { createPanelsService } from '../model/service';
-import { registerDiyTools } from '../model/diy/diy-tools';
+import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import { createDiyRig, panelsUnit, demoUnit } from './diy-harness';
 import { TWO_FACE_ALL } from '@/shared/api/host/diy-recon/diy-surface';
 import { panelsParseTable } from '../model/tools/parse-table';
@@ -386,11 +386,17 @@ describe('workbench_diy · 降级', () => {
       logger: { info: () => {}, warn: () => {} },
     };
     const panels = createPanelsService({ manifests: () => [panelsUnit, demoUnit], store: createWorkspaceStore({ root: rig.root() }) });
-    registerDiyTools(
+    registerPanelsToolFamilies(
       ctx as never,
-      { installBundle: async () => rig.outcomeOf('applied') } as never,
-      panels,
-      createDebugStore(),
+      {
+        market: { installBundle: async () => rig.outcomeOf('applied') },
+        panels,
+        debug: createDebugStore(),
+        previewOf: () => null,
+        inferredAuthorOf: async () => undefined,
+        state: { gates: new Map() },
+      } as never,
+      ['diy'],
     );
 
     expect(dir).toBe(path.join(rig.PACKAGES(), 'module-demo'));

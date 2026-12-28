@@ -3,8 +3,10 @@ import {
   BROWSER_SESSION_IDLE_MS,
   callsProblemOf,
   noWrite,
+  pageErrorOf,
   planProblemOf,
   planResultsOf,
+  readPageAnswer,
   recipeProblemOf,
   scriptOf,
   scriptOfMany,
@@ -28,6 +30,7 @@ import type {
   PlanResults,
   RequestRecipe,
   SubmitPlanOptions,
+  PageAnswer,
 } from '@dsh-workbench/shared/host';
 import { opencliResultOf } from '../cli/opencli-wire.js';
 import { browserRead, type BrowserReadResult } from '../browser/index.js';
@@ -42,7 +45,6 @@ import {
   asRecord,
   browserFailure,
   failure,
-  pageFailure,
   pickOf,
 } from './result.js';
 import {
@@ -52,6 +54,17 @@ import {
   type ChannelCall,
   type ChannelState,
 } from './channel.js';
+
+function pageFailureOf(answer: PageAnswer, loginUrl: string | undefined): DataResult<unknown> {
+  const pageCode = answer.ok ? '' : answer.pageCode;
+  return {
+    ok: false,
+    error: pageErrorOf(answer, {
+      ...(loginUrl === undefined ? {} : { loginUrl }),
+      defaultMessage: `读不到（${pageCode === '' ? 'unknown' : pageCode}）`,
+    }),
+  };
+}
 
 export * from './channel-plugin.js';
 export * from './legacy-upgrade.js';
@@ -219,12 +232,7 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     const box = asRecord(parsed);
     if (box === undefined) return undefined;
     if (box['ok'] !== true) {
-      const pageCode = typeof box['code'] === 'string' ? box['code'] : '';
-      const message =
-        typeof box['message'] === 'string' && box['message'] !== ''
-          ? box['message']
-          : `读不到（${pageCode === '' ? 'unknown' : pageCode}）`;
-      return pageFailure(pageCode, message, recipe.loginUrl);
+      return pageFailureOf(readPageAnswer(box, { defaultPageCode: '', includeHint: false }), recipe.loginUrl);
     }
     if (recipe.response?.kind === 'text') {
       return typeof box['text'] === 'string'
@@ -277,11 +285,8 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
     const unwrapped = unwrapBrowser(got, recipe.loginUrl);
     if (!unwrapped.ok) return unwrapped;
     const result = unwrapped.result;
-    const box = asRecord(result.value);
-    if (box !== undefined && box['ok'] === true) {
-      if ('data' in box) return { ok: true, data: box['data'] };
-      if ('text' in box) return { ok: true, data: box['text'] };
-    }
+    const answer = readPageAnswer(result.value, { successKeys: ['data', 'text'] });
+    if (answer.ok) return { ok: true, data: answer.data };
     return failure('parse', '页面脚本没有回 data / text', {
       detail: JSON.stringify(result.value).slice(0, 2000),
     });
@@ -332,18 +337,16 @@ export function createDataReader(options: DataReaderOptions = {}): DataReader {
         out[name] = failure('parse', `页面脚本没有回 ${name} 这条`);
         continue;
       }
-      if (entry['ok'] === true) {
-        if ('data' in entry) out[name] = { ok: true, data: entry['data'] };
-        else if ('text' in entry) out[name] = { ok: true, data: entry['text'] };
-        else out[name] = failure('parse', `页面脚本 ${name} 这条没有 data / text`);
+      const answer = readPageAnswer(entry, { successKeys: ['data', 'text'], includeHint: false });
+      if (answer.ok) {
+        out[name] = { ok: true, data: answer.data };
         continue;
       }
-      const pageCode = typeof entry['code'] === 'string' ? entry['code'] : '';
-      const message =
-        typeof entry['message'] === 'string' && entry['message'] !== ''
-          ? entry['message']
-          : `读不到（${pageCode === '' ? 'unknown' : pageCode}）`;
-      out[name] = pageFailure(pageCode, message, recipe.loginUrl);
+      if (entry['ok'] === true) {
+        out[name] = failure('parse', `页面脚本 ${name} 这条没有 data / text`);
+        continue;
+      }
+      out[name] = pageFailureOf(answer, recipe.loginUrl);
     }
     return out;
   }

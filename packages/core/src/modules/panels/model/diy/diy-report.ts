@@ -9,6 +9,7 @@ import type { GateState } from './diy-gate';
 
 import type { UnitApplyRecord } from '@/kernel/host/unit-registry';
 import { moduleBuildFacts } from '@/shared/api/host/diy/diy-facts';
+import { publishCoordinateOf } from '../publish/publish-request';
 import {
   shapeOf,
   syncStateOf,
@@ -367,13 +368,9 @@ function versionHintOf(preview: PublishPreview): string {
 
 function coordinateOf(preview: PublishPreview): string {
   if (preview.sourcesProblem === 'unreadable') return '坐标：先修复模块来源配置，再按 status 重看出口';
-  const market = preview.market;
-  if (market !== undefined) {
-    const source = market.sourceId;
-    return `坐标：target=market${source === undefined ? '' : `、source=${source}`}\n${versionHintOf(preview)}`;
-  }
-  const head = preview.registry === undefined ? '坐标：target=tarball' : '坐标：target=team';
-  return `${head}\n${versionHintOf(preview)}`;
+  const coordinate = publishCoordinateOf(preview);
+  const source = coordinate.source === undefined ? '' : `、source=${coordinate.source}`;
+  return `坐标：target=${coordinate.target}${source}\n${versionHintOf(preview)}`;
 }
 
 function sourcesOf(preview: PublishPreview): string | undefined {

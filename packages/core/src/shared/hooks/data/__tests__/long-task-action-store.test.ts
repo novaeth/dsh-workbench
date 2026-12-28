@@ -30,6 +30,7 @@ const row = (id = 'r1', unit = 'issues'): ShellLongTaskRow =>
   ({
     id,
     unit,
+    workspace: '/w/x',
     status: 'running',
     snapshot: { stages: [{ id: 's1' }] },
   }) as unknown as ShellLongTaskRow;
@@ -48,7 +49,7 @@ describe('长任务动作 store：一条协议，一处错误文案', () => {
     expect(store.getState().busy).toEqual({ kind: 'stop', id: 'r1' });
     expect(calls[0]).toEqual({
       resource: stopRouteOf('issues'),
-      body: { id: 'r1' },
+      body: { id: 'r1', workspace: '/w/x' },
       networkText: 'T:longTask.error.stopNetwork',
     });
     release({ ok: true, value: undefined });

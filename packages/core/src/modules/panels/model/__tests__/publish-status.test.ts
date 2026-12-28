@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 
 import { publishStatusOf } from '../diy/diy-report';
+import { publishCoordinateOf } from '../publish/publish-request';
+import { publishVerdict } from '../publish/publish-approval';
 import { createGatePassStore, GATE_COMMANDS, gateStateOf } from '../diy/diy-gate';
 import { commandsDigestOf, issueGatePass } from '@/shared/api/host/diy/diy-gate-pass';
 
@@ -183,6 +185,38 @@ describe('发布状态：同一份事实的投影', () => {
     );
     expect(tarball).toContain('发布出口：安装包');
     expect(tarball).toContain('坐标：target=tarball');
+  });
+});
+
+describe('坐标一致性：审批与状态报告读同一个 helper', () => {
+  const cases: readonly { readonly preview: PublishPreview; readonly argued: string }[] = [
+    { preview: MARKET, argued: 'market' },
+    {
+      preview: { ...MARKET, market: undefined, registry: 'https://npm.example.test/' },
+      argued: 'team',
+    },
+    { preview: { ...MARKET, market: undefined }, argued: 'tarball' },
+  ];
+
+  it('状态报告写出的 target / source 就是 helper 的返回', () => {
+    for (const { preview } of cases) {
+      const coordinate = publishCoordinateOf(preview);
+      const source = coordinate.source === undefined ? '' : `、source=${coordinate.source}`;
+      expect(publishStatusOf(preview, { now: NOW })).toContain(
+        `坐标：target=${coordinate.target}${source}\n`,
+      );
+    }
+  });
+
+  it('审批按同一 helper 解出默认出口', () => {
+    for (const { preview, argued } of cases) {
+      const verdict = publishVerdict(
+        { name: 'workbench_diy_publish', arguments: { unit: 'demo', version: '9.9.9' } },
+        () => ({ ok: true, preview }),
+      );
+      expect(verdict.kind).toBe('ask');
+      expect(verdict.kind === 'ask' ? verdict.reason : '').toContain(`→ ${argued}`);
+    }
   });
 });
 

@@ -1074,7 +1074,7 @@ describe('market activity slice', () => {
 describe('spec 上的安装挂回模块行', () => {
   const PKG = '@p/module-argocd';
   const SPEC = `spec:git+ssh://git@host/market.git#abc&path:/artifacts/${PKG}`;
-  const row = (): MarketRow =>
+  const row = (extra: Partial<Parameters<typeof baseRowOf>[0]> = {}): MarketRow =>
     baseRowOf({
       id: 'argocd',
       titleKey: 'argocd',
@@ -1082,6 +1082,7 @@ describe('spec 上的安装挂回模块行', () => {
       canUpdate: true,
       canUninstall: true,
       pkg: PKG,
+      ...extra,
     });
   const removal = (startedAt: number): ActivityEntry => ({
     requestId: 'r-remove',
@@ -1146,7 +1147,7 @@ describe('spec 上的安装挂回模块行', () => {
     const display = buildMarketDisplay(
       run({ activity: [removal(20)] }),
       client(0),
-      [{ ...row(), version: { installed: '1.2.2' } }],
+      [row({ version: { installed: '1.2.2' } })],
     );
 
     expect(display.marketRows).toEqual([]);

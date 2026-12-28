@@ -50,4 +50,14 @@ describe('result · 页面码归一', () => {
     expect(pageFailure('shape', 'x').error.code).toBe('parse');
     expect(pageFailure('network', 'x').error.code).toBe('browser');
   });
+
+  it('空页面码不补 pageCode 字段，登录地址只跟 auth 走', () => {
+    expect(pageFailure('', 'x').error).toEqual({ code: 'browser', message: 'x' });
+    expect(pageFailure('AUTH_FAILED', 'x', 'https://x.test/login').error).toEqual({
+      code: 'auth',
+      pageCode: 'AUTH_FAILED',
+      helpUrl: 'https://x.test/login',
+      message: 'x',
+    });
+  });
 });

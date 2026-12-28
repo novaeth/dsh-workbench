@@ -6,6 +6,7 @@ import { dictionaries } from '@dsh-workbench/shared';
 import { marketActOf } from '../market-state/market-act';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
 import { MarketRowFailure } from '../market-sections/market-section';
+import { marketFailureSeatOf } from '../failure/market-failure-seat';
 import { toastTextOf } from '../market-rows/market-view-text';
 import { rowOf as baseRowOf } from './row-fixture';
 
@@ -331,7 +332,11 @@ describe('批量升级：过程里不刷新，收尾刷一次', () => {
     expect(failed?.card).toBeUndefined();
     expect(failed?.detail).toContain('没有写入权限');
     const html = renderToStaticMarkup(
-      h(MarketRowFailure, { t: zh, failure: failed ?? null, onRecheck: () => undefined, rechecking: false }),
+      h(MarketRowFailure, {
+        t: zh,
+        seat: failed == null ? null : marketFailureSeatOf({ t: zh, failure: failed }),
+        onRetry: () => undefined,
+      }),
     );
     expect(html).toContain('未能更新');
   });

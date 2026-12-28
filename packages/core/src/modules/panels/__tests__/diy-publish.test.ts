@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { marketSourceKey } from '@dsh-workbench/shared/host';
 import type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { panelsApprovalFor } from '../model/approval/approval-policy';
-import { PUBLISH_TIMEOUT_MS, registerPublishTool } from '../model/diy/diy-publish';
+import { PUBLISH_TIMEOUT_MS } from '../model/diy/diy-publish';
+import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import { createGatePassStore } from '../model/diy/diy-gate';
 import type { GitRunner } from '@/shared/api/host/git/git-process';
 import { inferredAuthorOf, publishPreviewOf } from '@/shared/api/host/diy-recon/diy-publish-preview';
@@ -703,6 +704,20 @@ describe('workbench_diy_publish · 推断的署名就是发布用的署名', () 
     expect(commands).toHaveLength(0);
   });
 
+  it('标签含换行：执行期错误就是同一份请求问题，不调 release', async () => {
+    rig.scaffold('demo');
+    withBin();
+    const { tool, commands } = rig.harness({ probe: [{ stdout: '{}' }] });
+
+    await expect(
+      tool(DIY_PUBLISH_TOOL)?.execute(
+        { unit: 'demo', target: 'market', labels: ['一\n二'] },
+        rig.diyExec(),
+      ),
+    ).rejects.toThrow('标签是 1–2 个短词：每项一行非空文字');
+    expect(commands).toHaveLength(0);
+  });
+
 describe('workbench_diy_publish · 审批', () => {
   it('★★ 预览按这次调用所在的工作区取：拿得到就不退回「只写本机」那句', () => {
     const seen: Array<string | undefined> = [];
@@ -1039,14 +1054,16 @@ describe('workbench_diy_publish · 注册', () => {
         return () => {};
       },
     };
-    registerPublishTool({} as never, tools as never, {
-      gates: createGatePassStore(),
-      resolve: () => {
-        throw new Error('注册时不该解析模块');
-      },
-      previewOf: () => null,
-      inferredAuthorOf: async () => undefined,
-    });
+    const ctx = { get: (key: string) => (key === 'tools' ? tools : undefined) } as never;
+    registerPanelsToolFamilies(
+      ctx,
+      {
+        state: { gates: createGatePassStore() },
+        previewOf: () => null,
+        inferredAuthorOf: async () => undefined,
+      } as never,
+      ['publish'],
+    );
     expect(seen).toEqual([DIY_PUBLISH_TOOL]);
     expect(PUBLISH_TIMEOUT_MS).toBe(30 * 60 * 1000);
   });

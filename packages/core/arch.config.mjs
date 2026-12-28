@@ -205,6 +205,14 @@ export default {
           '文件按角色平铺（types、entry、needs、verify、reconcile…）正是它收掉 install/update 互引后的形状；' +
           '再按子目录切开就会把刚收拢的 seam 又拆回去，等事务内部出现独立子域再分。',
       },
+      {
+        rule: 'S27',
+        glob: 'src/app/layouts/market/discover/**',
+        reason:
+          '发现页是一个按向导顺序平铺的切片：步骤组件、会话状态、来源读取与事实渲染共用同一组相对导入；' +
+          'discover-facts 只是 detail 与 confirm 共用的来源事实行，没有形成独立子域。' +
+          '再拆子目录会把同一向导的步骤顺序与共享组件拆散，等发现流程出现可独立的子域再分。',
+      },
     ],
   },
 };

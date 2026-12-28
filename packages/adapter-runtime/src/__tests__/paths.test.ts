@@ -6,6 +6,7 @@ import {
   npmCacheDir,
   pnpmStoreDir,
   toolchainOpencliDir,
+  userAdapterSitesDir,
   vendorPluginsDir,
 } from '../foundation/paths.js';
 
@@ -20,5 +21,6 @@ describe('隔离运行时的路径（opencli 那套布局）', () => {
     expect(pnpmStoreDir().endsWith(join('opencli', 'pnpm-store'))).toBe(true);
     expect(vendorPluginsDir().endsWith(join('opencli', 'plugins-npm', 'node_modules'))).toBe(true);
     expect(toolchainOpencliDir().endsWith(join('opencli', 'toolchain', 'node_modules', '@jackwener', 'opencli'))).toBe(true);
+    expect(userAdapterSitesDir().endsWith(join('opencli', 'home', '.opencli', 'clis'))).toBe(true);
   });
 });

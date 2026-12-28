@@ -107,6 +107,25 @@ describe('DataReader.request · 配方读', () => {
     if (!result.ok) expect(result.error.code).toBe('parse');
   });
 
+  it('配方成功只认 data / text；data 为假值也照取，value 不算成功字段', async () => {
+    const { reader } = readerOf([
+      { stdout: JSON.stringify({ ok: true, data: { ok: true, data: 0, text: 'x' } }) },
+    ]);
+    const zero = await reader.request(RECIPE);
+    expect(zero).toEqual({ ok: true, data: 0 });
+
+    const { reader: valueReader } = readerOf([
+      { stdout: JSON.stringify({ ok: true, data: { ok: true, value: 1 } }) },
+    ]);
+    const invalid = await valueReader.request(RECIPE);
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.error.code).toBe('parse');
+      expect(invalid.error.message).toBe('页面脚本没有回 data / text');
+      expect(typeof invalid.error.detail).toBe('string');
+    }
+  });
+
   it('页面回 path-missing → parse，pageCode 保留', async () => {
     const { reader } = readerOf([
       { stdout: JSON.stringify({ ok: false, code: 'path-missing', message: '返回里没有 data 这一格' }) },
@@ -192,6 +211,29 @@ describe('DataReader.requestMany · 批量读', () => {
       expect(failed.error.status).toBe(404);
       expect(failed.error.pageCode).toBe('http-404');
     }
+  });
+
+  it('逐格失败缺消息回退到读不到（码），成功只认 data / text', async () => {
+    const { reader } = readerOf([
+      {
+        stdout: JSON.stringify({
+          ok: true,
+          results: {
+            balance: { ok: false, code: 'shape', hint: '重试' },
+            feed: { ok: true, value: 1 },
+          },
+        }),
+      },
+    ]);
+    const results = await reader.requestMany(BATCH, { balance: {}, feed: {} });
+    expect(results['balance']).toEqual({
+      ok: false,
+      error: { code: 'parse', pageCode: 'shape', message: '读不到（shape）' },
+    });
+    expect(results['feed']).toEqual({
+      ok: false,
+      error: { code: 'parse', message: '页面脚本 feed 这条没有 data / text' },
+    });
   });
 
   it('换登录态失败 → 每一格都是 auth，带 helpUrl', async () => {

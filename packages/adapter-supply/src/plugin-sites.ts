@@ -7,7 +7,7 @@ import {
   type Seam,
 } from '@dsh-workbench/shared/host';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
-import { installedUserAdapterSites, opencliResultOf } from '@dsh-workbench/adapter-runtime';
+import { opencliInstalledSitesOf, opencliResultOf } from '@dsh-workbench/adapter-runtime';
 import { listInvocation } from './plugin-command.js';
 
 export interface PluginCommandArg {
@@ -245,7 +245,7 @@ async function runList(
 }
 
 function siteFilesOf(): PluginSiteListing[] {
-  return installedUserAdapterSites().map((site) => ({
+  return opencliInstalledSitesOf().map((site) => ({
     name: site.name,
     version: site.version,
     declared: site.commands,

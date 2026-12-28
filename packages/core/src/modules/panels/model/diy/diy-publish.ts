@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
@@ -29,7 +29,6 @@ import { clearGatePass, type GatePassStore } from './diy-gate';
 import { shellClientEnvOf } from '@/shared/api/host/workbench/shell-client-env';
 import { requiredTextParse } from '../tools/tool-params';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 import { publishVerdictFor } from '../publish/publish-approval';
 
 export const PUBLISH_TIMEOUT_MS = 30 * 60 * 1000;
@@ -296,7 +295,9 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
     async execute(raw: unknown, exec: DshToolRunContext, deps: PublishToolRuntime) {
       const { root, found, seam, bin } = await unitToolchainOf(deps.ctx, exec, deps.resolve, raw, '发布');
       const localVersion = asText(manifestAt(found.dir)?.['version']);
-      const request = publishRequestOf(raw);
+      const requestResult = publishRequestOf(raw);
+      if (!requestResult.ok) throw new Error(requestResult.problem);
+      const request = requestResult.request;
       const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, found.unit);
       const argv = releaseArgvOf(bin, found.dir, request, author, 'publish');
       const run = async (
@@ -387,18 +388,12 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
   },
 ];
 
-export function registerPublishTool(
-  ctx: DshHostContext,
-  tools: DshToolRegistry,
-  deps: PublishToolDeps,
-): () => void {
-  return tools.register(
-    panelsToolDefinitionOf(publishToolDescriptors[0] as PanelsToolDescriptor<PublishToolRuntime>, {
-      ctx,
-      gates: deps.gates,
-      resolve: deps.resolve,
-      previewOf: deps.previewOf,
-      inferredAuthorOf: deps.inferredAuthorOf,
-    }),
-  );
+export function publishToolRuntimeOf(ctx: DshHostContext, deps: PublishToolDeps): PublishToolRuntime {
+  return {
+    ctx,
+    gates: deps.gates,
+    resolve: deps.resolve,
+    previewOf: deps.previewOf,
+    inferredAuthorOf: deps.inferredAuthorOf,
+  };
 }

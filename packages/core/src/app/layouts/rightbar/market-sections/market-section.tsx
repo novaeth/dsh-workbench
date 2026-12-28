@@ -13,7 +13,13 @@ import {
   marketSwitchLocked,
 } from '../market-rows/market-rows';
 import { MarketLineStatus } from './market-line-status';
-import { CONFIRM_ACTIONS } from '../market-state/market-action-spec';
+import {
+  CONFIRM_ACTIONS,
+  actionLabelKey,
+  depsOnlyInstall,
+  isHighlightAction,
+  progressKeyOf,
+} from '../market-state/market-action-spec';
 import {
   progressLabelOf,
   progressRowStepText,
@@ -22,71 +28,41 @@ import {
 import { MarketRiskConfirm } from '../market-detail/market-risk-confirm';
 import { MarketDefaultSwitch } from './MarketDefaultSwitch';
 import { MarketRowCheck, type MarketRowCheckControl } from './market-row-check';
-import {
-  UPDATE_ACTIONS,
-  actionLabelKey,
-  copyAgentPromptOf,
-  depsOnlyInstall,
-  progressKeyOf,
-} from '../market-rows/market-view-text';
+import { copyAgentPromptOf } from '../market-rows/market-view-text';
 import type { Pending } from '../market-rows/market-pending-rows';
 import { CopyAgentButton } from '../market-detail/market-copy-button';
 import { packageIcon, marketRowKind } from '../market-rows/market-row-icon';
 import { BuildApproval } from '../failure/BuildApproval';
 import { FailureCard } from '../failure/FailureCard';
-import { failureCardOf, failureCodeTitleOf } from '../failure/failure-card-text';
-import { failureFactOf } from '../failure/market-failure-action';
-import { problemActionOf, rowProblemCardOf, selfUpdateFailureCardOf } from '../failure/market-problem-card';
+import {
+  marketApprovalOf,
+  marketRetryRunOf,
+  marketRowSeatOf,
+  type MarketFailureSeat,
+} from '../failure/market-failure-seat';
 import styles from '../../market/MarketPage.module.css';
 
 
 export function MarketRowFailure({
   t,
-  failure,
-  onRecheck,
-  rechecking,
+  seat,
+  onRetry,
   onApprove,
 }: {
   readonly t: Translate;
-  readonly failure: MarketFailure | null;
-  readonly onRecheck: () => void;
-  readonly rechecking: boolean;
+  readonly seat: MarketFailureSeat | null;
+  readonly onRetry: () => void;
   readonly onApprove?: (() => void) | undefined;
 }) {
-  if (failure === null) return null;
-  const builds = failure.pendingBuilds ?? [];
-  if (builds.length > 0 && onApprove !== undefined) {
+  if (seat === null) return null;
+  if (seat.approval !== null && onApprove !== undefined) {
     return (
       <div className={styles.marketFailureSeat}>
-        <BuildApproval t={t} packages={builds} action={failure.action} onApprove={onApprove} />
-      </div>
-    );
-  }
-  const selfUpdate =
-    failure.id === 'workbench:self' &&
-    (failure.failure === undefined || failure.code === 'write-failed');
-  const selfUpdateCardExtras = {
-    actionLabel: t('panels.market.retry'),
-    outputLabel: t('panels.market.problem.outputShow'),
-    hideOutputLabel: t('panels.market.problem.outputHide'),
-    actionFirst: true,
-  };
-  const model =
-    failure.card ??
-    (selfUpdate
-      ? selfUpdateFailureCardOf(t, failure.detail || failure.message)
-      : failure.failure === undefined
-        ? undefined
-        : failureCardOf(failure.failure, t));
-  if (model !== undefined) {
-    return (
-      <div className={styles.marketFailureSeat}>
-        <FailureCard
+        <BuildApproval
           t={t}
-          model={model}
-          extras={failure.card ?? (selfUpdate ? selfUpdateCardExtras : undefined)}
-          onRecheck={onRecheck}
-          rechecking={rechecking}
+          packages={seat.approval.approvedBuilds}
+          action={seat.approval.action}
+          onApprove={onApprove}
         />
       </div>
     );
@@ -95,22 +71,10 @@ export function MarketRowFailure({
     <div className={styles.marketFailureSeat}>
       <FailureCard
         t={t}
-        model={{
-          title: failureCodeTitleOf(failure.code, t) ?? t('panels.market.failure.operation'),
-          fact: failureFactOf(failure, t),
-          command: failure.command ?? '',
-          output: failure.detail ?? '',
-          exitCode: failure.exitCode ?? null,
-          fixLabel: '',
-          fix: '',
-        }}
-        extras={{
-          hideRetry: true,
-          outputLabel: t('panels.market.failure.showOutput'),
-          hideOutputLabel: t('panels.market.failure.hideOutput'),
-        }}
-        onRecheck={onRecheck}
-        rechecking={rechecking}
+        model={seat.model}
+        extras={seat.extras}
+        onRecheck={onRetry}
+        rechecking={seat.rechecking}
       />
     </div>
   );
@@ -206,7 +170,7 @@ export function MarketRowControls({
               return <CopyAgentButton key={action} t={t} prompt={copyAgentPromptOf(t, row)} />;
             }
             const danger = CONFIRM_ACTIONS.some((one) => one === action);
-            const update = UPDATE_ACTIONS.includes(action) || depsOnlyInstall(row, action);
+            const update = isHighlightAction(action) || depsOnlyInstall(row, action);
             return (
               <Button
                 key={action}
@@ -310,14 +274,9 @@ function MarketLine({
     row.note === undefined &&
     row.selfUpdateProgress === undefined;
   const clickable = row.pkg !== undefined && onOpenDetail !== undefined;
-  const problemModel = row.problem === undefined ? undefined : rowProblemCardOf(t, row);
-  const problemAction = (): void => {
-    const action = problemActionOf(row);
-    if (action === undefined) onRecheck();
-    else onAct(action);
-  };
-  const failureAction =
-    failure?.onRetry ?? (failure?.retry === undefined ? onRecheck : () => onAct(failure.retry as MarketRowAction));
+  const seat = marketRowSeatOf({ t, row, failure, rechecking });
+  const retry =
+    seat.kind === 'none' ? undefined : marketRetryRunOf(seat.retry, { onAct, onRecheck });
   return (
     <li className={styles.marketRow} data-open={clickable ? 'true' : undefined}>
       <span className={styles.marketIcon} aria-hidden="true">
@@ -380,17 +339,22 @@ function MarketLine({
         />
       </div>
 
-      {problemModel === undefined || failure !== null ? null : (
+      {seat.kind === 'problem' ? (
         <div className={styles.marketFailureSeat}>
-          <FailureCard t={t} model={problemModel} extras={problemModel} onRecheck={problemAction} rechecking={rechecking} />
+          <FailureCard
+            t={t}
+            model={seat.model}
+            extras={seat.model}
+            onRecheck={retry ?? onRecheck}
+            rechecking={seat.rechecking}
+          />
         </div>
-      )}
+      ) : null}
 
       <MarketRowFailure
         t={t}
-        failure={failure}
-        onRecheck={failureAction}
-        rechecking={rechecking}
+        seat={seat.kind === 'failure' ? seat : null}
+        onRetry={retry ?? onRecheck}
         onApprove={onApprove}
       />
     </li>
@@ -471,8 +435,9 @@ export function MarketSection({
               onAct={(action) => request(row.id, action)}
               onApprove={() => {
                 const failed = failureOf(row.id);
-                if (failed?.pendingBuilds !== undefined && failed.action !== undefined) {
-                  void act(row.id, failed.action, { approvedBuilds: failed.pendingBuilds });
+                const approval = marketApprovalOf(failed);
+                if (approval !== null) {
+                  void act(row.id, approval.action, { approvedBuilds: approval.approvedBuilds });
                 }
               }}
               onDefault={(next) => onDefault?.(row.id, next)}

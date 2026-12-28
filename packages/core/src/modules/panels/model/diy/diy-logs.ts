@@ -1,10 +1,9 @@
-import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { OUTPUT, plainJson } from './diy-context';
 import { pageAt } from '../diy-browser/diy-page';
 import { actBrowser, actErrorOf } from '../diy-browser/diy-browser-act';
 import { DIY_LOGS_READ_TOOL, DIY_LOGS_STOP_TOOL, DIY_LOGS_WATCH_TOOL } from '../../unit';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 
 const LOGS_KEY = '__dshDiyLogs';
 const LOGS_CAP = 200;
@@ -227,8 +226,6 @@ export const logToolDescriptors: readonly PanelsToolDescriptor<LogToolRuntime>[]
   },
 ];
 
-export function registerLogTools(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {
-  return logToolDescriptors
-    .map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx }))
-    .map((tool) => tools.register(tool));
+export function logToolRuntimeOf(ctx: DshHostContext): LogToolRuntime {
+  return { ctx };
 }

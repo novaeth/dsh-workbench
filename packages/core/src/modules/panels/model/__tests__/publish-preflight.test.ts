@@ -277,6 +277,25 @@ describe('createPublishPreflight：弹审批之前把能判的先判掉', () => 
     expect(await preflight({ ...ASK, arguments: { unit: 'demo', verify: true } })).toBeUndefined();
     expect(rig.requests).toHaveLength(0);
   });
+
+  it('请求字段非法（标签含换行）：把同一请求问题作为预检失败返回，不跑 seam', async () => {
+    withBin(root);
+    withGatePass(root, dir);
+    const rig: Rig = { root, requests: [] };
+    const preflight = preflightWithGates(
+      withSeam(rig, [{ match: '--help', exitCode: 0, stdout: '--preflight' }]),
+      { root: () => root, previewOf: () => null, inferredAuthorOf: async () => undefined },
+    );
+
+    const reason = await preflight({
+      ...ASK,
+      arguments: { unit: 'demo', target: 'team', labels: ['一\n二'] },
+    });
+
+    expect(reason).toContain('发布前检查未通过');
+    expect(reason).toContain('标签是 1–2 个短词：每项一行非空文字');
+    expect(rig.requests).toHaveLength(0);
+  });
 });
 
 describe('门禁凭据开关关着：不凭通行证，退回询问', () => {

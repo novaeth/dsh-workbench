@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { OPENCLI_PIN } from '@dsh-workbench/shared/host';
+import { OPENCLI_CATALOG_ENV, OPENCLI_PIN } from '@dsh-workbench/shared/host';
 
 async function load(dshHome: string, home: string) {
   vi.resetModules();
@@ -62,6 +62,16 @@ describe('opencli 隔离运行时', () => {
     expect(runtime.isolatedCommand()).toBe(
       join('/tmp/dshhome', 'workbench', 'opencli', 'bin', process.platform === 'win32' ? 'opencli.cmd' : 'opencli'),
     );
+  });
+
+  it('catalog 路径在隔离工具链里，OPENCLI_CATALOG_ENV 可覆盖', async () => {
+    const runtime = await load('/tmp/dshhome', '/tmp/realhome');
+    const root = join('/tmp/dshhome', 'workbench', 'opencli');
+    expect(runtime.cliCatalogPath()).toBe(
+      join(root, 'toolchain', 'node_modules', '@jackwener', 'opencli', 'cli-manifest.json'),
+    );
+    vi.stubEnv(OPENCLI_CATALOG_ENV, '/tmp/alt-manifest.json');
+    expect(runtime.cliCatalogPath()).toBe('/tmp/alt-manifest.json');
   });
 });
 

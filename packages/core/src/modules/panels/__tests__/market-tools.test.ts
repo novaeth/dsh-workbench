@@ -152,6 +152,30 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     expect(String(rcListed.text)).toContain('1.0.0 → 1.9.0-rc.0');
   });
 
+  it('★ 版本读取失败：市场清单照旧，失败原因写进结果文本并带 versionsProblem', async () => {
+    const base = fakeAdapterSet();
+    const adapters = fakeAdapterSet({
+      modules: {
+        ...base.modules,
+        readBundleManager: () => {
+          throw new Error('版本读取炸了');
+        },
+      },
+    });
+    const h = harness({
+      manifests: [unit('issues', 'demo'), unit('builds', 'build')],
+      statuses: { issues: 'missing', builds: 'missing' },
+      adapters,
+    });
+
+    const payload = await call(h, MODULES_LIST_TOOL, {});
+
+    expect(String(payload.text)).toContain('issues · 未安装');
+    expect(String(payload.text)).toContain('builds · 未安装');
+    expect(String(payload.text)).toContain('已安装模块版本信息读取失败：版本读取炸了');
+    expect(payload['versionsProblem']).toBe('版本读取炸了');
+  });
+
   it('★ 名字即动作：每把工具的参数里都没有 action 那一格（别退回去）', () => {
     const h = harness({ manifests: [unit('issues', 'demo')] });
 

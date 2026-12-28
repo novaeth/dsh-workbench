@@ -17,6 +17,7 @@ export interface MarketDetailFact {
 
 export interface MarketDetailFactsOptions {
   readonly onEditRegistry?: (() => void) | undefined;
+  readonly registryOverride?: string | null | undefined;
 }
 
 const DIRECT_SOURCE = /^(?:git\+|git:|github:|gitlab:|bitbucket:|https?:|ssh:|file:|link:|workspace:|\.{0,2}\/|\/)/i;
@@ -40,6 +41,7 @@ export function localPathOf(row: MarketRow): string | undefined {
 export function installSourceOf(
   row: MarketRow,
   t: Translate,
+  registryOverride?: string | null | undefined,
 ): { readonly text: string; readonly code: boolean } {
   const spec = row.spec?.trim() ?? '';
   const linked = /^(?:link:|file:)/i.test(spec);
@@ -49,7 +51,7 @@ export function installSourceOf(
     return { text: t('panels.market.detailLocalDirectory'), code: false };
   }
   if (spec !== '' && isDirectSourceSpec(spec)) return { text: spec, code: true };
-  const registry = row.registry?.trim() ?? '';
+  const registry = (registryOverride === undefined ? row.registry : registryOverride)?.trim() ?? '';
   if (registry !== '') return { text: registry, code: true };
   return { text: t('panels.market.detailUnknown'), code: false };
 }
@@ -143,9 +145,9 @@ export function marketDetailFacts(
   options?: MarketDetailFactsOptions | undefined,
 ): readonly MarketDetailFact[] {
   const facts: MarketDetailFact[] = infoFactsOf(info);
-  const source = installSourceOf(row, t);
+  const source = installSourceOf(row, t, options?.registryOverride);
   const managed = row.registryManaged === true;
-  const registry = row.registry?.trim() ?? '';
+  const registry = (options?.registryOverride === undefined ? row.registry : options.registryOverride)?.trim() ?? '';
   const unknownSource = source.text === t('panels.market.detailUnknown');
   if (!(managed && (source.text === registry || (registry === '' && unknownSource)))) {
     addFact(facts, 'panels.market.detailSource', source.text, source.code);

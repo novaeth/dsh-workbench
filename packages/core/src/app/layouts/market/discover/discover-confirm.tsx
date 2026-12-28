@@ -8,17 +8,18 @@ import type {
   GitTransportKind,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { Button, IconWarningOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives';
-import { displayTitleOf, installBlockedOf, sourceFactsOf } from './discover-view';
+import { displayTitleOf, installBlockedOf, sourceFactRowsOf } from './discover-view';
+import { DiscoverFacts } from './discover-facts';
 import { DiscoverTransport } from './discover-transport';
 import { MarketIcon } from './discover-rows';
 import { useGitTransport } from './use-git-transport';
 import { useAddTask } from '../add/use-add-task';
 import styles from '../MarketPage.module.css';
 
-export interface DiscoverChoice {
+export type DiscoverChoice = {
   readonly entry: DiscoverEntry;
   readonly version: DiscoverVersionRow;
-}
+};
 
 export interface DiscoverConfirmProps {
   readonly t: Translate;
@@ -43,20 +44,6 @@ export function DiscoverConfirm({ t, locale, choice, transports, onCancel, onCon
   );
 }
 
-function factLabel(t: Translate, kind: string): string {
-  return t(
-    kind === 'package'
-      ? 'panels.discover.factPackage'
-      : kind === 'registry'
-        ? 'panels.discover.factRegistry'
-        : kind === 'repository'
-          ? 'panels.discover.factRepository'
-          : kind === 'commit'
-            ? 'panels.discover.factCommit'
-            : 'panels.discover.factDirectory',
-  );
-}
-
 function DiscoverConfirmBody({
   t,
   locale,
@@ -69,9 +56,9 @@ function DiscoverConfirmBody({
   const host = git === null ? undefined : gitAddressOf(git.url)?.host;
   const transport = useGitTransport(git, host === undefined ? undefined : transports[host]);
   const title = displayTitleOf(choice.entry, locale) || choice.entry.name;
-  const facts = sourceFactsOf(choice.entry.name, choice.version).filter(
-    (fact) => git === null || fact.kind !== 'repository',
-  );
+  const rows = sourceFactRowsOf(choice.entry.name, choice.version, {
+    ...(git === null ? {} : { omit: ['repository'] }),
+  });
   const ready = git === null || transport.ready;
   const task = useAddTask();
 
@@ -113,20 +100,7 @@ function DiscoverConfirmBody({
         </div>
         {git === null ? null : <DiscoverTransport t={t} transport={transport} />}
         <div className={styles.discoverFacts}>
-          {choice.entry.author === undefined ? null : (
-            <div className={styles.discoverFactRow}>
-              <span className={styles.discoverFactKind}>{t('panels.discover.factAuthor')}</span>
-              <span className={styles.discoverFactValue}>{choice.entry.author}</span>
-            </div>
-          )}
-          {facts.map((fact) => (
-            <div key={`${fact.kind}:${fact.value}`} className={styles.discoverFactRow}>
-              <span className={styles.discoverFactKind}>{factLabel(t, fact.kind)}</span>
-              <span className={styles.discoverFactValue}>
-                <code className={styles.discoverCode}>{fact.value}</code>
-              </span>
-            </div>
-          ))}
+          <DiscoverFacts t={t} rows={rows} author={choice.entry.author} />
         </div>
         {ready ? (
           <p className={styles.discoverNotice} role="note">

@@ -149,7 +149,8 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
     const row = read('market-sections/market-section.tsx');
 
     expect(row).toMatch(/danger \? 'wb-dangerAction' : update \? styles\.marketUpdateAction/);
-    expect(read('market-rows/market-view-text.ts')).toContain('UPDATE_ACTIONS');
+    expect(read('market-rows/market-view-text.ts')).not.toContain('UPDATE_ACTIONS');
+    expect(row).toContain('isHighlightAction(action)');
     expect(row).toMatch(/\{t\(actionLabelKey\(row, action\)\)\}/);
     expect(row).not.toContain('marketIconAction');
   });
@@ -159,7 +160,7 @@ describe('两屏的分工：市场管机器级默认、面板管本工作区', (
 
     expect(read('market-sections/market-line-status.tsx')).toMatch(/<StateDot state=\{marketDotOf\(row\)\} size=\{9\} \/>/);
     expect(read('board/dependency-line.tsx')).toMatch(/<StateDot state=\{SHARED_DOT\[state\]\} size=\{9\} \/>/);
-    expect(shared).toMatch(/UPDATE_ACTIONS\.includes\(action\) \? styles\.marketUpdateAction : undefined/);
+    expect(shared).toMatch(/isHighlightAction\(action\) \? styles\.marketUpdateAction : undefined/);
     expect(read('board/dependency-line.tsx')).toContain('{stateText ?? t(SHARED_STATE_KEY[state])}');
   });
 

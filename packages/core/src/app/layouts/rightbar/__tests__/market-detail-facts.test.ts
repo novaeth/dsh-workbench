@@ -157,6 +157,41 @@ describe('详情页的「来源信息」：模块 / 插件 / 索引给的新版�
     expect(opened).toBe(1);
   });
 
+  it('★ 详情页的 registry 覆盖走单独入参，来源与注册表都按覆盖值显示，不改原行', () => {
+    const row = rowOf({
+      pkg: '@a/hello',
+      spec: '^0.1.2',
+      registry: 'https://r.example/old/',
+      registryManaged: true,
+    });
+    const facts = marketDetailFacts(row, t, null, undefined, { registryOverride: 'https://r.example/new/' });
+
+    expect(facts.find((fact) => fact.labelKey === 'panels.market.detailSource')).toBeUndefined();
+    expect(facts.find((fact) => fact.labelKey === 'panels.market.detailRegistry')?.value).toBe(
+      'https://r.example/new/',
+    );
+    expect(row.registry).toBe('https://r.example/old/');
+  });
+
+  it('★ registry 覆盖为 null 时回到跟随默认，原行不变', () => {
+    const row = rowOf({
+      pkg: '@a/hello',
+      spec: '^0.1.2',
+      registry: 'https://r.example/old/',
+      registryManaged: true,
+    });
+    const facts = marketDetailFacts(row, t, null, undefined, {
+      registryOverride: null,
+      onEditRegistry: () => undefined,
+    });
+
+    expect(facts.find((fact) => fact.labelKey === 'panels.market.detailSource')).toBeUndefined();
+    expect(facts.find((fact) => fact.labelKey === 'panels.market.detailRegistry')?.value).toBe(
+      'panels.market.registryFollow',
+    );
+    expect(row.registry).toBe('https://r.example/old/');
+  });
+
   it('★ 还没读到 registry 也留一个「跟随默认」入口', () => {
     const facts = marketDetailFacts(
       rowOf({ pkg: '@a/hello', spec: '^0.1.2', registryManaged: true }),

@@ -6,6 +6,7 @@ import type { MarketFailure, MarketRowAction } from '../market-rows/market-row-t
 import { SHARED_STATE_KEY, sharedActions, type SharedRow } from '../market-rows/market-rows';
 import { packageIcon, sharedRowKind } from '../market-rows/market-row-icon';
 import { MarketRowFailure } from '../market-sections/market-section';
+import { marketFailureSeatOf } from '../failure/market-failure-seat';
 import { SharedActions } from '../shell/shared-actions';
 import { sharedDetailFacts } from './market-detail-facts';
 import type { Pending } from '../market-rows/market-pending-rows';
@@ -65,6 +66,7 @@ export function SharedDetail({
   const version = row.version?.installed ?? row.version?.latest;
   const pkg = sharedPackageOf(row);
   const facts = sharedDetailFacts(row, t, info);
+  const failureSeat = failure === null ? null : marketFailureSeatOf({ t, failure, rechecking });
   const idPrefix = `shared-detail-${row.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   return marketDetailShell({
     rowId: row.id,
@@ -106,9 +108,8 @@ export function SharedDetail({
             {installedDescription(info)}
             <MarketRowFailure
               t={t}
-              failure={failure}
-              onRecheck={onRecheck}
-              rechecking={rechecking}
+              seat={failureSeat}
+              onRetry={onRecheck}
               onApprove={onApproveBuilds}
             />
             <section className={styles.discoverSection}>

@@ -17,7 +17,7 @@ const ALLOWED = new Map([
   ['src/shared/api/host/diy-recon/diy-types.ts', new Set(['cache'])],
   ['src/shared/api/host/git/git-probe.ts', new Set(['probeCache', 'inFlight'])],
   ['src/shared/api/host/release/bundle-version-blocks.ts', new Set(['holdLog'])],
-  ['src/shared/api/host/release/bundle-routes.ts', new Set(['refusalLog'])],
+  ['src/shared/api/host/release/module-version-facts.ts', new Set(['refusalLog'])],
   ['src/modules/panels/model/market-transaction/market-remove.ts', new Set(['chain'])],
   ['src/modules/panels/model/publish/publish-preflight.ts', new Set(['supported'])],
 ]);

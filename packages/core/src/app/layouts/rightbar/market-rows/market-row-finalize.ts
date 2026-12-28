@@ -138,49 +138,17 @@ export function finalizeRow(seed: MarketRowSeed): MarketRow {
   return row;
 }
 
-function seedOf(row: MarketRow): MarketRowSeed {
+function seedFor(row: MarketRow): MarketRowSeed {
   const stored = SEEDS.get(row);
   if (stored !== undefined) return stored;
-  const updateActions = row.actions.some(
-    (action) =>
-      action === 'update' ||
-      action === 'update-bundle' ||
-      action === 'install-version' ||
-      action === 'update-dependency' ||
-      action === 'update-plugin' ||
-      action === 'update-workbench',
-  );
-  return {
-    ...row,
-    kind: row.kind ?? 'module',
-    canInstall: row.actions.includes('install') && !row.signals.includes('deps-install'),
-    canUpdate: updateActions,
-    canUninstall:
-      row.actions.includes('uninstall') ||
-      row.actions.includes('remove-bundle') ||
-      row.actions.includes('uninstall-plugin') ||
-      row.signals.includes('handoff-only'),
-    updateFix: row.signals.includes('fixable'),
-    updateDependency: row.actions.includes('update-dependency'),
-    askAgent: row.actions.includes('ask-agent'),
-    installDeps: row.actions.includes('install') && row.signals.includes('deps-install'),
-    removeViaBundle: row.actions.includes('remove-bundle'),
-    broken:
-      row.signals.includes('unusable') &&
-      row.level !== 'unusable' &&
-      row.state !== 'unusable' &&
-      row.state !== 'unsupported' &&
-      row.state !== 'broken' &&
-      row.state !== 'blocked' &&
-      row.problem === undefined,
-    confirmRetry: row.signals.includes('retry'),
-  };
+  throw new Error(`market row seed is missing: ${row.id}`);
 }
 
 export function checkingRow(row: MarketRow): MarketRow {
+  const seed = seedFor(row);
   if (row.state !== 'unknown') return row;
   return finalizeRow({
-    ...seedOf(row),
+    ...seed,
     state: 'checking',
     stateKey: MARKET_STATE_KEY.checking,
     hint: undefined,
@@ -189,7 +157,7 @@ export function checkingRow(row: MarketRow): MarketRow {
 }
 
 export function restartRequiredRow(row: MarketRow): MarketRow {
-  const { reinstall: _reinstall, moduleUpdate: _moduleUpdate, ...rest } = seedOf(row);
+  const { reinstall: _reinstall, moduleUpdate: _moduleUpdate, ...rest } = seedFor(row);
   return finalizeRow({
     ...rest,
     state: 'inactive',
@@ -202,12 +170,12 @@ export function restartRequiredRow(row: MarketRow): MarketRow {
 }
 
 export function removedRow(row: MarketRow): MarketRow {
-  const { level: _level, ...rest } = seedOf(row);
+  const { level: _level, ...rest } = seedFor(row);
   return finalizeRow({ ...rest, state: 'missing', stateKey: 'panels.market.removed' });
 }
 
 export function unconfirmedRow(row: MarketRow): MarketRow {
-  const { stateKey: _stateKey, note: _note, level: _level, ...rest } = seedOf(row);
+  const { stateKey: _stateKey, note: _note, level: _level, ...rest } = seedFor(row);
   return finalizeRow({ ...rest, state: 'unknown', confirmRetry: true });
 }
 

@@ -39,6 +39,20 @@ export interface SourceFact {
   readonly value: string;
 }
 
+export interface SourceFactRow {
+  readonly kind: SourceFact['kind'];
+  readonly labelKey: string;
+  readonly value: string;
+}
+
+export const SOURCE_FACT_LABEL_KEYS: Readonly<Record<SourceFact['kind'], string>> = {
+  package: 'panels.discover.factPackage',
+  registry: 'panels.discover.factRegistry',
+  repository: 'panels.discover.factRepository',
+  commit: 'panels.discover.factCommit',
+  directory: 'panels.discover.factDirectory',
+};
+
 export function displayTitleOf(entry: DiscoverEntry, locale: string): string {
   return marketText(entry.title, locale) || entry.name;
 }
@@ -121,6 +135,21 @@ export function sourceFactsOf(name: string, version: DiscoverVersionRow): readon
       ? []
       : [{ kind: 'directory' as const, value: version.source.path }]),
   ];
+}
+
+export function sourceFactRowsOf(
+  name: string,
+  version: DiscoverVersionRow,
+  options?: { readonly omit?: readonly SourceFact['kind'][] },
+): readonly SourceFactRow[] {
+  const omit = options?.omit ?? [];
+  return sourceFactsOf(name, version)
+    .filter((fact) => !omit.includes(fact.kind))
+    .map((fact) => ({
+      kind: fact.kind,
+      labelKey: SOURCE_FACT_LABEL_KEYS[fact.kind],
+      value: fact.value,
+    }));
 }
 
 function dateLocale(locale: string): string {

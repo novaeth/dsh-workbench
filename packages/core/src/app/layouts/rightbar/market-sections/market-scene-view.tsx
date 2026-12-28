@@ -3,7 +3,7 @@ import type { MarketBodyProps, MarketSceneExtras } from '../market-detail/market
 import { MarketBody } from '../market-detail/market-body';
 import { MarketChecking, MarketEmpty } from './MarketStates';
 import { FailureCard } from '../failure/FailureCard';
-import { problemCardOf } from '../failure/market-problem-card';
+import { marketApprovalOf, marketRetryRunOf, marketSceneCardsOf } from '../failure/market-failure-seat';
 import { MarketUnreadableBadge } from './market-unreadable-badge';
 import { MarketDetailPage } from '../market-detail/market-detail-page';
 import { SharedDetailPage } from '../market-detail/market-shared-detail';
@@ -36,6 +36,10 @@ export function MarketSceneView({ scene }: { readonly scene: MarketScene }) {
     nothing,
     onBack,
     onBuildModule,
+    self,
+    noticeCard,
+    onSnapshotRetry,
+    snapshotRetrying,
   } = scene;
   const detailCommon = { t, display, pending, onBack, onRecheck, rechecking };
   const readFailure = display?.readFailure ?? null;
@@ -51,8 +55,9 @@ export function MarketSceneView({ scene }: { readonly scene: MarketScene }) {
         failure={sharedFailure}
         onAct={(action) => void act(detailShared.id, action)}
         onApproveBuilds={() => {
-          if (sharedFailure?.pendingBuilds !== undefined && sharedFailure.action !== undefined) {
-            void act(detailShared.id, sharedFailure.action, { approvedBuilds: sharedFailure.pendingBuilds });
+          const approval = marketApprovalOf(sharedFailure);
+          if (approval !== null) {
+            void act(detailShared.id, approval.action, { approvedBuilds: approval.approvedBuilds });
           }
         }}
       />
@@ -75,16 +80,24 @@ export function MarketSceneView({ scene }: { readonly scene: MarketScene }) {
       />
     );
   } else if (!settled) {
-    const capabilityProblem = display?.problems.capability ?? null;
-    if (capabilityProblem !== null) {
-      const card = problemCardOf(t, capabilityProblem);
+    const cards = marketSceneCardsOf({
+      t,
+      display,
+      failed,
+      self,
+      noticeCard,
+      onSnapshotRetry,
+      snapshotRetrying,
+      rechecking,
+    });
+    if (cards.capability.kind === 'card') {
       content = (
         <FailureCard
           t={t}
-          model={card}
-          extras={card}
-          onRecheck={onRecheck}
-          rechecking={rechecking}
+          model={cards.capability.model}
+          extras={cards.capability.model}
+          onRecheck={marketRetryRunOf(cards.capability.retry, { onRecheck })}
+          rechecking={cards.capability.rechecking}
         />
       );
     } else {

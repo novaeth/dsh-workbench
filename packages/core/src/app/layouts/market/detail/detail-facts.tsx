@@ -3,6 +3,7 @@ import type { Translate } from '@dsh-workbench/shared';
 import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { MarketDetailFact } from '../../rightbar/market-detail/market-detail-facts';
 import styles from '../MarketPage.module.css';
+import factStyles from '../discover/discover-facts.module.css';
 
 export function detailFacts({
   t,
@@ -30,7 +31,7 @@ export function detailFacts({
           {fact.value}
         </a>
       ) : fact.code === true ? (
-        <code className={styles.discoverCode}>{fact.value}</code>
+        <code className={factStyles.discoverCode}>{fact.value}</code>
       ) : (
         fact.value
       )}
@@ -39,13 +40,13 @@ export function detailFacts({
   return (
     <div className={styles.discoverFacts}>
       {facts.map((fact) => (
-        <div key={`${fact.labelKey}:${fact.value}`} className={styles.discoverFactRow}>
-          <span className={styles.discoverFactKind}>{t(fact.labelKey)}</span>
+        <div key={`${fact.labelKey}:${fact.value}`} className={factStyles.discoverFactRow}>
+          <span className={factStyles.discoverFactKind}>{t(fact.labelKey)}</span>
           {fact.action === undefined ? (
-            <span className={styles.discoverFactValue}>{valueOf(fact)}</span>
+            <span className={factStyles.discoverFactValue}>{valueOf(fact)}</span>
           ) : (
             <span className={styles.discoverFactEnd}>
-              <span className={styles.discoverFactValue}>{valueOf(fact)}</span>
+              <span className={factStyles.discoverFactValue}>{valueOf(fact)}</span>
               <Button
                 type="button"
                 size="sm"

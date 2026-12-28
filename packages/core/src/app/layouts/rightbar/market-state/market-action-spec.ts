@@ -257,6 +257,23 @@ export function toastKeyOf(row: MarketRow | undefined, action: MarketRowAction):
   return copyOf(row, action).toastKey;
 }
 
+export function isHighlightAction(action: MarketRowAction): boolean {
+  return MARKET_ACTION_SPECS[action].highlight;
+}
+
+export function toastKeyOfKind(kind: ActivityKind, target: string): string | undefined {
+  if (kind === 'installing') return 'panels.market.toastInstalled';
+  if (kind === 'installing-deps') return 'panels.market.toastDepsInstalled';
+  if (kind === 'updating') {
+    return target === 'workbench:self'
+      ? 'panels.market.toastWorkbenchUpdated'
+      : 'panels.market.toastUpdated';
+  }
+  if (kind === 'updating-deps') return 'panels.market.toastDepsUpdated';
+  if (kind === 'removing') return 'panels.market.toastUninstalled';
+  return undefined;
+}
+
 export function confirmActionsOf(): readonly MarketRowAction[] {
   return (Object.keys(MARKET_ACTION_SPECS) as MarketRowAction[]).filter(
     (action) => MARKET_ACTION_SPECS[action].confirm,

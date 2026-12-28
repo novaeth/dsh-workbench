@@ -2,7 +2,7 @@ import { text as str } from '@dsh-workbench/shared/host';
 import { panelsToolDefinitionOf, toolRegistryOf } from './tool-registry-guard';
 import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
-import { longTaskDeepestStage, pathWithinFolder, sessionIdOf } from '@dsh-workbench/shared/host';
+import { longTaskDeepestStage, pathWithinFolder, sessionIdOf, stopLongTaskOf } from '@dsh-workbench/shared/host';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
 import { passParse } from './tool-params';
@@ -120,17 +120,15 @@ function listedOf(unit: string, snapshot: LongTaskSnapshot): ListedRun {
   };
 }
 
-function workspaceHas(root: string, workspace: string): boolean {
-  return workspace === root || pathWithinFolder(root, workspace);
-}
-
 function currentRunsOf(facade: LongTaskTreeRuns, workspace: string): readonly LongTaskSnapshot[] {
   const exact = facade.current(workspace);
   const ids = new Set(exact.map((snapshot) => snapshot.id));
   const targets = new Set(exact.map((snapshot) => snapshot.target));
   const extra = facade.recent().filter((snapshot) => {
     if (ids.has(snapshot.id) || targets.has(snapshot.target)) return false;
-    if (!workspaceHas(workspace, snapshot.workspace)) return false;
+    if (!(workspace === snapshot.workspace || pathWithinFolder(workspace, snapshot.workspace))) {
+      return false;
+    }
     targets.add(snapshot.target);
     return true;
   });
@@ -211,24 +209,53 @@ export const longTaskToolDescriptors: readonly PanelsToolDescriptor<LongTaskTool
       const id = arg(raw, 'id');
       if (unit === '' || id === '') return { text: NO_ARGS, stopped: false };
       const facade = runtime.longTaskRuns?.().get(unit);
-      const run = facade?.snapshot(id) ?? null;
-      if (facade === undefined || run === null) return { text: NO_RUN, stopped: false };
+      if (facade === undefined) return { text: NO_RUN, stopped: false };
       const workspace = await effectiveWorkspaceOf(runtime.ctx, exec);
-      if (workspace === null || !workspaceHas(workspace, run.workspace)) {
-        return { text: '这条长任务不在当前工作区（位于 ' + run.workspace + '），未执行停止。', stopped: false };
+      const outcome = stopLongTaskOf({
+        runs: facade,
+        unit,
+        id,
+        workspace,
+        by: sessionIdOf(exec) ?? undefined,
+      });
+      if (outcome.kind === 'stopped') {
+        return {
+          text:
+            '已请求停止：' +
+            outcome.unit +
+            ' · ' +
+            outcome.target +
+            '（' +
+            outcome.id +
+            '）。模块完成之后才会变成已停止。',
+          stopped: true,
+        };
       }
-      if (run.status === 'stopping') {
-        return { text: '这条长任务正在停止（' + unit + ' · ' + run.target + '）；完成后状态变为已停止，无需重复调用。', stopped: false };
+      if (outcome.kind === 'missing-id') return { text: NO_ARGS, stopped: false };
+      if (outcome.kind === 'not-found') return { text: NO_RUN, stopped: false };
+      if (outcome.kind === 'no-workspace' || outcome.kind === 'out-of-workspace') {
+        return {
+          text: '这条长任务不在当前工作区（位于 ' + outcome.workspace + '），未执行停止。',
+          stopped: false,
+        };
       }
-      if (!facade.stoppableOf(id)) {
+      if (outcome.kind === 'already-stopping') {
+        return {
+          text:
+            '这条长任务正在停止（' +
+            outcome.unit +
+            ' · ' +
+            outcome.target +
+            '）；完成后状态变为已停止，无需重复调用。',
+          stopped: false,
+        };
+      }
+      if (outcome.kind === 'not-stoppable') {
         return { text: '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。', stopped: false };
       }
-      if (!facade.stop(id, sessionIdOf(exec) ?? undefined)) {
-        return { text: '这条长任务已不在运行（' + statusWord(run.status) + '），未重复执行。', stopped: false };
-      }
       return {
-        text: '已请求停止：' + unit + ' · ' + run.target + '（' + id + '）。模块完成之后才会变成已停止。',
-        stopped: true,
+        text: '这条长任务已不在运行（' + statusWord(outcome.status) + '），未重复执行。',
+        stopped: false,
       };
     },
   },

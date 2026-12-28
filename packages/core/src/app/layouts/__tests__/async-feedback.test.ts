@@ -35,7 +35,8 @@ describe('每一次异步操作都要自己显形（ADR-0039）', () => {
     const wizard = read('market/add/AddModuleWizard.tsx');
 
     expect(row).toContain('progressKeyOf(row, running.action)');
-    expect(read('rightbar/market-rows/market-view-text.ts')).toContain('PROGRESS_KEY[action]');
+    expect(read('rightbar/market-state/market-action-spec.ts')).toContain('export function progressKeyOf');
+    expect(read('rightbar/market-rows/market-view-text.ts')).not.toContain('PROGRESS_KEY');
     expect(row).toContain('<Spinner size={14} />');
     for (const screen of [task, wizard]) {
       expect(screen).toContain('<AddModuleResultActions');

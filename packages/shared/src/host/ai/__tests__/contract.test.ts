@@ -258,4 +258,49 @@ describe('schema 校验', () => {
     expect(problemsOf({}, schema)).toEqual([]);
     expect(problemsOf({}, schema, true).length).toBe(1);
   });
+
+  it('四类问题各自给出既有句子，必填路径落在子字段上', () => {
+    expect(problemsOf({}, { 'x-unknown': true }, true)).toEqual([
+      { path: '$', problem: '不认识的 schema 关键字：x-unknown' },
+    ]);
+    expect(problemsOf(true, { type: ['string', 'number'] })).toEqual([
+      { path: '$', problem: '类型应为 string | number' },
+    ]);
+    expect(problemsOf('看板', { enum: ['board', 'once'] })).toEqual([
+      { path: '$', problem: '取值不在枚举里' },
+    ]);
+    expect(problemsOf({}, { required: ['a'] })).toEqual([]);
+    expect(problemsOf({}, { required: ['a'], properties: {} })).toEqual([
+      { path: '$.a', problem: '缺必填字段' },
+    ]);
+  });
+
+  it('问题顺序与路径：未知关键字 → 类型失败即返回 → 枚举 → 必填 → 子项', () => {
+    const schema: JsonSchema = {
+      type: 'object',
+      'x-unknown': true,
+      enum: [{ a: 1 }],
+      required: ['a'],
+      properties: { a: { type: 'string' } },
+    };
+    expect(problemsOf({ a: 1 }, schema, true)).toEqual([
+      { path: '$', problem: '不认识的 schema 关键字：x-unknown' },
+      { path: '$', problem: '取值不在枚举里' },
+      { path: '$.a', problem: '类型应为 string' },
+    ]);
+    expect(problemsOf('x', schema, true)).toEqual([
+      { path: '$', problem: '不认识的 schema 关键字：x-unknown' },
+      { path: '$', problem: '类型应为 object' },
+    ]);
+  });
+
+  it('integer 只收整数，起点路径可换', () => {
+    expect(problemsOf(2, { type: 'integer' })).toEqual([]);
+    expect(problemsOf(2.5, { type: 'integer' })).toEqual([
+      { path: '$', problem: '类型应为 integer' },
+    ]);
+    expect(problemsOf({ a: 1 }, { properties: { a: { type: 'string' } } }, false, '值')).toEqual([
+      { path: '值.a', problem: '类型应为 string' },
+    ]);
+  });
 });

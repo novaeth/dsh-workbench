@@ -1,27 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry } from '@dsh-workbench/shared/host';
-import { createFlowHost, createRecordStore } from '@dsh-workbench/shared/host';
-import { registerPanelTools } from '@/modules/panels/model/tools/tools';
-import { registerMarketTools } from '@/modules/panels/model/market-routes/market-tools';
-import { registerDiyTools } from '@/modules/panels/model/diy/diy-tools';
-import { registerRecordTools } from '@/modules/panels/model/diy-record/diy-record-tools';
-import { registerLongTaskTools } from '@/modules/panels/model/tools/long-task-tools';
-import { registerDiyPlanTool } from '@/modules/panels/model/flow/plan';
-import { registerDiyStepTool } from '@/modules/panels/model/flow/step-tool';
-import { createDiyFlowRuns } from '@/modules/panels/model/flow/runs';
-import { DIY_BOARD_FLOW } from '@/modules/panels/model/flow/definitions';
-import { registerToolboxTools } from '@/modules/panels/model/tools/toolbox-tools';
-import { registerDiagTools } from '@/modules/panels/model/tools/diag-tool';
-import { registerLogTools } from '@/modules/panels/model/tools/log-tool';
 import { createToolbox } from '@/modules/panels/model/tools/toolbox';
 import {
+  PANELS_TOOL_FAMILY_IDS,
+  registerPanelsToolFamilies,
+  registerPanelsToolSurface,
+  type PanelsToolFamilyId,
+  type PanelsToolSurfaceDeps,
+} from '@/modules/panels/model/tools/tool-surface';
+import { panelsToolDescriptorsOf } from '@/modules/panels/model/tools/panels-tool-descriptors';
+import {
+  DIAG_TOOL,
   DIY_BUILD_TOOLS,
+  DIY_BUILD_TOOL,
   DIY_DEBUG_TOOLS,
+  DIY_DEBUG_START_TOOL,
   DIY_FLOW_TOOLS,
+  DIY_GATE_TOOL,
+  DIY_LOGS_WATCH_TOOL,
   DIY_PACK_TOOLS,
   DIY_PAGE_TOOLS,
+  DIY_PLAN_TOOL,
   DIY_PROBE_TOOLS,
+  DIY_PUBLISH_TOOL,
+  DIY_RECON_TOOL,
   DIY_RECORD_TOOLS,
+  DIY_RECORD_PREPARE_TOOL,
+  DIY_SHOW_TOOL,
+  DIY_STATE_TOOL,
+  DIY_STATUS_TOOL,
+  DIY_STEP_TOOL,
+  DIY_SURFACE_TOOL,
+  DIY_SPEC_TOOL,
+  LONG_TASKS_LIST_TOOL,
+  LOGS_TOOL,
+  MODULES_LIST_TOOL,
+  PANELS_LIST_TOOL,
   TOOLBOX_LIST_TOOL,
   TOOLBOX_TOOLS,
 } from '@/modules/panels/unit';
@@ -49,8 +63,26 @@ const DIY_PACK_NAMES = {
 
 type Surface = 'toolbox' | 'manage' | 'diagnose' | 'diy';
 
-function registered(surface: Surface): DshToolDefinition[] {
+function surfaceDeps(): PanelsToolSurfaceDeps {
+  const none = {} as never;
+  return {
+    toolbox: createToolbox({ manifests: () => [] }),
+    panels: none,
+    market: none,
+    readPrereleaseChannels: () => [],
+    debug: none,
+    previewOf: () => null,
+    inferredAuthorOf: async () => undefined,
+    state: {} as never,
+    record: none,
+    deployment: 'web',
+    diyRuns: none,
+  } as unknown as PanelsToolSurfaceDeps;
+}
+
+function toolCtx(options: { readonly bridge?: boolean; readonly withTools?: boolean } = {}) {
   const seen: DshToolDefinition[] = [];
+  const infos: string[] = [];
   const registry = {
     register: (definition: DshToolDefinition) => {
       seen.push(definition);
@@ -58,34 +90,31 @@ function registered(surface: Surface): DshToolDefinition[] {
     },
   };
   const ctx = {
-    get: (key: string) => (key === 'tools' ? (registry as unknown as DshToolRegistry) : undefined),
-    logger: { info: () => {}, warn: () => {} },
+    get: (key: string) => {
+      if (key === 'tools') return options.withTools === false ? undefined : (registry as unknown as DshToolRegistry);
+      if (key === 'workbenchAdapters') {
+        return options.bridge === undefined
+          ? undefined
+          : ({ runtime: { capabilities: () => ({ browserBridge: options.bridge }) } } as never);
+      }
+      return undefined;
+    },
+    logger: { info: (message: string) => infos.push(message), warn: () => {} },
   } as unknown as DshHostContext;
-  const none = {} as never;
+  return { ctx, seen, infos };
+}
 
-  if (surface === 'toolbox') {
-    registerToolboxTools(ctx, createToolbox({ manifests: () => [] }));
-    return seen;
-  }
-  if (surface === 'manage') {
-    registerPanelTools(ctx, none);
-    registerMarketTools(ctx, none, () => [], none);
-    registerLongTaskTools(ctx, undefined);
-    return seen;
-  }
-  if (surface === 'diagnose') {
-    registerDiagTools(ctx);
-    registerLogTools(ctx);
-    return seen;
-  }
-  const runs = createDiyFlowRuns({ host: createFlowHost(), flow: DIY_BOARD_FLOW, onEnd: () => {} });
-  registerDiyTools(ctx, none, none, none);
-  registerRecordTools(ctx, createRecordStore());
-  registerDiyPlanTool(ctx, runs);
-  registerDiyStepTool(ctx, runs);
-  registerPanelTools(ctx, none);
-  registerMarketTools(ctx, none, () => [], none);
-  registerLongTaskTools(ctx, undefined);
+function registered(surface: Surface): DshToolDefinition[] {
+  const { ctx, seen } = toolCtx();
+  const deps = surfaceDeps();
+  const familyOf: Readonly<Record<Exclude<Surface, 'diy'>, readonly PanelsToolFamilyId[]>> = {
+    toolbox: ['toolbox'],
+    manage: ['panel', 'market', 'longTask'],
+    diagnose: ['diag', 'diagnoseLog'],
+  };
+  if (surface === 'diy') registerPanelsToolSurface(ctx, deps);
+  else registerPanelsToolFamilies(ctx, deps, familyOf[surface]);
+  if (surface !== 'diy') return seen;
   const family = new Set<string>(DIY_PACK_TOOLS);
   return seen.filter((tool) => family.has(tool.name));
 }
@@ -137,6 +166,57 @@ const TOTAL_OF = (surface: Surface): string =>
   )} 字`;
 
 describe('工具面是常驻上下文：话要一句顶一句', () => {
+  it('★ 统一 surface 表驱动注册：工具集合与族一致，且按现有注册顺序排列', () => {
+    const { ctx, seen } = toolCtx();
+    registerPanelsToolSurface(ctx, surfaceDeps());
+    const names = seen.map((tool) => tool.name);
+
+    expect([...names].sort()).toEqual(panelsToolDescriptorsOf().map((descriptor) => descriptor.name).sort());
+    const order = [
+      TOOLBOX_LIST_TOOL,
+      DIAG_TOOL,
+      LOGS_TOOL,
+      PANELS_LIST_TOOL,
+      MODULES_LIST_TOOL,
+      DIY_STATUS_TOOL,
+      DIY_SURFACE_TOOL,
+      DIY_RECON_TOOL,
+      DIY_SPEC_TOOL,
+      DIY_LOGS_WATCH_TOOL,
+      DIY_STATE_TOOL,
+      DIY_DEBUG_START_TOOL,
+      DIY_SHOW_TOOL,
+      DIY_BUILD_TOOL,
+      DIY_GATE_TOOL,
+      DIY_PUBLISH_TOOL,
+      DIY_PLAN_TOOL,
+      DIY_STEP_TOOL,
+      DIY_RECORD_PREPARE_TOOL,
+      LONG_TASKS_LIST_TOOL,
+    ];
+    const positions = order.map((name) => names.indexOf(name));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect([...positions].sort((left, right) => left - right)).toEqual(positions);
+    expect(PANELS_TOOL_FAMILY_IDS).toHaveLength(18);
+  });
+
+  it('★ 浏览器桥关闭：browser 族不注册，其余族照旧（logs 仍在）', () => {
+    const { ctx, seen } = toolCtx({ bridge: false });
+    registerPanelsToolSurface(ctx, surfaceDeps());
+    const names = new Set(seen.map((tool) => tool.name));
+
+    expect(names.has(DIY_STATE_TOOL)).toBe(false);
+    expect(names.has(DIY_LOGS_WATCH_TOOL)).toBe(true);
+    expect(names.has(DIY_STATUS_TOOL)).toBe(true);
+  });
+
+  it('缺 tools 服务：不注册并打出跳过日志', () => {
+    const { ctx, seen, infos } = toolCtx({ withTools: false });
+    expect(registerPanelsToolSurface(ctx, surfaceDeps())).toEqual([]);
+    expect(seen).toEqual([]);
+    expect(infos).toContain('[dsh-workbench] 没有 tools 服务，跳过面板工具注册');
+  });
+
   it('★ 参数 schema 只用 dsh 认的关键字（多一个 maxLength / pattern 这种：整把工具注册当场被判 UNSUPPORTED_SCHEMA，夹具里看不出来）', () => {
     const offenders = (['toolbox', 'manage', 'diy'] as const).flatMap((surface) =>
       registered(surface).flatMap((tool) => schemaKeyOffenders(tool.parameters, tool.name)),

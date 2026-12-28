@@ -1,4 +1,3 @@
-import { panelsToolDefinitionOf, toolRegistryOf } from '../tools/tool-registry-guard';
 import { RECORD_READ_PARAMS, RECORD_STOP_PARAMS } from './diy-record-params';
 import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { RecordStore } from '@dsh-workbench/shared/host';
@@ -322,7 +321,7 @@ export const recordToolDescriptors: readonly PanelsToolDescriptor<RecordToolRunt
   },
 ];
 
-export function registerRecordTools(
+export function recordToolRuntimeOf(
   ctx: DshHostContext,
   store: RecordStore,
   live: LiveCaptures = createLiveCaptures(),
@@ -330,10 +329,8 @@ export function registerRecordTools(
   flow?: RecordFlowPort,
   deployment: 'web' | 'desktop' = 'desktop',
   notices?: HeldNotices | undefined,
-): readonly (() => void)[] {
-  const tools = toolRegistryOf(ctx, '跳过录制交接工具注册');
-  if (tools === undefined) return [];
-  const runtime: RecordToolRuntime = {
+): RecordToolRuntime {
+  return {
     ctx,
     store,
     live,
@@ -343,7 +340,4 @@ export function registerRecordTools(
     notices,
     segments: new Map<string, number>(),
   };
-  return recordToolDescriptors.map((descriptor) =>
-    tools.register(panelsToolDefinitionOf(descriptor, runtime)),
-  );
 }

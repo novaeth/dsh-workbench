@@ -6,11 +6,14 @@ import type {
   LongTaskSnapshot,
   LongTaskTreeChange,
   LongTaskTreeRuns,
+  UnitMountResult,
 } from '@dsh-workbench/shared/host';
+import { stopRouteOf } from '@dsh-workbench/shared/host';
 import { panelsFactsOf } from '../unit/handoff';
 import { registerLongTaskTools, type LongTaskRunsLookup } from '../tools/long-task-tools';
 import { LONG_TASKS_LIST_TOOL, LONG_TASKS_STOP_TOOL } from '../../unit';
 import { stageOf } from '../../../../shared/api/host/__tests__/long-task-fixtures';
+import { withRunsRoute } from '../../../../kernel/host/unit-runs';
 
 const NOW = '2026-10-21T00:00:00.000Z';
 
@@ -473,12 +476,81 @@ describe('workbench_long_tasks_stop：四面围栏与四类回执', () => {
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
   });
 
-  it('★ 不知道会话在哪个工作区：一样拒（围栏保守的那一侧）', async () => {
+  it('★ 不知道会话在哪个工作区：按原句明确拒绝', async () => {
     const runs = inventory('running');
     const result = await run(LONG_TASKS_STOP_TOOL, runs, { unit: 'inventory', id: 'run-1' }, execAt(null, 's1'));
 
     expect(result['text']).toBe('这条长任务不在当前工作区（位于 /w/x），未执行停止。');
     expect(runs().get('inventory')?.snapshot('run-1')?.status).toBe('running');
+  });
+
+  it('★★ 路由与工具对围栏 / stoppable / 无工作区给同一套拒绝', async () => {
+    const mounted = (): UnitMountResult => ({
+      routes: {},
+      registerTools: () => [],
+    });
+    const routeHandle = (facade: LongTaskTreeRuns): ((payload: unknown) => unknown) => {
+      const mountedResult = withRunsRoute(mounted(), 'inventory', facade);
+      const action = (mountedResult.actions ?? []).find(
+        (item) => item.resource === stopRouteOf('inventory'),
+      );
+      if (action === undefined) throw new Error('没有 stop 动作');
+      return action.handle;
+    };
+    const outside = registryOf({
+      id: 'run-1',
+      target: 'env-prod',
+      mode: 'running',
+      workspace: '/w/y',
+    });
+    const unstoppable = registryOf({
+      id: 'run-1',
+      target: 'env-prod',
+      mode: 'running',
+      workspace: '/w/x',
+      stoppable: false,
+    });
+    const live = registryOf({ id: 'run-1', target: 'env-prod', mode: 'running', workspace: '/w/x' });
+    const outsideText = '这条长任务不在当前工作区（位于 /w/y），未执行停止。';
+    const unstoppableText = '这条长任务无法停止：模块没有接中断信号，只能等它运行结束。';
+    const noWorkspaceText = '这条长任务不在当前工作区（位于 /w/x），未执行停止。';
+
+    expect(routeHandle(outside)({ id: 'run-1', workspace: '/w/x' })).toEqual({
+      ok: false,
+      text: outsideText,
+    });
+    expect(
+      (await run(
+        LONG_TASKS_STOP_TOOL,
+        seeded([['inventory', outside]]),
+        { unit: 'inventory', id: 'run-1' },
+        execAt('/w/x', 's1'),
+      ))['text'],
+    ).toBe(outsideText);
+    expect(routeHandle(unstoppable)({ id: 'run-1', workspace: '/w/x' })).toEqual({
+      ok: false,
+      text: unstoppableText,
+    });
+    expect(
+      (await run(
+        LONG_TASKS_STOP_TOOL,
+        seeded([['inventory', unstoppable]]),
+        { unit: 'inventory', id: 'run-1' },
+        execAt('/w/x', 's1'),
+      ))['text'],
+    ).toBe(unstoppableText);
+    expect(routeHandle(live)({ id: 'run-1' })).toEqual({ ok: false, text: noWorkspaceText });
+    expect(
+      (await run(
+        LONG_TASKS_STOP_TOOL,
+        seeded([['inventory', live]]),
+        { unit: 'inventory', id: 'run-1' },
+        execAt(null, 's1'),
+      ))['text'],
+    ).toBe(noWorkspaceText);
+    expect(outside.snapshot('run-1')?.status).toBe('running');
+    expect(unstoppable.snapshot('run-1')?.status).toBe('running');
+    expect(live.snapshot('run-1')?.status).toBe('running');
   });
 
   it('★ 没有注册表 → 没有这一趟', async () => {

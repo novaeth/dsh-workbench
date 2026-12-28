@@ -11,7 +11,8 @@ import type { PackageKind } from '../market-rows/market-row-icon';
 import { MarketRowControls, MarketRowFailure } from '../market-sections/market-section';
 import { marketDetailTitle } from './market-detail-title';
 import { FailureCard } from '../failure/FailureCard';
-import { problemActionOf, problemCardCarriesNote, rowProblemCardOf } from '../failure/market-problem-card';
+import { problemCardCarriesNote } from '../failure/market-problem-card';
+import { marketRetryRunOf, marketRowSeatOf } from '../failure/market-failure-seat';
 import { SharedActions } from '../shell/shared-actions';
 import { marketDetailFacts, type MarketRuntimeFact } from './market-detail-facts';
 import type { MarketProgress, TerminalState } from '../market-rows/market-display';
@@ -67,6 +68,7 @@ export interface MarketDetailProps extends InstalledDetailCommonProps {
   readonly depsUnknown?: boolean | undefined;
   readonly runtime?: MarketRuntimeFact | undefined;
   readonly onEditRegistry?: (() => void) | undefined;
+  readonly registryOverride?: string | null | undefined;
 }
 
 export function MarketDetail({
@@ -91,23 +93,22 @@ export function MarketDetail({
   depsUnknown = false,
   runtime,
   onEditRegistry,
+  registryOverride,
 }: MarketDetailProps) {
   const activeTab = tab ?? 'overview';
   const title = marketRowTitle(row, t);
   const facts = marketDetailFacts(row, t, info, runtime, {
     ...(onEditRegistry === undefined ? {} : { onEditRegistry }),
+    ...(registryOverride === undefined ? {} : { registryOverride }),
   });
   const version = row.version?.installed;
   const stateText = row.state === 'installed' ? undefined : t(row.stateKey ?? MARKET_STATE_KEY[row.state]);
   const terminalText = terminalTextOf(stateText, terminal, t);
-  const problemModel = row.problem === undefined ? undefined : rowProblemCardOf(t, row);
-  const hiddenNote = problemModel !== undefined && problemCardCarriesNote(row.problem);
+  const hiddenNote = problemCardCarriesNote(row.problem);
   const noteText = row.note === undefined || hiddenNote ? null : t(row.note.key, row.note.params);
-  const problemAction = (): void => {
-    const action = problemActionOf(row);
-    if (action === undefined) onRecheck();
-    else onRequest(action);
-  };
+  const seat = marketRowSeatOf({ t, row, failure, rechecking });
+  const retry =
+    seat.kind === 'none' ? undefined : marketRetryRunOf(seat.retry, { onAct: onRequest, onRecheck });
   const idPrefix = `installed-detail-${row.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   return marketDetailShell({
     rowId: row.id,
@@ -152,14 +153,19 @@ export function MarketDetail({
             {notice === null ? null : <p className={styles.discoverDetailText}>{notice}</p>}
             <MarketRowFailure
               t={t}
-              failure={failure}
-              onRecheck={onRecheck}
-              rechecking={rechecking}
+              seat={seat.kind === 'failure' ? seat : null}
+              onRetry={onRecheck}
               onApprove={onApproveBuilds}
             />
-            {problemModel === undefined || failure !== null ? null : (
-              <FailureCard t={t} model={problemModel} extras={problemModel} onRecheck={problemAction} rechecking={rechecking} />
-            )}
+            {seat.kind === 'problem' ? (
+              <FailureCard
+                t={t}
+                model={seat.model}
+                extras={seat.model}
+                onRecheck={retry ?? onRecheck}
+                rechecking={seat.rechecking}
+              />
+            ) : null}
             {row.hint === undefined ? null : <p className={styles.discoverMuted}>{t(row.hint.key, row.hint.params)}</p>}
             {noteText === null ? null : (
               <p className={row.note?.tone === 'alert' ? styles.discoverError : styles.discoverMuted}>

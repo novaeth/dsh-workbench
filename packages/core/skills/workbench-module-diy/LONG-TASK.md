@@ -11,7 +11,7 @@
 - 没有整趟级写入口（无 `ctx.root`）：要「整趟的结果」就挂最后一步。回执值只回给模块，不进快照。
 - 干预必须有 `hint` / `actions` / `fields` 之一（只有 `title` 抛错）；旧路径用 `ctx.need(intervention, { recheck })`。
 - 等待可自动继续：`waitForHuman(ctx, intervention, { check })`；入口、默认值与三种等待见 [WAIT.md](WAIT.md)。
-- 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；工作台只对声明可停的任务画停止钮，agent 工具也据此拒绝。
+- 停止：`stoppable: true` 且 `run` 看 `ctx.signal`；停止钮、工具与动作路由共用判定（带 `workspace`）。
 - 列表 / 卡片 / 详情都由工作台从阶段树派生：模块不写 `view`、不轮询。
 - `contracts` 查 `define` 的 key / stoppable / stages；`workbench_long_tasks_list` 与 stop 仍共用宿主那一份读口。左栏点与「工作台任务」也读阶段树；结束的行被看到后调 `seen`。
 

@@ -1,4 +1,4 @@
-import type { ApprovalCall, DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { ApprovalCall, DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { sessionIdOf } from '@dsh-workbench/shared/host';
 import type { DebugMove, DebugRefusal, DebugState, DebugStore } from '@dsh-workbench/shared/host';
 import { asRecord, asText, OUTPUT, plainJson, unitsOf, workspaceOf } from '../diy/diy-context';
@@ -15,7 +15,6 @@ import type {
   PanelsToolApprovalDeps,
   PanelsToolDescriptor,
 } from '../tools/tool-descriptor';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 import { argsOf, askOf, pair, shortHeadline } from '../approval/approval';
 
 const EMPTY: Record<string, unknown> = { type: 'object', properties: {}, additionalProperties: false };
@@ -288,12 +287,6 @@ export const debugToolDescriptors: readonly PanelsToolDescriptor<DebugToolRuntim
   },
 ];
 
-export function registerDebugTools(
-  ctx: DshHostContext,
-  tools: DshToolRegistry,
-  store: DebugStore,
-): readonly (() => void)[] {
-  return debugToolDescriptors
-    .map((descriptor) => panelsToolDefinitionOf(descriptor, { ctx, store }))
-    .map((tool) => tools.register(tool));
+export function debugToolRuntimeOf(ctx: DshHostContext, store: DebugStore): DebugToolRuntime {
+  return { ctx, store };
 }

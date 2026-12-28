@@ -44,6 +44,7 @@ describePosix('runtimeSeedPaths', () => {
     const root = '/dsh/workbench';
     const paths = runtimeSeedPaths(root);
     expect(paths.entryDir).toBe('/dsh/workbench/bin');
+    expect(paths.opencliRoot).toBe('/dsh/workbench/opencli');
     expect(paths.opencliBin).toBe('/dsh/workbench/opencli/bin/opencli');
     expect(paths.opencliHome).toBe('/dsh/workbench/opencli/home');
     expect(paths.opencliLibs).toBe('/dsh/workbench/opencli/libs');

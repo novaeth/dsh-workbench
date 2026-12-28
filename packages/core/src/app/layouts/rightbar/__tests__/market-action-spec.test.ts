@@ -12,9 +12,11 @@ import {
   CONFIRM_ACTIONS,
   confirmActionsOf,
   depsOnlyInstall,
+  isHighlightAction,
   progressKeyOf,
   steadyOf,
   toastKeyOf,
+  toastKeyOfKind,
   updateVerdictApplies,
   verbOf,
   verbOfAction,
@@ -53,6 +55,7 @@ const BASE: Readonly<
       readonly swapUntil: boolean;
       readonly targetKind: MarketActionTargetKind;
       readonly updateVerdict: boolean;
+      readonly highlight: boolean;
     }
   >
 > = {
@@ -68,6 +71,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: false,
   },
   update: {
     verb: 'update-deps',
@@ -81,6 +85,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: true,
   },
   'update-bundle': {
     verb: 'update',
@@ -94,6 +99,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: true,
+    highlight: true,
   },
   'install-version': {
     verb: 'update-version',
@@ -107,6 +113,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'spec',
     updateVerdict: false,
+    highlight: true,
   },
   uninstall: {
     verb: 'remove',
@@ -120,6 +127,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: false,
   },
   'remove-bundle': {
     verb: 'remove',
@@ -133,6 +141,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: false,
   },
   'update-dependency': {
     verb: 'update-deps',
@@ -146,6 +155,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'dependency',
     updateVerdict: false,
+    highlight: true,
   },
   'update-plugin': {
     verb: 'update',
@@ -159,6 +169,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: true,
   },
   'uninstall-plugin': {
     verb: 'remove',
@@ -172,6 +183,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: false,
   },
   'update-workbench': {
     verb: 'update-workbench',
@@ -185,6 +197,7 @@ const BASE: Readonly<
     swapUntil: true,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: true,
   },
   'migrate-workbench': {
     verb: 'migrate-workbench',
@@ -198,6 +211,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'name',
     updateVerdict: false,
+    highlight: false,
   },
   'dismiss-followup': {
     verb: 'dismiss-followup',
@@ -211,6 +225,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'followup',
     updateVerdict: false,
+    highlight: false,
   },
   'ask-agent': {
     verb: 'update-deps',
@@ -224,6 +239,7 @@ const BASE: Readonly<
     swapUntil: false,
     targetKind: 'unit',
     updateVerdict: false,
+    highlight: false,
   },
 };
 
@@ -263,6 +279,7 @@ describe('市场行动语义表', () => {
       expect(actionSpecOf(action).removalPlaceholder, action).toBe(expected.removalPlaceholder);
       expect(actionSpecOf(action).swapUntil, action).toBe(expected.swapUntil);
       expect(actionSpecOf(action).targetKind, action).toBe(expected.targetKind);
+      expect(isHighlightAction(action), action).toBe(expected.highlight);
     }
   });
 
@@ -278,6 +295,20 @@ describe('市场行动语义表', () => {
       'uninstall',
       'remove-bundle',
     ]);
+  });
+});
+
+describe('活动 kind → toast key', () => {
+  it('★ 每个活动 kind 的 toast key 与 workbench:self 特例都从描述表里来', () => {
+    expect(toastKeyOfKind('installing', 'unit:argocd')).toBe('panels.market.toastInstalled');
+    expect(toastKeyOfKind('installing-deps', 'unit:argocd')).toBe('panels.market.toastDepsInstalled');
+    expect(toastKeyOfKind('updating', 'unit:argocd')).toBe('panels.market.toastUpdated');
+    expect(toastKeyOfKind('updating', 'plugin:@p/x')).toBe('panels.market.toastUpdated');
+    expect(toastKeyOfKind('updating', 'workbench:self')).toBe('panels.market.toastWorkbenchUpdated');
+    expect(toastKeyOfKind('updating-deps', 'shared:lib:foo')).toBe('panels.market.toastDepsUpdated');
+    expect(toastKeyOfKind('removing', 'unit:argocd')).toBe('panels.market.toastUninstalled');
+    expect(toastKeyOfKind('migrating', 'workbench:self')).toBeUndefined();
+    expect(toastKeyOfKind('dismissing', 'followup:f1')).toBeUndefined();
   });
 });
 

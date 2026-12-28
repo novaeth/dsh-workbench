@@ -5,29 +5,8 @@ import { namesOf, type MarketNameMap, type NameSource, type TitleResolve } from 
 import { marketRowTitle } from './market-rows';
 import type { MarketRow, MarketRowAction } from './market-rows';
 import type { HeldRow, Pending } from './market-pending-rows';
-import {
-  MARKET_ACTION_SPECS,
-  progressKeyOf as specProgressKeyOf,
-  verbOf,
-} from '../market-state/market-action-spec';
+import { toastKeyOf } from '../market-state/market-action-spec';
 import { hostLabel } from '../../host-requirement';
-
-export {
-  actionLabelKey,
-  depsOnlyInstall,
-  toastKeyOf as toastKeyOfAction,
-  verbOfAction,
-} from '../market-state/market-action-spec';
-
-const MARKET_ROW_ACTIONS = Object.keys(MARKET_ACTION_SPECS) as MarketRowAction[];
-
-export const ACTION_LABEL_KEY: Readonly<Record<MarketRowAction, string>> = Object.fromEntries(
-  MARKET_ROW_ACTIONS.map((action) => [action, MARKET_ACTION_SPECS[action].copy.labelKey]),
-) as Readonly<Record<MarketRowAction, string>>;
-
-export const PROGRESS_KEY: Readonly<Record<MarketRowAction, string>> = Object.fromEntries(
-  MARKET_ROW_ACTIONS.map((action) => [action, MARKET_ACTION_SPECS[action].copy.progressKey]),
-) as Readonly<Record<MarketRowAction, string>>;
 
 export function toastTextOf(
   action: MarketRowAction,
@@ -37,19 +16,11 @@ export function toastTextOf(
   toastKey?: string,
 ): string | undefined {
   if (batch !== undefined) return t('panels.market.batchUpdated', { total: String(batch) });
+  const key = toastKey ?? toastKeyOf(undefined, action);
+  if (key === undefined) return undefined;
   const name = label ?? '';
-  if (toastKey !== undefined) return t(toastKey, { name, host: hostLabel() });
-  const verb = verbOf(action);
-  if (verb === 'remove') return t('panels.market.toastUninstalled', { name });
-  if (verb === 'update-workbench') return t('panels.market.toastWorkbenchUpdated', { host: hostLabel() });
-  if (verb === 'install') return t('panels.market.toastInstalled', { name });
-  if (verb === 'update-deps') return t('panels.market.toastDepsUpdated', { name });
-  if (verb === 'update' || verb === 'update-version') return t('panels.market.toastUpdated', { name });
-  return undefined;
-}
-
-export function progressKeyOf(row: MarketRow | undefined, action: MarketRowAction): string {
-  return specProgressKeyOf(row, action) ?? PROGRESS_KEY[action];
+  if (key === 'panels.market.toastWorkbenchUpdated') return t(key, { host: hostLabel() });
+  return t(key, { name });
 }
 
 export function copyAgentPromptOf(t: Translate, row: MarketRow): string {
@@ -62,10 +33,6 @@ export function copyAgentPromptOf(t: Translate, row: MarketRow): string {
         });
   return t('panels.market.copyAgentPrompt', { name: marketRowTitle(row, t), why });
 }
-
-export const UPDATE_ACTIONS: readonly MarketRowAction[] = MARKET_ROW_ACTIONS.filter(
-  (action) => MARKET_ACTION_SPECS[action].highlight,
-);
 
 export function approveKeyOf(action: MarketRowAction | undefined): string {
   return action === 'install' ? 'panels.market.approve.install' : 'panels.market.approve.update';

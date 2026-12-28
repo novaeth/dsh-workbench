@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { platformTextOf, surfaceTool, registerSurfaceTool } from '../diy/diy-surface';
+import { platformTextOf, surfaceTool } from '../diy/diy-surface';
+import { registerPanelsToolFamilies } from '../tools/tool-surface';
 import { DIY_SURFACE_TOOL, READ_TOOLS, WRITE_TOOLS } from '../../unit';
 import { surfaceCoreRoot } from '@/shared/api/host/diy/diy-deps';
 import { publicTypeOf, renderTypeText } from '@/shared/api/host/diy-recon/diy-types';
@@ -68,7 +69,8 @@ describe('workbench_diy_surface · 工具形状', () => {
       },
     };
 
-    const disposers = registerSurfaceTool({} as never, tools as never);
+    const ctx = { get: (key: string) => (key === 'tools' ? tools : undefined), logger: { info: () => {}, warn: () => {} } };
+    const disposers = registerPanelsToolFamilies(ctx as never, {} as never, ['surface']);
 
     expect(seen.map((one) => one.name)).toEqual([DIY_SURFACE_TOOL]);
     expect(disposers).toHaveLength(1);

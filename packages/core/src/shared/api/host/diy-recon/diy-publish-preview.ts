@@ -13,27 +13,26 @@ import type {
   PublishSource,
   PublishSourceProblem,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { MARKET_INDEX_DIR } from '@dsh-workbench/shared/contract/protocol/market-index';
 import {
   CHANGELOG_FILE,
-  assembleMarketIndex,
   CHANGELOG_KINDS,
   changelogDate,
   changelogHasEntry,
   changelogSectionOf,
   claimOf,
-  collectMarketEntryFiles,
   highestVersionOf,
   marketArtifactRoot,
   marketEntryLabels,
+  marketIndexDirOf,
   marketSourceKey,
   marketSourceOf,
   nextPublishVersionOf,
-  parseMarketIndexJson,
   parseMarketSources,
   planChangelog,
+  publishedEntryOf,
   publishVersionOf,
   publishableSourcesOf,
+  readPublishedMarket,
   readJsonObject,
   uniqueTrimmedStringsOf,
   workbenchRoot,
@@ -97,39 +96,33 @@ function sourceProblemOf(snapshot: SourcesSnapshot, id: string): PublishSourcePr
 
 const EMPTY_INDEX: MarketIndex = { format: 1, plugins: [] };
 
-function publishedIndexOf(source: MarketSourceConfig): MarketIndex | undefined {
-  const root = join(workbenchRoot(), 'market-index', marketSourceKey(source), 'worktree');
-  try {
-    const files = collectMarketEntryFiles(join(root, source.path ?? MARKET_INDEX_DIR));
-    if (files.length > 0) {
-      const assembled = assembleMarketIndex(files);
-      return assembled.ok ? assembled.index : undefined;
-    }
-    const legacy = join(root, 'market.json');
-    if (!existsSync(legacy)) return undefined;
-    const parsed = parseMarketIndexJson(readFileSync(legacy, 'utf8'));
-    return parsed.ok ? parsed.index : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function publishedEntryOf(index: MarketIndex | undefined, name: string): MarketIndexEntry | undefined {
-  return index?.plugins.find((one) => one.name === name);
-}
-
 interface PublishedMarket {
+  readonly indexPath: string;
   readonly index: MarketIndex | undefined;
   readonly entry: MarketIndexEntry | undefined;
   readonly latestPublished: string | undefined;
   readonly nextVersion: string | undefined;
 }
 
+function sourceMarketOf(source: MarketSourceConfig): {
+  readonly indexPath: string;
+  readonly index: MarketIndex | undefined;
+} {
+  const worktree = join(workbenchRoot(), 'market-index', marketSourceKey(source), 'worktree');
+  try {
+    const published = readPublishedMarket({ worktree, sourcePath: source.path });
+    return { indexPath: published.indexPath, index: published.index };
+  } catch {
+    return { indexPath: marketIndexDirOf(source.path), index: undefined };
+  }
+}
+
 function publishedMarketOf(source: MarketSourceConfig, name: string, version: string): PublishedMarket {
-  const index = publishedIndexOf(source);
+  const { indexPath, index } = sourceMarketOf(source);
   const entry = publishedEntryOf(index, name);
   const publishedVersions = entry?.versions.map((one) => one.version);
   return {
+    indexPath,
     index,
     entry,
     latestPublished: highestVersionOf(publishedVersions ?? []),
@@ -151,13 +144,13 @@ function marketOf(
   source: MarketSourceConfig,
   published: PublishedMarket,
 ): MarketPreview | undefined {
-  const { index, latestPublished, nextVersion } = published;
+  const { indexPath, index, latestPublished, nextVersion } = published;
   return {
     market: {
       sourceId: source.id,
       url: source.url,
       ...(source.ref === undefined ? {} : { ref: source.ref }),
-      indexPath: source.path ?? MARKET_INDEX_DIR,
+      indexPath,
       artifactPath: marketArtifactRoot(name),
       files: ARTIFACTS.filter((one) => existsSync(join(dir, one))),
       ...(nextVersion === undefined ? {} : { nextVersion }),
@@ -261,7 +254,7 @@ export async function inferredAuthorOf(
   if (fact.author !== '') return fact.author;
   const source = selectedGitSource();
   if (source !== undefined && fact.name !== '') {
-    const published = publishedEntryOf(publishedIndexOf(source), fact.name)?.author ?? '';
+    const published = publishedEntryOf(sourceMarketOf(source).index, fact.name)?.author ?? '';
     if (published !== '') return published;
   }
   const sibling = root === null || root === undefined ? undefined : siblingAuthorOf(root, unit);

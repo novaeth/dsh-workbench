@@ -21,8 +21,10 @@ import {
   type PanelStateStore,
   type RecordStore,
 } from '@dsh-workbench/shared/host';
-import { registerDiyTools } from '../model/diy/diy-tools';
-import { registerRecordTools } from '../model/diy-record/diy-record-tools';
+import {
+  registerPanelsToolFamilies,
+  type PanelsToolSurfaceDeps,
+} from '../model/tools/tool-surface';
 import type { RecordFlowPort } from '../model/diy-record/record-flow-port';
 import { createDiyState, type DiyState } from '../model/runtime-state';
 import { stopObservers, withObserverCleanup } from '../model/diy-browser/diy-observers';
@@ -305,19 +307,36 @@ export function createDiyRig() {
       manifests: () => manifests,
       store: createWorkspaceStore({ root }),
     });
-    const disposers = [
-      ...registerDiyTools(
-        ctx as never,
-        market as never,
-        panels,
-        debug,
-        options.preview,
-        options.authorHint,
-        diyState,
-        options.installRuns,
-      ),
-      ...registerRecordTools(ctx as never, record, diyState.live, diyState.record, options.recordFlow),
-    ];
+    const surfaceDeps = {
+      panels,
+      market,
+      readPrereleaseChannels: () => [],
+      debug,
+      previewOf: options.preview ?? (() => null),
+      inferredAuthorOf: options.authorHint ?? (async () => undefined),
+      state: {
+        gates: diyState.gates,
+        live: diyState.live,
+        record: diyState.record,
+        held: undefined,
+      } as never,
+      record,
+      deployment: 'desktop',
+      ...(options.recordFlow === undefined ? {} : { recordFlow: options.recordFlow }),
+      ...(options.installRuns === undefined ? {} : { installRuns: options.installRuns }),
+    } as unknown as PanelsToolSurfaceDeps;
+    const disposers = registerPanelsToolFamilies(ctx as never, surfaceDeps, [
+      'diy',
+      'surface',
+      'spec',
+      'logs',
+      'browser',
+      'debug',
+      'build',
+      'gate',
+      'publish',
+      'record',
+    ]);
     const toolOf = (name: string) => {
       const found = registered.find((one) => one.name === name);
       if (found === undefined) {

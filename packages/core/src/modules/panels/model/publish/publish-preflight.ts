@@ -121,7 +121,9 @@ async function preflight(
       ask.unit,
     );
   }
-  const request = publishRequestOf(ask.arguments);
+  const requestResult = publishRequestOf(ask.arguments);
+  if (!requestResult.ok) return reasonOf(requestResult.problem, ask.unit);
+  const request = requestResult.request;
   if (request.verify || request.refresh) return undefined;
   if (request.target === '') {
     return reasonOf(

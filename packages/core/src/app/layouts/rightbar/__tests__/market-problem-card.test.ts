@@ -5,7 +5,7 @@ import type { MarketRow } from '../market-rows/market-row-types';
 import { installedRows, marketRows } from '../market-rows/market-rows';
 import { workbenchRow } from '../market-rows/market-workbench-row';
 import { listReadCardOf, rowProblemCardOf, selfUpdateFailureCardOf } from '../failure/market-problem-card';
-import { actionLabelKey } from '../market-rows/market-view-text';
+import { actionLabelKey } from '../market-state/market-action-spec';
 import { rowOf } from './row-fixture';
 
 const CORE = '@dsh-workbench/core';

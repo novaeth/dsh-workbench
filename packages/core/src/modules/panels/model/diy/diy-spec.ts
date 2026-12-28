@@ -1,10 +1,9 @@
-import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { productWrite, seamOf } from '@dsh-workbench/shared/host';
 import { plainLine } from '../diy-browser/diy-browser';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { asNumber, asRecord, asText, OUTPUT, plainJson } from './diy-context';
 import { objectSchemaOf } from '../tools/tool-registry-guard';
-import { panelsToolDefinitionOf } from '../tools/tool-registry-guard';
 import { surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { jsonOf } from '../diy-browser/diy-browser';
 import { DIY_SPEC_TOOL } from '../../unit';
@@ -73,10 +72,6 @@ export const specToolDescriptors: readonly PanelsToolDescriptor<SpecToolRuntime>
   },
 ];
 
-export function specTool(ctx: DshHostContext): DshToolDefinition {
-  return panelsToolDefinitionOf(specToolDescriptors[0] as PanelsToolDescriptor<SpecToolRuntime>, { ctx });
-}
-
-export function registerSpecTool(ctx: DshHostContext, tools: DshToolRegistry): readonly (() => void)[] {
-  return [tools.register(specTool(ctx))];
+export function specToolRuntimeOf(ctx: DshHostContext): SpecToolRuntime {
+  return { ctx };
 }

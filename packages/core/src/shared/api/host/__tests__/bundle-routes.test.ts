@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { DshHostContext, Seam } from '@dsh-workbench/shared/host';
 import { rememberPackageSource } from '@dsh-workbench/shared/host';
+import { fakeAdapterSet } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { BUNDLE_REGISTRY_DEFAULT } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import {
@@ -499,6 +500,42 @@ describe('装机预检：本地 path spec 读得到那份 package.json', () => {
 });
 
 describe('已装模块的最新版（打开市场页问一次 registry）', () => {
+  it('query 适配：force 只有 =1 为真、check 只有 =0 为假、scope 只有 workbench 收窄', async () => {
+    const { dir, cleanup } = profileWith('0.1.2');
+    const base = fakeAdapterSet();
+    const forces: boolean[] = [];
+    const adapters = fakeAdapterSet({
+      supply: {
+        ...base.supply,
+        latestVersion: async (input) => {
+          forces.push(input.force === true);
+          return '0.2.0';
+        },
+      },
+    });
+    const known: Record<string, unknown> = {
+      pluginManager: { ...MANAGER, registries: async () => ({ registry: null, fallbackRegistries: [], resolved: 'https://registry.example/' }) },
+      profileContext: { dir },
+      workbenchAdapters: adapters,
+    };
+    const ctx = {
+      get: (name: string) => known[name],
+      logger: { warn: () => {} },
+    } as unknown as DshHostContext;
+    const { seam } = fakeShell({});
+    const handler = moduleVersionsHandler(ctx, seam as never);
+
+    await handler(new URLSearchParams());
+    await handler(new URLSearchParams('force=true'));
+    await handler(new URLSearchParams('force=1'));
+    await handler(new URLSearchParams('check=yes'));
+    const narrowed = (await handler(new URLSearchParams('scope=workbench'))) as { modules: unknown[] };
+
+    expect(forces).toEqual([false, false, false, false, true, true, false, false]);
+    expect(narrowed.modules).toEqual([]);
+    cleanup();
+  });
+
   function profileWith(
     version: string,
     scope = '@a',

@@ -1,4 +1,8 @@
-import { toolchainManifestOf, toolchainNpmrcOf } from '@dsh-workbench/adapter-runtime';
+import {
+  opencliRuntimePathsOf,
+  toolchainManifestOf,
+  toolchainNpmrcOf,
+} from '@dsh-workbench/adapter-runtime';
 import { createRequire } from 'node:module';
 
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -45,7 +49,8 @@ export function opencliBinName(platform?: NodeJS.Platform): string {
 }
 
 export function runtimeSeedPaths(root: string, platform?: NodeJS.Platform): RuntimeSeedPaths {
-  const opencliRoot = join(root, 'opencli');
+  const opencli = opencliRuntimePathsOf({ root: join(root, 'opencli') });
+  const opencliRoot = opencli.root;
   const opencliBinDir = join(opencliRoot, 'bin');
   const workshop = join(root, 'diy');
   return {
@@ -54,7 +59,7 @@ export function runtimeSeedPaths(root: string, platform?: NodeJS.Platform): Runt
     opencliRoot,
     opencliBinDir,
     opencliBin: join(opencliBinDir, opencliBinName(platform)),
-    opencliHome: join(opencliRoot, 'home'),
+    opencliHome: opencli.home,
     opencliLibs: join(opencliRoot, 'libs'),
     workshop,
     workshopPackages: join(workshop, 'packages'),

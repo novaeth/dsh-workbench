@@ -6,12 +6,19 @@ import { marketRowTitle, type MarketRowAction } from '../market-rows/market-rows
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from '../failure/failure-card-text';
 import { updateVerdictOf, updateVerdictText, type UpdatedModule } from '../market-rows/market-update-verdict';
-import { toastKeyOfAction, toastTextOf, verbOfAction } from '../market-rows/market-view-text';
+import { toastTextOf } from '../market-rows/market-view-text';
 import { holdOf, type HeldRow, type Pending } from '../market-rows/market-pending-rows';
 import { marketActionRuntime, type MarketActionBegin } from './market-action-runtime';
 import type { MarketActionRuntime } from './market-action-runtime';
 import { swapUntil } from './market-settle';
-import { actionSpecOf, assumedAppliedOf, awaitsReadBackOf, steadyOf } from './market-action-spec';
+import {
+  actionSpecOf,
+  assumedAppliedOf,
+  awaitsReadBackOf,
+  steadyOf,
+  toastKeyOf,
+  verbOfAction,
+} from './market-action-spec';
 import type { MarketReloadOptions } from '../../market/market/use-market-reload';
 
 function recordOf(value: unknown): Readonly<Record<string, unknown>> | undefined {
@@ -94,7 +101,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       ...(row?.version?.installed === undefined ? {} : { version: row.version.installed }),
       ...(row?.version?.latest === undefined ? {} : { latest: row.version.latest }),
       ...(dependencyIds.length === 0 ? {} : { targets: dependencyIds }),
-      ...(toastKeyOfAction(row, action) === undefined ? {} : { toastKey: toastKeyOfAction(row, action) }),
+      ...(toastKeyOf(row, action) === undefined ? {} : { toastKey: toastKeyOf(row, action) }),
       ...(row === undefined || !steadyOf(action)
         ? {}
         : { row: label === undefined ? row : { ...row, label } }),
@@ -331,7 +338,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       runtime?.begin(collected, undefined);
     } else {
       const requestIds = collected.map((one) => one.requestId);
-      const toastKey = toastKeyOfAction(rowOf(ids[0] ?? ''), action);
+      const toastKey = toastKeyOf(rowOf(ids[0] ?? ''), action);
       sets.setPending({
         id: ids[0] ?? '',
         action,

@@ -5,12 +5,12 @@ import { marketRows } from '../market-rows/market-rows';
 import {
   actionLabelKey,
   depsOnlyInstall,
+  MARKET_PROGRESS_KEY,
   progressKeyOf,
-  toastKeyOfAction,
-  toastTextOf,
+  toastKeyOf,
   verbOfAction,
-} from '../market-rows/market-view-text';
-import { MARKET_PROGRESS_KEY } from '../market-state/market-action-spec';
+} from '../market-state/market-action-spec';
+import { toastTextOf } from '../market-rows/market-view-text';
 
 const NEED = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 
@@ -67,6 +67,7 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     expect(toastTextOf('update-workbench', 'Workbench', t)).toBe('panels.market.toastWorkbenchUpdated:dsh');
 
     expect(toastTextOf('dismiss-followup', 'x', t)).toBeUndefined();
+    expect(toastTextOf('ask-agent', 'x', t)).toBeUndefined();
   });
 
   it('★ 按钮说「重新安装」时，成功 toast 也说「已重新安装」', () => {
@@ -76,16 +77,16 @@ describe('安装按钮怎么说：装模块还是装依赖', () => {
     const depsInstall = marketRows([unit], {}, { argocd: { installed: '1.1.9', pkg: '@a/argocd' } })[0];
 
     expect(actionLabelKey(drift, 'install-version')).toBe('panels.market.reinstall');
-    expect(toastKeyOfAction(drift, 'install-version')).toBe('panels.market.toastReinstalled');
-    expect(toastTextOf('install-version', 'argocd', t, undefined, toastKeyOfAction(drift, 'install-version'))).toBe(
+    expect(toastKeyOf(drift, 'install-version')).toBe('panels.market.toastReinstalled');
+    expect(toastTextOf('install-version', 'argocd', t, undefined, toastKeyOf(drift, 'install-version'))).toBe(
       'panels.market.toastReinstalled:argocd',
     );
-    expect(toastKeyOfAction(depsInstall, 'install')).toBe('panels.market.toastDepsInstalled');
-    expect(toastTextOf('install', 'argocd', t, undefined, toastKeyOfAction(depsInstall, 'install'))).toBe(
+    expect(toastKeyOf(depsInstall, 'install')).toBe('panels.market.toastDepsInstalled');
+    expect(toastTextOf('install', 'argocd', t, undefined, toastKeyOf(depsInstall, 'install'))).toBe(
       'panels.market.toastDepsInstalled:argocd',
     );
-    expect(toastKeyOfAction(drift, 'update-bundle')).toBe('panels.market.toastUpdated');
-    expect(toastKeyOfAction(undefined, 'update-workbench')).toBe('panels.market.toastWorkbenchUpdated');
+    expect(toastKeyOf(drift, 'update-bundle')).toBe('panels.market.toastUpdated');
+    expect(toastKeyOf(undefined, 'update-workbench')).toBe('panels.market.toastWorkbenchUpdated');
   });
 
   it('update 是依赖更新，统一说「更新依赖」', () => {

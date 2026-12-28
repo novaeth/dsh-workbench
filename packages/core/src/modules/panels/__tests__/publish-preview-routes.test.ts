@@ -42,6 +42,37 @@ function marketHomeOf(entries: readonly MarketIndexEntry[]): string {
 
 const CHANGELOG = '# 更新日志\n\n## v0.0.2\n\n`2026-10-26`\n\n### ✨ 新增\n\n- 这一版的新东西\n';
 
+function pathMarketHomeOf(
+  rawPath: string,
+  entryDir: string,
+  entries: readonly MarketIndexEntry[],
+  legacy?: readonly MarketIndexEntry[],
+): string {
+  const home = mkdtempSync(join(tmpdir(), 'wb-publish-preview-market-'));
+  const trimmed = rawPath.trim();
+  const source = {
+    id: 'team',
+    label: '团队',
+    kind: 'git' as const,
+    url: 'https://git.example.com/wb/market.git',
+    ref: 'main',
+    policy: 'artifacts-in-repo' as const,
+    ...(trimmed === '' ? {} : { path: trimmed }),
+  };
+  const worktree = join(home, 'market-index', marketSourceKey(source), 'worktree');
+  mkdirSync(join(worktree, entryDir), { recursive: true });
+  for (const entry of entries) {
+    const file = join(worktree, entryDir, `${entry.name}.json`);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, JSON.stringify(entry));
+  }
+  if (legacy !== undefined) {
+    writeFileSync(join(worktree, 'market.json'), JSON.stringify({ format: 1, plugins: legacy }));
+  }
+  writeFileSync(join(home, 'market-index', 'sources.json'), JSON.stringify({ sources: [source], selected: source.id }));
+  return home;
+}
+
 type Handler = (search: URLSearchParams) => unknown;
 
 function routesOf(
@@ -287,6 +318,68 @@ describe('发布预览的只读路由', () => {
       const preview = (await read('unit=probe')).preview;
       expect(preview?.latestPublished).toBe('0.1.0');
       expect(preview?.nextVersion).toBe('0.1.1');
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+      rmSync(root, { recursive: true, force: true });
+      rmSync(market, { recursive: true, force: true });
+    }
+  });
+
+  it('★ 索引路径按写入侧规则归一：空白 / 空串 / 首尾斜杠都读到同一份条目目录', async () => {
+    const root = workshopOf();
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    const cases: readonly { raw: string; dir: string; indexPath: string }[] = [
+      { raw: '  /custom/  ', dir: 'custom', indexPath: 'custom' },
+      { raw: 'custom', dir: 'custom', indexPath: 'custom' },
+      { raw: '', dir: 'market', indexPath: 'market' },
+      { raw: '   ', dir: 'market', indexPath: 'market' },
+      { raw: '///', dir: 'market', indexPath: 'market' },
+    ];
+    const markets: string[] = [];
+    try {
+      for (const one of cases) {
+        const market = pathMarketHomeOf(one.raw, one.dir, [
+          {
+            name: '@demo/probe',
+            versions: [{ version: '0.1.0', source: { type: 'npm' } }],
+          },
+        ]);
+        markets.push(market);
+        process.env.DSH_WORKBENCH_HOME = market;
+        const handler = routesOf(root)[MARKET_PUBLISH_PREVIEW_ROUTE];
+        const read = readerOf(handler, root);
+        const preview = (await read('unit=probe')).preview;
+        expect(preview?.market?.indexPath).toBe(one.indexPath);
+        expect(preview?.latestPublished).toBe('0.1.0');
+        expect(preview?.nextVersion).toBe('0.1.1');
+      }
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+      rmSync(root, { recursive: true, force: true });
+      for (const market of markets) rmSync(market, { recursive: true, force: true });
+    }
+  });
+
+  it('★ entry 目录存在但为空时不再回退 legacy：没有已发布事实', async () => {
+    const root = workshopOf();
+    const market = pathMarketHomeOf('', 'market', [], [
+      {
+        name: '@demo/probe',
+        owner: '甲 <a@example.com>',
+        versions: [{ version: '0.1.0', source: { type: 'npm' } }],
+      },
+    ]);
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    process.env.DSH_WORKBENCH_HOME = market;
+    try {
+      const handler = routesOf(root)[MARKET_PUBLISH_PREVIEW_ROUTE];
+      const read = readerOf(handler, root);
+      const preview = (await read('unit=probe&author=乙+%3Cyi%40example.com%3E')).preview;
+      expect(preview?.latestPublished).toBeUndefined();
+      expect(preview?.nextVersion).toBeUndefined();
+      expect(preview?.claim).toEqual({ state: 'new' });
     } finally {
       if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
       else process.env.DSH_WORKBENCH_HOME = previous;

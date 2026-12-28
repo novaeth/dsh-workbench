@@ -6,6 +6,7 @@ import {
 } from '@dsh-workbench/shared/host';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { publishClaimDenyOf } from './publish-claim';
+import { publishCoordinateOf, publishRequestOf } from './publish-request';
 import { copiesOf } from '../approval/approval-questions';
 import { gateCredentialSwitch, type GateCredentialSwitch } from '@/shared/api/host/workbench/gate-switch';
 import { DIY_PUBLISH_TOOL } from '../../unit';
@@ -62,13 +63,6 @@ function pair(zh: string, en: string): ApprovalDetail {
   return { zh, en };
 }
 
-function labelsOfArgs(raw: Record<string, unknown>): readonly string[] {
-  const value = raw['labels'];
-  if (!Array.isArray(value)) return [];
-  const labels = value.filter((one): one is string => typeof one === 'string' && one.trim() !== '');
-  return [...new Set(labels.map((one) => one.trim()))];
-}
-
 export function publishVerdict(
   call: ApprovalCall,
   preview?: (ask: PublishPreviewAsk) => PublishPreviewLookup,
@@ -76,22 +70,16 @@ export function publishVerdict(
   gateSwitch?: () => GateCredentialSwitch,
 ): ApprovalVerdict {
   const raw = argsOf(call);
-  const refresh = raw['refresh'] === true;
-  const verify = raw['verify'] === true;
   const gatesOn = (gateSwitch ?? gateCredentialSwitch)().enabled;
-  const asked = textOf(raw, 'target');
-  if (asked === 'local' && (refresh || verify)) {
-    return { kind: 'deny', reason: 'target=local 不能和 refresh / verify 一起用：留在本机既没有元数据可刷，也没有可核验的发布。' };
-  }
-  if (refresh && asked !== '' && asked !== 'market') {
-    return { kind: 'deny', reason: '刷新只对模块市场：target 只能空（按市场）或 market，其余出口不支持 refresh。' };
-  }
-  if (refresh && textOf(raw, 'version') !== '') {
-    return { kind: 'deny', reason: '刷新市场元数据不接受 version：它不升版本、不重发产物。去掉 version 再来一次。' };
-  }
+  const requestResult = publishRequestOf(raw, { labelsTooMany: 'approval' });
+  if (!requestResult.ok) return { kind: 'deny', reason: requestResult.problem };
+  const request = requestResult.request;
+  const refresh = request.refresh;
+  const verify = request.verify;
+  const asked = request.target;
   if (verify || asked === 'local') return { kind: 'allow' };
   const unit = textOf(raw, 'unit');
-  const askedAuthor = textOf(raw, 'author');
+  const askedAuthor = request.author;
   const lookup =
     unit === ''
       ? undefined
@@ -100,7 +88,7 @@ export function publishVerdict(
           ...(call.session === undefined ? {} : { session: call.session }),
           unit,
           ...(askedAuthor === '' ? {} : { author: askedAuthor }),
-          ...(textOf(raw, 'source') === '' ? {} : { source: textOf(raw, 'source') }),
+          ...(request.source === '' ? {} : { source: request.source }),
         });
   if (lookup !== undefined && !lookup.ok) return { kind: 'deny', reason: lookup.reason };
   const found = lookup?.ok === true ? lookup.preview : null;
@@ -114,16 +102,8 @@ export function publishVerdict(
           : `模块来源 ${problem.id} 只能读取，不能作为发布出口。可发布的：${problem.known.join('、') || '（空）'}。`,
     };
   }
-  const target = refresh
-    ? 'market'
-    : asked === ''
-      ? found?.market === undefined
-        ? found?.registry === undefined
-          ? 'tarball'
-          : 'team'
-        : 'market'
-      : asked;
-  const source = textOf(raw, 'source');
+  const { target } = publishCoordinateOf(found, { target: asked, refresh });
+  const source = request.source;
   if (source !== '' && target !== 'market' && !refresh) {
     return { kind: 'deny', reason: 'source 只用于模块市场：其他出口不接受 source，不能静默写索引。' };
   }
@@ -133,7 +113,7 @@ export function publishVerdict(
   }
   const label = unit === '' ? '工作台模块' : `工作台模块 [${unit}]`;
   const labelEn = unit === '' ? 'the workbench module' : `the workbench module [${unit}]`;
-  const askedVersion = textOf(raw, 'version');
+  const askedVersion = request.version;
   const localVersion = found?.version ?? '';
   const nextVersion = found?.nextVersion ?? found?.market?.nextVersion ?? '';
   const latestPublished = found?.latestPublished ?? found?.market?.latestPublished ?? '';
@@ -206,7 +186,7 @@ export function publishVerdict(
       ].join('\n'),
     };
   }
-  if (!refresh && found?.changelog?.missing === true && textOf(raw, 'changelogNote') === '') {
+  if (!refresh && found?.changelog?.missing === true && request.changelogNote === '') {
     const gaps = preflightGapsOf(found, target, gatesOn, 'changelog');
     return {
       kind: 'deny',
@@ -216,17 +196,7 @@ export function publishVerdict(
         (gaps.length === 0 ? '' : `\n另外还缺：${gaps.join('；')}。`),
     };
   }
-  const category = typeof raw['category'] === 'string' ? raw['category'].trim() : '';
-  if (/[\r\n]/u.test(category)) {
-    return { kind: 'deny', reason: '分类只接受一个短词，不能包含换行。' };
-  }
-  const labels = labelsOfArgs(raw);
-  if (labels.length > 2) {
-    return {
-      kind: 'deny',
-      reason: `标签最多两个（收到 ${String(labels.length)} 个）。挑选最能说明该模块用途的 1–2 个。`,
-    };
-  }
+  const category = request.category;
   if (target === 'market' && category === '' && (found?.category ?? '') === '') {
     const gaps = preflightGapsOf(found, target, gatesOn, 'category');
     return {

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { DshHostContext, DshToolDefinition, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { DIY_DEBUG_SERVICE, UNITS_SERVICE, WORKBENCH_ADAPTERS, createDebugStore, createSeam } from '@dsh-workbench/shared/host';
 import { opencliSurface } from './test-adapters';
-import { registerBrowserTools } from '../model/diy-browser/diy-browser-tools';
+import { registerPanelsToolFamilies } from '../model/tools/tool-surface';
 import type { RecordSession } from '../model/diy-record/diy-record-tab';
 import { fakeWorkspace, fakeWorkspaceRegistry } from './fake-workspace-registry';
 
@@ -138,7 +138,12 @@ export function createBrowserRig() {
         }
         if (key === DIY_DEBUG_SERVICE) return store;
         if (key === WORKBENCH_ADAPTERS) {
-          return { runtime: { commandSurface: () => opencliSurface } } as never;
+          return {
+            runtime: {
+              commandSurface: () => opencliSurface,
+              capabilities: () => ({ browserBridge: true }),
+            },
+          } as never;
         }
         if (key === 'dshHomePath') return (relative: string) => join(root, relative);
         if (key === 'workspaceRegistry') return fakeWorkspaceRegistry(fakeWorkspace(workshop));
@@ -147,7 +152,11 @@ export function createBrowserRig() {
       },
       logger: { info: () => {}, warn: () => {} },
     } as unknown as DshHostContext;
-    const disposers = registerBrowserTools(ctx, registry as unknown as DshToolRegistry, plan.record);
+    const disposers = registerPanelsToolFamilies(
+      ctx,
+      { state: { record: plan.record } } as never,
+      ['browser'],
+    );
     const exec = { agent: { session: { id: 's1', header: { cwd: workshop } } } } as unknown as DshToolRunContext;
     const toolOf = (name: string): DshToolDefinition => {
       const found = registered.find((one) => one.name === name);

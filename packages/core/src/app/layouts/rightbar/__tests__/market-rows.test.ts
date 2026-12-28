@@ -20,7 +20,7 @@ import {
   marketRows,
 } from '../market-rows/market-rows';
 import { marketSections } from '../market-sections/market-sections';
-import { actionLabelKey } from '../market-rows/market-view-text';
+import { actionLabelKey } from '../market-state/market-action-spec';
 
 const DEMO = extensionNeedOf('demo', { commands: ['x'], sources: [fakeNpmSource] });
 

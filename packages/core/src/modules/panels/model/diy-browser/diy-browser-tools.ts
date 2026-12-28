@@ -1,4 +1,4 @@
-import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-workbench/shared/host';
+import type { DshHostContext, DshToolRunContext } from '@dsh-workbench/shared/host';
 import {
   BROWSER_READ_SESSION,
   BROWSER_RECORD_SESSION,
@@ -9,7 +9,7 @@ import {
   type WriteIntent,
 } from '@dsh-workbench/shared/host';
 import { dirname } from 'node:path';
-import { objectSchemaOf, panelsToolDefinitionOf } from '../tools/tool-registry-guard';
+import { objectSchemaOf } from '../tools/tool-registry-guard';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
 import { cliCommandOf } from '@dsh-workbench/shared/host';
 import { cropPngFile } from '@/shared/api/host/diy/png-crop';
@@ -450,14 +450,11 @@ export const browserToolDescriptors: readonly PanelsToolDescriptor<BrowserToolRu
   },
 }));
 
-export function registerBrowserTools(
+export function browserToolRuntimeOf(
   ctx: DshHostContext,
-  tools: DshToolRegistry,
   record: RecordSession = createRecordSession(),
-): readonly (() => void)[] {
-  return browserToolDescriptors.map((descriptor) =>
-    tools.register(panelsToolDefinitionOf(descriptor, { ctx, record })),
-  );
+): BrowserToolRuntime {
+  return { ctx, record };
 }
 
 export { clipNote, clipOf, defaultShotPath, deviceClipRect, type PngClip } from './diy-browser-clip';

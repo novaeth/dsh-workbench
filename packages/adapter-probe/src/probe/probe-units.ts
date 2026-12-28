@@ -1,4 +1,4 @@
-import { libsBinDir } from '@dsh-workbench/adapter-runtime';
+import { libsBinDir, opencliCatalogOf } from '@dsh-workbench/adapter-runtime';
 import type { HostOs } from '@dsh-workbench/shared/contract/protocol/platform';
 import { commandNamesMatch } from './command-name.js';
 import { join } from 'node:path';
@@ -6,7 +6,6 @@ import { managedBinDirsOf, pathInManagedBins } from '../toolchain/managed-bins.j
 import { prependPath, runtimeSeedPaths } from '../toolchain/runtime-seed.js';
 import {
   binScopeOf,
-  builtinCommandsOf,
   buildSupplyIndex,
   NEED_KIND_SPECS,
   needIdOf,
@@ -34,7 +33,6 @@ import type {
 import { probeRelease } from './release-port.js';
 import { libStateKeyOf, probeLibs } from './probe-libs.js';
 import { releaseLatestOf } from './probe-release-bins.js';
-import { cliCatalogPath } from '@dsh-workbench/adapter-runtime';
 import { runtimeList, type RuntimeProbe } from './runtime-list.js';
 import { aggregate, binStateOf, envStateOf, extensionStateOf } from './probe-verdict.js';
 
@@ -235,7 +233,7 @@ export async function loadCapabilities(options: CapabilityProbeOptions): Promise
     releaseProbes,
     latestProbes,
   ]);
-  const builtin = builtinCommandsOf(cliCatalogPath());
+  const builtin = opencliCatalogOf().commands;
 
   const statesOfUnit = (unit: NeedProbeInput): NeedState[] =>
     unit.needs.map((need): NeedState => {

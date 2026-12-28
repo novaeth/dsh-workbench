@@ -238,6 +238,46 @@ describe('预发布版本与转正式版：按 SemVer 比较', () => {
     expect(reason).toContain('最高版本是 1.8.0');
   });
 });
+
+describe('发布请求校验：标签与分类在审批前拒绝，合法输入照常放行', () => {
+  const verdictOf = (argumentsOf: Record<string, unknown>) =>
+    publishVerdict(
+      {
+        name: 'workbench_diy_publish',
+        arguments: { unit: 'demo', target: 'market', source: 'team', version: '0.2.0', ...argumentsOf },
+      },
+      previewOf(PREVIEW),
+    );
+  const denyReasonOf = (argumentsOf: Record<string, unknown>): string => {
+    const verdict = verdictOf(argumentsOf);
+    return verdict.kind === 'deny' ? verdict.reason : '';
+  };
+
+  it('标签含换行 / 空串 / 非字符串：审批直接拒，文案与请求校验同一句', () => {
+    for (const labels of [['一\n二'], [''], [1]]) {
+      expect(denyReasonOf({ labels })).toBe('标签是 1–2 个短词：每项一行非空文字');
+    }
+  });
+
+  it('标签超过两个：拒绝沿用审批既有句子', () => {
+    expect(denyReasonOf({ labels: ['一', '二', '三'] })).toBe(
+      '标签最多两个（收到 3 个）。挑选最能说明该模块用途的 1–2 个。',
+    );
+  });
+
+  it('分类含换行：审批直接拒', () => {
+    expect(denyReasonOf({ category: '任务\n协作' })).toBe('分类只接受一个短词，不能包含换行。');
+  });
+
+  it('合法标签与分类：照常 ask', () => {
+    expect(verdictOf({ labels: ['发布', '构建'], category: '任务与协作' }).kind).toBe('ask');
+  });
+
+  it('target / refresh / version 组合问题仍先于标签 / 分类问题', () => {
+    expect(denyReasonOf({ target: 'local', verify: true, labels: ['一\n二'] })).toContain('target=local');
+    expect(denyReasonOf({ target: 'team', refresh: true, category: 'a\nb' })).toContain('刷新只对模块市场');
+  });
+});
 describe('门禁凭据开关关着：发布卡照问，并说明为什么这次不凭通行证', () => {
   const ask = { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'team', version: '0.2.0' } };
 
