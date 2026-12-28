@@ -9,7 +9,9 @@ import { FIXTURE } from './fixture.mjs';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CORE = '@dsh-workbench/core';
 const DEFAULT_FROM = FIXTURE.updateFrom;
-const CHANNELS = ['rc'];
+const CHANNELS = (
+  await distModule(ROOT, 'shared', 'dist', 'contract', 'protocol', 'workbench-settings.js')
+).PRERELEASE_CHANNELS;
 const READY_BUDGET_MS = 300_000;
 
 function out(line) {
