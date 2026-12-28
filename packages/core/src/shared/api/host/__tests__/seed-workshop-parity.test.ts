@@ -11,7 +11,7 @@ const sharedDir = join(repoRoot, 'packages', 'shared');
 const seedScript = join(coreDir, 'scripts', 'seed-workshop.sh');
 const runnerScript = join(coreDir, 'scripts', 'seed-workshop-runner.mjs');
 const windowsLauncher = join(coreDir, 'bin', 'seed-workshop-windows.mjs');
-const bashAvailable = spawnSync('bash', ['-c', 'true']).status === 0;
+const bashAvailable = process.platform !== 'win32' && spawnSync('bash', ['-c', 'true']).status === 0;
 const roots: string[] = [];
 
 afterEach(() => {
