@@ -1,3 +1,5 @@
+import semver from 'semver';
+
 import type {
   MarketIndexSource,
   MarketLocalizedText,
@@ -40,15 +42,10 @@ export function marketText(value: MarketLocalizedText | undefined, locale: strin
 }
 
 export function bumpedVersionOf(version: string, kind: string): string | undefined {
-  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
-  if (match === null) return undefined;
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  const patch = Number(match[3]);
-  if (kind === 'major') return `${major + 1}.0.0`;
-  if (kind === 'minor') return `${major}.${minor + 1}.0`;
-  if (kind === 'patch') return `${major}.${minor}.${patch + 1}`;
-  return undefined;
+  if (kind !== 'major' && kind !== 'minor' && kind !== 'patch') return undefined;
+  const normalized = semver.valid(version.trim());
+  if (normalized === null) return undefined;
+  return semver.inc(normalized, kind) ?? undefined;
 }
 
 export function marketInstallTarget(
@@ -81,4 +78,3 @@ export function marketSpecPackage(spec: string): string | undefined {
   const parent = parts[parts.length - 2];
   return parent !== undefined && parent.startsWith('@') ? `${parent}/${last}` : last;
 }
-

@@ -202,7 +202,54 @@ describe('workbench_diy_publish · 预览', () => {
         path.join(rig.root(), 'workbench', 'market-index', 'sources.json'),
         JSON.stringify({ sources: [source], selected: 'team' }),
       );
+      expect(publishPreviewOf(rig.WORKSHOP(), 'demo')?.market?.latestPublished).toBe('0.0.0');
       expect(publishPreviewOf(rig.WORKSHOP(), 'demo')?.market?.nextVersion).toBe('0.0.1');
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+    }
+  });
+
+  it('索引里只有预发布版本 → 已发布最高版本是它，建议下一个同核正式版；预发布号也能查更新日志', () => {
+    const dir = rig.scaffold('demo');
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')) as Record<string, unknown>;
+    manifest['version'] = '1.8.1-alpha.0';
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(manifest));
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    process.env.DSH_WORKBENCH_HOME = path.join(rig.root(), 'workbench');
+    try {
+      const source: MarketSourceConfig = {
+        id: 'team',
+        label: '团队市场',
+        kind: 'git',
+        url: 'https://git.example.com/wb/market.git',
+        ref: 'main',
+        policy: 'artifacts-in-repo',
+      };
+      const worktree = path.join(rig.root(), 'workbench', 'market-index', marketSourceKey(source), 'worktree');
+      fs.mkdirSync(worktree, { recursive: true });
+      fs.writeFileSync(
+        path.join(worktree, 'market.json'),
+        JSON.stringify({
+          format: 1,
+          plugins: [
+            {
+              name: '@dsh-workbench/module-demo',
+              versions: [{ version: '1.8.1-alpha.0', source: { type: 'npm' } }],
+            },
+          ],
+        }),
+      );
+      fs.writeFileSync(
+        path.join(rig.root(), 'workbench', 'market-index', 'sources.json'),
+        JSON.stringify({ sources: [source], selected: 'team' }),
+      );
+      const preview = publishPreviewOf(rig.WORKSHOP(), 'demo');
+      expect(preview?.market?.latestPublished).toBe('1.8.1-alpha.0');
+      expect(preview?.market?.nextVersion).toBe('1.8.1');
+      expect(
+        publishPreviewOf(rig.WORKSHOP(), 'demo', { version: '1.8.1-alpha.1' })?.changelog?.version,
+      ).toBe('1.8.1-alpha.1');
     } finally {
       if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
       else process.env.DSH_WORKBENCH_HOME = previous;

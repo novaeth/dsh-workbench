@@ -67,6 +67,7 @@ describe('发布审批：版本单独一行，仓库 / 分支 / 两个 commit �
   it('★ 版本行显示 0.0.1 → 0.0.2，模块行只放包名', () => {
     expect(versionLineOf('0.0.1', '', '0.0.2')).toBe('0.0.1 → 0.0.2');
     expect(versionLineOf('0.0.1', 'patch', undefined)).toBe('0.0.1 → 0.0.2');
+    expect(versionLineOf('0.0.1-alpha.0', 'patch', undefined)).toBe('0.0.1-alpha.0 → 0.0.1');
     expect(versionLineOf('0.0.1', 'minor', undefined)).toBe('0.0.1 → 0.1.0');
     expect(versionLineOf('0.0.1', '2.0.0', undefined)).toBe('0.0.1 → 2.0.0');
     expect(versionLineOf('0.0.1', '', undefined)).toBe('0.0.1');

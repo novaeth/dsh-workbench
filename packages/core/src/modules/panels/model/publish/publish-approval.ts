@@ -1,4 +1,5 @@
 import {
+  bumpedVersionOf,
   compareVersions,
   isValidVersion,
   type ApprovalCall,
@@ -135,22 +136,51 @@ export function publishVerdict(
   const label = unit === '' ? '工作台模块' : `工作台模块 [${unit}]`;
   const labelEn = unit === '' ? 'the workbench module' : `the workbench module [${unit}]`;
   const askedVersion = textOf(raw, 'version');
-  const absoluteVersion = askedVersion !== '' && !['patch', 'minor', 'major'].includes(askedVersion);
+  const versionKind = ['patch', 'minor', 'major'].includes(askedVersion);
+  const absoluteVersion = askedVersion !== '' && !versionKind;
+  const localVersion = found?.version ?? '';
+  const nextVersion = found?.market?.nextVersion ?? '';
+  const latestPublished = found?.market?.latestPublished ?? '';
   if (!refresh && absoluteVersion && !isValidVersion(askedVersion)) {
     return {
       kind: 'deny',
-      reason: `version 要写 x.y.z（或 patch / minor / major）；「${askedVersion}」不是版本号。`,
+      reason:
+        `version 要写 x.y.z 或 x.y.z-alpha.0 这类 SemVer 预发布（也可以写 patch / minor / major）；「${askedVersion}」不是版本号。` +
+        (latestPublished === '' ? '' : `已发布的最高版本是 ${latestPublished}。`),
     };
   }
-  const nextVersion = found?.market?.nextVersion ?? '';
-  if (!refresh && absoluteVersion && nextVersion !== '') {
-    const order = compareVersions(askedVersion, nextVersion);
-    if (order !== undefined && order < 0) {
+  const askedTargetVersion = versionKind
+    ? bumpedVersionOf(localVersion, askedVersion)
+    : absoluteVersion
+      ? askedVersion
+      : '';
+  if (!refresh && absoluteVersion) {
+    const localOrder = localVersion === '' ? undefined : compareVersions(askedVersion, localVersion);
+    if (localOrder !== undefined && localOrder < 0) {
+      return {
+        kind: 'deny',
+        reason: `version=${askedVersion} 不可用：它低于模块当前版本 ${localVersion}，发布的版本号不能倒退。`,
+      };
+    }
+    const publishedOrder = latestPublished === '' ? undefined : compareVersions(askedVersion, latestPublished);
+    if (publishedOrder !== undefined && publishedOrder <= 0) {
       return {
         kind: 'deny',
         reason:
-          `version=${askedVersion} 不可用：这个出口上已经发布过更新的版本，下一个可用的是 ${nextVersion}，或更大的。` +
+          `version=${askedVersion} 不可用：市场上已发布的最高版本是 ${latestPublished}，新版本要严格高于它` +
+          `${nextVersion === '' ? '' : `（例如 ${nextVersion}）`}。` +
           '市场里的版本只往上走；要按变更升一档就写 patch / minor / major，让工具链自己算。',
+      };
+    }
+  }
+  if (!refresh && versionKind && askedTargetVersion !== undefined && latestPublished !== '') {
+    const order = compareVersions(askedTargetVersion, latestPublished);
+    if (order !== undefined && order <= 0) {
+      return {
+        kind: 'deny',
+        reason:
+          `version=${askedVersion} 算出来的是 ${askedTargetVersion}，不高于市场上已发布的最高版本 ${latestPublished}；` +
+          '版本只往上走，换一个更大的档位或直接写绝对版本号。',
       };
     }
   }
@@ -161,11 +191,16 @@ export function publishVerdict(
       ...(target === 'market' ? [`source=${sourceId === '' ? '（见“可发布的来源”）' : sourceId}`] : []),
     ].join('、');
     const gaps = preflightGapsOf(found, target, gatesOn, 'none');
+    const bound =
+      latestPublished === ''
+        ? `要不低于 ${localVersion === '' ? '模块当前版本' : localVersion}（模块当前版本）`
+        : `要高于 ${latestPublished}（已发布的最高版本）`;
+    const example = nextVersion === '' ? '' : `，例如 ${nextVersion}`;
     return {
       kind: 'deny',
       reason: [
         `发布坐标未定全，这次还没进审批：${wanted}；version 也没给。`,
-        `version 自己定：patch / minor / major 让工具链按变更算，或写一个不低于 ${nextVersion} 的绝对版本。`,
+        `version 自己定：patch / minor / major 让工具链按变更算，或写一个绝对版本（${bound}${example}）。`,
         ...(gaps.length === 0 ? [] : [`发布前还会检查：${gaps.join('；')}。`]),
       ].join('\n'),
     };
@@ -203,7 +238,7 @@ export function publishVerdict(
   }
   const copies = copiesOf(label, labelEn);
   const copy = copies[target] ?? copies['team'];
-  const shownVersion = absoluteVersion ? askedVersion : found?.version;
+  const shownVersion = askedTargetVersion !== '' ? askedTargetVersion : (found?.version ?? '');
   const targetLabel =
     found === null
       ? target

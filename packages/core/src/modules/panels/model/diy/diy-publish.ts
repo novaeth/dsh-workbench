@@ -252,7 +252,8 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         },
         version: {
           type: 'string',
-          description: 'patch / minor / major 或 x.y.z；不低于 status 下限；不填会被拒。',
+          description:
+            'patch / minor / major 或 x.y.z（含 -alpha.0 这类预发布）；绝对版本要高于市场上已发布的最高版本、不低于模块当前版本；不填会被拒。',
         },
         source: textField('来源 id（见「可发布的来源」）；不填用唯一可发布的源。'),
         verify: boolField('只核验已发布的包（交接验证码后），不再发布；无需批准。'),

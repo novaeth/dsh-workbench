@@ -13,15 +13,33 @@ const PREVIEW: PublishPreview = {
     artifactPath: 'artifacts',
     files: ['dist'],
     nextVersion: '0.1.3',
+    latestPublished: '0.1.2',
   },
 };
+
+function marketPreview(version: string, latestPublished: string, nextVersion?: string): PublishPreview {
+  return {
+    name: '@t/demo',
+    version,
+    category: 'tools',
+    market: {
+      sourceId: 'team',
+      url: 'https://market.example.test/index.git',
+      indexPath: 'plugins',
+      artifactPath: 'artifacts',
+      files: ['dist'],
+      latestPublished,
+      ...(nextVersion === undefined ? {} : { nextVersion }),
+    },
+  };
+}
 
 function previewOf(value: PublishPreview | null): (ask: PublishPreviewAsk) => PublishPreviewLookup {
   return () => (value === null ? { ok: false, reason: '没有预览' } : { ok: true, preview: value });
 }
 
 describe('发布审批：坐标先判后问', () => {
-  it('没给 version：拒绝并给出坐标与下限，不弹卡', () => {
+  it('没给 version：拒绝并给出坐标与已发布最高版本，不弹卡', () => {
     const verdict = publishVerdict(
       { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'team' } },
       previewOf(PREVIEW),
@@ -33,7 +51,8 @@ describe('发布审批：坐标先判后问', () => {
     expect(reason).toContain('version 也没给');
     expect(reason).toContain('target=market');
     expect(reason).toContain('source=team');
-    expect(reason).toContain('不低于 0.1.3');
+    expect(reason).toContain('高于 0.1.2');
+    expect(reason).toContain('例如 0.1.3');
     expect(reason).toContain('workbench_diy_gate');
   });
 
@@ -91,7 +110,7 @@ describe('发布审批：坐标先判后问', () => {
     expect(verdict.kind === 'deny' ? verdict.reason : '').toContain('x.y.z');
   });
 
-  it('绝对版本比已经发布的小：拒绝，并给出下一个可用版本', () => {
+  it('绝对版本不高于已发布的最高版本：拒绝，并点出最高版本', () => {
     const verdict = publishVerdict(
       { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', source: 'team', version: '0.1.2' } },
       previewOf(PREVIEW),
@@ -99,7 +118,8 @@ describe('发布审批：坐标先判后问', () => {
     expect(verdict.kind).toBe('deny');
     const reason = verdict.kind === 'deny' ? verdict.reason : '';
     expect(reason).toContain('version=0.1.2 不可用');
-    expect(reason).toContain('下一个可用的是 0.1.3');
+    expect(reason).toContain('最高版本是 0.1.2');
+    expect(reason).toContain('高于');
     expect(reason).toContain('patch / minor / major');
   });
 
@@ -121,6 +141,69 @@ describe('发布审批：坐标先判后问', () => {
     expect(denyOf({ unit: 'demo', target: 'team', refresh: true })).toContain('刷新只对模块市场');
     expect(denyOf({ unit: 'demo', target: 'local', verify: true })).toContain('不能和 refresh / verify');
     expect(denyOf({ unit: 'demo', target: 'team', source: 'team' })).toContain('source 只用于模块市场');
+  });
+});
+
+describe('预发布版本与转正式版：按 SemVer 比较', () => {
+  it('1.8.0 → 1.8.1-alpha.0 → 1.8.1-alpha.1 → 1.8.1 都放行', () => {
+    const cases: readonly (readonly [string, string, string])[] = [
+      ['1.8.0', '1.8.0', '1.8.1-alpha.0'],
+      ['1.8.1-alpha.0', '1.8.1-alpha.0', '1.8.1-alpha.1'],
+      ['1.8.1-alpha.1', '1.8.1-alpha.1', '1.8.1'],
+    ];
+    for (const [local, published, asked] of cases) {
+      const verdict = publishVerdict(
+        { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', version: asked } },
+        previewOf(marketPreview(local, published)),
+      );
+      expect(verdict.kind).toBe('ask');
+    }
+  });
+
+  it('等于已发布的预发布版本：拒绝，并点出已发布最高版本', () => {
+    const verdict = publishVerdict(
+      {
+        name: 'workbench_diy_publish',
+        arguments: { unit: 'demo', target: 'market', version: '1.8.1-alpha.1' },
+      },
+      previewOf(marketPreview('1.8.1-alpha.1', '1.8.1-alpha.1', '1.8.1')),
+    );
+    expect(verdict.kind).toBe('deny');
+    const reason = verdict.kind === 'deny' ? verdict.reason : '';
+    expect(reason).toContain('最高版本是 1.8.1-alpha.1');
+  });
+
+  it('预发布基线给 patch：审批屏显示 semver 算出的正式版，不显示当前预发布号', () => {
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', version: 'patch' } },
+      previewOf(marketPreview('1.8.1-alpha.1', '1.8.1-alpha.1', '1.8.1')),
+    );
+    expect(verdict.kind).toBe('ask');
+    const reason = verdict.kind === 'ask' ? verdict.reason : '';
+    expect(reason).toContain('@t/demo@1.8.1');
+    expect(reason).not.toContain('@t/demo@1.8.1-alpha.1');
+  });
+
+  it('档位算出的目标版本不高于已发布的最高版本：拒绝', () => {
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', version: 'minor' } },
+      previewOf(marketPreview('1.8.0', '1.9.0', '1.9.1')),
+    );
+    expect(verdict.kind).toBe('deny');
+    const reason = verdict.kind === 'deny' ? verdict.reason : '';
+    expect(reason).toContain('1.9.0');
+    expect(reason).toContain('最高版本');
+  });
+
+  it('绝对版本低于本地未发布版本：拒绝', () => {
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', version: '1.9.0' } },
+      previewOf(marketPreview('2.0.0', '1.8.0', '2.0.1')),
+    );
+    expect(verdict.kind).toBe('deny');
+    const reason = verdict.kind === 'deny' ? verdict.reason : '';
+    expect(reason).toContain('2.0.0');
+    expect(reason).toContain('低于');
   });
 });
 describe('门禁凭据开关关着：发布卡照问，并说明为什么这次不凭通行证', () => {

@@ -124,14 +124,23 @@ function highestOf(version: string, published: readonly string[]): string {
   }, version);
 }
 
+function latestPublishedOf(published: readonly string[] | undefined): string | undefined {
+  if (published === undefined) return undefined;
+  return published.reduce<string | undefined>((highest, one) => {
+    if (highest === undefined) return one;
+    const order = compareVersions(one, highest);
+    return order !== undefined && order > 0 ? one : highest;
+  }, undefined);
+}
+
 function nextVersionOf(version: string, published: readonly string[] | undefined): string | undefined {
   if (published === undefined) return undefined;
   const exists = (one: string): boolean => published.includes(one);
   const base = highestOf(version, published);
   if (!exists(base)) return base;
   for (const kind of ['patch', 'minor', 'major'] as const) {
-    const candidate = bumpedVersionOf(base, kind) ?? base;
-    if (!exists(candidate)) return candidate;
+    const candidate = bumpedVersionOf(base, kind);
+    if (candidate !== undefined && !exists(candidate)) return candidate;
   }
   return undefined;
 }
@@ -149,10 +158,12 @@ function marketOf(
 ): MarketPreview | undefined {
   const index = publishedIndexOf(source);
   const entry = publishedEntryOf(index, name);
+  const publishedVersions = entry?.versions.map((one) => one.version);
   const nextVersion = nextVersionOf(
     version,
-    entry?.versions.map((one) => one.version),
+    publishedVersions,
   );
+  const latestPublished = latestPublishedOf(publishedVersions);
   return {
     market: {
       sourceId: source.id,
@@ -162,6 +173,7 @@ function marketOf(
       artifactPath: marketArtifactRoot(name),
       files: ARTIFACTS.filter((one) => existsSync(join(dir, one))),
       ...(nextVersion === undefined ? {} : { nextVersion }),
+      ...(latestPublished === undefined ? {} : { latestPublished }),
     },
     ...(index === undefined ? {} : { index }),
   };

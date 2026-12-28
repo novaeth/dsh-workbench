@@ -357,11 +357,12 @@ function destinationOf(preview: PublishPreview): string {
 }
 
 function versionHintOf(preview: PublishPreview): string {
-  const floor = preview.market?.nextVersion;
-  if (floor !== undefined) {
-    return `版本：自己定 —— patch / minor / major 让工具链按变更算，或写一个不低于 ${floor} 的绝对版本（它下一个可用）`;
+  const latest = preview.market?.latestPublished;
+  const next = preview.market?.nextVersion;
+  if (latest !== undefined) {
+    return `版本：自己定 —— patch / minor / major 让工具链按变更算，或写一个高于 ${latest}（已发布的最高版本）的绝对版本${next === undefined ? '' : `，例如 ${next}`}；预发布也按 SemVer 比较`;
   }
-  return `版本：自己定 —— patch / minor / major 升一档，或写一个绝对版本；package.json 现在是 ${preview.version}`;
+  return `版本：自己定 —— patch / minor / major 升一档，或写一个不低于 ${preview.version}（模块当前版本）的绝对版本；package.json 现在是 ${preview.version}`;
 }
 
 function coordinateOf(preview: PublishPreview): string {

@@ -287,6 +287,7 @@ export interface MarketPublishDestination {
   readonly artifactPath: string;
   readonly files: readonly string[];
   readonly nextVersion?: string;
+  readonly latestPublished?: string;
 }
 
 export interface PublishChangelog {
