@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useEffect, useRef, useState } from 'react';
+import { Fragment, createElement as h } from 'react';
 import type {
   ApprovalDetailProps,
   ApprovalInput,
@@ -21,7 +21,7 @@ import {
   type ApprovalScreenId,
   type ApprovalScreenSpec,
 } from './approval-screens';
-import type { ApprovalLoad, ApprovalScreenLoaded } from './approval-load';
+import { useApprovalScreenLoad } from './approval-load';
 
 export type { ApprovalRow } from './approval-rows';
 export {
@@ -45,30 +45,6 @@ export {
 export interface ApprovalPlanView {
   readonly rows: readonly import('./approval-screens').ApprovalRow[];
   readonly warn?: string | undefined;
-}
-
-interface ApprovalLoadState {
-  readonly key: string | undefined;
-  readonly loaded: ApprovalScreenLoaded;
-}
-
-function useApprovalScreenLoad(load: ApprovalLoad | undefined): ApprovalScreenLoaded {
-  const key = load?.key;
-  const [state, setState] = useState<ApprovalLoadState>({ key: undefined, loaded: {} });
-  if (state.key !== key) setState({ key, loaded: {} });
-  const latest = useRef(load);
-  useEffect(() => {
-    latest.current = load;
-  });
-  useEffect(() => {
-    const active = latest.current;
-    if (active === undefined) return undefined;
-    return active.start((loaded) => {
-      if (latest.current?.key !== active.key) return;
-      setState({ key: active.key, loaded });
-    });
-  }, [key]);
-  return state.key === key ? state.loaded : {};
 }
 
 function PublishChangelogSeat({

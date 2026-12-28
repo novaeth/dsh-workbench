@@ -8,7 +8,6 @@ import type {
 } from '../../contract/readers/data.js';
 import {
   DEFAULT_LOOP,
-  DEFAULT_MAX_BYTES,
   DEFAULT_TIMEOUT_MS,
   MAX_STEPS,
   type ManyPageRequest,
@@ -17,16 +16,8 @@ import {
   type PageResponseSpec,
 } from './page-probe-types.js';
 import { authOf, literal, needsToken, quote, runtimeLines, tokenLines } from './page-probe-auth.js';
-import { recordOf, textOf } from './page-probe-request.js';
-
-function responseSpecOf(response: PageResponseSpec | undefined): { readonly kind: string; readonly path: string | undefined; readonly maxBytes: number } {
-  const kind = response?.kind === 'text' || response?.kind === 'bytes' || response?.kind === 'html' ? response.kind : 'json';
-  return {
-    kind,
-    path: response?.path,
-    maxBytes: response?.maxBytes ?? DEFAULT_MAX_BYTES,
-  };
-}
+import { asRecord as recordOf, text as textOf } from '../../contract/guards.js';
+import { planResponseLiteralOf, responseSpecLiteralOf, responseSpecOf } from './page-probe-response.js';
 
 function queryRecordOf(value: unknown): Record<string, string | number | boolean> {
   const box = recordOf(value);
@@ -151,7 +142,7 @@ export function singlePageScriptOf(request: PageProbeRequest | RequestRecipe, ov
       `  url += (url.indexOf("?") === -1 ? "?" : "&") + ${quote(`${place.name}=`)} + encodeURIComponent(token);`,
     );
   }
-  const response = `{ kind: ${quote(spec.response.kind)}, path: ${spec.response.path === undefined ? 'undefined' : quote(spec.response.path)}, maxBytes: ${String(spec.response.maxBytes)} }`;
+  const response = responseSpecLiteralOf(spec.response);
   lines.push(
     `  const got = await probe({ method: ${quote(spec.method)}, url: url, headers: headers, contentType: ${quote(spec.contentType)}${hasBody ? ', body: body' : ''}, response: ${response} });`,
   );
@@ -191,7 +182,7 @@ export function manyPageScriptOf(requests: readonly ManyPageRequest[], shared: M
   for (const one of requests) {
     const response = responseSpecOf(one.response);
     const url = one.url ?? urlFrom(origin === '' ? undefined : origin, one.path, one.query);
-    const responseLiteral = `{ kind: ${quote(response.kind)}, path: ${response.path === undefined ? 'undefined' : quote(response.path)}, maxBytes: ${String(response.maxBytes)} }`;
+    const responseLiteral = responseSpecLiteralOf(response);
     const headersArg =
       one.headers === undefined || Object.keys(one.headers).length === 0
         ? 'headers'
@@ -204,15 +195,6 @@ export function manyPageScriptOf(requests: readonly ManyPageRequest[], shared: M
   lines.push('  return { ok: true, results };');
   lines.push('})()');
   return lines.join('\n');
-}
-
-function outputOf(step: PlanStep): string {
-  const kind = step.response?.kind ?? 'json';
-  const maxBytes = step.response?.maxBytes ?? DEFAULT_MAX_BYTES;
-  const path = step.response?.path;
-  const selector = step.response?.selector;
-  const fields = step.response?.fields;
-  return `{ kind: ${quote(kind)}, path: ${path === undefined ? 'undefined' : quote(path)}, maxBytes: ${String(maxBytes)}, selector: ${selector === undefined ? 'undefined' : quote(selector)}, fields: ${fields === undefined ? 'undefined' : JSON.stringify(fields)} }`;
 }
 
 function loopOf(step: PlanStep): string {
@@ -237,7 +219,7 @@ function stepLiteral(step: PlanStep): string {
     `      { name: ${quote(step.name)}, method: ${quote(step.request.method)}, path: ${quote(step.request.path)}, ` +
     `query: ${JSON.stringify(step.request.query ?? {})}, headers: ${JSON.stringify(step.request.headers ?? {})}${bodyPart}, ` +
     `contentType: ${quote(step.request.contentType ?? 'json')}, ` +
-    `response: ${outputOf(step)}, ${loopOf(step)} }`
+    `response: ${planResponseLiteralOf(step.response)}, ${loopOf(step)} }`
   );
 }
 

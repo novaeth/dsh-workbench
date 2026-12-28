@@ -1,15 +1,10 @@
-export interface SessionStore<S> {
-  snapshot(): S;
-  subscribe(listener: () => void): () => void;
-  dispose(): void;
-}
-
-export interface SessionListeners {
+export interface StoreListeners {
   subscribe(listener: () => void): () => void;
   notify(): void;
+  clear(): void;
 }
 
-export function createSessionListeners(): SessionListeners {
+export function createListeners(): StoreListeners {
   const listeners = new Set<() => void>();
   return {
     subscribe: (listener) => {
@@ -20,6 +15,38 @@ export function createSessionListeners(): SessionListeners {
     },
     notify: () => {
       for (const listener of [...listeners]) listener();
+    },
+    clear: () => {
+      listeners.clear();
+    },
+  };
+}
+
+export interface StoreSession<S> {
+  snapshot(): S;
+  subscribe(listener: () => void): () => void;
+  dispose(): void;
+}
+
+export interface Store<S> {
+  snapshot(): S;
+  subscribe(listener: () => void): () => void;
+  set(next: S): void;
+}
+
+export function createStore<S>(
+  initial: S,
+  same: (left: S, right: S) => boolean = (left, right) => Object.is(left, right),
+): Store<S> {
+  let state = initial;
+  const listeners = createListeners();
+  return {
+    snapshot: () => state,
+    subscribe: listeners.subscribe,
+    set: (next) => {
+      if (same(state, next)) return;
+      state = next;
+      listeners.notify();
     },
   };
 }
@@ -98,7 +125,7 @@ export function sameNullable<T>(
   return same(left, right);
 }
 
-export function bindSession<S extends object, I extends object, K extends keyof I>(
+export function bindIntents<S extends object, I extends object, K extends keyof I>(
   snapshot: S,
   session: I,
   intents: readonly K[],

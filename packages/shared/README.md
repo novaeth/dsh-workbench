@@ -53,6 +53,8 @@ CSS 处理。
 `src/index.ts` 与 `src/host.ts` 是**生成的 barrel**：新增文件后运行 `pnpm run barrels`，别手抄。
 它会拦重名导出（`export *` 会静默丢掉其中一个）。
 
+同义的文本 / 记录守卫（`text` / `asRecord` / `isRecord` 等）只在 `src/contract/guards.ts` 定义，逐字同义的本地实现不许再抄；语义不同的本地变体（返回默认对象、把数组当记录等）保留原名与实现（ADR-0198）。
+
 ## 怎么用
 
 ```ts

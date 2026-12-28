@@ -10,7 +10,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { AddModulePreset } from './add/add-module-session-types';
 import type { DiscoverSort } from './discover/discover-view';
-import type { SessionStore } from './session-kit';
+import type { StoreSession } from '@/shared/hooks/store-kit';
 
 export interface InstallTarget {
   readonly entry: DiscoverEntry;
@@ -103,6 +103,6 @@ export interface DiscoverSessionDeps {
   readonly timers: DiscoverTimers;
 }
 
-export interface DiscoverSession extends DiscoverIntents, SessionStore<DiscoverSnapshot> {
+export interface DiscoverSession extends DiscoverIntents, StoreSession<DiscoverSnapshot> {
   activate(): void;
 }

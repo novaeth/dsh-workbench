@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { ApprovalInput } from '@dsh-workbench/shared';
 import type { MarketSourcesPayload, PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { readMarketSources, readPublishPreview } from '@/shared/hooks/data/market-queries';
@@ -28,6 +29,30 @@ export type ApprovalLoadFactory = (
   deps: ApprovalLoadDeps,
   reads?: Partial<ApprovalReads>,
 ) => ApprovalLoad;
+
+export interface ApprovalLoadState {
+  readonly key: string | undefined;
+  readonly loaded: ApprovalScreenLoaded;
+}
+
+export function useApprovalScreenLoad(load: ApprovalLoad | undefined): ApprovalScreenLoaded {
+  const key = load?.key;
+  const [state, setState] = useState<ApprovalLoadState>({ key: undefined, loaded: {} });
+  if (state.key !== key) setState({ key, loaded: {} });
+  const latest = useRef(load);
+  useEffect(() => {
+    latest.current = load;
+  });
+  useEffect(() => {
+    const active = latest.current;
+    if (active === undefined) return undefined;
+    return active.start((loaded) => {
+      if (latest.current?.key !== active.key) return;
+      setState({ key: active.key, loaded });
+    });
+  }, [key]);
+  return state.key === key ? state.loaded : {};
+}
 
 const PREVIEW_ARGS = [
   'unit',

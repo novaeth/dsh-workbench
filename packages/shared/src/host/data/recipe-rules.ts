@@ -1,3 +1,4 @@
+import { asRecord as recordOf, text as textOf } from '../../contract/guards.js';
 import type { CallOverrides, CredentialSource, RecipeAuth, RequestRecipe } from '../../contract/readers/data.js';
 import { authLossProblemsOf } from '../git/auth-loss.js';
 import {
@@ -11,16 +12,6 @@ import {
 
 export const DEFAULT_RECIPE_MAX_BYTES = DEFAULT_MAX_BYTES;
 export const MAX_RECIPE_CALLS = MAX_CALLS;
-
-function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function sourceProblem(value: unknown, origin: string | undefined): string | undefined {
   const source = recordOf(value);

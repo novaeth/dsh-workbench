@@ -1,3 +1,4 @@
+import { text as asText } from '../../../contract/guards.js';
 import { createHash } from 'node:crypto';
 import type {
   DiscoverFilter,
@@ -19,7 +20,6 @@ import { compareVersions, isValidVersion } from '../../runtime/version/version.j
 const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const GIT_COMMIT = /^[0-9a-f]{40}$/;
 const MAX_ICON_CHARS = 32 * 1024;
-
 
 export function compareSemver(left: string, right: string): number | undefined {
   return compareVersions(left, right);
@@ -52,10 +52,6 @@ export function gitUrlOk(url: string): boolean {
   if (parsed.username !== '' && parsed.protocol !== 'ssh:') return false;
   if (parsed.search !== '' || parsed.hash !== '') return false;
   return true;
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 function indexPathOf(value: unknown): string {
@@ -384,7 +380,6 @@ export function parseSourceConfig(raw: unknown): SourceConfigParse {
     },
   };
 }
-
 
 function indexPathBase(dir: string): string {
   return indexPathOf(dir).replace(/^\/+|\/+$/g, '') || MARKET_INDEX_DIR;

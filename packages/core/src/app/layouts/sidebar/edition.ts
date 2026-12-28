@@ -1,24 +1,19 @@
 import { useSyncExternalStore } from 'react';
 import type { SidebarEdition } from '@dsh-workbench/shared/contract/protocol/sidebar-edition';
+import { createStore } from '@/shared/hooks/store-kit';
 
-let runtime: SidebarEdition = 'official';
-const listeners = new Set<() => void>();
+const store = createStore<SidebarEdition>('official');
 
 export function subscribeSidebarEdition(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return store.subscribe(listener);
 }
 
 export function runtimeSidebarEdition(): SidebarEdition {
-  return runtime;
+  return store.snapshot();
 }
 
 export function setRuntimeSidebarEdition(next: SidebarEdition): void {
-  if (next === runtime) return;
-  runtime = next;
-  for (const listener of listeners) listener();
+  store.set(next);
 }
 
 export function useRuntimeSidebarEdition(): SidebarEdition {

@@ -1,3 +1,4 @@
+import { asRecord } from '../../contract/guards.js';
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument, type Node, type ParsedNode } from 'yaml';
 
 export interface PatchBlock {
@@ -61,12 +62,6 @@ interface BlockEntry {
   readonly block: SpannedBlock;
   readonly rows: readonly RowEntry[];
   readonly needsTyped: boolean;
-}
-
-function asRecord(value: unknown): Readonly<Record<string, unknown>> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Readonly<Record<string, unknown>>)
-    : undefined;
 }
 
 function scalarText(value: unknown): string | undefined {

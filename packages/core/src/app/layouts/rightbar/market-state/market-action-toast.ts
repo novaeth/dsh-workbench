@@ -1,12 +1,12 @@
 import type { ToastItem } from './market-toast';
-import { subscribeSet } from './market-subscription';
+import { createListeners } from '@/shared/hooks/store-kit';
 
 let toastSeq = 0;
 let toastQueue: readonly ToastItem[] = [];
-const toastListeners = new Set<() => void>();
+const toastListeners = createListeners();
 
 function emitToasts(): void {
-  for (const listener of [...toastListeners]) listener();
+  toastListeners.notify();
 }
 
 export function marketToasts(): readonly ToastItem[] {
@@ -14,7 +14,7 @@ export function marketToasts(): readonly ToastItem[] {
 }
 
 export function subscribeMarketToasts(listener: () => void): () => void {
-  return subscribeSet(toastListeners, listener);
+  return toastListeners.subscribe(listener);
 }
 
 export function pushMarketToast(text: string, kind?: 'progress' | undefined): void {

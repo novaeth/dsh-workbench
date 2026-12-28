@@ -1,3 +1,5 @@
+import { text as textOf } from '@dsh-workbench/shared/host';
+export { textOf };
 import { PLUGIN_ID, productWrite, quoteShellArg, type DshHostContext, type Seam, type WriteIntent } from '@dsh-workbench/shared/host';
 import { browserReadOf, surfaceOf } from '@/shared/api/host/workbench/runtime-surface';
 import { PAGE_PROBE } from '../diy/diy-scripts';
@@ -104,10 +106,6 @@ export function payloadOf(raw: string, read?: WireRead): Record<string, unknown>
   }
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
   return jsonOf(text);
-}
-
-export function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 export interface BoundTab {

@@ -2,6 +2,7 @@ import { apiGet } from '@dsh-workbench/shared';
 import type { DshObservable, EnvironmentView, WorkspaceSnapshot } from '@dsh-workbench/shared';
 import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
+import { createListeners } from '@/shared/hooks/store-kit';
 
 export interface WorkspaceSnapshotSource {
   readonly workspaces: DshObservable<WorkspaceSnapshot>;
@@ -87,8 +88,8 @@ function foldersSignatureOf(
 
 export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapterOptions): WorkspaceSnapshotAdapter {
   const read = options.read ?? readWorkspaceFolderPaths;
-  const workspaceListeners = new Set<() => void>();
-  const environmentListeners = new Set<() => void>();
+  const workspaceListeners = createListeners();
+  const environmentListeners = createListeners();
   let canonical: ReadonlyMap<string, readonly string[]> = new Map();
   let adaptedWorkspaces = adaptWorkspaces(options.workspaces.getSnapshot(), canonical);
   let adaptedEnvironments = adaptEnvironments(options.environments.getSnapshot(), canonical);
@@ -101,11 +102,11 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
     const nextEnvironments = adaptEnvironments(options.environments.getSnapshot(), canonical);
     if (nextWorkspaces !== adaptedWorkspaces) {
       adaptedWorkspaces = nextWorkspaces;
-      for (const listener of [...workspaceListeners]) listener();
+      workspaceListeners.notify();
     }
     if (nextEnvironments !== adaptedEnvironments) {
       adaptedEnvironments = nextEnvironments;
-      for (const listener of [...environmentListeners]) listener();
+      environmentListeners.notify();
     }
   };
 
@@ -144,21 +145,11 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
 
   const workspaces: DshObservable<WorkspaceSnapshot> = {
     getSnapshot: () => adaptedWorkspaces,
-    subscribe: (listener) => {
-      workspaceListeners.add(listener);
-      return () => {
-        workspaceListeners.delete(listener);
-      };
-    },
+    subscribe: workspaceListeners.subscribe,
   };
   const environments: DshObservable<readonly EnvironmentView[]> = {
     getSnapshot: () => adaptedEnvironments,
-    subscribe: (listener) => {
-      environmentListeners.add(listener);
-      return () => {
-        environmentListeners.delete(listener);
-      };
-    },
+    subscribe: environmentListeners.subscribe,
   };
 
   return {

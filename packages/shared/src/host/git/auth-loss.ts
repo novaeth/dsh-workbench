@@ -1,5 +1,5 @@
+import { pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
 import type { AuthLoss } from '../../contract/readers/data.js';
-import { pathSegmentsProblem } from '../../contract/guards.js';
 
 /**
  * 一条登录丢失结论：给模块先判断，再决定是否自己解析响应。
@@ -15,10 +15,6 @@ export interface AuthLossProblem {
 }
 
 const AUTH_WORDS = /登录|登陆|超时|会话|未授权|请重新|login|log in|session|expired|unauthorized|auth/i;
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function primitiveValue(value: unknown): boolean {
   return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';

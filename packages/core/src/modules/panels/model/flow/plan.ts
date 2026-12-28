@@ -1,3 +1,4 @@
+import { text as asText } from '@dsh-workbench/shared/host';
 import type {
   ApprovalCall,
   ApprovalVerdict,
@@ -92,10 +93,6 @@ type PlanSectionKey = (typeof README_SECTION_KEYS)[number];
 const PLAN_CONTENT_FIELDS = ['shots', 'see', 'do', 'agent', 'data', 'approval'] as const;
 const PLAN_DEAD_FIELDS = ['cells', 'steps', 'minutes'] as const;
 const DESTINATIONS: readonly Destination[] = ['board', 'headless', 'tweak'];
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function asShots(value: unknown): ReadmeShot[] {
   if (!Array.isArray(value)) return [];

@@ -1,4 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { asRecord } from '../../contract/guards.js';
+
+export function recordOf(value: unknown): Record<string, unknown> | undefined {
+  return asRecord(value) as Record<string, unknown> | undefined;
+}
 
 export type ValueOutcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
@@ -23,9 +28,4 @@ function readJsonOutcomeOf(file: string): ValueOutcome<unknown> {
 export function readJson(file: string): unknown {
   const outcome = readJsonOutcomeOf(file);
   return outcome.ok ? outcome.value : undefined;
-}
-
-export function recordOf(value: unknown): Record<string, unknown> | undefined {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  return value as Record<string, unknown>;
 }

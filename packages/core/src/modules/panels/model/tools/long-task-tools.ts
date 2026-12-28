@@ -1,3 +1,4 @@
+import { text as str } from '@dsh-workbench/shared/host';
 import { panelsToolDefinitionOf, toolRegistryOf } from './tool-registry-guard';
 import type { DshHostContext, DshToolOutputDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import type { LongTaskSnapshot, LongTaskTreeRuns } from '@dsh-workbench/shared/host';
@@ -85,10 +86,6 @@ interface ListedRun {
   readonly step: string;
   readonly intervention: string;
   readonly session: string;
-}
-
-function str(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 function arg(raw: unknown, key: string): string {

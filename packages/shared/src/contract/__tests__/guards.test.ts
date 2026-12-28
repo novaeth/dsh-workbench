@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { asRecord, isRecord, listOf, outsideKeys, pathSegmentsProblem, text, texts } from '../guards.js';
+
+describe('text 与 texts', () => {
+  it('text 只 trim 字符串，其它回空串', () => {
+    expect(text('  a  ')).toBe('a');
+    expect(text(undefined)).toBe('');
+    expect(text(12)).toBe('');
+    expect(text(['a'])).toBe('');
+  });
+
+  it('texts 只留字符串', () => {
+    expect(texts(['a', 1, 'b', null])).toEqual(['a', 'b']);
+    expect(texts('a')).toEqual([]);
+    expect(texts(undefined)).toEqual([]);
+  });
+});
+
+describe('isRecord 与 asRecord', () => {
+  it('排除 null 与数组', () => {
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord(null)).toBe(false);
+    expect(isRecord([])).toBe(false);
+    expect(isRecord('a')).toBe(false);
+  });
+
+  it('asRecord 是 record 或 undefined', () => {
+    expect(asRecord({ a: 1 })).toEqual({ a: 1 });
+    expect(asRecord(null)).toBeUndefined();
+    expect(asRecord([1])).toBeUndefined();
+  });
+});
+
+describe('outsideKeys 与 listOf', () => {
+  it('列出未允许的键', () => {
+    expect(outsideKeys({ a: 1, b: 2, c: 3 }, ['a', 'c'])).toEqual(['b']);
+    expect(outsideKeys({}, ['a'])).toEqual([]);
+  });
+
+  it('listOf 用斜杠连接加引号的键', () => {
+    expect(listOf(['a', 'b'])).toBe('"a" / "b"');
+    expect(listOf([])).toBe('');
+  });
+});
+
+describe('pathSegmentsProblem', () => {
+  it('空串不算问题，空段报错', () => {
+    expect(pathSegmentsProblem(undefined, 'response.path')).toBeUndefined();
+    expect(pathSegmentsProblem('', 'response.path')).toBeUndefined();
+    expect(pathSegmentsProblem('a.b', 'response.path')).toBeUndefined();
+    expect(pathSegmentsProblem('a..b', 'response.path')).toBe('response.path 里不许有空段');
+    expect(pathSegmentsProblem(' a. .b ', 'response.path')).toBe('response.path 里不许有空段');
+  });
+});

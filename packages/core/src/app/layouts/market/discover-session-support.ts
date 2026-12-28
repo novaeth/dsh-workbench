@@ -6,7 +6,7 @@ import type {
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { AddModulePreset } from './add/add-module-session-types';
-import { sameFields, sameNullable, sameRecord } from './session-kit';
+import { sameFields, sameNullable, sameRecord } from '@/shared/hooks/store-kit';
 import { displayTitleOf } from './discover/discover-view';
 import type {
   DiscoverProblemView,

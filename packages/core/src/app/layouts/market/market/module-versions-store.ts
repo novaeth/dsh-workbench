@@ -7,6 +7,7 @@ import type {
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketInstalledPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { InstalledPlugin, InstalledPluginsPayload } from '@/shared/api/installed-plugins';
+import { createListeners } from '@/shared/hooks/store-kit';
 import {
   withMarketUpdates,
   withPreviousLatest,
@@ -170,7 +171,7 @@ function workbenchHasUpdate(workbench: WorkbenchVersion | null | undefined): boo
 
 export function createModuleVersionsStore(deps: ModuleVersionsStoreDeps): ModuleVersionsStore {
   let state: ModuleVersionsState = NOT_READ;
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   const inFlight = new Map<string, { readonly epoch: number; readonly promise: Promise<void> }>();
   const seq: Record<VersionsPart, number> = { modules: 0, plugins: 0 };
   const checkSeq: Record<VersionsPart, number> = { modules: 0, plugins: 0 };
@@ -183,7 +184,7 @@ export function createModuleVersionsStore(deps: ModuleVersionsStoreDeps): Module
 
   function publish(next: ModuleVersionsState): void {
     state = next;
-    for (const listener of [...listeners]) listener();
+    listeners.notify();
   }
 
   function checking(scope: VersionsScope): ModuleVersionsState {
@@ -458,10 +459,7 @@ export function createModuleVersionsStore(deps: ModuleVersionsStoreDeps): Module
 
   return {
     value: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    subscribe: (listener) => listeners.subscribe(listener),
     reload: (options = {}) => {
       if (options.check === true) {
         return runRead({

@@ -1,3 +1,4 @@
+import { text as textOf } from '@dsh-workbench/shared/host';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { authorOf } from './package-author';
@@ -39,10 +40,6 @@ function clipped(text: string): string {
   const buffer = Buffer.from(text, 'utf8');
   if (buffer.byteLength <= MAX_BYTES) return text;
   return buffer.subarray(0, MAX_BYTES).toString('utf8');
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 function keywordsOf(manifest: Record<string, unknown>): readonly string[] {

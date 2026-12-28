@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import type { Pending } from '../market-rows/market-pending-rows';
-import { subscribeSet } from './market-subscription';
+import { createStore } from '@/shared/hooks/store-kit';
 import type { MarketFailure } from '../market-rows/market-row-types';
 
 export interface MarketTransient {
@@ -29,9 +29,6 @@ const IDLE: MarketTransientFacts = {
   notice: null,
 };
 
-let facts = IDLE;
-const listeners = new Set<() => void>();
-
 function sameFacts(left: MarketTransientFacts, right: MarketTransientFacts): boolean {
   return (
     left.pending === right.pending &&
@@ -41,31 +38,33 @@ function sameFacts(left: MarketTransientFacts, right: MarketTransientFacts): boo
   );
 }
 
-function publish(next: MarketTransientFacts): void {
-  if (sameFacts(next, facts)) return;
-  facts = next;
-  for (const listener of [...listeners]) listener();
-}
+const store = createStore<MarketTransientFacts>(IDLE, sameFacts);
 
 export function marketTransientFacts(): MarketTransientFacts {
-  return facts;
+  return store.snapshot();
 }
 
 export function subscribeMarketTransient(listener: () => void): () => void {
-  return subscribeSet(listeners, listener);
+  return store.subscribe(listener);
 }
 
 export function resetMarketTransient(): void {
-  publish(IDLE);
+  store.set(IDLE);
 }
 
-export const setMarketPending = (next: Pending | null): void => publish({ ...facts, pending: next });
+function setterOf<K extends keyof MarketTransientFacts>(key: K): (next: MarketTransientFacts[K]) => void {
+  return (next) => {
+    store.set({ ...store.snapshot(), [key]: next });
+  };
+}
 
-export const setMarketConfirming = (next: string | null): void => publish({ ...facts, confirming: next });
+export const setMarketPending = setterOf('pending');
 
-export const setMarketFailed = (next: MarketFailure | null): void => publish({ ...facts, failed: next });
+export const setMarketConfirming = setterOf('confirming');
 
-export const setMarketNotice = (next: string | null): void => publish({ ...facts, notice: next });
+export const setMarketFailed = setterOf('failed');
+
+export const setMarketNotice = setterOf('notice');
 
 export function useMarketTransient(input: {
   readonly onPending?: ((pending: boolean) => void) | undefined;

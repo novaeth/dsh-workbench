@@ -4,42 +4,29 @@ import {
   opencliRuntimeOf,
   sessionDialectOf,
   OPENCLI_CONNECT_ENV,
-  OPENCLI_EXIT_SERVICE_UNAVAIL,
   OPENCLI_WINDOW_ENV,
   type SessionDialect,
 } from '../cli/index.js';
 import { opencliResultOf } from '../cli/opencli-wire.js';
-import { isPermissionPageCode, urlOf } from './page-value.js';
+import {
+  abortedCommandFailure,
+  commandAttemptOf,
+  type BrowserCommandAttemptTexts,
+  type BrowserCommandFailure,
+  type BrowserCommandOutcome,
+  type ShellOutcome,
+} from './browser-command-attempt.js';
+import { urlOf } from './page-value.js';
+
+export type {
+  BrowserCommandFailure,
+  BrowserCommandFailureCode,
+  BrowserCommandOutcome,
+  BrowserCommandValue,
+} from './browser-command-attempt.js';
 
 export const BROWSER_COMMAND_RETRY_MS = 1200;
 const URL_TIMEOUT_MS = 8000;
-
-export type BrowserCommandFailureCode =
-  | 'aborted'
-  | 'cli-timeout'
-  | 'browser-not-ready'
-  | 'permission-denied'
-  | 'cli-exec-failed';
-
-export interface BrowserCommandFailure {
-  readonly ok: false;
-  readonly code: BrowserCommandFailureCode;
-  readonly message: string;
-  readonly hint?: string;
-  readonly detail?: string;
-  readonly pageCode?: string;
-  readonly helpUrl?: string;
-  readonly stdout?: string;
-  readonly stderr?: string;
-  readonly exitCode?: number | null;
-}
-
-export interface BrowserCommandValue {
-  readonly ok: true;
-  readonly value: unknown;
-}
-
-export type BrowserCommandOutcome = BrowserCommandValue | BrowserCommandFailure;
 
 export interface BrowserSessionOptions {
   readonly seam: Seam;
@@ -74,53 +61,6 @@ export interface BrowserSession {
   settle(ms: number): Promise<void>;
 }
 
-type ShellOutcome =
-  | { readonly kind: 'ok'; readonly stdout: string; readonly stderr: string }
-  | { readonly kind: 'aborted'; readonly stdout: string; readonly stderr: string }
-  | { readonly kind: 'timeout'; readonly detail: string; readonly stdout: string; readonly stderr: string }
-  | {
-      readonly kind: 'failed';
-      readonly detail: string;
-      readonly stdout: string;
-      readonly stderr: string;
-      readonly exitCode: number | null;
-    };
-
-interface FailureFields {
-  readonly code: BrowserCommandFailureCode;
-  readonly message: string;
-  readonly hint?: string;
-  readonly detail?: string;
-  readonly pageCode?: string;
-  readonly helpUrl?: string;
-  readonly stdout?: string;
-  readonly stderr?: string;
-  readonly exitCode?: number | null;
-}
-
-function failureOf(fields: FailureFields): BrowserCommandFailure {
-  return {
-    ok: false,
-    code: fields.code,
-    message: fields.message,
-    ...(fields.hint === undefined ? {} : { hint: fields.hint }),
-    ...(fields.detail === undefined ? {} : { detail: fields.detail }),
-    ...(fields.pageCode === undefined ? {} : { pageCode: fields.pageCode }),
-    ...(fields.helpUrl === undefined ? {} : { helpUrl: fields.helpUrl }),
-    ...(fields.stdout === undefined ? {} : { stdout: fields.stdout }),
-    ...(fields.stderr === undefined ? {} : { stderr: fields.stderr }),
-    ...(fields.exitCode === undefined ? {} : { exitCode: fields.exitCode }),
-  };
-}
-
-function abortedFailure(): BrowserCommandFailure {
-  return failureOf({ code: 'aborted', pageCode: 'aborted', message: '已停止' });
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     if (signal?.aborted === true) {
@@ -139,9 +79,22 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-function forbiddenOf(stderr: string): boolean {
-  return isPermissionPageCode(stderr);
-}
+const READ_ATTEMPT_TEXTS: BrowserCommandAttemptTexts = {
+  start: { message: '无法读取：后台服务未启动', hint: '确认后台服务能运行，再重试' },
+  timeout: { message: '这次没读到（等超时了）', hint: '稍后重试' },
+  failed: { message: '读不了（命令失败）', hint: '把下面这段原始输出看一眼再重试' },
+  permissionDenied: { message: '没有权限在这台机器上读', hint: '换一个有权限的账号，或让用户开权限' },
+  badOutput: { message: '读到的格式不对', hint: '让 agent 检查一下这条读' },
+};
+
+const OPEN_FAILURE_TEXT = { message: '打不开那个页面', hint: '在浏览器里手动打开一次，然后重试' };
+
+const OPEN_ATTEMPT_TEXTS: BrowserCommandAttemptTexts = {
+  start: { message: '打不开那个页面', hint: '确认后台服务能运行，再重试' },
+  timeout: OPEN_FAILURE_TEXT,
+  failed: OPEN_FAILURE_TEXT,
+  badOutput: OPEN_FAILURE_TEXT,
+};
 
 export function browserSessionOf(options: BrowserSessionOptions): BrowserSession {
   const { seam, command, session, platform, signal } = options;
@@ -181,30 +134,6 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
     return { kind: 'ok', stdout: result.stdout, stderr: result.stderr };
   }
 
-  function failedFailure(attempt: Extract<ShellOutcome, { kind: 'failed' }>): BrowserCommandFailure {
-    if (attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-      return failureOf({
-        code: 'browser-not-ready',
-        message: '浏览器还没连上',
-        hint: '确认浏览器已打开、扩展已启用，然后重试',
-        detail: attempt.detail,
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-        exitCode: attempt.exitCode,
-      });
-    }
-    const forbidden = forbiddenOf(attempt.stderr);
-    return failureOf({
-      code: forbidden ? 'permission-denied' : 'cli-exec-failed',
-      message: forbidden ? '没有权限在这台机器上读' : '读不了（命令失败）',
-      hint: forbidden ? '换一个有权限的账号，或让用户开权限' : '把下面这段原始输出看一眼再重试',
-      detail: attempt.detail,
-      stdout: attempt.stdout,
-      stderr: attempt.stderr,
-      exitCode: attempt.exitCode,
-    });
-  }
-
   async function retryable(
     work: () => Promise<BrowserCommandOutcome>,
     retryMs: number,
@@ -213,156 +142,52 @@ export function browserSessionOf(options: BrowserSessionOptions): BrowserSession
     const first = await work();
     if (first.ok || first.code === 'aborted' || first.code !== 'cli-exec-failed' || !retry) return first;
     await sleep(retryMs, signal);
-    if (signal?.aborted === true) return abortedFailure();
+    if (signal?.aborted === true) return abortedCommandFailure();
     return work();
   }
 
   async function evalOnce(script: string, timeoutMs: number): Promise<BrowserCommandOutcome> {
-    let attempt: ShellOutcome;
-    try {
-      attempt = await run(
-        ['browser', session, 'eval', evalScriptArgOf(script, platform), '--window', 'background'],
-        timeoutMs,
-      );
-    } catch (error) {
-      return failureOf({
-        code: 'cli-exec-failed',
-        message: '无法读取：后台服务未启动',
-        hint: '确认后台服务能运行，再重试',
-        detail: errorText(error),
-        exitCode: null,
-      });
-    }
-    if (attempt.kind === 'aborted') return abortedFailure();
-    if (attempt.kind === 'timeout') {
-      return failureOf({
-        code: 'cli-timeout',
-        message: '这次没读到（等超时了）',
-        hint: '稍后重试',
-        detail: attempt.detail,
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-      });
-    }
-    if (attempt.kind === 'failed') return failedFailure(attempt);
-    const value = opencliResultOf(attempt.stdout);
-    if (value === undefined) {
-      return failureOf({
-        code: 'cli-exec-failed',
-        message: '读到的格式不对',
-        hint: '让 agent 检查一下这条读',
-        detail: tailLines(attempt.stdout, 4),
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-        exitCode: 0,
-      });
-    }
-    return { ok: true, value };
+    return commandAttemptOf({
+      run: () =>
+        run(
+          ['browser', session, 'eval', evalScriptArgOf(script, platform), '--window', 'background'],
+          timeoutMs,
+        ),
+      parse: opencliResultOf,
+      texts: READ_ATTEMPT_TEXTS,
+    });
   }
 
   async function findOnce(css: string, query: BrowserFindQueryOptions): Promise<BrowserCommandOutcome> {
-    let attempt: ShellOutcome;
-    try {
-      attempt = await run(
-        [
-          'browser',
-          session,
-          'find',
-          '--css',
-          css,
-          '--limit',
-          String(query.limit),
-          '--text-max',
-          String(query.textMax),
-          '--window',
-          'background',
-        ],
-        query.timeoutMs,
-      );
-    } catch (error) {
-      return failureOf({
-        code: 'cli-exec-failed',
-        message: '无法读取：后台服务未启动',
-        hint: '确认后台服务能运行，再重试',
-        detail: errorText(error),
-        exitCode: null,
-      });
-    }
-    if (attempt.kind === 'aborted') return abortedFailure();
-    if (attempt.kind === 'timeout') {
-      return failureOf({
-        code: 'cli-timeout',
-        message: '这次没读到（等超时了）',
-        hint: '稍后重试',
-        detail: attempt.detail,
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-      });
-    }
-    if (attempt.kind === 'failed') return failedFailure(attempt);
-    const value = opencliResultOf(attempt.stdout);
-    if (value === undefined) {
-      return failureOf({
-        code: 'cli-exec-failed',
-        message: '读到的格式不对',
-        hint: '让 agent 检查一下这条读',
-        detail: tailLines(attempt.stdout, 4),
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-        exitCode: 0,
-      });
-    }
-    return { ok: true, value };
+    return commandAttemptOf({
+      run: () =>
+        run(
+          [
+            'browser',
+            session,
+            'find',
+            '--css',
+            css,
+            '--limit',
+            String(query.limit),
+            '--text-max',
+            String(query.textMax),
+            '--window',
+            'background',
+          ],
+          query.timeoutMs,
+        ),
+      parse: opencliResultOf,
+      texts: READ_ATTEMPT_TEXTS,
+    });
   }
 
   async function openPage(url: string, openOptions: BrowserOpenOptions): Promise<BrowserCommandFailure | undefined> {
-    let attempt: ShellOutcome;
-    try {
-      attempt = await run(['browser', session, 'open', url, '--window', 'background'], openOptions.timeoutMs);
-    } catch (error) {
-      return failureOf({
-        code: 'cli-exec-failed',
-        message: '打不开那个页面',
-        hint: '确认后台服务能运行，再重试',
-        detail: errorText(error),
-        helpUrl: url,
-        exitCode: null,
-      });
-    }
-    if (attempt.kind === 'ok') return undefined;
-    if (attempt.kind === 'aborted') return abortedFailure();
-    if (attempt.kind === 'timeout') {
-      return failureOf({
-        code: 'cli-timeout',
-        message: '打不开那个页面',
-        hint: '在浏览器里手动打开一次，然后重试',
-        detail: attempt.detail,
-        helpUrl: url,
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-      });
-    }
-    if (attempt.exitCode === OPENCLI_EXIT_SERVICE_UNAVAIL) {
-      return failureOf({
-        code: 'browser-not-ready',
-        message: '浏览器还没连上',
-        hint: '确认浏览器已打开、扩展已启用，然后重试',
-        detail: attempt.detail,
-        stdout: attempt.stdout,
-        stderr: attempt.stderr,
-        exitCode: attempt.exitCode,
-      });
-    }
-    return failureOf({
-      code: 'cli-exec-failed',
-      message: '打不开那个页面',
-      hint: '在浏览器里手动打开一次，然后重试',
-      detail: attempt.detail,
-      helpUrl: url,
-      stdout: attempt.stdout,
-      stderr: attempt.stderr,
-      exitCode: attempt.exitCode,
+    const outcome = await commandAttemptOf({
+      run: () => run(['browser', session, 'open', url, '--window', 'background'], openOptions.timeoutMs),
+      texts: { ...OPEN_ATTEMPT_TEXTS, helpUrl: url },
     });
+    return outcome.ok ? undefined : outcome;
   }
 
   async function currentUrl(): Promise<string> {

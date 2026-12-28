@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Translate } from '@dsh-workbench/shared';
+import { createListeners } from '@/shared/hooks/store-kit';
 
 export type PanelHintTone = 'warning' | 'danger';
 
@@ -11,7 +12,7 @@ export interface PanelHint {
 }
 
 const hints = new Map<string, PanelHint>();
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 function sameParams(
   left: Readonly<Record<string, string | number>> | undefined,
@@ -42,7 +43,7 @@ export function publishPanelHint(id: string, hint: PanelHint | null): void {
 
   if (hint === null) hints.delete(id);
   else hints.set(id, hint);
-  for (const listener of [...listeners]) listener();
+  listeners.notify();
 }
 
 export function panelHintOf(id: string | null): PanelHint | null {
@@ -50,10 +51,7 @@ export function panelHintOf(id: string | null): PanelHint | null {
 }
 
 export function subscribePanelHints(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return listeners.subscribe(listener);
 }
 
 export function usePanelHint(id: string | null): PanelHint | null {

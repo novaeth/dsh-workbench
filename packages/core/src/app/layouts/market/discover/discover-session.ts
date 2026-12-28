@@ -16,10 +16,10 @@ import {
 import {
   armTimer,
   cancelTimer,
-  createSessionListeners,
+  createListeners,
   createTimerSlot,
   sameFields,
-} from '../session-kit';
+} from '@/shared/hooks/store-kit';
 import {
   installPresetOf,
   mergeKnownSources,
@@ -77,7 +77,7 @@ export function createDiscoverSession(deps: DiscoverSessionDeps): DiscoverSessio
   let snapshotValue: DiscoverSnapshot | null = null;
   const latestLoad = createLatestRead<DiscoverPayload>();
   const latestSources = createLatestRead<MarketSourcesPayload>();
-  const listeners = createSessionListeners();
+  const listeners = createListeners();
 
   const currentSelected = (): string | null => knownSources?.selected ?? payload?.selected ?? null;
 

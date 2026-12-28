@@ -1,3 +1,5 @@
+import { text as asText } from '@dsh-workbench/shared/host';
+export { asText };
 import type { DshHostContext, DshToolDefinition, DshToolRunContext } from '@dsh-workbench/shared/host';
 import { adaptersOf, sessionIdOf, sessionWorkspace } from '@dsh-workbench/shared/host';
 import { modulesIn } from '@/shared/api/host/diy/diy-modules';
@@ -44,7 +46,6 @@ export const OUTPUT = textOutput({
   panel: { type: 'object', additionalProperties: true },
 });
 
-
 export function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
@@ -56,10 +57,6 @@ export function asNumber(value: unknown): number | undefined {
     if (Number.isFinite(parsed)) return parsed;
   }
   return undefined;
-}
-
-export function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function plainJson<T>(value: T): T {

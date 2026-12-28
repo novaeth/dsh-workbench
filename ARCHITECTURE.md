@@ -463,7 +463,8 @@ interface DataError {
 
 - `http`：**只做 GET**；写走模块工具与审批。统一超时、状态码、401 → `auth` / 403 → `permission-denied`、非 JSON → `parse`。
 - `browser`：复用浏览器适配器，读会话默认与屏会话分开。
-- **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试与失败分类；`browserRead` 与 `browserFind` 各自保留高层打开策略，失败码与提示统一；`opencli.ts` 的插件命令面不并入（ADR-0154）。
+- **浏览器命令会话（browser command）** module（`adapter-runtime/src/browser/browser-command.ts`）拥有浏览器命令的 env / 后台行 / 方言 / 超时 / seam 执行 / 取消 / 一次重试；`browserRead` 与 `browserFind` 各自保留高层打开策略，失败码与提示统一；`opencli.ts` 的插件命令面不并入（ADR-0154）。
+- **浏览器命令尝试（browser command attempt）** module（`adapter-runtime/src/browser/browser-command-attempt.ts`）拥有一次命令尝试的结果形状与 `ShellOutcome → 成功 / 失败` 映射（aborted、timeout、exit 69、权限页、坏输出、启动失败）；各命令只交 argv 与文案，浏览器命令会话只做执行与重试（ADR-0194）。
 - **浏览器会话租约（browser session lease）** module（`adapter-runtime/src/data/session-lease.ts`）拥有按会话排队、在飞引用计数、LRU / 空闲过期、写后关闭、进程登记与 dispose；排队超时 / 取消也收尾，会话在最后一个在飞调用结束且发生过写时关闭（ADR-0165）。
 - `command`：宿主执行命令，JSON 解析失败归 `parse`。
 - 未知 `kind` → `invalid-request`。
@@ -504,6 +505,7 @@ data.submit(recipe, overrides?)           // 写工具里调
   覆盖配方的同名默认值；一条失败不连累其余（逐格映射页面码）。
 - 页面码 → `DataError` 的映射带 `pageCode`：`auth` / `permission-denied` / `http` / `timeout` / `parse` / `browser`。
 - **页面侧取数内核（page probe runtime）** module（`shared/src/host/data/page-probe-runtime.ts`）拥有生成页面脚本共用的请求校验与页面运行时错误协议；recipe / many / plan 只交请求描述与循环 / 输出描述，各自的返回 envelope 与独有能力保持（ADR-0160）。
+- **页面探针响应（page probe response）** module（`shared/src/host/data/page-probe-response.ts`）拥有四类响应（json / text / bytes / html）在各模式下的规则、`responseProblemsOf` 校验与脚本 literal（含 `selector` / `fields`）；三个生成器与请求校验只消费它；页面 `readResponse` 行留在 `page-probe-auth.ts`（ADR-0197）。
 - **配方线上请求（recipe wire）** module（`shared/src/host/data/recipe-wire.ts`）先校验配方再推导一次线上请求（origin / method / url / headers / body / contentType / auth / response / authLoss）；页面脚本、描述与公共通道都从同一份推导读取（ADR-0175）。
 - 模块宿主 `mount({ data })`，卡片只消费模块路由，不直接读。
 
@@ -1143,7 +1145,7 @@ app/client.tsx
 - **面板列运行（panel column runtime）** module（`app/layouts/rightbar/runtime/panel-column-runtime.ts`）按实例拥有列选择、dsh 借道 / 回收、轨道呈现、长任务详情、宽度播种与启动清理；`client.tsx` 只交依赖，临时详情不跨实例，持久化的展开状态与当前列仍恢复（ADR-0179）。
 - **Workspace 添加与打开（workspace intake）** module（`app/layouts/sidebar/workspace-state/workspace-intake.ts`）拥有目录选择、创建、忙碌 / 失败、重复触发与晚到结果，以及已有 / 新 Workspace 的会话打开时序；React 只订阅快照。长任务按路径打开 Workspace 的唯一规则收在 `workspace-state/long-task-workspace.ts`，不再共享 `session-pick` 转发文件。
 - **审批画面（approval screens）** module（`app/layouts/approval-screens.ts`）以一张表拥有每种审批画面的匹配、行、提示与加载键；`approval-detail` 只做接线与座位渲染（ADR-0172）。
-- **审批加载（approval load）** module（`app/layouts/approval-load.ts`）拥有需加载审批画面的加载输入、reload key、失败兜底与过期结果取消；审批画面表只声明哪些画面要加载，`approval-detail` 只渲染结果（ADR-0185）。
+- **审批加载（approval load）** module（`app/layouts/approval-load.ts`）拥有需加载审批画面的加载输入、reload key、失败兜底、过期结果取消与按 key 的 React 适配（key 变化当次渲染清空已加载值）；审批画面表只声明哪些画面要加载，`approval-detail` 只渲染结果（ADR-0185、ADR-0196）。
 - **启动体检视图（gate view）** module（`app/layouts/env-gate/gate-view.ts`）拥有启动体检的动作、提示、步骤、修复卡顺序与重试目标投影；修复卡顺序为唯一准绳，`boot-gate` / `gate-dom` 只接线（ADR-0167）。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
@@ -1161,7 +1163,7 @@ app/client.tsx
 - **加模块流程（add-module flow）** module（`app/layouts/market/add/add-module-flow.ts`）拥有加模块的结果 / 安装中 / 失败 / 非模块判定、待构建并集与结果动作矩阵；向导与任务视图共用同一视图与结果按钮组件（ADR-0171）。
 - **加模块会话（add-module session）** module（`app/layouts/market/add/add-module-session.ts`）拥有向导生命周期、预检（超时与网络失败归为检查失败）、安装 / 取消 / 移除、台账桥接与注入回调；`useAddModule` 只经 `useSyncExternalStore` 订阅快照（ADR-0187）。
 - **发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）拥有当前模块来源、读取竞态、来源写入后的失效 / 重读 / 刷新、乐观选中与失败回滚、筛选投影；显示与来源动作共用同一当前来源，`useDiscover` 只订阅快照（ADR-0188）。
-- 两个市场会话共用 `app/layouts/market/session-kit.ts` 的监听、定时器、快照比较与 intent 绑定，不各自再造一套订阅与计时器。
+- **浏览器 store 骨架（store-kit）** module（`shared/hooks/store-kit.ts`）拥有监听器集合、`createStore`、定时器槽、快照比较与 intent 绑定；两个市场会话与 `edition` / `panel-hint` / `market-transient-state` / `module-versions-store` / `workspace-snapshot` 共用它，其余 store 待后续接入（ADR-0195）。
 - **Workspace 选择器（workspace picker）** module（`app/layouts/sidebar/workspace-state/workspace-picker.ts`）拥有选择器状态 reducer 与场景（分区、排序、打开时冻结顺序、reveal、搜索匹配、trigger 与未分组行）；React hook 只做接线，显示名 helper 仍留在 `workspace-name.ts`（ADR-0192）。
 
 ## 8. 模块工具与 skills

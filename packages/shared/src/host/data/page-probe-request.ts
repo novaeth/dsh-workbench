@@ -1,25 +1,15 @@
-import { pathSegmentsProblem } from '../../contract/guards.js';
+import { asRecord as recordOf, pathSegmentsProblem, text as textOf } from '../../contract/guards.js';
 import {
   CONTENT_TYPES,
   CREDENTIAL_HEADERS,
   IDENT,
   MAX_LOOP,
-  MAX_MAX_BYTES,
   METHODS,
   REF,
   type PageProblem,
   type PageProbeContext,
 } from './page-probe-types.js';
-
-export function recordOf(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
-export function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
+import { responseProblemsOf } from './page-probe-response.js';
 
 function primitiveValue(value: unknown): boolean {
   return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
@@ -158,88 +148,9 @@ export function bodyProblemOf(value: unknown, contentType: string): string | und
   return undefined;
 }
 
-function maxBytesProblemOf(value: unknown): string | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) return 'response.maxBytes 要是正整数';
-  if (value > MAX_MAX_BYTES) return `response.maxBytes 最大 ${String(MAX_MAX_BYTES)}`;
-  return undefined;
-}
-
-function responsePathProblemOf(value: unknown): string | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== 'string' || value.trim() === '') return 'response.path 不能为空';
-  return pathSegmentsProblem(value, 'response.path');
-}
-
 export function requestNameProblemOf(value: unknown, label: string): string | undefined {
   if (typeof value !== 'string' || !IDENT.test(value)) return `${label} 要是字母开头的标识符`;
   return undefined;
-}
-
-function responseProblemsOf(
-  value: unknown,
-  mode: 'recipe' | 'call' | 'plan-step',
-  repeat: unknown,
-  whileValue: unknown,
-): PageProblem[] {
-  if (value === undefined) return [];
-  const box = recordOf(value);
-  if (box === undefined) return [{ path: 'response', problem: 'response 要是对象' }];
-  const problems: PageProblem[] = [];
-  if (mode === 'plan-step') {
-    const kindText = textOf(box['kind']);
-    const kind = kindText === '' ? 'json' : kindText;
-    if (kindText !== '' && kind !== 'json' && kind !== 'text' && kind !== 'bytes' && kind !== 'html') {
-      problems.push({ path: 'response.kind', problem: 'response.kind 只认 json / text / bytes / html' });
-    }
-    if (kind === 'html') {
-      const selector = box['selector'];
-      if (typeof selector !== 'string' || selector.trim() === '') {
-        problems.push({ path: 'response.selector', problem: 'html 响应要写 selector' });
-      }
-      if (box['path'] !== undefined) {
-        problems.push({ path: 'response.path', problem: 'html 响应用 selector，不要再写 path' });
-      }
-      if (box['maxBytes'] !== undefined) {
-        problems.push({ path: 'response.maxBytes', problem: 'html 响应不支持 maxBytes' });
-      }
-      const fields = recordOf(box['fields']);
-      for (const [name, selectorOne] of Object.entries(fields ?? {})) {
-        if (typeof selectorOne !== 'string' || selectorOne.trim() === '') {
-          problems.push({ path: `response.fields.${name}`, problem: 'fields 的选择器不能为空' });
-        }
-      }
-    } else if (box['selector'] !== undefined || box['fields'] !== undefined) {
-      problems.push({ path: 'response', problem: 'selector / fields 只用于 html 响应' });
-    }
-    if (box['saveAs'] !== undefined) {
-      if (repeat !== undefined || whileValue !== undefined) {
-        problems.push({ path: 'response.saveAs', problem: 'saveAs 与分页只能给一个' });
-      }
-      if (box['saveAs'] !== 'attachment') {
-        problems.push({ path: 'response.saveAs', problem: 'saveAs 目前只支持 attachment' });
-      }
-      if (kind !== 'bytes') {
-        problems.push({ path: 'response.saveAs', problem: 'saveAs 只用于 bytes 响应' });
-      }
-    }
-    const pathIssue = responsePathProblemOf(box['path']);
-    if (pathIssue !== undefined) problems.push({ path: 'response.path', problem: pathIssue });
-    const maxIssue = maxBytesProblemOf(box['maxBytes']);
-    if (maxIssue !== undefined) problems.push({ path: 'response.maxBytes', problem: maxIssue });
-    return problems;
-  }
-  const kindText = textOf(box['kind']);
-  if (mode === 'recipe' || box['kind'] !== undefined) {
-    if (kindText !== 'json' && kindText !== 'text') {
-      problems.push({ path: 'response.kind', problem: 'response.kind 只认 json / text' });
-    }
-  }
-  const pathIssue = responsePathProblemOf(box['path']);
-  if (pathIssue !== undefined) problems.push({ path: 'response.path', problem: pathIssue });
-  const maxIssue = maxBytesProblemOf(box['maxBytes']);
-  if (maxIssue !== undefined) problems.push({ path: 'response.maxBytes', problem: maxIssue });
-  return problems;
 }
 
 function requestFieldProblems(

@@ -1,13 +1,11 @@
+import { text as textOf } from '@dsh-workbench/shared/host';
+export { textOf };
 import { opencliResultOf } from '../cli/opencli-wire.js';
 
 export { isPermissionPageCode, pageBlockerOf as blockerOf } from '@dsh-workbench/shared/host';
 
 export function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
-}
-
-export function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function urlOf(stdout: string): string {

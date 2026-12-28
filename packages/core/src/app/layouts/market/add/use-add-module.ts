@@ -23,7 +23,7 @@ import {
   type AddModuleState,
   type AddModuleTexts,
 } from './add-module-session';
-import { bindSession } from '../session-kit';
+import { bindIntents } from '@/shared/hooks/store-kit';
 
 export type {
   AddModuleInstallTarget,
@@ -117,7 +117,7 @@ export function useAddModule(options: UseAddModuleOptions): AddModuleState {
     session.snapshot,
   );
   return useMemo<AddModuleState>(
-    () => bindSession(snapshot, session, ADD_MODULE_INTENTS),
+    () => bindIntents(snapshot, session, ADD_MODULE_INTENTS),
     [snapshot, session],
   );
 }

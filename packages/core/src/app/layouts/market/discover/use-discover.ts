@@ -13,7 +13,7 @@ import {
   type DiscoverSnapshot,
   type DiscoverSession,
 } from './discover-session';
-import { bindSession } from '../session-kit';
+import { bindIntents } from '@/shared/hooks/store-kit';
 
 export type { InstallTarget } from './discover-session';
 export type { MarketSourceConfig } from '@dsh-workbench/shared/contract/protocol/market-index';
@@ -91,7 +91,7 @@ export function useDiscover(
     session.snapshot,
   );
   return useMemo<DiscoverController>(
-    () => ({ ...bindSession(snapshot, session, DISCOVER_INTENTS), t }),
+    () => ({ ...bindIntents(snapshot, session, DISCOVER_INTENTS), t }),
     [snapshot, session, t],
   );
 }

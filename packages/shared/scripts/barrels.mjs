@@ -13,6 +13,7 @@ const INTERNAL = new Set([
   'host/supply/npm/npmrc.ts',
   'host/data/page-probe-auth.ts',
   'host/data/page-probe-request.ts',
+  'host/data/page-probe-response.ts',
   'host/data/page-probe-runtime.ts',
   'host/data/page-probe-script.ts',
   'host/data/page-probe-types.ts',

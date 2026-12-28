@@ -18,7 +18,7 @@ import type {
   RegistryChoice,
   RegistryOption,
 } from './add-module-text';
-import type { SessionStore } from '../session-kit';
+import type { StoreSession } from '@/shared/hooks/store-kit';
 
 export interface AddModuleOutcome {
   readonly change: BundleChange;
@@ -126,6 +126,6 @@ export interface AddModuleSessionDeps {
   readonly clock: AddModuleClock;
 }
 
-export interface AddModuleSession extends AddModuleIntents, SessionStore<AddModuleSnapshot> {
+export interface AddModuleSession extends AddModuleIntents, StoreSession<AddModuleSnapshot> {
   start(): void;
 }

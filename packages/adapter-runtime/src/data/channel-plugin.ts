@@ -1,10 +1,10 @@
+import { text as textOf } from '@dsh-workbench/shared/host';
 import { existsSync } from 'node:fs';
 import { jsonAt } from '../cli/json-file.js';
 import { join } from 'node:path';
 import type { PluginPlanStep } from '@dsh-workbench/shared/host';
 import { planLineOf } from '@dsh-workbench/shared/host';
 import { userAdapterSiteDir } from '../foundation/paths.js';
-
 
 export const CHANNEL_PLUGIN_SITE = 'workbench';
 
@@ -17,10 +17,6 @@ export interface ChannelPluginPlan {
   readonly version: string;
   readonly steps: readonly PluginPlanStep[];
   readonly line: string;
-}
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function channelVersionOf(dir: string): string | undefined {

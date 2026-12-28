@@ -16,10 +16,10 @@ import {
 import {
   armTimer,
   cancelTimer,
-  createSessionListeners,
+  createListeners,
   createTimerSlot,
   sameFields,
-} from '../session-kit';
+} from '@/shared/hooks/store-kit';
 import {
   INSPECT_TIMEOUT_MS,
   inspectionSettleOf,
@@ -82,7 +82,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
   let autoChecked = false;
   let started = false;
   let disposed = false;
-  const listeners = createSessionListeners();
+  const listeners = createListeners();
 
   const snapshotNow = (): AddModuleSnapshot => ({
     spec,

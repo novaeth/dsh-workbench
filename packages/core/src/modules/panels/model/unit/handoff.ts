@@ -1,3 +1,4 @@
+import { text as textOf } from '@dsh-workbench/shared/host';
 import { runsRouteOf, unitFactScope } from '@dsh-workbench/shared/host';
 import { MARKET_SOURCES_RESOURCE } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { isDependencyAction, type ProvisionAction, type ProvisionRequest } from '@dsh-workbench/shared/host';
@@ -60,10 +61,6 @@ const PROVISION_TOOLS: Readonly<Record<string, ProvisionAction>> = {
   [MODULES_UPDATE_DEPENDENCY_TOOL]: 'update-dependency',
   [DIY_INSTALL_TOOL]: 'install',
 };
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function requestOf(call: UnitCall): ProvisionRequest | undefined {
   const action = PROVISION_TOOLS[call.source];

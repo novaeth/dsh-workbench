@@ -1,5 +1,5 @@
+import { asRecord, text as textOf } from '../../../contract/guards.js';
 import { parse } from 'yaml';
-import { asRecord } from '../../../contract/guards.js';
 
 /** lockfile 里一条包记录：名字、版本、可选 tarball 与从 tarball 推出来的 registry 根。 */
 export interface LockEntry {
@@ -10,10 +10,6 @@ export interface LockEntry {
 }
 
 const PACKAGE_NAME = /^(?:@[^/\s]+\/)?[^/\s@]+$/;
-
-function textOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
 
 function splitLockKey(key: string): { readonly name: string; readonly version: string } | undefined {
   const base = key.split('(')[0] ?? key;
