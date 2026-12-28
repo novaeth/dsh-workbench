@@ -82,6 +82,23 @@ const marketOpenTexts = [
   ]),
 ];
 const marketInstalledTexts = copyOf('panels.market.tabInstalled');
+function labelPrefixesOf(key) {
+  return [
+    ...new Set(
+      copyOf(key).map((text) => {
+        const cut = text.indexOf('{');
+        return cut === -1 ? text.trim() : text.slice(0, cut);
+      }),
+    ),
+  ];
+}
+const marketOpenEntryPrefixes = labelPrefixesOf('panels.discover.openEntry');
+const marketInstallPrefixes = [
+  ...new Set([
+    ...labelPrefixesOf('panels.discover.installTitle'),
+    ...labelPrefixesOf('panels.discover.installVersionTitle'),
+  ]),
+];
 const workbenchUpdateTexts = [...new Set([...copyOf('panels.market.update'), ...legacyUpdateTexts])];
 const checkUpdatesTexts = copyOf('panels.market.checkUpdates');
 const checkStateTexts = [
@@ -527,6 +544,24 @@ async function waitMarketOutcome(cdp, budgetMs) {
     await sleep(POLL_MS);
   }
   throw new Error('market-install 等不到结果：浮层与页面都没有「已安装 / 安装失败 / 已取消」');
+}
+
+async function clickLabelPrefix(cdp, prefixes) {
+  const result = await cdp.send('Runtime.evaluate', {
+    expression: `(() => {
+      const prefixes = ${JSON.stringify(prefixes)};
+      const button = [...document.querySelectorAll('button')].find((node) => {
+        const label = node.getAttribute('aria-label') ?? '';
+        return node.getClientRects().length > 0 && prefixes.some((prefix) => label.startsWith(prefix));
+      });
+      if (button === undefined) return 'missing';
+      const label = button.getAttribute('aria-label');
+      button.click();
+      return label;
+    })()`,
+    returnByValue: true,
+  });
+  return result.result?.value ?? 'missing';
 }
 
 async function waitForBody(cdp, pattern, budgetMs, label) {
@@ -1325,18 +1360,26 @@ async function smokeMarket(cdp) {
   mark('market-listed');
   writeText(`${prefix}-market-body.txt`, body);
 
-  const installClicked = await cdp.send('Runtime.evaluate', {
-    expression: `(() => {
-      const button = [...document.querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') ?? '').startsWith('Install '));
-      if (button === undefined) return 'missing';
-      button.click();
-      return button.getAttribute('aria-label');
-    })()`,
-    returnByValue: true,
-  });
-  log(`STEP row install: ${JSON.stringify(installClicked.result?.value)}`);
-  if (installClicked.result?.value === 'missing') {
-    await fail(cdp, '市场条目上没有安装按钮', body);
+  let installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes);
+  log(`STEP row install: ${JSON.stringify(installClicked)}`);
+  if (installClicked === 'missing') {
+    const opened = await clickLabelPrefix(cdp, marketOpenEntryPrefixes);
+    log(`STEP open entry: ${JSON.stringify(opened)}`);
+    if (opened === 'missing') {
+      await fail(cdp, '市场条目上既没有安装按钮，也没有打开详情的入口', body);
+    }
+    const until = Date.now() + remaining('等市场版本列表里的安装按钮', 30_000);
+    while (Date.now() < until) {
+      await sleep(500);
+      installClicked = await clickLabelPrefix(cdp, marketInstallPrefixes);
+      if (installClicked !== 'missing') break;
+    }
+    log(`STEP version install: ${JSON.stringify(installClicked)}`);
+    if (installClicked === 'missing') {
+      const detailBody = await bodyOf(cdp);
+      writeText(`${prefix}-market-detail-body.txt`, detailBody);
+      await fail(cdp, '市场条目的版本列表里也没有安装按钮', detailBody);
+    }
   }
   const confirmed = await confirmInstall(cdp);
   if (!confirmed) {
