@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rowOf } from './row-fixture';
 import {
   checkingRow,
+  labeledRow,
   removedRow,
   restartRequiredRow,
   unconfirmedRow,
@@ -92,6 +93,14 @@ describe('市场行变换只消费 finalizeRow 产出的行', () => {
 
     expect(next).toMatchObject({ state: 'unknown' });
     expect(next.signals).toContain('retry');
+  });
+
+  it('★ 补行标题后仍保有种子，后续变换不抛错', () => {
+    const labeled = labeledRow(SOURCE_ROW, 'argocd');
+
+    expect(labeled.label).toBe('argocd');
+    expect(labeled.actions).toEqual(SOURCE_ROW.actions);
+    expect(unconfirmedRow(labeled)).toMatchObject({ state: 'unknown' });
   });
 
   it('★ 外来或克隆行缺种子时是编程错误，不静默反推', () => {

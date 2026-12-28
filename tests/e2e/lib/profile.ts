@@ -138,7 +138,7 @@ function runDsh(args: readonly string[], env: NodeJS.ProcessEnv, timeoutMs: numb
 }
 
 function opencliPin(): string {
-  const text = readFileSync(path.join(ROOT, 'packages', 'shared', 'src', 'config', 'constants.ts'), 'utf8');
+  const text = readFileSync(path.join(ROOT, 'packages', 'adapter-runtime', 'src', 'foundation', 'opencli-identity.ts'), 'utf8');
   const match = /OPENCLI_PIN\s*=\s*["']([^"']+)["']/u.exec(text);
   if (match?.[1] === undefined) throw new Error('读不到 OPENCLI_PIN');
   return match[1];

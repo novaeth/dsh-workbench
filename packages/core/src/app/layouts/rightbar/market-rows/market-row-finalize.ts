@@ -144,6 +144,10 @@ function seedFor(row: MarketRow): MarketRowSeed {
   throw new Error(`market row seed is missing: ${row.id}`);
 }
 
+export function labeledRow(row: MarketRow, label: string): MarketRow {
+  return finalizeRow({ ...seedFor(row), label });
+}
+
 export function checkingRow(row: MarketRow): MarketRow {
   const seed = seedFor(row);
   if (row.state !== 'unknown') return row;

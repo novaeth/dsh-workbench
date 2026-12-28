@@ -2,6 +2,7 @@ import { marketInstallTarget } from '@dsh-workbench/shared';
 import type { Translate, WriteOutcome } from '@dsh-workbench/shared';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { MarketFailure, MarketRow } from '../market-rows/market-row-types';
+import { labeledRow } from '../market-rows/market-row-finalize';
 import { marketRowTitle, type MarketRowAction } from '../market-rows/market-rows';
 import { changeFailure, changeOf } from './market-change';
 import { installCardOf, updateStuckCardOf } from '../failure/failure-card-text';
@@ -104,7 +105,7 @@ export function marketActOf(options: MarketActOptions): MarketAct {
       ...(toastKeyOf(row, action) === undefined ? {} : { toastKey: toastKeyOf(row, action) }),
       ...(row === undefined || !steadyOf(action)
         ? {}
-        : { row: label === undefined ? row : { ...row, label } }),
+        : { row: label === undefined ? row : labeledRow(row, label) }),
     };
     sets.setPending(next);
     sets.setConfirming(null);
