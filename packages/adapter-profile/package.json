@@ -1,6 +1,6 @@
 {
   "name": "@dsh-workbench/adapter-profile",
-  "version": "1.8.0-alpha.7",
+  "version": "1.8.0",
   "description": "Deprecated compatibility stub for older workbench clients.",
   "type": "module",
   "exports": {
