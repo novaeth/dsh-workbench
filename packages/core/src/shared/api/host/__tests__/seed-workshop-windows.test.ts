@@ -362,4 +362,43 @@ describe('Windows 工坊 Node seed', () => {
     expect(runLauncher(['entry', script], env).status).toBe(0);
     expect(callsOf(root)).toHaveLength(1);
   });
+
+  it('★ skeleton 与 full 同义', () => {
+    const root = tempRoot();
+    const shellRoot = fakeShellRoot(root);
+    const { script } = fakePackageRoot(root);
+    const bin = fakePnpm(root);
+    const env = envFor(root, shellRoot, bin);
+
+    const result = runLauncher(['skeleton', script], env);
+    expect(result.status).toBe(0);
+    expect(existsSync(join(root, 'workbench', 'diy', 'package.json'))).toBe(true);
+    expect(callsOf(root)).toHaveLength(1);
+  });
+
+  it('★ 未知模式在写工坊文件前拒绝，并列出可用模式', () => {
+    const root = tempRoot();
+    const shellRoot = fakeShellRoot(root);
+    const { script } = fakePackageRoot(root);
+    const bin = fakePnpm(root);
+    const env = envFor(root, shellRoot, bin);
+
+    const result = runLauncher(['bogus', script], env);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('bogus');
+    expect(result.stderr).toContain('entry、sync、full、skeleton');
+    expect(existsSync(join(root, 'workbench'))).toBe(false);
+    expect(existsSync(join(root, 'pnpm-calls.log'))).toBe(false);
+  });
+
+  it('★ 无参数默认 entry（不建骨架）', () => {
+    const root = tempRoot();
+    const shellRoot = fakeShellRoot(root);
+    fakePackageRoot(root);
+    const env = envFor(root, shellRoot, join(root, 'bin'));
+
+    const result = runLauncher([], env);
+    expect(result.status).toBe(0);
+    expect(existsSync(join(root, 'workbench', 'diy', 'package.json'))).toBe(false);
+  });
 });

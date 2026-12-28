@@ -52,10 +52,22 @@ export function emit(out, json, value) {
   else human(out, value);
 }
 
+function emitChanges(out, label, changes) {
+  if (changes.length > 0) out(`  ${label}：${changes.join('；')}`);
+}
+
+function emitFiles(out, files) {
+  if (files !== undefined) out(`  包内容：${files.join(' · ')}`);
+}
+
+function emitInstall(out, install) {
+  out(`  安装：${install}`);
+}
+
 export function human(out, summary) {
   if (summary.preflight === true) {
     out(`✔ 发布前检查通过：${summary.name}@${summary.version} → ${summary.target}（未写入任何内容）`);
-    if (summary.files !== undefined) out(`  包内容：${summary.files.join(' · ')}`);
+    emitFiles(out, summary.files);
     return;
   }
   if (summary.target === 'local') {
@@ -64,10 +76,10 @@ export function human(out, summary) {
   }
   if (summary.dryRun === true) {
     out(`○ 仅预览（dry-run）：${summary.name}@${summary.version} → ${summary.target}`);
-    if (summary.changes.length > 0) out(`  将修改：${summary.changes.join('；')}`);
-    if (summary.files !== undefined) out(`  包内容：${summary.files.join(' · ')}`);
+    emitChanges(out, '将修改', summary.changes);
+    emitFiles(out, summary.files);
     if (summary.market?.planned === true) out(`  将更新市场索引：${summary.market.url} → ${summary.market.entry}`);
-    if (summary.install !== '') out(`  安装：${summary.install}`);
+    if (summary.install !== '') emitInstall(out, summary.install);
     out('  未写入任何内容');
     return;
   }
@@ -79,9 +91,9 @@ export function human(out, summary) {
     );
     out(`  产物：${String(market.path ?? '').replace(/^\/*/, '')} · commit ${shortSha(market.commit)}`);
     out('  提交：产物与索引条目两个 commit 均已推送');
-    if (summary.changes.length > 0) out(`  已修改：${summary.changes.join('；')}`);
-    if (summary.files !== undefined) out(`  包内容：${summary.files.join(' · ')}`);
-    out(`  安装：${summary.install}`);
+    emitChanges(out, '已修改', summary.changes);
+    emitFiles(out, summary.files);
+    emitInstall(out, summary.install);
     out('  已从仓库侧核对产物');
     return;
   }
@@ -92,8 +104,8 @@ export function human(out, summary) {
         ? `${summary.git.url}（tag ${summary.git.tag}）`
         : summary.registry;
   out(`✔ 已发布 ${summary.name}@${summary.version} → ${where}`);
-  if (summary.changes.length > 0) out(`  已修改：${summary.changes.join('；')}`);
-  if (summary.files !== undefined) out(`  包内容：${summary.files.join(' · ')}`);
+  emitChanges(out, '已修改', summary.changes);
+  emitFiles(out, summary.files);
   if (summary.market !== undefined) {
     out(
       summary.market.updated === true
@@ -101,7 +113,7 @@ export function human(out, summary) {
         : `  市场索引未更新：${summary.market.reason ?? '（未说明）'}`,
     );
   }
-  out(`  安装：${summary.install}`);
+  emitInstall(out, summary.install);
   out('  已从发布出口核对包内容');
 }
 

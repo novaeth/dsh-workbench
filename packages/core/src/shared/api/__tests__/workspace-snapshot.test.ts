@@ -113,6 +113,52 @@ describe('createWorkspaceSnapshotAdapter', () => {
     }
   });
 
+  it('默认读取与注入读取失败共用同一条告警，并保持官方快照', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const injectedError = new Error('injected down');
+      const injectedSource = snapshot();
+      const injectedEnvironments = [environment()];
+      const injected = createWorkspaceSnapshotAdapter({
+        workspaces: observableOf(injectedSource),
+        environments: observableOf(injectedEnvironments),
+        read: vi.fn(async () => {
+          throw injectedError;
+        }),
+      });
+      await settle();
+      expect(injected.workspaces.getSnapshot()).toBe(injectedSource);
+      expect(injected.environments.getSnapshot()).toBe(injectedEnvironments);
+      injected.dispose();
+
+      const defaultError = new Error('default down');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          throw defaultError;
+        }),
+      );
+      const defaultSource = snapshot();
+      const defaultEnvironments = [environment()];
+      const fallback = createWorkspaceSnapshotAdapter({
+        workspaces: observableOf(defaultSource),
+        environments: observableOf(defaultEnvironments),
+      });
+      await settle();
+      expect(fallback.workspaces.getSnapshot()).toBe(defaultSource);
+      expect(fallback.environments.getSnapshot()).toBe(defaultEnvironments);
+      fallback.dispose();
+
+      expect(warn.mock.calls).toEqual([
+        ['[dsh-workbench] 读取工作区文件夹失败，界面继续用官方路径', injectedError],
+        ['[dsh-workbench] 读取工作区文件夹失败，界面继续用官方路径', defaultError],
+      ]);
+    } finally {
+      warn.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('只在文件夹输入变化时重读；标题变化不重读且仍用已拿到的规范化路径', async () => {
     const read = vi.fn(
       async (): Promise<WorkspaceFolderPathsPayload> => ({

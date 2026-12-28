@@ -16,13 +16,17 @@ export interface WorkspaceSnapshotAdapterOptions extends WorkspaceSnapshotSource
   readonly read?: (() => Promise<WorkspaceFolderPathsPayload | null | undefined>) | undefined;
 }
 
+function warnReadFailure(error: unknown): void {
+  console.warn('[dsh-workbench] 读取工作区文件夹失败，界面继续用官方路径', error);
+}
+
 async function readWorkspaceFolderPaths(): Promise<WorkspaceFolderPathsPayload | undefined> {
   try {
     const answer = await apiGet<WorkspaceFolderPathsPayload>(WORKSPACE_FOLDERS_ROUTE);
     if (!answer.ok) return undefined;
     return answer;
   } catch (error) {
-    console.warn('[dsh-workbench] 读取工作区文件夹失败，界面继续用官方路径', error);
+    warnReadFailure(error);
     return undefined;
   }
 }
@@ -119,7 +123,7 @@ export function createWorkspaceSnapshotAdapter(options: WorkspaceSnapshotAdapter
         try {
           payload = await read();
         } catch (error) {
-          console.warn('[dsh-workbench] 读取工作区文件夹失败，界面继续用官方路径', error);
+          warnReadFailure(error);
           payload = undefined;
         }
         if (disposed || token !== request) return;

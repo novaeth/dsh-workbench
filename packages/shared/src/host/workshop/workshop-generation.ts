@@ -295,7 +295,10 @@ function writeState(runtime: WorkshopRuntime, state: string, version: string, re
     at: dayjs(runtime.now()).toISOString(),
   };
   if (reason !== '') body['reason'] = reason;
-  outcomeOf(() => writeTextFile(runtime.paths.syncState, `${JSON.stringify(body, null, 2)}\n`));
+  const written = outcomeOf(() => writeTextFile(runtime.paths.syncState, `${JSON.stringify(body, null, 2)}\n`));
+  if (!written.ok) {
+    runtime.log(`→ ⚠️ 自愈状态没写成（${runtime.paths.syncState}）：${written.reason} —— 安装结论仍按实装版本复核`);
+  }
 }
 
 function maybeStartSynced(runtime: WorkshopRuntime, packageRoot: string): boolean {
@@ -353,9 +356,11 @@ async function runFull(runtime: WorkshopRuntime, packageRoot: string): Promise<W
     if (code !== 0) {
       runtime.log('→ ⚠️ 装工坊依赖失败。若上面报 EPERM：link 目标在可写根之外 —— 到宿主终端重新运行 setup（它由人运行、不受会话沙箱）。');
       runtime.log('   安装完成前工坊里的模块不能运行 pnpm build / check；恢复后在工坊根重新运行 pnpm install 即可。');
+      return { exitCode: 1, action: 'failed' };
     }
   } catch (error) {
     runtime.log(`→ ⚠️ 装工坊依赖失败：${messageOf(error)}`);
+    return { exitCode: 1, action: 'failed' };
   }
   return { exitCode: 0, action: 'skeleton' };
 }

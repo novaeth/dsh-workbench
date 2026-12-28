@@ -47,19 +47,27 @@ export interface ApprovalPlanView {
   readonly warn?: string | undefined;
 }
 
+interface ApprovalLoadState {
+  readonly key: string | undefined;
+  readonly loaded: ApprovalScreenLoaded;
+}
+
 function useApprovalScreenLoad(load: ApprovalLoad | undefined): ApprovalScreenLoaded {
-  const [loaded, setLoaded] = useState<ApprovalScreenLoaded>({});
+  const key = load?.key;
+  const [state, setState] = useState<ApprovalLoadState>({ key: undefined, loaded: {} });
   const latest = useRef(load);
   useEffect(() => {
     latest.current = load;
   });
-  const key = load?.key;
   useEffect(() => {
     const active = latest.current;
     if (active === undefined) return undefined;
-    return active.start(setLoaded);
+    return active.start((loaded) => {
+      if (latest.current?.key !== active.key) return;
+      setState({ key: active.key, loaded });
+    });
   }, [key]);
-  return loaded;
+  return state.key === key ? state.loaded : {};
 }
 
 function PublishChangelogSeat({

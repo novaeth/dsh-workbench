@@ -13,14 +13,17 @@ export type InspectOutcome =
   | { readonly kind: 'accepted'; readonly inspection: BundleInspectionAccepted | BundleInspectionPlugin }
   | { readonly kind: 'refused'; readonly problem: BundleInspectProblem; readonly reason: string }
   | { readonly kind: 'failed'; readonly message: string }
+  | { readonly kind: 'cancelled' }
   | { readonly kind: 'timeout' };
 
 export type InspectionSettle =
+  | { readonly kind: 'cancelled' }
   | { readonly kind: 'failure'; readonly message: string }
   | { readonly kind: 'problem'; readonly problem: AddModuleProblem }
   | { readonly kind: 'inspection'; readonly inspection: BundleInspectionAccepted | BundleInspectionPlugin };
 
 export function inspectionSettleOf(outcome: InspectOutcome, timeoutText: string): InspectionSettle {
+  if (outcome.kind === 'cancelled') return { kind: 'cancelled' };
   if (outcome.kind === 'timeout') return { kind: 'failure', message: timeoutText };
   if (outcome.kind === 'failed') return { kind: 'failure', message: outcome.message };
   if (outcome.kind === 'refused') {

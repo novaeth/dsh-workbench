@@ -1,3 +1,5 @@
+import { createElement, type ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { zh, type Translate } from '@dsh-workbench/shared';
 import { AddModuleDialog } from '../add/AddModuleDialog';
@@ -29,6 +31,10 @@ vi.mock('../add/use-add-module', () => ({
 }));
 
 vi.mock('../add/use-add-task', () => ({ useAddTask: () => holder.task }));
+
+vi.mock('../../rightbar/hooks/use-market-snapshot', () => ({
+  useMarketJournal: () => ({ phase: 'loading' }),
+}));
 
 interface ComponentElement {
   readonly type: (props: Record<string, unknown>) => unknown;
@@ -64,6 +70,7 @@ function texts(node: unknown, out: string[] = []): string[] {
 
 interface ScreenButton {
   readonly label: string;
+  readonly disabled?: boolean;
   readonly onClick: (() => void) | undefined;
 }
 
@@ -85,7 +92,11 @@ function buttonsOf(node: unknown, out: ScreenButton[] = []): ScreenButton[] {
   if (props === undefined) return out;
   const onClick = props['onClick'];
   if (typeof onClick === 'function') {
-    out.push({ label: texts(props['children']).join('|'), onClick: onClick as () => void });
+    out.push({
+      label: texts(props['children']).join('|'),
+      disabled: props['disabled'] === true,
+      onClick: onClick as () => void,
+    });
   }
   if (props['children'] !== undefined) {
     buttonsOf(props['children'], out);
@@ -287,5 +298,54 @@ describe('添加模块：安装任务落定后不回到「正在检查」', () =
     expect(body).toContain(zh['panels.market.add.cancelledTitle']);
     expect(body).not.toContain(zh['panels.market.add.checking']);
     holder.task = null;
+  });
+});
+
+describe('添加模块：取消安装失败留在任务视图里', () => {
+  const failure = zh['panels.market.failed'].replace('{reason}', 'cannot cancel');
+  const task = {
+    requestId: 'r-cancel',
+    spec: '@p/widgets',
+    phase: 'installing',
+    since: 1,
+    outcome: null,
+    failure: null,
+    late: null,
+  } as unknown as MarketAddTask;
+
+  function installingState(over: Partial<AddModuleState> = {}): AddModuleState {
+    const base = stateOfMock({ choices: [] } as unknown as AddModuleState, {
+      id: 'installing-failed',
+      label: '',
+      phase: 'installing',
+      spec: '@p/widgets',
+      failure,
+    });
+    return { ...base, cancelling: false, ...over };
+  }
+
+  it('★ 取消失败原因出现在安装中任务视图，任务仍停在安装中', () => {
+    const modal = invoke(
+      AddModuleTaskModal({ t, task, state: installingState(), onClose: () => undefined }),
+    ) as unknown as { readonly props: { readonly children?: unknown } };
+    const body = renderToStaticMarkup(createElement('div', null, modal.props.children as ReactElement));
+
+    expect(body).toContain(failure);
+    expect(body).toContain(zh['panels.market.add.installingTitle']);
+  });
+
+  it('★ 取消失败后取消按钮可再次点击并接着重试', () => {
+    const cancelInstall = vi.fn();
+    const modal = invoke(
+      AddModuleTaskModal({ t, task, state: installingState({ cancelInstall }), onClose: () => undefined }),
+    ) as unknown as { readonly props: { readonly footer?: unknown } };
+    const cancel = buttonsOf(modal.props.footer).find(
+      (one) => one.label === zh['panels.market.add.cancel'],
+    );
+
+    expect(cancel).toBeDefined();
+    expect(cancel?.disabled).toBe(false);
+    cancel?.onClick?.();
+    expect(cancelInstall).toHaveBeenCalledWith('r-cancel');
   });
 });

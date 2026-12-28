@@ -22,6 +22,8 @@ export interface LockOutcome {
   readonly owner: string;
 }
 
+type LockWrite = (path: string, text: string) => void;
+
 function lockField(lock: string, name: string): string {
   const read = outcomeOf(() => readFileSync(join(lock, name), 'utf8'));
   return read.ok ? (read.value.split('\n')[0]?.trim() ?? '') : '';
@@ -56,20 +58,38 @@ function legacyLockHeld(lock: string): boolean {
   return alive.ok || alive.code === 'EPERM';
 }
 
+function writeLockMetadata(lock: string, targetVersion: string, owner: string, write: LockWrite): boolean {
+  if (!outcomeOf(() => write(join(lock, 'target'), `${targetVersion}\n`)).ok) return false;
+  if (!outcomeOf(() => write(join(lock, 'owner'), `${owner}\n`)).ok) return false;
+  return outcomeOf(() => write(join(lock, 'heartbeat'), '')).ok;
+}
+
+function removeLock(lock: string, owner: string, allowMissingOwner: boolean): void {
+  if (owner === '') return;
+  const held = lockOwner(lock);
+  if (held !== owner && !(allowMissingOwner && held === '')) return;
+  outcomeOf(() => rmSync(lock, { recursive: true, force: true }));
+}
+
 async function waitForLock(runtime: WorkshopLockRuntime, held: string, targetVersion: string): Promise<void> {
   runtime.log(`→ 自愈锁正在装 ${held === '' ? '未知' : held} 那一代，我方目标是 ${targetVersion} —— 等 ${secondsOf(runtime.waitMs)} 秒再抢一次`);
   await runtime.sleep(runtime.waitMs);
 }
 
-export async function acquireLock(runtime: WorkshopLockRuntime, targetVersion: string): Promise<LockOutcome> {
+export async function acquireLock(
+  runtime: WorkshopLockRuntime,
+  targetVersion: string,
+  write: LockWrite = writeTextFile,
+): Promise<LockOutcome> {
   let attempt = 0;
   let waited = false;
   while (attempt < 2) {
     if (outcomeOf(() => mkdirSync(runtime.paths.syncLock)).ok) {
       const owner = `${process.pid}-${randomUUID()}`;
-      outcomeOf(() => writeTextFile(join(runtime.paths.syncLock, 'target'), `${targetVersion}\n`));
-      outcomeOf(() => writeTextFile(join(runtime.paths.syncLock, 'owner'), `${owner}\n`));
-      outcomeOf(() => writeTextFile(join(runtime.paths.syncLock, 'heartbeat'), ''));
+      if (!writeLockMetadata(runtime.paths.syncLock, targetVersion, owner, write)) {
+        removeLock(runtime.paths.syncLock, owner, true);
+        return { kind: 'unwritable', owner: '' };
+      }
       return { kind: 'acquired', owner };
     }
     const stats = outcomeOf(() => statSync(runtime.paths.syncLock));
@@ -122,6 +142,5 @@ export function startHeartbeat(lock: string, owner: string): ReturnType<typeof s
 }
 
 export function releaseLock(lock: string, owner: string): void {
-  if (owner === '' || lockOwner(lock) !== owner) return;
-  outcomeOf(() => rmSync(lock, { recursive: true, force: true }));
+  removeLock(lock, owner, false);
 }

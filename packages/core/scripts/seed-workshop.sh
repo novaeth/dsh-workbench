@@ -13,7 +13,11 @@ REPO_DIR="$(cd "$(dirname "$SELF")/.." && pwd -P)"
 case "${1:-full}" in
   entry) MODE="entry" ;;
   sync) MODE="sync" ;;
-  *) MODE="full" ;;
+  full | skeleton) MODE="full" ;;
+  *)
+    echo "seed-workshop: 未知模式 '${1}'（可用：entry、sync、full、skeleton）" >&2
+    exit 1
+    ;;
 esac
 
 if [ "$MODE" != "sync" ]; then

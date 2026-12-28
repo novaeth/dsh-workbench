@@ -68,6 +68,7 @@ SH
   cat >"$1/pnpm" <<'SH'
 #!/bin/sh
 if [ "${1:-}" = "--version" ] || [ "${1:-}" = "-v" ]; then echo "0.0.0-fake"; exit 0; fi
+if [ "${FAKE_PNPM_FAIL:-}" = "1" ]; then echo "fake pnpm failed" >&2; exit 1; fi
 [ -n "${FAKE_PNPM_DIY:-}" ] || exit 0
 [ -f "$FAKE_PNPM_DIY/package.json" ] || exit 0
 target="$(node -p "String(require('$FAKE_PNPM_DIY/package.json').devDependencies['@dsh-workbench/core'] ?? '').replace('^','')")"
@@ -243,5 +244,20 @@ grep -q "dsh-web-search-exa" "$work/layer.out" &&
   fail "⑩ 把运行时里没有的第三方插件也当成插件层（会误伤）"
 grep -q "dsh plugin --profile probe add @dsh-workbench/core" "$work/layer.out" ||
   fail "⑩ 没给重装工作台的修复命令"
+
+# ⑪ 工坊依赖装失败不阻断 setup：profile 照常建出，只留一条明确的工坊依赖失败提示
+home="$work/wbfail-home"
+mkdir -p "$home"
+fake_bin "$work/wbfail-bin"
+if ! PATH="$work/wbfail-bin:$PATH" \
+  DSH_HOME="$home" WORKBENCH_PROFILE=wbfail \
+  FAKE_DSH_HOME="$home" FAKE_DSH_VERSION="$FAKE_DSH_VERSION" \
+  FAKE_PNPM_FAIL=1 \
+  bash "$PKG_DIR/bin/dsh-workbench" setup --profile wbfail >"$work/wbfail.out" 2>&1; then
+  fail "⑪ 工坊依赖失败把 setup 带崩了"
+fi
+[ -f "$home/profiles/wbfail/package.json" ] || fail "⑪ 工坊依赖失败时 profile 没建出来"
+[ "$(grep -c "工坊依赖没装成" "$work/wbfail.out")" = "1" ] ||
+  fail "⑪ 工坊依赖失败提示不是恰好一条"
 
 echo "ALL OK"

@@ -181,6 +181,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
           deps.clock.clearTimeout(timer);
         }
         clearActive();
+        resolve({ kind: 'cancelled' });
       };
       activeInspectCancel = cancel;
       void deps.readInspection(wanted, registry).then(
@@ -280,6 +281,8 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
       if (value.change.application === 'applied' || value.change.application === 'restart-required') {
         deps.onInstalled();
       }
+    }, () => {
+      deps.ledger.unresponsive(id);
     });
   };
 
@@ -302,6 +305,7 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     void inspect(wanted, registryOf(choice, custom)).then((inspectionOutcome) => {
       if (disposed || generation !== mine) return;
       const settle = inspectionSettleOf(inspectionOutcome, deps.texts().inspectTimeout);
+      if (settle.kind === 'cancelled') return;
       if (settle.kind === 'failure') {
         failure = settle.message;
         setRawPhase('idle');
@@ -398,16 +402,30 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
     publish();
   };
 
+  const actionFailureOf = (reasonKey: string): string =>
+    deps.translate()('panels.market.failed', { reason: deps.translate()(reasonKey) });
+
   const cancelInstall = (requestIdOverride?: string): void => {
     cancelling = true;
+    failure = null;
     publish();
     void deps.write({
       action: 'cancel-install',
       requestId: requestIdOverride ?? latestRequestId,
-    }).finally(() => {
-      cancelling = false;
-      publish();
-    });
+    }).then(
+      (response) => {
+        cancelling = false;
+        if (!response.ok) {
+          failure = deps.translate()('panels.market.failed', { reason: response.message });
+        }
+        publish();
+      },
+      () => {
+        cancelling = false;
+        failure = actionFailureOf('panels.market.add.failureNetwork');
+        publish();
+      },
+    );
   };
 
   const removeIt = (pkgTarget?: string): void => {
@@ -437,6 +455,10 @@ export function createAddModuleSession(deps: AddModuleSessionDeps): AddModuleSes
       }
       publish();
       deps.onInstalled('removed');
+    }, () => {
+      removing = false;
+      failure = actionFailureOf('panels.market.add.failureNetwork');
+      publish();
     });
   };
 

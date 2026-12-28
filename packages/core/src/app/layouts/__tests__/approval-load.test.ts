@@ -141,6 +141,18 @@ describe('发布审批加载：key 与参数只认七个预览参数加工作区
     await flushed();
     expect(rejectedReceived).toEqual([{ preview: null }]);
   });
+
+  it('读取函数同步抛错：start 不抛出去，结果按失败落 { preview: null }', async () => {
+    const load = publishApprovalLoad(input({ unit: 'probe' }), deps, {
+      readPublishPreview: () => {
+        throw new Error('sync boom');
+      },
+    });
+    const received: ApprovalScreenLoaded[] = [];
+    expect(() => load.start((loaded) => received.push(loaded))).not.toThrow();
+    await flushed();
+    expect(received).toEqual([{ preview: null }]);
+  });
 });
 
 describe('发布审批加载：取消晚到结果与二次 start', () => {
@@ -246,5 +258,17 @@ describe('市场来源审批加载：固定 key 与无参读取', () => {
     pending.resolve({ ok: true, ...PAYLOAD });
     await flushed();
     expect(received).toEqual([]);
+  });
+
+  it('读取函数同步抛错：start 不抛出去，结果按失败落 { marketSources: null }', async () => {
+    const load = marketApprovalLoad(input(), {}, {
+      readMarketSources: () => {
+        throw new Error('sync boom');
+      },
+    });
+    const received: ApprovalScreenLoaded[] = [];
+    expect(() => load.start((loaded) => received.push(loaded))).not.toThrow();
+    await flushed();
+    expect(received).toEqual([{ marketSources: null }]);
   });
 });

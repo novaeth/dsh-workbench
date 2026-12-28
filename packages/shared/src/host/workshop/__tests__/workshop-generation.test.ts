@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { seedWorkshop, workshopPathsOf, workshopSeedPlanOf } from '../workshop-generation.js';
 import type { WorkshopDetachContext, WorkshopInstallContext, WorkshopPaths } from '../workshop-generation.js';
+import { acquireLock } from '../workshop-lock.js';
 import type { RootEnv } from '../../data/data-root.js';
 
 const roots: string[] = [];
@@ -194,6 +195,46 @@ describe('seedWorkshop 骨架与 full', () => {
     expect(readFileSync(join(paths.diy, 'README.md'), 'utf8')).toBe('keep me\n');
     expect(logs.some((line) => line.includes('跳过建骨架'))).toBe(true);
     expect(logs.some((line) => line.includes('工坊依赖已装，跳过'))).toBe(true);
+  });
+
+  it('★ full 安装依赖非零退出 → failed / 1', async () => {
+    const root = makeRoot();
+    const { env, paths } = workspaceOf(root);
+    const packageRoot = packageRootOf(root);
+    const logs: string[] = [];
+    const result = await seedWorkshop({
+      mode: 'full',
+      packageRoot,
+      shellRoot: '',
+      env,
+      install: () => 1,
+      detachSync: () => {},
+      log: (line) => logs.push(line),
+    });
+    expect(result).toEqual({ exitCode: 1, action: 'failed' });
+    expect(existsSync(paths.manifest)).toBe(true);
+    expect(logs.some((line) => line.includes('装工坊依赖失败'))).toBe(true);
+  });
+
+  it('★ full 安装依赖抛错 → failed / 1 并写明原因', async () => {
+    const root = makeRoot();
+    const { env, paths } = workspaceOf(root);
+    const packageRoot = packageRootOf(root);
+    const logs: string[] = [];
+    const result = await seedWorkshop({
+      mode: 'full',
+      packageRoot,
+      shellRoot: '',
+      env,
+      install: () => {
+        throw new Error('假的 pnpm 挂了');
+      },
+      detachSync: () => {},
+      log: (line) => logs.push(line),
+    });
+    expect(result).toEqual({ exitCode: 1, action: 'failed' });
+    expect(existsSync(paths.manifest)).toBe(true);
+    expect(logs.some((line) => line.includes('假的 pnpm 挂了'))).toBe(true);
   });
 
   it('★ 仓库副本用 link 规格并读仓库 packageManager，devDependencies 与 overrides 同值', async () => {
@@ -606,6 +647,71 @@ describe('seedWorkshop sync 锁与协议', () => {
     expect(world.installer.calls).toHaveLength(0);
     expect(logs.some((line) => line.includes('建不出自愈锁'))).toBe(true);
   });
+
+  it('★ 锁元数据写失败按未获锁处理并清掉自己刚建的锁', async () => {
+    for (const broken of ['target', 'owner', 'heartbeat']) {
+      const world = setup();
+      const result = await acquireLock(
+        {
+          paths: world.paths,
+          log: () => {},
+          sleep: () => {},
+          waitMs: 0,
+          now: () => Date.now(),
+        },
+        '9.9.9',
+        (path, text) => {
+          if (path === join(world.paths.syncLock, broken)) throw new Error('假的写锁失败');
+          writeFileSync(path, text, 'utf8');
+        },
+      );
+      expect(result).toEqual({ kind: 'unwritable', owner: '' });
+      expect(existsSync(world.paths.syncLock)).toBe(false);
+    }
+  });
+
+  it('★ 锁元数据写失败不删别人写入的 owner 锁', async () => {
+    const world = setup();
+    const result = await acquireLock(
+      {
+        paths: world.paths,
+        log: () => {},
+        sleep: () => {},
+        waitMs: 0,
+        now: () => Date.now(),
+      },
+      '9.9.9',
+      (path, text) => {
+        if (path === join(world.paths.syncLock, 'heartbeat')) {
+          writeFileSync(join(world.paths.syncLock, 'owner'), 'someone-else\n', 'utf8');
+          throw new Error('假的写锁失败');
+        }
+        writeFileSync(path, text, 'utf8');
+      },
+    );
+    expect(result).toEqual({ kind: 'unwritable', owner: '' });
+    expect(existsSync(world.paths.syncLock)).toBe(true);
+    expect(readFileSync(join(world.paths.syncLock, 'owner'), 'utf8').trim()).toBe('someone-else');
+  });
+
+  it('★ 锁元数据写全才返回已获锁', async () => {
+    const world = setup();
+    const result = await acquireLock(
+      {
+        paths: world.paths,
+        log: () => {},
+        sleep: () => {},
+        waitMs: 0,
+        now: () => Date.now(),
+      },
+      '9.9.9',
+    );
+    expect(result.kind).toBe('acquired');
+    expect(existsSync(world.paths.syncLock)).toBe(true);
+    expect(readFileSync(join(world.paths.syncLock, 'target'), 'utf8').trim()).toBe('9.9.9');
+    expect(readFileSync(join(world.paths.syncLock, 'owner'), 'utf8').trim()).toBe(result.owner);
+    expect(existsSync(join(world.paths.syncLock, 'heartbeat'))).toBe(true);
+  });
 });
 
 describe('seedWorkshop sync 同步与复核', () => {
@@ -856,6 +962,48 @@ describe('seedWorkshop sync 同步与复核', () => {
     expect(state.state).toBe('failed');
     expect(state.reason).toBe('找不到 pnpm：测试');
     expect(existsSync(world.paths.syncLock)).toBe(false);
+  });
+
+  it('★ .sync.json 写不进仍按实装版本判成功，seed log 留告警', async () => {
+    const world = setup();
+    mkdirSync(world.paths.syncState, { recursive: true });
+    const logs: string[] = [];
+    const result = await seedWorkshop({
+      mode: 'sync',
+      packageRoot: world.packageRoot,
+      shellRoot: world.shell,
+      env: world.env,
+      install: world.installer.install,
+      detachSync: () => {},
+      log: (line) => logs.push(line),
+      waitMs: 0,
+    });
+    expect(result).toEqual({ exitCode: 0, action: 'synced', version: '9.9.9' });
+    expect(world.installer.calls).toHaveLength(1);
+    expect(existsSync(world.paths.syncLock)).toBe(false);
+    expect(
+      logs.some((line) => line.includes('自愈状态没写成') && line.includes(world.paths.syncState)),
+    ).toBe(true);
+  });
+
+  it('★ .sync.json 写不进不改失败判定', async () => {
+    const world = setup();
+    mkdirSync(world.paths.syncState, { recursive: true });
+    const installer = installWith(world.paths, '0.0.1');
+    const logs: string[] = [];
+    const result = await seedWorkshop({
+      mode: 'sync',
+      packageRoot: world.packageRoot,
+      shellRoot: world.shell,
+      env: world.env,
+      install: installer.install,
+      detachSync: () => {},
+      log: (line) => logs.push(line),
+      waitMs: 0,
+    });
+    expect(result).toEqual({ exitCode: 1, action: 'failed', version: '9.9.9' });
+    expect(installer.calls).toHaveLength(1);
+    expect(logs.some((line) => line.includes('自愈状态没写成'))).toBe(true);
   });
 });
 

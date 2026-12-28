@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import which from 'which';
-import { appendTextFile, createNodeProcessHost, ensureDir, seedWorkshop, workshopPathsOf } from '@dsh-workbench/shared/host';
+import { appendTextFile, createNodeProcessHost, ensureDir, messageOf, seedWorkshop, splitShellLine, workshopPathsOf } from '@dsh-workbench/shared/host';
 
 const RUNNER_PATH = fileURLToPath(import.meta.url);
 const OWN_PACKAGE_ROOT = dirname(dirname(RUNNER_PATH));
@@ -17,7 +17,13 @@ export function workshopPackageRootOfScript(script) {
 }
 
 export async function runWorkshopSeedCli(options = {}) {
-  const mode = normalizeMode(options.mode ?? process.argv[2]);
+  const parsedMode = seedModeOf(options.mode ?? process.argv[2]);
+  if (!parsedMode.ok) {
+    process.stderr.write(`seed-workshop: ${parsedMode.reason}\n`);
+    process.exitCode = 1;
+    return undefined;
+  }
+  const mode = parsedMode.value;
   const packageRoot = resolve(options.packageRoot ?? process.argv[3] ?? OWN_PACKAGE_ROOT);
   const env = process.env;
   const logFile = workshopPathsOf(env).seedLog;
@@ -43,14 +49,10 @@ export async function runWorkshopSeedCli(options = {}) {
   return result;
 }
 
-function normalizeMode(mode) {
-  if (mode === 'entry' || mode === 'sync') return mode;
-  if (mode === 'full' || mode === 'skeleton') return 'full';
-  return 'full';
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
+function seedModeOf(raw) {
+  if (raw === undefined || raw === 'full' || raw === 'skeleton') return { ok: true, value: 'full' };
+  if (raw === 'entry' || raw === 'sync') return { ok: true, value: raw };
+  return { ok: false, reason: `未知模式 '${String(raw)}'（可用：entry、sync、full、skeleton）` };
 }
 
 function appendOutcomeOf(logFile, text) {
@@ -107,35 +109,10 @@ function pnpmOnPathOf(env) {
   });
 }
 
-function splitCommand(line) {
-  const parts = [];
-  let current = '';
-  let quote = '';
-  for (const char of line) {
-    if (quote !== '') {
-      if (char === quote) quote = '';
-      else current += char;
-      continue;
-    }
-    if (char === '"' || char === "'") {
-      quote = char;
-      continue;
-    }
-    if (char === ' ') {
-      if (current !== '') parts.push(current);
-      current = '';
-      continue;
-    }
-    current += char;
-  }
-  if (current !== '') parts.push(current);
-  return parts;
-}
-
 function pnpmInvocationOf(context, mergedEnv) {
   const configured = (context.env['DSH_WB_PNPM'] ?? mergedEnv['DSH_WB_PNPM'] ?? '').trim();
   if (configured !== '') {
-    const parts = splitCommand(configured);
+    const parts = splitShellLine(configured);
     if (parts.length > 0) {
       return { file: parts[0], args: [...parts.slice(1), 'install', '--no-frozen-lockfile'] };
     }

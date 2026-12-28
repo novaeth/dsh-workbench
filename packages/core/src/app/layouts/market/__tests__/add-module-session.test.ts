@@ -223,6 +223,32 @@ describe('add-module session：预检', () => {
     expect(session.snapshot().failure).toBeNull();
     expect(harness.clock.pending()).toBe(0);
   });
+
+  it('★ 取消在飞预检后旧结果晚到不改快照，只认最新一次预检', async () => {
+    const first = deferred<ApiResponse<BundleInspectionPayload>>();
+    const second = deferred<ApiResponse<BundleInspectionPayload>>();
+    let reads = 0;
+    const { session, harness } = sessionWith({
+      readInspection: () => {
+        reads += 1;
+        return reads === 1 ? first.promise : second.promise;
+      },
+    });
+    session.setSpec('@a/m');
+    session.check();
+    session.check();
+    first.resolve(accept(ACCEPTED));
+    await flush();
+    expect(session.snapshot().preview).toBeNull();
+    expect(session.snapshot().failure).toBeNull();
+    expect(harness.clock.pending()).toBe(1);
+
+    second.reject(new Error('offline'));
+    await flush();
+    expect(session.snapshot().failure).toBe('inspection failed');
+    harness.clock.advance(500);
+    expect(session.snapshot().phase).toBe('idle');
+  });
 });
 
 describe('add-module session：安装、台账与回调', () => {
@@ -400,6 +426,76 @@ describe('add-module session：安装、台账与回调', () => {
     expect(h.begun).toHaveLength(0);
   });
 
+  it('★ 取消失败（宿主 ok:false）复位 cancelling、显示现有失败并保留任务；重试成功不再有失败', async () => {
+    const installWrite = deferred<WriteOutcome<unknown>>();
+    const cancels: Array<ReturnType<typeof deferred<WriteOutcome<unknown>>>> = [];
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: (body) => {
+        if (body['action'] !== 'cancel-install') return installWrite.promise;
+        const next = deferred<WriteOutcome<unknown>>();
+        cancels.push(next);
+        return next.promise;
+      },
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+    expect(h.begun).toHaveLength(1);
+
+    session.cancelInstall();
+    expect(session.snapshot().cancelling).toBe(true);
+    cancels[0]?.resolve({ ok: false, message: 'cannot cancel', origin: 'host' });
+    await flush();
+    expect(session.snapshot().cancelling).toBe(false);
+    expect(session.snapshot().failure).toBe('panels.market.failed:reason=cannot cancel');
+    expect(h.failed).toHaveLength(0);
+    expect(h.settled).toHaveLength(0);
+    expect(h.unresponsive).toHaveLength(0);
+
+    session.cancelInstall();
+    expect(session.snapshot().failure).toBeNull();
+    expect(session.snapshot().cancelling).toBe(true);
+    cancels[1]?.resolve({ ok: true, value: undefined });
+    await flush();
+    expect(session.snapshot().cancelling).toBe(false);
+    expect(session.snapshot().failure).toBeNull();
+  });
+
+  it('★ 取消安装写请求 reject 也复位 cancelling 并显示现有失败，不留下未处理拒绝', async () => {
+    const h = addModuleHarness({
+      write: () => Promise.reject(new Error('offline')),
+    });
+    const session = createAddModuleSession(h.deps);
+    session.cancelInstall('req-cancel');
+    await flush();
+    expect(session.snapshot().cancelling).toBe(false);
+    expect(session.snapshot().failure).toBe(
+      'panels.market.failed:reason=panels.market.add.failureNetwork',
+    );
+  });
+
+  it('★ 安装写请求 reject 按 transport 未确认标台账，不落成失败也不留未处理拒绝', async () => {
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => Promise.reject(new Error('offline')),
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+    expect(h.unresponsive).toEqual(['req-1']);
+    expect(h.failed).toHaveLength(0);
+    expect(h.settled).toHaveLength(0);
+  });
+
   it('移除用目标 pkg，成功调 onInstalled("removed")，失败留 failure', async () => {
     const success = addModuleHarness({
       write: () =>
@@ -449,6 +545,38 @@ describe('add-module session：安装、台账与回调', () => {
     const none = createAddModuleSession(addModuleHarness().deps);
     none.removeIt();
     expect(addModuleHarness().writes).toHaveLength(0);
+  });
+
+  it('★ 移除写请求 reject 复位 removing、显示失败并可再次重试', async () => {
+    let attempts = 0;
+    const h = addModuleHarness({
+      write: () => {
+        attempts += 1;
+        if (attempts === 1) return Promise.reject(new Error('offline'));
+        return Promise.resolve({
+          ok: true,
+          value: {
+            change: { application: 'applied', stage: 'remove', changed: true, target: 'pkg' },
+            keptFor: [],
+          },
+        });
+      },
+    });
+    const session = createAddModuleSession(h.deps);
+    session.removeIt('pkg');
+    expect(session.snapshot().removing).toBe(true);
+    await flush();
+    expect(session.snapshot().removing).toBe(false);
+    expect(session.snapshot().failure).toBe(
+      'panels.market.failed:reason=panels.market.add.failureNetwork',
+    );
+    expect(h.installed).toHaveLength(0);
+
+    session.removeIt('pkg');
+    expect(session.snapshot().failure).toBeNull();
+    await flush();
+    expect(session.snapshot().removing).toBe(false);
+    expect(h.installed).toEqual(['removed']);
   });
 });
 
