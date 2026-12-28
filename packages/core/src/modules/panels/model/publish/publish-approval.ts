@@ -136,8 +136,8 @@ export function publishVerdict(
   const label = unit === '' ? '工作台模块' : `工作台模块 [${unit}]`;
   const labelEn = unit === '' ? 'the workbench module' : `the workbench module [${unit}]`;
   const askedVersion = textOf(raw, 'version');
-  const versionKind = ['patch', 'minor', 'major'].includes(askedVersion);
-  const absoluteVersion = askedVersion !== '' && !versionKind;
+  const isBumpKeyword = ['patch', 'minor', 'major'].includes(askedVersion);
+  const absoluteVersion = askedVersion !== '' && !isBumpKeyword;
   const localVersion = found?.version ?? '';
   const nextVersion = found?.market?.nextVersion ?? '';
   const latestPublished = found?.market?.latestPublished ?? '';
@@ -149,7 +149,7 @@ export function publishVerdict(
         (latestPublished === '' ? '' : `已发布的最高版本是 ${latestPublished}。`),
     };
   }
-  const askedTargetVersion = versionKind
+  const askedTargetVersion = isBumpKeyword
     ? bumpedVersionOf(localVersion, askedVersion)
     : absoluteVersion
       ? askedVersion
@@ -159,7 +159,11 @@ export function publishVerdict(
     if (localOrder !== undefined && localOrder < 0) {
       return {
         kind: 'deny',
-        reason: `version=${askedVersion} 不可用：它低于模块当前版本 ${localVersion}，发布的版本号不能倒退。`,
+        reason:
+          `version=${askedVersion} 不可用：它低于模块当前版本 ${localVersion}，发布的版本号不能倒退` +
+          (latestPublished === ''
+            ? '。'
+            : `；市场上已发布的最高版本是 ${latestPublished}，新版本要严格高于它。`),
       };
     }
     const publishedOrder = latestPublished === '' ? undefined : compareVersions(askedVersion, latestPublished);
@@ -173,7 +177,7 @@ export function publishVerdict(
       };
     }
   }
-  if (!refresh && versionKind && askedTargetVersion !== undefined && latestPublished !== '') {
+  if (!refresh && isBumpKeyword && askedTargetVersion !== undefined && latestPublished !== '') {
     const order = compareVersions(askedTargetVersion, latestPublished);
     if (order !== undefined && order <= 0) {
       return {
@@ -184,17 +188,18 @@ export function publishVerdict(
       };
     }
   }
-  if (!refresh && target !== 'local' && askedVersion === '' && nextVersion !== '') {
+  if (!refresh && target !== 'local' && askedVersion === '') {
     const sourceId = found?.market?.sourceId ?? '';
     const wanted = [
       `target=${target}`,
       ...(target === 'market' ? [`source=${sourceId === '' ? '（见“可发布的来源”）' : sourceId}`] : []),
     ].join('、');
     const gaps = preflightGapsOf(found, target, gatesOn, 'none');
+    const local = localVersion === '' ? '模块当前版本' : localVersion;
     const bound =
       latestPublished === ''
-        ? `要不低于 ${localVersion === '' ? '模块当前版本' : localVersion}（模块当前版本）`
-        : `要高于 ${latestPublished}（已发布的最高版本）`;
+        ? `要不低于 ${local}（模块当前版本）`
+        : `要高于 ${latestPublished}（已发布的最高版本），且不低于 ${local}（模块当前版本）`;
     const example = nextVersion === '' ? '' : `，例如 ${nextVersion}`;
     return {
       kind: 'deny',

@@ -30,7 +30,7 @@ import {
   visibleLatestVersionOf,
   type Seam,
 } from '@dsh-workbench/shared/host';
-import type { MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
+import type { MarketFetchOptions, MarketIndexReader } from '@/shared/api/host/market/market-index-fetch';
 import type { MarketDocReader } from '@/shared/api/host/market/market-doc';
 import {
   gitShowCommandOf,
@@ -44,7 +44,7 @@ export interface MarketDiscover {
   document(name: string, version: string, kind: DiscoverDocKind): Promise<DiscoverDoc>;
 }
 
-export interface MarketDiscoverOptions {
+export interface MarketDiscoverOptions extends MarketFetchOptions {
   readonly store: MarketSourcesStore;
   readonly reader: MarketIndexReader;
   readonly docs: MarketDocReader;
@@ -57,12 +57,8 @@ export interface MarketDiscoverOptions {
   readonly root?: string | undefined;
   readonly seam?: Seam | undefined;
   readonly shellVersion?: string | undefined;
-  readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
-  readonly now?: (() => number) | undefined;
   readonly peerTtlMs?: number | undefined;
-  readonly timeoutMs?: number | undefined;
   readonly prereleaseChannels?: (() => readonly string[]) | undefined;
-  readonly logger?: { warn?(message: string): void } | undefined;
 }
 
 function explainProblem(problem: DiscoverProblem, profilePath: string | undefined): DiscoverProblem {

@@ -2,6 +2,8 @@ import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-wo
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
+  bumpedVersionOf,
+  manifestAt,
   productWrite,
   quoteShellArg,
   workspaceWrite,
@@ -118,11 +120,21 @@ function publishProblemOf(payload: Record<string, unknown>): string | undefined 
   return '市场索引这一步没给出市场地址或安装命令 —— 本次未发布。重发一次；仍失败先把本地索引镜像同步到 origin 再发。';
 }
 
-function versionProblemOf(payload: Record<string, unknown>, asked: string): string | undefined {
-  if (asked === '' || ['patch', 'minor', 'major'].includes(asked)) return undefined;
+function versionProblemOf(
+  payload: Record<string, unknown>,
+  asked: string,
+  localVersion: string,
+): string | undefined {
+  if (asked === '') return undefined;
+  const keyword = ['patch', 'minor', 'major'].includes(asked);
+  const expected = keyword ? bumpedVersionOf(localVersion, asked) : asked;
+  if (expected === undefined) return undefined;
   const got = asText(payload['version']);
-  if (got === asked) return undefined;
-  return `发布回来的版本是 ${got === '' ? '（空）' : got}，不是这次审批的 ${asked}：按没发出去处理，确认后带上正确的 version 重新调用。`;
+  if (got === expected) return undefined;
+  return (
+    `发布回来的版本是 ${got === '' ? '（空）' : got}，不是这次审批的 ${expected}` +
+    `${keyword ? `（${asked}）` : ''}：按没发出去处理，确认后带上正确的 version 重新调用。`
+  );
 }
 
 function successPayloadOf(
@@ -253,7 +265,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         version: {
           type: 'string',
           description:
-            'patch / minor / major 或 x.y.z（含预发布）；要高于已发布最高版本；不填会被拒。',
+            'patch / minor / major 或 x.y.z（含预发布）；高于已发布最高版本且不低于当前版本；不填会被拒。',
         },
         source: textField('来源 id（见「可发布的来源」）；不填用唯一可发布的源。'),
         verify: boolField('只核验已发布的包（交接验证码后），不再发布；无需批准。'),
@@ -272,6 +284,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
     },
     async execute(raw: unknown, exec: DshToolRunContext, deps: PublishToolRuntime) {
       const { root, found, seam, bin } = await unitToolchainOf(deps.ctx, exec, deps.resolve, raw, '发布');
+      const localVersion = asText(manifestAt(found.dir)?.['version']);
       const request = publishRequestOf(raw);
       const author = await publishAuthorOf(request, deps.previewOf, deps.inferredAuthorOf, root, found.unit);
       const argv = releaseArgvOf(bin, found.dir, request, author, 'publish');
@@ -322,7 +335,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         if (first['stop'] !== 'workspace-only' || asText(first['target']) === 'local') {
           cleanupStaging(...key);
           if (asText(first['target']) !== 'local') {
-            const versionProblem = versionProblemOf(first, request.version);
+            const versionProblem = versionProblemOf(first, request.version, localVersion);
             if (versionProblem !== undefined) throw new Error(versionProblem);
             clearPass();
           }
@@ -343,7 +356,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         const merged = adoptTarball(withPhasePayloads(first, indexOutcome.payload), found.unit);
         const problem = publishProblemOf(merged);
         if (problem !== undefined) throw new Error(problem);
-        const versionProblem = versionProblemOf(merged, request.version);
+        const versionProblem = versionProblemOf(merged, request.version, localVersion);
         if (versionProblem !== undefined) {
           cleanupStaging(...key);
           throw new Error(versionProblem);

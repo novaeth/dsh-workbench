@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bumpedVersionOf, visibleLatestVersionOf } from '../market-index';
+import { bumpedVersionOf, highestVersionOf, visibleLatestVersionOf } from '../market-index';
 
 describe('版本自增按 SemVer 计算', () => {
   it('稳定版本按 patch / minor / major 升位', () => {
@@ -25,6 +25,14 @@ describe('版本自增按 SemVer 计算', () => {
   });
 });
 
+describe('已发布最高版本按 SemVer 取', () => {
+  it('预发布与正式版一起比较，非法版本忽略', () => {
+    expect(highestVersionOf(['1.8.0', '1.9.0-alpha.0', 'not-a-version'])).toBe('1.9.0-alpha.0');
+    expect(highestVersionOf(['1.9.0-alpha.0', '1.9.0'])).toBe('1.9.0');
+    expect(highestVersionOf([])).toBeUndefined();
+  });
+});
+
 describe('可见最新版按预发布通道选择', () => {
   it('空通道只取稳定版，忽略更高的预发布', () => {
     expect(visibleLatestVersionOf(['1.9.0-alpha.0', '1.8.0'], [])).toBe('1.8.0');
@@ -42,5 +50,12 @@ describe('可见最新版按预发布通道选择', () => {
 
   it('预发布标识符大小写沿用归一后的通道比较', () => {
     expect(visibleLatestVersionOf(['1.9.0-Alpha.0'], ['alpha'])).toBe('1.9.0-Alpha.0');
+  });
+
+  it('勾选多个通道：只在勾选的通道里取最高', () => {
+    expect(
+      visibleLatestVersionOf(['2.0.0-rc.0', '1.9.0-beta.1', '1.9.0-alpha.2', '1.8.0'], ['alpha', 'beta']),
+    ).toBe('1.9.0-beta.1');
+    expect(visibleLatestVersionOf(['2.0.0-beta.1', '1.9.0-alpha.2'], ['alpha', 'rc'])).toBe('1.9.0-alpha.2');
   });
 });

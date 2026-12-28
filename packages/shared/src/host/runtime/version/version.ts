@@ -1,5 +1,13 @@
 import { readFileSync } from 'node:fs';
 import semver from 'semver';
+import { prereleaseChannelOf } from '../../../lib/market-index.js';
+
+export {
+  bumpedVersionOf,
+  highestVersionOf,
+  prereleaseChannelOf,
+  visibleLatestVersionOf,
+} from '../../../lib/market-index.js';
 
 export function compareVersions(left: string, right: string): number | undefined {
   const a = semver.valid(left.trim());
@@ -14,13 +22,6 @@ export function isValidVersion(value: string): boolean {
 
 export function isBetaVersion(value: string): boolean {
   return prereleaseChannelOf(value) === 'beta';
-}
-
-export function prereleaseChannelOf(value: string): string | undefined {
-  const parsed = semver.prerelease(value.trim());
-  if (parsed === null || parsed.length === 0) return undefined;
-  const first = String(parsed[0]).trim().toLowerCase();
-  return first === '' ? undefined : first;
 }
 
 export function isNewerVersion(latest: string, installed: string): boolean {

@@ -202,7 +202,10 @@ describe('工坊那一族一律不问（用户 2026-10-16 的决定：闭环里�
   });
 
   it('★★ 发布不跟整族 allow 走：要一次审批，说清发的是工作台模块', () => {
-    const verdict = panelsApprovalFor()({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target: 'team' } });
+    const verdict = panelsApprovalFor()({
+      name: DIY_PUBLISH_TOOL,
+      arguments: { unit: 'demo', target: 'team', version: '0.1.0' },
+    });
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
     expect(verdict.question.zh).toContain('工作台模块');

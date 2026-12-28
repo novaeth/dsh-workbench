@@ -17,6 +17,8 @@ const INTERNAL = new Set([
   'host/data/page-probe-script.ts',
   'host/data/page-probe-types.ts',
   'host/patch/patch-document.ts',
+  'host/supply/install/workbench-manifest.ts',
+  'host/supply/release/release-versions.ts',
 ]);
 
 function isTestingEntry(rel) {

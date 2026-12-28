@@ -40,7 +40,11 @@ describe('发布审批的预检', () => {
       seen.push(ask);
       return '发布前检查未通过，这次发布没有发起审批：团队源尚未登录';
     } });
-    const call = { name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', category: '任务与协作' }, workspace: '/w/repo' };
+    const call = {
+      name: DIY_PUBLISH_TOOL,
+      arguments: { unit: 'demo', category: '任务与协作', version: '0.1.0' },
+      workspace: '/w/repo',
+    };
 
     const verdict = policy(call);
 
@@ -48,7 +52,7 @@ describe('发布审批的预检', () => {
     if (verdict?.kind !== 'ask') return;
     expect(await verdict.preflight?.()).toBe('发布前检查未通过，这次发布没有发起审批：团队源尚未登录');
     expect(seen).toEqual([
-      { unit: 'demo', workspace: '/w/repo', arguments: { unit: 'demo', category: '任务与协作' } },
+      { unit: 'demo', workspace: '/w/repo', arguments: { unit: 'demo', category: '任务与协作', version: '0.1.0' } },
     ]);
   });
 

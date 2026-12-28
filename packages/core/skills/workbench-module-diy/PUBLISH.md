@@ -6,7 +6,7 @@
 
 1. 先跑 `workbench_diy_gate`（`unit=…`）：六项自动检查，结果 15 分钟内有效；源码、产物、工具链变动或工作台重启后重新运行。`workbench_diy_status` 的「发布前置」写明自动检查、验收、更新日志与分类齐不齐。
    - 真卡片逐条验过后 `design accept`；缺更新日志时写 `changelogNote`（一行一条，`changelogType` 缺省 `changed`），发布时写入 `CHANGELOG.md`（不存在先建）；审批屏展示将写入的段落，批准后才写。
-   - `target` / `source` 照 status 的「坐标」；`version` 自己定：`patch` / `minor` / `major` 让工具链按 SemVer 算，或写一个高于 status 标出的已发布最高版本的绝对版本（可以直接写 `x.y.z-alpha.n` 这类预发布）；省略 `version` 会被审批拒；用户点名别的出口才改 `target`。
+   - `target` / `source` 照 status 的「坐标」；`version` 自己定：`patch` / `minor` / `major` 让工具链按 SemVer 算，或写一个高于 status 标出的已发布最高版本、且不低于模块当前版本的绝对版本（可以直接写 `x.y.z-alpha.n` 这类预发布）；省略 `version` 会被审批拒；用户点名别的出口才改 `target`。
    - 来源 id 见 status 的「可发布的来源」（● 本次使用；○ 其余，设置里选中的标「设置默认」）；发到别的源时带 `source=<id>` 重看坐标，不在 DIY 会话猜来源。
    - 署名：用户要求换署名（或审批屏说作者不对）时传 `author="姓名 <邮箱>"`（可只给姓名），不手改 `package.json`、不编造；无写作者时审批屏显示推断署名，拒绝后问清要换成谁再用 `author` 重发。市场一个包名归首次发布者（`market/<包名>/` 条目的 `owner`）：换署名发同名会被拒，也过不了审批；确实接手就让用户找来源维护者改 `owner`，不改名绕过。一个模块标识（`dsh.workbench.unit`）在同一市场只有一个条目：换包名连 unit 一起换，不改条目，也不借别人 id。
    - 分类 `category`（一个短词，如「任务与协作」）发布到市场时必填：条目没有分类时必须给，已有则不必；要查来源已有分类，去普通会话发布（DIY 会话不提供来源与分类查询工具）。

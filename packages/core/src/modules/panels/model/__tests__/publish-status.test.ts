@@ -45,6 +45,7 @@ describe('发布状态：同一份事实的投影', () => {
     expect(text).toContain('发布出口：市场索引 git@example.test:team/market.git');
     expect(text).toContain('坐标：target=market、source=source-a');
     expect(text).toContain('高于 1.2.8');
+    expect(text).toContain('不低于 1.2.8');
     expect(text).toContain('例如 1.2.9');
     expect(text).toContain('● source-a · 团队市场');
     expect(text).toContain('○ source-b · 公共市场');

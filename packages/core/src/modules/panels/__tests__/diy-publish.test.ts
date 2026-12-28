@@ -741,7 +741,7 @@ describe('workbench_diy_publish · 审批', () => {
       version: '0.1.0',
       registry: 'https://npm.demo.test/',
     }) });
-    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
+    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } });
 
     expect(verdict?.kind).toBe('ask');
     expect(verdict?.kind === 'ask' ? verdict.reason : '').toContain('@demo/probe@0.1.0');
@@ -756,7 +756,7 @@ describe('workbench_diy_publish · 审批', () => {
       registry: 'https://npm.demo.test/',
     }) });
     const question = (target: string): string => {
-      const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target } });
+      const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', target, version: '0.1.0' } });
       return verdict?.kind === 'ask' ? verdict.question.zh : '';
     };
     expect(question('team')).toContain('团队源');
@@ -784,7 +784,7 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
     }) });
-    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
+    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } });
 
     expect(verdict?.kind).toBe('ask');
     if (verdict?.kind !== 'ask') return;
@@ -822,7 +822,7 @@ describe('workbench_diy_publish · 审批', () => {
       version: '0.1.0',
       changelog: { version: '0.1.0', missing: true },
     }) });
-    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
+    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } });
 
     expect(verdict?.kind).toBe('deny');
     expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('changelogNote');
@@ -835,7 +835,7 @@ describe('workbench_diy_publish · 审批', () => {
       labels: ['探针'],
       changelog: { version: '0.1.0', missing: true },
     }) });
-    expect(missing({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', changelogNote: '一条' } })?.kind).toBe('ask');
+    expect(missing({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', changelogNote: '一条', version: '0.1.0' } })?.kind).toBe('ask');
     expect(
       missing({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', refresh: true, category: '任务与协作' } })?.kind,
     ).toBe('ask');
@@ -846,7 +846,7 @@ describe('workbench_diy_publish · 审批', () => {
       labels: ['探针'],
       changelog: { version: '0.1.0', text: '- 一条' },
     }) });
-    expect(has({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } })?.kind).toBe('ask');
+    expect(has({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } })?.kind).toBe('ask');
   });
 
   it('只核验（verify）不问：它不发任何东西', () => {
@@ -867,7 +867,7 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
     }) });
-    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
+    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } });
 
     expect(verdict?.kind).toBe('deny');
     expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('category');
@@ -885,10 +885,10 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
     }) });
-    expect(bare({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', category: '任务与协作' } })?.kind).toBe(
+    expect(bare({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', category: '任务与协作', version: '0.1.0' } })?.kind).toBe(
       'ask',
     );
-    expect(bare({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', labels: ['探针'] } })?.kind).toBe('deny');
+    expect(bare({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', labels: ['探针'], version: '0.1.0' } })?.kind).toBe('deny');
 
     const categorised = panelsApprovalFor({ publishPreview: () => ok({
       name: '@demo/probe',
@@ -902,7 +902,7 @@ describe('workbench_diy_publish · 审批', () => {
         files: ['package.json'],
       },
     }) });
-    expect(categorised({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } })?.kind).toBe('ask');
+    expect(categorised({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } })?.kind).toBe('ask');
   });
 
   it('标签最多两个：三个就不弹审批屏', () => {
@@ -920,7 +920,7 @@ describe('workbench_diy_publish · 审批', () => {
     }) });
     const verdict = policy({
       name: DIY_PUBLISH_TOOL,
-      arguments: { unit: 'demo', labels: ['一', '二', '三'] },
+      arguments: { unit: 'demo', labels: ['一', '二', '三'], version: '0.1.0' },
     });
 
     expect(verdict?.kind).toBe('deny');
@@ -942,7 +942,7 @@ describe('workbench_diy_publish · 审批', () => {
       },
       claim: { state: 'conflict', owner: '甲 <a@example.com>' },
     }) });
-    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
+    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } });
 
     expect(verdict?.kind).toBe('deny');
     expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('已经有主');
@@ -964,7 +964,7 @@ describe('workbench_diy_publish · 审批', () => {
       },
       claim: { state: 'unit-taken', entry: '@demo/other' },
     }) });
-    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } });
+    const verdict = policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } });
 
     expect(verdict?.kind).toBe('deny');
     expect(verdict?.kind === 'deny' ? verdict.reason : '').toContain('@demo/other');
@@ -987,8 +987,8 @@ describe('workbench_diy_publish · 审批', () => {
       claim:
         ask.author === '乙' ? { state: 'conflict', owner: '甲 <a@example.com>' } : { state: 'owned', owner: '甲 <a@example.com>' },
     }) });
-    expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo' } })?.kind).toBe('ask');
-    expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', author: '乙' } })?.kind).toBe('deny');
+    expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', version: '0.1.0' } })?.kind).toBe('ask');
+    expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', author: '乙', version: '0.1.0' } })?.kind).toBe('deny');
   });
 
   it('点名了别的索引源：审批不拦，交给 release 判', () => {
@@ -1006,7 +1006,7 @@ describe('workbench_diy_publish · 审批', () => {
       },
       claim: { state: 'conflict', owner: '甲 <a@example.com>' },
     }) });
-    expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', source: 'other' } })?.kind).toBe('ask');
+    expect(policy({ name: DIY_PUBLISH_TOOL, arguments: { unit: 'demo', source: 'other', version: '0.1.0' } })?.kind).toBe('ask');
   });
 });
 
@@ -1091,9 +1091,9 @@ describe('workbench_diy_publish · 真发', () => {
             ok: true,
             target: 'tarball',
             name: '@dsh-workbench/module-demo',
-            version: '0.2.0',
-            file: '/tmp/module-demo-0.2.0.tgz',
-            install: 'dsh plugin --profile workbench add /tmp/module-demo-0.2.0.tgz',
+            version: '0.1.0',
+            file: '/tmp/module-demo-0.1.0.tgz',
+            install: 'dsh plugin --profile workbench add /tmp/module-demo-0.1.0.tgz',
           })),
     });
 
@@ -1102,7 +1102,7 @@ describe('workbench_diy_publish · 真发', () => {
       rig.diyExec(),
     )) as { text: string };
 
-    expect(result.text).toContain('安装包在 /tmp/module-demo-0.2.0.tgz');
+    expect(result.text).toContain('安装包在 /tmp/module-demo-0.1.0.tgz');
     expect(result.text).toContain('本机安装：');
     expect(commands[0]).toContain("'--target' 'tarball'");
     expect(commands[0]).toContain("'--version' 'minor'");
@@ -1245,6 +1245,24 @@ describe('workbench_diy_publish · 真发', () => {
     await expect(
       tool(DIY_PUBLISH_TOOL)?.execute({ unit: 'demo', target: 'team', version: '0.2.0' }, rig.diyExec()),
     ).rejects.toThrow(/不是这次审批的 0.2.0/);
+  });
+
+  it('★ 关键字算出的版本与发布回来的不一致：也按没发出去报', async () => {
+    rig.scaffold('demo');
+    withBin();
+    const final = JSON.stringify({
+      ok: true,
+      target: 'team',
+      name: '@dsh-workbench/module-demo',
+      version: '0.1.2',
+      install: 'dsh plugin add demo',
+      changes: [],
+    });
+    const { tool } = rig.harness({ probe: both(final) });
+
+    await expect(
+      tool(DIY_PUBLISH_TOOL)?.execute({ unit: 'demo', target: 'team', version: 'patch' }, rig.diyExec()),
+    ).rejects.toThrow(/不是这次审批的 0.0.1（patch）/);
   });
 
   it('★ 第二段回可续跑中断（exit 4）：按中断说，不按成功说，staging 留着给 resume', async () => {

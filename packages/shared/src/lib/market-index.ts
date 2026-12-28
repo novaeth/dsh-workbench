@@ -48,7 +48,7 @@ export function bumpedVersionOf(version: string, kind: string): string | undefin
   return semver.inc(normalized, kind) ?? undefined;
 }
 
-function prereleaseChannelOfVersion(version: string): string | undefined {
+export function prereleaseChannelOf(version: string): string | undefined {
   const parsed = semver.prerelease(version.trim());
   if (parsed === null || parsed.length === 0) return undefined;
   const first = String(parsed[0]).trim().toLowerCase();
@@ -64,13 +64,20 @@ export function visibleLatestVersionOf(
       .map((one) => one.trim().toLowerCase())
       .filter((one) => one !== ''),
   );
+  return highestVersionOf(
+    versions.filter((version) => {
+      const channel = prereleaseChannelOf(version);
+      return channel === undefined || allowed.has(channel);
+    }),
+  );
+}
+
+export function highestVersionOf(versions: readonly string[]): string | undefined {
   let latest: string | undefined;
   let latestNormalized: string | undefined;
   for (const version of versions) {
     const normalized = semver.valid(version.trim());
     if (normalized === null) continue;
-    const channel = prereleaseChannelOfVersion(version);
-    if (channel !== undefined && !allowed.has(channel)) continue;
     if (latestNormalized !== undefined && semver.compare(normalized, latestNormalized) <= 0) continue;
     latest = version;
     latestNormalized = normalized;

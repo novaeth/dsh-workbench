@@ -360,7 +360,7 @@ function versionHintOf(preview: PublishPreview): string {
   const latest = preview.market?.latestPublished;
   const next = preview.market?.nextVersion;
   if (latest !== undefined) {
-    return `版本：自己定 —— patch / minor / major 让工具链按变更算，或写一个高于 ${latest}（已发布的最高版本）的绝对版本${next === undefined ? '' : `，例如 ${next}`}；预发布也按 SemVer 比较`;
+    return `版本：自己定 —— patch / minor / major 让工具链按变更算，或写一个高于 ${latest}（已发布的最高版本）、且不低于 ${preview.version}（模块当前版本）的绝对版本${next === undefined ? '' : `，例如 ${next}`}；预发布也按 SemVer 比较`;
   }
   return `版本：自己定 —— patch / minor / major 升一档，或写一个不低于 ${preview.version}（模块当前版本）的绝对版本；package.json 现在是 ${preview.version}`;
 }

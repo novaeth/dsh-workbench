@@ -25,6 +25,7 @@ import {
   changelogSectionOf,
   claimOf,
   collectMarketEntryFiles,
+  highestVersionOf,
   marketArtifactRoot,
   marketEntryLabels,
   marketSourceKey,
@@ -118,19 +119,10 @@ function publishedEntryOf(index: MarketIndex | undefined, name: string): MarketI
 }
 
 function highestOf(version: string, published: readonly string[]): string {
-  return published.reduce((highest, one) => {
-    const order = compareVersions(one, highest);
-    return order !== undefined && order > 0 ? one : highest;
-  }, version);
-}
-
-function latestPublishedOf(published: readonly string[] | undefined): string | undefined {
-  if (published === undefined) return undefined;
-  return published.reduce<string | undefined>((highest, one) => {
-    if (highest === undefined) return one;
-    const order = compareVersions(one, highest);
-    return order !== undefined && order > 0 ? one : highest;
-  }, undefined);
+  const highest = highestVersionOf(published);
+  if (highest === undefined) return version;
+  const order = compareVersions(highest, version);
+  return order !== undefined && order > 0 ? highest : version;
 }
 
 function nextVersionOf(version: string, published: readonly string[] | undefined): string | undefined {
@@ -163,7 +155,7 @@ function marketOf(
     version,
     publishedVersions,
   );
-  const latestPublished = latestPublishedOf(publishedVersions);
+  const latestPublished = highestVersionOf(publishedVersions ?? []);
   return {
     market: {
       sourceId: source.id,

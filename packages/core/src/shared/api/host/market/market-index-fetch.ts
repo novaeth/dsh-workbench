@@ -48,15 +48,18 @@ export interface MarketIndexReader {
   cached(source: IndexSourceSpec): CachedIndex | undefined;
 }
 
-export interface MarketIndexReaderOptions {
-  readonly root: string;
-  readonly runGit?: GitRunner | undefined;
+export interface MarketFetchOptions {
   readonly fetchImpl?: ((url: string, init: RequestInit) => Promise<Response>) | undefined;
   readonly now?: (() => number) | undefined;
-  readonly ttlMs?: number | undefined;
   readonly timeoutMs?: number | undefined;
-  readonly maxBytes?: number | undefined;
   readonly logger?: { warn?(message: string): void } | undefined;
+}
+
+export interface MarketIndexReaderOptions extends MarketFetchOptions {
+  readonly root: string;
+  readonly runGit?: GitRunner | undefined;
+  readonly ttlMs?: number | undefined;
+  readonly maxBytes?: number | undefined;
 }
 
 const DEFAULT_TTL_MS = 5 * 60 * 1000;
