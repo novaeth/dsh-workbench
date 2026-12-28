@@ -161,8 +161,8 @@
   规则：讲 L4 怎么做，可以引用 L1 的 kit 与 L5 的命令，不写 L1 / L5 的实现细节。
 - **模板文档归 L4 还是 L5？** 生成物属于 L4（模块自己的 README / AGENTS），生成机制属于 L5。
   所以模板文档只写 L4 行为 + L5 用法，永不写 L6。
-- **工坊文档由谁生成？** 由 L1 的 setup 脚本写 L6 的文档：`seed-workshop.sh` 生成工坊
-  `README.md` / `AGENTS.md`；内容归 L6，实现归 L1。
+- **工坊文档由谁生成？** L1 的 `scripts/seed-workshop.sh` 与 `bin/seed-workshop-windows.mjs` 经同一个 runner 写 L6 的工坊
+  `README.md` / `AGENTS.md`；写什么由 shared 的 `workshop/workshop-generation.ts` 拥有，内容归 L6。
 - **module-tools README 讲模块发现？** 讲的是 L5 自己的行为（怎么找包、`--cwd` / `DSH_WB_ROOT` /
   `--package`），不是 L6 的搭建指导。
 - **模板里的“按工作区存 limit”**：指工作台项目（L4 数据语义），不是 pnpm 工作区。

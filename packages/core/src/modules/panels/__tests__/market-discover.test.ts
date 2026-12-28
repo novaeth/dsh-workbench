@@ -82,9 +82,7 @@ function setup(options: {
     shellVersion: '0.3.11',
     ...(options.seam === undefined ? {} : { seam: options.seam }),
     ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
-    ...(options.prereleaseChannels === undefined
-      ? {}
-      : { prereleaseChannels: () => options.prereleaseChannels ?? [] }),
+    readPrereleaseChannels: () => options.prereleaseChannels ?? [],
     now: () => 1000,
   });
 }
@@ -380,6 +378,7 @@ describe('发现域 · 沙箱拦住时给得出怎么修', () => {
       modules: () => [],
       defaultRegistry: async () => undefined,
       profilePath: join('/home/u', '.dsh', 'profiles', 'desktop'),
+      readPrereleaseChannels: () => [],
     });
 
     const payload = await discover.snapshot();

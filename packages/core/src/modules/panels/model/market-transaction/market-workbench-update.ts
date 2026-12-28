@@ -2,6 +2,7 @@ import { PLUGIN_ID, type Seam } from '@dsh-workbench/shared/host';
 import type { BundleManager, EnvSupplyPort, InstalledModule, ProfilePackage, SupplyPort } from '@dsh-workbench/shared/host';
 import type { SelfUpdateRequest, SelfUpdateStart } from '@dsh-workbench/shared/host';
 import type { BundleInstallOutcome } from './market-types';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
 export const UNPROBED_VERSION_PROBLEM =
   '这次没探到源上的版本（可能是网络问题，也可能源上还没有这个版本），先不更新；稍后重试，或到模块市场页点「重新检查」。';
@@ -48,7 +49,7 @@ export interface WorkbenchUpdateDeps {
   readonly selfUpdate?:
     | ((request: SelfUpdateRequest, onError: (message: string) => void) => SelfUpdateStart)
     | undefined;
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly running?: string | undefined;
   readonly dshVersion?: (() => string | undefined) | undefined;
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
@@ -80,7 +81,7 @@ export async function updateWorkbenchOnce(deps: WorkbenchUpdateDeps): Promise<Bu
           name: read.pkg,
           registry,
           force: true,
-          prereleaseChannels: deps.prereleaseChannels?.() ?? [],
+          prereleaseChannels: deps.readPrereleaseChannels(),
         });
   if (askedLatest !== undefined && registry !== undefined && deps.manager?.listVersions !== undefined) {
     const listed = await deps.manager.listVersions(read.pkg, registry).catch(() => null);

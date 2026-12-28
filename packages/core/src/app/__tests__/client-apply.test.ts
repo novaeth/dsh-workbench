@@ -12,6 +12,7 @@ interface Recorder {
   readonly startSession: ReturnType<typeof vi.fn>;
   readonly notify: ReturnType<typeof vi.fn>;
   readonly updateEnvironment: ReturnType<typeof vi.fn>;
+  readonly rootHooks: Record<string, unknown>[];
   rightbarInject?: () => Record<string, unknown>;
 }
 
@@ -28,6 +29,7 @@ function fakeCtx(
   const startSession = vi.fn();
   const notify = vi.fn();
   const updateEnvironment = vi.fn();
+  const rootHooks: Record<string, unknown>[] = [];
   const layoutListeners = new Set<() => void>();
   const layoutChanged = (): void => {
     for (const listener of [...layoutListeners]) listener();
@@ -47,6 +49,7 @@ function fakeCtx(
     startSession,
     notify,
     updateEnvironment,
+    rootHooks,
   };
   const noop = (): void => undefined;
   const unsubscribe = (): (() => void) => () => undefined;
@@ -77,7 +80,10 @@ function fakeCtx(
       },
       entriesOfSlot: () => [],
       subscribe: unsubscribe,
-      provideRoot: () => () => undefined,
+      provideRoot: (contribution: { readonly hooks?: Record<string, unknown> }) => {
+        rootHooks.push(contribution.hooks ?? {});
+        return () => undefined;
+      },
     },
     layout: {
       selectPanel: noop,
@@ -126,6 +132,16 @@ describe('客户端入口：缺东西或一处抛错都不把 dsh 拖下水', ()
     expect(entryIssues()).toEqual([]);
     expect(seen.injected).toContain('conversation.approval.detail');
     expect(seen.injected).toContain('conversation.input.dock');
+  });
+
+  it('★ 快照 adapter 的根 hook 交给槽：environments 与 workbenchWorkspaces', () => {
+    resetEntryIssues();
+    const { ctx, seen } = fakeCtx();
+    apply(ctx);
+    const hooks = Object.assign({}, ...seen.rootHooks);
+
+    expect(hooks['environments']).toBeDefined();
+    expect(hooks['workbenchWorkspaces']).toBeDefined();
   });
 
   it('★ 一个座位在这一代 dsh 上没了：其余座位照常注册，入口不抛、只记一条跳过', () => {

@@ -26,6 +26,7 @@ import {
   marketSourceOf,
   mapWithLimit,
   noWrite,
+  prereleaseChannelOf,
   runningVersionOf,
   visibleLatestVersionOf,
   type Seam,
@@ -38,6 +39,7 @@ import {
   sourceFilePath,
 } from '@/shared/api/host/market/market-source-cache';
 import type { MarketSourcesStore } from '@/shared/api/host/market/market-sources-store';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
 export interface MarketDiscover {
   snapshot(filter?: DiscoverFilter & { readonly force?: boolean }): Promise<DiscoverPayload>;
@@ -58,7 +60,7 @@ export interface MarketDiscoverOptions extends MarketFetchOptions {
   readonly seam?: Seam | undefined;
   readonly shellVersion?: string | undefined;
   readonly peerTtlMs?: number | undefined;
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
 }
 
 function explainProblem(problem: DiscoverProblem, profilePath: string | undefined): DiscoverProblem {
@@ -192,6 +194,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
       const peer = await peerOf(source, entry.name, version);
       return {
         version: version.version,
+        prerelease: prereleaseChannelOf(version.version) !== undefined,
         ...(version.publishTimestamp === undefined ? {} : { publishTimestamp: version.publishTimestamp }),
         source: version.source,
         ...(version.engines === undefined ? {} : { engines: version.engines }),
@@ -214,7 +217,7 @@ export function createMarketDiscover(options: MarketDiscoverOptions): MarketDisc
     const eligible = index.plugins.filter(isWorkbenchEntry);
     const filtered = filterMarketIndex({ ...index, plugins: eligible }, filter);
     const byPkg = new Map(options.modules().map((item) => [item.pkg, item] as const));
-    const channels = options.prereleaseChannels?.() ?? [];
+    const channels = options.readPrereleaseChannels();
     const entries = await mapWithLimit(filtered, ENTRY_CONCURRENCY, async (entry) => {
       const installed = byPkg.get(entry.name);
       const latestVersion = visibleLatestVersionOf(

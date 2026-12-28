@@ -10,13 +10,9 @@ import {
   normalizeRegistry,
   tailOf,
 } from './release-util.mjs';
+import { isPublicRegistry, releaseTargetOf } from './release-plan.mjs';
 
 const TARGETS = RELEASE_TARGETS;
-const PUBLIC_REGISTRIES = ['https://registry.npmjs.org/', 'https://registry.npmmirror.com/'];
-
-function isPublicRegistry(registry) {
-  return PUBLIC_REGISTRIES.includes(normalizeRegistry(registry));
-}
 
 function findNpmrc(root) {
   let dir = resolve(root);
@@ -56,7 +52,7 @@ function registryInNpmrc(file, name) {
   return general;
 }
 
-function configuredRegistry(root, manifest) {
+export function configuredRegistryOf(root, manifest) {
   const npmrc = findNpmrc(root);
   return (
     normalizeRegistry(process.env.DSH_WB_PUBLISH_REGISTRY) ||
@@ -66,20 +62,18 @@ function configuredRegistry(root, manifest) {
 }
 
 export function targetOf(root, manifest, options, indexPlan) {
-  const asked = options.value('--target');
-  if (asked !== undefined) {
-    if (!TARGETS.includes(asked)) throw new ReleaseError(`--target 仅接受 ${TARGETS.join(' / ')}`);
-    return asked;
-  }
-  if (options.has('--public')) return 'public';
-  if (options.has('--git')) return 'git';
-  if (options.value('--out') !== undefined) return 'tarball';
-  const flagged = normalizeRegistry(options.value('--registry'));
-  if (flagged !== '') return isPublicRegistry(flagged) ? 'public' : 'team';
-  if (indexPlan?.policy === 'artifacts-in-repo') return 'market';
-  const configured = configuredRegistry(root, manifest);
-  if (configured !== '') return isPublicRegistry(configured) ? 'public' : 'team';
-  return 'tarball';
+  return releaseTargetOf({
+    manifest,
+    asked: options.value('--target'),
+    flags: {
+      public: options.has('--public'),
+      git: options.has('--git'),
+      out: options.value('--out'),
+      registry: options.value('--registry'),
+    },
+    indexPlan,
+    registryConfigured: configuredRegistryOf(root, manifest),
+  });
 }
 
 function licenseFileOf(root) {

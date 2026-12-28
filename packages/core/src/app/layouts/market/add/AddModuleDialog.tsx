@@ -31,6 +31,7 @@ function AddModuleContent({
     onInstalled,
     failedText: t('panels.failed'),
     inspectTimeoutText: t('panels.market.add.inspectTimeout'),
+    inspectFailedText: t('panels.market.checkFailed'),
     ...(preset === undefined ? {} : { preset }),
   });
   const task = useAddTask();

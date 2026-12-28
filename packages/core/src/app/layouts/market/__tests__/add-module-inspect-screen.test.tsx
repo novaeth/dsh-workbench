@@ -148,12 +148,15 @@ describe('添加模块：识别超时之后那一屏（原本永久「正在检�
     expect(check).toHaveBeenCalledTimes(1);
   });
 
-  it('★ 超时文案由浮层传进 hook（不靠 hook 自己编字）', () => {
+  it('★ 超时与网络失败文案都由浮层传进 hook（不靠 hook 自己编字）', () => {
     footerOf(stateOf({ phase: 'idle', failure: null }));
 
-    expect((holder.options as { inspectTimeoutText?: string }).inspectTimeoutText).toBe(
-      zh['panels.market.add.inspectTimeout'],
-    );
+    const options = holder.options as {
+      inspectTimeoutText?: string;
+      inspectFailedText?: string;
+    };
+    expect(options.inspectTimeoutText).toBe(zh['panels.market.add.inspectTimeout']);
+    expect(options.inspectFailedText).toBe(zh['panels.market.checkFailed']);
   });
 
   it('没有失败时主按钮照旧是「安装」，不多出「重试」', () => {

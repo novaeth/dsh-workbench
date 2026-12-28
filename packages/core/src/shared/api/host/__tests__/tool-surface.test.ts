@@ -69,7 +69,7 @@ function registered(surface: Surface): DshToolDefinition[] {
   }
   if (surface === 'manage') {
     registerPanelTools(ctx, none);
-    registerMarketTools(ctx, none, none);
+    registerMarketTools(ctx, none, () => [], none);
     registerLongTaskTools(ctx, undefined);
     return seen;
   }
@@ -84,7 +84,7 @@ function registered(surface: Surface): DshToolDefinition[] {
   registerDiyPlanTool(ctx, runs);
   registerDiyStepTool(ctx, runs);
   registerPanelTools(ctx, none);
-  registerMarketTools(ctx, none, none);
+  registerMarketTools(ctx, none, () => [], none);
   registerLongTaskTools(ctx, undefined);
   const family = new Set<string>(DIY_PACK_TOOLS);
   return seen.filter((tool) => family.has(tool.name));

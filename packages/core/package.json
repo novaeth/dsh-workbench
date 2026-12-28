@@ -40,6 +40,7 @@
     "scripts/share-data-root.mjs",
     "scripts/seed-profile.sh",
     "scripts/seed-workshop.sh",
+    "scripts/seed-workshop-runner.mjs",
     "README.md",
     "CHANGELOG.md",
     "scripts/setup-generation.mjs",

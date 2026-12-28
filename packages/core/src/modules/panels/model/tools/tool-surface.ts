@@ -9,6 +9,7 @@ import type {
 import type { DiscoverPayload } from '@dsh-workbench/shared/contract/protocol/market-index';
 import type { PanelsToolDescriptor, PanelsToolRuntimeDeps, AnyPanelsToolDescriptor, LongTaskRunsLookup } from './tool-descriptor';
 import type { PublishPreview } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { panelsToolDefinitionsOf, registerDefinitions, withToolRegistry } from './tool-registry-guard';
 import { panelToolDescriptors } from './tools';
 import { marketToolDescriptors } from '../market-routes/market-tools';
@@ -116,6 +117,7 @@ export interface PanelsToolSurfaceDeps {
   readonly market: MarketWriter;
   readonly marketSourceGateway?: MarketSourceGateway | undefined;
   readonly categories?: (() => Promise<DiscoverPayload>) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly debug: DebugStore;
   readonly previewOf: (root: string, unit: string, options?: { readonly source?: string | undefined }) => PublishPreview | null;
   readonly inferredAuthorOf: (root: string, unit: string) => Promise<string | undefined>;
@@ -152,6 +154,7 @@ export function registerPanelsToolSurface(ctx: DshHostContext, deps: PanelsToolS
   const marketRuntime = {
     ctx,
     market: deps.market,
+    readPrereleaseChannels: deps.readPrereleaseChannels,
     ...(deps.marketSourceGateway === undefined
       ? {}
       : { sources: deps.marketSourceGateway, readSources: () => deps.marketSourceGateway?.read() }),
@@ -202,4 +205,3 @@ export function registerPanelsToolSurface(ctx: DshHostContext, deps: PanelsToolS
     },
   ]);
 }
-

@@ -9,10 +9,31 @@ import { BUNDLE_REGISTRY_DEFAULT } from '@dsh-workbench/shared/contract/protocol
 import {
   bundleInspectHandler,
   bundleRegistriesHandler,
-  moduleVersionsHandler,
+  moduleVersionsHandler as moduleVersionsHandlerOf,
   packageRegistryProbeHandler,
   resetRefusalLog,
 } from '../release/bundle-routes';
+
+const moduleVersionsHandler = (
+  ...args: [
+    Parameters<typeof moduleVersionsHandlerOf>[0],
+    Parameters<typeof moduleVersionsHandlerOf>[1],
+    Parameters<typeof moduleVersionsHandlerOf>[3]?,
+    Parameters<typeof moduleVersionsHandlerOf>[4]?,
+    Parameters<typeof moduleVersionsHandlerOf>[2]?,
+    Parameters<typeof moduleVersionsHandlerOf>[5]?,
+    Parameters<typeof moduleVersionsHandlerOf>[6]?,
+  ]
+) =>
+  moduleVersionsHandlerOf(
+    args[0],
+    args[1],
+    args[4] ?? (() => []),
+    args[2],
+    args[3],
+    args[5],
+    args[6],
+  );
 
 function fakeContext(
   manager: unknown,
@@ -682,6 +703,35 @@ describe('已装模块的最新版（打开市场页问一次 registry）', () =
       new URLSearchParams('force=1'),
     )) as { modules: { latest?: string; versions?: unknown }[] };
     expect(beta.modules[0]?.latest).toBe('0.4.0-beta.0');
+    cleanup();
+  });
+
+  it('★ 选中预发布通道后正式版仍参与最新版本比较', async () => {
+    const { dir, cleanup } = profileWith('0.1.2');
+    const listed = {
+      status: 'listed' as const,
+      installed: '0.1.2',
+      registry: 'https://declared.example/',
+      attempts: [{ registry: 'https://declared.example/' }],
+      omitted: 0,
+      versions: [
+        { version: '0.5.0', tags: ['latest'], prerelease: false, bundle: true },
+        { version: '0.4.0-rc.0', tags: ['rc'], prerelease: true, bundle: true },
+        { version: '0.1.2', tags: ['old'], prerelease: false, bundle: true },
+      ],
+    };
+    const manager = { ...MANAGER, listVersions: async () => listed };
+    const shell = fakeShell(
+      { '@a/mod': '0.4.0-rc.0' },
+      {},
+      { '@a/mod': ['0.5.0', '0.4.0-rc.0', '0.1.2'] },
+    );
+
+    const result = (await moduleVersionsHandler(fakeContext(manager, dir), shell.seam as never, undefined, undefined, () => ['rc'])(
+      new URLSearchParams('force=1'),
+    )) as { modules: { latest?: string; versions?: unknown }[] };
+
+    expect(result.modules[0]?.latest).toBe('0.5.0');
     cleanup();
   });
 

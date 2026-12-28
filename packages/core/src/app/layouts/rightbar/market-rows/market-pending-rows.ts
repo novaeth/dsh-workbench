@@ -33,10 +33,6 @@ export function holdOf(pending: Pending | null, application: string | undefined)
   return { id: pending.id, row: pending.row };
 }
 
-export function heldIdOf(pending: Pending | null, held: HeldRow | undefined): string | null {
-  return pending?.id ?? held?.id ?? null;
-}
-
 export function pinnedRowOf(
   pending: Pending | null,
   held: HeldRow | undefined,

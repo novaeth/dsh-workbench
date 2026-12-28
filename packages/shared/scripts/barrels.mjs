@@ -19,6 +19,9 @@ const INTERNAL = new Set([
   'host/patch/patch-document.ts',
   'host/supply/install/workbench-manifest.ts',
   'host/supply/release/release-versions.ts',
+  'host/workshop/workshop-lock.ts',
+  'host/workshop/workshop-skeleton.ts',
+  'host/workshop/workshop-util.ts',
 ]);
 
 function isTestingEntry(rel) {

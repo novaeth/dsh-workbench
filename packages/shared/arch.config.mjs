@@ -89,6 +89,21 @@ export default {
         glob: 'src/host/runtime/process-alive.ts',
         reason: '这里只问进程号还在不在（kill(pid, 0)），既不开文件也不持锁。',
       },
+      {
+        rule: 'P06',
+        glob: 'src/host/workshop/workshop-lock.ts',
+        reason:
+          '这里的锁是 ADR-0184 规定的 target / owner / heartbeat 目录协议，并要识别旧版 { pid, at } 文件锁：' +
+          '用 mkdir 原子建目录、按 target 判同代/异代、用心跳判 stale、旧锁按 pid 判持有者；' +
+          'proper-lockfile 只有单一 lockfile 与通用重试/stale，无法表达这些语义，也无法兼容旧格式。' +
+          'process.kill(pid, 0) 只用于旧锁持有者的存活探测（EPERM 视为仍在），不是自己实现文件锁。',
+      },
+      {
+        rule: 'S27',
+        glob: 'src/contract/protocol/*.ts',
+        reason:
+          'contract/protocol 是按路由一份的纯协议表，路由与载荷类型一一对应；硬分子目录会把同一套路由导入路径拆散。',
+      },
     ],
   },
 };

@@ -49,6 +49,7 @@ export interface RightbarProps extends RightbarActions {
   readonly useEnvironments: SnapshotSelectorHook<readonly EnvironmentView[]>;
   readonly useSessions: SnapshotSelectorHook<SessionsSnapshot>;
   readonly useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
+  readonly useWorkbenchWorkspaces?: SnapshotSelectorHook<WorkspaceSnapshot> | undefined;
   readonly useRightbar: SnapshotSelectorHook<RightbarState>;
 }
 
@@ -497,7 +498,8 @@ function useRightbarWiring(props: RightbarProps) {
 
   const state = props.useRightbar(selectAll);
   const sessions = props.useSessions(selectAll);
-  const workspaces = props.useWorkspaces(selectAll);
+  const useWorkspaces = props.useWorkbenchWorkspaces ?? props.useWorkspaces;
+  const workspaces = useWorkspaces(selectAll);
   const environments = props.useEnvironments(selectAll);
   const [panelToken, setPanelToken] = useState(0);
   const refreshPanel = useCallback(() => setPanelToken((value) => value + 1), []);

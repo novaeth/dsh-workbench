@@ -86,6 +86,7 @@ function depsOf(input: {
   };
   return {
     modules: input.modules ?? (() => [{ pkg: PKG, unit: 'mod', version: '0.1.0' }]),
+    readPrereleaseChannels: () => [],
     installed: input.installed,
     seam: input.seam,
     supply: input.supply ?? fakeSupplyPort(),

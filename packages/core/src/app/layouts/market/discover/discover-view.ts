@@ -100,7 +100,7 @@ export function visibleEntries(entries: readonly DiscoverEntry[], limit: number)
 export function versionFlagsOf(version: DiscoverVersionRow, latest: DiscoverVersionRow | undefined): VersionFlags {
   return {
     recommended: latest !== undefined && latest.version === version.version,
-    prerelease: version.version.split('+')[0]?.includes('-') === true,
+    prerelease: version.prerelease,
     installed: version.install === 'installed',
     incompatible: version.compat === 'incompatible',
     unknown: version.compat === 'unknown',

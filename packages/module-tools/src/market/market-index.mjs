@@ -1000,13 +1000,14 @@ export function initializeMarketRepo(options) {
   return { ok: true, url: remote, branch, commit, created, changed: created.length > 0, firstBranch: !head };
 }
 
-export function marketVersionExists({ plan, exec, home, name, version }) {
+export function marketPublishedVersions({ plan, exec, home, name, warn = () => {} }) {
   try {
     const workdir = worktreeOf(plan, exec, home);
     const entry = readWorktreeIndex(workdir, indexPathOf(plan)).plugins.find((one) => one.name === name);
-    return entry?.versions.some((one) => one.version === version) === true;
-  } catch {
-    return false;
+    return entry?.versions.map((one) => one.version) ?? [];
+  } catch (error) {
+    warn(messageOf(error));
+    return [];
   }
 }
 

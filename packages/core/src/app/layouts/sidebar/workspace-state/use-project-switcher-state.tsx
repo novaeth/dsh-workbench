@@ -1,21 +1,17 @@
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import type { EnvironmentView, ReactNode, Translate, WorkspaceView } from '@dsh-workbench/shared';
-import { attentionListRank, type Attention, type WorkspaceAttention } from '@/modules/sessions';
+import type { Attention } from '@/modules/sessions';
 import type { WorkspaceMenuOpen } from '../workspace/WorkspaceRowAction';
 import styles from '../workspace/ProjectSwitcher.module.css';
-import { displayNameOf, workspaceTooltipOf } from './workspace-name';
-import { workspaceSections, revealTargetOf } from './workspace-groups';
-import { workspaceOptions, type UngroupedItem } from './workspace-items';
+import {
+  workspacePickerInitialState,
+  workspacePickerReduce,
+  workspacePickerSceneOf,
+  type WorkspacePickerUngrouped,
+} from './workspace-picker';
+import { workspaceOptions } from './workspace-items';
 
-export interface ProjectSwitcherUngrouped extends UngroupedItem {
-  readonly present: boolean;
-  readonly active: boolean;
-}
-
-interface WorkspaceOrderSnapshot {
-  readonly attention: ReadonlyMap<string, WorkspaceAttention>;
-  readonly recency: ReadonlyMap<string, number>;
-}
+export type ProjectSwitcherUngrouped = WorkspacePickerUngrouped;
 
 interface ProjectSwitcherStateInput {
   readonly items: readonly WorkspaceView[];
@@ -46,136 +42,92 @@ export function useProjectSwitcherState({
   openWorkspaceMenu,
   ungrouped,
 }: ProjectSwitcherStateInput) {
-  const ungroupedPresent = ungrouped?.present === true;
-  const ungroupedActive = ungrouped?.active === true;
-  const ungroupedId = ungrouped?.id ?? '';
-  const ungroupedLabel = ungrouped?.label ?? '';
-  const [open, setOpen] = useState(false);
-  const [hoverId, setHoverId] = useState<string | null>(null);
-  const [triggerHover, setTriggerHover] = useState(false);
-  const [frozenOrder, setFrozenOrder] = useState<WorkspaceOrderSnapshot | null>(null);
+  const [state, dispatch] = useReducer(workspacePickerReduce, pickerClose, workspacePickerInitialState);
   const triggerAreaRef = useRef<HTMLDivElement | null>(null);
-  const previousClose = useRef(pickerClose);
 
   useEffect(() => {
-    if (open) return;
-    setTriggerHover(triggerAreaRef.current?.matches(':hover') ?? false);
-    setHoverId(null);
-  }, [open]);
+    if (state.open) return;
+    dispatch({ type: 'trigger-hover', triggerHover: triggerAreaRef.current?.matches(':hover') ?? false });
+    dispatch({ type: 'hover', hoverId: null });
+  }, [state.open]);
 
   useEffect(() => {
-    if (previousClose.current === pickerClose) return;
-    previousClose.current = pickerClose;
-    setOpen(false);
+    dispatch({ type: 'picker-close', pickerClose });
   }, [pickerClose]);
 
-  const currentId = ungroupedActive ? ungroupedId : (current?.workspaceId ?? '');
-  const ordering = useMemo(
-    () => frozenOrder ?? { attention: attention.byWorkspace, recency },
-    [frozenOrder, attention.byWorkspace, recency],
+  const setOpen = useCallback(
+    (next: boolean): void => {
+      dispatch({ type: 'open-change', open: next, order: { attention: attention.byWorkspace, recency } });
+    },
+    [attention.byWorkspace, recency],
   );
+  const setHoverId = useCallback((hoverId: string | null): void => {
+    dispatch({ type: 'hover', hoverId });
+  }, []);
+  const setTriggerHover = useCallback((triggerHover: boolean): void => {
+    dispatch({ type: 'trigger-hover', triggerHover });
+  }, []);
+
   const byId = useMemo(() => new Map(items.map((workspace) => [workspace.workspaceId, workspace])), [items]);
-  const tooltips = useMemo(
-    () => new Map(items.map((workspace) => [workspace.workspaceId, workspaceTooltipOf(workspace, environments, t)])),
-    [items, environments, t],
-  );
-  const sections = useMemo(
+  const scene = useMemo(
     () =>
-      workspaceSections(
+      workspacePickerSceneOf({
+        state,
         items,
-        {
-          workspaces: t('project.group.workspaces'),
-          defaultWorkspace: t('project.group.other'),
-          workshop: t('project.group.workshop'),
-        },
-        {
-          rankOf: (workspace) => attentionListRank(ordering.attention.get(workspace.workspaceId)),
-          recencyOf: (workspace) => ordering.recency.get(workspace.workspaceId) ?? 0,
-          environments,
-        },
-      ),
-    [items, ordering, t, environments],
+        current,
+        attention,
+        recency,
+        environments,
+        compact,
+        loading,
+        t,
+        menuWorkspaceId,
+        ungrouped,
+      }),
+    [state, items, current, attention, recency, environments, compact, loading, t, menuWorkspaceId, ungrouped],
   );
-  const revealId = useMemo(() => {
-    if (ungroupedActive) return ungroupedId;
-    const rankOf = (workspace: WorkspaceView): number => {
-      const own = ordering.attention.get(workspace.workspaceId);
-      if (own === undefined || own.severity === 'ongoing') return Number.POSITIVE_INFINITY;
-      return attentionListRank(own);
-    };
-    return revealTargetOf(sections, rankOf, current)?.workspaceId ?? null;
-  }, [sections, ordering.attention, current, ungroupedActive, ungroupedId]);
   const options = useMemo(
     () =>
       workspaceOptions({
-        sections,
-        currentId,
-        revealId,
-        hoverId,
-        openMenuId: menuWorkspaceId,
+        rows: scene.rows,
+        byId,
         t,
-        attention: attention.byWorkspace,
-        tooltips,
         onHover: setHoverId,
         onMenu: openWorkspaceMenu,
-        ungrouped: ungroupedPresent ? { id: ungroupedId, label: ungroupedLabel } : undefined,
       }),
-    [
-      sections,
-      currentId,
-      revealId,
-      hoverId,
-      menuWorkspaceId,
-      t,
-      attention.byWorkspace,
-      tooltips,
-      openWorkspaceMenu,
-      ungroupedPresent,
-      ungroupedId,
-      ungroupedLabel,
-    ],
+    [scene.rows, byId, t, setHoverId, openWorkspaceMenu],
   );
   const valueNodes = useMemo(() => {
     const out = new Map<string, ReactNode>();
-    for (const workspace of items) {
-      const { dir, name } = displayNameOf(workspace, t('project.group.defaultWorkspace'));
+    for (const [workspaceId, label] of scene.valueLabels) {
       out.set(
-        workspace.workspaceId,
+        workspaceId,
         <span className={styles.triggerName}>
-          <span className={styles.dir}>{dir}</span>
-          {name === '' ? null : <span className={styles.name}>{name}</span>}
+          <span className={styles.dir}>{label.dir}</span>
+          {label.name === '' ? null : <span className={styles.name}>{label.name}</span>}
         </span>,
       );
     }
     return out;
-  }, [items, t]);
-
-  const triggerWorkspace = compact || open || ungroupedActive || loading ? null : current;
-  const triggerMenuOpen =
-    triggerWorkspace !== null && menuWorkspaceId === triggerWorkspace.workspaceId;
-  const triggerActionActive = triggerWorkspace !== null && (triggerHover || triggerMenuOpen);
+  }, [scene.valueLabels]);
 
   return {
-    open,
+    open: scene.open,
     setOpen,
     setHoverId,
     triggerAreaRef,
-    triggerHover,
+    triggerHover: state.triggerHover,
     setTriggerHover,
-    setFrozenOrder,
-    currentId,
+    currentId: scene.currentId,
     byId,
     options,
     valueNodes,
-    triggerTooltip:
-      ungroupedActive
-        ? ungroupedLabel
-        : current === null
-          ? ''
-          : (tooltips.get(current.workspaceId) ?? ''),
-    revealId,
-    triggerWorkspace,
-    triggerMenuOpen,
-    triggerActionActive,
+    triggerTooltip: scene.trigger.tooltip,
+    revealId: scene.revealId,
+    triggerWorkspace: scene.trigger.workspace,
+    triggerMenuOpen: scene.trigger.menuOpen,
+    triggerActionActive: scene.trigger.actionActive,
+    triggerContextMenu: scene.trigger.contextMenu,
+    matches: scene.matches,
   };
 }

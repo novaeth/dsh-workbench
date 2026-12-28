@@ -5,11 +5,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWorkspaceStore, planStepText } from '@dsh-workbench/shared/host';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
-import { createPluginActions } from '../model/publish/plugin-actions';
+import { createPluginActions as createPluginActionsOf } from '../model/publish/plugin-actions';
 import { createPluginLedger, type PluginLedger } from '../model/publish/plugin-ledger';
 import { fsSupply } from './fs-supply';
 
 const HOME = '/tmp/wb-actions/workbench/opencli/home';
+const createPluginActions = (
+  options: Omit<Parameters<typeof createPluginActionsOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createPluginActionsOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createPluginActionsOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+
 const REGISTRY = 'https://r.example/team/';
 const PKG = 'opencli-plugin-inventory';
 const roots: string[] = [];

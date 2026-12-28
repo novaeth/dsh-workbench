@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBetaVersion } from '../version/version.js';
+import { isBetaVersion } from '../version/version-facts.js';
 
 describe('isBetaVersion', () => {
   it('beta 通道算 beta，rc / alpha / 正式版不算', () => {

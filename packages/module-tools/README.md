@@ -19,6 +19,8 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 不运行门禁、不写盘、不发布；工作台在显示发布审批之前先用它报出还缺什么）。配了可写 git 模块来源时，
 发布完成后还会写入索引条目（`--index auto|none|<目录|git 地址>`，`artifacts-in-repo` 连同产物一起入库，
 `catalog-only` 只更新索引）；索引未更新不影响包已发布，结果中会如实说明。
+发布决策由 `release-plan` 一次算出并排成步骤；所有闸（认领、更新日志、验收、许可证 / 登录、自动检查与 registry 的 `runChecks`）
+都先于任何 `package.json` 或市场索引写入，失败闸让 `package.json` 字节保持不变（`--author` 与 `--refresh --author` 也一样）。
 发布可选 `--index-source <id>` 指定发到哪个模块来源；不指定时使用唯一可发布的来源，有多个可发布来源时会要求指定。
 空仓库先运行 `dsh-wb-module market-init <git 地址>`：生成索引目录 `market/` 与 README，并推送首个 commit
 （使用仓库声明的默认分支；无法读取时用 `--ref` 指定）。在工作台里配了可写模块来源之后，
@@ -118,6 +120,9 @@ pnpm design check # 检查设计底稿的空白项、README 是否覆盖能力 /
 写工具用 `writeTool({ approval, parse, run })` 声明：`parse` 先判参数（缺字段 / 值不对就拒绝，不弹卡），
 `approval` 给审批口径（headline / question / fallback / preflight），`run` 只拿解析后的值。
 用户允许之后会再 `parse` 一次，失败给出可照做的错误。
+
+判据读的源码事实由 TypeScript AST 给出（`support/source-facts.mjs`）：工具名只认 StringLiteral，
+imports 与站点引用不认注释、正则或字符串里的伪文本；`prefs` 以 `mount()` 返回对象里有没有这个字段为准。
 
 `contracts` 判据查三件事：写工具必须由 `writeTool` 构建（工具定义上有宿主标记）、清空必填字段时
 `parse` 的拒绝与审批策略的拒绝是同一句、`approval.plan` 在客户端认领。判据不执行工具、不写盘。

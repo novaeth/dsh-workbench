@@ -49,6 +49,7 @@ const deps = {
   probeUnit: async () => ({ unit: 'a', status: 'ok' as const, needs: [] }),
   plugins: () => [{ pkg: '@p/hello', name: 'hello' }],
   selfUpdate: () => null,
+  readPrereleaseChannels: (): readonly string[] => [],
 };
 
 describe('市场 snapshot 事实源', () => {
@@ -212,7 +213,7 @@ describe('市场 snapshot 事实源', () => {
       readSources: () => ({ sources: [sourceOf('s1')], selected: 's1', transports: {} }),
       cached: () => index,
       isNewer: (latest, installed) => (compareVersions(latest, installed) ?? 0) > 0,
-      prereleaseChannels: () => channels,
+      readPrereleaseChannels: () => channels,
     });
 
     expect((await snapshot.facts()).installed).toEqual([]);

@@ -13,6 +13,7 @@ import { INSTALLED_PLUGINS_ROUTE } from '@/shared/api/installed-plugins';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
 import type { PluginLedger } from './plugin-ledger';
 import { pluginOnDisk } from './plugin-name';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
 const PLUGIN_PROBE_CONCURRENCY = 4;
 
@@ -114,7 +115,7 @@ export async function installedPlugins(options: {
 type PluginRoutesOptions = {
   readonly ledger: PluginLedger;
   readonly seam?: Seam | undefined;
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly supply: Pick<EnvSupplyPort, 'probeRelease'>;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
   readonly journal?: MarketJournal | undefined;
@@ -131,7 +132,7 @@ function pluginsReadOptions(
     ...(options.readRegistry === undefined ? {} : { readRegistry: options.readRegistry }),
     force: param(search, 'force') === '1',
     check,
-    prereleaseChannels: options.prereleaseChannels?.() ?? [],
+    prereleaseChannels: options.readPrereleaseChannels(),
     supply: options.supply,
   };
   const labels = {

@@ -104,9 +104,7 @@ describe('左栏底部的长任务入口：一条入口 + 一张全局长任务�
     expect(ACTION).toContain('const contextOf = (row: ShellLongTaskRow): string =>');
     expect(ACTION).toContain('pathBase(row.workspace) || row.workspace} · ${row.unit}');
     expect(ACTION).toContain('openLongTaskWorkspace(path, session)');
-    expect(CLIENT).toContain('openWorkspace: longTaskWorkspaceOpener(ctx)');
     expect(WORKSPACE).toContain('openWorkspaceByPath(');
-    expect(WORKSPACE).toContain('environments: ctx.workspaces.environments.getSnapshot()');
     expect(WORKSPACE).toContain('sessionId: session');
     expect(WORKSPACE).toContain('void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);');
     expect(WORKSPACE).toContain('one.sessionIds.includes(');

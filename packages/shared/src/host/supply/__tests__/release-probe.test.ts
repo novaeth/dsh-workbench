@@ -10,7 +10,8 @@ import {
   VERSION_CHECK_UNCONFIRMED_TTL_MS,
 } from '../../../config/constants.js';
 import { createFakeShell } from '../../../testing/host-fakes.js';
-import { candidatesOf, createReleaseProbe, type ReleaseProbeVerdict } from '../release/release-probe.js';
+import { candidatesOf } from '../../runtime/version/version-facts.js';
+import { createReleaseProbe, type ReleaseProbeVerdict } from '../release/release-probe.js';
 import { createSeam } from '../../seam/run.js';
 
 const ROOT = join(tmpdir(), 'dsh-wb-release-probe');
@@ -334,7 +335,7 @@ describe('candidatesOf', () => {
 
   it('全不选时只有稳定版；没铺开时也没有候选', () => {
     expect(candidatesOf(JSON.stringify(['1.1.0-beta.0']), [])).toEqual([]);
-    expect(candidatesOf('1.1.0-beta.0\n', [])).toEqual(['1.1.0-beta.0']);
+    expect(candidatesOf('1.1.0-beta.0\n', [])).toEqual([]);
     expect(candidatesOf('1.1.0\n', [])).toEqual(['1.1.0']);
   });
 });

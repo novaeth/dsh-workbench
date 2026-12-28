@@ -12,6 +12,7 @@ import { installedBlockedText } from '../market-transaction/market-blocked-text'
 import type { MarketSourceGateway } from './market-source-tools';
 import { argsOf, askOf, pair, presentTextOf, shortHeadline, textOf, workbenchModule } from '../approval/approval';
 import type { PanelsToolApprovalDeps, PanelsToolDescriptor } from '../tools/tool-descriptor';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
 export interface ListedModule extends MarketEntry {
   readonly installed?: string;
@@ -20,11 +21,15 @@ export interface ListedModule extends MarketEntry {
   readonly installedBlocked?: ModuleUpdateBlock;
 }
 
-export async function readModuleVersions(ctx: DshHostContext): Promise<readonly ModuleVersion[]> {
+export async function readModuleVersions(
+  ctx: DshHostContext,
+  readPrereleaseChannels: PrereleaseChannelsOf,
+): Promise<readonly ModuleVersion[]> {
   try {
     const payload = (await moduleVersionsHandler(
       ctx,
       seamOf(ctx),
+      readPrereleaseChannels,
       runningVersionOf(import.meta.url),
     )(new URLSearchParams())) as {
       readonly modules?: readonly ModuleVersion[];
@@ -190,6 +195,7 @@ export interface MarketToolRuntime {
   readonly categories?: (() => Promise<DiscoverPayload>) | undefined;
   readonly readSources?: (() => MarketSourcesPayload) | undefined;
   readonly readCategories?: (() => Promise<DiscoverPayload>) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
 }
 
 export const noParams = { type: 'object', properties: {}, additionalProperties: false };

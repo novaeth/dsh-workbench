@@ -10,6 +10,7 @@ import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { InstalledPlugin } from '@/shared/api/installed-plugins';
 import { installedFromIndexes } from './market-installed';
 import { selectedMarketSource } from '@/shared/api/host/market/market-sources-store';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
 type Workbench = NonNullable<MarketSnapshotFacts['workbenchVersion']>;
 type Capabilities = NonNullable<MarketSnapshotFacts['capabilities']>;
@@ -28,7 +29,7 @@ export interface MarketSnapshotSourceDeps {
   readonly probeUnit: ((unit: string) => Promise<Capability | undefined>) | undefined;
   readonly plugins: () => readonly InstalledPlugin[] | Promise<readonly InstalledPlugin[]>;
   readonly selfUpdate: () => MarketSnapshotFacts['selfUpdate'];
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
 }
 
 export interface MarketSnapshotSource {
@@ -79,7 +80,7 @@ export function createMarketSnapshotSource(deps: MarketSnapshotSourceDeps): Mark
       isNewer: deps.isNewer,
       preferred: deps.preferred,
       probe: deps.probeGit,
-      ...(deps.prereleaseChannels === undefined ? {} : { prereleaseChannels: deps.prereleaseChannels }),
+      readPrereleaseChannels: deps.readPrereleaseChannels,
     };
   };
 

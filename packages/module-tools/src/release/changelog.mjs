@@ -40,8 +40,7 @@ export function manifestVersionOf(root) {
   }
 }
 
-export function changelogProblemOf(root, version) {
-  const text = readChangelogText(root);
+export function changelogProblemFor(text, version) {
   if (text.trim() === '') {
     return {
       reason: `包中还没有 ${CHANGELOG_FILE} —— 更新日志需要随包发布`,
@@ -55,6 +54,10 @@ export function changelogProblemOf(root, version) {
     };
   }
   return undefined;
+}
+
+export function changelogProblemOf(root, version) {
+  return changelogProblemFor(readChangelogText(root), version);
 }
 
 export class ChangelogError extends Error {

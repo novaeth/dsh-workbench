@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isDeepStrictEqual } from 'node:util';
 import semver from 'semver';
 
 import { DESIGN_FILE, acceptanceOf } from '../contract/design.mjs';
@@ -20,7 +19,7 @@ import {
   startRun,
   writeState,
 } from './release-journal.mjs';
-import { emit, installOf, marketInstallOf, stateOf } from './release-report.mjs';
+import { emit, installOf, marketInstallOf, releaseSummaryOf, registryVerifiedSummaryOf, stateOf, verifiedSummaryOf } from './release-report.mjs';
 import { authorChangeOf } from './release-changelog.mjs';
 import {
   CHANGELOG_FILE,
@@ -29,7 +28,7 @@ import {
   changelogDate,
   marketArtifactPath,
 } from '@dsh-workbench/shared/host';
-import { applyChangelog, changelogProblemOf } from './changelog.mjs';
+import { applyChangelog, changelogProblemOf, readChangelogText } from './changelog.mjs';
 import { prepareCleanBuild } from './clean.mjs';
 import { packageManagerOf } from './pm.mjs';
 import { scriptFailureText } from './script-failure.mjs';
@@ -44,10 +43,10 @@ import {
 import {
   TARGETS,
   checkLogin,
+  configuredRegistryOf,
   licenseOf,
   repositoryOf,
   targetInfoOf,
-  targetOf,
 } from './release-target.mjs';
 import {
   checkGitFiles,
@@ -60,19 +59,17 @@ import {
 } from './release-publish.mjs';
 import {
   MarketIndexError,
-  authorTextOf,
-  categoryOfManifest,
   claimProblemText,
   identityOf,
-  labelsOfManifest,
   marketClaim,
-  marketVersionExists,
+  marketPublishedVersions,
   missingPublisherText,
   refreshMarketEntry,
   resolveIndexPlan,
   updateMarketIndex,
   verifyMarketArtifact,
 } from '../market/market-index.mjs';
+import { releasePlanOf, releaseTargetOf } from './release-plan.mjs';
 
 export { NeedsUser, ReleaseError, ResumableError };
 export { cardTitleFromMessages };
@@ -130,29 +127,6 @@ function readManifest(root) {
 
 function writeManifest(root, manifest) {
   writeFileSync(join(root, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-}
-
-function bumpVersion(version, kind) {
-  const next = semver.inc(String(version), kind);
-  if (next === null) throw new ReleaseError(`无法读取当前版本号：${String(version)}`);
-  return next;
-}
-
-function nextVersion(current, asked, exists) {
-  if (asked !== undefined) {
-    const version = /^(major|minor|patch)$/.test(asked) ? bumpVersion(current, asked) : asked;
-    if (semver.valid(version) === null) {
-      throw new ReleaseError(`--version 仅接受 patch / minor / major / x.y.z（收到「${asked}」）`);
-    }
-    if (exists(version)) throw new ReleaseError(`${version} 已被占用 —— 请更换版本`);
-    return version;
-  }
-  if (!exists(current)) return current;
-  for (const kind of ['patch', 'minor', 'major']) {
-    const version = bumpVersion(current, kind);
-    if (!exists(version)) return version;
-  }
-  throw new ReleaseError('无法自动增加版本号 —— 请手动指定 --version');
 }
 
 function stage(exec, command, argv, { cwd, capture, err, label }) {
@@ -231,21 +205,6 @@ function runChecks(exec, root, options) {
   if (existsSync(join(root, DESIGN_FILE))) runCliStage(exec, root, ['design', 'check'], options);
 }
 
-function beginVersion(exec, root, context) {
-  if (!context.resumeMatchesTree) runChecks(exec, root, context.stageOptions);
-  const next = { ...context.manifest, version: context.version };
-  if (!context.indexOnly) writeManifest(root, next);
-  if (context.tracking) {
-    advanceRun(context.home, context.unit, {
-      phase: 'version',
-      version: context.version,
-      fingerprint: artifactFingerprintOf(root, exec),
-    });
-  }
-  writeStateKeepingRun(context.home, context.unit, stateOf(context.info, next, context.version, 'intent'));
-  return next;
-}
-
 function gitPathsOf(info, files) {
   const prefix = info.packagePath === '.' ? '' : `${info.packagePath}/`;
   return [...new Set(files.map((one) => `${prefix}${normalizePackPath(one)}`))];
@@ -266,81 +225,6 @@ function checkedLocalFiles(exec, root, manifest) {
 
 function manifestForVersion(manifest, version) {
   return version === manifest.version ? manifest : { ...manifest, files: undefined, exports: undefined };
-}
-
-function verifiedSummaryOf(target, manifest, version, fields) {
-  return { ok: true, verified: true, target, name: manifest.name, version, ...fields };
-}
-
-function registryVerifiedSummaryOf({ target, manifest, version, info, files, changes, changelogReport, market }) {
-  return verifiedSummaryOf(target, manifest, version, {
-    registry: info.registry,
-    changes,
-    files,
-    ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
-    install: installOf(info, manifest.name, version),
-    ...(market === undefined ? {} : { market }),
-  });
-}
-
-function reportVerified(out, json, home, unit, info, manifest, version, summary) {
-  writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
-  emit(out, json, summary);
-  return summary;
-}
-
-function artifactSummaryOf({ dryRun, target, manifest, version, files, changes, changelogReport }) {
-  return {
-    ok: true,
-    dryRun,
-    target,
-    name: manifest.name,
-    version,
-    files,
-    changes,
-    ...(changelogReport === undefined ? {} : { changelog: changelogReport }),
-  };
-}
-
-function artifactReleaseOf(exec, root, manifest, version, dryRun, target, changes, changelogReport, extra) {
-  const files = checkedLocalFiles(exec, root, manifest);
-  return {
-    files,
-    summary: {
-      ...artifactSummaryOf({ dryRun, target, manifest, version, files, changes, changelogReport }),
-      ...extra,
-    },
-  };
-}
-
-function settleRegistry(exec, home, unit, tracking, info, manifest, version, target, changes, changelogReport, marketOf) {
-  const files = verifyRegistry(exec, info, manifest.name, version, manifest);
-  writeState(home, unit, stateOf(info, manifest, version, 'verified'));
-  if (tracking) finishRun(home, unit, { version });
-  return registryVerifiedSummaryOf({ target, manifest, version, info, files, changes, changelogReport, market: marketOf() });
-}
-
-function applyGitChecked(indexOf, summary, next, version, info, checked) {
-  summary.files = checked.files;
-  summary.git.commit = checked.commit;
-  summary.market = indexOf(next, version, {
-    git: { url: info.url, commit: checked.commit, path: info.packagePath },
-  });
-}
-
-function stopSummaryOf(target, manifest, version, changes, changelog, labels, category = '') {
-  return {
-    ok: true,
-    stop: 'workspace-only',
-    target,
-    name: manifest.name,
-    version,
-    changes,
-    ...(labels.length === 0 ? {} : { labels }),
-    ...(category === '' ? {} : { category }),
-    ...(changelog === undefined ? {} : { changelog }),
-    install: '',
-  };
 }
 
 function gitCommitOf(exec, info, version, capture, progress = {}, identity, files = []) {
@@ -427,6 +311,491 @@ function assertClaimOf({ plan, exec, home, name, unit, publisher, target }) {
   }
   if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
     throw new ReleaseError(claimProblemText(name, claim, unit));
+  }
+}
+
+function metadataOf(plan) {
+  return {
+    publisher: plan.publisher,
+    ...(plan.labels.length === 0 ? {} : { labels: plan.labels }),
+    ...(plan.category === '' ? {} : { category: plan.category }),
+  };
+}
+
+function indexOptionsOf(context) {
+  const { plan, root, unit, exec, home } = context;
+  return {
+    plan: context.indexPlan,
+    root,
+    unit,
+    version: plan.version,
+    metadata: plan.authorChange !== undefined,
+    ...metadataOf(plan),
+    exec,
+    home,
+    now: () => Date.now(),
+  };
+}
+
+function prepareIndexOnlyVersion(context) {
+  const { home, unit, plan, exec, root, info } = context;
+  if (context.tracking) {
+    advanceRun(home, unit, {
+      phase: 'version',
+      version: plan.version,
+      fingerprint: artifactFingerprintOf(root, exec),
+    });
+  }
+  writeStateKeepingRun(home, unit, stateOf(info, plan.manifest, plan.version, 'intent'));
+}
+
+function executeStep(step, context) {
+  const { root, exec, home, unit, manifest, plan, asked } = context;
+  const version = plan.version;
+  if (step.kind === 'claim') {
+    if (step.wrapError === true) {
+      let claim;
+      try {
+        claim = marketClaim({
+          plan: context.indexPlan,
+          exec,
+          home,
+          name: manifest.name,
+          unit,
+          publisher: plan.publisher,
+        });
+      } catch (error) {
+        throw new ReleaseError(`刷新市场元数据失败：${error instanceof Error ? error.message : String(error)}`);
+      }
+      if (claim.state === 'conflict' || claim.state === 'unit-taken' || claim.state === 'path-taken') {
+        throw new ReleaseError(`刷新市场元数据失败：${claimProblemText(manifest.name, claim, unit)}`);
+      }
+      return;
+    }
+    assertClaimOf({
+      plan: context.indexPlan,
+      exec,
+      home,
+      name: manifest.name,
+      unit,
+      publisher: plan.publisher,
+      target: plan.target,
+    });
+    return;
+  }
+  if (step.kind === 'changelogGate') {
+    const gateVersion = step.version ?? version;
+    const problem = changelogProblemOf(root, gateVersion);
+    if (problem !== undefined && (asked.changelogNote ?? '') === '') {
+      throw new NeedsUser('changelog', problem.reason, problem.command, {
+        target: plan.target,
+        version: gateVersion,
+      });
+    }
+    return;
+  }
+  if (step.kind === 'journal') {
+    if (context.fingerprint === undefined) context.fingerprint = artifactFingerprintOf(root, exec);
+    const frozen =
+      (context.flags.resume === true || context.flags.indexOnly === true) &&
+      typeof context.journal?.version === 'string'
+        ? context.journal.version
+        : undefined;
+    startRun(home, unit, {
+      target: plan.target,
+      name: manifest.name,
+      resume: context.flags.resume === true,
+      ...(frozen === undefined ? {} : { version: frozen }),
+      fields: {
+        fingerprint: context.fingerprint,
+        ...(context.indexPlan === undefined
+          ? {}
+          : { indexPlan: { source: context.indexPlan.source, policy: context.indexPlan.policy } }),
+      },
+    });
+    return;
+  }
+  if (step.kind === 'acceptanceGate') {
+    if (!existsSync(join(root, DESIGN_FILE))) {
+      throw new NeedsUser('acceptance', '还没有 design.json。请先在真实卡片上逐条验证，再运行 design accept。', undefined, {
+        target: plan.target,
+      });
+    }
+    const acceptance = acceptanceOf(root);
+    if (acceptance.total === 0) {
+      throw new NeedsUser('acceptance', '验收清单为空。请先在真实卡片上逐条验证，再运行 design accept。', undefined, {
+        target: plan.target,
+      });
+    }
+    if (acceptance.checked < acceptance.total) {
+      throw new NeedsUser(
+        'acceptance',
+        `还有 ${acceptance.total - acceptance.checked} 条验收未勾选（${acceptance.checked}/${acceptance.total}）。请先在真实卡片上完成验证，确认无误后再发布。`,
+        undefined,
+        { target: plan.target },
+      );
+    }
+    return;
+  }
+  if (step.kind === 'licenseGate') {
+    if (context.licenseError !== undefined) throw context.licenseError;
+    return;
+  }
+  if (step.kind === 'loginGate') {
+    checkLogin(exec, context.info);
+    return;
+  }
+  if (step.kind === 'preflight') {
+    if (step.refresh === true) {
+      context.preflight = { refresh: true };
+      return;
+    }
+    const files = localFiles(exec, root);
+    checkPublished(files, manifest);
+    context.preflight = { files };
+    return;
+  }
+  if (step.kind === 'writeChangelog') {
+    const changelog = applyChangelog(root, {
+      version,
+      kind: asked.changelogKind,
+      note: asked.changelogNote,
+      date: changelogDate(),
+    });
+    if (changelog === undefined) {
+      const problem = changelogProblemOf(root, version);
+      throw new NeedsUser(
+        'changelog',
+        problem?.reason ?? `${CHANGELOG_FILE} 中没有 ${String(version)} 的记录`,
+        problem?.command,
+        { target: plan.target, version },
+      );
+    }
+    context.changelogReport = { version: changelog.version, action: changelog.action };
+    return;
+  }
+  if (step.kind === 'gate') {
+    runGate(exec, root, context.stageOptions);
+    return;
+  }
+  if (step.kind === 'checks') {
+    context.packFiles = checkedLocalFiles(exec, root, plan.manifest);
+    if (step.runChecks === true) runChecks(exec, root, context.stageOptions);
+    return;
+  }
+  if (step.kind === 'writeManifest') {
+    if (plan.mode === 'refresh' || context.early === true) {
+      writeManifest(root, plan.manifest);
+      return;
+    }
+    if (plan.target === 'market') {
+      if (plan.workspaceOnly) {
+        if (context.tracking) advanceRun(home, unit, { phase: 'version', version });
+        writeManifest(root, plan.manifest);
+        if (context.tracking) {
+          advanceRun(home, unit, { phase: 'workspace', fingerprint: artifactFingerprintOf(root, exec) });
+        }
+      } else {
+        writeManifest(root, plan.manifest);
+      }
+      return;
+    }
+    writeManifest(root, plan.manifest);
+    if (context.tracking) {
+      advanceRun(home, unit, {
+        phase: 'version',
+        version,
+        fingerprint: artifactFingerprintOf(root, exec),
+      });
+    }
+    writeStateKeepingRun(home, unit, stateOf(context.info, plan.manifest, version, 'intent'));
+    return;
+  }
+  if (step.kind === 'publish') {
+    if (plan.target === 'tarball') {
+      if (plan.mode === 'index-only') prepareIndexOnlyVersion(context);
+      context.publishStarted = true;
+      const file = packTarball(exec, context.info, version);
+      context.packed = true;
+      context.file = file;
+      writeStateKeepingRun(home, unit, { ...stateOf(context.info, plan.manifest, version, 'published'), file });
+      return;
+    }
+    if (plan.target === 'git') {
+      if (step.pushOnly === true) {
+        gitPushOf(exec, context.info, version, context.json);
+        return;
+      }
+      if (plan.mode === 'index-only') prepareIndexOnlyVersion(context);
+      context.publishStarted = true;
+      const progress = { committed: false };
+      context.gitProgress = progress;
+      const commit = gitCommitOf(
+        exec,
+        context.info,
+        version,
+        context.json,
+        progress,
+        identityOf(plan.manifest),
+        context.packFiles ?? [],
+      );
+      writeStateKeepingRun(home, unit, { ...stateOf(context.info, plan.manifest, version, 'committed'), commit });
+      gitPushOf(exec, context.info, version, context.json);
+      return;
+    }
+    if (plan.mode === 'index-only') prepareIndexOnlyVersion(context);
+    context.publishStarted = true;
+    publishRegistry(exec, root, context.info, plan.manifest, version);
+    context.published = true;
+    return;
+  }
+  if (step.kind === 'verify') {
+    const info = context.info;
+    if (plan.mode === 'verify') {
+      const state = context.state;
+      if (plan.target === 'market') {
+        if (context.indexPlan === undefined) throw new ReleaseError('没有可写的 git 模块来源，无法核对本次产物');
+        const commit = typeof state?.commit === 'string' ? state.commit : '';
+        if (commit === '') throw new ReleaseError('没有记录上次发布的 commit —— 请先正常发布一次再核对');
+        let checked;
+        try {
+          checked = verifyMarketArtifact({
+            plan: context.indexPlan,
+            exec,
+            home,
+            name: manifest.name,
+            path: typeof state?.path === 'string' ? state.path : undefined,
+            commit,
+          });
+        } catch (error) {
+          throw new ReleaseError(error instanceof Error ? error.message : String(error));
+        }
+        checkPublished(checked.files, manifestForVersion(manifest, version));
+        context.verifySummary = verifiedSummaryOf(plan.target, manifest, version, {
+          files: checked.files,
+          market: {
+            kind: 'git',
+            url: context.indexPlan.source.url,
+            branch: state?.branch,
+            commit,
+            path: checked.path,
+            entry: `${manifest.name}@${version}`,
+            updated: true,
+          },
+          changes: [],
+          install: marketInstallOf(context.indexPlan.source.url, commit, checked.path),
+        });
+        writeState(home, unit, { ...state, status: 'verified' });
+        return;
+      }
+      if (info?.kind === 'registry') {
+        const files = verifyRegistry(exec, info, manifest.name, version, manifestForVersion(manifest, version));
+        context.verifySummary = registryVerifiedSummaryOf({ target: plan.target, manifest, version, info, files, changes: [] });
+        writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
+        return;
+      }
+      if (plan.target === 'tarball') {
+        const file = state?.file ?? info.fileOf(version);
+        if (!existsSync(file)) throw new ReleaseError(`找不到安装包 ${file}`);
+        context.verifySummary = verifiedSummaryOf(plan.target, manifest, version, {
+          file,
+          files: [],
+          changes: [],
+          install: installOf(info, manifest.name, version),
+        });
+        writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
+        return;
+      }
+      const checked = verifyGit(exec, info, version, manifest);
+      context.verifySummary = verifiedSummaryOf(plan.target, manifest, version, {
+        files: checked.files,
+        git: { url: info.url, tag: info.tagOf(version), commit: checked.commit },
+        changes: [],
+        install: installOf(info, manifest.name, version),
+      });
+      writeState(home, unit, { ...stateOf(info, manifest, version, 'verified') });
+      return;
+    }
+    if (plan.target === 'tarball') {
+      const packedFiles = checkedLocalFiles(exec, root, plan.manifest);
+      context.packedFiles = packedFiles;
+      writeStateKeepingRun(home, unit, { ...stateOf(info, plan.manifest, version, 'verified'), file: context.file });
+      if (context.tracking) finishRun(home, unit, { version });
+      return;
+    }
+    if (plan.target === 'git') {
+      if (context.early === true) {
+        const checked = verifyGit(exec, info, version, plan.manifest);
+        context.gitChecked = checked;
+        writeState(home, unit, { ...stateOf(info, plan.manifest, version, 'verified'), commit: checked.commit });
+        if (context.tracking) finishRun(home, unit, { version });
+        return;
+      }
+      if (plan.mode === 'index-only') {
+        prepareIndexOnlyVersion(context);
+        context.gitChecked = verifyGit(exec, info, version, plan.manifest);
+        return;
+      }
+      const checked = verifyGit(exec, info, version, plan.manifest);
+      context.gitChecked = checked;
+      writeStateKeepingRun(home, unit, { ...stateOf(info, plan.manifest, version, 'verified'), commit: checked.commit });
+      if (!plan.workspaceOnly && context.tracking) finishRun(home, unit, { version });
+      return;
+    }
+    const files = verifyRegistry(exec, info, manifest.name, version, plan.manifest);
+    context.verifiedFiles = files;
+    writeState(home, unit, stateOf(info, plan.manifest, version, 'verified'));
+    if (context.tracking) finishRun(home, unit, { version });
+    return;
+  }
+  if (step.kind === 'index') {
+    if (plan.target === 'market') {
+      if (context.tracking) advanceRun(home, unit, { phase: 'version', version });
+      const index = updateMarketIndex({
+        ...indexOptionsOf(context),
+        manifest: plan.marketManifest,
+        files: context.packFiles ?? [],
+        publish: {},
+        ...(context.journal?.run === undefined ? {} : { resume: context.journal.run }),
+        ...(context.tracking ? { onStep: (patch) => advanceRun(home, unit, patch) } : {}),
+      });
+      if (index.updated !== true || index.commit === undefined || index.commit === '') {
+        if (index.code === 'market-owner') {
+          if (context.tracking) {
+            interruptRun(home, unit, {
+              class: 'human',
+              code: 'market-owner',
+              text: index.reason ?? missingPublisherText(),
+              phase: index.phase ?? 'claim',
+            });
+          }
+          throw new ReleaseError(index.reason ?? missingPublisherText());
+        }
+        const failure = {
+          class: index.code === 'git-market-protected' ? 'human' : 'transient',
+          code: index.code ?? 'index-write',
+          text: index.reason ?? '未获取到产物 commit',
+          phase: index.phase ?? 'index',
+        };
+        if (context.tracking) interruptRun(home, unit, failure);
+        throw new ResumableError(`发布在第 ${String(index.phase ?? 'index')} 步中断：${failure.text}`, {
+          unit,
+          target: plan.target,
+          version,
+          phase: index.phase ?? 'index',
+          ...(index.branch === undefined ? {} : { branch: index.branch }),
+        });
+      }
+      context.index = index;
+      return;
+    }
+    const publish =
+      plan.target === 'git'
+        ? { git: { url: context.info.url, commit: context.gitChecked.commit, path: context.info.packagePath } }
+        : { registry: context.info.registry };
+    context.index = updateMarketIndex({
+      ...indexOptionsOf(context),
+      manifest: plan.manifest,
+      publish,
+    });
+    return;
+  }
+  if (step.kind === 'refresh') {
+    const result = refreshMarketEntry({
+      plan: context.indexPlan,
+      exec,
+      home,
+      manifest: plan.marketManifest,
+      ...metadataOf(plan),
+    });
+    if (result.updated !== true && result.reason !== undefined) {
+      throw new ReleaseError(`刷新市场元数据失败：${result.reason}`);
+    }
+    context.refresh = result;
+    return;
+  }
+  if (step.kind === 'finish') {
+    if (plan.mode !== 'verify') {
+      if (plan.target === 'market' && context.index !== undefined) {
+        const path = context.index.path ?? marketArtifactPath(plan.manifest.name);
+        const journalNow = context.tracking ? readState(home, unit)?.run : undefined;
+        writeStateKeepingRun(home, unit, {
+          target: 'market',
+          name: plan.manifest.name,
+          version,
+          status: 'verified',
+          at: new Date().toISOString(),
+          url: context.index.url,
+          branch: context.index.branch,
+          commit: context.index.commit,
+          path,
+          ...(context.tracking
+            ? {
+                run: {
+                  ...(journalNow ?? {}),
+                  state: 'done',
+                  phase: 'done',
+                  updatedAt: new Date().toISOString(),
+                },
+              }
+            : {}),
+        });
+      }
+      if (plan.mode === 'index-only' && plan.target === 'git' && context.early !== true) {
+        const state = readState(home, unit);
+        writeStateKeepingRun(home, unit, {
+          ...stateOf(context.info, plan.manifest, version, 'verified'),
+          commit: context.gitChecked.commit,
+          ...(context.tracking
+            ? {
+                run: {
+                  ...(state?.run ?? {}),
+                  state: 'done',
+                  phase: 'done',
+                  updatedAt: new Date().toISOString(),
+                },
+              }
+            : {}),
+        });
+      }
+    }
+    context.summary = releaseSummaryOf(context);
+    return;
+  }
+  throw new ReleaseError(`未知的发布步骤：${String(step.kind)}`);
+}
+
+function rollbackOf(context, error) {
+  const { plan, home, unit, info } = context;
+  if (info?.kind === 'registry') {
+    if (context.publishStarted !== true) return;
+    if (context.published === true) {
+      writeStateKeepingRun(home, unit, stateOf(info, plan.manifest, plan.version, 'published'));
+      return;
+    }
+    if (error instanceof NeedsUser && error.step === 'otp') return;
+    rollbackFailureOf(context, error, 'registry', plan.mode !== 'index-only');
+    return;
+  }
+  if (plan.target === 'tarball') {
+    if (context.publishStarted !== true || context.packed === true) return;
+    rollbackFailureOf(context, error, 'tarball', plan.mode !== 'index-only');
+    return;
+  }
+  if (plan.target === 'git') {
+    if (context.publishStarted !== true || context.gitProgress?.committed === true) return;
+    rollbackFailureOf(context, error, 'git', true);
+    return;
+  }
+}
+
+function rollbackFailureOf(context, error, code, manifest) {
+  const { plan, home, unit, root } = context;
+  if (manifest) writeManifest(root, plan.rollbackManifest);
+  if (context.tracking) {
+    interruptRun(home, unit, { code, text: String(error?.message ?? error) });
+  } else {
+    removeState(home, unit);
   }
 }
 
@@ -525,21 +894,21 @@ export async function runRelease({
     return summary;
   }
   const earlyState = readState(home, unit);
-  const resume = parsed.has('--resume') || indexOnly;
-  const journal = indexOnly ? readState(home, unit) : resume ? resumableState(home, unit) : undefined;
+  const resumeNow = parsed.has('--resume') || indexOnly;
+  const journal = indexOnly ? readState(home, unit) : parsed.has('--resume') ? resumableState(home, unit) : undefined;
   if (indexOnly && (journal === undefined || journal.run === undefined)) {
     throw new ReleaseError('没有可继续运行的发布记录 —— 请先正常发布一次');
   }
-  if (resume && !indexOnly && journal === undefined) {
+  if (resumeNow && !indexOnly && journal === undefined) {
     throw new ReleaseError('没有可继续运行的发布记录 —— 去掉 --resume 后正常发布一次');
   }
   const askedTarget = parsed.value('--target');
-  if (resume && askedTarget !== undefined && askedTarget !== journal?.target) {
+  if (resumeNow && askedTarget !== undefined && askedTarget !== journal?.target) {
     throw new ReleaseError(`这条继续运行的记录属于出口 ${String(journal?.target)}，和 --target ${askedTarget} 不一致`);
   }
   const askedResumeVersion = parsed.value('--version');
   if (
-    resume &&
+    resumeNow &&
     askedResumeVersion !== undefined &&
     typeof journal?.version === 'string' &&
     askedResumeVersion !== journal.version
@@ -551,7 +920,7 @@ export async function runRelease({
   }
   const stateTarget =
     verify && askedTarget === undefined && TARGETS.includes(earlyState?.target) ? earlyState.target : undefined;
-  const resumeTarget = resume && askedTarget === undefined ? journal?.target : undefined;
+  const resumeTarget = resumeNow && askedTarget === undefined ? journal?.target : undefined;
   const needPlan = !verify || stateTarget === 'market' || askedTarget === 'market';
   let indexPlan;
   if (indexOnly) {
@@ -568,707 +937,169 @@ export async function runRelease({
       throw error;
     }
   }
-  if (resume && indexPlan === undefined && journal?.run?.indexPlan !== undefined) {
+  if (resumeNow && indexPlan === undefined && journal?.run?.indexPlan !== undefined) {
     indexPlan = journal.run.indexPlan;
   }
-  const target = indexOnly
-    ? typeof journal?.target === 'string'
-      ? journal.target
-      : (() => {
-          throw new ReleaseError('发布记录中没有出口 —— 请重新发布一次');
-        })()
-    : (resumeTarget ?? stateTarget ?? targetOf(root, manifest, parsed, indexPlan));
+  const targetFlags = {
+    public: parsed.has('--public'),
+    git: parsed.has('--git'),
+    out: parsed.value('--out'),
+    registry: parsed.value('--registry'),
+  };
+  const registryConfigured = configuredRegistryOf(root, manifest);
+  let target;
+  if (indexOnly) {
+    if (typeof journal?.target !== 'string') throw new ReleaseError('发布记录中没有出口 —— 请重新发布一次');
+    target = journal.target;
+  } else {
+    target =
+      resumeTarget ??
+      stateTarget ??
+      releaseTargetOf({
+        manifest,
+        asked: askedTarget,
+        flags: targetFlags,
+        indexPlan,
+        registryConfigured,
+      });
+  }
+  const flags = {
+    target: askedTarget,
+    version: parsed.value('--version'),
+    author: explicitAuthor,
+    category: askedCategory,
+    labels: askedLabels,
+    changelogNote,
+    changelogKind,
+    verify,
+    dryRun,
+    workspaceOnly,
+    indexOnly,
+    preflight,
+    refresh: parsed.has('--refresh'),
+    resume: parsed.has('--resume'),
+    yes: parsed.has('--yes'),
+    json,
+    ...targetFlags,
+  };
+  const asked = {
+    target: askedTarget,
+    version: parsed.value('--version'),
+    author: explicitAuthor,
+    category: askedCategory,
+    labels: askedLabels,
+    changelogNote,
+    changelogKind,
+  };
+  let facts;
+  let licenseError;
+  let prePlanFingerprintValue;
   if (target === 'local') {
-    const summary = {
-      ok: true,
-      ...(workspaceOnly ? { stop: 'workspace-only' } : {}),
-      target: 'local',
-      name: manifest.name,
-      version: manifest.version,
-      changes: [],
-      install: '',
-      text: '未发布，保留在本机。',
-    };
-    emit(out, json, summary);
-    return summary;
-  }
-  const labels = askedLabels;
-  const labelsForIndex = labels.length > 0 ? labels : labelsOfManifest(manifest);
-  const labelsChange = verify || labels.length === 0 ? undefined : `标签 ← ${labels.join(' · ')}`;
-  const categoryForIndex = askedCategory !== '' ? askedCategory : categoryOfManifest(manifest);
-  const categoryChange = verify || askedCategory === '' ? undefined : `分类 ← ${askedCategory}`;
-  const explicitApplied = explicitAuthor !== undefined && !verify && !dryRun;
-  if (explicitApplied && !indexOnly && !preflight) {
-    manifest.author = explicitAuthor;
-    writeManifest(root, manifest);
-  }
-  if (target === 'market') {
-    if (indexPlan === undefined) {
-      throw new ReleaseError('没有可写的 git 模块来源 —— 请用 --index <仓库> 指定，或先在「模块市场 → 发现」中初始化索引');
-    }
-    if (indexPlan.policy !== 'artifacts-in-repo') {
-      if (indexPlan.policyStated !== true) {
-        throw new NeedsUser(
-          'index-write',
-          indexPlan.origin === 'argument'
-            ? '该索引仓库默认仅作为目录。要向其发布产物，请添加 --index-policy artifacts-in-repo 后重新运行。'
-            : '该模块来源尚未设为可发布。请到「模块市场 → 发现 → 模块来源」点击「设为可发布」，再重新发布。',
-          undefined,
-          {
-            target: 'market',
-            ...(indexPlan.origin === 'argument' ? {} : { enableTool: 'workbench_market_enable' }),
-            ...(indexPlan.sourceId === undefined ? {} : { sourceId: indexPlan.sourceId }),
-            ...(indexPlan.source.url === '' ? {} : { sourceUrl: indexPlan.source.url }),
-          },
-        );
-      }
-      throw new ReleaseError('该模块来源是 catalog-only：只接收目录，不存放产物。请使用 --index-policy artifacts-in-repo，或更换为可写仓库');
-    }
-  }
-  const authored = authorChangeOf(root, manifest, exec);
-  if (parsed.has('--refresh')) {
-    if (dryRun) throw new ReleaseError('--refresh 不支持预览：它只修改索引中的标题 / 作者 / 说明 / 标签');
-    if (target !== 'market') throw new ReleaseError('--refresh 仅对市场索引有效（--target market）');
-    if (indexPlan === undefined) {
-      throw new ReleaseError('没有可写的 git 模块来源 —— 请用 --index <仓库> 指定，或先在「模块市场 → 发现」中初始化索引');
-    }
-    if (preflight) {
-      const publisher = authorTextOf(manifest) || explicitAuthor || authored.author || '';
-      if (publisher === '') throw new ReleaseError(missingPublisherText());
-      assertClaimOf({ plan: indexPlan, exec, home, name: manifest.name, unit, publisher, target });
-      const summary = { ok: true, preflight: true, target, name: manifest.name, version: manifest.version };
-      emit(out, json, summary);
-      return summary;
-    }
-    const cardTitle = cardTitleFromMessages(root, unit);
-    const titled = cardTitle === undefined ? manifest : { ...manifest, title: cardTitle };
-    const publisher = authorTextOf(manifest) || explicitAuthor || authored.author || '';
-    const result = refreshMarketEntry({
-      plan: indexPlan,
-      exec,
-      home,
-      manifest: titled,
-      publisher,
-      ...(labelsForIndex.length === 0 ? {} : { labels: labelsForIndex }),
-      ...(categoryForIndex === '' ? {} : { category: categoryForIndex }),
-    });
-    if (result.updated !== true && result.reason !== undefined) {
-      throw new ReleaseError(`刷新市场元数据失败：${result.reason}`);
-    }
-    const summary = {
-      ok: true,
-      target: 'market',
-      refresh: true,
-      name: manifest.name,
-      version: result.version ?? manifest.version,
-      refreshed: result.updated === true,
-      market: {
-        url: indexPlan.source.url,
-        ...(result.branch === undefined ? {} : { branch: result.branch }),
-        ...(result.commit === undefined ? {} : { commit: result.commit }),
-      },
-      changes:
-        result.updated === true
-          ? [
-              '市场元数据已刷新',
-              ...(explicitAuthor === undefined ? [] : ['author ← --author']),
-              ...(labelsChange === undefined ? [] : [labelsChange]),
-              ...(categoryChange === undefined ? [] : [categoryChange]),
-            ]
-          : [],
-      ...(labels.length === 0 ? {} : { labels }),
-      ...(categoryForIndex === '' ? {} : { category: categoryForIndex }),
-      install: '',
-      text:
-        result.updated === true
-          ? `已刷新 ${manifest.name} 的市场元数据（版本 ${result.version ?? manifest.version} 不变）`
-          : `${manifest.name} 的市场元数据本来如此，未修改`,
-    };
-    emit(out, json, summary);
-    return summary;
-  }
-  const authorChange = explicitAuthor === undefined ? authored.change : 'author ← --author';
-  if (!explicitApplied && !indexOnly && !verify && !dryRun && !preflight && authored.author !== undefined) {
-    manifest.author = authored.author;
-    writeManifest(root, manifest);
-  }
-  const publisher = authorTextOf(manifest) || explicitAuthor || authored.author || '';
-  const writesIndex = indexPlan !== undefined && target !== 'local' && target !== 'tarball';
-  if (!workspaceOnly && !verify && !dryRun && writesIndex) {
-    if (publisher === '') throw new ReleaseError(missingPublisherText());
-    assertClaimOf({ plan: indexPlan, exec, home, name: manifest.name, unit, publisher, target });
-  }
-  const frozenVersion = (resume || indexOnly) && typeof journal?.version === 'string' ? journal.version : undefined;
-  const info =
-    target === 'market'
-      ? { target: 'market', kind: 'market', url: indexPlan.source.url }
-      : targetInfoOf(root, manifest, parsed, home, exec, target, earlyState?.registry);
-  const askedVersion = parsed.value('--version');
-  const targetVersionOf = () => {
-    if (info.kind === 'tarball' || info.kind === 'git') {
-      return frozenVersion ?? nextVersion(manifest.version, askedVersion, info.exists);
-    }
-    if (info.kind === 'registry') {
-      return frozenVersion ?? nextVersion(manifest.version, askedVersion, (one) => registryExists(exec, info, manifest.name, one));
-    }
-    if (info.kind === 'market' && indexPlan !== undefined) {
-      return (
-        frozenVersion ??
-        nextVersion(manifest.version, askedVersion, (one) =>
-          marketVersionExists({ plan: indexPlan, exec, home, name: manifest.name, version: one }),
-        )
-      );
-    }
-    return frozenVersion ?? nextVersion(manifest.version, askedVersion, () => false);
-  };
-  const releaseVersion = indexOnly ? frozenVersion : verify ? undefined : targetVersionOf();
-  if (indexOnly && releaseVersion === undefined) throw new ReleaseError('发布记录中没有版本号 —— 请重新发布一次');
-  const changelogProblem = verify || dryRun || indexOnly ? undefined : changelogProblemOf(root, releaseVersion);
-  if (!indexOnly && changelogProblem !== undefined && changelogNote === '') {
-    throw new NeedsUser('changelog', changelogProblem.reason, changelogProblem.command, {
-      target,
-      version: releaseVersion,
-    });
-  }
-  const tracking = !verify && !dryRun && !preflight;
-  const fingerprint = resume || tracking ? artifactFingerprintOf(root, exec) : '';
-  const resumeMatchesTree =
-    resume && frozenVersion !== undefined && (indexOnly || journal?.run?.fingerprint === fingerprint);
-  if (tracking && !indexOnly) {
-    startRun(home, unit, {
-      target,
-      name: manifest.name,
-      resume,
-      ...(frozenVersion === undefined ? {} : { version: frozenVersion }),
-      fields: {
-        fingerprint,
-        ...(indexPlan === undefined
-          ? {}
-          : { indexPlan: { source: indexPlan.source, policy: indexPlan.policy } }),
-      },
-    });
-  }
-  const indexPreviewOf = (name, version) =>
-    indexPlan === undefined
-      ? undefined
-      : {
-          kind: 'git',
-          url: indexPlan.source.url,
-          policy: indexPlan.policy,
-          entry: `${name}@${version}`,
-          updated: false,
-          planned: true,
-        };
-  const indexOf = (manifestNow, version, publish) => {
-    if (indexPlan === undefined) return undefined;
-    if (target === 'tarball' || target === 'local') {
-      return {
-        kind: 'git',
-        url: indexPlan.source.url,
-        entry: `${manifestNow.name}@${version}`,
-        updated: false,
-        reason: `${target} 不进入市场索引`,
-      };
-    }
-    return updateMarketIndex({
-      plan: indexPlan,
-      root,
-      manifest: manifestNow,
-      unit,
-      version,
-      publish,
-      publisher: authorTextOf(manifestNow),
-      metadata: authorChange !== undefined,
-      ...(labelsForIndex.length === 0 ? {} : { labels: labelsForIndex }),
-      ...(categoryForIndex === '' ? {} : { category: categoryForIndex }),
-      exec,
-      home,
-      now: () => Date.now(),
-    });
-  };
-  let changelogChange;
-  const changesOf = (version) => [
-    ...(authorChange === undefined ? [] : [authorChange]),
-    ...(labelsChange === undefined ? [] : [labelsChange]),
-    ...(categoryChange === undefined ? [] : [categoryChange]),
-    ...(version === manifest.version ? [] : [`version → ${version}`]),
-    ...(changelogChange === undefined ? [] : [changelogChange]),
-  ];
-  if (verify) {
-    const state = earlyState;
-    const version = parsed.value('--version') ?? state?.version ?? manifest.version;
-    if (info.kind === 'market') {
-      if (indexPlan === undefined) throw new ReleaseError('没有可写的 git 模块来源，无法核对本次产物');
-      const commit = typeof state?.commit === 'string' ? state.commit : '';
-      if (commit === '') throw new ReleaseError('没有记录上次发布的 commit —— 请先正常发布一次再核对');
-      let checked;
+    facts = { manifest, flags, asked, state: earlyState, journal, indexPlan, registryConfigured };
+  } else {
+    const targetInfo =
+      target === 'market'
+        ? indexPlan === undefined
+          ? undefined
+          : { target: 'market', kind: 'market', url: indexPlan.source.url }
+        : targetInfoOf(root, manifest, parsed, home, exec, target, earlyState?.registry);
+    let license;
+    if (targetInfo?.kind === 'registry') {
       try {
-        checked = verifyMarketArtifact({
-          plan: indexPlan,
-          exec,
-          home,
-          name: manifest.name,
-          path: typeof state?.path === 'string' ? state.path : undefined,
-          commit,
-        });
+        license = licenseOf(root, manifest, target, parsed);
       } catch (error) {
-        throw new ReleaseError(error instanceof Error ? error.message : String(error));
+        if (error instanceof NeedsUser) licenseError = error;
+        else throw error;
       }
-      checkPublished(checked.files, manifestForVersion(manifest, version));
-      const summary = verifiedSummaryOf(target, manifest, version, {
-        files: checked.files,
-        market: {
-          kind: 'git',
-          url: indexPlan.source.url,
-          branch: state?.branch,
-          commit,
-          path: checked.path,
-          entry: `${manifest.name}@${version}`,
-          updated: true,
-        },
-        changes: [],
-        install: marketInstallOf(indexPlan.source.url, commit, checked.path),
-      });
-      writeState(home, unit, { ...state, status: 'verified' });
-      emit(out, json, summary);
-      return summary;
     }
-    if (info.kind === 'registry') {
-      const files = verifyRegistry(exec, info, manifest.name, version, manifestForVersion(manifest, version));
-      const summary = registryVerifiedSummaryOf({ target, manifest, version, info, files, changes: [] });
-      return reportVerified(out, json, home, unit, info, manifest, version, summary);
-    }
-    if (info.kind === 'tarball') {
-      const file = state?.file ?? info.fileOf(version);
-      if (!existsSync(file)) throw new ReleaseError(`找不到安装包 ${file}`);
-      const summary = verifiedSummaryOf(target, manifest, version, {
-        file,
-        files: [],
-        changes: [],
-        install: installOf(info, manifest.name, version),
-      });
-      return reportVerified(out, json, home, unit, info, manifest, version, summary);
-    }
-    const checked = verifyGit(exec, info, version, manifest);
-    const summary = verifiedSummaryOf(target, manifest, version, {
-      files: checked.files,
-      git: { url: info.url, tag: info.tagOf(version), commit: checked.commit },
-      changes: [],
-      install: installOf(info, manifest.name, version),
-    });
-    return reportVerified(out, json, home, unit, info, manifest, version, summary);
-  }
-  const existing = earlyState;
-  if (
-    !dryRun &&
-    !preflight &&
-    parsed.value('--version') === undefined &&
-    info.kind === 'registry' &&
-    existing?.status === 'published' &&
-    existing.target === target &&
-    existing.name === manifest.name &&
-    existing.version === manifest.version
-  ) {
-    const version = manifest.version;
-    const summary = settleRegistry(
-      exec,
-      home,
-      unit,
-      tracking,
-      info,
+    const repository = targetInfo?.kind === 'registry' ? repositoryOf(root, exec) : undefined;
+    const authored = authorChangeOf(root, manifest, exec);
+    const cardTitle = target === 'market' ? cardTitleFromMessages(root, unit) : undefined;
+    const frozenNow = resumeNow && typeof journal?.version === 'string' ? journal.version : undefined;
+    const needsPublished =
+      indexPlan !== undefined &&
+      !verify &&
+      target !== 'local' &&
+      parsed.has('--refresh') === false &&
+      !indexOnly &&
+      frozenNow === undefined;
+    const published = needsPublished
+      ? marketPublishedVersions({ plan: indexPlan, exec, home, name: manifest.name })
+      : [];
+    const versionExists =
+      targetInfo === undefined
+        ? () => false
+        : targetInfo.kind === 'tarball' || targetInfo.kind === 'git'
+          ? targetInfo.exists
+          : targetInfo.kind === 'registry'
+            ? (one) => registryExists(exec, targetInfo, manifest.name, one)
+            : () => false;
+    const prePlanFingerprint =
+      resumeNow &&
+      !indexOnly &&
+      frozenNow !== undefined &&
+      !verify &&
+      parsed.has('--refresh') === false;
+    const fingerprint = prePlanFingerprint ? artifactFingerprintOf(root, exec) : '';
+    prePlanFingerprintValue = prePlanFingerprint;
+    facts = {
       manifest,
-      version,
-      target,
-      [],
-      undefined,
-      () => indexOf(manifest, version, { registry: info.registry }),
-    );
-    emit(out, json, summary);
-    return summary;
-  }
-  if (
-    !dryRun &&
-    !preflight &&
-    parsed.value('--version') === undefined &&
-    target === 'git' &&
-    existing?.target === 'git' &&
-    existing.status === 'committed' &&
-    existing.tag === info.tagOf(String(existing.version ?? ''))
-  ) {
-    const version = String(existing.version);
-    gitPushOf(exec, info, version, json);
-    const checked = verifyGit(exec, info, version, manifest);
-    writeState(home, unit, { ...stateOf(info, manifest, version, 'verified'), commit: checked.commit });
-    if (tracking) finishRun(home, unit, { version });
-    const summary = verifiedSummaryOf(target, manifest, version, {
-      files: checked.files,
-      changes: [],
-      git: { url: info.url, tag: info.tagOf(version), commit: checked.commit },
-      install: installOf(info, manifest.name, version),
-      market: indexOf(manifest, version, {
-        git: { url: info.url, commit: checked.commit, path: info.packagePath },
-      }),
-    });
-    emit(out, json, summary);
-    return summary;
-  }
-  if (!dryRun && !preflight && !parsed.has('--yes')) {
-    throw new ReleaseError('尚未发布：确认后添加 --yes 执行实际发布；仅需预览请添加 --dry-run');
-  }
-  if (!resumeMatchesTree) {
-    if (!existsSync(join(root, DESIGN_FILE))) {
-      throw new NeedsUser('acceptance', '还没有 design.json。请先在真实卡片上逐条验证，再运行 design accept。', undefined, {
-        target,
-      });
-    }
-    const acceptance = acceptanceOf(root);
-    if (acceptance.total === 0) {
-      throw new NeedsUser('acceptance', '验收清单为空。请先在真实卡片上逐条验证，再运行 design accept。', undefined, { target });
-    }
-    if (acceptance.checked < acceptance.total) {
-      throw new NeedsUser(
-        'acceptance',
-        `还有 ${acceptance.total - acceptance.checked} 条验收未勾选（${acceptance.checked}/${acceptance.total}）。请先在真实卡片上完成验证，确认无误后再发布。`,
-        undefined,
-        { target },
-      );
-    }
-  }
-  const earlyLicense = info.kind === 'registry' ? licenseOf(root, manifest, target, parsed) : undefined;
-  if (info.kind === 'registry') checkLogin(exec, info);
-  if (preflight) {
-    const files = localFiles(exec, root);
-    checkPublished(files, manifest);
-    const summary = { ok: true, preflight: true, target, name: manifest.name, version: releaseVersion, files };
-    emit(out, json, summary);
-    return summary;
-  }
-  const changelog = dryRun || indexOnly
-    ? undefined
-    : applyChangelog(root, {
-        version: releaseVersion,
-        kind: changelogKind,
-        note: changelogNote,
-        date: changelogDate(),
-      });
-  if (!indexOnly && !dryRun && changelog === undefined) {
-    const problem = changelogProblemOf(root, releaseVersion);
-    throw new NeedsUser(
-      'changelog',
-      problem?.reason ?? `${CHANGELOG_FILE} 中没有 ${String(releaseVersion)} 的记录`,
-      problem?.command,
-      { target, version: releaseVersion },
-    );
-  }
-  if (changelog !== undefined && changelog.action === 'written') {
-    changelogChange = `CHANGELOG ← ${changelog.version}`;
-  }
-  const changelogReport =
-    changelog === undefined ? undefined : { version: changelog.version, action: changelog.action };
-  const capture = json;
-  const stageOptions = { cwd: root, capture, err };
-  if (!resumeMatchesTree) runGate(exec, root, stageOptions);
-  const startVersion = (version) =>
-    beginVersion(exec, root, {
-      resumeMatchesTree,
-      stageOptions,
-      manifest,
-      version,
-      indexOnly,
-      tracking,
-      home,
-      unit,
-      info,
-    });
-  if (tracking) advanceRun(home, unit, { phase: 'gates' });
-
-  if (info.kind === 'market') {
-    const version = releaseVersion;
-    const { files, summary } = artifactReleaseOf(exec, root, manifest, version, dryRun, target, changesOf(version), changelogReport, {
-      ...(labels.length === 0 ? {} : { labels }),
-      ...(categoryForIndex === '' ? {} : { category: categoryForIndex }),
-      install: '',
-      market: indexPreviewOf(manifest.name, version),
-    });
-    if (dryRun) {
-      emit(out, json, summary);
-      return summary;
-    }
-    if (!resumeMatchesTree) runChecks(exec, root, stageOptions);
-    if (tracking) advanceRun(home, unit, { phase: 'version', version });
-    const next = { ...manifest, version };
-    const cardTitle = cardTitleFromMessages(root, unit);
-    const titled = cardTitle === undefined ? next : { ...next, title: cardTitle };
-    if (workspaceOnly) {
-      writeManifest(root, next);
-      if (tracking) advanceRun(home, unit, { phase: 'workspace', fingerprint: artifactFingerprintOf(root, exec) });
-      const stopSummary = stopSummaryOf(target, next, version, changesOf(version), changelogReport, labels, categoryForIndex);
-      emit(out, json, stopSummary);
-      return stopSummary;
-    }
-    const index = updateMarketIndex({
-      plan: indexPlan,
-      root,
-      manifest: titled,
-      files,
-      unit,
-      version,
-      publish: {},
-      publisher,
-      metadata: authorChange !== undefined,
-      ...(labelsForIndex.length === 0 ? {} : { labels: labelsForIndex }),
-      ...(categoryForIndex === '' ? {} : { category: categoryForIndex }),
-      exec,
-      home,
-      now: () => Date.now(),
-      ...(journal?.run === undefined ? {} : { resume: journal.run }),
-      ...(tracking ? { onStep: (step) => advanceRun(home, unit, step) } : {}),
-    });
-    if (index.updated !== true || index.commit === undefined || index.commit === '') {
-      if (index.code === 'market-owner') {
-        if (tracking) {
-          interruptRun(home, unit, {
-            class: 'human',
-            code: 'market-owner',
-            text: index.reason ?? missingPublisherText(),
-            phase: index.phase ?? 'claim',
-          });
-        }
-        throw new ReleaseError(index.reason ?? missingPublisherText());
-      }
-      const failure = {
-        class: index.code === 'git-market-protected' ? 'human' : 'transient',
-        code: index.code ?? 'index-write',
-        text: index.reason ?? '未获取到产物 commit',
-        phase: index.phase ?? 'index',
-      };
-      if (tracking) interruptRun(home, unit, failure);
-      throw new ResumableError(`发布在第 ${String(index.phase ?? 'index')} 步中断：${failure.text}`, {
-        unit,
-        target,
-        version,
-        phase: index.phase ?? 'index',
-        ...(index.branch === undefined ? {} : { branch: index.branch }),
-      });
-    }
-    if (!indexOnly) writeManifest(root, next);
-    const path = index.path ?? marketArtifactPath(manifest.name);
-    const install = marketInstallOf(index.url, index.commit, path);
-    const journalNow = tracking ? readState(home, unit)?.run : undefined;
-    writeStateKeepingRun(home, unit, {
-      target: 'market',
-      name: next.name,
-      version,
-      status: 'verified',
-      at: new Date().toISOString(),
-      url: index.url,
-      branch: index.branch,
-      commit: index.commit,
-      path,
-      ...(tracking
-        ? { run: { ...(journalNow ?? {}), state: 'done', phase: 'done', updatedAt: new Date().toISOString() } }
-        : {}),
-    });
-    summary.market = { ...index, commits: 2 };
-    summary.install = install;
-    emit(out, json, summary);
-    return summary;
-  }
-
-  if (info.kind === 'tarball') {
-    const version = releaseVersion;
-    const { summary } = artifactReleaseOf(exec, root, manifest, version, dryRun, target, changesOf(version), changelogReport, {
-      file: info.fileOf(version),
-      install: installOf(info, manifest.name, version),
-    });
-    if (dryRun) {
-      emit(out, json, summary);
-      return summary;
-    }
-    const next = startVersion(version);
-    if (workspaceOnly) {
-      const stopSummary = stopSummaryOf(target, next, version, changesOf(version), changelogReport, labels, categoryForIndex);
-      emit(out, json, stopSummary);
-      return stopSummary;
-    }
-    let packed = false;
-    try {
-      const file = packTarball(exec, info, version);
-      packed = true;
-      writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'published'), file });
-      const packedFiles = checkedLocalFiles(exec, root, next);
-      writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'verified'), file });
-      if (tracking) finishRun(home, unit, { version });
-      summary.file = file;
-      summary.files = packedFiles;
-      summary.market = indexOf(next, version, {});
-      emit(out, json, summary);
-      return summary;
-    } catch (error) {
-      if (!packed) {
-        if (!indexOnly) writeManifest(root, manifest);
-        if (tracking) {
-          interruptRun(home, unit, { code: 'tarball', text: String(error?.message ?? error) });
-        } else {
-          removeState(home, unit);
-        }
-      }
-      throw error;
-    }
-  }
-
-  if (info.kind === 'git') {
-    const version = releaseVersion;
-    const { files, summary } = artifactReleaseOf(exec, root, manifest, version, dryRun, target, changesOf(version), changelogReport, {
-      git: { url: info.url, tag: info.tagOf(version) },
-      install: installOf(info, manifest.name, version),
-      ...(dryRun ? { market: indexPreviewOf(manifest.name, version) } : {}),
-    });
-    if (dryRun) {
-      emit(out, json, summary);
-      return summary;
-    }
-    const next = startVersion(version);
-    if (indexOnly) {
-      const state = readState(home, unit);
-      const checked = verifyGit(exec, info, version, next);
-      applyGitChecked(indexOf, summary, next, version, info, checked);
-      writeStateKeepingRun(home, unit, {
-        ...stateOf(info, next, version, 'verified'),
-        commit: checked.commit,
-        ...(tracking
-          ? { run: { ...(state?.run ?? {}), state: 'done', phase: 'done', updatedAt: new Date().toISOString() } }
-          : {}),
-      });
-      emit(out, json, summary);
-      return summary;
-    }
-    const progress = { committed: false };
-    try {
-      const commit = gitCommitOf(exec, info, version, capture, progress, identityOf(next), files);
-      writeStateKeepingRun(home, unit, { ...stateOf(info, next, version, 'committed'), commit });
-      gitPushOf(exec, info, version, capture);
-      const checked = verifyGit(exec, info, version, next);
-      writeStateKeepingRun(home, unit, {
-        ...stateOf(info, next, version, 'verified'),
-        commit: checked.commit,
-      });
-      if (workspaceOnly) {
-        const stopSummary = {
-          ...stopSummaryOf(target, next, version, changesOf(version), changelogReport, labels, categoryForIndex),
-          files: checked.files,
-          git: { url: info.url, tag: info.tagOf(version), commit: checked.commit },
-        };
-        emit(out, json, stopSummary);
-        return stopSummary;
-      }
-      if (tracking) finishRun(home, unit, { version });
-      applyGitChecked(indexOf, summary, next, version, info, checked);
-      emit(out, json, summary);
-      return summary;
-    } catch (error) {
-      if (!progress.committed) {
-        writeManifest(root, manifest);
-        if (tracking) {
-          interruptRun(home, unit, { code: 'git', text: String(error?.message ?? error) });
-        } else {
-          removeState(home, unit);
-        }
-      }
-      throw error;
-    }
-  }
-
-  const original = globalThis.structuredClone(manifest);
-  const next = { ...manifest };
-  const changes = [];
-  if (authorChange !== undefined) changes.push(authorChange);
-  const license = earlyLicense;
-  if (license !== undefined && next.license !== license) {
-    next.license = license;
-    changes.push(`license → ${license}`);
-  }
-  if (next.repository === undefined) {
-    const repository = repositoryOf(root, exec);
-    if (repository !== undefined) {
-      next.repository = repository;
-      changes.push('repository ← git remote');
-    }
-  }
-  const publishConfig = { ...(next.publishConfig ?? {}), registry: info.registry, access: info.access };
-  if (!isDeepStrictEqual(publishConfig, next.publishConfig ?? {})) {
-    next.publishConfig = publishConfig;
-    changes.push(`publishConfig → ${info.registry}（${info.access}）`);
-  }
-  if (next.private === true) {
-    delete next.private;
-    changes.push('移除 private');
-  }
-  const version = releaseVersion;
-  if (version !== next.version) {
-    next.version = version;
-    changes.push(`version → ${version}`);
-  }
-  if (changelogChange !== undefined) changes.push(changelogChange);
-  if (dryRun) {
-    if (!resumeMatchesTree) runChecks(exec, root, stageOptions);
-    const files = checkedLocalFiles(exec, root, next);
-    const summary = {
-      ok: true,
-      dryRun: true,
-      target,
-      name: next.name,
-      version,
-      registry: info.registry,
-      changes,
-      files,
-      install: installOf(info, next.name, version),
-      market: indexPreviewOf(next.name, version),
+      flags,
+      asked,
+      state: earlyState,
+      journal,
+      indexPlan,
+      targetInfo,
+      authored,
+      license,
+      repository,
+      cardTitle,
+      published,
+      versionExists,
+      fingerprint,
+      changelogText: readChangelogText(root),
+      registryConfigured,
     };
-    emit(out, json, summary);
-    return summary;
   }
-  checkedLocalFiles(exec, root, next);
-  if (!indexOnly) writeManifest(root, next);
-  if (tracking) advanceRun(home, unit, { phase: 'version', version, fingerprint: artifactFingerprintOf(root, exec) });
-  let published = false;
+  const plan = releasePlanOf(facts);
+  const context = {
+    root,
+    exec,
+    home,
+    unit,
+    manifest,
+    flags,
+    asked,
+    state: earlyState,
+    journal,
+    indexPlan,
+    info: facts.targetInfo,
+    plan,
+    json,
+    licenseError,
+    stageOptions: { cwd: root, capture: json, err },
+    tracking: plan.tracking,
+    early: plan.steps.some((one) => one.early === true),
+    fingerprint: prePlanFingerprintValue ? facts.fingerprint : undefined,
+  };
+  const needsConfirm =
+    (plan.mode === 'publish' || plan.mode === 'resume' || plan.mode === 'index-only') &&
+    context.early !== true;
+  const skipConfirm = new Set(['claim', 'changelogGate', 'journal']);
   try {
-    if (!resumeMatchesTree) runChecks(exec, root, stageOptions);
-    writeStateKeepingRun(home, unit, stateOf(info, next, version, 'intent'));
-    if (workspaceOnly) {
-      const stopSummary = stopSummaryOf(target, next, version, changes, changelogReport, labels, categoryForIndex);
-      emit(out, json, stopSummary);
-      return stopSummary;
-    }
-    publishRegistry(exec, root, info, next, version);
-    published = true;
-    const summary = settleRegistry(
-      exec,
-      home,
-      unit,
-      tracking,
-      info,
-      next,
-      version,
-      target,
-      changes,
-      changelogReport,
-      () => indexOf(next, version, { registry: info.registry }),
-    );
-    emit(out, json, summary);
-    return summary;
-  } catch (error) {
-    if (!published && !(error instanceof NeedsUser && error.step === 'otp')) {
-      if (!indexOnly) writeManifest(root, original);
-      if (tracking) {
-        interruptRun(home, unit, { code: 'registry', text: String(error?.message ?? error) });
-      } else {
-        removeState(home, unit);
+    for (const step of plan.steps) {
+      if (needsConfirm && parsed.has('--yes') === false && skipConfirm.has(step.kind) === false) {
+        throw new ReleaseError('尚未发布：确认后添加 --yes 执行实际发布；仅需预览请添加 --dry-run');
       }
+      executeStep(step, context);
     }
-    if (published) writeStateKeepingRun(home, unit, stateOf(info, next, version, 'published'));
+  } catch (error) {
+    rollbackOf(context, error);
     throw error;
   }
+  if (context.summary === undefined) throw new ReleaseError('发布计划没有给出结果');
+  emit(out, json, context.summary);
+  return context.summary;
 }
 
 export async function release({ root, args = [] }) {

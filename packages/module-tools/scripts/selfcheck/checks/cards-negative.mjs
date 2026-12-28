@@ -10,6 +10,7 @@ import {
   declaration,
   fillPendingDesign,
   manifestOf,
+  probeFiles,
   read,
   WORKBENCH_API_VERSION,
   runBin,
@@ -359,14 +360,16 @@ export const checks = [
     title: 'prefs：表里"存起来"没接 → 红（点名）；接了但表里没写 → 红；对齐 → 绿；枚举外 → 点名可选值',
     run(ctx, report) {
 
-      const probe = mkdtempSync(join(PACKAGES_DIR, '.prefs-'));
-      const designFile = join(probe, 'design.json');
-      const hostFile = join(probe, 'dist/host.js');
-      const face = (withPrefs) => `export const name = '@dsh-workbench/module-demo-prefs';
+      const { dir: probe, designFile, hostFile } = probeFiles('.prefs-', {
+        designFile: 'design.json',
+        hostFile: 'dist/host.js',
+      });
+      const face = (withPrefs, distPrefs = false) => `export const name = '@dsh-workbench/module-demo-prefs';
 export const inject = ['workbenchUnits'];
+const decoy = ${distPrefs ? "'prefs:'" : "''"};
 const mount = () => ({
   routes: {},
-  registerTools: () => [],${withPrefs ? "\n  prefs: { resource: 'demo-prefs', handle: (payload) => ({ ok: true, payload }) }," : ''}
+  registerTools: () => [],${withPrefs ? "\n  'prefs': { resource: 'demo-prefs', handle: (payload) => ({ ok: true, payload }) }," : ''}
 });
 const face = { manifest: { id: 'demo-prefs', card: null, tools: [], host: { inject: [] } }, mount };
 export function apply(ctx) {
@@ -376,7 +379,7 @@ export function apply(ctx) {
 }
 `;
       const run = (args) => runBin(args, probe);
-      const state = (persistence, withPrefs) => {
+      const state = (persistence, withPrefs, distPrefs = false) => {
         writeFileSync(
           designFile,
           JSON.stringify(
@@ -407,7 +410,7 @@ export function apply(ctx) {
             2,
           ),
         );
-        writeFileSync(hostFile, face(withPrefs));
+        writeFileSync(hostFile, face(withPrefs, distPrefs));
       };
       const tail = (out) => out.trim().split('\n').slice(-6).join(' | ');
       const problems = [];
@@ -446,7 +449,7 @@ export function apply(ctx) {
           ),
         );
 
-        state('prefs', false);
+        state('prefs', false, true);
         const missing = run(['check', '--only', 'contracts']);
         if (!missing.failed) problems.push('表里写着"存起来"、产物里没接 prefs，居然没红');
         else if (!missing.out.includes('没有接入 prefs')) {

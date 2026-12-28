@@ -6,7 +6,8 @@ import type {
   DshWorkspaceRegistry,
   ToolRunContext,
 } from '@dsh-workbench/shared/host';
-import { folderContainingPath, sessionIdOf, sessionWorkspace, workspaceFoldersOf } from '@dsh-workbench/shared/host';
+import { folderContainingPath, sessionIdOf, sessionWorkspace, workspaceDirectoryRootOf, workspaceFoldersOf } from '@dsh-workbench/shared/host';
+import type { WorkspaceFolderPathsPayload } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 
 export interface SessionWorkspace {
   readonly root: string;
@@ -67,11 +68,11 @@ function foldersOfRecord(ctx: DshHostContext, registry: DshWorkspaceRegistry, re
     const folders = workspaceFoldersOf(
       { defaultEnvironmentId: environmentId, path: '' },
       [{ environmentId, resources: environment.resources }],
-    ).filter((path) => path.trim() !== '');
+    ).filter((path) => path.trim() !== '').map(canonicalOf);
     if (folders.length > 0) return folders;
   }
   const main = mainDirectoryOf(registry, record);
-  return main === null || main.trim() === '' ? [] : [main];
+  return main === null || main.trim() === '' ? [] : [canonicalOf(main)];
 }
 
 function parentsOf(workspace: string | null | undefined): readonly string[] {
@@ -110,12 +111,12 @@ function resolveSession(ctx: DshHostContext, registry: DshWorkspaceRegistry, ses
 function rootForCwd(folders: readonly string[], cwd: string): string {
   const trimmed = cwd.trim();
   if (trimmed === '') return folders[0] ?? '';
-  const direct = folderContainingPath(folders, trimmed);
-  if (direct !== null) return direct;
+  const direct = workspaceDirectoryRootOf(folders, trimmed);
+  if (direct !== trimmed) return direct;
   const canonical = canonicalOf(trimmed);
   if (canonical !== trimmed) {
-    const byCanonical = folderContainingPath(folders, canonical);
-    if (byCanonical !== null) return byCanonical;
+    const byCanonical = workspaceDirectoryRootOf(folders, canonical);
+    if (byCanonical !== canonical) return byCanonical;
   }
   return trimmed;
 }
@@ -127,7 +128,8 @@ function sessionHitOf(
   workspace: string | null | undefined,
 ): SessionWorkspace | null {
   const folders = foldersOfRecord(ctx, registry, record);
-  const main = folders[0] ?? mainDirectoryOf(registry, record) ?? '';
+  const mainDirectory = mainDirectoryOf(registry, record);
+  const main = folders[0] ?? (mainDirectory === null ? '' : canonicalOf(mainDirectory));
   const root = rootForCwd(folders, typeof workspace === 'string' ? workspace : '') || main;
   return root === '' ? null : { root, title: record.title };
 }
@@ -176,7 +178,7 @@ export async function sessionWorkspaceOf(
     const hit = await resolveAt(registry, dir);
     if (hit === undefined) continue;
     const main = mainDirectoryOf(registry, hit);
-    if (main !== null) return { root: main, title: hit.title };
+    if (main !== null) return { root: canonicalOf(main), title: hit.title };
   }
   return folderHitOf(ctx, registry, workspace);
 }
@@ -203,12 +205,30 @@ function knownPathsOf(ctx: DshHostContext, registry: DshWorkspaceRegistry): Read
   const known = new Set<string>();
   for (const one of records) {
     try {
-      known.add(registry.environments.mainDirectory(one.defaultEnvironmentId));
+      known.add(canonicalOf(registry.environments.mainDirectory(one.defaultEnvironmentId)));
     } catch (error) {
       warnOf(ctx, `读取工作区 ${String(one.id)} 主目录失败`, error);
     }
   }
   return known;
+}
+
+export function workspaceFolderPathsOf(ctx: DshHostContext): WorkspaceFolderPathsPayload {
+  const registry = ctx.get('workspaceRegistry');
+  if (registry === undefined) return { ok: true, environments: [] };
+  const records = recordsOf(ctx, registry);
+  if (records === null) return { ok: true, environments: [] };
+  const byEnvironment = new Map<string, readonly string[]>();
+  for (const record of records) {
+    const environmentId = String(record.defaultEnvironmentId);
+    if (byEnvironment.has(environmentId)) continue;
+    const folders = foldersOfRecord(ctx, registry, record);
+    if (folders.length > 0) byEnvironment.set(environmentId, folders);
+  }
+  return {
+    ok: true,
+    environments: [...byEnvironment].map(([environmentId, folders]) => ({ environmentId, folders })),
+  };
 }
 
 export function registeredWorkspacePathOf(

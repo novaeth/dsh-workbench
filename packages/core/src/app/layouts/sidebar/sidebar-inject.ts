@@ -11,6 +11,7 @@ import type {
 } from '@dsh-workbench/shared';
 import type { WorkspaceMenuOpen } from './workspace/WorkspaceRowAction';
 import { createWorkspaceMenu } from './workspace-menu/workspace-menu';
+import type { WorkspaceSnapshotSource } from '@/shared/api/workspace-snapshot';
 
 const NO_MENU_TARGET: DshObservable<DshContextMenuTarget | null> = {
   getSnapshot: () => null,
@@ -57,13 +58,16 @@ function canDeleteWorkspaceOf(ctx: DshClientContext, workspace: WorkspaceView): 
   return access === undefined || access.source('workspace', workspace.workspaceId as WorkspaceId, 'workspace/delete').getSnapshot();
 }
 
-export function workspaceMenuSeat(ctx: DshClientContext) {
+export function workspaceMenuSeat(
+  ctx: DshClientContext,
+  snapshots: WorkspaceSnapshotSource = { workspaces: ctx.workspaces.list, environments: ctx.workspaces.environments },
+) {
   const menus = (): DshContextMenus | undefined => contextMenusOf(ctx);
   const menu = createWorkspaceMenu({
     menus,
     document: typeof document === 'undefined' ? undefined : document,
     workspaceOf: (workspaceId) =>
-      ctx.workspaces.list.getSnapshot().items.find((row) => row.workspaceId === workspaceId),
+      snapshots.workspaces.getSnapshot().items.find((row) => row.workspaceId === workspaceId),
     canDelete: (workspace) => canDeleteWorkspaceOf(ctx, workspace),
   });
   return {

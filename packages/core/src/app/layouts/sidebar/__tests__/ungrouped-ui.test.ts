@@ -7,9 +7,6 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 
 const SIDEBAR = read('Sidebar.tsx');
 const GROUPS = read('../../../modules/sessions/model/session-groups.ts');
-const SWITCHER = read('workspace/ProjectSwitcher.tsx');
-const STATE = read('workspace-state/use-project-switcher-state.tsx');
-const ITEMS = read('workspace-state/workspace-items.tsx');
 const GROUP = read('recent/RecentGroup.tsx');
 const SECTION = read('workspace/WorkspaceSection.tsx');
 const INTAKE = read('workspace-state/workspace-intake.ts');
@@ -35,8 +32,6 @@ describe('自定义左栏的未分组分组', () => {
     expect(SIDEBAR).toContain('switcherLoading: pendingRead,');
     expect(SIDEBAR).toContain('loading={switcherLoading}');
     expect(SIDEBAR).toContain('pending={switcherLoading}');
-    expect(SWITCHER).toContain('loading={loading}');
-    expect(SWITCHER).toContain("loadingText={compact ? '' : t('project.loading')}");
     expect(zh['project.loading']).toBe('正在加载工作区列表…');
     expect(en['project.loading']).toBe('Loading workspace list…');
   });
@@ -50,21 +45,6 @@ describe('自定义左栏的未分组分组', () => {
   });
 
   it('★ 项目切换器把它当特殊分组：有未分组会话才出现，当前是它时不弹工作区菜单、不显示三点', () => {
-    expect(ITEMS).toContain('const ungroupedRow = (item: UngroupedItem, group: string | undefined): SelectFieldOption =>');
-    expect(ITEMS).toContain('value: item.id,');
-    expect(ITEMS).toContain('label: item.label,');
-    expect(ITEMS).toContain("section.id !== 'defaultWorkspace' || ungrouped === undefined");
-    expect(ITEMS).toContain('return [...own, ungroupedRow(ungrouped, section.heading ?? undefined)];');
-    expect(STATE).toContain("const currentId = ungroupedActive ? ungroupedId : (current?.workspaceId ?? '');");
-    expect(STATE).toContain(
-      'const triggerWorkspace = compact || open || ungroupedActive || loading ? null : current;',
-    );
-    expect(STATE).toContain('ungrouped: ungroupedPresent ? { id: ungroupedId, label: ungroupedLabel } : undefined,');
-    expect(STATE).toContain('if (ungroupedActive) return ungroupedId;');
-    expect(STATE).toContain('ungroupedActive');
-    expect(STATE).toContain('? ungroupedLabel');
-    expect(SWITCHER).toContain('option.value === ungrouped.id');
-    expect(SWITCHER).toContain('compact || loading || ungrouped?.active === true');
     expect(SIDEBAR).toContain('ungrouped={{');
     expect(SIDEBAR).toContain('label: t(UNGROUPED_LABEL_KEY),');
     expect(SIDEBAR).toContain('present: hasUngrouped || displayUngrouped,');

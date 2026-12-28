@@ -17,7 +17,8 @@ import { isNewerVersion } from '../../runtime/version/version.js';
 import { parseJsonLoose } from '../../../lib/text.js';
 import { quoteShellArg } from '../../shell/shell-text.js';
 import { authHeaderOf } from '../npm/npm-auth.js';
-import { candidatesOf, parseLedgerVersion, parseVersion } from './release-versions.js';
+import { candidatesOf } from '../../runtime/version/version-facts.js';
+import { parseLedgerVersion, parseVersion } from './release-versions.js';
 
 function cacheFlag(cacheDir: string | undefined): string {
   return cacheDir === undefined ? '' : ` --cache ${quoteShellArg(cacheDir)}`;
@@ -28,7 +29,7 @@ function npmViewLinesOf(rest: string): readonly string[] {
   return [`npm view ${rest}`, `${pnpm === '' ? 'pnpm' : pnpm} view ${rest}`];
 }
 
-export { candidatesOf, parseLedgerVersion } from './release-versions.js';
+export { parseLedgerVersion } from './release-versions.js';
 
 interface CacheEntry {
   readonly at: number;

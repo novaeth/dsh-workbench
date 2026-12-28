@@ -1,65 +1,90 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WriteOutcome } from '@dsh-workbench/shared';
+import { describe, expect, it } from 'vitest';
+import { createDiscoverSession } from '../discover/discover-session';
+import { discoverHarness } from './discover-session-harness';
 
-vi.mock('../market/use-module-versions', () => ({
-  invalidateMarketSource: vi.fn(),
-  refreshMarketSource: vi.fn(async () => undefined),
-}));
+async function flush(): Promise<void> {
+  for (let turn = 0; turn < 16; turn += 1) await Promise.resolve();
+}
 
-import { invalidateMarketSource, refreshMarketSource } from '../market/use-module-versions';
-import { afterMarketSourceWrite } from '../discover/source-refresh';
+function orderingHarness(selectedAfter: string | null, ok = true) {
+  const events: string[] = [];
+  let selected: string | null = 'a';
+  const h = discoverHarness({
+    readDiscover: () => {
+      events.push('discover');
+      return Promise.resolve({
+        ok: true,
+        state: 'ready',
+        sources: [],
+        selected,
+        entries: [],
+        fetchedAt: 1,
+      });
+    },
+    readSources: () => {
+      events.push('sources');
+      return Promise.resolve({ ok: true, sources: [], selected });
+    },
+    writeSources: () => {
+      if (ok) selected = selectedAfter;
+      return Promise.resolve(ok ? { ok: true, value: { selected: selectedAfter } } : { ok: false, message: 'failed' });
+    },
+    invalidateMarketSource: () => {
+      events.push('invalidate');
+    },
+    refreshMarketSource: async () => {
+      events.push('refresh');
+    },
+  });
+  return { h, events };
+}
 
-beforeEach(() => {
-  vi.mocked(invalidateMarketSource).mockReset();
-  vi.mocked(refreshMarketSource).mockReset();
-  vi.mocked(refreshMarketSource).mockResolvedValue(undefined);
-});
-
-describe('模块来源动作成功后的市场重算', () => {
+describe('模块来源写入成功后的市场重算', () => {
   it('★ 选中的模块来源变了：先作废旧结论，再重载发现页，最后按新模块来源重算', async () => {
-    const events: string[] = [];
-    vi.mocked(invalidateMarketSource).mockImplementation(() => { events.push('invalidate'); });
-    vi.mocked(refreshMarketSource).mockImplementation(async () => { events.push('refresh'); });
+    const { h, events } = orderingHarness('b');
+    const session = createDiscoverSession(h.deps);
+    session.activate();
+    await flush();
+    events.length = 0;
 
-    const changed = await afterMarketSourceWrite('s1', { ok: true, value: { selected: 's2' } }, async (flag) => {
-      events.push(`reload:${String(flag)}`);
-    });
-
-    expect(changed).toBe(true);
-    expect(events).toEqual(['invalidate', 'reload:true', 'refresh']);
+    session.selectSource('b');
+    await flush();
+    expect(events).toEqual(['invalidate', 'sources', 'discover', 'refresh']);
   });
 
   it('★ 删除当前模块来源清空选中：同样作废并按空模块来源重算', async () => {
-    const changed = await afterMarketSourceWrite('s1', { ok: true, value: { selected: null } }, async () => undefined);
-    expect(changed).toBe(true);
-    expect(invalidateMarketSource).toHaveBeenCalledTimes(1);
-    expect(refreshMarketSource).toHaveBeenCalledTimes(1);
-  });
+    const { h, events } = orderingHarness(null);
+    const session = createDiscoverSession(h.deps);
+    session.activate();
+    await flush();
+    events.length = 0;
 
-  it('★ 没有选中时首次启用或只读化一个模块来源：选中变化也触发重算', async () => {
-    await afterMarketSourceWrite(null, { ok: true, value: { selected: 'fresh' } }, async () => undefined);
-    expect(invalidateMarketSource).toHaveBeenCalledTimes(1);
-    expect(refreshMarketSource).toHaveBeenCalledTimes(1);
+    session.removeSourceById('a');
+    await flush();
+    expect(events).toEqual(['invalidate', 'sources', 'discover', 'refresh']);
   });
 
   it('选中项没变：不碰旧结论，也不额外重算', async () => {
-    const reload = vi.fn(async () => undefined);
-    const changed = await afterMarketSourceWrite('s1', { ok: true, value: { selected: 's1' } }, reload);
+    const { h, events } = orderingHarness('a');
+    const session = createDiscoverSession(h.deps);
+    session.activate();
+    await flush();
+    events.length = 0;
 
-    expect(changed).toBe(false);
-    expect(reload).toHaveBeenCalledWith(false);
-    expect(invalidateMarketSource).not.toHaveBeenCalled();
-    expect(refreshMarketSource).not.toHaveBeenCalled();
+    session.removeSourceById('x');
+    await flush();
+    expect(events).toEqual(['sources']);
   });
 
   it('动作失败：不重载也不重算', async () => {
-    const reload = vi.fn(async () => undefined);
-    const outcome: WriteOutcome<unknown> = { ok: false, message: '写失败' };
-    const changed = await afterMarketSourceWrite('s1', outcome, reload);
+    const { h, events } = orderingHarness('b', false);
+    const session = createDiscoverSession(h.deps);
+    session.activate();
+    await flush();
+    events.length = 0;
 
-    expect(changed).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
-    expect(invalidateMarketSource).not.toHaveBeenCalled();
-    expect(refreshMarketSource).not.toHaveBeenCalled();
+    session.selectSource('b');
+    await flush();
+    expect(events).toEqual(['sources', 'discover']);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DshClientContext, EnvironmentView, WorkspaceView } from '@dsh-workbench/shared';
+import type { WorkspaceSnapshotSource } from '@/shared/api/workspace-snapshot';
 import { longTaskWorkspaceOpener } from '../workspace-state/long-task-workspace';
 
 const main: WorkspaceView = {
@@ -33,7 +34,7 @@ const environments: EnvironmentView[] = [
   },
 ];
 
-function fixture(items: WorkspaceView[] = [main, other]) {
+function fixture(items: WorkspaceView[] = [main, other], snapshots?: WorkspaceSnapshotSource) {
   const openWorkspace = vi.fn();
   const ctx = {
     workspaces: {
@@ -42,7 +43,7 @@ function fixture(items: WorkspaceView[] = [main, other]) {
     },
     uiWorkspace: { openWorkspace },
   } as unknown as DshClientContext;
-  return { openWorkspace, open: longTaskWorkspaceOpener(ctx) };
+  return { openWorkspace, open: longTaskWorkspaceOpener(ctx, snapshots) };
 }
 
 describe('长任务工作区跳转', () => {
@@ -75,5 +76,35 @@ describe('长任务工作区跳转', () => {
     const { open, openWorkspace } = fixture();
     open('/tmp/none');
     expect(openWorkspace).not.toHaveBeenCalled();
+  });
+
+  it('传进来的规范化快照来源优先于官方 ctx 快照', () => {
+    const canonical = '/real/extra';
+    const snapshots: WorkspaceSnapshotSource = {
+      workspaces: {
+        getSnapshot: () => ({
+          items: [{ ...main, path: '/real/main' }, { ...other, path: '/real/other-main' }],
+          archivedSessionIds: [],
+          pinnedSessionIds: [],
+        }),
+        subscribe: () => () => undefined,
+      },
+      environments: {
+        getSnapshot: () => [
+          {
+            environmentId: 'env-1',
+            resources: [{ kind: 'dir', path: '/real/main' }, { kind: 'dir', path: canonical }],
+            createdAt: '',
+            updatedAt: '',
+          },
+        ],
+        subscribe: () => () => undefined,
+      },
+    };
+    const { open, openWorkspace } = fixture([main, other], snapshots);
+
+    open(`${canonical}/packages/web`);
+
+    expect(openWorkspace).toHaveBeenCalledWith('w1');
   });
 });

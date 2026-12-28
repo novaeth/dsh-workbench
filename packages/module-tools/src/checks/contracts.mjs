@@ -7,13 +7,12 @@ import {
   OPENCLI_NPM_PACKAGE,
   UNITS_SERVICE,
   buildSupplyIndex,
-  createHostKit,
-  hostSurface,
   readDeclaration,
   recipeProblemOf,
   resolveRecipeOf,
   workbenchRoot,
 } from '@dsh-workbench/shared/host';
+import { probeUnitMount } from '@dsh-workbench/shared/testing';
 import {
   DECLARED_TOOLS_FILE,
   declaredToolsProblemOf,
@@ -41,6 +40,7 @@ import { DEFAULT_FACES } from '../contract/faces.mjs';
 import { datasourceProblemOf } from '../contract/datasource-file.mjs';
 import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
 import { sitesProblemOf } from '../contract/sites-file.mjs';
+import { mountedFactsOf, sourceFactsOf } from '../support/source-facts.mjs';
 import { SEED_SHORT } from '../build/seed.mjs';
 
 const ROOT = process.env.DSH_WB_ROOT ?? fileURLToPath(new URL('../../../../', import.meta.url));
@@ -65,174 +65,6 @@ function text(value) {
 
 function errorText(error) {
   return error instanceof Error ? error.message : String(error);
-}
-
-function withoutComments(source) {
-  let out = '';
-  let quote = '';
-  for (let index = 0; index < source.length; index += 1) {
-    const ch = source[index];
-    const next = source[index + 1];
-    if (quote !== '') {
-      out += ch;
-      if (ch === '\\') {
-        out += next ?? '';
-        index += 1;
-      } else if (ch === quote) {
-        quote = '';
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === '`') {
-      quote = ch;
-      out += ch;
-      continue;
-    }
-    if (ch === '/' && next === '/') {
-      while (index < source.length && source[index] !== '\n') index += 1;
-      out += '\n';
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      index += 2;
-      while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) index += 1;
-      index += 1;
-      continue;
-    }
-    out += ch;
-  }
-  return out;
-}
-
-function isApostrophe(source, index, ch) {
-  if (ch === '`') return false;
-  return /[A-Za-z0-9]/.test(source[index - 1] ?? '') && /[A-Za-z0-9]/.test(source[index + 1] ?? '');
-}
-
-function visibleMask(source) {
-  const mask = new Uint8Array(source.length);
-  let quote = '';
-  for (let index = 0; index < source.length; index += 1) {
-    const ch = source[index];
-    if (quote !== '') {
-      if (ch === '\\') index += 1;
-      else if (ch === quote) quote = '';
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === '`') {
-      if (isApostrophe(source, index, ch)) {
-        mask[index] = 1;
-        continue;
-      }
-      quote = ch;
-      mask[index] = 1;
-      continue;
-    }
-    mask[index] = 1;
-  }
-  return mask;
-}
-
-function blankStrings(source) {
-  let out = '';
-  let quote = '';
-  for (let index = 0; index < source.length; index += 1) {
-    const ch = source[index];
-    if (quote !== '') {
-      if (ch === '\\') {
-        out += '  ';
-        index += 1;
-      } else if (ch === quote) {
-        quote = '';
-        out += ch;
-      } else {
-        out += ' ';
-      }
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === '`') {
-      if (!isApostrophe(source, index, ch)) quote = ch;
-      out += ch;
-      continue;
-    }
-    out += ch;
-  }
-  return out;
-}
-
-function topLevelParts(source) {
-  const parts = [];
-  let depth = 0;
-  let current = '';
-  for (const ch of source) {
-    if (ch === '{' || ch === '[' || ch === '(') depth += 1;
-    else if (ch === '}' || ch === ']' || ch === ')') depth -= 1;
-    if (ch === ',' && depth === 0) {
-      parts.push(current);
-      current = '';
-      continue;
-    }
-    current += ch;
-  }
-  parts.push(current);
-  return parts;
-}
-
-function visibleHits(source, mask, pattern) {
-  const hits = [];
-  for (const match of source.matchAll(pattern)) {
-    if (match.index === undefined || mask[match.index] !== 1) continue;
-    hits.push(match[1]);
-  }
-  return hits;
-}
-
-function destructuredSiteNames(source, mask) {
-  const names = [];
-  let dynamic = false;
-  for (const hit of source.matchAll(/\b(?:const|let|var)\s*\{/g)) {
-    if (hit.index === undefined || mask[hit.index] !== 1) continue;
-    let index = hit.index + hit[0].length;
-    let depth = 1;
-    let body = '';
-    while (index < source.length && depth > 0) {
-      const ch = source[index];
-      if (mask[index] === 1) {
-        if (ch === '{') depth += 1;
-        else if (ch === '}') depth -= 1;
-      }
-      if (depth > 0) body += ch;
-      index += 1;
-    }
-    const tail = source.slice(index).trimStart();
-    if (!/^(?::[^=]+)?=\s*SITES\b/.test(tail)) continue;
-    for (const part of topLevelParts(body)) {
-      const head = part.trim();
-      if (head === '') continue;
-      if (head.startsWith('...') || head.startsWith('[')) {
-        dynamic = true;
-        continue;
-      }
-      const key = head
-        .split(':')[0]
-        .split('=')[0]
-        .trim()
-        .replace(/^['"]|['"]$/g, '');
-      if (/^[a-z][a-z0-9-]*$/.test(key)) names.push(key);
-    }
-  }
-  return { names, dynamic };
-}
-
-function dynamicSitesUsed(code, destructuredDynamic) {
-  return (
-    destructuredDynamic ||
-    /\bSITES\s*\??\s*\[(?!\s*['"])/.test(code) ||
-    /\{\s*\.\.\.\s*SITES\b/.test(code) ||
-    /\bObject\s*\.\s*(?:values|entries|keys)\s*\(\s*SITES\b/.test(code) ||
-    /\bSITES\s+as\s+[A-Za-z_$]/.test(code) ||
-    /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*SITES\b/.test(code)
-  );
 }
 
 async function unitFaceOf(dir, name, problems) {
@@ -352,165 +184,11 @@ function pluginLiteralsOf(line) {
   return found;
 }
 
-function hostProductOf(dir) {
-  try {
-    return readFileSync(join(dir, 'dist/host.js'), 'utf8');
-  } catch {
-    return '';
-  }
-}
-
 function designRowsOf(dir, key) {
   const record = readDesignRecord(dir);
   if (!record.ok || record.value === undefined) return undefined;
   const parsed = record.value;
   return Array.isArray(parsed?.[key]) ? parsed[key] : [];
-}
-
-function fakeLongTasks(created) {
-  return {
-    define(definition) {
-      created.push(definition);
-
-      return {
-        key: definition.key,
-        stoppable: definition.stoppable === true,
-        start: () => ({}),
-        rebind: () => {},
-        snapshot: () => null,
-        current: () => [],
-        live: () => [],
-        recent: () => [],
-        stop: () => false,
-        seen: () => false,
-        recheck: () => false,
-        answer: () => false,
-        onChange: () => () => {},
-      };
-    },
-    treeSnapshots: () => [],
-    runs: () => ({
-      recent: () => [],
-      current: () => [],
-      snapshot: () => null,
-      stop: () => false,
-      seen: () => false,
-      recheck: () => false,
-      answer: () => false,
-      stoppableOf: () => false,
-    }),
-  };
-}
-
-function fakeStore() {
-  const files = new Map();
-  const one = () => ({
-    dir: 'memory',
-    read: (name) => (files.has(name) ? files.get(name) : null),
-    write: (name, value) => {
-      files.set(name, value);
-    },
-    remove: (name) => {
-      files.delete(name);
-    },
-    list: () => [...files.keys()],
-  });
-  return { for: () => one(), machine: () => one(), scan: () => [one()] };
-}
-
-function fakeShell() {
-  return {
-    resolve: () => undefined,
-    execute: async () => ({
-      result: async () => ({
-        exitCode: null,
-        timedOut: false,
-        aborted: false,
-        stdout: { text: '', truncated: false },
-        stderr: { text: '', truncated: false },
-      }),
-    }),
-  };
-}
-
-function fakeWorkspaceRegistry() {
-  return {
-    get: () => undefined,
-    resolveByPath: async () => undefined,
-    create: async () => undefined,
-  };
-}
-
-function fakeDataReader() {
-  const missing = async () => ({
-    ok: false,
-    error: { code: 'invalid-request', message: 'gate: 没有注入 DataReader（模块只能通过 deps.data 读取数据）' },
-  });
-  return {
-    read: missing,
-    request: missing,
-    requestMany: async (_recipe, calls) => {
-      const out = {};
-      for (const name of Object.keys(calls)) out[name] = await missing();
-      return out;
-    },
-    submit: missing,
-  };
-}
-
-function mountOf(face, created, manifest, tools) {
-  if (face === undefined) return {};
-  if (typeof face.mount !== 'function') return { error: '宿主面没有 mount(deps)' };
-
-  const shell = fakeShell();
-  const workspaceRegistry = fakeWorkspaceRegistry();
-  const toolRegistry = {
-    register(tool) {
-      tools.push(tool);
-      return () => {};
-    },
-  };
-  try {
-    return {
-      result: face.mount({
-        manifest,
-        ctx: {
-          get: (key) => {
-            if (key === 'tools') return toolRegistry;
-            if (key === 'shell') return shell;
-            if (key === 'workspaceRegistry') return workspaceRegistry;
-            return undefined;
-          },
-          effect: (fn) => {
-            fn();
-          },
-          provide: () => {},
-          logger: { warn: () => {}, info: () => {} },
-        },
-        manifests: () => [],
-        ownedUnits: () => [],
-        data: fakeDataReader(),
-        ...createHostKit({ libInstallCommand: () => '', surface: hostSurface() }),
-        opencliCommand: 'opencli',
-        env: {},
-        git: {
-          origin: async () => ({ kind: 'no-origin' }),
-          branch: async () => ({ kind: 'no-branch' }),
-          head: async () => ({ kind: 'no-head' }),
-        },
-        libs: {
-          load: async () => {
-            throw new Error('gate: libs 未装');
-          },
-        },
-        store: fakeStore(),
-        longTasks: fakeLongTasks(created),
-        longTaskRuns: () => new Map(),
-      }),
-    };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
-  }
 }
 
 function installed(specifier, from) {
@@ -647,11 +325,9 @@ export async function run(options = {}) {
       const generated = join(pkg.dir, DECLARED_TOOLS_FILE);
       for (const file of moduleSourceFilesOf(pkg.dir)) {
         if (file === generated) continue;
-        const text = readFileSync(file, 'utf8');
+        const facts = sourceFactsOf(readFileSync(file, 'utf8'), file);
         for (const tool of dsh.workbench.tools) {
-          const one = `'${tool.name}'`;
-          const two = `"${tool.name}"`;
-          if (text.includes(one) || text.includes(two)) {
+          if (facts.stringLiterals.includes(tool.name)) {
             literals.push(`${relative(pkg.dir, file)} 里的 ${tool.name}`);
           }
         }
@@ -708,9 +384,6 @@ export async function run(options = {}) {
 
     const read = readOf.get(name) ?? readDeclaration(name, dsh.workbench);
     const manifest = read.manifest;
-    const created = [];
-
-    const tools = [];
     const stamp = stampProblemOf(pkg.dir, (message) => warnings.push(`${name}: ${message}`));
     if (stamp !== undefined) {
       if (stamp.kind === 'missing') {
@@ -722,9 +395,10 @@ export async function run(options = {}) {
     const faceOf = await unitFaceOf(pkg.dir, name, problems);
     const face = faceOf.face;
     const distProblem = faceOf.error;
-    const mountedOf = face === undefined ? undefined : mountOf(face, created, manifest, tools);
-    const mounted = mountedOf?.result;
-    const mountError = mountedOf?.error;
+    const probe = face === undefined || manifest === undefined ? undefined : probeUnitMount(face, manifest);
+    const mounted = probe?.result;
+    const mountError = probe?.error;
+    const created = probe?.longTasks ?? [];
     const needs = manifest?.needs;
     warnings.push(...read.warnings);
     if (manifest === undefined) {
@@ -745,16 +419,12 @@ export async function run(options = {}) {
         );
       } else {
         try {
-          mounted?.registerTools();
+          probe?.registerTools();
         } catch (error) {
           problems.push(`${name}: registerTools() 抛出异常 —— ${String(error)}`);
         }
         problems.push(
-          ...reconcileTools(
-            name,
-            manifest,
-            tools.map((tool) => (typeof tool?.name === 'string' ? tool.name : '')),
-          ),
+          ...reconcileTools(name, manifest, probe?.toolNames() ?? []),
         );
       }
     }
@@ -836,8 +506,7 @@ export async function run(options = {}) {
     }
 
     const configRows = designRowsOf(pkg.dir, 'config');
-    const hostProduct = hostProductOf(pkg.dir);
-    const wiredPrefs = /\bprefs\s*:/.test(hostProduct);
+    const wiredPrefs = mountedFactsOf(mounted).prefs;
     const declaredPrefs = (configRows ?? []).some((one) => text(one?.['persistence']) === 'prefs');
     if (declaredPrefs && !wiredPrefs) {
       problems.push(
@@ -890,20 +559,9 @@ export async function run(options = {}) {
       let dynamicSites = false;
       for (const file of moduleSourceFilesOf(pkg.dir)) {
         if (file.endsWith(join('src', 'sites.ts')) || file.endsWith(join('src', 'datasource.ts'))) continue;
-        const source = withoutComments(readFileSync(file, 'utf8'));
-        const mask = visibleMask(source);
-        const code = blankStrings(source);
-        const looksLikeRecipe = /\brequest\s*:|\bsteps\s*:/.test(code);
-        const destructured = destructuredSiteNames(source, mask);
-        if (dynamicSitesUsed(code, destructured.dynamic)) dynamicSites = true;
-        const siteHits = [
-          ...(looksLikeRecipe
-            ? visibleHits(source, mask, /(?:['"]site['"]|\bsite)\s*:\s*['"]([a-z][a-z0-9-]*)['"]/g)
-            : []),
-          ...visibleHits(source, mask, /\bSITES\s*\.\s*([a-z][a-z0-9-]*)/g),
-          ...visibleHits(source, mask, /\bSITES\s*\??\s*\[\s*['"]([a-z][a-z0-9-]*)['"]\s*\]/g),
-          ...destructured.names,
-        ];
+        const facts = sourceFactsOf(readFileSync(file, 'utf8'), file);
+        if (facts.sites.dynamic) dynamicSites = true;
+        const siteHits = [...facts.sites.recipeSites, ...facts.sites.names];
         for (const siteName of siteHits) {
           usedSites.add(siteName);
           if (!Object.hasOwn(sites, siteName)) {
@@ -913,10 +571,7 @@ export async function run(options = {}) {
             );
           }
         }
-        const literalOrigin = [...source.matchAll(/\borigin\s*:\s*['"]https?:\/\//g)].some(
-          (hit) => hit.index !== undefined && mask[hit.index] === 1,
-        );
-        if (literalOrigin) {
+        if (facts.sites.hasLiteralOrigin) {
           warnings.push(
             `${name}: ${relative(pkg.dir, file)} 里出现字面 origin（静态扫描）—— 模块已有站点表，建议收进 host.sites`,
           );
@@ -1062,6 +717,7 @@ export async function run(options = {}) {
               `无法验证这条审批口径，请先修复挂载依赖（模块自己的 smoke 也按此方式挂载）`,
           );
         }
+        probe?.dispose();
         continue;
       }
       let clientFace;
@@ -1090,7 +746,7 @@ export async function run(options = {}) {
         problems.push(`${name}: approval.render 必须是函数 —— 它不是函数时四行表仍然可用，但自定义详情永远不会生效`);
       }
       const planT = (key) => text(clientFace?.messages?.zh?.[key]) || key;
-      const registered = new Map(tools.map((tool) => [text(tool?.name), tool]));
+      const registered = new Map((probe?.toolDefinitions() ?? []).map((tool) => [text(tool?.name), tool]));
       const readOnProbe = [];
       for (const tool of writeTools) {
         const definition = registered.get(tool.name);
@@ -1255,6 +911,7 @@ export async function run(options = {}) {
         );
       }
     }
+    probe?.dispose();
   }
 
   const scoped = scopeNote(options.scope);

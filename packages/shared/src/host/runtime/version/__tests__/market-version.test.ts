@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bumpedVersionOf, highestVersionOf, visibleLatestVersionOf } from '../version';
+import { bumpedVersionOf, highestVersionOf } from '../version';
+import { visibleLatestVersionOf } from '../version-facts';
 
 describe('版本自增按 SemVer 计算', () => {
   it('稳定版本按 patch / minor / major 升位', () => {

@@ -166,6 +166,7 @@ export interface DiscoverVersionRow {
   readonly compat: DiscoverCompat;
   readonly peer?: string;
   readonly install: DiscoverInstallState;
+  readonly prerelease: boolean;
 }
 
 export interface DiscoverEntry {
@@ -301,6 +302,8 @@ export interface PublishChangelog {
 export interface PublishPreview {
   readonly name: string;
   readonly version: string;
+  readonly latestPublished?: string;
+  readonly nextVersion?: string;
   readonly targetVersion?: string;
   readonly author?: string;
   readonly labels?: readonly string[];

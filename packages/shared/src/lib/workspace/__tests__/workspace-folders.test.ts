@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   folderContainingPath,
+  workspaceDirectoryRootOf,
   workspaceFoldersOf,
   workspaceRootOf,
   type SessionDirectory,
@@ -86,6 +87,41 @@ describe('folderContainingPath', () => {
     expect(folderContainingPath(['/'], '/work/app')).toBe('/');
     expect(folderContainingPath([], '/work/app')).toBeNull();
     expect(folderContainingPath(['/work/app'], '   ')).toBeNull();
+  });
+});
+
+describe('workspaceDirectoryRootOf', () => {
+  const folders = ['/work/main', '/work/app/packages/web', '/work/shared'];
+
+  it('目录落在文件夹里时取该文件夹；落在子目录里也取文件夹根', () => {
+    expect(workspaceDirectoryRootOf(folders, '/work/shared')).toBe('/work/shared');
+    expect(workspaceDirectoryRootOf(folders, '/work/shared/src/view.ts')).toBe('/work/shared');
+  });
+
+  it('交叉文件夹取更深的那个', () => {
+    expect(workspaceDirectoryRootOf(folders, '/work/app/packages/web/src/index.ts')).toBe(
+      '/work/app/packages/web',
+    );
+  });
+
+  it('目录为空或空白时取第一个文件夹（主文件夹）', () => {
+    expect(workspaceDirectoryRootOf(folders, '')).toBe('/work/main');
+    expect(workspaceDirectoryRootOf(folders, '   ')).toBe('/work/main');
+  });
+
+  it('目录不在任何文件夹里时取 trim 后的原目录', () => {
+    expect(workspaceDirectoryRootOf(folders, '  /work/legacy  ')).toBe('/work/legacy');
+    expect(workspaceDirectoryRootOf(folders, '/work/application')).toBe('/work/application');
+  });
+
+  it('没有文件夹时：空目录为空串，非空目录仍取原目录', () => {
+    expect(workspaceDirectoryRootOf([], '')).toBe('');
+    expect(workspaceDirectoryRootOf([], '  /work/legacy  ')).toBe('/work/legacy');
+  });
+
+  it('尾斜杠与 Windows 分隔符、盘符大小写按同一规则归属', () => {
+    expect(workspaceDirectoryRootOf(['/work/shared/'], '/work/shared/src')).toBe('/work/shared/');
+    expect(workspaceDirectoryRootOf(['C:\\work\\app'], 'c:\\work\\app\\src')).toBe('C:\\work\\app');
   });
 });
 

@@ -6,9 +6,16 @@ import type { UnitManifest } from '@dsh-workbench/shared';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import { createSeam } from '@dsh-workbench/shared/host';
 import { createFakeShell, extensionNeedOf, fakeAdapterSet } from '@dsh-workbench/shared/testing';
-import { createMarketService } from '../model/market-routes/market';
+import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 
 const homes: string[] = [];
+const createMarketService = (
+  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+
 
 afterEach(() => {
   for (const home of homes.splice(0)) fs.rmSync(home, { recursive: true, force: true });

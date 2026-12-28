@@ -20,6 +20,7 @@ import { registerWorkbenchSettings } from '@/app/layouts/workbench-settings/opti
 import { WORKSHOP_PAST_TITLES, WORKSHOP_TITLE, diyDraftOptions } from '@/shared/api/diy';
 import { findWorkshop } from '@/shared/api/workshop-state';
 import { installWorkshopPreset } from '@/app/layouts/sidebar/workshop-preset';
+import { createWorkspaceSnapshotAdapter } from '@/shared/api/workspace-snapshot';
 import type { MessagesContribution } from '@dsh-workbench/shared';
 import { assembleClientUnits } from '@/app/units';
 import { unitTitlesOf } from '@/app/units/unit-titles';
@@ -161,9 +162,21 @@ function mount(ctx: DshClientContext): void {
     const snapshot = sessions?.list.getSnapshot();
     return snapshot === undefined ? undefined : currentSessionId(snapshot, false);
   };
+  const workspaceSnapshots = createWorkspaceSnapshotAdapter({
+    workspaces: ctx.workspaces.list,
+    environments: ctx.workspaces.environments,
+  });
   ctx.effect(() => {
-    const dispose = ctx.slots.provideRoot({ hooks: { environments: ctx.workspaces.environments } });
-    return () => dispose();
+    const dispose = ctx.slots.provideRoot({
+      hooks: {
+        environments: workspaceSnapshots.environments,
+        workbenchWorkspaces: workspaceSnapshots.workspaces,
+      },
+    });
+    return () => {
+      dispose();
+      workspaceSnapshots.dispose();
+    };
   }, 'dsh-workbench: environments hook');
   setWriteSessionSource(sessionNow);
   attemptEntry('context-chips', () => installContextChips(ctx, { currentSessionId: sessionNow }));
@@ -190,8 +203,8 @@ function mount(ctx: DshClientContext): void {
 
   const workshopOf = () =>
     findWorkshop(
-      ctx.workspaces.list.getSnapshot().items,
-      ctx.workspaces.environments.getSnapshot(),
+      workspaceSnapshots.workspaces.getSnapshot().items,
+      workspaceSnapshots.environments.getSnapshot(),
     );
 
   const startSessionIn = (workspaceId: string | undefined, prompt?: string): void => {
@@ -229,7 +242,7 @@ function mount(ctx: DshClientContext): void {
     buildModule,
     reloadManifests: () => loadUnitManifests(units),
     openMarket: () => ctx.layout.selectPanel(MARKET_PANEL_ID as MainPanelId),
-    openWorkspace: longTaskWorkspaceOpener(ctx),
+    openWorkspace: longTaskWorkspaceOpener(ctx, workspaceSnapshots),
   });
   mountClientTeardown(ctx, panelColumn);
   attemptEntry('rightbar-column', () => panelColumn.start());
@@ -262,7 +275,7 @@ function mount(ctx: DshClientContext): void {
   const registerOwnSidebar = (): void => {
     if (ownSidebarRegistered) return;
     ownSidebarRegistered = true;
-    const sessionMenu = sessionMenuSeat(ctx), workspaceMenu = workspaceMenuSeat(ctx), shortcuts = shortcutSeat(ctx);
+    const sessionMenu = sessionMenuSeat(ctx), workspaceMenu = workspaceMenuSeat(ctx, workspaceSnapshots), shortcuts = shortcutSeat(ctx);
     ctx.slots.inject('sidebar', function* () {
       yield* sidebarFactories(ctx);
       yield ctx.slots.register(
@@ -330,7 +343,7 @@ function mount(ctx: DshClientContext): void {
   ctx.effect(() => {
     const workshop = workshopOf()?.workspace;
     if (workshop === undefined) return () => undefined;
-    const title = ctx.workspaces.list.getSnapshot().items.find((item) => item.workspaceId === workshop.workspaceId)?.title;
+    const title = workspaceSnapshots.workspaces.getSnapshot().items.find((item) => item.workspaceId === workshop.workspaceId)?.title;
     if (title !== undefined && WORKSHOP_PAST_TITLES.includes(title) && title !== WORKSHOP_TITLE) {
       void ctx.workspaces.rename(workshop.workspaceId as WorkspaceId, WORKSHOP_TITLE).catch((error: unknown) => {
         ctx.logger?.warn?.(
@@ -342,7 +355,7 @@ function mount(ctx: DshClientContext): void {
   }, 'dsh-workbench: 工坊那一行的旧名字换成新名字');
 
   ctx.effect(
-    () => guardedEffect('workshop-preset', () => installWorkshopPreset(ctx)),
+    () => guardedEffect('workshop-preset', () => installWorkshopPreset(ctx, workspaceSnapshots)),
     'dsh-workbench: dsh 自己起的工坊空白会话补上 DIY 模式',
   );
 
@@ -361,7 +374,7 @@ function mount(ctx: DshClientContext): void {
   const approvalDetailInject = () => ({
     t: ctx.locale.bind(LOCALE_NS),
     units: units.all(),
-    renderShell: shellApprovalRenderer(units.declared, () => currentWorkspacePathOf(ctx), () => currentSessionIdOf(ctx)),
+    renderShell: shellApprovalRenderer(units.declared, () => currentWorkspacePathOf(ctx, workspaceSnapshots), () => currentSessionIdOf(ctx, workspaceSnapshots)),
   });
   const inputDockInject = (session: unknown) => ({ t: ctx.locale.bind(LOCALE_NS), flowSessionId: dockSessionId(session) });
   const headerCornerInject = () => ({

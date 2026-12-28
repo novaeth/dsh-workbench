@@ -64,6 +64,7 @@ export type SidebarProps = SidebarActions & {
   renderFactorySlot: RenderFactorySlot;
   t: Translate;
   useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
+  useWorkbenchWorkspaces?: SnapshotSelectorHook<WorkspaceSnapshot> | undefined;
   useEnvironments: SnapshotSelectorHook<readonly EnvironmentView[]>;
   usePanelInfo: SnapshotSelectorHook<PanelInfo>;
   useSessions: SnapshotSelectorHook<SessionsSnapshot>;
@@ -77,7 +78,8 @@ export type SidebarProps = SidebarActions & {
 };
 
 function useSidebarState(props: SidebarProps) {
-  const { useWorkspaces, usePanelInfo } = props;
+  const { usePanelInfo } = props;
+  const useWorkspaces = props.useWorkbenchWorkspaces ?? props.useWorkspaces;
   const canCreateSession = (props.useRemoteAccess ?? (() => true))('session/create');
   const newShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.new'));
   const searchShortcut = props.useShortcuts((rows) => rows.find((row) => row.id === 'session.search'));

@@ -55,6 +55,16 @@ describe('发布状态：同一份事实的投影', () => {
     expect(text).not.toContain('未提供 target');
   });
 
+  it('非市场出口也读顶层版本事实：给出已发布最高与下一版建议', () => {
+    const text = publishStatusOf(
+      { ...MARKET, market: undefined, latestPublished: '1.2.8', nextVersion: '1.2.9' },
+      { now: NOW },
+    );
+    expect(text).toContain('高于 1.2.8');
+    expect(text).toContain('不低于 1.2.8');
+    expect(text).toContain('例如 1.2.9');
+  });
+
   it('已安装时说明本机那一份不随发布更新；没装就不提', () => {
     const installed = publishStatusOf(MARKET, { installed: true });
     expect(installed).toContain('本机：已安装的那一份不随发布更新');

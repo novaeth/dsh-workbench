@@ -51,6 +51,7 @@ import { syncModuleRows } from '@/shared/api/host/module/module-rows-sync';
 import { createNeedsRun } from '../market-transaction/market-needs-run';
 import type { PluginLedger } from '../publish/plugin-ledger';
 import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import type {
   BundleInstallOptions,
   BundleInstallOutcome,
@@ -92,7 +93,7 @@ export function createMarketService(options: {
   dshHome?: (() => string) | undefined;
   profileName?: (() => string | null) | undefined;
   selfUpdate?: ((request: SelfUpdateRequest, onError: (message: string) => void) => SelfUpdateStart) | undefined;
-  prereleaseChannels?: (() => readonly string[]) | undefined;
+  readPrereleaseChannels: PrereleaseChannelsOf;
   reconcile?: ((rows: readonly string[]) => Promise<ProfileReload>) | undefined;
   runMigration?: WorkbenchFollowUpDeps['runMigration'];
   logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
@@ -122,7 +123,7 @@ export function createMarketService(options: {
     references,
     dshHome,
     profileName,
-    prereleaseChannels,
+    readPrereleaseChannels,
     reconcile,
     installRelease,
     removeReleaseBin,
@@ -315,7 +316,7 @@ export function createMarketService(options: {
     runAll,
     claimedBy: (plugin) => pluginUsersOf(plugin),
     ...(references === undefined ? {} : { references }),
-    ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
+    readPrereleaseChannels,
     ...(logger === undefined ? {} : { logger }),
     readRegistry: (pkg) =>
       profileDir === undefined || profileDir === null ? undefined : userRegistryOf(profileDir, pkg),
@@ -458,7 +459,7 @@ export function createMarketService(options: {
         ...(profile === undefined ? {} : { profile, profileName: profile }),
         ...(profileDir === undefined || profileDir === null ? {} : { profileDir }),
         ...(home === undefined ? {} : { dshHome: home }),
-        ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
+        readPrereleaseChannels,
         ...(options?.approvedBuilds === undefined ? {} : { approvedBuilds: options.approvedBuilds }),
         buildPolicyDirs: supply.modules.buildPolicyDirs?.() ?? [],
         routeDeps: routeDeps(manager),
@@ -499,7 +500,7 @@ export function createMarketService(options: {
           }
         },
         ...(options.selfUpdate === undefined ? {} : { selfUpdate: options.selfUpdate }),
-        ...(prereleaseChannels === undefined ? {} : { prereleaseChannels }),
+        readPrereleaseChannels,
         running: runningVersionOf(import.meta.url),
         dshVersion: () => dshVersionIn(installAnchor),
         ...(logger === undefined ? {} : { logger }),

@@ -54,7 +54,7 @@ export function createDiyRig() {
   let previousRuntimeRoot: string | undefined;
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-diy-tool-'));
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wb-diy-tool-')));
     previousRuntimeRoot = process.env.DSH_WORKBENCH_HOME;
     process.env.DSH_WORKBENCH_HOME = path.join(root, 'workbench');
     fs.mkdirSync(WORKSHOP(), { recursive: true });

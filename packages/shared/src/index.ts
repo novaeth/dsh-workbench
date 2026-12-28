@@ -78,6 +78,7 @@ export * from './contract/protocol/sidebar-edition.js';
 export * from './contract/protocol/tool-names.js';
 export * from './contract/protocol/unit-manifests.js';
 export * from './contract/protocol/workbench-settings.js';
+export * from './contract/protocol/workspace-folders.js';
 export * from './contract/readers/cli.js';
 export * from './contract/readers/command.js';
 export * from './contract/readers/data.js';

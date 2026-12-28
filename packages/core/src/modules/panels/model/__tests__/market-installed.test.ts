@@ -3,7 +3,11 @@ import type { MarketIndex, MarketSourceConfig } from '@dsh-workbench/shared/cont
 import type { ProfileModule } from '@dsh-workbench/shared/host';
 import type { IndexRead } from '@/shared/api/host/market/market-index-fetch';
 import { compareVersions } from '@dsh-workbench/shared/host';
-import { installedFromIndexes, marketInstalledPortsOf } from '../market-transaction/market-installed';
+import {
+  installedFromIndexes as installedFromIndexesOf,
+  marketInstalledPortsOf,
+  type InstalledIndexInput,
+} from '../market-transaction/market-installed';
 
 const source = (id: string, url = 'https://host/org/repo.git'): MarketSourceConfig => ({
   id,
@@ -41,6 +45,16 @@ const newer = (latest: string, installed: string): boolean =>
   latest.localeCompare(installed, undefined, { numeric: true }) > 0;
 
 const semverNewer = (latest: string, installed: string): boolean => (compareVersions(latest, installed) ?? 0) > 0;
+
+const installedFromIndexes = (
+  options: Omit<InstalledIndexInput, 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: InstalledIndexInput['readPrereleaseChannels'];
+  },
+) =>
+  installedFromIndexesOf({
+    ...options,
+    readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []),
+  });
 
 const SPEC_HTTPS = 'git+https://host/org/repo.git#' + 'a'.repeat(40) + '&path:/packages/@t/a';
 const SPEC_SSH = 'git+ssh://git@host/org/repo.git#' + 'a'.repeat(40) + '&path:/packages/@t/a';
@@ -204,13 +218,13 @@ describe('已安装页问索引：谁有新版本', () => {
       isNewer: semverNewer,
     };
     expect(await installedFromIndexes(base)).toEqual([]);
-    const opened = await installedFromIndexes({ ...base, prereleaseChannels: () => ['alpha'] });
+    const opened = await installedFromIndexes({ ...base, readPrereleaseChannels: () => ['alpha'] });
     expect(opened).toHaveLength(1);
     expect(opened[0]?.version).toBe('1.9.0-alpha.0');
     const installedAlpha = await installedFromIndexes({
       ...base,
       modules: [moduleOf('@t/a', '1.9.0-alpha.1', 'a')],
-      prereleaseChannels: () => [],
+      readPrereleaseChannels: () => [],
     });
     expect(installedAlpha).toEqual([]);
   });
@@ -234,7 +248,7 @@ describe('已安装页问索引：谁有新版本', () => {
       modules: [moduleOf('@t/a', '1.9.0-alpha.0', 'a')],
       dependencyOf: () => undefined,
       isNewer: semverNewer,
-      prereleaseChannels: () => ['alpha'],
+      readPrereleaseChannels: () => ['alpha'],
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]?.version).toBe('1.9.0');

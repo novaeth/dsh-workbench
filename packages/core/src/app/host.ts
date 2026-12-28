@@ -29,6 +29,7 @@ import { registerWorkshopSession } from '@/shared/api/host/workbench/workshop-se
 import { WORKBENCH_ADAPTERS, needsOf, resolveAdapterSet, type AdapterSet, type NeedProbeInput, type WorkbenchConfig } from '@dsh-workbench/shared/host';
 import { UNIT_MANIFESTS_ROUTE } from '@dsh-workbench/shared/contract/protocol/unit-manifests';
 import { LONG_TASKS_ROUTE } from '@dsh-workbench/shared/contract/protocol/long-tasks';
+import { WORKSPACE_FOLDERS_ROUTE } from '@dsh-workbench/shared/contract/protocol/workspace-folders';
 import { shellLongTaskRows } from '@/shared/api/host/unit/long-tasks';
 import { createContextInjector, installContextInject, type ContextRenderer } from '@/shared/api/host/prompt/context-inject';
 import type { DshHostContext, UnitCall, ToolScopeContext } from '@dsh-workbench/shared/host';
@@ -49,7 +50,7 @@ import { mountRecentSeats } from '@/modules/sessions/model/recent-seat-host';
 import { mountWorkbenchModuleRows } from '@/shared/api/host/workbench/workbench-module-rows';
 import { createPresetScope } from '@/shared/api/host/prompt/preset-scope';
 import { createClosedReasonOf } from '@/shared/api/host/tool/closed-tool-gate';
-import { effectiveWorkspaceOf } from '@/shared/api/host/workbench/workspace-root';
+import { effectiveWorkspaceOf, workspaceFolderPathsOf } from '@/shared/api/host/workbench/workspace-root';
 import { registerWorkbenchPriority } from '@/shared/api/host/workbench/workbench-priority';
 import { registerDiyFlowPrompt } from '@/shared/api/host/diy/diy-flow-prompt';
 import { registerWorkbenchEnvironment } from '@/shared/api/host/workbench/workbench-environment';
@@ -110,6 +111,7 @@ export async function apply(ctx: DshHostContext, config?: WorkbenchConfig): Prom
     diag: diagRoutesOf(workbenchRoot(), diagHostOf(ctx)),
     runGit,
   });
+  routes[WORKSPACE_FOLDERS_ROUTE] = () => workspaceFolderPathsOf(ctx);
   mountRecentSeats({ ctx, routes, bump: (names) => facts.bump(names) });
   const diagRecorder = diagRoutesOf(workbenchRoot(), diagHostOf(ctx)).recorder;
   const baseHealth = routes.health;

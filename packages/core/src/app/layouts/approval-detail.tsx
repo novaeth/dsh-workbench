@@ -1,4 +1,4 @@
-import { Fragment, createElement as h, useEffect, useMemo, useState } from 'react';
+import { Fragment, createElement as h, useEffect, useRef, useState } from 'react';
 import type {
   ApprovalDetailProps,
   ApprovalInput,
@@ -18,12 +18,10 @@ import {
   approvalScreenOf,
   approvalViewOf,
   pluginToolIndexOf,
-  type ApprovalScreenDeps,
   type ApprovalScreenId,
-  type ApprovalScreenLoaded,
   type ApprovalScreenSpec,
 } from './approval-screens';
-import { textOf } from './approval-rows';
+import type { ApprovalLoad, ApprovalScreenLoaded } from './approval-load';
 
 export type { ApprovalRow } from './approval-rows';
 export {
@@ -49,28 +47,19 @@ export interface ApprovalPlanView {
   readonly warn?: string | undefined;
 }
 
-function runScreenLoad(
-  screen: ApprovalScreenSpec,
-  input: ApprovalInput,
-  deps: ApprovalScreenDeps,
-  fallback: ApprovalScreenLoaded,
-  setLoaded: (value: ApprovalScreenLoaded) => void,
-): () => void {
-  let live = true;
-  const pending = screen.load?.(input, deps);
-  if (pending !== undefined) {
-    void pending.then(
-      (value) => {
-        if (live) setLoaded(value);
-      },
-      () => {
-        if (live) setLoaded(fallback);
-      },
-    );
-  }
-  return () => {
-    live = false;
-  };
+function useApprovalScreenLoad(load: ApprovalLoad | undefined): ApprovalScreenLoaded {
+  const [loaded, setLoaded] = useState<ApprovalScreenLoaded>({});
+  const latest = useRef(load);
+  useEffect(() => {
+    latest.current = load;
+  });
+  const key = load?.key;
+  useEffect(() => {
+    const active = latest.current;
+    if (active === undefined) return undefined;
+    return active.start(setLoaded);
+  }, [key]);
+  return loaded;
 }
 
 function PublishChangelogSeat({
@@ -126,35 +115,9 @@ function PublishApprovalSeat({
   readonly workspace: string | undefined;
   readonly session: string | undefined;
 }) {
-  const tool = input.tool;
-  const unit = textOf(input.args, 'unit');
-  const version = textOf(input.args, 'version');
-  const author = textOf(input.args, 'author');
-  const note = typeof input.args['changelogNote'] === 'string' ? input.args['changelogNote'] : '';
-  const changelogType = textOf(input.args, 'changelogType');
-  const target = textOf(input.args, 'target');
-  const source = textOf(input.args, 'source');
-  const loadInput = useMemo<ApprovalInput>(
-    () => ({
-      tool,
-      args: {
-        unit,
-        version,
-        author,
-        changelogNote: note,
-        changelogType,
-        target,
-        source,
-      },
-    }),
-    [tool, unit, version, author, note, changelogType, target, source],
-  );
-  const [loaded, setLoaded] = useState<ApprovalScreenLoaded>({});
-  useEffect(
-    () => runScreenLoad(screen, loadInput, { workspace, session }, { preview: null }, setLoaded),
-    [screen, loadInput, workspace, session],
-  );
-  const view = approvalViewOf(input, t, { workspace, session }, loaded);
+  const deps = { workspace, session };
+  const loaded = useApprovalScreenLoad(screen.load?.(input, deps));
+  const view = approvalViewOf(input, t, deps, loaded);
   return h(
     ApprovalPlan,
     { rows: view?.rows ?? [] },
@@ -171,13 +134,7 @@ function MarketSourceApprovalSeat({
   readonly input: ApprovalInput;
   readonly t: Translate;
 }) {
-  const tool = input.tool;
-  const loadInput = useMemo<ApprovalInput>(() => ({ tool, args: {} }), [tool]);
-  const [loaded, setLoaded] = useState<ApprovalScreenLoaded>({});
-  useEffect(
-    () => runScreenLoad(screen, loadInput, {}, { marketSources: null }, setLoaded),
-    [screen, loadInput],
-  );
+  const loaded = useApprovalScreenLoad(screen.load?.(input, {}));
   const view = approvalViewOf(input, t, {}, loaded);
   return h(ApprovalPlan, { rows: view?.rows ?? [] });
 }

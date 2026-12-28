@@ -44,7 +44,7 @@ import { applyPanelsPref, PANELS_PREF_RESOURCE } from './model/tools/prefs';
 import { panelsFactsOf } from './model/unit/handoff';
 import { createPanelsService } from './model/service';
 import { panelRoutes } from './model/routes';
-import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '@/shared/api/host/workbench/workbench-settings';
+import { prereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { createPluginLedger } from './model/publish/plugin-ledger';
 import { pluginPanelRefs } from './model/publish/plugin-panel';
 import { installedPlugins, pluginRoutes } from './model/publish/plugin-section';
@@ -189,8 +189,7 @@ export const panelsHost: UnitOwnedFace = {
         return entry === undefined ? undefined : pluginDirOf(entry, ledger.pluginFiles);
       },
     });
-    const prereleaseChannels = (): readonly string[] =>
-      (ctx.get(WORKBENCH_SETTINGS_SERVICE) as WorkbenchSettingsStore | undefined)?.read().prereleaseChannels ?? [];
+    const readPrereleaseChannels = prereleaseChannelsOf(ctx);
     const reconcile = createProfileReconcile(ctx);
     const seam = seamOf(ctx);
     const git = seam === undefined ? runGitProcess : createGitRunner(seam);
@@ -212,7 +211,7 @@ export const panelsHost: UnitOwnedFace = {
       installed: (pkg) => roster().packageOf(pkg).module,
       modules: () => roster().modules(),
       workbench: (pkg) => roster().packageOf(pkg).profilePackage,
-      prereleaseChannels,
+      readPrereleaseChannels,
       reconcile,
       registries: supply.modules.createRegistryNotebook(profileDir),
       profileDir, installAnchor: dshInstallAnchorOf(ctx),
@@ -249,7 +248,7 @@ export const panelsHost: UnitOwnedFace = {
       readSources: () => marketSources.read(), cached: (source) => marketIndex.cached(source)?.index,
       dependencyOf: dependencyReader(profileDir), isNewer: supply.modules.isNewerVersion,
       preferred: (host) => marketSources.read().transports?.[host],
-      prereleaseChannels,
+      readPrereleaseChannels,
       probeGit: (url) => probeGitAddressCached(url, { timeoutMs: 4000, runGit: git }).then((one) => one.status),
       probeUnit: probe === undefined ? undefined : (unit) => probe(unit, { force: false }),
       plugins: () => installedPlugins({ ledger, check: false, supply: supply.env, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), ...(seam === undefined ? {} : { seam }) }),
@@ -277,7 +276,7 @@ export const panelsHost: UnitOwnedFace = {
         }
       },
       seam,
-      prereleaseChannels,
+      readPrereleaseChannels,
       ...(logger === undefined ? {} : { logger }),
     });
 
@@ -337,7 +336,7 @@ export const panelsHost: UnitOwnedFace = {
     return {
       routes: {
         ...panelRoutes(panels, values),
-        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply: supply.env, journal: marketJournal, ...(seam === undefined ? {} : { seam }), prereleaseChannels }),
+        ...pluginRoutes({ ledger, readRegistry: (pkg) => userRegistryOf(profileDir, pkg), supply: supply.env, journal: marketJournal, ...(seam === undefined ? {} : { seam }), readPrereleaseChannels }),
         ...diyDebugRoutes(debug),
         ...diyFlowRoutes(diyRuns),
         ...diyRecordRoutes(record),
@@ -371,6 +370,7 @@ export const panelsHost: UnitOwnedFace = {
           previewOf: publishPreviewOf,
           inferredAuthorOf: inferredAuthor,
           state: diyState,
+          readPrereleaseChannels,
           ...(installRuns === undefined ? {} : { installRuns }),
           record,
           recordFlow: recordFlowOf(diyRuns),

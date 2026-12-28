@@ -172,7 +172,7 @@ describe('「已安装 opencli 插件」那一段的数据：台账说了算', (
     const ledger = rig();
     ledger.intend({ package: PKG, registry: REGISTRY });
     const fake = planShellOf('1.0.24', '1.0.25');
-    const handler = pluginRoutes({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell) })[INSTALLED_PLUGINS_ROUTE];
+    const handler = pluginRoutes({ supply: fakeSupplyPort().env, ledger, seam: fakeSeamOf(fake.shell), readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     const answer = (await handler?.(new URLSearchParams())) as {
       ok: boolean;

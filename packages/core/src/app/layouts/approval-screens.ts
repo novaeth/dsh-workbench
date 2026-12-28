@@ -29,7 +29,12 @@ import {
   PANELS_RESET_TOOL,
   PANELS_SHOW_TOOL,
 } from '@/modules/panels/client';
-import { readMarketSources, readPublishPreview } from '@/shared/hooks/data/market-queries';
+import {
+  marketApprovalLoad,
+  publishApprovalLoad,
+  type ApprovalLoadFactory,
+  type ApprovalScreenLoaded,
+} from './approval-load';
 import {
   debugApprovalRows,
   moduleOperationRows,
@@ -263,11 +268,6 @@ export interface ApprovalScreenDeps {
   readonly session?: string | undefined;
 }
 
-export interface ApprovalScreenLoaded {
-  readonly preview?: PublishPreview | null | undefined;
-  readonly marketSources?: MarketSourcesPayload | null | undefined;
-}
-
 export type ApprovalScreenId =
   | 'publish'
   | 'market'
@@ -292,33 +292,14 @@ export interface ApprovalScreenSpec {
     loaded: ApprovalScreenLoaded,
   ) => readonly ApprovalRow[];
   readonly warn?: (input: ApprovalInput, t: Translate) => string | undefined;
-  readonly load?: (input: ApprovalInput, deps: ApprovalScreenDeps) => Promise<ApprovalScreenLoaded> | undefined;
-  readonly loadKey?: (input: ApprovalInput, deps: ApprovalScreenDeps) => string;
-}
-
-const PREVIEW_ARGS = [
-  'unit',
-  'version',
-  'author',
-  'changelogNote',
-  'changelogType',
-  'target',
-  'source',
-] as const;
-
-function previewKeyOf(input: ApprovalInput, deps: ApprovalScreenDeps): string {
-  return [
-    ...PREVIEW_ARGS.map((key) => String(input.args[key] ?? '')),
-    deps.workspace ?? '',
-    deps.session ?? '',
-  ].join('\u0000');
+  readonly load?: ApprovalLoadFactory;
 }
 
 function screenOf(
   id: ApprovalScreenId,
   matches: ApprovalScreenSpec['matches'],
   rows: ApprovalScreenSpec['rows'],
-  extra: Partial<Pick<ApprovalScreenSpec, 'warn' | 'load' | 'loadKey'>> = {},
+  extra: Partial<Pick<ApprovalScreenSpec, 'warn' | 'load'>> = {},
 ): ApprovalScreenSpec {
   return { id, matches, rows, ...extra };
 }
@@ -329,23 +310,7 @@ export const APPROVAL_SCREENS: readonly ApprovalScreenSpec[] = [
     (input) => input.tool === DIY_PUBLISH_TOOL,
     (input, t, _deps, loaded) => publishRows(input.args, loaded.preview, t),
     {
-      loadKey: previewKeyOf,
-      load: (input, deps) => {
-        const args = input.args;
-        const unit = textOf(args, 'unit');
-        if (unit === '') return Promise.resolve({ preview: null });
-        const version = textOf(args, 'version');
-        const author = textOf(args, 'author');
-        const changelog = typeof args['changelogNote'] === 'string' ? args['changelogNote'] : '';
-        const changelogType = textOf(args, 'changelogType');
-        const target = textOf(args, 'target');
-        const source = textOf(args, 'source');
-        const workspace = deps.workspace;
-        const session = deps.session;
-        return readPublishPreview(unit, version, author, changelog, changelogType, workspace, target, source, session).then(
-          (response) => ({ preview: response.ok ? response.preview : null }),
-        );
-      },
+      load: publishApprovalLoad,
     },
   ),
   screenOf(
@@ -353,11 +318,7 @@ export const APPROVAL_SCREENS: readonly ApprovalScreenSpec[] = [
     (input) => input.tool === MARKET_ENABLE_TOOL || input.tool === MARKET_DISABLE_TOOL,
     (input, t, _deps, loaded) => marketSourceRows(input.tool, input.args, loaded.marketSources, t),
     {
-      loadKey: () => 'market-sources',
-      load: () =>
-        readMarketSources().then((response) => ({
-          marketSources: response.ok ? { sources: response.sources, selected: response.selected } : null,
-        })),
+      load: marketApprovalLoad,
     },
   ),
   screenOf('plan', (input) => input.tool === DIY_PLAN_TOOL, (input, t) => planApprovalRows(input.args, t)),

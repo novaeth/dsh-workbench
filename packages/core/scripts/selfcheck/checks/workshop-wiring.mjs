@@ -76,22 +76,7 @@ export const checks = [
       );
     },
   },
-  {
-    title: '★ 工坊骨架把 pnpm 与 store/cache 钉死在工坊内（否则 agent 的 install 会被沙箱拒）',
-    run(_ctx, report) {
-      const seed = seedWorkshop();
-      const seedBits = [
-        ['钉住 pnpm', '"packageManager": "$PNPM_PIN"'],
-        ['store 在工坊内', 'store-dir=$DIY_DIR/.pnpm-store'],
-        ['cache 在工坊内', 'cache-dir=$DIY_DIR/.npm-cache'],
-      ].filter(([, needle]) => !seed.includes(needle));
-      report(
-        '★ 工坊骨架把 pnpm 与 store/cache 钉死在工坊内（否则 agent 的 install 会被沙箱拒）',
-        seedBits.length === 0,
-        seedBits.map(([label]) => label).join('、'),
-      );
-    },
-  },
+
   {
 
     title: '★ 可写根由产品代码声明，不进 profile / bundle 任何一层',
@@ -123,6 +108,7 @@ export const checks = [
           const wanted = [
             'scripts/seed-profile.sh',
             'scripts/seed-workshop.sh',
+            'scripts/seed-workshop-runner.mjs',
             'scripts/clone-profile.mjs',
             'scripts/create-workbench.mjs',
             'scripts/patch-blocks.mjs',

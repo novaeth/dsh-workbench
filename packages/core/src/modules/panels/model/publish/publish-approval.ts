@@ -1,7 +1,5 @@
 import {
-  bumpedVersionOf,
-  compareVersions,
-  isValidVersion,
+  publishVersionOf,
   type ApprovalCall,
   type ApprovalDetail,
   type ApprovalVerdict,
@@ -136,27 +134,34 @@ export function publishVerdict(
   const label = unit === '' ? '工作台模块' : `工作台模块 [${unit}]`;
   const labelEn = unit === '' ? 'the workbench module' : `the workbench module [${unit}]`;
   const askedVersion = textOf(raw, 'version');
-  const isBumpKeyword = ['patch', 'minor', 'major'].includes(askedVersion);
-  const absoluteVersion = askedVersion !== '' && !isBumpKeyword;
   const localVersion = found?.version ?? '';
-  const nextVersion = found?.market?.nextVersion ?? '';
-  const latestPublished = found?.market?.latestPublished ?? '';
-  if (!refresh && absoluteVersion && !isValidVersion(askedVersion)) {
-    return {
-      kind: 'deny',
-      reason:
-        `version 要写 x.y.z 或 x.y.z-alpha.0 这类 SemVer 预发布（也可以写 patch / minor / major）；「${askedVersion}」不是版本号。` +
-        (latestPublished === '' ? '' : `已发布的最高版本是 ${latestPublished}。`),
-    };
-  }
-  const askedTargetVersion = isBumpKeyword
-    ? bumpedVersionOf(localVersion, askedVersion)
-    : absoluteVersion
-      ? askedVersion
-      : '';
-  if (!refresh && absoluteVersion) {
-    const localOrder = localVersion === '' ? undefined : compareVersions(askedVersion, localVersion);
-    if (localOrder !== undefined && localOrder < 0) {
+  const nextVersion = found?.nextVersion ?? found?.market?.nextVersion ?? '';
+  const latestPublished = found?.latestPublished ?? found?.market?.latestPublished ?? '';
+  const isBumpKeyword = askedVersion === 'patch' || askedVersion === 'minor' || askedVersion === 'major';
+  const decision =
+    !refresh && askedVersion !== '' && (found !== null || !isBumpKeyword)
+      ? publishVersionOf({
+          local: localVersion,
+          ...(latestPublished === '' ? {} : { latestPublished }),
+          asked: askedVersion,
+        })
+      : undefined;
+  if (decision !== undefined && decision.kind !== 'resolved') {
+    if (decision.kind === 'invalid' && decision.source === 'bump') {
+      return {
+        kind: 'deny',
+        reason: `读不到模块当前版本（${localVersion === '' ? '空' : localVersion}），无法按 ${askedVersion} 算出目标版本；先在 package.json 写好版本号。`,
+      };
+    }
+    if (decision.kind === 'invalid') {
+      return {
+        kind: 'deny',
+        reason:
+          `version 要写 x.y.z 或 x.y.z-alpha.0 这类 SemVer 预发布（也可以写 patch / minor / major）；「${askedVersion}」不是版本号。` +
+          (latestPublished === '' ? '' : `已发布的最高版本是 ${latestPublished}。`),
+      };
+    }
+    if (decision.kind === 'below-local') {
       return {
         kind: 'deny',
         reason:
@@ -166,8 +171,7 @@ export function publishVerdict(
             : `；市场上已发布的最高版本是 ${latestPublished}，新版本要严格高于它。`),
       };
     }
-    const publishedOrder = latestPublished === '' ? undefined : compareVersions(askedVersion, latestPublished);
-    if (publishedOrder !== undefined && publishedOrder <= 0) {
+    if (decision.kind === 'not-above-published') {
       return {
         kind: 'deny',
         reason:
@@ -176,18 +180,10 @@ export function publishVerdict(
           '市场里的版本只往上走；要按变更升一档就写 patch / minor / major，让工具链自己算。',
       };
     }
+    return { kind: 'deny', reason: '发布版本决策失败；请重新确认 version 后重试。' };
   }
-  if (!refresh && isBumpKeyword && askedTargetVersion !== undefined && latestPublished !== '') {
-    const order = compareVersions(askedTargetVersion, latestPublished);
-    if (order !== undefined && order <= 0) {
-      return {
-        kind: 'deny',
-        reason:
-          `version=${askedVersion} 算出来的是 ${askedTargetVersion}，不高于市场上已发布的最高版本 ${latestPublished}；` +
-          '版本只往上走，换一个更大的档位或直接写绝对版本号。',
-      };
-    }
-  }
+  const askedTargetVersion =
+    askedVersion === '' ? '' : decision?.kind === 'resolved' ? decision.version : '';
   if (!refresh && target !== 'local' && askedVersion === '') {
     const sourceId = found?.market?.sourceId ?? '';
     const wanted = [
@@ -205,7 +201,7 @@ export function publishVerdict(
       kind: 'deny',
       reason: [
         `发布坐标未定全，这次还没进审批：${wanted}；version 也没给。`,
-        `version 自己定：patch / minor / major 让工具链按变更算，或写一个绝对版本（${bound}${example}）。`,
+        `version 自己定：patch / minor / major 以已发布最高版本与当前版本中较高者为基线升一档，或写一个绝对版本（${bound}${example}）。`,
         ...(gaps.length === 0 ? [] : [`发布前还会检查：${gaps.join('；')}。`]),
       ].join('\n'),
     };

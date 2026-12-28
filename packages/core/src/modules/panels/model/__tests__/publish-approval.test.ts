@@ -148,6 +148,22 @@ describe('发布审批：坐标先判后问', () => {
     expect(reason).toContain('不低于 0.1.2');
   });
 
+  it('非市场出口也读顶层版本事实：绝对版本不高于已发布最高仍拒绝', () => {
+    const preview: PublishPreview = {
+      ...PREVIEW,
+      market: undefined,
+      registry: 'https://npm.example.test/',
+      latestPublished: '1.2.8',
+      nextVersion: '1.2.9',
+    };
+    const verdict = publishVerdict(
+      { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'team', version: '1.2.8' } },
+      previewOf(preview),
+    );
+    expect(verdict.kind).toBe('deny');
+    expect(verdict.kind === 'deny' ? verdict.reason : '').toContain('最高版本是 1.2.8');
+  });
+
   it('组合表：refresh 带 version / 非市场 refresh / local 带 verify / 非市场带 source 都拒绝', () => {
     const denyOf = (argumentsOf: Record<string, unknown>): string => {
       const verdict = publishVerdict({ name: 'workbench_diy_publish', arguments: argumentsOf }, previewOf(PREVIEW));
@@ -200,15 +216,14 @@ describe('预发布版本与转正式版：按 SemVer 比较', () => {
     expect(reason).not.toContain('@t/demo@1.8.1-alpha.1');
   });
 
-  it('档位算出的目标版本不高于已发布的最高版本：拒绝', () => {
+  it('档位从已发布最高版本起算：本地 1.8.0、市场最高 1.9.0 时 minor 给出 1.10.0', () => {
     const verdict = publishVerdict(
       { name: 'workbench_diy_publish', arguments: { unit: 'demo', target: 'market', version: 'minor' } },
       previewOf(marketPreview('1.8.0', '1.9.0', '1.9.1')),
     );
-    expect(verdict.kind).toBe('deny');
-    const reason = verdict.kind === 'deny' ? verdict.reason : '';
-    expect(reason).toContain('1.9.0');
-    expect(reason).toContain('最高版本');
+    expect(verdict.kind).toBe('ask');
+    const reason = verdict.kind === 'ask' ? verdict.reason : '';
+    expect(reason).toContain('@t/demo@1.10.0');
   });
 
   it('绝对版本低于本地未发布版本：拒绝', () => {

@@ -16,6 +16,7 @@ import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundl
 import { approveBuildsOrProblem } from './market-pending-builds';
 import { replaceRouted, type ReplaceBundleDeps } from '../market-routes/market-route';
 import { verifyBundleUpdate } from './market-verify';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import { swapExternally } from './market-swap-stuck';
 import { UNPROBED_VERSION_PROBLEM, resolveWorkbenchReleasePackages } from './market-workbench-update';
 import type { ActionProgressReport, BundleInstallOutcome } from './market-types';
@@ -35,7 +36,7 @@ export interface BundleUpdateDeps {
   readonly profileDir?: string | null | undefined;
   readonly dshHome?: string | undefined;
   readonly profileName?: string | undefined;
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
   readonly approvedBuilds?: readonly string[] | undefined;
   readonly buildPolicyDirs?: readonly string[] | undefined;
   readonly report?: ActionProgressReport | undefined;
@@ -150,7 +151,7 @@ export async function updateModuleBundle(
           name: pkg,
           registry,
           force: true,
-          prereleaseChannels: deps.prereleaseChannels?.() ?? [],
+          prereleaseChannels: deps.readPrereleaseChannels(),
         });
   if (latest !== undefined && supply.modules.isNewerVersion(before, latest)) return null;
   const running = deps.runningVersion ?? runningVersionOf(import.meta.url);

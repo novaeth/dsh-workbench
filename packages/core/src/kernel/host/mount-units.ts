@@ -10,6 +10,7 @@ import {
   createHostKit,
   createLongTaskHost,
   createUnitSeam,
+  declaredEnvOf,
   hostSurface,
   scopedDataReader,
   workbenchRoot,
@@ -130,14 +131,6 @@ export interface UnitsPlan {
 export function failureReasonOf(error: unknown): string {
   if (error instanceof Error) return error.message;
   return typeof error === 'string' ? error : String(error);
-}
-
-function declaredEnvOf(manifest: UnitManifest): Readonly<Record<string, string | undefined>> {
-  const out: Record<string, string | undefined> = {};
-  for (const need of manifest.needs ?? []) {
-    if (need.kind === 'env') out[need.name] = process.env[need.name];
-  }
-  return out;
 }
 
 function unitSeamOf(seam: Seam | undefined, unit: string, manifest: UnitManifest): UnitSeam | undefined {

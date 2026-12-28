@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import type { Translate } from '@dsh-workbench/shared';
-import { useAddModule } from '../market/add/use-add-module';
+import { createAddModuleSession } from '../market/add/add-module-session';
 import { useMarketReload, type MarketReloadInput } from '../market/market/use-market-reload';
+import { addModuleHarness } from '../market/__tests__/add-module-session-harness';
 
 const capability = vi.hoisted(() => {
   const order: string[] = [];
@@ -79,44 +79,6 @@ vi.mock('react', () => ({
   },
 }));
 
-const write = vi.hoisted(() => ({
-  busy: false,
-  failed: null,
-  detail: null,
-  send: vi.fn(async () => ({
-    ok: true,
-    value: {
-      change: { application: 'applied' },
-      module: { kind: 'module', unit: 'demo' },
-      supply: {},
-    },
-  })),
-  fail: vi.fn(),
-  clear: vi.fn(),
-}));
-
-vi.mock('@/shared/hooks/runtime/use-host-write', () => ({ useHostWrite: () => write }));
-vi.mock('@/shared/hooks/data/use-visible-busy', () => ({
-  useVisibleBusy: () => ({ busy: false, settling: false }),
-}));
-vi.mock('@/shared/hooks/data/bundle-queries', () => ({
-  readBundleInspection: vi.fn(() => new Promise(() => undefined)),
-  readBundleRegistries: vi.fn(async () => ({
-    ok: true,
-    registries: {
-      registry: 'https://registry.npmjs.org',
-      resolved: 'https://registry.npmjs.org',
-      fallbackRegistries: [],
-    },
-  })),
-}));
-vi.mock('@/app/layouts/rightbar/market-state/market-action-runtime', () => ({
-  beginMarketAddTask: vi.fn(() => true),
-  failMarketAddTask: vi.fn(),
-  markMarketAddTaskUnresponsive: vi.fn(),
-  settleMarketAddTask: vi.fn(),
-}));
-
 function render<T>(run: () => T): T {
   hooks.cursor = 0;
   hooks.values = [];
@@ -130,25 +92,10 @@ function render<T>(run: () => T): T {
   return result;
 }
 
-async function flush(): Promise<void> {
-  for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
-}
-
 const HERE = new URL('../', import.meta.url);
 const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
 
 describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线判据）', () => {
-  it('★ 市场页发的就是行快照那同一个 id（不是照行状态另算一份）', () => {
-    const view = read('rightbar/market-sections/MarketView.tsx');
-    const scene = read('market/market/market-scene.ts');
-
-    expect(scene).toContain('const busyId = heldIdOf(pending, steady.held);');
-    expect(view).toContain('usePublishMarketBusy(busyId);');
-    expect(read('rightbar/market-state/market-busy.ts')).toContain(
-      'publishMarketBusy(id === null ? [] : [id]);',
-    );
-  });
-
   it('★ 入口徽标只读市场端点算出的 badge，不再另算一份', () => {
     const panel = read('market/panel.tsx');
     const scene = read('market/market/market-scene.ts');
@@ -159,12 +106,6 @@ describe('左栏那枚徽标：更新跑着的那一单元不许点亮（接线�
     expect(panel).not.toContain('marketHintOf');
   });
 
-  it('★ 发布方与读取方是同一份事实（各自造集合 = 会漂的第二份口径）', () => {
-    const busy = read('rightbar/market-state/market-busy.ts');
-
-    expect(busy).toContain('export function publishMarketBusy');
-    expect(busy).toContain('export function useMarketBusy');
-  });
 });
 
 describe('装的过程中 / 刚装完那一下：只读市场端点（接线判据）', () => {
@@ -248,30 +189,25 @@ describe('能力结论的意图级接线', () => {
   });
 
   it('★ 安装落地后按 applied unit 丢弃旧能力结论', async () => {
-    vi.useFakeTimers();
-    try {
-      capability.order.length = 0;
-      capability.dropCapabilityConclusion.mockClear();
-      write.send.mockClear();
-      const onInstalled = vi.fn();
-      const t = ((key: string) => key) as Translate;
-      const state = render(() =>
-        useAddModule({
-          t,
-          onInstalled,
-          failedText: 'failed',
-          inspectTimeoutText: 'timeout',
-          preset: { spec: '@p/mod' },
+    const h = addModuleHarness({
+      preset: { spec: '@p/mod' },
+      write: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            change: { application: 'applied' as const, stage: 'install' as const, changed: true, target: '@p/mod' },
+            module: { kind: 'module' as const, pkg: '@p/mod', unit: 'demo' },
+            supply: { state: 'installed' as const },
+          },
         }),
-      );
+    });
+    const session = createAddModuleSession(h.deps);
+    session.install();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
 
-      state.install();
-      await flush();
-
-      expect(capability.dropCapabilityConclusion).toHaveBeenCalledWith('demo');
-      expect(onInstalled).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(h.dropped).toEqual(['demo']);
+    expect(h.installed).toEqual([undefined]);
   });
 });

@@ -27,7 +27,6 @@ import { workbenchRow } from '../market-rows/market-workbench-row';
 import type { ModuleUpdateMap } from '../market-rows/market-rows';
 import type { WorkbenchSelfUpdate, WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { marketActOf } from '../market-state/market-act';
-import { usePublishMarketBusy } from '../market-state/market-busy';
 import { useMarketDefault } from '../hooks/use-market-default';
 import type { VersionsCheck, VersionsPart } from '../../market/market/use-module-versions';
 import type { MarketReloadOptions } from '../../market/market/use-market-reload';
@@ -85,7 +84,7 @@ function useMarketSceneViewState(props: MarketViewProps) {
   );
   const selfUpdateTold = useSelfUpdateTold(selfUpdate, true);
   const self = workbenchSelfOf({ workbench, selfUpdate, toldAt: selfUpdateTold });
-  const { names, effective, rows, shared, installedList, steady, pinned, removing, busyId } =
+  const { names, effective, rows, shared, installedList, steady, pinned, removing } =
     useMarketScene({
       t,
       titleOf,
@@ -101,7 +100,6 @@ function useMarketSceneViewState(props: MarketViewProps) {
       failed,
       heldPlugins,
     });
-  usePublishMarketBusy(busyId);
   const provision = useHostWrite({ channel: 'provision', networkText: t('panels.failed') });
   const { pending: defaultPending, setDefault } = useMarketDefault({
     t,

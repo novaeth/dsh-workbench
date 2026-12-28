@@ -2,7 +2,28 @@ import { describe, expect, it } from 'vitest';
 import type { DshHostContext, ProfileModule, Seam } from '@dsh-workbench/shared/host';
 import { WORKBENCH_ADAPTERS, isNewerVersion } from '@dsh-workbench/shared/host';
 import { MarketJournal } from '../market/market-journal';
-import { moduleVersionsHandler } from '../release/bundle-routes';
+import { moduleVersionsHandler as moduleVersionsHandlerOf } from '../release/bundle-routes';
+
+const moduleVersionsHandler = (
+  ...args: [
+    Parameters<typeof moduleVersionsHandlerOf>[0],
+    Parameters<typeof moduleVersionsHandlerOf>[1],
+    Parameters<typeof moduleVersionsHandlerOf>[3]?,
+    Parameters<typeof moduleVersionsHandlerOf>[4]?,
+    Parameters<typeof moduleVersionsHandlerOf>[2]?,
+    Parameters<typeof moduleVersionsHandlerOf>[5]?,
+    Parameters<typeof moduleVersionsHandlerOf>[6]?,
+  ]
+) =>
+  moduleVersionsHandlerOf(
+    args[0],
+    args[1],
+    args[4] ?? (() => []),
+    args[2],
+    args[3],
+    args[5],
+    args[6],
+  );
 
 interface Deferred<T> {
   readonly promise: Promise<T>;

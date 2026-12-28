@@ -19,30 +19,6 @@ export function bumpedVersionOf(version: string, kind: string): string | undefin
   return semver.inc(normalized, kind) ?? undefined;
 }
 
-export function prereleaseChannelOf(version: string): string | undefined {
-  const parsed = semver.prerelease(version.trim());
-  if (parsed === null || parsed.length === 0) return undefined;
-  const first = String(parsed[0]).trim().toLowerCase();
-  return first === '' ? undefined : first;
-}
-
-export function visibleLatestVersionOf(
-  versions: readonly string[],
-  channels: readonly string[],
-): string | undefined {
-  const allowed = new Set(
-    channels
-      .map((one) => one.trim().toLowerCase())
-      .filter((one) => one !== ''),
-  );
-  return highestVersionOf(
-    versions.filter((version) => {
-      const channel = prereleaseChannelOf(version);
-      return channel === undefined || allowed.has(channel);
-    }),
-  );
-}
-
 export function highestVersionOf(versions: readonly string[]): string | undefined {
   let latest: string | undefined;
   let latestNormalized: string | undefined;
@@ -54,10 +30,6 @@ export function highestVersionOf(versions: readonly string[]): string | undefine
     latestNormalized = normalized;
   }
   return latest;
-}
-
-export function isBetaVersion(value: string): boolean {
-  return prereleaseChannelOf(value) === 'beta';
 }
 
 export function isNewerVersion(latest: string, installed: string): boolean {

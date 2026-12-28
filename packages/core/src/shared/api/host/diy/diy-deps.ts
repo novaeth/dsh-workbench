@@ -1,45 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { UnitMountDeps } from '@dsh-workbench/shared/host';
+import { UNIT_MOUNT_DEP_NAMES } from '@dsh-workbench/shared/host';
 import { depthOf } from './diy-lines';
 import { publicTypeOf, typeNameIn } from '../diy-recon/diy-types';
 import { skillDirOf } from '../diy-recon/diy-surface';
 
-const BUMP_FACTS = 'bumpFacts' as const;
-
-export const DEPS_NAMES = [
-  'flow',
-  'sessionIdOf',
-  'sessionWorkspace',
-  'workspaceRootOf',
-  'libInstallCommand',
-  'surface',
-  'seam',
-  'ai',
-  'drafts',
-  'manifest',
-  'ctx',
-  'logger',
-  'manifests',
-  'ownedUnits',
-  'installable',
-  'data',
-  'env',
-  'libs',
-  'git',
-  'commands',
-  'store',
-  'values',
-  'probe',
-  BUMP_FACTS,
-  'longTasks',
-  'longTaskRuns',
-] as const satisfies readonly (keyof UnitMountDeps)[];
-
-type MissingDep = Exclude<keyof UnitMountDeps, (typeof DEPS_NAMES)[number]>;
-const EVERY_DEP_NAMED: MissingDep extends never ? true : never = true;
-void EVERY_DEP_NAMED;
+export const DEPS_NAMES = UNIT_MOUNT_DEP_NAMES;
 
 const DEP_DECL_FILES = ['host/unit/face/unit-face', 'host/unit/face/host-kit'] as const;
 

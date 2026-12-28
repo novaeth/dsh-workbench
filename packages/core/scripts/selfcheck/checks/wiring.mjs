@@ -148,18 +148,24 @@ export const checks = [
     },
   },
   {
-    title: '★ 忙态有下限时长（卡片刷新与添加弹窗的判定态都过 useVisibleBusy；取数层不许过 —— 轮询的格子会常亮）',
+    title: '★ 忙态有下限时长（卡片刷新与添加弹窗的判定态都过 useVisibleBusy 或同一套 holdBusy 下限；取数层不许过 —— 轮询的格子会常亮）',
     run(ctx, report) {
 
       const busySites = [];
       for (const { name, source } of ctx.sources) {
-        if (source.includes('useVisibleBusy(')) busySites.push(name);
+        const usesHook = source.includes('useVisibleBusy(');
+        const usesFloor =
+          name === 'app/layouts/market/add/add-module-session.ts' &&
+          source.includes('holdBusy(') &&
+          source.includes('MIN_BUSY_MS') &&
+          source.includes('heldWizardPhase(');
+        if (usesHook || usesFloor) busySites.push(name);
       }
       const floorSites = [
         'shared/hooks/data/use-visible-busy.ts',
         'shared/hooks/unit/use-unit-board.ts',
         'app/layouts/market/market/section-check.tsx',
-        'app/layouts/market/add/use-add-module.ts',
+        'app/layouts/market/add/add-module-session.ts',
         'app/layouts/rightbar/shell/ModulesPage.tsx',
         'app/layouts/rightbar/market-check/use-market-checks.ts',
         'app/layouts/rightbar/market-sections/MarketView.tsx',
@@ -174,7 +180,7 @@ export const checks = [
         (file) => !floorSites.includes(file) && !file.endsWith('.test.ts'),
       );
       report(
-        '★ 忙态有下限时长（卡片刷新与添加弹窗的判定态都过 useVisibleBusy；取数层不许过 —— 轮询的格子会常亮）',
+        '★ 忙态有下限时长（卡片刷新与添加弹窗的判定态都过 useVisibleBusy 或同一套 holdBusy 下限；取数层不许过 —— 轮询的格子会常亮）',
         missingBusy.length === 0 && strayBusy.length === 0,
         missingBusy.length > 0
           ? `这几处没下限：${missingBusy.join(' · ')}`

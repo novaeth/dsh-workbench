@@ -1,22 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dshBlockOf, judgedBlockOf, updateBlockOf, visibleVersions } from '../release/bundle-version-blocks';
+import { dshBlockOf, judgedBlockOf, updateBlockOf } from '../release/bundle-version-blocks';
 
 describe('版本块：谁算新、谁被拦', () => {
-  it('★ 没选通道只认正式版；选了通道就只认那个通道', () => {
-    const versions = [
-      { version: '1.0.0', prerelease: false },
-      { version: '1.1.0-beta.1', prerelease: true },
-      { version: '1.2.0-rc.1', prerelease: true },
-    ];
-
-    expect(visibleVersions(versions, []).map((entry) => entry.version)).toEqual(['1.0.0']);
-    expect(visibleVersions(versions, ['beta']).map((entry) => entry.version)).toEqual(['1.1.0-beta.1']);
-    expect(visibleVersions(versions, ['beta', 'rc']).map((entry) => entry.version)).toEqual([
-      '1.1.0-beta.1',
-      '1.2.0-rc.1',
-    ]);
-  });
-
   it('★ 协议比这一版工作台新 → 要更新工作台；别的问题 → 不兼容；没问题 → 不拦', () => {
     expect(updateBlockOf({ apiVersion: 99 }, ['缺卡片'])).toEqual({ kind: 'needs-workbench' });
     expect(updateBlockOf({ apiVersion: 1 }, ['缺卡片'])).toEqual({ kind: 'incompatible' });

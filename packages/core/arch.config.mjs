@@ -77,6 +77,7 @@ export default {
         in: [
           'src/shared/hooks/data/fact-transports.ts',
           'src/shared/hooks/data/use-api-resource.ts',
+          'src/shared/api/workspace-snapshot.ts',
 
           'src/shared/hooks/runtime/use-capabilities.ts',
 

@@ -9,7 +9,7 @@ import type { ProvisionAction, ProvisionRequest } from '@dsh-workbench/shared/ho
 import type { UnitManifest } from '@dsh-workbench/shared';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market-routes/market';
+import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { dispatchMarket } from '../model/market-routes/market-dispatch';
 import { createPluginLedger } from '../model/publish/plugin-ledger';
 import type { SupplyPort } from '@dsh-workbench/shared/host';
@@ -17,6 +17,13 @@ import type { MarketService } from '../model/market-routes/market';
 import { createPackageRouter, createReleaseProbe } from '@dsh-workbench/shared/host';
 import { selfUpdatePathsOf } from './market-tools-harness';
 import { MARKET_WRITE_BINDINGS } from '../model/market-write/actions';
+
+const createMarketService = (
+  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
 
 const WRITER_METHODS = [
   'install',

@@ -2,28 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { moduleSourceFilesOf, sourceFilesOf } from '../support/files.mjs';
 import { cssCommentRanges, tsCommentRanges } from '../support/comments.mjs';
+import { sourceFactsOf } from '../support/source-facts.mjs';
 import { scopedModulePackages } from '../support/scope.mjs';
 import { isSeedSpecifier } from '../build/seed.mjs';
 import { LIB_CAPABILITIES, importsPreferred } from '@dsh-workbench/shared/host';
 
 const IMPORT = /from\s*'([^']+)'|import\s*\(?\s*'([^']+)'/g;
 
-const SHARED_FROM =
-  /(?:^|[;}\s])(import|export)\s+(type\s+)?([^'";]{0,600}?)\s*from\s*['"](@dsh-workbench\/shared(?:\/host)?)['"]/g;
-
-const SHARED_DYNAMIC = /import\s*\(\s*['"](@dsh-workbench\/shared(?:\/host)?)['"]/g;
-
-function typeOnlyOf(keyword, clause) {
-  if (keyword !== undefined) return true;
-  const braces = /\{([\s\S]*)\}/.exec(clause);
-  if (braces === null) return false;
-  if (clause.slice(0, braces.index).replace(/[,\s]/g, '') !== '') return false;
-  const parts = braces[1]
-    .split(',')
-    .map((one) => one.trim())
-    .filter((one) => one !== '');
-  return parts.length > 0 && parts.every((one) => one.startsWith('type '));
-}
+const SHARED_SPECIFIERS = new Set(['@dsh-workbench/shared', '@dsh-workbench/shared/host']);
 
 const SIDE_TEXT = {
   client: '客户端侧可达',
@@ -232,13 +218,15 @@ export async function run(options = {}) {
         }
       }
 
-      for (const match of text.matchAll(SHARED_FROM)) {
-        if (typeOnlyOf(match[2], match[3])) continue;
-        const problem = sharedProblem(name, rel, match[4], sideOf(file), false);
-        if (problem !== undefined) problems.push(problem);
-      }
-      for (const match of text.matchAll(SHARED_DYNAMIC)) {
-        const problem = sharedProblem(name, rel, match[1], sideOf(file), true);
+      for (const one of sourceFactsOf(text, file).imports) {
+        if (!SHARED_SPECIFIERS.has(one.specifier)) continue;
+        if (one.form === 'dynamic') {
+          const problem = sharedProblem(name, rel, one.specifier, sideOf(file), true);
+          if (problem !== undefined) problems.push(problem);
+          continue;
+        }
+        if (one.form === 'side-effect' || one.typeOnly) continue;
+        const problem = sharedProblem(name, rel, one.specifier, sideOf(file), false);
         if (problem !== undefined) problems.push(problem);
       }
 

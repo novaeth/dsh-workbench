@@ -22,7 +22,11 @@ set -uo pipefail
 
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SEED="$SELF_DIR/seed-workshop.sh"
+RUNNER="$SELF_DIR/seed-workshop-runner.mjs"
+SHARED_PKG="$(cd "$SELF_DIR/../../shared" && pwd -P)"
+WHICH_PKG="$(cd "$SELF_DIR/../node_modules/which" && pwd -P)"
 [ -f "$SEED" ] || { echo "FAIL: 找不到 seed-workshop.sh（$SEED）"; exit 1; }
+[ -f "$RUNNER" ] || { echo "FAIL: 找不到 seed-workshop-runner.mjs（$RUNNER）"; exit 1; }
 
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 fail() { echo "FAIL: $1"; exit 1; }
@@ -33,6 +37,10 @@ setup_shell() {
   for who in launcher profile; do
     mkdir -p "$fresh/$who/scripts"
     cp "$SEED" "$fresh/$who/scripts/seed-workshop.sh"
+    cp "$RUNNER" "$fresh/$who/scripts/seed-workshop-runner.mjs"
+    mkdir -p "$fresh/$who/node_modules/@dsh-workbench"
+    ln -s "$SHARED_PKG" "$fresh/$who/node_modules/@dsh-workbench/shared"
+    ln -s "$WHICH_PKG" "$fresh/$who/node_modules/which"
   done
   printf '{"name":"@dsh-workbench/core","version":"%s"}\n' "$2" > "$fresh/launcher/package.json"
   printf '{"name":"@dsh-workbench/core","version":"%s"}\n' "$profile_v" > "$fresh/profile/package.json"

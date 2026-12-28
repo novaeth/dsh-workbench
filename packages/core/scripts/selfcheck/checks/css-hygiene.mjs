@@ -618,10 +618,15 @@ export const checks = [
   {
     title: '★ 选源面板的关闭时机照 dsh（选中不关；开始检查才关）',
     run(_ctx, report) {
-
-      const hook = read(pkg('src/app/layouts/market/add/use-add-module.ts'));
-      const closesOnSelect = /setChoice\(next\);\s*\n\s*setRegistryOpen\(false\)/.test(hook);
-      const closesOnInspect = /setRegistryOpen\(false\);\s*\n\s*setPhase\('inspecting'\)/.test(hook);
+      const session = read(pkg('src/app/layouts/market/add/add-module-session.ts'));
+      const choiceStart = session.indexOf('const setChoice =');
+      const customStart = session.indexOf('const setCustom =');
+      const choiceBody = choiceStart === -1 || customStart === -1 ? '' : session.slice(choiceStart, customStart);
+      const checkStart = session.indexOf('const check =');
+      const autoCheckStart = session.indexOf('const maybeAutoCheck =');
+      const checkBody = checkStart === -1 || autoCheckStart === -1 ? '' : session.slice(checkStart, autoCheckStart);
+      const closesOnSelect = /registryOpen\s*=\s*false|closeRegistry\(\)/.test(choiceBody);
+      const closesOnInspect = /registryOpen\s*=\s*false;\s*\n\s*setRawPhase\('inspecting'\)/.test(checkBody);
       report(
         '★ 选源面板的关闭时机照 dsh（选中不关；开始检查才关）',
         !closesOnSelect && closesOnInspect,

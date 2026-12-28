@@ -4,7 +4,7 @@ import type { FactLog, ProfilePort, RouteTable } from '@dsh-workbench/shared/hos
 import { changesHandler, healthHandler, seamOf } from '@dsh-workbench/shared/host';
 import type { RuntimeStatus } from '@dsh-workbench/shared/host';
 import { DSH_PLUGINS_ROUTE } from '@dsh-workbench/shared/contract/protocol/dsh-plugins';
-import { WORKBENCH_SETTINGS_SERVICE, type WorkbenchSettingsStore } from '@/shared/api/host/workbench/workbench-settings';
+import { prereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   bundleInspectHandler,
   bundleRegistriesHandler,
@@ -33,8 +33,7 @@ export function createHostRoutes(input: {
   readonly runGit?: GitRunner | undefined;
 }): RouteTable {
   const { ctx, facts, runtimes, running, profile, diag } = input;
-  const prereleaseChannels = (): readonly string[] =>
-    (ctx.get(WORKBENCH_SETTINGS_SERVICE) as WorkbenchSettingsStore | undefined)?.read().prereleaseChannels ?? [];
+  const readPrereleaseChannels = prereleaseChannelsOf(ctx);
   return {
     health: healthHandler(ctx, runtimes),
     changes: changesHandler(facts),
@@ -49,9 +48,9 @@ export function createHostRoutes(input: {
     [MODULE_VERSIONS_ROUTE]: moduleVersionsHandler(
       ctx,
       seamOf(ctx),
+      readPrereleaseChannels,
       running,
       () => profile.selfUpdateView(basename(profile.dirOf(ctx) ?? '')),
-      prereleaseChannels,
       diag?.recorder,
       input.journal?.(),
     ),

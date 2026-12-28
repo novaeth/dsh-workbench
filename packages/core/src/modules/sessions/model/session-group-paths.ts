@@ -1,5 +1,5 @@
 import type { EnvironmentView, SessionsSnapshot, WorkspaceView } from '@dsh-workbench/shared';
-import { folderContainingPath, pathBase, workspaceFoldersOf, workspaceRootOf } from '@dsh-workbench/shared';
+import { pathBase, workspaceDirectoryRootOf, workspaceFoldersOf, workspaceRootOf } from '@dsh-workbench/shared';
 import { sessionDirectoryOf } from './session-node';
 import type { SessionGroupRef } from './session-groups';
 
@@ -25,7 +25,7 @@ export function sessionGroupRootOf(input: SessionGroupRootInput): string | null 
   const folders = input.workspaces.flatMap((workspace) =>
     workspaceFoldersOf(workspace, input.environments),
   );
-  return folderContainingPath(folders, directory) ?? directory;
+  return workspaceDirectoryRootOf(folders, directory);
 }
 
 export function displayWorkspaceOf(input: {

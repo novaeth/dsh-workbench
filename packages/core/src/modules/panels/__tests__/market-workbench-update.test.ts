@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { call, fakeBundles, harness } from './market-tools-harness';
-import { updateWorkbenchOnce } from '../model/market-transaction/market-workbench-update';
+import { updateWorkbenchOnce as updateWorkbenchOnceOf } from '../model/market-transaction/market-workbench-update';
 import type { SelfUpdateRequest } from '@dsh-workbench/shared/host';
 import { fakeSupplyPort, createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { MODULES_UPDATE_WORKBENCH_TOOL } from '../unit';
+
+const updateWorkbenchOnce = (
+  options: Omit<Parameters<typeof updateWorkbenchOnceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof updateWorkbenchOnceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  updateWorkbenchOnceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
 
 const CLOSURE = [
   '@dsh-workbench/adapter-probe',

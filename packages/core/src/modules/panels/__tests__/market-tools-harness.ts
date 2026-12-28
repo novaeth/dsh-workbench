@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
 import { fakeSeamOf } from './seam-fake';
 import { createWorkspaceStore } from '@dsh-workbench/shared/host';
-import type { UnitCapability } from '@dsh-workbench/shared/host';
+import type { AdapterSet, UnitCapability } from '@dsh-workbench/shared/host';
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule, ProfileModule, ProfilePackage } from '@dsh-workbench/shared/host';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
@@ -154,9 +154,11 @@ export function harness(options: {
   prereleaseChannels?: readonly string[];
   profileName?: string | null;
   marketSources?: MarketSourceGateway;
+  adapters?: AdapterSet;
 }) {
   const references = options.references;
   const registered: Array<{ name: string; execute: (args: unknown) => Promise<unknown> }> = [];
+  const warnings: string[] = [];
   const ctx = {
     get: (key: string) =>
       key === 'tools'
@@ -166,8 +168,17 @@ export function harness(options: {
               return () => {};
             },
           }
-        : undefined,
-    logger: { info: () => {}, warn: () => {} },
+        : key === 'workbenchAdapters'
+          ? options.adapters
+          : key === 'workbenchSeam' && options.adapters !== undefined
+            ? fakeSeamOf(fake.shell)
+            : undefined,
+    logger: {
+      info: () => {},
+      warn: (message?: unknown) => {
+        if (typeof message === 'string') warnings.push(message);
+      },
+    },
   };
   const fake = createFakeShell((call) => {
     if ((options.npmMissing ?? []).some((name) => call.command.includes(name))) {
@@ -247,9 +258,7 @@ export function harness(options: {
     ...(references === undefined ? {} : { references: () => ({ ...references, unreadable: [] }) }),
     dshHome: () => '/tmp/dsh-home',
     profileName: () => (options.profileName === undefined ? 'workbench' : options.profileName),
-    ...(options.prereleaseChannels === undefined
-      ? {}
-      : { prereleaseChannels: () => options.prereleaseChannels ?? [] }),
+    readPrereleaseChannels: () => options.prereleaseChannels ?? [],
     selfUpdate: (request) => {
       selfUpdates.push(request);
       return { started: true, paths: selfUpdatePathsOf(request.dshHome), forward: '' };
@@ -258,7 +267,8 @@ export function harness(options: {
   return {
     registered,
     fake,
-    disposers: registerMarketTools(ctx as never, market, options.marketSources),
+    warnings,
+    disposers: registerMarketTools(ctx as never, market, () => options.prereleaseChannels ?? [], options.marketSources),
     selfUpdates,
   };
 }

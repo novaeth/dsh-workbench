@@ -7,9 +7,16 @@ import type { BundleChange } from '@dsh-workbench/shared/contract/protocol/bundl
 import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { UnitCapability } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market-routes/market';
+import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 
 const GIT = { kind: 'git' as const, url: 'git@x:plugin.git' };
+const createMarketService = (
+  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+
 
 function unit(id: string, plugin = 'demo'): UnitManifest {
   return {

@@ -7,8 +7,29 @@ import type { Seam } from '@dsh-workbench/shared/host';
 import { PLUGIN_ID, RELEASE_PACKAGES } from '@dsh-workbench/shared/host';
 import { SELF_UPDATE_STATES } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import { createFakeShell } from '@dsh-workbench/shared/testing';
-import { moduleVersionsHandler, resetHoldLog } from '../release/bundle-routes';
+import { moduleVersionsHandler as moduleVersionsHandlerOf, resetHoldLog } from '../release/bundle-routes';
 import { fakeSeamOf } from './seam-fake';
+
+const moduleVersionsHandler = (
+  ...args: [
+    Parameters<typeof moduleVersionsHandlerOf>[0],
+    Parameters<typeof moduleVersionsHandlerOf>[1],
+    Parameters<typeof moduleVersionsHandlerOf>[3]?,
+    Parameters<typeof moduleVersionsHandlerOf>[4]?,
+    Parameters<typeof moduleVersionsHandlerOf>[2]?,
+    Parameters<typeof moduleVersionsHandlerOf>[5]?,
+    Parameters<typeof moduleVersionsHandlerOf>[6]?,
+  ]
+) =>
+  moduleVersionsHandlerOf(
+    args[0],
+    args[1],
+    args[4] ?? (() => []),
+    args[2],
+    args[3],
+    args[5],
+    args[6],
+  );
 
 beforeEach(() => {
   resetHoldLog();

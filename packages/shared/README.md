@@ -14,7 +14,7 @@
 |---|---|---|
 | `@dsh-workbench/shared` | 浏览器侧 | 契约类型、纯函数、哑组件（样式随组件）、i18n、读通道 `apiGet` / `factOfRoute` |
 | `@dsh-workbench/shared/host` | 宿主侧（Node） | 数据根、git、http、面板状态、单元声明、请求配方 composer 等，**有 `node:*`** |
-| `@dsh-workbench/shared/testing` | 测试 | 宿主侧假件、从 `package.json` 读模块声明 |
+| `@dsh-workbench/shared/testing` | 测试 | 宿主侧假件、从 `package.json` 读模块声明、完整 `UnitMountDeps` 的挂载探针 |
 | `@dsh-workbench/shared/contract/*` | 插件 / 适配器（仅类型） | 契约子路径；`exports` 里的 `./contract/*`，只给类型用 |
 
 两条硬边界：
@@ -47,8 +47,8 @@ CSS 处理。
 | `src/config/` | 常量与存储键 |
 | `src/i18n/` | zh / en 字典、合并与设置 |
 | `src/lib/` | 纯函数：文本、忙碌态、表单问题、看板事实 |
-| `src/host/` | 宿主侧内核与领域，按域分目录：`adapters/`（端口与 AdapterSet）、`supply/`（供给 / 安装 / registry / release）、`profile/`（profile 与配置同步）、`data/`（数据面与 recipe）、`unit/`（单元面、工具与面板状态）、`runtime/`（文件写、租约、http、路径、版本）、`shell/`、`patch/`、`git/`、`diy/`，外加 `ai/`、`flow/`、`seam/` |
-| `src/testing/` | 测试假件与声明读取 |
+| `src/host/` | 宿主侧内核与领域，按域分目录：`adapters/`（端口与 AdapterSet）、`supply/`（供给 / 安装 / registry / release）、`profile/`（profile 与配置同步）、`data/`（数据面与 recipe）、`unit/`（单元面、工具与面板状态）、`runtime/`（文件写、租约、http、路径、版本：可见性与发布版本决策在 `runtime/version/version-facts.ts` / `publish-version.ts`）、`workshop/`（工坊路径、世代与播种）、`shell/`、`patch/`、`git/`、`diy/`，外加 `ai/`、`flow/`、`seam/` |
+| `src/testing/` | 测试假件、声明读取与完整宿主面装配的 `mount-probe` |
 
 `src/index.ts` 与 `src/host.ts` 是**生成的 barrel**：新增文件后运行 `pnpm run barrels`，别手抄。
 它会拦重名导出（`export *` 会静默丢掉其中一个）。

@@ -135,13 +135,21 @@ describePosix('workshopSeedPlan', () => {
       entry: {
         file: 'bash',
         args: ['/pkg/scripts/seed-workshop.sh', 'entry'],
-        env: { DSH_HOME: '/home/.dsh', DSH_WB_SHELL_ROOT: '/pkg' },
+        env: {
+          DSH_HOME: '/home/.dsh',
+          DSH_WORKBENCH_HOME: '/home/.dsh/workbench',
+          DSH_WB_SHELL_ROOT: '/pkg',
+        },
         log: '/home/.dsh/workbench/seed.log',
       },
       full: {
         file: 'bash',
         args: ['/pkg/scripts/seed-workshop.sh'],
-        env: { DSH_HOME: '/home/.dsh', DSH_WB_SHELL_ROOT: '/pkg' },
+        env: {
+          DSH_HOME: '/home/.dsh',
+          DSH_WORKBENCH_HOME: '/home/.dsh/workbench',
+          DSH_WB_SHELL_ROOT: '/pkg',
+        },
         log: '/home/.dsh/workbench/seed.log',
       },
     });
@@ -154,6 +162,16 @@ describePosix('workshopSeedPlan', () => {
     expect(plan.entry.args.slice(1)).toEqual(['entry', '/pkg/scripts/seed-workshop.sh']);
     expect(plan.entry.env.ELECTRON_RUN_AS_NODE).toBe('1');
     expect(plan.full.args.slice(1)).toEqual(['full', '/pkg/scripts/seed-workshop.sh']);
+  });
+
+  it('★ 工坊根自定义时日志与 env 都落在它下面', () => {
+    const plan = workshopSeedPlan('/pkg', '/home/.dsh', '/custom/workbench');
+    expect(plan.entry.env).toEqual({
+      DSH_HOME: '/home/.dsh',
+      DSH_WORKBENCH_HOME: '/custom/workbench',
+      DSH_WB_SHELL_ROOT: '/pkg',
+    });
+    expect(plan.entry.log).toBe('/custom/workbench/seed.log');
   });
 });
 

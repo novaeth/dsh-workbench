@@ -18,12 +18,10 @@ import type {
   MarketInstalledPayload,
   MarketSourceConfig,
 } from '@dsh-workbench/shared/contract/protocol/market-index';
-import { MARKET_INSTALLED_ROUTE } from '@dsh-workbench/shared/contract/protocol/market-index';
+import { MARKET_INSTALLED_ROUTE, type GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
 import { randomUUID } from 'node:crypto';
 import type { MarketJournal } from '@/shared/api/host/market/market-journal';
-import type { RouteTable } from '@dsh-workbench/shared/host';
-import type { ProfileModule } from '@dsh-workbench/shared/host';
-import type { GitProbeStatus } from '@dsh-workbench/shared/contract/protocol/market-index';
+import type { ProfileModule, RouteTable } from '@dsh-workbench/shared/host';
 
 export interface InstalledIndexInput {
   readonly sources: readonly MarketSourceConfig[];
@@ -33,7 +31,7 @@ export interface InstalledIndexInput {
   readonly isNewer: (latest: string, installed: string) => boolean;
   readonly probe?: ((url: string) => Promise<GitProbeStatus>) | undefined;
   readonly preferred?: ((host: string) => GitTransportKind | undefined) | undefined;
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: () => readonly string[];
 }
 
 async function transportOf(
@@ -72,7 +70,7 @@ export async function installedFromIndexes(
   const modules = new Map(input.modules.map((module) => [module.pkg, module] as const));
   const jobs: RowJob[] = [];
   const seen = new Set<string>();
-  const channels = input.prereleaseChannels?.() ?? [];
+  const channels = input.readPrereleaseChannels();
   for (const source of input.sources) {
     const index = input.cached(source);
     if (index === undefined) continue;

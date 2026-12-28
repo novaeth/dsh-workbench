@@ -17,8 +17,6 @@ import { MARKET_INDEX_DIR } from '@dsh-workbench/shared/contract/protocol/market
 import {
   CHANGELOG_FILE,
   assembleMarketIndex,
-  bumpedVersionOf,
-  compareVersions,
   CHANGELOG_KINDS,
   changelogDate,
   changelogHasEntry,
@@ -30,9 +28,11 @@ import {
   marketEntryLabels,
   marketSourceKey,
   marketSourceOf,
+  nextPublishVersionOf,
   parseMarketIndexJson,
   parseMarketSources,
   planChangelog,
+  publishVersionOf,
   publishableSourcesOf,
   readJsonObject,
   uniqueTrimmedStringsOf,
@@ -118,23 +118,26 @@ function publishedEntryOf(index: MarketIndex | undefined, name: string): MarketI
   return index?.plugins.find((one) => one.name === name);
 }
 
-function highestOf(version: string, published: readonly string[]): string {
-  const highest = highestVersionOf(published);
-  if (highest === undefined) return version;
-  const order = compareVersions(highest, version);
-  return order !== undefined && order > 0 ? highest : version;
+interface PublishedMarket {
+  readonly index: MarketIndex | undefined;
+  readonly entry: MarketIndexEntry | undefined;
+  readonly latestPublished: string | undefined;
+  readonly nextVersion: string | undefined;
 }
 
-function nextVersionOf(version: string, published: readonly string[] | undefined): string | undefined {
-  if (published === undefined) return undefined;
-  const exists = (one: string): boolean => published.includes(one);
-  const base = highestOf(version, published);
-  if (!exists(base)) return base;
-  for (const kind of ['patch', 'minor', 'major'] as const) {
-    const candidate = bumpedVersionOf(base, kind);
-    if (candidate !== undefined && !exists(candidate)) return candidate;
-  }
-  return undefined;
+function publishedMarketOf(source: MarketSourceConfig, name: string, version: string): PublishedMarket {
+  const index = publishedIndexOf(source);
+  const entry = publishedEntryOf(index, name);
+  const publishedVersions = entry?.versions.map((one) => one.version);
+  return {
+    index,
+    entry,
+    latestPublished: highestVersionOf(publishedVersions ?? []),
+    nextVersion:
+      publishedVersions === undefined
+        ? undefined
+        : nextPublishVersionOf({ local: version, published: publishedVersions }),
+  };
 }
 
 interface MarketPreview {
@@ -145,17 +148,10 @@ interface MarketPreview {
 function marketOf(
   dir: string,
   name: string,
-  version: string,
   source: MarketSourceConfig,
+  published: PublishedMarket,
 ): MarketPreview | undefined {
-  const index = publishedIndexOf(source);
-  const entry = publishedEntryOf(index, name);
-  const publishedVersions = entry?.versions.map((one) => one.version);
-  const nextVersion = nextVersionOf(
-    version,
-    publishedVersions,
-  );
-  const latestPublished = highestVersionOf(publishedVersions ?? []);
+  const { index, latestPublished, nextVersion } = published;
   return {
     market: {
       sourceId: source.id,
@@ -312,8 +308,16 @@ export function publishPreviewOf(
   const marketScope = askedTarget === '' || askedTarget === 'market';
   const marketSource =
     marketScope ? gitSourceFrom(snapshot, askedSource) : undefined;
-  const market = marketSource === undefined ? undefined : marketOf(found.dir, name, version, marketSource);
-  const marketEntry = market === undefined ? undefined : publishedEntryOf(market.index, name);
+  const versionSource = marketScope ? marketSource : gitSourceFrom(snapshot, '');
+  const publishedMarket =
+    versionSource === undefined ? undefined : publishedMarketOf(versionSource, name, version);
+  const market =
+    marketSource === undefined || publishedMarket === undefined
+      ? undefined
+      : marketOf(found.dir, name, marketSource, publishedMarket);
+  const latestPublished = publishedMarket?.latestPublished;
+  const nextVersion = publishedMarket?.nextVersion;
+  const marketEntry = market === undefined ? undefined : publishedMarket?.entry;
   const declaredLabels = labelsOfManifest(record);
   const labels =
     declaredLabels.length > 0 || marketEntry === undefined ? declaredLabels : marketEntryLabels(marketEntry);
@@ -334,7 +338,16 @@ export function publishPreviewOf(
           ),
         ].sort((left, right) => left.localeCompare(right, 'zh'));
   const askedVersion = (options.version ?? '').trim();
-  const target = targetVersionOf(version, askedVersion, market?.market);
+  const versionDecision =
+    askedVersion === '' ? undefined : publishVersionOf({ local: version, latestPublished, asked: askedVersion });
+  const target =
+    askedVersion === ''
+      ? (nextVersion ?? version)
+      : versionDecision?.kind === 'resolved'
+        ? versionDecision.version
+        : versionDecision?.kind === 'invalid' && versionDecision.source === 'bump'
+          ? version
+          : askedVersion;
   const askedAuthor = (options.author ?? '').trim();
   const author = askedAuthor === '' ? authorOf(record) : askedAuthor;
   const claim =
@@ -349,9 +362,14 @@ export function publishPreviewOf(
   const sources = marketScope ? sourcesOf(snapshot) : undefined;
   const sourceProblem = marketScope ? sourceProblemOf(snapshot, askedSource) : undefined;
   const acceptance = acceptanceOf(found.dir);
+  const publishedVersionFacts = {
+    ...(latestPublished === undefined ? {} : { latestPublished }),
+    ...(nextVersion === undefined ? {} : { nextVersion }),
+  };
   return {
     name,
     version,
+    ...publishedVersionFacts,
     ...(author === '' ? {} : { author }),
     ...(labels.length === 0 ? {} : { labels }),
     ...(category === '' ? {} : { category }),
@@ -386,16 +404,6 @@ function categoryOfManifest(record: Record<string, unknown>): string {
 
 function labelsOfManifest(record: Record<string, unknown>): readonly string[] {
   return uniqueTrimmedStringsOf(marketBlockOf(record)?.['labels']);
-}
-
-function targetVersionOf(
-  version: string,
-  asked: string,
-  market: MarketPublishDestination | undefined,
-): string {
-  if (asked === '') return market?.nextVersion ?? version;
-  if (/^(major|minor|patch)$/.test(asked)) return bumpedVersionOf(version, asked) ?? version;
-  return asked;
 }
 
 function kindOf(given: string | undefined): ChangelogKind {

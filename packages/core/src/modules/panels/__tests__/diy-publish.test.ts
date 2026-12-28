@@ -202,8 +202,11 @@ describe('workbench_diy_publish · 预览', () => {
         path.join(rig.root(), 'workbench', 'market-index', 'sources.json'),
         JSON.stringify({ sources: [source], selected: 'team' }),
       );
-      expect(publishPreviewOf(rig.WORKSHOP(), 'demo')?.market?.latestPublished).toBe('0.0.0');
-      expect(publishPreviewOf(rig.WORKSHOP(), 'demo')?.market?.nextVersion).toBe('0.0.1');
+      const preview = publishPreviewOf(rig.WORKSHOP(), 'demo');
+      expect(preview?.market?.latestPublished).toBe('0.0.0');
+      expect(preview?.market?.nextVersion).toBe('0.0.1');
+      expect(preview?.latestPublished).toBe('0.0.0');
+      expect(preview?.nextVersion).toBe('0.0.1');
     } finally {
       if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
       else process.env.DSH_WORKBENCH_HOME = previous;
@@ -247,6 +250,8 @@ describe('workbench_diy_publish · 预览', () => {
       const preview = publishPreviewOf(rig.WORKSHOP(), 'demo');
       expect(preview?.market?.latestPublished).toBe('1.8.1-alpha.0');
       expect(preview?.market?.nextVersion).toBe('1.8.1');
+      expect(preview?.latestPublished).toBe('1.8.1-alpha.0');
+      expect(preview?.nextVersion).toBe('1.8.1');
       expect(
         publishPreviewOf(rig.WORKSHOP(), 'demo', { version: '1.8.1-alpha.1' })?.changelog?.version,
       ).toBe('1.8.1-alpha.1');
@@ -1278,6 +1283,49 @@ describe('workbench_diy_publish · 真发', () => {
     await expect(
       tool(DIY_PUBLISH_TOOL)?.execute({ unit: 'demo', target: 'team', version: 'patch' }, rig.diyExec()),
     ).rejects.toThrow(/不是这次审批的 0.0.1（patch）/);
+  });
+
+  it('★ 执行后检用发布前捕获的市场版本事实，不在第二段后重读', async () => {
+    rig.scaffold('demo');
+    withBin();
+    let previews = 0;
+    const preview = () => {
+      previews += 1;
+      const latestPublished = previews <= 2 ? '1.0.0' : '9.0.0';
+      return {
+        name: '@dsh-workbench/module-demo',
+        version: '0.0.0',
+        author: '甲',
+        latestPublished,
+        nextVersion: previews <= 2 ? '1.0.1' : '9.0.1',
+        market: {
+          sourceId: 'team',
+          url: 'https://git.example.com/wb/market.git',
+          indexPath: 'market',
+          artifactPath: 'artifacts/demo',
+          files: [],
+          latestPublished,
+        },
+      };
+    };
+    const final = JSON.stringify({
+      ok: true,
+      target: 'market',
+      name: '@dsh-workbench/module-demo',
+      version: '1.0.1',
+      install: 'dsh plugin --profile workbench add git+https://git.example.com/wb/market.git&path:/artifacts/demo',
+      market: { url: 'https://git.example.com/wb/market.git', branch: 'main', commit: 'abc' },
+      changes: [],
+    });
+    const { tool } = rig.harness({ probe: both(final), preview });
+
+    const result = (await tool(DIY_PUBLISH_TOOL)?.execute(
+      { unit: 'demo', target: 'market', version: 'patch' },
+      rig.diyExec(),
+    )) as { text: string };
+
+    expect(result.text).toContain('已发到市场索引');
+    expect(previews).toBe(2);
   });
 
   it('★ 第二段回可续跑中断（exit 4）：按中断说，不按成功说，staging 留着给 resume', async () => {

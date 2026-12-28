@@ -44,6 +44,8 @@ packages/core/bin/dsh-workbench.cmd
 packages/core/bin/seed-workshop-windows.mjs
 ```
 
+两个 seed 入口做平台入口与参数转交，并调用同一个 `seed-workshop-runner.mjs`；Unix 的 `seed-workshop.sh` 另外保留生成 POSIX `dsh-wb-module` 包装脚本（`sync` 除外），那属于入口准备，不承载世代规则。世代规则在 shared 的 `workshop/workshop-generation.ts`，进程启动经 shared 的 Node process host（ADR-0184）。
+
 **L2 只放纯事实、纯函数、纯命令表。执行仍然走 `ctx.shell` / `Seam` / `ProcessHost`，不在 `ops` 里起进程。**
 
 L3 适配器端口不是“漏网之鱼”，而是 `DESIGN-BOUNDARIES` L3 自己的平台实现；它必须是专用模块，不能拿一个混合业务文件登记后让以后所有平台判断都合法。

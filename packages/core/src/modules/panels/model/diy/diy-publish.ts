@@ -2,9 +2,9 @@ import type { DshHostContext, DshToolRegistry, DshToolRunContext } from '@dsh-wo
 import {
   CHANGELOG_FILE,
   CHANGELOG_KINDS,
-  bumpedVersionOf,
   manifestAt,
   productWrite,
+  publishVersionOf,
   quoteShellArg,
   workspaceWrite,
   type ShellResult,
@@ -124,10 +124,21 @@ function versionProblemOf(
   payload: Record<string, unknown>,
   asked: string,
   localVersion: string,
+  latestPublished: string | undefined,
 ): string | undefined {
   if (asked === '') return undefined;
-  const keyword = ['patch', 'minor', 'major'].includes(asked);
-  const expected = keyword ? bumpedVersionOf(localVersion, asked) : asked;
+  const decision = publishVersionOf({
+    local: localVersion,
+    ...(latestPublished === undefined ? {} : { latestPublished }),
+    asked,
+  });
+  const keyword = decision.source === 'bump';
+  const expected =
+    decision.kind === 'resolved'
+      ? decision.version
+      : decision.kind === 'invalid' && decision.source === 'bump'
+        ? undefined
+        : asked;
   if (expected === undefined) return undefined;
   const got = asText(payload['version']);
   if (got === expected) return undefined;
@@ -310,6 +321,11 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         if (outcome.kind !== 'done') return plainJson(outcome.payload);
         return plainJson(successPayloadOf(outcome.payload, found, { verify: request.verify }));
       }
+      const versionPreview =
+        request.version === ''
+          ? null
+          : deps.previewOf(root, found.unit, request.source === '' ? undefined : { source: request.source });
+      const latestPublished = versionPreview?.latestPublished ?? versionPreview?.market?.latestPublished;
       const key = [found.unit, request.target === '' ? 'default' : request.target, root] as const;
       const clearPass = (): void => {
         clearGatePass(deps.gates, { workspace: root, unit: found.unit, name: found.name });
@@ -335,7 +351,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         if (first['stop'] !== 'workspace-only' || asText(first['target']) === 'local') {
           cleanupStaging(...key);
           if (asText(first['target']) !== 'local') {
-            const versionProblem = versionProblemOf(first, request.version, localVersion);
+            const versionProblem = versionProblemOf(first, request.version, localVersion, latestPublished);
             if (versionProblem !== undefined) throw new Error(versionProblem);
             clearPass();
           }
@@ -356,7 +372,7 @@ export const publishToolDescriptors: readonly PanelsToolDescriptor<PublishToolRu
         const merged = adoptTarball(withPhasePayloads(first, indexOutcome.payload), found.unit);
         const problem = publishProblemOf(merged);
         if (problem !== undefined) throw new Error(problem);
-        const versionProblem = versionProblemOf(merged, request.version, localVersion);
+        const versionProblem = versionProblemOf(merged, request.version, localVersion, latestPublished);
         if (versionProblem !== undefined) {
           cleanupStaging(...key);
           throw new Error(versionProblem);

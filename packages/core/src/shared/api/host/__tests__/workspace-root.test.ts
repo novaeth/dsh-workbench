@@ -13,8 +13,9 @@ afterEach(() => {
 
 function tempRoot(): string {
   const dir = mkdtempSync(join(tmpdir(), 'wb-session-workspace-'));
-  roots.push(dir);
-  return dir;
+  const real = realpathSync(dir);
+  roots.push(real);
+  return real;
 }
 
 interface FakeWorkspace {

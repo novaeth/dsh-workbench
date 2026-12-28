@@ -9,7 +9,7 @@ import { marketUpdatesOf, withClientRefusals } from '../../rightbar/market-rows/
 import type { MarketNameMap, TitleResolve } from '../../rightbar/market-rows/market-names';
 import type { MarketFailure } from '../../rightbar/market-rows/market-row-types';
 import { marketNamesOf, useHeldRow } from '../../rightbar/market-rows/market-view-text';
-import { heldIdOf, pinnedRowOf, removingIdOf, type Pending } from '../../rightbar/market-rows/market-pending-rows';
+import { pinnedRowOf, removingIdOf, type Pending } from '../../rightbar/market-rows/market-pending-rows';
 import { marketPluginReadOf } from '../../rightbar/market-rows/market-plugins-held';
 import { workbenchRow } from '../../rightbar/market-rows/market-workbench-row';
 import { marketUnitUsableOf } from '../../rightbar/display/market-unit-usable';
@@ -213,7 +213,6 @@ export interface MarketPageScene {
   readonly steady: ReturnType<typeof useHeldRow>;
   readonly pinned: MarketRow | undefined;
   readonly removing: string | null;
-  readonly busyId: string | null;
 }
 
 export function useMarketScene(input: MarketPageSceneInput): MarketPageScene {
@@ -236,7 +235,6 @@ export function useMarketScene(input: MarketPageSceneInput): MarketPageScene {
   const removing = removingIdOf(pending, failed);
   const steady = useHeldRow(pending, (id) => manifests.some((manifest) => manifest.id === id));
   const pinned = pinnedRowOf(pending, steady.held);
-  const busyId = heldIdOf(pending, steady.held);
   const scene = marketSceneOf({
     manifests,
     installable,
@@ -261,6 +259,5 @@ export function useMarketScene(input: MarketPageSceneInput): MarketPageScene {
     steady,
     pinned,
     removing,
-    busyId,
   };
 }

@@ -88,6 +88,18 @@ export function folderContainingPath(folders: readonly string[], path: string): 
 }
 
 /**
+ * 在若干文件夹里求一个目录的根：目录落在某个文件夹里取该文件夹，目录为空时取主文件夹（第一个文件夹），否则取 trim 后的原目录。
+ * @param folders - 候选文件夹列表；第一项视为主文件夹。
+ * @param directory - 要归属的目录。
+ * @returns 目录根路径；文件夹列表为空且目录为空时为空串。
+ */
+export function workspaceDirectoryRootOf(folders: readonly string[], directory: string): string {
+  const trimmed = directory.trim();
+  if (trimmed === '') return folders[0] ?? '';
+  return folderContainingPath(folders, trimmed) ?? trimmed;
+}
+
+/**
  * 当前会话的有效目录根：cwd 落在某个文件夹里取该文件夹，否则取 cwd；会话不属于该工作区或缺失时回退主文件夹。
  * @param input - 工作区、当前会话目录与 environment 快照。
  * @returns 目录根路径；工作区没有文件夹时为空串。
@@ -98,7 +110,6 @@ export function workspaceRootOf(input: WorkspaceRootInput): string {
   const session = input.session;
   if (session === null || session === undefined) return main;
   if (!input.workspace.sessionIds.includes(session.id)) return main;
-  const cwd = typeof session.cwd === 'string' ? session.cwd.trim() : '';
-  if (cwd === '') return main;
-  return folderContainingPath(folders, cwd) ?? cwd;
+  const cwd = typeof session.cwd === 'string' ? session.cwd : '';
+  return workspaceDirectoryRootOf(folders, cwd);
 }

@@ -16,7 +16,6 @@ import { WorkspaceAttentionDot } from './WorkspaceAttentionDot';
 import { WorkspaceAttentionTag } from './WorkspaceAttentionTag';
 import { WorkspaceRowAction, type WorkspaceMenuOpen } from './WorkspaceRowAction';
 import { WorkspaceDeleteDialog } from './WorkspaceDeleteDialog';
-import { matchWorkspaces } from '../workspace-state/workspace-name';
 import { useProjectSwitcherState, type ProjectSwitcherUngrouped } from '../workspace-state/use-project-switcher-state';
 import { workspaceMenuExternalTrigger, type WorkspaceMenuState } from '../workspace-menu/workspace-menu';
 
@@ -108,17 +107,17 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
     open,
     setOpen,
     setTriggerHover,
-    setFrozenOrder,
     triggerAreaRef,
     currentId,
-    byId,
     options,
     valueNodes,
     triggerTooltip,
+    triggerContextMenu,
     revealId,
     triggerWorkspace,
     triggerMenuOpen,
     triggerActionActive,
+    matches,
   } = useProjectSwitcherState({
     items,
     current,
@@ -145,7 +144,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
         onPointerEnter={compact ? undefined : () => setTriggerHover(true)}
         onPointerLeave={compact ? undefined : () => setTriggerHover(false)}
         onContextMenu={
-          compact || loading || ungrouped?.active === true
+          !triggerContextMenu
             ? undefined
             : (event) => contextMenuAt(current, event, openWorkspaceMenu)
         }
@@ -157,10 +156,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           loadingText={compact ? '' : t('project.loading')}
           onChange={onPick}
           open={open}
-          onOpenChange={(next) => {
-            setFrozenOrder(next ? { attention: attention.byWorkspace, recency } : null);
-            setOpen(next);
-          }}
+          onOpenChange={(next) => setOpen(next)}
           initialSelectedId={revealId}
           icon={<FolderGlyph compact={compact} attention={attention} t={t} tooltip={triggerTooltip} />}
           renderValue={
@@ -183,16 +179,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
           searchLabel={t('project.search.label')}
           searchPlaceholder={t('project.search.placeholder')}
           emptyText={(query) => t('project.search.empty', { query: query.trim() })}
-          filter={(option, query) => {
-            if (ungrouped?.present === true && option.value === ungrouped.id) {
-              return ungrouped.label.toLowerCase().includes(query.trim().toLowerCase());
-            }
-            const workspace = byId.get(option.value);
-            return (
-              workspace !== undefined &&
-              matchWorkspaces([workspace], query, environments, t('project.group.defaultWorkspace')).length > 0
-            );
-          }}
+          filter={(option, query) => matches(option.value, query)}
           footer={{ label: t('project.add'), icon: <IconPlusOutlineRegular size={14} /> }}
           onFooter={onAdd}
         />

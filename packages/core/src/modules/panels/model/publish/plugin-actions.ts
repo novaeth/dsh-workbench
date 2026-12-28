@@ -11,6 +11,7 @@ export interface PluginUpdateOptions {
 }
 import { pluginNameOf, type PluginFiles } from './plugin-name';
 import type { PluginLedger } from './plugin-ledger';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 
 export type PluginKept = ActivityKept;
 
@@ -73,7 +74,7 @@ export function createPluginActions(options: {
   readonly logger?: { info?(message: string): void; warn?(message: string): void } | undefined;
   readonly supply: SupplyPort;
   readonly readRegistry?: ((pkg: string) => string | undefined) | undefined;
-  readonly prereleaseChannels?: (() => readonly string[]) | undefined;
+  readonly readPrereleaseChannels: PrereleaseChannelsOf;
 }): PluginActions {
   const { ledger, seam, command, runAll, logger } = options;
   const supply = options.supply;
@@ -148,7 +149,7 @@ export function createPluginActions(options: {
         name: entry.package,
         registry,
         force: true,
-        prereleaseChannels: options.prereleaseChannels?.() ?? [],
+        prereleaseChannels: options.readPrereleaseChannels(),
       });
       if (latest === undefined) throw new Error(`读不到「${entry.package}」的新版本。`);
       const plan = supply.env.pluginInstallPlan({

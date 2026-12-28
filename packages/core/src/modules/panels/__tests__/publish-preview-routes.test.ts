@@ -267,6 +267,34 @@ describe('发布预览的只读路由', () => {
     }
   });
 
+  it('★ 市场条目的顶层事实：latestPublished / nextVersion 按本地版本与市场最高算', async () => {
+    const root = workshopOf();
+    const market = marketHomeOf([
+      {
+        name: '@demo/probe',
+        owner: '甲 <a@example.com>',
+        versions: [
+          { version: '0.1.0', source: { type: 'npm' } },
+          { version: '0.0.1', source: { type: 'npm' } },
+        ],
+      },
+    ]);
+    const previous = process.env.DSH_WORKBENCH_HOME;
+    process.env.DSH_WORKBENCH_HOME = market;
+    try {
+      const handler = routesOf(root)[MARKET_PUBLISH_PREVIEW_ROUTE];
+      const read = readerOf(handler, root);
+      const preview = (await read('unit=probe')).preview;
+      expect(preview?.latestPublished).toBe('0.1.0');
+      expect(preview?.nextVersion).toBe('0.1.1');
+    } finally {
+      if (previous === undefined) delete process.env.DSH_WORKBENCH_HOME;
+      else process.env.DSH_WORKBENCH_HOME = previous;
+      rmSync(root, { recursive: true, force: true });
+      rmSync(market, { recursive: true, force: true });
+    }
+  });
+
   it('别的条目占了同一个产物目录：预览出 path-taken', async () => {
     const root = workshopOf();
     const market = marketHomeOf([

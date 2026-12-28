@@ -758,6 +758,7 @@ ctx.get('workbenchUnits').registerUnit({
   能给出理由的名字，必须在 `deniedTools` 里。
 - `mount()` 失败要撤回已注册工具（路由在 mount 成功后才收）。
 - 清单 `tools[].name` 与 `registerTools()` 实际名字对账；`writes: true` 必须有审批。
+- **宿主面挂载探针（mount probe）** module（`shared/src/testing/mount-probe.ts`）按完整的 `UnitMountDeps` 装配门禁用宿主、工具注册 / 注销、effect 释放与 dispose 幂等，并把实际构造的依赖键集与 `UNIT_MOUNT_DEP_NAMES` 对账；真实单元的挂载与释放仍归 `mount-units` / `unit-lifecycle`（ADR-0186）。
 - DIY 流程的步骤字段 / schema / 下一步 / 错工具提示由**流程定义** module（`modules/panels/model/flow/definitions.ts`）拥有；方案提交资格由 `flow/plan.ts` 唯一判定，parse、审批与执行依次调用同一判定（ADR-0157）。
 
 ### 5.6.1 工具包（按需加载）
@@ -872,6 +873,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 ```
 
 - 显示状态按**工作台目录根**（`HostKit.workspaceRootOf`，按 ADR-0134 解析）存：同一工作区的不同目录会话互不覆盖，换项目也不会串。
+- **工作台目录根**的唯一解析是 shared 的 `workspace-folders.ts`（`workspaceDirectoryRootOf` / `workspaceRootOf`）：宿主的 `workspace-root.ts` 对会话 cwd 与工作区文件夹都做 realpath 规范化，经新增的 `workspace-folders` 路由给出规范化后的文件夹；浏览器的 `shared/api/workspace-snapshot.ts` 把它们合入工作区 / environment 快照。官方 dsh UI 仍读官方 `workspaces`，工作台组件读 `workbenchWorkspaces`（官方 `workspaces` root hook 不允许覆盖），符号链接、尾斜杠与次要文件夹得到同一个根（ADR-0183）。
 - 单元只通过工作台给的专属目录读写状态；不自己找全局文件。
 - profile 的 `cordis.patch.yml` 由**patch 文档（patch document）** module（`shared/src/host/patch/patch-document.ts`）用 YAML AST 读块与元数据，并在上面提供模块行同步与 config-sync 合并；两种写法的字节与错误出口保持（ADR-0164）。
 - 左栏档位的块停用 / 启用并回 patch 文档：`sidebar-edition.ts` 只经 `readPatchDocument` 的 `blockById` / `blockDisabled` / `withBlockDisabled` 读写 `ui-sidebar` 块，保留现有 disabled 语义（含注释 / CRLF 容忍与 `!!js` 守卫行不改写）（ADR-0168）。
@@ -879,6 +881,7 @@ WorkspaceStore ──► POST /workbench/api/prefs
 - 市场各显示面的行状态只由 **市场显示（market display）** 一个 module 算：行来源只交领域事实（市场行先由市场行投影组装，见下），checking / terminal / pending / pinned / removed 在同一次推导里合并，最终显示行（self / catalog / installed / plugin）也只在 `deriveMarketDisplay` 里拼装一次；徽标、详情、看板与 `MarketView` 都读它给出的 `MarketDisplayState`，不在界面里再覆盖。
 - **市场来源解析（market sources）** 的纯选择 helper（`shared/src/lib/market-index.ts`）提供 `currentMarketSourceOf` 与 `marketSourceOf(payload, askedId?)` 的「显式 id 否则当前来源」，浏览器与宿主共用；`shared/src/host/supply/market/market-sources.ts` 持有 `sources.json` 解析、来源 store 与发布目的地选择并重导出这两个 helper；发布预览、工具、审批与 module-tools 索引计划共用它。
 - **市场来源缓存（market source cache）** module（`shared/api/host/market/market-source-cache.ts`）拥有缓存目录路径、git show 命令、git 失败分类、陈旧锁清理与切换来源时的缓存处理；索引读取、来源初始化与发现只交来源事实（ADR-0169）。
+- **当前模块来源**在发现页由**发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）统一：显示与来源动作共用 knownSources 优先的唯一来源，乐观选中，写入失败回到切换前来源并重读，仅来源实际变化才清空查询 / 分类 / 标签 / 排序 / 详情（ADR-0188）。
 - **市场检查状态（market check state）** module（`app/layouts/rightbar/market-check/`）拥有 checking / settled / busy / progress 与 journal 读取；界面不设客户端超时计时器，真实超时只来自宿主探针或写通道（ADR-0128 §4）。
 - **市场行投影（market row projection）** module（`app/layouts/rightbar/market-rows/market-row-projection.ts`）拥有从来源事实到 `MarketRow` 的字段推导：`marketRows`（模块清单来源）与 `installedRows`（已安装来源）只交各自的事实，投影内的两个来源分支共用决策字段映射；已发布行按来源过滤——模块清单来源在 `capability.released === true` 且存在 `entry` 时返回 `undefined`，已安装来源在 `capability.released === true` 时一律返回 `undefined`；`dependencyIds` 两边统一按 `command !== undefined || release === true` 收集，`requirementsText` 统一用 shared 的短格式 helper（ADR-0145）。
 
@@ -1140,6 +1143,7 @@ app/client.tsx
 - **面板列运行（panel column runtime）** module（`app/layouts/rightbar/runtime/panel-column-runtime.ts`）按实例拥有列选择、dsh 借道 / 回收、轨道呈现、长任务详情、宽度播种与启动清理；`client.tsx` 只交依赖，临时详情不跨实例，持久化的展开状态与当前列仍恢复（ADR-0179）。
 - **Workspace 添加与打开（workspace intake）** module（`app/layouts/sidebar/workspace-state/workspace-intake.ts`）拥有目录选择、创建、忙碌 / 失败、重复触发与晚到结果，以及已有 / 新 Workspace 的会话打开时序；React 只订阅快照。长任务按路径打开 Workspace 的唯一规则收在 `workspace-state/long-task-workspace.ts`，不再共享 `session-pick` 转发文件。
 - **审批画面（approval screens）** module（`app/layouts/approval-screens.ts`）以一张表拥有每种审批画面的匹配、行、提示与加载键；`approval-detail` 只做接线与座位渲染（ADR-0172）。
+- **审批加载（approval load）** module（`app/layouts/approval-load.ts`）拥有需加载审批画面的加载输入、reload key、失败兜底与过期结果取消；审批画面表只声明哪些画面要加载，`approval-detail` 只渲染结果（ADR-0185）。
 - **启动体检视图（gate view）** module（`app/layouts/env-gate/gate-view.ts`）拥有启动体检的动作、提示、步骤、修复卡顺序与重试目标投影；修复卡顺序为唯一准绳，`boot-gate` / `gate-dom` 只接线（ADR-0167）。
 - 市场显示（market display）module 给出唯一结果，界面组件只渲染它。
 - 市场行的字段推导由**市场行投影（market row projection）** module 拥有（ADR-0145）；模块清单来源与已安装来源只交事实，最终显示行的合并 / 排序仍归市场显示（market display）module。
@@ -1155,6 +1159,10 @@ app/client.tsx
 - **最近分组成员（recent seats）** 由宿主拥有：快照的 `order` 是宿主接纳的有序成员，`rows` 给每行最小归属元数据（工作区标签或未分组）；客户端在加载后只按 `order` + `rows` 投影，不再自己判准入或分类，加载前用本地候选兜底；本地缺少会话摘要的行仍跳过。
 - **市场场景装配（market scene）** module（`app/layouts/market/market/market-scene.ts`）统一市场读入与行装配，市场页、看板与徽标各取所需视图，不再各起一遍；显示结果仍由市场显示（market display）module 给出。
 - **加模块流程（add-module flow）** module（`app/layouts/market/add/add-module-flow.ts`）拥有加模块的结果 / 安装中 / 失败 / 非模块判定、待构建并集与结果动作矩阵；向导与任务视图共用同一视图与结果按钮组件（ADR-0171）。
+- **加模块会话（add-module session）** module（`app/layouts/market/add/add-module-session.ts`）拥有向导生命周期、预检（超时与网络失败归为检查失败）、安装 / 取消 / 移除、台账桥接与注入回调；`useAddModule` 只经 `useSyncExternalStore` 订阅快照（ADR-0187）。
+- **发现页会话（discover session）** module（`app/layouts/market/discover/discover-session.ts`）拥有当前模块来源、读取竞态、来源写入后的失效 / 重读 / 刷新、乐观选中与失败回滚、筛选投影；显示与来源动作共用同一当前来源，`useDiscover` 只订阅快照（ADR-0188）。
+- 两个市场会话共用 `app/layouts/market/session-kit.ts` 的监听、定时器、快照比较与 intent 绑定，不各自再造一套订阅与计时器。
+- **Workspace 选择器（workspace picker）** module（`app/layouts/sidebar/workspace-state/workspace-picker.ts`）拥有选择器状态 reducer 与场景（分区、排序、打开时冻结顺序、reveal、搜索匹配、trigger 与未分组行）；React hook 只做接线，显示名 helper 仍留在 `workspace-name.ts`（ADR-0192）。
 
 ## 8. 模块工具与 skills
 
@@ -1173,6 +1181,9 @@ dsh-wb-module init      从模板建模块
 - 文案校验规则由 shared 的 **文案校验（i18n validation）** module（`i18n/validate.ts`）拥有；运行时词表合并与 module-tools 的文案判据共用同一份问题列表。
 - 工作区包与模块清单的发现由 shared 的 **工作区清单（workspace roster）** module（`shared/src/host/workspace/roster.ts`）拥有；check 侧与 DIY 侧各自保留根查找模式、`dsh.workbench` 谓词与 scope 语义，只共用底层展开与清单读取（ADR-0161）。
 - **设计记录（design record）** module（`module-tools/src/contract/design-record.mjs`）拥有 `design.json` 的读取、`reads` / `writes` 归一、配方解析与响应路径校验；`design` 命令与 `contracts` 判据共用同一规则（ADR-0176）。
+- **发布计划（release plan）** module（`module-tools/src/release/release-plan.mjs`）拥有发布模式 / 出口 / 版本 / manifest 变更集与有序步骤；`runRelease` 只按计划执行落盘，所有闸先于任何 `package.json` 或市场索引写入，失败闸不改变盘上字节（ADR-0190）。
+- **源码事实（source facts）** module（`module-tools/src/support/source-facts.mjs`）用 TypeScript AST 给工具字面量、imports 与声明里查得到的站点事实；工具名只认 StringLiteral，prefs 以挂载结果的 `prefs` 为准，注释、正则与字符串里的伪引用不触发判据（ADR-0191）。
+- 挂载探针由 shared 的 `testing/mount-probe` 提供；`contracts` 判据只交清单与测试夹具，不再各自装配替身（ADR-0186）。
 
 ### 8.2 skills
 
@@ -1244,6 +1255,8 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
 - profile 的 `dsh.profile.bundles` 只需要 `@dsh-workbench/core`；适配器是它的依赖，不需要额外 enable。
 - 模块装成 profile 的普通依赖，不进 `dsh.profile.bundles`，也不出现在 dsh 插件页；卸载只能从工作台市场。
 - 模块清单（`dsh.workbench.unit`）决定挂不挂；行只是装载指令。
+- **版本事实（version facts）** module（`shared/src/host/runtime/version/version-facts.ts`）决定在选中的预发布通道下哪些版本可见、哪一个是可见最新版：稳定版始终参与，通道只放行对应预发布并归一大小写；通道设置只经 core 的 `prerelease-channels.ts` 实时读取，市场发现、已装检查、工作台更新、registry 探头与 agent 市场清单共用这份答案（ADR-0181）。
+- **发布版本决策（publish version）** module（`shared/src/host/runtime/version/publish-version.ts`）以 `max(本地版本, 市场最高已发布版本)` 为基线算目标版本；`patch` / `minor` / `major` 从基线升一档，绝对版本要严格高于已发布最高且不低于本地。预览、审批、执行后校验、状态报告与 release CLI 读同一结果，CLI 也读取所选市场条目的已发布版本；市场事实不可得时按没有已发布约束处理（ADR-0182）。
 - `pnpm release` 前必须过完整 `pnpm run check`。
 - 发版另有强制更新日志闸（只对正式版本，`-beta` / `-rc` 预发布跳过）：目标版本必须已在
   `packages/docs/site/desktop/views/changelog.md` 里有一节，
@@ -1276,6 +1289,8 @@ module 包 ──市场安装──► profile（普通依赖 + wb-<unit> 行）
 「工作台 DIY 模式」没有生成物：启动时按 dsh 当前的模式声明派生。`packages/core/src/shared/api/host/diy-preset/diy-preset.ts`
 从用户选中的模式（默认标准模式 `standard`，在「工作台设置 → DIY 模式继承自」里改）克隆插件表、叠加三处差分并注册；
 纯规则在 `packages/shared/src/host/diy/diy-preset.ts`。dsh 增加工具或调整 preset 行时，派生结果随之更新。
+
+工坊播种 / 同步的世代规则（路径、代际判定、退避、锁与骨架）由 shared 的 **工坊世代（workshop generation）** module（`shared/src/host/workshop/workshop-generation.ts`）拥有；`scripts/seed-workshop.sh` 与 `bin/seed-workshop-windows.mjs` 都只做平台入口，调用同一个 `scripts/seed-workshop-runner.mjs`（ADR-0184）。
 
 ## 10. 门禁
 

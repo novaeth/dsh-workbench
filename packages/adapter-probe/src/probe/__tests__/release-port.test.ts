@@ -89,9 +89,9 @@ describe('latestVersion（问源）', () => {
     expect(await latestVersion({ seam: failed.seam, name: PKG, registry: REGISTRY })).toBeUndefined();
   });
 
-  it('源上说最新是哪版就是哪版（预发布与否交给 dist-tag 决定）', async () => {
+  it('没选中任何通道：源上只有预发布不算候选', async () => {
     const fake = releaseShell({ view: { stdout: '1.0.0-beta.0\n' } });
-    expect(await latestVersion({ seam: fake.seam, name: PKG, registry: REGISTRY })).toBe('1.0.0-beta.0');
+    expect(await latestVersion({ seam: fake.seam, name: PKG, registry: REGISTRY })).toBeUndefined();
   });
 
   it('★ 选中 rc 通道：问整张版本表，beta 不参与，取最高的 rc', async () => {

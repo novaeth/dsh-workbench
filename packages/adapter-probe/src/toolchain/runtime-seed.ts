@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import { delimiter, dirname, join, sep } from 'node:path';
-import type { DshHostContext } from '@dsh-workbench/shared/host';
-import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, writeTextFile } from '@dsh-workbench/shared/host';
+import type { DshHostContext, WorkshopPaths } from '@dsh-workbench/shared/host';
+import { cmdNameOf, hostOsOf, pathKeyOf, pathWithBinsOf, pnpmOnPath, quoteShellArg, quoteShellArgFor, workbenchRoot, workshopSeedPlanOf, writeTextFile } from '@dsh-workbench/shared/host';
 import type { Seam } from '@dsh-workbench/shared/host';
 import {
   desktopNodeExecutable,
@@ -16,7 +16,7 @@ import {
 
 export type SeedLog = (message: string) => void;
 
-export interface RuntimeSeedPaths {
+interface RuntimeSeedCorePaths {
   readonly root: string;
   readonly entryDir: string;
   readonly opencliRoot: string;
@@ -24,10 +24,13 @@ export interface RuntimeSeedPaths {
   readonly opencliBin: string;
   readonly opencliHome: string;
   readonly opencliLibs: string;
-  readonly workshop: string;
-  readonly workshopPackages: string;
-  readonly workshopManifest: string;
 }
+
+export type RuntimeSeedPaths = RuntimeSeedCorePaths & {
+  readonly workshop: WorkshopPaths['diy'];
+  readonly workshopPackages: WorkshopPaths['packages'];
+  readonly workshopManifest: WorkshopPaths['manifest'];
+};
 
 export interface RuntimeSeedOptions {
   readonly root: string;
@@ -104,9 +107,10 @@ export function workshopSeedPlan(
   root: string,
   platform?: NodeJS.Platform,
 ): { readonly entry: SeedCommand; readonly full: SeedCommand } {
+  const plan = workshopSeedPlanOf({ packageRoot, env: { DSH_HOME: home, DSH_WORKBENCH_HOME: root } });
   const script = join(packageRoot, 'scripts', 'seed-workshop.sh');
-  const env = { DSH_HOME: home, DSH_WB_SHELL_ROOT: packageRoot };
-  const log = join(root, 'seed.log');
+  const env = plan.env;
+  const log = plan.log;
   if (hostOsOf(platform) === 'win32') {
     const launcher = join(packageRoot, 'bin', 'seed-workshop-windows.mjs');
     const windowsEnv = { ...env, ELECTRON_RUN_AS_NODE: '1' };

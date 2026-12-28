@@ -3,7 +3,6 @@ import {
   declarationApiVersionOf,
   dshCompatibilityOf,
   dshRequirementsOf,
-  prereleaseChannelOf,
   SUPPORTED_API_VERSIONS,
 } from '@dsh-workbench/shared/host';
 import type { BundleIncompatible, ModuleUpdateBlock } from '@dsh-workbench/shared/contract/protocol/bundle-install';
@@ -12,17 +11,6 @@ const holdLog = new Map<string, string>();
 
 export function resetHoldLog(): void {
   holdLog.clear();
-}
-
-export function visibleVersions<T extends { readonly version: string; readonly prerelease: boolean }>(
-  versions: readonly T[],
-  channels: readonly string[],
-): readonly T[] {
-  if (channels.length === 0) return versions.filter((entry) => !entry.prerelease);
-  return versions.filter((entry) => {
-    const channel = prereleaseChannelOf(entry.version);
-    return channel !== undefined && channels.includes(channel);
-  });
 }
 
 export function updateBlockOf(raw: unknown, problems: readonly string[]): ModuleUpdateBlock | undefined {

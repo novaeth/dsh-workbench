@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InstalledModule } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market-routes/market';
+import type { BundleManager, InstalledModule, InstalledRoster } from '@dsh-workbench/shared/host';
+import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 import { registerMarketTools } from '../model/market-routes/market-tools';
 import { moduleSupplyApproval } from '../model/market-routes/market-tool-support';
 import { panelsUnit } from '../unit';
@@ -20,9 +20,16 @@ import {
 } from '../unit';
 import { call, cleanupRoots, fakeBundles, harness, ledgerWith, libUnit, unit } from './market-tools-harness';
 import { panelsParseTable } from '../model/tools/parse-table';
-import { fakeSupplyPort } from '@dsh-workbench/shared/testing';
+import { fakeAdapterSet, fakeSupplyPort } from '@dsh-workbench/shared/testing';
 
 const table = panelsParseTable();
+const createMarketService = (
+  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+
 
 function parseOf(name: string) {
   const entry = table.get(name);
@@ -93,6 +100,56 @@ describe('workbench_modules_*：一个动词一把工具', () => {
 
     expect(String(payload.text)).toContain('lib:opencli-workflow');
     expectLossless(payload);
+  });
+
+  it('★ 列表 latest 读用户的预发布通道设置', async () => {
+    const base = fakeAdapterSet();
+    const roster = {
+      profileDir: '/tmp/wb-profile',
+      manifest: undefined,
+      compatibility: {},
+      declaresPackage: () => true,
+      modules: () => [{ pkg: '@t/mod', unit: 'issues', version: '1.0.0' }],
+      unreadable: () => [],
+      gaps: () => undefined,
+      pluginCommands: () => new Map(),
+      packageOf: () => ({ pkg: '@t/mod', declaration: undefined, corePeer: undefined }),
+      incompatibleOf: () => undefined,
+    } as unknown as InstalledRoster;
+    const manager = {
+      registries: async () => ({ registry: null, fallbackRegistries: [], resolved: 'https://registry.example/' }),
+      listVersions: async () => ({
+        status: 'listed',
+        installed: '1.0.0',
+        registry: 'https://registry.example/',
+        attempts: [],
+        omitted: 0,
+        versions: [
+          { version: '1.9.0-rc.0', tags: ['rc'], prerelease: true, bundle: true },
+          { version: '1.8.0', tags: ['latest'], prerelease: false, bundle: true },
+        ],
+      }),
+    } as unknown as BundleManager;
+    const adapters = fakeAdapterSet({
+      modules: {
+        ...base.modules,
+        profileDirOf: () => '/tmp/wb-profile',
+        installedRoster: () => roster,
+        readBundleManager: () => manager,
+      },
+      supply: { ...base.supply, latestVersion: async () => '1.8.0' },
+    });
+    const manifests = [unit('issues', 'demo', [{ kind: 'git', url: 'git@x' }])];
+
+    const stable = harness({ manifests, statuses: { issues: 'missing' }, adapters });
+    const stableListed = await call(stable, MODULES_LIST_TOOL, {});
+    expect(stable.warnings).toEqual([]);
+    expect(String(stableListed.text)).toContain('1.0.0 → 1.8.0');
+
+    const rc = harness({ manifests, statuses: { issues: 'missing' }, adapters, prereleaseChannels: ['rc'] });
+    const rcListed = await call(rc, MODULES_LIST_TOOL, {});
+    expect(rc.warnings).toEqual([]);
+    expect(String(rcListed.text)).toContain('1.0.0 → 1.9.0-rc.0');
   });
 
   it('★ 名字即动作：每把工具的参数里都没有 action 那一格（别退回去）', () => {
@@ -245,7 +302,7 @@ describe('workbench_modules_*：一个动词一把工具', () => {
     const ctx = { get: () => undefined, logger: { info: () => {}, warn: () => {} } };
     const market = createMarketService({ supply: fakeSupplyPort(), command: 'opencli', manifests: [unit('issues', 'demo')] });
 
-    expect(registerMarketTools(ctx as never, market, undefined)).toEqual([]);
+    expect(registerMarketTools(ctx as never, market, () => [])).toEqual([]);
   });
 
   it('没有 shell → 列表照常，动作抛（能看不能装）', async () => {
@@ -512,4 +569,3 @@ describe('workbench_market_disable：把索引源改回只读', () => {
     expect(panelsUnit.tools).toContainEqual({ name: MARKET_DISABLE_TOOL, writes: true });
   });
 });
-

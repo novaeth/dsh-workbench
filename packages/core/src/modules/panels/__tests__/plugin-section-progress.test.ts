@@ -115,7 +115,7 @@ describe('检查更新的逐插件进度', () => {
       const progress = journal.journalSnapshot(1).reads[0]?.progress;
       if (progress !== undefined) seen.push(progress.done);
     });
-    const handler = pluginRoutes({ ledger, seam, supply, journal })[INSTALLED_PLUGINS_ROUTE];
+    const handler = pluginRoutes({ ledger, seam, supply, journal, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     const answer = handler(new URLSearchParams());
 
@@ -149,7 +149,7 @@ describe('检查更新的逐插件进度', () => {
       },
     } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
     const journal = new MarketJournal();
-    const handler = pluginRoutes({ ledger, seam, supply, journal })[INSTALLED_PLUGINS_ROUTE];
+    const handler = pluginRoutes({ ledger, seam, supply, journal, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     await expect(Promise.resolve(handler(new URLSearchParams()))).rejects.toThrow('probe-boom');
 
@@ -165,7 +165,7 @@ describe('检查更新的逐插件进度', () => {
     ledger.intend({ package: ONE, registry: REGISTRY });
     const supply = { probeRelease: async () => undefined } as unknown as Pick<EnvSupplyPort, 'probeRelease'>;
     const journal = new MarketJournal();
-    const handler = pluginRoutes({ ledger, seam, supply, journal })[INSTALLED_PLUGINS_ROUTE];
+    const handler = pluginRoutes({ ledger, seam, supply, journal, readPrereleaseChannels: () => [] })[INSTALLED_PLUGINS_ROUTE];
 
     await handler(new URLSearchParams({ check: '0' }));
 

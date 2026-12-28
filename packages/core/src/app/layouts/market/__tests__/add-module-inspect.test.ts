@@ -1,22 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ApiResponse } from '@dsh-workbench/shared';
 import type {
-  BundleInspectionPayload,
   BundleInspectionAccepted,
-  BundleInspectionPlugin,
+  BundleInspectionPayload,
 } from '@dsh-workbench/shared/contract/protocol/bundle-install';
-import { readBundleInspection } from '@/shared/hooks/data/bundle-queries';
-import { INSPECT_TIMEOUT_MS, inspectBundle, inspectionSettleOf } from '../add/use-add-module';
-
-vi.mock('@/shared/hooks/data/bundle-queries', () => ({
-  readBundleInspection: vi.fn(),
-  readBundleRegistries: vi.fn(),
-}));
-
-beforeEach(() => {
-  vi.mocked(readBundleInspection).mockReset();
-  vi.useRealTimers();
-});
+import { createAddModuleSession } from '../add/add-module-session';
+import { addModuleHarness, deferred } from './add-module-session-harness';
 
 const ACCEPTED: BundleInspectionAccepted = {
   status: 'accepted',
@@ -27,97 +16,85 @@ const ACCEPTED: BundleInspectionAccepted = {
   registry: 'https://registry.npmjs.org/',
 };
 
-const accept = (inspection: BundleInspectionAccepted | BundleInspectionPlugin): ApiResponse<BundleInspectionPayload> => ({
-  ok: true,
-  inspection,
-});
-
-function pending<T>(): Promise<T> {
-  return new Promise<T>(() => undefined);
+async function flush(): Promise<void> {
+  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
 }
 
-describe('添加模块：预检卡死要有界（原本无 catch、无超时）', () => {
-  it('★ 有界超时是 20s，导出成常量', () => {
-    expect(INSPECT_TIMEOUT_MS).toBe(20_000);
+function accepted(inspection: BundleInspectionAccepted | { status: 'plugin'; pkg: string; registry: string }): ApiResponse<BundleInspectionPayload> {
+  return { ok: true, inspection } as ApiResponse<BundleInspectionPayload>;
+}
+
+describe('添加模块：预检的有界行为（session interface）', () => {
+  it('★ 挂起 20s 折成超时失败', async () => {
+    const pending = new Promise<ApiResponse<BundleInspectionPayload>>(() => undefined);
+    const h = addModuleHarness({ readInspection: () => pending });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+
+    h.clock.advance(19_999);
+    expect(session.snapshot().phase).toBe('inspecting');
+    h.clock.advance(1);
+    await flush();
+    expect(session.snapshot().failure).toBe('inspection timeout');
+    expect(session.snapshot().phase).toBe('idle');
+    expect(h.clock.pending()).toBe(0);
   });
 
-  it('★ 请求挂住：到点折成超时态，不再一直「正在检查…」', async () => {
-    vi.useFakeTimers();
-    vi.mocked(readBundleInspection).mockReturnValueOnce(pending<ApiResponse<BundleInspectionPayload>>());
+  it('★ 网络 reject 折成失败消息，清掉超时定时器', async () => {
+    const inspection = deferred<ApiResponse<BundleInspectionPayload>>();
+    const h = addModuleHarness({ readInspection: () => inspection.promise });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
 
-    const run = inspectBundle('@a/m', undefined);
-    let settled: unknown = null;
-    void run.then((value) => {
-      settled = value;
-    });
-
-    await vi.advanceTimersByTimeAsync(INSPECT_TIMEOUT_MS - 1);
-    expect(settled).toBeNull();
-
-    await vi.advanceTimersByTimeAsync(1);
-    expect(settled).toEqual({ kind: 'timeout' });
-    expect(vi.getTimerCount()).toBe(0);
+    inspection.reject(new Error('offline'));
+    await flush();
+    expect(session.snapshot().failure).toBe('inspection failed');
+    h.clock.advance(500);
+    expect(session.snapshot().phase).toBe('idle');
+    expect(h.clock.pending()).toBe(0);
   });
 
-  it('★ 请求直接 reject：当场折成超时态（不许卡在 inspecting）', async () => {
-    vi.mocked(readBundleInspection).mockRejectedValueOnce(new Error('offline'));
-
-    await expect(inspectBundle('@a/m', undefined)).resolves.toEqual({ kind: 'timeout' });
-  });
-
-  it('宿主回 ok:false：折成失败并留下宿主原话', async () => {
-    vi.mocked(readBundleInspection).mockResolvedValueOnce({
-      ok: false,
-      error: { code: 'inspect', message: '宿主不认这个 spec' },
+  it('宿主 ok:false 折成失败并留下宿主原话', async () => {
+    const h = addModuleHarness({
+      readInspection: () =>
+        Promise.resolve<ApiResponse<BundleInspectionPayload>>({
+          ok: false,
+          error: { code: 'inspect', message: '宿主不认这个 spec' },
+        }),
     });
-
-    await expect(inspectBundle('@a/m', undefined)).resolves.toEqual({
-      kind: 'failed',
-      message: '宿主不认这个 spec',
-    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    expect(session.snapshot().failure).toBe('宿主不认这个 spec');
+    expect(session.snapshot().phase).toBe('idle');
   });
 
   it('正常认下来 / 拒掉：结果原样带着', async () => {
-    vi.mocked(readBundleInspection).mockResolvedValueOnce(accept(ACCEPTED));
-    await expect(inspectBundle('@a/m', undefined)).resolves.toEqual({ kind: 'accepted', inspection: ACCEPTED });
+    const acceptedH = addModuleHarness({ readInspection: () => Promise.resolve(accepted(ACCEPTED)) });
+    const acceptedSession = createAddModuleSession(acceptedH.deps);
+    acceptedSession.setSpec('@a/m');
+    acceptedSession.check();
+    await flush();
+    expect(acceptedSession.snapshot().preview?.name).toBe('@a/m');
 
-    vi.mocked(readBundleInspection).mockResolvedValueOnce({
-      ok: true,
-      inspection: { status: 'refused', problem: 'not-found', reason: '没这个包' },
+    const refusedH = addModuleHarness({
+      readInspection: () =>
+        Promise.resolve<ApiResponse<BundleInspectionPayload>>({
+          ok: true,
+          inspection: { status: 'refused', problem: 'not-found', reason: '没这个包' },
+        }),
     });
-    await expect(inspectBundle('@a/m', undefined)).resolves.toEqual({
-      kind: 'refused',
+    const refusedSession = createAddModuleSession(refusedH.deps);
+    refusedSession.setSpec('@a/m');
+    refusedSession.check();
+    await flush();
+    expect(refusedSession.snapshot().problem).toEqual({
       problem: 'not-found',
       reason: '没这个包',
-    });
-  });
-});
-
-describe('预检结果折成界面状态：超时 / 失败都回 idle 由主按钮重试', () => {
-  const timeoutText = '识别超时，请重试。';
-
-  it('★ 超时 → 失败文案用新键的文案', () => {
-    expect(inspectionSettleOf({ kind: 'timeout' }, timeoutText)).toEqual({ kind: 'failure', message: timeoutText });
-  });
-
-  it('宿主错误 → 失败文案用宿主原话', () => {
-    expect(inspectionSettleOf({ kind: 'failed', message: 'boom' }, timeoutText)).toEqual({
-      kind: 'failure',
-      message: 'boom',
-    });
-  });
-
-  it('预检拒掉 → 问题态', () => {
-    expect(inspectionSettleOf({ kind: 'refused', problem: 'not-found', reason: '没这个包' }, timeoutText)).toEqual({
-      kind: 'problem',
-      problem: { problem: 'not-found', reason: '没这个包' },
-    });
-  });
-
-  it('认下来 → 交给预览', () => {
-    expect(inspectionSettleOf({ kind: 'accepted', inspection: ACCEPTED }, timeoutText)).toEqual({
-      kind: 'inspection',
-      inspection: ACCEPTED,
     });
   });
 });

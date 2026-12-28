@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import type { DshHostContext } from '@dsh-workbench/shared/host';
 import type { RuntimePort } from '@dsh-workbench/shared/host';
-import { packageRootOf, seamOf } from '@dsh-workbench/shared/host';
+import { packageRootOf, seamOf, workshopSeedPlanOf } from '@dsh-workbench/shared/host';
 import {
   backgroundLine,
   browserExtensionOf,
@@ -24,7 +23,6 @@ import {
   sessionDialectOf,
 } from '@dsh-workbench/adapter-runtime';
 import {
-  isInstalledCopy,
   prependPath,
   runDetached,
   runtimeSeedPaths,
@@ -232,9 +230,11 @@ export function createRuntimePort(options: RuntimePortOptions = {}): RuntimePort
         () => {
           const plan = workshopSeedPlan(packageRoot, home, root);
           runDetached(plan.entry, log, seam);
-          const workshopReady =
-            existsSync(paths.workshopManifest) && existsSync(join(paths.workshop, 'node_modules'));
-          if (isInstalledCopy(packageRoot) && !workshopReady) {
+          const modes = workshopSeedPlanOf({
+            packageRoot,
+            env: { DSH_HOME: home, DSH_WORKBENCH_HOME: root },
+          }).modes;
+          if (modes.includes('full')) {
             log('DIY 工坊骨架不在：后台建起来（第一次会下载依赖，几百 MB）');
             runDetached(plan.full, log, seam);
           }

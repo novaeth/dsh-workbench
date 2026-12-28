@@ -7,9 +7,6 @@ const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8')
 
 const ROW_ACTION = read('workspace/WorkspaceRowAction.tsx');
 const ROW_LABEL = read('workspace/WorkspaceRowLabel.tsx');
-const ITEMS = read('workspace-state/workspace-items.tsx');
-const SWITCHER = read('workspace/ProjectSwitcher.tsx');
-const STATE = read('workspace-state/use-project-switcher-state.tsx');
 const SIDEBAR = read('Sidebar.tsx');
 const INJECT = read('sidebar-inject.ts');
 const CLIENT = read('../../client.tsx');
@@ -25,12 +22,9 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(ROW_ACTION).toContain('data-context-menu-trigger=""');
     expect(ROW_ACTION).toContain('aria-expanded={menuOpen}');
     expect(ROW_ACTION).toContain("t('project.menu.row'");
-    expect(ITEMS).toContain('menuOpen={openMenuId === workspace.workspaceId}');
-    expect(STATE).toContain('openMenuId: menuWorkspaceId');
   });
 
   it('★ 菜单由官方 workspace target 打开：kind / workspaceId / path / displayTitle 都带上', () => {
-    expect(INJECT).toContain('export function workspaceMenuSeat(ctx: DshClientContext)');
     expect(INJECT).toContain('createWorkspaceMenu({');
     expect(INJECT).toContain('workspaceOf:');
     expect(INJECT).toContain('canDelete:');
@@ -48,11 +42,9 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(MENU).toContain('live.close();');
     expect(MENU).toContain('menus.resolve(target)');
     expect(ROW_LABEL).toContain("mode: 'open'");
-    expect(SWITCHER).toContain("mode: 'open'");
   });
 
   it('★ 工作区菜单 target 和 active 通过官方 contextMenus 服务走，自绘菜单已删', () => {
-    expect(CLIENT).toContain('workspaceMenu = workspaceMenuSeat(ctx)');
     expect(CLIENT).toContain('shortcutSeat(ctx)');
     expect(CLIENT).toContain('...workspaceMenu,');
     expect(CLIENT).toContain('hooks: { ...sessionMenu.hooks, ...workspaceMenu.hooks, ...shortcuts.hooks }');
@@ -65,9 +57,7 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(MENU).toContain('menus.resolve(target)');
     expect(MENU).not.toContain('<Menu');
     expect(MENU).not.toContain('@deepseek-ai/dsh-client-ui-primitives');
-    expect(SWITCHER).not.toContain('WorkspaceMenuSelection');
     expect(INJECT).not.toContain('selectWorkspaceMenu');
-    expect(SWITCHER).not.toContain('WorkspaceRowMenu');
     expect(SIDEBAR).not.toContain('editWorkspace');
     expect(SIDEBAR).not.toContain('archiveAllSessions');
     expect(SIDEBAR).not.toContain('workspaceAccess');
@@ -84,16 +74,13 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
     expect(MENU).toContain('button[role="menuitem"]');
     expect(MENU).toContain('[role="menu"][data-context-menu]');
     expect(MENU).toContain('matchesWorkspaceDeleteRow(rows, row, snapshot.deleteTarget)');
-    expect(STATE).not.toContain("document.addEventListener('click'");
     expect(MENU).toContain('deleteTargetOf');
     expect(MENU).toContain("action.id.startsWith('workspace.delete/')");
     expect(MENU).toContain('afterContent !== true');
     expect(MENU).toContain('matchesWorkspaceDeleteRow');
-    expect(SWITCHER).toContain('<WorkspaceDeleteDialog');
     expect(INJECT).not.toContain("ctx.locale.bind('workspace')('delete.workspace')");
     expect(INJECT).not.toContain('deleteWorkspaceLabel');
     expect(INJECT).toContain("access.source('workspace', workspace.workspaceId as WorkspaceId, 'workspace/delete').getSnapshot()");
-    expect(INJECT).toContain('ctx.workspaces.list.getSnapshot().items.find');
     expect(SIDEBAR).toContain('deleteWorkspace={props.deleteWorkspace}');
     expect(SIDEBAR).toContain('dismissWorkspaceDelete={props.dismissWorkspaceDelete}');
     expect(SIDEBAR).not.toContain('closeWorkspaceMenu');
@@ -103,48 +90,14 @@ describe('工作区行的三点菜单：悬停换图标、点开走官方 contex
   it('★ 选删除只是开确认框：真正删要等对话框确认那一下', () => {
     expect(MENU).not.toContain('deleteWorkspace');
     expect(MENU).toContain('deleteRequest: workspace');
-    expect(STATE).not.toContain('setDeleting');
-    expect(SWITCHER).not.toContain('deleteWorkspace(workspaceId)');
-    expect(SWITCHER).toContain('onConfirm={() => deleteWorkspace(deleteRequest.workspaceId)}');
   });
 });
 
 describe('选择工作区那颗开关：hover 换成三点、点它开菜单、右键也开', () => {
   it('★ hover 时箭头让位给三点：叠的就是行里那颗 WorkspaceRowAction', () => {
-    expect(SWITCHER).toContain('chevronHidden={triggerActionActive}');
-    expect(SWITCHER).toContain('<WorkspaceRowAction');
-    expect(SWITCHER).toContain('onPointerEnter={compact ? undefined : () => setTriggerHover(true)}');
-    expect(SWITCHER).toContain('onPointerLeave={compact ? undefined : () => setTriggerHover(false)}');
-
     const css = read('workspace/ProjectSwitcher.module.css');
     expect(css).toContain('.triggerAreaActive .triggerAction');
     expect(css).toContain('.rowAction {');
-  });
-
-  it('★ 列表开着、收窄成图标或还在加载时不出这颗钮', () => {
-    expect(STATE).toContain(
-      'const triggerWorkspace = compact || open || ungroupedActive || loading ? null : current',
-    );
-    expect(SWITCHER).toContain('{triggerWorkspace === null ? null : (');
-    expect(STATE).toContain('triggerWorkspace !== null && menuWorkspaceId === triggerWorkspace.workspaceId');
-    expect(SWITCHER).toContain('compact || loading || ungrouped?.active === true');
-  });
-
-  it('★ 列表关掉那一刻按指针重对一次 hover：触发器开着时被搜索框顶掉，pointerleave 收不到（切完工作区，三点会一直挂着，箭头回不来）', () => {
-    expect(STATE).toContain('if (open) return;');
-    expect(STATE).toContain("setTriggerHover(triggerAreaRef.current?.matches(':hover') ?? false)");
-    expect(STATE).toContain('setHoverId(null)');
-    expect(STATE).toContain('}, [open]);');
-    expect(SWITCHER).toContain('ref={triggerAreaRef}');
-  });
-
-  it('★ 右键开关本身：开在指针处，走 open 不走 toggle，也不弹浏览器菜单', () => {
-    expect(SWITCHER).toContain('onContextMenu={');
-    expect(SWITCHER).toContain('x: event.clientX, y: event.clientY');
-    expect(SWITCHER).toContain("align: 'start'");
-    expect(SWITCHER).toContain("mode: 'open'");
-    expect(SWITCHER).toContain('event.preventDefault()');
-    expect(SWITCHER).toContain('event.stopPropagation()');
   });
 });
 
@@ -152,23 +105,11 @@ describe('工作区列表的排序与定位', () => {
   it('★ 排序键：档位 → 最近活动 → 宿主顺序；最近活动在侧栏算好传下来', () => {
     expect(SIDEBAR).toContain('workspaceSortRecencyOf({ items, sessions, archivedIds: archivedSet })');
     expect(SIDEBAR).toContain('recency={recency}');
-    expect(SWITCHER).toContain('recency: ReadonlyMap<string, number>');
-    expect(STATE).toContain('rankOf: (workspace) => attentionListRank(ordering.attention.get(workspace.workspaceId))');
-    expect(STATE).toContain('recencyOf: (workspace) => ordering.recency.get(workspace.workspaceId) ?? 0');
-  });
-
-  it('★ 打开那一刻冻结排序键：开着不重排，圆点仍读实时状态', () => {
-    expect(SWITCHER).toContain('setFrozenOrder(next ? { attention: attention.byWorkspace, recency } : null)');
-    expect(STATE).toContain('frozenOrder ?? { attention: attention.byWorkspace, recency }');
   });
 
   it('★ 打开时滚到该去的那行：待审批/有结果取最高优先级（同档取先出现的），只有在跑或无状态就回退当前工作区，没当前就传 null', () => {
     expect(ROW_LABEL).toContain("row.scrollIntoView({ block: 'nearest', inline: 'nearest' })");
     expect(ROW_LABEL).toContain('if (revealRef.current)');
-    expect(ITEMS).toContain('reveal={workspace.workspaceId === revealId}');
-    expect(STATE).toContain("if (own === undefined || own.severity === 'ongoing') return Number.POSITIVE_INFINITY");
-    expect(STATE).toContain('revealTargetOf(sections, rankOf, current)?.workspaceId ?? null');
-    expect(SWITCHER).toContain('initialSelectedId={revealId}');
   });
 });
 
@@ -235,35 +176,18 @@ describe('工作区行标签、tooltip 与全文件夹搜索', () => {
     expect(ROW_LABEL).toContain('<span className={styles.dir}>{dir}</span>');
     expect(ROW_LABEL).toContain("{name === '' ? null : <span className={styles.name}>{name}</span>}");
     expect(ROW_LABEL).toContain('tooltip,');
-    expect(ITEMS).toContain('tooltip={tooltips.get(workspace.workspaceId) ?? \'\'}');
-    expect(ITEMS).toContain('workspace={workspace}');
-    expect(STATE).toContain("const { dir, name } = displayNameOf(workspace, t('project.group.defaultWorkspace'));");
-    expect(STATE).toContain('workspaceTooltipOf(workspace, environments, t)');
-    expect(STATE).toContain('triggerTooltip:');
   });
 
   it('触发器与删除确认沿用目录/别名口径，行菜单读屏用目录名', () => {
-    expect(SWITCHER).toContain(
-      '<FolderGlyph compact={compact} attention={attention} t={t} tooltip={triggerTooltip} />',
-    );
-    expect(SWITCHER).toContain("<Tip label={tooltip} disabled={tooltip === ''}>");
-    expect(SWITCHER).toContain('<WorkspaceRowAction');
-    expect(SWITCHER).toContain('workspace={triggerWorkspace}');
-    expect(SWITCHER).toContain('workspace={deleteRequest}');
     expect(ROW_ACTION).toContain(
       "aria-label={t('project.menu.row', { name: displayNameOf(workspace, t('project.group.defaultWorkspace')).dir })}",
     );
     expect(MENU).toContain("displayTitle: name === '' ? dir : name");
   });
-
-  it('搜索覆盖 environment 的全部文件夹（按工作区带的 environments 过滤）', () => {
-    expect(SWITCHER).toContain("matchWorkspaces([workspace], query, environments, t('project.group.defaultWorkspace'))");
-  });
 });
 
 describe('项目切换器的分组标题', () => {
   it('★ 默认工作区那组叫「其他」，默认工作区自己的名字不变', () => {
-    expect(STATE).toContain("defaultWorkspace: t('project.group.other'),");
     expect(dictionaries.zh['project.group.other']).toBe('其他');
     expect(dictionaries.en['project.group.other']).toBe('Other');
     expect(dictionaries.zh['project.group.defaultWorkspace']).toBe('默认工作区');

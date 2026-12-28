@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WORKBENCH_API_VERSION } from '@dsh-workbench/shared/host';
@@ -71,6 +71,14 @@ export function runProbe(dir, problems, body) {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+export function probeFiles(prefix, files) {
+  const dir = mkdtempSync(join(PACKAGES_DIR, prefix));
+  return {
+    dir,
+    ...Object.fromEntries(Object.entries(files).map(([name, path]) => [name, join(dir, path)])),
+  };
 }
 
 export async function withCleanup(title, report, dirs, body) {

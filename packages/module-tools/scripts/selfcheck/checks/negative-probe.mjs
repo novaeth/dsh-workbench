@@ -94,6 +94,10 @@ export const checks = [
         clientWidget("import { type Translate } from '@dsh-workbench/shared';\nexport const widget = (t: Translate) => t;\n");
         expectGreen('source', '从根入口只取类型（逐个 type 修饰）');
         clientWidget(
+          "// eslint-disable-next-line import { factOfRoute } from '@dsh-workbench/shared';\nexport const widget = () => 'x';\n",
+        );
+        expectGreen('source', '注释里的伪共享包 import');
+        clientWidget(
           "import { PANEL_STATE_PATH } from '@dsh-workbench/shared/host';\nexport const widget = () => PANEL_STATE_PATH;\n",
         );
         expectRed('source', ['宿主入口里有 node:crypto', '客户端侧可达']);

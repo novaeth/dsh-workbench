@@ -1,78 +1,90 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { BundleInspectionAccepted, BundleInstallPayload } from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { createAddModuleSession } from '../add/add-module-session';
+import { addModuleHarness } from './add-module-session-harness';
 
-const HERE = new URL('../', import.meta.url);
-const read = (name: string): string => readFileSync(new URL(name, HERE), 'utf8');
+const ACCEPTED: BundleInspectionAccepted = {
+  status: 'accepted',
+  kind: 'registry',
+  name: '@a/m',
+  version: '1.0.0',
+  bundle: null,
+  registry: 'https://registry.npmjs.org/',
+};
 
-describe('添加模块：任务跟运行时走，弹窗只是视图', () => {
-  it('★ 安装任务登记在运行时里：开始 / 落定 / 失败都走它，弹窗只读快照', () => {
-    const hook = read('add/use-add-module.ts');
+const INSTALLED: BundleInstallPayload = {
+  change: { application: 'applied', stage: 'install', changed: true, target: '@a/m' },
+  module: { kind: 'module', pkg: '@a/m', unit: 'demo', version: '1.0.0' },
+  supply: { state: 'installed' },
+};
 
-    expect(hook).toContain('beginMarketAddTask');
-    expect(hook).toContain('settleMarketAddTask');
-    expect(hook).toContain('failMarketAddTask');
-    expect(hook).toContain('const name = preset?.name ?? preview?.name');
-    expect(hook).toContain('...(name === undefined ? {} : { name })');
-    expect(read('add/AddModuleDialog.tsx')).toContain('AddModuleTaskModal');
-    expect(read('add/AddModuleDialog.tsx')).toContain('useAddTask');
-    expect(read('add/AddModuleTaskView.tsx')).toContain('MarketAddTask');
-    expect(read('add/use-add-task.ts')).toContain('useSyncExternalStore');
+async function flush(): Promise<void> {
+  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
+}
+
+describe('添加模块：任务跟运行时走，session 只桥接台账', () => {
+  it('★ 安装开始 / 落定 / 失败 / 失联都走注入的台账接口', async () => {
+    const started = addModuleHarness({
+      readInspection: () => Promise.resolve({ ok: true, inspection: ACCEPTED }),
+      write: () => Promise.resolve({ ok: true, value: INSTALLED }),
+    });
+    const session = createAddModuleSession(started.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    started.clock.advance(500);
+    session.install();
+    await flush();
+    expect(started.begun).toHaveLength(1);
+    expect(started.settled[0]?.outcome.module.unit).toBe('demo');
+
+    const lost = addModuleHarness({
+      readInspection: () => Promise.resolve({ ok: true, inspection: ACCEPTED }),
+      write: () => Promise.resolve({ ok: false, message: 'offline', origin: 'transport' as const }),
+    });
+    const lostSession = createAddModuleSession(lost.deps);
+    lostSession.setSpec('@a/m');
+    lostSession.check();
+    await flush();
+    lost.clock.advance(500);
+    lostSession.install();
+    await flush();
+    expect(lost.unresponsive).toEqual(['req-1']);
+    expect(lost.failed).toHaveLength(0);
+
+    const failed = addModuleHarness({
+      readInspection: () => Promise.resolve({ ok: true, inspection: ACCEPTED }),
+      write: () =>
+        Promise.resolve({
+          ok: false,
+          message: 'boom',
+          origin: 'host' as const,
+          pendingBuilds: ['esbuild'],
+        }),
+    });
+    const failedSession = createAddModuleSession(failed.deps);
+    failedSession.setSpec('@a/m');
+    failedSession.check();
+    await flush();
+    failed.clock.advance(500);
+    failedSession.install();
+    await flush();
+    expect(failed.failed[0]?.failure).toMatchObject({
+      message: 'panels.market.failed:reason=boom',
+      pendingBuilds: ['esbuild'],
+    });
   });
 
-  it('★ 检查（inspect）不进运行时：它仍是弹窗自己的 20 秒往返，安装才登记', () => {
-    const hook = read('add/use-add-module.ts');
-
-    expect(hook).toContain('INSPECT_TIMEOUT_MS');
-    expect(hook).toContain('inspectBundle');
-    expect(read('add/AddModuleWizard.tsx')).toContain("state.phase === 'inspecting'");
-  });
-
-  it('★ 页头主按钮保持「添加模块」：任务用后台任务条显示，安装中也能点开看', () => {
-    const panel = read('panel.tsx');
-    const header = read('market/market-header.tsx');
-    const entry = read('add/use-add-task.ts');
-    const pill = read('market/market-task-pill.tsx');
-    const glow = read('market/market-task-glow.ts');
-    const css = read('MarketPage.module.css');
-
-    expect(panel).toContain('useAddTaskEntry');
-    expect(panel).toContain('addLabel={addEntry.label}');
-    expect(panel).toContain('addDisabled={addEntry.disabled}');
-    expect(entry).toContain("panels.market.add.viewTask");
-    expect(entry).toContain('subscribeMarketAddTask');
-    expect(entry).toContain('viewMarketAddTask');
-    expect(entry).toContain('disabled: task !== null || input.busy');
-    expect(header).toContain('addStatus');
-    expect(header).toContain('addLabel');
-    expect(header).toContain('taskEntryLabel');
-    expect(header).toContain("panels.market.add.open");
-    expect(header).toContain("panels.market.installing");
-    expect(header).toContain('MarketTaskPill');
-    expect(pill).toContain('marketTaskRunning');
-    expect(pill).toContain('createBorderGlowController');
-    expect(glow).toContain('GLOW.speedPxPerSecond');
-    expect(css).toContain('marketTaskTrack');
-    expect(css).toContain('marketTaskBeadHead');
-    expect(read('add/use-add-module.ts')).toContain('label: name');
-    expect(readFileSync(new URL('../rightbar/market-state/market-act.ts', HERE), 'utf8')).toContain('labelOf');
-  });
-
-  it('★ 锁与行上动作同源：安装中写进在途事实，落定 / 关闭时释放', () => {
-    const runtime = readFileSync(new URL('../rightbar/market-state/market-action-runtime.ts', HERE), 'utf8');
-
-    expect(runtime).toContain('setMarketPending');
-    expect(runtime).toContain('holdAddPending');
-    expect(runtime).toContain('dropAddPending');
-    const late = readFileSync(new URL('../rightbar/market-detail/market-add-task-late.ts', HERE), 'utf8');
-    expect(late).toContain('pendingBuilds');
-  });
-
-  it('★ 后台运行：安装中切到后台只隐藏，任务继续；结果屏一关才是结束任务', () => {
-    const task = read('add/AddModuleTaskView.tsx');
-
-    expect(task).toContain("task.phase === 'installing'");
-    expect(task).toContain("panels.market.add.backgroundToast");
-    expect(task).toContain("panels.market.add.background");
-    expect(task).toContain('clearMarketAddTask()');
+  it('检查不进台账，只有安装才登记', async () => {
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve({ ok: true, inspection: ACCEPTED }),
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    expect(h.begun).toHaveLength(0);
+    h.clock.advance(500);
+    expect(session.snapshot().phase).toBe('preview');
   });
 });

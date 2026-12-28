@@ -26,6 +26,7 @@ import {
   workbenchPlugin,
 } from '../approval/approval';
 import type { PanelsToolDescriptor } from '../tools/tool-descriptor';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   MODULES_INSTALL_BUNDLE_TOOL,
   MODULES_INSTALL_TOOL,
@@ -70,7 +71,9 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
     output: MODULE_MARKET_OUTPUT,
     async execute(_raw: unknown, _exec: DshToolRunContext, runtime: MarketToolRuntime) {
       const { modules, shared } = await runtime.market.list();
-      const versions = new Map((await readModuleVersions(runtime.ctx)).map((one) => [one.unit, one]));
+      const versions = new Map(
+        (await readModuleVersions(runtime.ctx, runtime.readPrereleaseChannels)).map((one) => [one.unit, one]),
+      );
       const listed: ListedModule[] = modules.map((entry) => {
         const version = versions.get(entry.unit);
         if (version === undefined) return entry;
@@ -340,6 +343,7 @@ export const marketToolDescriptors: readonly PanelsToolDescriptor<MarketToolRunt
 export function registerMarketTools(
   ctx: DshHostContext,
   market: MarketWriter,
+  readPrereleaseChannels: PrereleaseChannelsOf,
   sources?: MarketSourceGateway,
   categories?: () => Promise<DiscoverPayload>,
 ): Array<() => void> {
@@ -350,6 +354,7 @@ export function registerMarketTools(
     market,
     ...(sources === undefined ? {} : { sources, readSources: () => sources.read() }),
     ...(categories === undefined ? {} : { categories, readCategories: categories }),
+    readPrereleaseChannels,
   };
   return panelsToolDefinitionsOf(marketToolDescriptors, runtime).map((tool) => tools.register(tool));
 }

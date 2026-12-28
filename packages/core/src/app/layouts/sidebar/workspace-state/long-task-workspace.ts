@@ -1,5 +1,6 @@
 import type { DshClientContext, EnvironmentView, WorkspaceId, WorkspaceView } from '@dsh-workbench/shared';
 import { folderContainingPath, workspaceFoldersOf } from '@dsh-workbench/shared';
+import type { WorkspaceSnapshotSource } from '@/shared/api/workspace-snapshot';
 
 interface OpenWorkspacePathOptions {
   readonly sessionId?: string | undefined;
@@ -29,17 +30,20 @@ function openWorkspaceByPath(
   if (containing !== undefined) pick(containing.workspaceId);
 }
 
-export function longTaskWorkspaceOpener(ctx: DshClientContext): (path: string, session?: string) => void {
+export function longTaskWorkspaceOpener(
+  ctx: DshClientContext,
+  snapshots: WorkspaceSnapshotSource = { workspaces: ctx.workspaces.list, environments: ctx.workspaces.environments },
+): (path: string, session?: string) => void {
   return (path, session) => {
     openWorkspaceByPath(
-      ctx.workspaces.list.getSnapshot().items,
+      snapshots.workspaces.getSnapshot().items,
       path,
       (workspaceId) => {
         void ctx.uiWorkspace.openWorkspace(workspaceId as WorkspaceId);
       },
       {
         ...(session === undefined ? {} : { sessionId: session }),
-        environments: ctx.workspaces.environments.getSnapshot(),
+        environments: snapshots.environments.getSnapshot(),
       },
     );
   };

@@ -22,6 +22,7 @@ function version(overrides: Partial<DiscoverVersionRow> = {}): DiscoverVersionRo
     source: { type: 'npm' },
     compat: 'ok',
     install: 'not-installed',
+    prerelease: false,
     ...overrides,
   };
 }
@@ -84,7 +85,7 @@ describe('发现页的纯展示逻辑', () => {
   });
 
   it('版本标记：推荐 / 预发布 / 已装 / 不兼容 / 未验证', () => {
-    const latest = version({ version: '2.0.0-beta.1', compat: 'incompatible', install: 'installed' });
+    const latest = version({ version: '2.0.0-beta.1', compat: 'incompatible', install: 'installed', prerelease: true });
     expect(versionFlagsOf(latest, latest)).toEqual({
       recommended: true,
       prerelease: true,
@@ -100,6 +101,11 @@ describe('发现页的纯展示逻辑', () => {
       incompatible: false,
       unknown: true,
     });
+  });
+
+  it('预发布标记只读宿主填的 prerelease 事实，不按版本字符串猜', () => {
+    expect(versionFlagsOf(version({ version: '1.2.0-beta.0', prerelease: false }), undefined).prerelease).toBe(false);
+    expect(versionFlagsOf(version({ version: '1.2.0', prerelease: true }), undefined).prerelease).toBe(true);
   });
 
   it('latestVersion 指的那个才是「最新」：列表里更高的预发布不算', () => {

@@ -1,0 +1,488 @@
+import { describe, expect, it } from 'vitest';
+import type { ApiResponse, WriteOutcome } from '@dsh-workbench/shared';
+import type {
+  BundleInspectionAccepted,
+  BundleInspectionPayload,
+  BundleInstallPayload,
+} from '@dsh-workbench/shared/contract/protocol/bundle-install';
+import { createAddModuleSession } from '../add/add-module-session';
+import { addModuleHarness, deferred } from './add-module-session-harness';
+
+function accept(inspection: BundleInspectionAccepted): ApiResponse<BundleInspectionPayload> {
+  return { ok: true, inspection };
+}
+
+const ACCEPTED: BundleInspectionAccepted = {
+  status: 'accepted',
+  kind: 'registry',
+  name: 'Fresh Name',
+  version: '1.0.0',
+  description: 'fresh description',
+  bundle: null,
+  registry: 'https://registry.npmjs.org/',
+  origins: ['registry.npmjs.org'],
+};
+
+const INSTALLED: BundleInstallPayload = {
+  change: {
+    application: 'applied',
+    stage: 'install',
+    changed: true,
+    target: '@a/m',
+  },
+  module: { kind: 'module', pkg: '@a/m', unit: 'm', version: '1.0.0' },
+  supply: { state: 'installed' },
+};
+
+async function flush(): Promise<void> {
+  for (let turn = 0; turn < 12; turn += 1) await Promise.resolve();
+}
+
+function sessionWith(overrides: Parameters<typeof addModuleHarness>[0] = {}) {
+  const harness = addModuleHarness(overrides);
+  const session = createAddModuleSession(harness.deps);
+  return { harness, session };
+}
+
+describe('add-module session：快照与启动', () => {
+  it('★ 初始快照按 preset 与偏好给出，start 只读一次 registry 并只自动预检一次', async () => {
+    const inspection = deferred<ApiResponse<BundleInspectionPayload>>();
+    const h = addModuleHarness({
+      preset: { spec: '@a/m' },
+      readInspection: () => inspection.promise,
+    });
+    const session = createAddModuleSession(h.deps);
+
+    expect(session.snapshot()).toMatchObject({
+      spec: '@a/m',
+      phase: 'idle',
+      failure: null,
+      preview: null,
+      requestId: null,
+      removing: false,
+      cancelling: false,
+      failureBuilds: [],
+      builds: [],
+    });
+    expect(session.snapshot().choices.some((one) => one.choice.kind === 'custom')).toBe(true);
+
+    session.start();
+    session.start();
+    expect(h.calls.registries).toBe(1);
+    expect(h.clock.pending()).toBe(1);
+    h.clock.advance(0);
+    expect(h.calls.inspections).toEqual([{ spec: '@a/m', registry: undefined }]);
+    await flush();
+    expect(session.snapshot().phase).toBe('inspecting');
+
+    inspection.resolve({ ok: true, inspection: ACCEPTED });
+    await flush();
+    expect(session.snapshot().preview?.name).toBe('Fresh Name');
+    expect(session.snapshot().phase).toBe('inspecting');
+
+    h.clock.advance(499);
+    expect(session.snapshot().phase).toBe('inspecting');
+    h.clock.advance(1);
+    expect(session.snapshot().phase).toBe('preview');
+  });
+
+  it('★ 订阅只在快照真的变化时通知', () => {
+    const { session } = sessionWith();
+    let hits = 0;
+    const off = session.subscribe(() => {
+      hits += 1;
+    });
+
+    session.setSpec('@a/m');
+    expect(hits).toBe(1);
+    session.setSpec('@a/m');
+    expect(hits).toBe(1);
+    session.toggleGuide();
+    expect(hits).toBe(2);
+    off();
+    session.toggleGuide();
+    expect(hits).toBe(2);
+  });
+
+  it('registry 选项读回后 reconcile 已选 url，偏好写回走注入的 registryPrefs', async () => {
+    const writes: string[] = [];
+    const { session, harness } = sessionWith({
+      readRegistries: () =>
+        Promise.resolve({
+          ok: true,
+          available: true,
+          registries: {
+            registry: 'https://gone.example/',
+            fallbackRegistries: [],
+            resolved: null,
+          },
+        }),
+      registryPrefs: {
+        read: () => ({ choice: { kind: 'url', value: 'https://gone.example/' }, custom: '' }),
+        writeChoice: (choice) => writes.push(`choice:${choice.kind}:${choice.value}`),
+        writeCustom: (value) => writes.push(`custom:${value}`),
+      },
+    });
+
+    session.start();
+    await flush();
+    expect(session.snapshot().choice).toEqual({ kind: 'url', value: 'https://gone.example/' });
+    expect(harness.calls.registries).toBe(1);
+
+    session.setChoice({ kind: 'custom', value: '' });
+    session.setCustom('https://npm.example/');
+    expect(session.snapshot().choice).toEqual({ kind: 'custom', value: '' });
+    expect(session.snapshot().custom).toBe('https://npm.example/');
+    expect(writes).toEqual(['choice:custom:', 'custom:https://npm.example/']);
+  });
+});
+
+describe('add-module session：预检', () => {
+  it('★ 20s 挂起折成超时失败，phase 回 idle 并按注入文案显示', async () => {
+    const pending = new Promise<ApiResponse<BundleInspectionPayload>>(() => undefined);
+    const { session, harness } = sessionWith({ readInspection: () => pending });
+    session.setSpec('@a/m');
+    session.check();
+    expect(session.snapshot().phase).toBe('inspecting');
+
+    harness.clock.advance(19_999);
+    expect(session.snapshot().phase).toBe('inspecting');
+    harness.clock.advance(1);
+    await flush();
+
+    expect(session.snapshot().failure).toBe('inspection timeout');
+    expect(session.snapshot().phase).toBe('idle');
+    expect(harness.clock.pending()).toBe(0);
+  });
+
+  it('★ 网络 reject 归为失败消息而不是超时', async () => {
+    const inspection = deferred<ApiResponse<BundleInspectionPayload>>();
+    const { session, harness } = sessionWith({ readInspection: () => inspection.promise });
+    session.setSpec('@a/m');
+    session.check();
+    inspection.reject(new Error('offline'));
+    await flush();
+
+    expect(session.snapshot().failure).toBe('inspection failed');
+    expect(session.snapshot().phase).toBe('inspecting');
+    harness.clock.advance(500);
+    expect(session.snapshot().phase).toBe('idle');
+    expect(harness.clock.pending()).toBe(0);
+  });
+
+  it('宿主 ok:false 留宿主原话，refused 走 problem，accepted 回 preview', async () => {
+    const hostNo = sessionWith({
+      readInspection: () =>
+        Promise.resolve<ApiResponse<BundleInspectionPayload>>({
+          ok: false,
+          error: { code: 'inspect', message: 'host refused' },
+        }),
+    });
+    hostNo.session.setSpec('@a/m');
+    hostNo.session.check();
+    await flush();
+    expect(hostNo.session.snapshot().failure).toBe('host refused');
+    hostNo.harness.clock.advance(500);
+    expect(hostNo.session.snapshot().phase).toBe('idle');
+
+    const refused = sessionWith({
+      readInspection: () =>
+        Promise.resolve<ApiResponse<BundleInspectionPayload>>({
+          ok: true,
+          inspection: { status: 'refused', problem: 'not-found', reason: 'missing' },
+        }),
+    });
+    refused.session.setSpec('@a/m');
+    refused.session.check();
+    await flush();
+    expect(refused.session.snapshot().problem).toEqual({ problem: 'not-found', reason: 'missing' });
+    refused.harness.clock.advance(500);
+    expect(refused.session.snapshot().phase).toBe('idle');
+
+    const accepted = sessionWith({ readInspection: () => Promise.resolve(accept(ACCEPTED)) });
+    accepted.session.setSpec('@a/m');
+    accepted.session.check();
+    await flush();
+    expect(accepted.session.snapshot().preview?.name).toBe('Fresh Name');
+    accepted.harness.clock.advance(500);
+    expect(accepted.session.snapshot().phase).toBe('preview');
+  });
+
+  it('★ edit 作废在飞预检并清字段回 idle，晚到的结果不再改快照', async () => {
+    const inspection = deferred<ApiResponse<BundleInspectionPayload>>();
+    const { session, harness } = sessionWith({ readInspection: () => inspection.promise });
+    session.setSpec('@a/m');
+    session.check();
+    session.edit();
+    harness.clock.advance(500);
+    expect(session.snapshot().phase).toBe('idle');
+
+    inspection.resolve(accept(ACCEPTED));
+    await flush();
+    expect(session.snapshot().preview).toBeNull();
+    expect(session.snapshot().failure).toBeNull();
+    expect(harness.clock.pending()).toBe(0);
+  });
+});
+
+describe('add-module session：安装、台账与回调', () => {
+  it('★ 成功安装走 begin → write → settle，丢弃 applied unit 能力结论并调 onInstalled', async () => {
+    const write = deferred<WriteOutcome<unknown>>();
+    const h = addModuleHarness({
+      preset: { spec: '@a/m', name: 'Preset Name', registry: 'https://r.example/' },
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => write.promise,
+    });
+    const session = createAddModuleSession(h.deps);
+    session.check();
+    await flush();
+    h.clock.advance(500);
+
+    session.install();
+    expect(h.begun).toHaveLength(1);
+    expect(h.begun[0]).toMatchObject({
+      requestId: 'req-1',
+      spec: '@a/m',
+      name: 'Preset Name',
+      registry: 'https://r.example/',
+      doneText: 'panels.market.add.taskDoneToast:name=Preset Name',
+      failedText: 'panels.market.add.taskFailedToast:name=Preset Name',
+      viewDoneText: 'panels.market.toastModuleInstalled',
+    });
+    expect(h.writes[0]).toMatchObject({
+      action: 'install-bundle',
+      spec: '@a/m',
+      registry: 'https://r.example/',
+      requestId: 'req-1',
+      verb: 'install',
+      label: 'Preset Name',
+    });
+    expect(session.snapshot()).toMatchObject({
+      requestId: 'req-1',
+      failure: null,
+      failureBuilds: [],
+      phase: 'preview',
+      outcome: null,
+    });
+
+    write.resolve({ ok: true, value: INSTALLED });
+    await flush();
+    expect(h.settled).toHaveLength(1);
+    expect(h.settled[0]).toMatchObject({
+      requestId: 'req-1',
+      outcome: { change: INSTALLED.change, module: INSTALLED.module, supply: INSTALLED.supply },
+    });
+    expect(h.dropped).toEqual(['m']);
+    expect(h.installed).toEqual([undefined]);
+  });
+
+  it('★ autoInstall 使用刚检出的 preview 名称，不读旧闭包', async () => {
+    const h = addModuleHarness({
+      preset: { spec: '@a/m', autoInstall: true },
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => Promise.resolve({ ok: true, value: INSTALLED }),
+    });
+    const session = createAddModuleSession(h.deps);
+    session.start();
+    h.clock.advance(0);
+    await flush();
+    await flush();
+
+    expect(h.begun[0]?.name).toBe('Fresh Name');
+    expect(h.writes[0]?.label).toBe('Fresh Name');
+    expect(session.snapshot().preview?.name).toBe('Fresh Name');
+    expect(session.snapshot().phase).toBe('inspecting');
+  });
+
+  it('ledger.begin 为 false 时不发写请求', async () => {
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      ledger: {
+        begin: () => false,
+        settle: () => undefined,
+        fail: () => undefined,
+        unresponsive: () => undefined,
+      },
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    expect(h.writes).toHaveLength(0);
+    expect(session.snapshot().requestId).toBe('req-1');
+  });
+
+  it('宿主失败留 failure / detail / installFailure / pendingBuilds，写 failureBuilds 进快照', async () => {
+    const failure = {
+      kind: 'unknown' as const,
+      command: 'pnpm add @a/m',
+      exitCode: 1,
+      output: 'ERR_PNPM',
+      current: { uid: 0, gid: 0 },
+      fix: { kind: 'handoff' as const },
+    };
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () =>
+        Promise.resolve({
+          ok: false,
+          message: 'boom',
+          origin: 'host' as const,
+          detail: 'detail text',
+          failure,
+          pendingBuilds: ['esbuild', 'sharp'],
+        }),
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    await flush();
+
+    expect(h.failed[0]?.failure).toMatchObject({
+      message: 'panels.market.failed:reason=boom',
+      detail: 'detail text',
+      installFailure: failure,
+      pendingBuilds: ['esbuild', 'sharp'],
+    });
+    expect(session.snapshot().failureBuilds).toEqual(['esbuild', 'sharp']);
+    expect(session.snapshot().builds).toEqual(['esbuild', 'sharp']);
+    expect(h.settled).toHaveLength(0);
+  });
+
+  it('transport 失败只标 unresponsive，缺 install 载荷按通用失败', async () => {
+    const transport = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => Promise.resolve({ ok: false, message: 'offline', origin: 'transport' as const }),
+    });
+    const first = createAddModuleSession(transport.deps);
+    first.setSpec('@a/m');
+    first.check();
+    await flush();
+    transport.clock.advance(500);
+    first.install();
+    await flush();
+    expect(transport.unresponsive).toEqual(['req-1']);
+    expect(transport.failed).toHaveLength(0);
+
+    const empty = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => Promise.resolve({ ok: true, value: undefined }),
+    });
+    const second = createAddModuleSession(empty.deps);
+    second.setSpec('@a/m');
+    second.check();
+    await flush();
+    empty.clock.advance(500);
+    second.install();
+    await flush();
+    expect(empty.failed[0]?.failure).toEqual({ message: 'write failed' });
+    expect(second.snapshot().failureBuilds).toEqual([]);
+  });
+
+  it('空 spec 不发写；取消安装发 cancel-install 并清 cancelling', async () => {
+    const pending = deferred<WriteOutcome<unknown>>();
+    const h = addModuleHarness({ write: () => pending.promise });
+    const session = createAddModuleSession(h.deps);
+    session.install();
+    expect(h.begun).toHaveLength(0);
+
+    session.cancelInstall('req-explicit');
+    expect(session.snapshot().cancelling).toBe(true);
+    expect(h.writes[0]).toEqual({ action: 'cancel-install', requestId: 'req-explicit' });
+    pending.resolve({ ok: true, value: undefined });
+    await flush();
+    expect(session.snapshot().cancelling).toBe(false);
+    expect(h.begun).toHaveLength(0);
+  });
+
+  it('移除用目标 pkg，成功调 onInstalled("removed")，失败留 failure', async () => {
+    const success = addModuleHarness({
+      write: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            change: { application: 'applied', stage: 'remove', changed: true, target: 'pkg' },
+            keptFor: [],
+          },
+        }),
+    });
+    const first = createAddModuleSession(success.deps);
+    first.removeIt('pkg');
+    expect(first.snapshot().removing).toBe(true);
+    expect(success.writes[0]).toMatchObject({
+      action: 'remove-bundle',
+      name: 'pkg',
+      verb: 'remove',
+    });
+    await flush();
+    expect(first.snapshot().removing).toBe(false);
+    expect(success.installed).toEqual(['removed']);
+
+    const failed = addModuleHarness({
+      write: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            change: {
+              application: 'failed',
+              stage: 'remove',
+              changed: false,
+              target: 'pkg',
+              errorCode: 'operation-error',
+              errorDetail: 'remove exploded',
+            },
+            keptFor: [],
+          },
+        }),
+    });
+    const second = createAddModuleSession(failed.deps);
+    second.removeIt('pkg');
+    await flush();
+    expect(second.snapshot().failure).toBe('remove exploded');
+    expect(failed.installed).toHaveLength(0);
+
+    const none = createAddModuleSession(addModuleHarness().deps);
+    none.removeIt();
+    expect(addModuleHarness().writes).toHaveLength(0);
+  });
+});
+
+describe('add-module session：dispose 与后台安装', () => {
+  it('dispose 清定时器并丢弃晚到预检', async () => {
+    const inspection = deferred<ApiResponse<BundleInspectionPayload>>();
+    const { session, harness } = sessionWith({ readInspection: () => inspection.promise });
+    session.setSpec('@a/m');
+    session.check();
+    expect(harness.clock.pending()).toBe(1);
+    session.dispose();
+    expect(harness.clock.pending()).toBe(0);
+    inspection.resolve(accept(ACCEPTED));
+    await flush();
+    expect(session.snapshot().preview).toBeNull();
+  });
+
+  it('★ 在飞安装落定仍会 settle 台账并触发回调', async () => {
+    const write = deferred<WriteOutcome<unknown>>();
+    const h = addModuleHarness({
+      readInspection: () => Promise.resolve(accept(ACCEPTED)),
+      write: () => write.promise,
+    });
+    const session = createAddModuleSession(h.deps);
+    session.setSpec('@a/m');
+    session.check();
+    await flush();
+    h.clock.advance(500);
+    session.install();
+    session.dispose();
+    write.resolve({ ok: true, value: INSTALLED });
+    await flush();
+    expect(h.settled).toHaveLength(1);
+    expect(h.dropped).toEqual(['m']);
+    expect(h.installed).toEqual([undefined]);
+  });
+});

@@ -23,8 +23,11 @@ import {
   type UnitTitle,
   seamOf,
   type Seam,
+  visibleLatestVersionOf,
+  visibleVersionsOf,
 } from '@dsh-workbench/shared/host';
 import type { UnitRefusal } from '@/kernel/host/unit-registry';
+import type { PrereleaseChannelsOf } from '@/shared/api/host/workbench/prerelease-channels';
 import {
   BUNDLE_REGISTRY_DEFAULT,
   type BundleInspectionPayload,
@@ -41,7 +44,7 @@ import { workbenchVersion } from './bundle-workbench-version.js';
 import { migrationFollowUp } from '../migrate/migration-follow-up.js';
 import { noteUnreadableModules } from '../module/module-unreadable-note.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';
-import { dshBlockOf, resetHoldLog, updateBlockOf, visibleVersions } from './bundle-version-blocks.js';
+import { dshBlockOf, resetHoldLog, updateBlockOf } from './bundle-version-blocks.js';
 
 export { resetHoldLog };
 
@@ -92,16 +95,16 @@ function titleOf(raw: unknown): UnitTitle | undefined {
 export function moduleVersionsHandler(
   ctx: DshHostContext,
   seam: Seam | undefined,
+  readPrereleaseChannels: PrereleaseChannelsOf,
   running?: string | undefined,
   selfUpdate?: (() => WorkbenchSelfUpdate | undefined) | undefined,
-  prereleaseChannels?: (() => readonly string[]) | undefined,
   diag?: DiagRecorder | undefined,
   journal?: MarketJournal | undefined,
 ): RouteHandler {
   return async (search) => {
     const adapters = adaptersOf(ctx);
     const supply: SupplyPort = { env: adapters.supply, modules: adapters.modules };
-    const channelsNow = prereleaseChannels?.() ?? [];
+    const channelsNow = readPrereleaseChannels();
     const manager = supply.modules.readBundleManager(ctx);
     const dir = supply.modules.profileDirOf(ctx);
     const installAnchor = dshInstallAnchorOf(ctx);
@@ -167,8 +170,8 @@ export function moduleVersionsHandler(
                   ? await manager.listVersions(module.pkg, registry).catch(() => null)
                   : null;
               const listed = list?.status === 'listed' ? list.versions : [];
-              const visible = visibleVersions(listed, channelsNow);
-              const newest = visible[0]?.version;
+              const visible = visibleVersionsOf(listed, channelsNow);
+              const newest = visibleLatestVersionOf(listed.map((entry) => entry.version), channelsNow);
               const candidate =
                 newest === undefined
                   ? probed

@@ -10,7 +10,14 @@ import type { BundleManager } from '@dsh-workbench/shared/host';
 import type { InstalledModule } from '@dsh-workbench/shared/host';
 import type { SupplyPort, UnitCapability } from '@dsh-workbench/shared/host';
 import { rosterOf } from '@dsh-workbench/shared/host';
-import { createMarketService, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
+import { createMarketService as createMarketServiceOf, type BundleInstallOutcome, type MarketService } from '../model/market-routes/market';
+
+const createMarketService = (
+  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
 
 async function bundleOutcomeOf(market: MarketService, unit: string): Promise<BundleInstallOutcome> {
   const result = await market.updateBundle(unit);

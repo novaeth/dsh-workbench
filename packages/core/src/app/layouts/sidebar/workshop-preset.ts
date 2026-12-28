@@ -10,8 +10,12 @@ import { isWorkshopPath, workshopPresetUpgrade } from '@/shared/api/diy';
 import { findWorkshop, workshopStateOf } from '@/shared/api/workshop-state';
 import { currentSessionId } from '@/modules/sessions';
 import { currentContextOf } from '@/app/layouts/current-context';
+import type { WorkspaceSnapshotSource } from '@/shared/api/workspace-snapshot';
 
-export function installWorkshopPreset(ctx: DshClientContext): () => void {
+export function installWorkshopPreset(
+  ctx: DshClientContext,
+  snapshots: WorkspaceSnapshotSource = { workspaces: ctx.workspaces.list, environments: ctx.workspaces.environments },
+): () => void {
   const sessions = ctx.get('sessions');
   if (sessions === undefined) return () => {};
 
@@ -26,10 +30,10 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
   let learnedDefault = false;
   let learning = false;
 
-  const environmentsOf = (): readonly EnvironmentView[] => ctx.workspaces.environments.getSnapshot();
+  const environmentsOf = (): readonly EnvironmentView[] => snapshots.environments.getSnapshot();
 
   const workshopOf = (): WorkspaceView | undefined =>
-    findWorkshop(ctx.workspaces.list.getSnapshot().items, environmentsOf())?.workspace;
+    findWorkshop(snapshots.workspaces.getSnapshot().items, environmentsOf())?.workspace;
 
   const reasonOf = (error: unknown): string =>
     error instanceof Error ? error.message : JSON.stringify(error) ?? String(error);
@@ -86,7 +90,7 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
     const environments = environmentsOf();
     if (workshopStateOf(workshop, environments) !== 'ready') return;
     const context = currentContextOf({
-      workspaces: ctx.workspaces.list.getSnapshot().items,
+      workspaces: snapshots.workspaces.getSnapshot().items,
       sessions: snapshot,
       environments,
     });
@@ -122,8 +126,8 @@ export function installWorkshopPreset(ctx: DshClientContext): () => void {
   };
 
   const offSessions = sessions.list.subscribe?.(upgrade) ?? (() => {});
-  const offWorkspaces = ctx.workspaces.list.subscribe(upgrade);
-  const offEnvironments = ctx.workspaces.environments.subscribe?.(upgrade) ?? (() => {});
+  const offWorkspaces = snapshots.workspaces.subscribe(upgrade);
+  const offEnvironments = snapshots.environments.subscribe?.(upgrade) ?? (() => {});
   upgrade();
   return () => {
     offSessions();

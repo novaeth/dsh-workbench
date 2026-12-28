@@ -6,11 +6,13 @@ import {
   type EnvSupplyPort,
   type Seam,
   type SupplyPort,
+  visibleLatestVersionOf,
+  visibleVersionsOf,
 } from '@dsh-workbench/shared/host';
 import type { WorkbenchVersion } from '@dsh-workbench/shared/contract/protocol/bundle-install';
 import type { WorkbenchMigrationFollowUp } from '../migrate/migration-follow-up.js';
 import { dependencyReader } from '../workbench/profile-dependencies.js';
-import { dshBlockOf, judgedBlockOf, latestIfReleaseReady, visibleVersions } from './bundle-version-blocks.js';
+import { dshBlockOf, judgedBlockOf, latestIfReleaseReady } from './bundle-version-blocks.js';
 
 export function brokenWorkbench(
   supply: Pick<EnvSupplyPort, 'recoveryCommand'>,
@@ -69,8 +71,8 @@ export async function workbenchVersion(supply: SupplyPort, input: {
       ? null
       : await input.manager.listVersions(read.pkg, registry).then((value) => value, () => null);
   const versions = listed?.status === 'listed' ? listed.versions : [];
-  const visible = visibleVersions(versions, input.prereleaseChannels);
-  const newest = visible[0]?.version;
+  const visible = visibleVersionsOf(versions, input.prereleaseChannels);
+  const newest = visibleLatestVersionOf(versions.map((entry) => entry.version), input.prereleaseChannels);
   const chosen =
     newest !== undefined && (queried === undefined || supply.modules.isNewerVersion(newest, queried))
       ? newest

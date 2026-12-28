@@ -22,6 +22,8 @@ set -uo pipefail
 
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PKG_DIR="$(cd "$SELF_DIR/.." && pwd -P)"
+SHARED_DIR="$(cd "$PKG_DIR/../shared" && pwd -P)"
+WHICH_DIR="$(cd "$PKG_DIR/node_modules/which" && pwd -P)"
 PKG_VERSION="$(node -p "require('$PKG_DIR/package.json').version")"
 # 版本下限门禁要的是 `>=X`：假 dsh 直接报那个 X（正好够）。
 DSH_FLOOR="$(node -p "require('$PKG_DIR/package.json').engines?.dsh ?? ''" 2>/dev/null || true)"
@@ -107,6 +109,8 @@ run_setup() {
 # ① 装出来的那份，落在一个**空 git 仓库**里（$HOME 是 dotfiles 仓库那一类）
 mkdir -p "$work/trap/lib/node_modules/@dsh-workbench"
 cp -a "$PKG_DIR" "$work/trap/lib/node_modules/@dsh-workbench/core"
+ln -s "$SHARED_DIR" "$work/trap/lib/node_modules/@dsh-workbench/shared"
+ln -s "$WHICH_DIR" "$work/trap/lib/node_modules/which"
 ( cd "$work/trap" && git init -q . ) || fail "建不了那个 git 仓库"
 home="$(run_setup "$work/trap/lib/node_modules/@dsh-workbench/core" trap)"
 spec="$(node -p "require('$home/profiles/probe/package.json').dependencies['@dsh-workbench/core']")"
@@ -117,6 +121,8 @@ grep -q "仓库副本" "$work/trap.out" && fail "① 启动器说了「仓库副
 # ② 同一份不在任何仓库里（对照组：这支本来就在做对的事）
 mkdir -p "$work/plain/lib/node_modules/@dsh-workbench"
 cp -a "$PKG_DIR" "$work/plain/lib/node_modules/@dsh-workbench/core"
+ln -s "$SHARED_DIR" "$work/plain/lib/node_modules/@dsh-workbench/shared"
+ln -s "$WHICH_DIR" "$work/plain/lib/node_modules/which"
 home="$(run_setup "$work/plain/lib/node_modules/@dsh-workbench/core" plain)"
 spec="$(node -p "require('$home/profiles/probe/package.json').dependencies['@dsh-workbench/core']")"
 [ "$spec" = "@dsh-workbench/core@^$PKG_VERSION" ] || fail "② 不在仓库里时也装错了（装的是 ${spec}）"

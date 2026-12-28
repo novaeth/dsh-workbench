@@ -8,9 +8,16 @@ import { unitTitleKey } from '@dsh-workbench/shared';
 import type { SupplySource, UnitManifest } from '@dsh-workbench/shared';
 import { pendingBuildsOf, recordPendingBuilds } from '@dsh-workbench/shared/host';
 import type { NeedState, UnitCapability } from '@dsh-workbench/shared/host';
-import { createMarketService } from '../model/market-routes/market';
+import { createMarketService as createMarketServiceOf } from '../model/market-routes/market';
 
 const GIT: SupplySource = { kind: 'git', url: 'git@x:demo.git' };
+const createMarketService = (
+  options: Omit<Parameters<typeof createMarketServiceOf>[0], 'readPrereleaseChannels'> & {
+    readPrereleaseChannels?: Parameters<typeof createMarketServiceOf>[0]['readPrereleaseChannels'];
+  },
+) =>
+  createMarketServiceOf({ ...options, readPrereleaseChannels: options.readPrereleaseChannels ?? (() => []) });
+
 
 function unit(id: string, plugin = 'demo', sources?: readonly SupplySource[]): UnitManifest {
   return {
